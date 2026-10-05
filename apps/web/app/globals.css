@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* Theme tokens. Light is the default; dark applies with the OS setting unless the user picked light,
+   or whenever the user picked dark. Components use only these tokens, never raw colours. */
+:root {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #f0f2f8;
+  --border: #e1e4ee;
+  --text: #171a2c;
+  --muted: #5d6380;
+  --primary: #2b3a8f;
+  --primary-hover: #22307a;
+  --on-primary: #ffffff;
+  --primary-soft: #e8ebfa;
+  --accent: #e8891c;
+  --accent-soft: #fdf1e2;
+  --success: #1c7c4a;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --success-soft: #e6f4ec;
+  --ring: #6b7cd9;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1020;
+    --surface: #161a2e;
+    --surface-2: #1d2238;
+    --border: #2a3050;
+    --text: #e8eaf6;
+    --muted: #9aa0c0;
+    --primary: #8e9cf2;
+    --primary-hover: #a7b2f5;
+    --on-primary: #0e1020;
+    --primary-soft: #232a4d;
+    --accent: #f2a54a;
+    --accent-soft: #3a2a16;
+    --success: #5cc98f;
+    --danger: #f28b82;
+    --danger-soft: #3b1d1d;
+  --success-soft: #183225;
+    --success-soft: #183225;
+    --ring: #8e9cf2;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e1020;
+  --surface: #161a2e;
+  --surface-2: #1d2238;
+  --border: #2a3050;
+  --text: #e8eaf6;
+  --muted: #9aa0c0;
+  --primary: #8e9cf2;
+  --primary-hover: #a7b2f5;
+  --on-primary: #0e1020;
+  --primary-soft: #232a4d;
+  --accent: #f2a54a;
+  --accent-soft: #3a2a16;
+  --success: #5cc98f;
+  --danger: #f28b82;
+  --danger-soft: #3b1d1d;
+  --success-soft: #183225;
+  --ring: #8e9cf2;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success-soft: var(--success-soft);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-inter), var(--font-devanagari), var(--font-gujarati), var(--font-bengali), var(--font-tamil), var(--font-telugu),
+    var(--font-kannada), var(--font-malayalam), var(--font-gurmukhi), var(--font-oriya), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-feature-settings: "tnum" 1;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

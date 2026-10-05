@@ -1,0 +1,152 @@
+import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { tables, withTenant, type Db } from "@varchasv/db";
+import { can, requireTenant } from "../plugins/auth.js";
+import { notFound } from "../lib/errors.js";
+import { resolveCompany } from "../services/accounting.js";
+import {
+  cancelGoodsReceipt, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder,
+  createPurchaseReturn, setOrderStatus,
+} from "../services/purchasing.js";
+
+const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
+const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
+const Pct = z.union([z.string(), z.number()]).transform(String);
+const Reason = z.object({ reason: z.string().trim().min(3).max(300) });
+const IdParam = z.object({ id: z.uuid() });
+
+const PriceLine = z.object({
+  itemId: z.uuid(), qty: Qty, rate: Rate, discount: Money.optional(), gstRate: Pct.optional(), cessRate: Pct.optional(), description: z.string().max(200).optional(),
+});
+
+export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db }) {
+  const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
+
+  /** Header rows with the supplier's name, for list screens. */
+  const list = <T extends typeof tables.purchaseOrders | typeof tables.goodsReceipts | typeof tables.purchaseBills | typeof tables.purchaseReturns>(path: string, table: T) =>
+    app.get(path, { preHandler: can("purchase.view") }, async (req) => {
+      const auth = requireTenant(req);
+      const q = z.object({ companyId: z.uuid().optional(), status: z.string().max(12).optional(), supplierId: z.uuid().optional(), from: IsoDate.optional(), to: IsoDate.optional() }).parse(req.query);
+      return withTenant(db, auth.tenantId, async (tx) => {
+        const company = await resolveCompany(tx, q.companyId);
+        const t = table as typeof tables.purchaseBills;
+        const rows = await tx.select({ doc: t, supplierName: tables.accounts.name }).from(t)
+          .innerJoin(tables.accounts, eq(tables.accounts.id, t.supplierId))
+          .where(and(
+            eq(t.companyId, company.id), q.status ? eq(t.status, q.status) : undefined, q.supplierId ? eq(t.supplierId, q.supplierId) : undefined,
+            q.from ? gte(t.date, q.from) : undefined, q.to ? lte(t.date, q.to) : undefined,
+          ))
+          .orderBy(desc(t.date), desc(t.createdAt)).limit(500);
+        return rows.map((r) => ({ ...r.doc, supplierName: r.supplierName }));
+      });
+    });
+  list("/purchase-orders", tables.purchaseOrders);
+  list("/goods-receipts", tables.goodsReceipts);
+  list("/purchase-bills", tables.purchaseBills);
+  list("/purchase-returns", tables.purchaseReturns);
+
+  const withLines = async (tenantId: string, header: typeof tables.purchaseBills, id: string, lineTable: typeof tables.purchaseBillLines, fk: "billId" | "orderId" | "receiptId" | "returnId") =>
+    withTenant(db, tenantId, async (tx) => {
+      const [doc] = await tx.select({ doc: header, supplierName: tables.accounts.name, supplierGstin: tables.accounts.gstin })
+        .from(header).innerJoin(tables.accounts, eq(tables.accounts.id, header.supplierId)).where(eq(header.id, id));
+      if (!doc) throw notFound();
+      const lt = lineTable as unknown as typeof tables.purchaseBillLines & Record<string, typeof tables.purchaseBillLines.billId>;
+      const lines = await tx.select({ line: lt, itemName: tables.items.name, itemNameHi: tables.items.nameHi, hsn: tables.items.hsn })
+        .from(lt).innerJoin(tables.items, eq(tables.items.id, lt.itemId))
+        .where(eq(lt[fk]!, id)).orderBy(asc(lt.lineNo));
+      return { ...doc.doc, supplierName: doc.supplierName, supplierGstin: doc.supplierGstin, lines: lines.map((l) => ({ ...l.line, itemName: l.itemName, itemNameHi: l.itemNameHi, hsn: l.hsn })) };
+    });
+
+  app.get("/purchase-orders/:id", { preHandler: can("purchase.view") }, async (req) =>
+    withLines(requireTenant(req).tenantId, tables.purchaseOrders as never, IdParam.parse(req.params).id, tables.purchaseOrderLines as never, "orderId"));
+  app.get("/goods-receipts/:id", { preHandler: can("purchase.view") }, async (req) =>
+    withLines(requireTenant(req).tenantId, tables.goodsReceipts as never, IdParam.parse(req.params).id, tables.goodsReceiptLines as never, "receiptId"));
+  app.get("/purchase-bills/:id", { preHandler: can("purchase.view") }, async (req) =>
+    withLines(requireTenant(req).tenantId, tables.purchaseBills, IdParam.parse(req.params).id, tables.purchaseBillLines, "billId"));
+  app.get("/purchase-returns/:id", { preHandler: can("purchase.view") }, async (req) =>
+    withLines(requireTenant(req).tenantId, tables.purchaseReturns as never, IdParam.parse(req.params).id, tables.purchaseReturnLines as never, "returnId"));
+
+  // ---- create -------------------------------------------------------------------------------
+
+  app.post("/purchase-orders", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      companyId: z.uuid().optional(), branchId: z.uuid().optional(), supplierId: z.uuid(), date: IsoDate, expectedOn: IsoDate.optional(),
+      narration: z.string().max(300).optional(), lines: z.array(PriceLine).min(1).max(300),
+    }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createPurchaseOrder(tx, actor(auth, req.ip), body)));
+  });
+
+  app.post("/purchase-orders/:id/close", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    await withTenant(db, auth.tenantId, (tx) => setOrderStatus(tx, actor(auth, req.ip), IdParam.parse(req.params).id, "closed"));
+    return { ok: true };
+  });
+
+  app.post("/purchase-orders/:id/cancel", { preHandler: can("purchase.cancel") }, async (req) => {
+    const auth = requireTenant(req);
+    await withTenant(db, auth.tenantId, (tx) => setOrderStatus(tx, actor(auth, req.ip), IdParam.parse(req.params).id, "cancelled"));
+    return { ok: true };
+  });
+
+  app.post("/goods-receipts", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      companyId: z.uuid().optional(), supplierId: z.uuid(), orderId: z.uuid().optional(), warehouseId: z.uuid().optional(), date: IsoDate,
+      supplierChallan: z.string().max(40).optional(), narration: z.string().max(300).optional(),
+      lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, rate: Rate.optional(), orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional() })).min(1).max(300),
+    }).parse(req.body);
+    const r = await withTenant(db, auth.tenantId, (tx) => createGoodsReceipt(tx, actor(auth, req.ip), body));
+    return reply.code(201).send({ ...r.receipt, warnings: r.warnings });
+  });
+
+  app.post("/goods-receipts/:id/cancel", { preHandler: can("purchase.cancel") }, async (req) => {
+    const auth = requireTenant(req);
+    const { reason } = Reason.parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => cancelGoodsReceipt(tx, actor(auth, req.ip), IdParam.parse(req.params).id, reason));
+    return { ok: true };
+  });
+
+  app.post("/purchase-bills", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      companyId: z.uuid().optional(), branchId: z.uuid().optional(), supplierId: z.uuid(), orderId: z.uuid().optional(), date: IsoDate,
+      // GST: a supplier invoice number is at most 16 characters.
+      supplierInvoiceNo: z.string().trim().min(1).max(16), supplierInvoiceDate: IsoDate, dueOn: IsoDate.optional(),
+      reverseCharge: z.boolean().optional(), narration: z.string().max(300).optional(), projectId: z.uuid().optional(),
+      lines: z.array(PriceLine.extend({
+        receiptLineId: z.uuid().optional(), orderLineId: z.uuid().optional(), warehouseId: z.uuid().optional(),
+        batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
+      })).min(1).max(300),
+    }).parse(req.body);
+    const r = await withTenant(db, auth.tenantId, (tx) => createPurchaseBill(tx, actor(auth, req.ip), body));
+    return reply.code(201).send({ ...r.bill, warnings: r.warnings });
+  });
+
+  app.post("/purchase-bills/:id/cancel", { preHandler: can("purchase.cancel") }, async (req) => {
+    const auth = requireTenant(req);
+    const { reason } = Reason.parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => cancelPurchaseBill(tx, actor(auth, req.ip), IdParam.parse(req.params).id, reason));
+    return { ok: true };
+  });
+
+  app.post("/purchase-returns", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      billId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), warehouseId: z.uuid().optional(),
+      lines: z.array(z.object({ billLineId: z.uuid(), qty: Qty })).min(1).max(300),
+    }).parse(req.body);
+    const r = await withTenant(db, auth.tenantId, (tx) => createPurchaseReturn(tx, actor(auth, req.ip), body));
+    return reply.code(201).send({ ...r.purchaseReturn, warnings: r.warnings });
+  });
+
+  app.post("/purchase-returns/:id/cancel", { preHandler: can("purchase.cancel") }, async (req) => {
+    const auth = requireTenant(req);
+    const { reason } = Reason.parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => cancelPurchaseReturn(tx, actor(auth, req.ip), IdParam.parse(req.params).id, reason));
+    return { ok: true };
+  });
+}

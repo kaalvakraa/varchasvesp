@@ -1,0 +1,120 @@
+import cookie from "@fastify/cookie";
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import Fastify from "fastify";
+import { ZodError } from "zod";
+import type { Db } from "@varchasv/db";
+import { env } from "./env.js";
+import { HttpError } from "./lib/errors.js";
+import { LogMailer, type Mailer } from "./lib/mailer.js";
+import { SESSION_COOKIE, loadSession } from "./lib/session.js";
+import { guardPermissions } from "./plugins/auth.js";
+import { accountingRoutes } from "./routes/accounting.js";
+import { assetRoutes } from "./routes/assets.js";
+import { bankingRoutes } from "./routes/banking.js";
+import { crmRoutes } from "./routes/crm.js";
+import { cronRoutes } from "./routes/cron.js";
+import { insightRoutes } from "./routes/insights.js";
+import { expenseRoutes } from "./routes/expenses.js";
+import { projectRoutes } from "./routes/projects.js";
+import { authRoutes } from "./routes/auth.js";
+import { companyRoutes } from "./routes/company.js";
+import { inventoryRoutes } from "./routes/inventory.js";
+import { purchasingRoutes } from "./routes/purchasing.js";
+import { gstRoutes } from "./routes/gst.js";
+import { hrRoutes } from "./routes/hr.js";
+import { manufacturingRoutes } from "./routes/manufacturing.js";
+import { posRoutes } from "./routes/pos.js";
+import { salesRoutes } from "./routes/sales.js";
+import { syncRoutes } from "./routes/sync.js";
+import { teamRoutes } from "./routes/team.js";
+import { toolRoutes } from "./routes/tools.js";
+
+declare module "fastify" {
+  interface FastifyInstance {
+    routeTable: RouteInfo[];
+  }
+}
+
+export interface AppOptions {
+  db: Db;
+  logger?: boolean | object;
+  /** Off in tests; route-level limits only apply when the plugin is registered. */
+  rateLimits?: boolean;
+  mailer?: Mailer;
+}
+
+export interface RouteInfo {
+  method: string;
+  url: string;
+  /** Any one of these grants access; empty means the handler does its own check (or the route is public). */
+  permissions: string[];
+}
+
+export async function buildApp({ db, logger = true, rateLimits = true, mailer }: AppOptions) {
+  const app = Fastify({ logger, trustProxy: true });
+  const mail = mailer ?? new LogMailer((m) => app.log.info(m));
+  const routes: RouteInfo[] = [];
+  app.decorate("routeTable", routes);
+  app.addHook("onRoute", (r) => {
+    for (const method of [r.method].flat()) {
+      if (method === "HEAD") continue;
+      routes.push({ method, url: r.url, permissions: guardPermissions(r.preHandler) });
+    }
+  });
+
+  await app.register(helmet, { contentSecurityPolicy: false });
+  await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true });
+  await app.register(cookie);
+  if (rateLimits) {
+    // A ceiling on every route, per signed-in session (or per IP before sign-in). Sign-in, sign-up,
+    // password and invitation routes set tighter limits of their own.
+    await app.register(rateLimit, {
+      global: true, max: env.RATE_LIMIT_PER_MINUTE, timeWindow: "1 minute",
+      keyGenerator: (req) => req.cookies?.[SESSION_COOKIE] ?? req.headers.authorization ?? req.ip,
+    });
+  }
+
+  app.decorateRequest("auth", null);
+  app.addHook("onRequest", async (req) => {
+    // Browsers send the session cookie; the offline app sends the same token as a bearer header.
+    const bearer = req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    const token = req.cookies[SESSION_COOKIE] ?? bearer;
+    req.auth = token ? await loadSession(db, token) : null;
+  });
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof ZodError) {
+      return reply.code(400).send({ error: "validation", issues: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
+    }
+    if (err instanceof HttpError) return reply.code(err.status).send({ error: err.code });
+    const status = (err as { statusCode?: number }).statusCode;
+    if (status && status < 500) return reply.code(status).send({ error: (err as Error).message });
+    req.log.error(err);
+    return reply.code(500).send({ error: "internal" });
+  });
+
+  app.get("/health", async () => ({ ok: true }));
+  await app.register(authRoutes, { db, mailer: mail });
+  await app.register(companyRoutes, { db });
+  await app.register(teamRoutes, { db, mailer: mail });
+  await app.register(accountingRoutes, { db });
+  await app.register(syncRoutes, { db });
+  await app.register(inventoryRoutes, { db });
+  await app.register(purchasingRoutes, { db });
+  await app.register(salesRoutes, { db });
+  await app.register(gstRoutes, { db });
+  await app.register(hrRoutes, { db, mailer: mail });
+  await app.register(manufacturingRoutes, { db });
+  await app.register(posRoutes, { db });
+  await app.register(bankingRoutes, { db });
+  await app.register(assetRoutes, { db });
+  await app.register(expenseRoutes, { db });
+  await app.register(projectRoutes, { db });
+  await app.register(crmRoutes, { db });
+  await app.register(insightRoutes, { db });
+  await app.register(toolRoutes);
+  await app.register(cronRoutes, { db, mailer: mail });
+  return app;
+}

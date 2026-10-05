@@ -1,0 +1,111 @@
+import { D, dec, money, type Dec, type DecimalInput } from "./money.js";
+
+/**
+ * Point-of-sale bill for a walk-in (B2C, same state) sale. Shop and menu prices usually include GST,
+ * so the tax is taken out of the price and the customer pays exactly the printed price; exclusive
+ * pricing adds tax on top. A bill discount (or loyalty points redeemed) is a price reduction, spread
+ * over the lines by value before tax. An optional service charge is taxed at its own rate.
+ */
+export interface PosLineInput { qty: DecimalInput; price: DecimalInput; gstRate: DecimalInput; cessRate?: DecimalInput; discount?: DecimalInput }
+export interface PosOptions {
+  inclusive: boolean;
+  billDiscount?: DecimalInput;
+  serviceChargePct?: DecimalInput;
+  serviceChargeGstRate?: DecimalInput;
+  roundOff?: boolean;
+}
+
+const r2 = (v: Dec) => v.toDecimalPlaces(2, D.ROUND_HALF_UP);
+
+export function posBill(lines: PosLineInput[], o: PosOptions) {
+  if (!lines.length) throw new Error("no_lines");
+  const amounts = lines.map((l) => {
+    const a = dec(l.qty).times(l.price).minus(l.discount ?? 0);
+    if (a.lt(0)) throw new Error("discount_exceeds_amount");
+    return r2(a);
+  });
+  const before = amounts.reduce((s, a) => s.plus(a), dec(0));
+  const billDiscount = r2(dec(o.billDiscount ?? 0));
+  if (billDiscount.gt(before)) throw new Error("discount_exceeds_amount");
+  // Spread the bill discount by value; the last line takes the rounding difference.
+  let left = billDiscount;
+  const shares = amounts.map((a, i) => {
+    const share = i === amounts.length - 1 ? left : before.isZero() ? dec(0) : r2(billDiscount.times(a).div(before));
+    left = left.minus(share);
+    return share;
+  });
+  const out = lines.map((l, i) => {
+    const amount = amounts[i]!.minus(shares[i]!);
+    const rate = dec(l.gstRate);
+    const cessRate = dec(l.cessRate ?? 0);
+    let taxable: Dec;
+    if (o.inclusive) {
+      const base = r2(amount.times(100).div(dec(100).plus(rate).plus(cessRate)));
+      const half = r2(base.times(rate).div(200));
+      const cess = r2(base.times(cessRate).div(100));
+      taxable = amount.minus(half.times(2)).minus(cess); // the customer pays exactly the price
+      return { qty: dec(l.qty).toString(), price: money(l.price), gstRate: rate.toString(), discount: money(dec(l.discount ?? 0).plus(shares[i]!)), taxable: money(taxable), cgst: money(half), sgst: money(half), cess: money(cess), total: money(amount) };
+    }
+    taxable = amount;
+    const half = r2(taxable.times(rate).div(200));
+    const cess = r2(taxable.times(cessRate).div(100));
+    return { qty: dec(l.qty).toString(), price: money(l.price), gstRate: rate.toString(), discount: money(dec(l.discount ?? 0).plus(shares[i]!)), taxable: money(taxable), cgst: money(half), sgst: money(half), cess: money(cess), total: money(taxable.plus(half.times(2)).plus(cess)) };
+  });
+  const sum = (k: "taxable" | "cgst" | "sgst" | "cess" | "total") => out.reduce((s, l) => s.plus(l[k]), dec(0));
+  const itemsTaxable = sum("taxable");
+  const scTaxable = r2(itemsTaxable.times(o.serviceChargePct ?? 0).div(100));
+  const scHalf = r2(scTaxable.times(o.serviceChargeGstRate ?? 0).div(200));
+  const serviceCharge = { taxable: money(scTaxable), cgst: money(scHalf), sgst: money(scHalf), total: money(scTaxable.plus(scHalf.times(2))) };
+  const exact = sum("total").plus(serviceCharge.total);
+  const total = o.roundOff === false ? exact : exact.toDecimalPlaces(0, D.ROUND_HALF_UP);
+  // Tax by rate, as the bill and GSTR-1 (B2CS) show it.
+  const byRate = new Map<string, { taxable: Dec; cgst: Dec; sgst: Dec; cess: Dec }>();
+  const addRate = (rate: string, t: DecimalInput, c: DecimalInput, s: DecimalInput, x: DecimalInput) => {
+    const cur = byRate.get(rate) ?? { taxable: dec(0), cgst: dec(0), sgst: dec(0), cess: dec(0) };
+    byRate.set(rate, { taxable: cur.taxable.plus(t), cgst: cur.cgst.plus(c), sgst: cur.sgst.plus(s), cess: cur.cess.plus(x) });
+  };
+  for (const l of out) addRate(l.gstRate, l.taxable, l.cgst, l.sgst, l.cess);
+  if (scTaxable.gt(0)) addRate(dec(o.serviceChargeGstRate ?? 0).toString(), scTaxable, scHalf, scHalf, 0);
+  return {
+    lines: out, discount: money(billDiscount), serviceCharge,
+    taxable: money(itemsTaxable.plus(scTaxable)), cgst: money(sum("cgst").plus(scHalf)), sgst: money(sum("sgst").plus(scHalf)), cess: money(sum("cess")),
+    roundOff: money(total.minus(exact)), total: money(total),
+    taxByRate: [...byRate.entries()].sort((a, b) => Number(a[0]) - Number(b[0])).map(([rate, v]) => ({ rate, taxable: money(v.taxable), cgst: money(v.cgst), sgst: money(v.sgst), cess: money(v.cess) })),
+  };
+}
+
+export type PayMode = "cash" | "upi" | "card" | "credit";
+export interface PosPayment { mode: PayMode; amount: DecimalInput; reference?: string | undefined }
+
+/**
+ * Checks what the customer paid against the bill: UPI, card and credit can't exceed what's due (only
+ * cash gets change); the bill must be fully paid. Returns the change to hand back.
+ */
+export function settlePayments(total: DecimalInput, payments: PosPayment[]) {
+  let due = dec(total);
+  let change = dec(0);
+  const ordered = [...payments.filter((p) => p.mode !== "cash"), ...payments.filter((p) => p.mode === "cash")];
+  for (const p of ordered) {
+    const amt = dec(p.amount);
+    if (!amt.gt(0)) throw new Error("invalid_payment");
+    if (p.mode !== "cash" && amt.gt(due)) throw new Error("overpaid_non_cash");
+    if (amt.gt(due)) { change = change.plus(amt.minus(due)); due = dec(0); } else due = due.minus(amt);
+  }
+  if (due.gt(0)) throw new Error("underpaid");
+  const byMode = (m: PayMode) => money(payments.filter((p) => p.mode === m).reduce((s, p) => s.plus(p.amount), dec(0)));
+  return { change: money(change), cash: money(dec(byMode("cash")).minus(change)), upi: byMode("upi"), card: byMode("card"), credit: byMode("credit") };
+}
+
+export interface LoyaltyRule { pointsPer100: number; pointValue: DecimalInput; maxRedeemPct: DecimalInput }
+
+/** Points earned on a bill: whole hundreds of the amount paid × the rate. */
+export const loyaltyEarned = (paid: DecimalInput, rule: LoyaltyRule) => dec(paid).div(100).toDecimalPlaces(0, D.ROUND_DOWN).times(rule.pointsPer100).toNumber();
+
+/** Points that can be redeemed on a bill (capped by balance and a share of the bill) and their value. */
+export function loyaltyRedeemable(balance: number, billAmount: DecimalInput, rule: LoyaltyRule) {
+  const value = dec(rule.pointValue);
+  if (!value.gt(0) || balance <= 0) return { points: 0, value: "0.00" };
+  const cap = dec(billAmount).times(rule.maxRedeemPct).div(100);
+  const points = Math.min(balance, cap.div(value).toDecimalPlaces(0, D.ROUND_DOWN).toNumber());
+  return { points, value: money(value.times(points)) };
+}

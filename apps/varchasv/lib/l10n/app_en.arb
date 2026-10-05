@@ -1,0 +1,3104 @@
+{
+  "@@locale": "en",
+  "brandName": "Varchasv",
+  "brandFull": "Varchasv ERP Systems",
+  "brandTagline": "Accounts, GST, stock and payroll — online and offline, in your language.",
+  "commonSave": "Save",
+  "commonSaving": "Saving…",
+  "commonSaved": "Saved",
+  "commonCancel": "Cancel",
+  "commonEdit": "Edit",
+  "commonAdd": "Add",
+  "commonClose": "Close",
+  "commonLoading": "Loading…",
+  "commonOptional": "optional",
+  "commonLanguage": "Language",
+  "commonTheme": "Theme",
+  "commonLight": "Light",
+  "commonDark": "Dark",
+  "commonSystem": "System",
+  "commonComingSoon": "Coming in phase {phase}",
+  "@commonComingSoon": {
+    "placeholders": {
+      "phase": {
+        "type": "String"
+      }
+    }
+  },
+  "commonNone": "None",
+  "commonYes": "Yes",
+  "commonNo": "No",
+  "commonSearch": "Search",
+  "commonAll": "All",
+  "commonFrom": "From",
+  "commonTo": "To",
+  "commonAsOf": "As of",
+  "commonTotal": "Total",
+  "commonDebit": "Debit",
+  "commonCredit": "Credit",
+  "commonBalance": "Balance",
+  "commonDate": "Date",
+  "commonNarration": "Narration",
+  "commonActions": "Actions",
+  "commonBack": "Back",
+  "commonApply": "Show",
+  "commonRemove": "Remove",
+  "commonCopy": "Copy",
+  "commonCopied": "Copied",
+  "commonDr": "Dr",
+  "commonCr": "Cr",
+  "commonView": "View",
+  "commonArchived": "Archived",
+  "commonPrint": "Print",
+  "commonListCapped": "Showing the latest {count} documents. Choose dates to see older ones.",
+  "@commonListCapped": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "authLoginTitle": "Sign in to your business",
+  "authLoginSubtitle": "Welcome back.",
+  "authSignupTitle": "Start your business on Varchasv",
+  "authSignupSubtitle": "Free for businesses under ₹40 lakh turnover. No card needed.",
+  "authEmail": "Email",
+  "authPassword": "Password",
+  "authPasswordHint": "At least 8 characters",
+  "authName": "Your name",
+  "authBusinessName": "Business name",
+  "authState": "State",
+  "authGstin": "GSTIN",
+  "authGstinHint": "Leave empty if you are not registered for GST",
+  "authIndustry": "Type of business",
+  "authLogin": "Sign in",
+  "authSignup": "Create account",
+  "authLogout": "Sign out",
+  "authNoAccount": "New to Varchasv?",
+  "authHaveAccount": "Already have an account?",
+  "authCreateOne": "Create an account",
+  "authSignInInstead": "Sign in",
+  "authErrorsInvalidCredentials": "That email and password don't match.",
+  "authErrorsEmailTaken": "An account with this email already exists.",
+  "authErrorsGstinLength": "A GSTIN has 15 characters.",
+  "authErrorsGstinFormat": "This doesn't look like a GSTIN.",
+  "authErrorsGstinState": "The GSTIN starts with an unknown state code.",
+  "authErrorsGstinChecksum": "This GSTIN has a typo — its last character doesn't match.",
+  "authErrorsGstinStateMismatch": "This GSTIN belongs to a different state than the one selected.",
+  "authErrorsValidation": "Please check the highlighted fields.",
+  "authErrorsGeneric": "Something went wrong. Please try again.",
+  "authErrorsInvalidOrExpiredLink": "This link has expired or was already used. Ask for a new one.",
+  "authErrorsWrongPassword": "Your current password is wrong.",
+  "authErrorsPasswordsDiffer": "The two passwords don't match.",
+  "authForgotLink": "Forgot password?",
+  "authForgotTitle": "Reset your password",
+  "authForgotSubtitle": "Enter your account email and we'll send you a link to choose a new password.",
+  "authSendLink": "Send reset link",
+  "authForgotSent": "If an account exists for {email}, a reset link is on its way. It works once and expires in an hour.",
+  "@authForgotSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authBackToLogin": "Back to sign in",
+  "authResetTitle": "Choose a new password",
+  "authNewPassword": "New password",
+  "authConfirmPassword": "Repeat new password",
+  "authSetPassword": "Set password",
+  "authResetDone": "Your password has been changed and you have been signed out everywhere. Sign in with the new password.",
+  "accountTitle": "My account",
+  "accountSubtitle": "Your name and password, used for every business you belong to.",
+  "accountProfile": "Profile",
+  "accountSave": "Save",
+  "accountSaved": "Saved",
+  "accountPasswordTitle": "Change password",
+  "accountCurrentPassword": "Current password",
+  "accountPasswordChanged": "Password changed. Your other devices have been signed out.",
+  "industryGeneral": "General",
+  "industryTrading": "Trading / distribution",
+  "industryRestaurant": "Restaurant / café / bakery",
+  "industryManufacturing": "Manufacturing",
+  "industryRetail": "Retail shop",
+  "industryServices": "Services",
+  "navDashboard": "Dashboard",
+  "navSales": "Sales",
+  "navPurchase": "Purchase",
+  "navInventory": "Inventory",
+  "navAccounts": "Accounts",
+  "navGst": "GST",
+  "navHr": "HR & payroll",
+  "navReports": "Reports",
+  "navSettings": "Settings",
+  "navCompany": "Company & branches",
+  "navNumberSeries": "Number series",
+  "navAuditLog": "Audit trail",
+  "navTools": "Tools",
+  "navTeam": "Team & roles",
+  "navChart": "Chart of accounts",
+  "navVouchers": "Vouchers",
+  "navTrialBalance": "Trial balance",
+  "navProfitLoss": "Profit & loss",
+  "navBalanceSheet": "Balance sheet",
+  "navFinancialYears": "Financial years",
+  "navItems": "Items",
+  "navStock": "Stock summary",
+  "navStockJournals": "Stock journals",
+  "navReorder": "Reorder",
+  "navPurchaseOrders": "Purchase orders",
+  "navGoodsReceipts": "Goods receipts",
+  "navPurchaseBills": "Purchase bills",
+  "navPurchaseReturns": "Purchase returns",
+  "navSalesOrders": "Sales orders",
+  "navDeliveryNotes": "Delivery challans",
+  "navSalesInvoices": "Sales invoices",
+  "navCreditNotes": "Credit notes",
+  "navReceivables": "Receivables",
+  "navPayables": "Payables",
+  "navGstReturns": "GST returns",
+  "navGstSettings": "GST & invoicing",
+  "navImport": "Import data",
+  "navQuotations": "Quotations",
+  "navEmployees": "Employees",
+  "navAttendance": "Attendance",
+  "navLeave": "Leave",
+  "navPayroll": "Payroll",
+  "navPayrollSettings": "Payroll",
+  "navStatutory": "Statutory & TDS",
+  "navManufacturing": "Manufacturing",
+  "navBoms": "BOMs & recipes",
+  "navProduction": "Production orders",
+  "navMrp": "Material planning",
+  "navJobWork": "Job work",
+  "navPos": "Point of sale",
+  "navPosBilling": "Billing",
+  "navPosTables": "Tables",
+  "navPosKitchen": "Kitchen",
+  "navPosBills": "Bills",
+  "navPosSettings": "POS & restaurant",
+  "navBanking": "Banking",
+  "navBankAccounts": "Bank reconciliation",
+  "navBankRules": "Bank rules",
+  "navSettlements": "Gateway settlements",
+  "navAssets": "Fixed assets",
+  "navAssetRegister": "Asset register",
+  "navDepreciation": "Depreciation",
+  "navItDepreciation": "Income-tax depreciation",
+  "navExpenses": "Expenses",
+  "navExpenseClaims": "Expense claims",
+  "navExpenseCategories": "Expense categories",
+  "navProjects": "Projects",
+  "navProjectList": "Projects",
+  "navTimesheets": "Timesheets",
+  "navAssistant": "Assistant",
+  "navCrm": "CRM",
+  "navLeads": "Leads",
+  "navFollowUps": "Follow-ups",
+  "navMessageTemplates": "Message templates",
+  "navReportBuilder": "Report builder",
+  "navSavedReports": "Saved reports",
+  "navChecks": "Checks",
+  "dashboardGreeting": "Namaste, {name}",
+  "@dashboardGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardSubtitle": "Here's where {business} stands today.",
+  "@dashboardSubtitle": {
+    "placeholders": {
+      "business": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardSetupTitle": "Finish setting up",
+  "dashboardSetupCompany": "Add your company details and PAN",
+  "dashboardSetupBranch": "Add a GSTIN for each branch",
+  "dashboardSetupSeries": "Check your invoice number series",
+  "dashboardRoadmapTitle": "What's coming",
+  "dashboardCalcTitle": "Quick GST calculator",
+  "dashboardCalcSubtitle": "Works out CGST/SGST or IGST from the place of supply.",
+  "dashboardKSalesToday": "Sales today",
+  "dashboardKVsYesterday": "Yesterday {amount}",
+  "@dashboardKVsYesterday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKSalesMonth": "Sales this month",
+  "dashboardKVsLastMonth": "Same days last month {amount}",
+  "@dashboardKVsLastMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKReceivables": "Receivables",
+  "dashboardKOverdue": "{amount} overdue",
+  "@dashboardKOverdue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKPayables": "Payables",
+  "dashboardKDueSoon": "{amount} due in 7 days",
+  "@dashboardKDueSoon": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKProfit": "Profit this month",
+  "dashboardKGrossProfit": "Gross profit {amount}",
+  "@dashboardKGrossProfit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKStockValue": "Stock value",
+  "dashboardKLowStock": "{count, plural, one {{count} item} other {{count} items}} below reorder level",
+  "@dashboardKLowStock": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "dashboardKPipeline": "Sales pipeline",
+  "dashboardKWeighted": "{count} open leads · weighted {amount}",
+  "@dashboardKWeighted": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKApprovals": "Waiting for you",
+  "dashboardKClaims": "expense claims",
+  "dashboardKTimesheets": "timesheets",
+  "dashboardKLeave": "leave requests",
+  "dashboardKNothingWaiting": "Nothing waiting.",
+  "dashboardKSalesTrend": "Sales, last 30 days",
+  "dashboardKCashBank": "Cash and bank",
+  "dashboardKTopCustomers": "Top customers this month",
+  "dashboardKTopItems": "Best sellers this month",
+  "dashboardKTopDebtors": "Largest amounts to collect",
+  "dashboardKAlerts": "Needs attention",
+  "dashboardKNoAlerts": "All clear.",
+  "dashboardKAsk": "Ask the assistant",
+  "calcFrom": "Supplier state",
+  "calcTo": "Place of supply",
+  "calcQty": "Quantity",
+  "calcRate": "Rate (₹)",
+  "calcGstRate": "GST %",
+  "calcTaxable": "Taxable value",
+  "calcCgst": "CGST",
+  "calcSgst": "SGST",
+  "calcUtgst": "UTGST",
+  "calcIgst": "IGST",
+  "calcRoundOff": "Round off",
+  "calcTotal": "Total",
+  "calcInWords": "In words",
+  "calcCess": "Cess",
+  "companyTitle": "Company & branches",
+  "companySubtitle": "Legal details and one branch per GSTIN or location.",
+  "companyName": "Display name",
+  "companyLegalName": "Legal name",
+  "companyPan": "PAN",
+  "companyBooksBegin": "Books begin on",
+  "companyBranches": "Branches",
+  "companyAddBranch": "Add branch",
+  "companyBranchName": "Branch name",
+  "companyHeadOffice": "Head office",
+  "companyUnregistered": "Not registered",
+  "companyCity": "City",
+  "companyPincode": "PIN code",
+  "seriesTitle": "Number series",
+  "seriesSubtitle": "How invoices and vouchers are numbered. GST allows at most 16 characters: letters, digits, - and /.",
+  "seriesDocType": "Document",
+  "seriesPattern": "Pattern",
+  "seriesNext": "Next number",
+  "seriesFy": "Financial year",
+  "seriesTokens": "Tokens: FY = 25-26, FYL = 2025-26, SEQ:5 = 00001, DEV = device code (offline app)",
+  "seriesTypesSalesInvoice": "Sales invoice",
+  "seriesTypesCreditNote": "Credit note",
+  "seriesTypesDebitNote": "Debit note",
+  "seriesTypesPurchaseBill": "Purchase bill",
+  "seriesTypesReceipt": "Receipt",
+  "seriesTypesPayment": "Payment",
+  "seriesTypesJournal": "Journal voucher",
+  "seriesErrorsSeriesTooLong": "Numbers from this pattern would exceed 16 characters.",
+  "seriesErrorsSeriesBadChars": "Only letters, digits, - and / are allowed.",
+  "seriesErrorsSeriesEmpty": "The pattern must include a SEQ token.",
+  "seriesErrorsSeriesCannotGoBack": "The next number can't be lower than numbers already issued.",
+  "auditTitle": "Audit trail",
+  "auditSubtitle": "Every change, who made it and when. Entries can't be edited or deleted.",
+  "auditWhen": "When",
+  "auditWho": "Who",
+  "auditWhat": "What",
+  "auditDetails": "Details",
+  "auditLoadMore": "Load older entries",
+  "auditActionsCreate": "created",
+  "auditActionsUpdate": "updated",
+  "auditActionsLogin": "signed in",
+  "auditActionsDelete": "deleted",
+  "auditActionsCancel": "cancelled",
+  "roadmapAccounts": "Accounting & GST filing",
+  "roadmapInventory": "Inventory & purchasing",
+  "roadmapSales": "Sales, e-invoice & e-way bill",
+  "roadmapOffline": "Offline app for Windows, Mac, Linux, Android & iOS",
+  "roadmapPayroll": "HR & payroll",
+  "roadmapManufacturing": "Recipes, BOM, manufacturing & POS",
+  "switcherTitle": "Your businesses",
+  "switcherAddBusiness": "Add a business",
+  "switcherCreate": "Create business",
+  "teamTitle": "Team & roles",
+  "teamSubtitle": "Who can use this business and what each person can do.",
+  "teamMembers": "Members",
+  "teamInvite": "Invite",
+  "teamInviteTitle": "Invite someone",
+  "teamEmail": "Email",
+  "teamRole": "Role",
+  "teamStatus": "Status",
+  "teamActive": "Active",
+  "teamSuspended": "Suspended",
+  "teamYou": "you",
+  "teamPendingInvites": "Pending invitations",
+  "teamExpires": "Expires",
+  "teamRevoke": "Revoke",
+  "teamSuspend": "Suspend",
+  "teamReactivate": "Reactivate",
+  "teamRemove": "Remove",
+  "teamInviteLink": "Invitation link",
+  "teamInviteLinkHint": "We've emailed it. You can also share it on WhatsApp — it works once and expires in 7 days.",
+  "teamRoles": "Roles",
+  "teamNewRole": "New role",
+  "teamRoleName": "Role name",
+  "teamPermissions": "Permissions",
+  "teamSystemRole": "Built-in",
+  "teamMembersCount": "{count, plural, one {{count} member} other {{count} members}}",
+  "@teamMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "teamModulesCompany": "Company",
+  "teamModulesUsers": "Team",
+  "teamModulesAccounts": "Accounts",
+  "teamModulesSales": "Sales",
+  "teamModulesPurchase": "Purchase",
+  "teamModulesInventory": "Inventory",
+  "teamModulesGst": "GST",
+  "teamModulesHr": "HR",
+  "teamModulesPayroll": "Payroll",
+  "teamModulesReports": "Reports",
+  "teamModulesSettings": "Settings",
+  "teamModulesBanking": "Banking",
+  "teamModulesAssets": "Fixed assets",
+  "teamModulesExpenses": "Expenses",
+  "teamModulesProjects": "Projects",
+  "teamModulesCrm": "CRM",
+  "teamPermView": "View",
+  "teamPermCreate": "Create",
+  "teamPermEdit": "Edit",
+  "teamPermSubmit": "Submit",
+  "teamPermCancel": "Cancel",
+  "teamPermDelete": "Delete",
+  "teamPermExport": "Export",
+  "teamPermApprove": "Approve",
+  "teamErrorsCannotChangeSelf": "You can't change your own access.",
+  "teamErrorsLastOwner": "A business needs at least one active owner.",
+  "teamErrorsOwnerOnly": "Only an owner can do this.",
+  "teamErrorsAlreadyMember": "This person is already a member.",
+  "teamErrorsPermissionEscalation": "You can't give permissions you don't have yourself.",
+  "teamErrorsSystemRole": "Built-in roles can't be changed.",
+  "teamErrorsRoleInUse": "Move members off this role before deleting it.",
+  "teamErrorsUnknownRole": "That role no longer exists.",
+  "inviteTitle": "Join {business}",
+  "@inviteTitle": {
+    "placeholders": {
+      "business": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteSubtitle": "{email} has been invited as {role}.",
+  "@inviteSubtitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteCreateAccount": "Create your account to accept.",
+  "inviteSignInToAccept": "Enter your Varchasv password to accept.",
+  "inviteAccept": "Accept invitation",
+  "inviteInvalid": "This invitation link is invalid, already used or expired. Ask for a new one.",
+  "accountsTitle": "Chart of accounts",
+  "accountsSubtitle": "Ledgers grouped the way your accountant expects. Customers go under Sundry Debtors, suppliers under Sundry Creditors.",
+  "accountsNewAccount": "New account",
+  "accountsName": "Account name",
+  "accountsNameHi": "Name in Hindi",
+  "accountsGroup": "Group",
+  "accountsBalance": "Balance",
+  "accountsOpeningBalance": "Opening balance",
+  "accountsOpeningHint": "Positive for debit (cash, bank, debtors); negative for credit (capital, loans, creditors).",
+  "accountsCode": "Code",
+  "accountsParty": "Party details",
+  "accountsPhone": "Phone",
+  "accountsIfsc": "IFSC",
+  "accountsAccountNumber": "Account number",
+  "accountsAllGroups": "All groups",
+  "accountsEmpty": "No accounts match.",
+  "accountsErrorsAccountNameTaken": "An account with this name already exists.",
+  "accountsErrorsUnknownGroup": "Choose a group.",
+  "accountsErrorsInvalidIfsc": "An IFSC looks like HDFC0001234.",
+  "accountsErrorsInvalidPan": "A PAN looks like ABCDE1234F.",
+  "accountsErrorsSystemAccountGroup": "Built-in accounts stay in their group.",
+  "accountsCreditLimit": "Credit limit (₹)",
+  "accountsCreditDays": "Credit days",
+  "vouchersTitle": "Vouchers",
+  "vouchersSubtitle": "Every entry in your books. Posted vouchers are never edited — cancel and re-enter instead.",
+  "vouchersNew": "New voucher",
+  "vouchersTypesJournal": "Journal",
+  "vouchersTypesPayment": "Payment",
+  "vouchersTypesReceipt": "Receipt",
+  "vouchersTypesContra": "Contra",
+  "vouchersTypesPurchase": "Purchase",
+  "vouchersTypesDebitNote": "Debit note",
+  "vouchersTypesSales": "Sales",
+  "vouchersTypesCreditNote": "Credit note",
+  "vouchersTypesGatewaySettlement": "Gateway settlement",
+  "vouchersTypesAssetPurchase": "Asset purchase",
+  "vouchersTypesDepreciation": "Depreciation",
+  "vouchersTypesAssetDisposal": "Asset sale",
+  "vouchersTypesExpenseClaim": "Expense claim",
+  "vouchersTypeHintsJournal": "Adjustments, credit sales and purchases, provisions.",
+  "vouchersTypeHintsPayment": "Money going out of cash or bank.",
+  "vouchersTypeHintsReceipt": "Money coming into cash or bank.",
+  "vouchersTypeHintsContra": "Between cash and bank accounts only.",
+  "vouchersNumber": "Number",
+  "vouchersReference": "Reference",
+  "vouchersAccount": "Account",
+  "vouchersAccounts": "Accounts",
+  "vouchersAmount": "Amount",
+  "vouchersAddLine": "Add line",
+  "vouchersDifference": "Difference",
+  "vouchersPost": "Post voucher",
+  "vouchersCancel": "Cancel voucher",
+  "vouchersCancelReason": "Reason for cancelling",
+  "vouchersCancelled": "Cancelled",
+  "vouchersPosted": "Posted",
+  "vouchersStatus": "Status",
+  "vouchersEmpty": "No vouchers in this period.",
+  "vouchersChooseAccount": "Choose account…",
+  "vouchersErrorsUnbalanced": "Debits and credits must be equal.",
+  "vouchersErrorsTooFewLines": "A voucher needs at least two lines.",
+  "vouchersErrorsZeroLine": "Every line needs an amount.",
+  "vouchersErrorsBothSides": "A line can be a debit or a credit, not both.",
+  "vouchersErrorsNegativeAmount": "Amounts can't be negative.",
+  "vouchersErrorsPaymentNeedsCashBankCredit": "A payment must credit a cash or bank account.",
+  "vouchersErrorsReceiptNeedsCashBankDebit": "A receipt must debit a cash or bank account.",
+  "vouchersErrorsContraOnlyCashBank": "A contra voucher can only use cash and bank accounts.",
+  "vouchersErrorsPeriodLocked": "This date is in a locked period.",
+  "vouchersErrorsPeriodClosed": "This financial year is closed.",
+  "vouchersErrorsBeforeBooksBegin": "This date is before your books begin.",
+  "vouchersErrorsAlreadyCancelled": "This voucher is already cancelled.",
+  "vouchersErrorsUnknownAccount": "One of the accounts no longer exists.",
+  "vouchersErrorsAccountArchived": "One of the accounts is archived.",
+  "vouchersNegativeWarning": "{account} will go below zero: {amount}. You can still post it.",
+  "@vouchersNegativeWarning": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsParticulars": "Particulars",
+  "reportsTradingIncome": "Sales & direct income",
+  "reportsTradingExpense": "Purchases & direct expenses",
+  "reportsGrossProfit": "Gross profit",
+  "reportsOtherIncome": "Indirect income",
+  "reportsOtherExpense": "Indirect expenses",
+  "reportsNetProfit": "Net profit",
+  "reportsNetLoss": "Net loss",
+  "reportsAssets": "Assets",
+  "reportsLiabilities": "Liabilities & capital",
+  "reportsProfitAndLoss": "Profit & loss account",
+  "reportsDifference": "Difference",
+  "reportsOpeningDifference": "Difference in opening balances",
+  "reportsOpening": "Opening balance",
+  "reportsClosing": "Closing balance",
+  "reportsNoData": "Nothing to show for this period.",
+  "reportsLedgerTitle": "Ledger: {account}",
+  "@reportsLedgerTitle": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsStockNote": "Closing stock is added once inventory arrives in phase 3.",
+  "reportsOpeningStock": "Opening stock",
+  "reportsClosingStock": "Closing stock",
+  "reportsBuilderTitle": "Report builder",
+  "reportsBuilderSubtitle": "Group and total sales, purchases, expenses, ledger entries or time any way you need; save it, or have it emailed.",
+  "reportsBuilderDataset": "Data",
+  "reportsBuilderDatasetsSales": "Sales",
+  "reportsBuilderDatasetsPurchases": "Purchases",
+  "reportsBuilderDatasetsExpenses": "Expenses",
+  "reportsBuilderDatasetsLedger": "Ledger entries",
+  "reportsBuilderDatasetsTime": "Timesheets",
+  "reportsBuilderGroupBy": "Group by (up to 3)",
+  "reportsBuilderMeasures": "Show",
+  "reportsBuilderDimsMonth": "Month",
+  "reportsBuilderDimsDay": "Day",
+  "reportsBuilderDimsCustomer": "Customer",
+  "reportsBuilderDimsItem": "Item",
+  "reportsBuilderDimsHsn": "HSN",
+  "reportsBuilderDimsState": "State",
+  "reportsBuilderDimsSupplier": "Supplier",
+  "reportsBuilderDimsCategory": "Category",
+  "reportsBuilderDimsEmployee": "Employee",
+  "reportsBuilderDimsProject": "Project",
+  "reportsBuilderDimsAccount": "Ledger",
+  "reportsBuilderDimsGroup": "Group",
+  "reportsBuilderDimsType": "Voucher type",
+  "reportsBuilderMeasureNamesQty": "Quantity",
+  "reportsBuilderMeasureNamesTaxable": "Taxable value",
+  "reportsBuilderMeasureNamesTax": "GST",
+  "reportsBuilderMeasureNamesTotal": "Total",
+  "reportsBuilderMeasureNamesDocuments": "Documents",
+  "reportsBuilderMeasureNamesAmount": "Amount",
+  "reportsBuilderMeasureNamesItc": "GST credit",
+  "reportsBuilderMeasureNamesDebit": "Debit",
+  "reportsBuilderMeasureNamesCredit": "Credit",
+  "reportsBuilderMeasureNamesNet": "Net",
+  "reportsBuilderMeasureNamesHours": "Hours",
+  "reportsBuilderMeasureNamesCost": "Cost",
+  "reportsBuilderMeasureNamesBillableValue": "Billable value",
+  "reportsBuilderPeriod": "Period",
+  "reportsBuilderPresetsToday": "Today",
+  "reportsBuilderPresetsYesterday": "Yesterday",
+  "reportsBuilderPresetsThisMonth": "This month",
+  "reportsBuilderPresetsLastMonth": "Last month",
+  "reportsBuilderPresetsThisQuarter": "This quarter",
+  "reportsBuilderPresetsLastQuarter": "Last quarter",
+  "reportsBuilderPresetsThisFy": "This financial year",
+  "reportsBuilderPresetsLastFy": "Last financial year",
+  "reportsBuilderPresetsCustom": "Choose dates",
+  "reportsBuilderRun": "Run",
+  "reportsBuilderCsv": "Download CSV",
+  "reportsBuilderSave": "Save report",
+  "reportsBuilderName": "Report name",
+  "reportsBuilderSchedule": "Email it",
+  "reportsBuilderFrequenciesNone": "Don't email",
+  "reportsBuilderFrequenciesDaily": "Every day (yesterday's figures)",
+  "reportsBuilderFrequenciesWeekly": "Every week (last Monday to Sunday)",
+  "reportsBuilderFrequenciesMonthly": "Every month (last month)",
+  "reportsBuilderHour": "At",
+  "reportsBuilderWeekday": "On",
+  "reportsBuilderWeekdays0": "Sunday",
+  "reportsBuilderWeekdays1": "Monday",
+  "reportsBuilderWeekdays2": "Tuesday",
+  "reportsBuilderWeekdays3": "Wednesday",
+  "reportsBuilderWeekdays4": "Thursday",
+  "reportsBuilderWeekdays5": "Friday",
+  "reportsBuilderWeekdays6": "Saturday",
+  "reportsBuilderDay": "On day (1–28)",
+  "reportsBuilderRecipients": "Email to (separate with commas)",
+  "reportsBuilderSaved": "Saved.",
+  "reportsBuilderTotal": "Total",
+  "reportsBuilderNoRows": "No data for this period.",
+  "reportsBuilderSavedTitle": "Saved reports",
+  "reportsBuilderNextRun": "Next email: {date}",
+  "@reportsBuilderNextRun": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsBuilderLastError": "Last run failed: {error}",
+  "@reportsBuilderLastError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsBuilderDelete": "Delete",
+  "reportsBuilderNone": "No saved reports yet.",
+  "reportsErrorsUnknownDataset": "Choose what to report on.",
+  "reportsErrorsUnknownMeasure": "Choose at least one figure to show.",
+  "reportsErrorsUnknownDimension": "That grouping isn't available here.",
+  "reportsErrorsInvalidPeriod": "Check the dates.",
+  "reportsErrorsRecipientsRequired": "Add at least one email address.",
+  "reportsErrorsInvalidHour": "Choose a time.",
+  "reportsErrorsInvalidWeekday": "Choose a day of the week.",
+  "reportsErrorsInvalidDay": "Choose a day from 1 to 28.",
+  "reportsErrorsUnknownFilter": "That filter isn't available here.",
+  "fyTitle": "Financial years",
+  "fySubtitle": "Lock a period once its books are final — for example after filing GST returns. Nobody can post or cancel entries on or before the lock date.",
+  "fyYear": "Year",
+  "fyPeriod": "Period",
+  "fyLockedUpTo": "Locked up to",
+  "fyOpen": "Open",
+  "fyLock": "Lock",
+  "fyUnlock": "Remove lock",
+  "fyErrorsLockOutsideYear": "The lock date must fall inside this financial year.",
+  "appConnectTitle": "Connect this device",
+  "appConnectSubtitle": "Sign in once with your Varchasv account. After that the app works without internet and syncs whenever you're online.",
+  "appServer": "Server address",
+  "appConnect": "Connect",
+  "appConnecting": "Connecting…",
+  "appNoBusiness": "This account isn't part of any business yet. Create one on the website first.",
+  "appCantReach": "Can't reach the server. Check the address and your internet connection.",
+  "appSyncTitle": "Sync",
+  "appSyncNow": "Sync now",
+  "appLastSync": "Last synced {time}",
+  "@appLastSync": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appNeverSynced": "Not synced yet",
+  "appPending": "{count, plural, =0 {Everything is uploaded} one {{count} change waiting to upload} other {{count} changes waiting to upload}}",
+  "@appPending": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "appRefused": "{count, plural, one {{count} change was refused by the server} other {{count} changes were refused by the server}}",
+  "@appRefused": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "appRetry": "Try refused changes again",
+  "appOffline": "Offline — your work is saved on this device and will upload later.",
+  "appSyncing": "Syncing…",
+  "appDevice": "This device",
+  "appDeviceCode": "Device code {code}",
+  "@appDeviceCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "appBusiness": "Business",
+  "appSignOut": "Sign out of this device",
+  "appSignOutWarning": "{count, plural, =0 {This removes the local copy of your books from this device.} one {{count} change hasn't uploaded yet and will be lost.} other {{count} changes haven't uploaded yet and will be lost.}}",
+  "@appSignOutWarning": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "appBadgePending": "Waiting to upload",
+  "appBadgeFailed": "Refused",
+  "appBadgeSynced": "Uploaded",
+  "appNoVouchers": "No vouchers yet. Tap + to add one.",
+  "appAddAccount": "Add account",
+  "appNoPermission": "You don't have permission to do this.",
+  "appToday": "Today",
+  "appPreviousDay": "Previous day",
+  "appNextDay": "Next day",
+  "appNotSyncedYet": "Waiting to sync",
+  "appFieldTitle": "Field work",
+  "appFieldNewOrder": "New order",
+  "appFieldNewClaim": "New expense claim",
+  "appFieldOrders": "Orders from this device",
+  "appFieldClaims": "Claims from this device",
+  "appFieldSentAs": "Uploaded as {number}",
+  "@appFieldSentAs": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "appFieldApprox": "About ₹{amount} with GST; the final amount is worked out on upload",
+  "@appFieldApprox": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "appFieldAddItem": "Add item",
+  "appFieldQty": "Qty",
+  "appFieldRate": "Rate",
+  "appFieldSave": "Save",
+  "appFieldSaved": "Saved on this device; it uploads when you're online.",
+  "appFieldNone": "Nothing yet.",
+  "appOverviewTitle": "Overview",
+  "appOverviewAsOf": "Figures as of {time}",
+  "@appOverviewAsOf": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appOverviewOffline": "Showing the figures from {time}. Connect to the internet to refresh.",
+  "@appOverviewOffline": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appOverviewNever": "Connect to the internet to see today's figures.",
+  "appOverviewRefresh": "Refresh",
+  "appApprovalsTitle": "Approvals",
+  "appApprovalsNone": "Nothing waiting for you.",
+  "appApprovalsHours": "{project} · {hours} h",
+  "@appApprovalsHours": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "appApprovalsNeedOnline": "Approvals need the internet.",
+  "itemsTitle": "Items",
+  "itemsSubtitle": "Goods you stock and services you buy or sell, with HSN/SAC and GST rate.",
+  "itemsNew": "New item",
+  "itemsName": "Item name",
+  "itemsKind": "Type",
+  "itemsGoods": "Goods",
+  "itemsService": "Service",
+  "itemsSku": "SKU / code",
+  "itemsBarcode": "Barcode",
+  "itemsHsn": "HSN / SAC",
+  "itemsGstRate": "GST rate",
+  "itemsUom": "Unit",
+  "itemsPurchaseRate": "Purchase rate",
+  "itemsSaleRate": "Sale rate",
+  "itemsMrp": "MRP",
+  "itemsReorderLevel": "Reorder level",
+  "itemsReorderQty": "Reorder quantity",
+  "itemsTrackBatches": "Track batch numbers and expiry",
+  "itemsInStock": "In stock",
+  "itemsEmpty": "No items yet.",
+  "itemsErrorsInvalidHsn": "An HSN code has 4, 6 or 8 digits.",
+  "itemsErrorsInvalidSac": "A SAC code has 6 digits starting with 99.",
+  "itemsErrorsItemNameTaken": "An item with this name already exists.",
+  "itemsErrorsSkuTaken": "Another item already uses this code.",
+  "itemsErrorsUnknownUom": "Choose a unit.",
+  "itemsRecipeOnSale": "Sold from its recipe (dish / made to order)",
+  "itemsRecipeOnSaleHint": "Selling it uses up the ingredients in its BOM instead of its own stock.",
+  "itemsLeadTimeDays": "Lead time (days)",
+  "stockTitle": "Stock summary",
+  "stockSubtitle": "Quantity and value of every item. Valued by {method}.",
+  "@stockSubtitle": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "stockMethodAverage": "moving average",
+  "stockMethodFifo": "FIFO (first in, first out)",
+  "stockWarehouse": "Warehouse",
+  "stockAllWarehouses": "All warehouses",
+  "stockQty": "Quantity",
+  "stockRate": "Rate",
+  "stockValue": "Value",
+  "stockTotalValue": "Total stock value",
+  "stockBelowReorder": "Below reorder level",
+  "stockReorderTitle": "Items to reorder",
+  "stockReorderEmpty": "Nothing is below its reorder level.",
+  "stockSuggested": "Suggested order",
+  "stockLedgerTitle": "Stock ledger: {item}",
+  "@stockLedgerTitle": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "stockIn": "In",
+  "stockOut": "Out",
+  "stockSourceStockJournal": "Stock journal",
+  "stockSourceGrn": "Goods receipt",
+  "stockSourcePurchaseBill": "Purchase bill",
+  "stockSourcePurchaseReturn": "Purchase return",
+  "stockNegativeWarning": "Stock of an item went below zero. Check for a missing purchase entry.",
+  "sjTitle": "Stock journals",
+  "sjSubtitle": "Opening stock, physical-count adjustments, transfers between warehouses, and consumption.",
+  "sjNew": "New stock journal",
+  "sjKindsOpening": "Opening stock",
+  "sjKindsAdjustment": "Adjustment",
+  "sjKindsTransfer": "Transfer",
+  "sjKindsIssue": "Issue / consumption",
+  "sjKindHintsOpening": "Stock you had when your books began. Enter the quantity and cost.",
+  "sjKindHintsAdjustment": "Correct stock after a physical count: add or remove quantity.",
+  "sjKindHintsTransfer": "Move goods between warehouses at their current cost.",
+  "sjKindHintsIssue": "Goods used up in the business (samples, own use, production).",
+  "sjDirection": "Add / remove",
+  "sjAdd": "Add",
+  "sjRemove": "Remove",
+  "sjToWarehouse": "To warehouse",
+  "sjBatch": "Batch",
+  "sjExpiry": "Expiry",
+  "sjPost": "Post stock journal",
+  "sjErrorsRateRequired": "Enter the cost rate for opening stock.",
+  "sjErrorsServiceHasNoStock": "Services don't have stock.",
+  "sjErrorsTransferNeedsTwoWarehouses": "Choose two different warehouses.",
+  "sjErrorsBatchRequired": "This item tracks batches — enter a batch number.",
+  "sjErrorsQtyMustBePositive": "Quantities must be more than zero.",
+  "purchaseSupplier": "Supplier",
+  "purchaseChooseSupplier": "Choose supplier…",
+  "purchaseItem": "Item",
+  "purchaseChooseItem": "Choose item…",
+  "purchaseQty": "Qty",
+  "purchaseRate": "Rate",
+  "purchaseDiscount": "Discount",
+  "purchaseGst": "GST %",
+  "purchaseAmount": "Amount",
+  "purchaseTaxable": "Taxable value",
+  "purchaseTotal": "Total",
+  "purchaseStatus": "Status",
+  "purchaseStatusesOpen": "Open",
+  "purchaseStatusesPartial": "Partly received",
+  "purchaseStatusesReceived": "Received",
+  "purchaseStatusesClosed": "Closed",
+  "purchaseStatusesCancelled": "Cancelled",
+  "purchaseStatusesPosted": "Posted",
+  "purchaseStatusesBilled": "Billed",
+  "purchaseOrdersTitle": "Purchase orders",
+  "purchaseOrdersSubtitle": "What you've ordered from suppliers and how much has arrived.",
+  "purchaseOrdersNew": "New purchase order",
+  "purchaseOrdersExpectedOn": "Expected by",
+  "purchaseOrdersOrdered": "Ordered",
+  "purchaseOrdersReceived": "Received",
+  "purchaseOrdersBilled": "Billed",
+  "purchaseOrdersReceive": "Receive goods",
+  "purchaseOrdersBill": "Record bill",
+  "purchaseOrdersClose": "Close order",
+  "purchaseReceiptsTitle": "Goods receipts",
+  "purchaseReceiptsSubtitle": "Goods that arrived (GRN). Stock goes up on receipt; the bill comes later.",
+  "purchaseReceiptsNew": "New goods receipt",
+  "purchaseReceiptsChallan": "Supplier challan no.",
+  "purchaseReceiptsBill": "Record bill",
+  "purchaseReceiptsFromOrder": "Against order {number}",
+  "@purchaseReceiptsFromOrder": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseBillsTitle": "Purchase bills",
+  "purchaseBillsSubtitle": "Supplier invoices. Each one posts to purchases, input GST and the supplier's account.",
+  "purchaseBillsNew": "New purchase bill",
+  "purchaseBillsInvoiceNo": "Supplier invoice no.",
+  "purchaseBillsInvoiceDate": "Supplier invoice date",
+  "purchaseBillsPostingDate": "Posting date",
+  "purchaseBillsDueOn": "Due on",
+  "purchaseBillsReverseCharge": "Reverse charge (tax paid by us)",
+  "purchaseBillsReturn": "Return goods",
+  "purchaseBillsReturned": "Returned",
+  "purchaseBillsPost": "Post bill",
+  "purchaseBillsRateWarning": "The bill rate differs from the goods receipt on line {line}. Stock stays at the receipt rate.",
+  "@purchaseBillsRateWarning": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseReturnsTitle": "Purchase returns",
+  "purchaseReturnsSubtitle": "Goods sent back to suppliers (debit notes).",
+  "purchaseReturnsNew": "Return goods",
+  "purchaseReturnsReason": "Reason",
+  "purchaseReturnsPost": "Post debit note",
+  "purchaseReturnsBillNo": "Against bill {number}",
+  "@purchaseReturnsBillNo": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseErrorsNotASupplier": "Choose an account under Sundry Creditors.",
+  "purchaseErrorsUnknownSupplier": "Choose a supplier.",
+  "purchaseErrorsOverReceipt": "That's more than is still due on the order.",
+  "purchaseErrorsOverBilling": "That's more than was received and not yet billed.",
+  "purchaseErrorsOverReturn": "That's more than was billed and not yet returned.",
+  "purchaseErrorsDuplicateSupplierInvoice": "This supplier invoice has already been booked.",
+  "purchaseErrorsBillHasReturns": "Cancel the returns against this bill first.",
+  "purchaseErrorsReceiptIsBilled": "This receipt has been billed; cancel the bill first.",
+  "purchaseErrorsOrderHasReceipts": "Goods were received against this order; close it instead.",
+  "purchaseErrorsOrderNotOpen": "This order is closed.",
+  "purchaseErrorsInvoiceAfterPostingDate": "The supplier's invoice date can't be after the posting date.",
+  "purchaseErrorsNoLines": "Add at least one line.",
+  "purchaseErrorsItemArchived": "One of the items is archived.",
+  "purchaseReadButton": "Read bill",
+  "purchaseReadHint": "Photo or PDF of the supplier's bill: the form is filled in for you to check.",
+  "purchaseReadReading": "Reading the bill…",
+  "purchaseReadDone": "Filled in from the bill. Please check every line before saving.",
+  "purchaseReadUnmatched": "Choose the item for: {items}.",
+  "@purchaseReadUnmatched": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseReadDemo": "Automatic reading isn't set up; please type the bill.",
+  "purchaseReadNone": "Couldn't read this bill; please type it.",
+  "inventorySettingsTitle": "Inventory settings",
+  "inventorySettingsValuation": "Stock valuation method",
+  "inventorySettingsValuationHint": "How issued and remaining stock is valued. Changing it revalues all stock from the beginning.",
+  "inventorySettingsWarehouses": "Warehouses",
+  "inventorySettingsAddWarehouse": "Add warehouse",
+  "inventorySettingsWarehouseName": "Warehouse name",
+  "inventorySettingsDefault": "Default",
+  "inventorySettingsNameTaken": "A warehouse with this name already exists.",
+  "salesCustomer": "Customer",
+  "salesChooseCustomer": "Choose customer…",
+  "salesPlaceOfSupply": "Place of supply",
+  "salesExport": "Export",
+  "salesSez": "SEZ customer",
+  "salesLut": "Under LUT (without tax)",
+  "salesStatusesDelivered": "Delivered",
+  "salesStatusesInvoiced": "Invoiced",
+  "salesStatusesAccepted": "Accepted",
+  "salesStatusesDeclined": "Declined",
+  "salesStatusesConverted": "Converted",
+  "salesStatusesExpired": "Expired",
+  "salesOrdersTitle": "Sales orders",
+  "salesOrdersSubtitle": "What customers have ordered and how much has gone out.",
+  "salesOrdersNew": "New sales order",
+  "salesOrdersDeliverBy": "Deliver by",
+  "salesOrdersCustomerRef": "Customer's PO no.",
+  "salesOrdersOrdered": "Ordered",
+  "salesOrdersDelivered": "Delivered",
+  "salesOrdersInvoiced": "Invoiced",
+  "salesOrdersDeliver": "Deliver goods",
+  "salesOrdersInvoice": "Create invoice",
+  "salesOrdersClose": "Close order",
+  "salesDeliveriesTitle": "Delivery challans",
+  "salesDeliveriesSubtitle": "Goods sent out before (or without) an invoice. Stock goes down on delivery.",
+  "salesDeliveriesNew": "New delivery challan",
+  "salesDeliveriesInvoice": "Create invoice",
+  "salesDeliveriesFromOrder": "Against order {number}",
+  "@salesDeliveriesFromOrder": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "salesInvoicesTitle": "Sales invoices",
+  "salesInvoicesSubtitle": "Tax invoices. Each one posts to sales, output GST and the customer's account.",
+  "salesInvoicesNew": "New invoice",
+  "salesInvoicesDueOn": "Due on",
+  "salesInvoicesPost": "Save invoice",
+  "salesInvoicesPrint": "Print",
+  "salesInvoicesCreditNote": "Credit note / return",
+  "salesInvoicesReturned": "Returned",
+  "salesInvoicesWarningsCreditLimitExceeded": "This takes the customer over their credit limit ({detail} outstanding).",
+  "@salesInvoicesWarningsCreditLimitExceeded": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "salesInvoicesWarningsEwayBillRequired": "Goods worth {detail} — an e-way bill is needed before they move.",
+  "@salesInvoicesWarningsEwayBillRequired": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "salesInvoicesWarningsMissingHsn": "Line {lineNo} has no HSN code; it's required on tax invoices.",
+  "@salesInvoicesWarningsMissingHsn": {
+    "placeholders": {
+      "lineNo": {
+        "type": "String"
+      }
+    }
+  },
+  "salesInvoicesWarningsNegativeStock": "Some stock went below zero. Check for a missing purchase entry.",
+  "salesCreditNotesTitle": "Credit notes",
+  "salesCreditNotesSubtitle": "Sales returns and price reductions after sale.",
+  "salesCreditNotesNew": "Credit note",
+  "salesCreditNotesReason": "Reason",
+  "salesCreditNotesGoodsReturned": "Goods returned to stock",
+  "salesCreditNotesPriceReduction": "Price reduction only (no goods back)",
+  "salesCreditNotesCreditRate": "Credit per unit",
+  "salesCreditNotesPost": "Post credit note",
+  "salesCreditNotesAgainstInvoice": "Against invoice {number}",
+  "@salesCreditNotesAgainstInvoice": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "salesErrorsNotACustomer": "Choose an account under Sundry Debtors.",
+  "salesErrorsUnknownCustomer": "Choose a customer.",
+  "salesErrorsOverDelivery": "That's more than is still due on the order.",
+  "salesErrorsOverInvoicing": "That's more than was delivered and not yet invoiced.",
+  "salesErrorsOverReturn": "That's more than was invoiced and not yet returned.",
+  "salesErrorsInvoiceHasCreditNotes": "Cancel the credit notes against this invoice first.",
+  "salesErrorsDeliveryIsInvoiced": "This challan has been invoiced; cancel the invoice first.",
+  "salesErrorsOrderHasDeliveries": "Goods went out against this order; close it instead.",
+  "salesErrorsCancelIrnFirst": "Cancel the e-invoice (IRN) first.",
+  "salesErrorsCreditAboveInvoiceRate": "The credit can't be more than the invoiced rate.",
+  "salesErrorsRateRequired": "Enter the credit per unit.",
+  "salesErrorsQuotationNotOpen": "This quotation has already been converted or closed.",
+  "salesErrorsQuotationConverted": "This quotation has been converted; cancel the order or invoice made from it first.",
+  "salesErrorsQuotationCustomerMismatch": "The quotation is for a different customer.",
+  "salesErrorsValidUntilBeforeDate": "“Valid until” can't be before the quotation date.",
+  "salesErrorsCancelEwbFirst": "Cancel the e-way bill first.",
+  "salesErrorsGstr1FiledForPeriod": "GSTR-1 for this month is already filed. Date it in the current month, or amend on the GST portal.",
+  "salesQuotationsTitle": "Quotations",
+  "salesQuotationsSubtitle": "Price quotes for customers. No stock or accounts effect until converted.",
+  "salesQuotationsNew": "New quotation",
+  "salesQuotationsSave": "Save quotation",
+  "salesQuotationsValidUntil": "Valid until",
+  "salesQuotationsToOrder": "Convert to order",
+  "salesQuotationsToInvoice": "Convert to invoice",
+  "salesQuotationsAccept": "Mark accepted",
+  "salesQuotationsDecline": "Mark declined",
+  "salesQuotationsPrint": "Print / PDF",
+  "salesQuotationsConvertedTo": "Converted to {kind, select, order {order} other {invoice}}",
+  "@salesQuotationsConvertedTo": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      },
+      "invoice": {
+        "type": "String"
+      }
+    }
+  },
+  "salesQuotationsFromQuotation": "From quotation {number}",
+  "@salesQuotationsFromQuotation": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "salesQuotationsTerms": "Terms",
+  "einvoiceTitle": "e-Invoice",
+  "einvoiceStatusNotRequired": "Not required",
+  "einvoiceStatusPending": "IRN pending",
+  "einvoiceStatusGenerated": "IRN generated",
+  "einvoiceStatusCancelled": "IRN cancelled",
+  "einvoiceStatusFailed": "IRN failed",
+  "einvoiceGenerate": "Generate IRN",
+  "einvoiceCancel": "Cancel IRN",
+  "einvoiceCancelHint": "An IRN can only be cancelled within 24 hours of generation.",
+  "einvoiceReasons1": "Duplicate",
+  "einvoiceReasons2": "Data entry mistake",
+  "einvoiceReasons3": "Order cancelled",
+  "einvoiceReasons4": "Other",
+  "einvoiceRemark": "Remark",
+  "einvoiceIrn": "IRN",
+  "einvoiceAckNo": "Ack. no.",
+  "einvoiceAckDate": "Ack. date",
+  "einvoiceSimulator": "Test mode — IRNs come from the built-in simulator until a GST provider is connected.",
+  "einvoiceErrorsEinvoiceBuyerGstinRequired": "The customer has no GSTIN; e-invoices are only for registered buyers and exports.",
+  "einvoiceErrorsEinvoiceInvalidDocNumber": "The invoice number isn't valid for the IRP.",
+  "einvoiceErrorsEinvoiceInvalidPincode": "Add a valid PIN code for the customer and your branch.",
+  "einvoiceErrorsEinvoiceAddressRequired": "Add addresses for the customer and your branch.",
+  "einvoiceErrorsEinvoiceInvalidHsn": "Every item needs an HSN code.",
+  "einvoiceErrorsEinvoiceTotalsMismatch": "The totals don't add up.",
+  "einvoiceErrorsBranchGstinRequired": "Add your branch's GSTIN first.",
+  "einvoiceErrorsDuplicateIrn": "The IRP already has this invoice.",
+  "einvoiceErrorsIrnCancelWindowPassed": "The 24 hours for cancelling this IRN have passed. Issue a credit note instead.",
+  "einvoiceErrorsIrnAlreadyGenerated": "The IRN has already been generated.",
+  "einvoiceErrorsCancelEwbFirst": "Cancel the e-way bill first.",
+  "ewbTitle": "e-Way bill",
+  "ewbGenerate": "Generate e-way bill",
+  "ewbVehicleNo": "Vehicle no.",
+  "ewbDistance": "Distance (km)",
+  "ewbNumber": "EWB no.",
+  "ewbValidUpto": "Valid until",
+  "ewbErrorsInvalidVehicleNo": "That doesn't look like a vehicle number (e.g. MH12AB1234).",
+  "ewbErrorsInvalidDistance": "Enter the distance in km.",
+  "ewbErrorsEwbExtensionWindow": "An e-way bill can only be extended from 8 hours before to 8 hours after it expires.",
+  "ewbErrorsEwbCancelWindowPassed": "The 24 hours for cancelling this e-way bill have passed.",
+  "ewbErrorsEwbExpired": "This e-way bill has expired; extend it instead.",
+  "ewbErrorsNoActiveEwb": "There's no active e-way bill on this invoice.",
+  "ewbErrorsEwbAlreadyGenerated": "An e-way bill is already active on this invoice.",
+  "ewbErrorsInvalidPincode": "Enter a 6-digit PIN code.",
+  "ewbStatusActive": "Active",
+  "ewbStatusCancelled": "Cancelled",
+  "ewbChangeVehicle": "Change vehicle",
+  "ewbExtend": "Extend validity",
+  "ewbCancel": "Cancel e-way bill",
+  "ewbNewVehicle": "New vehicle no.",
+  "ewbCurrentPlace": "Current place",
+  "ewbCurrentPincode": "Current PIN code",
+  "ewbRemainingKm": "Distance left (km)",
+  "ewbReason": "Reason",
+  "ewbRemark": "Remark",
+  "ewbSave": "Save",
+  "ewbExtendHint": "Allowed from 8 hours before to 8 hours after the e-way bill expires.",
+  "ewbCancelHint": "Allowed within 24 hours of generation, if the goods haven't moved.",
+  "ewbCancelledNote": "E-way bill {number} was cancelled. You can generate a new one.",
+  "@ewbCancelledNote": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "ewbVehicleReasons1": "Vehicle breakdown",
+  "ewbVehicleReasons2": "Transshipment",
+  "ewbVehicleReasons3": "Other",
+  "ewbVehicleReasons4": "First time",
+  "ewbExtendReasons1": "Natural calamity",
+  "ewbExtendReasons2": "Law and order",
+  "ewbExtendReasons4": "Transshipment",
+  "ewbExtendReasons5": "Accident",
+  "ewbExtendReasons99": "Other",
+  "ewbCancelReasons1": "Duplicate",
+  "ewbCancelReasons2": "Order cancelled",
+  "ewbCancelReasons3": "Data entry mistake",
+  "ewbCancelReasons4": "Other",
+  "printTaxInvoice": "Tax Invoice",
+  "printCreditNote": "Credit Note",
+  "printOriginal": "Original for recipient",
+  "printBillTo": "Bill to",
+  "printShipTo": "Ship to",
+  "printInvoiceNo": "Invoice no.",
+  "printInvoiceDate": "Invoice date",
+  "printSno": "#",
+  "printHsn": "HSN/SAC",
+  "printTaxSummary": "Tax summary",
+  "printRate": "Rate",
+  "printAmountInWords": "Amount in words",
+  "printBank": "Bank details",
+  "printTerms": "Terms & conditions",
+  "printForCompany": "For {company}",
+  "@printForCompany": {
+    "placeholders": {
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "printSignatory": "Authorised signatory",
+  "printComputerGenerated": "This is a computer-generated invoice.",
+  "printReverseCharge": "Tax payable on reverse charge",
+  "printExportLut": "Supply meant for export under LUT without payment of IGST",
+  "printQuotation": "Quotation",
+  "printQuotationNo": "Quotation no.",
+  "printQuotationDate": "Quotation date",
+  "printQuotedTo": "Quoted to",
+  "printComputerGeneratedQuote": "This is a computer-generated quotation. Prices are valid until the date shown.",
+  "outstandingReceivablesTitle": "Receivables",
+  "outstandingReceivablesSubtitle": "What customers owe you, by age. Receipts settle the oldest bills first.",
+  "outstandingPayablesTitle": "Payables",
+  "outstandingPayablesSubtitle": "What you owe suppliers, by age. Payments settle the oldest bills first.",
+  "outstandingParty": "Party",
+  "outstandingBalance": "Balance",
+  "outstandingNotDue": "Not yet due",
+  "outstandingD030": "1–30 days",
+  "outstandingD3160": "31–60 days",
+  "outstandingD6190": "61–90 days",
+  "outstandingD90plus": "Over 90 days",
+  "outstandingAdvance": "Advance",
+  "outstandingOpenItems": "Open bills",
+  "outstandingOverdue": "{days, plural, =0 {due} one {{days} day overdue} other {{days} days overdue}}",
+  "@outstandingOverdue": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      },
+      "days": {
+        "type": "num"
+      }
+    }
+  },
+  "outstandingNone": "Nothing outstanding.",
+  "returnsTitle": "GST returns",
+  "returnsSubtitle": "GSTR-1 and GSTR-3B from your invoices and bills. File them here, or download the JSON for the GST portal's offline tool.",
+  "returnsPeriod": "Tax period",
+  "returnsGstr1": "GSTR-1",
+  "returnsGstr3b": "GSTR-3B",
+  "returnsDownload": "Download JSON",
+  "returnsSection": "Section",
+  "returnsCount": "Invoices",
+  "returnsTaxable": "Taxable value",
+  "returnsTax": "Tax",
+  "returnsB2b": "B2B — registered customers",
+  "returnsB2cl": "B2C large — other state, over ₹1 lakh",
+  "returnsB2cs": "B2C small",
+  "returnsExp": "Exports",
+  "returnsCdn": "Credit notes",
+  "returnsCancelled": "Cancelled invoices (in document summary)",
+  "returnsOutward": "3.1(a) Outward taxable supplies",
+  "returnsZeroRated": "3.1(b) Zero-rated (exports, SEZ)",
+  "returnsNil": "3.1(c) Nil-rated / exempt",
+  "returnsRcm": "3.1(d) Inward supplies on reverse charge",
+  "returnsItc": "4. Input tax credit",
+  "returnsSetOff": "6.1 Payment of tax",
+  "returnsHead": "Tax head",
+  "returnsLiability": "Tax due",
+  "returnsPaidByCredit": "Paid by credit",
+  "returnsCash": "Pay in cash",
+  "returnsCarryForward": "Credit carried forward",
+  "returnsFilingNote": "Filing goes through your GST provider. Test mode uses the built-in simulator until a provider is connected.",
+  "gstSettingsTitle": "GST & invoicing",
+  "gstSettingsEinvoice": "Generate e-invoices (IRN)",
+  "gstSettingsEinvoiceHint": "Compulsory once your turnover has crossed ₹5 crore in any year since 2017-18.",
+  "gstSettingsEwbThreshold": "E-way bill needed above (₹)",
+  "gstSettingsBilingual": "Print invoices, payslips and Form 16 in two languages",
+  "gstSettingsPrintLanguage": "Second language on prints",
+  "gstSettingsTerms": "Invoice terms & conditions",
+  "gstSettingsBank": "Bank details on invoices",
+  "importTitle": "Import data",
+  "importSubtitle": "Bring customers, suppliers and items across from a spreadsheet or from Tally.",
+  "importParties": "Customers & suppliers (CSV)",
+  "importItems": "Items (CSV)",
+  "importTally": "Tally XML",
+  "importTemplate": "Download sample CSV",
+  "importTallyHint": "In Tally: Display → List of Accounts → Alt+E (Export), format XML. Include stock items.",
+  "importChoose": "Choose file",
+  "importPreview": "Check file",
+  "importCommit": "Import {count, plural, one {{count} row} other {{count} rows}}",
+  "@importCommit": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "importRow": "Row",
+  "importStatus": "Result",
+  "importCreate": "Will be created",
+  "importExists": "Already exists — skipped",
+  "importDone": "Imported.",
+  "filingTitle": "File on the GST portal",
+  "filingPortal": "GST portal connection",
+  "filingPortalHint": "Turn on “API access” in your GST portal profile first. The session lasts about 6 hours.",
+  "filingUsername": "GST portal username",
+  "filingSendOtp": "Send OTP",
+  "filingOtp": "OTP",
+  "filingConnect": "Connect",
+  "filingConnected": "Connected as {username} until {time}",
+  "@filingConnected": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "filingDisconnect": "Disconnect",
+  "filingSimulatorOtp": "Test mode: the OTP is {otp}.",
+  "@filingSimulatorOtp": {
+    "placeholders": {
+      "otp": {
+        "type": "String"
+      }
+    }
+  },
+  "filingUpload": "Upload",
+  "filingUploadAgain": "Upload again",
+  "filingUploaded": "Uploaded {time}",
+  "@filingUploaded": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "filingGetOtp": "Send EVC OTP",
+  "filingEvcHint": "The OTP goes to your authorised signatory's mobile.",
+  "filingFile": "File with EVC",
+  "filingFiled": "Filed {time}",
+  "@filingFiled": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "filingArn": "ARN",
+  "filingNotUploaded": "Not uploaded",
+  "filingLocked": "Invoices and credit notes for a month are locked once its GSTR-1 is filed.",
+  "filingCashNote": "Keep {amount} in your electronic cash ledger before filing (challan on the GST portal).",
+  "@filingCashNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "filingErrorsGstSessionRequired": "Connect to the GST portal first.",
+  "filingErrorsGstSessionExpired": "The GST portal session expired. Connect again.",
+  "filingErrorsInvalidOtp": "That OTP isn't right.",
+  "filingErrorsInvalidPortalUsername": "Enter your GST portal username.",
+  "filingErrorsUploadFirst": "Upload the return first.",
+  "filingErrorsBooksChangedSinceUpload": "Your books changed after the upload. Upload again, then file.",
+  "filingErrorsReturnAlreadyFiled": "This return is already filed.",
+  "filingErrorsCompanyPanRequired": "Add your business PAN under Company & branches.",
+  "filingErrorsInvalidPan": "The business PAN isn't valid.",
+  "filingErrorsBranchGstinRequired": "Add your head office's GSTIN first.",
+  "hrEmployeesTitle": "Employees",
+  "hrEmployeesSubtitle": "Your team, their pay and statutory details.",
+  "hrEmployeesNew": "Add employee",
+  "hrEmployeesNone": "No employees yet.",
+  "hrSectionsPersonal": "Personal",
+  "hrSectionsJob": "Job",
+  "hrSectionsStatutory": "PF, ESI and tax",
+  "hrSectionsBank": "Salary payment",
+  "hrSectionsSalary": "Salary structure",
+  "hrCode": "Employee code",
+  "hrCodeHint": "Leave blank to number automatically",
+  "hrName": "Full name",
+  "hrNameHi": "Name in Hindi (optional)",
+  "hrGender": "Gender",
+  "hrGendersMale": "Male",
+  "hrGendersFemale": "Female",
+  "hrGendersOther": "Other",
+  "hrDob": "Date of birth",
+  "hrJoinedOn": "Joined on",
+  "hrLeftOn": "Left on",
+  "hrFixedTerm": "Fixed-term employee",
+  "hrDepartment": "Department",
+  "hrDesignation": "Designation",
+  "hrWorkState": "Works in (state)",
+  "hrWorkStateHint": "Decides professional tax",
+  "hrPhone": "Mobile",
+  "hrEmail": "Email",
+  "hrAddress": "Address",
+  "hrCity": "City",
+  "hrPincode": "PIN code",
+  "hrPan": "PAN",
+  "hrAadhaarLast4": "Aadhaar (last 4 digits only)",
+  "hrUan": "UAN",
+  "hrEsiNumber": "ESI IP number",
+  "hrPfMember": "PF member",
+  "hrEpsEligible": "In the pension scheme (EPS)",
+  "hrPfOnActual": "PF on full wages (above ₹15,000)",
+  "hrDisabled": "Person with disability (ESI up to ₹25,000)",
+  "hrTaxRegime": "Tax regime",
+  "hrRegimesNew": "New regime",
+  "hrRegimesOld": "Old regime",
+  "hrMetro": "Lives in a metro city (for HRA)",
+  "hrPaymentMode": "Paid by",
+  "hrPaymentModesBank": "Bank transfer",
+  "hrPaymentModesCash": "Cash",
+  "hrPaymentModesCheque": "Cheque",
+  "hrBankName": "Bank",
+  "hrBankIfsc": "IFSC",
+  "hrBankAccount": "Account number",
+  "hrBankAccountHint": "Stored encrypted. On file: ending {last4}",
+  "@hrBankAccountHint": {
+    "placeholders": {
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "hrMonthlyGross": "Monthly gross",
+  "hrStatus": "Status",
+  "hrStatusesActive": "Active",
+  "hrStatusesLeft": "Left",
+  "hrSave": "Save",
+  "hrSaved": "Saved",
+  "hrCreate": "Add employee",
+  "hrSalaryTitle": "Salary structure",
+  "hrSalaryEffectiveFrom": "Effective from",
+  "hrSalaryComponent": "Component",
+  "hrSalaryMonthly": "Monthly (₹)",
+  "hrSalaryPfWage": "Basic/DA (PF wage)",
+  "hrSalaryHra": "HRA",
+  "hrSalaryEsiExcluded": "Not ESI wages",
+  "hrSalaryAdd": "Add component",
+  "hrSalaryRevise": "Save revision",
+  "hrSalaryHistory": "Earlier structures",
+  "hrSalaryGross": "Monthly gross",
+  "hrSalaryAnnual": "Yearly",
+  "hrSalaryDefaultsBasic": "Basic",
+  "hrSalaryDefaultsHra": "HRA",
+  "hrSalaryDefaultsSpecial": "Special allowance",
+  "hrDeclarationTitle": "Tax declaration",
+  "hrDeclarationHint": "Used for TDS. Deductions other than the standard deduction apply only in the old regime.",
+  "hrDeclarationFy": "Financial year",
+  "hrDeclarationRentPaid": "Rent paid in the year",
+  "hrDeclarationC80": "80C investments (PF is added automatically)",
+  "hrDeclarationCcd1b": "80CCD(1B) NPS",
+  "hrDeclarationD80": "80D health insurance",
+  "hrDeclarationHomeLoanInterest": "Home loan interest",
+  "hrDeclarationOtherDeductions": "Other deductions (80E, 80G…)",
+  "hrDeclarationOtherIncome": "Other income",
+  "hrDeclarationPreviousEmployerSalary": "Salary from previous employer this year",
+  "hrDeclarationPreviousEmployerTds": "TDS already deducted this year (previous employer, or before Varchasv)",
+  "hrDeclarationSave": "Save declaration",
+  "hrAttendanceTitle": "Attendance",
+  "hrAttendanceSubtitle": "Unmarked working days count as present. Click a day to mark it absent, then half day, then present again.",
+  "hrAttendanceLegendPresent": "Present",
+  "hrAttendanceLegendAbsent": "Absent",
+  "hrAttendanceLegendHalfDay": "Half day",
+  "hrAttendanceLegendLeave": "On leave",
+  "hrAttendanceLegendWeekOff": "Weekly off",
+  "hrAttendanceLegendHoliday": "Holiday",
+  "hrAttendanceLegendLate": "Late",
+  "hrAttendanceLop": "Loss of pay",
+  "hrAttendanceLocked": "Payroll for this month is final, so attendance can't change.",
+  "hrAttendanceHolidays": "Holidays",
+  "hrAttendanceAddHoliday": "Add holiday",
+  "hrAttendanceHolidayName": "Holiday",
+  "hrAttendanceNoEmployees": "No one was employed this month.",
+  "hrAttendanceSaving": "Saving…",
+  "hrLeaveTitle": "Leave",
+  "hrLeaveSubtitle": "Requests, approvals and balances.",
+  "hrLeaveNew": "Apply for leave",
+  "hrLeaveEmployee": "Employee",
+  "hrLeaveType": "Leave type",
+  "hrLeaveFrom": "From",
+  "hrLeaveTo": "To",
+  "hrLeaveHalfDay": "Half day",
+  "hrLeaveReason": "Reason",
+  "hrLeaveDays": "Days",
+  "hrLeaveSubmit": "Submit request",
+  "hrLeaveApprove": "Approve",
+  "hrLeaveReject": "Reject",
+  "hrLeaveCancel": "Cancel",
+  "hrLeavePending": "Waiting for approval",
+  "hrLeaveAll": "All requests",
+  "hrLeaveBalances": "Leave balances",
+  "hrLeaveOpening": "Brought forward",
+  "hrLeaveQuota": "This year",
+  "hrLeaveTaken": "Taken",
+  "hrLeaveBalance": "Balance",
+  "hrLeaveNone": "No leave requests.",
+  "hrLeaveStatusesPending": "Pending",
+  "hrLeaveStatusesApproved": "Approved",
+  "hrLeaveStatusesRejected": "Rejected",
+  "hrLeaveStatusesCancelled": "Cancelled",
+  "hrSettleTitle": "Full and final settlement",
+  "hrSettleHint": "Marks the employee as left, and pays gratuity and leave encashment. The last month's salary comes through payroll.",
+  "hrSettleLeftOn": "Last working day",
+  "hrSettleServiceYears": "Service (years)",
+  "hrSettleGratuity": "Gratuity",
+  "hrSettleNotEligible": "Not due (under 5 years)",
+  "hrSettleLeaveDays": "Leave to encash (days)",
+  "hrSettleEncashment": "Leave encashment",
+  "hrSettleOtherEarnings": "Other dues (bonus, notice pay)",
+  "hrSettleRecoveries": "Recoveries (advances)",
+  "hrSettleRemarks": "Remarks",
+  "hrSettleTotal": "Net payable",
+  "hrSettleConfirm": "Settle and mark as left",
+  "hrSettleDone": "Settled on {date}: {amount}",
+  "@hrSettleDone": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "hrPayslips": "Payslips",
+  "hrErrorsInvalidPan": "That PAN isn't valid (e.g. ABCDE1234F).",
+  "hrErrorsInvalidIfsc": "That IFSC isn't valid (e.g. HDFC0001234).",
+  "hrErrorsInvalidBankAccount": "Enter 6 to 18 digits.",
+  "hrErrorsBasicRequired": "Mark at least one component as Basic/DA.",
+  "hrErrorsNoComponents": "Add at least one salary component.",
+  "hrErrorsDuplicateComponent": "Two components have the same code.",
+  "hrErrorsEmployeeCodeTaken": "Another employee already has that code.",
+  "hrErrorsDobAfterJoining": "Date of birth must be before joining.",
+  "hrErrorsBeforeJoining": "That's before the joining date.",
+  "hrErrorsLeaveOverlap": "This overlaps another leave request.",
+  "hrErrorsInsufficientLeaveBalance": "Not enough leave balance.",
+  "hrErrorsNoWorkingDays": "Those dates are all holidays or weekly offs.",
+  "hrErrorsHalfDaySingleDate": "A half day must be a single date.",
+  "hrErrorsLeaveCrossesYear": "Split leave that runs past 31 March.",
+  "hrErrorsNotEmployedOnDate": "Not employed on that date.",
+  "hrErrorsDayOnLeave": "That day is on approved leave; cancel the leave first.",
+  "hrErrorsPayrollFinalized": "Payroll for that month is already final.",
+  "hrErrorsLeaveNotPending": "This request has already been decided.",
+  "hrErrorsLeaveNotOpen": "This request is already closed.",
+  "hrErrorsLeftBeforeJoining": "That's before the joining date.",
+  "hrErrorsNoSalaryStructure": "Add a salary structure first.",
+  "hrErrorsAlreadyLeft": "This employee has already been settled.",
+  "hrErrorsRecoveriesExceedDues": "Recoveries can't be more than the dues.",
+  "hrErrorsInvalidUan": "UAN has 12 digits.",
+  "hrErrorsInvalidEsiNumber": "ESI IP number has 10 to 17 digits.",
+  "hrErrorsInvalidAadhaarLast4": "Enter only the last 4 digits.",
+  "hrErrorsInvalidPhone": "Enter a 10-digit mobile number.",
+  "hrErrorsToBeforeFrom": "“To” can't be before “From”.",
+  "hrErrorsUnknownLeaveType": "Choose a leave type.",
+  "hrErrorsUnknownEmployee": "Choose an employee.",
+  "hrLoansTitle": "Advances and loans",
+  "hrLoansNew": "Give an advance or loan",
+  "hrLoansKind": "Type",
+  "hrLoansKindsAdvance": "Salary advance",
+  "hrLoansKindsLoan": "Loan",
+  "hrLoansDate": "Paid on",
+  "hrLoansAmount": "Amount",
+  "hrLoansInstalment": "Monthly instalment",
+  "hrLoansStartPeriod": "Recover from",
+  "hrLoansPaidFrom": "Paid from",
+  "hrLoansRemarks": "Remarks",
+  "hrLoansRecovered": "Recovered",
+  "hrLoansBalance": "Balance",
+  "hrLoansStatusesActive": "Recovering",
+  "hrLoansStatusesClosed": "Recovered",
+  "hrLoansStatusesCancelled": "Cancelled",
+  "hrLoansNone": "No advances or loans.",
+  "hrLoansCreate": "Pay out",
+  "hrLoansCancel": "Cancel",
+  "hrShiftsTitle": "Shifts",
+  "hrShiftsName": "Shift",
+  "hrShiftsStart": "Starts",
+  "hrShiftsEnd": "Ends",
+  "hrShiftsGrace": "Grace (min)",
+  "hrShiftsFullDay": "Full day (min)",
+  "hrShiftsHalfDay": "Half day (min)",
+  "hrShiftsIsDefault": "Default",
+  "hrShiftsAdd": "Add shift",
+  "hrShiftsSave": "Save",
+  "hrShiftsNone": "No shifts yet. Punches are read against 09:30–18:30.",
+  "hrShiftsShift": "Shift",
+  "hrShiftsNoShift": "Company default",
+  "hrPunchesTitle": "Import punches",
+  "hrPunchesHint": "A CSV from the biometric machine with columns: code, date (YYYY-MM-DD), in, out (24-hour HH:MM). Each day is read against the employee's shift.",
+  "hrPunchesTemplate": "Download sample CSV",
+  "hrPunchesChoose": "Choose CSV file",
+  "hrPunchesImport": "Import {count, plural, one {{count} day} other {{count} days}}",
+  "@hrPunchesImport": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "hrPunchesDone": "{count, plural, one {{count} day} other {{count} days}} imported.",
+  "@hrPunchesDone": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "hrPunchesRow": "Row",
+  "hrPunchesCode": "Code",
+  "hrPunchesDate": "Date",
+  "hrPunchesWorked": "Worked",
+  "hrPunchesStatus": "Result",
+  "hrPunchesLate": "late",
+  "payrollTitle": "Payroll",
+  "payrollSubtitle": "Monthly salary with PF, ESI, professional tax and TDS worked out, posted to your books.",
+  "payrollRun": "Run payroll",
+  "payrollMonth": "Month",
+  "payrollNone": "No payroll runs yet.",
+  "payrollEmployees": "{count, plural, one {{count} employee} other {{count} employees}}",
+  "@payrollEmployees": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "payrollStatusesDraft": "Draft",
+  "payrollStatusesFinalized": "Final",
+  "payrollStatusesPaid": "Paid",
+  "payrollStatusesCancelled": "Cancelled",
+  "payrollColsEmployee": "Employee",
+  "payrollColsPaidDays": "Paid days",
+  "payrollColsLop": "LOP days",
+  "payrollColsGross": "Gross",
+  "payrollColsPf": "PF",
+  "payrollColsEsi": "ESI",
+  "payrollColsPt": "PT",
+  "payrollColsLwf": "LWF",
+  "payrollColsTds": "TDS",
+  "payrollColsOther": "Other",
+  "payrollColsNet": "Net pay",
+  "payrollRefresh": "Refresh from attendance",
+  "payrollFinalize": "Finalize and post",
+  "payrollFinalizeHint": "Posts salary, PF, ESI, PT and TDS payable to your books. Attendance for the month is then locked.",
+  "payrollPay": "Record payment",
+  "payrollPayFrom": "Paid from",
+  "payrollPayDate": "Payment date",
+  "payrollCancel": "Cancel run",
+  "payrollFilesTitle": "Files for filing and payment",
+  "payrollFilesEcr": "EPF ECR",
+  "payrollFilesEsi": "ESI contribution",
+  "payrollFilesBank": "Bank transfer",
+  "payrollFilesMissing": "Left out (details missing): {codes}",
+  "@payrollFilesMissing": {
+    "placeholders": {
+      "codes": {
+        "type": "String"
+      }
+    }
+  },
+  "payrollTotalsGross": "Gross pay",
+  "payrollTotalsDeductions": "Deductions",
+  "payrollTotalsNet": "Net pay",
+  "payrollTotalsEmployer": "Employer PF/ESI/LWF",
+  "payrollLopEdited": "typed in",
+  "payrollLopReset": "Use attendance",
+  "payrollAddDeduction": "Add deduction",
+  "payrollDeductionName": "Deduction",
+  "payrollDeductionAmount": "Amount",
+  "payrollEdit": "Edit",
+  "payrollView": "Payslip",
+  "payrollErrorsRunExists": "Payroll for that month already exists.",
+  "payrollErrorsEarlierRunOpen": "Finalize or cancel the earlier month's draft first.",
+  "payrollErrorsRunNotDraft": "Only a draft can be changed.",
+  "payrollErrorsRunEmpty": "No payslips to finalize.",
+  "payrollErrorsRunNotFinalized": "Finalize the run first.",
+  "payrollErrorsRunPaid": "A paid run can't be cancelled.",
+  "payrollErrorsLaterRunFinal": "A later month is already final; cancel that first.",
+  "payrollErrorsLopExceedsDays": "More loss-of-pay days than days in the month.",
+  "payrollErrorsDeductionsExceedPay": "Deductions are more than the pay.",
+  "payrollErrorsInvalidPeriod": "Choose a month.",
+  "payrollErrorsInvalidSettings": "Check the settings.",
+  "payrollErrorsReservedCode": "That code is kept for arrears worked out automatically.",
+  "payrollErrorsInvalidInstalment": "The instalment must be more than 0 and not more than the amount.",
+  "payrollErrorsRecoveryBeforeLoan": "Recovery can't start before the loan is paid.",
+  "payrollErrorsEmployeeNotActive": "This employee has left.",
+  "payrollErrorsLoanPartlyRecovered": "Part of this has been recovered already; it can't be cancelled.",
+  "payrollErrorsChallanDetailsRequired": "Enter the BSR code and challan serial number.",
+  "payrollErrorsInvalidBsrCode": "The BSR code has 7 digits.",
+  "payrollErrorsInvalidChallanSerial": "The challan serial has up to 5 digits.",
+  "payrollErrorsInvalidTan": "That TAN isn't valid (e.g. MUMA12345B).",
+  "payrollErrorsNoFinalPayslips": "No final payslips for that year.",
+  "payrollErrorsInvalidTime": "Use 24-hour time like 09:30.",
+  "payrollErrorsHalfDayLongerThanFull": "A half day can't be longer than a full day.",
+  "payrollErrorsInvalidAmount": "Enter an amount.",
+  "payrollSettingsTitle": "Payroll settings",
+  "payrollSettingsSubtitle": "Registration codes, weekly offs and state levies.",
+  "payrollSettingsPfCode": "EPF establishment code",
+  "payrollSettingsEsiCode": "ESI employer code",
+  "payrollSettingsLabourCode": "Apply the labour codes' 50% wage rule",
+  "payrollSettingsLabourCodeHint": "Under the Code on Social Security (from 21 Nov 2025), if allowances are more than half of pay, the excess counts as PF wages.",
+  "payrollSettingsWeeklyOffs": "Weekly offs",
+  "payrollSettingsLwf": "Labour welfare fund",
+  "payrollSettingsLwfEmployee": "Employee share (₹)",
+  "payrollSettingsLwfEmployer": "Employer share (₹)",
+  "payrollSettingsLwfMonths": "Deducted in",
+  "payrollSettingsEncashment": "Leave encashment per day",
+  "payrollSettingsDivisor": "Monthly wages ÷ {n}",
+  "@payrollSettingsDivisor": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "payrollSettingsSave": "Save",
+  "payrollSettingsTan": "TAN (tax deduction account number)",
+  "payrollSlipTitle": "Payslip",
+  "payrollSlipFor": "Payslip for {month}",
+  "@payrollSlipFor": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "payrollSlipEarnings": "Earnings",
+  "payrollSlipDeductions": "Deductions",
+  "payrollSlipNetPay": "Net pay",
+  "payrollSlipInWords": "In words",
+  "payrollSlipEmployer": "Employer contributions (not deducted)",
+  "payrollSlipTax": "Income tax working",
+  "payrollSlipAnnualSalary": "Estimated salary for the year",
+  "payrollSlipTaxableIncome": "Taxable income",
+  "payrollSlipAnnualTax": "Tax for the year",
+  "payrollSlipDeductedSoFar": "Deducted so far",
+  "payrollSlipPfEmployee": "Provident fund",
+  "payrollSlipEsiEmployee": "ESI",
+  "payrollSlipPt": "Professional tax",
+  "payrollSlipLwf": "Labour welfare fund",
+  "payrollSlipTds": "Income tax (TDS)",
+  "payrollSlipEps": "Pension (EPS)",
+  "payrollSlipEpf": "PF (employer)",
+  "payrollSlipEdli": "EDLI",
+  "payrollSlipAdmin": "PF admin",
+  "payrollSlipEsiEmployer": "ESI (employer)",
+  "payrollSlipComputerGenerated": "This is a computer-generated payslip and needs no signature.",
+  "payrollSlipEstimated": "Includes {count, plural, one {{count} earlier month} other {{count} earlier months}} estimated from the salary structure (paid before Varchasv).",
+  "@payrollSlipEstimated": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "payrollExtraTitle": "Extra earnings (this month only)",
+  "payrollExtraName": "Earning",
+  "payrollExtraAmount": "Amount",
+  "payrollExtraAdd": "Add earning",
+  "payrollExtraEsiExcluded": "Not ESI wages (e.g. bonus)",
+  "payrollLoanRecoveryTitle": "Loan and advance instalments",
+  "payrollLoanRecoveryHint": "Type 0 to skip this month; clear to use the instalment.",
+  "payrollRegister": "Salary register",
+  "payrollEmail": "Email payslips",
+  "payrollEmailed": "Emailed {sent}.",
+  "@payrollEmailed": {
+    "placeholders": {
+      "sent": {
+        "type": "String"
+      }
+    }
+  },
+  "payrollNoEmail": "No email address: {codes}",
+  "@payrollNoEmail": {
+    "placeholders": {
+      "codes": {
+        "type": "String"
+      }
+    }
+  },
+  "statutoryTitle": "Statutory dues & TDS",
+  "statutorySubtitle": "PF, ESI, professional tax, LWF and TDS from final payroll, what's been paid, the quarterly TDS return and Form 16.",
+  "statutoryFy": "Financial year",
+  "statutoryDues": "Dues and payments",
+  "statutoryKind": "Type",
+  "statutoryKindsPf": "PF",
+  "statutoryKindsEsi": "ESI",
+  "statutoryKindsPt": "Professional tax",
+  "statutoryKindsLwf": "LWF",
+  "statutoryKindsTds": "TDS",
+  "statutoryPeriod": "Wage month",
+  "statutoryDue": "Due",
+  "statutoryPaid": "Paid",
+  "statutoryBalance": "Balance",
+  "statutoryDueDate": "Pay by",
+  "statutoryPay": "Record payment",
+  "statutoryPaidOn": "Paid on",
+  "statutoryAccount": "Paid from",
+  "statutoryReference": "Challan / TRRN no.",
+  "statutoryBsrCode": "BSR code",
+  "statutoryChallanSerial": "Challan serial no.",
+  "statutoryRecord": "Save payment",
+  "statutoryNone": "No final payroll in this year yet.",
+  "statutoryOverdue": "overdue",
+  "statutoryQ24Title": "Quarterly TDS return (Form 24Q)",
+  "statutoryQ24Quarter": "Quarter",
+  "statutoryQ24Quarters1": "Q1 · Apr–Jun",
+  "statutoryQ24Quarters2": "Q2 · Jul–Sep",
+  "statutoryQ24Quarters3": "Q3 · Oct–Dec",
+  "statutoryQ24Quarters4": "Q4 · Jan–Mar",
+  "statutoryQ24Deductees": "Deductee rows",
+  "statutoryQ24Challans": "Challans",
+  "statutoryQ24TotalTds": "TDS",
+  "statutoryQ24Download": "Deductee rows (CSV)",
+  "statutoryQ24DownloadAnnex2": "Annexure II (CSV)",
+  "statutoryQ24RpuHint": "Import these into the NSDL Return Preparation Utility (RPU), check the file with the FVU, then upload it on TIN-NSDL.",
+  "statutoryQ24WarningsTanMissing": "Add the TAN in Payroll settings.",
+  "statutoryQ24WarningsPanMissing": "No PAN for {detail}: tax should be deducted at 20% without it.",
+  "@statutoryQ24WarningsPanMissing": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "statutoryQ24WarningsDepositMismatch": "Deducted and deposited don't match for {detail}.",
+  "@statutoryQ24WarningsDepositMismatch": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "statutoryForm16Title": "Form 16",
+  "statutoryForm16Hint": "Part B from payroll. Download Part A from TRACES and attach it; both are signed by the employer.",
+  "statutoryForm16View": "Part B",
+  "form16Title": "Form 16 · Part B",
+  "form16Subtitle": "Certificate under section 203 for tax deducted at source on salary",
+  "form16Employer": "Employer",
+  "form16Employee": "Employee",
+  "form16Tan": "TAN",
+  "form16Pan": "PAN",
+  "form16Ay": "Assessment year",
+  "form16Period": "Period of employment",
+  "form16Salary": "Salary paid",
+  "form16Gross": "Gross salary",
+  "form16Previous": "Salary from previous employer",
+  "form16Exemptions": "Less exemptions and deductions under section 16",
+  "form16HraExempt": "House rent allowance exempt",
+  "form16StandardDeduction": "Standard deduction",
+  "form16Pt": "Professional tax",
+  "form16HouseProperty": "Income from house property (home loan interest)",
+  "form16ChapterVIA": "Deductions under Chapter VI-A",
+  "form16TaxableIncome": "Total taxable income",
+  "form16Tax": "Tax on total income",
+  "form16Rebate": "Rebate under section 87A",
+  "form16Surcharge": "Surcharge",
+  "form16Cess": "Health and education cess",
+  "form16Total": "Tax payable",
+  "form16Regime": "Tax regime",
+  "form16TdsQuarterly": "Tax deducted and deposited",
+  "form16Quarter": "Quarter",
+  "form16Challans": "Challans (BSR code · date · serial)",
+  "form16TdsDeducted": "Total tax deducted",
+  "form16Balance": "Tax payable (refundable)",
+  "form16Verification": "Certified that the information above is true and correct, based on the books of account, documents and records available.",
+  "form16Signature": "Signature of the person responsible for deducting tax",
+  "form16PartA": "Part A (from TRACES) to be attached.",
+  "form16Missing": "No payslips here for {months} (paid before Varchasv). Add that salary and tax before signing.",
+  "@form16Missing": {
+    "placeholders": {
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "mfgBomsTitle": "BOMs & recipes",
+  "mfgBomsSubtitle": "What goes into each item you make, with wastage, work-centre time and overheads.",
+  "mfgBomsNew": "New BOM",
+  "mfgBomsItem": "Item made",
+  "mfgBomsVersion": "Version",
+  "mfgBomsOutputQty": "Makes (quantity)",
+  "mfgBomsOverhead": "Fixed overhead per batch (₹)",
+  "mfgBomsComponent": "Material",
+  "mfgBomsQty": "Quantity",
+  "mfgBomsWastage": "Wastage %",
+  "mfgBomsOperations": "Operations",
+  "mfgBomsOperation": "Operation",
+  "mfgBomsWorkCentre": "Work centre",
+  "mfgBomsMinutes": "Minutes",
+  "mfgBomsAddLine": "Add material",
+  "mfgBomsAddOperation": "Add operation",
+  "mfgBomsSave": "Save BOM",
+  "mfgBomsMakeDefault": "Use as default",
+  "mfgBomsDefault": "Default",
+  "mfgBomsArchive": "Archive",
+  "mfgBomsArchived": "Archived",
+  "mfgBomsUnitCost": "Cost per unit",
+  "mfgBomsOverheadPerUnit": "Overheads per unit",
+  "mfgBomsRate": "Rate",
+  "mfgBomsCost": "Cost",
+  "mfgBomsNone": "No BOMs yet.",
+  "mfgBomsNotes": "Notes",
+  "mfgBomsLines": "{count, plural, one {{count} material} other {{count} materials}}",
+  "@mfgBomsLines": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "mfgWorkCentresTitle": "Work centres",
+  "mfgWorkCentresName": "Work centre",
+  "mfgWorkCentresCostPerHour": "Cost per hour (₹)",
+  "mfgWorkCentresAdd": "Add work centre",
+  "mfgWorkCentresSave": "Save",
+  "mfgOrdersTitle": "Production orders",
+  "mfgOrdersSubtitle": "Plan, release and complete production. Materials leave stock and output comes in at cost.",
+  "mfgOrdersNew": "New production order",
+  "mfgOrdersItem": "Item",
+  "mfgOrdersQty": "Quantity",
+  "mfgOrdersDate": "Date",
+  "mfgOrdersStatus": "Status",
+  "mfgOrdersStatusesPlanned": "Planned",
+  "mfgOrdersStatusesReleased": "Released",
+  "mfgOrdersStatusesCompleted": "Completed",
+  "mfgOrdersStatusesCancelled": "Cancelled",
+  "mfgOrdersProduced": "Produced",
+  "mfgOrdersRejected": "Rejected",
+  "mfgOrdersRelease": "Release",
+  "mfgOrdersIssue": "Issue extra material",
+  "mfgOrdersComplete": "Record output",
+  "mfgOrdersGoodQty": "Good quantity",
+  "mfgOrdersRejectedQty": "Rejected",
+  "mfgOrdersClose": "Close the order after this",
+  "mfgOrdersRemaining": "Still to make",
+  "mfgOrdersMaterials": "Materials for what's left",
+  "mfgOrdersEntries": "History",
+  "mfgOrdersUnitCost": "Unit cost",
+  "mfgOrdersMaterialCost": "Material cost",
+  "mfgOrdersOverheadCost": "Overheads",
+  "mfgOrdersKindsIssue": "Extra issue",
+  "mfgOrdersKindsComplete": "Output",
+  "mfgOrdersReleaseNow": "Release straight away",
+  "mfgOrdersNone": "No production orders yet.",
+  "mfgOrdersSave": "Create order",
+  "mfgOrdersCancel": "Cancel order",
+  "mfgMrpTitle": "Material planning (MRP)",
+  "mfgMrpSubtitle": "What to make and buy to meet open sales orders and reorder levels, net of stock and what's already on order.",
+  "mfgMrpAsOf": "Plan as of",
+  "mfgMrpAction": "Action",
+  "mfgMrpActionsMake": "Make",
+  "mfgMrpActionsBuy": "Buy",
+  "mfgMrpQty": "Quantity",
+  "mfgMrpNeedBy": "Needed by",
+  "mfgMrpReleaseBy": "Start / order by",
+  "mfgMrpOnHand": "On hand",
+  "mfgMrpOnOrder": "On order",
+  "mfgMrpSupplier": "Supplier",
+  "mfgMrpConvert": "Create orders for selected",
+  "mfgMrpCreated": "Created {orders}.",
+  "@mfgMrpCreated": {
+    "placeholders": {
+      "orders": {
+        "type": "String"
+      }
+    }
+  },
+  "mfgMrpNone": "Nothing to plan: stock and orders cover the demand.",
+  "mfgJobWorkTitle": "Job work",
+  "mfgJobWorkSubtitle": "Goods sent to job workers on a challan and received back processed. Inputs must return within a year (capital goods three).",
+  "mfgJobWorkSend": "Send for job work",
+  "mfgJobWorkReceive": "Receive back",
+  "mfgJobWorkJobWorker": "Job worker",
+  "mfgJobWorkProcess": "Process",
+  "mfgJobWorkSent": "Sent",
+  "mfgJobWorkPending": "Still with job worker",
+  "mfgJobWorkReturnBy": "Return by",
+  "mfgJobWorkOverdue": "overdue",
+  "mfgJobWorkReceived": "Received item",
+  "mfgJobWorkConsumed": "Inputs used",
+  "mfgJobWorkCharges": "Job charges (₹)",
+  "mfgJobWorkFrom": "From challan",
+  "mfgJobWorkItc04": "ITC-04 (half-yearly)",
+  "mfgJobWorkHalf": "Half-year",
+  "mfgJobWorkHalvesH1": "April–September",
+  "mfgJobWorkHalvesH2": "October–March",
+  "mfgJobWorkSentTable": "Goods sent",
+  "mfgJobWorkReceivedTable": "Goods received back",
+  "mfgJobWorkPendingTable": "Pending with job workers",
+  "mfgJobWorkNone": "No job work yet.",
+  "mfgJobWorkCapitalGoods": "Capital goods",
+  "mfgErrorsBomCycle": "This makes a loop: an item would need itself.",
+  "mfgErrorsBomEmpty": "Add at least one material.",
+  "mfgErrorsInvalidOutputQty": "Enter how much a batch makes.",
+  "mfgErrorsDuplicateComponent": "A material appears twice.",
+  "mfgErrorsUnknownWorkCentre": "Choose a work centre.",
+  "mfgErrorsNoBom": "This item has no active BOM.",
+  "mfgErrorsBomArchived": "That BOM is archived.",
+  "mfgErrorsOrderNotPlanned": "Only a planned order can be released.",
+  "mfgErrorsOrderNotReleased": "Release the order first.",
+  "mfgErrorsSupplierRequired": "Choose a supplier for the items to buy.",
+  "mfgErrorsRecipeMissing": "A recipe item has no BOM.",
+  "mfgErrorsUnknownJobWorker": "Choose a supplier or customer as the job worker.",
+  "mfgErrorsUnknownChallan": "Choose a sent challan.",
+  "mfgErrorsChallanCancelled": "That challan is cancelled.",
+  "mfgErrorsItemNotSent": "That item wasn't sent on this challan.",
+  "mfgErrorsMoreThanSent": "More than is still with the job worker.",
+  "mfgErrorsChallanHasReceipts": "Goods have come back on this challan; cancel those first.",
+  "posBillingTitle": "Billing",
+  "posBillingTerminal": "Counter",
+  "posBillingChooseTerminal": "Choose a counter",
+  "posBillingOpenShift": "Open shift",
+  "posBillingOpeningCash": "Opening cash (₹)",
+  "posBillingCloseShift": "Close shift",
+  "posBillingCountedCash": "Cash counted (₹)",
+  "posBillingExpected": "Expected",
+  "posBillingDifference": "Difference",
+  "posBillingSearch": "Scan barcode or search items",
+  "posBillingCart": "Bill",
+  "posBillingEmpty": "Add items to start a bill.",
+  "posBillingQty": "Qty",
+  "posBillingPrice": "Price",
+  "posBillingAmount": "Amount",
+  "posBillingDiscount": "Bill discount (₹)",
+  "posBillingServiceCharge": "Service charge",
+  "posBillingCustomer": "Customer mobile (for points)",
+  "posBillingCustomerName": "Name",
+  "posBillingPoints": "{points} points",
+  "@posBillingPoints": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "posBillingRedeem": "Redeem points",
+  "posBillingRedeemable": "Up to {points} points (₹{value})",
+  "@posBillingRedeemable": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "posBillingPayments": "Payment",
+  "posBillingModesCash": "Cash",
+  "posBillingModesUpi": "UPI",
+  "posBillingModesCard": "Card",
+  "posBillingModesCredit": "On account",
+  "posBillingReference": "Ref.",
+  "posBillingAddPayment": "Split payment",
+  "posBillingPay": "Complete bill",
+  "posBillingTotal": "Total",
+  "posBillingChange": "Change to return",
+  "posBillingDue": "Still due",
+  "posBillingTaxable": "Taxable",
+  "posBillingTax": "GST",
+  "posBillingRoundOff": "Round off",
+  "posBillingDone": "Bill {number} saved",
+  "@posBillingDone": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "posBillingPrint": "Print receipt",
+  "posBillingNewBill": "New bill",
+  "posBillingShiftTotals": "This shift",
+  "posBillingBills": "Bills",
+  "posBillingDeviceTerminal": "This counter bills from its device (offline app).",
+  "posTablesTitle": "Tables",
+  "posTablesFree": "Free",
+  "posTablesOccupied": "Occupied",
+  "posTablesCovers": "Guests",
+  "posTablesOpen": "Seat guests",
+  "posTablesKot": "Send to kitchen (KOT)",
+  "posTablesAddItems": "Add items",
+  "posTablesBill": "Bill the table",
+  "posTablesCancel": "Cancel order",
+  "posTablesKots": "Kitchen tickets",
+  "posTablesNote": "Note",
+  "posTablesNoTables": "Add tables in POS settings.",
+  "posKitchenTitle": "Kitchen",
+  "posKitchenSubtitle": "Tickets waiting to be prepared and served.",
+  "posKitchenStatusesNew": "New",
+  "posKitchenStatusesPreparing": "Preparing",
+  "posKitchenStatusesReady": "Ready",
+  "posKitchenStatusesServed": "Served",
+  "posKitchenStatusesCancelled": "Cancelled",
+  "posKitchenStart": "Start",
+  "posKitchenReady": "Ready",
+  "posKitchenServed": "Served",
+  "posKitchenEmpty": "No tickets waiting.",
+  "posKitchenTable": "Table {name}",
+  "@posKitchenTable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "posKitchenCounter": "Counter",
+  "posBillsTitle": "POS bills",
+  "posBillsSubtitle": "Bills from all counters for a day.",
+  "posBillsDate": "Date",
+  "posBillsNumber": "Bill no.",
+  "posBillsTime": "Time",
+  "posBillsMode": "Paid by",
+  "posBillsVoid": "Void",
+  "posBillsVoided": "Void",
+  "posBillsReason": "Reason",
+  "posBillsSummary": "Day summary",
+  "posBillsTopItems": "Best sellers",
+  "posBillsMismatch": "Device total differed",
+  "posBillsNone": "No bills on this day.",
+  "posSettingsTitle": "POS & restaurant",
+  "posSettingsSubtitle": "Pricing, service charge, loyalty, counters and tables.",
+  "posSettingsPricesIncludeTax": "Prices include GST",
+  "posSettingsRestaurant": "Restaurant (tables and kitchen tickets)",
+  "posSettingsServiceChargePct": "Service charge %",
+  "posSettingsServiceChargeHint": "Optional for the customer (CCPA guidelines); it can be removed on each bill.",
+  "posSettingsServiceChargeGst": "GST on service charge %",
+  "posSettingsLoyalty": "Loyalty points",
+  "posSettingsLoyaltyEnabled": "Give loyalty points",
+  "posSettingsPointsPer100": "Points per ₹100",
+  "posSettingsPointValue": "Value of a point (₹)",
+  "posSettingsMaxRedeem": "Most of a bill payable by points (%)",
+  "posSettingsFooter": "Receipt footer",
+  "posSettingsTerminals": "Counters",
+  "posSettingsTerminalName": "Counter name",
+  "posSettingsWarehouse": "Sells from",
+  "posSettingsDevice": "Offline device",
+  "posSettingsNoDevice": "None (web billing)",
+  "posSettingsAddTerminal": "Add counter",
+  "posSettingsTables": "Tables",
+  "posSettingsTableName": "Table",
+  "posSettingsArea": "Area",
+  "posSettingsSeats": "Seats",
+  "posSettingsAddTable": "Add table",
+  "posSettingsSave": "Save",
+  "posReceiptTaxInvoice": "Tax invoice",
+  "posReceiptBillOfSupply": "Cash memo",
+  "posReceiptThanks": "Thank you! Visit again.",
+  "posReceiptPointsEarned": "Points earned: {points} · Balance {balance}",
+  "@posReceiptPointsEarned": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      },
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "posErrorsSessionNotOpen": "Open a shift on this counter first.",
+  "posErrorsSessionAlreadyOpen": "A shift is already open on this counter.",
+  "posErrorsSessionClosed": "That shift is closed.",
+  "posErrorsDeviceTerminal": "This counter bills from its device.",
+  "posErrorsTerminalOnOtherDevice": "This counter belongs to another device.",
+  "posErrorsTooManyPoints": "More points than can be used on this bill.",
+  "posErrorsLoyaltyNotAvailable": "Enter the customer's mobile number first.",
+  "posErrorsOverpaidNonCash": "UPI and card can't be more than the amount due.",
+  "posErrorsUnderpaid": "The bill isn't fully paid.",
+  "posErrorsInvalidPayment": "Enter a payment amount.",
+  "posErrorsCustomerRequiredForCredit": "Choose a customer for an on-account sale.",
+  "posErrorsDiscountExceedsAmount": "The discount is more than the bill.",
+  "posErrorsVoidSameDayOnly": "Only today's bills can be voided.",
+  "posErrorsTableOccupied": "That table already has an order.",
+  "posErrorsOrderNotOpen": "That order is closed.",
+  "posErrorsKotServed": "A served ticket can't be cancelled.",
+  "posErrorsOrderHasServedItems": "Items have been served; bill the order instead.",
+  "posErrorsBillNumberTaken": "That bill number is already used.",
+  "posErrorsInvalidPhone": "Enter a 10-digit mobile number.",
+  "posErrorsNoLines": "Add at least one item.",
+  "posDeviceNoTerminal": "This device has no billing counter. On the web, open POS settings and link a counter to this device, then sync.",
+  "posDeviceTodayBills": "Today's bills on this device",
+  "posDeviceWaiting": "Waiting to upload",
+  "posDeviceUploaded": "Uploaded",
+  "posDeviceFailed": "Not accepted: {error}",
+  "@posDeviceFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "posDeviceMismatch": "Server total {total}",
+  "@posDeviceMismatch": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "posDeviceOfflineNote": "Bills are numbered on this device and upload when online.",
+  "posDeviceNoFiscalYear": "No financial year covers today. Sync with the cloud first.",
+  "bankingAccountsTitle": "Banks",
+  "bankingAccountsSubtitle": "Match your bank statements with the books.",
+  "bankingAccountsBookBalance": "As per books",
+  "bankingAccountsStatementBalance": "As per bank",
+  "bankingAccountsAsOf": "on {date}",
+  "@bankingAccountsAsOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingAccountsUnmatched": "{count, plural, one {{count} line to match} other {{count} lines to match}}",
+  "@bankingAccountsUnmatched": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "bankingAccountsAllMatched": "All matched",
+  "bankingAccountsNone": "No bank accounts yet. Add a ledger under Bank Accounts in the chart of accounts.",
+  "bankingAccountsReconcile": "Reconcile",
+  "bankingAccountsNoStatement": "No statement yet",
+  "bankingProfileTitle": "Bank details",
+  "bankingProfileBankName": "Bank",
+  "bankingProfileLast4": "Account (last 4 digits)",
+  "bankingProfileIfsc": "IFSC",
+  "bankingProfileSave": "Save",
+  "bankingImportTitle": "Import statement",
+  "bankingImportHint": "Download the statement from net banking as CSV (from Excel: Save As → CSV). Columns are found by their headings, so most Indian banks work.",
+  "bankingImportFile": "Statement file (CSV)",
+  "bankingImportButton": "Import",
+  "bankingImportDone": "{added} lines added, {duplicates} already there, {matched} matched automatically.",
+  "@bankingImportDone": {
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "duplicates": {
+        "type": "String"
+      },
+      "matched": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingFeedTitle": "Bank feed",
+  "bankingFeedHint": "Transactions come through the RBI Account Aggregator framework once you approve a consent. Until a provider is signed up, a simulator stands in.",
+  "bankingFeedConnect": "Connect",
+  "bankingFeedFetch": "Fetch now",
+  "bankingFeedDisconnect": "Disconnect",
+  "bankingFeedStatusesActive": "Connected",
+  "bankingFeedStatusesPending": "Waiting for consent",
+  "bankingFeedStatusesRevoked": "Disconnected",
+  "bankingFeedFetched": "Fetched up to {date}",
+  "@bankingFeedFetched": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingFeedDone": "{added} new transactions, {matched} matched.",
+  "@bankingFeedDone": {
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "matched": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingTabsOpen": "To match",
+  "bankingTabsMatched": "Matched",
+  "bankingTabsIgnored": "Ignored",
+  "bankingTabsBrs": "Reconciliation statement",
+  "bankingLinesDate": "Date",
+  "bankingLinesDescription": "Narration",
+  "bankingLinesWithdrawal": "Withdrawal",
+  "bankingLinesDeposit": "Deposit",
+  "bankingLinesBalance": "Balance",
+  "bankingLinesSuggestion": "Looks like",
+  "bankingLinesAccept": "Match",
+  "bankingLinesCreate": "Post entry",
+  "bankingLinesIgnore": "Ignore",
+  "bankingLinesByHand": "Find entry",
+  "bankingLinesUnmatch": "Unmatch",
+  "bankingLinesRestore": "Restore",
+  "bankingLinesAccount": "Post to ledger",
+  "bankingLinesNarration": "Narration",
+  "bankingLinesRule": "Rule: {account}",
+  "@bankingLinesRule": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingLinesApplyRules": "Post all rule matches",
+  "bankingLinesRulesDone": "{count} entries posted.",
+  "@bankingLinesRulesDone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingLinesNone": "Nothing here.",
+  "bankingLinesEntries": "Unmatched entries from {from} to {to}",
+  "@bankingLinesEntries": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingLinesMatchSelected": "Match selected",
+  "bankingLinesSelectedTotal": "Selected {total} of {amount}",
+  "@bankingLinesSelectedTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingLinesReasonsAmount": "same amount",
+  "bankingLinesReasonsSameDay": "same day",
+  "bankingLinesReasonsReference": "same reference",
+  "bankingLinesReasonsParty": "party named",
+  "bankingBrsAsOf": "As on",
+  "bankingBrsPerBooks": "Balance as per books",
+  "bankingBrsNotPresented": "Add: cheques issued but not yet presented",
+  "bankingBrsNotCredited": "Less: deposits not yet credited by the bank",
+  "bankingBrsBankDebits": "Less: bank debits not in the books",
+  "bankingBrsBankCredits": "Add: bank credits not in the books",
+  "bankingBrsPerBank": "Balance as per bank",
+  "bankingBrsStatement": "Statement balance on {date}",
+  "@bankingBrsStatement": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingBrsDifference": "Difference",
+  "bankingBrsBalanced": "Reconciled",
+  "bankingRulesTitle": "Bank rules",
+  "bankingRulesSubtitle": "Statement lines with these words are posted to a ledger in one click (bank charges, interest, standing orders).",
+  "bankingRulesContains": "Narration contains",
+  "bankingRulesDirection": "Money",
+  "bankingRulesDirectionsIn": "In",
+  "bankingRulesDirectionsOut": "Out",
+  "bankingRulesDirectionsAny": "In or out",
+  "bankingRulesAccount": "Post to",
+  "bankingRulesNarration": "Narration",
+  "bankingRulesPriority": "Priority",
+  "bankingRulesAdd": "Add rule",
+  "bankingRulesSave": "Save",
+  "bankingSettlementsTitle": "Gateway settlements",
+  "bankingSettlementsSubtitle": "Payouts from Razorpay, PhonePe, Paytm and others: collections less refunds, fees and GST on fees, landing in the bank as one credit.",
+  "bankingSettlementsProvider": "Gateway",
+  "bankingSettlementsBank": "Paid into",
+  "bankingSettlementsClearing": "Collections were booked to",
+  "bankingSettlementsFile": "Settlement report (CSV)",
+  "bankingSettlementsImport": "Import",
+  "bankingSettlementsDone": "{posted} payouts posted, {skipped} already done, {matched} matched with the bank.",
+  "@bankingSettlementsDone": {
+    "placeholders": {
+      "posted": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      },
+      "matched": {
+        "type": "String"
+      }
+    }
+  },
+  "bankingSettlementsSettlementId": "Settlement",
+  "bankingSettlementsSettledOn": "Settled",
+  "bankingSettlementsPayments": "Payments",
+  "bankingSettlementsGross": "Collected",
+  "bankingSettlementsRefunds": "Refunds",
+  "bankingSettlementsFees": "Fees",
+  "bankingSettlementsTax": "GST on fees",
+  "bankingSettlementsNet": "Paid out",
+  "bankingSettlementsMatched": "In bank",
+  "bankingSettlementsNone": "No settlements yet.",
+  "bankingErrorsNoHeader": "Couldn't find the heading row. Save the statement as CSV with its column headings.",
+  "bankingErrorsNoRows": "No transactions found in the file.",
+  "bankingErrorsBadAmount": "An amount in the file couldn't be read.",
+  "bankingErrorsUnknownFormat": "This doesn't look like a settlement report (it needs settlement id, amount and fee columns).",
+  "bankingErrorsInvalidFile": "The file couldn't be read.",
+  "bankingErrorsNotABankAccount": "Choose a ledger under Bank Accounts.",
+  "bankingErrorsFeedNotConnected": "Connect the bank feed first.",
+  "bankingErrorsLineAlreadyMatched": "That line is already matched.",
+  "bankingErrorsVoucherNotOpen": "That entry is already matched or cancelled.",
+  "bankingErrorsWrongDirection": "Money in can only match receipts, money out only payments.",
+  "bankingErrorsAmountsDiffer": "The entries don't add up to the line's amount.",
+  "bankingErrorsSameAccount": "Choose a different ledger.",
+  "bankingErrorsInvalidIfsc": "Enter a valid IFSC.",
+  "assetsRegisterTitle": "Fixed assets",
+  "assetsRegisterSubtitle": "Register, depreciation as per the Companies Act, and the income-tax block schedule.",
+  "assetsRegisterNew": "Add asset",
+  "assetsRegisterCode": "Code",
+  "assetsRegisterName": "Asset",
+  "assetsRegisterClass": "Class",
+  "assetsRegisterPurchased": "Bought",
+  "assetsRegisterPutToUse": "In use from",
+  "assetsRegisterCost": "Cost",
+  "assetsRegisterAccumulated": "Depreciation to date",
+  "assetsRegisterBookValue": "Book value",
+  "assetsRegisterStatus": "Status",
+  "assetsRegisterStatusesActive": "In use",
+  "assetsRegisterStatusesDisposed": "Sold / scrapped",
+  "assetsRegisterLocation": "Location",
+  "assetsRegisterSerialNo": "Serial no.",
+  "assetsRegisterCustodian": "With",
+  "assetsRegisterNone": "No assets yet.",
+  "assetsClassesTitle": "Asset classes",
+  "assetsClassesPresets": "Add a standard class",
+  "assetsClassesPreset": "Class",
+  "assetsClassesAdd": "Add",
+  "assetsClassesCustom": "Or define your own",
+  "assetsClassesName": "Name",
+  "assetsClassesMethod": "Method",
+  "assetsClassesMethodsSlm": "Straight line",
+  "assetsClassesMethodsWdv": "Written down value",
+  "assetsClassesLife": "Useful life (years)",
+  "assetsClassesResidual": "Residual value %",
+  "assetsClassesItBlock": "Income-tax block",
+  "assetsClassesItRate": "Tax rate %",
+  "assetsClassesBlocksBuilding": "Buildings",
+  "assetsClassesBlocksPlantMachinery": "Plant & machinery",
+  "assetsClassesBlocksFurniture": "Furniture & fittings",
+  "assetsClassesBlocksComputers": "Computers & software",
+  "assetsClassesBlocksIntangibles": "Intangible assets",
+  "assetsFormAcquisition": "How it came in",
+  "assetsFormAcquisitionsSupplier": "Bought on credit",
+  "assetsFormAcquisitionsPaid": "Paid from cash or bank",
+  "assetsFormAcquisitionsOpening": "Already in the books (brought forward)",
+  "assetsFormSupplier": "Supplier",
+  "assetsFormPaidFrom": "Paid from",
+  "assetsFormGstRate": "GST rate % (input credit taken)",
+  "assetsFormSupplierGstin": "Supplier GSTIN",
+  "assetsFormInvoiceRef": "Bill no.",
+  "assetsFormOpeningAccumulated": "Depreciation charged before",
+  "assetsFormNotes": "Notes",
+  "assetsFormSave": "Add asset",
+  "assetsDetailHistory": "Depreciation charged",
+  "assetsDetailPeriod": "Period",
+  "assetsDetailDays": "Days",
+  "assetsDetailVoucher": "Entry",
+  "assetsDetailDispose": "Sell or scrap",
+  "assetsDetailDisposeDate": "Date",
+  "assetsDetailSaleValue": "Sale value (₹, 0 if scrapped)",
+  "assetsDetailReceivedIn": "Received in",
+  "assetsDetailSaleGst": "GST on sale %",
+  "assetsDetailBuyerState": "Buyer's state (if outside yours)",
+  "assetsDetailDisposeButton": "Record sale",
+  "assetsDetailDisposed": "Sold on {date} for {value}",
+  "@assetsDetailDisposed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "assetsDetailProfit": "Profit on sale",
+  "assetsDetailLoss": "Loss on sale",
+  "assetsDetailPurchase": "Purchase entry",
+  "assetsDepreciationTitle": "Depreciation",
+  "assetsDepreciationSubtitle": "Charge depreciation for a month, quarter or year. Each asset continues from where it was last charged.",
+  "assetsDepreciationFrom": "From",
+  "assetsDepreciationTo": "To",
+  "assetsDepreciationPreview": "Work it out",
+  "assetsDepreciationPost": "Post depreciation",
+  "assetsDepreciationTotal": "Total",
+  "assetsDepreciationRuns": "Runs",
+  "assetsDepreciationNone": "Nothing to charge for this period.",
+  "assetsDepreciationCancel": "Cancel run",
+  "assetsDepreciationAssets": "{count, plural, one {{count} asset} other {{count} assets}}",
+  "@assetsDepreciationAssets": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "assetsItTitle": "Income-tax depreciation",
+  "assetsItSubtitle": "Block-wise, as for the tax audit report (Form 3CD, clause 18). Additions used for under 180 days get half the rate.",
+  "assetsItFy": "Year",
+  "assetsItBlock": "Block",
+  "assetsItRate": "Rate",
+  "assetsItOpening": "Opening WDV",
+  "assetsItAddFull": "Additions (180 days or more)",
+  "assetsItAddHalf": "Additions (under 180 days)",
+  "assetsItSales": "Sales",
+  "assetsItDepreciation": "Depreciation",
+  "assetsItClosing": "Closing WDV",
+  "assetsItGain": "Short-term gain",
+  "assetsItLoss": "Short-term loss",
+  "assetsItOpeningTitle": "Opening written down value",
+  "assetsItOpeningHint": "Enter each block's WDV at the start of the first year from your last tax return; later years carry forward.",
+  "assetsItSave": "Save",
+  "assetsItTotal": "Total",
+  "assetsItNone": "No assets in this year.",
+  "assetsErrorsClassExists": "That class already exists.",
+  "assetsErrorsClassIncomplete": "Fill in the name, life and tax block.",
+  "assetsErrorsUnknownPreset": "Choose a class.",
+  "assetsErrorsInvalidLife": "Enter the useful life in years.",
+  "assetsErrorsInvalidResidual": "Written down value needs a residual value above 0%.",
+  "assetsErrorsUnknownClass": "Choose a class.",
+  "assetsErrorsClassArchived": "That class is archived.",
+  "assetsErrorsInvalidCost": "Enter the cost.",
+  "assetsErrorsUsedBeforeBought": "It can't be in use before it was bought.",
+  "assetsErrorsAccountRequired": "Choose the ledger.",
+  "assetsErrorsNotASupplier": "Choose a supplier.",
+  "assetsErrorsNotCashOrBank": "Choose a cash or bank ledger.",
+  "assetsErrorsSupplierGstinRequired": "Enter the supplier's GSTIN to take input credit.",
+  "assetsErrorsPeriodCrossesYear": "The period must be within one financial year.",
+  "assetsErrorsNothingToDepreciate": "Nothing to charge for this period.",
+  "assetsErrorsLaterRunExists": "A later run charges these assets; cancel that first.",
+  "assetsErrorsAssetDisposed": "An asset in this run has been sold.",
+  "assetsErrorsAlreadyDisposed": "This asset is already sold.",
+  "assetsErrorsSoldBeforeUse": "The sale date is before it was put to use.",
+  "assetsErrorsDepreciatedPastSale": "Depreciation has been charged beyond the sale date; cancel that run first.",
+  "assetsErrorsInvalidDepreciation": "Depreciation couldn't be worked out.",
+  "assetsErrorsInvalidFy": "Choose a year.",
+  "expensesClaimsTitle": "Expense claims",
+  "expensesClaimsSubtitle": "Staff claim what they spent; approving books it (with GST credit where allowed) and paying settles it.",
+  "expensesClaimsNew": "New claim",
+  "expensesClaimsNumber": "Claim",
+  "expensesClaimsEmployee": "Employee",
+  "expensesClaimsDate": "Date",
+  "expensesClaimsClaimTitle": "Purpose",
+  "expensesClaimsTotal": "Amount",
+  "expensesClaimsItc": "GST credit",
+  "expensesClaimsStatus": "Status",
+  "expensesClaimsStatusesDraft": "Draft",
+  "expensesClaimsStatusesSubmitted": "Waiting for approval",
+  "expensesClaimsStatusesApproved": "Approved",
+  "expensesClaimsStatusesRejected": "Rejected",
+  "expensesClaimsStatusesPaid": "Paid",
+  "expensesClaimsStatusesCancelled": "Cancelled",
+  "expensesClaimsWaiting": "Waiting for approval",
+  "expensesClaimsToPay": "Approved, to pay",
+  "expensesClaimsNone": "No claims yet.",
+  "expensesClaimsAll": "All",
+  "expensesFormTitle": "Expense claim",
+  "expensesFormProject": "Project",
+  "expensesFormLines": "Expenses",
+  "expensesFormCategory": "Category",
+  "expensesFormDescription": "Details",
+  "expensesFormAmount": "Amount (₹)",
+  "expensesFormGstRate": "GST %",
+  "expensesFormVendor": "Vendor",
+  "expensesFormVendorGstin": "Vendor GSTIN",
+  "expensesFormInvoiceNo": "Bill no.",
+  "expensesFormReceipt": "Receipt",
+  "expensesFormUpload": "Attach",
+  "expensesFormRead": "Read receipt",
+  "expensesFormReading": "Reading…",
+  "expensesFormReadDone": "Filled in from the receipt. Please check it.",
+  "expensesFormReadNone": "Couldn't read this receipt; please type the details.",
+  "expensesFormReadDemo": "Automatic reading isn't set up; please type the details.",
+  "expensesFormAddLine": "Add expense",
+  "expensesFormSaveDraft": "Save draft",
+  "expensesFormSubmit": "Submit for approval",
+  "expensesFormItcHint": "GST credit is taken when the bill is a tax invoice with the vendor's GSTIN in the company's name, and the category allows it.",
+  "expensesDetailApprove": "Approve",
+  "expensesDetailReject": "Reject",
+  "expensesDetailReason": "Reason",
+  "expensesDetailPay": "Pay",
+  "expensesDetailPayFrom": "Pay from",
+  "expensesDetailPaidOn": "Payment date",
+  "expensesDetailEdit": "Edit",
+  "expensesDetailSubmit": "Submit",
+  "expensesDetailCancel": "Cancel claim",
+  "expensesDetailVoucher": "Expense entry",
+  "expensesDetailPaymentVoucher": "Payment",
+  "expensesDetailRejected": "Rejected: {reason}",
+  "@expensesDetailRejected": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesDetailReceipt": "View receipt",
+  "expensesCategoriesTitle": "Expense categories",
+  "expensesCategoriesSubtitle": "Which ledger each kind of expense goes to, limits, and whether GST credit is blocked (section 17(5)).",
+  "expensesCategoriesName": "Category",
+  "expensesCategoriesAccount": "Ledger",
+  "expensesCategoriesBlocked": "No GST credit",
+  "expensesCategoriesLimit": "Limit per claim (₹)",
+  "expensesCategoriesReceiptAbove": "Receipt needed above (₹)",
+  "expensesCategoriesAdd": "Add category",
+  "expensesCategoriesSave": "Save",
+  "expensesErrorsNoLines": "Add at least one expense.",
+  "expensesErrorsUnknownCategory": "Choose a category.",
+  "expensesErrorsCategoryArchived": "That category is archived.",
+  "expensesErrorsInvalidAmount": "Enter an amount.",
+  "expensesErrorsReceiptRequired": "Attach the receipt for this expense.",
+  "expensesErrorsOverLimit": "This is more than the category's limit per claim.",
+  "expensesErrorsInvalidGstin": "The vendor GSTIN isn't valid.",
+  "expensesErrorsUnknownEmployee": "Choose an employee.",
+  "expensesErrorsUnknownProject": "Choose a project.",
+  "expensesErrorsClaimLocked": "Only a draft or rejected claim can be changed.",
+  "expensesErrorsClaimNotSubmitted": "The claim isn't waiting for approval.",
+  "expensesErrorsClaimNotApproved": "Approve the claim first.",
+  "expensesErrorsClaimPaid": "A paid claim can't be cancelled; cancel the payment first.",
+  "expensesErrorsPaidBeforeClaim": "The payment date is before the claim.",
+  "expensesErrorsCategoryExists": "That category already exists.",
+  "expensesErrorsNotAnExpenseAccount": "Choose an expense ledger.",
+  "expensesErrorsFileType": "Attach a photo (JPG, PNG, WebP) or a PDF.",
+  "expensesErrorsFileTooLarge": "The file is over 5 MB.",
+  "expensesErrorsFileEmpty": "The file is empty.",
+  "projectsListTitle": "Projects",
+  "projectsListSubtitle": "Tasks, time, costs and billing for each job.",
+  "projectsListNew": "New project",
+  "projectsListCode": "Code",
+  "projectsListName": "Project",
+  "projectsListCustomer": "Customer",
+  "projectsListBilling": "Billing",
+  "projectsListBillingsFixed": "Fixed price",
+  "projectsListBillingsTimeMaterial": "Time & material",
+  "projectsListBillingsNonBillable": "Internal",
+  "projectsListStatus": "Status",
+  "projectsListStatusesActive": "Active",
+  "projectsListStatusesOnHold": "On hold",
+  "projectsListStatusesCompleted": "Completed",
+  "projectsListStatusesCancelled": "Cancelled",
+  "projectsListRevenue": "Billed",
+  "projectsListCost": "Cost",
+  "projectsListMargin": "Margin",
+  "projectsListHours": "Hours",
+  "projectsListNone": "No projects yet.",
+  "projectsFormContractValue": "Contract value (₹)",
+  "projectsFormBudgetCost": "Budget cost (₹)",
+  "projectsFormBudgetHours": "Budget hours",
+  "projectsFormBillRate": "Bill rate per hour (₹)",
+  "projectsFormBillingItem": "Invoice as (service item)",
+  "projectsFormStartOn": "Start",
+  "projectsFormEndOn": "End",
+  "projectsFormNotes": "Notes",
+  "projectsFormSave": "Save project",
+  "projectsDetailLabour": "Labour",
+  "projectsDetailExpenses": "Expenses",
+  "projectsDetailPurchases": "Purchases",
+  "projectsDetailUnbilled": "Unbilled time",
+  "projectsDetailBudgetUsed": "{pct}% of budget",
+  "@projectsDetailBudgetUsed": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "projectsDetailHoursUsed": "{pct}% of hours",
+  "@projectsDetailHoursUsed": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "projectsDetailMarginPct": "{pct}% margin",
+  "@projectsDetailMarginPct": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "projectsDetailTasks": "Tasks",
+  "projectsDetailTask": "Task",
+  "projectsDetailAssignee": "Assigned to",
+  "projectsDetailEstimate": "Estimate (h)",
+  "projectsDetailLogged": "Logged (h)",
+  "projectsDetailDue": "Due",
+  "projectsDetailTaskStatusesTodo": "To do",
+  "projectsDetailTaskStatusesDoing": "In progress",
+  "projectsDetailTaskStatusesDone": "Done",
+  "projectsDetailAddTask": "Add task",
+  "projectsDetailMembers": "Team and rates",
+  "projectsDetailMember": "Person",
+  "projectsDetailMemberRate": "Bill rate (₹/h)",
+  "projectsDetailAddMember": "Add",
+  "projectsDetailMilestones": "Milestones",
+  "projectsDetailMilestone": "Milestone",
+  "projectsDetailAmount": "Amount (₹)",
+  "projectsDetailAddMilestone": "Add milestone",
+  "projectsDetailBill": "Invoice",
+  "projectsDetailBilled": "Invoiced {number}",
+  "@projectsDetailBilled": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "projectsDetailTime": "Time",
+  "projectsDetailBillTime": "Invoice approved hours",
+  "projectsDetailBillUpTo": "Up to",
+  "projectsDetailInvoices": "Invoices",
+  "projectsDetailEdit": "Edit project",
+  "projectsDetailRemove": "Remove",
+  "projectsDetailInvoiced": "Invoice {number} raised.",
+  "@projectsDetailInvoiced": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "projectsTimeTitle": "Timesheets",
+  "projectsTimeSubtitle": "Log hours against projects; approved billable hours can be invoiced.",
+  "projectsTimeLog": "Log time",
+  "projectsTimeEmployee": "Employee",
+  "projectsTimeProject": "Project",
+  "projectsTimeTask": "Task",
+  "projectsTimeDate": "Date",
+  "projectsTimeHours": "Hours",
+  "projectsTimeBillable": "Billable",
+  "projectsTimeNote": "Note",
+  "projectsTimeSave": "Log",
+  "projectsTimeApprove": "Approve",
+  "projectsTimeReject": "Reject",
+  "projectsTimeSelected": "{count} selected",
+  "@projectsTimeSelected": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "projectsTimeStatusesSubmitted": "Submitted",
+  "projectsTimeStatusesApproved": "Approved",
+  "projectsTimeStatusesRejected": "Rejected",
+  "projectsTimeStatusesBilled": "Invoiced",
+  "projectsTimeTotal": "Total",
+  "projectsTimeNone": "No time logged.",
+  "projectsTimeCostRate": "Cost/h",
+  "projectsTimeBillRate": "Bill/h",
+  "projectsTimeDelete": "Delete",
+  "projectsErrorsNotACustomer": "Choose a customer.",
+  "projectsErrorsUnknownItem": "Choose a service item.",
+  "projectsErrorsEndsBeforeStart": "The end date is before the start.",
+  "projectsErrorsProjectCustomerRequired": "Set the project's customer first.",
+  "projectsErrorsBillingItemRequired": "Choose the item to invoice as in the project.",
+  "projectsErrorsMilestoneBilled": "That milestone is already invoiced.",
+  "projectsErrorsProjectNotActive": "The project isn't active.",
+  "projectsErrorsInvalidHours": "Enter hours between 0 and 24.",
+  "projectsErrorsTooManyHours": "More than 24 hours on one day.",
+  "projectsErrorsUnknownTask": "Choose a task on this project.",
+  "projectsErrorsTimesheetLocked": "Approved or invoiced time can't be changed.",
+  "projectsErrorsNothingToBill": "No approved billable hours to invoice.",
+  "projectsErrorsNotTimeAndMaterial": "Only time-and-material projects bill by the hour.",
+  "projectsErrorsNotEmployedOnDate": "The employee wasn't employed on that date.",
+  "projectsErrorsUnknownEmployee": "Choose an employee.",
+  "alertsOverdue60": "{count, plural, one {{count} customer is} other {{count} customers are}} more than 60 days late paying: {amount}",
+  "@alertsOverdue60": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsGstOverdue": "{form} for {period} is {days} days late",
+  "@alertsGstOverdue": {
+    "placeholders": {
+      "form": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsGstDue": "{form} for {period} is due in {days} days",
+  "@alertsGstDue": {
+    "placeholders": {
+      "form": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsLowStock": "{count, plural, one {{count} item is} other {{count} items are}} below reorder level",
+  "@alertsLowStock": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "alertsUnmatchedBank": "{count} bank statement lines have waited over a week to be matched",
+  "@alertsUnmatchedBank": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsClaimsWaiting": "{count} expense claims have waited over 3 days for approval",
+  "@alertsClaimsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsFollowUpsLate": "{count, plural, one {{count} follow-up is} other {{count} follow-ups are}} late",
+  "@alertsFollowUpsLate": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "alertsNegativeCash": "{name} shows a negative balance ({amount}): an entry is missing or wrong",
+  "@alertsNegativeCash": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "checksTitle": "Checks",
+  "checksSubtitle": "Entries worth a second look before your CA sees them: cash limits under the Income-tax Act, possible duplicate bills, sales below cost, stock below zero.",
+  "checksNone": "Nothing unusual found.",
+  "checksKindsCash40A3": "Cash paid to {party}: {amount} in one day. Cash expenses over ₹10,000 to one person in a day aren't allowed (section 40A(3)); pay by bank.",
+  "@checksKindsCash40A3": {
+    "placeholders": {
+      "party": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "checksKindsCash269ST": "Cash received from {party}: {amount} in one day. Receiving ₹2 lakh or more in cash isn't allowed (section 269ST); the penalty equals the amount.",
+  "@checksKindsCash269ST": {
+    "placeholders": {
+      "party": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "checksKindsDuplicateBill": "{supplier} billed {amount} twice within a week ({first} and {second}). Is one a duplicate?",
+  "@checksKindsDuplicateBill": {
+    "placeholders": {
+      "supplier": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "checksKindsBelowCost": "{number}: {item} sold at {rate}, below its purchase rate of {cost}.",
+  "@checksKindsBelowCost": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "checksKindsNegativeStock": "{item} is at {qty} {uom}: more was sold or issued than was in stock.",
+  "@checksKindsNegativeStock": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      },
+      "uom": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantTitle": "Assistant",
+  "assistantSubtitle": "Ask about sales, dues, profit, stock or GST. It reads your books; it never changes them.",
+  "assistantPlaceholder": "Ask a question…",
+  "assistantSend": "Ask",
+  "assistantThinking": "Looking it up…",
+  "assistantClear": "New conversation",
+  "assistantDemo": "Built-in assistant: it answers common questions. Connect the AI service to ask anything.",
+  "assistantClaude": "Answered by Claude from your books, with your access rights.",
+  "assistantSuggestionsS1": "Who owes us the most?",
+  "assistantSuggestionsS2": "How are sales this month?",
+  "assistantSuggestionsS3": "What is our profit this month?",
+  "assistantSuggestionsS4": "Which items are below reorder level?",
+  "assistantSuggestionsS5": "Any entries I should check?",
+  "assistantTools": "Looked at: {tools}",
+  "@assistantTools": {
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantErrorsAssistantBusy": "The assistant is busy; try again in a minute.",
+  "assistantErrorsAssistantFailed": "The assistant couldn't answer just now.",
+  "assistantErrorsEmptyQuestion": "Type a question.",
+  "crmLeadsTitle": "Leads",
+  "crmLeadsSubtitle": "Prospects from first enquiry to order.",
+  "crmLeadsNew": "New lead",
+  "crmLeadsName": "Contact person",
+  "crmLeadsOrganisation": "Business",
+  "crmLeadsPhone": "Mobile",
+  "crmLeadsEmail": "Email",
+  "crmLeadsGstin": "GSTIN",
+  "crmLeadsState": "State",
+  "crmLeadsCity": "City",
+  "crmLeadsSource": "Source",
+  "crmLeadsSourcesWalkIn": "Walk-in",
+  "crmLeadsSourcesReferral": "Referral",
+  "crmLeadsSourcesWebsite": "Website",
+  "crmLeadsSourcesIndiamart": "IndiaMART",
+  "crmLeadsSourcesJustdial": "Justdial",
+  "crmLeadsSourcesWhatsapp": "WhatsApp",
+  "crmLeadsSourcesTradeFair": "Trade fair",
+  "crmLeadsSourcesOther": "Other",
+  "crmLeadsStage": "Stage",
+  "crmLeadsStagesNew": "New",
+  "crmLeadsStagesContacted": "Contacted",
+  "crmLeadsStagesQualified": "Qualified",
+  "crmLeadsStagesProposal": "Proposal sent",
+  "crmLeadsStagesWon": "Won",
+  "crmLeadsStagesLost": "Lost",
+  "crmLeadsValue": "Expected value (₹)",
+  "crmLeadsExpectedClose": "Expected to close",
+  "crmLeadsOwner": "Owner",
+  "crmLeadsNotes": "Notes",
+  "crmLeadsNextFollowUp": "Next follow-up",
+  "crmLeadsSave": "Save",
+  "crmLeadsNone": "No leads yet.",
+  "crmLeadsSearch": "Search name, business, mobile or city",
+  "crmLeadsWeighted": "Weighted {amount}",
+  "@crmLeadsWeighted": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "crmLeadsConvert": "Won: make a customer",
+  "crmLeadsLost": "Mark lost",
+  "crmLeadsLostReason": "Why was it lost?",
+  "crmLeadsEdit": "Edit lead",
+  "crmActivitiesTitle": "Follow-ups",
+  "crmActivitiesSubtitle": "Calls, meetings and tasks, the earliest due first.",
+  "crmActivitiesAdd": "Add",
+  "crmActivitiesKind": "Type",
+  "crmActivitiesKindsCall": "Call",
+  "crmActivitiesKindsMeeting": "Meeting",
+  "crmActivitiesKindsTask": "Task",
+  "crmActivitiesKindsNote": "Note",
+  "crmActivitiesKindsWhatsapp": "WhatsApp",
+  "crmActivitiesKindsEmail": "Email",
+  "crmActivitiesSubject": "What to do or what happened",
+  "crmActivitiesDue": "When",
+  "crmActivitiesDone": "Mark done",
+  "crmActivitiesReopen": "Mark not done",
+  "crmActivitiesNotes": "Notes",
+  "crmActivitiesNone": "Nothing here.",
+  "crmActivitiesOpen": "Open",
+  "crmActivitiesAll": "All",
+  "crmActivitiesLate": "Late",
+  "crmMessagesSend": "Send WhatsApp",
+  "crmMessagesTemplate": "Template",
+  "crmMessagesSent": "Sent to {to}.",
+  "@crmMessagesSent": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "crmMessagesFailed": "Not sent: {error}",
+  "@crmMessagesFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "crmMessagesDemo": "Demo mode: messages are recorded but not delivered until WhatsApp Business is connected.",
+  "crmMessagesRemind": "Send payment reminder",
+  "crmTemplatesTitle": "Message templates",
+  "crmTemplatesSubtitle": "WhatsApp messages with numbered blanks for names, amounts and dates. To message a customer first, the template must be approved by Meta; enter its approved name.",
+  "crmTemplatesName": "Name (a–z, 0–9, _)",
+  "crmTemplatesBody": "Text",
+  "crmTemplatesCategory": "Category",
+  "crmTemplatesCategoriesUtility": "Updates (bills, reminders)",
+  "crmTemplatesCategoriesMarketing": "Marketing",
+  "crmTemplatesProviderName": "Approved name at Meta",
+  "crmTemplatesAdd": "Add template",
+  "crmTemplatesSave": "Save",
+  "crmCustomerTitle": "Customer",
+  "crmCustomerBalance": "Balance",
+  "crmCustomerSalesThisYear": "Sales this year",
+  "crmCustomerSalesLastYear": "Last year",
+  "crmCustomerOpenItems": "Open bills",
+  "crmCustomerInvoices": "Recent invoices",
+  "crmCustomerReceipts": "Recent payments received",
+  "crmCustomerOrders": "Open quotations and orders",
+  "crmCustomerActivities": "Activity",
+  "crmCustomerFromLead": "From lead {code} ({source})",
+  "@crmCustomerFromLead": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "crmCustomerLedger": "Ledger statement",
+  "crmErrorsInvalidPhone": "Enter a 10-digit Indian mobile number.",
+  "crmErrorsInvalidGstin": "The GSTIN isn't valid.",
+  "crmErrorsConvertToWin": "Use “Won: make a customer” to win a lead.",
+  "crmErrorsLostReasonRequired": "Say why it was lost.",
+  "crmErrorsAlreadyConverted": "This lead is already a customer.",
+  "crmErrorsLeadOrCustomerRequired": "Choose a lead or customer.",
+  "crmErrorsUnknownTemplate": "Choose a template.",
+  "crmErrorsMissingParam": "Fill in every blank in the template.",
+  "crmErrorsTemplateTooLong": "The template is too long.",
+  "crmErrorsTemplateExists": "A template with this name already exists.",
+  "crmErrorsNothingOutstanding": "Nothing is outstanding from this customer.",
+  "crmErrorsInvalidTemplateName": "Use lowercase letters, digits and _ only.",
+  "crmErrorsUnknownAccount": "Choose a customer.",
+  "crmErrorsInvalidStage": "Choose a stage."
+}

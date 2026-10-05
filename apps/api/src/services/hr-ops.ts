@@ -1,0 +1,132 @@
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { tables, type Tx } from "@varchasv/db";
+import { dec, money } from "@varchasv/domain";
+import { audit } from "../lib/audit.js";
+import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
+import { accountIds, ensureHr, periodBounds, type Actor } from "./hr.js";
+
+// ---- loans and advances --------------------------------------------------------------------------
+
+export interface LoanInput {
+  kind: "advance" | "loan"; date: string; amount: string; instalment: string; startPeriod?: string | undefined; accountId: string; remarks?: string | undefined;
+}
+
+/** Paying out an advance or loan: Dr Salary advances, Cr the bank or cash it was paid from. */
+export async function createLoan(tx: Tx, actor: Actor, employeeId: string, input: LoanInput) {
+  const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, employeeId));
+  if (!e) throw notFound();
+  if (e.status !== "active") throw conflict("employee_not_active");
+  const amount = dec(input.amount);
+  if (!amount.gt(0)) throw badRequest("invalid_amount");
+  if (!dec(input.instalment).gt(0) || dec(input.instalment).gt(amount)) throw badRequest("invalid_instalment");
+  const startPeriod = input.startPeriod ?? input.date.slice(0, 7);
+  periodBounds(startPeriod);
+  if (startPeriod < input.date.slice(0, 7)) throw badRequest("recovery_before_loan");
+  await ensureHr(tx, actor.tenantId, e.companyId);
+  const acc = await accountIds(tx, e.companyId);
+  const { voucher } = await postVoucher(tx, actor, {
+    companyId: e.companyId, type: "payment", date: input.date, narration: `${input.kind === "loan" ? "Loan" : "Salary advance"} to ${e.name} (${e.code})`,
+    lines: [{ accountId: acc.salary_advances!, debit: money(amount) }, { accountId: input.accountId, credit: money(amount) }],
+  });
+  const [row] = await tx.insert(tables.employeeLoans).values({
+    tenantId: actor.tenantId, employeeId, kind: input.kind, date: input.date, amount: money(amount), instalment: money(input.instalment), startPeriod,
+    paidFromAccountId: input.accountId, voucherId: voucher.id, remarks: input.remarks ?? null, createdBy: actor.userId,
+  }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "employee_loan", entityId: row!.id, after: { employee: e.code, amount: row!.amount, instalment: row!.instalment }, ip: actor.ip });
+  return row!;
+}
+
+/** Only a loan nothing has been recovered on can be cancelled (its payment is reversed). */
+export async function cancelLoan(tx: Tx, actor: Actor, id: string, reason: string) {
+  const [l] = await tx.select().from(tables.employeeLoans).where(eq(tables.employeeLoans.id, id)).for("update");
+  if (!l) throw notFound();
+  if (l.status === "cancelled") throw conflict("already_cancelled");
+  if (dec(l.recovered).gt(0)) throw conflict("loan_partly_recovered");
+  if (l.voucherId) await cancelVoucher(tx, actor, l.voucherId, reason);
+  await tx.update(tables.employeeLoans).set({ status: "cancelled" }).where(eq(tables.employeeLoans.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "employee_loan", entityId: id, after: { reason }, ip: actor.ip });
+}
+
+export async function listLoans(tx: Tx, employeeId: string) {
+  return tx.select().from(tables.employeeLoans).where(eq(tables.employeeLoans.employeeId, employeeId)).orderBy(desc(tables.employeeLoans.date));
+}
+
+// ---- shifts and punch import -----------------------------------------------------------------------
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const DEFAULT_SHIFT = { name: "General", startTime: "09:30", endTime: "18:30", graceMinutes: 10, fullDayMinutes: 480, halfDayMinutes: 240 };
+
+export interface ShiftInput { name: string; startTime: string; endTime: string; graceMinutes: number; fullDayMinutes: number; halfDayMinutes: number; isDefault?: boolean | undefined }
+
+export async function listShifts(tx: Tx, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  return tx.select().from(tables.shifts).where(eq(tables.shifts.companyId, company.id)).orderBy(asc(tables.shifts.name));
+}
+
+export async function saveShift(tx: Tx, actor: Actor, input: ShiftInput, id?: string) {
+  if (!TIME.test(input.startTime) || !TIME.test(input.endTime)) throw badRequest("invalid_time");
+  if (input.halfDayMinutes > input.fullDayMinutes) throw badRequest("half_day_longer_than_full");
+  const company = await resolveCompany(tx);
+  if (input.isDefault) await tx.update(tables.shifts).set({ isDefault: false }).where(eq(tables.shifts.companyId, company.id));
+  const values = { ...input, isDefault: !!input.isDefault };
+  const [row] = id
+    ? await tx.update(tables.shifts).set(values).where(and(eq(tables.shifts.id, id), eq(tables.shifts.companyId, company.id))).returning()
+    : await tx.insert(tables.shifts).values({ tenantId: actor.tenantId, companyId: company.id, ...values }).returning();
+  if (!row) throw notFound();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: id ? "update" : "create", entity: "shift", entityId: row.id, after: values, ip: actor.ip });
+  return row;
+}
+
+/**
+ * How a day's punches read against a shift: late after start + grace; worked minutes of at least the
+ * full-day length make a present day, at least the half-day length a half day, less than that absent.
+ * A night shift that ends after midnight is handled (out earlier than in means the next day).
+ */
+export function readPunches(shift: { startTime: string; graceMinutes: number; fullDayMinutes: number; halfDayMinutes: number }, inTime: string, outTime: string) {
+  let worked = minutes(outTime) - minutes(inTime);
+  if (worked < 0) worked += 24 * 60;
+  const status = worked >= shift.fullDayMinutes ? "present" : worked >= shift.halfDayMinutes ? "half_day" : "absent";
+  const late = minutes(inTime) > minutes(shift.startTime) + shift.graceMinutes;
+  return { worked, status: status as "present" | "half_day" | "absent", late };
+}
+
+export interface PunchRow { code: string; date: string; in: string; out: string }
+
+/** Imports a biometric export (employee code, date, first in, last out): dry run first, then for real. */
+export async function importPunches(tx: Tx, actor: Actor, rows: PunchRow[], dryRun: boolean) {
+  const company = await resolveCompany(tx);
+  const emps = await tx.select().from(tables.employees).where(eq(tables.employees.companyId, company.id));
+  const shifts = await tx.select().from(tables.shifts).where(eq(tables.shifts.companyId, company.id));
+  const fallback = shifts.find((s) => s.isDefault) ?? DEFAULT_SHIFT;
+  const periods = [...new Set(rows.map((r) => r.date.slice(0, 7)))];
+  const final = periods.length ? await tx.select({ period: tables.payrollRuns.period }).from(tables.payrollRuns).where(and(
+    eq(tables.payrollRuns.companyId, company.id), inArray(tables.payrollRuns.period, periods), inArray(tables.payrollRuns.status, ["finalized", "paid"]),
+  )) : [];
+  const locked = new Set(final.map((f) => f.period));
+  const results: { row: number; code: string; date: string; status?: string; worked?: number; late?: boolean; error?: string }[] = [];
+  let imported = 0;
+  for (const [i, r] of rows.entries()) {
+    const row = i + 2; // header is row 1
+    const e = emps.find((x) => x.code === r.code.trim().toUpperCase());
+    const fail = (error: string) => results.push({ row, code: r.code, date: r.date, error });
+    if (!e) { fail("unknown_employee"); continue; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) { fail("invalid_date"); continue; }
+    if (!TIME.test(r.in) || !TIME.test(r.out)) { fail("invalid_time"); continue; }
+    if (r.date < e.joinedOn || (e.leftOn && r.date > e.leftOn)) { fail("not_employed_on_date"); continue; }
+    if (locked.has(r.date.slice(0, 7))) { fail("payroll_finalized"); continue; }
+    const shift = shifts.find((s) => s.id === e.shiftId) ?? fallback;
+    const read = readPunches(shift, r.in, r.out);
+    const [existing] = await tx.select().from(tables.attendance).where(and(eq(tables.attendance.employeeId, e.id), eq(tables.attendance.date, r.date)));
+    if (existing?.leaveRequestId) { fail("day_on_leave"); continue; }
+    results.push({ row, code: e.code, date: r.date, status: read.status, worked: read.worked, late: read.late });
+    if (dryRun) continue;
+    const values = { status: read.status, inTime: r.in, outTime: r.out, workedMinutes: read.worked, late: read.late, source: "import" as const, note: null };
+    if (existing) await tx.update(tables.attendance).set(values).where(eq(tables.attendance.id, existing.id));
+    else await tx.insert(tables.attendance).values({ tenantId: actor.tenantId, employeeId: e.id, date: r.date, ...values });
+    imported += 1;
+  }
+  if (!dryRun && imported) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "import", entity: "attendance", entityId: null, after: { rows: imported }, ip: actor.ip });
+  return { results, imported };
+}

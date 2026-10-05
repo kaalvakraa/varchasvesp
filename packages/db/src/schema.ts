@@ -1,0 +1,1792 @@
+import { sql } from "drizzle-orm";
+import {
+  bigserial, boolean, char, customType, date, index, inet, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar,
+} from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/**
+ * Tenancy: a tenant is one subscription. It owns companies (legal entities with a PAN), which own
+ * branches (one per GSTIN/location). Every tenant-owned table carries tenant_id and is protected by
+ * row-level security (migrations/0001_rls.sql): the app sets `app.tenant_id` per transaction.
+ *
+ * users and sessions are global: one login can belong to several tenants (e.g. a CA firm).
+ */
+
+const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
+const tenantId = () => uuid("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" });
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+
+export const tenants = pgTable("tenants", {
+  id: id(),
+  name: text("name").notNull(),
+  plan: varchar("plan", { length: 20 }).notNull().default("free"),
+  industry: varchar("industry", { length: 30 }).notNull().default("general"),
+  status: varchar("status", { length: 20 }).notNull().default("active"),
+  createdAt: createdAt(),
+});
+
+export const users = pgTable("users", {
+  id: id(),
+  email: text("email").notNull(),
+  phone: varchar("phone", { length: 15 }),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  locale: varchar("locale", { length: 5 }).notNull().default("en"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("users_email_key").on(sql`lower(${t.email})`)]);
+
+export const sessions = pgTable("sessions", {
+  /** SHA-256 of the session token; the raw token only ever lives in the cookie. */
+  tokenHash: char("token_hash", { length: 64 }).primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "cascade" }),
+  userAgent: text("user_agent"),
+  ip: inet("ip"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("sessions_user_idx").on(t.userId)]);
+
+/** One-time links for a forgotten password; only the SHA-256 of the token is stored. */
+export const passwordResets = pgTable("password_resets", {
+  tokenHash: char("token_hash", { length: 64 }).primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("password_resets_user_idx").on(t.userId)]);
+
+export const roles = pgTable("roles", {
+  id: id(),
+  tenantId: tenantId(),
+  key: varchar("key", { length: 40 }).notNull(),
+  name: text("name").notNull(),
+  permissions: text("permissions").array().notNull().default(sql`'{}'::text[]`),
+  system: boolean("system").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("roles_tenant_key").on(t.tenantId, t.key)]);
+
+export const memberships = pgTable("memberships", {
+  id: id(),
+  tenantId: tenantId(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  roleId: uuid("role_id").notNull().references(() => roles.id),
+  status: varchar("status", { length: 20 }).notNull().default("active"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("memberships_tenant_user").on(t.tenantId, t.userId)]);
+
+export const companies = pgTable("companies", {
+  id: id(),
+  tenantId: tenantId(),
+  name: text("name").notNull(),
+  legalName: text("legal_name"),
+  pan: char("pan", { length: 10 }),
+  baseCurrency: char("base_currency", { length: 3 }).notNull().default("INR"),
+  booksBeginOn: date("books_begin_on").notNull(),
+  /** Stock valuation method: moving average (Tally's default) or FIFO. */
+  valuationMethod: varchar("valuation_method", { length: 8 }).notNull().default("average"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index("companies_tenant_idx").on(t.tenantId)]);
+
+export const branches = pgTable("branches", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  gstin: char("gstin", { length: 15 }),
+  stateCode: char("state_code", { length: 2 }).notNull(),
+  address: jsonb("address").$type<{ line1?: string; line2?: string; city?: string; pincode?: string }>().notNull().default({}),
+  isHeadOffice: boolean("is_head_office").notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  index("branches_company_idx").on(t.companyId),
+  uniqueIndex("branches_tenant_gstin").on(t.tenantId, t.gstin),
+]);
+
+export const fiscalYears = pgTable("fiscal_years", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  label: varchar("label", { length: 7 }).notNull(), // "2025-26"
+  startsOn: date("starts_on").notNull(),
+  endsOn: date("ends_on").notNull(),
+  /** Entries dated on or before this date are locked (period lock). */
+  lockedUpTo: date("locked_up_to"),
+  closed: boolean("closed").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("fiscal_years_company_label").on(t.companyId, t.label)]);
+
+/** Offline installations of the Flutter app. Each gets a short code used in its own number series. */
+export const devices = pgTable("devices", {
+  id: id(),
+  tenantId: tenantId(),
+  name: text("name").notNull(),
+  code: varchar("code", { length: 3 }).notNull(),
+  platform: varchar("platform", { length: 20 }).notNull(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("devices_tenant_code").on(t.tenantId, t.code)]);
+
+export const numberSeries = pgTable("number_series", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  branchId: uuid("branch_id").references(() => branches.id, { onDelete: "cascade" }),
+  fiscalYearId: uuid("fiscal_year_id").notNull().references(() => fiscalYears.id, { onDelete: "cascade" }),
+  deviceId: uuid("device_id").references(() => devices.id),
+  docType: varchar("doc_type", { length: 30 }).notNull(),
+  name: text("name").notNull(),
+  pattern: varchar("pattern", { length: 40 }).notNull(),
+  nextSeq: integer("next_seq").notNull().default(1),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [index("number_series_lookup").on(t.companyId, t.docType, t.fiscalYearId)]);
+
+/** Append-only. The app role has INSERT/SELECT only (see RLS migration); a trigger blocks changes. */
+export const auditLog = pgTable("audit_log", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: tenantId(),
+  userId: uuid("user_id"),
+  action: varchar("action", { length: 40 }).notNull(),
+  entity: varchar("entity", { length: 40 }).notNull(),
+  entityId: text("entity_id"),
+  before: jsonb("before"),
+  after: jsonb("after"),
+  ip: inet("ip"),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("audit_log_tenant_at").on(t.tenantId, t.at)]);
+
+/**
+ * Invitations to join a tenant. The raw token is only in the invite link; we store its hash.
+ * Accepting happens before the invitee has a tenant context, via the SECURITY DEFINER
+ * function invitation_by_token() (migrations/0003_invitations_rls.sql).
+ */
+export const invitations = pgTable("invitations", {
+  id: id(),
+  tenantId: tenantId(),
+  email: text("email").notNull(),
+  roleId: uuid("role_id").notNull().references(() => roles.id, { onDelete: "cascade" }),
+  tokenHash: char("token_hash", { length: 64 }).notNull(),
+  invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("invitations_token_key").on(t.tokenHash), index("invitations_tenant_idx").on(t.tenantId)]);
+
+// ---- Accounting ---------------------------------------------------------------------------------
+
+/** Account groups form a tree (Tally-style). `key` is set for template groups so code can find them. */
+export const accountGroups = pgTable("account_groups", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  parentId: uuid("parent_id"),
+  key: varchar("key", { length: 40 }),
+  name: text("name").notNull(),
+  nameHi: text("name_hi"),
+  nature: varchar("nature", { length: 10 }).notNull(), // asset | liability | equity | income | expense
+  pl: varchar("pl", { length: 10 }), // trading | operating (income/expense only)
+  system: boolean("system").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("account_groups_company_key").on(t.companyId, t.key),
+  uniqueIndex("account_groups_company_name").on(t.companyId, sql`lower(${t.name})`),
+]);
+
+/** Ledger accounts. Customers and suppliers are accounts under Sundry Debtors/Creditors with party details. */
+export const accounts = pgTable("accounts", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  groupId: uuid("group_id").notNull().references(() => accountGroups.id),
+  key: varchar("key", { length: 40 }),
+  name: text("name").notNull(),
+  nameHi: text("name_hi"),
+  code: varchar("code", { length: 20 }),
+  /** Opening balance at books-begin date: positive = debit, negative = credit. */
+  openingBalance: numeric("opening_balance", { precision: 18, scale: 2 }).notNull().default("0"),
+  gstin: char("gstin", { length: 15 }),
+  stateCode: char("state_code", { length: 2 }),
+  pan: char("pan", { length: 10 }),
+  phone: varchar("phone", { length: 15 }),
+  email: text("email"),
+  bank: jsonb("bank").$type<{ accountNumber?: string; ifsc?: string; branch?: string }>(),
+  /** Parties: billing address (needed on invoices, e-invoices and e-way bills) and credit terms. */
+  address: jsonb("address").$type<{ line1?: string; line2?: string; city?: string; pincode?: string }>(),
+  creditLimit: numeric("credit_limit", { precision: 18, scale: 2 }),
+  creditDays: integer("credit_days"),
+  archived: boolean("archived").notNull().default(false),
+  system: boolean("system").notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("accounts_company_key").on(t.companyId, t.key),
+  uniqueIndex("accounts_company_name").on(t.companyId, sql`lower(${t.name})`),
+  index("accounts_group_idx").on(t.groupId),
+]);
+
+/**
+ * Vouchers: journal, payment, receipt, contra now; sales/purchase documents post through the same
+ * table later. `clientId` makes creation idempotent, so an offline device can safely retry a sync.
+ */
+export const vouchers = pgTable("vouchers", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  branchId: uuid("branch_id").references(() => branches.id),
+  fiscalYearId: uuid("fiscal_year_id").notNull().references(() => fiscalYears.id),
+  type: varchar("type", { length: 20 }).notNull(),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  narration: text("narration"),
+  reference: varchar("reference", { length: 60 }),
+  status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | cancelled
+  total: numeric("total", { precision: 18, scale: 2 }).notNull(),
+  clientId: uuid("client_id"),
+  deviceId: uuid("device_id").references(() => devices.id),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  cancelledBy: uuid("cancelled_by").references(() => users.id, { onDelete: "set null" }),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  cancelReason: text("cancel_reason"),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("vouchers_number_key").on(t.companyId, t.fiscalYearId, t.type, t.number),
+  uniqueIndex("vouchers_client_key").on(t.tenantId, t.clientId),
+  index("vouchers_company_date").on(t.companyId, t.date),
+]);
+
+export const voucherLines = pgTable("voucher_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  voucherId: uuid("voucher_id").notNull().references(() => vouchers.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  debit: numeric("debit", { precision: 18, scale: 2 }).notNull().default("0"),
+  credit: numeric("credit", { precision: 18, scale: 2 }).notNull().default("0"),
+  narration: text("narration"),
+}, (t) => [index("voucher_lines_voucher_idx").on(t.voucherId)]);
+
+/**
+ * The general ledger. Append-only: posting inserts rows, cancelling inserts reversing rows.
+ * Reports read only this table (plus opening balances), never voucher lines.
+ */
+export const glEntries = pgTable("gl_entries", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  voucherId: uuid("voucher_id").notNull().references(() => vouchers.id),
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  date: date("date").notNull(),
+  debit: numeric("debit", { precision: 18, scale: 2 }).notNull().default("0"),
+  credit: numeric("credit", { precision: 18, scale: 2 }).notNull().default("0"),
+  isReversal: boolean("is_reversal").notNull().default(false),
+  postedAt: timestamp("posted_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("gl_entries_account_date").on(t.accountId, t.date),
+  index("gl_entries_company_date").on(t.companyId, t.date),
+  index("gl_entries_voucher_idx").on(t.voucherId),
+]);
+
+// ---- Inventory ----------------------------------------------------------------------------------
+
+const qtyCol = (name: string) => numeric(name, { precision: 18, scale: 4 });
+const moneyCol = (name: string) => numeric(name, { precision: 18, scale: 2 });
+
+export const uoms = pgTable("uoms", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 10 }).notNull(), // GST UQC
+  name: text("name").notNull(),
+  nameHi: text("name_hi"),
+  decimals: integer("decimals").notNull().default(0),
+}, (t) => [uniqueIndex("uoms_company_code").on(t.companyId, t.code)]);
+
+export const warehouses = pgTable("warehouses", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  branchId: uuid("branch_id").references(() => branches.id),
+  name: text("name").notNull(),
+  isDefault: boolean("is_default").notNull().default(false),
+  archived: boolean("archived").notNull().default(false),
+  /** Stock lying with a job worker (still ours) sits in a warehouse of its own. */
+  jobWorkerId: uuid("job_worker_id"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("warehouses_company_name").on(t.companyId, sql`lower(${t.name})`)]);
+
+export const items = pgTable("items", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  nameHi: text("name_hi"),
+  sku: varchar("sku", { length: 40 }),
+  barcode: varchar("barcode", { length: 40 }),
+  kind: varchar("kind", { length: 10 }).notNull().default("goods"), // goods | service
+  hsn: varchar("hsn", { length: 8 }),
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }).notNull().default("18"),
+  cessRate: numeric("cess_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  uomId: uuid("uom_id").notNull().references(() => uoms.id),
+  purchaseRate: numeric("purchase_rate", { precision: 18, scale: 4 }).notNull().default("0"),
+  saleRate: numeric("sale_rate", { precision: 18, scale: 4 }).notNull().default("0"),
+  mrp: moneyCol("mrp"),
+  reorderLevel: qtyCol("reorder_level"),
+  reorderQty: qtyCol("reorder_qty"),
+  trackBatches: boolean("track_batches").notNull().default(false),
+  /** Selling it uses up its recipe (a restaurant dish, a made-to-order item): ingredients leave stock, not the item. */
+  recipeOnSale: boolean("recipe_on_sale").notNull().default(false),
+  leadTimeDays: integer("lead_time_days").notNull().default(0),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("items_company_name").on(t.companyId, sql`lower(${t.name})`),
+  uniqueIndex("items_company_sku").on(t.companyId, t.sku),
+  index("items_company_barcode").on(t.companyId, t.barcode),
+]);
+
+/**
+ * Stock ledger: every movement of every item in every warehouse. Append-only; cancelling a document
+ * posts reversing rows. Values are not stored — they are computed by replaying the ledger with the
+ * company's valuation method (packages/domain valueStock), so a back-dated entry never needs reposting.
+ */
+export const stockLedger = pgTable("stock_ledger", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  date: date("date").notNull(),
+  qtyIn: qtyCol("qty_in").notNull().default("0"),
+  qtyOut: qtyCol("qty_out").notNull().default("0"),
+  /** Cost per unit for incoming rows. */
+  rate: numeric("rate", { precision: 18, scale: 4 }).notNull().default("0"),
+  batchNo: varchar("batch_no", { length: 40 }),
+  expiry: date("expiry"),
+  sourceType: varchar("source_type", { length: 20 }).notNull(), // stock_journal | grn | purchase_bill | purchase_return
+  sourceId: uuid("source_id").notNull(),
+  isReversal: boolean("is_reversal").notNull().default(false),
+  postedAt: timestamp("posted_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("stock_ledger_item_wh_date").on(t.itemId, t.warehouseId, t.date, t.id),
+  index("stock_ledger_company_date").on(t.companyId, t.date),
+  index("stock_ledger_source").on(t.sourceType, t.sourceId),
+]);
+
+/** Opening stock, adjustments (physical count), transfers between warehouses and issues (consumption). */
+export const stockJournals = pgTable("stock_journals", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  kind: varchar("kind", { length: 12 }).notNull(), // opening | adjustment | transfer | issue
+  narration: text("narration"),
+  status: varchar("status", { length: 12 }).notNull().default("posted"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("stock_journals_number").on(t.companyId, t.number)]);
+
+export const stockJournalLines = pgTable("stock_journal_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  journalId: uuid("journal_id").notNull().references(() => stockJournals.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  toWarehouseId: uuid("to_warehouse_id").references(() => warehouses.id),
+  qtyIn: qtyCol("qty_in").notNull().default("0"),
+  qtyOut: qtyCol("qty_out").notNull().default("0"),
+  rate: numeric("rate", { precision: 18, scale: 4 }).notNull().default("0"),
+  batchNo: varchar("batch_no", { length: 40 }),
+  expiry: date("expiry"),
+});
+
+// ---- Purchasing ---------------------------------------------------------------------------------
+
+/** Tax columns shared by purchase documents and their lines. */
+const taxCols = () => ({
+  taxable: moneyCol("taxable").notNull().default("0"),
+  cgst: moneyCol("cgst").notNull().default("0"),
+  sgst: moneyCol("sgst").notNull().default("0"),
+  utgst: moneyCol("utgst").notNull().default("0"),
+  igst: moneyCol("igst").notNull().default("0"),
+  cess: moneyCol("cess").notNull().default("0"),
+  total: moneyCol("total").notNull().default("0"),
+});
+
+const purchaseLineCols = () => ({
+  id: id(),
+  tenantId: tenantId(),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  description: text("description"),
+  qty: qtyCol("qty").notNull(),
+  rate: numeric("rate", { precision: 18, scale: 4 }).notNull(),
+  discount: moneyCol("discount").notNull().default("0"),
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }).notNull(),
+  cessRate: numeric("cess_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  ...taxCols(),
+});
+
+export const purchaseOrders = pgTable("purchase_orders", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  branchId: uuid("branch_id").notNull().references(() => branches.id),
+  supplierId: uuid("supplier_id").notNull().references(() => accounts.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  expectedOn: date("expected_on"),
+  status: varchar("status", { length: 12 }).notNull().default("open"), // open | partial | received | closed | cancelled
+  supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
+  narration: text("narration"),
+  ...taxCols(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("purchase_orders_number").on(t.companyId, t.number)]);
+
+export const purchaseOrderLines = pgTable("purchase_order_lines", {
+  ...purchaseLineCols(),
+  orderId: uuid("order_id").notNull().references(() => purchaseOrders.id, { onDelete: "cascade" }),
+  receivedQty: qtyCol("received_qty").notNull().default("0"),
+  billedQty: qtyCol("billed_qty").notNull().default("0"),
+});
+
+export const goodsReceipts = pgTable("goods_receipts", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  supplierId: uuid("supplier_id").notNull().references(() => accounts.id),
+  orderId: uuid("order_id").references(() => purchaseOrders.id),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  supplierChallan: varchar("supplier_challan", { length: 40 }),
+  status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | billed | cancelled
+  narration: text("narration"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("goods_receipts_number").on(t.companyId, t.number)]);
+
+export const goodsReceiptLines = pgTable("goods_receipt_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  receiptId: uuid("receipt_id").notNull().references(() => goodsReceipts.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  orderLineId: uuid("order_line_id").references(() => purchaseOrderLines.id),
+  qty: qtyCol("qty").notNull(),
+  rate: numeric("rate", { precision: 18, scale: 4 }).notNull(),
+  batchNo: varchar("batch_no", { length: 40 }),
+  expiry: date("expiry"),
+  billedQty: qtyCol("billed_qty").notNull().default("0"),
+});
+
+/** Supplier invoices. Posting creates a GL voucher (type "purchase"); lines not received on a GRN also move stock. */
+export const purchaseBills = pgTable("purchase_bills", {
+  id: id(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id"),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  branchId: uuid("branch_id").notNull().references(() => branches.id),
+  supplierId: uuid("supplier_id").notNull().references(() => accounts.id),
+  orderId: uuid("order_id").references(() => purchaseOrders.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  supplierInvoiceNo: varchar("supplier_invoice_no", { length: 16 }).notNull(),
+  supplierInvoiceDate: date("supplier_invoice_date").notNull(),
+  dueOn: date("due_on"),
+  supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
+  reverseCharge: boolean("reverse_charge").notNull().default(false),
+  ...taxCols(),
+  roundOff: moneyCol("round_off").notNull().default("0"),
+  status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | cancelled
+  narration: text("narration"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("purchase_bills_number").on(t.companyId, t.number),
+  // The same supplier invoice can't be booked twice (a common and costly mistake).
+  uniqueIndex("purchase_bills_supplier_invoice").on(t.companyId, t.supplierId, t.supplierInvoiceNo, t.supplierInvoiceDate),
+]);
+
+export const purchaseBillLines = pgTable("purchase_bill_lines", {
+  ...purchaseLineCols(),
+  billId: uuid("bill_id").notNull().references(() => purchaseBills.id, { onDelete: "cascade" }),
+  orderLineId: uuid("order_line_id").references(() => purchaseOrderLines.id),
+  receiptLineId: uuid("receipt_line_id").references(() => goodsReceiptLines.id),
+  warehouseId: uuid("warehouse_id").references(() => warehouses.id),
+  batchNo: varchar("batch_no", { length: 40 }),
+  expiry: date("expiry"),
+  returnedQty: qtyCol("returned_qty").notNull().default("0"),
+});
+
+/** Purchase returns (debit notes against a bill): stock goes out, the supplier owes us. */
+export const purchaseReturns = pgTable("purchase_returns", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  billId: uuid("bill_id").notNull().references(() => purchaseBills.id),
+  supplierId: uuid("supplier_id").notNull().references(() => accounts.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  reason: text("reason").notNull(),
+  supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
+  ...taxCols(),
+  roundOff: moneyCol("round_off").notNull().default("0"),
+  status: varchar("status", { length: 12 }).notNull().default("posted"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("purchase_returns_number").on(t.companyId, t.number)]);
+
+export const purchaseReturnLines = pgTable("purchase_return_lines", {
+  ...purchaseLineCols(),
+  returnId: uuid("return_id").notNull().references(() => purchaseReturns.id, { onDelete: "cascade" }),
+  billLineId: uuid("bill_line_id").notNull().references(() => purchaseBillLines.id),
+});
+
+// ---- Sales --------------------------------------------------------------------------------------
+
+type Address = { line1?: string; line2?: string; city?: string; pincode?: string; stateCode?: string };
+
+const salesLineCols = () => ({
+  ...purchaseLineCols(),
+  warehouseId: uuid("warehouse_id").references(() => warehouses.id),
+  batchNo: varchar("batch_no", { length: 40 }),
+});
+
+/** Quotations (estimates): no stock or accounts effect; converted into an order or an invoice. */
+export const quotations = pgTable("quotations", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  branchId: uuid("branch_id").notNull().references(() => branches.id),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  validUntil: date("valid_until").notNull(),
+  placeOfSupply: char("place_of_supply", { length: 2 }).notNull(),
+  supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
+  lut: boolean("lut").notNull().default(false),
+  status: varchar("status", { length: 12 }).notNull().default("open"), // open | accepted | declined | converted | cancelled
+  customerReference: varchar("customer_reference", { length: 40 }),
+  narration: text("narration"),
+  terms: text("terms"),
+  ...taxCols(),
+  convertedKind: varchar("converted_kind", { length: 8 }), // order | invoice
+  convertedId: uuid("converted_id"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("quotations_number").on(t.companyId, t.number)]);
+
+export const quotationLines = pgTable("quotation_lines", {
+  ...purchaseLineCols(),
+  quotationId: uuid("quotation_id").notNull().references(() => quotations.id, { onDelete: "cascade" }),
+});
+
+export const salesOrders = pgTable("sales_orders", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  branchId: uuid("branch_id").notNull().references(() => branches.id),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  quotationId: uuid("quotation_id").references(() => quotations.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  deliverBy: date("deliver_by"),
+  placeOfSupply: char("place_of_supply", { length: 2 }).notNull(),
+  supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("open"), // open | partial | delivered | closed | cancelled
+  customerReference: varchar("customer_reference", { length: 40 }),
+  narration: text("narration"),
+  ...taxCols(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("sales_orders_number").on(t.companyId, t.number)]);
+
+export const salesOrderLines = pgTable("sales_order_lines", {
+  ...purchaseLineCols(),
+  orderId: uuid("order_id").notNull().references(() => salesOrders.id, { onDelete: "cascade" }),
+  deliveredQty: qtyCol("delivered_qty").notNull().default("0"),
+  invoicedQty: qtyCol("invoiced_qty").notNull().default("0"),
+});
+
+/** Delivery challans: goods leave the warehouse; the invoice may follow later. */
+export const deliveryNotes = pgTable("delivery_notes", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  orderId: uuid("order_id").references(() => salesOrders.id),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | invoiced | cancelled
+  narration: text("narration"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("delivery_notes_number").on(t.companyId, t.number)]);
+
+export const deliveryNoteLines = pgTable("delivery_note_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  noteId: uuid("note_id").notNull().references(() => deliveryNotes.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  orderLineId: uuid("order_line_id").references(() => salesOrderLines.id),
+  qty: qtyCol("qty").notNull(),
+  batchNo: varchar("batch_no", { length: 40 }),
+  invoicedQty: qtyCol("invoiced_qty").notNull().default("0"),
+});
+
+/**
+ * Tax invoices. The customer's name, GSTIN and address are copied onto the invoice when it's issued,
+ * because an invoice must show what was true that day even if the customer record changes later.
+ */
+export const salesInvoices = pgTable("sales_invoices", {
+  id: id(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id"),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  branchId: uuid("branch_id").notNull().references(() => branches.id),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  orderId: uuid("order_id").references(() => salesOrders.id),
+  quotationId: uuid("quotation_id").references(() => quotations.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  dueOn: date("due_on"),
+  customerName: text("customer_name").notNull(),
+  customerGstin: char("customer_gstin", { length: 15 }),
+  billingAddress: jsonb("billing_address").$type<Address>().notNull().default({}),
+  shippingAddress: jsonb("shipping_address").$type<Address>(),
+  placeOfSupply: char("place_of_supply", { length: 2 }).notNull(),
+  supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
+  lut: boolean("lut").notNull().default(false),
+  reverseCharge: boolean("reverse_charge").notNull().default(false),
+  ...taxCols(),
+  roundOff: moneyCol("round_off").notNull().default("0"),
+  status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | cancelled
+  narration: text("narration"),
+  // e-invoice (IRP)
+  einvoiceStatus: varchar("einvoice_status", { length: 16 }).notNull().default("not_required"), // not_required | pending | generated | cancelled | failed
+  irn: char("irn", { length: 64 }),
+  ackNo: varchar("ack_no", { length: 20 }),
+  ackDate: timestamp("ack_date", { withTimezone: true }),
+  signedQr: text("signed_qr"),
+  einvoiceError: text("einvoice_error"),
+  // e-way bill
+  ewbStatus: varchar("ewb_status", { length: 10 }).notNull().default("none"), // none | active | cancelled
+  ewbNo: varchar("ewb_no", { length: 12 }),
+  ewbDate: timestamp("ewb_date", { withTimezone: true }),
+  ewbValidUpto: timestamp("ewb_valid_upto", { withTimezone: true }),
+  vehicleNo: varchar("vehicle_no", { length: 15 }),
+  transportDistanceKm: integer("transport_distance_km"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("sales_invoices_number").on(t.companyId, t.number),
+  index("sales_invoices_company_date").on(t.companyId, t.date),
+  index("sales_invoices_customer").on(t.customerId),
+]);
+
+export const salesInvoiceLines = pgTable("sales_invoice_lines", {
+  ...salesLineCols(),
+  invoiceId: uuid("invoice_id").notNull().references(() => salesInvoices.id, { onDelete: "cascade" }),
+  orderLineId: uuid("order_line_id").references(() => salesOrderLines.id),
+  deliveryLineId: uuid("delivery_line_id").references(() => deliveryNoteLines.id),
+  returnedQty: qtyCol("returned_qty").notNull().default("0"),
+});
+
+/** Credit notes against an invoice: returns (stock comes back) or a price reduction (no stock). */
+export const creditNotes = pgTable("credit_notes", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  invoiceId: uuid("invoice_id").notNull().references(() => salesInvoices.id),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  warehouseId: uuid("warehouse_id").references(() => warehouses.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  reason: text("reason").notNull(),
+  goodsReturned: boolean("goods_returned").notNull().default(true),
+  supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
+  placeOfSupply: char("place_of_supply", { length: 2 }).notNull(),
+  ...taxCols(),
+  roundOff: moneyCol("round_off").notNull().default("0"),
+  status: varchar("status", { length: 12 }).notNull().default("posted"),
+  einvoiceStatus: varchar("einvoice_status", { length: 16 }).notNull().default("not_required"),
+  irn: char("irn", { length: 64 }),
+  ackNo: varchar("ack_no", { length: 20 }),
+  ackDate: timestamp("ack_date", { withTimezone: true }),
+  signedQr: text("signed_qr"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("credit_notes_number").on(t.companyId, t.number)]);
+
+export const creditNoteLines = pgTable("credit_note_lines", {
+  ...purchaseLineCols(),
+  noteId: uuid("note_id").notNull().references(() => creditNotes.id, { onDelete: "cascade" }),
+  invoiceLineId: uuid("invoice_line_id").notNull().references(() => salesInvoiceLines.id),
+});
+
+/** GST settings per company: e-invoicing is compulsory above ₹5 crore turnover. */
+export const gstSettings = pgTable("gst_settings", {
+  companyId: uuid("company_id").primaryKey().references(() => companies.id, { onDelete: "cascade" }),
+  tenantId: tenantId(),
+  einvoiceEnabled: boolean("einvoice_enabled").notNull().default(false),
+  ewayBillThreshold: moneyCol("eway_bill_threshold").notNull().default("50000"),
+  bilingualPrint: boolean("bilingual_print").notNull().default(true),
+  /** The language printed beside English on invoices, payslips and Form 16 (a shipped locale other than "en"). */
+  printLanguage: varchar("print_language", { length: 5 }).notNull().default("hi"),
+  invoiceTerms: text("invoice_terms"),
+  bankDetails: text("bank_details"),
+});
+
+/**
+ * GST returns sent through the GST provider, one row per GSTIN, return and period. `payloadHash` is
+ * the SHA-256 of what was uploaded, so filing refuses if the books changed after the upload.
+ * Once GSTR-1 is filed, invoices and credit notes in that period can no longer be added or cancelled.
+ */
+export const gstFilings = pgTable("gst_filings", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  gstin: char("gstin", { length: 15 }).notNull(),
+  returnType: varchar("return_type", { length: 8 }).notNull(), // GSTR1 | GSTR3B
+  period: char("period", { length: 6 }).notNull(), // MMYYYY
+  status: varchar("status", { length: 10 }).notNull(), // uploaded | filed
+  payloadHash: char("payload_hash", { length: 64 }).notNull(),
+  summary: jsonb("summary").$type<Record<string, unknown>>().notNull().default({}),
+  referenceId: varchar("reference_id", { length: 40 }),
+  arn: varchar("arn", { length: 20 }),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  filedAt: timestamp("filed_at", { withTimezone: true }),
+  filedBy: uuid("filed_by").references(() => users.id, { onDelete: "set null" }),
+  provider: varchar("provider", { length: 20 }).notNull(),
+}, (t) => [uniqueIndex("gst_filings_period").on(t.companyId, t.gstin, t.returnType, t.period)]);
+
+/**
+ * The GST portal session for API access (taxpayer username + OTP, valid about 6 hours). The token
+ * is encrypted with the server's secrets key.
+ */
+export const gstSessions = pgTable("gst_sessions", {
+  companyId: uuid("company_id").primaryKey().references(() => companies.id, { onDelete: "cascade" }),
+  tenantId: tenantId(),
+  gstin: char("gstin", { length: 15 }).notNull(),
+  username: varchar("username", { length: 60 }).notNull(),
+  tokenEnc: text("token_enc").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+});
+
+// ---- HR and payroll ------------------------------------------------------------------------------
+
+/** A salary component as stored on a structure: monthly amount and how the statutes treat it. */
+export type SalaryComponent = { code: string; name: string; monthly: string; pfWage?: boolean; esiExcluded?: boolean; hra?: boolean };
+
+/**
+ * Employees. Bank account numbers are stored encrypted (only the last four digits in clear), and
+ * only the last four digits of Aadhaar are kept at all.
+ */
+export const employees = pgTable("employees", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  branchId: uuid("branch_id").references(() => branches.id),
+  code: varchar("code", { length: 20 }).notNull(),
+  name: text("name").notNull(),
+  nameHi: text("name_hi"),
+  gender: varchar("gender", { length: 6 }).notNull(), // male | female | other
+  dob: date("dob"),
+  joinedOn: date("joined_on").notNull(),
+  leftOn: date("left_on"),
+  status: varchar("status", { length: 8 }).notNull().default("active"), // active | left
+  fixedTerm: boolean("fixed_term").notNull().default(false),
+  department: varchar("department", { length: 60 }),
+  designation: varchar("designation", { length: 60 }),
+  workState: char("work_state", { length: 2 }).notNull(),
+  phone: varchar("phone", { length: 15 }),
+  email: varchar("email", { length: 120 }),
+  address: jsonb("address").$type<{ line1?: string; city?: string; pincode?: string }>(),
+  pan: char("pan", { length: 10 }),
+  aadhaarLast4: char("aadhaar_last4", { length: 4 }),
+  uan: varchar("uan", { length: 12 }),
+  esiNumber: varchar("esi_number", { length: 17 }),
+  pfMember: boolean("pf_member").notNull().default(true),
+  /** Cost of an hour of this employee's time for project costing (else worked out from salary). */
+  costPerHour: numeric("cost_per_hour", { precision: 10, scale: 2 }),
+  epsEligible: boolean("eps_eligible").notNull().default(true),
+  pfOnActualWages: boolean("pf_on_actual_wages").notNull().default(false),
+  disabled: boolean("disabled").notNull().default(false), // ESI ceiling is ₹25,000 for persons with disability
+  taxRegime: varchar("tax_regime", { length: 3 }).notNull().default("new"),
+  metro: boolean("metro").notNull().default(false),
+  paymentMode: varchar("payment_mode", { length: 6 }).notNull().default("bank"), // bank | cash | cheque
+  bankName: varchar("bank_name", { length: 80 }),
+  bankIfsc: char("bank_ifsc", { length: 11 }),
+  bankAccountEnc: text("bank_account_enc"),
+  bankAccountLast4: char("bank_account_last4", { length: 4 }),
+  shiftId: uuid("shift_id"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("employees_code").on(t.companyId, t.code)]);
+
+/** Working hours used to read punches: late after start + grace; worked minutes decide full or half day. */
+export const shifts = pgTable("shifts", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 40 }).notNull(),
+  startTime: char("start_time", { length: 5 }).notNull(), // HH:MM
+  endTime: char("end_time", { length: 5 }).notNull(),
+  graceMinutes: integer("grace_minutes").notNull().default(10),
+  fullDayMinutes: integer("full_day_minutes").notNull().default(480),
+  halfDayMinutes: integer("half_day_minutes").notNull().default(240),
+  isDefault: boolean("is_default").notNull().default(false),
+}, (t) => [uniqueIndex("shifts_name").on(t.companyId, t.name)]);
+
+/** Salary advances and loans to employees, recovered in instalments through payroll. */
+export const employeeLoans = pgTable("employee_loans", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id),
+  kind: varchar("kind", { length: 8 }).notNull(), // advance | loan
+  date: date("date").notNull(),
+  amount: moneyCol("amount").notNull(),
+  instalment: moneyCol("instalment").notNull(),
+  recovered: moneyCol("recovered").notNull().default("0"),
+  startPeriod: char("start_period", { length: 7 }).notNull(), // first month of recovery
+  status: varchar("status", { length: 10 }).notNull().default("active"), // active | closed | cancelled
+  paidFromAccountId: uuid("paid_from_account_id").references(() => accounts.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  remarks: text("remarks"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+/** PF, ESI, PT, LWF and TDS paid to the government (challans), cleared against the month's dues. */
+export const statutoryPayments = pgTable("statutory_payments", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 4 }).notNull(), // pf | esi | pt | lwf | tds
+  period: char("period", { length: 7 }).notNull(), // wage month the payment is for
+  amount: moneyCol("amount").notNull(),
+  paidOn: date("paid_on").notNull(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  reference: varchar("reference", { length: 40 }), // TRRN, challan number or CIN
+  bsrCode: char("bsr_code", { length: 7 }), // TDS challans (ITNS 281)
+  challanSerial: varchar("challan_serial", { length: 5 }),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  status: varchar("status", { length: 10 }).notNull().default("posted"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("statutory_payments_period").on(t.companyId, t.kind, t.period)]);
+
+/** Salary structures with the date they take effect; the latest one on or before a date applies. */
+export const salaryStructures = pgTable("salary_structures", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  effectiveFrom: date("effective_from").notNull(),
+  components: jsonb("components").$type<SalaryComponent[]>().notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("salary_structures_from").on(t.employeeId, t.effectiveFrom)]);
+
+/** What the employee declares for TDS in a financial year (old regime deductions, other income, previous employer). */
+export const taxDeclarations = pgTable("tax_declarations", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  fy: varchar("fy", { length: 7 }).notNull(),
+  rentPaid: moneyCol("rent_paid").notNull().default("0"),
+  c80: moneyCol("c80").notNull().default("0"),
+  ccd1b: moneyCol("ccd1b").notNull().default("0"),
+  d80: moneyCol("d80").notNull().default("0"),
+  homeLoanInterest: moneyCol("home_loan_interest").notNull().default("0"),
+  otherDeductions: moneyCol("other_deductions").notNull().default("0"),
+  otherIncome: moneyCol("other_income").notNull().default("0"),
+  previousEmployerSalary: moneyCol("previous_employer_salary").notNull().default("0"),
+  previousEmployerTds: moneyCol("previous_employer_tds").notNull().default("0"),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("tax_declarations_fy").on(t.employeeId, t.fy)]);
+
+export const holidays = pgTable("holidays", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  name: varchar("name", { length: 80 }).notNull(),
+}, (t) => [uniqueIndex("holidays_date").on(t.companyId, t.date)]);
+
+export const leaveTypes = pgTable("leave_types", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 8 }).notNull(),
+  name: varchar("name", { length: 60 }).notNull(),
+  nameHi: varchar("name_hi", { length: 60 }),
+  annualQuota: numeric("annual_quota", { precision: 6, scale: 1 }).notNull().default("0"),
+  paid: boolean("paid").notNull().default(true),
+  encashable: boolean("encashable").notNull().default(false),
+  archived: boolean("archived").notNull().default(false),
+}, (t) => [uniqueIndex("leave_types_code").on(t.companyId, t.code)]);
+
+/** Leave carried into a financial year (e.g. earned leave brought forward). */
+export const leaveOpenings = pgTable("leave_openings", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  leaveTypeId: uuid("leave_type_id").notNull().references(() => leaveTypes.id),
+  fy: varchar("fy", { length: 7 }).notNull(),
+  days: numeric("days", { precision: 6, scale: 1 }).notNull(),
+}, (t) => [uniqueIndex("leave_openings_fy").on(t.employeeId, t.leaveTypeId, t.fy)]);
+
+export const leaveRequests = pgTable("leave_requests", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  leaveTypeId: uuid("leave_type_id").notNull().references(() => leaveTypes.id),
+  fromDate: date("from_date").notNull(),
+  toDate: date("to_date").notNull(),
+  halfDay: boolean("half_day").notNull().default(false),
+  days: numeric("days", { precision: 6, scale: 1 }).notNull(),
+  reason: text("reason"),
+  status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | approved | rejected | cancelled
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("leave_requests_employee").on(t.employeeId, t.fromDate)]);
+
+/** One row per employee per day that isn't a plain working day's presence; no row means present. */
+export const attendance = pgTable("attendance", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  status: varchar("status", { length: 8 }).notNull(), // present | absent | half_day | leave
+  leaveRequestId: uuid("leave_request_id").references(() => leaveRequests.id, { onDelete: "cascade" }),
+  note: varchar("note", { length: 120 }),
+  inTime: char("in_time", { length: 5 }),
+  outTime: char("out_time", { length: 5 }),
+  workedMinutes: integer("worked_minutes"),
+  late: boolean("late").notNull().default(false),
+  source: varchar("source", { length: 8 }).notNull().default("manual"), // manual | import | device
+}, (t) => [uniqueIndex("attendance_day").on(t.employeeId, t.date)]);
+
+export const payrollSettings = pgTable("payroll_settings", {
+  companyId: uuid("company_id").primaryKey().references(() => companies.id, { onDelete: "cascade" }),
+  tenantId: tenantId(),
+  tan: char("tan", { length: 10 }), // tax deduction account number, for TDS returns and Form 16
+  pfEstablishmentCode: varchar("pf_establishment_code", { length: 22 }),
+  esiEmployerCode: varchar("esi_employer_code", { length: 17 }),
+  labourCodeWages: boolean("labour_code_wages").notNull().default(true),
+  weeklyOffs: jsonb("weekly_offs").$type<number[]>().notNull().default([0]), // 0 = Sunday
+  lwfEmployee: moneyCol("lwf_employee").notNull().default("0"),
+  lwfEmployer: moneyCol("lwf_employer").notNull().default("0"),
+  lwfMonths: jsonb("lwf_months").$type<number[]>().notNull().default([]),
+  encashmentDivisor: integer("encashment_divisor").notNull().default(30),
+});
+
+export const payrollRuns = pgTable("payroll_runs", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  period: char("period", { length: 7 }).notNull(), // YYYY-MM
+  status: varchar("status", { length: 10 }).notNull().default("draft"), // draft | finalized | paid | cancelled
+  gross: moneyCol("gross").notNull().default("0"),
+  deductions: moneyCol("deductions").notNull().default("0"),
+  netPay: moneyCol("net_pay").notNull().default("0"),
+  employerContributions: moneyCol("employer_contributions").notNull().default("0"),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  paymentVoucherId: uuid("payment_voucher_id").references(() => vouchers.id),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  finalizedAt: timestamp("finalized_at", { withTimezone: true }),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+});
+
+export const payslips = pgTable("payslips", {
+  id: id(),
+  tenantId: tenantId(),
+  runId: uuid("run_id").notNull().references(() => payrollRuns.id, { onDelete: "cascade" }),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id),
+  lopDays: numeric("lop_days", { precision: 5, scale: 1 }).notNull().default("0"),
+  /** Loss-of-pay days typed in by hand; otherwise they come from attendance each time the draft is refreshed. */
+  lopOverride: numeric("lop_override", { precision: 5, scale: 1 }),
+  paidDays: numeric("paid_days", { precision: 5, scale: 1 }).notNull(),
+  gross: moneyCol("gross").notNull(),
+  pfWages: moneyCol("pf_wages").notNull().default("0"),
+  pfEmployee: moneyCol("pf_employee").notNull().default("0"),
+  esiEmployee: moneyCol("esi_employee").notNull().default("0"),
+  pt: moneyCol("pt").notNull().default("0"),
+  lwfEmployee: moneyCol("lwf_employee").notNull().default("0"),
+  tds: moneyCol("tds").notNull().default("0"),
+  otherDeductions: jsonb("other_deductions").$type<{ name: string; amount: string }[]>().notNull().default([]),
+  /** Overtime, incentive, bonus… typed in for the month (arrears are worked out and kept in detail). */
+  extraEarnings: jsonb("extra_earnings").$type<{ code: string; name: string; amount: string; esiExcluded?: boolean }[]>().notNull().default([]),
+  /** Loan and advance instalments: worked out from open loans unless an amount was typed in (0 skips a month). */
+  loanRecoveries: jsonb("loan_recoveries").$type<{ loanId: string; name: string; amount: string; overridden?: boolean }[]>().notNull().default([]),
+  totalDeductions: moneyCol("total_deductions").notNull(),
+  netPay: moneyCol("net_pay").notNull(),
+  employerContributions: moneyCol("employer_contributions").notNull().default("0"),
+  /** The full computation (earnings, PF/ESI detail, tax working) as shown on the payslip. */
+  detail: jsonb("detail").$type<Record<string, unknown>>().notNull(),
+}, (t) => [uniqueIndex("payslips_employee").on(t.runId, t.employeeId)]);
+
+/** Full and final settlement when someone leaves: gratuity and leave encashment (the last month's pay runs through payroll). */
+export const settlements = pgTable("settlements", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id),
+  leftOn: date("left_on").notNull(),
+  serviceYears: integer("service_years").notNull(),
+  gratuity: moneyCol("gratuity").notNull().default("0"),
+  leaveDays: numeric("leave_days", { precision: 6, scale: 1 }).notNull().default("0"),
+  leaveEncashment: moneyCol("leave_encashment").notNull().default("0"),
+  otherEarnings: moneyCol("other_earnings").notNull().default("0"),
+  recoveries: moneyCol("recoveries").notNull().default("0"),
+  total: moneyCol("total").notNull(),
+  remarks: text("remarks"),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  status: varchar("status", { length: 10 }).notNull().default("posted"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+// ---- Manufacturing --------------------------------------------------------------------------------
+
+export const workCentres = pgTable("work_centres", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 60 }).notNull(),
+  costPerHour: moneyCol("cost_per_hour").notNull().default("0"),
+  archived: boolean("archived").notNull().default(false),
+}, (t) => [uniqueIndex("work_centres_name").on(t.companyId, t.name)]);
+
+/** Bills of materials (recipes), versioned per item; one version is the default. */
+export const boms = pgTable("boms", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  version: integer("version").notNull(),
+  outputQty: qtyCol("output_qty").notNull(),
+  /** Fixed labour/overheads per batch, on top of work-centre time. */
+  overhead: moneyCol("overhead").notNull().default("0"),
+  isDefault: boolean("is_default").notNull().default(true),
+  status: varchar("status", { length: 10 }).notNull().default("active"), // active | archived
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("boms_version").on(t.companyId, t.itemId, t.version)]);
+
+export const bomLines = pgTable("bom_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  bomId: uuid("bom_id").notNull().references(() => boms.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  qty: qtyCol("qty").notNull(),
+  wastagePct: numeric("wastage_pct", { precision: 5, scale: 2 }).notNull().default("0"),
+});
+
+export const bomOperations = pgTable("bom_operations", {
+  id: id(),
+  tenantId: tenantId(),
+  bomId: uuid("bom_id").notNull().references(() => boms.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  name: varchar("name", { length: 60 }).notNull(),
+  workCentreId: uuid("work_centre_id").notNull().references(() => workCentres.id),
+  minutes: numeric("minutes", { precision: 10, scale: 2 }).notNull(),
+});
+
+/**
+ * Production orders: planned → released → completed (or cancelled). Each completion takes the BOM's
+ * materials out of stock (backflush) and puts the good output in at cost; rejected output is scrapped
+ * and its cost carried by the good units. Extra issues (more material than the BOM) are added to cost.
+ */
+export const productionOrders = pgTable("production_orders", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  bomId: uuid("bom_id").notNull().references(() => boms.id),
+  qty: qtyCol("qty").notNull(),
+  sourceWarehouseId: uuid("source_warehouse_id").notNull().references(() => warehouses.id),
+  targetWarehouseId: uuid("target_warehouse_id").notNull().references(() => warehouses.id),
+  status: varchar("status", { length: 10 }).notNull().default("planned"), // planned | released | completed | cancelled
+  producedQty: qtyCol("produced_qty").notNull().default("0"),
+  rejectedQty: qtyCol("rejected_qty").notNull().default("0"),
+  materialCost: moneyCol("material_cost").notNull().default("0"),
+  overheadCost: moneyCol("overhead_cost").notNull().default("0"),
+  /** Cost of extra issues not yet carried into a completion. */
+  pendingCost: moneyCol("pending_cost").notNull().default("0"),
+  salesOrderId: uuid("sales_order_id"),
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("production_orders_number").on(t.companyId, t.number)]);
+
+export const productionEntries = pgTable("production_entries", {
+  id: id(),
+  tenantId: tenantId(),
+  orderId: uuid("order_id").notNull().references(() => productionOrders.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 10 }).notNull(), // issue | complete
+  date: date("date").notNull(),
+  goodQty: qtyCol("good_qty").notNull().default("0"),
+  rejectedQty: qtyCol("rejected_qty").notNull().default("0"),
+  materialCost: moneyCol("material_cost").notNull().default("0"),
+  overheadCost: moneyCol("overhead_cost").notNull().default("0"),
+  unitCost: numeric("unit_cost", { precision: 18, scale: 4 }).notNull().default("0"),
+  lines: jsonb("lines").$type<{ itemId: string; qty: string; rate: string }[]>().notNull().default([]),
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+/**
+ * Job work (section 143): inputs sent to a job worker on a challan without tax, and processed goods
+ * received back. Inputs must come back within a year (capital goods three), reported half-yearly on ITC-04.
+ */
+export const jobWorkChallans = pgTable("job_work_challans", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  direction: varchar("direction", { length: 3 }).notNull(), // out | in
+  jobWorkerId: uuid("job_worker_id").notNull().references(() => accounts.id),
+  process: varchar("process", { length: 80 }),
+  sentChallanId: uuid("sent_challan_id"),
+  /** out: inputs sent; in: goods received back. */
+  lines: jsonb("lines").$type<{ itemId: string; qty: string; rate: string; capitalGoods?: boolean }[]>().notNull(),
+  /** in: inputs used up for what came back (including process waste), by line of the out challan. */
+  consumed: jsonb("consumed").$type<{ itemId: string; qty: string }[]>().notNull().default([]),
+  charges: moneyCol("charges").notNull().default("0"),
+  status: varchar("status", { length: 10 }).notNull().default("posted"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("job_work_number").on(t.companyId, t.number)]);
+
+// ---- POS ----------------------------------------------------------------------------------------------
+
+export const posSettings = pgTable("pos_settings", {
+  companyId: uuid("company_id").primaryKey().references(() => companies.id, { onDelete: "cascade" }),
+  tenantId: tenantId(),
+  pricesIncludeTax: boolean("prices_include_tax").notNull().default(true),
+  serviceChargePct: numeric("service_charge_pct", { precision: 5, scale: 2 }).notNull().default("0"),
+  serviceChargeGstRate: numeric("service_charge_gst_rate", { precision: 5, scale: 2 }).notNull().default("5"),
+  restaurant: boolean("restaurant").notNull().default(false),
+  loyaltyEnabled: boolean("loyalty_enabled").notNull().default(false),
+  loyaltyPointsPer100: integer("loyalty_points_per_100").notNull().default(1),
+  loyaltyPointValue: numeric("loyalty_point_value", { precision: 10, scale: 2 }).notNull().default("1"),
+  loyaltyMaxRedeemPct: numeric("loyalty_max_redeem_pct", { precision: 5, scale: 2 }).notNull().default("20"),
+  receiptFooter: text("receipt_footer"),
+});
+
+/** A billing counter. A terminal bound to a device numbers its own bills (it may be offline). */
+export const posTerminals = pgTable("pos_terminals", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 4 }).notNull(),
+  name: varchar("name", { length: 60 }).notNull(),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  deviceId: uuid("device_id").references(() => devices.id),
+  archived: boolean("archived").notNull().default(false),
+}, (t) => [uniqueIndex("pos_terminals_code").on(t.companyId, t.code)]);
+
+/** A cashier's shift at a terminal: opening float, and at close the cash counted against expected. */
+export const posSessions = pgTable("pos_sessions", {
+  id: id(),
+  tenantId: tenantId(),
+  terminalId: uuid("terminal_id").notNull().references(() => posTerminals.id),
+  openedBy: uuid("opened_by").references(() => users.id, { onDelete: "set null" }),
+  openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+  openingCash: moneyCol("opening_cash").notNull().default("0"),
+  status: varchar("status", { length: 8 }).notNull().default("open"),
+  closedBy: uuid("closed_by").references(() => users.id, { onDelete: "set null" }),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
+  expectedCash: moneyCol("expected_cash"),
+  countedCash: moneyCol("counted_cash"),
+  difference: moneyCol("difference"),
+  totals: jsonb("totals").$type<Record<string, string>>(),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+});
+
+export const posTables = pgTable("pos_tables", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 20 }).notNull(),
+  area: varchar("area", { length: 30 }),
+  seats: integer("seats").notNull().default(4),
+  archived: boolean("archived").notNull().default(false),
+}, (t) => [uniqueIndex("pos_tables_name").on(t.companyId, t.name)]);
+
+/** A running order at a table: items go to the kitchen on KOTs and are billed together at the end. */
+export const posOrders = pgTable("pos_orders", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  tableId: uuid("table_id").references(() => posTables.id),
+  terminalId: uuid("terminal_id").notNull().references(() => posTerminals.id),
+  covers: integer("covers").notNull().default(1),
+  status: varchar("status", { length: 10 }).notNull().default("open"), // open | billed | cancelled
+  billId: uuid("bill_id"),
+  openedBy: uuid("opened_by").references(() => users.id, { onDelete: "set null" }),
+  openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const kots = pgTable("kots", {
+  id: id(),
+  tenantId: tenantId(),
+  orderId: uuid("order_id").notNull().references(() => posOrders.id, { onDelete: "cascade" }),
+  number: integer("number").notNull(),
+  lines: jsonb("lines").$type<{ itemId: string; name: string; qty: string; note?: string }[]>().notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("new"), // new | preparing | ready | served | cancelled
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+export const loyaltyMembers = pgTable("loyalty_members", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  phone: varchar("phone", { length: 10 }).notNull(),
+  name: varchar("name", { length: 80 }),
+  points: integer("points").notNull().default(0),
+  lifetimePoints: integer("lifetime_points").notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("loyalty_members_phone").on(t.companyId, t.phone)]);
+
+/** Retail bills (B2C tax invoices / cash memos) from POS terminals. */
+export const posBills = pgTable("pos_bills", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  terminalId: uuid("terminal_id").notNull().references(() => posTerminals.id),
+  sessionId: uuid("session_id").references(() => posSessions.id),
+  orderId: uuid("order_id"),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  customerPhone: varchar("customer_phone", { length: 10 }),
+  customerName: varchar("customer_name", { length: 80 }),
+  customerAccountId: uuid("customer_account_id").references(() => accounts.id),
+  pricesIncludeTax: boolean("prices_include_tax").notNull(),
+  taxable: moneyCol("taxable").notNull(),
+  cgst: moneyCol("cgst").notNull().default("0"),
+  sgst: moneyCol("sgst").notNull().default("0"),
+  cess: moneyCol("cess").notNull().default("0"),
+  discount: moneyCol("discount").notNull().default("0"),
+  serviceCharge: moneyCol("service_charge").notNull().default("0"),
+  roundOff: moneyCol("round_off").notNull().default("0"),
+  total: moneyCol("total").notNull(),
+  payments: jsonb("payments").$type<{ mode: string; amount: string; reference?: string }[]>().notNull(),
+  change: moneyCol("change").notNull().default("0"),
+  taxByRate: jsonb("tax_by_rate").$type<{ rate: string; taxable: string; cgst: string; sgst: string; cess: string }[]>().notNull().default([]),
+  loyaltyEarned: integer("loyalty_earned").notNull().default(0),
+  loyaltyRedeemed: integer("loyalty_redeemed").notNull().default(0),
+  status: varchar("status", { length: 8 }).notNull().default("paid"), // paid | void
+  voidReason: text("void_reason"),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  source: varchar("source", { length: 8 }).notNull().default("web"), // web | device
+  /** A device bill whose totals the server worked out differently (kept as charged, flagged). */
+  mismatch: jsonb("mismatch").$type<Record<string, unknown>>(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("pos_bills_number").on(t.companyId, t.number), index("pos_bills_date").on(t.companyId, t.date)]);
+
+export const posBillLines = pgTable("pos_bill_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  billId: uuid("bill_id").notNull().references(() => posBills.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  name: text("name").notNull(),
+  hsn: varchar("hsn", { length: 8 }),
+  qty: qtyCol("qty").notNull(),
+  price: numeric("price", { precision: 18, scale: 2 }).notNull(),
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }).notNull(),
+  cessRate: numeric("cess_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  discount: moneyCol("discount").notNull().default("0"),
+  taxable: moneyCol("taxable").notNull(),
+  cgst: moneyCol("cgst").notNull().default("0"),
+  sgst: moneyCol("sgst").notNull().default("0"),
+  cess: moneyCol("cess").notNull().default("0"),
+  total: moneyCol("total").notNull(),
+});
+
+/** Tables protected by row-level security on tenant_id. `tenants` itself is protected on id. */
+// ---- Files (receipts and other attachments) ----------------------------------------------------------
+
+/** Uploaded files, kept in the database (small: receipts, bills). A storage adapter can move them to S3/R2 later. */
+export const files = pgTable("files", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  contentType: varchar("content_type", { length: 80 }).notNull(),
+  size: integer("size").notNull(),
+  sha256: char("sha256", { length: 64 }).notNull(),
+  data: bytea("data").notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+// ---- Banking -------------------------------------------------------------------------------------------
+
+/** Bank details and feed consent for a bank ledger. */
+export const bankProfiles = pgTable("bank_profiles", {
+  accountId: uuid("account_id").primaryKey().references(() => accounts.id, { onDelete: "cascade" }),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  bankName: varchar("bank_name", { length: 80 }),
+  accountLast4: char("account_last4", { length: 4 }),
+  ifsc: char("ifsc", { length: 11 }),
+  feedProvider: varchar("feed_provider", { length: 20 }),
+  feedConsentId: varchar("feed_consent_id", { length: 80 }),
+  feedStatus: varchar("feed_status", { length: 12 }), // pending | active | revoked
+  feedFetchedTo: date("feed_fetched_to"),
+});
+
+export const bankStatements = pgTable("bank_statements", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  source: varchar("source", { length: 8 }).notNull(), // upload | feed
+  fileName: text("file_name"),
+  fromDate: date("from_date").notNull(),
+  toDate: date("to_date").notNull(),
+  lineCount: integer("line_count").notNull(),
+  duplicates: integer("duplicates").notNull().default(0),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+/** One row of a bank statement. Matched to one or more vouchers (bank_matches), created as a new voucher, or ignored. */
+export const bankLines = pgTable("bank_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  statementId: uuid("statement_id").notNull().references(() => bankStatements.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  description: text("description").notNull(),
+  reference: varchar("reference", { length: 60 }),
+  debit: moneyCol("debit").notNull().default("0"),
+  credit: moneyCol("credit").notNull().default("0"),
+  balance: moneyCol("balance"),
+  fingerprint: text("fingerprint").notNull(),
+  /** Position in date order within the account (statements list newest or oldest first). */
+  seq: integer("seq").notNull().default(0),
+  status: varchar("status", { length: 10 }).notNull().default("unmatched"), // unmatched | matched | ignored
+  matchedBy: varchar("matched_by", { length: 8 }), // auto | manual | rule | created
+  matchedAt: timestamp("matched_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("bank_lines_fingerprint").on(t.accountId, t.fingerprint), index("bank_lines_date").on(t.accountId, t.date)]);
+
+/** A voucher cleared by a statement line (on this bank ledger). A voucher clears once per bank. */
+export const bankMatches = pgTable("bank_matches", {
+  id: id(),
+  tenantId: tenantId(),
+  bankLineId: uuid("bank_line_id").notNull().references(() => bankLines.id, { onDelete: "cascade" }),
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  voucherId: uuid("voucher_id").notNull().references(() => vouchers.id),
+  amount: moneyCol("amount").notNull(),
+}, (t) => [uniqueIndex("bank_matches_voucher").on(t.accountId, t.voucherId)]);
+
+/** "Lines whose description has these words go to this ledger" (bank charges, interest, standing orders). */
+export const bankRules = pgTable("bank_rules", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  contains: varchar("contains", { length: 80 }).notNull(),
+  direction: varchar("direction", { length: 3 }).notNull().default("any"), // in | out | any
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  narration: varchar("narration", { length: 120 }),
+  priority: integer("priority").notNull().default(10),
+  archived: boolean("archived").notNull().default(false),
+});
+
+/** A payment-gateway payout: gross collections less refunds, fees and GST on fees, landing in the bank as one credit. */
+export const gatewaySettlements = pgTable("gateway_settlements", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  provider: varchar("provider", { length: 20 }).notNull(),
+  settlementId: varchar("settlement_id", { length: 60 }).notNull(),
+  utr: varchar("utr", { length: 40 }),
+  settledOn: date("settled_on").notNull(),
+  payments: integer("payments").notNull(),
+  gross: moneyCol("gross").notNull(),
+  refunds: moneyCol("refunds").notNull().default("0"),
+  fees: moneyCol("fees").notNull().default("0"),
+  tax: moneyCol("tax").notNull().default("0"),
+  adjustments: moneyCol("adjustments").notNull().default("0"),
+  net: moneyCol("net").notNull(),
+  bankAccountId: uuid("bank_account_id").notNull().references(() => accounts.id),
+  clearingAccountId: uuid("clearing_account_id").notNull().references(() => accounts.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  status: varchar("status", { length: 10 }).notNull().default("posted"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("gateway_settlements_id").on(t.companyId, t.provider, t.settlementId)]);
+
+// ---- Fixed assets ------------------------------------------------------------------------------------
+
+export const assetClasses = pgTable("asset_classes", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 60 }).notNull(),
+  nameHi: varchar("name_hi", { length: 60 }),
+  method: varchar("method", { length: 3 }).notNull().default("slm"), // slm | wdv
+  lifeYears: numeric("life_years", { precision: 5, scale: 2 }).notNull(),
+  residualPct: numeric("residual_pct", { precision: 5, scale: 2 }).notNull().default("5"),
+  itBlock: varchar("it_block", { length: 30 }).notNull(),
+  itRate: numeric("it_rate", { precision: 5, scale: 2 }).notNull(),
+  assetAccountId: uuid("asset_account_id").notNull().references(() => accounts.id),
+  accumulatedAccountId: uuid("accumulated_account_id").notNull().references(() => accounts.id),
+  archived: boolean("archived").notNull().default(false),
+}, (t) => [uniqueIndex("asset_classes_name").on(t.companyId, t.name)]);
+
+export const assets = pgTable("assets", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 16 }).notNull(),
+  name: text("name").notNull(),
+  classId: uuid("class_id").notNull().references(() => assetClasses.id),
+  purchaseDate: date("purchase_date").notNull(),
+  putToUseOn: date("put_to_use_on").notNull(),
+  cost: moneyCol("cost").notNull(),
+  /** Depreciation charged before this asset came into Varchasv (assets brought forward). */
+  openingAccumulated: moneyCol("opening_accumulated").notNull().default("0"),
+  location: varchar("location", { length: 80 }),
+  serialNo: varchar("serial_no", { length: 60 }),
+  custodianId: uuid("custodian_id").references(() => employees.id),
+  supplierId: uuid("supplier_id").references(() => accounts.id),
+  invoiceRef: varchar("invoice_ref", { length: 40 }),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  status: varchar("status", { length: 10 }).notNull().default("active"), // active | disposed
+  disposedOn: date("disposed_on"),
+  saleValue: moneyCol("sale_value"),
+  disposalVoucherId: uuid("disposal_voucher_id").references(() => vouchers.id),
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("assets_code").on(t.companyId, t.code)]);
+
+export const depreciationRuns = pgTable("depreciation_runs", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  fromDate: date("from_date").notNull(),
+  toDate: date("to_date").notNull(),
+  total: moneyCol("total").notNull(),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  status: varchar("status", { length: 10 }).notNull().default("posted"), // posted | cancelled
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+export const depreciationEntries = pgTable("depreciation_entries", {
+  id: id(),
+  tenantId: tenantId(),
+  runId: uuid("run_id").notNull().references(() => depreciationRuns.id, { onDelete: "cascade" }),
+  assetId: uuid("asset_id").notNull().references(() => assets.id),
+  amount: moneyCol("amount").notNull(),
+  days: integer("days").notNull(),
+});
+
+/** Opening written down value of an income-tax block for a year (entered once; later years carry forward). */
+export const itBlockOpenings = pgTable("it_block_openings", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  fy: varchar("fy", { length: 7 }).notNull(),
+  block: varchar("block", { length: 30 }).notNull(),
+  rate: numeric("rate", { precision: 5, scale: 2 }).notNull(),
+  openingWdv: moneyCol("opening_wdv").notNull(),
+}, (t) => [uniqueIndex("it_block_openings_key").on(t.companyId, t.fy, t.block)]);
+
+// ---- Expenses ------------------------------------------------------------------------------------------
+
+export const expenseCategories = pgTable("expense_categories", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 60 }).notNull(),
+  nameHi: varchar("name_hi", { length: 60 }),
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  /** Section 17(5): no input tax credit (e.g. food, travel for employees' personal use). */
+  blockedCredit: boolean("blocked_credit").notNull().default(false),
+  limitPerClaim: moneyCol("limit_per_claim"),
+  receiptRequiredAbove: moneyCol("receipt_required_above"),
+  archived: boolean("archived").notNull().default(false),
+}, (t) => [uniqueIndex("expense_categories_name").on(t.companyId, t.name)]);
+
+export const expenseClaims = pgTable("expense_claims", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 16 }).notNull(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id),
+  date: date("date").notNull(),
+  title: varchar("title", { length: 120 }).notNull(),
+  projectId: uuid("project_id"),
+  status: varchar("status", { length: 10 }).notNull().default("draft"), // draft | submitted | approved | rejected | paid | cancelled
+  total: moneyCol("total").notNull(),
+  itc: moneyCol("itc").notNull().default("0"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  rejectReason: text("reject_reason"),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  paymentVoucherId: uuid("payment_voucher_id").references(() => vouchers.id),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("expense_claims_number").on(t.companyId, t.number)]);
+
+export const expenseLines = pgTable("expense_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  claimId: uuid("claim_id").notNull().references(() => expenseClaims.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  date: date("date").notNull(),
+  categoryId: uuid("category_id").notNull().references(() => expenseCategories.id),
+  description: text("description"),
+  amount: moneyCol("amount").notNull(),
+  /** GST on a tax invoice in the company's name: the credit is claimed, the expense is the taxable value. */
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  vendorName: varchar("vendor_name", { length: 100 }),
+  vendorGstin: char("vendor_gstin", { length: 15 }),
+  invoiceNo: varchar("invoice_no", { length: 30 }),
+  taxable: moneyCol("taxable").notNull(),
+  cgst: moneyCol("cgst").notNull().default("0"),
+  sgst: moneyCol("sgst").notNull().default("0"),
+  igst: moneyCol("igst").notNull().default("0"),
+  projectId: uuid("project_id"),
+  fileId: uuid("file_id").references(() => files.id),
+  ocr: jsonb("ocr").$type<Record<string, unknown>>(),
+});
+
+// ---- Projects ------------------------------------------------------------------------------------------
+
+export const projects = pgTable("projects", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 12 }).notNull(),
+  name: text("name").notNull(),
+  customerId: uuid("customer_id").references(() => accounts.id),
+  status: varchar("status", { length: 10 }).notNull().default("active"), // active | on_hold | completed | cancelled
+  billing: varchar("billing", { length: 16 }).notNull().default("fixed"), // fixed | time_material | non_billable
+  contractValue: moneyCol("contract_value"),
+  budgetCost: moneyCol("budget_cost"),
+  budgetHours: numeric("budget_hours", { precision: 10, scale: 2 }),
+  billRate: moneyCol("bill_rate"),
+  billingItemId: uuid("billing_item_id").references(() => items.id),
+  startOn: date("start_on"),
+  endOn: date("end_on"),
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("projects_code").on(t.companyId, t.code)]);
+
+export const projectTasks = pgTable("project_tasks", {
+  id: id(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 120 }).notNull(),
+  status: varchar("status", { length: 8 }).notNull().default("todo"), // todo | doing | done
+  assigneeId: uuid("assignee_id").references(() => employees.id),
+  estimatedHours: numeric("estimated_hours", { precision: 8, scale: 2 }),
+  dueOn: date("due_on"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/** Per-person bill rate on a project (else the project's rate). */
+export const projectMembers = pgTable("project_members", {
+  id: id(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id),
+  billRate: moneyCol("bill_rate"),
+}, (t) => [uniqueIndex("project_members_key").on(t.projectId, t.employeeId)]);
+
+export const timesheets = pgTable("timesheets", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  projectId: uuid("project_id").notNull().references(() => projects.id),
+  taskId: uuid("task_id").references(() => projectTasks.id, { onDelete: "set null" }),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id),
+  date: date("date").notNull(),
+  hours: numeric("hours", { precision: 5, scale: 2 }).notNull(),
+  billable: boolean("billable").notNull().default(true),
+  note: varchar("note", { length: 200 }),
+  /** Rates when the time was logged, so later pay changes don't rewrite past project costs. */
+  costRate: moneyCol("cost_rate").notNull(),
+  billRate: moneyCol("bill_rate").notNull().default("0"),
+  status: varchar("status", { length: 10 }).notNull().default("submitted"), // submitted | approved | rejected | billed
+  invoiceId: uuid("invoice_id"),
+  approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("timesheets_project").on(t.projectId, t.date), index("timesheets_employee").on(t.employeeId, t.date)]);
+
+export const projectMilestones = pgTable("project_milestones", {
+  id: id(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 120 }).notNull(),
+  amount: moneyCol("amount").notNull(),
+  dueOn: date("due_on"),
+  status: varchar("status", { length: 8 }).notNull().default("pending"), // pending | billed
+  invoiceId: uuid("invoice_id"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+// ---- CRM ---------------------------------------------------------------------------------------------
+
+/** A prospective customer, moving through the pipeline until won (converted to a customer ledger) or lost. */
+export const crmLeads = pgTable("crm_leads", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 12 }).notNull(),
+  name: text("name").notNull(),
+  organisation: text("organisation"),
+  phone: varchar("phone", { length: 15 }),
+  email: varchar("email", { length: 120 }),
+  gstin: char("gstin", { length: 15 }),
+  stateCode: char("state_code", { length: 2 }),
+  city: varchar("city", { length: 80 }),
+  source: varchar("source", { length: 12 }).notNull().default("other"),
+  stage: varchar("stage", { length: 10 }).notNull().default("new"),
+  value: moneyCol("value"),
+  expectedClose: date("expected_close"),
+  ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
+  customerId: uuid("customer_id").references(() => accounts.id),
+  lostReason: text("lost_reason"),
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("crm_leads_code").on(t.companyId, t.code), index("crm_leads_stage").on(t.companyId, t.stage)]);
+
+/** Calls, meetings, follow-up tasks and notes, on a lead or a customer. */
+export const crmActivities = pgTable("crm_activities", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  leadId: uuid("lead_id").references(() => crmLeads.id, { onDelete: "cascade" }),
+  accountId: uuid("account_id").references(() => accounts.id),
+  kind: varchar("kind", { length: 10 }).notNull(), // call | meeting | task | note | whatsapp | email
+  subject: varchar("subject", { length: 200 }).notNull(),
+  dueAt: timestamp("due_at", { withTimezone: true }),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("crm_activities_due").on(t.companyId, t.dueAt)]);
+
+/** Message templates; WhatsApp ones mirror a template approved by Meta ({{1}}, {{2}} placeholders). */
+export const messageTemplates = pgTable("message_templates", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 60 }).notNull(),
+  channel: varchar("channel", { length: 10 }).notNull().default("whatsapp"), // whatsapp | sms
+  category: varchar("category", { length: 12 }).notNull().default("utility"), // utility | marketing
+  language: varchar("language", { length: 5 }).notNull().default("en"),
+  body: text("body").notNull(),
+  providerName: varchar("provider_name", { length: 80 }),
+  archived: boolean("archived").notNull().default(false),
+}, (t) => [uniqueIndex("message_templates_name").on(t.companyId, t.name)]);
+
+export const messages = pgTable("messages", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  channel: varchar("channel", { length: 10 }).notNull(),
+  to: varchar("to", { length: 15 }).notNull(),
+  accountId: uuid("account_id").references(() => accounts.id),
+  leadId: uuid("lead_id").references(() => crmLeads.id, { onDelete: "set null" }),
+  templateId: uuid("template_id").references(() => messageTemplates.id),
+  body: text("body").notNull(),
+  status: varchar("status", { length: 10 }).notNull(), // sent | failed
+  provider: varchar("provider", { length: 20 }).notNull(),
+  providerId: varchar("provider_id", { length: 120 }),
+  error: text("error"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("messages_account").on(t.accountId, t.createdAt)]);
+
+// ---- Saved and scheduled reports ---------------------------------------------------------------------
+
+export interface ReportConfig {
+  dataset: string;
+  groupBy: string[];
+  measures: string[];
+  period: { preset: string; from?: string; to?: string };
+  filters?: Record<string, string>;
+}
+
+export const savedReports = pgTable("saved_reports", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  config: jsonb("config").$type<ReportConfig>().notNull(),
+  frequency: varchar("frequency", { length: 8 }), // daily | weekly | monthly (null = not scheduled)
+  hour: integer("hour"),
+  weekday: integer("weekday"),
+  day: integer("day"),
+  recipients: text("recipients").array().notNull().default(sql`'{}'::text[]`),
+  nextRunAt: timestamp("next_run_at", { withTimezone: true }),
+  lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  lastError: text("last_error"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("saved_reports_due").on(t.nextRunAt)]);
+
+export const TENANT_TABLES = [
+  "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
+  "account_groups", "accounts", "vouchers", "voucher_lines", "gl_entries",
+  "uoms", "warehouses", "items", "stock_ledger", "stock_journals", "stock_journal_lines",
+  "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
+  "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",
+  "sales_orders", "sales_order_lines", "delivery_notes", "delivery_note_lines", "sales_invoices", "sales_invoice_lines",
+  "credit_notes", "credit_note_lines", "gst_settings", "quotations", "quotation_lines", "gst_filings", "gst_sessions",
+  "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
+  "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
+  "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
+  "pos_settings", "pos_terminals", "pos_sessions", "pos_tables", "pos_orders", "kots", "loyalty_members", "pos_bills", "pos_bill_lines",
+  "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
+  "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
+  "expense_categories", "expense_claims", "expense_lines",
+  "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
+  "crm_leads", "crm_activities", "message_templates", "messages", "saved_reports",
+] as const;

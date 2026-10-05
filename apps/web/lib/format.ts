@@ -1,0 +1,24 @@
+import { dec, formatIndian, devanagari } from "@varchasv/domain";
+
+/** Hindi name when the UI is in a Devanagari language (Hindi, Marathi) and one exists, else the English name. */
+export const localName = (o: { name: string; nameHi?: string | null }, locale: string) => (devanagari(locale) && o.nameHi ? o.nameHi : o.name);
+
+export const rupees = (v: string | number) => {
+  const d = dec(v);
+  return d.isNegative() ? `−₹ ${formatIndian(d.abs())}` : `₹ ${formatIndian(d)}`;
+};
+
+/** A signed balance as "12,300.00 Dr" / "4,000.00 Cr" (positive = debit). */
+export function drCr(v: string, labels: { dr: string; cr: string }) {
+  const d = dec(v);
+  if (d.isZero()) return "0.00";
+  return `${formatIndian(d.abs())} ${d.isNegative() ? labels.cr : labels.dr}`;
+}
+
+export const todayIso = () => {
+  const now = new Date(Date.now() + 330 * 60_000); // India time, no DST
+  return now.toISOString().slice(0, 10);
+};
+
+/** 1 April of the financial year containing the date. */
+export const fyStart = (iso: string) => (iso.slice(5) >= "04-01" ? `${iso.slice(0, 4)}-04-01` : `${Number(iso.slice(0, 4)) - 1}-04-01`);

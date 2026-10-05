@@ -1,0 +1,160 @@
+"use client";
+
+import { Pencil, Plus, Search } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+import { GST_RATES, formatIndian } from "@varchasv/domain";
+import { ApiError, api } from "@/lib/client-api";
+import { localName } from "@/lib/format";
+import type { ItemOption } from "@/lib/masters";
+import { Alert, Button, Card, Field, Input, Select } from "../ui";
+
+type Uom = { id: string; code: string; name: string; nameHi: string | null };
+export type Item = ItemOption & { uomId: string; sku: string | null; barcode: string | null; saleRate: string; mrp: string | null; reorderLevel: string | null; reorderQty: string | null; recipeOnSale?: boolean; leadTimeDays?: number };
+
+export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[]; uoms: Uom[]; canCreate: boolean; canEdit: boolean }) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<Item | "new" | null>(null);
+  const q = query.trim().toLowerCase();
+  const visible = items.filter((i) => !q || i.name.toLowerCase().includes(q) || (i.nameHi ?? "").includes(q) || (i.hsn ?? "").includes(q) || (i.sku ?? "").toLowerCase().includes(q));
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-60 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="pl-9" aria-label={t("common.search")} />
+        </div>
+        {canCreate && !editing ? <Button onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("items.new")}</Button> : null}
+      </div>
+      {editing ? <ItemForm key={editing === "new" ? "new" : editing.id} item={editing === "new" ? null : editing} uoms={uoms} onDone={() => setEditing(null)} /> : null}
+      <Card className="p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="text-left text-muted">
+              <tr className="border-b border-border">
+                <th className="px-5 py-3 font-medium">{t("items.name")}</th>
+                <th className="px-5 py-3 font-medium">{t("items.hsn")}</th>
+                <th className="px-5 py-3 text-right font-medium">{t("items.gstRate")}</th>
+                <th className="px-5 py-3 text-right font-medium">{t("items.purchaseRate")}</th>
+                <th className="px-5 py-3 text-right font-medium">{t("items.inStock")}</th>
+                <th className="w-12" />
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((i) => (
+                <tr key={i.id} className="border-b border-border last:border-0 hover:bg-surface-2/60">
+                  <td className="px-5 py-2.5">
+                    <Link href={`/inventory/items/${i.id}`} className="font-medium hover:text-primary hover:underline">{localName(i, locale)}</Link>
+                    {i.kind === "service" ? <span className="ml-2 rounded bg-surface-2 px-1.5 text-xs text-muted">{t("items.service")}</span> : null}
+                    {i.archived ? <span className="ml-2 text-xs text-muted">({t("common.archived")})</span> : null}
+                    {i.sku ? <span className="block font-mono text-xs text-muted">{i.sku}</span> : null}
+                  </td>
+                  <td className="px-5 py-2.5 font-mono text-xs">{i.hsn}</td>
+                  <td className="num px-5 py-2.5 text-right">{Number(i.gstRate)}%</td>
+                  <td className="num px-5 py-2.5 text-right">₹ {formatIndian(i.purchaseRate)}</td>
+                  <td className="num px-5 py-2.5 text-right">{i.kind === "goods" ? `${Number(i.stockQty).toLocaleString("en-IN")} ${i.uom}` : "—"}</td>
+                  <td className="pr-3 text-right">
+                    {canEdit ? (
+                      <button onClick={() => setEditing(i)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-text" title={t("common.edit")}>
+                        <Pencil className="size-4" aria-hidden /><span className="sr-only">{t("common.edit")} {i.name}</span>
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+              {!visible.length ? <tr><td colSpan={6} className="px-5 py-8 text-center text-muted">{t("items.empty")}</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDone: () => void }) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const router = useRouter();
+  const [kind, setKind] = useState<"goods" | "service">(item?.kind ?? "goods");
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const s = (k: string) => ((f.get(k) as string | null) ?? "").trim();
+    const opt = (k: string) => s(k) || null;
+    const body = {
+      name: s("name"), nameHi: opt("nameHi"), sku: opt("sku"), barcode: opt("barcode"), hsn: opt("hsn"), gstRate: s("gstRate"), uomId: s("uomId"),
+      purchaseRate: s("purchaseRate") || "0", saleRate: s("saleRate") || "0", mrp: opt("mrp"),
+      reorderLevel: opt("reorderLevel"), reorderQty: opt("reorderQty"), trackBatches: f.get("trackBatches") === "on", recipeOnSale: f.get("recipeOnSale") === "on", leadTimeDays: Number(f.get("leadTimeDays") || 0),
+      ...(item ? { archived: f.get("archived") === "on" } : { kind }),
+    };
+    setError(null);
+    try {
+      if (item) await api(`/items/${item.id}`, { method: "PATCH", body });
+      else await api("/items", { body });
+      onDone();
+      router.refresh();
+    } catch (err) {
+      const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
+      setError(t.has(`items.errors.${code}`) ? t(`items.errors.${code}`) : t("auth.errors.generic"));
+    }
+  }
+
+  return (
+    <Card>
+      <form onSubmit={save} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {error ? <div className="md:col-span-2 xl:col-span-4"><Alert>{error}</Alert></div> : null}
+        <Field label={t("items.name")} htmlFor="it-name"><Input id="it-name" name="name" defaultValue={item?.name} required autoFocus /></Field>
+        <Field label={t("items.kind")} htmlFor="it-kind">
+          <Select id="it-kind" value={kind} onChange={(e) => setKind(e.target.value as "goods" | "service")} disabled={!!item}>
+            <option value="goods">{t("items.goods")}</option>
+            <option value="service">{t("items.service")}</option>
+          </Select>
+        </Field>
+        <Field label={t("items.hsn")} htmlFor="it-hsn"><Input id="it-hsn" name="hsn" defaultValue={item?.hsn ?? ""} inputMode="numeric" maxLength={8} className="font-mono" /></Field>
+        <Field label={t("items.gstRate")} htmlFor="it-gst">
+          <Select id="it-gst" name="gstRate" defaultValue={item ? String(Number(item.gstRate)) : "18"}>
+            {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+          </Select>
+        </Field>
+        <Field label={t("items.uom")} htmlFor="it-uom">
+          <Select id="it-uom" name="uomId" defaultValue={item?.uomId ?? uoms.find((u) => u.code === (kind === "service" ? "OTH" : "NOS"))?.id}>
+            {uoms.map((u) => <option key={u.id} value={u.id}>{u.code} — {localName(u, locale)}</option>)}
+          </Select>
+        </Field>
+        <Field label={t("items.purchaseRate")} htmlFor="it-pr"><Input id="it-pr" name="purchaseRate" defaultValue={item && Number(item.purchaseRate) ? Number(item.purchaseRate) : ""} inputMode="decimal" className="num" /></Field>
+        <Field label={t("items.saleRate")} htmlFor="it-sr"><Input id="it-sr" name="saleRate" defaultValue={item && Number(item.saleRate) ? Number(item.saleRate) : ""} inputMode="decimal" className="num" /></Field>
+        <Field label={t("items.mrp")} htmlFor="it-mrp"><Input id="it-mrp" name="mrp" defaultValue={item?.mrp ? Number(item.mrp) : ""} inputMode="decimal" className="num" /></Field>
+        <Field label={t("items.sku")} htmlFor="it-sku"><Input id="it-sku" name="sku" defaultValue={item?.sku ?? ""} maxLength={40} /></Field>
+        <Field label={t("items.barcode")} htmlFor="it-bc"><Input id="it-bc" name="barcode" defaultValue={item?.barcode ?? ""} maxLength={40} /></Field>
+        {kind === "goods" ? (
+          <>
+            <Field label={t("items.reorderLevel")} htmlFor="it-rl"><Input id="it-rl" name="reorderLevel" defaultValue={item?.reorderLevel ? Number(item.reorderLevel) : ""} inputMode="decimal" className="num" /></Field>
+            <Field label={t("items.reorderQty")} htmlFor="it-rq"><Input id="it-rq" name="reorderQty" defaultValue={item?.reorderQty ? Number(item.reorderQty) : ""} inputMode="decimal" className="num" /></Field>
+            <Field label={t("items.leadTimeDays")} htmlFor="it-lt"><Input id="it-lt" name="leadTimeDays" defaultValue={item?.leadTimeDays ?? 0} inputMode="numeric" pattern="\d{1,3}" className="num" /></Field>
+          </>
+        ) : null}
+        <Field label={<>{t("accounts.nameHi")} <span className="font-normal text-muted">({t("common.optional")})</span></>} htmlFor="it-hi"><Input id="it-hi" name="nameHi" defaultValue={item?.nameHi ?? ""} lang="hi" /></Field>
+        <div className="flex flex-wrap items-center gap-4 md:col-span-2 xl:col-span-4">
+          {kind === "goods" ? (
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="trackBatches" defaultChecked={item?.trackBatches} className="size-4 accent-[var(--primary)]" />{t("items.trackBatches")}</label>
+          ) : null}
+          {kind === "goods" ? (
+            <label className="flex items-center gap-2 text-sm" title={t("items.recipeOnSaleHint")}><input type="checkbox" name="recipeOnSale" defaultChecked={item?.recipeOnSale} className="size-4 accent-[var(--primary)]" />{t("items.recipeOnSale")}</label>
+          ) : null}
+          {item ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="archived" defaultChecked={item.archived} className="size-4 accent-[var(--primary)]" />{t("common.archived")}</label> : null}
+        </div>
+        <div className="flex gap-3 md:col-span-2 xl:col-span-4">
+          <Button type="submit">{t("common.save")}</Button>
+          <Button type="button" variant="ghost" onClick={onDone}>{t("common.cancel")}</Button>
+        </div>
+      </form>
+    </Card>
+  );
+}

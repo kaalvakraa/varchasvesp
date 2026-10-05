@@ -1,0 +1,237 @@
+import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { tables, withTenant, type Db } from "@varchasv/db";
+import { isValidStateCode } from "@varchasv/domain";
+import { notFound } from "../lib/errors.js";
+import { can, requireTenant } from "../plugins/auth.js";
+import { resolveCompany } from "../services/accounting.js";
+import {
+  cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote, createQuotation, createSalesInvoice,
+  createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, setQuotationStatus, setSalesOrderStatus, updateEwayBillVehicle,
+} from "../services/sales.js";
+
+const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
+const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
+const Pct = z.union([z.string(), z.number()]).transform(String);
+const Reason = z.object({ reason: z.string().trim().min(3).max(300) });
+const IdParam = z.object({ id: z.uuid() });
+const State = z.string().refine(isValidStateCode, "invalid_state");
+const Supply = z.object({ placeOfSupply: State.optional(), export: z.boolean().optional(), sez: z.boolean().optional(), lut: z.boolean().optional() }).optional();
+const PriceLine = z.object({ itemId: z.uuid(), qty: Qty, rate: Rate, discount: Money.optional(), gstRate: Pct.optional(), cessRate: Pct.optional(), description: z.string().max(200).optional() });
+
+export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
+  const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
+
+  // ---- lists and detail ----------------------------------------------------------------------
+
+  type Header = typeof tables.salesInvoices;
+  const list = (path: string, table: unknown) =>
+    app.get(path, { preHandler: can("sales.view") }, async (req) => {
+      const auth = requireTenant(req);
+      const q = z.object({ companyId: z.uuid().optional(), status: z.string().max(16).optional(), customerId: z.uuid().optional(), from: IsoDate.optional(), to: IsoDate.optional() }).parse(req.query);
+      return withTenant(db, auth.tenantId, async (tx) => {
+        const company = await resolveCompany(tx, q.companyId);
+        const t = table as Header;
+        const rows = await tx.select({ doc: t, customerName: tables.accounts.name }).from(t).innerJoin(tables.accounts, eq(tables.accounts.id, t.customerId))
+          .where(and(
+            eq(t.companyId, company.id), q.status ? eq(t.status, q.status) : undefined, q.customerId ? eq(t.customerId, q.customerId) : undefined,
+            q.from ? gte(t.date, q.from) : undefined, q.to ? lte(t.date, q.to) : undefined,
+          ))
+          .orderBy(desc(t.date), desc(t.createdAt)).limit(500);
+        return rows.map((r) => ({ ...r.doc, customerName: r.customerName, signedQr: undefined }));
+      });
+    });
+  list("/quotations", tables.quotations);
+  list("/sales-orders", tables.salesOrders);
+  list("/delivery-notes", tables.deliveryNotes);
+  list("/sales-invoices", tables.salesInvoices);
+  list("/credit-notes", tables.creditNotes);
+
+  const withLines = (tenantId: string, header: unknown, id: string, lineTable: unknown, fk: string) =>
+    withTenant(db, tenantId, async (tx) => {
+      const h = header as Header;
+      const [doc] = await tx.select({ doc: h, customerName: tables.accounts.name, customerGstin: tables.accounts.gstin }).from(h)
+        .innerJoin(tables.accounts, eq(tables.accounts.id, h.customerId)).where(eq(h.id, id));
+      if (!doc) throw notFound();
+      const lt = lineTable as typeof tables.salesInvoiceLines & Record<string, typeof tables.salesInvoiceLines.invoiceId>;
+      const lines = await tx.select({ line: lt, itemName: tables.items.name, itemNameHi: tables.items.nameHi, hsn: tables.items.hsn, uom: tables.uoms.code, kind: tables.items.kind })
+        .from(lt).innerJoin(tables.items, eq(tables.items.id, lt.itemId)).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
+        .where(eq(lt[fk]!, id)).orderBy(asc(lt.lineNo));
+      return { ...doc.doc, customerName: (doc.doc as { customerName?: string }).customerName ?? doc.customerName, supplierGstin: doc.customerGstin, lines: lines.map((l) => ({ ...l.line, itemName: l.itemName, itemNameHi: l.itemNameHi, hsn: l.hsn, uom: l.uom, kind: l.kind })) };
+    });
+  app.get("/quotations/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.quotations, IdParam.parse(req.params).id, tables.quotationLines, "quotationId"));
+  app.get("/sales-orders/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesOrders, IdParam.parse(req.params).id, tables.salesOrderLines, "orderId"));
+  app.get("/delivery-notes/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.deliveryNotes, IdParam.parse(req.params).id, tables.deliveryNoteLines, "noteId"));
+  app.get("/sales-invoices/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesInvoices, IdParam.parse(req.params).id, tables.salesInvoiceLines, "invoiceId"));
+  app.get("/credit-notes/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.creditNotes, IdParam.parse(req.params).id, tables.creditNoteLines, "noteId"));
+
+  /** Everything the printed invoice needs: company, branch, GST settings, invoice and lines. */
+  app.get("/sales-invoices/:id/print", { preHandler: can("sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = IdParam.parse(req.params);
+    const inv = await withLines(auth.tenantId, tables.salesInvoices, id, tables.salesInvoiceLines, "invoiceId");
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const i = inv as unknown as typeof tables.salesInvoices.$inferSelect;
+      const company = await resolveCompany(tx, i.companyId);
+      const [branch] = await tx.select().from(tables.branches).where(eq(tables.branches.id, i.branchId));
+      const [settings] = await tx.select().from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
+      return { invoice: inv, company: { name: company.name, legalName: company.legalName, pan: company.pan }, branch, settings: settings ?? { bilingualPrint: true, printLanguage: "hi", invoiceTerms: null, bankDetails: null } };
+    });
+  });
+
+  /** A quotation for printing: the customer's current name, GSTIN and address stand in for an invoice's copies. */
+  app.get("/quotations/:id/print", { preHandler: can("sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = IdParam.parse(req.params);
+    const q = await withLines(auth.tenantId, tables.quotations, id, tables.quotationLines, "quotationId") as unknown as typeof tables.quotations.$inferSelect & { lines: unknown[] };
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx, q.companyId);
+      const [customer] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, q.customerId));
+      const [branch] = await tx.select().from(tables.branches).where(eq(tables.branches.id, q.branchId));
+      const [settings] = await tx.select().from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
+      return {
+        invoice: { ...q, customerName: customer!.name, customerGstin: customer!.gstin, billingAddress: { ...(customer!.address ?? {}), stateCode: customer!.stateCode ?? undefined } },
+        company: { name: company.name, legalName: company.legalName, pan: company.pan }, branch,
+        settings: settings ?? { bilingualPrint: true, printLanguage: "hi", invoiceTerms: null, bankDetails: null },
+      };
+    });
+  });
+
+  // ---- create -------------------------------------------------------------------------------
+
+  app.post("/quotations", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), date: IsoDate, validUntil: IsoDate.optional(),
+      customerReference: z.string().max(40).optional(), narration: z.string().max(300).optional(), terms: z.string().max(1000).optional(),
+      supply: Supply, lines: z.array(PriceLine).min(1).max(300),
+    }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createQuotation(tx, actor(auth, req.ip), body)));
+  });
+  for (const [action, status, perm] of [["accept", "accepted", "sales.edit"], ["decline", "declined", "sales.edit"], ["cancel", "cancelled", "sales.cancel"]] as const) {
+    app.post(`/quotations/:id/${action}`, { preHandler: can(perm) }, async (req) => {
+      const auth = requireTenant(req);
+      await withTenant(db, auth.tenantId, (tx) => setQuotationStatus(tx, actor(auth, req.ip), IdParam.parse(req.params).id, status));
+      return { ok: true };
+    });
+  }
+
+  app.post("/sales-orders", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), quotationId: z.uuid().optional(), date: IsoDate, deliverBy: IsoDate.optional(),
+      customerReference: z.string().max(40).optional(), narration: z.string().max(300).optional(), supply: Supply, lines: z.array(PriceLine).min(1).max(300),
+    }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createSalesOrder(tx, actor(auth, req.ip), body)));
+  });
+  app.post("/sales-orders/:id/close", { preHandler: can("sales.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    await withTenant(db, auth.tenantId, (tx) => setSalesOrderStatus(tx, actor(auth, req.ip), IdParam.parse(req.params).id, "closed"));
+    return { ok: true };
+  });
+  app.post("/sales-orders/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {
+    const auth = requireTenant(req);
+    await withTenant(db, auth.tenantId, (tx) => setSalesOrderStatus(tx, actor(auth, req.ip), IdParam.parse(req.params).id, "cancelled"));
+    return { ok: true };
+  });
+
+  app.post("/delivery-notes", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      companyId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), warehouseId: z.uuid().optional(), date: IsoDate, narration: z.string().max(300).optional(),
+      lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional() })).min(1).max(300),
+    }).parse(req.body);
+    const r = await withTenant(db, auth.tenantId, (tx) => createDeliveryNote(tx, actor(auth, req.ip), body));
+    return reply.code(201).send({ ...r.note, warnings: r.warnings });
+  });
+  app.post("/delivery-notes/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {
+    const auth = requireTenant(req);
+    const { reason } = Reason.parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => cancelDeliveryNote(tx, actor(auth, req.ip), IdParam.parse(req.params).id, reason));
+    return { ok: true };
+  });
+
+  app.post("/sales-invoices", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), quotationId: z.uuid().optional(), projectId: z.uuid().optional(),
+      date: IsoDate, dueOn: IsoDate.optional(),
+      supply: Supply, narration: z.string().max(300).optional(),
+      shippingAddress: z.object({ line1: z.string().max(200).optional(), city: z.string().max(100).optional(), pincode: z.string().regex(/^[1-9]\d{5}$/).optional(), stateCode: State.optional() }).optional(),
+      lines: z.array(PriceLine.extend({
+        deliveryLineId: z.uuid().optional(), orderLineId: z.uuid().optional(), warehouseId: z.uuid().optional(), batchNo: z.string().max(40).optional(),
+      })).min(1).max(300),
+    }).parse(req.body);
+    const r = await withTenant(db, auth.tenantId, (tx) => createSalesInvoice(tx, actor(auth, req.ip), body));
+    return reply.code(201).send({ ...r.invoice, warnings: r.warnings });
+  });
+  app.post("/sales-invoices/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {
+    const auth = requireTenant(req);
+    const { reason } = Reason.parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => cancelSalesInvoice(tx, actor(auth, req.ip), IdParam.parse(req.params).id, reason));
+    return { ok: true };
+  });
+
+  app.post("/credit-notes", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      invoiceId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), goodsReturned: z.boolean().default(true), warehouseId: z.uuid().optional(),
+      lines: z.array(z.object({ invoiceLineId: z.uuid(), qty: Qty, rate: Rate.optional() })).min(1).max(300),
+    }).parse(req.body);
+    const r = await withTenant(db, auth.tenantId, (tx) => createCreditNote(tx, actor(auth, req.ip), body));
+    return reply.code(201).send({ ...r.creditNote, warnings: r.warnings });
+  });
+  app.post("/credit-notes/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {
+    const auth = requireTenant(req);
+    const { reason } = Reason.parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => cancelCreditNote(tx, actor(auth, req.ip), IdParam.parse(req.params).id, reason));
+    return { ok: true };
+  });
+
+  // ---- e-invoice and e-way bill ---------------------------------------------------------------
+
+  for (const [path, kind] of [["sales-invoices", "invoice"], ["credit-notes", "credit_note"]] as const) {
+    app.post(`/${path}/:id/einvoice`, { preHandler: can("gst.submit") }, async (req) => {
+      const auth = requireTenant(req);
+      return withTenant(db, auth.tenantId, (tx) => generateEinvoice(tx, actor(auth, req.ip), kind, IdParam.parse(req.params).id));
+    });
+    app.post(`/${path}/:id/einvoice/cancel`, { preHandler: can("gst.cancel") }, async (req) => {
+      const auth = requireTenant(req);
+      // IRP cancel reasons: 1 duplicate, 2 data entry mistake, 3 order cancelled, 4 other.
+      const body = z.object({ reason: z.enum(["1", "2", "3", "4"]), remark: z.string().trim().min(3).max(100) }).parse(req.body);
+      await withTenant(db, auth.tenantId, (tx) => cancelEinvoice(tx, actor(auth, req.ip), kind, IdParam.parse(req.params).id, body.reason, body.remark));
+      return { ok: true };
+    });
+  }
+  app.post("/sales-invoices/:id/eway-bill", { preHandler: can("gst.submit") }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({ vehicleNo: z.string().trim().min(6).max(15), distanceKm: z.number().int().min(1).max(4000) }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => generateEwayBill(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body));
+  });
+  const Vehicle = z.string().trim().min(6).max(15);
+  const Remark = z.string().trim().min(3).max(100);
+  const Place = z.string().trim().min(2).max(50);
+  app.post("/sales-invoices/:id/eway-bill/vehicle", { preHandler: can("gst.submit") }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({ vehicleNo: Vehicle, fromPlace: Place, fromState: State.optional(), reason: z.enum(["1", "2", "3", "4"]), remark: Remark }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => updateEwayBillVehicle(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body));
+    return { ok: true };
+  });
+  app.post("/sales-invoices/:id/eway-bill/extend", { preHandler: can("gst.submit") }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      vehicleNo: Vehicle.optional(), fromPlace: Place, fromState: State.optional(), fromPincode: z.string().regex(/^[1-9]\d{5}$/, "invalid_pincode"),
+      remainingKm: z.number().int().min(1).max(4000), reason: z.enum(["1", "2", "4", "5", "99"]), remark: Remark,
+    }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => extendEwayBill(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body));
+  });
+  app.post("/sales-invoices/:id/eway-bill/cancel", { preHandler: can("gst.cancel") }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({ reason: z.enum(["1", "2", "3", "4"]), remark: Remark }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => cancelEwayBill(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body));
+    return { ok: true };
+  });
+}

@@ -1,0 +1,18 @@
+/**
+ * Routes anyone may call without signing in: sign-in itself, invitations and password resets by
+ * one-time token, and stateless helpers that touch no business data. Every other route must answer
+ * 401 to an anonymous caller (test/security.test.ts checks all of them).
+ */
+export const PUBLIC_ROUTES = new Set([
+  "GET /health",
+  "POST /auth/signup",
+  "POST /auth/login",
+  "POST /auth/logout",
+  "POST /auth/password/forgot",
+  "POST /auth/password/reset",
+  "GET /invitations/lookup/:token",
+  "POST /invitations/accept",
+  "GET /meta/states",
+  "POST /tools/gstin",
+  "POST /tools/gst",
+]);

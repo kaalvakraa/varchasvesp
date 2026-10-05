@@ -1,0 +1,157 @@
+import { eq } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { tables, withTenant, type Db } from "@varchasv/db";
+import { READY_LOCALES } from "@varchasv/i18n/locales";
+import { audit } from "../lib/audit.js";
+import { can, requireTenant } from "../plugins/auth.js";
+import { resolveCompany } from "../services/accounting.js";
+import { connectPortal, disconnectPortal, fileReturn, listFilings, portalStatus, requestFilingOtp, requestPortalOtp, uploadReturn } from "../services/filing.js";
+import { importItems, importParties, importTally } from "../services/importer.js";
+import { gstr1, gstr3b, outstanding } from "../services/returns.js";
+
+const Period = z.string().regex(/^(0[1-9]|1[0-2])\d{4}$/, "invalid_period");
+const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const today = () => new Date().toISOString().slice(0, 10);
+const Opt = z.string().trim().max(200).optional();
+
+export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
+  const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
+
+  app.get("/gst/settings", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx);
+      const [s] = await tx.select().from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
+      return s ?? { companyId: company.id, einvoiceEnabled: false, ewayBillThreshold: "50000", bilingualPrint: true, printLanguage: "hi", invoiceTerms: null, bankDetails: null };
+    });
+  });
+
+  // Any member may read it: payslips and Form 16 print in the same second language as invoices.
+  app.get("/print-language", async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx);
+      const [s] = await tx.select({ language: tables.gstSettings.printLanguage }).from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
+      return { language: s?.language ?? "hi" };
+    });
+  });
+
+  app.put("/gst/settings", { preHandler: can("gst.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      einvoiceEnabled: z.boolean(), ewayBillThreshold: z.string().regex(/^\d+(\.\d{1,2})?$/).default("50000"), bilingualPrint: z.boolean(),
+      printLanguage: z.string().refine((l) => l !== "en" && READY_LOCALES.includes(l), "unsupported_locale").default("hi"),
+      invoiceTerms: z.string().max(1000).nullish(), bankDetails: z.string().max(500).nullish(),
+    }).parse(req.body);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx);
+      const values = { ...body, invoiceTerms: body.invoiceTerms ?? null, bankDetails: body.bankDetails ?? null };
+      const [row] = await tx.insert(tables.gstSettings).values({ companyId: company.id, tenantId: auth.tenantId, ...values })
+        .onConflictDoUpdate({ target: tables.gstSettings.companyId, set: values }).returning();
+      await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "gst_settings", entityId: company.id, after: values, ip: req.ip });
+      return row;
+    });
+  });
+
+  app.get("/gst/gstr1", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ period: Period, companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => gstr1(tx, q.companyId, q.period));
+  });
+
+  app.get("/gst/gstr3b", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ period: Period, companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => gstr3b(tx, q.companyId, q.period));
+  });
+
+  // ---- filing through the GST provider -----------------------------------------------------------
+
+  const ReturnBody = z.object({ returnType: z.enum(["GSTR1", "GSTR3B"]), period: Period });
+  const Otp = z.string().regex(/^\d{6}$/, "invalid_otp");
+  const Username = z.string().trim().min(3).max(60);
+
+  app.get("/gst/portal", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, (tx) => portalStatus(tx));
+  });
+  app.post("/gst/portal/otp", { preHandler: can("gst.submit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { username } = z.object({ username: Username }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => requestPortalOtp(tx, username));
+    return { ok: true };
+  });
+  app.post("/gst/portal/connect", { preHandler: can("gst.submit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { username, otp } = z.object({ username: Username, otp: Otp }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => connectPortal(tx, actor(auth, req.ip), username, otp));
+  });
+  app.post("/gst/portal/disconnect", { preHandler: can("gst.submit") }, async (req) => {
+    const auth = requireTenant(req);
+    await withTenant(db, auth.tenantId, (tx) => disconnectPortal(tx, actor(auth, req.ip)));
+    return { ok: true };
+  });
+
+  app.get("/gst/filings", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, (tx) => listFilings(tx));
+  });
+  app.post("/gst/filings/upload", { preHandler: can("gst.submit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = ReturnBody.parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => uploadReturn(tx, actor(auth, req.ip), b.returnType, b.period));
+  });
+  // Filing is signed on the business's behalf, so it needs the approve permission.
+  app.post("/gst/filings/otp", { preHandler: can("gst.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = ReturnBody.parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => requestFilingOtp(tx, b.returnType, b.period));
+    return { ok: true };
+  });
+  app.post("/gst/filings/file", { preHandler: can("gst.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = ReturnBody.extend({ otp: Otp }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => fileReturn(tx, actor(auth, req.ip), b.returnType, b.period, b.otp));
+  });
+
+  for (const kind of ["receivable", "payable"] as const) {
+    app.get(`/reports/${kind}s`, { preHandler: can("reports.view") }, async (req) => {
+      const auth = requireTenant(req);
+      const q = z.object({ asOf: IsoDate.default(today), companyId: z.uuid().optional() }).parse(req.query);
+      return withTenant(db, auth.tenantId, (tx) => outstanding(tx, q.companyId, kind, q.asOf));
+    });
+  }
+
+  // ---- import -------------------------------------------------------------------------------
+
+  app.post("/import/parties", { preHandler: can("accounts.create"), bodyLimit: 10 * 1024 * 1024 }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      dryRun: z.boolean().default(true),
+      rows: z.array(z.object({
+        name: z.string().max(150), type: z.enum(["customer", "supplier"]), gstin: Opt, stateCode: Opt, phone: Opt, email: Opt,
+        openingBalance: Opt, creditDays: Opt, address: Opt, city: Opt, pincode: Opt,
+      })).min(1).max(20000),
+    }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => importParties(tx, actor(auth, req.ip), body.rows, body.dryRun));
+  });
+
+  app.post("/import/items", { preHandler: can("inventory.create"), bodyLimit: 10 * 1024 * 1024 }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      dryRun: z.boolean().default(true),
+      rows: z.array(z.object({
+        name: z.string().max(150), hsn: Opt, gstRate: Opt, unit: Opt, kind: z.enum(["goods", "service"]).optional(),
+        purchaseRate: Opt, saleRate: Opt, openingQty: Opt, openingRate: Opt,
+      })).min(1).max(20000),
+    }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => importItems(tx, actor(auth, req.ip), body.rows, body.dryRun));
+  });
+
+  app.post("/import/tally", { preHandler: can("accounts.create"), bodyLimit: 30 * 1024 * 1024 }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({ dryRun: z.boolean().default(true), xml: z.string().min(20) }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => importTally(tx, actor(auth, req.ip), body.xml, body.dryRun));
+  });
+}

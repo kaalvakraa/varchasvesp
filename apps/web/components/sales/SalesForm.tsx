@@ -1,0 +1,214 @@
+"use client";
+
+import { Plus, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { GST_RATES, GST_STATES, amountInWords, computeInvoiceTax, dec, wordsLang, devanagari } from "@varchasv/domain";
+import { ApiError, api } from "@/lib/client-api";
+import { localName, rupees, todayIso } from "@/lib/format";
+import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
+import { Alert, Button, Card, Field, Input, Select } from "../ui";
+
+export interface SalesDraftLine {
+  itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
+  deliveryLineId?: string; orderLineId?: string; warehouseId?: string; locked?: boolean;
+}
+interface Line extends SalesDraftLine { key: number }
+let nextKey = 1;
+const QTY = /^\d+(\.\d{1,4})?$/;
+
+const plusDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const PATH = { quotation: "quotations", order: "orders", invoice: "invoices" } as const;
+const ENDPOINT = { quotation: "/quotations", order: "/sales-orders", invoice: "/sales-invoices" } as const;
+
+/**
+ * Quotation, sales order or invoice with a live GST preview. Place of supply is the customer's state unless
+ * changed; exports go to "96". The same computeInvoiceTax the server uses produces the preview.
+ */
+export function SalesForm({ mode, customers, items, warehouses, homeState, initial }: {
+  mode: "quotation" | "order" | "invoice"; customers: CustomerOption[]; items: ItemOption[]; warehouses: WarehouseOption[]; homeState: string;
+  initial?: {
+    customerId?: string; orderId?: string; quotationId?: string; lines?: SalesDraftLine[];
+    supply?: { placeOfSupply?: string; export?: boolean; sez?: boolean; lut?: boolean };
+  };
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const router = useRouter();
+  const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
+  const customer = customers.find((c) => c.id === customerId);
+  const [pos, setPos] = useState<string>(initial?.supply?.export ? "" : initial?.supply?.placeOfSupply ?? "");
+  const [exportSale, setExportSale] = useState(!!initial?.supply?.export);
+  const [sez, setSez] = useState(!!initial?.supply?.sez);
+  const [lut, setLut] = useState(!!initial?.supply?.lut);
+  const [date, setDate] = useState(todayIso());
+  const [dueOn, setDueOn] = useState("");
+  const [validUntil, setValidUntil] = useState(plusDays(todayIso(), 15));
+  const [narration, setNarration] = useState("");
+  const [lines, setLines] = useState<Line[]>(() => (initial?.lines?.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map((l) => ({ ...l, key: nextKey++ })));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  const sorted = useMemo(() => [...items].filter((i) => !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale))), [items, locale]);
+  const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const placeOfSupply = exportSale ? "96" : pos || customer?.stateCode || homeState;
+  const gstOf = (l: Line) => l.gstRate ?? byId.get(l.itemId)?.gstRate ?? "0";
+  const valid = lines.filter((l) => l.itemId && QTY.test(l.qty) && Number(l.qty) > 0 && QTY.test(l.rate) && (!l.discount || QTY.test(l.discount)));
+  const tax = useMemo(() => {
+    try {
+      return computeInvoiceTax(valid.map((l) => ({ qty: l.qty, rate: l.rate, discount: l.discount || "0", gstRate: gstOf(l) })), { supplierState: homeState, placeOfSupply, sez, lut: (exportSale || sez) && lut });
+    } catch {
+      return null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(valid), placeOfSupply, homeState, sez, lut, exportSale]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const supply = { ...(pos && !exportSale ? { placeOfSupply: pos } : {}), ...(exportSale ? { export: true } : {}), ...(sez ? { sez: true } : {}), ...((exportSale || sez) && lut ? { lut: true } : {}) };
+    const payloadLines = valid.map((l) => ({
+      itemId: l.itemId, qty: l.qty, rate: l.rate, gstRate: String(Number(gstOf(l))), ...(l.discount ? { discount: l.discount } : {}),
+      ...(mode === "invoice" && l.deliveryLineId ? { deliveryLineId: l.deliveryLineId } : {}),
+      ...(mode === "invoice" && l.orderLineId && !l.deliveryLineId ? { orderLineId: l.orderLineId } : {}),
+      ...(mode === "invoice" && !l.deliveryLineId && l.warehouseId ? { warehouseId: l.warehouseId } : {}),
+    }));
+    try {
+      const doc = await api<{ id: string; warnings?: { code: string; lineNo?: number; detail?: string }[] }>(ENDPOINT[mode], {
+        body: {
+          customerId, date, supply, narration: narration || undefined, lines: payloadLines,
+          ...(mode === "quotation" ? { validUntil } : { quotationId: initial?.quotationId }),
+          ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId } : {}),
+        },
+      });
+      const w = doc.warnings?.length ? `?w=${encodeURIComponent(JSON.stringify(doc.warnings))}` : "";
+      router.push(`/sales/${PATH[mode]}/${doc.id}${w}`);
+      router.refresh();
+    } catch (err) {
+      const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
+      const key = [`sales.errors.${code}`, `purchase.errors.${code}`, `vouchers.errors.${code}`, `items.errors.${code}`].find((k) => t.has(k));
+      setError(key ? t(key) : t("auth.errors.generic"));
+      setBusy(false);
+    }
+  }
+
+  const defaultWh = warehouses.find((w) => w.isDefault)?.id ?? warehouses[0]?.id;
+  const stateName = (code: string) => { const s = GST_STATES.find((x) => x.code === code); return s ? `${code} · ${devanagari(locale) ? s.nameHi : s.name}` : code; };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <Card>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Field label={t("sales.customer")} htmlFor="s-customer" hint={customer?.gstin ?? undefined}>
+            <Select id="s-customer" value={customerId} onChange={(e) => { setCustomerId(e.target.value); setPos(""); }} required disabled={!!initial?.customerId}>
+              <option value="">{t("sales.chooseCustomer")}</option>
+              {customers.map((c) => <option key={c.id} value={c.id}>{localName(c, locale)}</option>)}
+            </Select>
+          </Field>
+          <Field label={t("common.date")} htmlFor="s-date"><Input id="s-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
+          <Field label={t("sales.placeOfSupply")} htmlFor="s-pos">
+            <Select id="s-pos" value={placeOfSupply} onChange={(e) => setPos(e.target.value)} disabled={exportSale}>
+              {GST_STATES.filter((s) => s.code !== "96").map((s) => <option key={s.code} value={s.code}>{stateName(s.code)}</option>)}
+              {exportSale ? <option value="96">{stateName("96")}</option> : null}
+            </Select>
+          </Field>
+          {mode === "invoice" ? (
+            <Field label={t("sales.invoices.dueOn")} htmlFor="s-due" hint={customer?.creditDays ? `+${customer.creditDays}` : undefined}>
+              <Input id="s-due" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
+            </Field>
+          ) : mode === "quotation" ? (
+            <Field label={t("sales.quotations.validUntil")} htmlFor="s-valid">
+              <Input id="s-valid" type="date" value={validUntil} min={date} onChange={(e) => setValidUntil(e.target.value)} required />
+            </Field>
+          ) : <div />}
+          <div className="md:col-span-2 xl:col-span-3"><Field label={t("common.narration")} htmlFor="s-narr"><Input id="s-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field></div>
+          <div className="flex flex-wrap items-end gap-4 pb-2 text-sm">
+            <label className="flex items-center gap-2"><input type="checkbox" checked={exportSale} onChange={(e) => { setExportSale(e.target.checked); if (e.target.checked) setSez(false); }} className="size-4 accent-[var(--primary)]" />{t("sales.export")}</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={sez} onChange={(e) => { setSez(e.target.checked); if (e.target.checked) setExportSale(false); }} className="size-4 accent-[var(--primary)]" />{t("sales.sez")}</label>
+            {exportSale || sez ? <label className="flex items-center gap-2"><input type="checkbox" checked={lut} onChange={(e) => setLut(e.target.checked)} className="size-4 accent-[var(--primary)]" />{t("sales.lut")}</label> : null}
+          </div>
+        </div>
+
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full min-w-[900px] text-sm">
+            <thead className="text-left text-muted">
+              <tr className="border-b border-border">
+                <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
+                <th className="w-28 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
+                <th className="w-32 py-2 pr-3 text-right font-medium">{t("purchase.rate")}</th>
+                <th className="w-28 py-2 pr-3 text-right font-medium">{t("purchase.discount")}</th>
+                <th className="w-24 py-2 pr-3 font-medium">{t("purchase.gst")}</th>
+                {mode === "invoice" ? <th className="w-40 py-2 pr-3 font-medium">{t("stock.warehouse")}</th> : null}
+                <th className="w-32 py-2 pr-3 text-right font-medium">{t("purchase.amount")}</th>
+                <th className="w-10" />
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l, i) => {
+                const item = byId.get(l.itemId);
+                const lineTax = tax?.lines[valid.indexOf(l)];
+                return (
+                  <tr key={l.key} className="border-b border-border align-top">
+                    <td className="py-2 pr-3">
+                      <Select value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`}
+                        onChange={(e) => { const it = byId.get(e.target.value) as (ItemOption & { saleRate?: string }) | undefined; update(l.key, { itemId: e.target.value, rate: l.rate || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""), gstRate: undefined }); }}>
+                        <option value="">{t("purchase.chooseItem")}</option>
+                        {sorted.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)}{it.kind === "goods" ? ` (${Number(it.stockQty).toLocaleString("en-IN")} ${it.uom})` : ""}</option>)}
+                      </Select>
+                    </td>
+                    <td className="py-2 pr-3"><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} aria-invalid={!!l.qty && !QTY.test(l.qty)} />{item ? <span className="block pt-0.5 text-right text-xs text-muted">{item.uom}</span> : null}</td>
+                    <td className="py-2 pr-3"><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.rate")} /></td>
+                    <td className="py-2 pr-3"><Input value={l.discount ?? ""} onChange={(e) => update(l.key, { discount: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.discount")} /></td>
+                    <td className="py-2 pr-3">
+                      <Select value={String(Number(gstOf(l)))} onChange={(e) => update(l.key, { gstRate: e.target.value })} aria-label={t("purchase.gst")}>
+                        {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+                      </Select>
+                    </td>
+                    {mode === "invoice" ? (
+                      <td className="py-2 pr-3">
+                        {item?.kind === "goods" && !l.deliveryLineId ? (
+                          <Select value={l.warehouseId ?? defaultWh} onChange={(e) => update(l.key, { warehouseId: e.target.value })} aria-label={t("stock.warehouse")}>
+                            {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                          </Select>
+                        ) : <span className="block pt-2 text-xs text-muted">{l.deliveryLineId ? t("sales.statuses.delivered") : "—"}</span>}
+                      </td>
+                    ) : null}
+                    <td className="num py-2 pr-3 pt-4 text-right">{lineTax ? rupees(lineTax.total) : ""}</td>
+                    <td className="py-2 text-right">
+                      {lines.length > 1 ? (
+                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-danger" title={t("common.remove")}>
+                          <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
+                        </button>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "", rate: "" }])} className="-ml-3 mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
+
+        {tax ? (
+          <dl className="mt-4 ml-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+            <dt className="text-muted">{t("purchase.taxable")}</dt><dd className="num text-right">{rupees(tax.taxableValue)}</dd>
+            {(["cgst", "sgst", "utgst", "igst", "cess"] as const).filter((k) => !dec(tax[k]).isZero()).map((k) => (
+              <div key={k} className="contents"><dt className="text-muted">{t(`calc.${k}`)}</dt><dd className="num text-right">{rupees(tax[k])}</dd></div>
+            ))}
+            {!dec(tax.roundOff).isZero() ? <><dt className="text-muted">{t("calc.roundOff")}</dt><dd className="num text-right">{rupees(tax.roundOff)}</dd></> : null}
+            <dt className="border-t border-border pt-2 font-semibold">{t("purchase.total")}</dt><dd className="num border-t border-border pt-2 text-right font-semibold">{rupees(tax.grandTotal)}</dd>
+            <dd className="col-span-2 text-xs text-muted">{amountInWords(tax.grandTotal, wordsLang(locale))}</dd>
+          </dl>
+        ) : null}
+      </Card>
+      {error ? <Alert>{error}</Alert> : null}
+      <div className="flex gap-3">
+        <Button type="submit" disabled={busy || !customerId || !valid.length}>{mode === "quotation" ? t("sales.quotations.save") : mode === "order" ? t("sales.orders.new") : t("sales.invoices.post")}</Button>
+        <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
+      </div>
+    </form>
+  );
+}

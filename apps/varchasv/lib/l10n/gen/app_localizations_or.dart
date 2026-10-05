@@ -1,0 +1,7251 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Oriya (`or`).
+class AppLocalizationsOr extends AppLocalizations {
+  AppLocalizationsOr([String locale = 'or']) : super(locale);
+
+  @override
+  String get brandName => 'Varchasv';
+
+  @override
+  String get brandFull => 'Varchasv ERP Systems';
+
+  @override
+  String get brandTagline =>
+      'ହିସାବ, ଜିଏସଟି, ଷ୍ଟକ୍ ଓ ଦରମା — ଅନଲାଇନ୍ ଓ ଅଫଲାଇନ୍, ଆପଣଙ୍କ ଭାଷାରେ।';
+
+  @override
+  String get commonSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get commonSaving => 'ସେଭ୍ ହେଉଛି…';
+
+  @override
+  String get commonSaved => 'ସେଭ୍ ହେଲା';
+
+  @override
+  String get commonCancel => 'ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get commonEdit => 'ସମ୍ପାଦନ କରନ୍ତୁ';
+
+  @override
+  String get commonAdd => 'ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get commonClose => 'ବନ୍ଦ କରନ୍ତୁ';
+
+  @override
+  String get commonLoading => 'ଲୋଡ୍ ହେଉଛି…';
+
+  @override
+  String get commonOptional => 'ଇଚ୍ଛାଧୀନ';
+
+  @override
+  String get commonLanguage => 'ଭାଷା';
+
+  @override
+  String get commonTheme => 'ଥିମ୍';
+
+  @override
+  String get commonLight => 'ଲାଇଟ୍';
+
+  @override
+  String get commonDark => 'ଡାର୍କ';
+
+  @override
+  String get commonSystem => 'ସିଷ୍ଟମ୍';
+
+  @override
+  String commonComingSoon(String phase) {
+    return 'ପର୍ଯ୍ୟାୟ $phaseରେ ଆସୁଛି';
+  }
+
+  @override
+  String get commonNone => 'କିଛି ନାହିଁ';
+
+  @override
+  String get commonYes => 'ହଁ';
+
+  @override
+  String get commonNo => 'ନାଁ';
+
+  @override
+  String get commonSearch => 'ଖୋଜନ୍ତୁ';
+
+  @override
+  String get commonAll => 'ସମସ୍ତ';
+
+  @override
+  String get commonFrom => 'ଠାରୁ';
+
+  @override
+  String get commonTo => 'ପର୍ଯ୍ୟନ୍ତ';
+
+  @override
+  String get commonAsOf => 'ତାରିଖ ଅନୁସାରେ';
+
+  @override
+  String get commonTotal => 'ମୋଟ';
+
+  @override
+  String get commonDebit => 'ଡେବିଟ୍';
+
+  @override
+  String get commonCredit => 'କ୍ରେଡିଟ୍';
+
+  @override
+  String get commonBalance => 'ବାକି';
+
+  @override
+  String get commonDate => 'ତାରିଖ';
+
+  @override
+  String get commonNarration => 'ବିବରଣୀ';
+
+  @override
+  String get commonActions => 'କାର୍ଯ୍ୟ';
+
+  @override
+  String get commonBack => 'ପଛକୁ';
+
+  @override
+  String get commonApply => 'ଦେଖାନ୍ତୁ';
+
+  @override
+  String get commonRemove => 'ହଟାନ୍ତୁ';
+
+  @override
+  String get commonCopy => 'କପି କରନ୍ତୁ';
+
+  @override
+  String get commonCopied => 'କପି ହେଲା';
+
+  @override
+  String get commonDr => 'ଡେ';
+
+  @override
+  String get commonCr => 'କ୍ରେ';
+
+  @override
+  String get commonView => 'ଦେଖନ୍ତୁ';
+
+  @override
+  String get commonArchived => 'ଆର୍କାଇଭ୍';
+
+  @override
+  String get commonPrint => 'ପ୍ରିଣ୍ଟ';
+
+  @override
+  String commonListCapped(String count) {
+    return 'ସର୍ବଶେଷ $countଟି ଦଲିଲ ଦେଖାଯାଉଛି। ପୁରୁଣା ଦେଖିବାକୁ ତାରିଖ ବାଛନ୍ତୁ।';
+  }
+
+  @override
+  String get authLoginTitle => 'ଆପଣଙ୍କ ବ୍ୟବସାୟରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ';
+
+  @override
+  String get authLoginSubtitle => 'ପୁଣି ସ୍ୱାଗତ।';
+
+  @override
+  String get authSignupTitle => 'Varchasvରେ ଆପଣଙ୍କ ବ୍ୟବସାୟ ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String get authSignupSubtitle =>
+      '₹40 ଲକ୍ଷରୁ କମ୍ ଟର୍ନଓଭର ଥିବା ବ୍ୟବସାୟ ପାଇଁ ମାଗଣା। କାର୍ଡ ଦରକାର ନାହିଁ।';
+
+  @override
+  String get authEmail => 'ଇମେଲ୍';
+
+  @override
+  String get authPassword => 'ପାସୱାର୍ଡ';
+
+  @override
+  String get authPasswordHint => 'ଅତି କମରେ 8 ଅକ୍ଷର';
+
+  @override
+  String get authName => 'ଆପଣଙ୍କ ନାମ';
+
+  @override
+  String get authBusinessName => 'ବ୍ୟବସାୟର ନାମ';
+
+  @override
+  String get authState => 'ରାଜ୍ୟ';
+
+  @override
+  String get authGstin => 'ଜିଏସଟିଆଇଏନ୍';
+
+  @override
+  String get authGstinHint => 'ଜିଏସଟି ପଞ୍ଜୀକରଣ ନଥିଲେ ଖାଲି ରଖନ୍ତୁ';
+
+  @override
+  String get authIndustry => 'ବ୍ୟବସାୟର ପ୍ରକାର';
+
+  @override
+  String get authLogin => 'ସାଇନ୍ ଇନ୍';
+
+  @override
+  String get authSignup => 'ଆକାଉଣ୍ଟ ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get authLogout => 'ସାଇନ୍ ଆଉଟ୍';
+
+  @override
+  String get authNoAccount => 'Varchasvରେ ନୂଆ କି?';
+
+  @override
+  String get authHaveAccount => 'ପୂର୍ବରୁ ଆକାଉଣ୍ଟ ଅଛି କି?';
+
+  @override
+  String get authCreateOne => 'ଆକାଉଣ୍ଟ ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get authSignInInstead => 'ସାଇନ୍ ଇନ୍';
+
+  @override
+  String get authErrorsInvalidCredentials =>
+      'ଏହି ଇମେଲ୍ ଓ ପାସୱାର୍ଡ ମେଳ ଖାଉନାହିଁ।';
+
+  @override
+  String get authErrorsEmailTaken => 'ଏହି ଇମେଲ୍‌ରେ ପୂର୍ବରୁ ଆକାଉଣ୍ଟ ଅଛି।';
+
+  @override
+  String get authErrorsGstinLength => 'ଜିଏସଟିଆଇଏନ୍‌ରେ 15ଟି ଅକ୍ଷର ଥାଏ।';
+
+  @override
+  String get authErrorsGstinFormat => 'ଏହା ଜିଏସଟିଆଇଏନ୍ ପରି ଲାଗୁନାହିଁ।';
+
+  @override
+  String get authErrorsGstinState =>
+      'ଜିଏସଟିଆଇଏନ୍ ଅଜଣା ରାଜ୍ୟ କୋଡ୍‌ରେ ଆରମ୍ଭ ହେଉଛି।';
+
+  @override
+  String get authErrorsGstinChecksum =>
+      'ଏହି ଜିଏସଟିଆଇଏନ୍‌ରେ ଟାଇପିଂ ଭୁଲ ଅଛି — ଶେଷ ଅକ୍ଷର ମେଳ ଖାଉନାହିଁ।';
+
+  @override
+  String get authErrorsGstinStateMismatch =>
+      'ଏହି ଜିଏସଟିଆଇଏନ୍ ଚୟନ କରାଯାଇଥିବା ରାଜ୍ୟର ନୁହେଁ।';
+
+  @override
+  String get authErrorsValidation => 'ଚିହ୍ନିତ କ୍ଷେତ୍ରଗୁଡ଼ିକ ଯାଞ୍ଚ କରନ୍ତୁ।';
+
+  @override
+  String get authErrorsGeneric => 'କିଛି ଭୁଲ ହେଲା। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।';
+
+  @override
+  String get authErrorsInvalidOrExpiredLink =>
+      'ଏହି ଲିଙ୍କର ଅବଧି ଶେଷ ହୋଇଛି ବା ପୂର୍ବରୁ ବ୍ୟବହୃତ ହୋଇଛି। ନୂଆ ଲିଙ୍କ ମାଗନ୍ତୁ।';
+
+  @override
+  String get authErrorsWrongPassword => 'ଆପଣଙ୍କ ବର୍ତ୍ତମାନର ପାସୱାର୍ଡ ଭୁଲ।';
+
+  @override
+  String get authErrorsPasswordsDiffer => 'ଦୁଇଟି ପାସୱାର୍ଡ ମେଳ ଖାଉନାହିଁ।';
+
+  @override
+  String get authForgotLink => 'ପାସୱାର୍ଡ ଭୁଲିଗଲେ?';
+
+  @override
+  String get authForgotTitle => 'ଆପଣଙ୍କ ପାସୱାର୍ଡ ରିସେଟ୍ କରନ୍ତୁ';
+
+  @override
+  String get authForgotSubtitle =>
+      'ଆପଣଙ୍କ ଆକାଉଣ୍ଟର ଇମେଲ୍ ଦିଅନ୍ତୁ, ନୂଆ ପାସୱାର୍ଡ ବାଛିବା ପାଇଁ ଆମେ ଏକ ଲିଙ୍କ ପଠାଇବୁ।';
+
+  @override
+  String get authSendLink => 'ରିସେଟ୍ ଲିଙ୍କ ପଠାନ୍ତୁ';
+
+  @override
+  String authForgotSent(String email) {
+    return 'ଯଦି $email ପାଇଁ ଆକାଉଣ୍ଟ ଅଛି, ତେବେ ରିସେଟ୍ ଲିଙ୍କ ପଠାଯାଉଛି। ଏହା ଥରେ ମାତ୍ର କାମ କରେ ଏବଂ ଏକ ଘଣ୍ଟାରେ ଅବଧି ଶେଷ ହୁଏ।';
+  }
+
+  @override
+  String get authBackToLogin => 'ସାଇନ୍ ଇନ୍‌କୁ ଫେରନ୍ତୁ';
+
+  @override
+  String get authResetTitle => 'ନୂଆ ପାସୱାର୍ଡ ବାଛନ୍ତୁ';
+
+  @override
+  String get authNewPassword => 'ନୂଆ ପାସୱାର୍ଡ';
+
+  @override
+  String get authConfirmPassword => 'ନୂଆ ପାସୱାର୍ଡ ପୁଣି ଲେଖନ୍ତୁ';
+
+  @override
+  String get authSetPassword => 'ପାସୱାର୍ଡ ସେଟ୍ କରନ୍ତୁ';
+
+  @override
+  String get authResetDone =>
+      'ଆପଣଙ୍କ ପାସୱାର୍ଡ ବଦଳିଗଲା ଏବଂ ସବୁ ସ୍ଥାନରୁ ଆପଣଙ୍କୁ ସାଇନ୍ ଆଉଟ୍ କରାଗଲା। ନୂଆ ପାସୱାର୍ଡରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।';
+
+  @override
+  String get accountTitle => 'ମୋ ଆକାଉଣ୍ଟ';
+
+  @override
+  String get accountSubtitle =>
+      'ଆପଣଙ୍କ ନାମ ଓ ପାସୱାର୍ଡ, ଆପଣ ଯୋଗ ଦେଇଥିବା ପ୍ରତ୍ୟେକ ବ୍ୟବସାୟ ପାଇଁ ବ୍ୟବହୃତ ହୁଏ।';
+
+  @override
+  String get accountProfile => 'ପ୍ରୋଫାଇଲ୍';
+
+  @override
+  String get accountSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get accountSaved => 'ସେଭ୍ ହେଲା';
+
+  @override
+  String get accountPasswordTitle => 'ପାସୱାର୍ଡ ବଦଳାନ୍ତୁ';
+
+  @override
+  String get accountCurrentPassword => 'ବର୍ତ୍ତମାନର ପାସୱାର୍ଡ';
+
+  @override
+  String get accountPasswordChanged =>
+      'ପାସୱାର୍ଡ ବଦଳିଗଲା। ଆପଣଙ୍କ ଅନ୍ୟ ଡିଭାଇସଗୁଡ଼ିକ ସାଇନ୍ ଆଉଟ୍ କରାଗଲା।';
+
+  @override
+  String get industryGeneral => 'ସାଧାରଣ';
+
+  @override
+  String get industryTrading => 'ବାଣିଜ୍ୟ / ବଣ୍ଟନ';
+
+  @override
+  String get industryRestaurant => 'ରେଷ୍ଟୁରାଣ୍ଟ / କାଫେ / ବେକେରି';
+
+  @override
+  String get industryManufacturing => 'ଉତ୍ପାଦନ';
+
+  @override
+  String get industryRetail => 'ଖୁଚୁରା ଦୋକାନ';
+
+  @override
+  String get industryServices => 'ସେବା';
+
+  @override
+  String get navDashboard => 'ଡ୍ୟାସବୋର୍ଡ';
+
+  @override
+  String get navSales => 'ବିକ୍ରୟ';
+
+  @override
+  String get navPurchase => 'କ୍ରୟ';
+
+  @override
+  String get navInventory => 'ଷ୍ଟକ୍';
+
+  @override
+  String get navAccounts => 'ହିସାବ';
+
+  @override
+  String get navGst => 'ଜିଏସଟି';
+
+  @override
+  String get navHr => 'ଏଚଆର ଓ ଦରମା';
+
+  @override
+  String get navReports => 'ରିପୋର୍ଟ';
+
+  @override
+  String get navSettings => 'ସେଟିଂସ';
+
+  @override
+  String get navCompany => 'କମ୍ପାନୀ ଓ ଶାଖା';
+
+  @override
+  String get navNumberSeries => 'ନମ୍ବର କ୍ରମ';
+
+  @override
+  String get navAuditLog => 'ଅଡିଟ୍ ଟ୍ରେଲ୍';
+
+  @override
+  String get navTools => 'ଉପକରଣ';
+
+  @override
+  String get navTeam => 'ଦଳ ଓ ଭୂମିକା';
+
+  @override
+  String get navChart => 'ଖାତା ତାଲିକା';
+
+  @override
+  String get navVouchers => 'ଭାଉଚର';
+
+  @override
+  String get navTrialBalance => 'ଟ୍ରାଏଲ୍ ବାଲାନ୍ସ';
+
+  @override
+  String get navProfitLoss => 'ଲାଭ-କ୍ଷତି';
+
+  @override
+  String get navBalanceSheet => 'ବାଲାନ୍ସ ସିଟ୍';
+
+  @override
+  String get navFinancialYears => 'ଆର୍ଥିକ ବର୍ଷ';
+
+  @override
+  String get navItems => 'ସାମଗ୍ରୀ';
+
+  @override
+  String get navStock => 'ଷ୍ଟକ୍ ସାରାଂଶ';
+
+  @override
+  String get navStockJournals => 'ଷ୍ଟକ୍ ଜର୍ନାଲ';
+
+  @override
+  String get navReorder => 'ପୁନଃ ଅର୍ଡର';
+
+  @override
+  String get navPurchaseOrders => 'କ୍ରୟ ଅର୍ଡର';
+
+  @override
+  String get navGoodsReceipts => 'ସାମଗ୍ରୀ ପ୍ରାପ୍ତି';
+
+  @override
+  String get navPurchaseBills => 'କ୍ରୟ ବିଲ୍';
+
+  @override
+  String get navPurchaseReturns => 'କ୍ରୟ ଫେରସ୍ତ';
+
+  @override
+  String get navSalesOrders => 'ବିକ୍ରୟ ଅର୍ଡର';
+
+  @override
+  String get navDeliveryNotes => 'ଡେଲିଭରି ଚାଲାଣ';
+
+  @override
+  String get navSalesInvoices => 'ବିକ୍ରୟ ଇନଭଏସ୍';
+
+  @override
+  String get navCreditNotes => 'କ୍ରେଡିଟ୍ ନୋଟ୍';
+
+  @override
+  String get navReceivables => 'ପ୍ରାପ୍ୟ';
+
+  @override
+  String get navPayables => 'ଦେୟ';
+
+  @override
+  String get navGstReturns => 'ଜିଏସଟି ରିଟର୍ଣ୍ଣ';
+
+  @override
+  String get navGstSettings => 'ଜିଏସଟି ଓ ଇନଭଏସିଂ';
+
+  @override
+  String get navImport => 'ଡାଟା ଆମଦାନି';
+
+  @override
+  String get navQuotations => 'କୋଟେସନ୍';
+
+  @override
+  String get navEmployees => 'କର୍ମଚାରୀ';
+
+  @override
+  String get navAttendance => 'ଉପସ୍ଥିତି';
+
+  @override
+  String get navLeave => 'ଛୁଟି';
+
+  @override
+  String get navPayroll => 'ଦରମା';
+
+  @override
+  String get navPayrollSettings => 'ଦରମା';
+
+  @override
+  String get navStatutory => 'ବିଧିବଦ୍ଧ ଓ ଟିଡିଏସ';
+
+  @override
+  String get navManufacturing => 'ଉତ୍ପାଦନ';
+
+  @override
+  String get navBoms => 'ବିଓଏମ ଓ ରେସିପି';
+
+  @override
+  String get navProduction => 'ଉତ୍ପାଦନ ଅର୍ଡର';
+
+  @override
+  String get navMrp => 'ସାମଗ୍ରୀ ଯୋଜନା';
+
+  @override
+  String get navJobWork => 'ଜବ୍ ୱର୍କ';
+
+  @override
+  String get navPos => 'ପଏଣ୍ଟ ଅଫ୍ ସେଲ୍';
+
+  @override
+  String get navPosBilling => 'ବିଲିଂ';
+
+  @override
+  String get navPosTables => 'ଟେବୁଲ୍';
+
+  @override
+  String get navPosKitchen => 'ରୋଷେଇ ଘର';
+
+  @override
+  String get navPosBills => 'ବିଲ୍';
+
+  @override
+  String get navPosSettings => 'ପିଓଏସ ଓ ରେଷ୍ଟୁରାଣ୍ଟ';
+
+  @override
+  String get navBanking => 'ବ୍ୟାଙ୍କିଂ';
+
+  @override
+  String get navBankAccounts => 'ବ୍ୟାଙ୍କ ମେଳନ';
+
+  @override
+  String get navBankRules => 'ବ୍ୟାଙ୍କ ନିୟମ';
+
+  @override
+  String get navSettlements => 'ଗେଟୱେ ସେଟଲମେଣ୍ଟ';
+
+  @override
+  String get navAssets => 'ସ୍ଥାୟୀ ସମ୍ପତ୍ତି';
+
+  @override
+  String get navAssetRegister => 'ସମ୍ପତ୍ତି ରେଜିଷ୍ଟର';
+
+  @override
+  String get navDepreciation => 'ଅବକ୍ଷୟ';
+
+  @override
+  String get navItDepreciation => 'ଆୟକର ଅବକ୍ଷୟ';
+
+  @override
+  String get navExpenses => 'ଖର୍ଚ୍ଚ';
+
+  @override
+  String get navExpenseClaims => 'ଖର୍ଚ୍ଚ ଦାବି';
+
+  @override
+  String get navExpenseCategories => 'ଖର୍ଚ୍ଚ ଶ୍ରେଣୀ';
+
+  @override
+  String get navProjects => 'ପ୍ରକଳ୍ପ';
+
+  @override
+  String get navProjectList => 'ପ୍ରକଳ୍ପ';
+
+  @override
+  String get navTimesheets => 'ଟାଇମସିଟ୍';
+
+  @override
+  String get navAssistant => 'ସହାୟକ';
+
+  @override
+  String get navCrm => 'ସିଆରଏମ';
+
+  @override
+  String get navLeads => 'ଲିଡ୍';
+
+  @override
+  String get navFollowUps => 'ଫଲୋ-ଅପ୍';
+
+  @override
+  String get navMessageTemplates => 'ବାର୍ତ୍ତା ଟେମ୍ପଲେଟ୍';
+
+  @override
+  String get navReportBuilder => 'ରିପୋର୍ଟ ନିର୍ମାତା';
+
+  @override
+  String get navSavedReports => 'ସେଭ୍ ରିପୋର୍ଟ';
+
+  @override
+  String get navChecks => 'ଯାଞ୍ଚ';
+
+  @override
+  String dashboardGreeting(String name) {
+    return 'ନମସ୍କାର, $name';
+  }
+
+  @override
+  String dashboardSubtitle(String business) {
+    return 'ଆଜି $business କେଉଁଠି ଠିଆ ହୋଇଛି ଦେଖନ୍ତୁ।';
+  }
+
+  @override
+  String get dashboardSetupTitle => 'ସେଟଅପ୍ ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ';
+
+  @override
+  String get dashboardSetupCompany => 'କମ୍ପାନୀ ବିବରଣୀ ଓ ପ୍ୟାନ୍ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get dashboardSetupBranch =>
+      'ପ୍ରତ୍ୟେକ ଶାଖା ପାଇଁ ଜିଏସଟିଆଇଏନ୍ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get dashboardSetupSeries => 'ଆପଣଙ୍କ ଇନଭଏସ୍ ନମ୍ବର କ୍ରମ ଯାଞ୍ଚ କରନ୍ତୁ';
+
+  @override
+  String get dashboardRoadmapTitle => 'କ\'ଣ ଆସୁଛି';
+
+  @override
+  String get dashboardCalcTitle => 'ଦ୍ରୁତ ଜିଏସଟି କାଲକୁଲେଟର';
+
+  @override
+  String get dashboardCalcSubtitle =>
+      'ଯୋଗାଣ ସ୍ଥାନରୁ CGST/SGST କିମ୍ବା IGST ହିସାବ କରେ।';
+
+  @override
+  String get dashboardKSalesToday => 'ଆଜିର ବିକ୍ରୟ';
+
+  @override
+  String dashboardKVsYesterday(String amount) {
+    return 'ଗତକାଲି $amount';
+  }
+
+  @override
+  String get dashboardKSalesMonth => 'ଏହି ମାସର ବିକ୍ରୟ';
+
+  @override
+  String dashboardKVsLastMonth(String amount) {
+    return 'ଗତ ମାସ ସମାନ ଦିନ ପର୍ଯ୍ୟନ୍ତ $amount';
+  }
+
+  @override
+  String get dashboardKReceivables => 'ପ୍ରାପ୍ୟ';
+
+  @override
+  String dashboardKOverdue(String amount) {
+    return '$amount ଅବଧି ପାର ହୋଇଛି';
+  }
+
+  @override
+  String get dashboardKPayables => 'ଦେୟ';
+
+  @override
+  String dashboardKDueSoon(String amount) {
+    return '7 ଦିନରେ $amount ଦେବାକୁ ପଡ଼ିବ';
+  }
+
+  @override
+  String get dashboardKProfit => 'ଏହି ମାସର ଲାଭ';
+
+  @override
+  String dashboardKGrossProfit(String amount) {
+    return 'ମୋଟ ଲାଭ $amount';
+  }
+
+  @override
+  String get dashboardKStockValue => 'ଷ୍ଟକ୍ ମୂଲ୍ୟ';
+
+  @override
+  String dashboardKLowStock(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countଟି ସାମଗ୍ରୀ',
+      one: '$countଟି ସାମଗ୍ରୀ',
+    );
+    return '$_temp0 ପୁନଃ ଅର୍ଡର ସ୍ତରରୁ କମ୍';
+  }
+
+  @override
+  String get dashboardKPipeline => 'ବିକ୍ରୟ ପାଇପଲାଇନ';
+
+  @override
+  String dashboardKWeighted(String count, String amount) {
+    return '$countଟି ଖୋଲା ଲିଡ୍ · ଓଜନଯୁକ୍ତ $amount';
+  }
+
+  @override
+  String get dashboardKApprovals => 'ଆପଣଙ୍କ ଅପେକ୍ଷାରେ';
+
+  @override
+  String get dashboardKClaims => 'ଖର୍ଚ୍ଚ ଦାବି';
+
+  @override
+  String get dashboardKTimesheets => 'ଟାଇମସିଟ୍';
+
+  @override
+  String get dashboardKLeave => 'ଛୁଟି ଆବେଦନ';
+
+  @override
+  String get dashboardKNothingWaiting => 'କିଛି ଅପେକ୍ଷାରେ ନାହିଁ।';
+
+  @override
+  String get dashboardKSalesTrend => 'ବିକ୍ରୟ, ଗତ 30 ଦିନ';
+
+  @override
+  String get dashboardKCashBank => 'ନଗଦ ଓ ବ୍ୟାଙ୍କ';
+
+  @override
+  String get dashboardKTopCustomers => 'ଏହି ମାସର ମୁଖ୍ୟ ଗ୍ରାହକ';
+
+  @override
+  String get dashboardKTopItems => 'ଏହି ମାସରେ ସର୍ବାଧିକ ବିକ୍ରି';
+
+  @override
+  String get dashboardKTopDebtors => 'ଆଦାୟ କରିବାକୁ ଥିବା ବଡ଼ ରାଶି';
+
+  @override
+  String get dashboardKAlerts => 'ଧ୍ୟାନ ଦରକାର';
+
+  @override
+  String get dashboardKNoAlerts => 'ସବୁ ଠିକ୍ ଅଛି।';
+
+  @override
+  String get dashboardKAsk => 'ସହାୟକଙ୍କୁ ପଚାରନ୍ତୁ';
+
+  @override
+  String get calcFrom => 'ଯୋଗାଣକାରୀଙ୍କ ରାଜ୍ୟ';
+
+  @override
+  String get calcTo => 'ଯୋଗାଣ ସ୍ଥାନ';
+
+  @override
+  String get calcQty => 'ପରିମାଣ';
+
+  @override
+  String get calcRate => 'ଦର (₹)';
+
+  @override
+  String get calcGstRate => 'ଜିଏସଟି %';
+
+  @override
+  String get calcTaxable => 'କରଯୋଗ୍ୟ ମୂଲ୍ୟ';
+
+  @override
+  String get calcCgst => 'CGST';
+
+  @override
+  String get calcSgst => 'SGST';
+
+  @override
+  String get calcUtgst => 'UTGST';
+
+  @override
+  String get calcIgst => 'IGST';
+
+  @override
+  String get calcRoundOff => 'ରାଉଣ୍ଡ ଅଫ୍';
+
+  @override
+  String get calcTotal => 'ମୋଟ';
+
+  @override
+  String get calcInWords => 'ଅକ୍ଷରରେ';
+
+  @override
+  String get calcCess => 'ସେସ୍';
+
+  @override
+  String get companyTitle => 'କମ୍ପାନୀ ଓ ଶାଖା';
+
+  @override
+  String get companySubtitle =>
+      'ଆଇନଗତ ବିବରଣୀ ଓ ପ୍ରତ୍ୟେକ ଜିଏସଟିଆଇଏନ୍ ବା ସ୍ଥାନ ପାଇଁ ଗୋଟିଏ ଶାଖା।';
+
+  @override
+  String get companyName => 'ପ୍ରଦର୍ଶିତ ନାମ';
+
+  @override
+  String get companyLegalName => 'ଆଇନଗତ ନାମ';
+
+  @override
+  String get companyPan => 'ପ୍ୟାନ୍';
+
+  @override
+  String get companyBooksBegin => 'ହିସାବ ଆରମ୍ଭ ତାରିଖ';
+
+  @override
+  String get companyBranches => 'ଶାଖା';
+
+  @override
+  String get companyAddBranch => 'ଶାଖା ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get companyBranchName => 'ଶାଖାର ନାମ';
+
+  @override
+  String get companyHeadOffice => 'ମୁଖ୍ୟ କାର୍ଯ୍ୟାଳୟ';
+
+  @override
+  String get companyUnregistered => 'ପଞ୍ଜୀକୃତ ନୁହେଁ';
+
+  @override
+  String get companyCity => 'ସହର';
+
+  @override
+  String get companyPincode => 'ପିନ୍ କୋଡ୍';
+
+  @override
+  String get seriesTitle => 'ନମ୍ବର କ୍ରମ';
+
+  @override
+  String get seriesSubtitle =>
+      'ଇନଭଏସ୍ ଓ ଭାଉଚରକୁ କିପରି ନମ୍ବର ଦିଆଯାଏ। ଜିଏସଟି ସର୍ବାଧିକ 16 ଅକ୍ଷର ଅନୁମତି ଦିଏ: ଅକ୍ଷର, ଅଙ୍କ, - ଓ /।';
+
+  @override
+  String get seriesDocType => 'ଦସ୍ତାବିଜ';
+
+  @override
+  String get seriesPattern => 'ଢାଞ୍ଚା';
+
+  @override
+  String get seriesNext => 'ପରବର୍ତ୍ତୀ ନମ୍ବର';
+
+  @override
+  String get seriesFy => 'ଆର୍ଥିକ ବର୍ଷ';
+
+  @override
+  String get seriesTokens =>
+      'ଟୋକେନ୍: FY = 25-26, FYL = 2025-26, SEQ:5 = 00001, DEV = ଡିଭାଇସ୍ କୋଡ୍ (ଅଫଲାଇନ୍ ଆପ୍)';
+
+  @override
+  String get seriesTypesSalesInvoice => 'ବିକ୍ରୟ ଇନଭଏସ୍';
+
+  @override
+  String get seriesTypesCreditNote => 'କ୍ରେଡିଟ୍ ନୋଟ୍';
+
+  @override
+  String get seriesTypesDebitNote => 'ଡେବିଟ୍ ନୋଟ୍';
+
+  @override
+  String get seriesTypesPurchaseBill => 'କ୍ରୟ ବିଲ୍';
+
+  @override
+  String get seriesTypesReceipt => 'ପ୍ରାପ୍ତି';
+
+  @override
+  String get seriesTypesPayment => 'ଦେୟ';
+
+  @override
+  String get seriesTypesJournal => 'ଜର୍ନାଲ ଭାଉଚର';
+
+  @override
+  String get seriesErrorsSeriesTooLong =>
+      'ଏହି ଢାଞ୍ଚାର ନମ୍ବର 16 ଅକ୍ଷରରୁ ଅଧିକ ହେବ।';
+
+  @override
+  String get seriesErrorsSeriesBadChars => 'କେବଳ ଅକ୍ଷର, ଅଙ୍କ, - ଓ / ଅନୁମତି।';
+
+  @override
+  String get seriesErrorsSeriesEmpty => 'ଢାଞ୍ଚାରେ SEQ ଟୋକେନ୍ ରହିବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get seriesErrorsSeriesCannotGoBack =>
+      'ପରବର୍ତ୍ତୀ ନମ୍ବର ପୂର୍ବରୁ ଦିଆଯାଇଥିବା ନମ୍ବରଠାରୁ କମ୍ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get auditTitle => 'ଅଡିଟ୍ ଟ୍ରେଲ୍';
+
+  @override
+  String get auditSubtitle =>
+      'ପ୍ରତ୍ୟେକ ପରିବର୍ତ୍ତନ, କିଏ କଲେ ଓ କେବେ। ଏଣ୍ଟ୍ରି ସମ୍ପାଦନ ବା ବିଲୋପ କରାଯାଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get auditWhen => 'କେବେ';
+
+  @override
+  String get auditWho => 'କିଏ';
+
+  @override
+  String get auditWhat => 'କ\'ଣ';
+
+  @override
+  String get auditDetails => 'ବିବରଣୀ';
+
+  @override
+  String get auditLoadMore => 'ପୁରୁଣା ଏଣ୍ଟ୍ରି ଲୋଡ୍ କରନ୍ତୁ';
+
+  @override
+  String get auditActionsCreate => 'ତିଆରି କଲେ';
+
+  @override
+  String get auditActionsUpdate => 'ବଦଳାଇଲେ';
+
+  @override
+  String get auditActionsLogin => 'ସାଇନ୍ ଇନ୍ କଲେ';
+
+  @override
+  String get auditActionsDelete => 'ବିଲୋପ କଲେ';
+
+  @override
+  String get auditActionsCancel => 'ବାତିଲ କଲେ';
+
+  @override
+  String get roadmapAccounts => 'ହିସାବ ଓ ଜିଏସଟି ଦାଖଲ';
+
+  @override
+  String get roadmapInventory => 'ଷ୍ଟକ୍ ଓ କ୍ରୟ';
+
+  @override
+  String get roadmapSales => 'ବିକ୍ରୟ, ଇ-ଇନଭଏସ୍ ଓ ଇ-ୱେ ବିଲ୍';
+
+  @override
+  String get roadmapOffline =>
+      'Windows, Mac, Linux, Android ଓ iOS ପାଇଁ ଅଫଲାଇନ୍ ଆପ୍';
+
+  @override
+  String get roadmapPayroll => 'ଏଚଆର ଓ ଦରମା';
+
+  @override
+  String get roadmapManufacturing => 'ରେସିପି, ବିଓଏମ, ଉତ୍ପାଦନ ଓ ପିଓଏସ';
+
+  @override
+  String get switcherTitle => 'ଆପଣଙ୍କ ବ୍ୟବସାୟ';
+
+  @override
+  String get switcherAddBusiness => 'ବ୍ୟବସାୟ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get switcherCreate => 'ବ୍ୟବସାୟ ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get teamTitle => 'ଦଳ ଓ ଭୂମିକା';
+
+  @override
+  String get teamSubtitle =>
+      'ଏହି ବ୍ୟବସାୟ କିଏ ବ୍ୟବହାର କରିପାରିବେ ଓ ପ୍ରତ୍ୟେକ କ\'ଣ କରିପାରିବେ।';
+
+  @override
+  String get teamMembers => 'ସଦସ୍ୟ';
+
+  @override
+  String get teamInvite => 'ଆମନ୍ତ୍ରଣ';
+
+  @override
+  String get teamInviteTitle => 'କାହାକୁ ଆମନ୍ତ୍ରଣ କରନ୍ତୁ';
+
+  @override
+  String get teamEmail => 'ଇମେଲ୍';
+
+  @override
+  String get teamRole => 'ଭୂମିକା';
+
+  @override
+  String get teamStatus => 'ସ୍ଥିତି';
+
+  @override
+  String get teamActive => 'ସକ୍ରିୟ';
+
+  @override
+  String get teamSuspended => 'ନିଲମ୍ବିତ';
+
+  @override
+  String get teamYou => 'ଆପଣ';
+
+  @override
+  String get teamPendingInvites => 'ବାକି ଆମନ୍ତ୍ରଣ';
+
+  @override
+  String get teamExpires => 'ମିଆଦ ଶେଷ';
+
+  @override
+  String get teamRevoke => 'ପ୍ରତ୍ୟାହାର କରନ୍ତୁ';
+
+  @override
+  String get teamSuspend => 'ନିଲମ୍ବିତ କରନ୍ତୁ';
+
+  @override
+  String get teamReactivate => 'ପୁନଃ ସକ୍ରିୟ କରନ୍ତୁ';
+
+  @override
+  String get teamRemove => 'ହଟାନ୍ତୁ';
+
+  @override
+  String get teamInviteLink => 'ଆମନ୍ତ୍ରଣ ଲିଙ୍କ';
+
+  @override
+  String get teamInviteLinkHint =>
+      'ଆମେ ଇମେଲ୍ କରିଦେଇଛୁ। WhatsAppରେ ମଧ୍ୟ ପଠାଇପାରିବେ — ଏହା ଥରେ ହିଁ କାମ କରେ ଓ 7 ଦିନରେ ମିଆଦ ଶେଷ ହୁଏ।';
+
+  @override
+  String get teamRoles => 'ଭୂମିକା';
+
+  @override
+  String get teamNewRole => 'ନୂଆ ଭୂମିକା';
+
+  @override
+  String get teamRoleName => 'ଭୂମିକାର ନାମ';
+
+  @override
+  String get teamPermissions => 'ଅନୁମତି';
+
+  @override
+  String get teamSystemRole => 'ବିଲ୍ଟ-ଇନ୍';
+
+  @override
+  String teamMembersCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ଜଣ ସଦସ୍ୟ',
+      one: '$count ଜଣ ସଦସ୍ୟ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamModulesCompany => 'କମ୍ପାନୀ';
+
+  @override
+  String get teamModulesUsers => 'ଦଳ';
+
+  @override
+  String get teamModulesAccounts => 'ହିସାବ';
+
+  @override
+  String get teamModulesSales => 'ବିକ୍ରୟ';
+
+  @override
+  String get teamModulesPurchase => 'କ୍ରୟ';
+
+  @override
+  String get teamModulesInventory => 'ଷ୍ଟକ୍';
+
+  @override
+  String get teamModulesGst => 'ଜିଏସଟି';
+
+  @override
+  String get teamModulesHr => 'ଏଚଆର';
+
+  @override
+  String get teamModulesPayroll => 'ଦରମା';
+
+  @override
+  String get teamModulesReports => 'ରିପୋର୍ଟ';
+
+  @override
+  String get teamModulesSettings => 'ସେଟିଂସ';
+
+  @override
+  String get teamModulesBanking => 'ବ୍ୟାଙ୍କିଂ';
+
+  @override
+  String get teamModulesAssets => 'ସ୍ଥାୟୀ ସମ୍ପତ୍ତି';
+
+  @override
+  String get teamModulesExpenses => 'ଖର୍ଚ୍ଚ';
+
+  @override
+  String get teamModulesProjects => 'ପ୍ରକଳ୍ପ';
+
+  @override
+  String get teamModulesCrm => 'ସିଆରଏମ';
+
+  @override
+  String get teamPermView => 'ଦେଖିବା';
+
+  @override
+  String get teamPermCreate => 'ତିଆରି';
+
+  @override
+  String get teamPermEdit => 'ସମ୍ପାଦନ';
+
+  @override
+  String get teamPermSubmit => 'ଦାଖଲ';
+
+  @override
+  String get teamPermCancel => 'ବାତିଲ';
+
+  @override
+  String get teamPermDelete => 'ବିଲୋପ';
+
+  @override
+  String get teamPermExport => 'ରପ୍ତାନି';
+
+  @override
+  String get teamPermApprove => 'ଅନୁମୋଦନ';
+
+  @override
+  String get teamErrorsCannotChangeSelf => 'ଆପଣ ନିଜର ଅନୁମତି ବଦଳାଇପାରିବେ ନାହିଁ।';
+
+  @override
+  String get teamErrorsLastOwner =>
+      'ବ୍ୟବସାୟରେ ଅତି କମରେ ଜଣେ ସକ୍ରିୟ ମାଲିକ ରହିବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get teamErrorsOwnerOnly => 'କେବଳ ମାଲିକ ଏହା କରିପାରିବେ।';
+
+  @override
+  String get teamErrorsAlreadyMember => 'ଏହି ବ୍ୟକ୍ତି ପୂର୍ବରୁ ସଦସ୍ୟ।';
+
+  @override
+  String get teamErrorsPermissionEscalation =>
+      'ଆପଣଙ୍କ ନିଜର ନଥିବା ଅନୁମତି ଦେଇପାରିବେ ନାହିଁ।';
+
+  @override
+  String get teamErrorsSystemRole => 'ବିଲ୍ଟ-ଇନ୍ ଭୂମିକା ବଦଳାଯାଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get teamErrorsRoleInUse =>
+      'ଏହି ଭୂମିକା ବିଲୋପ କରିବା ପୂର୍ବରୁ ସଦସ୍ୟଙ୍କୁ ଅନ୍ୟ ଭୂମିକାକୁ ନିଅନ୍ତୁ।';
+
+  @override
+  String get teamErrorsUnknownRole => 'ସେହି ଭୂମିକା ଆଉ ନାହିଁ।';
+
+  @override
+  String inviteTitle(String business) {
+    return '$businessରେ ଯୋଗ ଦିଅନ୍ତୁ';
+  }
+
+  @override
+  String inviteSubtitle(String email, String role) {
+    return '$emailଙ୍କୁ $role ଭାବେ ଆମନ୍ତ୍ରଣ କରାଯାଇଛି।';
+  }
+
+  @override
+  String get inviteCreateAccount =>
+      'ଗ୍ରହଣ କରିବାକୁ ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ତିଆରି କରନ୍ତୁ।';
+
+  @override
+  String get inviteSignInToAccept =>
+      'ଗ୍ରହଣ କରିବାକୁ ଆପଣଙ୍କ Varchasv ପାସୱାର୍ଡ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get inviteAccept => 'ଆମନ୍ତ୍ରଣ ଗ୍ରହଣ କରନ୍ତୁ';
+
+  @override
+  String get inviteInvalid =>
+      'ଏହି ଆମନ୍ତ୍ରଣ ଲିଙ୍କ ଅବୈଧ, ବ୍ୟବହୃତ ବା ମିଆଦ ସରିଛି। ନୂଆ ମାଗନ୍ତୁ।';
+
+  @override
+  String get accountsTitle => 'ଖାତା ତାଲିକା';
+
+  @override
+  String get accountsSubtitle =>
+      'ଆପଣଙ୍କ ହିସାବରକ୍ଷକ ଆଶା କରୁଥିବା ଭଳି ଗୋଷ୍ଠୀଭୁକ୍ତ ଖାତା। ଗ୍ରାହକ Sundry Debtors ଅଧୀନରେ, ଯୋଗାଣକାରୀ Sundry Creditors ଅଧୀନରେ।';
+
+  @override
+  String get accountsNewAccount => 'ନୂଆ ଖାତା';
+
+  @override
+  String get accountsName => 'ଖାତାର ନାମ';
+
+  @override
+  String get accountsNameHi => 'ହିନ୍ଦୀରେ ନାମ';
+
+  @override
+  String get accountsGroup => 'ଗୋଷ୍ଠୀ';
+
+  @override
+  String get accountsBalance => 'ବାକି';
+
+  @override
+  String get accountsOpeningBalance => 'ପ୍ରାରମ୍ଭିକ ବାକି';
+
+  @override
+  String get accountsOpeningHint =>
+      'ଡେବିଟ୍ ପାଇଁ ଧନାତ୍ମକ (ନଗଦ, ବ୍ୟାଙ୍କ, ଦେଣଦାର); କ୍ରେଡିଟ୍ ପାଇଁ ଋଣାତ୍ମକ (ପୁଞ୍ଜି, ଋଣ, ପାଉଣାଦାର)।';
+
+  @override
+  String get accountsCode => 'କୋଡ୍';
+
+  @override
+  String get accountsParty => 'ପକ୍ଷ ବିବରଣୀ';
+
+  @override
+  String get accountsPhone => 'ଫୋନ୍';
+
+  @override
+  String get accountsIfsc => 'IFSC';
+
+  @override
+  String get accountsAccountNumber => 'ଆକାଉଣ୍ଟ ନମ୍ବର';
+
+  @override
+  String get accountsAllGroups => 'ସମସ୍ତ ଗୋଷ୍ଠୀ';
+
+  @override
+  String get accountsEmpty => 'କୌଣସି ଖାତା ମେଳ ଖାଉନାହିଁ।';
+
+  @override
+  String get accountsErrorsAccountNameTaken => 'ଏହି ନାମର ଖାତା ପୂର୍ବରୁ ଅଛି।';
+
+  @override
+  String get accountsErrorsUnknownGroup => 'ଗୋଷ୍ଠୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get accountsErrorsInvalidIfsc => 'IFSC ଏହିପରି ଦେଖାଯାଏ: HDFC0001234।';
+
+  @override
+  String get accountsErrorsInvalidPan => 'ପ୍ୟାନ୍ ଏହିପରି ଦେଖାଯାଏ: ABCDE1234F।';
+
+  @override
+  String get accountsErrorsSystemAccountGroup =>
+      'ବିଲ୍ଟ-ଇନ୍ ଖାତା ନିଜ ଗୋଷ୍ଠୀରେ ରହେ।';
+
+  @override
+  String get accountsCreditLimit => 'ଉଧାର ସୀମା (₹)';
+
+  @override
+  String get accountsCreditDays => 'ଉଧାର ଦିନ';
+
+  @override
+  String get vouchersTitle => 'ଭାଉଚର';
+
+  @override
+  String get vouchersSubtitle =>
+      'ଆପଣଙ୍କ ହିସାବର ପ୍ରତ୍ୟେକ ଏଣ୍ଟ୍ରି। ପୋଷ୍ଟ ହୋଇଥିବା ଭାଉଚର କେବେ ସମ୍ପାଦିତ ହୁଏ ନାହିଁ — ବାତିଲ କରି ପୁଣି ଲେଖନ୍ତୁ।';
+
+  @override
+  String get vouchersNew => 'ନୂଆ ଭାଉଚର';
+
+  @override
+  String get vouchersTypesJournal => 'ଜର୍ନାଲ';
+
+  @override
+  String get vouchersTypesPayment => 'ଦେୟ';
+
+  @override
+  String get vouchersTypesReceipt => 'ପ୍ରାପ୍ତି';
+
+  @override
+  String get vouchersTypesContra => 'କଣ୍ଟ୍ରା';
+
+  @override
+  String get vouchersTypesPurchase => 'କ୍ରୟ';
+
+  @override
+  String get vouchersTypesDebitNote => 'ଡେବିଟ୍ ନୋଟ୍';
+
+  @override
+  String get vouchersTypesSales => 'ବିକ୍ରୟ';
+
+  @override
+  String get vouchersTypesCreditNote => 'କ୍ରେଡିଟ୍ ନୋଟ୍';
+
+  @override
+  String get vouchersTypesGatewaySettlement => 'ଗେଟୱେ ସେଟଲମେଣ୍ଟ';
+
+  @override
+  String get vouchersTypesAssetPurchase => 'ସମ୍ପତ୍ତି କ୍ରୟ';
+
+  @override
+  String get vouchersTypesDepreciation => 'ଅବକ୍ଷୟ';
+
+  @override
+  String get vouchersTypesAssetDisposal => 'ସମ୍ପତ୍ତି ବିକ୍ରୟ';
+
+  @override
+  String get vouchersTypesExpenseClaim => 'ଖର୍ଚ୍ଚ ଦାବି';
+
+  @override
+  String get vouchersTypeHintsJournal =>
+      'ସମାୟୋଜନ, ଉଧାରରେ ବିକ୍ରୟ ଓ କ୍ରୟ, ବ୍ୟବସ୍ଥା।';
+
+  @override
+  String get vouchersTypeHintsPayment => 'ନଗଦ ବା ବ୍ୟାଙ୍କରୁ ବାହାରୁଥିବା ଟଙ୍କା।';
+
+  @override
+  String get vouchersTypeHintsReceipt => 'ନଗଦ ବା ବ୍ୟାଙ୍କକୁ ଆସୁଥିବା ଟଙ୍କା।';
+
+  @override
+  String get vouchersTypeHintsContra => 'କେବଳ ନଗଦ ଓ ବ୍ୟାଙ୍କ ଖାତା ମଧ୍ୟରେ।';
+
+  @override
+  String get vouchersNumber => 'ନମ୍ବର';
+
+  @override
+  String get vouchersReference => 'ସନ୍ଦର୍ଭ';
+
+  @override
+  String get vouchersAccount => 'ଖାତା';
+
+  @override
+  String get vouchersAccounts => 'ଖାତା';
+
+  @override
+  String get vouchersAmount => 'ରାଶି';
+
+  @override
+  String get vouchersAddLine => 'ଧାଡ଼ି ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get vouchersDifference => 'ପାର୍ଥକ୍ୟ';
+
+  @override
+  String get vouchersPost => 'ଭାଉଚର ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String get vouchersCancel => 'ଭାଉଚର ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get vouchersCancelReason => 'ବାତିଲର କାରଣ';
+
+  @override
+  String get vouchersCancelled => 'ବାତିଲ';
+
+  @override
+  String get vouchersPosted => 'ପୋଷ୍ଟ ହେଲା';
+
+  @override
+  String get vouchersStatus => 'ସ୍ଥିତି';
+
+  @override
+  String get vouchersEmpty => 'ଏହି ଅବଧିରେ କୌଣସି ଭାଉଚର ନାହିଁ।';
+
+  @override
+  String get vouchersChooseAccount => 'ଖାତା ଚୟନ କରନ୍ତୁ…';
+
+  @override
+  String get vouchersErrorsUnbalanced => 'ଡେବିଟ୍ ଓ କ୍ରେଡିଟ୍ ସମାନ ହେବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get vouchersErrorsTooFewLines => 'ଭାଉଚରରେ ଅତି କମରେ ଦୁଇଟି ଧାଡ଼ି ଦରକାର।';
+
+  @override
+  String get vouchersErrorsZeroLine => 'ପ୍ରତ୍ୟେକ ଧାଡ଼ିରେ ରାଶି ଦରକାର।';
+
+  @override
+  String get vouchersErrorsBothSides =>
+      'ଗୋଟିଏ ଧାଡ଼ି ଡେବିଟ୍ ବା କ୍ରେଡିଟ୍ ହୋଇପାରେ, ଉଭୟ ନୁହେଁ।';
+
+  @override
+  String get vouchersErrorsNegativeAmount => 'ରାଶି ଋଣାତ୍ମକ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get vouchersErrorsPaymentNeedsCashBankCredit =>
+      'ଦେୟରେ ନଗଦ ବା ବ୍ୟାଙ୍କ ଖାତା କ୍ରେଡିଟ୍ ହେବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get vouchersErrorsReceiptNeedsCashBankDebit =>
+      'ପ୍ରାପ୍ତିରେ ନଗଦ ବା ବ୍ୟାଙ୍କ ଖାତା ଡେବିଟ୍ ହେବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get vouchersErrorsContraOnlyCashBank =>
+      'କଣ୍ଟ୍ରା ଭାଉଚରରେ କେବଳ ନଗଦ ଓ ବ୍ୟାଙ୍କ ଖାତା।';
+
+  @override
+  String get vouchersErrorsPeriodLocked => 'ଏହି ତାରିଖ ଲକ୍ ଅବଧିରେ ଅଛି।';
+
+  @override
+  String get vouchersErrorsPeriodClosed => 'ଏହି ଆର୍ଥିକ ବର୍ଷ ବନ୍ଦ।';
+
+  @override
+  String get vouchersErrorsBeforeBooksBegin => 'ଏହି ତାରିଖ ହିସାବ ଆରମ୍ଭ ପୂର୍ବର।';
+
+  @override
+  String get vouchersErrorsAlreadyCancelled => 'ଏହି ଭାଉଚର ପୂର୍ବରୁ ବାତିଲ।';
+
+  @override
+  String get vouchersErrorsUnknownAccount => 'ଗୋଟିଏ ଖାତା ଆଉ ନାହିଁ।';
+
+  @override
+  String get vouchersErrorsAccountArchived => 'ଗୋଟିଏ ଖାତା ଆର୍କାଇଭ୍ ହୋଇଛି।';
+
+  @override
+  String vouchersNegativeWarning(String account, String amount) {
+    return '$account ଶୂନ୍ୟରୁ ତଳକୁ ଯିବ: $amount। ତଥାପି ପୋଷ୍ଟ କରିପାରିବେ।';
+  }
+
+  @override
+  String get reportsParticulars => 'ବିବରଣୀ';
+
+  @override
+  String get reportsTradingIncome => 'ବିକ୍ରୟ ଓ ପ୍ରତ୍ୟକ୍ଷ ଆୟ';
+
+  @override
+  String get reportsTradingExpense => 'କ୍ରୟ ଓ ପ୍ରତ୍ୟକ୍ଷ ଖର୍ଚ୍ଚ';
+
+  @override
+  String get reportsGrossProfit => 'ମୋଟ ଲାଭ';
+
+  @override
+  String get reportsOtherIncome => 'ପରୋକ୍ଷ ଆୟ';
+
+  @override
+  String get reportsOtherExpense => 'ପରୋକ୍ଷ ଖର୍ଚ୍ଚ';
+
+  @override
+  String get reportsNetProfit => 'ନିଟ୍ ଲାଭ';
+
+  @override
+  String get reportsNetLoss => 'ନିଟ୍ କ୍ଷତି';
+
+  @override
+  String get reportsAssets => 'ସମ୍ପତ୍ତି';
+
+  @override
+  String get reportsLiabilities => 'ଦାୟିତ୍ୱ ଓ ପୁଞ୍ଜି';
+
+  @override
+  String get reportsProfitAndLoss => 'ଲାଭ-କ୍ଷତି ଖାତା';
+
+  @override
+  String get reportsDifference => 'ପାର୍ଥକ୍ୟ';
+
+  @override
+  String get reportsOpeningDifference => 'ପ୍ରାରମ୍ଭିକ ବାକିରେ ପାର୍ଥକ୍ୟ';
+
+  @override
+  String get reportsOpening => 'ପ୍ରାରମ୍ଭିକ ବାକି';
+
+  @override
+  String get reportsClosing => 'ଅନ୍ତିମ ବାକି';
+
+  @override
+  String get reportsNoData => 'ଏହି ଅବଧିରେ ଦେଖାଇବାକୁ କିଛି ନାହିଁ।';
+
+  @override
+  String reportsLedgerTitle(String account) {
+    return 'ଖାତା ବହି: $account';
+  }
+
+  @override
+  String get reportsStockNote =>
+      'ପର୍ଯ୍ୟାୟ 3ରେ ଷ୍ଟକ୍ ଆସିବା ପରେ ଅନ୍ତିମ ଷ୍ଟକ୍ ଯୋଗ ହେବ।';
+
+  @override
+  String get reportsOpeningStock => 'ପ୍ରାରମ୍ଭିକ ଷ୍ଟକ୍';
+
+  @override
+  String get reportsClosingStock => 'ଅନ୍ତିମ ଷ୍ଟକ୍';
+
+  @override
+  String get reportsBuilderTitle => 'ରିପୋର୍ଟ ନିର୍ମାତା';
+
+  @override
+  String get reportsBuilderSubtitle =>
+      'ବିକ୍ରୟ, କ୍ରୟ, ଖର୍ଚ୍ଚ, ଖାତା ଏଣ୍ଟ୍ରି ବା ସମୟକୁ ଆବଶ୍ୟକ ଅନୁସାରେ ଗୋଷ୍ଠୀଭୁକ୍ତ କରି ମୋଟ କରନ୍ତୁ; ସେଭ୍ କରନ୍ତୁ, ବା ଇମେଲ୍‌ରେ ପାଆନ୍ତୁ।';
+
+  @override
+  String get reportsBuilderDataset => 'ଡାଟା';
+
+  @override
+  String get reportsBuilderDatasetsSales => 'ବିକ୍ରୟ';
+
+  @override
+  String get reportsBuilderDatasetsPurchases => 'କ୍ରୟ';
+
+  @override
+  String get reportsBuilderDatasetsExpenses => 'ଖର୍ଚ୍ଚ';
+
+  @override
+  String get reportsBuilderDatasetsLedger => 'ଖାତା ଏଣ୍ଟ୍ରି';
+
+  @override
+  String get reportsBuilderDatasetsTime => 'ଟାଇମସିଟ୍';
+
+  @override
+  String get reportsBuilderGroupBy => 'ଗୋଷ୍ଠୀଭୁକ୍ତ କରନ୍ତୁ (3 ପର୍ଯ୍ୟନ୍ତ)';
+
+  @override
+  String get reportsBuilderMeasures => 'ଦେଖାନ୍ତୁ';
+
+  @override
+  String get reportsBuilderDimsMonth => 'ମାସ';
+
+  @override
+  String get reportsBuilderDimsDay => 'ଦିନ';
+
+  @override
+  String get reportsBuilderDimsCustomer => 'ଗ୍ରାହକ';
+
+  @override
+  String get reportsBuilderDimsItem => 'ସାମଗ୍ରୀ';
+
+  @override
+  String get reportsBuilderDimsHsn => 'HSN';
+
+  @override
+  String get reportsBuilderDimsState => 'ରାଜ୍ୟ';
+
+  @override
+  String get reportsBuilderDimsSupplier => 'ଯୋଗାଣକାରୀ';
+
+  @override
+  String get reportsBuilderDimsCategory => 'ଶ୍ରେଣୀ';
+
+  @override
+  String get reportsBuilderDimsEmployee => 'କର୍ମଚାରୀ';
+
+  @override
+  String get reportsBuilderDimsProject => 'ପ୍ରକଳ୍ପ';
+
+  @override
+  String get reportsBuilderDimsAccount => 'ଖାତା';
+
+  @override
+  String get reportsBuilderDimsGroup => 'ଗୋଷ୍ଠୀ';
+
+  @override
+  String get reportsBuilderDimsType => 'ଭାଉଚର ପ୍ରକାର';
+
+  @override
+  String get reportsBuilderMeasureNamesQty => 'ପରିମାଣ';
+
+  @override
+  String get reportsBuilderMeasureNamesTaxable => 'କରଯୋଗ୍ୟ ମୂଲ୍ୟ';
+
+  @override
+  String get reportsBuilderMeasureNamesTax => 'ଜିଏସଟି';
+
+  @override
+  String get reportsBuilderMeasureNamesTotal => 'ମୋଟ';
+
+  @override
+  String get reportsBuilderMeasureNamesDocuments => 'ଦସ୍ତାବିଜ';
+
+  @override
+  String get reportsBuilderMeasureNamesAmount => 'ରାଶି';
+
+  @override
+  String get reportsBuilderMeasureNamesItc => 'ଜିଏସଟି କ୍ରେଡିଟ୍';
+
+  @override
+  String get reportsBuilderMeasureNamesDebit => 'ଡେବିଟ୍';
+
+  @override
+  String get reportsBuilderMeasureNamesCredit => 'କ୍ରେଡିଟ୍';
+
+  @override
+  String get reportsBuilderMeasureNamesNet => 'ନିଟ୍';
+
+  @override
+  String get reportsBuilderMeasureNamesHours => 'ଘଣ୍ଟା';
+
+  @override
+  String get reportsBuilderMeasureNamesCost => 'ଖର୍ଚ୍ଚ';
+
+  @override
+  String get reportsBuilderMeasureNamesBillableValue => 'ବିଲଯୋଗ୍ୟ ମୂଲ୍ୟ';
+
+  @override
+  String get reportsBuilderPeriod => 'ଅବଧି';
+
+  @override
+  String get reportsBuilderPresetsToday => 'ଆଜି';
+
+  @override
+  String get reportsBuilderPresetsYesterday => 'ଗତକାଲି';
+
+  @override
+  String get reportsBuilderPresetsThisMonth => 'ଏହି ମାସ';
+
+  @override
+  String get reportsBuilderPresetsLastMonth => 'ଗତ ମାସ';
+
+  @override
+  String get reportsBuilderPresetsThisQuarter => 'ଏହି ତ୍ରୈମାସିକ';
+
+  @override
+  String get reportsBuilderPresetsLastQuarter => 'ଗତ ତ୍ରୈମାସିକ';
+
+  @override
+  String get reportsBuilderPresetsThisFy => 'ଏହି ଆର୍ଥିକ ବର୍ଷ';
+
+  @override
+  String get reportsBuilderPresetsLastFy => 'ଗତ ଆର୍ଥିକ ବର୍ଷ';
+
+  @override
+  String get reportsBuilderPresetsCustom => 'ତାରିଖ ଚୟନ କରନ୍ତୁ';
+
+  @override
+  String get reportsBuilderRun => 'ଚଲାନ୍ତୁ';
+
+  @override
+  String get reportsBuilderCsv => 'CSV ଡାଉନଲୋଡ୍';
+
+  @override
+  String get reportsBuilderSave => 'ରିପୋର୍ଟ ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get reportsBuilderName => 'ରିପୋର୍ଟର ନାମ';
+
+  @override
+  String get reportsBuilderSchedule => 'ଇମେଲ୍ କରନ୍ତୁ';
+
+  @override
+  String get reportsBuilderFrequenciesNone => 'ଇମେଲ୍ କରନ୍ତୁ ନାହିଁ';
+
+  @override
+  String get reportsBuilderFrequenciesDaily => 'ପ୍ରତିଦିନ (ଗତକାଲିର ହିସାବ)';
+
+  @override
+  String get reportsBuilderFrequenciesWeekly =>
+      'ପ୍ରତି ସପ୍ତାହ (ଗତ ସୋମବାରରୁ ରବିବାର)';
+
+  @override
+  String get reportsBuilderFrequenciesMonthly => 'ପ୍ରତି ମାସ (ଗତ ମାସ)';
+
+  @override
+  String get reportsBuilderHour => 'ସମୟ';
+
+  @override
+  String get reportsBuilderWeekday => 'ବାର';
+
+  @override
+  String get reportsBuilderWeekdays0 => 'ରବିବାର';
+
+  @override
+  String get reportsBuilderWeekdays1 => 'ସୋମବାର';
+
+  @override
+  String get reportsBuilderWeekdays2 => 'ମଙ୍ଗଳବାର';
+
+  @override
+  String get reportsBuilderWeekdays3 => 'ବୁଧବାର';
+
+  @override
+  String get reportsBuilderWeekdays4 => 'ଗୁରୁବାର';
+
+  @override
+  String get reportsBuilderWeekdays5 => 'ଶୁକ୍ରବାର';
+
+  @override
+  String get reportsBuilderWeekdays6 => 'ଶନିବାର';
+
+  @override
+  String get reportsBuilderDay => 'ତାରିଖରେ (1–28)';
+
+  @override
+  String get reportsBuilderRecipients =>
+      'ଏମାନଙ୍କୁ ଇମେଲ୍ (କମା ଦ୍ୱାରା ଅଲଗା କରନ୍ତୁ)';
+
+  @override
+  String get reportsBuilderSaved => 'ସେଭ୍ ହେଲା।';
+
+  @override
+  String get reportsBuilderTotal => 'ମୋଟ';
+
+  @override
+  String get reportsBuilderNoRows => 'ଏହି ଅବଧିର କୌଣସି ଡାଟା ନାହିଁ।';
+
+  @override
+  String get reportsBuilderSavedTitle => 'ସେଭ୍ ରିପୋର୍ଟ';
+
+  @override
+  String reportsBuilderNextRun(String date) {
+    return 'ପରବର୍ତ୍ତୀ ଇମେଲ୍: $date';
+  }
+
+  @override
+  String reportsBuilderLastError(String error) {
+    return 'ଶେଷ ଥର ବିଫଳ: $error';
+  }
+
+  @override
+  String get reportsBuilderDelete => 'ବିଲୋପ କରନ୍ତୁ';
+
+  @override
+  String get reportsBuilderNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ରିପୋର୍ଟ ସେଭ୍ ହୋଇନାହିଁ।';
+
+  @override
+  String get reportsErrorsUnknownDataset =>
+      'କେଉଁ ବିଷୟରେ ରିପୋର୍ଟ ଦରକାର ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get reportsErrorsUnknownMeasure =>
+      'ଦେଖାଇବାକୁ ଅତି କମରେ ଗୋଟିଏ ସଂଖ୍ୟା ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get reportsErrorsUnknownDimension =>
+      'ସେହି ଗୋଷ୍ଠୀକରଣ ଏଠାରେ ଉପଲବ୍ଧ ନାହିଁ।';
+
+  @override
+  String get reportsErrorsInvalidPeriod => 'ତାରିଖ ଯାଞ୍ଚ କରନ୍ତୁ।';
+
+  @override
+  String get reportsErrorsRecipientsRequired =>
+      'ଅତି କମରେ ଗୋଟିଏ ଇମେଲ୍ ଠିକଣା ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get reportsErrorsInvalidHour => 'ସମୟ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get reportsErrorsInvalidWeekday => 'ସପ୍ତାହର ଦିନ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get reportsErrorsInvalidDay => '1ରୁ 28 ମଧ୍ୟରେ ତାରିଖ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get reportsErrorsUnknownFilter => 'ସେହି ଫିଲ୍ଟର ଏଠାରେ ଉପଲବ୍ଧ ନାହିଁ।';
+
+  @override
+  String get fyTitle => 'ଆର୍ଥିକ ବର୍ଷ';
+
+  @override
+  String get fySubtitle =>
+      'ହିସାବ ଚୂଡ଼ାନ୍ତ ହେଲେ ଅବଧି ଲକ୍ କରନ୍ତୁ — ଯେପରି ଜିଏସଟି ରିଟର୍ଣ୍ଣ ଦାଖଲ ପରେ। ଲକ୍ ତାରିଖ ପର୍ଯ୍ୟନ୍ତ କେହି ଏଣ୍ଟ୍ରି ପୋଷ୍ଟ ବା ବାତିଲ କରିପାରିବେ ନାହିଁ।';
+
+  @override
+  String get fyYear => 'ବର୍ଷ';
+
+  @override
+  String get fyPeriod => 'ଅବଧି';
+
+  @override
+  String get fyLockedUpTo => 'ପର୍ଯ୍ୟନ୍ତ ଲକ୍';
+
+  @override
+  String get fyOpen => 'ଖୋଲା';
+
+  @override
+  String get fyLock => 'ଲକ୍ କରନ୍ତୁ';
+
+  @override
+  String get fyUnlock => 'ଲକ୍ ହଟାନ୍ତୁ';
+
+  @override
+  String get fyErrorsLockOutsideYear =>
+      'ଲକ୍ ତାରିଖ ଏହି ଆର୍ଥିକ ବର୍ଷ ମଧ୍ୟରେ ରହିବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get appConnectTitle => 'ଏହି ଡିଭାଇସ୍ ସଂଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get appConnectSubtitle =>
+      'ଆପଣଙ୍କ Varchasv ଆକାଉଣ୍ଟରେ ଥରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ। ତା\'ପରେ ଆପ୍ ଇଣ୍ଟରନେଟ୍ ବିନା ଚାଲେ ଓ ଅନଲାଇନ୍ ଥିଲେ ସିଙ୍କ ହୁଏ।';
+
+  @override
+  String get appServer => 'ସର୍ଭର ଠିକଣା';
+
+  @override
+  String get appConnect => 'ସଂଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get appConnecting => 'ସଂଯୋଗ ହେଉଛି…';
+
+  @override
+  String get appNoBusiness =>
+      'ଏହି ଆକାଉଣ୍ଟ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବ୍ୟବସାୟର ଅଂଶ ନୁହେଁ। ପ୍ରଥମେ ୱେବସାଇଟରେ ଗୋଟିଏ ତିଆରି କରନ୍ତୁ।';
+
+  @override
+  String get appCantReach =>
+      'ସର୍ଭର ପର୍ଯ୍ୟନ୍ତ ପହଞ୍ଚିହେଉନାହିଁ। ଠିକଣା ଓ ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ।';
+
+  @override
+  String get appSyncTitle => 'ସିଙ୍କ';
+
+  @override
+  String get appSyncNow => 'ଏବେ ସିଙ୍କ କରନ୍ତୁ';
+
+  @override
+  String appLastSync(String time) {
+    return 'ଶେଷ ସିଙ୍କ $time';
+  }
+
+  @override
+  String get appNeverSynced => 'ଏପର୍ଯ୍ୟନ୍ତ ସିଙ୍କ ହୋଇନାହିଁ';
+
+  @override
+  String appPending(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countଟି ପରିବର୍ତ୍ତନ ଅପଲୋଡ୍ ଅପେକ୍ଷାରେ',
+      one: '$countଟି ପରିବର୍ତ୍ତନ ଅପଲୋଡ୍ ଅପେକ୍ଷାରେ',
+      zero: 'ସବୁ ଅପଲୋଡ୍ ହୋଇଗଲା',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appRefused(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ସର୍ଭର $countଟି ପରିବର୍ତ୍ତନ ପ୍ରତ୍ୟାଖ୍ୟାନ କଲା',
+      one: 'ସର୍ଭର $countଟି ପରିବର୍ତ୍ତନ ପ୍ରତ୍ୟାଖ୍ୟାନ କଲା',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appRetry => 'ପ୍ରତ୍ୟାଖ୍ୟାତ ପରିବର୍ତ୍ତନ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ';
+
+  @override
+  String get appOffline =>
+      'ଅଫଲାଇନ୍ — ଆପଣଙ୍କ କାମ ଏହି ଡିଭାଇସରେ ସେଭ୍ ଅଛି ଓ ପରେ ଅପଲୋଡ୍ ହେବ।';
+
+  @override
+  String get appSyncing => 'ସିଙ୍କ ହେଉଛି…';
+
+  @override
+  String get appDevice => 'ଏହି ଡିଭାଇସ୍';
+
+  @override
+  String appDeviceCode(String code) {
+    return 'ଡିଭାଇସ୍ କୋଡ୍ $code';
+  }
+
+  @override
+  String get appBusiness => 'ବ୍ୟବସାୟ';
+
+  @override
+  String get appSignOut => 'ଏହି ଡିଭାଇସରୁ ସାଇନ୍ ଆଉଟ୍ କରନ୍ତୁ';
+
+  @override
+  String appSignOutWarning(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countଟି ପରିବର୍ତ୍ତନ ଏପର୍ଯ୍ୟନ୍ତ ଅପଲୋଡ୍ ହୋଇନାହିଁ ଓ ହଜିଯିବ।',
+      one: '$countଟି ପରିବର୍ତ୍ତନ ଏପର୍ଯ୍ୟନ୍ତ ଅପଲୋଡ୍ ହୋଇନାହିଁ ଓ ହଜିଯିବ।',
+      zero: 'ଏହା ଏହି ଡିଭାଇସରୁ ଆପଣଙ୍କ ହିସାବର ସ୍ଥାନୀୟ କପି ହଟାଇଦେବ।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appBadgePending => 'ଅପଲୋଡ୍ ଅପେକ୍ଷାରେ';
+
+  @override
+  String get appBadgeFailed => 'ପ୍ରତ୍ୟାଖ୍ୟାତ';
+
+  @override
+  String get appBadgeSynced => 'ଅପଲୋଡ୍ ହେଲା';
+
+  @override
+  String get appNoVouchers =>
+      'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଭାଉଚର ନାହିଁ। ଯୋଗ କରିବାକୁ + ଦବାନ୍ତୁ।';
+
+  @override
+  String get appAddAccount => 'ଖାତା ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get appNoPermission => 'ଆପଣଙ୍କର ଏହା କରିବାର ଅନୁମତି ନାହିଁ।';
+
+  @override
+  String get appToday => 'ଆଜି';
+
+  @override
+  String get appPreviousDay => 'ପୂର୍ବ ଦିନ';
+
+  @override
+  String get appNextDay => 'ପରବର୍ତ୍ତୀ ଦିନ';
+
+  @override
+  String get appNotSyncedYet => 'ସିଙ୍କ ଅପେକ୍ଷାରେ';
+
+  @override
+  String get appFieldTitle => 'କ୍ଷେତ୍ର କାମ';
+
+  @override
+  String get appFieldNewOrder => 'ନୂଆ ଅର୍ଡର';
+
+  @override
+  String get appFieldNewClaim => 'ନୂଆ ଖର୍ଚ୍ଚ ଦାବି';
+
+  @override
+  String get appFieldOrders => 'ଏହି ଡିଭାଇସର ଅର୍ଡର';
+
+  @override
+  String get appFieldClaims => 'ଏହି ଡିଭାଇସର ଦାବି';
+
+  @override
+  String appFieldSentAs(String number) {
+    return '$number ଭାବେ ଅପଲୋଡ୍ ହେଲା';
+  }
+
+  @override
+  String appFieldApprox(String amount) {
+    return 'ଜିଏସଟି ସହ ପ୍ରାୟ ₹$amount; ଅନ୍ତିମ ରାଶି ଅପଲୋଡ୍ ସମୟରେ ହିସାବ ହୁଏ';
+  }
+
+  @override
+  String get appFieldAddItem => 'ସାମଗ୍ରୀ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get appFieldQty => 'ପରିମାଣ';
+
+  @override
+  String get appFieldRate => 'ଦର';
+
+  @override
+  String get appFieldSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get appFieldSaved =>
+      'ଏହି ଡିଭାଇସରେ ସେଭ୍ ହେଲା; ଅନଲାଇନ୍ ହେଲେ ଅପଲୋଡ୍ ହେବ।';
+
+  @override
+  String get appFieldNone => 'ଏପର୍ଯ୍ୟନ୍ତ କିଛି ନାହିଁ।';
+
+  @override
+  String get appOverviewTitle => 'ସଂକ୍ଷିପ୍ତ ଚିତ୍ର';
+
+  @override
+  String appOverviewAsOf(String time) {
+    return '$time ଅନୁସାରେ ହିସାବ';
+  }
+
+  @override
+  String appOverviewOffline(String time) {
+    return '$timeର ହିସାବ ଦେଖାଯାଉଛି। ନୂଆ କରିବାକୁ ଇଣ୍ଟରନେଟ୍ ସହ ସଂଯୋଗ କରନ୍ତୁ।';
+  }
+
+  @override
+  String get appOverviewNever =>
+      'ଆଜିର ହିସାବ ଦେଖିବାକୁ ଇଣ୍ଟରନେଟ୍ ସହ ସଂଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get appOverviewRefresh => 'ରିଫ୍ରେସ୍';
+
+  @override
+  String get appApprovalsTitle => 'ଅନୁମୋଦନ';
+
+  @override
+  String get appApprovalsNone => 'ଆପଣଙ୍କ ଅପେକ୍ଷାରେ କିଛି ନାହିଁ।';
+
+  @override
+  String appApprovalsHours(String project, String hours) {
+    return '$project · $hours ଘଣ୍ଟା';
+  }
+
+  @override
+  String get appApprovalsNeedOnline => 'ଅନୁମୋଦନ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଦରକାର।';
+
+  @override
+  String get itemsTitle => 'ସାମଗ୍ରୀ';
+
+  @override
+  String get itemsSubtitle =>
+      'ଆପଣ ଷ୍ଟକ୍ ରଖୁଥିବା ସାମଗ୍ରୀ ଓ କିଣାବିକା କରୁଥିବା ସେବା, HSN/SAC ଓ ଜିଏସଟି ହାର ସହ।';
+
+  @override
+  String get itemsNew => 'ନୂଆ ସାମଗ୍ରୀ';
+
+  @override
+  String get itemsName => 'ସାମଗ୍ରୀର ନାମ';
+
+  @override
+  String get itemsKind => 'ପ୍ରକାର';
+
+  @override
+  String get itemsGoods => 'ସାମଗ୍ରୀ';
+
+  @override
+  String get itemsService => 'ସେବା';
+
+  @override
+  String get itemsSku => 'SKU / କୋଡ୍';
+
+  @override
+  String get itemsBarcode => 'ବାରକୋଡ୍';
+
+  @override
+  String get itemsHsn => 'HSN / SAC';
+
+  @override
+  String get itemsGstRate => 'ଜିଏସଟି ହାର';
+
+  @override
+  String get itemsUom => 'ଏକକ';
+
+  @override
+  String get itemsPurchaseRate => 'କ୍ରୟ ଦର';
+
+  @override
+  String get itemsSaleRate => 'ବିକ୍ରୟ ଦର';
+
+  @override
+  String get itemsMrp => 'MRP';
+
+  @override
+  String get itemsReorderLevel => 'ପୁନଃ ଅର୍ଡର ସ୍ତର';
+
+  @override
+  String get itemsReorderQty => 'ପୁନଃ ଅର୍ଡର ପରିମାଣ';
+
+  @override
+  String get itemsTrackBatches => 'ବ୍ୟାଚ୍ ନମ୍ବର ଓ ମିଆଦ ରଖନ୍ତୁ';
+
+  @override
+  String get itemsInStock => 'ଷ୍ଟକରେ';
+
+  @override
+  String get itemsEmpty => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସାମଗ୍ରୀ ନାହିଁ।';
+
+  @override
+  String get itemsErrorsInvalidHsn => 'HSN କୋଡ୍‌ରେ 4, 6 ବା 8ଟି ଅଙ୍କ ଥାଏ।';
+
+  @override
+  String get itemsErrorsInvalidSac =>
+      'SAC କୋଡ୍‌ରେ 99ରୁ ଆରମ୍ଭ ହେଉଥିବା 6ଟି ଅଙ୍କ ଥାଏ।';
+
+  @override
+  String get itemsErrorsItemNameTaken => 'ଏହି ନାମର ସାମଗ୍ରୀ ପୂର୍ବରୁ ଅଛି।';
+
+  @override
+  String get itemsErrorsSkuTaken =>
+      'ଅନ୍ୟ ଏକ ସାମଗ୍ରୀ ପୂର୍ବରୁ ଏହି କୋଡ୍ ବ୍ୟବହାର କରୁଛି।';
+
+  @override
+  String get itemsErrorsUnknownUom => 'ଏକକ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get itemsRecipeOnSale =>
+      'ରେସିପିରୁ ବିକ୍ରି ହୁଏ (ଖାଦ୍ୟ / ଅର୍ଡର ଅନୁସାରେ ପ୍ରସ୍ତୁତ)';
+
+  @override
+  String get itemsRecipeOnSaleHint =>
+      'ଏହାକୁ ବିକ୍ରି କଲେ ନିଜ ଷ୍ଟକ୍ ବଦଳରେ ବିଓଏମର ଉପାଦାନ ବ୍ୟୟ ହୁଏ।';
+
+  @override
+  String get itemsLeadTimeDays => 'ଲିଡ୍ ଟାଇମ୍ (ଦିନ)';
+
+  @override
+  String get stockTitle => 'ଷ୍ଟକ୍ ସାରାଂଶ';
+
+  @override
+  String stockSubtitle(String method) {
+    return 'ପ୍ରତ୍ୟେକ ସାମଗ୍ରୀର ପରିମାଣ ଓ ମୂଲ୍ୟ। $method ପଦ୍ଧତିରେ ମୂଲ୍ୟାଙ୍କନ।';
+  }
+
+  @override
+  String get stockMethodAverage => 'ଚଳନ୍ତି ହାରାହାରି';
+
+  @override
+  String get stockMethodFifo => 'FIFO (ପ୍ରଥମେ ଆସିଲା, ପ୍ରଥମେ ଗଲା)';
+
+  @override
+  String get stockWarehouse => 'ଗୋଦାମ';
+
+  @override
+  String get stockAllWarehouses => 'ସମସ୍ତ ଗୋଦାମ';
+
+  @override
+  String get stockQty => 'ପରିମାଣ';
+
+  @override
+  String get stockRate => 'ଦର';
+
+  @override
+  String get stockValue => 'ମୂଲ୍ୟ';
+
+  @override
+  String get stockTotalValue => 'ମୋଟ ଷ୍ଟକ୍ ମୂଲ୍ୟ';
+
+  @override
+  String get stockBelowReorder => 'ପୁନଃ ଅର୍ଡର ସ୍ତରରୁ କମ୍';
+
+  @override
+  String get stockReorderTitle => 'ପୁନଃ ଅର୍ଡର କରିବାକୁ ଥିବା ସାମଗ୍ରୀ';
+
+  @override
+  String get stockReorderEmpty => 'କୌଣସି ସାମଗ୍ରୀ ପୁନଃ ଅର୍ଡର ସ୍ତରରୁ କମ୍ ନାହିଁ।';
+
+  @override
+  String get stockSuggested => 'ପ୍ରସ୍ତାବିତ ଅର୍ଡର';
+
+  @override
+  String stockLedgerTitle(String item) {
+    return 'ଷ୍ଟକ୍ ଖାତା: $item';
+  }
+
+  @override
+  String get stockIn => 'ଆଗମନ';
+
+  @override
+  String get stockOut => 'ନିର୍ଗମନ';
+
+  @override
+  String get stockSourceStockJournal => 'ଷ୍ଟକ୍ ଜର୍ନାଲ';
+
+  @override
+  String get stockSourceGrn => 'ସାମଗ୍ରୀ ପ୍ରାପ୍ତି';
+
+  @override
+  String get stockSourcePurchaseBill => 'କ୍ରୟ ବିଲ୍';
+
+  @override
+  String get stockSourcePurchaseReturn => 'କ୍ରୟ ଫେରସ୍ତ';
+
+  @override
+  String get stockNegativeWarning =>
+      'ଗୋଟିଏ ସାମଗ୍ରୀର ଷ୍ଟକ୍ ଶୂନ୍ୟରୁ ତଳକୁ ଗଲା। କୌଣସି କ୍ରୟ ଏଣ୍ଟ୍ରି ଛାଡ଼ିଯାଇଛି କି ଦେଖନ୍ତୁ।';
+
+  @override
+  String get sjTitle => 'ଷ୍ଟକ୍ ଜର୍ନାଲ';
+
+  @override
+  String get sjSubtitle =>
+      'ପ୍ରାରମ୍ଭିକ ଷ୍ଟକ୍, ଗଣନା ପରେ ସମାୟୋଜନ, ଗୋଦାମ ମଧ୍ୟରେ ସ୍ଥାନାନ୍ତର ଓ ବ୍ୟବହାର।';
+
+  @override
+  String get sjNew => 'ନୂଆ ଷ୍ଟକ୍ ଜର୍ନାଲ';
+
+  @override
+  String get sjKindsOpening => 'ପ୍ରାରମ୍ଭିକ ଷ୍ଟକ୍';
+
+  @override
+  String get sjKindsAdjustment => 'ସମାୟୋଜନ';
+
+  @override
+  String get sjKindsTransfer => 'ସ୍ଥାନାନ୍ତର';
+
+  @override
+  String get sjKindsIssue => 'ବ୍ୟବହାର';
+
+  @override
+  String get sjKindHintsOpening =>
+      'ହିସାବ ଆରମ୍ଭ ସମୟରେ ଆପଣଙ୍କ ପାଖରେ ଥିବା ଷ୍ଟକ୍। ପରିମାଣ ଓ ମୂଲ୍ୟ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get sjKindHintsAdjustment =>
+      'ଗଣନା ପରେ ଷ୍ଟକ୍ ସଂଶୋଧନ କରନ୍ତୁ: ପରିମାଣ ଯୋଗ ବା ବାଦ୍ କରନ୍ତୁ।';
+
+  @override
+  String get sjKindHintsTransfer =>
+      'ଗୋଦାମ ମଧ୍ୟରେ ସାମଗ୍ରୀ ବର୍ତ୍ତମାନ ମୂଲ୍ୟରେ ସ୍ଥାନାନ୍ତର କରନ୍ତୁ।';
+
+  @override
+  String get sjKindHintsIssue =>
+      'ବ୍ୟବସାୟରେ ବ୍ୟବହୃତ ସାମଗ୍ରୀ (ନମୁନା, ନିଜ ବ୍ୟବହାର, ଉତ୍ପାଦନ)।';
+
+  @override
+  String get sjDirection => 'ଯୋଗ / ବାଦ୍';
+
+  @override
+  String get sjAdd => 'ଯୋଗ';
+
+  @override
+  String get sjRemove => 'ବାଦ୍';
+
+  @override
+  String get sjToWarehouse => 'ଏହି ଗୋଦାମକୁ';
+
+  @override
+  String get sjBatch => 'ବ୍ୟାଚ୍';
+
+  @override
+  String get sjExpiry => 'ମିଆଦ';
+
+  @override
+  String get sjPost => 'ଷ୍ଟକ୍ ଜର୍ନାଲ ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String get sjErrorsRateRequired => 'ପ୍ରାରମ୍ଭିକ ଷ୍ଟକ୍ ପାଇଁ ମୂଲ୍ୟ ଦର ଦିଅନ୍ତୁ।';
+
+  @override
+  String get sjErrorsServiceHasNoStock => 'ସେବାର ଷ୍ଟକ୍ ନଥାଏ।';
+
+  @override
+  String get sjErrorsTransferNeedsTwoWarehouses =>
+      'ଦୁଇଟି ଭିନ୍ନ ଗୋଦାମ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get sjErrorsBatchRequired =>
+      'ଏହି ସାମଗ୍ରୀ ବ୍ୟାଚ୍ ରଖେ — ବ୍ୟାଚ୍ ନମ୍ବର ଦିଅନ୍ତୁ।';
+
+  @override
+  String get sjErrorsQtyMustBePositive => 'ପରିମାଣ ଶୂନ୍ୟରୁ ଅଧିକ ହେବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get purchaseSupplier => 'ଯୋଗାଣକାରୀ';
+
+  @override
+  String get purchaseChooseSupplier => 'ଯୋଗାଣକାରୀ ଚୟନ କରନ୍ତୁ…';
+
+  @override
+  String get purchaseItem => 'ସାମଗ୍ରୀ';
+
+  @override
+  String get purchaseChooseItem => 'ସାମଗ୍ରୀ ଚୟନ କରନ୍ତୁ…';
+
+  @override
+  String get purchaseQty => 'ପରିମାଣ';
+
+  @override
+  String get purchaseRate => 'ଦର';
+
+  @override
+  String get purchaseDiscount => 'ରିହାତି';
+
+  @override
+  String get purchaseGst => 'ଜିଏସଟି %';
+
+  @override
+  String get purchaseAmount => 'ରାଶି';
+
+  @override
+  String get purchaseTaxable => 'କରଯୋଗ୍ୟ ମୂଲ୍ୟ';
+
+  @override
+  String get purchaseTotal => 'ମୋଟ';
+
+  @override
+  String get purchaseStatus => 'ସ୍ଥିତି';
+
+  @override
+  String get purchaseStatusesOpen => 'ଖୋଲା';
+
+  @override
+  String get purchaseStatusesPartial => 'ଆଂଶିକ ମିଳିଲା';
+
+  @override
+  String get purchaseStatusesReceived => 'ମିଳିଲା';
+
+  @override
+  String get purchaseStatusesClosed => 'ବନ୍ଦ';
+
+  @override
+  String get purchaseStatusesCancelled => 'ବାତିଲ';
+
+  @override
+  String get purchaseStatusesPosted => 'ପୋଷ୍ଟ ହେଲା';
+
+  @override
+  String get purchaseStatusesBilled => 'ବିଲ୍ ହେଲା';
+
+  @override
+  String get purchaseOrdersTitle => 'କ୍ରୟ ଅର୍ଡର';
+
+  @override
+  String get purchaseOrdersSubtitle =>
+      'ଯୋଗାଣକାରୀଙ୍କଠାରୁ କ\'ଣ ଅର୍ଡର କଲେ ଓ କେତେ ଆସିଲା।';
+
+  @override
+  String get purchaseOrdersNew => 'ନୂଆ କ୍ରୟ ଅର୍ଡର';
+
+  @override
+  String get purchaseOrdersExpectedOn => 'ଆଶାକୃତ ତାରିଖ';
+
+  @override
+  String get purchaseOrdersOrdered => 'ଅର୍ଡର କରାଗଲା';
+
+  @override
+  String get purchaseOrdersReceived => 'ମିଳିଲା';
+
+  @override
+  String get purchaseOrdersBilled => 'ବିଲ୍ ହେଲା';
+
+  @override
+  String get purchaseOrdersReceive => 'ସାମଗ୍ରୀ ଗ୍ରହଣ କରନ୍ତୁ';
+
+  @override
+  String get purchaseOrdersBill => 'ବିଲ୍ ଲେଖନ୍ତୁ';
+
+  @override
+  String get purchaseOrdersClose => 'ଅର୍ଡର ବନ୍ଦ କରନ୍ତୁ';
+
+  @override
+  String get purchaseReceiptsTitle => 'ସାମଗ୍ରୀ ପ୍ରାପ୍ତି';
+
+  @override
+  String get purchaseReceiptsSubtitle =>
+      'ଆସିଥିବା ସାମଗ୍ରୀ (GRN)। ପ୍ରାପ୍ତିରେ ଷ୍ଟକ୍ ବଢ଼େ; ବିଲ୍ ପରେ ଆସେ।';
+
+  @override
+  String get purchaseReceiptsNew => 'ନୂଆ ସାମଗ୍ରୀ ପ୍ରାପ୍ତି';
+
+  @override
+  String get purchaseReceiptsChallan => 'ଯୋଗାଣକାରୀଙ୍କ ଚାଲାଣ ନଂ';
+
+  @override
+  String get purchaseReceiptsBill => 'ବିଲ୍ ଲେଖନ୍ତୁ';
+
+  @override
+  String purchaseReceiptsFromOrder(String number) {
+    return 'ଅର୍ଡର $number ବିପକ୍ଷରେ';
+  }
+
+  @override
+  String get purchaseBillsTitle => 'କ୍ରୟ ବିଲ୍';
+
+  @override
+  String get purchaseBillsSubtitle =>
+      'ଯୋଗାଣକାରୀଙ୍କ ଇନଭଏସ୍। ପ୍ରତ୍ୟେକ ବିଲ୍ କ୍ରୟ, ଇନପୁଟ୍ ଜିଏସଟି ଓ ଯୋଗାଣକାରୀଙ୍କ ଖାତାରେ ପୋଷ୍ଟ ହୁଏ।';
+
+  @override
+  String get purchaseBillsNew => 'ନୂଆ କ୍ରୟ ବିଲ୍';
+
+  @override
+  String get purchaseBillsInvoiceNo => 'ଯୋଗାଣକାରୀଙ୍କ ଇନଭଏସ୍ ନଂ';
+
+  @override
+  String get purchaseBillsInvoiceDate => 'ଯୋଗାଣକାରୀଙ୍କ ଇନଭଏସ୍ ତାରିଖ';
+
+  @override
+  String get purchaseBillsPostingDate => 'ପୋଷ୍ଟିଂ ତାରିଖ';
+
+  @override
+  String get purchaseBillsDueOn => 'ଦେୟ ତାରିଖ';
+
+  @override
+  String get purchaseBillsReverseCharge => 'ରିଭର୍ସ ଚାର୍ଜ (ଟିକସ ଆମେ ଦେଉ)';
+
+  @override
+  String get purchaseBillsReturn => 'ସାମଗ୍ରୀ ଫେରାନ୍ତୁ';
+
+  @override
+  String get purchaseBillsReturned => 'ଫେରସ୍ତ ହେଲା';
+
+  @override
+  String get purchaseBillsPost => 'ବିଲ୍ ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String purchaseBillsRateWarning(String line) {
+    return 'ଧାଡ଼ି $lineରେ ବିଲ୍ ଦର ସାମଗ୍ରୀ ପ୍ରାପ୍ତିରୁ ଭିନ୍ନ। ଷ୍ଟକ୍ ପ୍ରାପ୍ତି ଦରରେ ହିଁ ରହେ।';
+  }
+
+  @override
+  String get purchaseReturnsTitle => 'କ୍ରୟ ଫେରସ୍ତ';
+
+  @override
+  String get purchaseReturnsSubtitle =>
+      'ଯୋଗାଣକାରୀଙ୍କୁ ଫେରାଇ ପଠାଯାଇଥିବା ସାମଗ୍ରୀ (ଡେବିଟ୍ ନୋଟ୍)।';
+
+  @override
+  String get purchaseReturnsNew => 'ସାମଗ୍ରୀ ଫେରାନ୍ତୁ';
+
+  @override
+  String get purchaseReturnsReason => 'କାରଣ';
+
+  @override
+  String get purchaseReturnsPost => 'ଡେବିଟ୍ ନୋଟ୍ ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String purchaseReturnsBillNo(String number) {
+    return 'ବିଲ୍ $number ବିପକ୍ଷରେ';
+  }
+
+  @override
+  String get purchaseErrorsNotASupplier =>
+      'Sundry Creditors ଅଧୀନର ଖାତା ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get purchaseErrorsUnknownSupplier => 'ଯୋଗାଣକାରୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get purchaseErrorsOverReceipt => 'ଏହା ଅର୍ଡରରେ ବାକିଠାରୁ ଅଧିକ।';
+
+  @override
+  String get purchaseErrorsOverBilling =>
+      'ଏହା ମିଳିଥିବା ଓ ଏପର୍ଯ୍ୟନ୍ତ ବିଲ୍ ହୋଇନଥିବା ସାମଗ୍ରୀଠାରୁ ଅଧିକ।';
+
+  @override
+  String get purchaseErrorsOverReturn =>
+      'ଏହା ବିଲ୍ ହୋଇଥିବା ଓ ଏପର୍ଯ୍ୟନ୍ତ ଫେରସ୍ତ ହୋଇନଥିବା ସାମଗ୍ରୀଠାରୁ ଅଧିକ।';
+
+  @override
+  String get purchaseErrorsDuplicateSupplierInvoice =>
+      'ଏହି ଯୋଗାଣକାରୀ ଇନଭଏସ୍ ପୂର୍ବରୁ ଲେଖାଯାଇଛି।';
+
+  @override
+  String get purchaseErrorsBillHasReturns =>
+      'ପ୍ରଥମେ ଏହି ବିଲ୍ ବିପକ୍ଷରେ ଥିବା ଫେରସ୍ତ ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get purchaseErrorsReceiptIsBilled =>
+      'ଏହି ପ୍ରାପ୍ତିର ବିଲ୍ ହୋଇସାରିଛି; ପ୍ରଥମେ ବିଲ୍ ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get purchaseErrorsOrderHasReceipts =>
+      'ଏହି ଅର୍ଡର ବିପକ୍ଷରେ ସାମଗ୍ରୀ ଆସିଛି; ଏହାକୁ ବନ୍ଦ କରନ୍ତୁ।';
+
+  @override
+  String get purchaseErrorsOrderNotOpen => 'ଏହି ଅର୍ଡର ବନ୍ଦ।';
+
+  @override
+  String get purchaseErrorsInvoiceAfterPostingDate =>
+      'ଯୋଗାଣକାରୀ ଇନଭଏସ୍ ତାରିଖ ପୋଷ୍ଟିଂ ତାରିଖ ପରେ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get purchaseErrorsNoLines => 'ଅତି କମରେ ଗୋଟିଏ ଧାଡ଼ି ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get purchaseErrorsItemArchived => 'ଗୋଟିଏ ସାମଗ୍ରୀ ଆର୍କାଇଭ୍ ହୋଇଛି।';
+
+  @override
+  String get purchaseReadButton => 'ବିଲ୍ ପଢ଼ନ୍ତୁ';
+
+  @override
+  String get purchaseReadHint =>
+      'ଯୋଗାଣକାରୀ ବିଲର ଫଟୋ ବା PDF: ଫର୍ମ ପୂରଣ ହେବ, ଆପଣ ଯାଞ୍ଚ କରନ୍ତୁ।';
+
+  @override
+  String get purchaseReadReading => 'ବିଲ୍ ପଢ଼ାଯାଉଛି…';
+
+  @override
+  String get purchaseReadDone =>
+      'ବିଲରୁ ପୂରଣ ହେଲା। ସେଭ୍ କରିବା ପୂର୍ବରୁ ପ୍ରତ୍ୟେକ ଧାଡ଼ି ଯାଞ୍ଚ କରନ୍ତୁ।';
+
+  @override
+  String purchaseReadUnmatched(String items) {
+    return 'ଏଗୁଡ଼ିକ ପାଇଁ ସାମଗ୍ରୀ ଚୟନ କରନ୍ତୁ: $items।';
+  }
+
+  @override
+  String get purchaseReadDemo =>
+      'ସ୍ୱୟଂଚାଳିତ ପଢ଼ିବା ସେଟ୍ ହୋଇନାହିଁ; ଦୟାକରି ବିଲ୍ ଟାଇପ୍ କରନ୍ତୁ।';
+
+  @override
+  String get purchaseReadNone =>
+      'ଏହି ବିଲ୍ ପଢ଼ିହେଲା ନାହିଁ; ଦୟାକରି ଟାଇପ୍ କରନ୍ତୁ।';
+
+  @override
+  String get inventorySettingsTitle => 'ଷ୍ଟକ୍ ସେଟିଂସ';
+
+  @override
+  String get inventorySettingsValuation => 'ଷ୍ଟକ୍ ମୂଲ୍ୟାଙ୍କନ ପଦ୍ଧତି';
+
+  @override
+  String get inventorySettingsValuationHint =>
+      'ବ୍ୟବହୃତ ଓ ବାକି ଷ୍ଟକର ମୂଲ୍ୟ କିପରି ହିସାବ ହେବ। ବଦଳାଇଲେ ଆରମ୍ଭରୁ ସମସ୍ତ ଷ୍ଟକର ପୁନଃମୂଲ୍ୟାଙ୍କନ ହୁଏ।';
+
+  @override
+  String get inventorySettingsWarehouses => 'ଗୋଦାମ';
+
+  @override
+  String get inventorySettingsAddWarehouse => 'ଗୋଦାମ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get inventorySettingsWarehouseName => 'ଗୋଦାମର ନାମ';
+
+  @override
+  String get inventorySettingsDefault => 'ମୁଖ୍ୟ';
+
+  @override
+  String get inventorySettingsNameTaken => 'ଏହି ନାମର ଗୋଦାମ ପୂର୍ବରୁ ଅଛି।';
+
+  @override
+  String get salesCustomer => 'ଗ୍ରାହକ';
+
+  @override
+  String get salesChooseCustomer => 'ଗ୍ରାହକ ଚୟନ କରନ୍ତୁ…';
+
+  @override
+  String get salesPlaceOfSupply => 'ଯୋଗାଣ ସ୍ଥାନ';
+
+  @override
+  String get salesExport => 'ରପ୍ତାନି';
+
+  @override
+  String get salesSez => 'SEZ ଗ୍ରାହକ';
+
+  @override
+  String get salesLut => 'LUT ଅଧୀନରେ (ଟିକସ ବିନା)';
+
+  @override
+  String get salesStatusesDelivered => 'ପହଞ୍ଚାଗଲା';
+
+  @override
+  String get salesStatusesInvoiced => 'ଇନଭଏସ୍ ହେଲା';
+
+  @override
+  String get salesStatusesAccepted => 'ଗ୍ରହଣ ହେଲା';
+
+  @override
+  String get salesStatusesDeclined => 'ପ୍ରତ୍ୟାଖ୍ୟାତ';
+
+  @override
+  String get salesStatusesConverted => 'ରୂପାନ୍ତରିତ';
+
+  @override
+  String get salesStatusesExpired => 'ମିଆଦ ସରିଲା';
+
+  @override
+  String get salesOrdersTitle => 'ବିକ୍ରୟ ଅର୍ଡର';
+
+  @override
+  String get salesOrdersSubtitle => 'ଗ୍ରାହକ କ\'ଣ ଅର୍ଡର କଲେ ଓ କେତେ ପଠାଗଲା।';
+
+  @override
+  String get salesOrdersNew => 'ନୂଆ ବିକ୍ରୟ ଅର୍ଡର';
+
+  @override
+  String get salesOrdersDeliverBy => 'ପହଞ୍ଚାଇବା ତାରିଖ';
+
+  @override
+  String get salesOrdersCustomerRef => 'ଗ୍ରାହକଙ୍କ PO ନଂ';
+
+  @override
+  String get salesOrdersOrdered => 'ଅର୍ଡର କରାଗଲା';
+
+  @override
+  String get salesOrdersDelivered => 'ପହଞ୍ଚାଗଲା';
+
+  @override
+  String get salesOrdersInvoiced => 'ଇନଭଏସ୍ ହେଲା';
+
+  @override
+  String get salesOrdersDeliver => 'ସାମଗ୍ରୀ ପହଞ୍ଚାନ୍ତୁ';
+
+  @override
+  String get salesOrdersInvoice => 'ଇନଭଏସ୍ ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get salesOrdersClose => 'ଅର୍ଡର ବନ୍ଦ କରନ୍ତୁ';
+
+  @override
+  String get salesDeliveriesTitle => 'ଡେଲିଭରି ଚାଲାଣ';
+
+  @override
+  String get salesDeliveriesSubtitle =>
+      'ଇନଭଏସ୍ ପୂର୍ବରୁ (ବା ବିନା) ପଠାଯାଇଥିବା ସାମଗ୍ରୀ। ଡେଲିଭରିରେ ଷ୍ଟକ୍ କମେ।';
+
+  @override
+  String get salesDeliveriesNew => 'ନୂଆ ଡେଲିଭରି ଚାଲାଣ';
+
+  @override
+  String get salesDeliveriesInvoice => 'ଇନଭଏସ୍ ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String salesDeliveriesFromOrder(String number) {
+    return 'ଅର୍ଡର $number ବିପକ୍ଷରେ';
+  }
+
+  @override
+  String get salesInvoicesTitle => 'ବିକ୍ରୟ ଇନଭଏସ୍';
+
+  @override
+  String get salesInvoicesSubtitle =>
+      'ଟିକସ ଇନଭଏସ୍। ପ୍ରତ୍ୟେକଟି ବିକ୍ରୟ, ଆଉଟପୁଟ୍ ଜିଏସଟି ଓ ଗ୍ରାହକଙ୍କ ଖାତାରେ ପୋଷ୍ଟ ହୁଏ।';
+
+  @override
+  String get salesInvoicesNew => 'ନୂଆ ଇନଭଏସ୍';
+
+  @override
+  String get salesInvoicesDueOn => 'ଦେୟ ତାରିଖ';
+
+  @override
+  String get salesInvoicesPost => 'ଇନଭଏସ୍ ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get salesInvoicesPrint => 'ପ୍ରିଣ୍ଟ';
+
+  @override
+  String get salesInvoicesCreditNote => 'କ୍ରେଡିଟ୍ ନୋଟ୍ / ଫେରସ୍ତ';
+
+  @override
+  String get salesInvoicesReturned => 'ଫେରି ଆସିଲା';
+
+  @override
+  String salesInvoicesWarningsCreditLimitExceeded(String detail) {
+    return 'ଏହାଦ୍ୱାରା ଗ୍ରାହକ ଉଧାର ସୀମା ଅତିକ୍ରମ କରନ୍ତି ($detail ବାକି)।';
+  }
+
+  @override
+  String salesInvoicesWarningsEwayBillRequired(String detail) {
+    return '$detailର ସାମଗ୍ରୀ — ପରିବହନ ପୂର୍ବରୁ ଇ-ୱେ ବିଲ୍ ଦରକାର।';
+  }
+
+  @override
+  String salesInvoicesWarningsMissingHsn(String lineNo) {
+    return 'ଧାଡ଼ି $lineNoରେ HSN କୋଡ୍ ନାହିଁ; ଟିକସ ଇନଭଏସରେ ଏହା ଦରକାର।';
+  }
+
+  @override
+  String get salesInvoicesWarningsNegativeStock =>
+      'କିଛି ଷ୍ଟକ୍ ଶୂନ୍ୟରୁ ତଳକୁ ଗଲା। କୌଣସି କ୍ରୟ ଏଣ୍ଟ୍ରି ଛାଡ଼ିଯାଇଛି କି ଦେଖନ୍ତୁ।';
+
+  @override
+  String get salesCreditNotesTitle => 'କ୍ରେଡିଟ୍ ନୋଟ୍';
+
+  @override
+  String get salesCreditNotesSubtitle =>
+      'ବିକ୍ରୟ ଫେରସ୍ତ ଓ ବିକ୍ରୟ ପରେ ମୂଲ୍ୟ ହ୍ରାସ।';
+
+  @override
+  String get salesCreditNotesNew => 'କ୍ରେଡିଟ୍ ନୋଟ୍';
+
+  @override
+  String get salesCreditNotesReason => 'କାରଣ';
+
+  @override
+  String get salesCreditNotesGoodsReturned => 'ସାମଗ୍ରୀ ଷ୍ଟକକୁ ଫେରିଲା';
+
+  @override
+  String get salesCreditNotesPriceReduction =>
+      'କେବଳ ମୂଲ୍ୟ ହ୍ରାସ (ସାମଗ୍ରୀ ଫେରିନାହିଁ)';
+
+  @override
+  String get salesCreditNotesCreditRate => 'ପ୍ରତି ଏକକ କ୍ରେଡିଟ୍';
+
+  @override
+  String get salesCreditNotesPost => 'କ୍ରେଡିଟ୍ ନୋଟ୍ ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String salesCreditNotesAgainstInvoice(String number) {
+    return 'ଇନଭଏସ୍ $number ବିପକ୍ଷରେ';
+  }
+
+  @override
+  String get salesErrorsNotACustomer => 'Sundry Debtors ଅଧୀନର ଖାତା ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get salesErrorsUnknownCustomer => 'ଗ୍ରାହକ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get salesErrorsOverDelivery => 'ଏହା ଅର୍ଡରରେ ବାକିଠାରୁ ଅଧିକ।';
+
+  @override
+  String get salesErrorsOverInvoicing =>
+      'ଏହା ପହଞ୍ଚିଥିବା ଓ ଏପର୍ଯ୍ୟନ୍ତ ଇନଭଏସ୍ ହୋଇନଥିବା ସାମଗ୍ରୀଠାରୁ ଅଧିକ।';
+
+  @override
+  String get salesErrorsOverReturn =>
+      'ଏହା ଇନଭଏସ୍ ହୋଇଥିବା ଓ ଏପର୍ଯ୍ୟନ୍ତ ଫେରିନଥିବା ସାମଗ୍ରୀଠାରୁ ଅଧିକ।';
+
+  @override
+  String get salesErrorsInvoiceHasCreditNotes =>
+      'ପ୍ରଥମେ ଏହି ଇନଭଏସ୍ ବିପକ୍ଷରେ ଥିବା କ୍ରେଡିଟ୍ ନୋଟ୍ ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get salesErrorsDeliveryIsInvoiced =>
+      'ଏହି ଚାଲାଣର ଇନଭଏସ୍ ହୋଇସାରିଛି; ପ୍ରଥମେ ଇନଭଏସ୍ ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get salesErrorsOrderHasDeliveries =>
+      'ଏହି ଅର୍ଡର ବିପକ୍ଷରେ ସାମଗ୍ରୀ ପଠାଯାଇଛି; ଏହାକୁ ବନ୍ଦ କରନ୍ତୁ।';
+
+  @override
+  String get salesErrorsCancelIrnFirst => 'ପ୍ରଥମେ ଇ-ଇନଭଏସ୍ (IRN) ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get salesErrorsCreditAboveInvoiceRate =>
+      'କ୍ରେଡିଟ୍ ଇନଭଏସ୍ ଦରଠାରୁ ଅଧିକ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get salesErrorsRateRequired => 'ପ୍ରତି ଏକକ କ୍ରେଡିଟ୍ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get salesErrorsQuotationNotOpen =>
+      'ଏହି କୋଟେସନ୍ ପୂର୍ବରୁ ରୂପାନ୍ତରିତ ବା ବନ୍ଦ।';
+
+  @override
+  String get salesErrorsQuotationConverted =>
+      'ଏହି କୋଟେସନ୍ ରୂପାନ୍ତରିତ ହୋଇଛି; ପ୍ରଥମେ ଏଥିରୁ ତିଆରି ଅର୍ଡର ବା ଇନଭଏସ୍ ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get salesErrorsQuotationCustomerMismatch =>
+      'ଏହି କୋଟେସନ୍ ଅନ୍ୟ ଗ୍ରାହକଙ୍କ ପାଇଁ।';
+
+  @override
+  String get salesErrorsValidUntilBeforeDate =>
+      '“ପର୍ଯ୍ୟନ୍ତ ବୈଧ” କୋଟେସନ୍ ତାରିଖ ପୂର୍ବର ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get salesErrorsCancelEwbFirst => 'ପ୍ରଥମେ ଇ-ୱେ ବିଲ୍ ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get salesErrorsGstr1FiledForPeriod =>
+      'ଏହି ମାସର GSTR-1 ପୂର୍ବରୁ ଦାଖଲ ହୋଇସାରିଛି। ଚଳିତ ମାସର ତାରିଖ ବ୍ୟବହାର କରନ୍ତୁ, ବା ଜିଏସଟି ପୋର୍ଟାଲରେ ସଂଶୋଧନ କରନ୍ତୁ।';
+
+  @override
+  String get salesQuotationsTitle => 'କୋଟେସନ୍';
+
+  @override
+  String get salesQuotationsSubtitle =>
+      'ଗ୍ରାହକଙ୍କ ପାଇଁ ମୂଲ୍ୟ ପ୍ରସ୍ତାବ। ରୂପାନ୍ତର ହେବା ପର୍ଯ୍ୟନ୍ତ ଷ୍ଟକ୍ ବା ହିସାବରେ ପ୍ରଭାବ ନାହିଁ।';
+
+  @override
+  String get salesQuotationsNew => 'ନୂଆ କୋଟେସନ୍';
+
+  @override
+  String get salesQuotationsSave => 'କୋଟେସନ୍ ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get salesQuotationsValidUntil => 'ପର୍ଯ୍ୟନ୍ତ ବୈଧ';
+
+  @override
+  String get salesQuotationsToOrder => 'ଅର୍ଡରରେ ରୂପାନ୍ତର କରନ୍ତୁ';
+
+  @override
+  String get salesQuotationsToInvoice => 'ଇନଭଏସରେ ରୂପାନ୍ତର କରନ୍ତୁ';
+
+  @override
+  String get salesQuotationsAccept => 'ଗ୍ରହଣ ହୋଇଛି ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ';
+
+  @override
+  String get salesQuotationsDecline => 'ପ୍ରତ୍ୟାଖ୍ୟାତ ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ';
+
+  @override
+  String get salesQuotationsPrint => 'ପ୍ରିଣ୍ଟ / PDF';
+
+  @override
+  String salesQuotationsConvertedTo(String order, String invoice, String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'order': 'ଅର୍ଡରରେ',
+      'other': 'ଇନଭଏସରେ',
+    });
+    return '$_temp0 ରୂପାନ୍ତରିତ';
+  }
+
+  @override
+  String salesQuotationsFromQuotation(String number) {
+    return 'କୋଟେସନ୍ $numberରୁ';
+  }
+
+  @override
+  String get salesQuotationsTerms => 'ସର୍ତ୍ତାବଳୀ';
+
+  @override
+  String get einvoiceTitle => 'ଇ-ଇନଭଏସ୍';
+
+  @override
+  String get einvoiceStatusNotRequired => 'ଆବଶ୍ୟକ ନାହିଁ';
+
+  @override
+  String get einvoiceStatusPending => 'IRN ବାକି';
+
+  @override
+  String get einvoiceStatusGenerated => 'IRN ତିଆରି ହେଲା';
+
+  @override
+  String get einvoiceStatusCancelled => 'IRN ବାତିଲ';
+
+  @override
+  String get einvoiceStatusFailed => 'IRN ବିଫଳ';
+
+  @override
+  String get einvoiceGenerate => 'IRN ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get einvoiceCancel => 'IRN ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get einvoiceCancelHint =>
+      'IRN ତିଆରିର 24 ଘଣ୍ଟା ମଧ୍ୟରେ ହିଁ ବାତିଲ କରାଯାଇପାରିବ।';
+
+  @override
+  String get einvoiceReasons1 => 'ନକଲ';
+
+  @override
+  String get einvoiceReasons2 => 'ଡାଟା ଏଣ୍ଟ୍ରି ଭୁଲ';
+
+  @override
+  String get einvoiceReasons3 => 'ଅର୍ଡର ବାତିଲ';
+
+  @override
+  String get einvoiceReasons4 => 'ଅନ୍ୟାନ୍ୟ';
+
+  @override
+  String get einvoiceRemark => 'ମନ୍ତବ୍ୟ';
+
+  @override
+  String get einvoiceIrn => 'IRN';
+
+  @override
+  String get einvoiceAckNo => 'ସ୍ୱୀକୃତି ନଂ';
+
+  @override
+  String get einvoiceAckDate => 'ସ୍ୱୀକୃତି ତାରିଖ';
+
+  @override
+  String get einvoiceSimulator =>
+      'ପରୀକ୍ଷା ମୋଡ୍ — ଜିଏସଟି ପ୍ରଦାନକାରୀ ସଂଯୋଗ ନହେବା ପର୍ଯ୍ୟନ୍ତ IRN ବିଲ୍ଟ-ଇନ୍ ସିମୁଲେଟରରୁ ଆସେ।';
+
+  @override
+  String get einvoiceErrorsEinvoiceBuyerGstinRequired =>
+      'ଗ୍ରାହକଙ୍କ ଜିଏସଟିଆଇଏନ୍ ନାହିଁ; ଇ-ଇନଭଏସ୍ କେବଳ ପଞ୍ଜୀକୃତ କ୍ରେତା ଓ ରପ୍ତାନି ପାଇଁ।';
+
+  @override
+  String get einvoiceErrorsEinvoiceInvalidDocNumber =>
+      'ଏହି ଇନଭଏସ୍ ନମ୍ବର IRP ପାଇଁ ବୈଧ ନୁହେଁ।';
+
+  @override
+  String get einvoiceErrorsEinvoiceInvalidPincode =>
+      'ଗ୍ରାହକ ଓ ଆପଣଙ୍କ ଶାଖାର ବୈଧ ପିନ୍ କୋଡ୍ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get einvoiceErrorsEinvoiceAddressRequired =>
+      'ଗ୍ରାହକ ଓ ଆପଣଙ୍କ ଶାଖାର ଠିକଣା ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get einvoiceErrorsEinvoiceInvalidHsn =>
+      'ପ୍ରତ୍ୟେକ ସାମଗ୍ରୀର HSN କୋଡ୍ ଦରକାର।';
+
+  @override
+  String get einvoiceErrorsEinvoiceTotalsMismatch => 'ମୋଟ ମେଳ ଖାଉନାହିଁ।';
+
+  @override
+  String get einvoiceErrorsBranchGstinRequired =>
+      'ପ୍ରଥମେ ଆପଣଙ୍କ ଶାଖାର ଜିଏସଟିଆଇଏନ୍ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get einvoiceErrorsDuplicateIrn => 'IRPରେ ଏହି ଇନଭଏସ୍ ପୂର୍ବରୁ ଅଛି।';
+
+  @override
+  String get einvoiceErrorsIrnCancelWindowPassed =>
+      'ଏହି IRN ବାତିଲର 24 ଘଣ୍ଟା ପାର ହୋଇଗଲା। ଏହା ବଦଳରେ କ୍ରେଡିଟ୍ ନୋଟ୍ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get einvoiceErrorsIrnAlreadyGenerated =>
+      'IRN ପୂର୍ବରୁ ତିଆରି ହୋଇସାରିଛି।';
+
+  @override
+  String get einvoiceErrorsCancelEwbFirst => 'ପ୍ରଥମେ ଇ-ୱେ ବିଲ୍ ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get ewbTitle => 'ଇ-ୱେ ବିଲ୍';
+
+  @override
+  String get ewbGenerate => 'ଇ-ୱେ ବିଲ୍ ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get ewbVehicleNo => 'ଯାନ ନଂ';
+
+  @override
+  String get ewbDistance => 'ଦୂରତା (କିମି)';
+
+  @override
+  String get ewbNumber => 'EWB ନଂ';
+
+  @override
+  String get ewbValidUpto => 'ପର୍ଯ୍ୟନ୍ତ ବୈଧ';
+
+  @override
+  String get ewbErrorsInvalidVehicleNo =>
+      'ଏହା ଯାନ ନମ୍ବର ପରି ଲାଗୁନାହିଁ (ଯେପରି OD02AB1234)।';
+
+  @override
+  String get ewbErrorsInvalidDistance => 'ଦୂରତା କିମିରେ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get ewbErrorsEwbExtensionWindow =>
+      'ଇ-ୱେ ବିଲର ମିଆଦ ସରିବାର 8 ଘଣ୍ଟା ପୂର୍ବରୁ 8 ଘଣ୍ଟା ପରେ ପର୍ଯ୍ୟନ୍ତ ହିଁ ବଢ଼ାଯାଇପାରିବ।';
+
+  @override
+  String get ewbErrorsEwbCancelWindowPassed =>
+      'ଏହି ଇ-ୱେ ବିଲ୍ ବାତିଲର 24 ଘଣ୍ଟା ପାର ହୋଇଗଲା।';
+
+  @override
+  String get ewbErrorsEwbExpired => 'ଏହି ଇ-ୱେ ବିଲର ମିଆଦ ସରିଗଲା; ମିଆଦ ବଢ଼ାନ୍ତୁ।';
+
+  @override
+  String get ewbErrorsNoActiveEwb =>
+      'ଏହି ଇନଭଏସରେ କୌଣସି ସକ୍ରିୟ ଇ-ୱେ ବିଲ୍ ନାହିଁ।';
+
+  @override
+  String get ewbErrorsEwbAlreadyGenerated =>
+      'ଏହି ଇନଭଏସରେ ଇ-ୱେ ବିଲ୍ ପୂର୍ବରୁ ସକ୍ରିୟ।';
+
+  @override
+  String get ewbErrorsInvalidPincode => '6 ଅଙ୍କର ପିନ୍ କୋଡ୍ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get ewbStatusActive => 'ସକ୍ରିୟ';
+
+  @override
+  String get ewbStatusCancelled => 'ବାତିଲ';
+
+  @override
+  String get ewbChangeVehicle => 'ଯାନ ବଦଳାନ୍ତୁ';
+
+  @override
+  String get ewbExtend => 'ମିଆଦ ବଢ଼ାନ୍ତୁ';
+
+  @override
+  String get ewbCancel => 'ଇ-ୱେ ବିଲ୍ ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get ewbNewVehicle => 'ନୂଆ ଯାନ ନଂ';
+
+  @override
+  String get ewbCurrentPlace => 'ବର୍ତ୍ତମାନ ସ୍ଥାନ';
+
+  @override
+  String get ewbCurrentPincode => 'ବର୍ତ୍ତମାନ ପିନ୍ କୋଡ୍';
+
+  @override
+  String get ewbRemainingKm => 'ବାକି ଦୂରତା (କିମି)';
+
+  @override
+  String get ewbReason => 'କାରଣ';
+
+  @override
+  String get ewbRemark => 'ମନ୍ତବ୍ୟ';
+
+  @override
+  String get ewbSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get ewbExtendHint =>
+      'ଇ-ୱେ ବିଲର ମିଆଦ ସରିବାର 8 ଘଣ୍ଟା ପୂର୍ବରୁ 8 ଘଣ୍ଟା ପରେ ପର୍ଯ୍ୟନ୍ତ ଅନୁମତି।';
+
+  @override
+  String get ewbCancelHint =>
+      'ତିଆରିର 24 ଘଣ୍ଟା ମଧ୍ୟରେ, ସାମଗ୍ରୀ ନ ଯାଇଥିଲେ ଅନୁମତି।';
+
+  @override
+  String ewbCancelledNote(String number) {
+    return 'ଇ-ୱେ ବିଲ୍ $number ବାତିଲ ହେଲା। ନୂଆ ତିଆରି କରିପାରିବେ।';
+  }
+
+  @override
+  String get ewbVehicleReasons1 => 'ଯାନ ଖରାପ';
+
+  @override
+  String get ewbVehicleReasons2 => 'ଟ୍ରାନ୍ସସିପମେଣ୍ଟ';
+
+  @override
+  String get ewbVehicleReasons3 => 'ଅନ୍ୟାନ୍ୟ';
+
+  @override
+  String get ewbVehicleReasons4 => 'ପ୍ରଥମ ଥର';
+
+  @override
+  String get ewbExtendReasons1 => 'ପ୍ରାକୃତିକ ବିପର୍ଯ୍ୟୟ';
+
+  @override
+  String get ewbExtendReasons2 => 'ଆଇନଶୃଙ୍ଖଳା';
+
+  @override
+  String get ewbExtendReasons4 => 'ଟ୍ରାନ୍ସସିପମେଣ୍ଟ';
+
+  @override
+  String get ewbExtendReasons5 => 'ଦୁର୍ଘଟଣା';
+
+  @override
+  String get ewbExtendReasons99 => 'ଅନ୍ୟାନ୍ୟ';
+
+  @override
+  String get ewbCancelReasons1 => 'ନକଲ';
+
+  @override
+  String get ewbCancelReasons2 => 'ଅର୍ଡର ବାତିଲ';
+
+  @override
+  String get ewbCancelReasons3 => 'ଡାଟା ଏଣ୍ଟ୍ରି ଭୁଲ';
+
+  @override
+  String get ewbCancelReasons4 => 'ଅନ୍ୟାନ୍ୟ';
+
+  @override
+  String get printTaxInvoice => 'ଟିକସ ଇନଭଏସ୍';
+
+  @override
+  String get printCreditNote => 'କ୍ରେଡିଟ୍ ନୋଟ୍';
+
+  @override
+  String get printOriginal => 'ପ୍ରାପକଙ୍କ ପାଇଁ ମୂଳ କପି';
+
+  @override
+  String get printBillTo => 'ବିଲ୍ ପ୍ରାପକ';
+
+  @override
+  String get printShipTo => 'ସାମଗ୍ରୀ ପ୍ରାପକ';
+
+  @override
+  String get printInvoiceNo => 'ଇନଭଏସ୍ ନଂ';
+
+  @override
+  String get printInvoiceDate => 'ଇନଭଏସ୍ ତାରିଖ';
+
+  @override
+  String get printSno => '#';
+
+  @override
+  String get printHsn => 'HSN/SAC';
+
+  @override
+  String get printTaxSummary => 'ଟିକସ ସାରାଂଶ';
+
+  @override
+  String get printRate => 'ହାର';
+
+  @override
+  String get printAmountInWords => 'ରାଶି ଅକ୍ଷରରେ';
+
+  @override
+  String get printBank => 'ବ୍ୟାଙ୍କ ବିବରଣୀ';
+
+  @override
+  String get printTerms => 'ନିୟମ ଓ ସର୍ତ୍ତାବଳୀ';
+
+  @override
+  String printForCompany(String company) {
+    return '$company ପକ୍ଷରୁ';
+  }
+
+  @override
+  String get printSignatory => 'ଅଧିକୃତ ସ୍ୱାକ୍ଷରକାରୀ';
+
+  @override
+  String get printComputerGenerated => 'ଏହା କମ୍ପ୍ୟୁଟର ଦ୍ୱାରା ତିଆରି ଇନଭଏସ୍।';
+
+  @override
+  String get printReverseCharge => 'ରିଭର୍ସ ଚାର୍ଜରେ ଦେୟ ଟିକସ';
+
+  @override
+  String get printExportLut => 'IGST ନ ଦେଇ LUT ଅଧୀନରେ ରପ୍ତାନି ପାଇଁ ଯୋଗାଣ';
+
+  @override
+  String get printQuotation => 'କୋଟେସନ୍';
+
+  @override
+  String get printQuotationNo => 'କୋଟେସନ୍ ନଂ';
+
+  @override
+  String get printQuotationDate => 'କୋଟେସନ୍ ତାରିଖ';
+
+  @override
+  String get printQuotedTo => 'କୋଟେସନ୍ ପ୍ରାପକ';
+
+  @override
+  String get printComputerGeneratedQuote =>
+      'ଏହା କମ୍ପ୍ୟୁଟର ଦ୍ୱାରା ତିଆରି କୋଟେସନ୍। ଦିଆଯାଇଥିବା ତାରିଖ ପର୍ଯ୍ୟନ୍ତ ମୂଲ୍ୟ ବୈଧ।';
+
+  @override
+  String get outstandingReceivablesTitle => 'ପ୍ରାପ୍ୟ';
+
+  @override
+  String get outstandingReceivablesSubtitle =>
+      'ଗ୍ରାହକଙ୍କଠାରୁ ପ୍ରାପ୍ୟ, ସମୟ ଅନୁସାରେ। ପ୍ରାପ୍ତି ପ୍ରଥମେ ପୁରୁଣା ବିଲ୍ ପରିଶୋଧ କରେ।';
+
+  @override
+  String get outstandingPayablesTitle => 'ଦେୟ';
+
+  @override
+  String get outstandingPayablesSubtitle =>
+      'ଯୋଗାଣକାରୀଙ୍କୁ ଦେୟ, ସମୟ ଅନୁସାରେ। ଦେୟ ପ୍ରଥମେ ପୁରୁଣା ବିଲ୍ ପରିଶୋଧ କରେ।';
+
+  @override
+  String get outstandingParty => 'ପକ୍ଷ';
+
+  @override
+  String get outstandingBalance => 'ବାକି';
+
+  @override
+  String get outstandingNotDue => 'ଏପର୍ଯ୍ୟନ୍ତ ଦେୟ ନୁହେଁ';
+
+  @override
+  String get outstandingD030 => '1–30 ଦିନ';
+
+  @override
+  String get outstandingD3160 => '31–60 ଦିନ';
+
+  @override
+  String get outstandingD6190 => '61–90 ଦିନ';
+
+  @override
+  String get outstandingD90plus => '90 ଦିନରୁ ଅଧିକ';
+
+  @override
+  String get outstandingAdvance => 'ଅଗ୍ରିମ';
+
+  @override
+  String get outstandingOpenItems => 'ଖୋଲା ବିଲ୍';
+
+  @override
+  String outstandingOverdue(String due, num days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days ଦିନ ବିଳମ୍ବ',
+      one: '$days ଦିନ ବିଳମ୍ବ',
+      zero: 'ଦେୟ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get outstandingNone => 'କିଛି ବାକି ନାହିଁ।';
+
+  @override
+  String get returnsTitle => 'ଜିଏସଟି ରିଟର୍ଣ୍ଣ';
+
+  @override
+  String get returnsSubtitle =>
+      'ଆପଣଙ୍କ ଇନଭଏସ୍ ଓ ବିଲରୁ GSTR-1 ଓ GSTR-3B। ଏଠାରେ ଦାଖଲ କରନ୍ତୁ, ବା ଜିଏସଟି ପୋର୍ଟାଲର ଅଫଲାଇନ୍ ଉପକରଣ ପାଇଁ JSON ଡାଉନଲୋଡ୍ କରନ୍ତୁ।';
+
+  @override
+  String get returnsPeriod => 'ଟିକସ ଅବଧି';
+
+  @override
+  String get returnsGstr1 => 'GSTR-1';
+
+  @override
+  String get returnsGstr3b => 'GSTR-3B';
+
+  @override
+  String get returnsDownload => 'JSON ଡାଉନଲୋଡ୍';
+
+  @override
+  String get returnsSection => 'ବିଭାଗ';
+
+  @override
+  String get returnsCount => 'ଇନଭଏସ୍';
+
+  @override
+  String get returnsTaxable => 'କରଯୋଗ୍ୟ ମୂଲ୍ୟ';
+
+  @override
+  String get returnsTax => 'ଟିକସ';
+
+  @override
+  String get returnsB2b => 'B2B — ପଞ୍ଜୀକୃତ ଗ୍ରାହକ';
+
+  @override
+  String get returnsB2cl => 'B2C ବଡ଼ — ଅନ୍ୟ ରାଜ୍ୟ, ₹1 ଲକ୍ଷରୁ ଅଧିକ';
+
+  @override
+  String get returnsB2cs => 'B2C ଛୋଟ';
+
+  @override
+  String get returnsExp => 'ରପ୍ତାନି';
+
+  @override
+  String get returnsCdn => 'କ୍ରେଡିଟ୍ ନୋଟ୍';
+
+  @override
+  String get returnsCancelled => 'ବାତିଲ ଇନଭଏସ୍ (ଦସ୍ତାବିଜ ସାରାଂଶରେ)';
+
+  @override
+  String get returnsOutward => '3.1(a) ବାହ୍ୟ କରଯୋଗ୍ୟ ଯୋଗାଣ';
+
+  @override
+  String get returnsZeroRated => '3.1(b) ଶୂନ୍ୟ ହାର (ରପ୍ତାନି, SEZ)';
+
+  @override
+  String get returnsNil => '3.1(c) ନିଲ୍ ହାର / ଛାଡ଼ପ୍ରାପ୍ତ';
+
+  @override
+  String get returnsRcm => '3.1(d) ରିଭର୍ସ ଚାର୍ଜରେ ଆଭ୍ୟନ୍ତରୀଣ ଯୋଗାଣ';
+
+  @override
+  String get returnsItc => '4. ଇନପୁଟ୍ ଟ୍ୟାକ୍ସ କ୍ରେଡିଟ୍';
+
+  @override
+  String get returnsSetOff => '6.1 ଟିକସ ପରିଶୋଧ';
+
+  @override
+  String get returnsHead => 'ଟିକସ ପ୍ରକାର';
+
+  @override
+  String get returnsLiability => 'ଦେୟ ଟିକସ';
+
+  @override
+  String get returnsPaidByCredit => 'କ୍ରେଡିଟ୍ ଦ୍ୱାରା ଦିଆଗଲା';
+
+  @override
+  String get returnsCash => 'ନଗଦରେ ଦିଅନ୍ତୁ';
+
+  @override
+  String get returnsCarryForward => 'ଆଗକୁ ନିଆଯାଉଥିବା କ୍ରେଡିଟ୍';
+
+  @override
+  String get returnsFilingNote =>
+      'ରିଟର୍ଣ୍ଣ ଆପଣଙ୍କ ଜିଏସଟି ପ୍ରଦାନକାରୀଙ୍କ ମାଧ୍ୟମରେ ଦାଖଲ ହୁଏ। ପ୍ରଦାନକାରୀ ସଂଯୋଗ ନହେବା ପର୍ଯ୍ୟନ୍ତ ପରୀକ୍ଷା ମୋଡ୍ ବିଲ୍ଟ-ଇନ୍ ସିମୁଲେଟର ବ୍ୟବହାର କରେ।';
+
+  @override
+  String get gstSettingsTitle => 'ଜିଏସଟି ଓ ଇନଭଏସିଂ';
+
+  @override
+  String get gstSettingsEinvoice => 'ଇ-ଇନଭଏସ୍ (IRN) ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get gstSettingsEinvoiceHint =>
+      '2017-18ରୁ ଯେକୌଣସି ବର୍ଷରେ ଟର୍ନଓଭର ₹5 କୋଟି ଅତିକ୍ରମ କଲେ ବାଧ୍ୟତାମୂଳକ।';
+
+  @override
+  String get gstSettingsEwbThreshold => 'ଏହି ମୂଲ୍ୟରୁ ଅଧିକ ହେଲେ ଇ-ୱେ ବିଲ୍ (₹)';
+
+  @override
+  String get gstSettingsBilingual =>
+      'ଇନଭଏସ୍, ଦରମା ସ୍ଲିପ୍ ଓ ଫର୍ମ 16 ଦୁଇ ଭାଷାରେ ପ୍ରିଣ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String get gstSettingsPrintLanguage => 'ପ୍ରିଣ୍ଟର ଦ୍ୱିତୀୟ ଭାଷା';
+
+  @override
+  String get gstSettingsTerms => 'ଇନଭଏସ୍ ନିୟମ ଓ ସର୍ତ୍ତାବଳୀ';
+
+  @override
+  String get gstSettingsBank => 'ଇନଭଏସରେ ବ୍ୟାଙ୍କ ବିବରଣୀ';
+
+  @override
+  String get importTitle => 'ଡାଟା ଆମଦାନି';
+
+  @override
+  String get importSubtitle =>
+      'ସ୍ପ୍ରେଡସିଟ୍ ବା Tallyରୁ ଗ୍ରାହକ, ଯୋଗାଣକାରୀ ଓ ସାମଗ୍ରୀ ଆଣନ୍ତୁ।';
+
+  @override
+  String get importParties => 'ଗ୍ରାହକ ଓ ଯୋଗାଣକାରୀ (CSV)';
+
+  @override
+  String get importItems => 'ସାମଗ୍ରୀ (CSV)';
+
+  @override
+  String get importTally => 'Tally XML';
+
+  @override
+  String get importTemplate => 'ନମୁନା CSV ଡାଉନଲୋଡ୍';
+
+  @override
+  String get importTallyHint =>
+      'Tallyରେ: Display → List of Accounts → Alt+E (Export), XML ଫର୍ମାଟ୍। ଷ୍ଟକ୍ ସାମଗ୍ରୀ ମଧ୍ୟ ଅନ୍ତର୍ଭୁକ୍ତ କରନ୍ତୁ।';
+
+  @override
+  String get importChoose => 'ଫାଇଲ୍ ଚୟନ କରନ୍ତୁ';
+
+  @override
+  String get importPreview => 'ଫାଇଲ୍ ଯାଞ୍ଚ କରନ୍ତୁ';
+
+  @override
+  String importCommit(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countଟି ଧାଡ଼ି',
+      one: '$countଟି ଧାଡ଼ି',
+    );
+    return '$_temp0 ଆମଦାନି କରନ୍ତୁ';
+  }
+
+  @override
+  String get importRow => 'ଧାଡ଼ି';
+
+  @override
+  String get importStatus => 'ଫଳାଫଳ';
+
+  @override
+  String get importCreate => 'ତିଆରି ହେବ';
+
+  @override
+  String get importExists => 'ପୂର୍ବରୁ ଅଛି — ଛାଡ଼ିଦିଆଗଲା';
+
+  @override
+  String get importDone => 'ଆମଦାନି ହେଲା।';
+
+  @override
+  String get filingTitle => 'ଜିଏସଟି ପୋର୍ଟାଲରେ ଦାଖଲ';
+
+  @override
+  String get filingPortal => 'ଜିଏସଟି ପୋର୍ଟାଲ ସଂଯୋଗ';
+
+  @override
+  String get filingPortalHint =>
+      'ପ୍ରଥମେ ଆପଣଙ୍କ ଜିଏସଟି ପୋର୍ଟାଲ ପ୍ରୋଫାଇଲରେ “API access” ଅନ୍ କରନ୍ତୁ। ସେସନ୍ ପ୍ରାୟ 6 ଘଣ୍ଟା ରହେ।';
+
+  @override
+  String get filingUsername => 'ଜିଏସଟି ପୋର୍ଟାଲ ୟୁଜରନେମ୍';
+
+  @override
+  String get filingSendOtp => 'OTP ପଠାନ୍ତୁ';
+
+  @override
+  String get filingOtp => 'OTP';
+
+  @override
+  String get filingConnect => 'ସଂଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String filingConnected(String username, String time) {
+    return '$username ଭାବେ $time ପର୍ଯ୍ୟନ୍ତ ସଂଯୁକ୍ତ';
+  }
+
+  @override
+  String get filingDisconnect => 'ସଂଯୋଗ ବିଚ୍ଛିନ୍ନ କରନ୍ତୁ';
+
+  @override
+  String filingSimulatorOtp(String otp) {
+    return 'ପରୀକ୍ଷା ମୋଡ୍: OTP ହେଉଛି $otp।';
+  }
+
+  @override
+  String get filingUpload => 'ଅପଲୋଡ୍ କରନ୍ତୁ';
+
+  @override
+  String get filingUploadAgain => 'ପୁଣି ଅପଲୋଡ୍ କରନ୍ତୁ';
+
+  @override
+  String filingUploaded(String time) {
+    return '$timeରେ ଅପଲୋଡ୍ ହେଲା';
+  }
+
+  @override
+  String get filingGetOtp => 'EVC OTP ପଠାନ୍ତୁ';
+
+  @override
+  String get filingEvcHint => 'OTP ଆପଣଙ୍କ ଅଧିକୃତ ସ୍ୱାକ୍ଷରକାରୀଙ୍କ ମୋବାଇଲକୁ ଯାଏ।';
+
+  @override
+  String get filingFile => 'EVC ଦ୍ୱାରା ଦାଖଲ କରନ୍ତୁ';
+
+  @override
+  String filingFiled(String time) {
+    return '$timeରେ ଦାଖଲ ହେଲା';
+  }
+
+  @override
+  String get filingArn => 'ARN';
+
+  @override
+  String get filingNotUploaded => 'ଅପଲୋଡ୍ ହୋଇନାହିଁ';
+
+  @override
+  String get filingLocked =>
+      'କୌଣସି ମାସର GSTR-1 ଦାଖଲ ପରେ ସେହି ମାସର ଇନଭଏସ୍ ଓ କ୍ରେଡିଟ୍ ନୋଟ୍ ଲକ୍ ହୁଏ।';
+
+  @override
+  String filingCashNote(String amount) {
+    return 'ଦାଖଲ ପୂର୍ବରୁ ଆପଣଙ୍କ ଇଲେକ୍ଟ୍ରୋନିକ୍ ନଗଦ ଖାତାରେ $amount ରଖନ୍ତୁ (ଜିଏସଟି ପୋର୍ଟାଲରେ ଚାଲାଣ)।';
+  }
+
+  @override
+  String get filingErrorsGstSessionRequired =>
+      'ପ୍ରଥମେ ଜିଏସଟି ପୋର୍ଟାଲ ସହ ସଂଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get filingErrorsGstSessionExpired =>
+      'ଜିଏସଟି ପୋର୍ଟାଲ ସେସନ୍ ସରିଗଲା। ପୁଣି ସଂଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get filingErrorsInvalidOtp => 'ଏହି OTP ଠିକ୍ ନୁହେଁ।';
+
+  @override
+  String get filingErrorsInvalidPortalUsername =>
+      'ଆପଣଙ୍କ ଜିଏସଟି ପୋର୍ଟାଲ ୟୁଜରନେମ୍ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get filingErrorsUploadFirst => 'ପ୍ରଥମେ ରିଟର୍ଣ୍ଣ ଅପଲୋଡ୍ କରନ୍ତୁ।';
+
+  @override
+  String get filingErrorsBooksChangedSinceUpload =>
+      'ଅପଲୋଡ୍ ପରେ ଆପଣଙ୍କ ହିସାବ ବଦଳିଗଲା। ପୁଣି ଅପଲୋଡ୍ କରି ଦାଖଲ କରନ୍ତୁ।';
+
+  @override
+  String get filingErrorsReturnAlreadyFiled =>
+      'ଏହି ରିଟର୍ଣ୍ଣ ପୂର୍ବରୁ ଦାଖଲ ହୋଇସାରିଛି।';
+
+  @override
+  String get filingErrorsCompanyPanRequired =>
+      'କମ୍ପାନୀ ଓ ଶାଖାରେ ବ୍ୟବସାୟର ପ୍ୟାନ୍ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get filingErrorsInvalidPan => 'ବ୍ୟବସାୟର ପ୍ୟାନ୍ ବୈଧ ନୁହେଁ।';
+
+  @override
+  String get filingErrorsBranchGstinRequired =>
+      'ପ୍ରଥମେ ମୁଖ୍ୟ କାର୍ଯ୍ୟାଳୟର ଜିଏସଟିଆଇଏନ୍ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get hrEmployeesTitle => 'କର୍ମଚାରୀ';
+
+  @override
+  String get hrEmployeesSubtitle =>
+      'ଆପଣଙ୍କ ଦଳ, ସେମାନଙ୍କ ଦରମା ଓ ବିଧିବଦ୍ଧ ବିବରଣୀ।';
+
+  @override
+  String get hrEmployeesNew => 'କର୍ମଚାରୀ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get hrEmployeesNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି କର୍ମଚାରୀ ନାହାନ୍ତି।';
+
+  @override
+  String get hrSectionsPersonal => 'ବ୍ୟକ୍ତିଗତ';
+
+  @override
+  String get hrSectionsJob => 'ଚାକିରି';
+
+  @override
+  String get hrSectionsStatutory => 'PF, ESI ଓ ଟିକସ';
+
+  @override
+  String get hrSectionsBank => 'ଦରମା ପ୍ରଦାନ';
+
+  @override
+  String get hrSectionsSalary => 'ଦରମା ଢାଞ୍ଚା';
+
+  @override
+  String get hrCode => 'କର୍ମଚାରୀ କୋଡ୍';
+
+  @override
+  String get hrCodeHint => 'ସ୍ୱୟଂଚାଳିତ ନମ୍ବର ପାଇଁ ଖାଲି ରଖନ୍ତୁ';
+
+  @override
+  String get hrName => 'ପୂରା ନାମ';
+
+  @override
+  String get hrNameHi => 'ହିନ୍ଦୀରେ ନାମ (ଇଚ୍ଛାଧୀନ)';
+
+  @override
+  String get hrGender => 'ଲିଙ୍ଗ';
+
+  @override
+  String get hrGendersMale => 'ପୁରୁଷ';
+
+  @override
+  String get hrGendersFemale => 'ମହିଳା';
+
+  @override
+  String get hrGendersOther => 'ଅନ୍ୟ';
+
+  @override
+  String get hrDob => 'ଜନ୍ମ ତାରିଖ';
+
+  @override
+  String get hrJoinedOn => 'ଯୋଗଦାନ ତାରିଖ';
+
+  @override
+  String get hrLeftOn => 'ଛାଡ଼ିବା ତାରିଖ';
+
+  @override
+  String get hrFixedTerm => 'ନିର୍ଦ୍ଦିଷ୍ଟ ଅବଧିର କର୍ମଚାରୀ';
+
+  @override
+  String get hrDepartment => 'ବିଭାଗ';
+
+  @override
+  String get hrDesignation => 'ପଦବୀ';
+
+  @override
+  String get hrWorkState => 'କାମର ରାଜ୍ୟ';
+
+  @override
+  String get hrWorkStateHint => 'ଏହା ଦ୍ୱାରା ବୃତ୍ତି କର ନିର୍ଦ୍ଧାରିତ ହୁଏ';
+
+  @override
+  String get hrPhone => 'ମୋବାଇଲ୍';
+
+  @override
+  String get hrEmail => 'ଇମେଲ୍';
+
+  @override
+  String get hrAddress => 'ଠିକଣା';
+
+  @override
+  String get hrCity => 'ସହର';
+
+  @override
+  String get hrPincode => 'ପିନ୍ କୋଡ୍';
+
+  @override
+  String get hrPan => 'ପ୍ୟାନ୍';
+
+  @override
+  String get hrAadhaarLast4 => 'ଆଧାର (କେବଳ ଶେଷ 4 ଅଙ୍କ)';
+
+  @override
+  String get hrUan => 'UAN';
+
+  @override
+  String get hrEsiNumber => 'ESI IP ନମ୍ବର';
+
+  @override
+  String get hrPfMember => 'PF ସଦସ୍ୟ';
+
+  @override
+  String get hrEpsEligible => 'ପେନସନ୍ ଯୋଜନାରେ (EPS)';
+
+  @override
+  String get hrPfOnActual => 'ପୂରା ଦରମାରେ PF (₹15,000ରୁ ଅଧିକ)';
+
+  @override
+  String get hrDisabled => 'ଦିବ୍ୟାଙ୍ଗ ବ୍ୟକ୍ତି (₹25,000 ପର୍ଯ୍ୟନ୍ତ ESI)';
+
+  @override
+  String get hrTaxRegime => 'ଟିକସ ବ୍ୟବସ୍ଥା';
+
+  @override
+  String get hrRegimesNew => 'ନୂଆ ବ୍ୟବସ୍ଥା';
+
+  @override
+  String get hrRegimesOld => 'ପୁରୁଣା ବ୍ୟବସ୍ଥା';
+
+  @override
+  String get hrMetro => 'ମେଟ୍ରୋ ସହରରେ ରହନ୍ତି (HRA ପାଇଁ)';
+
+  @override
+  String get hrPaymentMode => 'ପ୍ରଦାନ ପଦ୍ଧତି';
+
+  @override
+  String get hrPaymentModesBank => 'ବ୍ୟାଙ୍କ ଟ୍ରାନ୍ସଫର';
+
+  @override
+  String get hrPaymentModesCash => 'ନଗଦ';
+
+  @override
+  String get hrPaymentModesCheque => 'ଚେକ୍';
+
+  @override
+  String get hrBankName => 'ବ୍ୟାଙ୍କ';
+
+  @override
+  String get hrBankIfsc => 'IFSC';
+
+  @override
+  String get hrBankAccount => 'ଆକାଉଣ୍ଟ ନମ୍ବର';
+
+  @override
+  String hrBankAccountHint(String last4) {
+    return 'ଏନକ୍ରିପ୍ଟ କରି ରଖାଯାଇଛି। ରେକର୍ଡରେ: ଶେଷରେ $last4';
+  }
+
+  @override
+  String get hrMonthlyGross => 'ମାସିକ ମୋଟ ଦରମା';
+
+  @override
+  String get hrStatus => 'ସ୍ଥିତି';
+
+  @override
+  String get hrStatusesActive => 'ସକ୍ରିୟ';
+
+  @override
+  String get hrStatusesLeft => 'ଛାଡ଼ିଗଲେ';
+
+  @override
+  String get hrSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get hrSaved => 'ସେଭ୍ ହେଲା';
+
+  @override
+  String get hrCreate => 'କର୍ମଚାରୀ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get hrSalaryTitle => 'ଦରମା ଢାଞ୍ଚା';
+
+  @override
+  String get hrSalaryEffectiveFrom => 'ଠାରୁ ପ୍ରଭାବୀ';
+
+  @override
+  String get hrSalaryComponent => 'ଉପାଦାନ';
+
+  @override
+  String get hrSalaryMonthly => 'ମାସିକ (₹)';
+
+  @override
+  String get hrSalaryPfWage => 'ବେସିକ୍/DA (PF ଦରମା)';
+
+  @override
+  String get hrSalaryHra => 'HRA';
+
+  @override
+  String get hrSalaryEsiExcluded => 'ESI ଦରମାରେ ନୁହେଁ';
+
+  @override
+  String get hrSalaryAdd => 'ଉପାଦାନ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get hrSalaryRevise => 'ସଂଶୋଧନ ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get hrSalaryHistory => 'ପୂର୍ବ ଢାଞ୍ଚା';
+
+  @override
+  String get hrSalaryGross => 'ମାସିକ ମୋଟ';
+
+  @override
+  String get hrSalaryAnnual => 'ବାର୍ଷିକ';
+
+  @override
+  String get hrSalaryDefaultsBasic => 'ବେସିକ୍';
+
+  @override
+  String get hrSalaryDefaultsHra => 'HRA';
+
+  @override
+  String get hrSalaryDefaultsSpecial => 'ବିଶେଷ ଭତ୍ତା';
+
+  @override
+  String get hrDeclarationTitle => 'ଟିକସ ଘୋଷଣା';
+
+  @override
+  String get hrDeclarationHint =>
+      'TDS ପାଇଁ ବ୍ୟବହୃତ। ଷ୍ଟାଣ୍ଡାର୍ଡ ଡିଡକ୍ସନ୍ ବ୍ୟତୀତ ଅନ୍ୟ କଟାଣ କେବଳ ପୁରୁଣା ବ୍ୟବସ୍ଥାରେ।';
+
+  @override
+  String get hrDeclarationFy => 'ଆର୍ଥିକ ବର୍ଷ';
+
+  @override
+  String get hrDeclarationRentPaid => 'ବର୍ଷରେ ଦିଆଯାଇଥିବା ଭଡ଼ା';
+
+  @override
+  String get hrDeclarationC80 => '80C ନିବେଶ (PF ସ୍ୱୟଂଚାଳିତ ଯୋଗ ହୁଏ)';
+
+  @override
+  String get hrDeclarationCcd1b => '80CCD(1B) NPS';
+
+  @override
+  String get hrDeclarationD80 => '80D ସ୍ୱାସ୍ଥ୍ୟ ବୀମା';
+
+  @override
+  String get hrDeclarationHomeLoanInterest => 'ଗୃହ ଋଣ ସୁଧ';
+
+  @override
+  String get hrDeclarationOtherDeductions => 'ଅନ୍ୟ କଟାଣ (80E, 80G…)';
+
+  @override
+  String get hrDeclarationOtherIncome => 'ଅନ୍ୟ ଆୟ';
+
+  @override
+  String get hrDeclarationPreviousEmployerSalary =>
+      'ଏହି ବର୍ଷ ପୂର୍ବ ନିଯୁକ୍ତିଦାତାଙ୍କଠାରୁ ଦରମା';
+
+  @override
+  String get hrDeclarationPreviousEmployerTds =>
+      'ଏହି ବର୍ଷ ପୂର୍ବରୁ କଟାଯାଇଥିବା TDS (ପୂର୍ବ ନିଯୁକ୍ତିଦାତା, ବା Varchasv ପୂର୍ବରୁ)';
+
+  @override
+  String get hrDeclarationSave => 'ଘୋଷଣା ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get hrAttendanceTitle => 'ଉପସ୍ଥିତି';
+
+  @override
+  String get hrAttendanceSubtitle =>
+      'ଚିହ୍ନିତ ହୋଇନଥିବା କାମ ଦିନ ଉପସ୍ଥିତ ଭାବେ ଗଣାଯାଏ। ଅନୁପସ୍ଥିତ କରିବାକୁ ଦିନ ଉପରେ କ୍ଲିକ୍ କରନ୍ତୁ, ତା\'ପରେ ଅଧା ଦିନ, ତା\'ପରେ ପୁଣି ଉପସ୍ଥିତ।';
+
+  @override
+  String get hrAttendanceLegendPresent => 'ଉପସ୍ଥିତ';
+
+  @override
+  String get hrAttendanceLegendAbsent => 'ଅନୁପସ୍ଥିତ';
+
+  @override
+  String get hrAttendanceLegendHalfDay => 'ଅଧା ଦିନ';
+
+  @override
+  String get hrAttendanceLegendLeave => 'ଛୁଟିରେ';
+
+  @override
+  String get hrAttendanceLegendWeekOff => 'ସାପ୍ତାହିକ ଛୁଟି';
+
+  @override
+  String get hrAttendanceLegendHoliday => 'ପର୍ବ ଛୁଟି';
+
+  @override
+  String get hrAttendanceLegendLate => 'ବିଳମ୍ବ';
+
+  @override
+  String get hrAttendanceLop => 'ଦରମା କଟାଣ';
+
+  @override
+  String get hrAttendanceLocked =>
+      'ଏହି ମାସର ଦରମା ଚୂଡ଼ାନ୍ତ, ତେଣୁ ଉପସ୍ଥିତି ବଦଳାଯାଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get hrAttendanceHolidays => 'ଛୁଟି ଦିନ';
+
+  @override
+  String get hrAttendanceAddHoliday => 'ଛୁଟି ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get hrAttendanceHolidayName => 'ଛୁଟି';
+
+  @override
+  String get hrAttendanceNoEmployees => 'ଏହି ମାସରେ କେହି ଚାକିରିରେ ନଥିଲେ।';
+
+  @override
+  String get hrAttendanceSaving => 'ସେଭ୍ ହେଉଛି…';
+
+  @override
+  String get hrLeaveTitle => 'ଛୁଟି';
+
+  @override
+  String get hrLeaveSubtitle => 'ଆବେଦନ, ଅନୁମୋଦନ ଓ ବାକି ଛୁଟି।';
+
+  @override
+  String get hrLeaveNew => 'ଛୁଟି ପାଇଁ ଆବେଦନ କରନ୍ତୁ';
+
+  @override
+  String get hrLeaveEmployee => 'କର୍ମଚାରୀ';
+
+  @override
+  String get hrLeaveType => 'ଛୁଟିର ପ୍ରକାର';
+
+  @override
+  String get hrLeaveFrom => 'ଠାରୁ';
+
+  @override
+  String get hrLeaveTo => 'ପର୍ଯ୍ୟନ୍ତ';
+
+  @override
+  String get hrLeaveHalfDay => 'ଅଧା ଦିନ';
+
+  @override
+  String get hrLeaveReason => 'କାରଣ';
+
+  @override
+  String get hrLeaveDays => 'ଦିନ';
+
+  @override
+  String get hrLeaveSubmit => 'ଆବେଦନ ଦାଖଲ କରନ୍ତୁ';
+
+  @override
+  String get hrLeaveApprove => 'ଅନୁମୋଦନ କରନ୍ତୁ';
+
+  @override
+  String get hrLeaveReject => 'ପ୍ରତ୍ୟାଖ୍ୟାନ କରନ୍ତୁ';
+
+  @override
+  String get hrLeaveCancel => 'ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get hrLeavePending => 'ଅନୁମୋଦନ ଅପେକ୍ଷାରେ';
+
+  @override
+  String get hrLeaveAll => 'ସମସ୍ତ ଆବେଦନ';
+
+  @override
+  String get hrLeaveBalances => 'ବାକି ଛୁଟି';
+
+  @override
+  String get hrLeaveOpening => 'ପୂର୍ବରୁ ଅଣାଯାଇଥିବା';
+
+  @override
+  String get hrLeaveQuota => 'ଏହି ବର୍ଷ';
+
+  @override
+  String get hrLeaveTaken => 'ନିଆଯାଇଥିବା';
+
+  @override
+  String get hrLeaveBalance => 'ବାକି';
+
+  @override
+  String get hrLeaveNone => 'କୌଣସି ଛୁଟି ଆବେଦନ ନାହିଁ।';
+
+  @override
+  String get hrLeaveStatusesPending => 'ବାକି';
+
+  @override
+  String get hrLeaveStatusesApproved => 'ଅନୁମୋଦିତ';
+
+  @override
+  String get hrLeaveStatusesRejected => 'ପ୍ରତ୍ୟାଖ୍ୟାତ';
+
+  @override
+  String get hrLeaveStatusesCancelled => 'ବାତିଲ';
+
+  @override
+  String get hrSettleTitle => 'ସମ୍ପୂର୍ଣ୍ଣ ଓ ଚୂଡ଼ାନ୍ତ ସମାଧାନ';
+
+  @override
+  String get hrSettleHint =>
+      'କର୍ମଚାରୀଙ୍କୁ ଛାଡ଼ିଗଲେ ବୋଲି ଚିହ୍ନିତ କରେ ଓ ଗ୍ରାଚ୍ୟୁଇଟି ଓ ଛୁଟି ନଗଦୀକରଣ ଦିଏ। ଶେଷ ମାସର ଦରମା ଦରମା ତାଲିକା ମାଧ୍ୟମରେ ଆସେ।';
+
+  @override
+  String get hrSettleLeftOn => 'ଶେଷ କାମ ଦିନ';
+
+  @override
+  String get hrSettleServiceYears => 'ସେବା (ବର୍ଷ)';
+
+  @override
+  String get hrSettleGratuity => 'ଗ୍ରାଚ୍ୟୁଇଟି';
+
+  @override
+  String get hrSettleNotEligible => 'ପ୍ରାପ୍ୟ ନୁହେଁ (5 ବର୍ଷରୁ କମ୍)';
+
+  @override
+  String get hrSettleLeaveDays => 'ନଗଦୀକରଣ ପାଇଁ ଛୁଟି (ଦିନ)';
+
+  @override
+  String get hrSettleEncashment => 'ଛୁଟି ନଗଦୀକରଣ';
+
+  @override
+  String get hrSettleOtherEarnings => 'ଅନ୍ୟ ପାଉଣା (ବୋନସ୍, ନୋଟିସ୍ ଦରମା)';
+
+  @override
+  String get hrSettleRecoveries => 'ଆଦାୟ (ଅଗ୍ରିମ)';
+
+  @override
+  String get hrSettleRemarks => 'ମନ୍ତବ୍ୟ';
+
+  @override
+  String get hrSettleTotal => 'ନିଟ୍ ଦେୟ';
+
+  @override
+  String get hrSettleConfirm => 'ସମାଧାନ କରି ଛାଡ଼ିଗଲେ ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ';
+
+  @override
+  String hrSettleDone(String date, String amount) {
+    return '$dateରେ ସମାଧାନ: $amount';
+  }
+
+  @override
+  String get hrPayslips => 'ଦରମା ସ୍ଲିପ୍';
+
+  @override
+  String get hrErrorsInvalidPan => 'ଏହି ପ୍ୟାନ୍ ବୈଧ ନୁହେଁ (ଯେପରି ABCDE1234F)।';
+
+  @override
+  String get hrErrorsInvalidIfsc => 'ଏହି IFSC ବୈଧ ନୁହେଁ (ଯେପରି HDFC0001234)।';
+
+  @override
+  String get hrErrorsInvalidBankAccount => '6ରୁ 18 ଅଙ୍କ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get hrErrorsBasicRequired =>
+      'ଅତି କମରେ ଗୋଟିଏ ଉପାଦାନକୁ ବେସିକ୍/DA ଭାବେ ଚିହ୍ନିତ କରନ୍ତୁ।';
+
+  @override
+  String get hrErrorsNoComponents => 'ଅତି କମରେ ଗୋଟିଏ ଦରମା ଉପାଦାନ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get hrErrorsDuplicateComponent => 'ଦୁଇଟି ଉପାଦାନର କୋଡ୍ ସମାନ।';
+
+  @override
+  String get hrErrorsEmployeeCodeTaken => 'ଏହି କୋଡ୍ ଅନ୍ୟ କର୍ମଚାରୀଙ୍କର।';
+
+  @override
+  String get hrErrorsDobAfterJoining =>
+      'ଜନ୍ମ ତାରିଖ ଯୋଗଦାନ ପୂର୍ବରୁ ହେବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get hrErrorsBeforeJoining => 'ଏହା ଯୋଗଦାନ ତାରିଖ ପୂର୍ବର।';
+
+  @override
+  String get hrErrorsLeaveOverlap => 'ଏହା ଅନ୍ୟ ଛୁଟି ଆବେଦନ ସହ ମେଳ ଖାଉଛି।';
+
+  @override
+  String get hrErrorsInsufficientLeaveBalance => 'ଯଥେଷ୍ଟ ଛୁଟି ବାକି ନାହିଁ।';
+
+  @override
+  String get hrErrorsNoWorkingDays => 'ଏହି ସମସ୍ତ ତାରିଖ ଛୁଟି ବା ସାପ୍ତାହିକ ଛୁଟି।';
+
+  @override
+  String get hrErrorsHalfDaySingleDate => 'ଅଧା ଦିନ ଗୋଟିଏ ତାରିଖର ହେବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get hrErrorsLeaveCrossesYear =>
+      '31 ମାର୍ଚ୍ଚ ଅତିକ୍ରମ କରୁଥିବା ଛୁଟି ଭାଗ କରନ୍ତୁ।';
+
+  @override
+  String get hrErrorsNotEmployedOnDate => 'ସେହି ତାରିଖରେ ଚାକିରିରେ ନଥିଲେ।';
+
+  @override
+  String get hrErrorsDayOnLeave =>
+      'ସେହି ଦିନ ଅନୁମୋଦିତ ଛୁଟି ଅଛି; ପ୍ରଥମେ ଛୁଟି ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get hrErrorsPayrollFinalized => 'ସେହି ମାସର ଦରମା ପୂର୍ବରୁ ଚୂଡ଼ାନ୍ତ।';
+
+  @override
+  String get hrErrorsLeaveNotPending =>
+      'ଏହି ଆବେଦନ ଉପରେ ପୂର୍ବରୁ ନିଷ୍ପତ୍ତି ହୋଇସାରିଛି।';
+
+  @override
+  String get hrErrorsLeaveNotOpen => 'ଏହି ଆବେଦନ ପୂର୍ବରୁ ବନ୍ଦ।';
+
+  @override
+  String get hrErrorsLeftBeforeJoining => 'ଏହା ଯୋଗଦାନ ତାରିଖ ପୂର୍ବର।';
+
+  @override
+  String get hrErrorsNoSalaryStructure => 'ପ୍ରଥମେ ଦରମା ଢାଞ୍ଚା ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get hrErrorsAlreadyLeft => 'ଏହି କର୍ମଚାରୀଙ୍କ ସମାଧାନ ପୂର୍ବରୁ ହୋଇସାରିଛି।';
+
+  @override
+  String get hrErrorsRecoveriesExceedDues =>
+      'ଆଦାୟ ପାଉଣାଠାରୁ ଅଧିକ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get hrErrorsInvalidUan => 'UANରେ 12ଟି ଅଙ୍କ ଥାଏ।';
+
+  @override
+  String get hrErrorsInvalidEsiNumber => 'ESI IP ନମ୍ବରରେ 10ରୁ 17 ଅଙ୍କ ଥାଏ।';
+
+  @override
+  String get hrErrorsInvalidAadhaarLast4 => 'କେବଳ ଶେଷ 4 ଅଙ୍କ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get hrErrorsInvalidPhone => '10 ଅଙ୍କର ମୋବାଇଲ୍ ନମ୍ବର ଦିଅନ୍ତୁ।';
+
+  @override
+  String get hrErrorsToBeforeFrom =>
+      '“ପର୍ଯ୍ୟନ୍ତ” “ଠାରୁ” ପୂର୍ବର ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get hrErrorsUnknownLeaveType => 'ଛୁଟିର ପ୍ରକାର ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get hrErrorsUnknownEmployee => 'କର୍ମଚାରୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get hrLoansTitle => 'ଅଗ୍ରିମ ଓ ଋଣ';
+
+  @override
+  String get hrLoansNew => 'ଅଗ୍ରିମ ବା ଋଣ ଦିଅନ୍ତୁ';
+
+  @override
+  String get hrLoansKind => 'ପ୍ରକାର';
+
+  @override
+  String get hrLoansKindsAdvance => 'ଦରମା ଅଗ୍ରିମ';
+
+  @override
+  String get hrLoansKindsLoan => 'ଋଣ';
+
+  @override
+  String get hrLoansDate => 'ଦେବା ତାରିଖ';
+
+  @override
+  String get hrLoansAmount => 'ରାଶି';
+
+  @override
+  String get hrLoansInstalment => 'ମାସିକ କିସ୍ତି';
+
+  @override
+  String get hrLoansStartPeriod => 'ଆଦାୟ ଆରମ୍ଭ';
+
+  @override
+  String get hrLoansPaidFrom => 'ଠାରୁ ଦିଆଗଲା';
+
+  @override
+  String get hrLoansRemarks => 'ମନ୍ତବ୍ୟ';
+
+  @override
+  String get hrLoansRecovered => 'ଆଦାୟ ହେଲା';
+
+  @override
+  String get hrLoansBalance => 'ବାକି';
+
+  @override
+  String get hrLoansStatusesActive => 'ଆଦାୟ ଚାଲିଛି';
+
+  @override
+  String get hrLoansStatusesClosed => 'ଆଦାୟ ସମ୍ପୂର୍ଣ୍ଣ';
+
+  @override
+  String get hrLoansStatusesCancelled => 'ବାତିଲ';
+
+  @override
+  String get hrLoansNone => 'କୌଣସି ଅଗ୍ରିମ ବା ଋଣ ନାହିଁ।';
+
+  @override
+  String get hrLoansCreate => 'ଦିଅନ୍ତୁ';
+
+  @override
+  String get hrLoansCancel => 'ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get hrShiftsTitle => 'ସିଫ୍ଟ';
+
+  @override
+  String get hrShiftsName => 'ସିଫ୍ଟ';
+
+  @override
+  String get hrShiftsStart => 'ଆରମ୍ଭ';
+
+  @override
+  String get hrShiftsEnd => 'ଶେଷ';
+
+  @override
+  String get hrShiftsGrace => 'ଛାଡ଼ (ମିନିଟ୍)';
+
+  @override
+  String get hrShiftsFullDay => 'ପୂରା ଦିନ (ମିନିଟ୍)';
+
+  @override
+  String get hrShiftsHalfDay => 'ଅଧା ଦିନ (ମିନିଟ୍)';
+
+  @override
+  String get hrShiftsIsDefault => 'ମୁଖ୍ୟ';
+
+  @override
+  String get hrShiftsAdd => 'ସିଫ୍ଟ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get hrShiftsSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get hrShiftsNone =>
+      'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସିଫ୍ଟ ନାହିଁ। ପଞ୍ଚ 09:30–18:30 ଅନୁସାରେ ପଢ଼ାଯାଏ।';
+
+  @override
+  String get hrShiftsShift => 'ସିଫ୍ଟ';
+
+  @override
+  String get hrShiftsNoShift => 'କମ୍ପାନୀର ମୁଖ୍ୟ';
+
+  @override
+  String get hrPunchesTitle => 'ପଞ୍ଚ ଆମଦାନି କରନ୍ତୁ';
+
+  @override
+  String get hrPunchesHint =>
+      'ବାୟୋମେଟ୍ରିକ୍ ମେସିନର CSV, ସ୍ତମ୍ଭ: code, date (YYYY-MM-DD), in, out (24 ଘଣ୍ଟା HH:MM)। ପ୍ରତ୍ୟେକ ଦିନ କର୍ମଚାରୀଙ୍କ ସିଫ୍ଟ ଅନୁସାରେ ପଢ଼ାଯାଏ।';
+
+  @override
+  String get hrPunchesTemplate => 'ନମୁନା CSV ଡାଉନଲୋଡ୍';
+
+  @override
+  String get hrPunchesChoose => 'CSV ଫାଇଲ୍ ଚୟନ କରନ୍ତୁ';
+
+  @override
+  String hrPunchesImport(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ଦିନ',
+      one: '$count ଦିନ',
+    );
+    return '$_temp0 ଆମଦାନି କରନ୍ତୁ';
+  }
+
+  @override
+  String hrPunchesDone(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ଦିନ',
+      one: '$count ଦିନ',
+    );
+    return '$_temp0 ଆମଦାନି ହେଲା।';
+  }
+
+  @override
+  String get hrPunchesRow => 'ଧାଡ଼ି';
+
+  @override
+  String get hrPunchesCode => 'କୋଡ୍';
+
+  @override
+  String get hrPunchesDate => 'ତାରିଖ';
+
+  @override
+  String get hrPunchesWorked => 'କାମ କଲେ';
+
+  @override
+  String get hrPunchesStatus => 'ଫଳାଫଳ';
+
+  @override
+  String get hrPunchesLate => 'ବିଳମ୍ବ';
+
+  @override
+  String get payrollTitle => 'ଦରମା';
+
+  @override
+  String get payrollSubtitle =>
+      'PF, ESI, ବୃତ୍ତି କର ଓ TDS ହିସାବ କରି ମାସିକ ଦରମା, ଆପଣଙ୍କ ହିସାବରେ ପୋଷ୍ଟ।';
+
+  @override
+  String get payrollRun => 'ଦରମା ହିସାବ କରନ୍ତୁ';
+
+  @override
+  String get payrollMonth => 'ମାସ';
+
+  @override
+  String get payrollNone => 'ଏପର୍ଯ୍ୟନ୍ତ ଦରମା ହିସାବ ହୋଇନାହିଁ।';
+
+  @override
+  String payrollEmployees(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ଜଣ କର୍ମଚାରୀ',
+      one: '$count ଜଣ କର୍ମଚାରୀ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payrollStatusesDraft => 'ଡ୍ରାଫ୍ଟ';
+
+  @override
+  String get payrollStatusesFinalized => 'ଚୂଡ଼ାନ୍ତ';
+
+  @override
+  String get payrollStatusesPaid => 'ଦିଆଗଲା';
+
+  @override
+  String get payrollStatusesCancelled => 'ବାତିଲ';
+
+  @override
+  String get payrollColsEmployee => 'କର୍ମଚାରୀ';
+
+  @override
+  String get payrollColsPaidDays => 'ଦରମା ଦିନ';
+
+  @override
+  String get payrollColsLop => 'କଟାଣ ଦିନ';
+
+  @override
+  String get payrollColsGross => 'ମୋଟ';
+
+  @override
+  String get payrollColsPf => 'PF';
+
+  @override
+  String get payrollColsEsi => 'ESI';
+
+  @override
+  String get payrollColsPt => 'ବୃତ୍ତି କର';
+
+  @override
+  String get payrollColsLwf => 'LWF';
+
+  @override
+  String get payrollColsTds => 'TDS';
+
+  @override
+  String get payrollColsOther => 'ଅନ୍ୟ';
+
+  @override
+  String get payrollColsNet => 'ନିଟ୍ ଦରମା';
+
+  @override
+  String get payrollRefresh => 'ଉପସ୍ଥିତିରୁ ଅପଡେଟ୍ କରନ୍ତୁ';
+
+  @override
+  String get payrollFinalize => 'ଚୂଡ଼ାନ୍ତ କରି ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String get payrollFinalizeHint =>
+      'ଦରମା, PF, ESI, ବୃତ୍ତି କର ଓ TDS ଦେୟ ଆପଣଙ୍କ ହିସାବରେ ପୋଷ୍ଟ କରେ। ତା\'ପରେ ମାସର ଉପସ୍ଥିତି ଲକ୍ ହୁଏ।';
+
+  @override
+  String get payrollPay => 'ପ୍ରଦାନ ଲେଖନ୍ତୁ';
+
+  @override
+  String get payrollPayFrom => 'ଠାରୁ ଦିଆଗଲା';
+
+  @override
+  String get payrollPayDate => 'ପ୍ରଦାନ ତାରିଖ';
+
+  @override
+  String get payrollCancel => 'ଦରମା ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get payrollFilesTitle => 'ଦାଖଲ ଓ ପ୍ରଦାନ ପାଇଁ ଫାଇଲ୍';
+
+  @override
+  String get payrollFilesEcr => 'EPF ECR';
+
+  @override
+  String get payrollFilesEsi => 'ESI ଅବଦାନ';
+
+  @override
+  String get payrollFilesBank => 'ବ୍ୟାଙ୍କ ଟ୍ରାନ୍ସଫର';
+
+  @override
+  String payrollFilesMissing(String codes) {
+    return 'ଛାଡ଼ିଦିଆଗଲା (ବିବରଣୀ ନାହିଁ): $codes';
+  }
+
+  @override
+  String get payrollTotalsGross => 'ମୋଟ ଦରମା';
+
+  @override
+  String get payrollTotalsDeductions => 'କଟାଣ';
+
+  @override
+  String get payrollTotalsNet => 'ନିଟ୍ ଦରମା';
+
+  @override
+  String get payrollTotalsEmployer => 'ନିଯୁକ୍ତିଦାତାଙ୍କ PF/ESI/LWF';
+
+  @override
+  String get payrollLopEdited => 'ହାତରେ ଲେଖାଯାଇଛି';
+
+  @override
+  String get payrollLopReset => 'ଉପସ୍ଥିତି ବ୍ୟବହାର କରନ୍ତୁ';
+
+  @override
+  String get payrollAddDeduction => 'କଟାଣ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get payrollDeductionName => 'କଟାଣ';
+
+  @override
+  String get payrollDeductionAmount => 'ରାଶି';
+
+  @override
+  String get payrollEdit => 'ସମ୍ପାଦନ କରନ୍ତୁ';
+
+  @override
+  String get payrollView => 'ଦରମା ସ୍ଲିପ୍';
+
+  @override
+  String get payrollErrorsRunExists => 'ସେହି ମାସର ଦରମା ପୂର୍ବରୁ ଅଛି।';
+
+  @override
+  String get payrollErrorsEarlierRunOpen =>
+      'ପ୍ରଥମେ ପୂର୍ବ ମାସର ଡ୍ରାଫ୍ଟ ଚୂଡ଼ାନ୍ତ ବା ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get payrollErrorsRunNotDraft => 'କେବଳ ଡ୍ରାଫ୍ଟ ବଦଳାଯାଇପାରିବ।';
+
+  @override
+  String get payrollErrorsRunEmpty =>
+      'ଚୂଡ଼ାନ୍ତ କରିବାକୁ କୌଣସି ଦରମା ସ୍ଲିପ୍ ନାହିଁ।';
+
+  @override
+  String get payrollErrorsRunNotFinalized => 'ପ୍ରଥମେ ଦରମା ଚୂଡ଼ାନ୍ତ କରନ୍ତୁ।';
+
+  @override
+  String get payrollErrorsRunPaid => 'ଦିଆଯାଇଥିବା ଦରମା ବାତିଲ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get payrollErrorsLaterRunFinal =>
+      'ପରବର୍ତ୍ତୀ ମାସ ପୂର୍ବରୁ ଚୂଡ଼ାନ୍ତ; ପ୍ରଥମେ ତାହା ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get payrollErrorsLopExceedsDays => 'କଟାଣ ଦିନ ମାସର ଦିନଠାରୁ ଅଧିକ।';
+
+  @override
+  String get payrollErrorsDeductionsExceedPay => 'କଟାଣ ଦରମାଠାରୁ ଅଧିକ।';
+
+  @override
+  String get payrollErrorsInvalidPeriod => 'ମାସ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get payrollErrorsInvalidSettings => 'ସେଟିଂସ ଯାଞ୍ଚ କରନ୍ତୁ।';
+
+  @override
+  String get payrollErrorsReservedCode =>
+      'ଏହି କୋଡ୍ ସ୍ୱୟଂଚାଳିତ ହିସାବ ହେଉଥିବା ବକେୟା ପାଇଁ ସଂରକ୍ଷିତ।';
+
+  @override
+  String get payrollErrorsInvalidInstalment =>
+      'କିସ୍ତି 0ରୁ ଅଧିକ ଓ ରାଶିଠାରୁ ଅଧିକ ନ ହେବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get payrollErrorsRecoveryBeforeLoan =>
+      'ଋଣ ଦେବା ପୂର୍ବରୁ ଆଦାୟ ଆରମ୍ଭ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get payrollErrorsEmployeeNotActive => 'ଏହି କର୍ମଚାରୀ ଛାଡ଼ିଯାଇଛନ୍ତି।';
+
+  @override
+  String get payrollErrorsLoanPartlyRecovered =>
+      'ଏହାର କିଛି ଅଂଶ ପୂର୍ବରୁ ଆଦାୟ ହୋଇସାରିଛି; ବାତିଲ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get payrollErrorsChallanDetailsRequired =>
+      'BSR କୋଡ୍ ଓ ଚାଲାଣ କ୍ରମିକ ନମ୍ବର ଦିଅନ୍ତୁ।';
+
+  @override
+  String get payrollErrorsInvalidBsrCode => 'BSR କୋଡ୍‌ରେ 7ଟି ଅଙ୍କ ଥାଏ।';
+
+  @override
+  String get payrollErrorsInvalidChallanSerial =>
+      'ଚାଲାଣ କ୍ରମିକ ନମ୍ବରରେ 5 ଅଙ୍କ ପର୍ଯ୍ୟନ୍ତ ଥାଏ।';
+
+  @override
+  String get payrollErrorsInvalidTan => 'ଏହି TAN ବୈଧ ନୁହେଁ (ଯେପରି MUMA12345B)।';
+
+  @override
+  String get payrollErrorsNoFinalPayslips =>
+      'ସେହି ବର୍ଷର କୌଣସି ଚୂଡ଼ାନ୍ତ ଦରମା ସ୍ଲିପ୍ ନାହିଁ।';
+
+  @override
+  String get payrollErrorsInvalidTime =>
+      '09:30 ପରି 24 ଘଣ୍ଟାର ସମୟ ବ୍ୟବହାର କରନ୍ତୁ।';
+
+  @override
+  String get payrollErrorsHalfDayLongerThanFull =>
+      'ଅଧା ଦିନ ପୂରା ଦିନଠାରୁ ଲମ୍ବା ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get payrollErrorsInvalidAmount => 'ରାଶି ଦିଅନ୍ତୁ।';
+
+  @override
+  String get payrollSettingsTitle => 'ଦରମା ସେଟିଂସ';
+
+  @override
+  String get payrollSettingsSubtitle =>
+      'ପଞ୍ଜୀକରଣ କୋଡ୍, ସାପ୍ତାହିକ ଛୁଟି ଓ ରାଜ୍ୟ ଶୁଳ୍କ।';
+
+  @override
+  String get payrollSettingsPfCode => 'EPF ପ୍ରତିଷ୍ଠାନ କୋଡ୍';
+
+  @override
+  String get payrollSettingsEsiCode => 'ESI ନିଯୁକ୍ତିଦାତା କୋଡ୍';
+
+  @override
+  String get payrollSettingsLabourCode =>
+      'ଶ୍ରମ ସଂହିତାର 50% ଦରମା ନିୟମ ଲାଗୁ କରନ୍ତୁ';
+
+  @override
+  String get payrollSettingsLabourCodeHint =>
+      'ସାମାଜିକ ସୁରକ୍ଷା ସଂହିତା ଅନୁସାରେ (21 ନଭେ 2025ରୁ), ଭତ୍ତା ଦରମାର ଅଧାରୁ ଅଧିକ ହେଲେ ଅତିରିକ୍ତ ଅଂଶ PF ଦରମା ଭାବେ ଗଣାଯାଏ।';
+
+  @override
+  String get payrollSettingsWeeklyOffs => 'ସାପ୍ତାହିକ ଛୁଟି';
+
+  @override
+  String get payrollSettingsLwf => 'ଶ୍ରମିକ କଲ୍ୟାଣ ପାଣ୍ଠି';
+
+  @override
+  String get payrollSettingsLwfEmployee => 'କର୍ମଚାରୀଙ୍କ ଅଂଶ (₹)';
+
+  @override
+  String get payrollSettingsLwfEmployer => 'ନିଯୁକ୍ତିଦାତାଙ୍କ ଅଂଶ (₹)';
+
+  @override
+  String get payrollSettingsLwfMonths => 'କଟାଣ ମାସ';
+
+  @override
+  String get payrollSettingsEncashment => 'ପ୍ରତିଦିନ ଛୁଟି ନଗଦୀକରଣ';
+
+  @override
+  String payrollSettingsDivisor(String n) {
+    return 'ମାସିକ ଦରମା ÷ $n';
+  }
+
+  @override
+  String get payrollSettingsSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get payrollSettingsTan => 'TAN (ଟିକସ କଟାଣ ଆକାଉଣ୍ଟ ନମ୍ବର)';
+
+  @override
+  String get payrollSlipTitle => 'ଦରମା ସ୍ଲିପ୍';
+
+  @override
+  String payrollSlipFor(String month) {
+    return '$monthର ଦରମା ସ୍ଲିପ୍';
+  }
+
+  @override
+  String get payrollSlipEarnings => 'ଆୟ';
+
+  @override
+  String get payrollSlipDeductions => 'କଟାଣ';
+
+  @override
+  String get payrollSlipNetPay => 'ନିଟ୍ ଦରମା';
+
+  @override
+  String get payrollSlipInWords => 'ଅକ୍ଷରରେ';
+
+  @override
+  String get payrollSlipEmployer => 'ନିଯୁକ୍ତିଦାତାଙ୍କ ଅବଦାନ (କଟାଯାଇନାହିଁ)';
+
+  @override
+  String get payrollSlipTax => 'ଆୟକର ହିସାବ';
+
+  @override
+  String get payrollSlipAnnualSalary => 'ବର୍ଷର ଆନୁମାନିକ ଦରମା';
+
+  @override
+  String get payrollSlipTaxableIncome => 'କରଯୋଗ୍ୟ ଆୟ';
+
+  @override
+  String get payrollSlipAnnualTax => 'ବର୍ଷର ଟିକସ';
+
+  @override
+  String get payrollSlipDeductedSoFar => 'ଏପର୍ଯ୍ୟନ୍ତ କଟାଗଲା';
+
+  @override
+  String get payrollSlipPfEmployee => 'ଭବିଷ୍ୟନିଧି';
+
+  @override
+  String get payrollSlipEsiEmployee => 'ESI';
+
+  @override
+  String get payrollSlipPt => 'ବୃତ୍ତି କର';
+
+  @override
+  String get payrollSlipLwf => 'ଶ୍ରମିକ କଲ୍ୟାଣ ପାଣ୍ଠି';
+
+  @override
+  String get payrollSlipTds => 'ଆୟକର (TDS)';
+
+  @override
+  String get payrollSlipEps => 'ପେନସନ୍ (EPS)';
+
+  @override
+  String get payrollSlipEpf => 'PF (ନିଯୁକ୍ତିଦାତା)';
+
+  @override
+  String get payrollSlipEdli => 'EDLI';
+
+  @override
+  String get payrollSlipAdmin => 'PF ପ୍ରଶାସନ';
+
+  @override
+  String get payrollSlipEsiEmployer => 'ESI (ନିଯୁକ୍ତିଦାତା)';
+
+  @override
+  String get payrollSlipComputerGenerated =>
+      'ଏହା କମ୍ପ୍ୟୁଟର ଦ୍ୱାରା ତିଆରି ଦରମା ସ୍ଲିପ୍, ସ୍ୱାକ୍ଷର ଦରକାର ନାହିଁ।';
+
+  @override
+  String payrollSlipEstimated(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countଟି ପୂର୍ବ ମାସ',
+      one: '$countଟି ପୂର୍ବ ମାସ',
+    );
+    return 'ଦରମା ଢାଞ୍ଚାରୁ ଆନୁମାନିକ $_temp0 ଅନ୍ତର୍ଭୁକ୍ତ (Varchasv ପୂର୍ବରୁ ଦିଆଯାଇଥିବା)।';
+  }
+
+  @override
+  String get payrollExtraTitle => 'ଅତିରିକ୍ତ ଆୟ (କେବଳ ଏହି ମାସ)';
+
+  @override
+  String get payrollExtraName => 'ଆୟ';
+
+  @override
+  String get payrollExtraAmount => 'ରାଶି';
+
+  @override
+  String get payrollExtraAdd => 'ଆୟ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get payrollExtraEsiExcluded => 'ESI ଦରମାରେ ନୁହେଁ (ଯେପରି ବୋନସ୍)';
+
+  @override
+  String get payrollLoanRecoveryTitle => 'ଋଣ ଓ ଅଗ୍ରିମ କିସ୍ତି';
+
+  @override
+  String get payrollLoanRecoveryHint =>
+      'ଏହି ମାସ ଛାଡ଼ିବାକୁ 0 ଲେଖନ୍ତୁ; କିସ୍ତି ବ୍ୟବହାର କରିବାକୁ ଖାଲି କରନ୍ତୁ।';
+
+  @override
+  String get payrollRegister => 'ଦରମା ରେଜିଷ୍ଟର';
+
+  @override
+  String get payrollEmail => 'ଦରମା ସ୍ଲିପ୍ ଇମେଲ୍ କରନ୍ତୁ';
+
+  @override
+  String payrollEmailed(String sent) {
+    return '$sent ଇମେଲ୍ କରାଗଲା।';
+  }
+
+  @override
+  String payrollNoEmail(String codes) {
+    return 'ଇମେଲ୍ ଠିକଣା ନାହିଁ: $codes';
+  }
+
+  @override
+  String get statutoryTitle => 'ବିଧିବଦ୍ଧ ପାଉଣା ଓ TDS';
+
+  @override
+  String get statutorySubtitle =>
+      'ଚୂଡ଼ାନ୍ତ ଦରମାରୁ PF, ESI, ବୃତ୍ତି କର, LWF ଓ TDS, କେତେ ଦିଆଗଲା, ତ୍ରୈମାସିକ TDS ରିଟର୍ଣ୍ଣ ଓ ଫର୍ମ 16।';
+
+  @override
+  String get statutoryFy => 'ଆର୍ଥିକ ବର୍ଷ';
+
+  @override
+  String get statutoryDues => 'ପାଉଣା ଓ ପ୍ରଦାନ';
+
+  @override
+  String get statutoryKind => 'ପ୍ରକାର';
+
+  @override
+  String get statutoryKindsPf => 'PF';
+
+  @override
+  String get statutoryKindsEsi => 'ESI';
+
+  @override
+  String get statutoryKindsPt => 'ବୃତ୍ତି କର';
+
+  @override
+  String get statutoryKindsLwf => 'LWF';
+
+  @override
+  String get statutoryKindsTds => 'TDS';
+
+  @override
+  String get statutoryPeriod => 'ଦରମା ମାସ';
+
+  @override
+  String get statutoryDue => 'ଦେୟ';
+
+  @override
+  String get statutoryPaid => 'ଦିଆଗଲା';
+
+  @override
+  String get statutoryBalance => 'ବାକି';
+
+  @override
+  String get statutoryDueDate => 'ଶେଷ ତାରିଖ';
+
+  @override
+  String get statutoryPay => 'ପ୍ରଦାନ ଲେଖନ୍ତୁ';
+
+  @override
+  String get statutoryPaidOn => 'ଦେବା ତାରିଖ';
+
+  @override
+  String get statutoryAccount => 'ଠାରୁ ଦିଆଗଲା';
+
+  @override
+  String get statutoryReference => 'ଚାଲାଣ / TRRN ନଂ';
+
+  @override
+  String get statutoryBsrCode => 'BSR କୋଡ୍';
+
+  @override
+  String get statutoryChallanSerial => 'ଚାଲାଣ କ୍ରମିକ ନଂ';
+
+  @override
+  String get statutoryRecord => 'ପ୍ରଦାନ ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get statutoryNone => 'ଏହି ବର୍ଷ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଚୂଡ଼ାନ୍ତ ଦରମା ନାହିଁ।';
+
+  @override
+  String get statutoryOverdue => 'ବିଳମ୍ବ';
+
+  @override
+  String get statutoryQ24Title => 'ତ୍ରୈମାସିକ TDS ରିଟର୍ଣ୍ଣ (ଫର୍ମ 24Q)';
+
+  @override
+  String get statutoryQ24Quarter => 'ତ୍ରୈମାସିକ';
+
+  @override
+  String get statutoryQ24Quarters1 => 'Q1 · ଅପ୍ରେଲ–ଜୁନ୍';
+
+  @override
+  String get statutoryQ24Quarters2 => 'Q2 · ଜୁଲାଇ–ସେପ୍ଟେ';
+
+  @override
+  String get statutoryQ24Quarters3 => 'Q3 · ଅକ୍ଟୋ–ଡିସେ';
+
+  @override
+  String get statutoryQ24Quarters4 => 'Q4 · ଜାନୁ–ମାର୍ଚ୍ଚ';
+
+  @override
+  String get statutoryQ24Deductees => 'କଟାଣପ୍ରାପ୍ତଙ୍କ ଧାଡ଼ି';
+
+  @override
+  String get statutoryQ24Challans => 'ଚାଲାଣ';
+
+  @override
+  String get statutoryQ24TotalTds => 'TDS';
+
+  @override
+  String get statutoryQ24Download => 'କଟାଣପ୍ରାପ୍ତଙ୍କ ଧାଡ଼ି (CSV)';
+
+  @override
+  String get statutoryQ24DownloadAnnex2 => 'ପରିଶିଷ୍ଟ II (CSV)';
+
+  @override
+  String get statutoryQ24RpuHint =>
+      'ଏଗୁଡ଼ିକୁ NSDL ରିଟର୍ଣ୍ଣ ପ୍ରିପରେସନ୍ ୟୁଟିଲିଟି (RPU)ରେ ଆମଦାନି କରନ୍ତୁ, FVU ଦ୍ୱାରା ଫାଇଲ୍ ଯାଞ୍ଚ କରନ୍ତୁ, ତା\'ପରେ TIN-NSDLରେ ଅପଲୋଡ୍ କରନ୍ତୁ।';
+
+  @override
+  String get statutoryQ24WarningsTanMissing => 'ଦରମା ସେଟିଂସରେ TAN ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String statutoryQ24WarningsPanMissing(String detail) {
+    return '$detailଙ୍କ ପ୍ୟାନ୍ ନାହିଁ: ପ୍ୟାନ୍ ବିନା 20% ହାରରେ ଟିକସ କାଟିବା ଆବଶ୍ୟକ।';
+  }
+
+  @override
+  String statutoryQ24WarningsDepositMismatch(String detail) {
+    return '$detail ପାଇଁ କଟାଯାଇଥିବା ଓ ଜମା ହୋଇଥିବା ମେଳ ଖାଉନାହିଁ।';
+  }
+
+  @override
+  String get statutoryForm16Title => 'ଫର୍ମ 16';
+
+  @override
+  String get statutoryForm16Hint =>
+      'ଭାଗ B ଦରମାରୁ। ଭାଗ A TRACESରୁ ଡାଉନଲୋଡ୍ କରି ସଂଲଗ୍ନ କରନ୍ତୁ; ଉଭୟରେ ନିଯୁକ୍ତିଦାତାଙ୍କ ସ୍ୱାକ୍ଷର।';
+
+  @override
+  String get statutoryForm16View => 'ଭାଗ B';
+
+  @override
+  String get form16Title => 'ଫର୍ମ 16 · ଭାଗ B';
+
+  @override
+  String get form16Subtitle =>
+      'ଦରମାରେ ଉତ୍ସରେ କଟାଯାଇଥିବା ଟିକସ ପାଇଁ ଧାରା 203 ଅଧୀନରେ ପ୍ରମାଣପତ୍ର';
+
+  @override
+  String get form16Employer => 'ନିଯୁକ୍ତିଦାତା';
+
+  @override
+  String get form16Employee => 'କର୍ମଚାରୀ';
+
+  @override
+  String get form16Tan => 'TAN';
+
+  @override
+  String get form16Pan => 'ପ୍ୟାନ୍';
+
+  @override
+  String get form16Ay => 'ମୂଲ୍ୟାଙ୍କନ ବର୍ଷ';
+
+  @override
+  String get form16Period => 'ଚାକିରି ଅବଧି';
+
+  @override
+  String get form16Salary => 'ଦିଆଯାଇଥିବା ଦରମା';
+
+  @override
+  String get form16Gross => 'ମୋଟ ଦରମା';
+
+  @override
+  String get form16Previous => 'ପୂର୍ବ ନିଯୁକ୍ତିଦାତାଙ୍କଠାରୁ ଦରମା';
+
+  @override
+  String get form16Exemptions => 'ବାଦ୍: ଧାରା 16 ଅଧୀନରେ ଛାଡ଼ ଓ କଟାଣ';
+
+  @override
+  String get form16HraExempt => 'ଘର ଭଡ଼ା ଭତ୍ତା ଛାଡ଼';
+
+  @override
+  String get form16StandardDeduction => 'ଷ୍ଟାଣ୍ଡାର୍ଡ ଡିଡକ୍ସନ୍';
+
+  @override
+  String get form16Pt => 'ବୃତ୍ତି କର';
+
+  @override
+  String get form16HouseProperty => 'ଗୃହ ସମ୍ପତ୍ତିରୁ ଆୟ (ଗୃହ ଋଣ ସୁଧ)';
+
+  @override
+  String get form16ChapterVIA => 'ଅଧ୍ୟାୟ VI-A ଅଧୀନରେ କଟାଣ';
+
+  @override
+  String get form16TaxableIncome => 'ମୋଟ କରଯୋଗ୍ୟ ଆୟ';
+
+  @override
+  String get form16Tax => 'ମୋଟ ଆୟ ଉପରେ ଟିକସ';
+
+  @override
+  String get form16Rebate => 'ଧାରା 87A ଅଧୀନରେ ରିହାତି';
+
+  @override
+  String get form16Surcharge => 'ସରଚାର୍ଜ';
+
+  @override
+  String get form16Cess => 'ସ୍ୱାସ୍ଥ୍ୟ ଓ ଶିକ୍ଷା ସେସ୍';
+
+  @override
+  String get form16Total => 'ଦେୟ ଟିକସ';
+
+  @override
+  String get form16Regime => 'ଟିକସ ବ୍ୟବସ୍ଥା';
+
+  @override
+  String get form16TdsQuarterly => 'କଟାଯାଇ ଜମା ହୋଇଥିବା ଟିକସ';
+
+  @override
+  String get form16Quarter => 'ତ୍ରୈମାସିକ';
+
+  @override
+  String get form16Challans => 'ଚାଲାଣ (BSR କୋଡ୍ · ତାରିଖ · କ୍ରମିକ ନଂ)';
+
+  @override
+  String get form16TdsDeducted => 'ମୋଟ କଟାଯାଇଥିବା ଟିକସ';
+
+  @override
+  String get form16Balance => 'ଦେୟ ଟିକସ (ଫେରସ୍ତଯୋଗ୍ୟ)';
+
+  @override
+  String get form16Verification =>
+      'ଉପଲବ୍ଧ ହିସାବ ଖାତା, ଦସ୍ତାବିଜ ଓ ରେକର୍ଡ ଆଧାରରେ ଉପରୋକ୍ତ ତଥ୍ୟ ସତ୍ୟ ଓ ସଠିକ୍ ବୋଲି ପ୍ରମାଣିତ କରାଯାଉଛି।';
+
+  @override
+  String get form16Signature => 'ଟିକସ କାଟିବା ପାଇଁ ଦାୟୀ ବ୍ୟକ୍ତିଙ୍କ ସ୍ୱାକ୍ଷର';
+
+  @override
+  String get form16PartA => 'ଭାଗ A (TRACESରୁ) ସଂଲଗ୍ନ କରିବା ଆବଶ୍ୟକ।';
+
+  @override
+  String form16Missing(String months) {
+    return '$monthsର ଦରମା ସ୍ଲିପ୍ ଏଠାରେ ନାହିଁ (Varchasv ପୂର୍ବରୁ ଦିଆଯାଇଥିବା)। ସ୍ୱାକ୍ଷର ପୂର୍ବରୁ ସେହି ଦରମା ଓ ଟିକସ ଯୋଗ କରନ୍ତୁ।';
+  }
+
+  @override
+  String get mfgBomsTitle => 'ବିଓଏମ ଓ ରେସିପି';
+
+  @override
+  String get mfgBomsSubtitle =>
+      'ଆପଣ ତିଆରି କରୁଥିବା ପ୍ରତ୍ୟେକ ସାମଗ୍ରୀରେ କ\'ଣ ଲାଗେ, ଅପଚୟ, କାର୍ଯ୍ୟକେନ୍ଦ୍ର ସମୟ ଓ ଅତିରିକ୍ତ ଖର୍ଚ୍ଚ ସହ।';
+
+  @override
+  String get mfgBomsNew => 'ନୂଆ ବିଓଏମ';
+
+  @override
+  String get mfgBomsItem => 'ତିଆରି ହେଉଥିବା ସାମଗ୍ରୀ';
+
+  @override
+  String get mfgBomsVersion => 'ସଂସ୍କରଣ';
+
+  @override
+  String get mfgBomsOutputQty => 'ଉତ୍ପାଦନ (ପରିମାଣ)';
+
+  @override
+  String get mfgBomsOverhead => 'ପ୍ରତି ବ୍ୟାଚ୍ ସ୍ଥିର ଅତିରିକ୍ତ ଖର୍ଚ୍ଚ (₹)';
+
+  @override
+  String get mfgBomsComponent => 'କଞ୍ଚାମାଲ';
+
+  @override
+  String get mfgBomsQty => 'ପରିମାଣ';
+
+  @override
+  String get mfgBomsWastage => 'ଅପଚୟ %';
+
+  @override
+  String get mfgBomsOperations => 'ପ୍ରକ୍ରିୟା';
+
+  @override
+  String get mfgBomsOperation => 'ପ୍ରକ୍ରିୟା';
+
+  @override
+  String get mfgBomsWorkCentre => 'କାର୍ଯ୍ୟକେନ୍ଦ୍ର';
+
+  @override
+  String get mfgBomsMinutes => 'ମିନିଟ୍';
+
+  @override
+  String get mfgBomsAddLine => 'କଞ୍ଚାମାଲ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get mfgBomsAddOperation => 'ପ୍ରକ୍ରିୟା ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get mfgBomsSave => 'ବିଓଏମ ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get mfgBomsMakeDefault => 'ମୁଖ୍ୟ ଭାବେ ବ୍ୟବହାର କରନ୍ତୁ';
+
+  @override
+  String get mfgBomsDefault => 'ମୁଖ୍ୟ';
+
+  @override
+  String get mfgBomsArchive => 'ଆର୍କାଇଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get mfgBomsArchived => 'ଆର୍କାଇଭ୍';
+
+  @override
+  String get mfgBomsUnitCost => 'ପ୍ରତି ଏକକ ଖର୍ଚ୍ଚ';
+
+  @override
+  String get mfgBomsOverheadPerUnit => 'ପ୍ରତି ଏକକ ଅତିରିକ୍ତ ଖର୍ଚ୍ଚ';
+
+  @override
+  String get mfgBomsRate => 'ଦର';
+
+  @override
+  String get mfgBomsCost => 'ଖର୍ଚ୍ଚ';
+
+  @override
+  String get mfgBomsNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବିଓଏମ ନାହିଁ।';
+
+  @override
+  String get mfgBomsNotes => 'ଟିପ୍ପଣୀ';
+
+  @override
+  String mfgBomsLines(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countଟି କଞ୍ଚାମାଲ',
+      one: '$countଟି କଞ୍ଚାମାଲ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mfgWorkCentresTitle => 'କାର୍ଯ୍ୟକେନ୍ଦ୍ର';
+
+  @override
+  String get mfgWorkCentresName => 'କାର୍ଯ୍ୟକେନ୍ଦ୍ର';
+
+  @override
+  String get mfgWorkCentresCostPerHour => 'ପ୍ରତି ଘଣ୍ଟା ଖର୍ଚ୍ଚ (₹)';
+
+  @override
+  String get mfgWorkCentresAdd => 'କାର୍ଯ୍ୟକେନ୍ଦ୍ର ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get mfgWorkCentresSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get mfgOrdersTitle => 'ଉତ୍ପାଦନ ଅର୍ଡର';
+
+  @override
+  String get mfgOrdersSubtitle =>
+      'ଉତ୍ପାଦନର ଯୋଜନା, ଆରମ୍ଭ ଓ ସମାପ୍ତି। କଞ୍ଚାମାଲ ଷ୍ଟକରୁ ଯାଏ ଓ ଉତ୍ପାଦନ ଖର୍ଚ୍ଚରେ ଆସେ।';
+
+  @override
+  String get mfgOrdersNew => 'ନୂଆ ଉତ୍ପାଦନ ଅର୍ଡର';
+
+  @override
+  String get mfgOrdersItem => 'ସାମଗ୍ରୀ';
+
+  @override
+  String get mfgOrdersQty => 'ପରିମାଣ';
+
+  @override
+  String get mfgOrdersDate => 'ତାରିଖ';
+
+  @override
+  String get mfgOrdersStatus => 'ସ୍ଥିତି';
+
+  @override
+  String get mfgOrdersStatusesPlanned => 'ଯୋଜନାବଦ୍ଧ';
+
+  @override
+  String get mfgOrdersStatusesReleased => 'ଆରମ୍ଭ ହେଲା';
+
+  @override
+  String get mfgOrdersStatusesCompleted => 'ସମ୍ପୂର୍ଣ୍ଣ';
+
+  @override
+  String get mfgOrdersStatusesCancelled => 'ବାତିଲ';
+
+  @override
+  String get mfgOrdersProduced => 'ଉତ୍ପାଦିତ';
+
+  @override
+  String get mfgOrdersRejected => 'ପ୍ରତ୍ୟାଖ୍ୟାତ';
+
+  @override
+  String get mfgOrdersRelease => 'ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String get mfgOrdersIssue => 'ଅତିରିକ୍ତ କଞ୍ଚାମାଲ ଦିଅନ୍ତୁ';
+
+  @override
+  String get mfgOrdersComplete => 'ଉତ୍ପାଦନ ଲେଖନ୍ତୁ';
+
+  @override
+  String get mfgOrdersGoodQty => 'ଭଲ ପରିମାଣ';
+
+  @override
+  String get mfgOrdersRejectedQty => 'ପ୍ରତ୍ୟାଖ୍ୟାତ';
+
+  @override
+  String get mfgOrdersClose => 'ଏହା ପରେ ଅର୍ଡର ବନ୍ଦ କରନ୍ତୁ';
+
+  @override
+  String get mfgOrdersRemaining => 'ଏପର୍ଯ୍ୟନ୍ତ ତିଆରି କରିବାକୁ';
+
+  @override
+  String get mfgOrdersMaterials => 'ବାକି ପାଇଁ କଞ୍ଚାମାଲ';
+
+  @override
+  String get mfgOrdersEntries => 'ଇତିହାସ';
+
+  @override
+  String get mfgOrdersUnitCost => 'ଏକକ ଖର୍ଚ୍ଚ';
+
+  @override
+  String get mfgOrdersMaterialCost => 'କଞ୍ଚାମାଲ ଖର୍ଚ୍ଚ';
+
+  @override
+  String get mfgOrdersOverheadCost => 'ଅତିରିକ୍ତ ଖର୍ଚ୍ଚ';
+
+  @override
+  String get mfgOrdersKindsIssue => 'ଅତିରିକ୍ତ ପ୍ରଦାନ';
+
+  @override
+  String get mfgOrdersKindsComplete => 'ଉତ୍ପାଦନ';
+
+  @override
+  String get mfgOrdersReleaseNow => 'ଏବେ ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String get mfgOrdersNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଉତ୍ପାଦନ ଅର୍ଡର ନାହିଁ।';
+
+  @override
+  String get mfgOrdersSave => 'ଅର୍ଡର ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get mfgOrdersCancel => 'ଅର୍ଡର ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get mfgMrpTitle => 'ସାମଗ୍ରୀ ଯୋଜନା (MRP)';
+
+  @override
+  String get mfgMrpSubtitle =>
+      'ଖୋଲା ବିକ୍ରୟ ଅର୍ଡର ଓ ପୁନଃ ଅର୍ଡର ସ୍ତର ପୂରଣ ପାଇଁ କ\'ଣ ତିଆରି କରିବେ ଓ କ\'ଣ କିଣିବେ, ଷ୍ଟକ୍ ଓ ପୂର୍ବରୁ ଅର୍ଡର ହୋଇଥିବା ବାଦ୍ ଦେଇ।';
+
+  @override
+  String get mfgMrpAsOf => 'ଏହି ତାରିଖ ଅନୁସାରେ ଯୋଜନା';
+
+  @override
+  String get mfgMrpAction => 'କାର୍ଯ୍ୟ';
+
+  @override
+  String get mfgMrpActionsMake => 'ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get mfgMrpActionsBuy => 'କିଣନ୍ତୁ';
+
+  @override
+  String get mfgMrpQty => 'ପରିମାଣ';
+
+  @override
+  String get mfgMrpNeedBy => 'ଆବଶ୍ୟକ ତାରିଖ';
+
+  @override
+  String get mfgMrpReleaseBy => 'ଆରମ୍ଭ / ଅର୍ଡରର ଶେଷ ତାରିଖ';
+
+  @override
+  String get mfgMrpOnHand => 'ହାତରେ';
+
+  @override
+  String get mfgMrpOnOrder => 'ଅର୍ଡରରେ';
+
+  @override
+  String get mfgMrpSupplier => 'ଯୋଗାଣକାରୀ';
+
+  @override
+  String get mfgMrpConvert => 'ଚୟନିତଙ୍କ ପାଇଁ ଅର୍ଡର ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String mfgMrpCreated(String orders) {
+    return '$orders ତିଆରି ହେଲା।';
+  }
+
+  @override
+  String get mfgMrpNone => 'ଯୋଜନା ଆବଶ୍ୟକ ନାହିଁ: ଷ୍ଟକ୍ ଓ ଅର୍ଡର ଚାହିଦା ପୂରଣ କରେ।';
+
+  @override
+  String get mfgJobWorkTitle => 'ଜବ୍ ୱର୍କ';
+
+  @override
+  String get mfgJobWorkSubtitle =>
+      'ଚାଲାଣରେ ଜବ୍ ୱର୍କରଙ୍କୁ ପଠାଯାଇ ପ୍ରକ୍ରିୟାକରଣ ପରେ ଫେରିଥିବା ସାମଗ୍ରୀ। କଞ୍ଚାମାଲ ଏକ ବର୍ଷ ମଧ୍ୟରେ ଫେରିବା ଆବଶ୍ୟକ (ପୁଞ୍ଜି ସାମଗ୍ରୀ ତିନି ବର୍ଷରେ)।';
+
+  @override
+  String get mfgJobWorkSend => 'ଜବ୍ ୱର୍କକୁ ପଠାନ୍ତୁ';
+
+  @override
+  String get mfgJobWorkReceive => 'ଫେରସ୍ତ ଗ୍ରହଣ କରନ୍ତୁ';
+
+  @override
+  String get mfgJobWorkJobWorker => 'ଜବ୍ ୱର୍କର';
+
+  @override
+  String get mfgJobWorkProcess => 'ପ୍ରକ୍ରିୟା';
+
+  @override
+  String get mfgJobWorkSent => 'ପଠାଗଲା';
+
+  @override
+  String get mfgJobWorkPending => 'ଏପର୍ଯ୍ୟନ୍ତ ଜବ୍ ୱର୍କରଙ୍କ ପାଖରେ';
+
+  @override
+  String get mfgJobWorkReturnBy => 'ଫେରସ୍ତ ତାରିଖ';
+
+  @override
+  String get mfgJobWorkOverdue => 'ବିଳମ୍ବ';
+
+  @override
+  String get mfgJobWorkReceived => 'ପ୍ରାପ୍ତ ସାମଗ୍ରୀ';
+
+  @override
+  String get mfgJobWorkConsumed => 'ବ୍ୟବହୃତ କଞ୍ଚାମାଲ';
+
+  @override
+  String get mfgJobWorkCharges => 'ଜବ୍ ଶୁଳ୍କ (₹)';
+
+  @override
+  String get mfgJobWorkFrom => 'ଚାଲାଣରୁ';
+
+  @override
+  String get mfgJobWorkItc04 => 'ITC-04 (ଷାଣ୍ମାସିକ)';
+
+  @override
+  String get mfgJobWorkHalf => 'ଅର୍ଦ୍ଧବର୍ଷ';
+
+  @override
+  String get mfgJobWorkHalvesH1 => 'ଅପ୍ରେଲ–ସେପ୍ଟେମ୍ବର';
+
+  @override
+  String get mfgJobWorkHalvesH2 => 'ଅକ୍ଟୋବର–ମାର୍ଚ୍ଚ';
+
+  @override
+  String get mfgJobWorkSentTable => 'ପଠାଯାଇଥିବା ସାମଗ୍ରୀ';
+
+  @override
+  String get mfgJobWorkReceivedTable => 'ଫେରିଥିବା ସାମଗ୍ରୀ';
+
+  @override
+  String get mfgJobWorkPendingTable => 'ଜବ୍ ୱର୍କରଙ୍କ ପାଖରେ ବାକି';
+
+  @override
+  String get mfgJobWorkNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଜବ୍ ୱର୍କ ନାହିଁ।';
+
+  @override
+  String get mfgJobWorkCapitalGoods => 'ପୁଞ୍ଜି ସାମଗ୍ରୀ';
+
+  @override
+  String get mfgErrorsBomCycle =>
+      'ଏହା ଏକ ଚକ୍ର ସୃଷ୍ଟି କରେ: ସାମଗ୍ରୀକୁ ନିଜକୁ ହିଁ ଦରକାର ହେବ।';
+
+  @override
+  String get mfgErrorsBomEmpty => 'ଅତି କମରେ ଗୋଟିଏ କଞ୍ଚାମାଲ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get mfgErrorsInvalidOutputQty =>
+      'ଗୋଟିଏ ବ୍ୟାଚରେ କେତେ ତିଆରି ହୁଏ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get mfgErrorsDuplicateComponent => 'ଗୋଟିଏ କଞ୍ଚାମାଲ ଦୁଇଥର ଅଛି।';
+
+  @override
+  String get mfgErrorsUnknownWorkCentre => 'କାର୍ଯ୍ୟକେନ୍ଦ୍ର ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get mfgErrorsNoBom => 'ଏହି ସାମଗ୍ରୀର କୌଣସି ସକ୍ରିୟ ବିଓଏମ ନାହିଁ।';
+
+  @override
+  String get mfgErrorsBomArchived => 'ସେହି ବିଓଏମ ଆର୍କାଇଭ୍ ହୋଇଛି।';
+
+  @override
+  String get mfgErrorsOrderNotPlanned => 'କେବଳ ଯୋଜନାବଦ୍ଧ ଅର୍ଡର ଆରମ୍ଭ ହୋଇପାରିବ।';
+
+  @override
+  String get mfgErrorsOrderNotReleased => 'ପ୍ରଥମେ ଅର୍ଡର ଆରମ୍ଭ କରନ୍ତୁ।';
+
+  @override
+  String get mfgErrorsSupplierRequired =>
+      'କିଣିବାକୁ ଥିବା ସାମଗ୍ରୀ ପାଇଁ ଯୋଗାଣକାରୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get mfgErrorsRecipeMissing => 'ଗୋଟିଏ ରେସିପି ସାମଗ୍ରୀର ବିଓଏମ ନାହିଁ।';
+
+  @override
+  String get mfgErrorsUnknownJobWorker =>
+      'ଜବ୍ ୱର୍କର ଭାବେ ଯୋଗାଣକାରୀ ବା ଗ୍ରାହକ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get mfgErrorsUnknownChallan => 'ପଠାଯାଇଥିବା ଚାଲାଣ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get mfgErrorsChallanCancelled => 'ସେହି ଚାଲାଣ ବାତିଲ।';
+
+  @override
+  String get mfgErrorsItemNotSent => 'ଏହି ସାମଗ୍ରୀ ଏହି ଚାଲାଣରେ ପଠାଯାଇନଥିଲା।';
+
+  @override
+  String get mfgErrorsMoreThanSent => 'ଏହା ଜବ୍ ୱର୍କରଙ୍କ ପାଖରେ ବାକିଠାରୁ ଅଧିକ।';
+
+  @override
+  String get mfgErrorsChallanHasReceipts =>
+      'ଏହି ଚାଲାଣରେ ସାମଗ୍ରୀ ଫେରିଛି; ପ୍ରଥମେ ସେଗୁଡ଼ିକ ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get posBillingTitle => 'ବିଲିଂ';
+
+  @override
+  String get posBillingTerminal => 'କାଉଣ୍ଟର';
+
+  @override
+  String get posBillingChooseTerminal => 'କାଉଣ୍ଟର ଚୟନ କରନ୍ତୁ';
+
+  @override
+  String get posBillingOpenShift => 'ସିଫ୍ଟ ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String get posBillingOpeningCash => 'ପ୍ରାରମ୍ଭିକ ନଗଦ (₹)';
+
+  @override
+  String get posBillingCloseShift => 'ସିଫ୍ଟ ବନ୍ଦ କରନ୍ତୁ';
+
+  @override
+  String get posBillingCountedCash => 'ଗଣାଯାଇଥିବା ନଗଦ (₹)';
+
+  @override
+  String get posBillingExpected => 'ଆଶାକୃତ';
+
+  @override
+  String get posBillingDifference => 'ପାର୍ଥକ୍ୟ';
+
+  @override
+  String get posBillingSearch => 'ବାରକୋଡ୍ ସ୍କାନ୍ କରନ୍ତୁ ବା ସାମଗ୍ରୀ ଖୋଜନ୍ତୁ';
+
+  @override
+  String get posBillingCart => 'ବିଲ୍';
+
+  @override
+  String get posBillingEmpty => 'ବିଲ୍ ଆରମ୍ଭ କରିବାକୁ ସାମଗ୍ରୀ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get posBillingQty => 'ପରିମାଣ';
+
+  @override
+  String get posBillingPrice => 'ମୂଲ୍ୟ';
+
+  @override
+  String get posBillingAmount => 'ରାଶି';
+
+  @override
+  String get posBillingDiscount => 'ବିଲ୍ ରିହାତି (₹)';
+
+  @override
+  String get posBillingServiceCharge => 'ସେବା ଶୁଳ୍କ';
+
+  @override
+  String get posBillingCustomer => 'ଗ୍ରାହକଙ୍କ ମୋବାଇଲ୍ (ପଏଣ୍ଟ ପାଇଁ)';
+
+  @override
+  String get posBillingCustomerName => 'ନାମ';
+
+  @override
+  String posBillingPoints(String points) {
+    return '$points ପଏଣ୍ଟ';
+  }
+
+  @override
+  String get posBillingRedeem => 'ପଏଣ୍ଟ ବ୍ୟବହାର କରନ୍ତୁ';
+
+  @override
+  String posBillingRedeemable(String points, String value) {
+    return '$points ପଏଣ୍ଟ ପର୍ଯ୍ୟନ୍ତ (₹$value)';
+  }
+
+  @override
+  String get posBillingPayments => 'ପ୍ରଦାନ';
+
+  @override
+  String get posBillingModesCash => 'ନଗଦ';
+
+  @override
+  String get posBillingModesUpi => 'UPI';
+
+  @override
+  String get posBillingModesCard => 'କାର୍ଡ';
+
+  @override
+  String get posBillingModesCredit => 'ଉଧାରରେ';
+
+  @override
+  String get posBillingReference => 'ସନ୍ଦର୍ଭ';
+
+  @override
+  String get posBillingAddPayment => 'ପ୍ରଦାନ ଭାଗ କରନ୍ତୁ';
+
+  @override
+  String get posBillingPay => 'ବିଲ୍ ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ';
+
+  @override
+  String get posBillingTotal => 'ମୋଟ';
+
+  @override
+  String get posBillingChange => 'ଫେରାଇବାକୁ ଥିବା';
+
+  @override
+  String get posBillingDue => 'ଏପର୍ଯ୍ୟନ୍ତ ବାକି';
+
+  @override
+  String get posBillingTaxable => 'କରଯୋଗ୍ୟ';
+
+  @override
+  String get posBillingTax => 'ଜିଏସଟି';
+
+  @override
+  String get posBillingRoundOff => 'ରାଉଣ୍ଡ ଅଫ୍';
+
+  @override
+  String posBillingDone(String number) {
+    return 'ବିଲ୍ $number ସେଭ୍ ହେଲା';
+  }
+
+  @override
+  String get posBillingPrint => 'ରସିଦ ପ୍ରିଣ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String get posBillingNewBill => 'ନୂଆ ବିଲ୍';
+
+  @override
+  String get posBillingShiftTotals => 'ଏହି ସିଫ୍ଟ';
+
+  @override
+  String get posBillingBills => 'ବିଲ୍';
+
+  @override
+  String get posBillingDeviceTerminal =>
+      'ଏହି କାଉଣ୍ଟର ନିଜ ଡିଭାଇସରୁ ବିଲ୍ କରେ (ଅଫଲାଇନ୍ ଆପ୍)।';
+
+  @override
+  String get posTablesTitle => 'ଟେବୁଲ୍';
+
+  @override
+  String get posTablesFree => 'ଖାଲି';
+
+  @override
+  String get posTablesOccupied => 'ଭର୍ତ୍ତି';
+
+  @override
+  String get posTablesCovers => 'ଅତିଥି';
+
+  @override
+  String get posTablesOpen => 'ଅତିଥିଙ୍କୁ ବସାନ୍ତୁ';
+
+  @override
+  String get posTablesKot => 'ରୋଷେଇ ଘରକୁ ପଠାନ୍ତୁ (KOT)';
+
+  @override
+  String get posTablesAddItems => 'ସାମଗ୍ରୀ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get posTablesBill => 'ଟେବୁଲର ବିଲ୍ କରନ୍ତୁ';
+
+  @override
+  String get posTablesCancel => 'ଅର୍ଡର ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get posTablesKots => 'ରୋଷେଇ ଟିକେଟ୍';
+
+  @override
+  String get posTablesNote => 'ଟିପ୍ପଣୀ';
+
+  @override
+  String get posTablesNoTables => 'ପିଓଏସ ସେଟିଂସରେ ଟେବୁଲ୍ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get posKitchenTitle => 'ରୋଷେଇ ଘର';
+
+  @override
+  String get posKitchenSubtitle => 'ପ୍ରସ୍ତୁତ ଓ ପରିବେଷଣ ଅପେକ୍ଷାରେ ଥିବା ଟିକେଟ୍।';
+
+  @override
+  String get posKitchenStatusesNew => 'ନୂଆ';
+
+  @override
+  String get posKitchenStatusesPreparing => 'ପ୍ରସ୍ତୁତ ହେଉଛି';
+
+  @override
+  String get posKitchenStatusesReady => 'ପ୍ରସ୍ତୁତ';
+
+  @override
+  String get posKitchenStatusesServed => 'ପରିବେଷିତ';
+
+  @override
+  String get posKitchenStatusesCancelled => 'ବାତିଲ';
+
+  @override
+  String get posKitchenStart => 'ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String get posKitchenReady => 'ପ୍ରସ୍ତୁତ';
+
+  @override
+  String get posKitchenServed => 'ପରିବେଷିତ';
+
+  @override
+  String get posKitchenEmpty => 'କୌଣସି ଟିକେଟ୍ ଅପେକ୍ଷାରେ ନାହିଁ।';
+
+  @override
+  String posKitchenTable(String name) {
+    return 'ଟେବୁଲ୍ $name';
+  }
+
+  @override
+  String get posKitchenCounter => 'କାଉଣ୍ଟର';
+
+  @override
+  String get posBillsTitle => 'ପିଓଏସ ବିଲ୍';
+
+  @override
+  String get posBillsSubtitle => 'ଗୋଟିଏ ଦିନର ସମସ୍ତ କାଉଣ୍ଟରର ବିଲ୍।';
+
+  @override
+  String get posBillsDate => 'ତାରିଖ';
+
+  @override
+  String get posBillsNumber => 'ବିଲ୍ ନଂ';
+
+  @override
+  String get posBillsTime => 'ସମୟ';
+
+  @override
+  String get posBillsMode => 'ପ୍ରଦାନ ପଦ୍ଧତି';
+
+  @override
+  String get posBillsVoid => 'ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get posBillsVoided => 'ବାତିଲ';
+
+  @override
+  String get posBillsReason => 'କାରଣ';
+
+  @override
+  String get posBillsSummary => 'ଦିନର ସାରାଂଶ';
+
+  @override
+  String get posBillsTopItems => 'ସର୍ବାଧିକ ବିକ୍ରି';
+
+  @override
+  String get posBillsMismatch => 'ଡିଭାଇସର ମୋଟ ଭିନ୍ନ ଥିଲା';
+
+  @override
+  String get posBillsNone => 'ଏହି ଦିନ କୌଣସି ବିଲ୍ ନାହିଁ।';
+
+  @override
+  String get posSettingsTitle => 'ପିଓଏସ ଓ ରେଷ୍ଟୁରାଣ୍ଟ';
+
+  @override
+  String get posSettingsSubtitle =>
+      'ମୂଲ୍ୟ, ସେବା ଶୁଳ୍କ, ଲୟାଲଟି, କାଉଣ୍ଟର ଓ ଟେବୁଲ୍।';
+
+  @override
+  String get posSettingsPricesIncludeTax => 'ମୂଲ୍ୟରେ ଜିଏସଟି ଅନ୍ତର୍ଭୁକ୍ତ';
+
+  @override
+  String get posSettingsRestaurant => 'ରେଷ୍ଟୁରାଣ୍ଟ (ଟେବୁଲ୍ ଓ ରୋଷେଇ ଟିକେଟ୍)';
+
+  @override
+  String get posSettingsServiceChargePct => 'ସେବା ଶୁଳ୍କ %';
+
+  @override
+  String get posSettingsServiceChargeHint =>
+      'ଗ୍ରାହକଙ୍କ ପାଇଁ ଇଚ୍ଛାଧୀନ (CCPA ନିର୍ଦ୍ଦେଶିକା); ପ୍ରତ୍ୟେକ ବିଲରୁ ହଟାଯାଇପାରିବ।';
+
+  @override
+  String get posSettingsServiceChargeGst => 'ସେବା ଶୁଳ୍କରେ ଜିଏସଟି %';
+
+  @override
+  String get posSettingsLoyalty => 'ଲୟାଲଟି ପଏଣ୍ଟ';
+
+  @override
+  String get posSettingsLoyaltyEnabled => 'ଲୟାଲଟି ପଏଣ୍ଟ ଦିଅନ୍ତୁ';
+
+  @override
+  String get posSettingsPointsPer100 => 'ପ୍ରତି ₹100ରେ ପଏଣ୍ଟ';
+
+  @override
+  String get posSettingsPointValue => 'ଗୋଟିଏ ପଏଣ୍ଟର ମୂଲ୍ୟ (₹)';
+
+  @override
+  String get posSettingsMaxRedeem => 'ପଏଣ୍ଟରେ ଦେୟ ବିଲର ସର୍ବାଧିକ ଅଂଶ (%)';
+
+  @override
+  String get posSettingsFooter => 'ରସିଦ ଫୁଟର';
+
+  @override
+  String get posSettingsTerminals => 'କାଉଣ୍ଟର';
+
+  @override
+  String get posSettingsTerminalName => 'କାଉଣ୍ଟରର ନାମ';
+
+  @override
+  String get posSettingsWarehouse => 'ଠାରୁ ବିକ୍ରି';
+
+  @override
+  String get posSettingsDevice => 'ଅଫଲାଇନ୍ ଡିଭାଇସ୍';
+
+  @override
+  String get posSettingsNoDevice => 'କିଛି ନାହିଁ (ୱେବ୍ ବିଲିଂ)';
+
+  @override
+  String get posSettingsAddTerminal => 'କାଉଣ୍ଟର ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get posSettingsTables => 'ଟେବୁଲ୍';
+
+  @override
+  String get posSettingsTableName => 'ଟେବୁଲ୍';
+
+  @override
+  String get posSettingsArea => 'ଅଞ୍ଚଳ';
+
+  @override
+  String get posSettingsSeats => 'ଆସନ';
+
+  @override
+  String get posSettingsAddTable => 'ଟେବୁଲ୍ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get posSettingsSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get posReceiptTaxInvoice => 'ଟିକସ ଇନଭଏସ୍';
+
+  @override
+  String get posReceiptBillOfSupply => 'ନଗଦ ମେମୋ';
+
+  @override
+  String get posReceiptThanks => 'ଧନ୍ୟବାଦ! ପୁଣି ଆସନ୍ତୁ।';
+
+  @override
+  String posReceiptPointsEarned(String points, String balance) {
+    return 'ଅର୍ଜିତ ପଏଣ୍ଟ: $points · ବାକି $balance';
+  }
+
+  @override
+  String get posErrorsSessionNotOpen =>
+      'ପ୍ରଥମେ ଏହି କାଉଣ୍ଟରରେ ସିଫ୍ଟ ଆରମ୍ଭ କରନ୍ତୁ।';
+
+  @override
+  String get posErrorsSessionAlreadyOpen =>
+      'ଏହି କାଉଣ୍ଟରରେ ସିଫ୍ଟ ପୂର୍ବରୁ ଚାଲିଛି।';
+
+  @override
+  String get posErrorsSessionClosed => 'ସେହି ସିଫ୍ଟ ବନ୍ଦ।';
+
+  @override
+  String get posErrorsDeviceTerminal => 'ଏହି କାଉଣ୍ଟର ନିଜ ଡିଭାଇସରୁ ବିଲ୍ କରେ।';
+
+  @override
+  String get posErrorsTerminalOnOtherDevice => 'ଏହି କାଉଣ୍ଟର ଅନ୍ୟ ଡିଭାଇସର।';
+
+  @override
+  String get posErrorsTooManyPoints => 'ଏହି ବିଲରେ ବ୍ୟବହାରଯୋଗ୍ୟଠାରୁ ଅଧିକ ପଏଣ୍ଟ।';
+
+  @override
+  String get posErrorsLoyaltyNotAvailable =>
+      'ପ୍ରଥମେ ଗ୍ରାହକଙ୍କ ମୋବାଇଲ୍ ନମ୍ବର ଦିଅନ୍ତୁ।';
+
+  @override
+  String get posErrorsOverpaidNonCash =>
+      'UPI ଓ କାର୍ଡ ବାକି ରାଶିଠାରୁ ଅଧିକ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get posErrorsUnderpaid => 'ବିଲ୍ ସମ୍ପୂର୍ଣ୍ଣ ଦିଆଯାଇନାହିଁ।';
+
+  @override
+  String get posErrorsInvalidPayment => 'ପ୍ରଦାନ ରାଶି ଦିଅନ୍ତୁ।';
+
+  @override
+  String get posErrorsCustomerRequiredForCredit =>
+      'ଉଧାର ବିକ୍ରି ପାଇଁ ଗ୍ରାହକ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get posErrorsDiscountExceedsAmount => 'ରିହାତି ବିଲଠାରୁ ଅଧିକ।';
+
+  @override
+  String get posErrorsVoidSameDayOnly => 'କେବଳ ଆଜିର ବିଲ୍ ବାତିଲ କରାଯାଇପାରିବ।';
+
+  @override
+  String get posErrorsTableOccupied => 'ସେହି ଟେବୁଲରେ ପୂର୍ବରୁ ଅର୍ଡର ଅଛି।';
+
+  @override
+  String get posErrorsOrderNotOpen => 'ସେହି ଅର୍ଡର ବନ୍ଦ।';
+
+  @override
+  String get posErrorsKotServed => 'ପରିବେଷିତ ଟିକେଟ୍ ବାତିଲ ହୋଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get posErrorsOrderHasServedItems =>
+      'ସାମଗ୍ରୀ ପରିବେଷିତ ହୋଇସାରିଛି; ଏହା ବଦଳରେ ଅର୍ଡରର ବିଲ୍ କରନ୍ତୁ।';
+
+  @override
+  String get posErrorsBillNumberTaken => 'ସେହି ବିଲ୍ ନମ୍ବର ପୂର୍ବରୁ ବ୍ୟବହୃତ।';
+
+  @override
+  String get posErrorsInvalidPhone => '10 ଅଙ୍କର ମୋବାଇଲ୍ ନମ୍ବର ଦିଅନ୍ତୁ।';
+
+  @override
+  String get posErrorsNoLines => 'ଅତି କମରେ ଗୋଟିଏ ସାମଗ୍ରୀ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get posDeviceNoTerminal =>
+      'ଏହି ଡିଭାଇସର କୌଣସି ବିଲିଂ କାଉଣ୍ଟର ନାହିଁ। ୱେବରେ ପିଓଏସ ସେଟିଂସ ଖୋଲି ଏହି ଡିଭାଇସ ସହ ଏକ କାଉଣ୍ଟର ଯୋଡ଼ନ୍ତୁ, ତା\'ପରେ ସିଙ୍କ କରନ୍ତୁ।';
+
+  @override
+  String get posDeviceTodayBills => 'ଏହି ଡିଭାଇସରେ ଆଜିର ବିଲ୍';
+
+  @override
+  String get posDeviceWaiting => 'ଅପଲୋଡ୍ ଅପେକ୍ଷାରେ';
+
+  @override
+  String get posDeviceUploaded => 'ଅପଲୋଡ୍ ହେଲା';
+
+  @override
+  String posDeviceFailed(String error) {
+    return 'ଗ୍ରହଣ ହେଲା ନାହିଁ: $error';
+  }
+
+  @override
+  String posDeviceMismatch(String total) {
+    return 'ସର୍ଭର ମୋଟ $total';
+  }
+
+  @override
+  String get posDeviceOfflineNote =>
+      'ବିଲକୁ ଏହି ଡିଭାଇସରେ ନମ୍ବର ମିଳେ ଓ ଅନଲାଇନ୍ ହେଲେ ଅପଲୋଡ୍ ହୁଏ।';
+
+  @override
+  String get posDeviceNoFiscalYear =>
+      'ଆଜିର ତାରିଖ କୌଣସି ଆର୍ଥିକ ବର୍ଷରେ ନାହିଁ। ପ୍ରଥମେ କ୍ଲାଉଡ୍ ସହ ସିଙ୍କ କରନ୍ତୁ।';
+
+  @override
+  String get bankingAccountsTitle => 'ବ୍ୟାଙ୍କ';
+
+  @override
+  String get bankingAccountsSubtitle =>
+      'ଆପଣଙ୍କ ବ୍ୟାଙ୍କ ବିବରଣୀକୁ ହିସାବ ସହ ମେଳାନ୍ତୁ।';
+
+  @override
+  String get bankingAccountsBookBalance => 'ହିସାବ ଅନୁସାରେ';
+
+  @override
+  String get bankingAccountsStatementBalance => 'ବ୍ୟାଙ୍କ ଅନୁସାରେ';
+
+  @override
+  String bankingAccountsAsOf(String date) {
+    return '$dateରେ';
+  }
+
+  @override
+  String bankingAccountsUnmatched(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ମେଳାଇବାକୁ $countଟି ଧାଡ଼ି',
+      one: 'ମେଳାଇବାକୁ $countଟି ଧାଡ଼ି',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bankingAccountsAllMatched => 'ସବୁ ମେଳ ହେଲା';
+
+  @override
+  String get bankingAccountsNone =>
+      'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବ୍ୟାଙ୍କ ଆକାଉଣ୍ଟ ନାହିଁ। ଖାତା ତାଲିକାରେ Bank Accounts ଅଧୀନରେ ଖାତା ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get bankingAccountsReconcile => 'ମେଳାନ୍ତୁ';
+
+  @override
+  String get bankingAccountsNoStatement => 'ଏପର୍ଯ୍ୟନ୍ତ ବିବରଣୀ ନାହିଁ';
+
+  @override
+  String get bankingProfileTitle => 'ବ୍ୟାଙ୍କ ବିବରଣୀ';
+
+  @override
+  String get bankingProfileBankName => 'ବ୍ୟାଙ୍କ';
+
+  @override
+  String get bankingProfileLast4 => 'ଆକାଉଣ୍ଟ (ଶେଷ 4 ଅଙ୍କ)';
+
+  @override
+  String get bankingProfileIfsc => 'IFSC';
+
+  @override
+  String get bankingProfileSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get bankingImportTitle => 'ବିବରଣୀ ଆମଦାନି କରନ୍ତୁ';
+
+  @override
+  String get bankingImportHint =>
+      'ନେଟ୍ ବ୍ୟାଙ୍କିଂରୁ ବିବରଣୀ CSVରେ ଡାଉନଲୋଡ୍ କରନ୍ତୁ (Excelରୁ: Save As → CSV)। ସ୍ତମ୍ଭଗୁଡ଼ିକ ଶୀର୍ଷକରୁ ଚିହ୍ନଟ ହୁଏ, ତେଣୁ ଅଧିକାଂଶ ଭାରତୀୟ ବ୍ୟାଙ୍କ ଚାଲେ।';
+
+  @override
+  String get bankingImportFile => 'ବିବରଣୀ ଫାଇଲ୍ (CSV)';
+
+  @override
+  String get bankingImportButton => 'ଆମଦାନି କରନ୍ତୁ';
+
+  @override
+  String bankingImportDone(String added, String duplicates, String matched) {
+    return '$addedଟି ଧାଡ଼ି ଯୋଗ ହେଲା, $duplicatesଟି ପୂର୍ବରୁ ଥିଲା, $matchedଟି ସ୍ୱୟଂଚାଳିତ ମେଳ ହେଲା।';
+  }
+
+  @override
+  String get bankingFeedTitle => 'ବ୍ୟାଙ୍କ ଫିଡ୍';
+
+  @override
+  String get bankingFeedHint =>
+      'ଆପଣ ସମ୍ମତି ଦେବା ପରେ କାରବାର RBI ଆକାଉଣ୍ଟ ଆଗ୍ରିଗେଟର ବ୍ୟବସ୍ଥା ମାଧ୍ୟମରେ ଆସେ। ପ୍ରଦାନକାରୀ ପଞ୍ଜୀକୃତ ନହେବା ପର୍ଯ୍ୟନ୍ତ ସିମୁଲେଟର କାମ କରେ।';
+
+  @override
+  String get bankingFeedConnect => 'ସଂଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get bankingFeedFetch => 'ଏବେ ଆଣନ୍ତୁ';
+
+  @override
+  String get bankingFeedDisconnect => 'ସଂଯୋଗ ବିଚ୍ଛିନ୍ନ କରନ୍ତୁ';
+
+  @override
+  String get bankingFeedStatusesActive => 'ସଂଯୁକ୍ତ';
+
+  @override
+  String get bankingFeedStatusesPending => 'ସମ୍ମତି ଅପେକ୍ଷାରେ';
+
+  @override
+  String get bankingFeedStatusesRevoked => 'ବିଚ୍ଛିନ୍ନ';
+
+  @override
+  String bankingFeedFetched(String date) {
+    return '$date ପର୍ଯ୍ୟନ୍ତ ଅଣାଗଲା';
+  }
+
+  @override
+  String bankingFeedDone(String added, String matched) {
+    return '$addedଟି ନୂଆ କାରବାର, $matchedଟି ମେଳ ହେଲା।';
+  }
+
+  @override
+  String get bankingTabsOpen => 'ମେଳାଇବାକୁ';
+
+  @override
+  String get bankingTabsMatched => 'ମେଳ ହୋଇଛି';
+
+  @override
+  String get bankingTabsIgnored => 'ଉପେକ୍ଷିତ';
+
+  @override
+  String get bankingTabsBrs => 'ମେଳନ ବିବରଣୀ';
+
+  @override
+  String get bankingLinesDate => 'ତାରିଖ';
+
+  @override
+  String get bankingLinesDescription => 'ବିବରଣୀ';
+
+  @override
+  String get bankingLinesWithdrawal => 'ଉଠାଣ';
+
+  @override
+  String get bankingLinesDeposit => 'ଜମା';
+
+  @override
+  String get bankingLinesBalance => 'ବାକି';
+
+  @override
+  String get bankingLinesSuggestion => 'ଏହିପରି ଲାଗୁଛି';
+
+  @override
+  String get bankingLinesAccept => 'ମେଳାନ୍ତୁ';
+
+  @override
+  String get bankingLinesCreate => 'ଏଣ୍ଟ୍ରି ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String get bankingLinesIgnore => 'ଉପେକ୍ଷା କରନ୍ତୁ';
+
+  @override
+  String get bankingLinesByHand => 'ଏଣ୍ଟ୍ରି ଖୋଜନ୍ତୁ';
+
+  @override
+  String get bankingLinesUnmatch => 'ମେଳ ହଟାନ୍ତୁ';
+
+  @override
+  String get bankingLinesRestore => 'ପୁନଃସ୍ଥାପନ କରନ୍ତୁ';
+
+  @override
+  String get bankingLinesAccount => 'ଏହି ଖାତାରେ ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String get bankingLinesNarration => 'ବିବରଣୀ';
+
+  @override
+  String bankingLinesRule(String account) {
+    return 'ନିୟମ: $account';
+  }
+
+  @override
+  String get bankingLinesApplyRules => 'ନିୟମ ଅନୁସାରେ ସବୁ ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String bankingLinesRulesDone(String count) {
+    return '$countଟି ଏଣ୍ଟ୍ରି ପୋଷ୍ଟ ହେଲା।';
+  }
+
+  @override
+  String get bankingLinesNone => 'ଏଠାରେ କିଛି ନାହିଁ।';
+
+  @override
+  String bankingLinesEntries(String from, String to) {
+    return '$fromରୁ $to ପର୍ଯ୍ୟନ୍ତ ମେଳ ନଥିବା ଏଣ୍ଟ୍ରି';
+  }
+
+  @override
+  String get bankingLinesMatchSelected => 'ଚୟନିତଗୁଡ଼ିକ ମେଳାନ୍ତୁ';
+
+  @override
+  String bankingLinesSelectedTotal(String total, String amount) {
+    return '$amountରୁ $total ଚୟନିତ';
+  }
+
+  @override
+  String get bankingLinesReasonsAmount => 'ସମାନ ରାଶି';
+
+  @override
+  String get bankingLinesReasonsSameDay => 'ସମାନ ଦିନ';
+
+  @override
+  String get bankingLinesReasonsReference => 'ସମାନ ସନ୍ଦର୍ଭ';
+
+  @override
+  String get bankingLinesReasonsParty => 'ପକ୍ଷର ନାମ';
+
+  @override
+  String get bankingBrsAsOf => 'ଏହି ତାରିଖରେ';
+
+  @override
+  String get bankingBrsPerBooks => 'ହିସାବ ଅନୁସାରେ ବାକି';
+
+  @override
+  String get bankingBrsNotPresented =>
+      'ଯୋଗ: ଦିଆଯାଇଥିବା କିନ୍ତୁ ଏପର୍ଯ୍ୟନ୍ତ ଦାଖଲ ହୋଇନଥିବା ଚେକ୍';
+
+  @override
+  String get bankingBrsNotCredited =>
+      'ବାଦ୍: ବ୍ୟାଙ୍କ ଏପର୍ଯ୍ୟନ୍ତ ଜମା କରିନଥିବା ଜମା';
+
+  @override
+  String get bankingBrsBankDebits => 'ବାଦ୍: ହିସାବରେ ନଥିବା ବ୍ୟାଙ୍କ ଡେବିଟ୍';
+
+  @override
+  String get bankingBrsBankCredits => 'ଯୋଗ: ହିସାବରେ ନଥିବା ବ୍ୟାଙ୍କ କ୍ରେଡିଟ୍';
+
+  @override
+  String get bankingBrsPerBank => 'ବ୍ୟାଙ୍କ ଅନୁସାରେ ବାକି';
+
+  @override
+  String bankingBrsStatement(String date) {
+    return '$dateର ବିବରଣୀ ବାକି';
+  }
+
+  @override
+  String get bankingBrsDifference => 'ପାର୍ଥକ୍ୟ';
+
+  @override
+  String get bankingBrsBalanced => 'ମେଳ ହେଲା';
+
+  @override
+  String get bankingRulesTitle => 'ବ୍ୟାଙ୍କ ନିୟମ';
+
+  @override
+  String get bankingRulesSubtitle =>
+      'ଏହି ଶବ୍ଦ ଥିବା ବିବରଣୀ ଧାଡ଼ି ଗୋଟିଏ କ୍ଲିକରେ ଖାତାରେ ପୋଷ୍ଟ ହୁଏ (ବ୍ୟାଙ୍କ ଶୁଳ୍କ, ସୁଧ, ସ୍ଥାୟୀ ନିର୍ଦ୍ଦେଶ)।';
+
+  @override
+  String get bankingRulesContains => 'ବିବରଣୀରେ ଅଛି';
+
+  @override
+  String get bankingRulesDirection => 'ଟଙ୍କା';
+
+  @override
+  String get bankingRulesDirectionsIn => 'ଆସିଲା';
+
+  @override
+  String get bankingRulesDirectionsOut => 'ଗଲା';
+
+  @override
+  String get bankingRulesDirectionsAny => 'ଆସିଲା ବା ଗଲା';
+
+  @override
+  String get bankingRulesAccount => 'ଏଠାରେ ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String get bankingRulesNarration => 'ବିବରଣୀ';
+
+  @override
+  String get bankingRulesPriority => 'ପ୍ରାଥମିକତା';
+
+  @override
+  String get bankingRulesAdd => 'ନିୟମ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get bankingRulesSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get bankingSettlementsTitle => 'ଗେଟୱେ ସେଟଲମେଣ୍ଟ';
+
+  @override
+  String get bankingSettlementsSubtitle =>
+      'Razorpay, PhonePe, Paytm ଆଦିର ପ୍ରଦାନ: ସଂଗ୍ରହରୁ ଫେରସ୍ତ, ଶୁଳ୍କ ଓ ଶୁଳ୍କର ଜିଏସଟି ବାଦ୍, ବ୍ୟାଙ୍କରେ ଗୋଟିଏ ଜମା ଭାବେ।';
+
+  @override
+  String get bankingSettlementsProvider => 'ଗେଟୱେ';
+
+  @override
+  String get bankingSettlementsBank => 'ଜମା ହେଲା';
+
+  @override
+  String get bankingSettlementsClearing => 'ସଂଗ୍ରହ ଏଠାରେ ଲେଖାଯାଇଥିଲା';
+
+  @override
+  String get bankingSettlementsFile => 'ସେଟଲମେଣ୍ଟ ରିପୋର୍ଟ (CSV)';
+
+  @override
+  String get bankingSettlementsImport => 'ଆମଦାନି କରନ୍ତୁ';
+
+  @override
+  String bankingSettlementsDone(String posted, String skipped, String matched) {
+    return '$postedଟି ପ୍ରଦାନ ପୋଷ୍ଟ ହେଲା, $skippedଟି ପୂର୍ବରୁ ହୋଇଥିଲା, $matchedଟି ବ୍ୟାଙ୍କ ସହ ମେଳ ହେଲା।';
+  }
+
+  @override
+  String get bankingSettlementsSettlementId => 'ସେଟଲମେଣ୍ଟ';
+
+  @override
+  String get bankingSettlementsSettledOn => 'ସେଟଲ୍ ତାରିଖ';
+
+  @override
+  String get bankingSettlementsPayments => 'ପ୍ରଦାନ';
+
+  @override
+  String get bankingSettlementsGross => 'ସଂଗୃହୀତ';
+
+  @override
+  String get bankingSettlementsRefunds => 'ଫେରସ୍ତ';
+
+  @override
+  String get bankingSettlementsFees => 'ଶୁଳ୍କ';
+
+  @override
+  String get bankingSettlementsTax => 'ଶୁଳ୍କରେ ଜିଏସଟି';
+
+  @override
+  String get bankingSettlementsNet => 'ଦିଆଗଲା';
+
+  @override
+  String get bankingSettlementsMatched => 'ବ୍ୟାଙ୍କରେ';
+
+  @override
+  String get bankingSettlementsNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସେଟଲମେଣ୍ଟ ନାହିଁ।';
+
+  @override
+  String get bankingErrorsNoHeader =>
+      'ଶୀର୍ଷକ ଧାଡ଼ି ମିଳିଲା ନାହିଁ। ସ୍ତମ୍ଭ ଶୀର୍ଷକ ସହ ବିବରଣୀକୁ CSV ଭାବେ ସେଭ୍ କରନ୍ତୁ।';
+
+  @override
+  String get bankingErrorsNoRows => 'ଫାଇଲରେ କୌଣସି କାରବାର ମିଳିଲା ନାହିଁ।';
+
+  @override
+  String get bankingErrorsBadAmount => 'ଫାଇଲର ଗୋଟିଏ ରାଶି ପଢ଼ିହେଲା ନାହିଁ।';
+
+  @override
+  String get bankingErrorsUnknownFormat =>
+      'ଏହା ସେଟଲମେଣ୍ଟ ରିପୋର୍ଟ ପରି ଲାଗୁନାହିଁ (settlement id, amount ଓ fee ସ୍ତମ୍ଭ ଦରକାର)।';
+
+  @override
+  String get bankingErrorsInvalidFile => 'ଫାଇଲ୍ ପଢ଼ିହେଲା ନାହିଁ।';
+
+  @override
+  String get bankingErrorsNotABankAccount =>
+      'Bank Accounts ଅଧୀନର ଖାତା ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get bankingErrorsFeedNotConnected =>
+      'ପ୍ରଥମେ ବ୍ୟାଙ୍କ ଫିଡ୍ ସଂଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get bankingErrorsLineAlreadyMatched =>
+      'ସେହି ଧାଡ଼ି ପୂର୍ବରୁ ମେଳ ହୋଇସାରିଛି।';
+
+  @override
+  String get bankingErrorsVoucherNotOpen =>
+      'ସେହି ଏଣ୍ଟ୍ରି ପୂର୍ବରୁ ମେଳ ହୋଇଛି ବା ବାତିଲ।';
+
+  @override
+  String get bankingErrorsWrongDirection =>
+      'ଆସିଥିବା ଟଙ୍କା କେବଳ ପ୍ରାପ୍ତି ସହ, ଯାଇଥିବା ଟଙ୍କା କେବଳ ଦେୟ ସହ ମେଳ ହୁଏ।';
+
+  @override
+  String get bankingErrorsAmountsDiffer =>
+      'ଏଣ୍ଟ୍ରିଗୁଡ଼ିକର ମୋଟ ଧାଡ଼ିର ରାଶି ସହ ସମାନ ନୁହେଁ।';
+
+  @override
+  String get bankingErrorsSameAccount => 'ଭିନ୍ନ ଖାତା ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get bankingErrorsInvalidIfsc => 'ବୈଧ IFSC ଦିଅନ୍ତୁ।';
+
+  @override
+  String get assetsRegisterTitle => 'ସ୍ଥାୟୀ ସମ୍ପତ୍ତି';
+
+  @override
+  String get assetsRegisterSubtitle =>
+      'ରେଜିଷ୍ଟର, କମ୍ପାନୀ ଆଇନ ଅନୁସାରେ ଅବକ୍ଷୟ ଓ ଆୟକର ବ୍ଲକ୍ ତାଲିକା।';
+
+  @override
+  String get assetsRegisterNew => 'ସମ୍ପତ୍ତି ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get assetsRegisterCode => 'କୋଡ୍';
+
+  @override
+  String get assetsRegisterName => 'ସମ୍ପତ୍ତି';
+
+  @override
+  String get assetsRegisterClass => 'ଶ୍ରେଣୀ';
+
+  @override
+  String get assetsRegisterPurchased => 'କିଣାଗଲା';
+
+  @override
+  String get assetsRegisterPutToUse => 'ଠାରୁ ବ୍ୟବହାରରେ';
+
+  @override
+  String get assetsRegisterCost => 'ମୂଲ୍ୟ';
+
+  @override
+  String get assetsRegisterAccumulated => 'ଆଜି ପର୍ଯ୍ୟନ୍ତ ଅବକ୍ଷୟ';
+
+  @override
+  String get assetsRegisterBookValue => 'ଖାତା ମୂଲ୍ୟ';
+
+  @override
+  String get assetsRegisterStatus => 'ସ୍ଥିତି';
+
+  @override
+  String get assetsRegisterStatusesActive => 'ବ୍ୟବହାରରେ';
+
+  @override
+  String get assetsRegisterStatusesDisposed => 'ବିକ୍ରି / ବାତିଲ';
+
+  @override
+  String get assetsRegisterLocation => 'ସ୍ଥାନ';
+
+  @override
+  String get assetsRegisterSerialNo => 'କ୍ରମିକ ନଂ';
+
+  @override
+  String get assetsRegisterCustodian => 'କାହା ପାଖରେ';
+
+  @override
+  String get assetsRegisterNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସମ୍ପତ୍ତି ନାହିଁ।';
+
+  @override
+  String get assetsClassesTitle => 'ସମ୍ପତ୍ତି ଶ୍ରେଣୀ';
+
+  @override
+  String get assetsClassesPresets => 'ମାନକ ଶ୍ରେଣୀ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get assetsClassesPreset => 'ଶ୍ରେଣୀ';
+
+  @override
+  String get assetsClassesAdd => 'ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get assetsClassesCustom => 'ବା ନିଜେ ବ୍ୟାଖ୍ୟା କରନ୍ତୁ';
+
+  @override
+  String get assetsClassesName => 'ନାମ';
+
+  @override
+  String get assetsClassesMethod => 'ପଦ୍ଧତି';
+
+  @override
+  String get assetsClassesMethodsSlm => 'ସରଳ ରେଖା';
+
+  @override
+  String get assetsClassesMethodsWdv => 'ହ୍ରାସମାନ ମୂଲ୍ୟ (WDV)';
+
+  @override
+  String get assetsClassesLife => 'ଉପଯୋଗୀ ଆୟୁ (ବର୍ଷ)';
+
+  @override
+  String get assetsClassesResidual => 'ଅବଶିଷ୍ଟ ମୂଲ୍ୟ %';
+
+  @override
+  String get assetsClassesItBlock => 'ଆୟକର ବ୍ଲକ୍';
+
+  @override
+  String get assetsClassesItRate => 'ଟିକସ ହାର %';
+
+  @override
+  String get assetsClassesBlocksBuilding => 'ଅଟ୍ଟାଳିକା';
+
+  @override
+  String get assetsClassesBlocksPlantMachinery => 'ପ୍ଲାଣ୍ଟ ଓ ଯନ୍ତ୍ରପାତି';
+
+  @override
+  String get assetsClassesBlocksFurniture => 'ଆସବାବପତ୍ର ଓ ଫିଟିଂସ';
+
+  @override
+  String get assetsClassesBlocksComputers => 'କମ୍ପ୍ୟୁଟର ଓ ସଫ୍ଟୱେର';
+
+  @override
+  String get assetsClassesBlocksIntangibles => 'ଅମୂର୍ତ୍ତ ସମ୍ପତ୍ତି';
+
+  @override
+  String get assetsFormAcquisition => 'କିପରି ଆସିଲା';
+
+  @override
+  String get assetsFormAcquisitionsSupplier => 'ଉଧାରରେ କିଣାଗଲା';
+
+  @override
+  String get assetsFormAcquisitionsPaid => 'ନଗଦ ବା ବ୍ୟାଙ୍କରୁ ଦିଆଗଲା';
+
+  @override
+  String get assetsFormAcquisitionsOpening => 'ପୂର୍ବରୁ ହିସାବରେ (ଅଣାଯାଇଥିବା)';
+
+  @override
+  String get assetsFormSupplier => 'ଯୋଗାଣକାରୀ';
+
+  @override
+  String get assetsFormPaidFrom => 'ଠାରୁ ଦିଆଗଲା';
+
+  @override
+  String get assetsFormGstRate => 'ଜିଏସଟି ହାର % (ଇନପୁଟ୍ କ୍ରେଡିଟ୍ ନିଆଗଲା)';
+
+  @override
+  String get assetsFormSupplierGstin => 'ଯୋଗାଣକାରୀଙ୍କ ଜିଏସଟିଆଇଏନ୍';
+
+  @override
+  String get assetsFormInvoiceRef => 'ବିଲ୍ ନଂ';
+
+  @override
+  String get assetsFormOpeningAccumulated => 'ପୂର୍ବରୁ ନିଆଯାଇଥିବା ଅବକ୍ଷୟ';
+
+  @override
+  String get assetsFormNotes => 'ଟିପ୍ପଣୀ';
+
+  @override
+  String get assetsFormSave => 'ସମ୍ପତ୍ତି ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get assetsDetailHistory => 'ନିଆଯାଇଥିବା ଅବକ୍ଷୟ';
+
+  @override
+  String get assetsDetailPeriod => 'ଅବଧି';
+
+  @override
+  String get assetsDetailDays => 'ଦିନ';
+
+  @override
+  String get assetsDetailVoucher => 'ଏଣ୍ଟ୍ରି';
+
+  @override
+  String get assetsDetailDispose => 'ବିକ୍ରି ବା ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get assetsDetailDisposeDate => 'ତାରିଖ';
+
+  @override
+  String get assetsDetailSaleValue => 'ବିକ୍ରୟ ମୂଲ୍ୟ (₹, ବାତିଲ ହେଲେ 0)';
+
+  @override
+  String get assetsDetailReceivedIn => 'ମିଳିଲା';
+
+  @override
+  String get assetsDetailSaleGst => 'ବିକ୍ରୟରେ ଜିଏସଟି %';
+
+  @override
+  String get assetsDetailBuyerState =>
+      'କ୍ରେତାଙ୍କ ରାଜ୍ୟ (ଆପଣଙ୍କ ରାଜ୍ୟ ବାହାରେ ହେଲେ)';
+
+  @override
+  String get assetsDetailDisposeButton => 'ବିକ୍ରୟ ଲେଖନ୍ତୁ';
+
+  @override
+  String assetsDetailDisposed(String date, String value) {
+    return '$dateରେ $valueରେ ବିକ୍ରି';
+  }
+
+  @override
+  String get assetsDetailProfit => 'ବିକ୍ରୟରେ ଲାଭ';
+
+  @override
+  String get assetsDetailLoss => 'ବିକ୍ରୟରେ କ୍ଷତି';
+
+  @override
+  String get assetsDetailPurchase => 'କ୍ରୟ ଏଣ୍ଟ୍ରି';
+
+  @override
+  String get assetsDepreciationTitle => 'ଅବକ୍ଷୟ';
+
+  @override
+  String get assetsDepreciationSubtitle =>
+      'ଗୋଟିଏ ମାସ, ତ୍ରୈମାସିକ ବା ବର୍ଷର ଅବକ୍ଷୟ ନିଅନ୍ତୁ। ପ୍ରତ୍ୟେକ ସମ୍ପତ୍ତି ଶେଷ ଥର ଯେଉଁଠି ରହିଥିଲା ସେଠାରୁ ଚାଲେ।';
+
+  @override
+  String get assetsDepreciationFrom => 'ଠାରୁ';
+
+  @override
+  String get assetsDepreciationTo => 'ପର୍ଯ୍ୟନ୍ତ';
+
+  @override
+  String get assetsDepreciationPreview => 'ହିସାବ କରନ୍ତୁ';
+
+  @override
+  String get assetsDepreciationPost => 'ଅବକ୍ଷୟ ପୋଷ୍ଟ କରନ୍ତୁ';
+
+  @override
+  String get assetsDepreciationTotal => 'ମୋଟ';
+
+  @override
+  String get assetsDepreciationRuns => 'ଏଣ୍ଟ୍ରି';
+
+  @override
+  String get assetsDepreciationNone => 'ଏହି ଅବଧିରେ ନେବାକୁ କିଛି ନାହିଁ।';
+
+  @override
+  String get assetsDepreciationCancel => 'ଏଣ୍ଟ୍ରି ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String assetsDepreciationAssets(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countଟି ସମ୍ପତ୍ତି',
+      one: '$countଟି ସମ୍ପତ୍ତି',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assetsItTitle => 'ଆୟକର ଅବକ୍ଷୟ';
+
+  @override
+  String get assetsItSubtitle =>
+      'ବ୍ଲକ୍ ଅନୁସାରେ, ଟିକସ ଅଡିଟ୍ ରିପୋର୍ଟ ପରି (ଫର୍ମ 3CD, ଧାରା 18)। 180 ଦିନରୁ କମ୍ ବ୍ୟବହୃତ ଯୋଗରେ ଅଧା ହାର।';
+
+  @override
+  String get assetsItFy => 'ବର୍ଷ';
+
+  @override
+  String get assetsItBlock => 'ବ୍ଲକ୍';
+
+  @override
+  String get assetsItRate => 'ହାର';
+
+  @override
+  String get assetsItOpening => 'ପ୍ରାରମ୍ଭିକ WDV';
+
+  @override
+  String get assetsItAddFull => 'ଯୋଗ (180 ଦିନ ବା ଅଧିକ)';
+
+  @override
+  String get assetsItAddHalf => 'ଯୋଗ (180 ଦିନରୁ କମ୍)';
+
+  @override
+  String get assetsItSales => 'ବିକ୍ରୟ';
+
+  @override
+  String get assetsItDepreciation => 'ଅବକ୍ଷୟ';
+
+  @override
+  String get assetsItClosing => 'ଅନ୍ତିମ WDV';
+
+  @override
+  String get assetsItGain => 'ସ୍ୱଳ୍ପକାଳୀନ ଲାଭ';
+
+  @override
+  String get assetsItLoss => 'ସ୍ୱଳ୍ପକାଳୀନ କ୍ଷତି';
+
+  @override
+  String get assetsItOpeningTitle => 'ପ୍ରାରମ୍ଭିକ ହ୍ରାସମାନ ମୂଲ୍ୟ';
+
+  @override
+  String get assetsItOpeningHint =>
+      'ଆପଣଙ୍କ ଶେଷ ଟିକସ ରିଟର୍ଣ୍ଣରୁ ପ୍ରଥମ ବର୍ଷ ଆରମ୍ଭରେ ପ୍ରତ୍ୟେକ ବ୍ଲକର WDV ଦିଅନ୍ତୁ; ପରବର୍ତ୍ତୀ ବର୍ଷ ସ୍ୱୟଂଚାଳିତ ଆଗକୁ ଯାଏ।';
+
+  @override
+  String get assetsItSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get assetsItTotal => 'ମୋଟ';
+
+  @override
+  String get assetsItNone => 'ଏହି ବର୍ଷ କୌଣସି ସମ୍ପତ୍ତି ନାହିଁ।';
+
+  @override
+  String get assetsErrorsClassExists => 'ସେହି ଶ୍ରେଣୀ ପୂର୍ବରୁ ଅଛି।';
+
+  @override
+  String get assetsErrorsClassIncomplete =>
+      'ନାମ, ଆୟୁ ଓ ଟିକସ ବ୍ଲକ୍ ପୂରଣ କରନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsUnknownPreset => 'ଶ୍ରେଣୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsInvalidLife => 'ଉପଯୋଗୀ ଆୟୁ ବର୍ଷରେ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsInvalidResidual =>
+      'ହ୍ରାସମାନ ମୂଲ୍ୟ ପଦ୍ଧତି ପାଇଁ ଅବଶିଷ୍ଟ ମୂଲ୍ୟ 0%ରୁ ଅଧିକ ଦରକାର।';
+
+  @override
+  String get assetsErrorsUnknownClass => 'ଶ୍ରେଣୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsClassArchived => 'ସେହି ଶ୍ରେଣୀ ଆର୍କାଇଭ୍ ହୋଇଛି।';
+
+  @override
+  String get assetsErrorsInvalidCost => 'ମୂଲ୍ୟ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsUsedBeforeBought =>
+      'କିଣିବା ପୂର୍ବରୁ ବ୍ୟବହାରରେ ରହିପାରିବ ନାହିଁ।';
+
+  @override
+  String get assetsErrorsAccountRequired => 'ଖାତା ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsNotASupplier => 'ଯୋଗାଣକାରୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsNotCashOrBank => 'ନଗଦ ବା ବ୍ୟାଙ୍କ ଖାତା ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsSupplierGstinRequired =>
+      'ଇନପୁଟ୍ କ୍ରେଡିଟ୍ ନେବାକୁ ଯୋଗାଣକାରୀଙ୍କ ଜିଏସଟିଆଇଏନ୍ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsPeriodCrossesYear =>
+      'ଅବଧି ଗୋଟିଏ ଆର୍ଥିକ ବର୍ଷ ମଧ୍ୟରେ ରହିବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get assetsErrorsNothingToDepreciate => 'ଏହି ଅବଧିରେ ନେବାକୁ କିଛି ନାହିଁ।';
+
+  @override
+  String get assetsErrorsLaterRunExists =>
+      'ପରବର୍ତ୍ତୀ ଏଣ୍ଟ୍ରି ଏହି ସମ୍ପତ୍ତିର ଅବକ୍ଷୟ ନିଏ; ପ୍ରଥମେ ତାହା ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsAssetDisposed =>
+      'ଏହି ଏଣ୍ଟ୍ରିର ଗୋଟିଏ ସମ୍ପତ୍ତି ବିକ୍ରି ହୋଇସାରିଛି।';
+
+  @override
+  String get assetsErrorsAlreadyDisposed =>
+      'ଏହି ସମ୍ପତ୍ତି ପୂର୍ବରୁ ବିକ୍ରି ହୋଇସାରିଛି।';
+
+  @override
+  String get assetsErrorsSoldBeforeUse => 'ବିକ୍ରୟ ତାରିଖ ବ୍ୟବହାର ଆରମ୍ଭ ପୂର୍ବର।';
+
+  @override
+  String get assetsErrorsDepreciatedPastSale =>
+      'ବିକ୍ରୟ ତାରିଖ ପରେ ମଧ୍ୟ ଅବକ୍ଷୟ ନିଆଯାଇଛି; ପ୍ରଥମେ ସେହି ଏଣ୍ଟ୍ରି ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get assetsErrorsInvalidDepreciation => 'ଅବକ୍ଷୟ ହିସାବ ହୋଇପାରିଲା ନାହିଁ।';
+
+  @override
+  String get assetsErrorsInvalidFy => 'ବର୍ଷ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get expensesClaimsTitle => 'ଖର୍ଚ୍ଚ ଦାବି';
+
+  @override
+  String get expensesClaimsSubtitle =>
+      'କର୍ମଚାରୀମାନେ କରିଥିବା ଖର୍ଚ୍ଚର ଦାବି କରନ୍ତି; ଅନୁମୋଦନରେ ତାହା ହିସାବରେ ଉଠେ (ଯେଉଁଠି ଅନୁମତି ସେଠାରେ ଜିଏସଟି କ୍ରେଡିଟ୍ ସହ) ଓ ପ୍ରଦାନରେ ସମାଧାନ ହୁଏ।';
+
+  @override
+  String get expensesClaimsNew => 'ନୂଆ ଦାବି';
+
+  @override
+  String get expensesClaimsNumber => 'ଦାବି';
+
+  @override
+  String get expensesClaimsEmployee => 'କର୍ମଚାରୀ';
+
+  @override
+  String get expensesClaimsDate => 'ତାରିଖ';
+
+  @override
+  String get expensesClaimsClaimTitle => 'ଉଦ୍ଦେଶ୍ୟ';
+
+  @override
+  String get expensesClaimsTotal => 'ରାଶି';
+
+  @override
+  String get expensesClaimsItc => 'ଜିଏସଟି କ୍ରେଡିଟ୍';
+
+  @override
+  String get expensesClaimsStatus => 'ସ୍ଥିତି';
+
+  @override
+  String get expensesClaimsStatusesDraft => 'ଡ୍ରାଫ୍ଟ';
+
+  @override
+  String get expensesClaimsStatusesSubmitted => 'ଅନୁମୋଦନ ଅପେକ୍ଷାରେ';
+
+  @override
+  String get expensesClaimsStatusesApproved => 'ଅନୁମୋଦିତ';
+
+  @override
+  String get expensesClaimsStatusesRejected => 'ପ୍ରତ୍ୟାଖ୍ୟାତ';
+
+  @override
+  String get expensesClaimsStatusesPaid => 'ଦିଆଗଲା';
+
+  @override
+  String get expensesClaimsStatusesCancelled => 'ବାତିଲ';
+
+  @override
+  String get expensesClaimsWaiting => 'ଅନୁମୋଦନ ଅପେକ୍ଷାରେ';
+
+  @override
+  String get expensesClaimsToPay => 'ଅନୁମୋଦିତ, ଦେବାକୁ ବାକି';
+
+  @override
+  String get expensesClaimsNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଦାବି ନାହିଁ।';
+
+  @override
+  String get expensesClaimsAll => 'ସମସ୍ତ';
+
+  @override
+  String get expensesFormTitle => 'ଖର୍ଚ୍ଚ ଦାବି';
+
+  @override
+  String get expensesFormProject => 'ପ୍ରକଳ୍ପ';
+
+  @override
+  String get expensesFormLines => 'ଖର୍ଚ୍ଚ';
+
+  @override
+  String get expensesFormCategory => 'ଶ୍ରେଣୀ';
+
+  @override
+  String get expensesFormDescription => 'ବିବରଣୀ';
+
+  @override
+  String get expensesFormAmount => 'ରାଶି (₹)';
+
+  @override
+  String get expensesFormGstRate => 'ଜିଏସଟି %';
+
+  @override
+  String get expensesFormVendor => 'ବିକ୍ରେତା';
+
+  @override
+  String get expensesFormVendorGstin => 'ବିକ୍ରେତାଙ୍କ ଜିଏସଟିଆଇଏନ୍';
+
+  @override
+  String get expensesFormInvoiceNo => 'ବିଲ୍ ନଂ';
+
+  @override
+  String get expensesFormReceipt => 'ରସିଦ';
+
+  @override
+  String get expensesFormUpload => 'ସଂଲଗ୍ନ କରନ୍ତୁ';
+
+  @override
+  String get expensesFormRead => 'ରସିଦ ପଢ଼ନ୍ତୁ';
+
+  @override
+  String get expensesFormReading => 'ପଢ଼ାଯାଉଛି…';
+
+  @override
+  String get expensesFormReadDone => 'ରସିଦରୁ ପୂରଣ ହେଲା। ଦୟାକରି ଯାଞ୍ଚ କରନ୍ତୁ।';
+
+  @override
+  String get expensesFormReadNone =>
+      'ଏହି ରସିଦ ପଢ଼ିହେଲା ନାହିଁ; ଦୟାକରି ବିବରଣୀ ଟାଇପ୍ କରନ୍ତୁ।';
+
+  @override
+  String get expensesFormReadDemo =>
+      'ସ୍ୱୟଂଚାଳିତ ପଢ଼ିବା ସେଟ୍ ହୋଇନାହିଁ; ଦୟାକରି ବିବରଣୀ ଟାଇପ୍ କରନ୍ତୁ।';
+
+  @override
+  String get expensesFormAddLine => 'ଖର୍ଚ୍ଚ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get expensesFormSaveDraft => 'ଡ୍ରାଫ୍ଟ ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get expensesFormSubmit => 'ଅନୁମୋଦନ ପାଇଁ ଦାଖଲ କରନ୍ତୁ';
+
+  @override
+  String get expensesFormItcHint =>
+      'ବିଲ୍ କମ୍ପାନୀ ନାମରେ ବିକ୍ରେତାଙ୍କ ଜିଏସଟିଆଇଏନ୍ ସହ ଟିକସ ଇନଭଏସ୍ ହେଲେ ଓ ଶ୍ରେଣୀ ଅନୁମତି ଦେଲେ ଜିଏସଟି କ୍ରେଡିଟ୍ ନିଆଯାଏ।';
+
+  @override
+  String get expensesDetailApprove => 'ଅନୁମୋଦନ କରନ୍ତୁ';
+
+  @override
+  String get expensesDetailReject => 'ପ୍ରତ୍ୟାଖ୍ୟାନ କରନ୍ତୁ';
+
+  @override
+  String get expensesDetailReason => 'କାରଣ';
+
+  @override
+  String get expensesDetailPay => 'ଦିଅନ୍ତୁ';
+
+  @override
+  String get expensesDetailPayFrom => 'ଠାରୁ ଦିଅନ୍ତୁ';
+
+  @override
+  String get expensesDetailPaidOn => 'ପ୍ରଦାନ ତାରିଖ';
+
+  @override
+  String get expensesDetailEdit => 'ସମ୍ପାଦନ କରନ୍ତୁ';
+
+  @override
+  String get expensesDetailSubmit => 'ଦାଖଲ କରନ୍ତୁ';
+
+  @override
+  String get expensesDetailCancel => 'ଦାବି ବାତିଲ କରନ୍ତୁ';
+
+  @override
+  String get expensesDetailVoucher => 'ଖର୍ଚ୍ଚ ଏଣ୍ଟ୍ରି';
+
+  @override
+  String get expensesDetailPaymentVoucher => 'ପ୍ରଦାନ';
+
+  @override
+  String expensesDetailRejected(String reason) {
+    return 'ପ୍ରତ୍ୟାଖ୍ୟାତ: $reason';
+  }
+
+  @override
+  String get expensesDetailReceipt => 'ରସିଦ ଦେଖନ୍ତୁ';
+
+  @override
+  String get expensesCategoriesTitle => 'ଖର୍ଚ୍ଚ ଶ୍ରେଣୀ';
+
+  @override
+  String get expensesCategoriesSubtitle =>
+      'ପ୍ରତ୍ୟେକ ପ୍ରକାର ଖର୍ଚ୍ଚ କେଉଁ ଖାତାକୁ ଯାଏ, ସୀମା, ଓ ଜିଏସଟି କ୍ରେଡିଟ୍ ଅବରୁଦ୍ଧ କି (ଧାରା 17(5))।';
+
+  @override
+  String get expensesCategoriesName => 'ଶ୍ରେଣୀ';
+
+  @override
+  String get expensesCategoriesAccount => 'ଖାତା';
+
+  @override
+  String get expensesCategoriesBlocked => 'ଜିଏସଟି କ୍ରେଡିଟ୍ ନାହିଁ';
+
+  @override
+  String get expensesCategoriesLimit => 'ପ୍ରତି ଦାବି ସୀମା (₹)';
+
+  @override
+  String get expensesCategoriesReceiptAbove =>
+      'ଏହାଠାରୁ ଅଧିକ ହେଲେ ରସିଦ ଦରକାର (₹)';
+
+  @override
+  String get expensesCategoriesAdd => 'ଶ୍ରେଣୀ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get expensesCategoriesSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get expensesErrorsNoLines => 'ଅତି କମରେ ଗୋଟିଏ ଖର୍ଚ୍ଚ ଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsUnknownCategory => 'ଶ୍ରେଣୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsCategoryArchived => 'ସେହି ଶ୍ରେଣୀ ଆର୍କାଇଭ୍ ହୋଇଛି।';
+
+  @override
+  String get expensesErrorsInvalidAmount => 'ରାଶି ଦିଅନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsReceiptRequired => 'ଏହି ଖର୍ଚ୍ଚର ରସିଦ ସଂଲଗ୍ନ କରନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsOverLimit => 'ଏହା ଶ୍ରେଣୀର ପ୍ରତି ଦାବି ସୀମାଠାରୁ ଅଧିକ।';
+
+  @override
+  String get expensesErrorsInvalidGstin => 'ବିକ୍ରେତାଙ୍କ ଜିଏସଟିଆଇଏନ୍ ବୈଧ ନୁହେଁ।';
+
+  @override
+  String get expensesErrorsUnknownEmployee => 'କର୍ମଚାରୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsUnknownProject => 'ପ୍ରକଳ୍ପ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsClaimLocked =>
+      'କେବଳ ଡ୍ରାଫ୍ଟ ବା ପ୍ରତ୍ୟାଖ୍ୟାତ ଦାବି ବଦଳାଯାଇପାରିବ।';
+
+  @override
+  String get expensesErrorsClaimNotSubmitted =>
+      'ଦାବିଟି ଅନୁମୋଦନ ଅପେକ୍ଷାରେ ନାହିଁ।';
+
+  @override
+  String get expensesErrorsClaimNotApproved => 'ପ୍ରଥମେ ଦାବି ଅନୁମୋଦନ କରନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsClaimPaid =>
+      'ଦିଆଯାଇଥିବା ଦାବି ବାତିଲ ହୋଇପାରିବ ନାହିଁ; ପ୍ରଥମେ ପ୍ରଦାନ ବାତିଲ କରନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsPaidBeforeClaim => 'ପ୍ରଦାନ ତାରିଖ ଦାବି ପୂର୍ବର।';
+
+  @override
+  String get expensesErrorsCategoryExists => 'ସେହି ଶ୍ରେଣୀ ପୂର୍ବରୁ ଅଛି।';
+
+  @override
+  String get expensesErrorsNotAnExpenseAccount => 'ଖର୍ଚ୍ଚ ଖାତା ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsFileType =>
+      'ଫଟୋ (JPG, PNG, WebP) ବା PDF ସଂଲଗ୍ନ କରନ୍ତୁ।';
+
+  @override
+  String get expensesErrorsFileTooLarge => 'ଫାଇଲ୍ 5 MBରୁ ବଡ଼।';
+
+  @override
+  String get expensesErrorsFileEmpty => 'ଫାଇଲ୍ ଖାଲି।';
+
+  @override
+  String get projectsListTitle => 'ପ୍ରକଳ୍ପ';
+
+  @override
+  String get projectsListSubtitle =>
+      'ପ୍ରତ୍ୟେକ କାମର କାର୍ଯ୍ୟ, ସମୟ, ଖର୍ଚ୍ଚ ଓ ବିଲିଂ।';
+
+  @override
+  String get projectsListNew => 'ନୂଆ ପ୍ରକଳ୍ପ';
+
+  @override
+  String get projectsListCode => 'କୋଡ୍';
+
+  @override
+  String get projectsListName => 'ପ୍ରକଳ୍ପ';
+
+  @override
+  String get projectsListCustomer => 'ଗ୍ରାହକ';
+
+  @override
+  String get projectsListBilling => 'ବିଲିଂ';
+
+  @override
+  String get projectsListBillingsFixed => 'ନିର୍ଦ୍ଦିଷ୍ଟ ମୂଲ୍ୟ';
+
+  @override
+  String get projectsListBillingsTimeMaterial => 'ସମୟ ଓ ସାମଗ୍ରୀ';
+
+  @override
+  String get projectsListBillingsNonBillable => 'ଆଭ୍ୟନ୍ତରୀଣ';
+
+  @override
+  String get projectsListStatus => 'ସ୍ଥିତି';
+
+  @override
+  String get projectsListStatusesActive => 'ସକ୍ରିୟ';
+
+  @override
+  String get projectsListStatusesOnHold => 'ସ୍ଥଗିତ';
+
+  @override
+  String get projectsListStatusesCompleted => 'ସମ୍ପୂର୍ଣ୍ଣ';
+
+  @override
+  String get projectsListStatusesCancelled => 'ବାତିଲ';
+
+  @override
+  String get projectsListRevenue => 'ବିଲ୍ ହେଲା';
+
+  @override
+  String get projectsListCost => 'ଖର୍ଚ୍ଚ';
+
+  @override
+  String get projectsListMargin => 'ମାର୍ଜିନ୍';
+
+  @override
+  String get projectsListHours => 'ଘଣ୍ଟା';
+
+  @override
+  String get projectsListNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ପ୍ରକଳ୍ପ ନାହିଁ।';
+
+  @override
+  String get projectsFormContractValue => 'ଚୁକ୍ତି ମୂଲ୍ୟ (₹)';
+
+  @override
+  String get projectsFormBudgetCost => 'ବଜେଟ୍ ଖର୍ଚ୍ଚ (₹)';
+
+  @override
+  String get projectsFormBudgetHours => 'ବଜେଟ୍ ଘଣ୍ଟା';
+
+  @override
+  String get projectsFormBillRate => 'ପ୍ରତି ଘଣ୍ଟା ବିଲ୍ ଦର (₹)';
+
+  @override
+  String get projectsFormBillingItem => 'ଇନଭଏସରେ (ସେବା ସାମଗ୍ରୀ)';
+
+  @override
+  String get projectsFormStartOn => 'ଆରମ୍ଭ';
+
+  @override
+  String get projectsFormEndOn => 'ଶେଷ';
+
+  @override
+  String get projectsFormNotes => 'ଟିପ୍ପଣୀ';
+
+  @override
+  String get projectsFormSave => 'ପ୍ରକଳ୍ପ ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get projectsDetailLabour => 'ଶ୍ରମ';
+
+  @override
+  String get projectsDetailExpenses => 'ଖର୍ଚ୍ଚ';
+
+  @override
+  String get projectsDetailPurchases => 'କ୍ରୟ';
+
+  @override
+  String get projectsDetailUnbilled => 'ବିଲ୍ ହୋଇନଥିବା ସମୟ';
+
+  @override
+  String projectsDetailBudgetUsed(String pct) {
+    return 'ବଜେଟର $pct%';
+  }
+
+  @override
+  String projectsDetailHoursUsed(String pct) {
+    return 'ଘଣ୍ଟାର $pct%';
+  }
+
+  @override
+  String projectsDetailMarginPct(String pct) {
+    return '$pct% ମାର୍ଜିନ୍';
+  }
+
+  @override
+  String get projectsDetailTasks => 'କାର୍ଯ୍ୟ';
+
+  @override
+  String get projectsDetailTask => 'କାର୍ଯ୍ୟ';
+
+  @override
+  String get projectsDetailAssignee => 'ଦାୟିତ୍ୱପ୍ରାପ୍ତ';
+
+  @override
+  String get projectsDetailEstimate => 'ଆକଳନ (ଘଣ୍ଟା)';
+
+  @override
+  String get projectsDetailLogged => 'ଲେଖାଯାଇଥିବା (ଘଣ୍ଟା)';
+
+  @override
+  String get projectsDetailDue => 'ଶେଷ ତାରିଖ';
+
+  @override
+  String get projectsDetailTaskStatusesTodo => 'କରିବାକୁ';
+
+  @override
+  String get projectsDetailTaskStatusesDoing => 'ଚାଲିଛି';
+
+  @override
+  String get projectsDetailTaskStatusesDone => 'ସମ୍ପୂର୍ଣ୍ଣ';
+
+  @override
+  String get projectsDetailAddTask => 'କାର୍ଯ୍ୟ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get projectsDetailMembers => 'ଦଳ ଓ ଦର';
+
+  @override
+  String get projectsDetailMember => 'ବ୍ୟକ୍ତି';
+
+  @override
+  String get projectsDetailMemberRate => 'ବିଲ୍ ଦର (₹/ଘଣ୍ଟା)';
+
+  @override
+  String get projectsDetailAddMember => 'ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get projectsDetailMilestones => 'ମାଇଲଷ୍ଟୋନ୍';
+
+  @override
+  String get projectsDetailMilestone => 'ମାଇଲଷ୍ଟୋନ୍';
+
+  @override
+  String get projectsDetailAmount => 'ରାଶି (₹)';
+
+  @override
+  String get projectsDetailAddMilestone => 'ମାଇଲଷ୍ଟୋନ୍ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get projectsDetailBill => 'ଇନଭଏସ୍ କରନ୍ତୁ';
+
+  @override
+  String projectsDetailBilled(String number) {
+    return 'ଇନଭଏସ୍ $number';
+  }
+
+  @override
+  String get projectsDetailTime => 'ସମୟ';
+
+  @override
+  String get projectsDetailBillTime => 'ଅନୁମୋଦିତ ଘଣ୍ଟାର ଇନଭଏସ୍ କରନ୍ତୁ';
+
+  @override
+  String get projectsDetailBillUpTo => 'ପର୍ଯ୍ୟନ୍ତ';
+
+  @override
+  String get projectsDetailInvoices => 'ଇନଭଏସ୍';
+
+  @override
+  String get projectsDetailEdit => 'ପ୍ରକଳ୍ପ ସମ୍ପାଦନ କରନ୍ତୁ';
+
+  @override
+  String get projectsDetailRemove => 'ହଟାନ୍ତୁ';
+
+  @override
+  String projectsDetailInvoiced(String number) {
+    return 'ଇନଭଏସ୍ $number ତିଆରି ହେଲା।';
+  }
+
+  @override
+  String get projectsTimeTitle => 'ଟାଇମସିଟ୍';
+
+  @override
+  String get projectsTimeSubtitle =>
+      'ପ୍ରକଳ୍ପରେ ଘଣ୍ଟା ଲେଖନ୍ତୁ; ଅନୁମୋଦିତ ବିଲଯୋଗ୍ୟ ଘଣ୍ଟାର ଇନଭଏସ୍ କରାଯାଇପାରିବ।';
+
+  @override
+  String get projectsTimeLog => 'ସମୟ ଲେଖନ୍ତୁ';
+
+  @override
+  String get projectsTimeEmployee => 'କର୍ମଚାରୀ';
+
+  @override
+  String get projectsTimeProject => 'ପ୍ରକଳ୍ପ';
+
+  @override
+  String get projectsTimeTask => 'କାର୍ଯ୍ୟ';
+
+  @override
+  String get projectsTimeDate => 'ତାରିଖ';
+
+  @override
+  String get projectsTimeHours => 'ଘଣ୍ଟା';
+
+  @override
+  String get projectsTimeBillable => 'ବିଲଯୋଗ୍ୟ';
+
+  @override
+  String get projectsTimeNote => 'ଟିପ୍ପଣୀ';
+
+  @override
+  String get projectsTimeSave => 'ଲେଖନ୍ତୁ';
+
+  @override
+  String get projectsTimeApprove => 'ଅନୁମୋଦନ କରନ୍ତୁ';
+
+  @override
+  String get projectsTimeReject => 'ପ୍ରତ୍ୟାଖ୍ୟାନ କରନ୍ତୁ';
+
+  @override
+  String projectsTimeSelected(String count) {
+    return '$countଟି ଚୟନିତ';
+  }
+
+  @override
+  String get projectsTimeStatusesSubmitted => 'ଦାଖଲ ହେଲା';
+
+  @override
+  String get projectsTimeStatusesApproved => 'ଅନୁମୋଦିତ';
+
+  @override
+  String get projectsTimeStatusesRejected => 'ପ୍ରତ୍ୟାଖ୍ୟାତ';
+
+  @override
+  String get projectsTimeStatusesBilled => 'ଇନଭଏସ୍ ହେଲା';
+
+  @override
+  String get projectsTimeTotal => 'ମୋଟ';
+
+  @override
+  String get projectsTimeNone => 'କୌଣସି ସମୟ ଲେଖାଯାଇନାହିଁ।';
+
+  @override
+  String get projectsTimeCostRate => 'ଖର୍ଚ୍ଚ/ଘଣ୍ଟା';
+
+  @override
+  String get projectsTimeBillRate => 'ବିଲ୍/ଘଣ୍ଟା';
+
+  @override
+  String get projectsTimeDelete => 'ବିଲୋପ କରନ୍ତୁ';
+
+  @override
+  String get projectsErrorsNotACustomer => 'ଗ୍ରାହକ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get projectsErrorsUnknownItem => 'ସେବା ସାମଗ୍ରୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get projectsErrorsEndsBeforeStart => 'ଶେଷ ତାରିଖ ଆରମ୍ଭ ପୂର୍ବର।';
+
+  @override
+  String get projectsErrorsProjectCustomerRequired =>
+      'ପ୍ରଥମେ ପ୍ରକଳ୍ପର ଗ୍ରାହକ ସ୍ଥିର କରନ୍ତୁ।';
+
+  @override
+  String get projectsErrorsBillingItemRequired =>
+      'ପ୍ରକଳ୍ପରେ ଇନଭଏସ୍ ସାମଗ୍ରୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get projectsErrorsMilestoneBilled =>
+      'ସେହି ମାଇଲଷ୍ଟୋନର ଇନଭଏସ୍ ପୂର୍ବରୁ ହୋଇସାରିଛି।';
+
+  @override
+  String get projectsErrorsProjectNotActive => 'ପ୍ରକଳ୍ପ ସକ୍ରିୟ ନୁହେଁ।';
+
+  @override
+  String get projectsErrorsInvalidHours => '0ରୁ 24 ମଧ୍ୟରେ ଘଣ୍ଟା ଦିଅନ୍ତୁ।';
+
+  @override
+  String get projectsErrorsTooManyHours => 'ଗୋଟିଏ ଦିନରେ 24 ଘଣ୍ଟାରୁ ଅଧିକ।';
+
+  @override
+  String get projectsErrorsUnknownTask => 'ଏହି ପ୍ରକଳ୍ପର କାର୍ଯ୍ୟ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get projectsErrorsTimesheetLocked =>
+      'ଅନୁମୋଦିତ ବା ଇନଭଏସ୍ ହୋଇଥିବା ସମୟ ବଦଳାଯାଇପାରିବ ନାହିଁ।';
+
+  @override
+  String get projectsErrorsNothingToBill =>
+      'ଇନଭଏସ୍ କରିବାକୁ କୌଣସି ଅନୁମୋଦିତ ବିଲଯୋଗ୍ୟ ଘଣ୍ଟା ନାହିଁ।';
+
+  @override
+  String get projectsErrorsNotTimeAndMaterial =>
+      'କେବଳ ସମୟ-ଓ-ସାମଗ୍ରୀ ପ୍ରକଳ୍ପ ଘଣ୍ଟା ଅନୁସାରେ ବିଲ୍ କରେ।';
+
+  @override
+  String get projectsErrorsNotEmployedOnDate =>
+      'ସେହି ତାରିଖରେ କର୍ମଚାରୀ ଚାକିରିରେ ନଥିଲେ।';
+
+  @override
+  String get projectsErrorsUnknownEmployee => 'କର୍ମଚାରୀ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String alertsOverdue60(num count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ଜଣ ଗ୍ରାହକ',
+      one: '$count ଜଣ ଗ୍ରାହକ',
+    );
+    return '$_temp0 60 ଦିନରୁ ଅଧିକ ପ୍ରଦାନରେ ବିଳମ୍ବ: $amount';
+  }
+
+  @override
+  String alertsGstOverdue(String form, String period, String days) {
+    return '$periodର $form $days ଦିନ ବିଳମ୍ବ';
+  }
+
+  @override
+  String alertsGstDue(String form, String period, String days) {
+    return '$periodର $form $days ଦିନ ମଧ୍ୟରେ ଦାଖଲ କରିବାକୁ ପଡ଼ିବ';
+  }
+
+  @override
+  String alertsLowStock(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countଟି ସାମଗ୍ରୀ',
+      one: '$countଟି ସାମଗ୍ରୀ',
+    );
+    return '$_temp0 ପୁନଃ ଅର୍ଡର ସ୍ତରରୁ କମ୍';
+  }
+
+  @override
+  String alertsUnmatchedBank(String count) {
+    return '$countଟି ବ୍ୟାଙ୍କ ବିବରଣୀ ଧାଡ଼ି ଏକ ସପ୍ତାହରୁ ଅଧିକ ମେଳନ ଅପେକ୍ଷାରେ';
+  }
+
+  @override
+  String alertsClaimsWaiting(String count) {
+    return '$countଟି ଖର୍ଚ୍ଚ ଦାବି 3 ଦିନରୁ ଅଧିକ ଅନୁମୋଦନ ଅପେକ୍ଷାରେ';
+  }
+
+  @override
+  String alertsFollowUpsLate(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countଟି ଫଲୋ-ଅପ୍ ବିଳମ୍ବ',
+      one: '$countଟି ଫଲୋ-ଅପ୍ ବିଳମ୍ବ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsNegativeCash(String name, String amount) {
+    return '$nameରେ ଋଣାତ୍ମକ ବାକି ($amount): କୌଣସି ଏଣ୍ଟ୍ରି ଛାଡ଼ିଯାଇଛି ବା ଭୁଲ';
+  }
+
+  @override
+  String get checksTitle => 'ଯାଞ୍ଚ';
+
+  @override
+  String get checksSubtitle =>
+      'ଆପଣଙ୍କ CA ଦେଖିବା ପୂର୍ବରୁ ପୁଣି ଦେଖିବାକୁ ଥିବା ଏଣ୍ଟ୍ରି: ଆୟକର ଆଇନର ନଗଦ ସୀମା, ସମ୍ଭାବ୍ୟ ନକଲ ବିଲ୍, ଖର୍ଚ୍ଚଠାରୁ କମ୍ ମୂଲ୍ୟରେ ବିକ୍ରି, ଶୂନ୍ୟରୁ କମ୍ ଷ୍ଟକ୍।';
+
+  @override
+  String get checksNone => 'ଅସାଧାରଣ କିଛି ମିଳିଲା ନାହିଁ।';
+
+  @override
+  String checksKindsCash40A3(String party, String amount) {
+    return '$partyଙ୍କୁ ନଗଦ ଦିଆଗଲା: ଗୋଟିଏ ଦିନରେ $amount। ଜଣେ ବ୍ୟକ୍ତିଙ୍କୁ ଗୋଟିଏ ଦିନରେ ₹10,000ରୁ ଅଧିକ ନଗଦ ଖର୍ଚ୍ଚ ଅନୁମୋଦିତ ନୁହେଁ (ଧାରା 40A(3)); ବ୍ୟାଙ୍କ ମାଧ୍ୟମରେ ଦିଅନ୍ତୁ।';
+  }
+
+  @override
+  String checksKindsCash269ST(String party, String amount) {
+    return '$partyଙ୍କଠାରୁ ନଗଦ ମିଳିଲା: ଗୋଟିଏ ଦିନରେ $amount। ₹2 ଲକ୍ଷ ବା ଅଧିକ ନଗଦ ନେବା ଅନୁମୋଦିତ ନୁହେଁ (ଧାରା 269ST); ଜରିମାନା ସେହି ରାଶି ସହ ସମାନ।';
+  }
+
+  @override
+  String checksKindsDuplicateBill(
+    String supplier,
+    String amount,
+    String first,
+    String second,
+  ) {
+    return '$supplier ଏକ ସପ୍ତାହ ମଧ୍ୟରେ ଦୁଇଥର $amountର ବିଲ୍ ଦେଇଛନ୍ତି ($first ଓ $second)। ଗୋଟିଏ ନକଲ କି?';
+  }
+
+  @override
+  String checksKindsBelowCost(
+    String number,
+    String item,
+    String rate,
+    String cost,
+  ) {
+    return '$number: $item $rateରେ ବିକ୍ରି, କ୍ରୟ ଦର $costଠାରୁ କମ୍।';
+  }
+
+  @override
+  String checksKindsNegativeStock(String item, String qty, String uom) {
+    return '$item $qty $uomରେ ଅଛି: ଷ୍ଟକଠାରୁ ଅଧିକ ବିକ୍ରି ବା ପ୍ରଦାନ ହୋଇଛି।';
+  }
+
+  @override
+  String get assistantTitle => 'ସହାୟକ';
+
+  @override
+  String get assistantSubtitle =>
+      'ବିକ୍ରୟ, ପାଉଣା-ଦେଣା, ଲାଭ, ଷ୍ଟକ୍ ବା ଜିଏସଟି ବିଷୟରେ ପଚାରନ୍ତୁ। ଏହା ଆପଣଙ୍କ ହିସାବ ପଢ଼େ; କେବେ ବଦଳାଏ ନାହିଁ।';
+
+  @override
+  String get assistantPlaceholder => 'ପ୍ରଶ୍ନ ପଚାରନ୍ତୁ…';
+
+  @override
+  String get assistantSend => 'ପଚାରନ୍ତୁ';
+
+  @override
+  String get assistantThinking => 'ଖୋଜୁଛି…';
+
+  @override
+  String get assistantClear => 'ନୂଆ ବାର୍ତ୍ତାଳାପ';
+
+  @override
+  String get assistantDemo =>
+      'ବିଲ୍ଟ-ଇନ୍ ସହାୟକ: ସାଧାରଣ ପ୍ରଶ୍ନର ଉତ୍ତର ଦିଏ। ଯେକୌଣସି ପ୍ରଶ୍ନ ପାଇଁ AI ସେବା ସଂଯୋଗ କରନ୍ତୁ।';
+
+  @override
+  String get assistantClaude =>
+      'ଆପଣଙ୍କ ହିସାବରୁ, ଆପଣଙ୍କ ଅନୁମତି ଅନୁସାରେ Claude ଉତ୍ତର ଦେଲା।';
+
+  @override
+  String get assistantSuggestionsS1 => 'ଆମକୁ ସର୍ବାଧିକ କିଏ ଦେବାକୁ ଅଛନ୍ତି?';
+
+  @override
+  String get assistantSuggestionsS2 => 'ଏହି ମାସ ବିକ୍ରୟ କିପରି?';
+
+  @override
+  String get assistantSuggestionsS3 => 'ଏହି ମାସ ଆମର ଲାଭ କେତେ?';
+
+  @override
+  String get assistantSuggestionsS4 => 'କେଉଁ ସାମଗ୍ରୀ ପୁନଃ ଅର୍ଡର ସ୍ତରରୁ କମ୍?';
+
+  @override
+  String get assistantSuggestionsS5 =>
+      'ମୁଁ ଯାଞ୍ଚ କରିବା ଉଚିତ ଏପରି କୌଣସି ଏଣ୍ଟ୍ରି ଅଛି କି?';
+
+  @override
+  String assistantTools(String tools) {
+    return 'ଦେଖାଗଲା: $tools';
+  }
+
+  @override
+  String get assistantErrorsAssistantBusy =>
+      'ସହାୟକ ବ୍ୟସ୍ତ; ଏକ ମିନିଟ୍ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।';
+
+  @override
+  String get assistantErrorsAssistantFailed =>
+      'ସହାୟକ ଏବେ ଉତ୍ତର ଦେଇପାରିଲା ନାହିଁ।';
+
+  @override
+  String get assistantErrorsEmptyQuestion => 'ଏକ ପ୍ରଶ୍ନ ଲେଖନ୍ତୁ।';
+
+  @override
+  String get crmLeadsTitle => 'ଲିଡ୍';
+
+  @override
+  String get crmLeadsSubtitle =>
+      'ପ୍ରଥମ ପଚରାଉଚରାରୁ ଅର୍ଡର ପର୍ଯ୍ୟନ୍ତ ସମ୍ଭାବ୍ୟ ଗ୍ରାହକ।';
+
+  @override
+  String get crmLeadsNew => 'ନୂଆ ଲିଡ୍';
+
+  @override
+  String get crmLeadsName => 'ଯୋଗାଯୋଗ ବ୍ୟକ୍ତି';
+
+  @override
+  String get crmLeadsOrganisation => 'ବ୍ୟବସାୟ';
+
+  @override
+  String get crmLeadsPhone => 'ମୋବାଇଲ୍';
+
+  @override
+  String get crmLeadsEmail => 'ଇମେଲ୍';
+
+  @override
+  String get crmLeadsGstin => 'ଜିଏସଟିଆଇଏନ୍';
+
+  @override
+  String get crmLeadsState => 'ରାଜ୍ୟ';
+
+  @override
+  String get crmLeadsCity => 'ସହର';
+
+  @override
+  String get crmLeadsSource => 'ଉତ୍ସ';
+
+  @override
+  String get crmLeadsSourcesWalkIn => 'ସିଧାସଳଖ ଆସିଥିବା';
+
+  @override
+  String get crmLeadsSourcesReferral => 'ସୁପାରିଶ';
+
+  @override
+  String get crmLeadsSourcesWebsite => 'ୱେବସାଇଟ୍';
+
+  @override
+  String get crmLeadsSourcesIndiamart => 'IndiaMART';
+
+  @override
+  String get crmLeadsSourcesJustdial => 'Justdial';
+
+  @override
+  String get crmLeadsSourcesWhatsapp => 'WhatsApp';
+
+  @override
+  String get crmLeadsSourcesTradeFair => 'ବାଣିଜ୍ୟ ମେଳା';
+
+  @override
+  String get crmLeadsSourcesOther => 'ଅନ୍ୟାନ୍ୟ';
+
+  @override
+  String get crmLeadsStage => 'ପର୍ଯ୍ୟାୟ';
+
+  @override
+  String get crmLeadsStagesNew => 'ନୂଆ';
+
+  @override
+  String get crmLeadsStagesContacted => 'ଯୋଗାଯୋଗ ହେଲା';
+
+  @override
+  String get crmLeadsStagesQualified => 'ଯୋଗ୍ୟ';
+
+  @override
+  String get crmLeadsStagesProposal => 'ପ୍ରସ୍ତାବ ପଠାଗଲା';
+
+  @override
+  String get crmLeadsStagesWon => 'ଜିତିଲୁ';
+
+  @override
+  String get crmLeadsStagesLost => 'ହରାଇଲୁ';
+
+  @override
+  String get crmLeadsValue => 'ଆଶାକୃତ ମୂଲ୍ୟ (₹)';
+
+  @override
+  String get crmLeadsExpectedClose => 'ଆଶାକୃତ ସମାପ୍ତି';
+
+  @override
+  String get crmLeadsOwner => 'ଦାୟିତ୍ୱପ୍ରାପ୍ତ';
+
+  @override
+  String get crmLeadsNotes => 'ଟିପ୍ପଣୀ';
+
+  @override
+  String get crmLeadsNextFollowUp => 'ପରବର୍ତ୍ତୀ ଫଲୋ-ଅପ୍';
+
+  @override
+  String get crmLeadsSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get crmLeadsNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଲିଡ୍ ନାହିଁ।';
+
+  @override
+  String get crmLeadsSearch => 'ନାମ, ବ୍ୟବସାୟ, ମୋବାଇଲ୍ ବା ସହର ଖୋଜନ୍ତୁ';
+
+  @override
+  String crmLeadsWeighted(String amount) {
+    return 'ଓଜନଯୁକ୍ତ $amount';
+  }
+
+  @override
+  String get crmLeadsConvert => 'ଜିତିଲୁ: ଗ୍ରାହକ କରନ୍ତୁ';
+
+  @override
+  String get crmLeadsLost => 'ହରାଇଲୁ ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ';
+
+  @override
+  String get crmLeadsLostReason => 'କାହିଁକି ହରାଇଲୁ?';
+
+  @override
+  String get crmLeadsEdit => 'ଲିଡ୍ ସମ୍ପାଦନ କରନ୍ତୁ';
+
+  @override
+  String get crmActivitiesTitle => 'ଫଲୋ-ଅପ୍';
+
+  @override
+  String get crmActivitiesSubtitle =>
+      'କଲ୍, ବୈଠକ ଓ କାର୍ଯ୍ୟ, ପ୍ରଥମେ ଦେୟ ଥିବାଟି ପ୍ରଥମେ।';
+
+  @override
+  String get crmActivitiesAdd => 'ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get crmActivitiesKind => 'ପ୍ରକାର';
+
+  @override
+  String get crmActivitiesKindsCall => 'କଲ୍';
+
+  @override
+  String get crmActivitiesKindsMeeting => 'ବୈଠକ';
+
+  @override
+  String get crmActivitiesKindsTask => 'କାର୍ଯ୍ୟ';
+
+  @override
+  String get crmActivitiesKindsNote => 'ଟିପ୍ପଣୀ';
+
+  @override
+  String get crmActivitiesKindsWhatsapp => 'WhatsApp';
+
+  @override
+  String get crmActivitiesKindsEmail => 'ଇମେଲ୍';
+
+  @override
+  String get crmActivitiesSubject => 'କ\'ଣ କରିବାକୁ ବା କ\'ଣ ହେଲା';
+
+  @override
+  String get crmActivitiesDue => 'କେବେ';
+
+  @override
+  String get crmActivitiesDone => 'ସମ୍ପୂର୍ଣ୍ଣ ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ';
+
+  @override
+  String get crmActivitiesReopen => 'ଅସମ୍ପୂର୍ଣ୍ଣ ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ';
+
+  @override
+  String get crmActivitiesNotes => 'ଟିପ୍ପଣୀ';
+
+  @override
+  String get crmActivitiesNone => 'ଏଠାରେ କିଛି ନାହିଁ।';
+
+  @override
+  String get crmActivitiesOpen => 'ଖୋଲା';
+
+  @override
+  String get crmActivitiesAll => 'ସମସ୍ତ';
+
+  @override
+  String get crmActivitiesLate => 'ବିଳମ୍ବ';
+
+  @override
+  String get crmMessagesSend => 'WhatsApp ପଠାନ୍ତୁ';
+
+  @override
+  String get crmMessagesTemplate => 'ଟେମ୍ପଲେଟ୍';
+
+  @override
+  String crmMessagesSent(String to) {
+    return '$toଙ୍କୁ ପଠାଗଲା।';
+  }
+
+  @override
+  String crmMessagesFailed(String error) {
+    return 'ପଠାଯାଇନାହିଁ: $error';
+  }
+
+  @override
+  String get crmMessagesDemo =>
+      'ଡେମୋ ମୋଡ୍: WhatsApp Business ସଂଯୋଗ ନହେବା ପର୍ଯ୍ୟନ୍ତ ବାର୍ତ୍ତା ଲେଖାଯାଏ କିନ୍ତୁ ପହଞ୍ଚେ ନାହିଁ।';
+
+  @override
+  String get crmMessagesRemind => 'ପ୍ରଦାନ ସ୍ମାରକ ପଠାନ୍ତୁ';
+
+  @override
+  String get crmTemplatesTitle => 'ବାର୍ତ୍ତା ଟେମ୍ପଲେଟ୍';
+
+  @override
+  String get crmTemplatesSubtitle =>
+      'ନାମ, ରାଶି ଓ ତାରିଖ ପାଇଁ ନମ୍ବରଯୁକ୍ତ ଖାଲି ସ୍ଥାନ ଥିବା WhatsApp ବାର୍ତ୍ତା। ଗ୍ରାହକଙ୍କୁ ପ୍ରଥମେ ବାର୍ତ୍ତା ପଠାଇବାକୁ ଟେମ୍ପଲେଟ୍ Meta ଦ୍ୱାରା ଅନୁମୋଦିତ ହେବା ଆବଶ୍ୟକ; ଏହାର ଅନୁମୋଦିତ ନାମ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get crmTemplatesName => 'ନାମ (a–z, 0–9, _)';
+
+  @override
+  String get crmTemplatesBody => 'ପାଠ୍ୟ';
+
+  @override
+  String get crmTemplatesCategory => 'ଶ୍ରେଣୀ';
+
+  @override
+  String get crmTemplatesCategoriesUtility => 'ଅପଡେଟ୍ (ବିଲ୍, ସ୍ମାରକ)';
+
+  @override
+  String get crmTemplatesCategoriesMarketing => 'ମାର୍କେଟିଂ';
+
+  @override
+  String get crmTemplatesProviderName => 'Metaରେ ଅନୁମୋଦିତ ନାମ';
+
+  @override
+  String get crmTemplatesAdd => 'ଟେମ୍ପଲେଟ୍ ଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get crmTemplatesSave => 'ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get crmCustomerTitle => 'ଗ୍ରାହକ';
+
+  @override
+  String get crmCustomerBalance => 'ବାକି';
+
+  @override
+  String get crmCustomerSalesThisYear => 'ଏହି ବର୍ଷର ବିକ୍ରୟ';
+
+  @override
+  String get crmCustomerSalesLastYear => 'ଗତ ବର୍ଷ';
+
+  @override
+  String get crmCustomerOpenItems => 'ଖୋଲା ବିଲ୍';
+
+  @override
+  String get crmCustomerInvoices => 'ସାମ୍ପ୍ରତିକ ଇନଭଏସ୍';
+
+  @override
+  String get crmCustomerReceipts => 'ସାମ୍ପ୍ରତିକ ପ୍ରାପ୍ତ ଟଙ୍କା';
+
+  @override
+  String get crmCustomerOrders => 'ଖୋଲା କୋଟେସନ୍ ଓ ଅର୍ଡର';
+
+  @override
+  String get crmCustomerActivities => 'କାର୍ଯ୍ୟକଳାପ';
+
+  @override
+  String crmCustomerFromLead(String code, String source) {
+    return 'ଲିଡ୍ $codeରୁ ($source)';
+  }
+
+  @override
+  String get crmCustomerLedger => 'ଖାତା ବିବରଣୀ';
+
+  @override
+  String get crmErrorsInvalidPhone => '10 ଅଙ୍କର ଭାରତୀୟ ମୋବାଇଲ୍ ନମ୍ବର ଦିଅନ୍ତୁ।';
+
+  @override
+  String get crmErrorsInvalidGstin => 'ଜିଏସଟିଆଇଏନ୍ ବୈଧ ନୁହେଁ।';
+
+  @override
+  String get crmErrorsConvertToWin =>
+      'ଲିଡ୍ ଜିତିବାକୁ “ଜିତିଲୁ: ଗ୍ରାହକ କରନ୍ତୁ” ବ୍ୟବହାର କରନ୍ତୁ।';
+
+  @override
+  String get crmErrorsLostReasonRequired => 'କାହିଁକି ହରାଇଲୁ କୁହନ୍ତୁ।';
+
+  @override
+  String get crmErrorsAlreadyConverted => 'ଏହି ଲିଡ୍ ପୂର୍ବରୁ ଗ୍ରାହକ।';
+
+  @override
+  String get crmErrorsLeadOrCustomerRequired => 'ଲିଡ୍ ବା ଗ୍ରାହକ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get crmErrorsUnknownTemplate => 'ଟେମ୍ପଲେଟ୍ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get crmErrorsMissingParam =>
+      'ଟେମ୍ପଲେଟର ପ୍ରତ୍ୟେକ ଖାଲି ସ୍ଥାନ ପୂରଣ କରନ୍ତୁ।';
+
+  @override
+  String get crmErrorsTemplateTooLong => 'ଟେମ୍ପଲେଟ୍ ବହୁତ ଲମ୍ବା।';
+
+  @override
+  String get crmErrorsTemplateExists => 'ଏହି ନାମର ଟେମ୍ପଲେଟ୍ ପୂର୍ବରୁ ଅଛି।';
+
+  @override
+  String get crmErrorsNothingOutstanding =>
+      'ଏହି ଗ୍ରାହକଙ୍କଠାରୁ କିଛି ବାକି ନାହିଁ।';
+
+  @override
+  String get crmErrorsInvalidTemplateName =>
+      'କେବଳ ଛୋଟ ଅକ୍ଷର, ଅଙ୍କ ଓ _ ବ୍ୟବହାର କରନ୍ତୁ।';
+
+  @override
+  String get crmErrorsUnknownAccount => 'ଗ୍ରାହକ ଚୟନ କରନ୍ତୁ।';
+
+  @override
+  String get crmErrorsInvalidStage => 'ପର୍ଯ୍ୟାୟ ଚୟନ କରନ୍ତୁ।';
+}
