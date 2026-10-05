@@ -4,20 +4,19 @@
  *
  *   npm run demo:seed                                   # a fresh business with a random tester email
  *   npm run demo:seed -- --email asha@example.test --business "Asha Foods"
+ *   npm run demo:seed -- --url https://varchasv-api.vercel.app   # through a deployed API, over HTTPS
  *
  * The business is a small food maker in Pune with a café: it buys flour, sugar and butter, bakes cakes
  * and cookies, sells them wholesale on GST invoices and over the café counter, and has staff on payroll.
  * It covers April to September 2026 (FY 2026-27) so reports, the dashboard and payroll have history.
  *
  * Everyone it creates signs in with --password, or DEV_DEMO_PASSWORD from .env / .env.example.
- * Needs the database to be up and migrated (npm run db:up && npm run db:migrate).
+ * Without --url it runs the API in-process, so the database must be up and migrated
+ * (npm run db:up && npm run db:migrate). With --url the deployed API does the work next to its database.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDb } from "@varchasv/db";
-import { buildApp } from "../src/app.js";
-import { LogMailer } from "../src/lib/mailer.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const arg = (name: string) => {
@@ -40,16 +39,45 @@ const password = arg("password") ?? process.env.DEV_DEMO_PASSWORD ?? fromEnvFile
 const business = arg("business") ?? "Shree Ganesh Foods";
 if (!password || password.length < 8) throw new Error("Pass --password (8+ characters) or set DEV_DEMO_PASSWORD in .env");
 
-const dbUrl = process.env.APP_DATABASE_URL || process.env.DATABASE_URL || "postgres://varchasv_app:varchasv_app_dev@localhost:5433/varchasv";
-const conn = createDb(dbUrl, { max: 4 });
-const app = await buildApp({ db: conn.db, logger: false, rateLimits: false, mailer: new LogMailer(() => {}) });
+interface Reply { status: number; body: string; session?: string }
+type Send = (method: string, url: string, payload: unknown, cookie: string) => Promise<Reply>;
+
+/** Requests go to a deployed API over HTTPS (--url), or to the API built in-process against the database. */
+const remote = arg("url")?.replace(/\/$/, "");
+let send: Send;
+let shutdown = async () => {};
+if (remote) {
+  send = async (method, url, payload, cookie) => {
+    const res = await fetch(`${remote}${url}`, {
+      method,
+      headers: { ...(cookie ? { cookie } : {}), ...(payload !== undefined ? { "content-type": "application/json" } : {}) },
+      body: payload !== undefined ? JSON.stringify(payload) : undefined,
+    });
+    const session = res.headers.getSetCookie().find((c) => c.startsWith("vsid="))?.split(";")[0];
+    return { status: res.status, body: await res.text(), session };
+  };
+} else {
+  const [{ createDb }, { buildApp }, { LogMailer }] = await Promise.all([import("@varchasv/db"), import("../src/app.js"), import("../src/lib/mailer.js")]);
+  const dbUrl = process.env.APP_DATABASE_URL || process.env.DATABASE_URL || "postgres://varchasv_app:varchasv_app_dev@localhost:5433/varchasv";
+  const conn = createDb(dbUrl, { max: 4 });
+  const app = await buildApp({ db: conn.db, logger: false, rateLimits: false, mailer: new LogMailer(() => {}) });
+  send = async (method, url, payload, cookie) => {
+    const res = await app.inject({ method: method as "GET", url, headers: cookie ? { cookie } : {}, payload: payload as object });
+    const c = res.cookies.find((x) => x.name === "vsid");
+    return { status: res.statusCode, body: res.body, session: c ? `vsid=${c.value}` : undefined };
+  };
+  shutdown = async () => {
+    await app.close();
+    await conn.close();
+  };
+}
 
 /** The owner's session, set by the sign-up call. */
 let cookie = "";
 async function call<T = any>(method: string, url: string, payload?: unknown, signedIn = true): Promise<T> {
-  const res = await app.inject({ method: method as "GET", url, headers: signedIn ? { cookie } : {}, payload: payload as object });
-  const body = res.body ? res.json() : undefined;
-  if (res.statusCode >= 400) throw new Error(`${method} ${url} → ${res.statusCode} ${JSON.stringify(body)}`);
+  const res = await send(method, url, payload, signedIn ? cookie : "");
+  const body = res.body ? JSON.parse(res.body) : undefined;
+  if (res.status >= 400) throw new Error(`${method} ${url} → ${res.status} ${JSON.stringify(body)}`);
   return body as T;
 }
 const get = <T = any>(url: string) => call<T>("GET", url);
@@ -66,12 +94,11 @@ const step = (label: string) => process.stdout.write(`  · ${label}\n`);
 
 try {
   console.log(`Creating demo business "${business}"…`);
-  const signup = await app.inject({
-    method: "POST", url: "/auth/signup",
-    payload: { name: "Asha Verma", email, password, businessName: business, stateCode: "27", gstin: "27AAPFU0939F1ZV", industry: "manufacturing" },
-  });
-  if (signup.statusCode !== 201 && signup.statusCode !== 200) throw new Error(`sign-up failed: ${signup.body}`);
-  cookie = `vsid=${signup.cookies.find((x) => x.name === "vsid")!.value}`;
+  const signup = await send("POST", "/auth/signup", {
+    name: "Asha Verma", email, password, businessName: business, stateCode: "27", gstin: "27AAPFU0939F1ZV", industry: "manufacturing",
+  }, "");
+  if ((signup.status !== 201 && signup.status !== 200) || !signup.session) throw new Error(`sign-up failed: ${signup.status} ${signup.body}`);
+  cookie = signup.session;
 
   // ---- company, accounts, parties ----------------------------------------------------------------------
   step("company, bank and parties");
@@ -384,6 +411,5 @@ try {
   console.log(`\n  Password for all of them: ${arg("password") ? "the one you passed with --password" : "DEV_DEMO_PASSWORD from .env (or .env.example)"}`);
   console.log(`  Sign in at ${process.env.WEB_ORIGIN ?? "http://localhost:3100"}/login\n`);
 } finally {
-  await app.close();
-  await conn.close();
+  await shutdown();
 }

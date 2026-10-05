@@ -108,9 +108,9 @@ Two Vercel projects from this repo, plus a hosted Postgres (Neon through the Ver
    - `DB_POOL_MAX=3`
    - optionally `SMTP_URL`, `ANTHROPIC_API_KEY`
 3. **Web environment:** `API_URL` (the API project's URL).
-4. **Demo data:**
+4. **Demo data:** the seed sends its requests to the deployed API, which runs next to the database:
    ```bash
-   APP_DATABASE_URL=… WEB_ORIGIN=… npm run demo:seed
+   npm run demo:seed -- --url https://varchasv-api.vercel.app
    ```
 
 Limits on the Hobby plan:
