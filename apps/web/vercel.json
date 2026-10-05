@@ -3,5 +3,5 @@
   "framework": "nextjs",
   "installCommand": "cd ../.. && npm ci",
   "buildCommand": "cd ../.. && npx turbo run build --filter=@varchasv/web",
-  "regions": ["bom1"]
+  "regions": ["sin1"]
 }

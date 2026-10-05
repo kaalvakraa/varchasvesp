@@ -19,3 +19,11 @@ backups/
 
 # Local knowledge graph (graphify)
 graphify-out/
+
+.env*
+!.env.example
+
+# Agent skills the Vercel/Neon CLI installs locally
+.agents/
+.claude/skills/
+skills-lock.json

@@ -88,7 +88,7 @@ cd apps/varchasv && VARCHASV_E2E_API=http://localhost:4100 flutter test test/e2e
 
 ## Deploying to Vercel
 
-Two Vercel projects from this repo, plus a hosted Postgres (Neon through the Vercel Marketplace, region Mumbai):
+Two Vercel projects from this repo, plus a hosted Postgres (Neon through the Vercel Marketplace). Everything runs in Singapore (`sin1`), the closest region Neon offers on Vercel, on free plans (Vercel Hobby, Neon Free):
 
 | Project | Root directory | Notes |
 |---|---|---|
