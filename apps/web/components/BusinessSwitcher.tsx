@@ -58,7 +58,7 @@ export function BusinessSwitcher({ current, tenants }: { current: string | null;
       </button>
       {open ? (
         <div className="absolute inset-x-0 top-full z-40 mt-1 rounded-lg border border-border bg-surface p-1 shadow-lg">
-          <p className="px-2 py-1 text-xs font-semibold text-muted uppercase">{t("switcher.title")}</p>
+          <p className="px-2 py-1 text-xs font-medium text-muted">{t("switcher.title")}</p>
           <ul>
             {tenants.map((x) => (
               <li key={x.tenantId}>

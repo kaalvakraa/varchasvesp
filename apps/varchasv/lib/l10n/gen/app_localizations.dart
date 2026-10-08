@@ -640,6 +640,66 @@ abstract class AppLocalizations {
   /// **'Your password has been changed and you have been signed out everywhere. Sign in with the new password.'**
   String get authResetDone;
 
+  /// No description provided for @shellGoTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to…'**
+  String get shellGoTo;
+
+  /// No description provided for @shellGoToPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to a screen or start an entry'**
+  String get shellGoToPlaceholder;
+
+  /// No description provided for @shellNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches “{query}”.'**
+  String shellNoMatch(String query);
+
+  /// No description provided for @shellTallyKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Tally keys work anywhere outside a text field: F4 contra, F5 payment, F6 receipt, F7 journal, F8 sales, F9 purchase.'**
+  String get shellTallyKeys;
+
+  /// No description provided for @shellCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get shellCreate;
+
+  /// No description provided for @shellEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Start an entry'**
+  String get shellEntries;
+
+  /// No description provided for @shellScreens.
+  ///
+  /// In en, this message translates to:
+  /// **'Screens'**
+  String get shellScreens;
+
+  /// No description provided for @shellMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get shellMenu;
+
+  /// No description provided for @shellFy.
+  ///
+  /// In en, this message translates to:
+  /// **'FY {years}'**
+  String shellFy(String years);
+
+  /// No description provided for @shellNewVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} voucher'**
+  String shellNewVoucher(String type);
+
   /// No description provided for @accountTitle.
   ///
   /// In en, this message translates to:
@@ -1401,6 +1461,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask the assistant'**
   String get dashboardKAsk;
+
+  /// No description provided for @dashboardPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Money position'**
+  String get dashboardPosition;
+
+  /// No description provided for @dashboardAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} account} other {{count} accounts}}'**
+  String dashboardAccounts(num count);
 
   /// No description provided for @calcFrom.
   ///

@@ -11,7 +11,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const inv = (await res.json()) as { tenantName: string; email: string; roleName: string; hasAccount: boolean };
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t("title", { business: inv.tenantName })}</h1>
+      <h1 className="text-[1.75rem] leading-tight font-semibold">{t("title", { business: inv.tenantName })}</h1>
       <p className="mt-1 text-sm text-muted">{t("subtitle", { email: inv.email, role: inv.roleName })}</p>
       <AcceptInvite token={token} hasAccount={inv.hasAccount} />
     </>

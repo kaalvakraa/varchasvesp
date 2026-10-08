@@ -57,7 +57,7 @@ export default function SignupPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t("auth.signupTitle")}</h1>
+      <h1 className="text-[1.75rem] leading-tight font-semibold">{t("auth.signupTitle")}</h1>
       <p className="mt-1 text-sm text-muted">{t("auth.signupSubtitle")}</p>
       <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
         {error ? <Alert>{error}</Alert> : null}

@@ -1,70 +1,82 @@
 @import "tailwindcss";
 
-/* Theme tokens. Light is the default; dark applies with the OS setting unless the user picked light,
-   or whenever the user picked dark. Components use only these tokens, never raw colours. */
+/* "Khata": the Indian account book, modernised. Ink on cool paper, one red margin rule, numbers first.
+   Light is the default; dark applies with the OS setting unless the user picked light, or whenever the
+   user picked dark. Components use only these tokens, never raw colours. */
 :root {
-  --bg: #f6f7fb;
-  --surface: #ffffff;
-  --surface-2: #f0f2f8;
-  --border: #e1e4ee;
-  --text: #171a2c;
-  --muted: #5d6380;
-  --primary: #2b3a8f;
-  --primary-hover: #22307a;
+  --bg: #f3f5f8;          /* paper */
+  --surface: #ffffff;     /* the page you write on */
+  --surface-2: #eaedf2;   /* ruled / pressed */
+  --border: #d9dee7;
+  --rule: #e6e9ef;        /* ledger ruling inside tables */
+  --text: #161c3a;        /* ink */
+  --muted: #5b6382;
+  --primary: #1c2554;     /* indigo ink: actions */
+  --primary-hover: #2a3570;
   --on-primary: #ffffff;
-  --primary-soft: #e8ebfa;
-  --accent: #e8891c;
-  --accent-soft: #fdf1e2;
-  --success: #1c7c4a;
-  --danger: #b42318;
-  --danger-soft: #fdecea;
-  --success-soft: #e6f4ec;
-  --ring: #6b7cd9;
+  --primary-soft: #e4e7f3;
+  --khata: #b4232c;       /* the red margin rule and the brand */
+  --accent: #b97f00;      /* haldi: needs attention (dark enough to read as text) */
+  --accent-soft: #fbf0d6;
+  --success: #1e7a4c;
+  --success-soft: #e2f1e8;
+  --danger: #b4232c;
+  --danger-soft: #f9e3e4;
+  --on-danger: #ffffff;
+  --ring: #3f51b5;
+  --shadow: 0 1px 2px rgb(22 28 58 / 0.06), 0 8px 24px -12px rgb(22 28 58 / 0.18);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e1020;
-    --surface: #161a2e;
-    --surface-2: #1d2238;
-    --border: #2a3050;
-    --text: #e8eaf6;
-    --muted: #9aa0c0;
-    --primary: #8e9cf2;
-    --primary-hover: #a7b2f5;
-    --on-primary: #0e1020;
-    --primary-soft: #232a4d;
-    --accent: #f2a54a;
-    --accent-soft: #3a2a16;
-    --success: #5cc98f;
-    --danger: #f28b82;
-    --danger-soft: #3b1d1d;
-  --success-soft: #183225;
-    --success-soft: #183225;
-    --ring: #8e9cf2;
+    --bg: #0e1222;
+    --surface: #151a2e;
+    --surface-2: #1d2340;
+    --border: #2b3254;
+    --rule: #232a47;
+    --text: #e8eaf4;
+    --muted: #9ba2c2;
+    --primary: #c7cdfa;
+    --primary-hover: #dde1ff;
+    --on-primary: #10142a;
+    --primary-soft: #252c52;
+    --khata: #e5555c;
+    --accent: #f0b73c;
+    --accent-soft: #3a2f12;
+    --success: #5ccb92;
+    --success-soft: #16301f;
+    --danger: #f07a7f;
+    --danger-soft: #3a1b1e;
+    --on-danger: #10142a;
+    --ring: #9aa6ff;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(0 0 0 / 0.7);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #0e1020;
-  --surface: #161a2e;
-  --surface-2: #1d2238;
-  --border: #2a3050;
-  --text: #e8eaf6;
-  --muted: #9aa0c0;
-  --primary: #8e9cf2;
-  --primary-hover: #a7b2f5;
-  --on-primary: #0e1020;
-  --primary-soft: #232a4d;
-  --accent: #f2a54a;
-  --accent-soft: #3a2a16;
-  --success: #5cc98f;
-  --danger: #f28b82;
-  --danger-soft: #3b1d1d;
-  --success-soft: #183225;
-  --ring: #8e9cf2;
+  --bg: #0e1222;
+  --surface: #151a2e;
+  --surface-2: #1d2340;
+  --border: #2b3254;
+  --rule: #232a47;
+  --text: #e8eaf4;
+  --muted: #9ba2c2;
+  --primary: #c7cdfa;
+  --primary-hover: #dde1ff;
+  --on-primary: #10142a;
+  --primary-soft: #252c52;
+  --khata: #e5555c;
+  --accent: #f0b73c;
+  --accent-soft: #3a2f12;
+  --success: #5ccb92;
+  --success-soft: #16301f;
+  --danger: #f07a7f;
+  --danger-soft: #3a1b1e;
+  --on-danger: #10142a;
+  --ring: #9aa6ff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(0 0 0 / 0.7);
   color-scheme: dark;
 }
 
@@ -73,29 +85,134 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
+  --color-rule: var(--rule);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-primary-soft: var(--primary-soft);
+  --color-khata: var(--khata);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --color-success-soft: var(--success-soft);
+  --color-on-danger: var(--on-danger);
   --color-ring: var(--ring);
-  --font-sans: var(--font-inter), var(--font-devanagari), var(--font-gujarati), var(--font-bengali), var(--font-tamil), var(--font-telugu),
-    var(--font-kannada), var(--font-malayalam), var(--font-gurmukhi), var(--font-oriya), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--shadow);
+  /* Anek: one design across Latin and every Indian script we print in. */
+  --font-sans: var(--font-anek-latin), var(--font-anek-devanagari), var(--font-anek-gujarati), var(--font-anek-bangla), var(--font-anek-tamil),
+    var(--font-anek-telugu), var(--font-anek-kannada), var(--font-anek-malayalam), var(--font-anek-gurmukhi), var(--font-anek-odia),
+    ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The book's cloth cover: the navigation is always ink, in both themes. Components inside read the same
+   token names, so switchers and menus there take the cover's colours without special cases. */
+.cover {
+  --cover: #161d45;
+  --surface: #1e2655;
+  --surface-2: #262f66;
+  --border: #323c78;
+  --text: #eceefa;
+  --muted: #a3a9cf;
+  --primary: #ffffff;
+  --primary-soft: rgb(255 255 255 / 0.09);
+  --primary-hover: #ffffff;
+  --on-primary: #161d45;
+  --ring: #aab4ff;
+  background: var(--cover);
+  color: var(--text);
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+}
+:root[data-theme="dark"] .cover {
+  --cover: #0a0d1b;
+  --surface: #141a33;
+  --surface-2: #1b2244;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cover {
+    --cover: #0a0d1b;
+    --surface: #141a33;
+    --surface-2: #1b2244;
+  }
+}
+
+/* The ledger's red margin: a double rule between the cover and the page. */
+.margin-rule {
+  border-right: 3px double var(--khata);
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  font-feature-settings: "tnum" 1;
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
-.num {
-  font-variant-numeric: tabular-nums;
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Page titles run a little wide; the type is the ornament. */
+h1 {
+  font-variation-settings: "wdth" 112;
+  letter-spacing: -0.01em;
+}
+
+/* Money and quantities: aligned digits wherever they appear. */
+.num,
+td,
+th {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Ledger ruling for data tables: hairline rows and quiet, slightly condensed headings, so a whole
+   voucher fits without sideways scrolling. */
+table th {
+  font-variation-settings: "wdth" 94;
+  font-weight: 500;
+  color: var(--muted);
+}
+table td {
+  font-variation-settings: "wdth" 96;
+}
+tbody tr {
+  border-color: var(--rule);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--ring) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The one orchestrated moment: the Go to palette rises into place. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The wordmark runs wide, like the page titles. */
+.wordmark {
+  font-variation-settings: "wdth" 115;
 }

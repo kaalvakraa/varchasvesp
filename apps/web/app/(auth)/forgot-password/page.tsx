@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t("forgotTitle")}</h1>
+      <h1 className="text-[1.75rem] leading-tight font-semibold">{t("forgotTitle")}</h1>
       <p className="mt-1 text-sm text-muted">{t("forgotSubtitle")}</p>
       {sentTo ? (
         <p role="status" className="mt-8 rounded-lg bg-success-soft p-4 text-sm text-success">{t("forgotSent", { email: sentTo })}</p>

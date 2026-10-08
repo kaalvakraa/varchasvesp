@@ -94,6 +94,18 @@
     "setPassword": "Set password",
     "resetDone": "Your password has been changed and you have been signed out everywhere. Sign in with the new password."
   },
+  "shell": {
+    "goTo": "Go to…",
+    "goToPlaceholder": "Go to a screen or start an entry",
+    "noMatch": "Nothing matches “{query}”.",
+    "tallyKeys": "Tally keys work anywhere outside a text field: F4 contra, F5 payment, F6 receipt, F7 journal, F8 sales, F9 purchase.",
+    "create": "New",
+    "entries": "Start an entry",
+    "screens": "Screens",
+    "menu": "Menu",
+    "fy": "FY {years}",
+    "newVoucher": "{type} voucher"
+  },
   "account": {
     "title": "My account",
     "subtitle": "Your name and password, used for every business you belong to.",
@@ -229,7 +241,9 @@
       "alerts": "Needs attention",
       "noAlerts": "All clear.",
       "ask": "Ask the assistant"
-    }
+    },
+    "position": "Money position",
+    "accounts": "{count, plural, one {{count} account} other {{count} accounts}}"
   },
   "calc": {
     "from": "Supplier state",

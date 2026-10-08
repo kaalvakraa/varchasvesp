@@ -287,6 +287,43 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your password has been changed and you have been signed out everywhere. Sign in with the new password.';
 
   @override
+  String get shellGoTo => 'Go to…';
+
+  @override
+  String get shellGoToPlaceholder => 'Go to a screen or start an entry';
+
+  @override
+  String shellNoMatch(String query) {
+    return 'Nothing matches “$query”.';
+  }
+
+  @override
+  String get shellTallyKeys =>
+      'Tally keys work anywhere outside a text field: F4 contra, F5 payment, F6 receipt, F7 journal, F8 sales, F9 purchase.';
+
+  @override
+  String get shellCreate => 'New';
+
+  @override
+  String get shellEntries => 'Start an entry';
+
+  @override
+  String get shellScreens => 'Screens';
+
+  @override
+  String get shellMenu => 'Menu';
+
+  @override
+  String shellFy(String years) {
+    return 'FY $years';
+  }
+
+  @override
+  String shellNewVoucher(String type) {
+    return '$type voucher';
+  }
+
+  @override
   String get accountTitle => 'My account';
 
   @override
@@ -693,6 +730,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboardKAsk => 'Ask the assistant';
+
+  @override
+  String get dashboardPosition => 'Money position';
+
+  @override
+  String dashboardAccounts(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts',
+      one: '$count account',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get calcFrom => 'Supplier state';

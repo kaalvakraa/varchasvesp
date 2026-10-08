@@ -63,7 +63,7 @@ export function Tables({ tables, terminals, items, settings, customers }: { tabl
       ) : null}
       {areas.map((area) => (
         <section key={area} className="flex flex-col gap-2">
-          {area ? <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">{area}</h2> : null}
+          {area ? <h2 className="text-[0.9375rem] font-semibold">{area}</h2> : null}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8">
             {tables.filter((x) => (x.area ?? "") === area).map((x) => (
               <button key={x.id} type="button" onClick={() => (x.order ? setOpenId(x.id) : setSeating(x))}

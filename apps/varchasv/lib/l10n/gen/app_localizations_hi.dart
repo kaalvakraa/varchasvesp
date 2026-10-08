@@ -286,6 +286,43 @@ class AppLocalizationsHi extends AppLocalizations {
       'आपका पासवर्ड बदल गया है और आप हर जगह से साइन आउट हो गए हैं। नए पासवर्ड से साइन इन करें।';
 
   @override
+  String get shellGoTo => 'यहाँ जाएँ…';
+
+  @override
+  String get shellGoToPlaceholder => 'कोई स्क्रीन खोलें या नई एंट्री शुरू करें';
+
+  @override
+  String shellNoMatch(String query) {
+    return '“$query” से कुछ नहीं मिला।';
+  }
+
+  @override
+  String get shellTallyKeys =>
+      'टैली की कुंजियाँ टेक्स्ट फ़ील्ड के बाहर कहीं भी चलती हैं: F4 कॉन्ट्रा, F5 भुगतान, F6 प्राप्ति, F7 जर्नल, F8 बिक्री, F9 ख़रीद।';
+
+  @override
+  String get shellCreate => 'नया';
+
+  @override
+  String get shellEntries => 'नई एंट्री';
+
+  @override
+  String get shellScreens => 'स्क्रीन';
+
+  @override
+  String get shellMenu => 'मेन्यू';
+
+  @override
+  String shellFy(String years) {
+    return 'वि.व. $years';
+  }
+
+  @override
+  String shellNewVoucher(String type) {
+    return '$type वाउचर';
+  }
+
+  @override
   String get accountTitle => 'मेरा खाता';
 
   @override
@@ -692,6 +729,20 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get dashboardKAsk => 'सहायक से पूछें';
+
+  @override
+  String get dashboardPosition => 'पैसे की स्थिति';
+
+  @override
+  String dashboardAccounts(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count खाते',
+      one: '$count खाता',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get calcFrom => 'आपूर्तिकर्ता का राज्य';

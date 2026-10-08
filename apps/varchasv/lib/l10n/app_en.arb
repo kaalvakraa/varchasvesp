@@ -108,6 +108,37 @@
   "authConfirmPassword": "Repeat new password",
   "authSetPassword": "Set password",
   "authResetDone": "Your password has been changed and you have been signed out everywhere. Sign in with the new password.",
+  "shellGoTo": "Go to…",
+  "shellGoToPlaceholder": "Go to a screen or start an entry",
+  "shellNoMatch": "Nothing matches “{query}”.",
+  "@shellNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "shellTallyKeys": "Tally keys work anywhere outside a text field: F4 contra, F5 payment, F6 receipt, F7 journal, F8 sales, F9 purchase.",
+  "shellCreate": "New",
+  "shellEntries": "Start an entry",
+  "shellScreens": "Screens",
+  "shellMenu": "Menu",
+  "shellFy": "FY {years}",
+  "@shellFy": {
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNewVoucher": "{type} voucher",
+  "@shellNewVoucher": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "accountTitle": "My account",
   "accountSubtitle": "Your name and password, used for every business you belong to.",
   "accountProfile": "Profile",
@@ -301,6 +332,15 @@
   "dashboardKAlerts": "Needs attention",
   "dashboardKNoAlerts": "All clear.",
   "dashboardKAsk": "Ask the assistant",
+  "dashboardPosition": "Money position",
+  "dashboardAccounts": "{count, plural, one {{count} account} other {{count} accounts}}",
+  "@dashboardAccounts": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "calcFrom": "Supplier state",
   "calcTo": "Place of supply",
   "calcQty": "Quantity",

@@ -285,6 +285,44 @@ class AppLocalizationsAs extends AppLocalizations {
       'আপোনাৰ পাছৱৰ্ড সলনি কৰা হ\'ল আৰু সকলো ঠাইৰ পৰা আপোনাক ছাইন আউট কৰা হ\'ল। নতুন পাছৱৰ্ডেৰে ছাইন ইন কৰক।';
 
   @override
+  String get shellGoTo => 'ইয়ালৈ যাওক…';
+
+  @override
+  String get shellGoToPlaceholder =>
+      'এটা স্ক্ৰীন খোলক বা নতুন এণ্ট্ৰি আৰম্ভ কৰক';
+
+  @override
+  String shellNoMatch(String query) {
+    return '“$query”ৰ সৈতে একো মিল নাই।';
+  }
+
+  @override
+  String get shellTallyKeys =>
+      'টেক্সট ফিল্ডৰ বাহিৰে যিকোনো ঠাইত টেলিৰ কী চলে: F4 কণ্ট্ৰা, F5 পৰিশোধ, F6 প্ৰাপ্তি, F7 জাৰ্নেল, F8 বিক্ৰী, F9 ক্ৰয়।';
+
+  @override
+  String get shellCreate => 'নতুন';
+
+  @override
+  String get shellEntries => 'নতুন এণ্ট্ৰি';
+
+  @override
+  String get shellScreens => 'স্ক্ৰীন';
+
+  @override
+  String get shellMenu => 'মেনু';
+
+  @override
+  String shellFy(String years) {
+    return 'বিত্তীয় বৰ্ষ $years';
+  }
+
+  @override
+  String shellNewVoucher(String type) {
+    return '$type ভাউচাৰ';
+  }
+
+  @override
   String get accountTitle => 'মোৰ একাউণ্ট';
 
   @override
@@ -691,6 +729,20 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get dashboardKAsk => 'সহায়কক সোধক';
+
+  @override
+  String get dashboardPosition => 'টকাৰ অৱস্থা';
+
+  @override
+  String dashboardAccounts(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা একাউণ্ট',
+      one: '$countটা একাউণ্ট',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get calcFrom => 'যোগানধাৰীৰ ৰাজ্য';

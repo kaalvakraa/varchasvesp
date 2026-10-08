@@ -10,7 +10,7 @@ export default async function ResetPasswordPage({ params }: { params: Promise<{ 
   const t = await getTranslations("auth");
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t("resetTitle")}</h1>
+      <h1 className="text-[1.75rem] leading-tight font-semibold">{t("resetTitle")}</h1>
       <ResetPassword token={token} />
     </>
   );
