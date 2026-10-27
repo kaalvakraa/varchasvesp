@@ -184,7 +184,7 @@ const DEFAULT_TEMPLATES = [
 
 async function ensureTemplates(tx: Tx, tenantId: string, companyId: string) {
   const [any] = await tx.select({ id: tables.messageTemplates.id }).from(tables.messageTemplates).where(eq(tables.messageTemplates.companyId, companyId)).limit(1);
-  if (!any) await tx.insert(tables.messageTemplates).values(DEFAULT_TEMPLATES.map((t) => ({ tenantId, companyId, ...t })));
+  if (!any) await tx.insert(tables.messageTemplates).values(DEFAULT_TEMPLATES.map((t) => ({ tenantId, companyId, ...t }))).onConflictDoNothing();
 }
 
 export async function listTemplates(tx: Tx) {

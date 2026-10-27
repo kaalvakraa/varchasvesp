@@ -6,7 +6,7 @@ import {
   ShoppingCart, TrendingUp, UserCog, Users, X, Factory, Layers, CalendarClock, Send, Store, UtensilsCrossed, ChefHat, ScrollText, Settings2,
   Banknote, Filter, CreditCard, Monitor, TrendingDown, Percent, ReceiptText, Tags, FolderKanban, Timer,
   Sparkles, Contact, PhoneCall, MessageSquareText, Table2, CalendarClock as Scheduled, ShieldAlert, ChevronDown, Plus, Search,
-  ArrowDownToLine, ArrowUpFromLine, Repeat, NotebookPen,
+  ArrowDownToLine, ArrowUpFromLine, Repeat, NotebookPen, Shirt,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -58,6 +58,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
     title: "inventory",
     items: [
       { href: "/inventory/stock", key: "stock", icon: Warehouse, permission: "inventory.view" },
+      { href: "/inventory/styles", key: "styles", icon: Shirt, permission: "inventory.view" },
       { href: "/inventory/items", key: "items", icon: Package, permission: "inventory.view" },
       { href: "/inventory/journals", key: "stockJournals", icon: ArrowLeftRight, permission: "inventory.view" },
     ],

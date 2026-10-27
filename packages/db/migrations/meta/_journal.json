@@ -225,6 +225,13 @@
       "when": 1793118812793,
       "tag": "0031_gst_slab",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793120115968,
+      "tag": "0032_styles",
+      "breakpoints": true
     }
   ]
 }

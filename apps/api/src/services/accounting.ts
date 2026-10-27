@@ -58,7 +58,7 @@ export async function ensureTemplateAccounts(tx: Tx, tenantId: string, companyId
   const groups = await tx.select({ id: tables.accountGroups.id, key: tables.accountGroups.key }).from(tables.accountGroups).where(eq(tables.accountGroups.companyId, companyId));
   await tx.insert(tables.accounts).values(missing.map((a) => ({
     tenantId, companyId, groupId: groups.find((g) => g.key === a.group)!.id, key: a.key, name: a.name, nameHi: a.nameHi, system: true,
-  })));
+  }))).onConflictDoNothing(); // another request may have added them a moment ago
 }
 
 /**

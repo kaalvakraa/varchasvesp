@@ -23,7 +23,7 @@ const DEFAULT_LEAVE_TYPES = [
 /** First use of HR in a company: standard leave types and the payroll ledgers. */
 export async function ensureHr(tx: Tx, tenantId: string, companyId: string) {
   const [any] = await tx.select({ id: tables.leaveTypes.id }).from(tables.leaveTypes).where(eq(tables.leaveTypes.companyId, companyId)).limit(1);
-  if (!any) await tx.insert(tables.leaveTypes).values(DEFAULT_LEAVE_TYPES.map((l) => ({ tenantId, companyId, ...l })));
+  if (!any) await tx.insert(tables.leaveTypes).values(DEFAULT_LEAVE_TYPES.map((l) => ({ tenantId, companyId, ...l }))).onConflictDoNothing();
   await ensureTemplateAccounts(tx, tenantId, companyId, PAYROLL_ACCOUNTS);
 }
 

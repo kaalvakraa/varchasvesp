@@ -8,6 +8,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import type { ItemOption, WarehouseOption } from "@/lib/masters";
+import { StyleGridPicker } from "./StyleGridPicker";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 type Kind = "opening" | "adjustment" | "transfer" | "issue";
@@ -141,7 +142,10 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
             </tbody>
           </table>
         </div>
-        <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, blank()])} className="-ml-3 mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
+        <div className="-ml-3 flex flex-wrap items-start gap-1">
+          <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, blank()])} className="mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
+          <StyleGridPicker kind="stock" onAdd={(add) => setLines((ls) => [...ls.filter((x) => x.itemId), ...add.map((a) => ({ ...blank(), itemId: a.itemId, qty: a.qty, rate: a.rate }))])} />
+        </div>
       </Card>
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex gap-3">

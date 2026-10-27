@@ -73,3 +73,77 @@ describe("partial updates", () => {
     expect(kurta).toMatchObject({ gstSlab: "apparel", slabPieces: 1, gstRate: "5.00" });
   });
 });
+
+describe("styles with colour and size variants", () => {
+  let style: { id: string; variants: { id: string; sku: string; barcode: string; color: string; size: string; name: string }[] };
+  const colorId = async (name: string) => ((await get("/colors")) as { id: string; name: string }[]).find((c) => c.name === name)!.id;
+
+  it("starts a business with size scales and colours", async () => {
+    const scales = await get("/size-scales");
+    expect(scales.map((s: { name: string }) => s.name)).toContain("Garments (XS to 3XL)");
+    expect((await get("/colors")).length).toBeGreaterThan(10);
+  });
+
+  it("creates one item per colour and size, each with its own SKU and in-store barcode", async () => {
+    const scale = (await get("/size-scales")).find((s: { name: string }) => s.name.startsWith("Garments"));
+    const setup = await get("/inventory/setup");
+    const r = await post("/styles", {
+      code: "KT-101", name: "Cotton Kurta", brand: "Anvi", season: "Festive 2026", hsn: "6211", gstSlab: "apparel", uomId: setup.uoms.find((u: { code: string }) => u.code === "PCS").id,
+      purchaseRate: "450", saleRate: "1299", mrp: "1499", sizeScaleId: scale.id, fits: null,
+      colorIds: [await colorId("Navy"), await colorId("Maroon")], sizes: ["S", "M", "L", "XL"], sizePrices: { XL: { saleRate: "1399" } },
+    });
+    expect(r.status).toBe(201);
+    style = r.body;
+    expect(style.variants).toHaveLength(8);
+    const navyM = style.variants.find((v) => v.color === "Navy" && v.size === "M")!;
+    expect(navyM).toMatchObject({ name: "Cotton Kurta Navy M", sku: "KT-101-NVY-M", gstSlab: "apparel", saleRate: "1299.0000" });
+    expect(style.variants.find((v) => v.color === "Navy" && v.size === "XL")).toMatchObject({ saleRate: "1399.0000" });
+    // EAN-13 with a valid check digit, all different.
+    for (const v of style.variants) {
+      expect(v.barcode).toMatch(/^2\d{12}$/);
+      const sum = [...v.barcode.slice(0, 12)].reduce((s, d, i) => s + Number(d) * (i % 2 ? 3 : 1), 0);
+      expect(Number(v.barcode[12])).toBe((10 - (sum % 10)) % 10);
+    }
+    expect(new Set(style.variants.map((v) => v.barcode)).size).toBe(8);
+    expect((await post("/styles", { code: "kt-101", name: "Copy", uomId: setup.uoms[0].id, colorIds: [await colorId("Navy")], sizes: ["M"] })).body.error).toBe("style_code_taken");
+  });
+
+  it("adds only the variants a style doesn't have", async () => {
+    const r = await post(`/styles/${style.id}/variants`, { colorIds: [await colorId("Navy"), await colorId("Black")], sizes: ["M", "XXL"] });
+    expect(r.body.map((v: { color: string; size: string }) => `${v.color} ${v.size}`).sort()).toEqual(["Black M", "Black XXL", "Navy XXL"]);
+  });
+
+  it("shows stock as a colour by size grid", async () => {
+    const navy = style.variants.filter((v) => v.color === "Navy");
+    await post("/stock-journals", { kind: "opening", lines: navy.map((v, i) => ({ itemId: v.id, warehouseId: id.main, qty: String(10 + i), rate: "450" })) });
+    const s = await get(`/styles/${style.id}`);
+    expect(s.sizes).toEqual(["S", "M", "L", "XL", "XXL"]);
+    expect(s.colors).toEqual(expect.arrayContaining(["Navy", "Maroon", "Black"]));
+    expect(s.variants.find((v: { color: string; size: string }) => v.color === "Navy" && v.size === "S").stockQty).toBe("10");
+    expect((await get("/styles?search=kurta")).find((x: { id: string }) => x.id === style.id)).toMatchObject({ variants: 11, colors: 3, stockQty: "46" });
+  });
+
+  it("sells and buys a set as its pieces, priced per piece for GST", async () => {
+    const pack = await post(`/styles/${style.id}/packs`, { colorId: await colorId("Navy"), ratio: { S: 1, M: 2, L: 2, XL: 1 } });
+    expect(pack.status).toBe(201);
+    expect(pack.body).toMatchObject({ isPack: true, slabPieces: 6, name: "Cotton Kurta Navy set S1-M2-L2-XL1", saleRate: "7894.0000" });
+    const before = (await get(`/styles/${style.id}`)).variants.filter((v: { color: string }) => v.color === "Navy");
+    const qty = (vs: { size: string; stockQty: string }[], size: string) => Number(vs.find((v) => v.size === size)!.stockQty);
+    const inv = await post("/sales-invoices", { customerId: id.shop, date: "2026-10-12", lines: [{ itemId: pack.body.id, qty: "2", rate: "7800" }] });
+    expect(inv.status).toBe(201);
+    expect(Number((await get(`/sales-invoices/${inv.body.id}`)).lines[0].gstRate)).toBe(5); // Rs 1,300 a piece
+    const after = (await get(`/styles/${style.id}`)).variants.filter((v: { color: string }) => v.color === "Navy");
+    expect(qty(before, "M") - qty(after, "M")).toBe(4);
+    expect(qty(before, "XL") - qty(after, "XL")).toBe(2);
+    const bill = await post("/purchase-bills", { supplierId: id.mill, date: "2026-10-12", supplierInvoiceNo: "SG/202", supplierInvoiceDate: "2026-10-12", lines: [{ itemId: pack.body.id, qty: "3", rate: "2700" }] });
+    expect(bill.status).toBe(201);
+    const restocked = (await get(`/styles/${style.id}`)).variants.filter((v: { color: string }) => v.color === "Navy");
+    expect(qty(restocked, "L") - qty(after, "L")).toBe(6);
+  });
+
+  it("changing the style's tax changes every variant", async () => {
+    await patch(`/styles/${style.id}`, { gstSlab: null, gstRate: "12" });
+    const s = await get(`/styles/${style.id}`);
+    expect(s.variants.every((v: { gstSlab: string | null; gstRate: string }) => v.gstSlab === null && v.gstRate === "12.00")).toBe(true);
+  });
+});

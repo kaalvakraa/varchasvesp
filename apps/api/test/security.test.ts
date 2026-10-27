@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PUBLIC_ROUTES as PUBLIC } from "../src/lib/public-routes.js";
 import { testApp } from "./helpers.js";
@@ -164,5 +165,18 @@ describe("one business can't reach another's records by id", () => {
     const r = await t.call(b, "POST", "/sales-invoices", { customerId: a.customer, date: "2026-09-10", lines: [{ itemId: a.item, qty: "1", rate: "100" }] });
     expect(r.status).toBeGreaterThanOrEqual(400);
     expect(r.status).toBeLessThan(500);
+  });
+});
+
+describe("row-level security coverage", () => {
+  it("every table holding tenant data has row-level security switched on", async () => {
+    const rows = await t.ownerDb.db.execute<{ table_name: string }>(sql`
+      select c.table_name from information_schema.columns c
+      join pg_tables p on p.tablename = c.table_name and p.schemaname = 'public'
+      where c.table_schema = 'public' and c.column_name = 'tenant_id' and not p.rowsecurity
+      order by 1`);
+    // sessions is read while signing in, before any business is chosen; its tenant_id only records
+    // which business the session is working in.
+    expect([...rows].map((r) => r.table_name).filter((n) => n !== "sessions")).toEqual([]);
   });
 });

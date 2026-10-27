@@ -230,6 +230,7 @@
   "navReportBuilder": "Report builder",
   "navSavedReports": "Saved reports",
   "navChecks": "Checks",
+  "navStyles": "Styles",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -871,6 +872,91 @@
   "itemsSlabPieces": "Pieces in one unit",
   "itemsSlabPiecesHint": "For a set sold as one unit, its price is split across this many pieces for the GST test. Enter 1 to treat the set as one piece.",
   "itemsByPrice": "By price",
+  "stylesTitle": "Styles",
+  "stylesSubtitle": "Designs sold in colours and sizes. Each colour and size is its own item, with its own barcode and stock.",
+  "stylesSizesAndColors": "Sizes and colours",
+  "stylesSizesAndColorsSubtitle": "The size scales and colours you pick from when you add a style.",
+  "stylesNew": "New style",
+  "stylesCreate": "Create style",
+  "stylesCode": "Design no.",
+  "stylesCodeHint": "Used in every SKU, for example KT-101-NVY-M.",
+  "stylesName": "Name",
+  "stylesBrand": "Brand",
+  "stylesCategory": "Category",
+  "stylesSeason": "Season",
+  "stylesSeasonExample": "Festive 2026",
+  "stylesCollection": "Collection",
+  "stylesSizeScale": "Size scale",
+  "stylesSizes": "Sizes",
+  "stylesSizesExample": "S, M, L, XL",
+  "stylesColors": "Colours",
+  "stylesColor": "Colour",
+  "stylesFits": "Fits",
+  "stylesFitsHint": "A third choice besides colour and size, separated by commas.",
+  "stylesFitsExample": "Slim, Regular",
+  "stylesVariants": "Variants",
+  "stylesSaleRate": "Sale rate",
+  "stylesWillCreate": "{count, plural, =0 {Pick sizes and colours.} one {This creates {count} item.} other {This creates {count} items, one for each colour and size.}}",
+  "@stylesWillCreate": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "stylesEmpty": "No styles yet. Add one to create its colours and sizes in one go.",
+  "stylesNoMatch": "No style matches your search.",
+  "stylesSearchStyles": "Search by design no., name or brand",
+  "stylesNoStyles": "No styles found.",
+  "stylesChooseStyle": "Choose a style",
+  "stylesOtherStyle": "Another style",
+  "stylesAddBySize": "Add by size",
+  "stylesAddPieces": "{count, plural, one {Add {count} piece} other {Add {count} pieces}}",
+  "@stylesAddPieces": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "stylesStockUnder": "The small number under each box is the stock in hand.",
+  "stylesStockGrid": "Stock by colour and size",
+  "stylesAllWarehouses": "All warehouses",
+  "stylesDetails": "Style details",
+  "stylesApplyPrices": "Apply these prices to every size",
+  "stylesAddVariants": "Add colours or sizes",
+  "stylesAddVariantsHint": "Pick new colours, sizes, or both. Variants the style already has are left as they are.",
+  "stylesSets": "Sets",
+  "stylesNoSets": "No sets yet.",
+  "stylesNewSet": "New set",
+  "stylesNewSetHint": "A set of one colour in a size ratio, sold as one unit. Stock moves as its pieces.",
+  "stylesRatio": "Pieces of size",
+  "stylesSetAsOnePiece": "Count the whole set as one piece for GST",
+  "stylesCreateSet": "{count, plural, one {Create set of {count} piece} other {Create set of {count} pieces}}",
+  "@stylesCreateSet": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "stylesSizeScales": "Size scales",
+  "stylesScaleName": "Scale name",
+  "stylesColorName": "Colour name",
+  "stylesColorCode": "Code",
+  "stylesSwatch": "Swatch",
+  "stylesArchive": "Archive",
+  "stylesRestore": "Restore",
+  "stylesErrorsStyleCodeTaken": "Another style already uses this design no.",
+  "stylesErrorsColorsAndSizesRequired": "Pick at least one colour and one size.",
+  "stylesErrorsUnknownColor": "That colour is not in your list.",
+  "stylesErrorsVariantMissing": "This style has no item for one of those sizes in that colour. Add it first.",
+  "stylesErrorsRatioRequired": "Enter how many pieces of at least one size go in the set.",
+  "stylesErrorsPackExists": "This set already exists.",
+  "stylesErrorsScaleNameTaken": "Another size scale already has this name.",
+  "stylesErrorsColorTaken": "Another colour already has this name or code.",
+  "stylesErrorsSizesRequired": "Enter at least one size.",
+  "stylesErrorsColorCodeRequired": "Enter a code for the colour.",
   "stockTitle": "Stock summary",
   "stockSubtitle": "Quantity and value of every item. Valued by {method}.",
   "@stockSubtitle": {

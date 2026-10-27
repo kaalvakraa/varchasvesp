@@ -320,6 +320,62 @@ export const warehouses = pgTable("warehouses", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("warehouses_company_name").on(t.companyId, sql`lower(${t.name})`)]);
 
+// ---- Apparel: styles with colour and size variants ---------------------------------------------
+
+/** An ordered list of sizes (XS to 3XL, waist 28 to 40, kids' ages, UK shoe sizes). */
+export const sizeScales = pgTable("size_scales", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  sizes: text("sizes").array().notNull(),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("size_scales_company_name").on(t.companyId, sql`lower(${t.name})`)]);
+
+export const colors = pgTable("colors", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  /** Short code used in SKUs (BLK, NVY). */
+  code: varchar("code", { length: 8 }).notNull(),
+  hex: varchar("hex", { length: 7 }),
+  archived: boolean("archived").notNull().default(false),
+}, (t) => [uniqueIndex("colors_company_name").on(t.companyId, sql`lower(${t.name})`), uniqueIndex("colors_company_code").on(t.companyId, t.code)]);
+
+/**
+ * A design (style) sold in colours and sizes. Each colour-size (and fit) combination is an ordinary item
+ * with its own SKU and barcode, so stock, documents, POS and sync work on it unchanged; the style groups
+ * them for grid entry, catalogues and reports, and carries the shared master data.
+ */
+export const styles = pgTable("styles", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 30 }).notNull(),
+  name: text("name").notNull(),
+  nameHi: text("name_hi"),
+  brand: text("brand"),
+  category: text("category"),
+  season: text("season"),
+  collection: text("collection"),
+  hsn: varchar("hsn", { length: 8 }),
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }).notNull().default("5"),
+  gstSlab: varchar("gst_slab", { length: 12 }),
+  uomId: uuid("uom_id").notNull().references(() => uoms.id),
+  purchaseRate: numeric("purchase_rate", { precision: 18, scale: 4 }).notNull().default("0"),
+  saleRate: numeric("sale_rate", { precision: 18, scale: 4 }).notNull().default("0"),
+  mrp: numeric("mrp", { precision: 18, scale: 2 }),
+  sizeScaleId: uuid("size_scale_id").references(() => sizeScales.id),
+  /** Optional third dimension (slim, regular; short, long). */
+  fits: text("fits").array(),
+  imageFileId: uuid("image_file_id"),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("styles_company_code").on(t.companyId, sql`lower(${t.code})`), index("styles_company_name").on(t.companyId, t.name)]);
+
 export const items = pgTable("items", {
   id: id(),
   tenantId: tenantId(),
@@ -346,14 +402,33 @@ export const items = pgTable("items", {
   /** Selling it uses up its recipe (a restaurant dish, a made-to-order item): ingredients leave stock, not the item. */
   recipeOnSale: boolean("recipe_on_sale").notNull().default(false),
   leadTimeDays: integer("lead_time_days").notNull().default(0),
+  /** Apparel variant: the style it belongs to and its colour, size and fit. */
+  styleId: uuid("style_id").references(() => styles.id),
+  color: text("color"),
+  size: text("size"),
+  fit: text("fit"),
+  /** Position in the size scale, for grids and reports. */
+  sizeOrder: integer("size_order").notNull().default(0),
+  /** A set (ratio pack) billed as one unit; stock moves as its pieces (item_pack_lines). */
+  isPack: boolean("is_pack").notNull().default(false),
   archived: boolean("archived").notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
+  index("items_style").on(t.styleId),
   uniqueIndex("items_company_name").on(t.companyId, sql`lower(${t.name})`),
   uniqueIndex("items_company_sku").on(t.companyId, t.sku),
   index("items_company_barcode").on(t.companyId, t.barcode),
 ]);
+
+/** The pieces in a set: selling or buying one set moves these quantities of each piece. */
+export const itemPackLines = pgTable("item_pack_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  packItemId: uuid("pack_item_id").notNull().references(() => items.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  qty: numeric("qty", { precision: 18, scale: 4 }).notNull(),
+}, (t) => [index("item_pack_lines_pack").on(t.packItemId)]);
 
 /**
  * Stock ledger: every movement of every item in every warehouse. Append-only; cancelling a document
@@ -1779,7 +1854,7 @@ export const savedReports = pgTable("saved_reports", {
 export const TENANT_TABLES = [
   "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
   "account_groups", "accounts", "vouchers", "voucher_lines", "gl_entries",
-  "uoms", "warehouses", "items", "stock_ledger", "stock_journals", "stock_journal_lines",
+  "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "stock_ledger", "stock_journals", "stock_journal_lines",
   "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",
   "sales_orders", "sales_order_lines", "delivery_notes", "delivery_note_lines", "sales_invoices", "sales_invoice_lines",

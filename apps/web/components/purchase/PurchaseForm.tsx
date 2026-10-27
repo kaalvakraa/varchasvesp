@@ -8,6 +8,7 @@ import { GST_RATES, amountInWords, computeInvoiceTax, dec, lineGstRate, findStat
 import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
 import type { ItemOption, SupplierOption, WarehouseOption } from "@/lib/masters";
+import { StyleGridPicker } from "../inventory/StyleGridPicker";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { ReadBill, type ReadBillResult } from "./ReadBill";
 
@@ -210,7 +211,10 @@ export function PurchaseForm({
             </tbody>
           </table>
         </div>
-        <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "", rate: "" }])} className="-ml-3 mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
+        <div className="-ml-3 flex flex-wrap items-start gap-1">
+          <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "", rate: "" }])} className="mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
+          <StyleGridPicker kind="purchase" onAdd={(add) => setLines((ls) => [...ls.filter((x) => x.itemId), ...add.map((a) => ({ ...a, key: nextKey++ }))])} />
+        </div>
 
         {tax ? (
           <dl className="mt-4 ml-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">

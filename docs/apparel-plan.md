@@ -13,10 +13,10 @@ Status key: [ ] to do, [~] in progress, [x] done.
       first), in the TypeScript and Dart rules with shared fixtures; applied in sales, purchase, POS
       (web and offline); credit notes keep the original line rate. The slab exception report moves to
       D2. Also fixed: PATCH routes no longer reset defaulted fields (zod fills defaults inside partial()).
-- [ ] A2 Styles: style master (design no., brand, category, season, collection), colour library, size
+- [x] A2 Styles: style master (design no., brand, category, season, collection), colour library, size
       scales, optional third dimension (fit); SKU generation (one item per colour and size, own code
       and in-store EAN-13), grid entry on sales, purchase, stock and POS screens; colour-size stock grid.
-- [ ] A3 Sets and ratio packs: a pack item made of SKUs in a ratio, billed as one line, stock moved
+- [x] A3 Sets and ratio packs: a pack item made of SKUs in a ratio, billed as one line, stock moved
       as pieces; slab test per piece or per set (setting).
 - [ ] A4 Alternate units: buy in dozens or boxes, sell in pieces (item units with factors).
 - [ ] A5 Documents: proforma invoice (no GST effect, advance request); delivery challan reason types

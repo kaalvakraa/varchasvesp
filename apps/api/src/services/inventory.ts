@@ -14,10 +14,11 @@ type Company = Awaited<ReturnType<typeof resolveCompany>>;
 export async function ensureInventory(tx: Tx, tenantId: string, companyId: string) {
   const [anyUom] = await tx.select({ id: tables.uoms.id }).from(tables.uoms).where(eq(tables.uoms.companyId, companyId)).limit(1);
   if (!anyUom) {
-    await tx.insert(tables.uoms).values(UQC.map((u) => ({ tenantId, companyId, code: u.code, name: u.name, nameHi: u.nameHi, decimals: u.decimals })));
+    // Parallel first requests may both get here; the later one skips what already exists.
+    await tx.insert(tables.uoms).values(UQC.map((u) => ({ tenantId, companyId, code: u.code, name: u.name, nameHi: u.nameHi, decimals: u.decimals }))).onConflictDoNothing();
   }
   const [anyWh] = await tx.select({ id: tables.warehouses.id }).from(tables.warehouses).where(eq(tables.warehouses.companyId, companyId)).limit(1);
-  if (!anyWh) await tx.insert(tables.warehouses).values({ tenantId, companyId, name: "Main store", isDefault: true });
+  if (!anyWh) await tx.insert(tables.warehouses).values({ tenantId, companyId, name: "Main store", isDefault: true }).onConflictDoNothing();
 }
 
 export const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
@@ -102,7 +103,9 @@ export interface Move {
  * Posts stock movements for one source document. Checks items and warehouses belong to the company
  * and returns warnings for items that go below zero (allowed, as in Tally, but surfaced).
  */
-export async function postMoves(tx: Tx, company: Company, sourceType: string, sourceId: string, moves: Move[]) {
+export async function postMoves(tx: Tx, company: Company, sourceType: string, sourceId: string, input: Move[]) {
+  // A set (ratio pack) moves as its pieces, whatever the document.
+  const moves = await explodePacks(tx, input);
   if (!moves.length) return { warnings: [] as { itemId: string; warehouseId: string; qty: string }[] };
   const itemIds = [...new Set(moves.map((m) => m.itemId))];
   const whIds = [...new Set(moves.map((m) => m.warehouseId))];
@@ -277,4 +280,23 @@ export async function itemLedger(tx: Tx, company: Company, itemId: string, from:
     return { ...r, balanceQty: qty.toFixed(4), balanceValue: money(value) };
   });
   return { itemId, from, to, opening, entries, closing: { qty: qty.toFixed(4), value: money(value) } };
+}
+
+/** Replaces moves of sets with moves of their pieces (inbound value is shared equally per piece). */
+export async function explodePacks<M extends { itemId: string; qtyIn?: string | undefined; qtyOut?: string | undefined; rate?: string | undefined }>(tx: Tx, moves: M[]): Promise<M[]> {
+  if (!moves.length) return moves;
+  const packIds = (await tx.select({ id: tables.items.id }).from(tables.items).where(and(inArray(tables.items.id, [...new Set(moves.map((m) => m.itemId))]), eq(tables.items.isPack, true)))).map((r) => r.id);
+  if (!packIds.length) return moves;
+  const lines = await tx.select().from(tables.itemPackLines).where(inArray(tables.itemPackLines.packItemId, packIds));
+  return moves.flatMap((m) => {
+    if (!packIds.includes(m.itemId)) return [m];
+    const parts = lines.filter((l) => l.packItemId === m.itemId);
+    const pieces = parts.reduce((s, l) => s.plus(l.qty), dec(0));
+    return parts.map((l) => ({
+      ...m, itemId: l.itemId,
+      ...(m.qtyIn && dec(m.qtyIn).gt(0) ? { qtyIn: dec(m.qtyIn).times(l.qty).toFixed(4) } : {}),
+      ...(m.qtyOut && dec(m.qtyOut).gt(0) ? { qtyOut: dec(m.qtyOut).times(l.qty).toFixed(4) } : {}),
+      ...(m.rate ? { rate: dec(m.rate).div(pieces).toFixed(4) } : {}),
+    }));
+  });
 }
