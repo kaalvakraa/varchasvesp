@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { computeInvoiceTax, dec, money, type InvoiceTax, type TaxContext } from "@varchasv/domain";
+import { computeInvoiceTax, dec, lineGstRate, money, type InvoiceTax, type TaxContext } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
@@ -62,7 +62,8 @@ function purchaseContext(supplier: { stateCode: string | null }, branch: { state
   return { supplierState: supplier.stateCode ?? branch.stateCode, placeOfSupply: branch.stateCode, reverseCharge };
 }
 
-async function priceLines<L extends PriceLine>(tx: Tx, companyId: string, lines: L[]) {
+/** Lines with their item; the GST rate is the line's own, or the item's (by price per piece for apparel and footwear). */
+async function priceLines<L extends PriceLine>(tx: Tx, companyId: string, lines: L[], date: string) {
   if (!lines.length) throw badRequest("no_lines");
   const ids = [...new Set(lines.map((l) => l.itemId))];
   const its = await tx.select().from(tables.items).where(inArray(tables.items.id, ids));
@@ -71,7 +72,7 @@ async function priceLines<L extends PriceLine>(tx: Tx, companyId: string, lines:
     if (!it || it.companyId !== companyId) throw badRequest("unknown_item");
     if (it.archived) throw badRequest("item_archived");
     if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
-    return { ...l, item: it, gstRate: l.gstRate ?? it.gstRate, cessRate: l.cessRate ?? it.cessRate, discount: l.discount ?? "0" };
+    return { ...l, item: it, gstRate: l.gstRate ?? lineGstRate(it, l, date), cessRate: l.cessRate ?? it.cessRate, discount: l.discount ?? "0" };
   });
 }
 
@@ -131,7 +132,7 @@ export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInpu
   const company = await resolveCompany(tx, input.companyId);
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
   const branch = await loadBranch(tx, company.id, input.branchId);
-  const lines = await priceLines(tx, company.id, input.lines);
+  const lines = await priceLines(tx, company.id, input.lines, input.date);
   const tax = computeInvoiceTax(lines, purchaseContext(supplier, branch));
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.order);
   const [order] = await tx.insert(tables.purchaseOrders).values({
@@ -250,7 +251,7 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
   const branch = await loadBranch(tx, company.id, input.branchId);
   if (input.supplierInvoiceDate > input.date) throw badRequest("invoice_after_posting_date");
-  const lines = await priceLines(tx, company.id, input.lines);
+  const lines = await priceLines(tx, company.id, input.lines, input.date);
   const tax = computeInvoiceTax(lines, purchaseContext(supplier, branch, input.reverseCharge));
 
   // Link checks: a received line can be billed once, up to the quantity received.

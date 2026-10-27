@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { GST_RATES, GST_STATES, amountInWords, computeInvoiceTax, dec, wordsLang, devanagari } from "@varchasv/domain";
+import { GST_RATES, GST_STATES, amountInWords, computeInvoiceTax, dec, lineGstRate, wordsLang, devanagari } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
@@ -54,7 +54,15 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const sorted = useMemo(() => [...items].filter((i) => !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale))), [items, locale]);
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const placeOfSupply = exportSale ? "96" : pos || customer?.stateCode || homeState;
-  const gstOf = (l: Line) => l.gstRate ?? byId.get(l.itemId)?.gstRate ?? "0";
+  // The rate shown is the one the server will use: the line's own if changed, else the item's, which for
+  // apparel and footwear depends on the price per piece after discount.
+  const gstOf = (l: Line) => {
+    if (l.gstRate) return l.gstRate;
+    const it = byId.get(l.itemId);
+    if (!it) return "0";
+    if (!QTY.test(l.qty) || !Number(l.qty) || !QTY.test(l.rate) || (l.discount && !QTY.test(l.discount))) return it.gstRate;
+    return lineGstRate(it, { qty: l.qty, rate: l.rate, discount: l.discount || "0" }, date);
+  };
   const valid = lines.filter((l) => l.itemId && QTY.test(l.qty) && Number(l.qty) > 0 && QTY.test(l.rate) && (!l.discount || QTY.test(l.discount)));
   const tax = useMemo(() => {
     try {
@@ -63,7 +71,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
       return null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(valid), placeOfSupply, homeState, sez, lut, exportSale]);
+  }, [JSON.stringify(valid), placeOfSupply, homeState, sez, lut, exportSale, date]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -71,7 +79,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     setError(null);
     const supply = { ...(pos && !exportSale ? { placeOfSupply: pos } : {}), ...(exportSale ? { export: true } : {}), ...(sez ? { sez: true } : {}), ...((exportSale || sez) && lut ? { lut: true } : {}) };
     const payloadLines = valid.map((l) => ({
-      itemId: l.itemId, qty: l.qty, rate: l.rate, gstRate: String(Number(gstOf(l))), ...(l.discount ? { discount: l.discount } : {}),
+      itemId: l.itemId, qty: l.qty, rate: l.rate, ...(l.gstRate ? { gstRate: String(Number(l.gstRate)) } : {}), ...(l.discount ? { discount: l.discount } : {}),
       ...(mode === "invoice" && l.deliveryLineId ? { deliveryLineId: l.deliveryLineId } : {}),
       ...(mode === "invoice" && l.orderLineId && !l.deliveryLineId ? { orderLineId: l.orderLineId } : {}),
       ...(mode === "invoice" && !l.deliveryLineId && l.warehouseId ? { warehouseId: l.warehouseId } : {}),

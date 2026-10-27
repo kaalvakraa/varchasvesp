@@ -55,7 +55,7 @@ export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[
                     {i.sku ? <span className="block font-mono text-xs text-muted">{i.sku}</span> : null}
                   </td>
                   <td className="px-5 py-2.5 font-mono text-xs">{i.hsn}</td>
-                  <td className="num px-5 py-2.5 text-right">{Number(i.gstRate)}%</td>
+                  <td className="num px-5 py-2.5 text-right">{i.gstSlab ? <span title={t(`items.slab.${i.gstSlab}`)}>{t("items.byPrice")}</span> : `${Number(i.gstRate)}%`}</td>
                   <td className="num px-5 py-2.5 text-right">₹ {formatIndian(i.purchaseRate)}</td>
                   <td className="num px-5 py-2.5 text-right">{i.kind === "goods" ? `${Number(i.stockQty).toLocaleString("en-IN")} ${i.uom}` : "—"}</td>
                   <td className="pr-3 text-right">
@@ -81,6 +81,7 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
   const locale = useLocale();
   const router = useRouter();
   const [kind, setKind] = useState<"goods" | "service">(item?.kind ?? "goods");
+  const [slab, setSlab] = useState<string>(item?.gstSlab ?? "");
   const [error, setError] = useState<string | null>(null);
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
@@ -89,7 +90,8 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
     const s = (k: string) => ((f.get(k) as string | null) ?? "").trim();
     const opt = (k: string) => s(k) || null;
     const body = {
-      name: s("name"), nameHi: opt("nameHi"), sku: opt("sku"), barcode: opt("barcode"), hsn: opt("hsn"), gstRate: s("gstRate"), uomId: s("uomId"),
+      name: s("name"), nameHi: opt("nameHi"), sku: opt("sku"), barcode: opt("barcode"), hsn: opt("hsn"), gstRate: slab ? "5" : s("gstRate"), uomId: s("uomId"),
+      gstSlab: slab || null, slabPieces: slab ? Math.max(1, Number(f.get("slabPieces") || 1)) : 1,
       purchaseRate: s("purchaseRate") || "0", saleRate: s("saleRate") || "0", mrp: opt("mrp"),
       reorderLevel: opt("reorderLevel"), reorderQty: opt("reorderQty"), trackBatches: f.get("trackBatches") === "on", recipeOnSale: f.get("recipeOnSale") === "on", leadTimeDays: Number(f.get("leadTimeDays") || 0),
       ...(item ? { archived: f.get("archived") === "on" } : { kind }),
@@ -118,11 +120,26 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
           </Select>
         </Field>
         <Field label={t("items.hsn")} htmlFor="it-hsn"><Input id="it-hsn" name="hsn" defaultValue={item?.hsn ?? ""} inputMode="numeric" maxLength={8} className="font-mono" /></Field>
-        <Field label={t("items.gstRate")} htmlFor="it-gst">
-          <Select id="it-gst" name="gstRate" defaultValue={item ? String(Number(item.gstRate)) : "18"}>
-            {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
-          </Select>
-        </Field>
+        {kind === "goods" ? (
+          <Field label={t("items.gstSlab")} htmlFor="it-slab" hint={slab ? t(`items.slab.${slab}`) : undefined}>
+            <Select id="it-slab" value={slab} onChange={(e) => setSlab(e.target.value)}>
+              <option value="">{t("items.slabNone")}</option>
+              <option value="apparel">{t("items.slabApparel")}</option>
+              <option value="footwear">{t("items.slabFootwear")}</option>
+            </Select>
+          </Field>
+        ) : null}
+        {slab && kind === "goods" ? (
+          <Field label={t("items.slabPieces")} htmlFor="it-sp" hint={t("items.slabPiecesHint")}>
+            <Input id="it-sp" name="slabPieces" defaultValue={item?.slabPieces ?? 1} inputMode="numeric" pattern="\d{1,3}" className="num" />
+          </Field>
+        ) : (
+          <Field label={t("items.gstRate")} htmlFor="it-gst">
+            <Select id="it-gst" name="gstRate" defaultValue={item ? String(Number(item.gstRate)) : "18"}>
+              {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+            </Select>
+          </Field>
+        )}
         <Field label={t("items.uom")} htmlFor="it-uom">
           <Select id="it-uom" name="uomId" defaultValue={item?.uomId ?? uoms.find((u) => u.code === (kind === "service" ? "OTH" : "NOS"))?.id}>
             {uoms.map((u) => <option key={u.id} value={u.id}>{u.code} — {localName(u, locale)}</option>)}

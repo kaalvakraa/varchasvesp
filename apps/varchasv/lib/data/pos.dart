@@ -56,11 +56,19 @@ class Pos {
   }
 
   /// The bill's figures before saving (for the screen).
-  Map<String, dynamic> preview(List<CartItem> cart, PosSettingsData s, {String billDiscount = '0', bool serviceCharge = true}) => posBill(
-        [for (final c in cart) PosLineInput(qty: c.qty, price: c.item.saleRate, gstRate: c.item.gstRate, cessRate: c.item.cessRate)],
+  Map<String, dynamic> preview(List<CartItem> cart, PosSettingsData s, {String billDiscount = '0', bool serviceCharge = true, String? date}) => posBill(
+        [
+          for (final c in cart)
+            PosLineInput(qty: c.qty, price: c.item.saleRate, gstRate: c.item.gstRate, cessRate: c.item.cessRate, gstSlab: c.item.gstSlab, slabPieces: c.item.slabPieces),
+        ],
         PosOptions(inclusive: s.pricesIncludeTax, billDiscount: billDiscount.isEmpty ? '0' : billDiscount,
-            serviceChargePct: serviceCharge ? s.serviceChargePct : '0', serviceChargeGstRate: s.serviceChargeGstRate),
+            serviceChargePct: serviceCharge ? s.serviceChargePct : '0', serviceChargeGstRate: s.serviceChargeGstRate, date: date ?? _today()),
       );
+
+  static String _today() {
+    final at = DateTime.now();
+    return '${at.year.toString().padLeft(4, '0')}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}';
+  }
 
   Future<PosBill> createBill({
     required String terminalId, required List<CartItem> cart, required List<PosPayment> payments,
@@ -79,7 +87,7 @@ class Pos {
     final Map<String, String> paid;
     try {
       // Service charge is optional for the customer; devices bill without it (the web can add it).
-      bill = preview(cart, s, billDiscount: billDiscount, serviceCharge: false);
+      bill = preview(cart, s, billDiscount: billDiscount, serviceCharge: false, date: date);
       paid = settlePayments(bill['total'], payments);
     } on PosError catch (e) {
       throw BooksException(e.code);
@@ -151,6 +159,7 @@ Future<void> applyPosPull(LocalDb db, Map<String, dynamic> data) async {
           id: i['id'], name: i['name'], nameHi: Value(i['nameHi'] as String?), sku: Value(i['sku'] as String?), barcode: Value(i['barcode'] as String?),
           kind: i['kind'], hsn: Value(i['hsn'] as String?), gstRate: dec(i['gstRate'].toString()).toString(), cessRate: Value(dec((i['cessRate'] ?? '0').toString()).toString()),
           saleRate: money(i['saleRate'].toString()), uom: (i['uom'] ?? '').toString(), archived: Value(i['archived'] as bool? ?? false),
+          gstSlab: Value(i['gstSlab'] as String?), slabPieces: Value((i['slabPieces'] as int?) ?? 1),
         ));
   }
   if (data.containsKey('posTerminals')) {

@@ -2,6 +2,7 @@ export * from "./money.js";
 export * from "./states.js";
 export * from "./gstin.js";
 export * from "./gst.js";
+export * from "./slab.js";
 export * from "./fiscal.js";
 export * from "./numbering.js";
 export * from "./posting.js";

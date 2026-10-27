@@ -6,6 +6,7 @@ import { checkSeriesPattern, fiscalYearFor, formatDocumentNumber, isValidStateCo
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
+import { parsePatch } from "../lib/patch.js";
 
 const Pan = z.string().trim().toUpperCase().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, "invalid_pan");
 const Address = z.object({
@@ -78,7 +79,7 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.patch("/branches/:id", { preHandler: can("company.edit") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
-    const body = BranchBody.partial().parse(req.body);
+    const body = parsePatch(BranchBody.partial(), req.body);
     return withTenant(db, auth.tenantId, async (tx) => {
       const [current] = await tx.select().from(tables.branches).where(eq(tables.branches.id, id));
       if (!current) throw notFound();

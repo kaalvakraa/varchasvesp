@@ -331,6 +331,10 @@ export const items = pgTable("items", {
   kind: varchar("kind", { length: 10 }).notNull().default("goods"), // goods | service
   hsn: varchar("hsn", { length: 8 }),
   gstRate: numeric("gst_rate", { precision: 5, scale: 2 }).notNull().default("18"),
+  /** GST by price per piece (apparel, footwear): when set, gstRate is only the fallback. */
+  gstSlab: varchar("gst_slab", { length: 12 }),
+  /** Pieces in one unit for the price test (a set of four sold as one is 4). */
+  slabPieces: integer("slab_pieces").notNull().default(1),
   cessRate: numeric("cess_rate", { precision: 5, scale: 2 }).notNull().default("0"),
   uomId: uuid("uom_id").notNull().references(() => uoms.id),
   purchaseRate: numeric("purchase_rate", { precision: 18, scale: 4 }).notNull().default("0"),

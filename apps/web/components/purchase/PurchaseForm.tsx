@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { GST_RATES, amountInWords, computeInvoiceTax, dec, findState, wordsLang, devanagari } from "@varchasv/domain";
+import { GST_RATES, amountInWords, computeInvoiceTax, dec, lineGstRate, findState, wordsLang, devanagari } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
 import type { ItemOption, SupplierOption, WarehouseOption } from "@/lib/masters";
@@ -55,7 +55,15 @@ export function PurchaseForm({
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
   const valid = lines.filter((l) => l.itemId && QTY.test(l.qty) && Number(l.qty) > 0 && AMT.test(l.rate) && (!l.discount || AMT.test(l.discount)));
-  const gstOf = (l: Line) => l.gstRate ?? byId.get(l.itemId)?.gstRate ?? "0";
+  // The rate shown is the one the server will use: the line's own if changed, else the item's, which for
+  // apparel and footwear depends on the price per piece after discount.
+  const gstOf = (l: Line) => {
+    if (l.gstRate) return l.gstRate;
+    const it = byId.get(l.itemId);
+    if (!it) return "0";
+    if (!QTY.test(l.qty) || !Number(l.qty) || !QTY.test(l.rate) || (l.discount && !QTY.test(l.discount))) return it.gstRate;
+    return lineGstRate(it, { qty: l.qty, rate: l.rate, discount: l.discount || "0" }, date);
+  };
   const tax = useMemo(() => {
     try {
       return computeInvoiceTax(valid.map((l) => ({ qty: l.qty, rate: l.rate, discount: l.discount || "0", gstRate: gstOf(l) })), {
@@ -65,14 +73,14 @@ export function PurchaseForm({
       return null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(valid), supplier?.stateCode, homeState, reverseCharge]);
+  }, [JSON.stringify(valid), supplier?.stateCode, homeState, reverseCharge, date]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     const payloadLines = valid.map((l) => ({
-      itemId: l.itemId, qty: l.qty, rate: l.rate, gstRate: String(Number(gstOf(l))),
+      itemId: l.itemId, qty: l.qty, rate: l.rate, ...(l.gstRate ? { gstRate: String(Number(l.gstRate)) } : {}),
       ...(l.discount ? { discount: l.discount } : {}),
       ...(mode === "bill" && l.receiptLineId ? { receiptLineId: l.receiptLineId } : {}),
       ...(mode === "bill" && l.orderLineId && !l.receiptLineId ? { orderLineId: l.orderLineId } : {}),

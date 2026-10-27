@@ -1,4 +1,5 @@
 import { D, dec, money, type Dec, type DecimalInput } from "./money.js";
+import { isGstSlab, slabRate, slabRateInclusive } from "./slab.js";
 
 /**
  * Point-of-sale bill for a walk-in (B2C, same state) sale. Shop and menu prices usually include GST,
@@ -6,9 +7,16 @@ import { D, dec, money, type Dec, type DecimalInput } from "./money.js";
  * pricing adds tax on top. A bill discount (or loyalty points redeemed) is a price reduction, spread
  * over the lines by value before tax. An optional service charge is taxed at its own rate.
  */
-export interface PosLineInput { qty: DecimalInput; price: DecimalInput; gstRate: DecimalInput; cessRate?: DecimalInput; discount?: DecimalInput }
+export interface PosLineInput {
+  qty: DecimalInput; price: DecimalInput; gstRate: DecimalInput; cessRate?: DecimalInput; discount?: DecimalInput;
+  /** Price-based GST (apparel, footwear): the rate is picked per piece after discounts. */
+  gstSlab?: string | null | undefined;
+  slabPieces?: number | null | undefined;
+}
 export interface PosOptions {
   inclusive: boolean;
+  /** Bill date (YYYY-MM-DD), for price-based GST rules. Defaults to the rule in force now. */
+  date?: string;
   billDiscount?: DecimalInput;
   serviceChargePct?: DecimalInput;
   serviceChargeGstRate?: DecimalInput;
@@ -16,6 +24,14 @@ export interface PosOptions {
 }
 
 const r2 = (v: Dec) => v.toDecimalPlaces(2, D.ROUND_HALF_UP);
+
+/** The line's rate: its own, or the slab rate for its price per piece after every discount. */
+function slabbed(l: PosLineInput, amount: Dec, o: PosOptions): DecimalInput {
+  if (!isGstSlab(l.gstSlab) || dec(l.qty).isZero()) return l.gstRate;
+  const perPiece = amount.div(l.qty).div(Math.max(1, l.slabPieces ?? 1));
+  const date = o.date ?? "9999-12-31";
+  return o.inclusive ? slabRateInclusive(l.gstSlab, date, perPiece) : slabRate(l.gstSlab, date, perPiece);
+}
 
 export function posBill(lines: PosLineInput[], o: PosOptions) {
   if (!lines.length) throw new Error("no_lines");
@@ -36,7 +52,7 @@ export function posBill(lines: PosLineInput[], o: PosOptions) {
   });
   const out = lines.map((l, i) => {
     const amount = amounts[i]!.minus(shares[i]!);
-    const rate = dec(l.gstRate);
+    const rate = dec(slabbed(l, amount, o));
     const cessRate = dec(l.cessRate ?? 0);
     let taxable: Dec;
     if (o.inclusive) {

@@ -14,3 +14,4 @@ export 'vouchers.dart';
 export 'words.dart';
 export 'payroll.dart';
 export 'pos.dart';
+export 'slab.dart';

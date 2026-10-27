@@ -5,6 +5,7 @@ import {
   ACCOUNT_TEMPLATE, GROUP_TEMPLATE, validateVoucher, valueStock, type StockMove, type ValuationMethod, type VoucherLine, type VoucherType,
   amountInWords, checkSeriesPattern, gstr1Section, gstPeriodOf, gstSetOff, taxPeriod, type OutwardInvoice, type TaxHeads, computeInvoiceTax, fiscalYearOf, formatDocumentNumber,
   formatIndian, validateGstin, validateJournal, type LineInput, type TaxContext, type WordsLang,
+  lineGstRate, posBill, slabAmbiguous, slabRate, slabRateInclusive, type GstSlab, type PosLineInput, type PosOptions, type SlabItem,
 } from "../src/index.js";
 
 const fixture = (name: string) =>
@@ -100,5 +101,22 @@ describe("GST set-off fixtures", () => {
   it.each(f.setOff.map((c: { name: string }) => [c.name, c]))("%s", (_n, c: { liability: TaxHeads; credit: TaxHeads; expect: object }) => {
     const r = gstSetOff(c.liability, c.credit);
     expect({ cashPayable: r.cashPayable, creditCarriedForward: r.creditCarriedForward }).toEqual(c.expect);
+  });
+});
+
+describe("price-based GST fixtures", () => {
+  const f = fixture("gst-slab.json") as {
+    slabRate: { slab: GstSlab; date: string; value: string; expect: string }[];
+    inclusive: { slab: GstSlab; date: string; price: string; expect: string }[];
+    ambiguous: { slab: GstSlab; date: string; price: string; expect: boolean }[];
+    lineRate: { name: string; item: SlabItem; line: { qty: string; rate: string; discount?: string }; date: string; inclusive?: boolean; expect: string }[];
+    posBill: { name: string; options: PosOptions; lines: PosLineInput[]; expectRates: string[] }[];
+  };
+  it.each(f.slabRate.map((c) => [`${c.slab} ${c.date} ${c.value}`, c] as const))("rate %s", (_n, c) => expect(slabRate(c.slab, c.date, c.value)).toBe(c.expect));
+  it.each(f.inclusive.map((c) => [`${c.slab} ${c.date} ${c.price}`, c] as const))("inclusive %s", (_n, c) => expect(slabRateInclusive(c.slab, c.date, c.price)).toBe(c.expect));
+  it.each(f.ambiguous.map((c) => [c.price, c] as const))("ambiguous %s", (_n, c) => expect(slabAmbiguous(c.slab, c.date, c.price)).toBe(c.expect));
+  it.each(f.lineRate.map((c) => [c.name, c] as const))("%s", (_n, c) => expect(lineGstRate(c.item, c.line, c.date, c.inclusive)).toBe(c.expect));
+  it.each(f.posBill.map((c) => [c.name, c] as const))("%s", (_n, c) => {
+    expect(posBill(c.lines, c.options).lines.map((l) => l.gstRate)).toEqual(c.expectRates);
   });
 });

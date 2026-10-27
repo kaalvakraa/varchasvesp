@@ -218,6 +218,13 @@
       "when": 1791043221499,
       "tag": "0030_fk_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793118812793,
+      "tag": "0031_gst_slab",
+      "breakpoints": true
     }
   ]
 }

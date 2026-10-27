@@ -4,6 +4,7 @@ import { serverApi } from "./server-api";
 /** Master data the purchase and inventory screens need, fetched on the server. */
 export interface ItemOption {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; hsn: string | null; gstRate: string; cessRate: string;
+  gstSlab?: string | null; slabPieces?: number;
   purchaseRate: string; uom: string; trackBatches: boolean; archived: boolean; stockQty: string;
 }
 export interface SupplierOption { id: string; name: string; nameHi: string | null; gstin: string | null; stateCode: string | null }

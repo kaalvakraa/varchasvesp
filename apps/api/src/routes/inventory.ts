@@ -2,12 +2,13 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
-import { GST_RATES, checkHsn } from "@varchasv/domain";
+import { GST_RATES, GST_SLABS, checkHsn } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { cancelStockJournal, ensureInventory, itemLedger, postStockJournal, stockPositions, stockSummary } from "../services/inventory.js";
+import { parsePatch } from "../lib/patch.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
@@ -24,6 +25,9 @@ const ItemBody = z.object({
   kind: z.enum(["goods", "service"]).default("goods"),
   hsn: z.string().trim().max(8).nullish(),
   gstRate: GstRate.default("18"),
+  /** GST by price per piece (apparel, footwear); gstRate is then only the fallback. */
+  gstSlab: z.enum(GST_SLABS).nullish(),
+  slabPieces: z.number().int().min(1).max(100).default(1),
   cessRate: Rate.default("0"),
   uomId: z.uuid(),
   purchaseRate: Rate.default("0"),
@@ -131,7 +135,7 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
   app.patch("/items/:id", { preHandler: can("inventory.edit") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
-    const body = ItemBody.omit({ kind: true }).partial().extend({ archived: z.boolean().optional() }).parse(req.body);
+    const body = parsePatch(ItemBody.omit({ kind: true }).partial().extend({ archived: z.boolean().optional() }), req.body);
     return withTenant(db, auth.tenantId, async (tx) => {
       const [current] = await tx.select().from(tables.items).where(eq(tables.items.id, id)).for("update");
       if (!current) throw notFound();

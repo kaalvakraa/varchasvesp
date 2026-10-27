@@ -18,6 +18,7 @@ import {
   STATUTORY_KINDS, cancelStatutoryPayment, emailPayslips, form16, form24q, form24qCsv, recordStatutoryPayment, salaryRegister, statutoryDues,
 } from "../services/statutory.js";
 import type { Mailer } from "../lib/mailer.js";
+import { parsePatch } from "../lib/patch.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "invalid_period");
@@ -61,7 +62,7 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
     return reply.code(201).send(await run(req, (tx, a) => createEmployee(tx, a, body)));
   });
   app.patch("/employees/:id", { preHandler: can("hr.edit") }, async (req) => {
-    const body = EmployeeBody.omit({ components: true, companyId: true, joinedOn: true }).partial().extend({ joinedOn: IsoDate.optional() }).parse(req.body);
+    const body = parsePatch(EmployeeBody.omit({ components: true, companyId: true, joinedOn: true }).partial().extend({ joinedOn: IsoDate.optional() }), req.body);
     return run(req, (tx, a) => updateEmployee(tx, a, IdParam.parse(req.params).id, body));
   });
   app.post("/employees/:id/salary", { preHandler: can("payroll.edit") }, async (req) => {

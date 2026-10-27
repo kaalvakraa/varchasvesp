@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  checkEinvoice, computeInvoiceTax, dec, einvoicePayload, fiscalYearOf, money, type EinvoiceDoc, type InvoiceTax, type TaxContext,
+  checkEinvoice, computeInvoiceTax, dec, lineGstRate, einvoicePayload, fiscalYearOf, money, type EinvoiceDoc, type InvoiceTax, type TaxContext,
 } from "@varchasv/domain";
 import { GspError, gsp, type EwbCancelReason, type EwbExtendReason, type EwbVehicleReason } from "../integrations/gsp.js";
 import { audit } from "../lib/audit.js";
@@ -66,7 +66,8 @@ export function salesContext(customer: { stateCode: string | null }, branch: { s
   return { supplierState: branch.stateCode, placeOfSupply, sez: !!o.sez, lut: !!o.lut };
 }
 
-async function priceLines<L extends PriceLine>(tx: Tx, companyId: string, lines: L[]) {
+/** Lines with their item; the GST rate is the line's own, or the item's (by price per piece for apparel and footwear). */
+async function priceLines<L extends PriceLine>(tx: Tx, companyId: string, lines: L[], date: string) {
   if (!lines.length) throw badRequest("no_lines");
   const ids = [...new Set(lines.map((l) => l.itemId))];
   const its = await tx.select({ item: tables.items, uom: tables.uoms.code }).from(tables.items).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId)).where(inArray(tables.items.id, ids));
@@ -75,7 +76,7 @@ async function priceLines<L extends PriceLine>(tx: Tx, companyId: string, lines:
     if (!row || row.item.companyId !== companyId) throw badRequest("unknown_item");
     if (row.item.archived) throw badRequest("item_archived");
     if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
-    return { ...l, item: row.item, uom: row.uom, gstRate: l.gstRate ?? row.item.gstRate, cessRate: l.cessRate ?? row.item.cessRate, discount: l.discount ?? "0" };
+    return { ...l, item: row.item, uom: row.uom, gstRate: l.gstRate ?? lineGstRate(row.item, l, date), cessRate: l.cessRate ?? row.item.cessRate, discount: l.discount ?? "0" };
   });
 }
 
@@ -141,7 +142,7 @@ export async function createQuotation(tx: Tx, actor: Actor, input: QuotationInpu
   const company = await resolveCompany(tx, input.companyId);
   const customer = await loadCustomer(tx, company.id, input.customerId);
   const branch = await loadBranch(tx, company.id, input.branchId);
-  const lines = await priceLines(tx, company.id, input.lines);
+  const lines = await priceLines(tx, company.id, input.lines, input.date);
   const validUntil = input.validUntil ?? addDays(input.date, 15);
   if (validUntil < input.date) throw badRequest("valid_until_before_date");
   const ctx = salesContext(customer, branch, input.supply);
@@ -198,7 +199,7 @@ export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) 
   const company = await resolveCompany(tx, input.companyId);
   const customer = await loadCustomer(tx, company.id, input.customerId);
   const branch = await loadBranch(tx, company.id, input.branchId);
-  const lines = await priceLines(tx, company.id, input.lines);
+  const lines = await priceLines(tx, company.id, input.lines, input.date);
   const ctx = salesContext(customer, branch, input.supply);
   const tax = computeInvoiceTax(lines, ctx);
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.order);
@@ -308,7 +309,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   }
   const customer = await loadCustomer(tx, company.id, input.customerId);
   const branch = await loadBranch(tx, company.id, input.branchId);
-  const lines = await priceLines(tx, company.id, input.lines);
+  const lines = await priceLines(tx, company.id, input.lines, input.date);
   const ctx = salesContext(customer, branch, input.supply);
   const tax = computeInvoiceTax(lines, ctx);
   const settings = await gstSettings(tx, company);

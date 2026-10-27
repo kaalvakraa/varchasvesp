@@ -6,6 +6,7 @@ import { VOUCHER_TYPES, isValidStateCode, money, validateGstin } from "@varchasv
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
+import { parsePatch } from "../lib/patch.js";
 import {
   accountBalances, balanceSheet, cancelVoucher, ensureChart, ledgerStatement, postVoucher, profitAndLoss, resolveCompany, trialBalance,
 } from "../services/accounting.js";
@@ -102,7 +103,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
   app.patch("/accounts/:id", { preHandler: can("accounts.edit") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
-    const body = AccountBody.partial().extend({ archived: z.boolean().optional() }).parse(req.body);
+    const body = parsePatch(AccountBody.partial().extend({ archived: z.boolean().optional() }), req.body);
     const party = checkPartyGstin(body);
     return withTenant(db, auth.tenantId, async (tx) => {
       const [current] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, id)).for("update");

@@ -198,6 +198,9 @@ class PosItems extends Table {
   TextColumn get kind => text()();
   TextColumn get hsn => text().nullable()();
   TextColumn get gstRate => text()();
+  /// GST by price per piece (apparel, footwear); gstRate is then only the fallback.
+  TextColumn get gstSlab => text().nullable()();
+  IntColumn get slabPieces => integer().withDefault(const Constant(1))();
   TextColumn get cessRate => text().withDefault(const Constant('0'))();
   TextColumn get saleRate => text()();
   TextColumn get uom => text()();
@@ -289,7 +292,7 @@ class LocalDb extends _$LocalDb {
   LocalDb([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'varchasv'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -312,6 +315,11 @@ class LocalDb extends _$LocalDb {
             for (final TableInfo t in [expenseCategories, localClaims, fieldOrders]) {
               await m.createTable(t);
             }
+          }
+          if (from < 5) {
+            // Version 5 added GST by price per piece on POS items.
+            await m.addColumn(posItems, posItems.gstSlab);
+            await m.addColumn(posItems, posItems.slabPieces);
           }
         },
       );

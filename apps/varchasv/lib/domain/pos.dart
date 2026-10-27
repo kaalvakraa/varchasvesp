@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 
 import 'money.dart';
+import 'slab.dart';
 
 /// Port of packages/domain/src/pos.ts. Must match spec/fixtures/manufacturing-pos.json exactly.
 
@@ -14,21 +15,27 @@ String _num(Decimal d) {
 }
 
 class PosLineInput {
-  const PosLineInput({required this.qty, required this.price, required this.gstRate, this.cessRate = '0', this.discount = '0'});
+  const PosLineInput({required this.qty, required this.price, required this.gstRate, this.cessRate = '0', this.discount = '0', this.gstSlab, this.slabPieces});
   final String qty;
   final String price;
   final String gstRate;
   final String cessRate;
   final String discount;
+  /// Price-based GST (apparel, footwear): the rate is picked per piece after discounts.
+  final String? gstSlab;
+  final int? slabPieces;
   factory PosLineInput.fromJson(Map<String, dynamic> j) => PosLineInput(
         qty: j['qty'].toString(), price: j['price'].toString(), gstRate: j['gstRate'].toString(),
         cessRate: (j['cessRate'] ?? '0').toString(), discount: (j['discount'] ?? '0').toString(),
+        gstSlab: j['gstSlab'] as String?, slabPieces: j['slabPieces'] as int?,
       );
 }
 
 class PosOptions {
-  const PosOptions({required this.inclusive, this.billDiscount = '0', this.serviceChargePct = '0', this.serviceChargeGstRate = '0', this.roundOff = true});
+  const PosOptions({required this.inclusive, this.billDiscount = '0', this.serviceChargePct = '0', this.serviceChargeGstRate = '0', this.roundOff = true, this.date});
   final bool inclusive;
+  /// Bill date (YYYY-MM-DD) for price-based GST; null means the rule in force now.
+  final String? date;
   final String billDiscount;
   final String serviceChargePct;
   final String serviceChargeGstRate;
@@ -36,7 +43,7 @@ class PosOptions {
   factory PosOptions.fromJson(Map<String, dynamic> j) => PosOptions(
         inclusive: j['inclusive'] as bool, billDiscount: (j['billDiscount'] ?? '0').toString(),
         serviceChargePct: (j['serviceChargePct'] ?? '0').toString(), serviceChargeGstRate: (j['serviceChargeGstRate'] ?? '0').toString(),
-        roundOff: j['roundOff'] as bool? ?? true,
+        roundOff: j['roundOff'] as bool? ?? true, date: j['date'] as String?,
       );
 }
 
@@ -45,6 +52,15 @@ class PosError implements Exception {
   final String code;
   @override
   String toString() => 'PosError($code)';
+}
+
+/// The line's rate: its own, or the slab rate for its price per piece after every discount.
+String _slabbed(PosLineInput l, Decimal amount, PosOptions o) {
+  if (!isGstSlab(l.gstSlab) || dec(l.qty) == zero) return l.gstRate;
+  final pieces = (l.slabPieces ?? 1) < 1 ? 1 : (l.slabPieces ?? 1);
+  final perPiece = _div(_div(amount, dec(l.qty)), Decimal.fromInt(pieces));
+  final date = o.date ?? '9999-12-31';
+  return o.inclusive ? slabRateInclusive(l.gstSlab!, date, perPiece) : slabRate(l.gstSlab!, date, perPiece);
 }
 
 Map<String, dynamic> posBill(List<PosLineInput> lines, PosOptions o) {
@@ -71,7 +87,7 @@ Map<String, dynamic> posBill(List<PosLineInput> lines, PosOptions o) {
   for (var i = 0; i < lines.length; i++) {
     final l = lines[i];
     final amount = amounts[i] - shares[i];
-    final rate = dec(l.gstRate);
+    final rate = dec(_slabbed(l, amount, o));
     final cessRate = dec(l.cessRate);
     Decimal taxable, half, cess;
     Decimal total;

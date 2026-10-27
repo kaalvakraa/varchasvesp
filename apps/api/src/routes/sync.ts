@@ -237,7 +237,7 @@ async function loadPos(tx: Tx, ids: Map<string, string[]> | null, deviceId: stri
   const itemIds = ids ? ids.get("item") ?? [] : null;
   const itemCols = {
     id: tables.items.id, companyId: tables.items.companyId, name: tables.items.name, nameHi: tables.items.nameHi, sku: tables.items.sku, barcode: tables.items.barcode,
-    kind: tables.items.kind, hsn: tables.items.hsn, gstRate: tables.items.gstRate, cessRate: tables.items.cessRate, saleRate: tables.items.saleRate, mrp: tables.items.mrp,
+    kind: tables.items.kind, hsn: tables.items.hsn, gstRate: tables.items.gstRate, gstSlab: tables.items.gstSlab, slabPieces: tables.items.slabPieces, cessRate: tables.items.cessRate, saleRate: tables.items.saleRate, mrp: tables.items.mrp,
     uom: tables.uoms.code, archived: tables.items.archived,
   };
   const items = itemIds === null ? await tx.select(itemCols).from(tables.items).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))

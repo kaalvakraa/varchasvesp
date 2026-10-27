@@ -220,10 +220,10 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     return { it, qty: l.qty, price: l.price ?? money(it.saleRate), discount: l.discount ?? "0", gstRate: it.gstRate, cessRate: it.cessRate };
   });
   const opts = {
-    inclusive: settings.pricesIncludeTax, billDiscount: input.billDiscount ?? "0",
+    inclusive: settings.pricesIncludeTax, billDiscount: input.billDiscount ?? "0", date,
     serviceChargePct: input.serviceCharge === false ? "0" : settings.serviceChargePct, serviceChargeGstRate: settings.serviceChargeGstRate,
   };
-  const priced = lines.map((l) => ({ qty: l.qty, price: l.price, gstRate: l.gstRate, cessRate: l.cessRate, discount: l.discount }));
+  const priced = lines.map((l) => ({ qty: l.qty, price: l.price, gstRate: l.gstRate, cessRate: l.cessRate, discount: l.discount, gstSlab: l.it.gstSlab, slabPieces: l.it.slabPieces }));
 
   // Loyalty: points redeemed are a price reduction; points are earned on the amount paid.
   const rule: LoyaltyRule = { pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct };
@@ -294,7 +294,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   }).returning();
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, billId: row!.id, lineNo: i + 1, itemId: l.it.id, name: l.it.name, hsn: l.it.hsn, qty: dec(l.qty).toFixed(4), price: money(l.price),
-    gstRate: l.gstRate, cessRate: l.cessRate, discount: b.lines[i]!.discount, taxable: b.lines[i]!.taxable, cgst: b.lines[i]!.cgst, sgst: b.lines[i]!.sgst, cess: b.lines[i]!.cess, total: b.lines[i]!.total,
+    gstRate: b.lines[i]!.gstRate, cessRate: l.cessRate, discount: b.lines[i]!.discount, taxable: b.lines[i]!.taxable, cgst: b.lines[i]!.cgst, sgst: b.lines[i]!.sgst, cess: b.lines[i]!.cess, total: b.lines[i]!.total,
   })));
   const moves = await saleMoves(tx, company.id, lines.filter((l) => l.it.kind === "goods").map((l) => ({ itemId: l.it.id, qty: dec(l.qty).toFixed(4), warehouseId: t.warehouseId })), date);
   const { warnings } = await postMoves(tx, company, "pos_bill", row!.id, moves);

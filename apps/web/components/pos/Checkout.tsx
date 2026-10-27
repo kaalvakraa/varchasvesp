@@ -6,14 +6,14 @@ import { useMemo, useRef, useState } from "react";
 import { loyaltyRedeemable, posBill, settlePayments, type PayMode } from "@varchasv/domain";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
-import { localName, rupees } from "@/lib/format";
+import { localName, rupees, todayIso } from "@/lib/format";
 import { Alert, Button, Field, Input, Select } from "../ui";
 
 export const POS_NS = ["pos.errors", "sales.errors", "items.errors"];
 
 export interface PosItem {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; archived: boolean; uom: string;
-  saleRate: string; gstRate: string; cessRate: string; barcode: string | null; sku: string | null;
+  saleRate: string; gstRate: string; cessRate: string; barcode: string | null; sku: string | null; gstSlab?: string | null; slabPieces?: number;
 }
 export interface PosSettings {
   pricesIncludeTax: boolean; serviceChargePct: string; serviceChargeGstRate: string; restaurant: boolean;
@@ -119,9 +119,9 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
 
   const priced = lines.filter((l) => Number(l.qty) > 0).map((l) => {
     const it = items.find((i) => i.id === l.itemId)!;
-    return { qty: l.qty, price: it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate };
+    return { qty: l.qty, price: it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces };
   });
-  const opts = { inclusive: settings.pricesIncludeTax, serviceChargePct: service ? settings.serviceChargePct : "0", serviceChargeGstRate: settings.serviceChargeGstRate };
+  const opts = { inclusive: settings.pricesIncludeTax, date: todayIso(), serviceChargePct: service ? settings.serviceChargePct : "0", serviceChargeGstRate: settings.serviceChargeGstRate };
   const calc = useMemo(() => {
     try {
       const before = posBill(priced, { ...opts, billDiscount: discount || "0" });

@@ -712,7 +712,18 @@
     },
     "recipeOnSale": "Sold from its recipe (dish / made to order)",
     "recipeOnSaleHint": "Selling it uses up the ingredients in its BOM instead of its own stock.",
-    "leadTimeDays": "Lead time (days)"
+    "leadTimeDays": "Lead time (days)",
+    "gstSlab": "GST rate",
+    "slabNone": "Fixed rate",
+    "slabApparel": "Garments: by price per piece",
+    "slabFootwear": "Footwear: by price per pair",
+    "slabPieces": "Pieces in one unit",
+    "slabPiecesHint": "For a set sold as one unit, its price is split across this many pieces for the GST test. Enter 1 to treat the set as one piece.",
+    "byPrice": "By price",
+    "slab": {
+      "apparel": "5% up to ₹2,500 a piece after discount, 18% above (from 22 Sep 2025)",
+      "footwear": "5% up to ₹2,500 a pair after discount, 18% above (from 22 Sep 2025)"
+    }
   },
   "stock": {
     "title": "Stock summary",

@@ -6744,6 +6744,29 @@ class $PosItemsTable extends PosItems with TableInfo<$PosItemsTable, PosItem> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _gstSlabMeta = const VerificationMeta(
+    'gstSlab',
+  );
+  @override
+  late final GeneratedColumn<String> gstSlab = GeneratedColumn<String>(
+    'gst_slab',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _slabPiecesMeta = const VerificationMeta(
+    'slabPieces',
+  );
+  @override
+  late final GeneratedColumn<int> slabPieces = GeneratedColumn<int>(
+    'slab_pieces',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   static const VerificationMeta _cessRateMeta = const VerificationMeta(
     'cessRate',
   );
@@ -6801,6 +6824,8 @@ class $PosItemsTable extends PosItems with TableInfo<$PosItemsTable, PosItem> {
     kind,
     hsn,
     gstRate,
+    gstSlab,
+    slabPieces,
     cessRate,
     saleRate,
     uom,
@@ -6871,6 +6896,18 @@ class $PosItemsTable extends PosItems with TableInfo<$PosItemsTable, PosItem> {
     } else if (isInserting) {
       context.missing(_gstRateMeta);
     }
+    if (data.containsKey('gst_slab')) {
+      context.handle(
+        _gstSlabMeta,
+        gstSlab.isAcceptableOrUnknown(data['gst_slab']!, _gstSlabMeta),
+      );
+    }
+    if (data.containsKey('slab_pieces')) {
+      context.handle(
+        _slabPiecesMeta,
+        slabPieces.isAcceptableOrUnknown(data['slab_pieces']!, _slabPiecesMeta),
+      );
+    }
     if (data.containsKey('cess_rate')) {
       context.handle(
         _cessRateMeta,
@@ -6940,6 +6977,14 @@ class $PosItemsTable extends PosItems with TableInfo<$PosItemsTable, PosItem> {
         DriftSqlType.string,
         data['${effectivePrefix}gst_rate'],
       )!,
+      gstSlab: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gst_slab'],
+      ),
+      slabPieces: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slab_pieces'],
+      )!,
       cessRate: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}cess_rate'],
@@ -6974,6 +7019,10 @@ class PosItem extends DataClass implements Insertable<PosItem> {
   final String kind;
   final String? hsn;
   final String gstRate;
+
+  /// GST by price per piece (apparel, footwear); gstRate is then only the fallback.
+  final String? gstSlab;
+  final int slabPieces;
   final String cessRate;
   final String saleRate;
   final String uom;
@@ -6987,6 +7036,8 @@ class PosItem extends DataClass implements Insertable<PosItem> {
     required this.kind,
     this.hsn,
     required this.gstRate,
+    this.gstSlab,
+    required this.slabPieces,
     required this.cessRate,
     required this.saleRate,
     required this.uom,
@@ -7011,6 +7062,10 @@ class PosItem extends DataClass implements Insertable<PosItem> {
       map['hsn'] = Variable<String>(hsn);
     }
     map['gst_rate'] = Variable<String>(gstRate);
+    if (!nullToAbsent || gstSlab != null) {
+      map['gst_slab'] = Variable<String>(gstSlab);
+    }
+    map['slab_pieces'] = Variable<int>(slabPieces);
     map['cess_rate'] = Variable<String>(cessRate);
     map['sale_rate'] = Variable<String>(saleRate);
     map['uom'] = Variable<String>(uom);
@@ -7032,6 +7087,10 @@ class PosItem extends DataClass implements Insertable<PosItem> {
       kind: Value(kind),
       hsn: hsn == null && nullToAbsent ? const Value.absent() : Value(hsn),
       gstRate: Value(gstRate),
+      gstSlab: gstSlab == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gstSlab),
+      slabPieces: Value(slabPieces),
       cessRate: Value(cessRate),
       saleRate: Value(saleRate),
       uom: Value(uom),
@@ -7053,6 +7112,8 @@ class PosItem extends DataClass implements Insertable<PosItem> {
       kind: serializer.fromJson<String>(json['kind']),
       hsn: serializer.fromJson<String?>(json['hsn']),
       gstRate: serializer.fromJson<String>(json['gstRate']),
+      gstSlab: serializer.fromJson<String?>(json['gstSlab']),
+      slabPieces: serializer.fromJson<int>(json['slabPieces']),
       cessRate: serializer.fromJson<String>(json['cessRate']),
       saleRate: serializer.fromJson<String>(json['saleRate']),
       uom: serializer.fromJson<String>(json['uom']),
@@ -7071,6 +7132,8 @@ class PosItem extends DataClass implements Insertable<PosItem> {
       'kind': serializer.toJson<String>(kind),
       'hsn': serializer.toJson<String?>(hsn),
       'gstRate': serializer.toJson<String>(gstRate),
+      'gstSlab': serializer.toJson<String?>(gstSlab),
+      'slabPieces': serializer.toJson<int>(slabPieces),
       'cessRate': serializer.toJson<String>(cessRate),
       'saleRate': serializer.toJson<String>(saleRate),
       'uom': serializer.toJson<String>(uom),
@@ -7087,6 +7150,8 @@ class PosItem extends DataClass implements Insertable<PosItem> {
     String? kind,
     Value<String?> hsn = const Value.absent(),
     String? gstRate,
+    Value<String?> gstSlab = const Value.absent(),
+    int? slabPieces,
     String? cessRate,
     String? saleRate,
     String? uom,
@@ -7100,6 +7165,8 @@ class PosItem extends DataClass implements Insertable<PosItem> {
     kind: kind ?? this.kind,
     hsn: hsn.present ? hsn.value : this.hsn,
     gstRate: gstRate ?? this.gstRate,
+    gstSlab: gstSlab.present ? gstSlab.value : this.gstSlab,
+    slabPieces: slabPieces ?? this.slabPieces,
     cessRate: cessRate ?? this.cessRate,
     saleRate: saleRate ?? this.saleRate,
     uom: uom ?? this.uom,
@@ -7115,6 +7182,10 @@ class PosItem extends DataClass implements Insertable<PosItem> {
       kind: data.kind.present ? data.kind.value : this.kind,
       hsn: data.hsn.present ? data.hsn.value : this.hsn,
       gstRate: data.gstRate.present ? data.gstRate.value : this.gstRate,
+      gstSlab: data.gstSlab.present ? data.gstSlab.value : this.gstSlab,
+      slabPieces: data.slabPieces.present
+          ? data.slabPieces.value
+          : this.slabPieces,
       cessRate: data.cessRate.present ? data.cessRate.value : this.cessRate,
       saleRate: data.saleRate.present ? data.saleRate.value : this.saleRate,
       uom: data.uom.present ? data.uom.value : this.uom,
@@ -7133,6 +7204,8 @@ class PosItem extends DataClass implements Insertable<PosItem> {
           ..write('kind: $kind, ')
           ..write('hsn: $hsn, ')
           ..write('gstRate: $gstRate, ')
+          ..write('gstSlab: $gstSlab, ')
+          ..write('slabPieces: $slabPieces, ')
           ..write('cessRate: $cessRate, ')
           ..write('saleRate: $saleRate, ')
           ..write('uom: $uom, ')
@@ -7151,6 +7224,8 @@ class PosItem extends DataClass implements Insertable<PosItem> {
     kind,
     hsn,
     gstRate,
+    gstSlab,
+    slabPieces,
     cessRate,
     saleRate,
     uom,
@@ -7168,6 +7243,8 @@ class PosItem extends DataClass implements Insertable<PosItem> {
           other.kind == this.kind &&
           other.hsn == this.hsn &&
           other.gstRate == this.gstRate &&
+          other.gstSlab == this.gstSlab &&
+          other.slabPieces == this.slabPieces &&
           other.cessRate == this.cessRate &&
           other.saleRate == this.saleRate &&
           other.uom == this.uom &&
@@ -7183,6 +7260,8 @@ class PosItemsCompanion extends UpdateCompanion<PosItem> {
   final Value<String> kind;
   final Value<String?> hsn;
   final Value<String> gstRate;
+  final Value<String?> gstSlab;
+  final Value<int> slabPieces;
   final Value<String> cessRate;
   final Value<String> saleRate;
   final Value<String> uom;
@@ -7197,6 +7276,8 @@ class PosItemsCompanion extends UpdateCompanion<PosItem> {
     this.kind = const Value.absent(),
     this.hsn = const Value.absent(),
     this.gstRate = const Value.absent(),
+    this.gstSlab = const Value.absent(),
+    this.slabPieces = const Value.absent(),
     this.cessRate = const Value.absent(),
     this.saleRate = const Value.absent(),
     this.uom = const Value.absent(),
@@ -7212,6 +7293,8 @@ class PosItemsCompanion extends UpdateCompanion<PosItem> {
     required String kind,
     this.hsn = const Value.absent(),
     required String gstRate,
+    this.gstSlab = const Value.absent(),
+    this.slabPieces = const Value.absent(),
     this.cessRate = const Value.absent(),
     required String saleRate,
     required String uom,
@@ -7232,6 +7315,8 @@ class PosItemsCompanion extends UpdateCompanion<PosItem> {
     Expression<String>? kind,
     Expression<String>? hsn,
     Expression<String>? gstRate,
+    Expression<String>? gstSlab,
+    Expression<int>? slabPieces,
     Expression<String>? cessRate,
     Expression<String>? saleRate,
     Expression<String>? uom,
@@ -7247,6 +7332,8 @@ class PosItemsCompanion extends UpdateCompanion<PosItem> {
       if (kind != null) 'kind': kind,
       if (hsn != null) 'hsn': hsn,
       if (gstRate != null) 'gst_rate': gstRate,
+      if (gstSlab != null) 'gst_slab': gstSlab,
+      if (slabPieces != null) 'slab_pieces': slabPieces,
       if (cessRate != null) 'cess_rate': cessRate,
       if (saleRate != null) 'sale_rate': saleRate,
       if (uom != null) 'uom': uom,
@@ -7264,6 +7351,8 @@ class PosItemsCompanion extends UpdateCompanion<PosItem> {
     Value<String>? kind,
     Value<String?>? hsn,
     Value<String>? gstRate,
+    Value<String?>? gstSlab,
+    Value<int>? slabPieces,
     Value<String>? cessRate,
     Value<String>? saleRate,
     Value<String>? uom,
@@ -7279,6 +7368,8 @@ class PosItemsCompanion extends UpdateCompanion<PosItem> {
       kind: kind ?? this.kind,
       hsn: hsn ?? this.hsn,
       gstRate: gstRate ?? this.gstRate,
+      gstSlab: gstSlab ?? this.gstSlab,
+      slabPieces: slabPieces ?? this.slabPieces,
       cessRate: cessRate ?? this.cessRate,
       saleRate: saleRate ?? this.saleRate,
       uom: uom ?? this.uom,
@@ -7314,6 +7405,12 @@ class PosItemsCompanion extends UpdateCompanion<PosItem> {
     if (gstRate.present) {
       map['gst_rate'] = Variable<String>(gstRate.value);
     }
+    if (gstSlab.present) {
+      map['gst_slab'] = Variable<String>(gstSlab.value);
+    }
+    if (slabPieces.present) {
+      map['slab_pieces'] = Variable<int>(slabPieces.value);
+    }
     if (cessRate.present) {
       map['cess_rate'] = Variable<String>(cessRate.value);
     }
@@ -7343,6 +7440,8 @@ class PosItemsCompanion extends UpdateCompanion<PosItem> {
           ..write('kind: $kind, ')
           ..write('hsn: $hsn, ')
           ..write('gstRate: $gstRate, ')
+          ..write('gstSlab: $gstSlab, ')
+          ..write('slabPieces: $slabPieces, ')
           ..write('cessRate: $cessRate, ')
           ..write('saleRate: $saleRate, ')
           ..write('uom: $uom, ')
@@ -13617,6 +13716,8 @@ typedef $$PosItemsTableCreateCompanionBuilder = PosItemsCompanion Function({
   required String kind,
   Value<String?> hsn,
   required String gstRate,
+  Value<String?> gstSlab,
+  Value<int> slabPieces,
   Value<String> cessRate,
   required String saleRate,
   required String uom,
@@ -13632,6 +13733,8 @@ typedef $$PosItemsTableUpdateCompanionBuilder = PosItemsCompanion Function({
   Value<String> kind,
   Value<String?> hsn,
   Value<String> gstRate,
+  Value<String?> gstSlab,
+  Value<int> slabPieces,
   Value<String> cessRate,
   Value<String> saleRate,
   Value<String> uom,
@@ -13685,6 +13788,16 @@ class $$PosItemsTableFilterComposer
 
   ColumnFilters<String> get gstRate => $composableBuilder(
     column: $table.gstRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gstSlab => $composableBuilder(
+    column: $table.gstSlab,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get slabPieces => $composableBuilder(
+    column: $table.slabPieces,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13758,6 +13871,16 @@ class $$PosItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get gstSlab => $composableBuilder(
+    column: $table.gstSlab,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get slabPieces => $composableBuilder(
+    column: $table.slabPieces,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get cessRate => $composableBuilder(
     column: $table.cessRate,
     builder: (column) => ColumnOrderings(column),
@@ -13812,6 +13935,14 @@ class $$PosItemsTableAnnotationComposer
   GeneratedColumn<String> get gstRate =>
       $composableBuilder(column: $table.gstRate, builder: (column) => column);
 
+  GeneratedColumn<String> get gstSlab =>
+      $composableBuilder(column: $table.gstSlab, builder: (column) => column);
+
+  GeneratedColumn<int> get slabPieces => $composableBuilder(
+    column: $table.slabPieces,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get cessRate =>
       $composableBuilder(column: $table.cessRate, builder: (column) => column);
 
@@ -13861,6 +13992,8 @@ class $$PosItemsTableTableManager
                 Value<String> kind = const Value.absent(),
                 Value<String?> hsn = const Value.absent(),
                 Value<String> gstRate = const Value.absent(),
+                Value<String?> gstSlab = const Value.absent(),
+                Value<int> slabPieces = const Value.absent(),
                 Value<String> cessRate = const Value.absent(),
                 Value<String> saleRate = const Value.absent(),
                 Value<String> uom = const Value.absent(),
@@ -13875,6 +14008,8 @@ class $$PosItemsTableTableManager
                 kind: kind,
                 hsn: hsn,
                 gstRate: gstRate,
+                gstSlab: gstSlab,
+                slabPieces: slabPieces,
                 cessRate: cessRate,
                 saleRate: saleRate,
                 uom: uom,
@@ -13891,6 +14026,8 @@ class $$PosItemsTableTableManager
                 required String kind,
                 Value<String?> hsn = const Value.absent(),
                 required String gstRate,
+                Value<String?> gstSlab = const Value.absent(),
+                Value<int> slabPieces = const Value.absent(),
                 Value<String> cessRate = const Value.absent(),
                 required String saleRate,
                 required String uom,
@@ -13905,6 +14042,8 @@ class $$PosItemsTableTableManager
                 kind: kind,
                 hsn: hsn,
                 gstRate: gstRate,
+                gstSlab: gstSlab,
+                slabPieces: slabPieces,
                 cessRate: cessRate,
                 saleRate: saleRate,
                 uom: uom,
