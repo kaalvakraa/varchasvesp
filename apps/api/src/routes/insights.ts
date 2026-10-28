@@ -2,10 +2,12 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { PERIOD_PRESETS, businessDate } from "@varchasv/domain";
+import { badRequest } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { anomalies, dashboard, fyToDate } from "../services/analytics.js";
 import { ask, assistantTools } from "../services/assistant.js";
 import { readPurchaseBill } from "../services/billreader.js";
+import { insights } from "../services/insights.js";
 import { DATASETS, deleteReport, describeDatasets, listReports, reportCsv, runReport, saveReport } from "../services/reportbuilder.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -31,6 +33,13 @@ export async function insightRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/analytics/dashboard", async (req) => {
     const { date } = z.object({ date: IsoDate.default(today) }).parse(req.query);
     return run(req, (tx, _a, perms) => dashboard(tx, perms, date));
+  });
+  // Business intelligence for a period (this month by default), against the same period a year earlier.
+  app.get("/analytics/insights", { preHandler: can("reports.view") }, async (req) => {
+    const t = today();
+    const q = z.object({ from: IsoDate.default(`${t.slice(0, 7)}-01`), to: IsoDate.default(t) }).parse(req.query);
+    if (q.from > q.to) throw badRequest("invalid_period");
+    return run(req, (tx) => insights(tx, q.from, q.to));
   });
   app.get("/analytics/checks", { preHandler: can("reports.view") }, async (req) => {
     const d = fyToDate(today());

@@ -1312,6 +1312,12 @@ abstract class AppLocalizations {
   /// **'Image catalogue'**
   String get navCatalogue;
 
+  /// No description provided for @navInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Business insights'**
+  String get navInsights;
+
   /// No description provided for @dashboardGreeting.
   ///
   /// In en, this message translates to:
@@ -1539,6 +1545,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one {{count} account} other {{count} accounts}}'**
   String dashboardAccounts(num count);
+
+  /// No description provided for @insightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Business insights'**
+  String get insightsTitle;
+
+  /// No description provided for @insightsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales, profit, stock and money for any period, against the same period last year.'**
+  String get insightsSubtitle;
+
+  /// No description provided for @insightsNoLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'new this year'**
+  String get insightsNoLastYear;
+
+  /// No description provided for @insightsPts.
+  ///
+  /// In en, this message translates to:
+  /// **'pts'**
+  String get insightsPts;
+
+  /// No description provided for @insightsVsLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'vs last year'**
+  String get insightsVsLastYear;
+
+  /// No description provided for @insightsNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales in this period.'**
+  String get insightsNoSales;
+
+  /// No description provided for @insightsHideTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide table'**
+  String get insightsHideTable;
+
+  /// No description provided for @insightsShowTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a table'**
+  String get insightsShowTable;
+
+  /// No description provided for @insightsPresetsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get insightsPresetsThisMonth;
+
+  /// No description provided for @insightsPresetsLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get insightsPresetsLastMonth;
+
+  /// No description provided for @insightsPresetsThisFy.
+  ///
+  /// In en, this message translates to:
+  /// **'This financial year'**
+  String get insightsPresetsThisFy;
+
+  /// No description provided for @insightsPresetsLastFy.
+  ///
+  /// In en, this message translates to:
+  /// **'Last financial year'**
+  String get insightsPresetsLastFy;
+
+  /// No description provided for @insightsPresetsLast12.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months'**
+  String get insightsPresetsLast12;
+
+  /// No description provided for @insightsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get insightsFrom;
+
+  /// No description provided for @insightsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get insightsTo;
+
+  /// No description provided for @insightsApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get insightsApply;
+
+  /// No description provided for @insightsCompared.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes are against {from} to {to}.'**
+  String insightsCompared(String from, String to);
+
+  /// No description provided for @insightsKpiSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get insightsKpiSales;
+
+  /// No description provided for @insightsKpiPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces sold'**
+  String get insightsKpiPieces;
+
+  /// No description provided for @insightsKpiAvgBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Average bill'**
+  String get insightsKpiAvgBill;
+
+  /// No description provided for @insightsKpiProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get insightsKpiProfit;
+
+  /// No description provided for @insightsKpiPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get insightsKpiPurchases;
+
+  /// No description provided for @insightsKpiStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock now'**
+  String get insightsKpiStock;
+
+  /// No description provided for @insightsKpiReceivable.
+  ///
+  /// In en, this message translates to:
+  /// **'To collect'**
+  String get insightsKpiReceivable;
+
+  /// No description provided for @insightsKpiPayable.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get insightsKpiPayable;
+
+  /// No description provided for @insightsBeforeTax.
+  ///
+  /// In en, this message translates to:
+  /// **'before GST, after returns'**
+  String get insightsBeforeTax;
+
+  /// No description provided for @insightsBillsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills: {n}'**
+  String insightsBillsCount(String n);
+
+  /// No description provided for @insightsAvgRate.
+  ///
+  /// In en, this message translates to:
+  /// **'{v} a piece'**
+  String insightsAvgRate(String v);
+
+  /// No description provided for @insightsPiecesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} pieces'**
+  String insightsPiecesCount(String n);
+
+  /// No description provided for @insightsOwedToUs.
+  ///
+  /// In en, this message translates to:
+  /// **'owed by customers'**
+  String get insightsOwedToUs;
+
+  /// No description provided for @insightsWeOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'owed to suppliers'**
+  String get insightsWeOwe;
+
+  /// No description provided for @insightsTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales trend'**
+  String get insightsTrend;
+
+  /// No description provided for @insightsByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'By month, before GST'**
+  String get insightsByMonth;
+
+  /// No description provided for @insightsByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'By day, before GST'**
+  String get insightsByDay;
+
+  /// No description provided for @insightsWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy days'**
+  String get insightsWeekday;
+
+  /// No description provided for @insightsWeekdaySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales by day of the week'**
+  String get insightsWeekdaySub;
+
+  /// No description provided for @insightsDaysD1.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get insightsDaysD1;
+
+  /// No description provided for @insightsDaysD2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get insightsDaysD2;
+
+  /// No description provided for @insightsDaysD3.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get insightsDaysD3;
+
+  /// No description provided for @insightsDaysD4.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get insightsDaysD4;
+
+  /// No description provided for @insightsDaysD5.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get insightsDaysD5;
+
+  /// No description provided for @insightsDaysD6.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get insightsDaysD6;
+
+  /// No description provided for @insightsDaysD7.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get insightsDaysD7;
+
+  /// No description provided for @insightsDesigns.
+  ///
+  /// In en, this message translates to:
+  /// **'Best designs'**
+  String get insightsDesigns;
+
+  /// No description provided for @insightsByValue.
+  ///
+  /// In en, this message translates to:
+  /// **'By sales value'**
+  String get insightsByValue;
+
+  /// No description provided for @insightsSalesmen.
+  ///
+  /// In en, this message translates to:
+  /// **'Top salesmen'**
+  String get insightsSalesmen;
+
+  /// No description provided for @insightsSalesmenSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter lines and invoices they sold'**
+  String get insightsSalesmenSub;
+
+  /// No description provided for @insightsNoSalesmen.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales name a salesman yet.'**
+  String get insightsNoSalesmen;
+
+  /// No description provided for @insightsCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Top customers'**
+  String get insightsCustomers;
+
+  /// No description provided for @insightsCustomersSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoiced customers, after returns'**
+  String get insightsCustomersSub;
+
+  /// No description provided for @insightsBrands.
+  ///
+  /// In en, this message translates to:
+  /// **'Brands'**
+  String get insightsBrands;
+
+  /// No description provided for @insightsTenders.
+  ///
+  /// In en, this message translates to:
+  /// **'How customers paid'**
+  String get insightsTenders;
+
+  /// No description provided for @insightsTendersSub.
+  ///
+  /// In en, this message translates to:
+  /// **'With GST: counter payments and invoices on account'**
+  String get insightsTendersSub;
+
+  /// No description provided for @insightsModesCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get insightsModesCash;
+
+  /// No description provided for @insightsModesUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get insightsModesUpi;
+
+  /// No description provided for @insightsModesCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get insightsModesCard;
+
+  /// No description provided for @insightsModesCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter on account'**
+  String get insightsModesCredit;
+
+  /// No description provided for @insightsModesInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get insightsModesInvoice;
+
+  /// No description provided for @insightsAgeing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales ageing'**
+  String get insightsAgeing;
+
+  /// No description provided for @insightsAgeingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'How long goods were with us before they sold'**
+  String get insightsAgeingSub;
+
+  /// No description provided for @insightsAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get insightsAge;
+
+  /// No description provided for @insightsPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces'**
+  String get insightsPieces;
+
+  /// No description provided for @insightsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get insightsValue;
+
+  /// No description provided for @insightsAgesD030.
+  ///
+  /// In en, this message translates to:
+  /// **'0 to 30 days'**
+  String get insightsAgesD030;
+
+  /// No description provided for @insightsAgesD3160.
+  ///
+  /// In en, this message translates to:
+  /// **'31 to 60 days'**
+  String get insightsAgesD3160;
+
+  /// No description provided for @insightsAgesD6190.
+  ///
+  /// In en, this message translates to:
+  /// **'61 to 90 days'**
+  String get insightsAgesD6190;
+
+  /// No description provided for @insightsAgesD91180.
+  ///
+  /// In en, this message translates to:
+  /// **'91 to 180 days'**
+  String get insightsAgesD91180;
+
+  /// No description provided for @insightsAgesD181365.
+  ///
+  /// In en, this message translates to:
+  /// **'6 to 12 months'**
+  String get insightsAgesD181365;
+
+  /// No description provided for @insightsAgesY12.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to 2 years'**
+  String get insightsAgesY12;
+
+  /// No description provided for @insightsAgesY2plus.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 2 years'**
+  String get insightsAgesY2plus;
+
+  /// No description provided for @insightsErrorsInvalidPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'The start date is after the end date.'**
+  String get insightsErrorsInvalidPeriod;
+
+  /// No description provided for @insightsOnCost.
+  ///
+  /// In en, this message translates to:
+  /// **'{v} over standard cost'**
+  String insightsOnCost(String v);
 
   /// No description provided for @calcFrom.
   ///

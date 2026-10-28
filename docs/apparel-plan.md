@@ -272,8 +272,12 @@ item links to the exact record).
       accountant, owner); stock audit by scan; counter slip and token; salesman, sales, stock and
       outstanding reports; customer profile and feedback; image capture into the catalogue; cash and bank
       entry and reports; offline status per action.
-- [ ] R15 Business intelligence home: KPI tiles and the charts listed under UI direction, sales ageing
-      buckets, chart type switch, drill to records.
+- [~] R15 Business intelligence home. Done (30 Oct 2026, demo-first): Business insights page with period
+      presets and dates; tiles for sales, pieces and bills, average bill and rate, margin on standard cost,
+      purchases, stock, to collect and to pay, each against the same period last year; sales trend by day
+      or month and busy weekdays (hover values, table view); best designs, salesmen, customers, brands; how
+      customers paid; sales ageing first in first out. Still to do: hourly sales (needs bill times from
+      devices), chart type switch, drill to records.
 
 ## Phase O: one order and inventory truth (v3 section 3)
 - [ ] O1 Availability service: physical on hand, available to sell, available to promise by date,

@@ -632,6 +632,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navCatalogue => 'Image catalogue';
 
   @override
+  String get navInsights => 'Business insights';
+
+  @override
   String dashboardGreeting(String name) {
     return 'Namaste, $name';
   }
@@ -776,6 +779,236 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '$count account',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get insightsTitle => 'Business insights';
+
+  @override
+  String get insightsSubtitle =>
+      'Sales, profit, stock and money for any period, against the same period last year.';
+
+  @override
+  String get insightsNoLastYear => 'new this year';
+
+  @override
+  String get insightsPts => 'pts';
+
+  @override
+  String get insightsVsLastYear => 'vs last year';
+
+  @override
+  String get insightsNoSales => 'No sales in this period.';
+
+  @override
+  String get insightsHideTable => 'Hide table';
+
+  @override
+  String get insightsShowTable => 'Show as a table';
+
+  @override
+  String get insightsPresetsThisMonth => 'This month';
+
+  @override
+  String get insightsPresetsLastMonth => 'Last month';
+
+  @override
+  String get insightsPresetsThisFy => 'This financial year';
+
+  @override
+  String get insightsPresetsLastFy => 'Last financial year';
+
+  @override
+  String get insightsPresetsLast12 => 'Last 12 months';
+
+  @override
+  String get insightsFrom => 'From';
+
+  @override
+  String get insightsTo => 'To';
+
+  @override
+  String get insightsApply => 'Show';
+
+  @override
+  String insightsCompared(String from, String to) {
+    return 'Changes are against $from to $to.';
+  }
+
+  @override
+  String get insightsKpiSales => 'Sales';
+
+  @override
+  String get insightsKpiPieces => 'Pieces sold';
+
+  @override
+  String get insightsKpiAvgBill => 'Average bill';
+
+  @override
+  String get insightsKpiProfit => 'Margin';
+
+  @override
+  String get insightsKpiPurchases => 'Purchases';
+
+  @override
+  String get insightsKpiStock => 'Stock now';
+
+  @override
+  String get insightsKpiReceivable => 'To collect';
+
+  @override
+  String get insightsKpiPayable => 'To pay';
+
+  @override
+  String get insightsBeforeTax => 'before GST, after returns';
+
+  @override
+  String insightsBillsCount(String n) {
+    return 'Bills: $n';
+  }
+
+  @override
+  String insightsAvgRate(String v) {
+    return '$v a piece';
+  }
+
+  @override
+  String insightsPiecesCount(String n) {
+    return '$n pieces';
+  }
+
+  @override
+  String get insightsOwedToUs => 'owed by customers';
+
+  @override
+  String get insightsWeOwe => 'owed to suppliers';
+
+  @override
+  String get insightsTrend => 'Sales trend';
+
+  @override
+  String get insightsByMonth => 'By month, before GST';
+
+  @override
+  String get insightsByDay => 'By day, before GST';
+
+  @override
+  String get insightsWeekday => 'Busy days';
+
+  @override
+  String get insightsWeekdaySub => 'Sales by day of the week';
+
+  @override
+  String get insightsDaysD1 => 'Mon';
+
+  @override
+  String get insightsDaysD2 => 'Tue';
+
+  @override
+  String get insightsDaysD3 => 'Wed';
+
+  @override
+  String get insightsDaysD4 => 'Thu';
+
+  @override
+  String get insightsDaysD5 => 'Fri';
+
+  @override
+  String get insightsDaysD6 => 'Sat';
+
+  @override
+  String get insightsDaysD7 => 'Sun';
+
+  @override
+  String get insightsDesigns => 'Best designs';
+
+  @override
+  String get insightsByValue => 'By sales value';
+
+  @override
+  String get insightsSalesmen => 'Top salesmen';
+
+  @override
+  String get insightsSalesmenSub => 'Counter lines and invoices they sold';
+
+  @override
+  String get insightsNoSalesmen => 'No sales name a salesman yet.';
+
+  @override
+  String get insightsCustomers => 'Top customers';
+
+  @override
+  String get insightsCustomersSub => 'Invoiced customers, after returns';
+
+  @override
+  String get insightsBrands => 'Brands';
+
+  @override
+  String get insightsTenders => 'How customers paid';
+
+  @override
+  String get insightsTendersSub =>
+      'With GST: counter payments and invoices on account';
+
+  @override
+  String get insightsModesCash => 'Cash';
+
+  @override
+  String get insightsModesUpi => 'UPI';
+
+  @override
+  String get insightsModesCard => 'Card';
+
+  @override
+  String get insightsModesCredit => 'Counter on account';
+
+  @override
+  String get insightsModesInvoice => 'Invoices';
+
+  @override
+  String get insightsAgeing => 'Sales ageing';
+
+  @override
+  String get insightsAgeingSub =>
+      'How long goods were with us before they sold';
+
+  @override
+  String get insightsAge => 'Age';
+
+  @override
+  String get insightsPieces => 'Pieces';
+
+  @override
+  String get insightsValue => 'Value';
+
+  @override
+  String get insightsAgesD030 => '0 to 30 days';
+
+  @override
+  String get insightsAgesD3160 => '31 to 60 days';
+
+  @override
+  String get insightsAgesD6190 => '61 to 90 days';
+
+  @override
+  String get insightsAgesD91180 => '91 to 180 days';
+
+  @override
+  String get insightsAgesD181365 => '6 to 12 months';
+
+  @override
+  String get insightsAgesY12 => '1 to 2 years';
+
+  @override
+  String get insightsAgesY2plus => 'Over 2 years';
+
+  @override
+  String get insightsErrorsInvalidPeriod =>
+      'The start date is after the end date.';
+
+  @override
+  String insightsOnCost(String v) {
+    return '$v over standard cost';
   }
 
   @override

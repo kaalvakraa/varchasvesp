@@ -632,6 +632,9 @@ class AppLocalizationsTe extends AppLocalizations {
   String get navCatalogue => 'చిత్ర కేటలాగ్';
 
   @override
+  String get navInsights => 'వ్యాపార విశ్లేషణ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'నమస్తే, $name';
   }
@@ -777,6 +780,234 @@ class AppLocalizationsTe extends AppLocalizations {
       one: '$count ఖాతా',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get insightsTitle => 'వ్యాపార విశ్లేషణ';
+
+  @override
+  String get insightsSubtitle =>
+      'ఏ కాలానికైనా అమ్మకాలు, లాభం, స్టాక్, డబ్బు, గత సంవత్సరం అదే కాలంతో పోలిక.';
+
+  @override
+  String get insightsNoLastYear => 'ఈ సంవత్సరం కొత్తది';
+
+  @override
+  String get insightsPts => 'పాయింట్లు';
+
+  @override
+  String get insightsVsLastYear => 'గత సంవత్సరంతో';
+
+  @override
+  String get insightsNoSales => 'ఈ కాలంలో అమ్మకాలు లేవు.';
+
+  @override
+  String get insightsHideTable => 'పట్టిక దాచండి';
+
+  @override
+  String get insightsShowTable => 'పట్టికగా చూపండి';
+
+  @override
+  String get insightsPresetsThisMonth => 'ఈ నెల';
+
+  @override
+  String get insightsPresetsLastMonth => 'గత నెల';
+
+  @override
+  String get insightsPresetsThisFy => 'ఈ ఆర్థిక సంవత్సరం';
+
+  @override
+  String get insightsPresetsLastFy => 'గత ఆర్థిక సంవత్సరం';
+
+  @override
+  String get insightsPresetsLast12 => 'గత 12 నెలలు';
+
+  @override
+  String get insightsFrom => 'నుండి';
+
+  @override
+  String get insightsTo => 'వరకు';
+
+  @override
+  String get insightsApply => 'చూపండి';
+
+  @override
+  String insightsCompared(String from, String to) {
+    return 'మార్పులు $from నుండి $to తో పోలిస్తే.';
+  }
+
+  @override
+  String get insightsKpiSales => 'అమ్మకాలు';
+
+  @override
+  String get insightsKpiPieces => 'అమ్మిన ముక్కలు';
+
+  @override
+  String get insightsKpiAvgBill => 'సగటు బిల్లు';
+
+  @override
+  String get insightsKpiProfit => 'మార్జిన్';
+
+  @override
+  String get insightsKpiPurchases => 'కొనుగోళ్లు';
+
+  @override
+  String get insightsKpiStock => 'ప్రస్తుత స్టాక్';
+
+  @override
+  String get insightsKpiReceivable => 'వసూలు చేయాలి';
+
+  @override
+  String get insightsKpiPayable => 'చెల్లించాలి';
+
+  @override
+  String get insightsBeforeTax => 'GST ముందు, రిటర్న్‌లు తీసేసి';
+
+  @override
+  String insightsBillsCount(String n) {
+    return 'బిల్లులు: $n';
+  }
+
+  @override
+  String insightsAvgRate(String v) {
+    return 'ముక్కకు $v';
+  }
+
+  @override
+  String insightsPiecesCount(String n) {
+    return '$n ముక్కలు';
+  }
+
+  @override
+  String get insightsOwedToUs => 'కస్టమర్ల నుండి';
+
+  @override
+  String get insightsWeOwe => 'సరఫరాదారులకు';
+
+  @override
+  String get insightsTrend => 'అమ్మకాల ధోరణి';
+
+  @override
+  String get insightsByMonth => 'నెలవారీ, GST ముందు';
+
+  @override
+  String get insightsByDay => 'రోజువారీ, GST ముందు';
+
+  @override
+  String get insightsWeekday => 'రద్దీ రోజులు';
+
+  @override
+  String get insightsWeekdaySub => 'వారంలో రోజు వారీ అమ్మకాలు';
+
+  @override
+  String get insightsDaysD1 => 'సోమ';
+
+  @override
+  String get insightsDaysD2 => 'మంగళ';
+
+  @override
+  String get insightsDaysD3 => 'బుధ';
+
+  @override
+  String get insightsDaysD4 => 'గురు';
+
+  @override
+  String get insightsDaysD5 => 'శుక్ర';
+
+  @override
+  String get insightsDaysD6 => 'శని';
+
+  @override
+  String get insightsDaysD7 => 'ఆది';
+
+  @override
+  String get insightsDesigns => 'ఉత్తమ డిజైన్లు';
+
+  @override
+  String get insightsByValue => 'అమ్మకం విలువ ప్రకారం';
+
+  @override
+  String get insightsSalesmen => 'ఉత్తమ సేల్స్‌మెన్';
+
+  @override
+  String get insightsSalesmenSub => 'వారు అమ్మిన కౌంటర్ లైన్లు, ఇన్వాయిస్‌లు';
+
+  @override
+  String get insightsNoSalesmen => 'ఇంకా ఏ అమ్మకంలోనూ సేల్స్‌మెన్ లేరు.';
+
+  @override
+  String get insightsCustomers => 'ప్రధాన కస్టమర్లు';
+
+  @override
+  String get insightsCustomersSub => 'ఇన్వాయిస్ కస్టమర్లు, రిటర్న్‌లు తీసేసి';
+
+  @override
+  String get insightsBrands => 'బ్రాండ్లు';
+
+  @override
+  String get insightsTenders => 'కస్టమర్లు ఎలా చెల్లించారు';
+
+  @override
+  String get insightsTendersSub =>
+      'GST తో: కౌంటర్ చెల్లింపులు, ఖాతా ఇన్వాయిస్‌లు';
+
+  @override
+  String get insightsModesCash => 'నగదు';
+
+  @override
+  String get insightsModesUpi => 'UPI';
+
+  @override
+  String get insightsModesCard => 'కార్డ్';
+
+  @override
+  String get insightsModesCredit => 'కౌంటర్ ఖాతా';
+
+  @override
+  String get insightsModesInvoice => 'ఇన్వాయిస్‌లు';
+
+  @override
+  String get insightsAgeing => 'అమ్మకాల వయసు';
+
+  @override
+  String get insightsAgeingSub => 'అమ్ముడుపోయే ముందు సరుకు ఎంతకాలం ఉంది';
+
+  @override
+  String get insightsAge => 'వయసు';
+
+  @override
+  String get insightsPieces => 'ముక్కలు';
+
+  @override
+  String get insightsValue => 'విలువ';
+
+  @override
+  String get insightsAgesD030 => '0 నుండి 30 రోజులు';
+
+  @override
+  String get insightsAgesD3160 => '31 నుండి 60 రోజులు';
+
+  @override
+  String get insightsAgesD6190 => '61 నుండి 90 రోజులు';
+
+  @override
+  String get insightsAgesD91180 => '91 నుండి 180 రోజులు';
+
+  @override
+  String get insightsAgesD181365 => '6 నుండి 12 నెలలు';
+
+  @override
+  String get insightsAgesY12 => '1 నుండి 2 సంవత్సరాలు';
+
+  @override
+  String get insightsAgesY2plus => '2 సంవత్సరాలకు పైగా';
+
+  @override
+  String get insightsErrorsInvalidPeriod => 'ప్రారంభ తేదీ ముగింపు తర్వాత ఉంది.';
+
+  @override
+  String insightsOnCost(String v) {
+    return 'ప్రామాణిక ఖర్చు కంటే $v ఎక్కువ';
   }
 
   @override

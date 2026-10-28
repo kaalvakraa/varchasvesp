@@ -212,7 +212,8 @@
     "alterations": "Alterations",
     "tailoring": "Tailoring",
     "consignment": "Consignment",
-    "catalogue": "Image catalogue"
+    "catalogue": "Image catalogue",
+    "insights": "Business insights"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -255,6 +256,92 @@
     },
     "position": "Money position",
     "accounts": "{count, plural, one {{count} account} other {{count} accounts}}"
+  },
+  "insights": {
+    "title": "Business insights",
+    "subtitle": "Sales, profit, stock and money for any period, against the same period last year.",
+    "noLastYear": "new this year",
+    "pts": "pts",
+    "vsLastYear": "vs last year",
+    "noSales": "No sales in this period.",
+    "hideTable": "Hide table",
+    "showTable": "Show as a table",
+    "presets": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisFy": "This financial year",
+      "lastFy": "Last financial year",
+      "last12": "Last 12 months"
+    },
+    "from": "From",
+    "to": "To",
+    "apply": "Show",
+    "compared": "Changes are against {from} to {to}.",
+    "kpi": {
+      "sales": "Sales",
+      "pieces": "Pieces sold",
+      "avgBill": "Average bill",
+      "profit": "Margin",
+      "purchases": "Purchases",
+      "stock": "Stock now",
+      "receivable": "To collect",
+      "payable": "To pay"
+    },
+    "beforeTax": "before GST, after returns",
+    "billsCount": "Bills: {n}",
+    "avgRate": "{v} a piece",
+    "piecesCount": "{n} pieces",
+    "owedToUs": "owed by customers",
+    "weOwe": "owed to suppliers",
+    "trend": "Sales trend",
+    "byMonth": "By month, before GST",
+    "byDay": "By day, before GST",
+    "weekday": "Busy days",
+    "weekdaySub": "Sales by day of the week",
+    "days": {
+      "d1": "Mon",
+      "d2": "Tue",
+      "d3": "Wed",
+      "d4": "Thu",
+      "d5": "Fri",
+      "d6": "Sat",
+      "d7": "Sun"
+    },
+    "designs": "Best designs",
+    "byValue": "By sales value",
+    "salesmen": "Top salesmen",
+    "salesmenSub": "Counter lines and invoices they sold",
+    "noSalesmen": "No sales name a salesman yet.",
+    "customers": "Top customers",
+    "customersSub": "Invoiced customers, after returns",
+    "brands": "Brands",
+    "tenders": "How customers paid",
+    "tendersSub": "With GST: counter payments and invoices on account",
+    "modes": {
+      "cash": "Cash",
+      "upi": "UPI",
+      "card": "Card",
+      "credit": "Counter on account",
+      "invoice": "Invoices"
+    },
+    "ageing": "Sales ageing",
+    "ageingSub": "How long goods were with us before they sold",
+    "age": "Age",
+    "pieces": "Pieces",
+    "value": "Value",
+    "ages": {
+      "d0_30": "0 to 30 days",
+      "d31_60": "31 to 60 days",
+      "d61_90": "61 to 90 days",
+      "d91_180": "91 to 180 days",
+      "d181_365": "6 to 12 months",
+      "y1_2": "1 to 2 years",
+      "y2plus": "Over 2 years"
+    },
+    "errors": {
+      "invalid_period": "The start date is after the end date."
+    },
+    "onCost": "{v} over standard cost"
   },
   "calc": {
     "from": "Supplier state",

@@ -682,6 +682,26 @@ describe("image catalogue", () => {
   });
 });
 
+describe("business intelligence", () => {
+  it("adds up sales, pieces, bills and profit for a period, and splits them by design, weekday, payment and age", async () => {
+    const from = "2026-04-01";
+    const to = businessDate();
+    const r = await get(`/analytics/insights?from=${from}&to=${to}`);
+    expect(Number(r.kpis.sales)).toBeGreaterThan(0);
+    expect(r.kpis.bills).toBeGreaterThan(0);
+    // The trend, the weekdays and the ageing buckets all add back to the period's sales.
+    const sum = (xs: { amount: string }[]) => xs.reduce((s, x) => s + Number(x.amount), 0);
+    expect(sum(r.trend.points)).toBeCloseTo(Number(r.kpis.sales), 2);
+    expect(sum(r.weekday)).toBeCloseTo(Number(r.kpis.sales), 2);
+    expect(r.weekday).toHaveLength(7);
+    expect(r.ageing.map((b: { key: string }) => b.key)).toEqual(["d0_30", "d31_60", "d61_90", "d91_180", "d181_365", "y1_2", "y2plus"]);
+    expect(r.designs.length).toBeGreaterThan(0);
+    expect(r.tenders.length).toBeGreaterThan(0);
+    expect(r.lastYear).toEqual({ from: "2025-04-01", to: `${Number(to.slice(0, 4)) - 1}${to.slice(4)}` });
+    expect((await t.call(c, "GET", `/analytics/insights?from=${to}&to=${from}`)).body.error).toBe("invalid_period");
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");

@@ -23,7 +23,7 @@ interface NavItem {
 }
 
 const SECTIONS: { title?: string; items: NavItem[] }[] = [
-  { items: [{ href: "/dashboard", key: "dashboard", icon: LayoutDashboard }, { href: "/assistant", key: "assistant", icon: Sparkles }] },
+  { items: [{ href: "/dashboard", key: "dashboard", icon: LayoutDashboard }, { href: "/insights", key: "insights", icon: BarChart3, permission: "reports.view" }, { href: "/assistant", key: "assistant", icon: Sparkles }] },
   {
     title: "crm",
     items: [

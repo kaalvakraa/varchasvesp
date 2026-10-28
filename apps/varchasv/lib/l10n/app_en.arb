@@ -241,6 +241,7 @@
   "navTailoring": "Tailoring",
   "navConsignment": "Consignment",
   "navCatalogue": "Image catalogue",
+  "navInsights": "Business insights",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -349,6 +350,116 @@
     "placeholders": {
       "count": {
         "type": "num"
+      }
+    }
+  },
+  "insightsTitle": "Business insights",
+  "insightsSubtitle": "Sales, profit, stock and money for any period, against the same period last year.",
+  "insightsNoLastYear": "new this year",
+  "insightsPts": "pts",
+  "insightsVsLastYear": "vs last year",
+  "insightsNoSales": "No sales in this period.",
+  "insightsHideTable": "Hide table",
+  "insightsShowTable": "Show as a table",
+  "insightsPresetsThisMonth": "This month",
+  "insightsPresetsLastMonth": "Last month",
+  "insightsPresetsThisFy": "This financial year",
+  "insightsPresetsLastFy": "Last financial year",
+  "insightsPresetsLast12": "Last 12 months",
+  "insightsFrom": "From",
+  "insightsTo": "To",
+  "insightsApply": "Show",
+  "insightsCompared": "Changes are against {from} to {to}.",
+  "@insightsCompared": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsKpiSales": "Sales",
+  "insightsKpiPieces": "Pieces sold",
+  "insightsKpiAvgBill": "Average bill",
+  "insightsKpiProfit": "Margin",
+  "insightsKpiPurchases": "Purchases",
+  "insightsKpiStock": "Stock now",
+  "insightsKpiReceivable": "To collect",
+  "insightsKpiPayable": "To pay",
+  "insightsBeforeTax": "before GST, after returns",
+  "insightsBillsCount": "Bills: {n}",
+  "@insightsBillsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsAvgRate": "{v} a piece",
+  "@insightsAvgRate": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPiecesCount": "{n} pieces",
+  "@insightsPiecesCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsOwedToUs": "owed by customers",
+  "insightsWeOwe": "owed to suppliers",
+  "insightsTrend": "Sales trend",
+  "insightsByMonth": "By month, before GST",
+  "insightsByDay": "By day, before GST",
+  "insightsWeekday": "Busy days",
+  "insightsWeekdaySub": "Sales by day of the week",
+  "insightsDaysD1": "Mon",
+  "insightsDaysD2": "Tue",
+  "insightsDaysD3": "Wed",
+  "insightsDaysD4": "Thu",
+  "insightsDaysD5": "Fri",
+  "insightsDaysD6": "Sat",
+  "insightsDaysD7": "Sun",
+  "insightsDesigns": "Best designs",
+  "insightsByValue": "By sales value",
+  "insightsSalesmen": "Top salesmen",
+  "insightsSalesmenSub": "Counter lines and invoices they sold",
+  "insightsNoSalesmen": "No sales name a salesman yet.",
+  "insightsCustomers": "Top customers",
+  "insightsCustomersSub": "Invoiced customers, after returns",
+  "insightsBrands": "Brands",
+  "insightsTenders": "How customers paid",
+  "insightsTendersSub": "With GST: counter payments and invoices on account",
+  "insightsModesCash": "Cash",
+  "insightsModesUpi": "UPI",
+  "insightsModesCard": "Card",
+  "insightsModesCredit": "Counter on account",
+  "insightsModesInvoice": "Invoices",
+  "insightsAgeing": "Sales ageing",
+  "insightsAgeingSub": "How long goods were with us before they sold",
+  "insightsAge": "Age",
+  "insightsPieces": "Pieces",
+  "insightsValue": "Value",
+  "insightsAgesD030": "0 to 30 days",
+  "insightsAgesD3160": "31 to 60 days",
+  "insightsAgesD6190": "61 to 90 days",
+  "insightsAgesD91180": "91 to 180 days",
+  "insightsAgesD181365": "6 to 12 months",
+  "insightsAgesY12": "1 to 2 years",
+  "insightsAgesY2plus": "Over 2 years",
+  "insightsErrorsInvalidPeriod": "The start date is after the end date.",
+  "insightsOnCost": "{v} over standard cost",
+  "@insightsOnCost": {
+    "placeholders": {
+      "v": {
+        "type": "String"
       }
     }
   },

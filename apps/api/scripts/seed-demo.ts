@@ -400,6 +400,8 @@ try {
     for (const l of picks) onHand.set(l.x.id, onHand.get(l.x.id)! - l.qty);
     const takings = await post("/sales-invoices", {
       customerId: acc.walkin, date: lastDayOf(ym), narration: `Dadar showroom counter sales, ${ym}`,
+      // The showroom manager until the associates joined in April 2026, then whoever sold most that month.
+      salesmanId: ym < "2026-04" ? emp[1] : pick([emp[1]!, emp[6]!, emp[7]!]),
       lines: picks.map(({ x, qty }) => ({ itemId: x.id, qty: String(qty), rate: priced(x.saleRate, ym) })),
     });
     await post("/vouchers", { type: "receipt", date: lastDayOf(ym), narration: "Showroom cash and UPI banked", lines: [{ accountId: acc.hdfc, debit: takings.total }, { accountId: acc.walkin, credit: takings.total }] });

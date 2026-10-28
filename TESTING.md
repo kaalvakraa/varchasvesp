@@ -121,6 +121,7 @@ follows the real rules and says on screen that it is simulated.
 | Add tiles to the cart and save; on the selection make a link, open it in a private window, send it on WhatsApp | The link shows the catalogue without signing in and stops working after "Stop sharing". Sending records a demo message. |
 | On a selection for a party, type quantities by size and press Make sales order | A sales order at the party's rates opens. |
 | *Inventory → Styles*, open a style, add photos for a colour | The photo appears under Photos and beside the colour in the stock grid. |
+| *Business insights*: press Last financial year, then This financial year | Sales, margin, pieces and bills change with arrows against the year before; best designs, salesmen and customers rank; sales ageing shows how old the pieces were when they sold. |
 | *Sales → Consignment*: open Phoenix Mall Department Store | Sent, taken back, sold and with them per item; the May kurtas show red with a bill-by date six months after they went out. |
 | Enter a count lower than "With them" and bill the shortage | An invoice for the short pieces at the agreed rate, from the stock at their store. Taking back more than they hold is refused. |
 
