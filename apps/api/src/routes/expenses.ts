@@ -23,11 +23,11 @@ export async function expenseRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const ok = { ok: true };
 
   // ---- receipts (files) ------------------------------------------------------------------------
-  app.post("/files", { preHandler: canAny("expenses.create", "purchase.create", "sales.create"), bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
+  app.post("/files", { preHandler: canAny("expenses.create", "purchase.create", "sales.create", "inventory.edit"), bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
     const body = z.object({ name: z.string().trim().min(1).max(200), contentType: z.enum(FILE_TYPES), base64: z.string().min(4) }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => saveFile(tx, a, body)));
   });
-  app.get("/files/:id", { preHandler: canAny("expenses.view", "purchase.view", "sales.view") }, async (req, reply) => {
+  app.get("/files/:id", { preHandler: canAny("expenses.view", "purchase.view", "sales.view", "inventory.view") }, async (req, reply) => {
     const f = await run(req, (tx) => getFile(tx, IdParam.parse(req.params).id));
     return reply.header("content-type", f.contentType).header("content-disposition", `inline; filename="${encodeURIComponent(f.name)}"`)
       .header("cache-control", "private, max-age=3600").send(f.data);

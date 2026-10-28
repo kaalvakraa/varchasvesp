@@ -1306,6 +1306,12 @@ abstract class AppLocalizations {
   /// **'Consignment'**
   String get navConsignment;
 
+  /// No description provided for @navCatalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Image catalogue'**
+  String get navCatalogue;
+
   /// No description provided for @dashboardGreeting.
   ///
   /// In en, this message translates to:
@@ -5877,6 +5883,690 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a code for the colour.'**
   String get stylesErrorsColorCodeRequired;
+
+  /// No description provided for @catalogueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Image catalogue'**
+  String get catalogueTitle;
+
+  /// No description provided for @catalogueSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every design and colour with its photo, rate, stock and sales. Pick designs for a party, then print, export or share them.'**
+  String get catalogueSubtitle;
+
+  /// No description provided for @catalogueAllColours.
+  ///
+  /// In en, this message translates to:
+  /// **'All colours'**
+  String get catalogueAllColours;
+
+  /// No description provided for @cataloguePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get cataloguePhotos;
+
+  /// No description provided for @catalogueView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get catalogueView;
+
+  /// No description provided for @catalogueViewsFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get catalogueViewsFront;
+
+  /// No description provided for @catalogueViewsBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get catalogueViewsBack;
+
+  /// No description provided for @catalogueViewsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail'**
+  String get catalogueViewsDetail;
+
+  /// No description provided for @catalogueViewsModel.
+  ///
+  /// In en, this message translates to:
+  /// **'On model'**
+  String get catalogueViewsModel;
+
+  /// No description provided for @catalogueViewsOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get catalogueViewsOther;
+
+  /// No description provided for @catalogueUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get catalogueUploading;
+
+  /// No description provided for @catalogueAddPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get catalogueAddPhotos;
+
+  /// No description provided for @cataloguePhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos are made smaller on this device before upload. On a phone you can take them with the camera.'**
+  String get cataloguePhotoHint;
+
+  /// No description provided for @catalogueShownFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown first'**
+  String get catalogueShownFirst;
+
+  /// No description provided for @catalogueShowFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Show first'**
+  String get catalogueShowFirst;
+
+  /// No description provided for @catalogueNoPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos yet.'**
+  String get catalogueNoPhotos;
+
+  /// No description provided for @catalogueRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Designs shown: {n}'**
+  String catalogueRecords(String n);
+
+  /// No description provided for @catalogueTileSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Tile size'**
+  String get catalogueTileSize;
+
+  /// No description provided for @catalogueSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get catalogueSort;
+
+  /// No description provided for @catalogueSortsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'By design no.'**
+  String get catalogueSortsCode;
+
+  /// No description provided for @catalogueSortsNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get catalogueSortsNewest;
+
+  /// No description provided for @catalogueSortsBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sellers'**
+  String get catalogueSortsBest;
+
+  /// No description provided for @catalogueSortsPriceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: low to high'**
+  String get catalogueSortsPriceLow;
+
+  /// No description provided for @catalogueSortsPriceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: high to low'**
+  String get catalogueSortsPriceHigh;
+
+  /// No description provided for @catalogueSortsStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Most stock'**
+  String get catalogueSortsStock;
+
+  /// No description provided for @catalogueCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart ({n})'**
+  String catalogueCart(String n);
+
+  /// No description provided for @catalogueNoPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo'**
+  String get catalogueNoPhoto;
+
+  /// No description provided for @catalogueStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock: {n}'**
+  String catalogueStock(String n);
+
+  /// No description provided for @catalogueSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold in 90 days: {n}'**
+  String catalogueSold(String n);
+
+  /// No description provided for @catalogueAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'In cart'**
+  String get catalogueAdded;
+
+  /// No description provided for @catalogueAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get catalogueAdd;
+
+  /// No description provided for @catalogueNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No designs match these filters.'**
+  String get catalogueNone;
+
+  /// No description provided for @cataloguePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get cataloguePrevious;
+
+  /// No description provided for @catalogueNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get catalogueNext;
+
+  /// No description provided for @catalogueShowing.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to} of {total}'**
+  String catalogueShowing(String from, String to, String total);
+
+  /// No description provided for @catalogueSelections.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved selections'**
+  String get catalogueSelections;
+
+  /// No description provided for @catalogueDesigns.
+  ///
+  /// In en, this message translates to:
+  /// **'Designs: {n}'**
+  String catalogueDesigns(String n);
+
+  /// No description provided for @catalogueSharedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'link live'**
+  String get catalogueSharedBadge;
+
+  /// No description provided for @catalogueNoSelections.
+  ///
+  /// In en, this message translates to:
+  /// **'No selections yet. Add designs to the cart and save them.'**
+  String get catalogueNoSelections;
+
+  /// No description provided for @catalogueSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode, design or name'**
+  String get catalogueSearch;
+
+  /// No description provided for @cataloguePriceFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices for'**
+  String get cataloguePriceFor;
+
+  /// No description provided for @catalogueSaleRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale rate'**
+  String get catalogueSaleRate;
+
+  /// No description provided for @catalogueInStockOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock only'**
+  String get catalogueInStockOnly;
+
+  /// No description provided for @catalogueWithPhotoOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'With photo only'**
+  String get catalogueWithPhotoOnly;
+
+  /// No description provided for @catalogueRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get catalogueRate;
+
+  /// No description provided for @catalogueRateFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate from'**
+  String get catalogueRateFrom;
+
+  /// No description provided for @catalogueRateTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate up to'**
+  String get catalogueRateTo;
+
+  /// No description provided for @catalogueReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received between'**
+  String get catalogueReceived;
+
+  /// No description provided for @catalogueReceivedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from'**
+  String get catalogueReceivedFrom;
+
+  /// No description provided for @catalogueReceivedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Received up to'**
+  String get catalogueReceivedTo;
+
+  /// No description provided for @catalogueApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get catalogueApply;
+
+  /// No description provided for @catalogueBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand'**
+  String get catalogueBrand;
+
+  /// No description provided for @catalogueCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get catalogueCategory;
+
+  /// No description provided for @catalogueSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Season'**
+  String get catalogueSeason;
+
+  /// No description provided for @catalogueClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get catalogueClear;
+
+  /// No description provided for @catalogueDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'For {party}'**
+  String catalogueDefaultName(String party);
+
+  /// No description provided for @catalogueUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'New selection'**
+  String get catalogueUntitled;
+
+  /// No description provided for @catalogueCartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart'**
+  String get catalogueCartTitle;
+
+  /// No description provided for @catalogueCartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The cart is empty. Press Add on a design.'**
+  String get catalogueCartEmpty;
+
+  /// No description provided for @catalogueSelectionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Selection name'**
+  String get catalogueSelectionName;
+
+  /// No description provided for @catalogueForParty.
+  ///
+  /// In en, this message translates to:
+  /// **'For party'**
+  String get catalogueForParty;
+
+  /// No description provided for @catalogueAnyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone'**
+  String get catalogueAnyone;
+
+  /// No description provided for @catalogueSaveSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Save selection'**
+  String get catalogueSaveSelection;
+
+  /// No description provided for @catalogueEmptyCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty cart'**
+  String get catalogueEmptyCart;
+
+  /// No description provided for @catalogueColsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Design no.'**
+  String get catalogueColsCode;
+
+  /// No description provided for @catalogueColsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get catalogueColsName;
+
+  /// No description provided for @catalogueColsSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get catalogueColsSize;
+
+  /// No description provided for @catalogueColsRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get catalogueColsRate;
+
+  /// No description provided for @catalogueColsMrp.
+  ///
+  /// In en, this message translates to:
+  /// **'MRP'**
+  String get catalogueColsMrp;
+
+  /// No description provided for @catalogueColsStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get catalogueColsStock;
+
+  /// No description provided for @cataloguePrintPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Print or PDF'**
+  String get cataloguePrintPdf;
+
+  /// No description provided for @catalogueExportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to Excel'**
+  String get catalogueExportExcel;
+
+  /// No description provided for @catalogueShowPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Show prices'**
+  String get catalogueShowPrices;
+
+  /// No description provided for @catalogueShowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Show sizes in stock'**
+  String get catalogueShowStock;
+
+  /// No description provided for @catalogueDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this selection? A shared link stops working.'**
+  String get catalogueDeleteConfirm;
+
+  /// No description provided for @catalogueDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selection'**
+  String get catalogueDelete;
+
+  /// No description provided for @catalogueShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get catalogueShareTitle;
+
+  /// No description provided for @catalogueSharedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'A link is live until {date}. Making a new one stops the old one.'**
+  String catalogueSharedUntil(String date);
+
+  /// No description provided for @catalogueShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a link that opens this catalogue without signing in, then copy it or send it on WhatsApp.'**
+  String get catalogueShareHint;
+
+  /// No description provided for @catalogueLinkWorksFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Link works for'**
+  String get catalogueLinkWorksFor;
+
+  /// No description provided for @catalogueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days'**
+  String catalogueDays(String n);
+
+  /// No description provided for @catalogueNewLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new link'**
+  String get catalogueNewLink;
+
+  /// No description provided for @catalogueMakeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a link'**
+  String get catalogueMakeLink;
+
+  /// No description provided for @catalogueStopSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get catalogueStopSharing;
+
+  /// No description provided for @catalogueLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get catalogueLink;
+
+  /// No description provided for @catalogueCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied.'**
+  String get catalogueCopied;
+
+  /// No description provided for @catalogueCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get catalogueCopy;
+
+  /// No description provided for @catalogueWhatsappTo.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp number'**
+  String get catalogueWhatsappTo;
+
+  /// No description provided for @catalogueSentDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded as sent to {to} (demo: no WhatsApp provider is set up yet).'**
+  String catalogueSentDemo(String to);
+
+  /// No description provided for @catalogueSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {to} on WhatsApp.'**
+  String catalogueSent(String to);
+
+  /// No description provided for @catalogueSendWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send on WhatsApp'**
+  String get catalogueSendWhatsapp;
+
+  /// No description provided for @catalogueOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type quantities by size to make a sales order for {party}.'**
+  String catalogueOrderHint(String party);
+
+  /// No description provided for @catalogueMrp.
+  ///
+  /// In en, this message translates to:
+  /// **'MRP {v}'**
+  String catalogueMrp(String v);
+
+  /// No description provided for @catalogueOrderTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces: {pieces}, value {value} before tax'**
+  String catalogueOrderTotal(String pieces, String value);
+
+  /// No description provided for @catalogueOrderNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'From catalogue selection {name}'**
+  String catalogueOrderNarration(String name);
+
+  /// No description provided for @catalogueMakeOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sales order'**
+  String get catalogueMakeOrder;
+
+  /// No description provided for @catalogueForPartyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'For {party}'**
+  String catalogueForPartyLine(String party);
+
+  /// No description provided for @catalogueSelectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A catalogue selection'**
+  String get catalogueSelectionSubtitle;
+
+  /// No description provided for @catalogueLinkExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This catalogue is no longer shared'**
+  String get catalogueLinkExpiredTitle;
+
+  /// No description provided for @catalogueLinkExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The link has expired or was replaced. Ask the sender for a new one.'**
+  String get catalogueLinkExpired;
+
+  /// No description provided for @catalogueErrorsUnknownStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'That design no longer exists.'**
+  String get catalogueErrorsUnknownStyle;
+
+  /// No description provided for @catalogueErrorsUnknownColor.
+  ///
+  /// In en, this message translates to:
+  /// **'This design has no such colour.'**
+  String get catalogueErrorsUnknownColor;
+
+  /// No description provided for @catalogueErrorsUnknownFile.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo did not upload. Try again.'**
+  String get catalogueErrorsUnknownFile;
+
+  /// No description provided for @catalogueErrorsFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a JPEG, PNG or WebP photo.'**
+  String get catalogueErrorsFileType;
+
+  /// No description provided for @catalogueErrorsFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo is too large.'**
+  String get catalogueErrorsFileTooLarge;
+
+  /// No description provided for @catalogueErrorsFileEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo is empty.'**
+  String get catalogueErrorsFileEmpty;
+
+  /// No description provided for @catalogueErrorsDuplicateImage.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is already on this design and colour.'**
+  String get catalogueErrorsDuplicateImage;
+
+  /// No description provided for @catalogueErrorsNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one design.'**
+  String get catalogueErrorsNoLines;
+
+  /// No description provided for @catalogueErrorsDuplicateLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A design and colour is in the list twice.'**
+  String get catalogueErrorsDuplicateLine;
+
+  /// No description provided for @catalogueErrorsUnknownAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a party from the list.'**
+  String get catalogueErrorsUnknownAccount;
+
+  /// No description provided for @catalogueErrorsInvalidDays.
+  ///
+  /// In en, this message translates to:
+  /// **'A link can last 1 to 90 days.'**
+  String get catalogueErrorsInvalidDays;
+
+  /// No description provided for @catalogueErrorsShareLinkStale.
+  ///
+  /// In en, this message translates to:
+  /// **'That link is no longer live. Make a new link first.'**
+  String get catalogueErrorsShareLinkStale;
+
+  /// No description provided for @catalogueErrorsInvalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit Indian mobile number.'**
+  String get catalogueErrorsInvalidPhone;
+
+  /// No description provided for @catalogueErrorsSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp did not accept the message. Try again later.'**
+  String get catalogueErrorsSendFailed;
 
   /// No description provided for @stockTitle.
   ///

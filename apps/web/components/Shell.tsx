@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import {
-  ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ChevronDown, ClipboardList, Contact, CreditCard, Factory, FileBadge, Handshake, FileCheck2, FileClock, FileText, Filter, FolderKanban, Gift, HandCoins, Hash, Hourglass, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, LogOut, Menu, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Ruler, Scale, Scissors, ScrollText, Search, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, Wallet, Warehouse, X,
+  ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ChevronDown, ClipboardList, Contact, CreditCard, Factory, FileBadge, Handshake, FileCheck2, FileClock, FileText, Filter, FolderKanban, Gift, HandCoins, Hash, Hourglass, Images, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, LogOut, Menu, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Ruler, Scale, Scissors, ScrollText, Search, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, Wallet, Warehouse, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -61,6 +61,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: "/inventory/stock", key: "stock", icon: Warehouse, permission: "inventory.view" },
       { href: "/inventory/styles", key: "styles", icon: Shirt, permission: "inventory.view" },
+      { href: "/inventory/catalogue", key: "catalogue", icon: Images, permission: "inventory.view" },
       { href: "/inventory/items", key: "items", icon: Package, permission: "inventory.view" },
       { href: "/inventory/journals", key: "stockJournals", icon: ArrowLeftRight, permission: "inventory.view" },
     ],

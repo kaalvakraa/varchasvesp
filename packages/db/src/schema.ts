@@ -1566,6 +1566,45 @@ export const consignmentMoves = pgTable("consignment_moves", {
   createdAt: createdAt(),
 }, (t) => [index("consignment_moves_customer").on(t.companyId, t.customerId, t.date)]);
 
+/**
+ * Photos of a style, per colour (null colour: every colour). The browser shrinks each photo to a full
+ * view and a thumbnail before upload, so the files stay small. Archived photos stay for history.
+ */
+export const styleImages = pgTable("style_images", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  styleId: uuid("style_id").notNull().references(() => styles.id, { onDelete: "cascade" }),
+  color: text("color"),
+  view: varchar("view", { length: 10 }).notNull().default("front"), // front | back | detail | model | other
+  fileId: uuid("file_id").notNull().references(() => files.id),
+  thumbFileId: uuid("thumb_file_id").notNull().references(() => files.id),
+  sortOrder: integer("sort_order").notNull().default(0),
+  archived: boolean("archived").notNull().default(false),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("style_images_style").on(t.styleId, t.color)]);
+
+/**
+ * A pick of styles and colours for a party (or anyone), to send as a catalogue: printed, exported, or
+ * shared by a link that works without signing in until it expires. Only the token's hash is stored.
+ */
+export const catalogueSelections = pgTable("catalogue_selections", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  partyId: uuid("party_id").references(() => accounts.id),
+  lines: jsonb("lines").$type<{ styleId: string; color: string | null }[]>().notNull(),
+  showPrices: boolean("show_prices").notNull().default(true),
+  showStock: boolean("show_stock").notNull().default(false),
+  shareTokenHash: char("share_token_hash", { length: 64 }),
+  shareExpiresAt: timestamp("share_expires_at", { withTimezone: true }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("catalogue_selections_token").on(t.shareTokenHash), index("catalogue_selections_company").on(t.companyId)]);
+
 export const loyaltyMembers = pgTable("loyalty_members", {
   id: id(),
   tenantId: tenantId(),
@@ -2228,7 +2267,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
+  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

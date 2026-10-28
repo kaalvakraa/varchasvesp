@@ -240,6 +240,7 @@
   "navAlterations": "Alterations",
   "navTailoring": "Tailoring",
   "navConsignment": "Consignment",
+  "navCatalogue": "Image catalogue",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -1393,6 +1394,241 @@
   "stylesErrorsColorTaken": "Another colour already has this name or code.",
   "stylesErrorsSizesRequired": "Enter at least one size.",
   "stylesErrorsColorCodeRequired": "Enter a code for the colour.",
+  "catalogueTitle": "Image catalogue",
+  "catalogueSubtitle": "Every design and colour with its photo, rate, stock and sales. Pick designs for a party, then print, export or share them.",
+  "catalogueAllColours": "All colours",
+  "cataloguePhotos": "Photos",
+  "catalogueView": "View",
+  "catalogueViewsFront": "Front",
+  "catalogueViewsBack": "Back",
+  "catalogueViewsDetail": "Detail",
+  "catalogueViewsModel": "On model",
+  "catalogueViewsOther": "Other",
+  "catalogueUploading": "Uploading…",
+  "catalogueAddPhotos": "Add photos",
+  "cataloguePhotoHint": "Photos are made smaller on this device before upload. On a phone you can take them with the camera.",
+  "catalogueShownFirst": "Shown first",
+  "catalogueShowFirst": "Show first",
+  "catalogueNoPhotos": "No photos yet.",
+  "catalogueRecords": "Designs shown: {n}",
+  "@catalogueRecords": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueTileSize": "Tile size",
+  "catalogueSort": "Sort",
+  "catalogueSortsCode": "By design no.",
+  "catalogueSortsNewest": "Newest first",
+  "catalogueSortsBest": "Best sellers",
+  "catalogueSortsPriceLow": "Price: low to high",
+  "catalogueSortsPriceHigh": "Price: high to low",
+  "catalogueSortsStock": "Most stock",
+  "catalogueCart": "Cart ({n})",
+  "@catalogueCart": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueNoPhoto": "No photo",
+  "catalogueStock": "Stock: {n}",
+  "@catalogueStock": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueSold": "Sold in 90 days: {n}",
+  "@catalogueSold": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueAdded": "In cart",
+  "catalogueAdd": "Add",
+  "catalogueNone": "No designs match these filters.",
+  "cataloguePrevious": "Previous",
+  "catalogueNext": "Next",
+  "catalogueShowing": "{from} to {to} of {total}",
+  "@catalogueShowing": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueSelections": "Saved selections",
+  "catalogueDesigns": "Designs: {n}",
+  "@catalogueDesigns": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueSharedBadge": "link live",
+  "catalogueNoSelections": "No selections yet. Add designs to the cart and save them.",
+  "catalogueSearch": "Barcode, design or name",
+  "cataloguePriceFor": "Prices for",
+  "catalogueSaleRate": "Sale rate",
+  "catalogueInStockOnly": "In stock only",
+  "catalogueWithPhotoOnly": "With photo only",
+  "catalogueRate": "Rate",
+  "catalogueRateFrom": "Rate from",
+  "catalogueRateTo": "Rate up to",
+  "catalogueReceived": "Received between",
+  "catalogueReceivedFrom": "Received from",
+  "catalogueReceivedTo": "Received up to",
+  "catalogueApply": "Apply",
+  "catalogueBrand": "Brand",
+  "catalogueCategory": "Category",
+  "catalogueSeason": "Season",
+  "catalogueClear": "Clear filters",
+  "catalogueDefaultName": "For {party}",
+  "@catalogueDefaultName": {
+    "placeholders": {
+      "party": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueUntitled": "New selection",
+  "catalogueCartTitle": "Cart",
+  "catalogueCartEmpty": "The cart is empty. Press Add on a design.",
+  "catalogueSelectionName": "Selection name",
+  "catalogueForParty": "For party",
+  "catalogueAnyone": "Anyone",
+  "catalogueSaveSelection": "Save selection",
+  "catalogueEmptyCart": "Empty cart",
+  "catalogueColsCode": "Design no.",
+  "catalogueColsName": "Name",
+  "catalogueColsSize": "Size",
+  "catalogueColsRate": "Rate",
+  "catalogueColsMrp": "MRP",
+  "catalogueColsStock": "Stock",
+  "cataloguePrintPdf": "Print or PDF",
+  "catalogueExportExcel": "Export to Excel",
+  "catalogueShowPrices": "Show prices",
+  "catalogueShowStock": "Show sizes in stock",
+  "catalogueDeleteConfirm": "Delete this selection? A shared link stops working.",
+  "catalogueDelete": "Delete selection",
+  "catalogueShareTitle": "Share",
+  "catalogueSharedUntil": "A link is live until {date}. Making a new one stops the old one.",
+  "@catalogueSharedUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueShareHint": "Make a link that opens this catalogue without signing in, then copy it or send it on WhatsApp.",
+  "catalogueLinkWorksFor": "Link works for",
+  "catalogueDays": "{n} days",
+  "@catalogueDays": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueNewLink": "Make a new link",
+  "catalogueMakeLink": "Make a link",
+  "catalogueStopSharing": "Stop sharing",
+  "catalogueLink": "Link",
+  "catalogueCopied": "Link copied.",
+  "catalogueCopy": "Copy",
+  "catalogueWhatsappTo": "WhatsApp number",
+  "catalogueSentDemo": "Recorded as sent to {to} (demo: no WhatsApp provider is set up yet).",
+  "@catalogueSentDemo": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueSent": "Sent to {to} on WhatsApp.",
+  "@catalogueSent": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueSendWhatsapp": "Send on WhatsApp",
+  "catalogueOrderHint": "Type quantities by size to make a sales order for {party}.",
+  "@catalogueOrderHint": {
+    "placeholders": {
+      "party": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueMrp": "MRP {v}",
+  "@catalogueMrp": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueOrderTotal": "Pieces: {pieces}, value {value} before tax",
+  "@catalogueOrderTotal": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueOrderNarration": "From catalogue selection {name}",
+  "@catalogueOrderNarration": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueMakeOrder": "Make sales order",
+  "catalogueForPartyLine": "For {party}",
+  "@catalogueForPartyLine": {
+    "placeholders": {
+      "party": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueSelectionSubtitle": "A catalogue selection",
+  "catalogueLinkExpiredTitle": "This catalogue is no longer shared",
+  "catalogueLinkExpired": "The link has expired or was replaced. Ask the sender for a new one.",
+  "catalogueErrorsUnknownStyle": "That design no longer exists.",
+  "catalogueErrorsUnknownColor": "This design has no such colour.",
+  "catalogueErrorsUnknownFile": "The photo did not upload. Try again.",
+  "catalogueErrorsFileType": "Use a JPEG, PNG or WebP photo.",
+  "catalogueErrorsFileTooLarge": "The photo is too large.",
+  "catalogueErrorsFileEmpty": "The photo is empty.",
+  "catalogueErrorsDuplicateImage": "This photo is already on this design and colour.",
+  "catalogueErrorsNoLines": "Add at least one design.",
+  "catalogueErrorsDuplicateLine": "A design and colour is in the list twice.",
+  "catalogueErrorsUnknownAccount": "Pick a party from the list.",
+  "catalogueErrorsInvalidDays": "A link can last 1 to 90 days.",
+  "catalogueErrorsShareLinkStale": "That link is no longer live. Make a new link first.",
+  "catalogueErrorsInvalidPhone": "Enter a 10-digit Indian mobile number.",
+  "catalogueErrorsSendFailed": "WhatsApp did not accept the message. Try again later.",
   "stockTitle": "Stock summary",
   "stockSubtitle": "Quantity and value of every item. Valued by {method}.",
   "@stockSubtitle": {

@@ -628,6 +628,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get navConsignment => 'কনচাইনমেণ্ট';
 
   @override
+  String get navCatalogue => 'ছবিৰ কেটালগ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'নমস্কাৰ, $name';
   }
@@ -3160,6 +3163,391 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get stylesErrorsColorCodeRequired => 'ৰঙৰ কোড লিখক।';
+
+  @override
+  String get catalogueTitle => 'ছবিৰ কেটালগ';
+
+  @override
+  String get catalogueSubtitle =>
+      'প্ৰতিটো ডিজাইন আৰু ৰং ফটো, দৰ, ষ্টক আৰু বিক্ৰীৰ সৈতে। পাৰ্টীৰ বাবে ডিজাইন বাছক, তাৰ পিছত প্ৰিণ্ট, এক্সপৰ্ট বা শ্বেয়াৰ কৰক।';
+
+  @override
+  String get catalogueAllColours => 'সকলো ৰং';
+
+  @override
+  String get cataloguePhotos => 'ফটো';
+
+  @override
+  String get catalogueView => 'দিশ';
+
+  @override
+  String get catalogueViewsFront => 'আগফাল';
+
+  @override
+  String get catalogueViewsBack => 'পিছফাল';
+
+  @override
+  String get catalogueViewsDetail => 'সবিশেষ';
+
+  @override
+  String get catalogueViewsModel => 'মডেলত';
+
+  @override
+  String get catalogueViewsOther => 'অন্য';
+
+  @override
+  String get catalogueUploading => 'আপলোড হৈ আছে…';
+
+  @override
+  String get catalogueAddPhotos => 'ফটো যোগ কৰক';
+
+  @override
+  String get cataloguePhotoHint =>
+      'আপলোডৰ আগতে ফটো এই ডিভাইচতে সৰু কৰা হয়। ফোনত কেমেৰাৰে তুলিব পাৰি।';
+
+  @override
+  String get catalogueShownFirst => 'প্ৰথমে দেখুৱায়';
+
+  @override
+  String get catalogueShowFirst => 'প্ৰথমে দেখুৱাওক';
+
+  @override
+  String get catalogueNoPhotos => 'এতিয়ালৈ কোনো ফটো নাই।';
+
+  @override
+  String catalogueRecords(String n) {
+    return 'দেখুওৱা ডিজাইন: $n';
+  }
+
+  @override
+  String get catalogueTileSize => 'টাইলৰ আকাৰ';
+
+  @override
+  String get catalogueSort => 'সজোৱা';
+
+  @override
+  String get catalogueSortsCode => 'ডিজাইন নং অনুসৰি';
+
+  @override
+  String get catalogueSortsNewest => 'নতুন আগত';
+
+  @override
+  String get catalogueSortsBest => 'আটাইতকৈ বেছি বিক্ৰী';
+
+  @override
+  String get catalogueSortsPriceLow => 'দাম: কমৰ পৰা বেছি';
+
+  @override
+  String get catalogueSortsPriceHigh => 'দাম: বেছিৰ পৰা কম';
+
+  @override
+  String get catalogueSortsStock => 'আটাইতকৈ বেছি ষ্টক';
+
+  @override
+  String catalogueCart(String n) {
+    return 'কাৰ্ট ($n)';
+  }
+
+  @override
+  String get catalogueNoPhoto => 'ফটো নাই';
+
+  @override
+  String catalogueStock(String n) {
+    return 'ষ্টক: $n';
+  }
+
+  @override
+  String catalogueSold(String n) {
+    return '90 দিনত বিক্ৰী: $n';
+  }
+
+  @override
+  String get catalogueAdded => 'কাৰ্টত';
+
+  @override
+  String get catalogueAdd => 'যোগ';
+
+  @override
+  String get catalogueNone => 'এই ফিল্টাৰত কোনো ডিজাইন মিলা নাই।';
+
+  @override
+  String get cataloguePrevious => 'আগৰ';
+
+  @override
+  String get catalogueNext => 'পিছৰ';
+
+  @override
+  String catalogueShowing(String from, String to, String total) {
+    return '$totalৰ ভিতৰত $fromৰ পৰা $to';
+  }
+
+  @override
+  String get catalogueSelections => 'সাঁচি ৰখা বাছনি';
+
+  @override
+  String catalogueDesigns(String n) {
+    return 'ডিজাইন: $n';
+  }
+
+  @override
+  String get catalogueSharedBadge => 'লিংক চালু';
+
+  @override
+  String get catalogueNoSelections =>
+      'এতিয়ালৈ কোনো বাছনি নাই। ডিজাইন কাৰ্টত যোগ কৰি সাঁচক।';
+
+  @override
+  String get catalogueSearch => 'বাৰকোড, ডিজাইন বা নাম';
+
+  @override
+  String get cataloguePriceFor => 'দাম কাৰ বাবে';
+
+  @override
+  String get catalogueSaleRate => 'বিক্ৰী দৰ';
+
+  @override
+  String get catalogueInStockOnly => 'কেৱল ষ্টকত থকা';
+
+  @override
+  String get catalogueWithPhotoOnly => 'কেৱল ফটো থকা';
+
+  @override
+  String get catalogueRate => 'দৰ';
+
+  @override
+  String get catalogueRateFrom => 'দৰ পৰা';
+
+  @override
+  String get catalogueRateTo => 'দৰ লৈকে';
+
+  @override
+  String get catalogueReceived => 'এই মাজত আহিছে';
+
+  @override
+  String get catalogueReceivedFrom => 'পৰা আহিছে';
+
+  @override
+  String get catalogueReceivedTo => 'লৈকে আহিছে';
+
+  @override
+  String get catalogueApply => 'প্ৰয়োগ কৰক';
+
+  @override
+  String get catalogueBrand => 'ব্ৰেণ্ড';
+
+  @override
+  String get catalogueCategory => 'শ্ৰেণী';
+
+  @override
+  String get catalogueSeason => 'বতৰ';
+
+  @override
+  String get catalogueClear => 'ফিল্টাৰ আঁতৰাওক';
+
+  @override
+  String catalogueDefaultName(String party) {
+    return '$partyৰ বাবে';
+  }
+
+  @override
+  String get catalogueUntitled => 'নতুন বাছনি';
+
+  @override
+  String get catalogueCartTitle => 'কাৰ্ট';
+
+  @override
+  String get catalogueCartEmpty => 'কাৰ্ট খালী। কোনো ডিজাইনত যোগ টিপক।';
+
+  @override
+  String get catalogueSelectionName => 'বাছনিৰ নাম';
+
+  @override
+  String get catalogueForParty => 'পাৰ্টীৰ বাবে';
+
+  @override
+  String get catalogueAnyone => 'যিকোনো';
+
+  @override
+  String get catalogueSaveSelection => 'বাছনি সাঁচক';
+
+  @override
+  String get catalogueEmptyCart => 'কাৰ্ট খালী কৰক';
+
+  @override
+  String get catalogueColsCode => 'ডিজাইন নং';
+
+  @override
+  String get catalogueColsName => 'নাম';
+
+  @override
+  String get catalogueColsSize => 'আকাৰ';
+
+  @override
+  String get catalogueColsRate => 'দৰ';
+
+  @override
+  String get catalogueColsMrp => 'MRP';
+
+  @override
+  String get catalogueColsStock => 'ষ্টক';
+
+  @override
+  String get cataloguePrintPdf => 'প্ৰিণ্ট বা PDF';
+
+  @override
+  String get catalogueExportExcel => 'Excel লৈ এক্সপৰ্ট';
+
+  @override
+  String get catalogueShowPrices => 'দাম দেখুৱাওক';
+
+  @override
+  String get catalogueShowStock => 'ষ্টকত থকা আকাৰ দেখুৱাওক';
+
+  @override
+  String get catalogueDeleteConfirm =>
+      'এই বাছনি মচিবনে? শ্বেয়াৰ কৰা লিংক বন্ধ হ\'ব।';
+
+  @override
+  String get catalogueDelete => 'বাছনি মচক';
+
+  @override
+  String get catalogueShareTitle => 'শ্বেয়াৰ কৰক';
+
+  @override
+  String catalogueSharedUntil(String date) {
+    return 'এটা লিংক $date লৈকে চালু। নতুন বনালে পুৰণিটো বন্ধ হ\'ব।';
+  }
+
+  @override
+  String get catalogueShareHint =>
+      'লগইন নকৰাকৈ এই কেটালগ খোলা লিংক বনাওক, তাৰ পিছত কপি কৰক বা WhatsAppত পঠিয়াওক।';
+
+  @override
+  String get catalogueLinkWorksFor => 'লিংক চলিব';
+
+  @override
+  String catalogueDays(String n) {
+    return '$n দিন';
+  }
+
+  @override
+  String get catalogueNewLink => 'নতুন লিংক বনাওক';
+
+  @override
+  String get catalogueMakeLink => 'লিংক বনাওক';
+
+  @override
+  String get catalogueStopSharing => 'শ্বেয়াৰ বন্ধ কৰক';
+
+  @override
+  String get catalogueLink => 'লিংক';
+
+  @override
+  String get catalogueCopied => 'লিংক কপি হ\'ল।';
+
+  @override
+  String get catalogueCopy => 'কপি';
+
+  @override
+  String get catalogueWhatsappTo => 'WhatsApp নম্বৰ';
+
+  @override
+  String catalogueSentDemo(String to) {
+    return '$toলৈ পঠোৱা বুলি লিখা হ\'ল (ডেমো: এতিয়াও WhatsApp প্ৰদানকাৰী ছেট কৰা নাই)।';
+  }
+
+  @override
+  String catalogueSent(String to) {
+    return '$toলৈ WhatsAppত পঠোৱা হ\'ল।';
+  }
+
+  @override
+  String get catalogueSendWhatsapp => 'WhatsAppত পঠিয়াওক';
+
+  @override
+  String catalogueOrderHint(String party) {
+    return '$partyৰ বাবে বিক্ৰী অৰ্ডাৰ বনাবলৈ আকাৰ অনুসৰি পৰিমাণ লিখক।';
+  }
+
+  @override
+  String catalogueMrp(String v) {
+    return 'MRP $v';
+  }
+
+  @override
+  String catalogueOrderTotal(String pieces, String value) {
+    return 'পিচ: $pieces, কৰৰ আগত $value';
+  }
+
+  @override
+  String catalogueOrderNarration(String name) {
+    return 'কেটালগ বাছনি $nameৰ পৰা';
+  }
+
+  @override
+  String get catalogueMakeOrder => 'বিক্ৰী অৰ্ডাৰ বনাওক';
+
+  @override
+  String catalogueForPartyLine(String party) {
+    return '$partyৰ বাবে';
+  }
+
+  @override
+  String get catalogueSelectionSubtitle => 'এটা কেটালগ বাছনি';
+
+  @override
+  String get catalogueLinkExpiredTitle => 'এই কেটালগ আৰু শ্বেয়াৰ কৰা নাই';
+
+  @override
+  String get catalogueLinkExpired =>
+      'লিংকৰ ম্যাদ শেষ বা সলনি কৰা হৈছে। প্ৰেৰকৰ পৰা নতুন লিংক বিচাৰক।';
+
+  @override
+  String get catalogueErrorsUnknownStyle => 'সেই ডিজাইন আৰু নাই।';
+
+  @override
+  String get catalogueErrorsUnknownColor => 'এই ডিজাইনত এই ৰং নাই।';
+
+  @override
+  String get catalogueErrorsUnknownFile => 'ফটো আপলোড নহ\'ল। পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get catalogueErrorsFileType => 'JPEG, PNG বা WebP ফটো দিয়ক।';
+
+  @override
+  String get catalogueErrorsFileTooLarge => 'ফটোখন বহুত ডাঙৰ।';
+
+  @override
+  String get catalogueErrorsFileEmpty => 'ফটোখন খালী।';
+
+  @override
+  String get catalogueErrorsDuplicateImage =>
+      'এই ফটো এই ডিজাইন আৰু ৰঙত আগৰে পৰা আছে।';
+
+  @override
+  String get catalogueErrorsNoLines => 'অন্ততঃ এটা ডিজাইন যোগ কৰক।';
+
+  @override
+  String get catalogueErrorsDuplicateLine =>
+      'এটা ডিজাইন আৰু ৰং তালিকাত দুবাৰ আছে।';
+
+  @override
+  String get catalogueErrorsUnknownAccount => 'তালিকাৰ পৰা পাৰ্টী বাছক।';
+
+  @override
+  String get catalogueErrorsInvalidDays => 'লিংক 1ৰ পৰা 90 দিনলৈ চলিব পাৰে।';
+
+  @override
+  String get catalogueErrorsShareLinkStale =>
+      'সেই লিংক আৰু চালু নাই। আগতে নতুন লিংক বনাওক।';
+
+  @override
+  String get catalogueErrorsInvalidPhone =>
+      '10 সংখ্যাৰ ভাৰতীয় মোবাইল নম্বৰ লিখক।';
+
+  @override
+  String get catalogueErrorsSendFailed =>
+      'WhatsAppএ বাৰ্তা লোৱা নাই। পিছত চেষ্টা কৰক।';
 
   @override
   String get stockTitle => 'মজুতৰ সাৰাংশ';

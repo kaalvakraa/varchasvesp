@@ -15,4 +15,7 @@ export const PUBLIC_ROUTES = new Set([
   "GET /meta/states",
   "POST /tools/gstin",
   "POST /tools/gst",
+  // A shared catalogue: read-only, by an unguessable token that expires (services/catalogue.ts).
+  "GET /public/catalogue/:token",
+  "GET /public/catalogue/:token/files/:fileId",
 ]);

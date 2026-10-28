@@ -9,7 +9,9 @@ import { useMemo, useState } from "react";
 import { GST_RATES } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { rupees } from "@/lib/format";
+import { fileUrl } from "@/lib/images";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { StylePhotos, type StyleImage } from "./StylePhotos";
 
 export interface Scale { id: string; name: string; sizes: string[]; archived: boolean }
 export interface Color { id: string; name: string; code: string; hex: string | null; archived: boolean }
@@ -214,8 +216,8 @@ function StyleForm({ scales, colors, uoms, onDone }: { scales: Scale[]; colors: 
 
 // ---- one style ----------------------------------------------------------------------------------------
 
-export function StyleView({ style, colors, scales, warehouses, warehouseId, canEdit }: {
-  style: StyleDetail; colors: Color[]; scales: Scale[]; warehouses: { id: string; name: string }[]; warehouseId: string | null; canEdit: boolean;
+export function StyleView({ style, colors, scales, warehouses, warehouseId, canEdit, images }: {
+  style: StyleDetail; colors: Color[]; scales: Scale[]; warehouses: { id: string; name: string }[]; warehouseId: string | null; canEdit: boolean; images: StyleImage[];
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -231,6 +233,8 @@ export function StyleView({ style, colors, scales, warehouses, warehouseId, canE
   const rowTotal = (color: string, fit: string | null) => style.variants.filter((v) => v.color === color && v.fit === fit).reduce((s, v) => s + Number(v.stockQty), 0);
   const total = style.variants.reduce((s, v) => s + Number(v.stockQty), 0);
   const swatch = (name: string) => colors.find((c) => c.name === name)?.hex ?? "transparent";
+  // The first photo of a colour (or of the whole style) beside its row in the grid.
+  const photo = (color: string) => images.find((i) => i.color === color) ?? images.find((i) => i.color === null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -254,7 +258,11 @@ export function StyleView({ style, colors, scales, warehouses, warehouseId, canE
             <tbody>
               {rows.map((r) => (
                 <tr key={`${r.color}|${r.fit}`} className="border-t">
-                  <td className="py-2 pr-6 whitespace-nowrap"><span aria-hidden className="mr-2 inline-block size-3 rounded-full border border-black/10 align-middle" style={{ background: swatch(r.color) }} />{r.color}{r.fit ? <span className="text-muted"> · {r.fit}</span> : null}</td>
+                  <td className="py-2 pr-6 whitespace-nowrap">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {photo(r.color) ? <img src={fileUrl(photo(r.color)!.thumbFileId)} alt="" className="mr-2 inline-block h-10 w-8 rounded object-cover align-middle" loading="lazy" /> : null}
+                    <span aria-hidden className="mr-2 inline-block size-3 rounded-full border border-black/10 align-middle" style={{ background: swatch(r.color) }} />{r.color}{r.fit ? <span className="text-muted"> · {r.fit}</span> : null}
+                  </td>
                   {style.sizes.map((s) => {
                     const v = cell(r.color, r.fit, s);
                     const n = v ? Number(v.stockQty) : null;
@@ -272,6 +280,8 @@ export function StyleView({ style, colors, scales, warehouses, warehouseId, canE
           </table>
         </div>
       </Card>
+
+      <StylePhotos styleId={style.id} colors={style.colors} images={images} canEdit={canEdit} />
 
       <div className="grid gap-6 xl:grid-cols-2">
         {canEdit ? <StyleEdit style={style} /> : null}

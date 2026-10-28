@@ -629,6 +629,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navConsignment => 'Consignment';
 
   @override
+  String get navCatalogue => 'Image catalogue';
+
+  @override
   String dashboardGreeting(String name) {
     return 'Namaste, $name';
   }
@@ -3183,6 +3186,392 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stylesErrorsColorCodeRequired => 'Enter a code for the colour.';
+
+  @override
+  String get catalogueTitle => 'Image catalogue';
+
+  @override
+  String get catalogueSubtitle =>
+      'Every design and colour with its photo, rate, stock and sales. Pick designs for a party, then print, export or share them.';
+
+  @override
+  String get catalogueAllColours => 'All colours';
+
+  @override
+  String get cataloguePhotos => 'Photos';
+
+  @override
+  String get catalogueView => 'View';
+
+  @override
+  String get catalogueViewsFront => 'Front';
+
+  @override
+  String get catalogueViewsBack => 'Back';
+
+  @override
+  String get catalogueViewsDetail => 'Detail';
+
+  @override
+  String get catalogueViewsModel => 'On model';
+
+  @override
+  String get catalogueViewsOther => 'Other';
+
+  @override
+  String get catalogueUploading => 'Uploading…';
+
+  @override
+  String get catalogueAddPhotos => 'Add photos';
+
+  @override
+  String get cataloguePhotoHint =>
+      'Photos are made smaller on this device before upload. On a phone you can take them with the camera.';
+
+  @override
+  String get catalogueShownFirst => 'Shown first';
+
+  @override
+  String get catalogueShowFirst => 'Show first';
+
+  @override
+  String get catalogueNoPhotos => 'No photos yet.';
+
+  @override
+  String catalogueRecords(String n) {
+    return 'Designs shown: $n';
+  }
+
+  @override
+  String get catalogueTileSize => 'Tile size';
+
+  @override
+  String get catalogueSort => 'Sort';
+
+  @override
+  String get catalogueSortsCode => 'By design no.';
+
+  @override
+  String get catalogueSortsNewest => 'Newest first';
+
+  @override
+  String get catalogueSortsBest => 'Best sellers';
+
+  @override
+  String get catalogueSortsPriceLow => 'Price: low to high';
+
+  @override
+  String get catalogueSortsPriceHigh => 'Price: high to low';
+
+  @override
+  String get catalogueSortsStock => 'Most stock';
+
+  @override
+  String catalogueCart(String n) {
+    return 'Cart ($n)';
+  }
+
+  @override
+  String get catalogueNoPhoto => 'No photo';
+
+  @override
+  String catalogueStock(String n) {
+    return 'Stock: $n';
+  }
+
+  @override
+  String catalogueSold(String n) {
+    return 'Sold in 90 days: $n';
+  }
+
+  @override
+  String get catalogueAdded => 'In cart';
+
+  @override
+  String get catalogueAdd => 'Add';
+
+  @override
+  String get catalogueNone => 'No designs match these filters.';
+
+  @override
+  String get cataloguePrevious => 'Previous';
+
+  @override
+  String get catalogueNext => 'Next';
+
+  @override
+  String catalogueShowing(String from, String to, String total) {
+    return '$from to $to of $total';
+  }
+
+  @override
+  String get catalogueSelections => 'Saved selections';
+
+  @override
+  String catalogueDesigns(String n) {
+    return 'Designs: $n';
+  }
+
+  @override
+  String get catalogueSharedBadge => 'link live';
+
+  @override
+  String get catalogueNoSelections =>
+      'No selections yet. Add designs to the cart and save them.';
+
+  @override
+  String get catalogueSearch => 'Barcode, design or name';
+
+  @override
+  String get cataloguePriceFor => 'Prices for';
+
+  @override
+  String get catalogueSaleRate => 'Sale rate';
+
+  @override
+  String get catalogueInStockOnly => 'In stock only';
+
+  @override
+  String get catalogueWithPhotoOnly => 'With photo only';
+
+  @override
+  String get catalogueRate => 'Rate';
+
+  @override
+  String get catalogueRateFrom => 'Rate from';
+
+  @override
+  String get catalogueRateTo => 'Rate up to';
+
+  @override
+  String get catalogueReceived => 'Received between';
+
+  @override
+  String get catalogueReceivedFrom => 'Received from';
+
+  @override
+  String get catalogueReceivedTo => 'Received up to';
+
+  @override
+  String get catalogueApply => 'Apply';
+
+  @override
+  String get catalogueBrand => 'Brand';
+
+  @override
+  String get catalogueCategory => 'Category';
+
+  @override
+  String get catalogueSeason => 'Season';
+
+  @override
+  String get catalogueClear => 'Clear filters';
+
+  @override
+  String catalogueDefaultName(String party) {
+    return 'For $party';
+  }
+
+  @override
+  String get catalogueUntitled => 'New selection';
+
+  @override
+  String get catalogueCartTitle => 'Cart';
+
+  @override
+  String get catalogueCartEmpty => 'The cart is empty. Press Add on a design.';
+
+  @override
+  String get catalogueSelectionName => 'Selection name';
+
+  @override
+  String get catalogueForParty => 'For party';
+
+  @override
+  String get catalogueAnyone => 'Anyone';
+
+  @override
+  String get catalogueSaveSelection => 'Save selection';
+
+  @override
+  String get catalogueEmptyCart => 'Empty cart';
+
+  @override
+  String get catalogueColsCode => 'Design no.';
+
+  @override
+  String get catalogueColsName => 'Name';
+
+  @override
+  String get catalogueColsSize => 'Size';
+
+  @override
+  String get catalogueColsRate => 'Rate';
+
+  @override
+  String get catalogueColsMrp => 'MRP';
+
+  @override
+  String get catalogueColsStock => 'Stock';
+
+  @override
+  String get cataloguePrintPdf => 'Print or PDF';
+
+  @override
+  String get catalogueExportExcel => 'Export to Excel';
+
+  @override
+  String get catalogueShowPrices => 'Show prices';
+
+  @override
+  String get catalogueShowStock => 'Show sizes in stock';
+
+  @override
+  String get catalogueDeleteConfirm =>
+      'Delete this selection? A shared link stops working.';
+
+  @override
+  String get catalogueDelete => 'Delete selection';
+
+  @override
+  String get catalogueShareTitle => 'Share';
+
+  @override
+  String catalogueSharedUntil(String date) {
+    return 'A link is live until $date. Making a new one stops the old one.';
+  }
+
+  @override
+  String get catalogueShareHint =>
+      'Make a link that opens this catalogue without signing in, then copy it or send it on WhatsApp.';
+
+  @override
+  String get catalogueLinkWorksFor => 'Link works for';
+
+  @override
+  String catalogueDays(String n) {
+    return '$n days';
+  }
+
+  @override
+  String get catalogueNewLink => 'Make a new link';
+
+  @override
+  String get catalogueMakeLink => 'Make a link';
+
+  @override
+  String get catalogueStopSharing => 'Stop sharing';
+
+  @override
+  String get catalogueLink => 'Link';
+
+  @override
+  String get catalogueCopied => 'Link copied.';
+
+  @override
+  String get catalogueCopy => 'Copy';
+
+  @override
+  String get catalogueWhatsappTo => 'WhatsApp number';
+
+  @override
+  String catalogueSentDemo(String to) {
+    return 'Recorded as sent to $to (demo: no WhatsApp provider is set up yet).';
+  }
+
+  @override
+  String catalogueSent(String to) {
+    return 'Sent to $to on WhatsApp.';
+  }
+
+  @override
+  String get catalogueSendWhatsapp => 'Send on WhatsApp';
+
+  @override
+  String catalogueOrderHint(String party) {
+    return 'Type quantities by size to make a sales order for $party.';
+  }
+
+  @override
+  String catalogueMrp(String v) {
+    return 'MRP $v';
+  }
+
+  @override
+  String catalogueOrderTotal(String pieces, String value) {
+    return 'Pieces: $pieces, value $value before tax';
+  }
+
+  @override
+  String catalogueOrderNarration(String name) {
+    return 'From catalogue selection $name';
+  }
+
+  @override
+  String get catalogueMakeOrder => 'Make sales order';
+
+  @override
+  String catalogueForPartyLine(String party) {
+    return 'For $party';
+  }
+
+  @override
+  String get catalogueSelectionSubtitle => 'A catalogue selection';
+
+  @override
+  String get catalogueLinkExpiredTitle => 'This catalogue is no longer shared';
+
+  @override
+  String get catalogueLinkExpired =>
+      'The link has expired or was replaced. Ask the sender for a new one.';
+
+  @override
+  String get catalogueErrorsUnknownStyle => 'That design no longer exists.';
+
+  @override
+  String get catalogueErrorsUnknownColor => 'This design has no such colour.';
+
+  @override
+  String get catalogueErrorsUnknownFile =>
+      'The photo did not upload. Try again.';
+
+  @override
+  String get catalogueErrorsFileType => 'Use a JPEG, PNG or WebP photo.';
+
+  @override
+  String get catalogueErrorsFileTooLarge => 'The photo is too large.';
+
+  @override
+  String get catalogueErrorsFileEmpty => 'The photo is empty.';
+
+  @override
+  String get catalogueErrorsDuplicateImage =>
+      'This photo is already on this design and colour.';
+
+  @override
+  String get catalogueErrorsNoLines => 'Add at least one design.';
+
+  @override
+  String get catalogueErrorsDuplicateLine =>
+      'A design and colour is in the list twice.';
+
+  @override
+  String get catalogueErrorsUnknownAccount => 'Pick a party from the list.';
+
+  @override
+  String get catalogueErrorsInvalidDays => 'A link can last 1 to 90 days.';
+
+  @override
+  String get catalogueErrorsShareLinkStale =>
+      'That link is no longer live. Make a new link first.';
+
+  @override
+  String get catalogueErrorsInvalidPhone =>
+      'Enter a 10-digit Indian mobile number.';
+
+  @override
+  String get catalogueErrorsSendFailed =>
+      'WhatsApp did not accept the message. Try again later.';
 
   @override
   String get stockTitle => 'Stock summary';

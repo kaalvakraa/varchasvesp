@@ -20,6 +20,7 @@
  * (npm run db:up && npm run db:migrate). With --url the deployed API does the work next to its database.
  */
 import { existsSync, readFileSync } from "node:fs";
+import { crc32, deflateSync } from "node:zlib";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -96,6 +97,31 @@ const pick = <T>(xs: T[]) => xs[Math.floor(rnd() * xs.length)]!;
 const between = (lo: number, hi: number) => Math.round(lo + rnd() * (hi - lo));
 const day = (month: number, d: number) => `2026-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 const step = (label: string) => process.stdout.write(`  · ${label}\n`);
+
+/** A plain PNG in the garment's colour with a lighter yoke band, so catalogue tiles have a picture. */
+function swatchPng(hex: string, width: number, height: number) {
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const light = rgb.map((c) => Math.round(c + (255 - c) * 0.25));
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    const c = y > height * 0.18 && y < height * 0.26 ? light : rgb;
+    for (let x = 0; x < width; x++) raw.set(c, y * (width * 3 + 1) + 1 + x * 3);
+  }
+  const chunk = (type: string, data: Buffer) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // truecolour
+  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]).toString("base64");
+}
 
 // The books begin --years financial years before FY 2026-27; trading runs every month up to September 2026.
 const years = Number(arg("years") ?? 2);
@@ -519,6 +545,24 @@ try {
   await post("/consignment/sales", { customerId: phoenix, date: day(10, 5), narration: "September sales report", lines: [
     { itemId: v(kurtas, "Maroon", "M").id, qty: "4", rate: "1050" }, { itemId: v(kurtas, "Mustard", "L").id, qty: "3", rate: "1050" }, { itemId: v(shirts, "White", "M").id, qty: "5", rate: "780" },
   ] });
+
+  // ---- image catalogue -------------------------------------------------------------------------------
+  step("image catalogue: a photo per colour and a selection for a buyer");
+  const palette: { name: string; hex: string | null }[] = await get("/colors");
+  const styleOf: Record<string, string> = {};
+  for (const [key, list] of [["shirts", shirts], ["kurtas", kurtas], ["trousers", trousers]] as const) {
+    const styleId = (await get(`/items/${list[0]!.id}`)).styleId as string;
+    styleOf[key] = styleId;
+    for (const color of [...new Set(list.map((x) => x.color))]) {
+      const hex = palette.find((p) => p.name === color)?.hex ?? "#8a8a8a";
+      const up = async (w: number, h: number, suffix: string) => (await post("/files", { name: `${color}${suffix}.png`, contentType: "image/png", base64: swatchPng(hex, w, h) })).id;
+      await post(`/styles/${styleId}/images`, { fileId: await up(600, 800, ""), thumbFileId: await up(180, 240, "-thumb"), color, view: "front" });
+    }
+  }
+  await post("/catalogue/selections", {
+    name: "Diwali kurtas for Surat", partyId: acc.surat, showStock: true,
+    lines: [...new Set(kurtas.map((x) => x.color))].map((color) => ({ styleId: styleOf.kurtas, color })),
+  });
 
   // ---- fixed assets ------------------------------------------------------------------------------------
   step("fixed assets and depreciation");

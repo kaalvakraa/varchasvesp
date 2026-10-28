@@ -309,6 +309,13 @@
       "when": 1793212756068,
       "tag": "0043_consignment",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1793226475519,
+      "tag": "0044_catalogue",
+      "breakpoints": true
     }
   ]
 }

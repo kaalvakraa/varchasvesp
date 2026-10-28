@@ -626,6 +626,9 @@ class AppLocalizationsMr extends AppLocalizations {
   String get navConsignment => 'कन्साइनमेंट';
 
   @override
+  String get navCatalogue => 'इमेज कॅटलॉग';
+
+  @override
   String dashboardGreeting(String name) {
     return 'नमस्कार, $name';
   }
@@ -3161,6 +3164,392 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get stylesErrorsColorCodeRequired => 'रंगाचा कोड लिहा.';
+
+  @override
+  String get catalogueTitle => 'इमेज कॅटलॉग';
+
+  @override
+  String get catalogueSubtitle =>
+      'प्रत्येक डिझाइन आणि रंग फोटो, दर, स्टॉक आणि विक्रीसह. पार्टीसाठी डिझाइन निवडा, मग प्रिंट, एक्सपोर्ट किंवा शेअर करा.';
+
+  @override
+  String get catalogueAllColours => 'सर्व रंग';
+
+  @override
+  String get cataloguePhotos => 'फोटो';
+
+  @override
+  String get catalogueView => 'दृश्य';
+
+  @override
+  String get catalogueViewsFront => 'पुढून';
+
+  @override
+  String get catalogueViewsBack => 'मागून';
+
+  @override
+  String get catalogueViewsDetail => 'तपशील';
+
+  @override
+  String get catalogueViewsModel => 'मॉडेलवर';
+
+  @override
+  String get catalogueViewsOther => 'इतर';
+
+  @override
+  String get catalogueUploading => 'अपलोड होत आहे…';
+
+  @override
+  String get catalogueAddPhotos => 'फोटो जोडा';
+
+  @override
+  String get cataloguePhotoHint =>
+      'अपलोडपूर्वी फोटो याच डिव्हाइसवर लहान केले जातात. फोनवर कॅमेऱ्याने काढता येतात.';
+
+  @override
+  String get catalogueShownFirst => 'आधी दिसते';
+
+  @override
+  String get catalogueShowFirst => 'आधी दाखवा';
+
+  @override
+  String get catalogueNoPhotos => 'अद्याप फोटो नाहीत.';
+
+  @override
+  String catalogueRecords(String n) {
+    return 'दिसणारे डिझाइन: $n';
+  }
+
+  @override
+  String get catalogueTileSize => 'टाइल आकार';
+
+  @override
+  String get catalogueSort => 'क्रम';
+
+  @override
+  String get catalogueSortsCode => 'डिझाइन क्र.नुसार';
+
+  @override
+  String get catalogueSortsNewest => 'नवीन आधी';
+
+  @override
+  String get catalogueSortsBest => 'सर्वाधिक विक्री';
+
+  @override
+  String get catalogueSortsPriceLow => 'किंमत: कमी ते जास्त';
+
+  @override
+  String get catalogueSortsPriceHigh => 'किंमत: जास्त ते कमी';
+
+  @override
+  String get catalogueSortsStock => 'सर्वाधिक स्टॉक';
+
+  @override
+  String catalogueCart(String n) {
+    return 'कार्ट ($n)';
+  }
+
+  @override
+  String get catalogueNoPhoto => 'फोटो नाही';
+
+  @override
+  String catalogueStock(String n) {
+    return 'स्टॉक: $n';
+  }
+
+  @override
+  String catalogueSold(String n) {
+    return '90 दिवसांत विकले: $n';
+  }
+
+  @override
+  String get catalogueAdded => 'कार्टमध्ये';
+
+  @override
+  String get catalogueAdd => 'जोडा';
+
+  @override
+  String get catalogueNone => 'या फिल्टरशी कोणतेही डिझाइन जुळत नाही.';
+
+  @override
+  String get cataloguePrevious => 'मागील';
+
+  @override
+  String get catalogueNext => 'पुढील';
+
+  @override
+  String catalogueShowing(String from, String to, String total) {
+    return '$total पैकी $from ते $to';
+  }
+
+  @override
+  String get catalogueSelections => 'जतन केलेल्या निवडी';
+
+  @override
+  String catalogueDesigns(String n) {
+    return 'डिझाइन: $n';
+  }
+
+  @override
+  String get catalogueSharedBadge => 'लिंक चालू';
+
+  @override
+  String get catalogueNoSelections =>
+      'अद्याप निवडी नाहीत. डिझाइन कार्टमध्ये टाकून जतन करा.';
+
+  @override
+  String get catalogueSearch => 'बारकोड, डिझाइन किंवा नाव';
+
+  @override
+  String get cataloguePriceFor => 'किंमत कोणासाठी';
+
+  @override
+  String get catalogueSaleRate => 'विक्री दर';
+
+  @override
+  String get catalogueInStockOnly => 'फक्त स्टॉकमधील';
+
+  @override
+  String get catalogueWithPhotoOnly => 'फक्त फोटो असलेले';
+
+  @override
+  String get catalogueRate => 'दर';
+
+  @override
+  String get catalogueRateFrom => 'दर पासून';
+
+  @override
+  String get catalogueRateTo => 'दर पर्यंत';
+
+  @override
+  String get catalogueReceived => 'यादरम्यान आले';
+
+  @override
+  String get catalogueReceivedFrom => 'पासून आले';
+
+  @override
+  String get catalogueReceivedTo => 'पर्यंत आले';
+
+  @override
+  String get catalogueApply => 'लागू करा';
+
+  @override
+  String get catalogueBrand => 'ब्रँड';
+
+  @override
+  String get catalogueCategory => 'श्रेणी';
+
+  @override
+  String get catalogueSeason => 'हंगाम';
+
+  @override
+  String get catalogueClear => 'फिल्टर काढा';
+
+  @override
+  String catalogueDefaultName(String party) {
+    return '$party साठी';
+  }
+
+  @override
+  String get catalogueUntitled => 'नवीन निवड';
+
+  @override
+  String get catalogueCartTitle => 'कार्ट';
+
+  @override
+  String get catalogueCartEmpty => 'कार्ट रिकामे आहे. डिझाइनवर जोडा दाबा.';
+
+  @override
+  String get catalogueSelectionName => 'निवडीचे नाव';
+
+  @override
+  String get catalogueForParty => 'पार्टीसाठी';
+
+  @override
+  String get catalogueAnyone => 'कोणीही';
+
+  @override
+  String get catalogueSaveSelection => 'निवड जतन करा';
+
+  @override
+  String get catalogueEmptyCart => 'कार्ट रिकामे करा';
+
+  @override
+  String get catalogueColsCode => 'डिझाइन क्र.';
+
+  @override
+  String get catalogueColsName => 'नाव';
+
+  @override
+  String get catalogueColsSize => 'साइज';
+
+  @override
+  String get catalogueColsRate => 'दर';
+
+  @override
+  String get catalogueColsMrp => 'एमआरपी';
+
+  @override
+  String get catalogueColsStock => 'स्टॉक';
+
+  @override
+  String get cataloguePrintPdf => 'प्रिंट किंवा PDF';
+
+  @override
+  String get catalogueExportExcel => 'Excel मध्ये काढा';
+
+  @override
+  String get catalogueShowPrices => 'किंमत दाखवा';
+
+  @override
+  String get catalogueShowStock => 'स्टॉकमधील साइज दाखवा';
+
+  @override
+  String get catalogueDeleteConfirm =>
+      'ही निवड हटवायची? शेअर केलेली लिंक बंद होईल.';
+
+  @override
+  String get catalogueDelete => 'निवड हटवा';
+
+  @override
+  String get catalogueShareTitle => 'शेअर करा';
+
+  @override
+  String catalogueSharedUntil(String date) {
+    return 'एक लिंक $date पर्यंत चालू आहे. नवीन बनवल्यास जुनी बंद होईल.';
+  }
+
+  @override
+  String get catalogueShareHint =>
+      'लॉगिनशिवाय हा कॅटलॉग उघडणारी लिंक बनवा, मग कॉपी करा किंवा WhatsApp वर पाठवा.';
+
+  @override
+  String get catalogueLinkWorksFor => 'लिंक चालेल';
+
+  @override
+  String catalogueDays(String n) {
+    return '$n दिवस';
+  }
+
+  @override
+  String get catalogueNewLink => 'नवीन लिंक बनवा';
+
+  @override
+  String get catalogueMakeLink => 'लिंक बनवा';
+
+  @override
+  String get catalogueStopSharing => 'शेअर बंद करा';
+
+  @override
+  String get catalogueLink => 'लिंक';
+
+  @override
+  String get catalogueCopied => 'लिंक कॉपी झाली.';
+
+  @override
+  String get catalogueCopy => 'कॉपी';
+
+  @override
+  String get catalogueWhatsappTo => 'WhatsApp क्रमांक';
+
+  @override
+  String catalogueSentDemo(String to) {
+    return '$to ला पाठवले म्हणून नोंदवले (डेमो: अद्याप WhatsApp प्रदाता सेट नाही).';
+  }
+
+  @override
+  String catalogueSent(String to) {
+    return '$to ला WhatsApp वर पाठवले.';
+  }
+
+  @override
+  String get catalogueSendWhatsapp => 'WhatsApp वर पाठवा';
+
+  @override
+  String catalogueOrderHint(String party) {
+    return '$party साठी विक्री ऑर्डर बनवण्यासाठी साइजनुसार नग भरा.';
+  }
+
+  @override
+  String catalogueMrp(String v) {
+    return 'एमआरपी $v';
+  }
+
+  @override
+  String catalogueOrderTotal(String pieces, String value) {
+    return 'नग: $pieces, करापूर्वी $value';
+  }
+
+  @override
+  String catalogueOrderNarration(String name) {
+    return 'कॅटलॉग निवड $name मधून';
+  }
+
+  @override
+  String get catalogueMakeOrder => 'विक्री ऑर्डर बनवा';
+
+  @override
+  String catalogueForPartyLine(String party) {
+    return '$party साठी';
+  }
+
+  @override
+  String get catalogueSelectionSubtitle => 'एक कॅटलॉग निवड';
+
+  @override
+  String get catalogueLinkExpiredTitle => 'हा कॅटलॉग आता शेअर नाही';
+
+  @override
+  String get catalogueLinkExpired =>
+      'लिंकची मुदत संपली किंवा ती बदलली. पाठवणाऱ्याकडे नवीन लिंक मागा.';
+
+  @override
+  String get catalogueErrorsUnknownStyle => 'ते डिझाइन आता अस्तित्वात नाही.';
+
+  @override
+  String get catalogueErrorsUnknownColor => 'या डिझाइनमध्ये हा रंग नाही.';
+
+  @override
+  String get catalogueErrorsUnknownFile =>
+      'फोटो अपलोड झाला नाही. पुन्हा प्रयत्न करा.';
+
+  @override
+  String get catalogueErrorsFileType => 'JPEG, PNG किंवा WebP फोटो वापरा.';
+
+  @override
+  String get catalogueErrorsFileTooLarge => 'फोटो खूप मोठा आहे.';
+
+  @override
+  String get catalogueErrorsFileEmpty => 'फोटो रिकामा आहे.';
+
+  @override
+  String get catalogueErrorsDuplicateImage =>
+      'हा फोटो या डिझाइन आणि रंगावर आधीच आहे.';
+
+  @override
+  String get catalogueErrorsNoLines => 'किमान एक डिझाइन जोडा.';
+
+  @override
+  String get catalogueErrorsDuplicateLine =>
+      'एक डिझाइन आणि रंग यादीत दोनदा आहे.';
+
+  @override
+  String get catalogueErrorsUnknownAccount => 'यादीतून पार्टी निवडा.';
+
+  @override
+  String get catalogueErrorsInvalidDays => 'लिंक 1 ते 90 दिवस चालू शकते.';
+
+  @override
+  String get catalogueErrorsShareLinkStale =>
+      'ती लिंक आता चालू नाही. आधी नवीन लिंक बनवा.';
+
+  @override
+  String get catalogueErrorsInvalidPhone =>
+      '10 अंकी भारतीय मोबाइल क्रमांक भरा.';
+
+  @override
+  String get catalogueErrorsSendFailed =>
+      'WhatsApp ने संदेश स्वीकारला नाही. नंतर प्रयत्न करा.';
 
   @override
   String get stockTitle => 'स्टॉक सारांश';

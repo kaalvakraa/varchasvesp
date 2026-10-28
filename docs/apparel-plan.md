@@ -171,13 +171,18 @@ item links to the exact record).
 - [x] Books from a past date and two years of demo history: a business can start its books on a past
       date (from FY 2024-25); payroll has the FY 2024-25 tax slabs; the demo seed trades every month from
       1 April 2024.
-- [ ] B7 Image catalogue: photos per style and colour (several views, versions, mobile capture with
-      review), search by barcode, design, colour, size, vendor, category, sub-item and rate or weight
-      range; the catalogue screen as a shop (facets, tiles with price, stock, sales and sizes, tile size,
-      party-wise stock); select into a party-wise selection or cart, export PDF and Excel with chosen
-      fields, share on WhatsApp (demo adapter until a key is set) as images or a link; add to order or
-      look up stock from the catalogue with the party's price list (never reserving stock by itself);
-      start an authorised stock count from it; thumbnails in the colour-size matrix and on the bill.
+- [x] B7 Image catalogue: photos per style and colour (front, back, detail, on model, other), shrunk in
+      the browser to a full view and a thumbnail before upload (about 20 KB and 3 KB), the same picture
+      refused twice, first photo chosen, removed photos archived; thumbnails in the colour-size stock grid.
+      Inventory > Image catalogue: tiles per design and colour with photo, rate (sale rate or a party's
+      price list), stock in own stores, sales in the last 90 days and sizes; search by barcode, design,
+      name, brand or colour; filters by brand, category, season and colour with counts, rate range, in
+      stock, with photo, received between; sorting; tile size; a cart saved as a selection for a party.
+      A selection prints as a catalogue (PDF from the browser), exports to Excel (CSV), shares by a link
+      that opens without signing in until it expires (only a hash of the token is kept; a new link stops
+      the old one), is sent on WhatsApp (demo messenger until a key is set), and turns size quantities
+      into a sales order at the party's rates. Still to come: thumbnails on the bill (U2), counts started
+      from the catalogue (R3), photo review queue and weight ranges if customers ask.
 - [ ] B8 Counter extras: hold and resume bills (several open at once), salesman per bill or per line,
       rate and discount lock by role with override reason, Enter-to-finish keyboard flow with the
       function-key bar, footfall count per store and hour, appointments and tokens (fitting, trial,

@@ -625,6 +625,63 @@ describe("consignment and shop-in-shop", () => {
   });
 });
 
+describe("image catalogue", () => {
+  it("keeps photos per style and colour, lists tiles with party prices, saves a selection and shares it by an expiring link", async () => {
+    const setup = await get("/inventory/setup");
+    const colors = (await get("/colors")) as { id: string; name: string }[];
+    const col = (n: string) => colors.find((x) => x.name === n)!.id;
+    const shirt = (await post("/styles", {
+      code: "CAT-1", name: "Linen Shirt", brand: "Catalogue Co", category: "Shirts", season: "Summer", hsn: "6205", gstSlab: "apparel",
+      uomId: setup.uoms.find((u: { code: string }) => u.code === "PCS").id, purchaseRate: "500", saleRate: "1500", colorIds: [col("White"), col("Black")], sizes: ["M", "L"],
+    })).body;
+    const whiteM = shirt.variants.find((v: { color: string; size: string }) => v.color === "White" && v.size === "M");
+    await post("/stock-journals", { kind: "opening", lines: [{ itemId: whiteM.id, warehouseId: id.main, qty: "7", rate: "500" }] });
+    // Two small "photos" (a PNG header is enough for the type check) and a thumbnail.
+    const png = (n: number) => Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.from(`photo ${n}`)]).toString("base64");
+    const file = async (n: number) => (await post("/files", { name: `p${n}.png`, contentType: "image/png", base64: png(n) })).body.id as string;
+    const [f1, t1, f2] = [await file(1), await file(2), await file(3)];
+    const img = await post(`/styles/${shirt.id}/images`, { fileId: f1, thumbFileId: t1, color: "White" });
+    expect(img.status).toBe(201);
+    expect((await post(`/styles/${shirt.id}/images`, { fileId: f1, thumbFileId: t1, color: "White" })).body.error).toBe("duplicate_image");
+    expect((await post(`/styles/${shirt.id}/images`, { fileId: f2, thumbFileId: t1, color: "Purple" })).body.error).toBe("unknown_color");
+    const second = (await post(`/styles/${shirt.id}/images`, { fileId: f2, thumbFileId: t1, color: "White", view: "back" })).body;
+    await patch(`/style-images/${second.id}`, { first: true });
+    expect((await get(`/styles/${shirt.id}/images`)).map((i: { id: string }) => i.id)).toEqual([second.id, img.body.id]);
+
+    const g: { id: string; key: string }[] = await get("/accounts/groups");
+    const list = (await post("/price-lists", { name: "Catalogue trade", discountPct: "20" })).body.id;
+    const buyer = (await post("/accounts", { name: "Catalogue Buyer", groupId: g.find((x) => x.key === "sundry_debtors")!.id, stateCode: "27", phone: "9876543210", priceListId: list })).body.id;
+    const cat = await get(`/catalogue?brand=Catalogue%20Co&partyId=${buyer}&sort=stock`);
+    expect(cat.total).toBe(2);
+    expect(cat.tiles[0]).toMatchObject({ color: "White", stock: "7", rate: "1200.00", image: { fileId: f2 } });
+    expect(cat.tiles[0].sizes.map((x: { size: string }) => x.size)).toEqual(["M", "L"]);
+    expect(cat.tiles[1]).toMatchObject({ color: "Black", stock: "0", image: null });
+    expect(cat.facets.colors.map((x: { value: string }) => x.value)).toEqual(["Black", "White"]);
+    expect((await get("/catalogue?brand=Catalogue%20Co&inStock=true&withImage=true")).total).toBe(1);
+    expect((await get(`/catalogue?q=${whiteM.barcode}`)).tiles[0].key).toBe(`${shirt.id}:White`);
+
+    const sel = await post("/catalogue/selections", { name: "Summer picks", partyId: buyer, lines: [{ styleId: shirt.id, color: "White" }, { styleId: shirt.id, color: "Black" }], showStock: true });
+    expect(sel.status).toBe(201);
+    expect((await get(`/catalogue/selections/${sel.body.id}`)).tiles.map((x: { color: string }) => x.color)).toEqual(["White", "Black"]);
+    const share = (await post(`/catalogue/selections/${sel.body.id}/share`, { days: 7 })).body;
+    const token = share.url.split("/c/")[1];
+    const open = await t.call("", "GET", `/public/catalogue/${token}`);
+    expect(open.status).toBe(200);
+    expect(open.body).toMatchObject({ name: "Summer picks", party: "Catalogue Buyer" });
+    expect(open.body.tiles[0]).toMatchObject({ rate: "1200.00", sizes: [{ size: "M", inStock: true }, { size: "L", inStock: false }] });
+    expect((await t.app.inject({ url: `/public/catalogue/${token}/files/${f2}` })).statusCode).toBe(200);
+    expect((await t.app.inject({ url: `/public/catalogue/${token}/files/${t1.replace(/.$/, "0")}` })).statusCode).toBe(404);
+    const sent = await post(`/catalogue/selections/${sel.body.id}/send`, { url: share.url });
+    expect(sent.body).toMatchObject({ to: "919876543210", status: "sent" });
+    // A new link replaces the old one; stopping sharing closes it.
+    const again = (await post(`/catalogue/selections/${sel.body.id}/share`, { days: 1 })).body;
+    expect((await t.call("", "GET", `/public/catalogue/${token}`)).status).toBe(404);
+    expect((await post(`/catalogue/selections/${sel.body.id}/send`, { url: share.url })).body.error).toBe("share_link_stale");
+    await t.call(c, "DELETE", `/catalogue/selections/${sel.body.id}/share`);
+    expect((await t.call("", "GET", `/public/catalogue/${again.url.split("/c/")[1]}`)).status).toBe(404);
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");
