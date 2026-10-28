@@ -46,11 +46,11 @@ export default async function SettlementsPage() {
                     </td>
                     <td className="num px-5 py-2.5 text-right">{s.payments}</td>
                     <td className="num px-5 py-2.5 text-right">{rupees(s.gross)}</td>
-                    <td className="num px-5 py-2.5 text-right">{Number(s.refunds) ? rupees(s.refunds) : "—"}</td>
+                    <td className="num px-5 py-2.5 text-right">{Number(s.refunds) ? rupees(s.refunds) : "-"}</td>
                     <td className="num px-5 py-2.5 text-right">{rupees(s.fees)}</td>
                     <td className="num px-5 py-2.5 text-right">{rupees(s.tax)}</td>
                     <td className="num px-5 py-2.5 text-right font-medium">{rupees(s.net)}</td>
-                    <td className="px-5 py-2.5">{s.matched ? <CheckCircle2 className="size-4 text-success" aria-label={t("banking.settlements.matched")} /> : <span className="text-muted">—</span>}</td>
+                    <td className="px-5 py-2.5">{s.matched ? <CheckCircle2 className="size-4 text-success" aria-label={t("banking.settlements.matched")} /> : <span className="text-muted">-</span>}</td>
                   </tr>
                 ))}
                 {!rows.length ? <tr><td colSpan={9} className="px-5 py-10 text-center text-muted">{t("banking.settlements.none")}</td></tr> : null}

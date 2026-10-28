@@ -53,7 +53,7 @@ class SyncScreen extends StatelessWidget {
           Card(
             child: Column(children: [
               ListTile(leading: const Icon(Icons.store_outlined), title: Text(app.businessName ?? ''), subtitle: Text(t.appBusiness)),
-              ListTile(leading: const Icon(Icons.computer), title: Text(t.appDevice), subtitle: Text(t.appDeviceCode(app.deviceCode ?? '—'))),
+              ListTile(leading: const Icon(Icons.computer), title: Text(t.appDevice), subtitle: Text(t.appDeviceCode(app.deviceCode ?? '-'))),
               ListTile(leading: const Icon(Icons.person_outline), title: Text(app.userName ?? '')),
             ]),
           ),

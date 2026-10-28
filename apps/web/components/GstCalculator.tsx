@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { GST_STATES, amountInWords, computeInvoiceTax, formatIndian, wordsLang, devanagari } from "@varchasv/domain";
 import { Card, Field, Input, Select } from "./ui";
 
-/** Runs the shared domain rules in the browser — identical to the API and the offline app. */
+/** Runs the shared domain rules in the browser, identical to the API and the offline app. */
 export function GstCalculator({ defaultState }: { defaultState: string }) {
   const t = useTranslations();
   const locale = useLocale();

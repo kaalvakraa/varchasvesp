@@ -184,7 +184,7 @@ function CreateEntry({ line, ledgers, locale, onDone }: { line: BankLine; ledger
     }}>
       <Field label={t("banking.lines.account")} htmlFor={`ce-a-${line.id}`}>
         <Select id={`ce-a-${line.id}`} value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
-          <option value="">—</option>
+          <option value="">-</option>
           {ledgers.map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}
         </Select>
       </Field>

@@ -48,7 +48,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
                     <td className="px-5 py-2.5 whitespace-nowrap">{day(x.date)}</td>
                     <td className="px-5 py-2.5">{localName({ name: x.category, nameHi: x.categoryHi }, locale)}{x.description ? <span className="block text-xs text-muted">{x.description}</span> : null}</td>
                     <td className="px-5 py-2.5">{x.vendorName}{x.vendorGstin ? <span className="block font-mono text-xs text-muted">{x.vendorGstin} {x.invoiceNo}</span> : null}</td>
-                    <td className="num px-5 py-2.5 text-right">{Number(x.cgst) + Number(x.sgst) + Number(x.igst) ? rupees(Number(x.cgst) + Number(x.sgst) + Number(x.igst)) : "—"}</td>
+                    <td className="num px-5 py-2.5 text-right">{Number(x.cgst) + Number(x.sgst) + Number(x.igst) ? rupees(Number(x.cgst) + Number(x.sgst) + Number(x.igst)) : "-"}</td>
                     <td className="num px-5 py-2.5 text-right">{rupees(x.amount)}</td>
                     <td className="px-5 py-2.5">{x.fileId ? <a href={`/api/files/${x.fileId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline" title={x.fileName ?? ""}><Paperclip className="size-3.5" aria-hidden />{t("expenses.detail.receipt")}</a> : null}</td>
                   </tr>

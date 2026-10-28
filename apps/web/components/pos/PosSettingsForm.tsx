@@ -93,11 +93,11 @@ export function TerminalsEditor({ terminals, warehouses, devices, canEdit }: { t
       <div className="flex flex-col gap-3">
         {rows.map((r, i) => (
           <div key={r.id ?? `new-${i}`} className="grid items-end gap-3 md:grid-cols-[60px_1fr_1fr_1fr_auto_auto]">
-            <span className="pb-2 font-mono text-sm text-muted">{r.code || "—"}</span>
+            <span className="pb-2 font-mono text-sm text-muted">{r.code || "-"}</span>
             <Field label={t("pos.settings.terminalName")} htmlFor={`pt-n-${i}`}><Input id={`pt-n-${i}`} value={r.name} onChange={(e) => set(i, { name: e.target.value })} maxLength={60} disabled={!canEdit} /></Field>
             <Field label={t("pos.settings.warehouse")} htmlFor={`pt-w-${i}`}>
               <Select id={`pt-w-${i}`} value={r.warehouseId} onChange={(e) => set(i, { warehouseId: e.target.value })} disabled={!canEdit}>
-                {!r.warehouseId ? <option value="">—</option> : null}
+                {!r.warehouseId ? <option value="">-</option> : null}
                 {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
               </Select>
             </Field>

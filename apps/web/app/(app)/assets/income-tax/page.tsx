@@ -41,7 +41,7 @@ export default async function IncomeTaxDepreciationPage({ searchParams }: { sear
                 {s.rows.map((r) => (
                   <tr key={`${r.block}|${r.rate}`} className="border-b border-border">
                     <td className="px-4 py-2.5">{t.has(`assets.classes.blocks.${r.block}`) ? t(`assets.classes.blocks.${r.block}`) : r.block} <span className="text-muted">· {Number(r.rate)}%</span></td>
-                    {cols.map(([k]) => <td key={k} className="num px-4 py-2.5 text-right">{Number(r[k]) ? rupees(r[k]) : "—"}</td>)}
+                    {cols.map(([k]) => <td key={k} className="num px-4 py-2.5 text-right">{Number(r[k]) ? rupees(r[k]) : "-"}</td>)}
                   </tr>
                 ))}
                 {s.rows.length ? (

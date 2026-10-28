@@ -131,7 +131,7 @@ export function AssetForm({ classes, suppliers, cashBank, employees }: { classes
           <>
             <Field label={acquisition === "supplier" ? t("assets.form.supplier") : t("assets.form.paidFrom")} htmlFor="as-acct">
               <Select id="as-acct" name="accountId" required>
-                <option value="">—</option>
+                <option value="">-</option>
                 {(acquisition === "supplier" ? suppliers : cashBank).map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}
               </Select>
             </Field>
@@ -143,7 +143,7 @@ export function AssetForm({ classes, suppliers, cashBank, employees }: { classes
         <Field label={t("assets.register.location")} htmlFor="as-loc"><Input id="as-loc" name="location" maxLength={80} /></Field>
         <Field label={t("assets.register.serialNo")} htmlFor="as-sn"><Input id="as-sn" name="serialNo" maxLength={60} /></Field>
         <Field label={t("assets.register.custodian")} htmlFor="as-cust">
-          <Select id="as-cust" name="custodianId"><option value="">—</option>{employees.map((e) => <option key={e.id} value={e.id}>{e.code} {e.name}</option>)}</Select>
+          <Select id="as-cust" name="custodianId"><option value="">-</option>{employees.map((e) => <option key={e.id} value={e.id}>{e.code} {e.name}</option>)}</Select>
         </Field>
         <div className="md:col-span-2 xl:col-span-4"><Field label={t("assets.form.notes")} htmlFor="as-notes"><Input id="as-notes" name="notes" maxLength={500} /></Field></div>
         {error ? <div className="md:col-span-2 xl:col-span-4"><Alert>{error}</Alert></div> : null}
@@ -175,7 +175,7 @@ export function DisposeForm({ id, receivers, homeState }: { id: string; receiver
         <Field label={t("assets.detail.disposeDate")} htmlFor="ds-date"><Input id="ds-date" name="date" type="date" defaultValue={todayIso()} required /></Field>
         <Field label={t("assets.detail.saleValue")} htmlFor="ds-val"><Input id="ds-val" name="saleValue" defaultValue="0" inputMode="decimal" className="num" required /></Field>
         <Field label={t("assets.detail.receivedIn")} htmlFor="ds-acct">
-          <Select id="ds-acct" name="accountId"><option value="">—</option>{receivers.map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}</Select>
+          <Select id="ds-acct" name="accountId"><option value="">-</option>{receivers.map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}</Select>
         </Field>
         <Field label={t("assets.detail.saleGst")} htmlFor="ds-gst"><Select id="ds-gst" name="gstRate" defaultValue="0">{["0", "5", "12", "18", "28"].map((r) => <option key={r} value={r}>{r}%</option>)}</Select></Field>
         <Field label={t("assets.detail.buyerState")} htmlFor="ds-st">

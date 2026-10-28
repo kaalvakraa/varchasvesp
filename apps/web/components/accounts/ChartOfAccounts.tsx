@@ -156,7 +156,7 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
         <Field label={t("accounts.name")} htmlFor="acc-name"><Input id="acc-name" name="name" defaultValue={account?.name} required autoFocus /></Field>
         <Field label={t("accounts.group")} htmlFor="acc-group">
           <Select id="acc-group" value={groupId} onChange={(e) => setGroupId(e.target.value)} required disabled={account?.system}>
-            <option value="" disabled>—</option>
+            <option value="" disabled>-</option>
             {groups.map((g) => <option key={g.id} value={g.id}>{localName(g, locale)}</option>)}
           </Select>
         </Field>
@@ -169,7 +169,7 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
             <Field label={t("auth.gstin")} htmlFor="acc-gstin"><Input id="acc-gstin" name="gstin" defaultValue={account?.gstin ?? ""} maxLength={15} className="uppercase tracking-wider" /></Field>
             <Field label={t("auth.state")} htmlFor="acc-state">
               <Select id="acc-state" name="stateCode" defaultValue={account?.stateCode ?? ""}>
-                <option value="">—</option>
+                <option value="">-</option>
                 {GST_STATES.map((st) => <option key={st.code} value={st.code}>{st.code} · {devanagari(locale) ? st.nameHi : st.name}</option>)}
               </Select>
             </Field>

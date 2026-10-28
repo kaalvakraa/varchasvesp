@@ -46,7 +46,7 @@ export default async function EmployeesPage() {
                   <td className="px-5 py-2.5 text-muted">{[e.designation, e.department].filter(Boolean).join(" · ")}</td>
                   <td className="px-5 py-2.5 whitespace-nowrap">{format.dateTime(new Date(`${e.joinedOn}T00:00:00`), { dateStyle: "medium" })}</td>
                   <td className="px-5 py-2.5"><StatusBadge status={e.status === "left" ? "closed" : "open"} label={t(`hr.statuses.${e.status}`)} /></td>
-                  <td className="num px-5 py-2.5 text-right">{e.monthlyGross ? rupees(e.monthlyGross) : "—"}</td>
+                  <td className="num px-5 py-2.5 text-right">{e.monthlyGross ? rupees(e.monthlyGross) : "-"}</td>
                 </tr>
               ))}
               {!rows.length ? <tr><td colSpan={6} className="px-5 py-10 text-center text-muted">{t("hr.employees.none")}</td></tr> : null}

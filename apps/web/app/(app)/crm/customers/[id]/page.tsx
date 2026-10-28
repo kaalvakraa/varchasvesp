@@ -36,7 +36,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const list = <T,>(title: string, rows: T[], render: (r: T) => React.ReactNode) => (
     <Card className="flex flex-col gap-2">
       <h2 className="font-semibold">{title}</h2>
-      {rows.length ? <ul className="divide-y divide-border text-sm">{rows.map(render)}</ul> : <p className="text-sm text-muted">—</p>}
+      {rows.length ? <ul className="divide-y divide-border text-sm">{rows.map(render)}</ul> : <p className="text-sm text-muted">-</p>}
     </Card>
   );
   return (

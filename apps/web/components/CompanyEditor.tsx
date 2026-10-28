@@ -107,7 +107,7 @@ export function CompanyEditor({ company, canEdit }: { company: Company; canEdit:
                   </td>
                   <td className="py-2.5 pr-4 font-mono tracking-wide">{b.gstin ?? <span className="font-sans text-muted">{t("company.unregistered")}</span>}</td>
                   <td className="py-2.5 pr-4">{stateName(b.stateCode)}</td>
-                  <td className="py-2.5">{b.address.city ?? "—"}</td>
+                  <td className="py-2.5">{b.address.city ?? "-"}</td>
                 </tr>
               ))}
             </tbody>

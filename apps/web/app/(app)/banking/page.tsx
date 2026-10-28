@@ -34,7 +34,7 @@ export default async function BanksPage() {
                 <div><dt className="text-muted">{t("banking.accounts.bookBalance")}</dt><dd className="num text-lg font-semibold">{rupees(b.bookBalance)}</dd></div>
                 <div>
                   <dt className="text-muted">{t("banking.accounts.statementBalance")}</dt>
-                  <dd className="num text-lg font-semibold">{b.statementBalance ? rupees(b.statementBalance) : "—"}</dd>
+                  <dd className="num text-lg font-semibold">{b.statementBalance ? rupees(b.statementBalance) : "-"}</dd>
                   <dd className="text-xs text-muted">{b.statementDate ? t("banking.accounts.asOf", { date: format.dateTime(new Date(`${b.statementDate}T00:00:00`), { dateStyle: "medium" }) }) : t("banking.accounts.noStatement")}</dd>
                 </div>
               </dl>

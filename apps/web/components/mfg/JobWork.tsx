@@ -28,7 +28,7 @@ function Lines({ rows, setRows, items, capital }: { rows: Row[]; setRows: (r: Ro
       {rows.map((l) => (
         <div key={l.key} className="grid items-center gap-3 md:grid-cols-[1fr_140px_auto_auto]">
           <Select value={l.itemId} onChange={(e) => setRows(rows.map((x) => (x.key === l.key ? { ...x, itemId: e.target.value } : x)))} aria-label={t("mfg.boms.component")}>
-            <option value="">—</option>
+            <option value="">-</option>
             {goods.map((i) => <option key={i.id} value={i.id}>{localName(i, locale)} · {i.uom}</option>)}
           </Select>
           <Input value={l.qty} onChange={(e) => setRows(rows.map((x) => (x.key === l.key ? { ...x, qty: e.target.value } : x)))} inputMode="decimal" className="num text-right" aria-label={t("mfg.boms.qty")} />
@@ -93,7 +93,7 @@ export function JobWorkForms({ items, parties, open }: { items: ItemOption[]; pa
             <>
               <Field label={t("mfg.jobWork.jobWorker")} htmlFor="jw-worker">
                 <Select id="jw-worker" name="jobWorkerId" required defaultValue="">
-                  <option value="">—</option>
+                  <option value="">-</option>
                   {parties.map((p) => <option key={p.id} value={p.id}>{localName(p, locale)}</option>)}
                 </Select>
               </Field>
@@ -103,7 +103,7 @@ export function JobWorkForms({ items, parties, open }: { items: ItemOption[]; pa
             <>
               <Field label={t("mfg.jobWork.from")} htmlFor="jw-ch">
                 <Select id="jw-ch" value={challanId} onChange={(e) => pickChallan(e.target.value)} required>
-                  <option value="">—</option>
+                  <option value="">-</option>
                   {open.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.jobWorker}{c.process ? ` · ${c.process}` : ""}</option>)}
                 </Select>
               </Field>

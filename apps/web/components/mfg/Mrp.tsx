@@ -70,7 +70,7 @@ export function MrpPlan({ date, lines, suppliers, canConvert }: { date: string; 
                   <td className="px-3 py-2">
                     {r.action === "buy" ? (
                       <Select value={r.supplierId} onChange={(e) => set(i, { supplierId: e.target.value })} aria-label={t("mfg.mrp.supplier")}>
-                        <option value="">—</option>
+                        <option value="">-</option>
                         {suppliers.map((s) => <option key={s.id} value={s.id}>{localName(s, locale)}</option>)}
                       </Select>
                     ) : null}

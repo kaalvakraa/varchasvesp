@@ -89,7 +89,7 @@ export function Loans({ employeeId, loans, accounts, canCreate, canCancel }: {
               <td className="num px-5 py-2 text-right">{rupees(l.amount)}</td>
               <td className="num px-5 py-2 text-right">{rupees(l.instalment)}</td>
               <td className="num px-5 py-2 text-right">{rupees(l.recovered)}</td>
-              <td className="num px-5 py-2 text-right font-semibold">{l.status === "cancelled" ? "—" : rupees((Number(l.amount) - Number(l.recovered)).toFixed(2))}</td>
+              <td className="num px-5 py-2 text-right font-semibold">{l.status === "cancelled" ? "-" : rupees((Number(l.amount) - Number(l.recovered)).toFixed(2))}</td>
               <td className="px-5 py-2 text-right whitespace-nowrap">
                 <StatusBadge status={TONE[l.status] ?? l.status} label={t(`hr.loans.statuses.${l.status}`)} />
                 {canCancel && l.status === "active" && Number(l.recovered) === 0 ? <button type="button" onClick={() => cancel(l.id)} className="ml-3 text-danger hover:underline">{t("hr.loans.cancel")}</button> : null}

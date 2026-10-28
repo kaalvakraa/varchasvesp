@@ -81,9 +81,9 @@ export default async function ProductionOrderPage({ params }: { params: Promise<
                       {t(`mfg.orders.kinds.${e.kind}`)}
                       <span className="block text-xs text-muted">{e.lines.map((l) => `${l.name ?? ""} ${n(l.qty)}`).join(" · ")}</span>
                     </td>
-                    <td className="num px-5 py-2.5 text-right">{e.kind === "complete" ? <>{n(e.goodQty)}{Number(e.rejectedQty) ? <span className="text-danger"> +{n(e.rejectedQty)}</span> : null}</> : "—"}</td>
+                    <td className="num px-5 py-2.5 text-right">{e.kind === "complete" ? <>{n(e.goodQty)}{Number(e.rejectedQty) ? <span className="text-danger"> +{n(e.rejectedQty)}</span> : null}</> : "-"}</td>
                     <td className="num px-5 py-2.5 text-right">{rupees(e.materialCost)}</td>
-                    <td className="num px-5 py-2.5 text-right">{e.kind === "complete" ? `₹ ${Number(e.unitCost).toLocaleString("en-IN", { maximumFractionDigits: 4 })}` : "—"}</td>
+                    <td className="num px-5 py-2.5 text-right">{e.kind === "complete" ? `₹ ${Number(e.unitCost).toLocaleString("en-IN", { maximumFractionDigits: 4 })}` : "-"}</td>
                   </tr>
                 ))}
               </tbody>

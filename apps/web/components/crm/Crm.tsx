@@ -53,7 +53,7 @@ export function LeadForm({ lead }: { lead?: Lead }) {
         <Field label={t("crm.leads.city")} htmlFor="ld-c"><Input id="ld-c" name="city" defaultValue={lead?.city ?? ""} maxLength={80} /></Field>
         <Field label={t("crm.leads.gstin")} htmlFor="ld-g"><Input id="ld-g" name="gstin" defaultValue={lead?.gstin ?? ""} maxLength={15} className="font-mono uppercase" /></Field>
         <Field label={t("crm.leads.state")} htmlFor="ld-st">
-          <Select id="ld-st" name="stateCode" defaultValue={lead?.stateCode ?? ""}><option value="">—</option>{GST_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}</Select>
+          <Select id="ld-st" name="stateCode" defaultValue={lead?.stateCode ?? ""}><option value="">-</option>{GST_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}</Select>
         </Field>
         <div className="md:col-span-2"><Field label={t("crm.leads.notes")} htmlFor="ld-nt"><Input id="ld-nt" name="notes" defaultValue={lead?.notes ?? ""} maxLength={2000} /></Field></div>
         {error ? <div className="md:col-span-2 xl:col-span-4"><Alert>{error}</Alert></div> : null}

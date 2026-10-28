@@ -64,7 +64,7 @@ export async function SalesList({ kind, from, to }: { kind: SalesKind; from?: st
                   <td className="px-5 py-2.5"><StatusBadge status={shown(d)} label={statusLabel(shown(d))} /></td>
                   {kind === "invoices" ? (
                     <td className="px-5 py-2.5 text-xs">
-                      {d.einvoiceStatus && d.einvoiceStatus !== "not_required" ? t(`einvoice.status.${d.einvoiceStatus}`) : <span className="text-muted">—</span>}
+                      {d.einvoiceStatus && d.einvoiceStatus !== "not_required" ? t(`einvoice.status.${d.einvoiceStatus}`) : <span className="text-muted">-</span>}
                       {d.ewbStatus === "active" ? <span className="ml-2 text-muted">EWB</span> : null}
                     </td>
                   ) : null}

@@ -47,7 +47,7 @@ export function LeaveForm({ employees, types }: { employees: Option[]; types: Op
         <div className="xl:col-span-2">
           <Field label={t("hr.leave.employee")} htmlFor="lv-emp">
             <Select id="lv-emp" name="employeeId" required defaultValue="">
-              <option value="" disabled>—</option>
+              <option value="" disabled>-</option>
               {employees.map((e) => <option key={e.id} value={e.id}>{e.code} · {localName(e, locale)}</option>)}
             </Select>
           </Field>

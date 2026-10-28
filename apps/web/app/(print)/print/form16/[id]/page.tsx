@@ -48,13 +48,13 @@ export default async function Form16Print({ params, searchParams }: { params: Pr
               <p className="font-semibold">{L("form16.employer")}</p>
               <p className="font-bold">{f.employer.name}</p>
               {a ? <p>{[a.line1, a.city, a.pincode].filter(Boolean).join(", ")}{f.employer.stateCode ? `, ${findState(f.employer.stateCode)?.name ?? ""}` : ""}</p> : null}
-              <p>{en("form16.tan")}: <span className="font-mono">{f.employer.tan ?? "—"}</span> · {en("form16.pan")}: <span className="font-mono">{f.employer.pan ?? "—"}</span></p>
+              <p>{en("form16.tan")}: <span className="font-mono">{f.employer.tan ?? "-"}</span> · {en("form16.pan")}: <span className="font-mono">{f.employer.pan ?? "-"}</span></p>
             </td>
             <td className={`${td} align-top`}>
               <p className="font-semibold">{L("form16.employee")}</p>
               <p className="font-bold">{f.employee.name} <span className="font-mono font-normal">({f.employee.code})</span></p>
               {f.employee.designation ? <p>{f.employee.designation}</p> : null}
-              <p>{en("form16.pan")}: <span className="font-mono">{f.employee.pan ?? "—"}</span></p>
+              <p>{en("form16.pan")}: <span className="font-mono">{f.employee.pan ?? "-"}</span></p>
               <p>{en("form16.period")}: {f.employee.from} – {f.employee.to} · {en("form16.regime")}: {en(`hr.regimes.${f.employee.regime}`)}</p>
             </td>
           </tr>
@@ -93,7 +93,7 @@ export default async function Form16Print({ params, searchParams }: { params: Pr
           {f.quarters.map((q) => (
             <tr key={q.quarter}>
               <td className={td}>Q{q.quarter}</td><td className={num}>{m(q.salary)}</td><td className={num}>{m(q.tds)}</td>
-              <td className={td}>{q.challans.map((c) => `${c.bsrCode ?? ""} · ${c.paidOn} · ${c.challanSerial ?? ""}`).join("; ") || "—"}</td>
+              <td className={td}>{q.challans.map((c) => `${c.bsrCode ?? ""} · ${c.paidOn} · ${c.challanSerial ?? ""}`).join("; ") || "-"}</td>
             </tr>
           ))}
         </tbody>

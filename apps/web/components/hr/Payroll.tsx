@@ -200,11 +200,11 @@ export function PayrollRun({ run, perms, payAccounts }: { run: RunData; perms: s
                   <td className={cell}>{Number(p.lopDays) || ""}{p.lopOverride !== null ? <span className="ml-1 text-xs text-accent">*</span> : null}</td>
                   <td className={cell}>{rupees(p.gross)}</td>
                   <td className={cell}>{rupees(p.pfEmployee)}</td>
-                  <td className={cell}>{Number(p.esiEmployee) ? rupees(p.esiEmployee) : "—"}</td>
-                  <td className={cell}>{Number(p.pt) ? rupees(p.pt) : "—"}</td>
-                  <td className={cell}>{Number(p.lwfEmployee) ? rupees(p.lwfEmployee) : "—"}</td>
-                  <td className={cell}>{Number(p.tds) ? rupees(p.tds) : "—"}</td>
-                  <td className={cell}>{other(p) ? rupees(other(p).toFixed(2)) : "—"}</td>
+                  <td className={cell}>{Number(p.esiEmployee) ? rupees(p.esiEmployee) : "-"}</td>
+                  <td className={cell}>{Number(p.pt) ? rupees(p.pt) : "-"}</td>
+                  <td className={cell}>{Number(p.lwfEmployee) ? rupees(p.lwfEmployee) : "-"}</td>
+                  <td className={cell}>{Number(p.tds) ? rupees(p.tds) : "-"}</td>
+                  <td className={cell}>{other(p) ? rupees(other(p).toFixed(2)) : "-"}</td>
                   <td className={`${cell} font-semibold`}>{rupees(p.netPay)}</td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     {draft && can("payroll.edit") ? <button type="button" onClick={() => setEditing(editing === p.id ? null : p.id)} className="mr-2 text-primary hover:underline">{t("payroll.edit")}</button> : null}

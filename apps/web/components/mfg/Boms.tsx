@@ -58,7 +58,7 @@ export function BomForm({ items, workCentres, itemId: initialItem }: { items: It
           <div className="md:col-span-2">
             <Field label={t("mfg.boms.item")} htmlFor="bom-item">
               <Select id="bom-item" value={itemId} onChange={(e) => setItemId(e.target.value)} required>
-                <option value="">—</option>
+                <option value="">-</option>
                 {goods.map((i) => <option key={i.id} value={i.id}>{localName(i, locale)}</option>)}
               </Select>
             </Field>
@@ -80,7 +80,7 @@ export function BomForm({ items, workCentres, itemId: initialItem }: { items: It
               <tr key={l.key} className="border-b border-border">
                 <td className="py-1.5 pr-3">
                   <Select value={l.itemId} onChange={(e) => setLines(lines.map((x) => (x.key === l.key ? { ...x, itemId: e.target.value } : x)))} aria-label={t("mfg.boms.component")}>
-                    <option value="">—</option>
+                    <option value="">-</option>
                     {goods.filter((i) => i.id !== itemId).map((i) => <option key={i.id} value={i.id}>{localName(i, locale)}</option>)}
                   </Select>
                 </td>
@@ -101,7 +101,7 @@ export function BomForm({ items, workCentres, itemId: initialItem }: { items: It
             <Field label={t("mfg.boms.operation")} htmlFor={`op-n-${o.key}`}><Input id={`op-n-${o.key}`} value={o.name} onChange={(e) => setOps(ops.map((x) => (x.key === o.key ? { ...x, name: e.target.value } : x)))} maxLength={60} /></Field>
             <Field label={t("mfg.boms.workCentre")} htmlFor={`op-w-${o.key}`}>
               <Select id={`op-w-${o.key}`} value={o.workCentreId} onChange={(e) => setOps(ops.map((x) => (x.key === o.key ? { ...x, workCentreId: e.target.value } : x)))}>
-                <option value="">—</option>
+                <option value="">-</option>
                 {workCentres.filter((w) => !w.archived).map((w) => <option key={w.id} value={w.id}>{w.name} · ₹{Number(w.costPerHour)}/h</option>)}
               </Select>
             </Field>

@@ -78,13 +78,13 @@ export function ClaimForm({ employees, categories, projects, draft }: { employee
       <Card className="grid gap-4 md:grid-cols-4">
         <Field label={t("expenses.claims.employee")} htmlFor="ec-emp">
           <Select id="ec-emp" value={employeeId} onChange={(e) => setEmployee(e.target.value)} required>
-            <option value="">—</option>{employees.map((e) => <option key={e.id} value={e.id}>{e.code} {e.name}</option>)}
+            <option value="">-</option>{employees.map((e) => <option key={e.id} value={e.id}>{e.code} {e.name}</option>)}
           </Select>
         </Field>
         <Field label={t("expenses.claims.date")} htmlFor="ec-date"><Input id="ec-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field label={t("expenses.claims.claimTitle")} htmlFor="ec-title"><Input id="ec-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></Field>
         <Field label={t("expenses.form.project")} htmlFor="ec-proj">
-          <Select id="ec-proj" value={projectId} onChange={(e) => setProject(e.target.value)}><option value="">—</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
+          <Select id="ec-proj" value={projectId} onChange={(e) => setProject(e.target.value)}><option value="">-</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
         </Field>
       </Card>
       <Card className="flex flex-col gap-4">
@@ -98,7 +98,7 @@ export function ClaimForm({ employees, categories, projects, draft }: { employee
               <div className="xl:col-span-2">
                 <Field label={t("expenses.form.category")} htmlFor={`el-c-${l.key}`} hint={cat?.blockedCredit ? t("expenses.categories.blocked") : undefined}>
                   <Select id={`el-c-${l.key}`} value={l.categoryId} onChange={(e) => set(l.key, { categoryId: e.target.value })}>
-                    <option value="">—</option>{active.map((c) => <option key={c.id} value={c.id}>{localName(c, locale)}</option>)}
+                    <option value="">-</option>{active.map((c) => <option key={c.id} value={c.id}>{localName(c, locale)}</option>)}
                   </Select>
                 </Field>
               </div>
@@ -201,7 +201,7 @@ export function CategoriesEditor({ categories, accounts, canEdit }: { categories
           <Field label={t("expenses.categories.name")} htmlFor={`xc-n-${i}`}><Input id={`xc-n-${i}`} value={devanagari(locale) && r.nameHi ? r.nameHi : r.name} onChange={(e) => set(i, devanagari(locale) && r.nameHi ? { nameHi: e.target.value } : { name: e.target.value })} maxLength={60} disabled={!canEdit} /></Field>
           <Field label={t("expenses.categories.account")} htmlFor={`xc-a-${i}`}>
             <Select id={`xc-a-${i}`} value={r.accountId} onChange={(e) => set(i, { accountId: e.target.value })} disabled={!canEdit}>
-              <option value="">—</option>{accounts.map((a) => <option key={a.id} value={a.id}>{localName({ name: a.name, nameHi: a.nameHi ?? null }, locale)}</option>)}
+              <option value="">-</option>{accounts.map((a) => <option key={a.id} value={a.id}>{localName({ name: a.name, nameHi: a.nameHi ?? null }, locale)}</option>)}
             </Select>
           </Field>
           <label className="flex items-center gap-2 pb-2 text-sm whitespace-nowrap"><input type="checkbox" checked={r.blockedCredit} onChange={(e) => set(i, { blockedCredit: e.target.checked })} disabled={!canEdit} className="size-4 accent-[var(--primary)]" />{t("expenses.categories.blocked")}</label>

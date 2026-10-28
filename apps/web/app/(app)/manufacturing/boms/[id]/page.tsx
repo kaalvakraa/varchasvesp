@@ -58,8 +58,8 @@ export default async function BomPage({ params }: { params: Promise<{ id: string
                   <tr key={l.id} className="border-b border-border last:border-0">
                     <td className="px-5 py-2.5">{localName(l, locale)}</td>
                     <td className="num px-5 py-2.5 text-right">{n(l.qty)} {l.uom}</td>
-                    <td className="num px-5 py-2.5 text-right">{Number(l.wastagePct) ? `${Number(l.wastagePct)}%` : "—"}</td>
-                    <td className="num px-5 py-2.5 text-right">{c ? `₹ ${Number(c.rate).toLocaleString("en-IN", { maximumFractionDigits: 4 })}` : "—"}</td>
+                    <td className="num px-5 py-2.5 text-right">{Number(l.wastagePct) ? `${Number(l.wastagePct)}%` : "-"}</td>
+                    <td className="num px-5 py-2.5 text-right">{c ? `₹ ${Number(c.rate).toLocaleString("en-IN", { maximumFractionDigits: 4 })}` : "-"}</td>
                   </tr>
                 );
               })}

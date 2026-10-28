@@ -33,7 +33,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
             {cancelled ? t("vouchers.cancelled") : t("vouchers.posted")}
           </span>
           {v.reference ? <span className="text-muted">{t("vouchers.reference")}: {v.reference}</span> : null}
-          {cancelled && v.cancelReason ? <span className="text-muted">— {v.cancelReason}</span> : null}
+          {cancelled && v.cancelReason ? <span className="text-muted">- {v.cancelReason}</span> : null}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">

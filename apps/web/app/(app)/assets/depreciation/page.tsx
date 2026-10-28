@@ -35,7 +35,7 @@ export default async function DepreciationPage() {
                   <td className="px-5 py-2.5 text-right">{r.status === "posted" && me.permissions.includes("assets.cancel") ? <CancelDocument path={`/assets/depreciation/runs/${r.id}/cancel`} label={t("assets.depreciation.cancel")} /> : null}</td>
                 </tr>
               ))}
-              {!runs.length ? <tr><td className="px-5 py-8 text-center text-muted">—</td></tr> : null}
+              {!runs.length ? <tr><td className="px-5 py-8 text-center text-muted">-</td></tr> : null}
             </tbody>
           </table>
         </Card>

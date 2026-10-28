@@ -39,7 +39,7 @@ export default async function ProjectsPage() {
               {projects.map((p) => (
                 <tr key={p.id} className="border-b border-border last:border-0 hover:bg-surface-2/60">
                   <td className="px-5 py-2.5"><Link href={`/projects/${p.id}`} className="font-medium text-primary hover:underline">{p.name}</Link><span className="block font-mono text-xs text-muted">{p.code}</span></td>
-                  <td className="px-5 py-2.5">{p.customer ?? "—"}</td>
+                  <td className="px-5 py-2.5">{p.customer ?? "-"}</td>
                   <td className="px-5 py-2.5">{t(`projects.list.billings.${p.billing}`)}</td>
                   <td className="num px-5 py-2.5 text-right">{Number(p.summary.hours)}</td>
                   <td className="num px-5 py-2.5 text-right">{rupees(p.summary.revenue)}</td>

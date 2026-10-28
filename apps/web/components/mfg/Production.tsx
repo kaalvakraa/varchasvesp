@@ -44,7 +44,7 @@ export function ProductionOrderForm({ items, bomItemIds }: { items: ItemOption[]
         <div className="md:col-span-2">
           <Field label={t("mfg.orders.item")} htmlFor="po-item">
             <Select id="po-item" value={itemId} onChange={(e) => setItemId(e.target.value)} required>
-              <option value="">—</option>
+              <option value="">-</option>
               {makeable.map((i) => <option key={i.id} value={i.id}>{localName(i, locale)}</option>)}
             </Select>
           </Field>
@@ -123,7 +123,7 @@ export function ProductionActions({ id, status, remaining, uom, items, canCancel
             {lines.map((l) => (
               <div key={l.key} className="grid items-end gap-3 md:grid-cols-[1fr_160px_auto]">
                 <Select value={l.itemId} onChange={(e) => setLines(lines.map((x) => (x.key === l.key ? { ...x, itemId: e.target.value } : x)))} aria-label={t("mfg.boms.component")}>
-                  <option value="">—</option>
+                  <option value="">-</option>
                   {sorted(items, locale).map((i) => <option key={i.id} value={i.id}>{localName(i, locale)} ({Number(i.stockQty).toLocaleString("en-IN")} {i.uom})</option>)}
                 </Select>
                 <Input value={l.qty} onChange={(e) => setLines(lines.map((x) => (x.key === l.key ? { ...x, qty: e.target.value } : x)))} inputMode="decimal" className="num text-right" aria-label={t("mfg.boms.qty")} />

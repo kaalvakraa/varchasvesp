@@ -97,7 +97,7 @@ export default async function JobWorkPage({ searchParams }: { searchParams: Prom
                 <table className="w-full text-sm"><tbody>
                   {s.rows.map((r, i) => <tr key={i} className="border-b border-border last:border-0">{r.map((c, j) => <td key={j} className={`py-1.5 pr-4 ${j >= 4 ? "num text-right" : ""} ${j === 0 ? "font-mono" : ""}`}>{c}</td>)}</tr>)}
                 </tbody></table>
-              ) : <p className="text-sm text-muted">—</p>}
+              ) : <p className="text-sm text-muted">-</p>}
             </div>
           ))}
         </Card>

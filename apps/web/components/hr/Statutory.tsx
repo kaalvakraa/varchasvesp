@@ -92,7 +92,7 @@ export function Dues({ rows, accounts, canPay }: { rows: DueRow[]; accounts: { i
                     {r.payments.map((p) => <span key={p.id} className="block text-[11px] text-muted">{date(p.paidOn)}{p.reference ? ` · ${p.reference}` : ""}{p.bsrCode ? ` · ${p.bsrCode}/${p.challanSerial}` : ""}</span>)}
                   </td>
                   <td className={clsx("num px-4 py-2 text-right font-semibold", Number(r.balance) > 0 ? "text-text" : "text-success")}>{rupees(r.balance)}</td>
-                  <td className={clsx("px-4 py-2 whitespace-nowrap", late && "font-semibold text-danger")}>{r.dueDate ? date(r.dueDate) : "—"}{late ? ` · ${t("statutory.overdue")}` : ""}</td>
+                  <td className={clsx("px-4 py-2 whitespace-nowrap", late && "font-semibold text-danger")}>{r.dueDate ? date(r.dueDate) : "-"}{late ? ` · ${t("statutory.overdue")}` : ""}</td>
                   <td className="px-4 py-2 text-right">{canPay && Number(r.balance) > 0 ? <button type="button" onClick={() => setOpen(open === key ? null : key)} className="text-primary hover:underline">{t("statutory.pay")}</button> : null}</td>
                 </FragmentRows>
               );

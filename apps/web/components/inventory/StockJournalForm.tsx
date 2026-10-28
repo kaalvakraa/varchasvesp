@@ -107,7 +107,7 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
                     {kind === "transfer" ? (
                       <td className="py-2 pr-3">
                         <Select value={l.toWarehouseId} onChange={(e) => update(l.key, { toWarehouseId: e.target.value })} aria-label={t("sj.toWarehouse")} required>
-                          <option value="">—</option>
+                          <option value="">-</option>
                           {warehouses.filter((w) => w.id !== l.warehouseId).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                         </Select>
                       </td>

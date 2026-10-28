@@ -128,7 +128,7 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
                   <td className="py-2 pr-3">
                     <Select value={l.accountId} onChange={(e) => update(l.key, { accountId: e.target.value })} aria-label={`${t("vouchers.account")} ${i + 1}`}>
                       <option value="">{t("vouchers.chooseAccount")}</option>
-                      {sorted.map((a) => <option key={a.id} value={a.id}>{localName(a, locale)} — {localName({ name: a.groupName, nameHi: a.groupNameHi }, locale)}</option>)}
+                      {sorted.map((a) => <option key={a.id} value={a.id}>{localName(a, locale)} - {localName({ name: a.groupName, nameHi: a.groupNameHi }, locale)}</option>)}
                     </Select>
                   </td>
                   <td className="py-2 pr-3">

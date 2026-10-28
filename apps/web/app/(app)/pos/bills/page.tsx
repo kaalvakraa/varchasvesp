@@ -76,7 +76,7 @@ export default async function PosBillsPage({ searchParams }: { searchParams: Pro
               <div className="border-b border-border px-5 py-3 font-semibold">{t("pos.bills.topItems")}</div>
               <ul className="divide-y divide-border text-sm">
                 {s.topItems.map((i) => <li key={i.name} className="flex justify-between px-5 py-2"><span>{i.name} <span className="num text-muted">× {Number(i.qty)}</span></span><span className="num">{rupees(i.amount)}</span></li>)}
-                {!s.topItems.length ? <li className="px-5 py-4 text-muted">—</li> : null}
+                {!s.topItems.length ? <li className="px-5 py-4 text-muted">-</li> : null}
               </ul>
             </Card>
             <Card className="p-0">

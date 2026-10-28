@@ -205,7 +205,7 @@ export function PurchaseForm({
                           <Select value={l.warehouseId ?? defaultWh} onChange={(e) => update(l.key, { warehouseId: e.target.value })} aria-label={t("stock.warehouse")}>
                             {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                           </Select>
-                        ) : <span className="block pt-2 text-xs text-muted">{l.receiptLineId ? t("purchase.statuses.received") : "—"}</span>}
+                        ) : <span className="block pt-2 text-xs text-muted">{l.receiptLineId ? t("purchase.statuses.received") : "-"}</span>}
                       </td>
                     ) : null}
                     <td className="num py-2 pr-3 pt-4 text-right">{lineTax ? rupees(lineTax.total) : ""}</td>

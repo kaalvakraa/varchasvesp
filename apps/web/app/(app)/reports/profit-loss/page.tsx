@@ -29,7 +29,7 @@ export default async function ProfitLossPage({ searchParams }: { searchParams: P
           <td className="num px-5 py-2 text-right">{rupees(l.amount)}</td>
         </tr>
       ))}
-      {!lines.length ? <tr className="border-b border-border"><td colSpan={2} className="px-5 py-2 text-muted">—</td></tr> : null}
+      {!lines.length ? <tr className="border-b border-border"><td colSpan={2} className="px-5 py-2 text-muted">-</td></tr> : null}
     </tbody>
   );
   const resultRow = (label: string, value: string, strong = false) => (

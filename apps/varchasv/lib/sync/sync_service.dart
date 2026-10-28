@@ -11,7 +11,7 @@ import '../data/pos.dart';
 import '../domain/domain.dart';
 import 'api_client.dart';
 
-/// Server errors that mean "this operation will never succeed as sent" — the op is parked as failed
+/// Server errors that mean "this operation will never succeed as sent": the op is parked as failed
 /// and shown to the user. Anything else (offline, server error) is retried on the next sync.
 bool _permanent(String code) => code != 'internal' && code != 'offline' && code != 'error';
 

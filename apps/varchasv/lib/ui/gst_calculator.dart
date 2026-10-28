@@ -4,7 +4,7 @@ import '../domain/domain.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'format.dart';
 
-/// Offline GST calculator — runs entirely on the device using the Dart domain port.
+/// Offline GST calculator, runs entirely on the device using the Dart domain port.
 class GstCalculatorCard extends StatefulWidget {
   const GstCalculatorCard({super.key});
 

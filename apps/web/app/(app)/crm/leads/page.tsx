@@ -64,8 +64,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     </td>
                     <td className="px-5 py-2.5">{t(`crm.leads.sources.${l.source}`)}</td>
                     <td className="px-5 py-2.5">{t(`crm.leads.stages.${l.stage}`)}</td>
-                    <td className="num px-5 py-2.5 text-right">{l.value ? rupees(l.value) : "—"}</td>
-                    <td className={`px-5 py-2.5 ${l.nextFollowUp && new Date(l.nextFollowUp) < new Date() ? "text-danger" : ""}`}>{l.nextFollowUp ? format.dateTime(new Date(l.nextFollowUp), { dateStyle: "medium" }) : "—"}</td>
+                    <td className="num px-5 py-2.5 text-right">{l.value ? rupees(l.value) : "-"}</td>
+                    <td className={`px-5 py-2.5 ${l.nextFollowUp && new Date(l.nextFollowUp) < new Date() ? "text-danger" : ""}`}>{l.nextFollowUp ? format.dateTime(new Date(l.nextFollowUp), { dateStyle: "medium" }) : "-"}</td>
                     <td className="px-5 py-2.5 text-muted">{l.owner ?? ""}</td>
                   </tr>
                 ))}

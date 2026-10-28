@@ -49,7 +49,7 @@ export function BusinessSwitcher({ current, tenants }: { current: string | null;
     }
   }
 
-  const name = tenants.find((x) => x.tenantId === current)?.name ?? "—";
+  const name = tenants.find((x) => x.tenantId === current)?.name ?? "-";
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm hover:bg-surface-2">

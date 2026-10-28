@@ -36,7 +36,7 @@ export function RulesEditor({ rules, ledgers, canEdit }: { rules: Rule[]; ledger
           </Field>
           <Field label={t("banking.rules.account")} htmlFor={`br-a-${i}`}>
             <Select id={`br-a-${i}`} value={r.accountId} onChange={(e) => set(i, { accountId: e.target.value })} disabled={!canEdit}>
-              <option value="">—</option>
+              <option value="">-</option>
               {ledgers.map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}
             </Select>
           </Field>

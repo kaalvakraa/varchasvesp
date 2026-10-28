@@ -58,7 +58,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
     <tr className={`border-b border-border ${strong ? "font-semibold" : ""}`}>
       <td className="px-4 py-2">{label}</td>
       <td className="num whitespace-nowrap px-4 py-2 text-right">{h.taxable !== undefined ? rupees(h.taxable) : ""}</td>
-      {heads.map((k) => <td key={k} className="num whitespace-nowrap px-4 py-2 text-right">{Number(h[k]) ? rupees(h[k]) : "—"}</td>)}
+      {heads.map((k) => <td key={k} className="num whitespace-nowrap px-4 py-2 text-right">{Number(h[k]) ? rupees(h[k]) : "-"}</td>)}
     </tr>
   );
   const headHeader = (

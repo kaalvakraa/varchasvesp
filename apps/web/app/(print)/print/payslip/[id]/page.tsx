@@ -61,7 +61,7 @@ export default async function PayslipPrint({ params }: { params: Promise<{ id: s
         <tbody>
           <tr><td className="w-1/4 font-semibold">{L("hr.name")}</td><td>{e.name}{e.nameHi ? ` / ${e.nameHi}` : ""}</td><td className="w-1/4 font-semibold">{L("hr.code")}</td><td className="font-mono">{e.code}</td></tr>
           <tr><td className="font-semibold">{L("hr.designation")}</td><td>{[e.designation, e.department].filter(Boolean).join(", ")}</td><td className="font-semibold">{L("hr.joinedOn")}</td><td>{e.joinedOn}</td></tr>
-          <tr><td className="font-semibold">{L("hr.pan")}</td><td className="font-mono">{e.pan ?? "—"}</td><td className="font-semibold">{L("hr.uan")}</td><td className="font-mono">{e.uan ?? "—"}</td></tr>
+          <tr><td className="font-semibold">{L("hr.pan")}</td><td className="font-mono">{e.pan ?? "-"}</td><td className="font-semibold">{L("hr.uan")}</td><td className="font-mono">{e.uan ?? "-"}</td></tr>
           <tr><td className="font-semibold">{L("payroll.cols.paidDays")}</td><td>{Number(d.paidDays)}</td><td className="font-semibold">{L("payroll.cols.lop")}</td><td>{Number(s.lopDays)}</td></tr>
           <tr><td className="font-semibold">{L("hr.paymentMode")}</td><td>{en(`hr.paymentModes.${e.paymentMode}`)}{e.bankAccountLast4 ? ` · ${e.bankName ?? ""} ••••${e.bankAccountLast4}` : ""}</td><td className="font-semibold">{e.esiNumber ? L("hr.esiNumber") : ""}</td><td className="font-mono">{e.esiNumber ?? ""}</td></tr>
         </tbody>

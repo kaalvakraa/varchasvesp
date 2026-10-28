@@ -48,7 +48,7 @@ export function ProjectForm({ project, customers, services }: { project?: Projec
       <form onSubmit={save} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div className="md:col-span-2"><Field label={t("projects.list.name")} htmlFor="pj-name"><Input id="pj-name" name="name" defaultValue={project?.name} required minLength={2} maxLength={120} /></Field></div>
         <Field label={t("projects.list.customer")} htmlFor="pj-cust">
-          <Select id="pj-cust" name="customerId" defaultValue={project?.customerId ?? ""}><option value="">—</option>{customers.map((c) => <option key={c.id} value={c.id}>{localName({ name: c.name, nameHi: c.nameHi ?? null }, locale)}</option>)}</Select>
+          <Select id="pj-cust" name="customerId" defaultValue={project?.customerId ?? ""}><option value="">-</option>{customers.map((c) => <option key={c.id} value={c.id}>{localName({ name: c.name, nameHi: c.nameHi ?? null }, locale)}</option>)}</Select>
         </Field>
         <Field label={t("projects.list.billing")} htmlFor="pj-bill">
           <Select id="pj-bill" value={billing} onChange={(e) => setBilling(e.target.value)}>{(["fixed", "time_material", "non_billable"] as const).map((b) => <option key={b} value={b}>{t(`projects.list.billings.${b}`)}</option>)}</Select>
@@ -57,7 +57,7 @@ export function ProjectForm({ project, customers, services }: { project?: Projec
         {billing === "time_material" ? <Field label={t("projects.form.billRate")} htmlFor="pj-br"><Input id="pj-br" name="billRate" defaultValue={n(project?.billRate)} inputMode="decimal" className="num" /></Field> : null}
         {billing !== "non_billable" ? (
           <Field label={t("projects.form.billingItem")} htmlFor="pj-item">
-            <Select id="pj-item" name="billingItemId" defaultValue={project?.billingItemId ?? ""}><option value="">—</option>{services.map((s) => <option key={s.id} value={s.id}>{localName({ name: s.name, nameHi: s.nameHi ?? null }, locale)}</option>)}</Select>
+            <Select id="pj-item" name="billingItemId" defaultValue={project?.billingItemId ?? ""}><option value="">-</option>{services.map((s) => <option key={s.id} value={s.id}>{localName({ name: s.name, nameHi: s.nameHi ?? null }, locale)}</option>)}</Select>
           </Field>
         ) : null}
         <Field label={t("projects.form.budgetCost")} htmlFor="pj-bc"><Input id="pj-bc" name="budgetCost" defaultValue={n(project?.budgetCost)} inputMode="decimal" className="num" /></Field>
@@ -136,7 +136,7 @@ export function MembersPanel({ projectId, members, people, canEdit }: { projectI
         {members.map((m) => (
           <li key={m.employeeId} className="flex items-center gap-3 py-2">
             <span className="flex-1"><span className="font-mono text-xs text-muted">{m.code}</span> {m.name}</span>
-            <span className="num">{m.billRate ? `${rupees(m.billRate)}/h` : "—"}</span>
+            <span className="num">{m.billRate ? `${rupees(m.billRate)}/h` : "-"}</span>
             {canEdit ? <button type="button" className="rounded-md p-1 text-muted hover:text-danger" title={t("projects.detail.remove")} onClick={async () => { await api(`/projects/${projectId}/members/${m.employeeId}`, { method: "DELETE" }); router.refresh(); }}><Trash2 className="size-4" aria-hidden /></button> : null}
           </li>
         ))}
@@ -253,7 +253,7 @@ export function TimeTable({ rows, canApprove, canDelete, showProject }: { rows: 
                   {showProject ? <td className="px-3 py-2"><span className="font-mono text-xs text-muted">{r.projectCode}</span> {r.project}</td> : null}
                   <td className="px-3 py-2">{r.task ?? ""}{r.note ? <span className="block text-xs text-muted">{r.note}</span> : null}</td>
                   <td className="num px-3 py-2 text-right">{Number(r.hours)}</td>
-                  <td className="num px-3 py-2 text-right">{r.billable ? rupees(r.billRate) : "—"}</td>
+                  <td className="num px-3 py-2 text-right">{r.billable ? rupees(r.billRate) : "-"}</td>
                   <td className="px-3 py-2"><StatusBadge status={statusTone(r.status)} label={t(`projects.time.statuses.${r.status}`)} /></td>
                   <td className="px-2 py-2">{canDelete && (r.status === "submitted" || r.status === "rejected") ? <button type="button" className="rounded-md p-1 text-muted hover:text-danger" title={t("projects.time.delete")} onClick={async () => { await api(`/timesheets/${r.id}`, { method: "DELETE" }); router.refresh(); }}><Trash2 className="size-4" aria-hidden /></button> : null}</td>
                 </tr>
@@ -290,7 +290,7 @@ export function LogTime({ projects, people, tasks, projectId: fixedProject }: { 
         {!fixedProject ? (
           <Field label={t("projects.time.project")} htmlFor="lt-p"><Select id="lt-p" value={projectId} onChange={(e) => setProject(e.target.value)} required>{projects.map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}</Select></Field>
         ) : null}
-        <Field label={t("projects.time.task")} htmlFor="lt-t"><Select id="lt-t" name="taskId"><option value="">—</option>{tasks.filter((x) => x.projectId === projectId).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
+        <Field label={t("projects.time.task")} htmlFor="lt-t"><Select id="lt-t" name="taskId"><option value="">-</option>{tasks.filter((x) => x.projectId === projectId).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
         <Field label={t("projects.time.date")} htmlFor="lt-d"><Input id="lt-d" name="date" type="date" defaultValue={todayIso()} required /></Field>
         <Field label={t("projects.time.hours")} htmlFor="lt-h"><Input id="lt-h" name="hours" inputMode="decimal" className="num" required /></Field>
         <Field label={t("projects.time.note")} htmlFor="lt-n"><Input id="lt-n" name="note" maxLength={200} /></Field>

@@ -57,7 +57,7 @@ export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[
                   <td className="px-5 py-2.5 font-mono text-xs">{i.hsn}</td>
                   <td className="num px-5 py-2.5 text-right">{i.gstSlab ? <span title={t(`items.slab.${i.gstSlab}`)}>{t("items.byPrice")}</span> : `${Number(i.gstRate)}%`}</td>
                   <td className="num px-5 py-2.5 text-right">₹ {formatIndian(i.purchaseRate)}</td>
-                  <td className="num px-5 py-2.5 text-right">{i.kind === "goods" ? `${Number(i.stockQty).toLocaleString("en-IN")} ${i.uom}` : "—"}</td>
+                  <td className="num px-5 py-2.5 text-right">{i.kind === "goods" ? `${Number(i.stockQty).toLocaleString("en-IN")} ${i.uom}` : "-"}</td>
                   <td className="pr-3 text-right">
                     {canEdit ? (
                       <button onClick={() => setEditing(i)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-text" title={t("common.edit")}>
@@ -144,7 +144,7 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
         )}
         <Field label={t("items.uom")} htmlFor="it-uom">
           <Select id="it-uom" name="uomId" defaultValue={item?.uomId ?? uoms.find((u) => u.code === (kind === "service" ? "OTH" : "NOS"))?.id}>
-            {uoms.map((u) => <option key={u.id} value={u.id}>{u.code} — {localName(u, locale)}</option>)}
+            {uoms.map((u) => <option key={u.id} value={u.id}>{u.code} - {localName(u, locale)}</option>)}
           </Select>
         </Field>
         <Field label={t("items.purchaseRate")} htmlFor="it-pr"><Input id="it-pr" name="purchaseRate" defaultValue={item && Number(item.purchaseRate) ? Number(item.purchaseRate) : ""} inputMode="decimal" className="num" /></Field>
