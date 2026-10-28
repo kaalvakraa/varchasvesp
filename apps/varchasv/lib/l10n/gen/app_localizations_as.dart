@@ -634,6 +634,15 @@ class AppLocalizationsAs extends AppLocalizations {
   String get navInsights => 'ব্যৱসায়ৰ বিশ্লেষণ';
 
   @override
+  String get navSalesRegister => 'বিক্ৰী পঞ্জী';
+
+  @override
+  String get navColourSize => 'ৰং-আকাৰ প্ৰতিবেদন';
+
+  @override
+  String get navStockAgeing => 'ষ্টকৰ বয়স';
+
+  @override
   String dashboardGreeting(String name) {
     return 'নমস্কাৰ, $name';
   }
@@ -2808,6 +2817,248 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get reportsErrorsUnknownFilter => 'সেই ফিল্টাৰ ইয়াত উপলব্ধ নহয়।';
+
+  @override
+  String get ownerReportsColourSizeTitle => 'ৰং আৰু আকাৰ প্ৰতিবেদন';
+
+  @override
+  String get ownerReportsColourSizeSubtitle =>
+      'প্ৰতিটো ডিজাইন ৰং আৰু আকাৰৰ গ্ৰিডত, ষ্টক বা বিক্ৰী পিচৰ সৈতে।';
+
+  @override
+  String get ownerReportsAgeingTitle => 'ষ্টকৰ বয়স আৰু অচল ষ্টক';
+
+  @override
+  String get ownerReportsAgeingSubtitle =>
+      'আজিৰ ষ্টক কিমান দিনৰ পৰা আছে (আগতে অহা আগতে বিক্ৰী), আৰু কি বিক্ৰী বন্ধ হৈছে।';
+
+  @override
+  String get ownerReportsRegisterTitle => 'বিক্ৰী পঞ্জী';
+
+  @override
+  String get ownerReportsRegisterSubtitle =>
+      'সময়ৰ প্ৰতিটো চালান, কাউণ্টাৰ বিল আৰু ঘূৰাই দিয়া, কেনেকৈ দিয়া হ\'ল সহ।';
+
+  @override
+  String get ownerReportsDesign => 'ডিজাইন';
+
+  @override
+  String get ownerReportsName => 'নাম';
+
+  @override
+  String get ownerReportsBrand => 'ব্ৰেণ্ড';
+
+  @override
+  String get ownerReportsColour => 'ৰং';
+
+  @override
+  String get ownerReportsSize => 'আকাৰ';
+
+  @override
+  String get ownerReportsSold => 'বিক্ৰী';
+
+  @override
+  String get ownerReportsStock => 'ষ্টক';
+
+  @override
+  String get ownerReportsSales => 'বিক্ৰী';
+
+  @override
+  String get ownerReportsReportType => 'দেখুৱাওক';
+
+  @override
+  String get ownerReportsFrom => 'পৰা';
+
+  @override
+  String get ownerReportsTo => 'লৈকে';
+
+  @override
+  String get ownerReportsAsOf => 'এই তাৰিখত';
+
+  @override
+  String get ownerReportsStore => 'গুদাম';
+
+  @override
+  String get ownerReportsAllStores => 'আমাৰ সকলো গুদাম';
+
+  @override
+  String get ownerReportsAllBrands => 'সকলো ব্ৰেণ্ড';
+
+  @override
+  String get ownerReportsCategory => 'শ্ৰেণী';
+
+  @override
+  String get ownerReportsAllCategories => 'সকলো শ্ৰেণী';
+
+  @override
+  String get ownerReportsSearchDesign => 'ডিজাইন নং বা নাম';
+
+  @override
+  String ownerReportsTotalSold(String n) {
+    return 'বিক্ৰী পিচ: $n';
+  }
+
+  @override
+  String ownerReportsTotalStock(String n) {
+    return 'ষ্টকত পিচ: $n';
+  }
+
+  @override
+  String get ownerReportsExcel => 'Excel';
+
+  @override
+  String ownerReportsMrp(String v) {
+    return 'MRP $v';
+  }
+
+  @override
+  String get ownerReportsTotal => 'মুঠ';
+
+  @override
+  String get ownerReportsNoPhoto => 'ফটো নাই';
+
+  @override
+  String get ownerReportsNothing => 'এই বাছনিত একো নাই।';
+
+  @override
+  String get ownerReportsItem => 'সামগ্ৰী';
+
+  @override
+  String get ownerReportsValue => 'মূল্য';
+
+  @override
+  String get ownerReportsDeadAfter => 'অচল কেতিয়া';
+
+  @override
+  String ownerReportsDeadAfterDays(String n) {
+    return 'অচল: $n দিন বিক্ৰী নাই';
+  }
+
+  @override
+  String get ownerReportsOnlyDead => 'কেৱল অচল ষ্টক';
+
+  @override
+  String ownerReportsByAge(String v, String n) {
+    return 'বয়স অনুসৰি ষ্টক: $v, $n পিচ';
+  }
+
+  @override
+  String ownerReportsDeadTitle(String n) {
+    return 'অচল ষ্টক ($n দিন বিক্ৰী নাই)';
+  }
+
+  @override
+  String ownerReportsDeadDetail(String items, String qty) {
+    return 'সামগ্ৰী: $items, পিচ: $qty';
+  }
+
+  @override
+  String get ownerReportsDeadHint =>
+      'ৰেহাই, যোগানধাৰীলৈ ঘূৰাই দিয়া বা আন গুদামলৈ পঠিওৱাৰ যোগ্য।';
+
+  @override
+  String get ownerReportsDead => 'অচল';
+
+  @override
+  String get ownerReportsLastSold => 'শেষ বিক্ৰী';
+
+  @override
+  String get ownerReportsIdleDays => 'বিক্ৰীবিহীন দিন';
+
+  @override
+  String ownerReportsIdle(String date, String n) {
+    return '$date ($n দিন আগতে)';
+  }
+
+  @override
+  String get ownerReportsNeverSold => 'কেতিয়াও বিক্ৰী হোৱা নাই';
+
+  @override
+  String get ownerReportsDate => 'তাৰিখ';
+
+  @override
+  String get ownerReportsNumber => 'নং';
+
+  @override
+  String get ownerReportsKind => 'নথি';
+
+  @override
+  String get ownerReportsParty => 'গ্ৰাহক';
+
+  @override
+  String get ownerReportsColsPieces => 'পিচ';
+
+  @override
+  String get ownerReportsColsGross => 'মুঠ ধন';
+
+  @override
+  String get ownerReportsColsDiscount => 'ৰেহাই';
+
+  @override
+  String get ownerReportsColsTaxable => 'কৰযোগ্য';
+
+  @override
+  String get ownerReportsColsTax => 'GST';
+
+  @override
+  String get ownerReportsColsTotal => 'বিলৰ ধন';
+
+  @override
+  String get ownerReportsColsCash => 'নগদ';
+
+  @override
+  String get ownerReportsColsUpi => 'UPI';
+
+  @override
+  String get ownerReportsColsCard => 'কাৰ্ড';
+
+  @override
+  String get ownerReportsColsCredit => 'ধাৰ';
+
+  @override
+  String get ownerReportsKindsInvoice => 'চালান';
+
+  @override
+  String get ownerReportsKindsBill => 'কাউণ্টাৰ বিল';
+
+  @override
+  String get ownerReportsKindsCreditNote => 'ক্ৰেডিট নোট';
+
+  @override
+  String get ownerReportsKindsCounterReturn => 'কাউণ্টাৰ ঘূৰাই দিয়া';
+
+  @override
+  String get ownerReportsSearchRegister => 'নম্বৰ বা গ্ৰাহক';
+
+  @override
+  String get ownerReportsAllKinds => 'সকলো নথি';
+
+  @override
+  String ownerReportsDocuments(String n) {
+    return 'নথি: $n';
+  }
+
+  @override
+  String get ownerReportsRegisterHint =>
+      'ঘূৰাই দিয়া মাইনাছ শাৰীত। ৰঙীন শাৰীত ৰেহাই আছিল; কটা শাৰী বাতিল, মুঠত ধৰা হোৱা নাই।';
+
+  @override
+  String get ownerReportsCompareLastYear => 'যোৱা বছৰৰ সৈতে তুলনা';
+
+  @override
+  String get ownerReportsThisPeriod => 'এই সময়';
+
+  @override
+  String get ownerReportsSameLastYear => 'যোৱা বছৰৰ একে সময়';
+
+  @override
+  String get ownerReportsChange => 'সলনি';
+
+  @override
+  String get ownerReportsErrorsInvalidPeriod => 'আৰম্ভণিৰ তাৰিখ শেষৰ পিছত।';
+
+  @override
+  String get ownerReportsWithMaterials => 'কাপোৰ আৰু ট্ৰিমসহ';
 
   @override
   String get fyTitle => 'বিত্তীয় বৰ্ষ';

@@ -125,6 +125,9 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
   {
     title: "reports",
     items: [
+      { href: "/reports/sales-register", key: "salesRegister", icon: ReceiptText, permission: "reports.view" },
+      { href: "/reports/colour-size", key: "colourSize", icon: Shirt, permission: "reports.view" },
+      { href: "/reports/stock-ageing", key: "stockAgeing", icon: Hourglass, permission: "reports.view" },
       { href: "/reports/receivables", key: "receivables", icon: HandCoins, permission: "reports.view" },
       { href: "/reports/interest", key: "interest", icon: Percent, permission: "reports.view" },
       { href: "/reports/payables", key: "payables", icon: Wallet, permission: "reports.view" },

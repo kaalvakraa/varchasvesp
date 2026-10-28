@@ -636,6 +636,15 @@ class AppLocalizationsMl extends AppLocalizations {
   String get navInsights => 'ബിസിനസ് വിശകലനം';
 
   @override
+  String get navSalesRegister => 'വിൽപ്പന രജിസ്റ്റർ';
+
+  @override
+  String get navColourSize => 'നിറം-സൈസ് റിപ്പോർട്ട്';
+
+  @override
+  String get navStockAgeing => 'സ്റ്റോക്ക് പഴക്കം';
+
+  @override
   String dashboardGreeting(String name) {
     return 'നമസ്കാരം, $name';
   }
@@ -2836,6 +2845,250 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get reportsErrorsUnknownFilter => 'ആ ഫിൽറ്റർ ഇവിടെ ലഭ്യമല്ല.';
+
+  @override
+  String get ownerReportsColourSizeTitle => 'നിറവും സൈസും റിപ്പോർട്ട്';
+
+  @override
+  String get ownerReportsColourSizeSubtitle =>
+      'ഓരോ ഡിസൈനും നിറവും സൈസും ഗ്രിഡായി, സ്റ്റോക്കോ വിറ്റ പീസുകളോ സഹിതം.';
+
+  @override
+  String get ownerReportsAgeingTitle =>
+      'സ്റ്റോക്ക് പഴക്കവും നീങ്ങാത്ത സ്റ്റോക്കും';
+
+  @override
+  String get ownerReportsAgeingSubtitle =>
+      'ഇന്നത്തെ സ്റ്റോക്ക് എത്ര കാലമായി ഉണ്ട് (ആദ്യം വന്നത് ആദ്യം വിൽക്കുന്നു), എന്താണ് വിൽപ്പന നിലച്ചത്.';
+
+  @override
+  String get ownerReportsRegisterTitle => 'വിൽപ്പന രജിസ്റ്റർ';
+
+  @override
+  String get ownerReportsRegisterSubtitle =>
+      'കാലയളവിലെ ഓരോ ഇൻവോയ്സും കൗണ്ടർ ബില്ലും തിരിച്ചുനൽകലും, പണമടച്ച രീതി സഹിതം.';
+
+  @override
+  String get ownerReportsDesign => 'ഡിസൈൻ';
+
+  @override
+  String get ownerReportsName => 'പേര്';
+
+  @override
+  String get ownerReportsBrand => 'ബ്രാൻഡ്';
+
+  @override
+  String get ownerReportsColour => 'നിറം';
+
+  @override
+  String get ownerReportsSize => 'സൈസ്';
+
+  @override
+  String get ownerReportsSold => 'വിറ്റത്';
+
+  @override
+  String get ownerReportsStock => 'സ്റ്റോക്ക്';
+
+  @override
+  String get ownerReportsSales => 'വിൽപ്പന';
+
+  @override
+  String get ownerReportsReportType => 'കാണിക്കുക';
+
+  @override
+  String get ownerReportsFrom => 'മുതൽ';
+
+  @override
+  String get ownerReportsTo => 'വരെ';
+
+  @override
+  String get ownerReportsAsOf => 'ഈ തീയതിയിൽ';
+
+  @override
+  String get ownerReportsStore => 'ഗോഡൗൺ';
+
+  @override
+  String get ownerReportsAllStores => 'ഞങ്ങളുടെ എല്ലാ ഗോഡൗണുകളും';
+
+  @override
+  String get ownerReportsAllBrands => 'എല്ലാ ബ്രാൻഡുകളും';
+
+  @override
+  String get ownerReportsCategory => 'വിഭാഗം';
+
+  @override
+  String get ownerReportsAllCategories => 'എല്ലാ വിഭാഗങ്ങളും';
+
+  @override
+  String get ownerReportsSearchDesign => 'ഡിസൈൻ നമ്പർ അല്ലെങ്കിൽ പേര്';
+
+  @override
+  String ownerReportsTotalSold(String n) {
+    return 'വിറ്റ പീസുകൾ: $n';
+  }
+
+  @override
+  String ownerReportsTotalStock(String n) {
+    return 'സ്റ്റോക്കിൽ പീസുകൾ: $n';
+  }
+
+  @override
+  String get ownerReportsExcel => 'Excel';
+
+  @override
+  String ownerReportsMrp(String v) {
+    return 'MRP $v';
+  }
+
+  @override
+  String get ownerReportsTotal => 'ആകെ';
+
+  @override
+  String get ownerReportsNoPhoto => 'ഫോട്ടോ ഇല്ല';
+
+  @override
+  String get ownerReportsNothing => 'ഈ തിരഞ്ഞെടുപ്പുകൾക്ക് ഒന്നുമില്ല.';
+
+  @override
+  String get ownerReportsItem => 'ഇനം';
+
+  @override
+  String get ownerReportsValue => 'മൂല്യം';
+
+  @override
+  String get ownerReportsDeadAfter => 'നീങ്ങാത്തത് എപ്പോൾ';
+
+  @override
+  String ownerReportsDeadAfterDays(String n) {
+    return 'നീങ്ങാത്തത്: $n ദിവസം വിൽപ്പനയില്ല';
+  }
+
+  @override
+  String get ownerReportsOnlyDead => 'നീങ്ങാത്ത സ്റ്റോക്ക് മാത്രം';
+
+  @override
+  String ownerReportsByAge(String v, String n) {
+    return 'പഴക്കം തിരിച്ച് സ്റ്റോക്ക്: $v, $n പീസ്';
+  }
+
+  @override
+  String ownerReportsDeadTitle(String n) {
+    return 'നീങ്ങാത്ത സ്റ്റോക്ക് ($n ദിവസം വിൽപ്പനയില്ല)';
+  }
+
+  @override
+  String ownerReportsDeadDetail(String items, String qty) {
+    return 'ഇനങ്ങൾ: $items, പീസുകൾ: $qty';
+  }
+
+  @override
+  String get ownerReportsDeadHint =>
+      'കിഴിവ്, വിതരണക്കാരന് തിരിച്ചുനൽകൽ, അല്ലെങ്കിൽ മറ്റൊരു ഗോഡൗണിലേക്ക് മാറ്റാൻ പറ്റിയവ.';
+
+  @override
+  String get ownerReportsDead => 'നീങ്ങാത്തത്';
+
+  @override
+  String get ownerReportsLastSold => 'അവസാന വിൽപ്പന';
+
+  @override
+  String get ownerReportsIdleDays => 'വിൽപ്പനയില്ലാത്ത ദിവസങ്ങൾ';
+
+  @override
+  String ownerReportsIdle(String date, String n) {
+    return '$date ($n ദിവസം മുമ്പ്)';
+  }
+
+  @override
+  String get ownerReportsNeverSold => 'ഒരിക്കലും വിറ്റിട്ടില്ല';
+
+  @override
+  String get ownerReportsDate => 'തീയതി';
+
+  @override
+  String get ownerReportsNumber => 'നമ്പർ';
+
+  @override
+  String get ownerReportsKind => 'രേഖ';
+
+  @override
+  String get ownerReportsParty => 'ഉപഭോക്താവ്';
+
+  @override
+  String get ownerReportsColsPieces => 'പീസ്';
+
+  @override
+  String get ownerReportsColsGross => 'മൊത്തം';
+
+  @override
+  String get ownerReportsColsDiscount => 'കിഴിവ്';
+
+  @override
+  String get ownerReportsColsTaxable => 'നികുതി ബാധകം';
+
+  @override
+  String get ownerReportsColsTax => 'GST';
+
+  @override
+  String get ownerReportsColsTotal => 'ബിൽ തുക';
+
+  @override
+  String get ownerReportsColsCash => 'പണം';
+
+  @override
+  String get ownerReportsColsUpi => 'UPI';
+
+  @override
+  String get ownerReportsColsCard => 'കാർഡ്';
+
+  @override
+  String get ownerReportsColsCredit => 'അക്കൗണ്ടിൽ';
+
+  @override
+  String get ownerReportsKindsInvoice => 'ഇൻവോയ്സ്';
+
+  @override
+  String get ownerReportsKindsBill => 'കൗണ്ടർ ബിൽ';
+
+  @override
+  String get ownerReportsKindsCreditNote => 'ക്രെഡിറ്റ് നോട്ട്';
+
+  @override
+  String get ownerReportsKindsCounterReturn => 'കൗണ്ടർ തിരിച്ചുനൽകൽ';
+
+  @override
+  String get ownerReportsSearchRegister => 'നമ്പർ അല്ലെങ്കിൽ ഉപഭോക്താവ്';
+
+  @override
+  String get ownerReportsAllKinds => 'എല്ലാ രേഖകളും';
+
+  @override
+  String ownerReportsDocuments(String n) {
+    return 'രേഖകൾ: $n';
+  }
+
+  @override
+  String get ownerReportsRegisterHint =>
+      'തിരിച്ചുനൽകലുകൾ മൈനസ് വരികളായി കാണിക്കുന്നു. നിറമുള്ള വരികളിൽ കിഴിവുണ്ടായിരുന്നു; വെട്ടിയ വരികൾ റദ്ദാക്കിയതാണ്, ആകെയിൽ ഇല്ല.';
+
+  @override
+  String get ownerReportsCompareLastYear => 'കഴിഞ്ഞ വർഷവുമായി താരതമ്യം';
+
+  @override
+  String get ownerReportsThisPeriod => 'ഈ കാലയളവ്';
+
+  @override
+  String get ownerReportsSameLastYear => 'കഴിഞ്ഞ വർഷം ഇതേ കാലയളവ്';
+
+  @override
+  String get ownerReportsChange => 'മാറ്റം';
+
+  @override
+  String get ownerReportsErrorsInvalidPeriod =>
+      'ആരംഭ തീയതി അവസാനത്തിന് ശേഷമാണ്.';
+
+  @override
+  String get ownerReportsWithMaterials => 'തുണിയും ട്രിമ്മുകളും ഉൾപ്പെടെ';
 
   @override
   String get fyTitle => 'സാമ്പത്തിക വർഷങ്ങൾ';

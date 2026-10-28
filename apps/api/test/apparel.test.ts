@@ -700,6 +700,23 @@ describe("business intelligence", () => {
     expect(r.lastYear).toEqual({ from: "2025-04-01", to: `${Number(to.slice(0, 4)) - 1}${to.slice(4)}` });
     expect((await t.call(c, "GET", `/analytics/insights?from=${to}&to=${from}`)).body.error).toBe("invalid_period");
   });
+
+  it("gives the colour-size matrix, stock ageing with dead stock, and a sales register that agrees with the insights", async () => {
+    const to = businessDate();
+    const m = await get(`/reports/colour-size?type=stock&asOf=${to}`);
+    const kurta = m.groups.find((g: { code: string }) => g.code === "KT-101");
+    expect(kurta.sizes.slice(0, 4)).toEqual(["S", "M", "L", "XL"]); // in size-scale order
+    for (const g of m.groups) expect(g.total).toBe(g.rows.reduce((s: number, r: { total: number }) => s + r.total, 0));
+    expect((await get(`/reports/colour-size?type=sales&from=2026-04-01&to=${to}`)).type).toBe("sales");
+    const a = await get(`/reports/stock-ageing?asOf=${to}&deadDays=30`);
+    expect(a.buckets).toHaveLength(7);
+    expect(a.buckets.reduce((s: number, b: { qty: string }) => s + Number(b.qty), 0)).toBe(Number(a.total.qty));
+    expect(a.dead.items).toBe(a.rows.filter((r: { dead: boolean }) => r.dead).length);
+    const reg = await get(`/reports/sales-register?from=2026-04-01&to=${to}`);
+    const ins = await get(`/analytics/insights?from=2026-04-01&to=${to}`);
+    expect(reg.totals.count).toBeGreaterThan(0);
+    expect(Number(reg.totals.taxable)).toBeCloseTo(Number(ins.kpis.sales), 0);
+  });
 });
 
 describe("other units", () => {

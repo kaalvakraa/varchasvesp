@@ -227,15 +227,17 @@ item links to the exact record).
 - [ ] R3 Stock counts and losses: count sheets by location, brand or design, blind counts, mobile
       scanning, count variance approval; damage and loss with reason codes, evidence and approval
       limits; physical verification any time; stock audit report.
-- [ ] R4 Stock and sales reports: daily and monthly sales and stock registers; colour-size matrix
+- [~] R4 Stock and sales reports. Done (30 Oct 2026, demo-first): colour-size matrix of stock or sales
+      with photos (hover to enlarge), stock ageing first in first out with dead stock, sales register with
+      payment split and totals, all exportable to Excel. Still to do: daily and monthly sales and stock registers; colour-size matrix
       report (stock or sales) with thumbnails; stock ageing with graph; moving, slow and non-moving;
       dead stock tracer; stock ratio (cover, sell-through, size availability); month and year
       comparisons; sales against purchase comparison; vendor analysis (price, lead time promised and
       actual, fill rate, returns, defects); sales profit by item, design, brand and party; pending and
       order backlog reports; hourly and time-of-day sales.
-- [ ] R5 Accounting report parity: cash flow statement grouped like the balance sheet; previous-year
-      and compare-to-last-year columns on trial balance, trading account, profit and loss and balance
-      sheet; opening trial balance; % of total; group-wise, with-account and main-account views;
+- [~] R5 Accounting report parity. Done: compare to last year on profit and loss. Still to do: cash flow
+      statement grouped like the balance sheet; compare-to-last-year columns on trial balance, trading
+      account and balance sheet; opening trial balance; % of total; group-wise, with-account and main-account views;
       vertical view; ledger with previous year, book, month and date-wise views and pending
       transactions; bill-wise outstanding that opens the invoice's items; TCS report.
 - [ ] R6 Chain stores: branch-wise distribution of new stock (allocation by expected demand, ratio or

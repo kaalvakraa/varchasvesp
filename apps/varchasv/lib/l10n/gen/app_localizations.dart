@@ -1318,6 +1318,24 @@ abstract class AppLocalizations {
   /// **'Business insights'**
   String get navInsights;
 
+  /// No description provided for @navSalesRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales register'**
+  String get navSalesRegister;
+
+  /// No description provided for @navColourSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour-size report'**
+  String get navColourSize;
+
+  /// No description provided for @navStockAgeing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock ageing'**
+  String get navStockAgeing;
+
   /// No description provided for @dashboardGreeting.
   ///
   /// In en, this message translates to:
@@ -5325,6 +5343,444 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That filter isn\'t available here.'**
   String get reportsErrorsUnknownFilter;
+
+  /// No description provided for @ownerReportsColourSizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour and size report'**
+  String get ownerReportsColourSizeTitle;
+
+  /// No description provided for @ownerReportsColourSizeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Each design as a grid of colours and sizes, with stock or pieces sold.'**
+  String get ownerReportsColourSizeSubtitle;
+
+  /// No description provided for @ownerReportsAgeingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock ageing and dead stock'**
+  String get ownerReportsAgeingTitle;
+
+  /// No description provided for @ownerReportsAgeingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How long today\'s stock has been with you (oldest received sells first), and what has stopped selling.'**
+  String get ownerReportsAgeingSubtitle;
+
+  /// No description provided for @ownerReportsRegisterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales register'**
+  String get ownerReportsRegisterTitle;
+
+  /// No description provided for @ownerReportsRegisterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every invoice, counter bill and return in the period, with how each was paid.'**
+  String get ownerReportsRegisterSubtitle;
+
+  /// No description provided for @ownerReportsDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get ownerReportsDesign;
+
+  /// No description provided for @ownerReportsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get ownerReportsName;
+
+  /// No description provided for @ownerReportsBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand'**
+  String get ownerReportsBrand;
+
+  /// No description provided for @ownerReportsColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get ownerReportsColour;
+
+  /// No description provided for @ownerReportsSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get ownerReportsSize;
+
+  /// No description provided for @ownerReportsSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get ownerReportsSold;
+
+  /// No description provided for @ownerReportsStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get ownerReportsStock;
+
+  /// No description provided for @ownerReportsSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get ownerReportsSales;
+
+  /// No description provided for @ownerReportsReportType.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get ownerReportsReportType;
+
+  /// No description provided for @ownerReportsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get ownerReportsFrom;
+
+  /// No description provided for @ownerReportsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get ownerReportsTo;
+
+  /// No description provided for @ownerReportsAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'As of'**
+  String get ownerReportsAsOf;
+
+  /// No description provided for @ownerReportsStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Store'**
+  String get ownerReportsStore;
+
+  /// No description provided for @ownerReportsAllStores.
+  ///
+  /// In en, this message translates to:
+  /// **'All our stores'**
+  String get ownerReportsAllStores;
+
+  /// No description provided for @ownerReportsAllBrands.
+  ///
+  /// In en, this message translates to:
+  /// **'All brands'**
+  String get ownerReportsAllBrands;
+
+  /// No description provided for @ownerReportsCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get ownerReportsCategory;
+
+  /// No description provided for @ownerReportsAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get ownerReportsAllCategories;
+
+  /// No description provided for @ownerReportsSearchDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design no. or name'**
+  String get ownerReportsSearchDesign;
+
+  /// No description provided for @ownerReportsTotalSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces sold: {n}'**
+  String ownerReportsTotalSold(String n);
+
+  /// No description provided for @ownerReportsTotalStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces in stock: {n}'**
+  String ownerReportsTotalStock(String n);
+
+  /// No description provided for @ownerReportsExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel'**
+  String get ownerReportsExcel;
+
+  /// No description provided for @ownerReportsMrp.
+  ///
+  /// In en, this message translates to:
+  /// **'MRP {v}'**
+  String ownerReportsMrp(String v);
+
+  /// No description provided for @ownerReportsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get ownerReportsTotal;
+
+  /// No description provided for @ownerReportsNoPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo'**
+  String get ownerReportsNoPhoto;
+
+  /// No description provided for @ownerReportsNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to show for these choices.'**
+  String get ownerReportsNothing;
+
+  /// No description provided for @ownerReportsItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get ownerReportsItem;
+
+  /// No description provided for @ownerReportsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get ownerReportsValue;
+
+  /// No description provided for @ownerReportsDeadAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Dead after'**
+  String get ownerReportsDeadAfter;
+
+  /// No description provided for @ownerReportsDeadAfterDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Dead: no sale for {n} days'**
+  String ownerReportsDeadAfterDays(String n);
+
+  /// No description provided for @ownerReportsOnlyDead.
+  ///
+  /// In en, this message translates to:
+  /// **'Only dead stock'**
+  String get ownerReportsOnlyDead;
+
+  /// No description provided for @ownerReportsByAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock by age: {v}, {n} pieces'**
+  String ownerReportsByAge(String v, String n);
+
+  /// No description provided for @ownerReportsDeadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dead stock (no sale for {n} days)'**
+  String ownerReportsDeadTitle(String n);
+
+  /// No description provided for @ownerReportsDeadDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Items: {items}, pieces: {qty}'**
+  String ownerReportsDeadDetail(String items, String qty);
+
+  /// No description provided for @ownerReportsDeadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Candidates for a markdown, a return to the supplier or a transfer to another store.'**
+  String get ownerReportsDeadHint;
+
+  /// No description provided for @ownerReportsDead.
+  ///
+  /// In en, this message translates to:
+  /// **'dead'**
+  String get ownerReportsDead;
+
+  /// No description provided for @ownerReportsLastSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sold'**
+  String get ownerReportsLastSold;
+
+  /// No description provided for @ownerReportsIdleDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days without a sale'**
+  String get ownerReportsIdleDays;
+
+  /// No description provided for @ownerReportsIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} ({n} days ago)'**
+  String ownerReportsIdle(String date, String n);
+
+  /// No description provided for @ownerReportsNeverSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Never sold'**
+  String get ownerReportsNeverSold;
+
+  /// No description provided for @ownerReportsDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get ownerReportsDate;
+
+  /// No description provided for @ownerReportsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'No.'**
+  String get ownerReportsNumber;
+
+  /// No description provided for @ownerReportsKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get ownerReportsKind;
+
+  /// No description provided for @ownerReportsParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get ownerReportsParty;
+
+  /// No description provided for @ownerReportsColsPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Pcs'**
+  String get ownerReportsColsPieces;
+
+  /// No description provided for @ownerReportsColsGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross'**
+  String get ownerReportsColsGross;
+
+  /// No description provided for @ownerReportsColsDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get ownerReportsColsDiscount;
+
+  /// No description provided for @ownerReportsColsTaxable.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxable'**
+  String get ownerReportsColsTaxable;
+
+  /// No description provided for @ownerReportsColsTax.
+  ///
+  /// In en, this message translates to:
+  /// **'GST'**
+  String get ownerReportsColsTax;
+
+  /// No description provided for @ownerReportsColsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill amount'**
+  String get ownerReportsColsTotal;
+
+  /// No description provided for @ownerReportsColsCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get ownerReportsColsCash;
+
+  /// No description provided for @ownerReportsColsUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get ownerReportsColsUpi;
+
+  /// No description provided for @ownerReportsColsCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get ownerReportsColsCard;
+
+  /// No description provided for @ownerReportsColsCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'On account'**
+  String get ownerReportsColsCredit;
+
+  /// No description provided for @ownerReportsKindsInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get ownerReportsKindsInvoice;
+
+  /// No description provided for @ownerReportsKindsBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter bill'**
+  String get ownerReportsKindsBill;
+
+  /// No description provided for @ownerReportsKindsCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note'**
+  String get ownerReportsKindsCreditNote;
+
+  /// No description provided for @ownerReportsKindsCounterReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter return'**
+  String get ownerReportsKindsCounterReturn;
+
+  /// No description provided for @ownerReportsSearchRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Number or customer'**
+  String get ownerReportsSearchRegister;
+
+  /// No description provided for @ownerReportsAllKinds.
+  ///
+  /// In en, this message translates to:
+  /// **'All documents'**
+  String get ownerReportsAllKinds;
+
+  /// No description provided for @ownerReportsDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents: {n}'**
+  String ownerReportsDocuments(String n);
+
+  /// No description provided for @ownerReportsRegisterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns show as minus rows. Shaded rows had a discount; struck-through rows were cancelled and are left out of the totals.'**
+  String get ownerReportsRegisterHint;
+
+  /// No description provided for @ownerReportsCompareLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare to last year'**
+  String get ownerReportsCompareLastYear;
+
+  /// No description provided for @ownerReportsThisPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'This period'**
+  String get ownerReportsThisPeriod;
+
+  /// No description provided for @ownerReportsSameLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Same period last year'**
+  String get ownerReportsSameLastYear;
+
+  /// No description provided for @ownerReportsChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get ownerReportsChange;
+
+  /// No description provided for @ownerReportsErrorsInvalidPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'The start date is after the end date.'**
+  String get ownerReportsErrorsInvalidPeriod;
+
+  /// No description provided for @ownerReportsWithMaterials.
+  ///
+  /// In en, this message translates to:
+  /// **'Include fabric and trims'**
+  String get ownerReportsWithMaterials;
 
   /// No description provided for @fyTitle.
   ///

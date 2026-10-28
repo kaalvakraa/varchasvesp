@@ -634,6 +634,15 @@ class AppLocalizationsBn extends AppLocalizations {
   String get navInsights => 'ব্যবসার বিশ্লেষণ';
 
   @override
+  String get navSalesRegister => 'বিক্রির রেজিস্টার';
+
+  @override
+  String get navColourSize => 'রং-সাইজ রিপোর্ট';
+
+  @override
+  String get navStockAgeing => 'স্টকের বয়স';
+
+  @override
   String dashboardGreeting(String name) {
     return 'নমস্কার, $name';
   }
@@ -2802,6 +2811,248 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get reportsErrorsUnknownFilter => 'এখানে সেই ফিল্টার চলে না।';
+
+  @override
+  String get ownerReportsColourSizeTitle => 'রং ও সাইজ রিপোর্ট';
+
+  @override
+  String get ownerReportsColourSizeSubtitle =>
+      'প্রতিটি ডিজাইন রং ও সাইজের গ্রিডে, স্টক বা বিক্রি পিস সহ।';
+
+  @override
+  String get ownerReportsAgeingTitle => 'স্টকের বয়স ও অচল স্টক';
+
+  @override
+  String get ownerReportsAgeingSubtitle =>
+      'আজকের স্টক কতদিন আছে (আগে আসা আগে বিক্রি), আর কী বিক্রি বন্ধ হয়েছে।';
+
+  @override
+  String get ownerReportsRegisterTitle => 'বিক্রির রেজিস্টার';
+
+  @override
+  String get ownerReportsRegisterSubtitle =>
+      'সময়ের প্রতিটি ইনভয়েস, কাউন্টার বিল ও ফেরত, কীভাবে দেওয়া হয়েছে সহ।';
+
+  @override
+  String get ownerReportsDesign => 'ডিজাইন';
+
+  @override
+  String get ownerReportsName => 'নাম';
+
+  @override
+  String get ownerReportsBrand => 'ব্র্যান্ড';
+
+  @override
+  String get ownerReportsColour => 'রং';
+
+  @override
+  String get ownerReportsSize => 'সাইজ';
+
+  @override
+  String get ownerReportsSold => 'বিক্রি';
+
+  @override
+  String get ownerReportsStock => 'স্টক';
+
+  @override
+  String get ownerReportsSales => 'বিক্রি';
+
+  @override
+  String get ownerReportsReportType => 'দেখান';
+
+  @override
+  String get ownerReportsFrom => 'থেকে';
+
+  @override
+  String get ownerReportsTo => 'পর্যন্ত';
+
+  @override
+  String get ownerReportsAsOf => 'এই তারিখে';
+
+  @override
+  String get ownerReportsStore => 'গুদাম';
+
+  @override
+  String get ownerReportsAllStores => 'আমাদের সব গুদাম';
+
+  @override
+  String get ownerReportsAllBrands => 'সব ব্র্যান্ড';
+
+  @override
+  String get ownerReportsCategory => 'বিভাগ';
+
+  @override
+  String get ownerReportsAllCategories => 'সব বিভাগ';
+
+  @override
+  String get ownerReportsSearchDesign => 'ডিজাইন নং বা নাম';
+
+  @override
+  String ownerReportsTotalSold(String n) {
+    return 'বিক্রি পিস: $n';
+  }
+
+  @override
+  String ownerReportsTotalStock(String n) {
+    return 'স্টকে পিস: $n';
+  }
+
+  @override
+  String get ownerReportsExcel => 'Excel';
+
+  @override
+  String ownerReportsMrp(String v) {
+    return 'MRP $v';
+  }
+
+  @override
+  String get ownerReportsTotal => 'মোট';
+
+  @override
+  String get ownerReportsNoPhoto => 'ছবি নেই';
+
+  @override
+  String get ownerReportsNothing => 'এই বাছাইয়ে কিছু নেই।';
+
+  @override
+  String get ownerReportsItem => 'আইটেম';
+
+  @override
+  String get ownerReportsValue => 'মূল্য';
+
+  @override
+  String get ownerReportsDeadAfter => 'অচল কখন';
+
+  @override
+  String ownerReportsDeadAfterDays(String n) {
+    return 'অচল: $n দিন বিক্রি নেই';
+  }
+
+  @override
+  String get ownerReportsOnlyDead => 'শুধু অচল স্টক';
+
+  @override
+  String ownerReportsByAge(String v, String n) {
+    return 'বয়স অনুযায়ী স্টক: $v, $n পিস';
+  }
+
+  @override
+  String ownerReportsDeadTitle(String n) {
+    return 'অচল স্টক ($n দিন বিক্রি নেই)';
+  }
+
+  @override
+  String ownerReportsDeadDetail(String items, String qty) {
+    return 'আইটেম: $items, পিস: $qty';
+  }
+
+  @override
+  String get ownerReportsDeadHint =>
+      'ছাড়, সরবরাহকারীকে ফেরত বা অন্য গুদামে পাঠানোর যোগ্য।';
+
+  @override
+  String get ownerReportsDead => 'অচল';
+
+  @override
+  String get ownerReportsLastSold => 'শেষ বিক্রি';
+
+  @override
+  String get ownerReportsIdleDays => 'বিক্রিহীন দিন';
+
+  @override
+  String ownerReportsIdle(String date, String n) {
+    return '$date ($n দিন আগে)';
+  }
+
+  @override
+  String get ownerReportsNeverSold => 'কখনো বিক্রি হয়নি';
+
+  @override
+  String get ownerReportsDate => 'তারিখ';
+
+  @override
+  String get ownerReportsNumber => 'নং';
+
+  @override
+  String get ownerReportsKind => 'নথি';
+
+  @override
+  String get ownerReportsParty => 'গ্রাহক';
+
+  @override
+  String get ownerReportsColsPieces => 'পিস';
+
+  @override
+  String get ownerReportsColsGross => 'মোট অঙ্ক';
+
+  @override
+  String get ownerReportsColsDiscount => 'ছাড়';
+
+  @override
+  String get ownerReportsColsTaxable => 'করযোগ্য';
+
+  @override
+  String get ownerReportsColsTax => 'GST';
+
+  @override
+  String get ownerReportsColsTotal => 'বিলের অঙ্ক';
+
+  @override
+  String get ownerReportsColsCash => 'নগদ';
+
+  @override
+  String get ownerReportsColsUpi => 'UPI';
+
+  @override
+  String get ownerReportsColsCard => 'কার্ড';
+
+  @override
+  String get ownerReportsColsCredit => 'বাকি';
+
+  @override
+  String get ownerReportsKindsInvoice => 'ইনভয়েস';
+
+  @override
+  String get ownerReportsKindsBill => 'কাউন্টার বিল';
+
+  @override
+  String get ownerReportsKindsCreditNote => 'ক্রেডিট নোট';
+
+  @override
+  String get ownerReportsKindsCounterReturn => 'কাউন্টার ফেরত';
+
+  @override
+  String get ownerReportsSearchRegister => 'নম্বর বা গ্রাহক';
+
+  @override
+  String get ownerReportsAllKinds => 'সব নথি';
+
+  @override
+  String ownerReportsDocuments(String n) {
+    return 'নথি: $n';
+  }
+
+  @override
+  String get ownerReportsRegisterHint =>
+      'ফেরত মাইনাস সারিতে। রঙিন সারিতে ছাড় ছিল; কাটা সারি বাতিল, মোটে ধরা হয়নি।';
+
+  @override
+  String get ownerReportsCompareLastYear => 'গত বছরের সঙ্গে তুলনা';
+
+  @override
+  String get ownerReportsThisPeriod => 'এই সময়';
+
+  @override
+  String get ownerReportsSameLastYear => 'গত বছরের একই সময়';
+
+  @override
+  String get ownerReportsChange => 'পরিবর্তন';
+
+  @override
+  String get ownerReportsErrorsInvalidPeriod => 'শুরুর তারিখ শেষের পরে।';
+
+  @override
+  String get ownerReportsWithMaterials => 'কাপড় ও ট্রিম সহ';
 
   @override
   String get fyTitle => 'আর্থিক বছর';

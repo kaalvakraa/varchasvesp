@@ -635,6 +635,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navInsights => 'Business insights';
 
   @override
+  String get navSalesRegister => 'Sales register';
+
+  @override
+  String get navColourSize => 'Colour-size report';
+
+  @override
+  String get navStockAgeing => 'Stock ageing';
+
+  @override
   String dashboardGreeting(String name) {
     return 'Namaste, $name';
   }
@@ -2827,6 +2836,249 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportsErrorsUnknownFilter => 'That filter isn\'t available here.';
+
+  @override
+  String get ownerReportsColourSizeTitle => 'Colour and size report';
+
+  @override
+  String get ownerReportsColourSizeSubtitle =>
+      'Each design as a grid of colours and sizes, with stock or pieces sold.';
+
+  @override
+  String get ownerReportsAgeingTitle => 'Stock ageing and dead stock';
+
+  @override
+  String get ownerReportsAgeingSubtitle =>
+      'How long today\'s stock has been with you (oldest received sells first), and what has stopped selling.';
+
+  @override
+  String get ownerReportsRegisterTitle => 'Sales register';
+
+  @override
+  String get ownerReportsRegisterSubtitle =>
+      'Every invoice, counter bill and return in the period, with how each was paid.';
+
+  @override
+  String get ownerReportsDesign => 'Design';
+
+  @override
+  String get ownerReportsName => 'Name';
+
+  @override
+  String get ownerReportsBrand => 'Brand';
+
+  @override
+  String get ownerReportsColour => 'Colour';
+
+  @override
+  String get ownerReportsSize => 'Size';
+
+  @override
+  String get ownerReportsSold => 'Sold';
+
+  @override
+  String get ownerReportsStock => 'Stock';
+
+  @override
+  String get ownerReportsSales => 'Sales';
+
+  @override
+  String get ownerReportsReportType => 'Show';
+
+  @override
+  String get ownerReportsFrom => 'From';
+
+  @override
+  String get ownerReportsTo => 'To';
+
+  @override
+  String get ownerReportsAsOf => 'As of';
+
+  @override
+  String get ownerReportsStore => 'Store';
+
+  @override
+  String get ownerReportsAllStores => 'All our stores';
+
+  @override
+  String get ownerReportsAllBrands => 'All brands';
+
+  @override
+  String get ownerReportsCategory => 'Category';
+
+  @override
+  String get ownerReportsAllCategories => 'All categories';
+
+  @override
+  String get ownerReportsSearchDesign => 'Design no. or name';
+
+  @override
+  String ownerReportsTotalSold(String n) {
+    return 'Pieces sold: $n';
+  }
+
+  @override
+  String ownerReportsTotalStock(String n) {
+    return 'Pieces in stock: $n';
+  }
+
+  @override
+  String get ownerReportsExcel => 'Excel';
+
+  @override
+  String ownerReportsMrp(String v) {
+    return 'MRP $v';
+  }
+
+  @override
+  String get ownerReportsTotal => 'Total';
+
+  @override
+  String get ownerReportsNoPhoto => 'No photo';
+
+  @override
+  String get ownerReportsNothing => 'Nothing to show for these choices.';
+
+  @override
+  String get ownerReportsItem => 'Item';
+
+  @override
+  String get ownerReportsValue => 'Value';
+
+  @override
+  String get ownerReportsDeadAfter => 'Dead after';
+
+  @override
+  String ownerReportsDeadAfterDays(String n) {
+    return 'Dead: no sale for $n days';
+  }
+
+  @override
+  String get ownerReportsOnlyDead => 'Only dead stock';
+
+  @override
+  String ownerReportsByAge(String v, String n) {
+    return 'Stock by age: $v, $n pieces';
+  }
+
+  @override
+  String ownerReportsDeadTitle(String n) {
+    return 'Dead stock (no sale for $n days)';
+  }
+
+  @override
+  String ownerReportsDeadDetail(String items, String qty) {
+    return 'Items: $items, pieces: $qty';
+  }
+
+  @override
+  String get ownerReportsDeadHint =>
+      'Candidates for a markdown, a return to the supplier or a transfer to another store.';
+
+  @override
+  String get ownerReportsDead => 'dead';
+
+  @override
+  String get ownerReportsLastSold => 'Last sold';
+
+  @override
+  String get ownerReportsIdleDays => 'Days without a sale';
+
+  @override
+  String ownerReportsIdle(String date, String n) {
+    return '$date ($n days ago)';
+  }
+
+  @override
+  String get ownerReportsNeverSold => 'Never sold';
+
+  @override
+  String get ownerReportsDate => 'Date';
+
+  @override
+  String get ownerReportsNumber => 'No.';
+
+  @override
+  String get ownerReportsKind => 'Document';
+
+  @override
+  String get ownerReportsParty => 'Customer';
+
+  @override
+  String get ownerReportsColsPieces => 'Pcs';
+
+  @override
+  String get ownerReportsColsGross => 'Gross';
+
+  @override
+  String get ownerReportsColsDiscount => 'Discount';
+
+  @override
+  String get ownerReportsColsTaxable => 'Taxable';
+
+  @override
+  String get ownerReportsColsTax => 'GST';
+
+  @override
+  String get ownerReportsColsTotal => 'Bill amount';
+
+  @override
+  String get ownerReportsColsCash => 'Cash';
+
+  @override
+  String get ownerReportsColsUpi => 'UPI';
+
+  @override
+  String get ownerReportsColsCard => 'Card';
+
+  @override
+  String get ownerReportsColsCredit => 'On account';
+
+  @override
+  String get ownerReportsKindsInvoice => 'Invoice';
+
+  @override
+  String get ownerReportsKindsBill => 'Counter bill';
+
+  @override
+  String get ownerReportsKindsCreditNote => 'Credit note';
+
+  @override
+  String get ownerReportsKindsCounterReturn => 'Counter return';
+
+  @override
+  String get ownerReportsSearchRegister => 'Number or customer';
+
+  @override
+  String get ownerReportsAllKinds => 'All documents';
+
+  @override
+  String ownerReportsDocuments(String n) {
+    return 'Documents: $n';
+  }
+
+  @override
+  String get ownerReportsRegisterHint =>
+      'Returns show as minus rows. Shaded rows had a discount; struck-through rows were cancelled and are left out of the totals.';
+
+  @override
+  String get ownerReportsCompareLastYear => 'Compare to last year';
+
+  @override
+  String get ownerReportsThisPeriod => 'This period';
+
+  @override
+  String get ownerReportsSameLastYear => 'Same period last year';
+
+  @override
+  String get ownerReportsChange => 'Change';
+
+  @override
+  String get ownerReportsErrorsInvalidPeriod =>
+      'The start date is after the end date.';
+
+  @override
+  String get ownerReportsWithMaterials => 'Include fabric and trims';
 
   @override
   String get fyTitle => 'Financial years';

@@ -635,6 +635,15 @@ class AppLocalizationsOr extends AppLocalizations {
   String get navInsights => 'ବ୍ୟବସାୟ ବିଶ୍ଳେଷଣ';
 
   @override
+  String get navSalesRegister => 'ବିକ୍ରି ରେଜିଷ୍ଟର';
+
+  @override
+  String get navColourSize => 'ରଙ୍ଗ-ସାଇଜ ରିପୋର୍ଟ';
+
+  @override
+  String get navStockAgeing => 'ଷ୍ଟକ ବୟସ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'ନମସ୍କାର, $name';
   }
@@ -2812,6 +2821,248 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get reportsErrorsUnknownFilter => 'ସେହି ଫିଲ୍ଟର ଏଠାରେ ଉପଲବ୍ଧ ନାହିଁ।';
+
+  @override
+  String get ownerReportsColourSizeTitle => 'ରଙ୍ଗ ଓ ସାଇଜ ରିପୋର୍ଟ';
+
+  @override
+  String get ownerReportsColourSizeSubtitle =>
+      'ପ୍ରତ୍ୟେକ ଡିଜାଇନ ରଙ୍ଗ ଓ ସାଇଜ ଗ୍ରିଡରେ, ଷ୍ଟକ କିମ୍ବା ବିକ୍ରି ପିସ ସହ।';
+
+  @override
+  String get ownerReportsAgeingTitle => 'ଷ୍ଟକ ବୟସ ଓ ଅଚଳ ଷ୍ଟକ';
+
+  @override
+  String get ownerReportsAgeingSubtitle =>
+      'ଆଜିର ଷ୍ଟକ କେତେ ଦିନରୁ ଅଛି (ଆଗ ଆସିଥିବା ଆଗ ବିକ୍ରି), ଏବଂ କଣ ବିକ୍ରି ବନ୍ଦ ହୋଇଛି।';
+
+  @override
+  String get ownerReportsRegisterTitle => 'ବିକ୍ରି ରେଜିଷ୍ଟର';
+
+  @override
+  String get ownerReportsRegisterSubtitle =>
+      'ସମୟର ପ୍ରତ୍ୟେକ ଇନଭଏସ, କାଉଣ୍ଟର ବିଲ ଓ ଫେରସ୍ତ, ଦେୟ ପ୍ରଣାଳୀ ସହ।';
+
+  @override
+  String get ownerReportsDesign => 'ଡିଜାଇନ';
+
+  @override
+  String get ownerReportsName => 'ନାମ';
+
+  @override
+  String get ownerReportsBrand => 'ବ୍ରାଣ୍ଡ';
+
+  @override
+  String get ownerReportsColour => 'ରଙ୍ଗ';
+
+  @override
+  String get ownerReportsSize => 'ସାଇଜ';
+
+  @override
+  String get ownerReportsSold => 'ବିକ୍ରି';
+
+  @override
+  String get ownerReportsStock => 'ଷ୍ଟକ';
+
+  @override
+  String get ownerReportsSales => 'ବିକ୍ରି';
+
+  @override
+  String get ownerReportsReportType => 'ଦେଖାନ୍ତୁ';
+
+  @override
+  String get ownerReportsFrom => 'ରୁ';
+
+  @override
+  String get ownerReportsTo => 'ପର୍ଯ୍ୟନ୍ତ';
+
+  @override
+  String get ownerReportsAsOf => 'ଏହି ତାରିଖରେ';
+
+  @override
+  String get ownerReportsStore => 'ଗୋଦାମ';
+
+  @override
+  String get ownerReportsAllStores => 'ଆମର ସମସ୍ତ ଗୋଦାମ';
+
+  @override
+  String get ownerReportsAllBrands => 'ସମସ୍ତ ବ୍ରାଣ୍ଡ';
+
+  @override
+  String get ownerReportsCategory => 'ଶ୍ରେଣୀ';
+
+  @override
+  String get ownerReportsAllCategories => 'ସମସ୍ତ ଶ୍ରେଣୀ';
+
+  @override
+  String get ownerReportsSearchDesign => 'ଡିଜାଇନ ନଂ କିମ୍ବା ନାମ';
+
+  @override
+  String ownerReportsTotalSold(String n) {
+    return 'ବିକ୍ରି ପିସ: $n';
+  }
+
+  @override
+  String ownerReportsTotalStock(String n) {
+    return 'ଷ୍ଟକରେ ପିସ: $n';
+  }
+
+  @override
+  String get ownerReportsExcel => 'Excel';
+
+  @override
+  String ownerReportsMrp(String v) {
+    return 'MRP $v';
+  }
+
+  @override
+  String get ownerReportsTotal => 'ମୋଟ';
+
+  @override
+  String get ownerReportsNoPhoto => 'ଫଟୋ ନାହିଁ';
+
+  @override
+  String get ownerReportsNothing => 'ଏହି ଚୟନ ପାଇଁ କିଛି ନାହିଁ।';
+
+  @override
+  String get ownerReportsItem => 'ସାମଗ୍ରୀ';
+
+  @override
+  String get ownerReportsValue => 'ମୂଲ୍ୟ';
+
+  @override
+  String get ownerReportsDeadAfter => 'ଅଚଳ କେବେ';
+
+  @override
+  String ownerReportsDeadAfterDays(String n) {
+    return 'ଅଚଳ: $n ଦିନ ବିକ୍ରି ନାହିଁ';
+  }
+
+  @override
+  String get ownerReportsOnlyDead => 'କେବଳ ଅଚଳ ଷ୍ଟକ';
+
+  @override
+  String ownerReportsByAge(String v, String n) {
+    return 'ବୟସ ଅନୁସାରେ ଷ୍ଟକ: $v, $n ପିସ';
+  }
+
+  @override
+  String ownerReportsDeadTitle(String n) {
+    return 'ଅଚଳ ଷ୍ଟକ ($n ଦିନ ବିକ୍ରି ନାହିଁ)';
+  }
+
+  @override
+  String ownerReportsDeadDetail(String items, String qty) {
+    return 'ସାମଗ୍ରୀ: $items, ପିସ: $qty';
+  }
+
+  @override
+  String get ownerReportsDeadHint =>
+      'ରିହାତି, ଯୋଗାଣକାରୀଙ୍କୁ ଫେରସ୍ତ କିମ୍ବା ଅନ୍ୟ ଗୋଦାମକୁ ପଠାଇବା ଯୋଗ୍ୟ।';
+
+  @override
+  String get ownerReportsDead => 'ଅଚଳ';
+
+  @override
+  String get ownerReportsLastSold => 'ଶେଷ ବିକ୍ରି';
+
+  @override
+  String get ownerReportsIdleDays => 'ବିକ୍ରିହୀନ ଦିନ';
+
+  @override
+  String ownerReportsIdle(String date, String n) {
+    return '$date ($n ଦିନ ପୂର୍ବେ)';
+  }
+
+  @override
+  String get ownerReportsNeverSold => 'କେବେ ବିକ୍ରି ହୋଇନି';
+
+  @override
+  String get ownerReportsDate => 'ତାରିଖ';
+
+  @override
+  String get ownerReportsNumber => 'ନଂ';
+
+  @override
+  String get ownerReportsKind => 'ଦଲିଲ';
+
+  @override
+  String get ownerReportsParty => 'ଗ୍ରାହକ';
+
+  @override
+  String get ownerReportsColsPieces => 'ପିସ';
+
+  @override
+  String get ownerReportsColsGross => 'ମୋଟ ରାଶି';
+
+  @override
+  String get ownerReportsColsDiscount => 'ରିହାତି';
+
+  @override
+  String get ownerReportsColsTaxable => 'କରଯୋଗ୍ୟ';
+
+  @override
+  String get ownerReportsColsTax => 'GST';
+
+  @override
+  String get ownerReportsColsTotal => 'ବିଲ ରାଶି';
+
+  @override
+  String get ownerReportsColsCash => 'ନଗଦ';
+
+  @override
+  String get ownerReportsColsUpi => 'UPI';
+
+  @override
+  String get ownerReportsColsCard => 'କାର୍ଡ';
+
+  @override
+  String get ownerReportsColsCredit => 'ଧାର';
+
+  @override
+  String get ownerReportsKindsInvoice => 'ଇନଭଏସ';
+
+  @override
+  String get ownerReportsKindsBill => 'କାଉଣ୍ଟର ବିଲ';
+
+  @override
+  String get ownerReportsKindsCreditNote => 'କ୍ରେଡିଟ ନୋଟ';
+
+  @override
+  String get ownerReportsKindsCounterReturn => 'କାଉଣ୍ଟର ଫେରସ୍ତ';
+
+  @override
+  String get ownerReportsSearchRegister => 'ନମ୍ବର କିମ୍ବା ଗ୍ରାହକ';
+
+  @override
+  String get ownerReportsAllKinds => 'ସମସ୍ତ ଦଲିଲ';
+
+  @override
+  String ownerReportsDocuments(String n) {
+    return 'ଦଲିଲ: $n';
+  }
+
+  @override
+  String get ownerReportsRegisterHint =>
+      'ଫେରସ୍ତ ମାଇନସ ଧାଡ଼ିରେ। ରଙ୍ଗୀନ ଧାଡ଼ିରେ ରିହାତି ଥିଲା; କଟା ଧାଡ଼ି ବାତିଲ, ମୋଟରେ ନାହିଁ।';
+
+  @override
+  String get ownerReportsCompareLastYear => 'ଗତ ବର୍ଷ ସହ ତୁଳନା';
+
+  @override
+  String get ownerReportsThisPeriod => 'ଏହି ସମୟ';
+
+  @override
+  String get ownerReportsSameLastYear => 'ଗତ ବର୍ଷ ସେହି ସମୟ';
+
+  @override
+  String get ownerReportsChange => 'ପରିବର୍ତ୍ତନ';
+
+  @override
+  String get ownerReportsErrorsInvalidPeriod => 'ଆରମ୍ଭ ତାରିଖ ଶେଷ ପରେ।';
+
+  @override
+  String get ownerReportsWithMaterials => 'କପଡ଼ା ଓ ଟ୍ରିମ ସହ';
 
   @override
   String get fyTitle => 'ଆର୍ଥିକ ବର୍ଷ';

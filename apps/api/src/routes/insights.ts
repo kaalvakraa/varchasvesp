@@ -3,11 +3,12 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { PERIOD_PRESETS, businessDate } from "@varchasv/domain";
 import { badRequest } from "../lib/errors.js";
-import { can, requireTenant } from "../plugins/auth.js";
+import { can, canAny, requireTenant } from "../plugins/auth.js";
 import { anomalies, dashboard, fyToDate } from "../services/analytics.js";
 import { ask, assistantTools } from "../services/assistant.js";
 import { readPurchaseBill } from "../services/billreader.js";
 import { insights } from "../services/insights.js";
+import { colourSizeMatrix, salesRegister, stockAgeing } from "../services/ownerreports.js";
 import { DATASETS, deleteReport, describeDatasets, listReports, reportCsv, runReport, saveReport } from "../services/reportbuilder.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -40,6 +41,26 @@ export async function insightRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const q = z.object({ from: IsoDate.default(`${t.slice(0, 7)}-01`), to: IsoDate.default(t) }).parse(req.query);
     if (q.from > q.to) throw badRequest("invalid_period");
     return run(req, (tx) => insights(tx, q.from, q.to));
+  });
+  // Owner reports: the colour-size matrix, stock ageing with dead stock, and the sales register.
+  app.get("/reports/colour-size", { preHandler: canAny("inventory.view", "reports.view") }, async (req) => {
+    const t = today();
+    const q = z.object({
+      type: z.enum(["stock", "sales"]).default("stock"), asOf: IsoDate.default(t), from: IsoDate.default(`${t.slice(0, 7)}-01`), to: IsoDate.default(t),
+      warehouseId: z.uuid().optional(), brand: z.string().trim().max(60).optional(), category: z.string().trim().max(60).optional(),
+      season: z.string().trim().max(60).optional(), q: z.string().trim().max(60).optional(),
+    }).parse(req.query);
+    return run(req, (tx) => colourSizeMatrix(tx, q));
+  });
+  app.get("/reports/stock-ageing", { preHandler: canAny("inventory.view", "reports.view") }, async (req) => {
+    const q = z.object({ asOf: IsoDate.default(today), deadDays: z.coerce.number().int().min(15).max(730).default(90), all: z.enum(["1", "0"]).optional() }).parse(req.query);
+    return run(req, (tx) => stockAgeing(tx, q.asOf, q.deadDays, q.all === "1"));
+  });
+  app.get("/reports/sales-register", { preHandler: canAny("sales.view", "reports.view") }, async (req) => {
+    const t = today();
+    const q = z.object({ from: IsoDate.default(`${t.slice(0, 7)}-01`), to: IsoDate.default(t) }).parse(req.query);
+    if (q.from > q.to) throw badRequest("invalid_period");
+    return run(req, (tx) => salesRegister(tx, q.from, q.to));
   });
   app.get("/analytics/checks", { preHandler: can("reports.view") }, async (req) => {
     const d = fyToDate(today());

@@ -242,6 +242,9 @@
   "navConsignment": "Consignment",
   "navCatalogue": "Image catalogue",
   "navInsights": "Business insights",
+  "navSalesRegister": "Sales register",
+  "navColourSize": "Colour-size report",
+  "navStockAgeing": "Stock ageing",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -1245,6 +1248,151 @@
   "reportsErrorsInvalidWeekday": "Choose a day of the week.",
   "reportsErrorsInvalidDay": "Choose a day from 1 to 28.",
   "reportsErrorsUnknownFilter": "That filter isn't available here.",
+  "ownerReportsColourSizeTitle": "Colour and size report",
+  "ownerReportsColourSizeSubtitle": "Each design as a grid of colours and sizes, with stock or pieces sold.",
+  "ownerReportsAgeingTitle": "Stock ageing and dead stock",
+  "ownerReportsAgeingSubtitle": "How long today's stock has been with you (oldest received sells first), and what has stopped selling.",
+  "ownerReportsRegisterTitle": "Sales register",
+  "ownerReportsRegisterSubtitle": "Every invoice, counter bill and return in the period, with how each was paid.",
+  "ownerReportsDesign": "Design",
+  "ownerReportsName": "Name",
+  "ownerReportsBrand": "Brand",
+  "ownerReportsColour": "Colour",
+  "ownerReportsSize": "Size",
+  "ownerReportsSold": "Sold",
+  "ownerReportsStock": "Stock",
+  "ownerReportsSales": "Sales",
+  "ownerReportsReportType": "Show",
+  "ownerReportsFrom": "From",
+  "ownerReportsTo": "To",
+  "ownerReportsAsOf": "As of",
+  "ownerReportsStore": "Store",
+  "ownerReportsAllStores": "All our stores",
+  "ownerReportsAllBrands": "All brands",
+  "ownerReportsCategory": "Category",
+  "ownerReportsAllCategories": "All categories",
+  "ownerReportsSearchDesign": "Design no. or name",
+  "ownerReportsTotalSold": "Pieces sold: {n}",
+  "@ownerReportsTotalSold": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerReportsTotalStock": "Pieces in stock: {n}",
+  "@ownerReportsTotalStock": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerReportsExcel": "Excel",
+  "ownerReportsMrp": "MRP {v}",
+  "@ownerReportsMrp": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerReportsTotal": "Total",
+  "ownerReportsNoPhoto": "No photo",
+  "ownerReportsNothing": "Nothing to show for these choices.",
+  "ownerReportsItem": "Item",
+  "ownerReportsValue": "Value",
+  "ownerReportsDeadAfter": "Dead after",
+  "ownerReportsDeadAfterDays": "Dead: no sale for {n} days",
+  "@ownerReportsDeadAfterDays": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerReportsOnlyDead": "Only dead stock",
+  "ownerReportsByAge": "Stock by age: {v}, {n} pieces",
+  "@ownerReportsByAge": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerReportsDeadTitle": "Dead stock (no sale for {n} days)",
+  "@ownerReportsDeadTitle": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerReportsDeadDetail": "Items: {items}, pieces: {qty}",
+  "@ownerReportsDeadDetail": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerReportsDeadHint": "Candidates for a markdown, a return to the supplier or a transfer to another store.",
+  "ownerReportsDead": "dead",
+  "ownerReportsLastSold": "Last sold",
+  "ownerReportsIdleDays": "Days without a sale",
+  "ownerReportsIdle": "{date} ({n} days ago)",
+  "@ownerReportsIdle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerReportsNeverSold": "Never sold",
+  "ownerReportsDate": "Date",
+  "ownerReportsNumber": "No.",
+  "ownerReportsKind": "Document",
+  "ownerReportsParty": "Customer",
+  "ownerReportsColsPieces": "Pcs",
+  "ownerReportsColsGross": "Gross",
+  "ownerReportsColsDiscount": "Discount",
+  "ownerReportsColsTaxable": "Taxable",
+  "ownerReportsColsTax": "GST",
+  "ownerReportsColsTotal": "Bill amount",
+  "ownerReportsColsCash": "Cash",
+  "ownerReportsColsUpi": "UPI",
+  "ownerReportsColsCard": "Card",
+  "ownerReportsColsCredit": "On account",
+  "ownerReportsKindsInvoice": "Invoice",
+  "ownerReportsKindsBill": "Counter bill",
+  "ownerReportsKindsCreditNote": "Credit note",
+  "ownerReportsKindsCounterReturn": "Counter return",
+  "ownerReportsSearchRegister": "Number or customer",
+  "ownerReportsAllKinds": "All documents",
+  "ownerReportsDocuments": "Documents: {n}",
+  "@ownerReportsDocuments": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerReportsRegisterHint": "Returns show as minus rows. Shaded rows had a discount; struck-through rows were cancelled and are left out of the totals.",
+  "ownerReportsCompareLastYear": "Compare to last year",
+  "ownerReportsThisPeriod": "This period",
+  "ownerReportsSameLastYear": "Same period last year",
+  "ownerReportsChange": "Change",
+  "ownerReportsErrorsInvalidPeriod": "The start date is after the end date.",
+  "ownerReportsWithMaterials": "Include fabric and trims",
   "fyTitle": "Financial years",
   "fySubtitle": "Lock a period once its books are final: for example after filing GST returns. Nobody can post or cancel entries on or before the lock date.",
   "fyYear": "Year",

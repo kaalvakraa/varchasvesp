@@ -22,7 +22,7 @@ const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:0
  * Every sale line in the period, net of returns: invoice lines less credit-note lines, and counter lines
  * less what came back on them. Taxable value; quantity only for goods.
  */
-function saleLines(companyId: string, from: string, to: string): SQL {
+export function saleLines(companyId: string, from: string, to: string): SQL {
   return sql`
     select s.date, l.item_id, l.qty, l.taxable as amount, s.salesman_id, s.customer_id, s.customer_name as party, 'invoice' as channel
     from sales_invoice_lines l join sales_invoices s on s.id = l.invoice_id
