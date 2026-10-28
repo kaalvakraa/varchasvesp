@@ -434,6 +434,47 @@ describe("gift vouchers, coupons, discount cards and referrals", () => {
   });
 });
 
+describe("returns and exchanges at the counter", () => {
+  it("takes goods back with a reason and condition, refunds or gives store credit for an exchange, and reports it", async () => {
+    const terminal = (await post("/pos/terminals", { name: "Returns counter" })).body.id;
+    await post("/pos/sessions", { terminalId: terminal, openingCash: "0" });
+    const sale = await post("/pos/bills", { terminalId: terminal, lines: [{ itemId: id.belt, qty: "3" }], payments: [{ mode: "cash", amount: "2700" }] });
+    expect(sale.status).toBe(201);
+    const bill = await get(`/pos/bills/lookup?number=${sale.body.number.toLowerCase()}`);
+    const line = bill.lines[0];
+    expect(line.returnedQty).toBe("0.0000");
+
+    // Wrong size, as good as new: cash back, belt back on the shelf.
+    const cash = await post("/pos/returns", { billId: bill.id, terminalId: terminal, refundMode: "cash", lines: [{ lineId: line.id, qty: "1", reason: "size", grade: "A" }] });
+    expect(cash.status).toBe(201);
+    expect(cash.body).toMatchObject({ total: "900.00", refundMode: "cash", voucherCode: null });
+    expect(cash.body.number).toMatch(/R\/\d{2}-\d{2}\/\d{5}$/);
+    const day = await get(`/pos/summary?date=${sale.body.date}&terminalId=${terminal}`);
+    expect(day).toMatchObject({ cash: "1800.00", returns: "900.00" });
+    expect((await post("/pos/returns", { billId: bill.id, terminalId: terminal, refundMode: "cash", lines: [{ lineId: line.id, qty: "3", reason: "size", grade: "A" }] })).body.error).toBe("over_return");
+
+    // Faulty piece swapped for another: store credit pays for the exchange, the faulty one goes to the damaged store.
+    const swap = await post("/pos/returns", { billId: bill.id, terminalId: terminal, refundMode: "voucher", lines: [{ lineId: line.id, qty: "1", reason: "defect", grade: "C" }] });
+    expect(swap.body.voucherCode).toMatch(/^[A-Z2-9]{10}$/);
+    expect(await get(`/gift-vouchers/${swap.body.voucherCode}`)).toMatchObject({ balance: "900.00", paidBy: "return", status: "active" });
+    expect((await get("/inventory/setup")).warehouses.map((w: { name: string }) => w.name)).toContain("Damaged and seconds");
+    const exchange = await post("/pos/bills", { terminalId: terminal, lines: [{ itemId: id.belt, qty: "1" }], giftVouchers: [{ code: swap.body.voucherCode, amount: "900" }], payments: [] });
+    expect(exchange.status).toBe(201);
+    expect((await get(`/pos/bills/${bill.id}`)).lines[0].returnedQty).toBe("2.0000");
+
+    const report = await get(`/pos/returns?from=${sale.body.date}&to=${sale.body.date}`);
+    expect(report.total).toBe("1800.00");
+    expect(report.byReason.map((r: { key: string }) => r.key).sort()).toEqual(["defect", "size"]);
+    expect(report.byGrade.map((r: { key: string }) => r.key).sort()).toEqual(["A", "C"]);
+
+    // GST: the returns come off the month's counter sales.
+    const [y, m] = sale.body.date.split("-");
+    const g1 = await get(`/gst/gstr1?period=${m}${y}`);
+    expect(g1.summary.posReturns).toMatchObject({ count: 2, total: "1800.00" });
+    expect(g1.json.doc_issue.doc_det.find((d: { doc_num: number }) => d.doc_num === 5).docs.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");

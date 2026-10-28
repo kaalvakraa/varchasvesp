@@ -209,7 +209,8 @@
     "interest": "Interest on overdue",
     "agents": "Agent commission",
     "targets": "Salesman targets",
-    "schemes": "Schemes and offers"
+    "schemes": "Schemes and offers",
+    "posReturns": "Returns and exchanges"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -562,6 +563,57 @@
       "winners": "Winners",
       "hint": "Every bill with a customer mobile in the period is one entry; each mobile can win once.",
       "run": "Pick winners"
+    }
+  },
+  "posReturns": {
+    "title": "Returns and exchanges",
+    "subtitle": "Take goods back against a bill. For a size or colour swap, give store credit and bill the new piece with it.",
+    "return": "Return",
+    "saved": "Return {number} saved",
+    "creditCode": "Store credit code:",
+    "exchangeNow": "Bill the exchange now",
+    "refunded": "Refunded by {mode}.",
+    "against": "Return against {number}",
+    "canReturn": "Can return",
+    "qty": "Qty back",
+    "reason": "Reason",
+    "condition": "Condition",
+    "counter": "Counter",
+    "noShift": "Open a shift at a counter first.",
+    "give": "Give back as",
+    "voucherHint": "A voucher code to pay for the exchange now or later",
+    "storeCredit": "Store credit (exchange)",
+    "about": "About {amount}",
+    "take": "Take back",
+    "number": "Return",
+    "bill": "Bill",
+    "what": "What came back",
+    "none": "No returns on this day.",
+    "byReason": "By reason",
+    "byCondition": "By condition",
+    "billNumber": "Bill number",
+    "find": "Find bill",
+    "notFound": "No bill with that number.",
+    "date": "Date",
+    "show": "Show",
+    "reasons": {
+      "size": "Size",
+      "colour": "Colour",
+      "defect": "Manufacturing defect",
+      "damaged": "Damaged",
+      "not_liked": "Did not like it",
+      "other": "Other"
+    },
+    "grades": {
+      "A": "A: as new, back on the shelf",
+      "B": "B: minor fault, sell as second",
+      "C": "C: cannot be sold"
+    },
+    "errors": {
+      "bill_void": "This bill was voided; nothing can be returned against it.",
+      "over_return": "That is more than is left to return on the line.",
+      "session_not_open": "Open a shift at this counter first.",
+      "duplicate_line": "A line is listed twice."
     }
   },
   "reports": {

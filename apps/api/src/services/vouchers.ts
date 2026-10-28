@@ -15,6 +15,15 @@ const PAID_BY = { cash: "cash", upi: "upi_clearing", card: "card_clearing" } as 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I
 const newCode = () => Array.from({ length: 10 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 
+/** A fresh code no other voucher of the company has. */
+export async function newVoucherCode(tx: Tx, companyId: string) {
+  for (;;) {
+    const code = newCode();
+    const [hit] = await tx.select({ id: tables.giftVouchers.id }).from(tables.giftVouchers).where(and(eq(tables.giftVouchers.companyId, companyId), eq(tables.giftVouchers.code, code)));
+    if (!hit) return code;
+  }
+}
+
 async function keyed(tx: Tx, company: Company, keys: string[]) {
   await ensureTemplateAccounts(tx, company.tenantId, company.id, keys);
   const rows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)

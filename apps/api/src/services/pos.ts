@@ -1,22 +1,22 @@
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, settlePayments, type LoyaltyRule, type PosPayment,
+  applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, settlePayments, type Dec, type LoyaltyRule, type PosPayment,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { assertGstr1Open } from "./filing.js";
-import { documentNumber, ensureInventory, postMoves, reverseMoves } from "./inventory.js";
+import { currentRate, documentNumber, ensureInventory, explodePacks, postMoves, reverseMoves, type Move } from "./inventory.js";
 import { saleMoves } from "./manufacturing.js";
 import { resolvedSchemes } from "./schemes.js";
-import { couponRule, recordRedemptions, takeGiftVouchers, undoPromos, usableCard, usableCoupon } from "./vouchers.js";
+import { couponRule, newVoucherCode, recordRedemptions, takeGiftVouchers, undoPromos, usableCard, usableCoupon } from "./vouchers.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
 type Terminal = typeof tables.posTerminals.$inferSelect;
 
-const POS_ACCOUNTS = ["cash", "upi_clearing", "card_clearing", "gift_vouchers", "sales", "output_cgst", "output_sgst", "output_utgst", "output_cess", "round_off", "cash_short_excess"];
+const POS_ACCOUNTS = ["cash", "upi_clearing", "card_clearing", "gift_vouchers", "sales", "sales_returns", "output_cgst", "output_sgst", "output_utgst", "output_cess", "round_off", "cash_short_excess"];
 const posError = (e: unknown): never => { throw badRequest(e instanceof Error ? e.message : "invalid_bill"); };
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -133,9 +133,13 @@ async function sessionTotals(tx: Tx, sessionId: string) {
   const bills = await tx.select().from(tables.posBills).where(and(eq(tables.posBills.sessionId, sessionId), eq(tables.posBills.status, "paid")));
   const by = (mode: string) => bills.reduce((s, b) => s.plus(b.payments.filter((p) => p.mode === mode).reduce((t, p) => t.plus(p.amount), dec(0))), dec(0));
   const change = bills.reduce((s, b) => s.plus(b.change), dec(0));
+  // Refunds for goods returned during the shift leave the drawer (or go back on UPI or card).
+  const rets = await tx.select({ mode: tables.posReturns.refundMode, total: tables.posReturns.total }).from(tables.posReturns).where(eq(tables.posReturns.sessionId, sessionId));
+  const refund = (mode: string) => rets.filter((r) => r.mode === mode).reduce((s, r) => s.plus(r.total), dec(0));
   return {
     bills: String(bills.length), total: money(bills.reduce((s, b) => s.plus(b.total), dec(0))),
-    cash: money(by("cash").minus(change)), upi: money(by("upi")), card: money(by("card")), credit: money(by("credit")),
+    cash: money(by("cash").minus(change).minus(refund("cash"))), upi: money(by("upi").minus(refund("upi"))), card: money(by("card").minus(refund("card"))), credit: money(by("credit")),
+    returns: money(rets.reduce((s, r) => s.plus(r.total), dec(0))),
   };
 }
 
@@ -409,7 +413,11 @@ export async function dailySummary(tx: Tx, date: string, terminalId?: string, co
   const company = await resolveCompany(tx, companyId);
   const bills = await tx.select().from(tables.posBills).where(and(eq(tables.posBills.companyId, company.id), eq(tables.posBills.date, date), terminalId ? eq(tables.posBills.terminalId, terminalId) : undefined));
   const paid = bills.filter((b) => b.status === "paid");
-  const byMode = (m: string) => money(paid.reduce((s, b) => s.plus(b.payments.filter((p) => p.mode === m).reduce((t, p) => t.plus(p.amount), dec(0))), dec(0)).minus(m === "cash" ? paid.reduce((s, b) => s.plus(b.change), dec(0)) : 0));
+  const rets = await tx.select({ mode: tables.posReturns.refundMode, total: tables.posReturns.total }).from(tables.posReturns)
+    .where(and(eq(tables.posReturns.companyId, company.id), eq(tables.posReturns.date, date), terminalId ? eq(tables.posReturns.terminalId, terminalId) : undefined));
+  const refunded = (m: string) => rets.filter((r) => r.mode === m).reduce((s, r) => s.plus(r.total), dec(0));
+  const byMode = (m: string) => money(paid.reduce((s, b) => s.plus(b.payments.filter((p) => p.mode === m).reduce((t, p) => t.plus(p.amount), dec(0))), dec(0))
+    .minus(m === "cash" ? paid.reduce((s, b) => s.plus(b.change), dec(0)) : 0).minus(refunded(m)));
   const rates = new Map<string, { taxable: ReturnType<typeof dec>; tax: ReturnType<typeof dec> }>();
   for (const b of paid) for (const r of b.taxByRate) {
     const cur = rates.get(r.rate) ?? { taxable: dec(0), tax: dec(0) };
@@ -420,7 +428,7 @@ export async function dailySummary(tx: Tx, date: string, terminalId?: string, co
     where l.bill_id in (${sql.join(paid.map((b) => sql`${b.id}::uuid`), sql`, `)}) group by l.name order by sum(l.total) desc limit 10`) : [];
   return {
     date, bills: paid.length, voided: bills.length - paid.length, total: money(paid.reduce((s, b) => s.plus(b.total), dec(0))),
-    discount: money(paid.reduce((s, b) => s.plus(b.discount), dec(0))),
+    discount: money(paid.reduce((s, b) => s.plus(b.discount), dec(0))), returns: money(rets.reduce((s, r) => s.plus(r.total), dec(0))),
     cash: byMode("cash"), upi: byMode("upi"), card: byMode("card"), credit: byMode("credit"),
     taxByRate: [...rates.entries()].sort((a, b) => Number(a[0]) - Number(b[0])).map(([rate, v]) => ({ rate, taxable: money(v.taxable), tax: money(v.tax) })),
     topItems: [...top].map((t) => ({ name: t.name, qty: dec(t.qty).toString(), amount: money(t.amount) })),
@@ -519,3 +527,144 @@ export async function cancelOrder(tx: Tx, actor: Actor, orderId: string) {
 }
 
 
+
+// ---- Returns and exchanges at the counter --------------------------------------------------------
+
+export const RETURN_REASONS = ["size", "colour", "defect", "damaged", "not_liked", "other"] as const;
+export const RETURN_GRADES = ["A", "B", "C"] as const;
+export const returnSeries = (t: Pick<Terminal, "code">) => ({ docType: `pos_return_${t.code}`, name: `POS returns ${t.code}`, pattern: `${t.code}R/{FY}/{SEQ:5}` });
+const DAMAGED_STORE = "Damaged and seconds";
+
+export interface ReturnInput {
+  billId: string; terminalId: string;
+  lines: { lineId: string; qty: string; reason: (typeof RETURN_REASONS)[number]; grade: (typeof RETURN_GRADES)[number] }[];
+  /** voucher: store credit as a gift voucher, which then pays for the exchange. */
+  refundMode: "cash" | "upi" | "card" | "voucher";
+}
+
+async function damagedStore(tx: Tx, company: Company) {
+  const [w] = await tx.select().from(tables.warehouses).where(and(eq(tables.warehouses.companyId, company.id), sql`lower(${tables.warehouses.name}) = ${DAMAGED_STORE.toLowerCase()}`));
+  if (w) return w.id;
+  const [n] = await tx.insert(tables.warehouses).values({ tenantId: company.tenantId, companyId: company.id, name: DAMAGED_STORE }).returning();
+  return n!.id;
+}
+
+/**
+ * Goods back against a bill: a B2C credit note at the bill's own prices and tax (a share of each line),
+ * refunded to the nearest rupee in cash, UPI or card, or as store credit. Condition A goes back to the
+ * counter's store at the cost it left at; B and C go to the damaged and seconds store.
+ */
+export async function createPosReturn(tx: Tx, actor: Actor, input: ReturnInput) {
+  const [bill] = await tx.select().from(tables.posBills).where(eq(tables.posBills.id, input.billId)).for("update");
+  if (!bill) throw notFound();
+  if (bill.status !== "paid") throw conflict("bill_void");
+  const t = await loadTerminal(tx, input.terminalId);
+  if (t.companyId !== bill.companyId) throw badRequest("unknown_terminal");
+  if (t.deviceId) throw badRequest("online_only");
+  const [session] = await tx.select().from(tables.posSessions).where(and(eq(tables.posSessions.terminalId, t.id), eq(tables.posSessions.status, "open")));
+  if (!session) throw conflict("session_not_open");
+  const company = await resolveCompany(tx, bill.companyId);
+  const date = today();
+  await assertGstr1Open(tx, company.id, date);
+  assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, date), date);
+
+  const billLines = await tx.select().from(tables.posBillLines).where(eq(tables.posBillLines.billId, bill.id)).for("update");
+  const back = input.lines.filter((l) => dec(l.qty).gt(0));
+  if (!back.length) throw badRequest("no_lines");
+  if (new Set(back.map((l) => l.lineId)).size !== back.length) throw badRequest("duplicate_line");
+  const its = await tx.select().from(tables.items).where(inArray(tables.items.id, [...new Set(billLines.map((l) => l.itemId))]));
+  const lines = back.map((r) => {
+    const l = billLines.find((x) => x.id === r.lineId);
+    if (!l) throw badRequest("unknown_bill_line");
+    if (dec(r.qty).gt(dec(l.qty).minus(l.returnedQty))) throw badRequest("over_return");
+    // The returned share of what the line was charged (its discounts and the bill's spread into it).
+    const share = dec(r.qty).div(l.qty);
+    const part = (v: string) => money(dec(v).times(share));
+    const taxable = part(l.taxable), cgst = part(l.cgst), sgst = part(l.sgst), cess = part(l.cess);
+    return {
+      line: l, item: its.find((i) => i.id === l.itemId)!, grade: r.grade,
+      row: {
+        billLineId: l.id, itemId: l.itemId, name: l.name, hsn: l.hsn, qty: dec(r.qty).toFixed(4), gstRate: l.gstRate, reason: r.reason, grade: r.grade,
+        taxable, cgst, sgst, cess, total: money(dec(taxable).plus(cgst).plus(sgst).plus(cess)),
+      },
+    };
+  });
+  const sum = (k: "taxable" | "cgst" | "sgst" | "cess" | "total") => lines.reduce((s, l) => s.plus(l.row[k]), dec(0));
+  const total = sum("total");
+  const refund = total.toDecimalPlaces(0);
+  const roundOff = refund.minus(total);
+
+  const number = await documentNumber(tx, actor, company, date, returnSeries(t));
+  const acc = await accounts(tx, company);
+  const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
+  const ut = !!findState(branch!.stateCode)?.ut;
+  const refundAcc = { cash: acc.cash!, upi: acc.upi_clearing!, card: acc.card_clearing!, voucher: acc.gift_vouchers! }[input.refundMode];
+  const vLines: { accountId: string; debit?: string; credit?: string }[] = [{ accountId: acc.sales_returns!, debit: money(sum("taxable")) }];
+  if (sum("cgst").gt(0)) vLines.push({ accountId: acc.output_cgst!, debit: money(sum("cgst")) }, { accountId: acc[ut ? "output_utgst" : "output_sgst"]!, debit: money(sum("sgst")) });
+  if (sum("cess").gt(0)) vLines.push({ accountId: acc.output_cess!, debit: money(sum("cess")) });
+  if (!roundOff.isZero()) vLines.push(roundOff.gt(0) ? { accountId: acc.round_off!, debit: money(roundOff) } : { accountId: acc.round_off!, credit: money(roundOff.abs()) });
+  vLines.push({ accountId: refundAcc, credit: money(refund) });
+  const { voucher } = await postVoucher(tx, actor, { companyId: company.id, type: "credit_note", documentNumber: number, date, narration: `Return against ${bill.number}`, lines: vLines });
+
+  let giftVoucherId: string | null = null;
+  let voucherCode: string | null = null;
+  if (input.refundMode === "voucher") {
+    voucherCode = await newVoucherCode(tx, company.id);
+    const expires = new Date(`${date}T00:00:00Z`);
+    expires.setUTCFullYear(expires.getUTCFullYear() + 1);
+    const [gv] = await tx.insert(tables.giftVouchers).values({
+      tenantId: actor.tenantId, companyId: company.id, code: voucherCode, value: money(refund), balance: money(refund), issuedOn: date, expiresOn: expires.toISOString().slice(0, 10),
+      paidBy: "return", customerPhone: bill.customerPhone, customerName: bill.customerName, voucherId: voucher.id, createdBy: actor.userId,
+    }).returning();
+    giftVoucherId = gv!.id;
+  }
+  const [ret] = await tx.insert(tables.posReturns).values({
+    tenantId: actor.tenantId, companyId: company.id, terminalId: t.id, sessionId: session.id, billId: bill.id, number, date, lines: lines.map((l) => l.row),
+    taxable: money(sum("taxable")), cgst: money(sum("cgst")), sgst: money(sum("sgst")), cess: money(sum("cess")), roundOff: money(roundOff), total: money(refund),
+    refundMode: input.refundMode, giftVoucherId, voucherId: voucher.id, createdBy: actor.userId,
+  }).returning();
+
+  // Stock back: good pieces to the counter's store, the rest to the damaged and seconds store, at the cost they left at.
+  const damaged = lines.some((l) => l.grade !== "A" && l.item.kind === "goods" && !l.item.recipeOnSale) ? await damagedStore(tx, company) : null;
+  const moves = await explodePacks(tx, lines.filter((l) => l.item.kind === "goods" && !l.item.recipeOnSale)
+    .map((l): Move => ({ itemId: l.item.id, warehouseId: l.grade === "A" ? t.warehouseId : damaged!, date, qtyIn: l.row.qty })));
+  for (const m of moves) {
+    const [out] = await tx.select({ rate: tables.stockLedger.rate }).from(tables.stockLedger)
+      .where(and(eq(tables.stockLedger.sourceType, "pos_bill"), eq(tables.stockLedger.sourceId, bill.id), eq(tables.stockLedger.itemId, m.itemId))).limit(1);
+    m.rate = out?.rate ?? (await currentRate(tx, company, m.itemId, t.warehouseId, date));
+  }
+  await postMoves(tx, company, "pos_return", ret!.id, moves);
+  for (const l of lines) await tx.update(tables.posBillLines).set({ returnedQty: sql`${tables.posBillLines.returnedQty} + ${l.row.qty}` }).where(eq(tables.posBillLines.id, l.line.id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "pos_return", entityId: ret!.id, after: { number, bill: bill.number, total: ret!.total, refundMode: input.refundMode }, ip: actor.ip });
+  return { ...ret!, voucherCode };
+}
+
+/** A bill by its printed number, with how much of each line can still come back. */
+export async function billByNumber(tx: Tx, number: string, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const [b] = await tx.select({ id: tables.posBills.id }).from(tables.posBills).where(and(eq(tables.posBills.companyId, company.id), sql`upper(${tables.posBills.number}) = ${number.trim().toUpperCase()}`));
+  if (!b) throw notFound();
+  return getBill(tx, b.id);
+}
+
+/** Returns over a period, with counts by reason and condition. */
+export async function listReturns(tx: Tx, q: { from: string; to: string }, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const rows = await tx.select({ r: tables.posReturns, bill: tables.posBills.number }).from(tables.posReturns)
+    .innerJoin(tables.posBills, eq(tables.posBills.id, tables.posReturns.billId))
+    .where(and(eq(tables.posReturns.companyId, company.id), gte(tables.posReturns.date, q.from), sql`${tables.posReturns.date} <= ${q.to}::date`))
+    .orderBy(desc(tables.posReturns.createdAt));
+  const tally = (k: "reason" | "grade") => {
+    const m = new Map<string, { qty: Dec; value: Dec }>();
+    for (const { r } of rows) for (const l of r.lines) {
+      const cur = m.get(l[k]) ?? { qty: dec(0), value: dec(0) };
+      m.set(l[k], { qty: cur.qty.plus(l.qty), value: cur.value.plus(l.total) });
+    }
+    return [...m.entries()].map(([key, v]) => ({ key, qty: v.qty.toString(), value: money(v.value) })).sort((a, b) => Number(b.value) - Number(a.value));
+  };
+  return {
+    from: q.from, to: q.to, total: money(rows.reduce((s, x) => s.plus(x.r.total), dec(0))),
+    byReason: tally("reason"), byGrade: tally("grade"),
+    returns: rows.map((x) => ({ ...x.r, billNumber: x.bill })),
+  };
+}

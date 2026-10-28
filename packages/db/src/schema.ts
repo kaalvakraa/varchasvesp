@@ -1647,7 +1647,39 @@ export const posBillLines = pgTable("pos_bill_lines", {
   sgst: moneyCol("sgst").notNull().default("0"),
   cess: moneyCol("cess").notNull().default("0"),
   total: moneyCol("total").notNull(),
+  returnedQty: qtyCol("returned_qty").notNull().default("0"),
 });
+
+/**
+ * Goods brought back to the counter against a bill: each line with its reason and condition (A back on
+ * the shelf, B and C to the damaged and seconds store), refunded in cash, UPI or card or as store credit
+ * (a gift voucher, which is how an exchange for another size or colour is paid). A B2C credit note.
+ */
+export const posReturns = pgTable("pos_returns", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  terminalId: uuid("terminal_id").notNull().references(() => posTerminals.id),
+  sessionId: uuid("session_id").references(() => posSessions.id),
+  billId: uuid("bill_id").notNull().references(() => posBills.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  lines: jsonb("lines").$type<{
+    billLineId: string; itemId: string; name: string; hsn: string | null; qty: string; gstRate: string; reason: string; grade: string;
+    taxable: string; cgst: string; sgst: string; cess: string; total: string;
+  }[]>().notNull(),
+  taxable: moneyCol("taxable").notNull(),
+  cgst: moneyCol("cgst").notNull().default("0"),
+  sgst: moneyCol("sgst").notNull().default("0"),
+  cess: moneyCol("cess").notNull().default("0"),
+  roundOff: moneyCol("round_off").notNull().default("0"),
+  total: moneyCol("total").notNull(),
+  refundMode: varchar("refund_mode", { length: 8 }).notNull(), // cash | upi | card | voucher
+  giftVoucherId: uuid("gift_voucher_id").references(() => giftVouchers.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("pos_returns_number").on(t.companyId, t.number), index("pos_returns_date").on(t.companyId, t.date), index("pos_returns_bill").on(t.billId)]);
 
 /** Tables protected by row-level security on tenant_id. `tenants` itself is protected on id. */
 // ---- Files (receipts and other attachments) ----------------------------------------------------------
@@ -2098,7 +2130,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "pos_tables", "pos_orders", "kots", "loyalty_members", "pos_bills", "pos_bill_lines", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
+  "pos_settings", "pos_terminals", "pos_sessions", "pos_tables", "pos_orders", "kots", "loyalty_members", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

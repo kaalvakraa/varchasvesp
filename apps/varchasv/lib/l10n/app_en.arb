@@ -238,6 +238,7 @@
   "navAgents": "Agent commission",
   "navTargets": "Salesman targets",
   "navSchemes": "Schemes and offers",
+  "navPosReturns": "Returns and exchanges",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -681,6 +682,77 @@
   "vouchersDrawWinners": "Winners",
   "vouchersDrawHint": "Every bill with a customer mobile in the period is one entry; each mobile can win once.",
   "vouchersDrawRun": "Pick winners",
+  "posReturnsTitle": "Returns and exchanges",
+  "posReturnsSubtitle": "Take goods back against a bill. For a size or colour swap, give store credit and bill the new piece with it.",
+  "posReturnsReturn": "Return",
+  "posReturnsSaved": "Return {number} saved",
+  "@posReturnsSaved": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "posReturnsCreditCode": "Store credit code:",
+  "posReturnsExchangeNow": "Bill the exchange now",
+  "posReturnsRefunded": "Refunded by {mode}.",
+  "@posReturnsRefunded": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "posReturnsAgainst": "Return against {number}",
+  "@posReturnsAgainst": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "posReturnsCanReturn": "Can return",
+  "posReturnsQty": "Qty back",
+  "posReturnsReason": "Reason",
+  "posReturnsCondition": "Condition",
+  "posReturnsCounter": "Counter",
+  "posReturnsNoShift": "Open a shift at a counter first.",
+  "posReturnsGive": "Give back as",
+  "posReturnsVoucherHint": "A voucher code to pay for the exchange now or later",
+  "posReturnsStoreCredit": "Store credit (exchange)",
+  "posReturnsAbout": "About {amount}",
+  "@posReturnsAbout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "posReturnsTake": "Take back",
+  "posReturnsNumber": "Return",
+  "posReturnsBill": "Bill",
+  "posReturnsWhat": "What came back",
+  "posReturnsNone": "No returns on this day.",
+  "posReturnsByReason": "By reason",
+  "posReturnsByCondition": "By condition",
+  "posReturnsBillNumber": "Bill number",
+  "posReturnsFind": "Find bill",
+  "posReturnsNotFound": "No bill with that number.",
+  "posReturnsDate": "Date",
+  "posReturnsShow": "Show",
+  "posReturnsReasonsSize": "Size",
+  "posReturnsReasonsColour": "Colour",
+  "posReturnsReasonsDefect": "Manufacturing defect",
+  "posReturnsReasonsDamaged": "Damaged",
+  "posReturnsReasonsNotLiked": "Did not like it",
+  "posReturnsReasonsOther": "Other",
+  "posReturnsGradesA": "A: as new, back on the shelf",
+  "posReturnsGradesB": "B: minor fault, sell as second",
+  "posReturnsGradesC": "C: cannot be sold",
+  "posReturnsErrorsBillVoid": "This bill was voided; nothing can be returned against it.",
+  "posReturnsErrorsOverReturn": "That is more than is left to return on the line.",
+  "posReturnsErrorsSessionNotOpen": "Open a shift at this counter first.",
+  "posReturnsErrorsDuplicateLine": "A line is listed twice.",
   "reportsParticulars": "Particulars",
   "reportsTradingIncome": "Sales & direct income",
   "reportsTradingExpense": "Purchases & direct expenses",

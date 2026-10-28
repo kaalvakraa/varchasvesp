@@ -80,6 +80,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: "/pos/tables", key: "posTables", icon: UtensilsCrossed, permission: "sales.create" },
       { href: "/pos/kitchen", key: "posKitchen", icon: ChefHat, permission: "sales.view" },
       { href: "/pos/bills", key: "posBills", icon: ScrollText, permission: "sales.view" },
+      { href: "/pos/returns", key: "posReturns", icon: Undo2, permission: "sales.view" },
       { href: "/pos/schemes", key: "schemes", icon: TicketPercent, permission: "sales.view" },
       { href: "/pos/vouchers", key: "vouchers", icon: Gift, permission: "sales.view" },
     ],

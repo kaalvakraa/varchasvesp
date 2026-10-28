@@ -109,7 +109,7 @@ export function OpenShift({ terminal }: { terminal: Terminal }) {
   );
 }
 
-export function Billing({ terminals, items, settings, customers }: { terminals: Terminal[]; items: PosItem[]; settings: PosSettings; customers: { id: string; name: string; nameHi: string | null }[] }) {
+export function Billing({ terminals, items, settings, customers, voucher }: { terminals: Terminal[]; items: PosItem[]; settings: PosSettings; customers: { id: string; name: string; nameHi: string | null }[]; voucher?: string | undefined }) {
   const t = useTranslations();
   const { terminal, usable, choose } = useTerminal(terminals);
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -148,7 +148,7 @@ export function Billing({ terminals, items, settings, customers }: { terminals: 
             <h2 className="font-semibold">{t("pos.billing.cart")}</h2>
             <CartTable lines={cart} items={items} onChange={setCart} />
             {cart.length ? (
-              <Checkout key={round} lines={cart} items={items} settings={settings} customers={customers}
+              <Checkout key={round} lines={cart} items={items} settings={settings} customers={customers} voucherCode={round === 0 ? voucher : undefined}
                 submit={(body) => api<Bill>("/pos/bills", { body: { ...body, terminalId: terminal.id, lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty })) } })}
                 onDone={(b) => { setDone(b); setRound(round + 1); }} />
             ) : null}

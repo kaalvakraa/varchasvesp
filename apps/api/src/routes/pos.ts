@@ -5,6 +5,7 @@ import { can, requireTenant } from "../plugins/auth.js";
 import {
   addKot, billOrder, cancelOrder, closeSession, createBill, dailySummary, getBill, getOrder, getSession, kitchenQueue, listBills, listTables, listTerminals,
   loyaltyMember, openOrder, openSession, posSettings, savePosSettings, saveTable, saveTerminal, setKotStatus, voidBill,
+  billByNumber, createPosReturn, listReturns, RETURN_GRADES, RETURN_REASONS,
 } from "../services/pos.js";
 import { resolveCompany } from "../services/accounting.js";
 import { listSchemes, resolvedSchemes, saveScheme } from "../services/schemes.js";
@@ -90,6 +91,23 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/pos/bills", { preHandler: can("sales.view") }, async (req) => {
     const q = z.object({ date: IsoDate.optional(), terminalId: z.uuid().optional(), sessionId: z.uuid().optional() }).parse(req.query);
     return run(req, (tx) => listBills(tx, q));
+  });
+  app.get("/pos/bills/lookup", { preHandler: can("sales.view") }, async (req) => {
+    const { number } = z.object({ number: z.string().trim().min(3).max(16) }).parse(req.query);
+    return run(req, (tx) => billByNumber(tx, number));
+  });
+  // Returns and exchanges: goods back against a bill, refunded or given as store credit.
+  app.post("/pos/returns", { preHandler: can("sales.create") }, async (req, reply) => {
+    const body = z.object({
+      billId: z.uuid(), terminalId: z.uuid(), refundMode: z.enum(["cash", "upi", "card", "voucher"]),
+      lines: z.array(z.object({ lineId: z.uuid(), qty: Qty, reason: z.enum(RETURN_REASONS), grade: z.enum(RETURN_GRADES) })).min(1).max(300),
+    }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => createPosReturn(tx, a, body)));
+  });
+  app.get("/pos/returns", { preHandler: can("sales.view") }, async (req) => {
+    const q = z.object({ from: IsoDate.optional(), to: IsoDate.optional() }).parse(req.query);
+    const today = new Date().toISOString().slice(0, 10);
+    return run(req, (tx) => listReturns(tx, { from: q.from ?? today, to: q.to ?? today }));
   });
   app.get("/pos/bills/:id", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => getBill(tx, IdParam.parse(req.params).id)));
   app.post("/pos/bills", { preHandler: can("sales.create") }, async (req, reply) => {

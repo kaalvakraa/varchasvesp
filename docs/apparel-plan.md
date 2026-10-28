@@ -59,7 +59,13 @@ Status key: [ ] to do, [~] in progress, [x] done.
       promoDiscounts in packages/domain so the screen and the server agree. Referral points for the
       member who brings a new one. Lucky draws among the period's bills with a mobile, one win per
       mobile. Online counters only; the offline counter refuses them.
-- [ ] B3 Exchange with size or colour swap at the counter; return reasons and condition grade.
+- [x] B3 Returns and exchanges at the counter: lines back against a bill (up to what is left) with a
+      reason (size, colour, defect, damaged, did not like, other) and a condition grade (A back on the
+      shelf at the cost it left at; B and C to a "Damaged and seconds" store). A B2C credit note at the
+      bill's own prices and tax, refunded to the rupee in cash, UPI or card, or as store credit (a gift
+      voucher) that pays for the size or colour swap on the next bill. Refunds come out of the shift's
+      cash; returns come off GSTR-1 B2CS and the B2C HSN summary, count as credit notes in documents
+      issued, and reduce GSTR-3B. Returns page with counts by reason and condition.
 - [ ] B4 Alterations (against a bill or manual): karigar issue and receipt, trial and delivery
       dates, labour rate, alteration report; repairs.
 - [ ] B5 Tailoring (made to order): customer measurements with photo, order advance, process-wise

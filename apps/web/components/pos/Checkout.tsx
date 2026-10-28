@@ -101,8 +101,8 @@ export const addToCart = (lines: CartLine[], itemId: string) => {
  * Totals, customer, loyalty and split payment for a bill. It works the bill out with the same
  * domain function the server uses, then sends the bill; the server's figures are the ones kept.
  */
-export function Checkout({ lines, items, settings, customers, submit, onDone }: {
-  lines: CartLine[]; items: PosItem[]; settings: PosSettings; customers: Customer[];
+export function Checkout({ lines, items, settings, customers, submit, onDone, voucherCode: initialVoucher }: {
+  lines: CartLine[]; items: PosItem[]; settings: PosSettings; customers: Customer[]; voucherCode?: string | undefined;
   submit: (body: Record<string, unknown>) => Promise<Bill>; onDone: (b: Bill) => void;
 }) {
   const t = useTranslations();
@@ -123,7 +123,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
   const [coupon, setCoupon] = useState<(CouponRule & { code: string }) | null>(null);
   const [card, setCard] = useState<{ number: string; holder: string; pct: string } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
-  const [voucherCode, setVoucherCode] = useState("");
+  const [voucherCode, setVoucherCode] = useState(initialVoucher ?? "");
   const [vouchers, setVouchers] = useState<{ code: string; amount: string; balance: string }[]>([]);
   const [referredBy, setReferredBy] = useState("");
   const rule = { pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct };

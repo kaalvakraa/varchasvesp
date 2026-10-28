@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { b2bInvoiceType, dec, gstSetOff, gstr1Section, money, taxPeriod, type Dec } from "@varchasv/domain";
 import { badRequest } from "../lib/errors.js";
@@ -121,6 +121,12 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
   for (const b of paidPos) {
     addB2cs(branch.stateCode, true, b.taxByRate.map((r) => ({ taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, utgst: "0", igst: "0", cess: r.cess, gstRate: r.rate })), 1);
   }
+  // Goods returned at the counter come off B2CS (and the B2C HSN summary) in the month of the return.
+  const posRets = await tx.select().from(tables.posReturns)
+    .where(and(eq(tables.posReturns.companyId, company.id), gte(tables.posReturns.date, from), lte(tables.posReturns.date, to)));
+  for (const r of posRets) addB2cs(branch.stateCode, true, r.lines.map((l) => ({ ...l, utgst: "0", igst: "0" })), -1);
+  const retItems = posRets.length ? await tx.select({ id: tables.items.id, uom: tables.uoms.code, kind: tables.items.kind }).from(tables.items)
+    .innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId)).where(inArray(tables.items.id, [...new Set(posRets.flatMap((r) => r.lines.map((l) => l.itemId)))])) : [];
 
   // HSN summary (net of credit notes), split B2B / B2C as the portal now requires.
   const hsnRows = new Map<string, { hsn_sc: string; uqc: string; rt: number; b2b: boolean; qty: Dec; txval: Dec; iamt: Dec; camt: Dec; samt: Dec; csamt: Dec }>();
@@ -141,6 +147,10 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     addHsn(l.hsn, l.kind === "service" ? "NA" : l.uom, l.line, !!inv.customerGstin, -1);
   }
   for (const l of posLines) addHsn(l.line.hsn, l.kind === "service" ? "NA" : l.uom, { ...l.line, utgst: "0", igst: "0" }, false, 1);
+  for (const r of posRets) for (const l of r.lines) {
+    const it = retItems.find((i) => i.id === l.itemId);
+    addHsn(l.hsn, it?.kind === "service" ? "NA" : it?.uom ?? "OTH", { ...l, utgst: "0", igst: "0" }, false, -1);
+  }
   // A service charge is part of the restaurant service (SAC 996331).
   for (const b of paidPos.filter((x) => dec(x.serviceCharge).gt(0))) {
     const mine = posLines.filter((l) => l.line.billId === b.id);
@@ -166,7 +176,12 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
       .map((prefix) => range(posBills.filter((b) => b.number.split("/")[0] === prefix).map((b) => ({ number: b.number, status: b.status === "void" ? "cancelled" : "posted" })), 1))]
       .filter((r): r is NonNullable<typeof r> => !!r);
     const merged = invoiceRanges.length ? [{ doc_num: 1, docs: invoiceRanges.flatMap((r) => r.docs).map((d, i) => ({ ...d, num: i + 1 })) }] : [];
-    return [...merged, range(notes.map((x) => x.note), 5)].filter(Boolean);
+    // Credit notes: the credit-note series and each counter's returns series.
+    const noteRanges = [range(notes.map((x) => x.note), 5), ...[...new Set(posRets.map((r) => r.number.split("/")[0]))].sort()
+      .map((prefix) => range(posRets.filter((r) => r.number.split("/")[0] === prefix).map((r) => ({ number: r.number, status: "posted" })), 5))]
+      .filter((r): r is NonNullable<typeof r> => !!r);
+    const notesMerged = noteRanges.length ? [{ doc_num: 5, docs: noteRanges.flatMap((r) => r.docs).map((d, i) => ({ ...d, num: i + 1 })) }] : [];
+    return [...merged, ...notesMerged];
   };
 
   const json = {
@@ -195,6 +210,7 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     EXP: sum(posted.filter((i) => sectionOf.get(i.id) === "EXP")),
     creditNotes: sum(notes.filter((x) => x.note.status === "posted").map((x) => x.note)),
     POS: sum(paidPos.map((b) => ({ ...b, utgst: "0", igst: "0" }))),
+    posReturns: sum(posRets.map((r) => ({ ...r, utgst: "0", igst: "0" }))),
     cancelledInvoices: invoices.length - posted.length,
   };
   return { period: { fp, from, to }, summary, json };
@@ -217,9 +233,12 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string) 
   const [pos] = await tx.execute<{ taxable: string; igst: string; cgst: string; sgst: string; cess: string }>(sql`
     select coalesce(sum(taxable),0) as taxable, 0 as igst, coalesce(sum(cgst),0) as cgst, coalesce(sum(sgst),0) as sgst, coalesce(sum(cess),0) as cess
     from pos_bills where company_id = ${company.id} and status = 'paid' and date between ${from}::date and ${to}::date and (cgst + sgst) > 0`);
+  const [posRet] = await tx.execute<{ taxable: string; igst: string; cgst: string; sgst: string; cess: string }>(sql`
+    select coalesce(sum(taxable),0) as taxable, 0 as igst, coalesce(sum(cgst),0) as cgst, coalesce(sum(sgst),0) as sgst, coalesce(sum(cess),0) as cess
+    from pos_returns where company_id = ${company.id} and date between ${from}::date and ${to}::date and (cgst + sgst) > 0`);
   const invoicesOut = minus(await totals("sales_invoices", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) > 0`),
     await totals("credit_notes", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) > 0`));
-  const taxableOut = Object.fromEntries((["taxable", "igst", "cgst", "sgst", "cess"] as const).map((k) => [k, money(dec(invoicesOut[k]).plus(pos![k]))])) as typeof invoicesOut;
+  const taxableOut = Object.fromEntries((["taxable", "igst", "cgst", "sgst", "cess"] as const).map((k) => [k, money(dec(invoicesOut[k]).plus(pos![k]).minus(posRet![k]))])) as typeof invoicesOut;
   const zeroRated = minus(await totals("sales_invoices", sql`supply_kind in ('export','sez')`), await totals("credit_notes", sql`supply_kind in ('export','sez')`));
   const nilRated = minus(await totals("sales_invoices", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) = 0`),
     await totals("credit_notes", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) = 0`));

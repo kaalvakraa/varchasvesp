@@ -19,6 +19,7 @@ export default async function PosBillsPage({ searchParams }: { searchParams: Pro
   const t = await getTranslations();
   const [bills, s, me] = await Promise.all([serverApi<Bill[]>(`/pos/bills?date=${date}`), serverApi<Summary>(`/pos/summary?date=${date}`), serverApi<Me>("/auth/me")]);
   const canVoid = date === todayIso() && me.permissions.includes("sales.cancel");
+  const canReturn = me.permissions.includes("sales.create");
   const stat = (label: string, v: string) => <Card><div className="text-sm text-muted">{label}</div><div className="num text-xl font-semibold">{v}</div></Card>;
   return (
     <>
@@ -62,7 +63,12 @@ export default async function PosBillsPage({ searchParams }: { searchParams: Pro
                       <td className="px-5 py-2.5">{[...new Set(b.payments.map((p) => t(`pos.billing.modes.${p.mode}`)))].join(" + ")}</td>
                       <td className={`num px-5 py-2.5 text-right ${b.status === "void" ? "text-muted line-through" : ""}`}>{rupees(b.total)}</td>
                       <td className="px-5 py-2.5 text-right">
-                        {b.status === "void" ? <span title={b.voidReason ?? ""}><StatusBadge status="void" label={t("pos.bills.voided")} /></span> : canVoid ? <VoidBill id={b.id} /> : null}
+                        {b.status === "void" ? <span title={b.voidReason ?? ""}><StatusBadge status="void" label={t("pos.bills.voided")} /></span> : (
+                          <span className="inline-flex items-center gap-3">
+                            {canReturn ? <a href={`/pos/returns?bill=${encodeURIComponent(b.number)}`} className="text-sm text-primary hover:underline">{t("posReturns.return")}</a> : null}
+                            {canVoid ? <VoidBill id={b.id} /> : null}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}
