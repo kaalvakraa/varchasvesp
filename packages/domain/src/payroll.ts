@@ -141,8 +141,16 @@ const OLD_REGIME: RegimeTable = {
   surcharge: [[5000000, 10], [10000000, 15], [20000000, 25], [50000000, 37]],
 };
 
+/** FY 2024-25 (Finance (No. 2) Act 2024): the ₹7 lakh rebate, and the ₹75,000 standard deduction for the whole year. */
+const NEW_REGIME_2024: RegimeTable = {
+  slabs: [[300000, 0], [700000, 5], [1000000, 10], [1200000, 15], [1500000, 20], [null, 30]],
+  standardDeduction: 75000, rebateUpTo: 700000, rebateMax: 25000, marginalRebate: true,
+  surcharge: [[5000000, 10], [10000000, 15], [20000000, 25]],
+};
+
 /** Slabs by financial year. FY 2026-27 keeps the FY 2025-26 rates. */
 export const TAX_TABLES: Record<string, Record<TaxRegime, RegimeTable>> = {
+  "2024-25": { new: NEW_REGIME_2024, old: OLD_REGIME },
   "2025-26": { new: NEW_REGIME, old: OLD_REGIME },
   "2026-27": { new: NEW_REGIME, old: OLD_REGIME },
 };

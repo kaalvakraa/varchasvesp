@@ -66,6 +66,17 @@ describe("signup and session", () => {
     expect(good.statusCode).toBe(200);
   });
 
+  it("lets a business bring in earlier years by starting its books on a past date", async () => {
+    const early = await signup("books", { booksFrom: "2024-04-01" });
+    expect(early.res.statusCode).toBe(201);
+    const [company] = (await app.inject({ url: "/companies", headers: { cookie: early.cookie } })).json();
+    expect(company.booksBeginOn).toBe("2024-04-01");
+    const years = (await app.inject({ url: "/fiscal-years", headers: { cookie: early.cookie } })).json();
+    expect(years.map((y: { label: string }) => y.label)).toEqual(["2024-25"]);
+    expect((await signup("future", { booksFrom: "2099-04-01" })).body.error).toBe("invalid_books_from");
+    expect((await signup("older", { booksFrom: "2023-04-01" })).body.error).toBe("invalid_books_from");
+  });
+
   it("refuses tenant routes without a session", async () => {
     expect((await app.inject({ url: "/companies" })).statusCode).toBe(401);
   });

@@ -292,6 +292,7 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
       stateCode: z.string().refine(isValidStateCode, "invalid_state"),
       gstin: z.string().trim().max(15).optional().transform((v) => (v ? v : undefined)),
       industry: z.enum(["general", "apparel", "trading", "manufacturing", "retail", "services"]).optional(),
+      booksFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date").optional(),
     }).parse(req.body);
     const result = await db.transaction((tx) => createBusiness(tx, auth.user.id, body));
     await db.update(tables.sessions).set({ tenantId: result.tenantId }).where(eq(tables.sessions.tokenHash, auth.sessionHash));

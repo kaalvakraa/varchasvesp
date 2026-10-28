@@ -24,6 +24,7 @@ const SignupBody = z.object({
   gstin: z.string().trim().max(15).optional().transform((v) => (v ? v : undefined)),
   industry: z.enum(["general", "apparel", "trading", "manufacturing", "retail", "services"]).optional(),
   locale: Locale.optional(),
+  booksFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date").optional(),
 });
 
 const LoginBody = z.object({

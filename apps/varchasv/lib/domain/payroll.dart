@@ -130,7 +130,11 @@ const _newRegime = _Regime([(400000, 0), (800000, 5), (1200000, 10), (1600000, 1
     [(5000000, 10), (10000000, 15), (20000000, 25)]);
 const _oldRegime = _Regime([(250000, 0), (500000, 5), (1000000, 20), (null, 30)], 50000, 500000, 12500, false,
     [(5000000, 10), (10000000, 15), (20000000, 25), (50000000, 37)]);
+// FY 2024-25: the 7 lakh rebate, and the 75,000 standard deduction for the whole year.
+const _newRegime2024 = _Regime([(300000, 0), (700000, 5), (1000000, 10), (1200000, 15), (1500000, 20), (null, 30)], 75000, 700000, 25000, true,
+    [(5000000, 10), (10000000, 15), (20000000, 25)]);
 const Map<String, Map<String, _Regime>> _taxTables = {
+  '2024-25': {'new': _newRegime2024, 'old': _oldRegime},
   '2025-26': {'new': _newRegime, 'old': _oldRegime},
   '2026-27': {'new': _newRegime, 'old': _oldRegime},
 };

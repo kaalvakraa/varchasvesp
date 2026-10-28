@@ -33,9 +33,12 @@ npm run dev -w @varchasv/web   # http://localhost:3100
 Copy `.env.example` to `.env` first. The app connects as `varchasv_app`, a role that cannot bypass
 row-level security; migrations run as the owner role.
 
-`npm run demo:seed` creates a complete demo garment business (six months of fabric purchases, job work,
-production, wholesale and showroom sales, payroll, assets, banking, expenses, projects and CRM) with one
-sign-in per role. See
+`npm run demo:seed` creates a complete demo garment business (books from 1 April 2024: every month of
+fabric purchases, job work, production, wholesale and showroom sales, payroll and running costs, plus
+assets, banking, expenses, projects and CRM) with one sign-in per role. `--years 0` makes only the
+current year.
+A new business can start its books on a past date (`booksFrom` at sign-up, from FY 2024-25) to bring in
+earlier years. See
 [TESTING.md](TESTING.md).
 
 **Everything in Docker** (for testers): set `SECRETS_KEY` in `.env`, then
@@ -182,7 +185,7 @@ Limits on the Hobby plan:
   full-wage PF), ESI (₹21,000 coverage decided per April–September / October–March period, both shares
   rounded up, no employee share at ₹176 a day or less), professional tax slabs for Maharashtra,
   Karnataka, West Bengal, Gujarat, Telangana and Andhra Pradesh, labour welfare fund (amounts and
-  months set per company), income tax under both regimes (FY 2026-27 slabs, 87A rebate with marginal
+  months set per company), income tax under both regimes (FY 2024-25 to FY 2026-27 slabs, 87A rebate with marginal
   relief, surcharge with marginal relief, 4% cess, ₹10 rounding), gratuity (15/26 per year, five years
   or one for fixed-term, ₹20 lakh cap) and leave encashment. Under the labour codes (from 21 Nov 2025)
   PF wages are at least half of gross; a setting turns this off. **Check the rate tables before each

@@ -5,12 +5,15 @@
  *   npm run demo:seed                                   # a fresh business with a random tester email
  *   npm run demo:seed -- --email asha@example.test --business "Asha Garments"
  *   npm run demo:seed -- --url https://varchasv-api.vercel.app   # through a deployed API, over HTTPS
+ *   npm run demo:seed -- --years 0                      # only the current year (quicker)
  *
  * The business is a garment maker and wholesaler in Bhiwandi with a retail showroom in Dadar, Mumbai: it
  * buys fabric and trims, sends rayon out for embroidery, cuts and stitches shirts, kurtas and trousers in
  * colours and sizes, sells them wholesale on GST invoices (some through a broker, some on approval) and
- * over the showroom counter with offers, vouchers and exchanges, and has staff on payroll. It covers
- * April to September 2026 (FY 2026-27) so reports, the dashboard and payroll have history.
+ * over the showroom counter with offers, vouchers and exchanges, and has staff on payroll. Its books begin
+ * on 1 April 2024 (--years 2, the default) and every month to September 2026 has trading, production,
+ * payroll and expenses, so year-on-year reports, ageing and the dashboard have real history. The newest
+ * months carry the showcase work (offers, alterations, tailoring, consignment) and work left open.
  *
  * Everyone it creates signs in with --password, or DEV_DEMO_PASSWORD from .env / .env.example.
  * Without --url it runs the API in-process, so the database must be up and migrated
@@ -94,9 +97,24 @@ const between = (lo: number, hi: number) => Math.round(lo + rnd() * (hi - lo));
 const day = (month: number, d: number) => `2026-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 const step = (label: string) => process.stdout.write(`  · ${label}\n`);
 
+// The books begin --years financial years before FY 2026-27; trading runs every month up to September 2026.
+const years = Number(arg("years") ?? 2);
+if (!Number.isInteger(years) || years < 0 || years > 2) throw new Error("--years is 0 to 2 (books can begin from FY 2024-25)");
+const booksFrom = `${2026 - years}-04-01`;
+const months: string[] = [];
+for (const d = new Date(`${booksFrom}T00:00:00Z`); d < new Date("2026-10-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + 1)) months.push(d.toISOString().slice(0, 7));
+const on = (ym: string, d: number) => `${ym}-${String(d).padStart(2, "0")}`;
+const nextMonth = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 1)).toISOString().slice(0, 7);
+const lastDayOf = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10);
+/** Prices rise about 4% a financial year, so older years trade a little cheaper. */
+const fyOf = (ym: string) => (Number(ym.slice(5, 7)) >= 4 ? Number(ym.slice(0, 4)) : Number(ym.slice(0, 4)) - 1);
+const priced = (rate: string | number, ym: string) => (Number(rate) * (1 - 0.04 * (2026 - fyOf(ym)))).toFixed(2);
+/** August to November is the festive and wedding season: more orders, and kurtas move. */
+const isFestive = (ym: string) => ["08", "09", "10", "11"].includes(ym.slice(5, 7));
+
 try {
   console.log(`Creating demo business "${business}"…`);
-  const firm = { businessName: business, stateCode: "27", gstin: "27AAPFU0939F1ZV", industry: "apparel" };
+  const firm = { businessName: business, stateCode: "27", gstin: "27AAPFU0939F1ZV", industry: "apparel", booksFrom };
   const signup = await send("POST", "/auth/signup", { name: "Asha Verma", email, password, ...firm }, "");
   if (signup.status === 409) {
     // The login already exists (an earlier demo): sign in and add this business to it.
@@ -129,6 +147,8 @@ try {
     { key: "kolhapur", name: "Kolhapur Kapda Bazaar", stateCode: "27", city: "Kolhapur", pincode: "416002", creditDays: 30, creditLimit: "150000", creditControl: "block", agentId: acc.broker, interestRate: "18" },
     { key: "nashik", name: "Nashik Readymade Stores", stateCode: "27", city: "Nashik", pincode: "422001", creditDays: 21, agentId: acc.broker },
     { key: "school", name: "St. Mary's High School", stateCode: "27", city: "Thane", pincode: "400601", creditDays: 15 },
+    // Before the counter software, the showroom's takings were entered as one bill a month.
+    { key: "walkin", name: "Dadar showroom walk-in customers", stateCode: "27", city: "Mumbai", pincode: "400014" },
   ];
   for (const c of customers) {
     const { key, city, pincode, ...rest } = c;
@@ -183,9 +203,12 @@ try {
   });
   const all = [...shirts, ...kurtas, ...trousers];
   const v = (list: Variant[], c: string, size: string) => list.find((x) => x.color === c && x.size === size)!;
+  // Pieces of each garment in the main store, so the history never sells what has not been made yet.
+  const onHand = new Map<string, number>();
+  const made: Record<string, { id: string; qty: number }[]> = {};
 
   await post("/stock-journals", {
-    kind: "opening", date: "2026-04-01", narration: "Opening stock",
+    kind: "opening", date: booksFrom, narration: "Opening stock",
     lines: [
       { itemId: it.poplin, warehouseId: main, qty: "3000", rate: "115" },
       { itemId: it.rayon, warehouseId: main, qty: "1800", rate: "90" },
@@ -194,10 +217,32 @@ try {
       { itemId: it.thread, warehouseId: main, qty: "300", rate: "92" },
       { itemId: it.labels, warehouseId: main, qty: "15000", rate: "1.1" },
       { itemId: it.polybag, warehouseId: main, qty: "12000", rate: "2.4" },
-      ...all.map((x) => ({ itemId: x.id, warehouseId: main, qty: String(between(40, 90)), rate: shirts.includes(x) ? "380" : kurtas.includes(x) ? "520" : "540" })),
+      ...all.map((x) => {
+        const qty = between(40, 90);
+        onHand.set(x.id, qty);
+        return { itemId: x.id, warehouseId: main, qty: String(qty), rate: shirts.includes(x) ? "380" : kurtas.includes(x) ? "520" : "540" };
+      }),
     ],
   });
 
+  // ---- purchasing --------------------------------------------------------------------------------------
+  step("fabric and trims purchases");
+  const buys: [string, string, string, string][] = [
+    ["arvind", "poplin", "620", "118"], ["arvind", "rayon", "700", "92"], ["weaving", "twill", "420", "165"], ["trims", "buttons", "20", "85"],
+    ["trims", "thread", "16", "95"], ["trims", "labels", "800", "1.2"], ["packing", "polybag", "800", "2.5"],
+  ];
+  let billNo = 300;
+  const billed: Record<string, number> = {};
+  for (const ym of months) {
+    // Fabric is bought before the month's cutting starts.
+    for (const [sup, itemKey, qty, rate] of buys) {
+      const bill = await post("/purchase-bills", {
+        supplierId: acc[sup], date: on(ym, between(1, 4)), supplierInvoiceNo: `${sup.slice(0, 3).toUpperCase()}/${++billNo}`, supplierInvoiceDate: on(ym, 1),
+        lines: [{ itemId: it[itemKey], qty, rate: priced(rate, ym) }],
+      });
+      billed[`${sup}:${ym}`] = (billed[`${sup}:${ym}`] ?? 0) + Number(bill.total);
+    }
+  }
   // ---- production: BOMs, job work and production orders ------------------------------------------------
   step("BOMs per variant, embroidery job work and monthly production");
   const cutting = (await post("/work-centres", { name: "Cutting table", costPerHour: "250" })).id;
@@ -218,42 +263,33 @@ try {
     await post("/boms", { itemId: tr.id, outputQty: "100", overhead: "1800", lines: [{ itemId: it.twill, qty: "125", wastagePct: "4" }, ...trimsFor("1")], operations: ops("540") });
   }
   // Rayon goes to Raju for embroidery and comes back as embroidered fabric, a little short.
-  for (const m of [4, 6, 8]) {
-    const sent = await post("/job-work/send", { date: day(m, 2), jobWorkerId: acc.raju, process: "Chikan embroidery", lines: [{ itemId: it.rayon, qty: "600" }] });
+  for (const ym of months) {
+    const sent = await post("/job-work/send", { date: on(ym, 2), jobWorkerId: acc.raju, process: "Chikan embroidery", lines: [{ itemId: it.rayon, qty: "700" }] });
     await post("/job-work/receive", {
-      date: day(m, 12), sentChallanId: sent.challan.id, charges: String(600 * 38),
-      received: [{ itemId: it.embroidered, qty: "588" }], consumed: [{ itemId: it.rayon, qty: "600" }],
+      date: on(ym, 12), sentChallanId: sent.challan.id, charges: priced(700 * 38, ym),
+      received: [{ itemId: it.embroidered, qty: "686" }], consumed: [{ itemId: it.rayon, qty: "700" }],
     });
   }
-  for (const m of [4, 5, 6, 7, 8, 9]) {
-    for (const [list, c, size, qty] of [[shirts, "White", "M", 100], [shirts, "Sky blue", "L", 100], [trousers, "Black", "32", 100], ...(m % 2 === 0 ? [[kurtas, "Maroon", "L", 100]] : [])] as [Variant[], string, string, number][]) {
-      const po = await post("/production-orders", { itemId: v(list, c, size).id, qty: String(qty), date: day(m, 5), release: true });
-      await post(`/production-orders/${po.id}/complete`, { date: day(m, 9), goodQty: String(qty - between(0, 3)), rejectedQty: "0" });
+  // Eight lots of 100 a month, going round every colour and size so stock keeps up with sales.
+  let lot = 0;
+  for (const ym of months) {
+    for (let n = 0; n < 8; n++) {
+      const variant = all[lot++ % all.length]!;
+      const po = await post("/production-orders", { itemId: variant.id, qty: "100", date: on(ym, 5 + n), release: true });
+      const good = 100 - between(0, 3);
+      await post(`/production-orders/${po.id}/complete`, { date: on(ym, 14 + n), goodQty: String(good), rejectedQty: "0" });
+      (made[ym] ??= []).push({ id: variant.id, qty: good });
     }
   }
   await post("/production-orders", { itemId: v(kurtas, "Mustard", "XL").id, qty: "200", date: "2026-10-06" }); // planned, for testers to run
 
-  // ---- purchasing --------------------------------------------------------------------------------------
-  step("fabric and trims purchases");
-  const buys: [string, string, string, string][] = [["arvind", "poplin", "1200", "118"], ["arvind", "rayon", "700", "92"], ["weaving", "twill", "500", "165"], ["trims", "buttons", "20", "85"], ["trims", "thread", "40", "95"], ["packing", "polybag", "4000", "2.5"]];
-  let billNo = 300;
-  const billed: Record<string, number> = {};
-  for (const m of [4, 5, 6, 7, 8, 9]) {
-    for (const [sup, itemKey, qty, rate] of buys) {
-      const bill = await post("/purchase-bills", {
-        supplierId: acc[sup], date: day(m, between(6, 20)), supplierInvoiceNo: `${sup.slice(0, 3).toUpperCase()}/${++billNo}`, supplierInvoiceDate: day(m, 5),
-        lines: [{ itemId: it[itemKey], qty, rate }],
-      });
-      billed[`${sup}:${m}`] = (billed[`${sup}:${m}`] ?? 0) + Number(bill.total);
-    }
-  }
   const po = await post("/purchase-orders", { supplierId: acc.arvind, date: "2026-09-24", lines: [{ itemId: it.poplin, qty: "2000", rate: "116" }, { itemId: it.rayon, qty: "1000", rate: "91" }] });
   const poLines = (await get(`/purchase-orders/${po.id}`)).lines;
   await post("/goods-receipts", { supplierId: acc.arvind, orderId: po.id, date: "2026-09-30", lines: [{ itemId: it.poplin, qty: "1200", orderLineId: poLines[0].id }] });
   await post("/purchase-orders", { supplierId: acc.weaving, date: "2026-10-02", lines: [{ itemId: it.twill, qty: "800", rate: "162" }] });
 
   // ---- staff (salesman needed before sales) ------------------------------------------------------------
-  step("staff, attendance, leave and three payroll runs");
+  step("staff, attendance, leave and a payroll run every month");
   await put("/payroll/settings", { tan: "MUMG12345B" });
   await post("/shifts", { name: "General", startTime: "09:30", endTime: "18:30", graceMinutes: 10, fullDayMinutes: 480, halfDayMinutes: 240, isDefault: true });
   await post("/holidays", { date: "2026-08-15", name: "Independence Day" });
@@ -270,7 +306,7 @@ try {
   const emp: string[] = [];
   for (const [n, p] of staff.entries()) {
     emp.push((await post("/employees", {
-      name: p.name, nameHi: p.nameHi, gender: p.gender, joinedOn: n < 4 ? "2025-06-01" : "2026-04-15", workState: "27", department: p.department, designation: p.designation,
+      name: p.name, nameHi: p.nameHi, gender: p.gender, joinedOn: n < 4 ? "2023-06-01" : "2026-04-15", workState: "27", department: p.department, designation: p.designation,
       phone: `98${String(22000000 + n * 1111111).slice(0, 8)}`, pan: ["ABCPK1234F", "BCDPP2345G", "CDEPS3456H", "DEFPS4567J", "EFGPP5678K", "FGHPM6789L"][n],
       ...(p.uan ? { uan: p.uan } : {}), ...(p.esi ? { esiNumber: p.esi } : {}),
       ...(p.bank ? { paymentMode: "bank", bankName: "HDFC Bank", bankIfsc: "HDFC0001234", bankAccount: `501000${12345678 + n}` } : { paymentMode: "cash" }),
@@ -298,47 +334,79 @@ try {
     { employeeId: emp[4], date: "2026-09-17", status: "half_day" },
     { employeeId: emp[0], date: "2026-07-22", status: "absent" },
   ] });
-  for (const period of ["2026-07", "2026-08", "2026-09"]) {
+  for (const period of months) {
     const run = await post("/payroll-runs", { period });
     await post(`/payroll-runs/${run.id}/finalize`);
-    const [y, mo] = period.split("-").map(Number);
-    const lastDay = new Date(Date.UTC(y!, mo!, 0)).toISOString().slice(0, 10);
-    await post(`/payroll-runs/${run.id}/pay`, { accountId: acc.hdfc, date: lastDay });
+    await post(`/payroll-runs/${run.id}/pay`, { accountId: acc.hdfc, date: lastDayOf(period) });
   }
 
   // ---- wholesale -----------------------------------------------------------------------------------------
-  step("wholesale invoices, receipts, a return, quotation, proforma, order and approval challan");
+  step("wholesale invoices, showroom takings, receipts, a return, quotation, proforma, order and approval challan");
   const wholesale = ["mfh", "surat", "blr", "kolhapur", "nashik"];
   const invoices: { id: string; customer: string; total: string; date: string }[] = [];
   const pickSizes = (list: Variant[], n: number) => Array.from({ length: n }, () => pick(list));
-  for (const m of [4, 5, 6, 7, 8, 9]) {
-    for (let n = 0; n < 6; n++) {
+  // What can go out of a garment and still leave a dozen pieces for the showroom and later orders.
+  const take = (id: string) => Math.max(0, onHand.get(id)! - 12);
+  for (const ym of months) {
+    for (let n = 0; n < (isFestive(ym) ? 10 : 7); n++) {
       const customer = pick(wholesale);
-      const date = day(m, between(2, 28));
-      // A set per style: a few colour and size variants, 6 to 24 pieces each, at wholesale rates.
-      const chosen = [...new Set([...pickSizes(shirts, 4), ...pickSizes(trousers, 3), ...(m >= 8 ? pickSizes(kurtas, 3) : [])])];
+      const date = on(ym, between(16, 28));
+      // A set per style: a few colour and size variants, 6 to 18 pieces each, at wholesale rates.
+      const chosen = [...new Set(pickSizes(all, isFestive(ym) ? 8 : 7))];
+      const goods = chosen.map((x) => ({ x, qty: Math.min(between(1, 3) * 6, Math.floor(take(x.id) / 6) * 6) })).filter((l) => l.qty > 0);
+      if (!goods.length) continue;
+      for (const g of goods) onHand.set(g.x.id, onHand.get(g.x.id)! - g.qty);
       const lines = [
-        ...chosen.map((x) => ({ itemId: x.id, qty: String(between(1, 4) * 6), rate: String(Math.round(Number(x.saleRate) * 0.9)) })),
+        ...goods.map(({ x, qty }) => ({ itemId: x.id, qty: String(qty), rate: priced(Math.round(Number(x.saleRate) * 0.9), ym) })),
         ...(customer === "blr" || customer === "surat" ? [{ itemId: it.freight, qty: "1", rate: "2500" }] : []),
       ];
       const inv = await post("/sales-invoices", { customerId: acc[customer], date, lines, overrideCredit: true });
       invoices.push({ id: inv.id, customer, total: inv.total, date });
     }
+    // The month's lots are finished by the 21st; the showroom sells from them at the month end.
+    for (const lot of made[ym] ?? []) onHand.set(lot.id, onHand.get(lot.id)! + lot.qty);
+    if (ym >= "2026-09") continue;
+    // Before the counter software, the showroom's takings went in as one bill a month, banked the same day.
+    const picks = [...new Set(Array.from({ length: isFestive(ym) ? 16 : 10 }, () => pick(all)))]
+      .map((x) => ({ x, qty: Math.min(between(2, 6), take(x.id)) })).filter((l) => l.qty > 0);
+    for (const l of picks) onHand.set(l.x.id, onHand.get(l.x.id)! - l.qty);
+    const takings = await post("/sales-invoices", {
+      customerId: acc.walkin, date: lastDayOf(ym), narration: `Dadar showroom counter sales, ${ym}`,
+      lines: picks.map(({ x, qty }) => ({ itemId: x.id, qty: String(qty), rate: priced(x.saleRate, ym) })),
+    });
+    await post("/vouchers", { type: "receipt", date: lastDayOf(ym), narration: "Showroom cash and UPI banked", lines: [{ accountId: acc.hdfc, debit: takings.total }, { accountId: acc.walkin, credit: takings.total }] });
   }
   // Most invoices are paid; recent ones and a few old ones stay open so ageing, interest and reminders have work.
   for (const inv of invoices) {
     const recent = inv.date >= "2026-09-01";
-    if (recent || rnd() < 0.15) continue;
+    // Older years are almost all collected; a few bad payers keep ageing and interest busy.
+    if (recent || rnd() < (inv.date >= "2026-04-01" ? 0.15 : 0.03)) continue;
     const paidOn = new Date(Date.parse(inv.date) + between(10, 40) * 86_400_000).toISOString().slice(0, 10);
     await post("/vouchers", { type: "receipt", date: paidOn > "2026-09-30" ? "2026-09-30" : paidOn, reference: `UTR${between(100000, 999999)}`, lines: [{ accountId: acc.hdfc, debit: inv.total }, { accountId: acc[inv.customer], credit: inv.total }] });
   }
-  for (const m of [4, 5, 6, 7, 8]) {
+  for (const ym of months.slice(0, -1)) {
     for (const sup of ["arvind", "weaving", "trims", "packing"]) {
-      const amount = billed[`${sup}:${m}`]!.toFixed(2);
-      await post("/vouchers", { type: "payment", date: day(m + 1, 3), lines: [{ accountId: acc[sup], debit: amount }, { accountId: acc.hdfc, credit: amount }] });
+      const amount = billed[`${sup}:${ym}`]!.toFixed(2);
+      await post("/vouchers", { type: "payment", date: on(nextMonth(ym), 3), lines: [{ accountId: acc[sup], debit: amount }, { accountId: acc.hdfc, credit: amount }] });
     }
   }
-  try { await post("/brokerage-bills", { agentId: acc.broker, date: "2026-09-30" }); } catch { /* nothing earned yet */ }
+
+  step("running costs, every month");
+  for (const ym of months) {
+    const costs: [string, string, string][] = [
+      ["rent", priced(65000, ym), "Showroom rent, Dadar"], ["rent", priced(35000, ym), "Factory gala rent, Bhiwandi"],
+      ["telephone", priced(3600, ym), "Phones and internet"],
+      // September 2026's electricity autopay is left in the bank statement for testers to match.
+      ...(ym === "2026-09" ? [] : [["electricity", String(between(16000, 24000) + (isFestive(ym) ? 3000 : 0)), "MSEDCL electricity"] as [string, string, string]]),
+    ];
+    for (const [key, amount, narration] of costs) {
+      if (!acc[key]) continue;
+      await post("/vouchers", { type: "payment", date: on(ym, 7), narration, lines: [{ accountId: acc[key], debit: amount }, { accountId: acc.hdfc, credit: amount }] });
+    }
+  }
+  for (const fyEnd of [...months.filter((x) => x.endsWith("-03")).map(lastDayOf), "2026-09-30"]) {
+    try { await post("/brokerage-bills", { agentId: acc.broker, date: fyEnd }); } catch { /* nothing earned in the period */ }
+  }
   const returned = invoices.find((i) => i.date >= "2026-09-01")!;
   const firstLine = (await get(`/sales-invoices/${returned.id}`)).lines[0];
   await post("/credit-notes", { invoiceId: returned.id, date: "2026-09-29", reason: "Six pieces with stitching faults", lines: [{ invoiceLineId: firstLine.id, qty: "6" }] });
@@ -458,11 +526,15 @@ try {
   const vehicles = (await post("/assets/classes", { preset: "vehicles" })).id;
   const computers = (await post("/assets/classes", { preset: "computers" })).id;
   const furniture = (await post("/assets/classes", { preset: "furniture" })).id;
-  await post("/assets", { classId: plant, name: "Juki industrial sewing machines (12)", purchaseDate: "2024-04-10", cost: "540000", acquisition: "opening", openingAccumulated: "102600", location: "Bhiwandi" });
-  await post("/assets", { classId: plant, name: "Straight knife cutting machine", purchaseDate: "2025-01-15", cost: "95000", acquisition: "opening", openingAccumulated: "7520", location: "Bhiwandi" });
-  await post("/assets", { classId: vehicles, name: "Tata Ace delivery van", purchaseDate: "2025-04-01", cost: "720000", acquisition: "opening", openingAccumulated: "89000", location: "Bhiwandi" });
+  // Machines already owned when the books began come in at their written-down value; later ones are bought in the books.
+  await post("/assets", { classId: plant, name: "Juki industrial sewing machines (12)", purchaseDate: "2022-04-10", cost: "540000", acquisition: "opening", openingAccumulated: "137000", location: "Bhiwandi" });
+  await post("/assets", { classId: plant, name: "Straight knife cutting machine", purchaseDate: "2023-01-15", cost: "95000", acquisition: "opening", openingAccumulated: "15800", location: "Bhiwandi" });
+  const inBooks = (date: string) => date >= booksFrom;
+  const van = { classId: vehicles, name: "Tata Ace delivery van", purchaseDate: "2025-04-01", cost: "720000", location: "Bhiwandi" };
+  await post("/assets", inBooks(van.purchaseDate) ? { ...van, acquisition: "paid", accountId: acc.hdfc } : { ...van, acquisition: "opening", openingAccumulated: "89000" });
   await post("/assets", { classId: computers, name: "Dell Vostro laptop", purchaseDate: "2026-06-12", cost: "58000", acquisition: "supplier", accountId: acc.croma, gstRate: "18", invoiceRef: "SC/7781" });
-  await post("/assets", { classId: furniture, name: "Showroom racks and display fixtures", purchaseDate: "2026-04-20", cost: "240000", acquisition: "opening", openingAccumulated: "0", location: "Dadar" });
+  await post("/assets", { classId: furniture, name: "Showroom racks and display fixtures", purchaseDate: "2026-04-20", cost: "240000", acquisition: "paid", accountId: acc.hdfc, location: "Dadar" });
+  for (let y = 2026 - years; y < 2026; y++) await post("/assets/depreciation", { from: `${y}-04-01`, to: `${y + 1}-03-31` });
   await post("/assets/depreciation", { from: "2026-04-01", to: "2026-09-30" });
 
   // ---- banking -----------------------------------------------------------------------------------------
@@ -537,7 +609,7 @@ try {
     }
   }
 
-  console.log(`\nDone. "${business}" is ready (books from 1 April 2026, activity to early October 2026).\n`);
+  console.log(`\nDone. "${business}" is ready (books from ${booksFrom}, activity to early October 2026).\n`);
   console.log(`  Owner          ${email}`);
   for (const line of team) console.log(`  ${line}`);
   console.log(`\n  Password for all of them: ${arg("password") ? "the one you passed with --password" : "DEV_DEMO_PASSWORD from .env (or .env.example)"}`);

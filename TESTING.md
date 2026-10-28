@@ -31,15 +31,21 @@ showroom in Dadar, Mumbai. It has:
 - Three styles in colours and sizes, each variant its own item with a barcode: *SH-101 Cotton Formal
   Shirt* (Ganesh Classic, S to XXL), *KT-201 Embroidered Rayon Kurta* (Anvi, Diwali collection) and
   *TR-301 Formal Trousers* (waist 30 to 38). GST is picked by price per piece (apparel slab).
-- Six months of history (April to September 2026):
-  - fabric, trims and packing purchases, with paid supplier bills;
-  - rayon sent to Raju Embroidery Works on job work and received back as embroidered fabric;
-  - a BOM for every variant (fabric by size, buttons, thread, labels, poly bags) and monthly production;
+- Two and a half years of books, from 1 April 2024 to September 2026 (FY 2024-25, FY 2025-26 and this
+  year so far), with prices about 4% higher each year and a busier August to November:
+  - fabric, trims and packing bought every month, with supplier bills paid the next month;
+  - rayon sent to Raju Embroidery Works on job work every month and received back as embroidered fabric;
+  - a BOM for every variant (fabric by size, buttons, thread, labels, poly bags) and eight production
+    lots a month, going round every colour and size;
   - wholesale invoices to retailers in Maharashtra, Gujarat and Karnataka, two of them brought by a
-    broker on 2% commission, with receipts, a brokerage bill and a credit note;
-  - three payroll runs (July to September), with leave and attendance, and monthly targets for the
-    sales executive;
-  - fixed assets (sewing and cutting machines, van, showroom fixtures) and their depreciation;
+    broker on 2% commission, with receipts, yearly brokerage bills and a credit note; older years are
+    almost all collected;
+  - the showroom's takings as one bill a month until September 2026, when the counter software starts;
+  - rent, electricity and phone bills every month;
+  - a payroll run every month (TDS on the FY 2024-25 and FY 2025-26 slabs), with leave and attendance,
+    and monthly targets for the sales executive;
+  - fixed assets (sewing and cutting machines brought forward, a van bought in April 2025, showroom
+    fixtures) and depreciation for each year;
   - a September bank statement, expense claims, a school uniform project and CRM leads.
 - The Dadar showroom counter (today's date): Diwali offers (15% on Anvi, shirts buy 2 get 1, a shirt
   and trouser combo), coupon `DIWALI200`, staff discount card `STAFF-01`, three gift vouchers, bills

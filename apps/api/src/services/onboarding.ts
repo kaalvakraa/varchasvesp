@@ -27,6 +27,8 @@ export interface BusinessInput {
   gstin?: string | undefined;
   industry?: string | undefined;
   today?: string | undefined; // for tests
+  /** When the books begin, for a business bringing in earlier years (like Tally's "books beginning from"). */
+  booksFrom?: string | undefined;
 }
 
 export interface SignupInput extends BusinessInput {
@@ -51,7 +53,11 @@ function checkGstin(input: BusinessInput) {
  */
 export async function createBusiness(tx: Tx, userId: string, input: BusinessInput) {
   const { gstin, pan } = checkGstin(input);
-  const fy = fiscalYearOf(input.today ?? businessDate());
+  const today = input.today ?? businessDate();
+  // Books start no earlier than FY 2024-25 (the oldest year the payroll tax tables cover), and never in the future.
+  if (input.booksFrom && (input.booksFrom > today || input.booksFrom < "2024-04-01")) throw badRequest("invalid_books_from");
+  const booksBeginOn = input.booksFrom ?? fiscalYearOf(today).start;
+  const fy = fiscalYearOf(booksBeginOn);
 
   const tenantId = crypto.randomUUID();
   await tx.execute(sql`select set_config('app.tenant_id', ${tenantId}, true)`);
@@ -68,7 +74,7 @@ export async function createBusiness(tx: Tx, userId: string, input: BusinessInpu
 
   const [company] = await tx
     .insert(tables.companies)
-    .values({ tenantId, name: input.businessName, pan, booksBeginOn: fy.start })
+    .values({ tenantId, name: input.businessName, pan, booksBeginOn })
     .returning();
   await tx.insert(tables.branches).values({
     tenantId, companyId: company!.id, name: "Head office", gstin, stateCode: input.stateCode, isHeadOffice: true,

@@ -306,6 +306,51 @@
   ],
   "incomeTax": [
     {
+      "name": "FY 2024-25 new regime: ₹7 lakh is fully rebated",
+      "fy": "2024-25",
+      "regime": "new",
+      "income": "700000",
+      "age": 30,
+      "expect": {
+        "taxableIncome": "700000.00",
+        "tax": "20000.00",
+        "rebate": "20000.00",
+        "surcharge": "0.00",
+        "cess": "0.00",
+        "total": "0.00"
+      }
+    },
+    {
+      "name": "FY 2024-25 new regime: marginal relief just above ₹7 lakh",
+      "fy": "2024-25",
+      "regime": "new",
+      "income": "710000",
+      "age": 30,
+      "expect": {
+        "taxableIncome": "710000.00",
+        "tax": "21000.00",
+        "rebate": "11000.00",
+        "surcharge": "0.00",
+        "cess": "400.00",
+        "total": "10400.00"
+      }
+    },
+    {
+      "name": "FY 2024-25 new regime: ₹15 lakh",
+      "fy": "2024-25",
+      "regime": "new",
+      "income": "1500000",
+      "age": 30,
+      "expect": {
+        "taxableIncome": "1500000.00",
+        "tax": "140000.00",
+        "rebate": "0.00",
+        "surcharge": "0.00",
+        "cess": "5600.00",
+        "total": "145600.00"
+      }
+    },
+    {
       "name": "new regime: ₹12 lakh is fully rebated",
       "fy": "2026-27",
       "regime": "new",
