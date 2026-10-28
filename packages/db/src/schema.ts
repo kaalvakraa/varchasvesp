@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  bigserial, boolean, char, customType, date, index, inet, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar,
+  type AnyPgColumn, bigserial, boolean, char, customType, date, index, inet, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
@@ -226,6 +226,12 @@ export const accounts = pgTable("accounts", {
   /** Interest on overdue bills, % a year, for the interest statement. */
   interestRate: numeric("interest_rate", { precision: 5, scale: 2 }),
   priceListId: uuid("price_list_id").references(() => priceLists.id, { onDelete: "set null" }),
+  /** Brokers and agents: a ledger that earns commission on the sales it brings in (on money received). */
+  isAgent: boolean("is_agent").notNull().default(false),
+  commissionPct: numeric("commission_pct", { precision: 5, scale: 2 }),
+  /** Customers: the agent and salesman filled in on their orders and invoices. */
+  agentId: uuid("agent_id").references((): AnyPgColumn => accounts.id, { onDelete: "set null" }),
+  salesmanId: uuid("salesman_id").references((): AnyPgColumn => employees.id, { onDelete: "set null" }),
   archived: boolean("archived").notNull().default(false),
   system: boolean("system").notNull().default(false),
   createdAt: createdAt(),
@@ -731,6 +737,9 @@ export const salesOrders = pgTable("sales_orders", {
   customerReference: varchar("customer_reference", { length: 40 }),
   narration: text("narration"),
   ...taxCols(),
+  agentId: uuid("agent_id").references(() => accounts.id),
+  agentPct: numeric("agent_pct", { precision: 5, scale: 2 }),
+  salesmanId: uuid("salesman_id").references(() => employees.id),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("sales_orders_number").on(t.companyId, t.number)]);
@@ -841,10 +850,14 @@ export const salesInvoices = pgTable("sales_invoices", {
   ewbValidUpto: timestamp("ewb_valid_upto", { withTimezone: true }),
   vehicleNo: varchar("vehicle_no", { length: 15 }),
   transportDistanceKm: integer("transport_distance_km"),
+  agentId: uuid("agent_id").references(() => accounts.id),
+  agentPct: numeric("agent_pct", { precision: 5, scale: 2 }),
+  salesmanId: uuid("salesman_id").references(() => employees.id),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [
   uniqueIndex("sales_invoices_number").on(t.companyId, t.number),
+  index("sales_invoices_agent").on(t.agentId),
   index("sales_invoices_company_date").on(t.companyId, t.date),
   index("sales_invoices_customer").on(t.customerId),
 ]);
@@ -856,6 +869,42 @@ export const salesInvoiceLines = pgTable("sales_invoice_lines", {
   deliveryLineId: uuid("delivery_line_id").references(() => deliveryNoteLines.id),
   returnedQty: qtyCol("returned_qty").notNull().default("0"),
 });
+
+/**
+ * A broker's or agent's bill for commission earned on money received from the customers they brought.
+ * Each line is what one invoice earned since the last bill (negative when goods came back after it).
+ * Posting: commission expense debited, the agent credited net of TDS (194H), TDS payable credited.
+ */
+export const brokerageBills = pgTable("brokerage_bills", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  agentId: uuid("agent_id").notNull().references(() => accounts.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  amount: moneyCol("amount").notNull(),
+  tdsRate: numeric("tds_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  tds: moneyCol("tds").notNull().default("0"),
+  net: moneyCol("net").notNull(),
+  lines: jsonb("lines").$type<{ invoiceId: string; number: string; base: string; received: string; amount: string }[]>().notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | cancelled
+  narration: text("narration"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("brokerage_bills_number").on(t.companyId, t.number), index("brokerage_bills_agent").on(t.agentId)]);
+
+/** Monthly sales target per salesman, with commission slabs: reach `from`% of the target, earn `rate`% of sales. */
+export const salesTargets = pgTable("sales_targets", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  month: char("month", { length: 7 }).notNull(), // 2026-10
+  target: moneyCol("target").notNull(),
+  slabs: jsonb("slabs").$type<{ from: string; rate: string }[]>().notNull().default([]),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("sales_targets_key").on(t.companyId, t.employeeId, t.month)]);
 
 /** Credit notes against an invoice: returns (stock comes back) or a price reduction (no stock). */
 export const creditNotes = pgTable("credit_notes", {
@@ -1928,7 +1977,7 @@ export const TENANT_TABLES = [
   "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",
   "sales_orders", "sales_order_lines", "delivery_notes", "delivery_note_lines", "delivery_returns", "sales_invoices", "sales_invoice_lines",
-  "credit_notes", "credit_note_lines", "gst_settings", "quotations", "quotation_lines", "gst_filings", "gst_sessions",
+  "credit_notes", "credit_note_lines", "brokerage_bills", "sales_targets", "gst_settings", "quotations", "quotation_lines", "gst_filings", "gst_sessions",
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",

@@ -11,7 +11,7 @@ export async function generateMetadata() {
   return { title: (await getTranslations("sales.invoices"))("new") };
 }
 
-type Linked = Doc & { customerId: string; orderId?: string | null; lines: (Doc["lines"][number] & { orderLineId?: string | null; kind?: string })[] };
+type Linked = Doc & { customerId: string; orderId?: string | null; agentId?: string | null; agentPct?: string | null; salesmanId?: string | null; lines: (Doc["lines"][number] & { orderLineId?: string | null; kind?: string })[] };
 
 /** An order line's discount covers its whole quantity; invoicing part of it takes the same share. */
 function proRata(discount: string | undefined, qty: string, orderedQty: string) {
@@ -24,7 +24,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   const t = await getTranslations("sales.invoices");
   const [c, i, setup, home] = await Promise.all([customers(), items(), inventorySetup(), homeState()]);
 
-  let initial: { customerId: string; orderId?: string; lines: SalesDraftLine[] } | Awaited<ReturnType<typeof quotationDraft>> | undefined;
+  let initial: { customerId: string; orderId?: string; agentId?: string | null; agentPct?: string | null; salesmanId?: string | null; lines: SalesDraftLine[] } | Awaited<ReturnType<typeof quotationDraft>> | undefined;
   if (quotationId) {
     initial = await quotationDraft(quotationId);
   } else if (deliveryId) {
@@ -32,7 +32,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
     const note = await serverApi<Linked>(`/delivery-notes/${deliveryId}`);
     const order = note.orderId ? await serverApi<Linked>(`/sales-orders/${note.orderId}`) : null;
     initial = {
-      customerId: note.customerId, ...(note.orderId ? { orderId: note.orderId } : {}),
+      customerId: note.customerId, ...(note.orderId && order ? { orderId: note.orderId, agentId: order.agentId, agentPct: order.agentPct, salesmanId: order.salesmanId } : {}),
       lines: note.lines.filter((l) => dec(l.qty).minus(l.returnedQty ?? "0").gt(l.invoicedQty ?? "0")).map((l) => {
         const ol = order?.lines.find((o) => o.id === l.orderLineId);
         const qty = dec(l.qty).minus(l.invoicedQty ?? "0").minus(l.returnedQty ?? "0").toString();
@@ -49,7 +49,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
     // Invoice straight from the order (no challan): goods go out with the invoice.
     const order = await serverApi<Linked>(`/sales-orders/${orderId}`);
     initial = {
-      customerId: order.customerId, orderId,
+      customerId: order.customerId, orderId, agentId: order.agentId, agentPct: order.agentPct, salesmanId: order.salesmanId,
       lines: order.lines.filter((l) => dec(l.qty).gt(l.invoicedQty ?? "0") && dec(l.deliveredQty ?? "0").lte(l.invoicedQty ?? "0")).map((l) => {
         const qty = dec(l.qty).minus(l.invoicedQty ?? "0").toString();
         const discount = proRata(l.discount, qty, l.qty);

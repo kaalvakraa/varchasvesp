@@ -103,6 +103,7 @@ export const ACCOUNT_TEMPLATE: readonly AccountTemplate[] = [
   { key: "stationery", name: "Printing & Stationery", nameHi: "छपाई और स्टेशनरी", group: "indirect_expenses" },
   { key: "telephone", name: "Telephone & Internet", nameHi: "टेलीफ़ोन और इंटरनेट", group: "indirect_expenses" },
   { key: "courier", name: "Postage & Courier", nameHi: "डाक और कूरियर", group: "indirect_expenses" },
+  { key: "brokerage", name: "Brokerage & Commission", nameHi: "दलाली और कमीशन", group: "indirect_expenses" },
 ];
 
 /** Groups whose accounts count as cash or bank (for payment, receipt and contra vouchers). */

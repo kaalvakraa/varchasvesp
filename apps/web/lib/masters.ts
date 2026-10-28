@@ -34,7 +34,7 @@ export async function homeState() {
   return companies[0]?.branches.find((b) => b.isHeadOffice)?.stateCode ?? companies[0]?.branches[0]?.stateCode ?? "27";
 }
 
-export interface CustomerOption { id: string; name: string; nameHi: string | null; gstin: string | null; stateCode: string | null; creditDays: number | null; priceListId?: string | null }
+export interface CustomerOption { id: string; name: string; nameHi: string | null; gstin: string | null; stateCode: string | null; creditDays: number | null; priceListId?: string | null; agentId?: string | null; salesmanId?: string | null }
 
 /** Cash and bank ledgers (for paying salaries). */
 export async function cashBankAccounts() {
@@ -46,9 +46,9 @@ export async function cashBankAccounts() {
 
 /** Accounts under Sundry Debtors (or a sub-group), for sales documents. */
 export async function customers(): Promise<CustomerOption[]> {
-  const [accounts, groups] = await Promise.all([serverApi<(Account & { creditDays: number | null; priceListId: string | null })[]>("/accounts"), serverApi<Group[]>("/accounts/groups")]);
+  const [accounts, groups] = await Promise.all([serverApi<(Account & { creditDays: number | null; priceListId: string | null; agentId: string | null; salesmanId: string | null })[]>("/accounts"), serverApi<Group[]>("/accounts/groups")]);
   const debtors = new Set(groups.filter((g) => g.key === "sundry_debtors" || groups.find((p) => p.id === g.parentId)?.key === "sundry_debtors").map((g) => g.id));
   return accounts
     .filter((a) => debtors.has(a.groupId) && !a.archived)
-    .map(({ id, name, nameHi, gstin, stateCode, creditDays, priceListId }) => ({ id, name, nameHi, gstin, stateCode, creditDays, priceListId }));
+    .map(({ id, name, nameHi, gstin, stateCode, creditDays, priceListId, agentId, salesmanId }) => ({ id, name, nameHi, gstin, stateCode, creditDays, priceListId, agentId, salesmanId }));
 }

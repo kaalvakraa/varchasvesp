@@ -235,6 +235,8 @@
   "navApprovals": "Goods on approval",
   "navPriceLists": "Price lists",
   "navInterest": "Interest on overdue",
+  "navAgents": "Agent commission",
+  "navTargets": "Salesman targets",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -520,6 +522,8 @@
   "accountsErrorsInvalidIfsc": "An IFSC looks like HDFC0001234.",
   "accountsErrorsInvalidPan": "A PAN looks like ABCDE1234F.",
   "accountsErrorsSystemAccountGroup": "Built-in accounts stay in their group.",
+  "accountsErrorsNotAnAgent": "Choose a ledger marked as a broker or agent.",
+  "accountsErrorsUnknownSalesman": "Choose a salesman from your employees.",
   "accountsCreditLimit": "Credit limit (₹)",
   "accountsCreditDays": "Credit days",
   "accountsCreditControl": "Over the limit or overdue",
@@ -544,6 +548,7 @@
   "vouchersTypesDepreciation": "Depreciation",
   "vouchersTypesAssetDisposal": "Asset sale",
   "vouchersTypesExpenseClaim": "Expense claim",
+  "vouchersTypesBrokerage": "Brokerage bill",
   "vouchersTypeHintsJournal": "Adjustments, credit sales and purchases, provisions.",
   "vouchersTypeHintsPayment": "Money going out of cash or bank.",
   "vouchersTypeHintsReceipt": "Money coming into cash or bank.",
@@ -1302,6 +1307,9 @@
   "salesErrorsCreditBlocked": "This sale takes the customer over their credit limit, and their account is set to block.",
   "salesErrorsOverdueBlocked": "This customer has a bill overdue longer than allowed, and their account is set to block.",
   "salesErrorsOverrideNotAllowed": "Only an owner or admin can override a credit block.",
+  "salesErrorsNotAnAgent": "Choose a ledger marked as a broker or agent.",
+  "salesErrorsUnknownSalesman": "Choose a salesman from your employees.",
+  "salesErrorsUnknownOrder": "That order was not found.",
   "salesQuotationsTitle": "Quotations",
   "salesQuotationsSubtitle": "Price quotes for customers. No stock or accounts effect until converted.",
   "salesQuotationsNew": "New quotation",
@@ -3388,6 +3396,84 @@
   "priceListsAddRate": "Add a fixed rate",
   "priceListsErrorsPriceListNameTaken": "A price list with this name already exists.",
   "priceListsErrorsDuplicateItem": "An item is listed twice.",
+  "agentsTitle": "Brokers and agents",
+  "agentsSubtitle": "Commission on money received from the customers each agent brought. Goods returned take it back.",
+  "agentsIsAgent": "Broker or agent (earns commission)",
+  "agentsCommissionPct": "Commission (%)",
+  "agentsCommissionHint": "On the taxable value, as the customer pays",
+  "agentsAgent": "Agent",
+  "agentsNoAgent": "No agent",
+  "agentsSalesman": "Salesman",
+  "agentsNoSalesman": "No salesman",
+  "agentsEarned": "Earned",
+  "agentsBilled": "Billed",
+  "agentsDue": "Due",
+  "agentsInvoice": "Invoice",
+  "agentsBase": "Taxable value",
+  "agentsReceived": "Received",
+  "agentsNoInvoices": "No invoices yet.",
+  "agentsMakeBill": "Make brokerage bill",
+  "agentsEmpty": "No agents yet. Mark a ledger as a broker or agent in the chart of accounts.",
+  "agentsBills": "Brokerage bills",
+  "agentsNumber": "Number",
+  "agentsCommission": "Commission",
+  "agentsTds": "TDS",
+  "agentsNet": "Net payable",
+  "agentsNoBills": "No brokerage bills yet.",
+  "agentsBillFor": "Bill {name} for the {amount} of commission due.",
+  "@agentsBillFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "agentsTdsRate": "TDS rate (%)",
+  "agentsTdsHint": "Blank: 2% under 194H once the year's commission passes ₹20,000",
+  "agentsPost": "Post bill",
+  "agentsCancelBill": "Cancel bill",
+  "agentsErrorsNothingToBill": "Nothing is due to this agent on that date.",
+  "agentsErrorsNotAnAgent": "Choose a ledger marked as a broker or agent.",
+  "targetsTitle": "Salesman targets",
+  "targetsSubtitle": "Monthly targets with commission slabs, against each salesman's invoiced sales less returns.",
+  "targetsPrevious": "Previous month",
+  "targetsNext": "Next month",
+  "targetsEdit": "Set targets",
+  "targetsChooseSalesman": "Choose salesman",
+  "targetsTarget": "Target",
+  "targetsSlabs": "Slabs",
+  "targetsSlabsHint": "Slabs are percent of target reached : commission percent. For example 0:1, 100:2 pays 1% below target and 2% at or above it.",
+  "targetsAdd": "Add salesman",
+  "targetsCopyLast": "Copy last month",
+  "targetsAchieved": "Achieved",
+  "targetsProgress": "Of target",
+  "targetsRate": "Rate",
+  "targetsInvoices": "{n, plural, one {{n} invoice} other {{n} invoices}}",
+  "@targetsInvoices": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "targetsReturns": "returns {amount}",
+  "@targetsReturns": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "targetsNoTarget": "No target",
+  "targetsEmpty": "No targets or salesman sales this month.",
+  "targetsNote": "Sales are the taxable value of invoices tagged with the salesman, less credit notes issued in the month on those invoices.",
+  "targetsErrorsInvalid": "Each row needs a salesman, a target in rupees and slabs written like 0:1, 100:2.",
+  "targetsErrorsDuplicateSalesman": "A salesman is listed twice.",
+  "targetsErrorsDuplicateSlab": "Two slabs start at the same percent.",
+  "targetsErrorsUnknownEmployee": "Choose a salesman from your employees.",
   "interestTitle": "Interest on overdue",
   "interestSubtitle": "Simple interest on each bill for the days it is past due, at the customer's rate.",
   "interestPartyRates": "Customers with an interest rate set.",

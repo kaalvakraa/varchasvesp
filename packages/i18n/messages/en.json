@@ -206,7 +206,9 @@
     "proformas": "Proforma invoices",
     "approvals": "Goods on approval",
     "priceLists": "Price lists",
-    "interest": "Interest on overdue"
+    "interest": "Interest on overdue",
+    "agents": "Agent commission",
+    "targets": "Salesman targets"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -429,7 +431,9 @@
       "unknown_group": "Choose a group.",
       "invalid_ifsc": "An IFSC looks like HDFC0001234.",
       "invalid_pan": "A PAN looks like ABCDE1234F.",
-      "system_account_group": "Built-in accounts stay in their group."
+      "system_account_group": "Built-in accounts stay in their group.",
+      "not_an_agent": "Choose a ledger marked as a broker or agent.",
+      "unknown_salesman": "Choose a salesman from your employees."
     },
     "creditLimit": "Credit limit (₹)",
     "creditDays": "Credit days",
@@ -457,7 +461,8 @@
       "asset_purchase": "Asset purchase",
       "depreciation": "Depreciation",
       "asset_disposal": "Asset sale",
-      "expense_claim": "Expense claim"
+      "expense_claim": "Expense claim",
+      "brokerage": "Brokerage bill"
     },
     "typeHints": {
       "journal": "Adjustments, credit sales and purchases, provisions.",
@@ -1085,7 +1090,10 @@
       "unknown_delivery_line": "That line is not on this challan.",
       "credit_blocked": "This sale takes the customer over their credit limit, and their account is set to block.",
       "overdue_blocked": "This customer has a bill overdue longer than allowed, and their account is set to block.",
-      "override_not_allowed": "Only an owner or admin can override a credit block."
+      "override_not_allowed": "Only an owner or admin can override a credit block.",
+      "not_an_agent": "Choose a ledger marked as a broker or agent.",
+      "unknown_salesman": "Choose a salesman from your employees.",
+      "unknown_order": "That order was not found."
     },
     "quotations": {
       "title": "Quotations",
@@ -2828,6 +2836,68 @@
     "errors": {
       "price_list_name_taken": "A price list with this name already exists.",
       "duplicate_item": "An item is listed twice."
+    }
+  },
+  "agents": {
+    "title": "Brokers and agents",
+    "subtitle": "Commission on money received from the customers each agent brought. Goods returned take it back.",
+    "isAgent": "Broker or agent (earns commission)",
+    "commissionPct": "Commission (%)",
+    "commissionHint": "On the taxable value, as the customer pays",
+    "agent": "Agent",
+    "noAgent": "No agent",
+    "salesman": "Salesman",
+    "noSalesman": "No salesman",
+    "earned": "Earned",
+    "billed": "Billed",
+    "due": "Due",
+    "invoice": "Invoice",
+    "base": "Taxable value",
+    "received": "Received",
+    "noInvoices": "No invoices yet.",
+    "makeBill": "Make brokerage bill",
+    "empty": "No agents yet. Mark a ledger as a broker or agent in the chart of accounts.",
+    "bills": "Brokerage bills",
+    "number": "Number",
+    "commission": "Commission",
+    "tds": "TDS",
+    "net": "Net payable",
+    "noBills": "No brokerage bills yet.",
+    "billFor": "Bill {name} for the {amount} of commission due.",
+    "tdsRate": "TDS rate (%)",
+    "tdsHint": "Blank: 2% under 194H once the year's commission passes ₹20,000",
+    "post": "Post bill",
+    "cancelBill": "Cancel bill",
+    "errors": {
+      "nothing_to_bill": "Nothing is due to this agent on that date.",
+      "not_an_agent": "Choose a ledger marked as a broker or agent."
+    }
+  },
+  "targets": {
+    "title": "Salesman targets",
+    "subtitle": "Monthly targets with commission slabs, against each salesman's invoiced sales less returns.",
+    "previous": "Previous month",
+    "next": "Next month",
+    "edit": "Set targets",
+    "chooseSalesman": "Choose salesman",
+    "target": "Target",
+    "slabs": "Slabs",
+    "slabsHint": "Slabs are percent of target reached : commission percent. For example 0:1, 100:2 pays 1% below target and 2% at or above it.",
+    "add": "Add salesman",
+    "copyLast": "Copy last month",
+    "achieved": "Achieved",
+    "progress": "Of target",
+    "rate": "Rate",
+    "invoices": "{n, plural, one {{n} invoice} other {{n} invoices}}",
+    "returns": "returns {amount}",
+    "noTarget": "No target",
+    "empty": "No targets or salesman sales this month.",
+    "note": "Sales are the taxable value of invoices tagged with the salesman, less credit notes issued in the month on those invoices.",
+    "errors": {
+      "invalid": "Each row needs a salesman, a target in rupees and slabs written like 0:1, 100:2.",
+      "duplicate_salesman": "A salesman is listed twice.",
+      "duplicate_slab": "Two slabs start at the same percent.",
+      "unknown_employee": "Choose a salesman from your employees."
     }
   },
   "interest": {

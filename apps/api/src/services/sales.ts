@@ -57,6 +57,29 @@ async function loadBranch(tx: Tx, companyId: string, branchId?: string) {
   return rows[0];
 }
 
+/** Who brought the sale: an agent (paid commission on money received) and our salesman. */
+export interface SalesPeople { agentId?: string | null | undefined; agentPct?: string | undefined; salesmanId?: string | null | undefined }
+
+/**
+ * Agent and salesman for a document: as given, else the order's, else the customer's defaults.
+ * The commission rate is the agent's own unless the document sets one.
+ */
+async function salesPeople(tx: Tx, companyId: string, customer: { agentId: string | null; salesmanId: string | null }, input: SalesPeople, from?: { agentId: string | null; agentPct: string | null; salesmanId: string | null } | null) {
+  const agentId = input.agentId !== undefined ? input.agentId : from ? from.agentId : customer.agentId;
+  let agentPct: string | null = null;
+  if (agentId) {
+    const [agent] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, agentId));
+    if (!agent || agent.companyId !== companyId || !agent.isAgent) throw badRequest("not_an_agent");
+    agentPct = dec(input.agentPct ?? (from?.agentId === agentId ? from.agentPct : null) ?? agent.commissionPct ?? 0).toFixed(2);
+  }
+  const salesmanId = input.salesmanId !== undefined ? input.salesmanId : from ? from.salesmanId : customer.salesmanId;
+  if (salesmanId) {
+    const [e] = await tx.select({ companyId: tables.employees.companyId }).from(tables.employees).where(eq(tables.employees.id, salesmanId));
+    if (!e || e.companyId !== companyId) throw badRequest("unknown_salesman");
+  }
+  return { agentId: agentId ?? null, agentPct, salesmanId: salesmanId ?? null };
+}
+
 export interface SupplyOptions { placeOfSupply?: string | undefined; export?: boolean | undefined; sez?: boolean | undefined; lut?: boolean | undefined }
 
 /**
@@ -227,7 +250,7 @@ async function releaseQuotation(tx: Tx, quotationId: string | null) {
 
 // ---- sales orders -----------------------------------------------------------------------------------
 
-export interface OrderInput {
+export interface OrderInput extends SalesPeople {
   companyId?: string | undefined; branchId?: string | undefined; customerId: string; quotationId?: string | undefined; date: string; deliverBy?: string | undefined;
   customerReference?: string | undefined; narration?: string | undefined; supply?: SupplyOptions | undefined; lines: PriceLine[];
   /** Set by an offline device, so an order sent twice is created once. */
@@ -244,12 +267,13 @@ export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) 
   const ctx = salesContext(customer, branch, input.supply);
   const tax = computeInvoiceTax(lines, ctx);
   const warnings = await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_order");
+  const people = await salesPeople(tx, company.id, customer, input);
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.order);
   const [order] = await tx.insert(tables.salesOrders).values({
     ...(input.id ? { id: input.id } : {}),
     tenantId: actor.tenantId, companyId: company.id, branchId: branch.id, customerId: customer.id, quotationId: input.quotationId ?? null, number, date: input.date, deliverBy: input.deliverBy ?? null,
     placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, customerReference: input.customerReference ?? null, narration: input.narration ?? null,
-    ...taxFields(tax), total: tax.grandTotal, createdBy: actor.userId,
+    ...taxFields(tax), total: tax.grandTotal, ...people, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.salesOrderLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, orderId: order!.id, lineNo: i + 1, itemId: l.itemId, description: l.description ?? null,
@@ -435,7 +459,7 @@ export async function pendingApprovals(tx: Tx, companyId: string, today: string)
 
 // ---- invoices ---------------------------------------------------------------------------------------
 
-export interface InvoiceInput {
+export interface InvoiceInput extends SalesPeople {
   companyId?: string | undefined; branchId?: string | undefined; customerId: string; orderId?: string | undefined; quotationId?: string | undefined; projectId?: string | undefined;
   date: string; dueOn?: string | undefined; supply?: SupplyOptions | undefined; shippingAddress?: { line1?: string | undefined; city?: string | undefined; pincode?: string | undefined; stateCode?: string | undefined } | undefined;
   narration?: string | undefined; overrideCredit?: boolean | undefined;
@@ -488,6 +512,9 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   const goodsValue = tax.lines.reduce((s, lt, i) => (lines[i]!.item.kind === "goods" ? s.plus(lt.total) : s), dec(0));
   if (goodsValue.gt(settings.ewayBillThreshold)) warnings.push({ code: "eway_bill_required", detail: money(goodsValue) });
 
+  const [order] = input.orderId ? await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, input.orderId)) : [];
+  if (input.orderId && (!order || order.companyId !== company.id)) throw badRequest("unknown_order");
+  const people = await salesPeople(tx, company.id, customer, input, order);
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.invoice);
   const { voucher } = await postVoucher(tx, actor, {
     companyId: company.id, type: "sales", documentNumber: number, date: input.date,
@@ -500,7 +527,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
     customerName: customer.name, customerGstin: customer.gstin, billingAddress: { ...(customer.address ?? {}), stateCode: customer.stateCode ?? undefined },
     shippingAddress: input.shippingAddress ?? null, placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, lut: !!ctx.lut,
     ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, narration: input.narration ?? null,
-    einvoiceStatus: needsIrn ? "pending" : "not_required", createdBy: actor.userId,
+    einvoiceStatus: needsIrn ? "pending" : "not_required", ...people, createdBy: actor.userId,
   }).returning();
   const lineRows = await tx.insert(tables.salesInvoiceLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, invoiceId: invoice!.id, lineNo: i + 1, itemId: l.itemId, description: l.description ?? null,

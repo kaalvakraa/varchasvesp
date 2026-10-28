@@ -17,7 +17,10 @@ export interface Account {
   bank: { accountNumber?: string; ifsc?: string } | null; archived: boolean; system: boolean;
   address?: { line1?: string; city?: string; pincode?: string } | null; creditLimit?: string | null; creditDays?: number | null;
   creditControl?: "warn" | "block"; blockOverdueDays?: number | null; interestRate?: string | null; priceListId?: string | null;
+  isAgent?: boolean; commissionPct?: string | null; agentId?: string | null; salesmanId?: string | null;
 }
+
+type Choice = { id: string; name: string; archived?: boolean };
 
 const PARTY_GROUPS = ["sundry_debtors", "sundry_creditors"];
 const BANK_GROUPS = ["bank_accounts", "bank_od"];
@@ -112,8 +115,16 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
   const debtor = groupKey === "sundry_debtors";
   const [priceListId, setPriceListId] = useState(account?.priceListId ?? "");
   const [priceLists, setPriceLists] = useState<{ id: string; name: string; archived: boolean }[]>([]);
+  const [agentId, setAgentId] = useState(account?.agentId ?? "");
+  const [salesmanId, setSalesmanId] = useState(account?.salesmanId ?? "");
+  const [isAgent, setIsAgent] = useState(!!account?.isAgent);
+  const [agents, setAgents] = useState<Choice[]>([]);
+  const [salesmen, setSalesmen] = useState<Choice[]>([]);
   useEffect(() => {
-    if (debtor) api<{ id: string; name: string; archived: boolean }[]>("/price-lists").then(setPriceLists).catch(() => setPriceLists([]));
+    if (!debtor) return;
+    api<{ id: string; name: string; archived: boolean }[]>("/price-lists").then(setPriceLists).catch(() => setPriceLists([]));
+    api<Choice[]>("/agents").then(setAgents).catch(() => setAgents([]));
+    api<Choice[]>("/salesmen").then(setSalesmen).catch(() => setSalesmen([]));
   }, [debtor]);
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
@@ -131,8 +142,9 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
       } : {}),
       ...(debtor ? {
         creditControl: s("creditControl") || "warn", blockOverdueDays: s("blockOverdueDays") ? Number(s("blockOverdueDays")) : null,
-        interestRate: opt("interestRate"), priceListId: opt("priceListId"),
+        interestRate: opt("interestRate"), priceListId: opt("priceListId"), agentId: agentId || null, salesmanId: salesmanId || null,
       } : {}),
+      ...(PARTY_GROUPS.includes(groupKey) ? { isAgent, commissionPct: isAgent ? opt("commissionPct") : null } : {}),
       ...(BANK_GROUPS.includes(groupKey) ? { bank: { accountNumber: s("accountNumber") || undefined, ifsc: s("ifsc").toUpperCase() || undefined } } : {}),
       ...(account ? { archived: f.get("archived") === "on" } : {}),
     };
@@ -179,6 +191,15 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
             <Field label={t("company.pincode")} htmlFor="acc-pin"><Input id="acc-pin" name="pincode" defaultValue={account?.address?.pincode ?? ""} inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" /></Field>
             <Field label={t("accounts.creditLimit")} htmlFor="acc-cl"><Input id="acc-cl" name="creditLimit" defaultValue={account?.creditLimit ? Number(account.creditLimit) : ""} inputMode="decimal" className="num" /></Field>
             <Field label={t("accounts.creditDays")} htmlFor="acc-cd"><Input id="acc-cd" name="creditDays" defaultValue={account?.creditDays ?? ""} inputMode="numeric" maxLength={3} className="num" /></Field>
+            <label className="flex items-center gap-2 self-end pb-2.5 text-sm">
+              <input type="checkbox" checked={isAgent} onChange={(e) => setIsAgent(e.target.checked)} className="size-4 accent-[var(--primary)]" />
+              {t("agents.isAgent")}
+            </label>
+            {isAgent ? (
+              <Field label={t("agents.commissionPct")} htmlFor="acc-comm" hint={t("agents.commissionHint")}>
+                <Input id="acc-comm" name="commissionPct" defaultValue={account?.commissionPct ? Number(account.commissionPct) : ""} inputMode="decimal" maxLength={5} className="num" />
+              </Field>
+            ) : null}
           </>
         ) : null}
         {debtor ? (
@@ -195,6 +216,18 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
               <Select id="acc-pl" name="priceListId" value={priceListId} onChange={(e) => setPriceListId(e.target.value)}>
                 <option value="">{t("priceLists.none")}</option>
                 {priceLists.filter((l) => !l.archived || l.id === account?.priceListId).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </Select>
+            </Field>
+            <Field label={t("agents.agent")} htmlFor="acc-agent">
+              <Select id="acc-agent" value={agentId} onChange={(e) => setAgentId(e.target.value)}>
+                <option value="">{t("agents.noAgent")}</option>
+                {agents.filter((a) => (!a.archived || a.id === account?.agentId) && a.id !== account?.id).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </Select>
+            </Field>
+            <Field label={t("agents.salesman")} htmlFor="acc-salesman">
+              <Select id="acc-salesman" value={salesmanId} onChange={(e) => setSalesmanId(e.target.value)}>
+                <option value="">{t("agents.noSalesman")}</option>
+                {salesmen.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </Select>
             </Field>
           </>

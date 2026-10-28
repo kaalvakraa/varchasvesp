@@ -33,8 +33,15 @@ Status key: [ ] to do, [~] in progress, [x] done.
       30/60/90/180 and over. Interest on overdue at each customer's rate (or one asked for), with the
       s. 15(2)(d) note that it is billed with GST. Party price lists: a discount off the sale rate plus
       fixed item rates, filled in on new sales documents.
-- [ ] A7 Brokers and agents: agent on orders and invoices, commission on money received (reversed on
-      returns), brokerage bill, TDS on payout. Salesman targets and commission slabs.
+- [x] A7 Brokers and agents: any party ledger can be a broker or agent with a commission rate; customers
+      carry a default agent and salesman, which fill in on orders and invoices (an invoice from an order
+      takes the order's). Commission is earned on money received: each invoice's taxable value, less
+      goods returned, times the share of the bill paid (credit notes come off their own invoice, other
+      receipts pay the oldest bill first). Brokerage bills post commission expense, credit the agent net of
+      194H TDS (2% once the year's commission passes Rs 20,000, or a rate given) and record each invoice's
+      share, so returns after a bill net off on the next one; cancelling a bill puts it back as due.
+      Salesman targets per month with slabs (from % of target, commission %), against taxable sales less
+      that month's credit notes.
 
 ## Phase B: store floor (GRetail parity)
 - [ ] B1 Schemes: buy X get Y, slab %, flat, brand or category %, combos and hampers, date ranges.

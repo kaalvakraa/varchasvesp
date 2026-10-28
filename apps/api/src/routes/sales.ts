@@ -23,6 +23,11 @@ const State = z.string().refine(isValidStateCode, "invalid_state");
 const Supply = z.object({ placeOfSupply: State.optional(), export: z.boolean().optional(), sez: z.boolean().optional(), lut: z.boolean().optional() }).optional();
 /** Letting a sale through a credit block is for owners and admins (sales.approve). */
 const Override = { overrideCredit: z.boolean().optional() };
+/** Agent (with a commission rate for this document) and salesman; null clears the customer's default. */
+const People = {
+  agentId: z.uuid().nullish(), salesmanId: z.uuid().nullish(),
+  agentPct: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99)]).transform(String).optional(),
+};
 const mayOverride = (auth: ReturnType<typeof requireTenant>, body: { overrideCredit?: boolean | undefined }) => {
   if (body.overrideCredit && !auth.permissions.has("sales.approve")) throw forbidden("override_not_allowed");
 };
@@ -168,7 +173,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     const body = z.object({
       companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), quotationId: z.uuid().optional(), date: IsoDate, deliverBy: IsoDate.optional(),
-      customerReference: z.string().max(40).optional(), narration: z.string().max(300).optional(), supply: Supply, lines: z.array(PriceLine).min(1).max(300), ...Override,
+      customerReference: z.string().max(40).optional(), narration: z.string().max(300).optional(), supply: Supply, lines: z.array(PriceLine).min(1).max(300), ...Override, ...People,
     }).parse(req.body);
     mayOverride(auth, body);
     return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createSalesOrder(tx, actor(auth, req.ip), body)));
@@ -217,7 +222,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
       lines: z.array(PriceLine.extend({
         deliveryLineId: z.uuid().optional(), orderLineId: z.uuid().optional(), warehouseId: z.uuid().optional(), batchNo: z.string().max(40).optional(),
       })).min(1).max(300),
-      ...Override,
+      ...Override, ...People,
     }).parse(req.body);
     mayOverride(auth, body);
     const r = await withTenant(db, auth.tenantId, (tx) => createSalesInvoice(tx, actor(auth, req.ip), body));

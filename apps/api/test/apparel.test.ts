@@ -248,6 +248,77 @@ describe("wholesale credit, interest and price lists", () => {
   });
 });
 
+describe("brokers, agents and salesman targets", () => {
+  const groups = async () => (await get("/accounts/groups")) as { id: string; key: string }[];
+  const receive = async (party: string, amount: string, date: string) => {
+    const cash = (await get("/accounts")).find((a: { key: string }) => a.key === "cash").id;
+    return post("/vouchers", { type: "receipt", date, lines: [{ accountId: cash, debit: amount }, { accountId: party, credit: amount }] });
+  };
+  const commission = async (agent: string, asOf: string) => (await get(`/reports/agent-commission?asOf=${asOf}&agentId=${agent}`)).rows[0];
+
+  it("pays an agent commission on money received, takes it back on returns, and deducts TDS", async () => {
+    const g = await groups();
+    const agent = (await post("/accounts", { name: "Ramesh Brokers", groupId: g.find((x) => x.key === "sundry_creditors")!.id, stateCode: "27", isAgent: true, commissionPct: "2" })).body.id;
+    const party = (await post("/accounts", { name: "Dadar Collections", groupId: g.find((x) => x.key === "sundry_debtors")!.id, stateCode: "27", agentId: agent })).body.id;
+    expect((await patch(`/accounts/${party}`, { agentId: party })).body.error).toBe("not_an_agent");
+
+    const inv = await post("/sales-invoices", { customerId: party, date: "2026-10-01", lines: [{ itemId: id.belt, qty: "10", rate: "1000" }] });
+    expect(inv.status).toBe(201);
+    expect(inv.body).toMatchObject({ agentId: agent, agentPct: "2.00", total: "11800.00" });
+    expect(await commission(agent, "2026-10-01")).toMatchObject({ earned: "0.00", due: "0.00" });
+
+    // Half the bill paid: commission on half the taxable value.
+    await receive(party, "5900", "2026-10-05");
+    expect(await commission(agent, "2026-10-05")).toMatchObject({ earned: "100.00", due: "100.00" });
+    const first = await post("/brokerage-bills", { agentId: agent, date: "2026-10-06" });
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({ amount: "100.00", tds: "0.00", net: "100.00" }); // under the Rs 20,000 a year 194H limit
+    expect((await post("/brokerage-bills", { agentId: agent, date: "2026-10-06" })).body.error).toBe("nothing_to_bill");
+
+    // Paid in full, then two belts come back: commission on Rs 8,000, less the Rs 100 already billed.
+    await receive(party, "5900", "2026-10-10");
+    const line = (await get(`/sales-invoices/${inv.body.id}`)).lines[0];
+    expect((await post("/credit-notes", { invoiceId: inv.body.id, date: "2026-10-12", reason: "Returned", lines: [{ invoiceLineId: line.id, qty: "2" }] })).status).toBe(201);
+    expect(await commission(agent, "2026-10-12")).toMatchObject({ earned: "160.00", billed: "100.00", due: "60.00" });
+    const second = await post("/brokerage-bills", { agentId: agent, date: "2026-10-15", tdsRate: "2" });
+    expect(second.body).toMatchObject({ amount: "60.00", tds: "1.00", net: "59.00" });
+    const ledger = await get(`/reports/ledger/${agent}?from=2026-04-01&to=2026-10-31`);
+    expect(ledger.closing).toBe("-159.00"); // owed Rs 100 + Rs 59; Rs 1 went to TDS payable
+
+    // Cancelling a bill puts its commission back as due.
+    expect((await post(`/brokerage-bills/${second.body.id}/cancel`, { reason: "Wrong rate" })).status).toBe(200);
+    expect(await commission(agent, "2026-10-15")).toMatchObject({ due: "60.00" });
+    expect((await get("/brokerage-bills")).map((b: { status: string }) => b.status)).toEqual(["cancelled", "posted"]);
+  });
+
+  it("carries the order's agent and rate onto the invoice", async () => {
+    const agents = await get("/agents");
+    const party = (await post("/accounts", { name: "Thane Textiles", groupId: (await groups()).find((x) => x.key === "sundry_debtors")!.id, stateCode: "27" })).body.id;
+    const order = await post("/sales-orders", { customerId: party, date: "2026-10-20", agentId: agents[0].id, agentPct: "3", lines: [{ itemId: id.belt, qty: "1", rate: "900" }] });
+    expect(order.body).toMatchObject({ agentId: agents[0].id, agentPct: "3.00" });
+    const inv = await post("/sales-invoices", { customerId: party, orderId: order.body.id, date: "2026-10-21", lines: [{ itemId: id.belt, qty: "1", rate: "900" }] });
+    expect(inv.body).toMatchObject({ agentId: agents[0].id, agentPct: "3.00" });
+    const none = await post("/sales-invoices", { customerId: party, orderId: order.body.id, agentId: null, date: "2026-10-21", lines: [{ itemId: id.belt, qty: "1", rate: "900" }] });
+    expect(none.body).toMatchObject({ agentId: null, agentPct: null });
+  });
+
+  it("pays a salesman at the slab their sales reach against the month's target", async () => {
+    const meera = (await post("/employees", { name: "Meera Shah", gender: "female", joinedOn: "2026-04-01", workState: "27" })).body.id;
+    const party = (await post("/accounts", { name: "Andheri Boutique", groupId: (await groups()).find((x) => x.key === "sundry_debtors")!.id, stateCode: "27", salesmanId: meera })).body.id;
+    const set = await put("/sales-targets/2026-11", { targets: [{ employeeId: meera, target: "20000", slabs: [{ from: "100", rate: "2" }, { from: "0", rate: "1" }] }] });
+    expect(set.status).toBe(200);
+    const inv = await post("/sales-invoices", { customerId: party, date: "2026-11-03", lines: [{ itemId: id.belt, qty: "25", rate: "1000" }] });
+    expect(inv.body.salesmanId).toBe(meera);
+    const row = async () => (await get("/reports/salesman?month=2026-11")).rows.find((r: { employeeId: string }) => r.employeeId === meera);
+    expect(await row()).toMatchObject({ target: "20000.00", achieved: "25000.00", achievedPct: "125.0", rate: "2.00", commission: "500.00" });
+    // Returns that month count against the salesman; still at 100% of target.
+    const line = (await get(`/sales-invoices/${inv.body.id}`)).lines[0];
+    await post("/credit-notes", { invoiceId: inv.body.id, date: "2026-11-20", reason: "Returned", lines: [{ invoiceLineId: line.id, qty: "5" }] });
+    expect(await row()).toMatchObject({ achieved: "20000.00", achievedPct: "100.0", rate: "2.00", commission: "400.00" });
+    expect((await put("/sales-targets/2026-11", { targets: [{ employeeId: meera, target: "1", slabs: [{ from: "0", rate: "1" }, { from: "0", rate: "2" }] }] })).body.error).toBe("duplicate_slab");
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");

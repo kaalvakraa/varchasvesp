@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { tables, withTenant, type Db } from "@varchasv/db";
+import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
 import { VOUCHER_TYPES, isValidStateCode, money, validateGstin } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
@@ -39,7 +39,23 @@ const AccountBody = z.object({
   blockOverdueDays: z.number().int().min(1).max(3650).nullish(),
   interestRate: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99)]).transform(String).nullish(),
   priceListId: z.uuid().nullish(),
+  isAgent: z.boolean().optional(),
+  commissionPct: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99)]).transform(String).nullish(),
+  agentId: z.uuid().nullish(),
+  salesmanId: z.uuid().nullish(),
 });
+
+/** A customer's default agent must be one of this company's agents, and the salesman one of its employees. */
+async function checkSalesPeople(tx: Tx, companyId: string, body: { agentId?: string | null | undefined; salesmanId?: string | null | undefined }) {
+  if (body.agentId) {
+    const [a] = await tx.select({ companyId: tables.accounts.companyId, isAgent: tables.accounts.isAgent }).from(tables.accounts).where(eq(tables.accounts.id, body.agentId));
+    if (!a || a.companyId !== companyId || !a.isAgent) throw badRequest("not_an_agent");
+  }
+  if (body.salesmanId) {
+    const [e] = await tx.select({ companyId: tables.employees.companyId }).from(tables.employees).where(eq(tables.employees.id, body.salesmanId));
+    if (!e || e.companyId !== companyId) throw badRequest("unknown_salesman");
+  }
+}
 
 function checkPartyGstin(body: { gstin?: string | null | undefined; stateCode?: string | null | undefined }) {
   if (!body.gstin) return {};
@@ -89,12 +105,14 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       await ensureChart(tx, auth.tenantId, company.id);
       const [group] = await tx.select().from(tables.accountGroups).where(and(eq(tables.accountGroups.id, body.groupId), eq(tables.accountGroups.companyId, company.id)));
       if (!group) throw badRequest("unknown_group");
+      await checkSalesPeople(tx, company.id, body);
       const [a] = await tx.insert(tables.accounts).values({
         tenantId: auth.tenantId, companyId: company.id, groupId: group.id, name: body.name, nameHi: body.nameHi ?? null, code: body.code ?? null,
         openingBalance: body.openingBalance ?? "0", stateCode: body.stateCode ?? null, phone: body.phone ?? null, email: body.email ?? null,
         bank: body.bank ?? null, gstin: body.gstin ?? null, pan: body.pan ?? null, address: body.address ?? null,
         creditLimit: body.creditLimit ?? null, creditDays: body.creditDays ?? null, creditControl: body.creditControl ?? "warn",
-        blockOverdueDays: body.blockOverdueDays ?? null, interestRate: body.interestRate ?? null, priceListId: body.priceListId ?? null, ...party,
+        blockOverdueDays: body.blockOverdueDays ?? null, interestRate: body.interestRate ?? null, priceListId: body.priceListId ?? null,
+        isAgent: body.isAgent ?? false, commissionPct: body.commissionPct ?? null, agentId: body.agentId ?? null, salesmanId: body.salesmanId ?? null, ...party,
       }).returning().catch((e) => {
         if (e?.cause?.code === "23505") throw badRequest("account_name_taken");
         throw e;
@@ -118,6 +136,8 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
         const [group] = await tx.select().from(tables.accountGroups).where(and(eq(tables.accountGroups.id, body.groupId), eq(tables.accountGroups.companyId, current.companyId)));
         if (!group) throw badRequest("unknown_group");
       }
+      await checkSalesPeople(tx, current.companyId, body);
+      if (body.agentId && body.agentId === id) throw badRequest("not_an_agent");
       const patch = { ...body, ...party };
       const d = diff(current as Record<string, unknown>, patch);
       if (!d.changed) return current;

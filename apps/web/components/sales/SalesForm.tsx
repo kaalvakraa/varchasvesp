@@ -33,6 +33,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   mode: "quotation" | "proforma" | "order" | "invoice"; customers: CustomerOption[]; items: ItemOption[]; warehouses: WarehouseOption[]; homeState: string;
   initial?: {
     customerId?: string; orderId?: string; quotationId?: string; lines?: SalesDraftLine[];
+    agentId?: string | null; agentPct?: string | null; salesmanId?: string | null;
     supply?: { placeOfSupply?: string; export?: boolean; sez?: boolean; lut?: boolean };
   };
 }) {
@@ -57,6 +58,26 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const [busy, setBusy] = useState(false);
   // A customer on a price list gets its rates for the items added from now on.
   const [listRates, setListRates] = useState<Record<string, string>>({});
+  // Orders and invoices record who brought the sale; the customer's (or the order's) people fill in.
+  const people = mode === "order" || mode === "invoice";
+  const [agentId, setAgentId] = useState(initial?.orderId ? (initial.agentId ?? "") : (initial?.agentId ?? customer?.agentId ?? ""));
+  const [agentPct, setAgentPct] = useState(initial?.agentPct ? String(Number(initial.agentPct)) : "");
+  const [salesmanId, setSalesmanId] = useState(initial?.orderId ? (initial.salesmanId ?? "") : (initial?.salesmanId ?? customer?.salesmanId ?? ""));
+  const [agents, setAgents] = useState<{ id: string; name: string; commissionPct: string | null; archived: boolean }[]>([]);
+  const [salesmen, setSalesmen] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!people) return;
+    api<typeof agents>("/agents").then(setAgents).catch(() => setAgents([]));
+    api<typeof salesmen>("/salesmen").then(setSalesmen).catch(() => setSalesmen([]));
+  }, [people]);
+  const chooseCustomer = (id: string) => {
+    const c = customers.find((x) => x.id === id);
+    setCustomerId(id);
+    setPos("");
+    setAgentId(c?.agentId ?? "");
+    setAgentPct("");
+    setSalesmanId(c?.salesmanId ?? "");
+  };
   useEffect(() => {
     const id = customer?.priceListId;
     if (!id) { setListRates({}); return; }
@@ -112,6 +133,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           ...(quoteLike ? { validUntil } : { quotationId: initial?.quotationId }),
           ...(mode === "proforma" ? { kind: "proforma", advanceDue: advanceDue || undefined } : {}),
           ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId } : {}),
+          ...(people ? { agentId: agentId || null, salesmanId: salesmanId || null, ...(agentId && agentPct ? { agentPct } : {}) } : {}),
         },
       });
       const w = doc.warnings?.length ? `?w=${encodeURIComponent(JSON.stringify(doc.warnings))}` : "";
@@ -134,7 +156,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
       <Card>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Field label={t("sales.customer")} htmlFor="s-customer" hint={customer?.gstin ?? undefined}>
-            <Select id="s-customer" value={customerId} onChange={(e) => { setCustomerId(e.target.value); setPos(""); }} required disabled={!!initial?.customerId}>
+            <Select id="s-customer" value={customerId} onChange={(e) => chooseCustomer(e.target.value)} required disabled={!!initial?.customerId}>
               <option value="">{t("sales.chooseCustomer")}</option>
               {customers.map((c) => <option key={c.id} value={c.id}>{localName(c, locale)}</option>)}
             </Select>
@@ -159,6 +181,28 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
             <Field label={t("sales.proformas.advanceDue")} htmlFor="s-adv" hint={t("sales.proformas.advanceHint")}>
               <Input id="s-adv" value={advanceDue} onChange={(e) => setAdvanceDue(e.target.value)} inputMode="decimal" className="num" />
             </Field>
+          ) : null}
+          {people ? (
+            <>
+              <Field label={t("agents.agent")} htmlFor="s-agent">
+                <Select id="s-agent" value={agentId} onChange={(e) => { setAgentId(e.target.value); setAgentPct(""); }}>
+                  <option value="">{t("agents.noAgent")}</option>
+                  {agents.filter((a) => !a.archived || a.id === agentId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </Select>
+              </Field>
+              {agentId ? (
+                <Field label={t("agents.commissionPct")} htmlFor="s-agent-pct">
+                  <Input id="s-agent-pct" value={agentPct} onChange={(e) => setAgentPct(e.target.value)} inputMode="decimal" maxLength={5} className="num"
+                    placeholder={(() => { const a = agents.find((x) => x.id === agentId); return a?.commissionPct ? String(Number(a.commissionPct)) : "0"; })()} />
+                </Field>
+              ) : null}
+              <Field label={t("agents.salesman")} htmlFor="s-salesman">
+                <Select id="s-salesman" value={salesmanId} onChange={(e) => setSalesmanId(e.target.value)}>
+                  <option value="">{t("agents.noSalesman")}</option>
+                  {salesmen.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </Select>
+              </Field>
+            </>
           ) : null}
           <div className="md:col-span-2 xl:col-span-3"><Field label={t("common.narration")} htmlFor="s-narr"><Input id="s-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field></div>
           <div className="flex flex-wrap items-end gap-4 pb-2 text-sm">
