@@ -1294,6 +1294,12 @@ abstract class AppLocalizations {
   /// **'Alterations'**
   String get navAlterations;
 
+  /// No description provided for @navTailoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailoring'**
+  String get navTailoring;
+
   /// No description provided for @dashboardGreeting.
   ///
   /// In en, this message translates to:
@@ -3675,6 +3681,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A delivered or cancelled slip can\'t be cancelled.'**
   String get alterationsErrorsCannotCancel;
+
+  /// No description provided for @tailoringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Made-to-order tailoring'**
+  String get tailoringTitle;
+
+  /// No description provided for @tailoringSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements, an advance, each process through a karigar, and the tailoring bill at delivery.'**
+  String get tailoringSubtitle;
+
+  /// No description provided for @tailoringNewOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'New tailoring order'**
+  String get tailoringNewOrder;
+
+  /// No description provided for @tailoringTakeMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Take measurements'**
+  String get tailoringTakeMeasurements;
+
+  /// No description provided for @tailoringStatusBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get tailoringStatusBooked;
+
+  /// No description provided for @tailoringStatusInWork.
+  ///
+  /// In en, this message translates to:
+  /// **'In the workroom'**
+  String get tailoringStatusInWork;
+
+  /// No description provided for @tailoringStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for delivery'**
+  String get tailoringStatusReady;
+
+  /// No description provided for @tailoringTrialDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial due'**
+  String get tailoringTrialDue;
+
+  /// No description provided for @tailoringToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get tailoringToday;
+
+  /// No description provided for @tailoringMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tailoringMarkDone;
+
+  /// No description provided for @tailoringMarkReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark ready'**
+  String get tailoringMarkReady;
+
+  /// No description provided for @tailoringTotalAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {total}, advance {advance}'**
+  String tailoringTotalAdvance(String total, String advance);
+
+  /// No description provided for @tailoringDeliver.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver and collect {amount}'**
+  String tailoringDeliver(String amount);
+
+  /// No description provided for @tailoringCancelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel order'**
+  String get tailoringCancelOrder;
+
+  /// No description provided for @tailoringCardsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} measurement cards on file'**
+  String tailoringCardsFound(String n);
+
+  /// No description provided for @tailoringStitchingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Stitching price'**
+  String get tailoringStitchingPrice;
+
+  /// No description provided for @tailoringMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement card'**
+  String get tailoringMeasurements;
+
+  /// No description provided for @tailoringNoCard.
+  ///
+  /// In en, this message translates to:
+  /// **'No card'**
+  String get tailoringNoCard;
+
+  /// No description provided for @tailoringFabric.
+  ///
+  /// In en, this message translates to:
+  /// **'Fabric'**
+  String get tailoringFabric;
+
+  /// No description provided for @tailoringOwnFabric.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer\'s own fabric'**
+  String get tailoringOwnFabric;
+
+  /// No description provided for @tailoringMetres.
+  ///
+  /// In en, this message translates to:
+  /// **'Metres'**
+  String get tailoringMetres;
+
+  /// No description provided for @tailoringStyleNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Style notes (collar, pockets, fit, lining...)'**
+  String get tailoringStyleNotes;
+
+  /// No description provided for @tailoringAddGarment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add garment'**
+  String get tailoringAddGarment;
+
+  /// No description provided for @tailoringAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance (₹)'**
+  String get tailoringAdvance;
+
+  /// No description provided for @tailoringAdvanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept as credit for this order; it comes off the bill at delivery'**
+  String get tailoringAdvanceHint;
+
+  /// No description provided for @tailoringBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book order'**
+  String get tailoringBook;
+
+  /// No description provided for @tailoringEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate {amount}'**
+  String tailoringEstimate(String amount);
+
+  /// No description provided for @tailoringInches.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements in inches. Leave blank what you don\'t need.'**
+  String get tailoringInches;
+
+  /// No description provided for @tailoringOtherMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Other measurement'**
+  String get tailoringOtherMeasure;
+
+  /// No description provided for @tailoringValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get tailoringValue;
+
+  /// No description provided for @tailoringPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo'**
+  String get tailoringPhoto;
+
+  /// No description provided for @tailoringRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Karigar rates by process'**
+  String get tailoringRates;
+
+  /// No description provided for @tailoringRatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour per piece for each process of a garment, in the order they are done. New orders take these processes.'**
+  String get tailoringRatesHint;
+
+  /// No description provided for @tailoringProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Process'**
+  String get tailoringProcess;
+
+  /// No description provided for @tailoringNoRates.
+  ///
+  /// In en, this message translates to:
+  /// **'No rates yet: orders will have no processes until you add them.'**
+  String get tailoringNoRates;
+
+  /// No description provided for @tailoringAddRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add process'**
+  String get tailoringAddRate;
+
+  /// No description provided for @tailoringKeysChest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get tailoringKeysChest;
+
+  /// No description provided for @tailoringKeysWaist.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get tailoringKeysWaist;
+
+  /// No description provided for @tailoringKeysHip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hip'**
+  String get tailoringKeysHip;
+
+  /// No description provided for @tailoringKeysShoulder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder'**
+  String get tailoringKeysShoulder;
+
+  /// No description provided for @tailoringKeysLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get tailoringKeysLength;
+
+  /// No description provided for @tailoringKeysSleeve.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeve'**
+  String get tailoringKeysSleeve;
+
+  /// No description provided for @tailoringKeysNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get tailoringKeysNeck;
+
+  /// No description provided for @tailoringKeysInseam.
+  ///
+  /// In en, this message translates to:
+  /// **'Inseam'**
+  String get tailoringKeysInseam;
+
+  /// No description provided for @tailoringErrorsPhotoTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo is too large (6 MB at most).'**
+  String get tailoringErrorsPhotoTooBig;
+
+  /// No description provided for @tailoringErrorsAdvanceMoreThanTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'The advance is more than the order total.'**
+  String get tailoringErrorsAdvanceMoreThanTotal;
+
+  /// No description provided for @tailoringErrorsAssignFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the process to a karigar first.'**
+  String get tailoringErrorsAssignFirst;
+
+  /// No description provided for @tailoringErrorsProcessDone.
+  ///
+  /// In en, this message translates to:
+  /// **'That process is already done.'**
+  String get tailoringErrorsProcessDone;
+
+  /// No description provided for @tailoringErrorsProcessesPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Some processes are not done yet.'**
+  String get tailoringErrorsProcessesPending;
+
+  /// No description provided for @tailoringErrorsNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'This order is not ready yet.'**
+  String get tailoringErrorsNotReady;
+
+  /// No description provided for @tailoringErrorsOrderClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This order is already delivered or cancelled.'**
+  String get tailoringErrorsOrderClosed;
+
+  /// No description provided for @tailoringErrorsFabricQtyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how many metres of fabric.'**
+  String get tailoringErrorsFabricQtyRequired;
+
+  /// No description provided for @tailoringErrorsNoMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one measurement.'**
+  String get tailoringErrorsNoMeasurements;
+
+  /// No description provided for @tailoringErrorsDuplicateRate.
+  ///
+  /// In en, this message translates to:
+  /// **'The same garment and process is listed twice.'**
+  String get tailoringErrorsDuplicateRate;
 
   /// No description provided for @reportsParticulars.
   ///

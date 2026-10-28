@@ -72,8 +72,12 @@ Status key: [ ] to do, [~] in progress, [x] done.
       karigar), handed over with the charge collected on a counter bill unless free. Board by stage
       with overdue and trial-today marks, labour by karigar for the month. Removed restaurant tables,
       kitchen tickets, service charge and recipe-on-sale; the demo is now a garment business.
-- [ ] B5 Tailoring (made to order): customer measurements with photo, order advance, process-wise
-      karigar labour rates, trial and delivery alerts, tailoring bill.
+- [x] B5 Made-to-order tailoring: measurement cards per customer and garment (inches, with a photo),
+      karigar rates per garment and process, orders with the customer's own fabric or fabric from
+      stock, trial and delivery dates, an advance held as store credit for the order; each process
+      given to a karigar and marked done (outside labour credited then), ready when all are done; the
+      tailoring bill is a counter bill for stitching and fabric with the advance taken off. The board
+      flags trials due, deliveries today and overdue orders.
 - [ ] B6 Shop-in-shop and consignment: consignee locations, sales reports from consignee,
       invoicing on sale, reconciliation.
 - [ ] B7 Image catalogue: photos per style and colour, share on WhatsApp, party-wise selection,

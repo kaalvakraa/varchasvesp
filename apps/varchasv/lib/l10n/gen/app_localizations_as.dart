@@ -622,6 +622,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get navAlterations => 'অল্টাৰেচন';
 
   @override
+  String get navTailoring => 'দৰ্জীৰ কাম';
+
+  @override
   String dashboardGreeting(String name) {
     return 'নমস্কাৰ, $name';
   }
@@ -1930,6 +1933,182 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String get alterationsErrorsCannotCancel =>
       'গতাই দিয়া বা বাতিল স্লিপ বাতিল কৰিব নোৱাৰি।';
+
+  @override
+  String get tailoringTitle => 'অৰ্ডাৰ অনুসৰি দৰ্জীৰ কাম';
+
+  @override
+  String get tailoringSubtitle =>
+      'জোখ, অগ্ৰিম, প্ৰতিটো কাম কাৰিকৰৰ হাতত, আৰু ডেলিভাৰীত দৰ্জীৰ বিল।';
+
+  @override
+  String get tailoringNewOrder => 'নতুন দৰ্জীৰ অৰ্ডাৰ';
+
+  @override
+  String get tailoringTakeMeasurements => 'জোখ লওক';
+
+  @override
+  String get tailoringStatusBooked => 'বুক কৰা';
+
+  @override
+  String get tailoringStatusInWork => 'কাম চলি আছে';
+
+  @override
+  String get tailoringStatusReady => 'ডেলিভাৰীৰ বাবে সাজু';
+
+  @override
+  String get tailoringTrialDue => 'ট্ৰায়েল বাকী';
+
+  @override
+  String get tailoringToday => 'আজি দিব লাগে';
+
+  @override
+  String get tailoringMarkDone => 'হৈ গ\'ল';
+
+  @override
+  String get tailoringMarkReady => 'সাজু বুলি চিহ্নিত কৰক';
+
+  @override
+  String tailoringTotalAdvance(String total, String advance) {
+    return 'মুঠ $total, অগ্ৰিম $advance';
+  }
+
+  @override
+  String tailoringDeliver(String amount) {
+    return 'দি $amount লওক';
+  }
+
+  @override
+  String get tailoringCancelOrder => 'অৰ্ডাৰ বাতিল কৰক';
+
+  @override
+  String tailoringCardsFound(String n) {
+    return '$nখন জোখ কাৰ্ড আছে';
+  }
+
+  @override
+  String get tailoringStitchingPrice => 'চিলাইৰ দাম';
+
+  @override
+  String get tailoringMeasurements => 'জোখ কাৰ্ড';
+
+  @override
+  String get tailoringNoCard => 'কাৰ্ড নাই';
+
+  @override
+  String get tailoringFabric => 'কাপোৰ';
+
+  @override
+  String get tailoringOwnFabric => 'গ্ৰাহকৰ নিজৰ কাপোৰ';
+
+  @override
+  String get tailoringMetres => 'মিটাৰ';
+
+  @override
+  String get tailoringStyleNotes => 'ষ্টাইল টোকা (কলাৰ, জেপ, ফিটিং, লাইনিং...)';
+
+  @override
+  String get tailoringAddGarment => 'কাপোৰ যোগ কৰক';
+
+  @override
+  String get tailoringAdvance => 'অগ্ৰিম (₹)';
+
+  @override
+  String get tailoringAdvanceHint =>
+      'এই অৰ্ডাৰৰ বাবে জমা থাকে; ডেলিভাৰীত বিলৰ পৰা বাদ যায়';
+
+  @override
+  String get tailoringBook => 'অৰ্ডাৰ বুক কৰক';
+
+  @override
+  String tailoringEstimate(String amount) {
+    return 'আনুমানিক $amount';
+  }
+
+  @override
+  String get tailoringInches => 'জোখ ইঞ্চিত। যি নালাগে খালী ৰাখক।';
+
+  @override
+  String get tailoringOtherMeasure => 'অন্য জোখ';
+
+  @override
+  String get tailoringValue => 'মান';
+
+  @override
+  String get tailoringPhoto => 'ফটো যোগ কৰক';
+
+  @override
+  String get tailoringRates => 'কাম অনুসৰি কাৰিকৰৰ হাৰ';
+
+  @override
+  String get tailoringRatesHint =>
+      'প্ৰতিটো কাপোৰৰ প্ৰতিটো কামৰ প্ৰতি পিচ মজুৰি, যি ক্ৰমত হয়। নতুন অৰ্ডাৰে এই কামবোৰ লয়।';
+
+  @override
+  String get tailoringProcess => 'কাম';
+
+  @override
+  String get tailoringNoRates =>
+      'এতিয়াও হাৰ নাই: যোগ নকৰালৈকে অৰ্ডাৰত কাম নাথাকিব।';
+
+  @override
+  String get tailoringAddRate => 'কাম যোগ কৰক';
+
+  @override
+  String get tailoringKeysChest => 'বুকু';
+
+  @override
+  String get tailoringKeysWaist => 'কঁকাল';
+
+  @override
+  String get tailoringKeysHip => 'নিতম্ব';
+
+  @override
+  String get tailoringKeysShoulder => 'কান্ধ';
+
+  @override
+  String get tailoringKeysLength => 'দৈৰ্ঘ্য';
+
+  @override
+  String get tailoringKeysSleeve => 'হাতী';
+
+  @override
+  String get tailoringKeysNeck => 'ডিঙি';
+
+  @override
+  String get tailoringKeysInseam => 'ভিতৰৰ দৈৰ্ঘ্য';
+
+  @override
+  String get tailoringErrorsPhotoTooBig => 'ফটোখন বহুত ডাঙৰ (সৰ্বাধিক 6 MB)।';
+
+  @override
+  String get tailoringErrorsAdvanceMoreThanTotal =>
+      'অগ্ৰিম অৰ্ডাৰৰ মুঠতকৈ বেছি।';
+
+  @override
+  String get tailoringErrorsAssignFirst => 'প্ৰথমে কামটো কাৰিকৰক দিয়ক।';
+
+  @override
+  String get tailoringErrorsProcessDone => 'সেই কাম আগতেই হৈ গৈছে।';
+
+  @override
+  String get tailoringErrorsProcessesPending => 'কিছুমান কাম এতিয়াও বাকী।';
+
+  @override
+  String get tailoringErrorsNotReady => 'এই অৰ্ডাৰ এতিয়াও সাজু নহয়।';
+
+  @override
+  String get tailoringErrorsOrderClosed =>
+      'এই অৰ্ডাৰ আগতেই দিয়া বা বাতিল হৈছে।';
+
+  @override
+  String get tailoringErrorsFabricQtyRequired => 'কিমান মিটাৰ কাপোৰ লিখক।';
+
+  @override
+  String get tailoringErrorsNoMeasurements => 'অন্ততঃ এটা জোখ দিয়ক।';
+
+  @override
+  String get tailoringErrorsDuplicateRate => 'একেটা কাপোৰ আৰু কাম দুবাৰ আছে।';
 
   @override
   String get reportsParticulars => 'বিৱৰণ';

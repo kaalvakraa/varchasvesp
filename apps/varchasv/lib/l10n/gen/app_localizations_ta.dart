@@ -626,6 +626,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get navAlterations => 'ஆல்டரேஷன்';
 
   @override
+  String get navTailoring => 'தையல்';
+
+  @override
   String dashboardGreeting(String name) {
     return 'வணக்கம், $name';
   }
@@ -1956,6 +1959,189 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get alterationsErrorsCannotCancel =>
       'ஒப்படைத்த அல்லது ரத்தான சீட்டை ரத்து செய்ய முடியாது.';
+
+  @override
+  String get tailoringTitle => 'ஆர்டர் தையல்';
+
+  @override
+  String get tailoringSubtitle =>
+      'அளவுகள், முன்பணம், ஒவ்வொரு வேலையும் கைவினைஞர் மூலம், ஒப்படைப்பில் தையல் பில்.';
+
+  @override
+  String get tailoringNewOrder => 'புதிய தையல் ஆர்டர்';
+
+  @override
+  String get tailoringTakeMeasurements => 'அளவு எடு';
+
+  @override
+  String get tailoringStatusBooked => 'பதிவானது';
+
+  @override
+  String get tailoringStatusInWork => 'வேலையில்';
+
+  @override
+  String get tailoringStatusReady => 'ஒப்படைப்புக்குத் தயார்';
+
+  @override
+  String get tailoringTrialDue => 'சோதனை நிலுவை';
+
+  @override
+  String get tailoringToday => 'இன்று ஒப்படைப்பு';
+
+  @override
+  String get tailoringMarkDone => 'முடிந்தது';
+
+  @override
+  String get tailoringMarkReady => 'தயார் எனக் குறி';
+
+  @override
+  String tailoringTotalAdvance(String total, String advance) {
+    return 'மொத்தம் $total, முன்பணம் $advance';
+  }
+
+  @override
+  String tailoringDeliver(String amount) {
+    return 'ஒப்படைத்து $amount வசூலி';
+  }
+
+  @override
+  String get tailoringCancelOrder => 'ஆர்டரை ரத்து செய்';
+
+  @override
+  String tailoringCardsFound(String n) {
+    return '$n அளவு அட்டைகள் உள்ளன';
+  }
+
+  @override
+  String get tailoringStitchingPrice => 'தையல் விலை';
+
+  @override
+  String get tailoringMeasurements => 'அளவு அட்டை';
+
+  @override
+  String get tailoringNoCard => 'அட்டை இல்லை';
+
+  @override
+  String get tailoringFabric => 'துணி';
+
+  @override
+  String get tailoringOwnFabric => 'வாடிக்கையாளரின் துணி';
+
+  @override
+  String get tailoringMetres => 'மீட்டர்';
+
+  @override
+  String get tailoringStyleNotes =>
+      'ஸ்டைல் குறிப்புகள் (காலர், பாக்கெட், பொருத்தம்...)';
+
+  @override
+  String get tailoringAddGarment => 'ஆடையைச் சேர்';
+
+  @override
+  String get tailoringAdvance => 'முன்பணம் (₹)';
+
+  @override
+  String get tailoringAdvanceHint =>
+      'இந்த ஆர்டருக்கு வரவாக இருக்கும்; ஒப்படைப்பில் பில்லில் கழிக்கப்படும்';
+
+  @override
+  String get tailoringBook => 'ஆர்டர் பதிவுசெய்';
+
+  @override
+  String tailoringEstimate(String amount) {
+    return 'மதிப்பீடு $amount';
+  }
+
+  @override
+  String get tailoringInches =>
+      'அளவுகள் அங்குலத்தில். தேவையில்லாததை காலியாக விடுங்கள்.';
+
+  @override
+  String get tailoringOtherMeasure => 'பிற அளவு';
+
+  @override
+  String get tailoringValue => 'மதிப்பு';
+
+  @override
+  String get tailoringPhoto => 'புகைப்படம் சேர்';
+
+  @override
+  String get tailoringRates => 'வேலை வாரியாக கைவினைஞர் கூலி';
+
+  @override
+  String get tailoringRatesHint =>
+      'ஒவ்வொரு ஆடையின் ஒவ்வொரு வேலைக்கும் துண்டுக்கான கூலி, செய்யும் வரிசையில். புதிய ஆர்டர்கள் இவற்றை எடுக்கும்.';
+
+  @override
+  String get tailoringProcess => 'வேலை';
+
+  @override
+  String get tailoringNoRates =>
+      'இன்னும் கூலி இல்லை: சேர்க்கும் வரை ஆர்டர்களில் வேலைகள் இருக்காது.';
+
+  @override
+  String get tailoringAddRate => 'வேலையைச் சேர்';
+
+  @override
+  String get tailoringKeysChest => 'மார்பு';
+
+  @override
+  String get tailoringKeysWaist => 'இடுப்பு';
+
+  @override
+  String get tailoringKeysHip => 'இடுப்புச் சுற்று';
+
+  @override
+  String get tailoringKeysShoulder => 'தோள்';
+
+  @override
+  String get tailoringKeysLength => 'நீளம்';
+
+  @override
+  String get tailoringKeysSleeve => 'கை நீளம்';
+
+  @override
+  String get tailoringKeysNeck => 'கழுத்து';
+
+  @override
+  String get tailoringKeysInseam => 'உள் நீளம்';
+
+  @override
+  String get tailoringErrorsPhotoTooBig =>
+      'புகைப்படம் மிகப் பெரியது (அதிகபட்சம் 6 MB).';
+
+  @override
+  String get tailoringErrorsAdvanceMoreThanTotal =>
+      'முன்பணம் ஆர்டர் மொத்தத்தை விட அதிகம்.';
+
+  @override
+  String get tailoringErrorsAssignFirst =>
+      'முதலில் வேலையை கைவினைஞரிடம் கொடுங்கள்.';
+
+  @override
+  String get tailoringErrorsProcessDone => 'அந்த வேலை ஏற்கனவே முடிந்தது.';
+
+  @override
+  String get tailoringErrorsProcessesPending =>
+      'சில வேலைகள் இன்னும் முடியவில்லை.';
+
+  @override
+  String get tailoringErrorsNotReady => 'இந்த ஆர்டர் இன்னும் தயாராகவில்லை.';
+
+  @override
+  String get tailoringErrorsOrderClosed =>
+      'இந்த ஆர்டர் ஏற்கனவே ஒப்படைக்கப்பட்டது அல்லது ரத்தானது.';
+
+  @override
+  String get tailoringErrorsFabricQtyRequired =>
+      'எத்தனை மீட்டர் துணி என உள்ளிடவும்.';
+
+  @override
+  String get tailoringErrorsNoMeasurements => 'குறைந்தது ஒரு அளவை உள்ளிடவும்.';
+
+  @override
+  String get tailoringErrorsDuplicateRate =>
+      'அதே ஆடையும் வேலையும் இருமுறை உள்ளன.';
 
   @override
   String get reportsParticulars => 'விவரங்கள்';

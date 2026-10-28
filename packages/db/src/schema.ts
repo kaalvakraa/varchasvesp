@@ -1485,6 +1485,64 @@ export const alterations = pgTable("alterations", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("alterations_number").on(t.companyId, t.number), index("alterations_status").on(t.companyId, t.status)]);
 
+/** A customer's measurements for one kind of garment (shirt, trouser, kurta, blouse...), with an optional photo. */
+export const measurements = pgTable("measurements", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerPhone: varchar("customer_phone", { length: 10 }).notNull(),
+  customerName: varchar("customer_name", { length: 80 }),
+  garment: varchar("garment", { length: 40 }).notNull(),
+  /** Name to value in inches (chest, waist, length, sleeve...). */
+  values: jsonb("values").$type<Record<string, string>>().notNull(),
+  photoFileId: uuid("photo_file_id").references(() => files.id, { onDelete: "set null" }),
+  notes: text("notes"),
+  takenOn: date("taken_on").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("measurements_phone").on(t.companyId, t.customerPhone)]);
+
+/** Karigar labour per piece for each process of a garment (cutting, stitching, embroidery, finishing). */
+export const tailoringRates = pgTable("tailoring_rates", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  garment: varchar("garment", { length: 40 }).notNull(),
+  process: varchar("process", { length: 40 }).notNull(),
+  rate: moneyCol("rate").notNull(),
+  position: integer("position").notNull().default(0),
+}, (t) => [uniqueIndex("tailoring_rates_key").on(t.companyId, sql`lower(${t.garment})`, sql`lower(${t.process})`)]);
+
+/**
+ * A made-to-order tailoring order. Each line is a garment with its measurements, fabric (the customer's
+ * own, or from stock) and price, and its processes, each given to a karigar and marked done. The advance
+ * is held as store credit for the order and pays part of the tailoring bill at delivery.
+ */
+export const tailoringOrders = pgTable("tailoring_orders", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  customerName: varchar("customer_name", { length: 80 }).notNull(),
+  customerPhone: varchar("customer_phone", { length: 10 }).notNull(),
+  lines: jsonb("lines").$type<{
+    garment: string; qty: number; price: string; measurementId: string | null; notes?: string;
+    fabricItemId: string | null; fabricQty: string | null;
+    processes: { process: string; rate: string; karigarId: string | null; doneOn: string | null; voucherId: string | null }[];
+  }[]>().notNull(),
+  total: moneyCol("total").notNull(),
+  advance: moneyCol("advance").notNull().default("0"),
+  advanceVoucherId: uuid("advance_voucher_id").references(() => giftVouchers.id),
+  trialOn: date("trial_on"),
+  deliveryOn: date("delivery_on").notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("booked"), // booked | in_work | ready | delivered | cancelled
+  deliveredOn: date("delivered_on"),
+  deliveryBillId: uuid("delivery_bill_id").references(() => posBills.id),
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("tailoring_orders_number").on(t.companyId, t.number), index("tailoring_orders_status").on(t.companyId, t.status)]);
+
 export const loyaltyMembers = pgTable("loyalty_members", {
   id: id(),
   tenantId: tenantId(),
@@ -2147,7 +2205,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
+  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

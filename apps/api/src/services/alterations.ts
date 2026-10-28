@@ -131,29 +131,29 @@ export async function receiveAlteration(tx: Tx, actor: Actor, id: string, input:
   if (input.date < (a.issuedOn ?? a.date)) throw badRequest("date_before_issue");
   const [k] = await tx.select().from(tables.karigars).where(eq(tables.karigars.id, a.karigarId!));
   let labourVoucherId: string | null = null;
-  if (k?.accountId && dec(a.labour).gt(0)) {
-    const company = await resolveCompany(tx, a.companyId);
-    await ensureTemplateAccounts(tx, actor.tenantId, company.id, ["alteration_labour"]);
-    const [exp] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, "alteration_labour")));
-    labourVoucherId = (await postVoucher(tx, actor, {
-      companyId: company.id, type: "journal", date: input.date, narration: `Alteration labour ${a.number} (${k.name})`,
-      lines: [{ accountId: exp!.id, debit: a.labour }, { accountId: k.accountId, credit: a.labour }],
-    })).voucher.id;
-  }
+  if (k?.accountId && dec(a.labour).gt(0)) labourVoucherId = await postKarigarLabour(tx, actor, a.companyId, k.accountId, a.labour, input.date, `Alteration labour ${a.number} (${k.name})`);
   const [row] = await tx.update(tables.alterations).set({ status: "ready", readyOn: input.date, labourVoucherId }).where(eq(tables.alterations.id, id)).returning();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "alteration", entityId: id, after: { status: "ready" }, ip: actor.ip });
   return row!;
 }
 
-async function chargeItem(tx: Tx, company: Company) {
-  const [hit] = await tx.select({ id: tables.items.id }).from(tables.items).where(and(eq(tables.items.companyId, company.id), sql`lower(${tables.items.name}) = ${CHARGE_ITEM.name.toLowerCase()}`));
+/** A service item to bill charges under, created the first time it is needed (found again by name). */
+export async function ensureServiceItem(tx: Tx, company: Company, spec: { name: string; hsn: string; gstRate: string }) {
+  const [hit] = await tx.select({ id: tables.items.id }).from(tables.items).where(and(eq(tables.items.companyId, company.id), sql`lower(${tables.items.name}) = ${spec.name.toLowerCase()}`));
   if (hit) return hit.id;
   await ensureInventory(tx, company.tenantId, company.id);
   const [uom] = await tx.select({ id: tables.uoms.id }).from(tables.uoms).where(and(eq(tables.uoms.companyId, company.id), eq(tables.uoms.code, "OTH")));
   const [it] = await tx.insert(tables.items).values({
-    tenantId: company.tenantId, companyId: company.id, name: CHARGE_ITEM.name, kind: "service", hsn: CHARGE_ITEM.hsn, gstRate: CHARGE_ITEM.gstRate, uomId: uom!.id,
+    tenantId: company.tenantId, companyId: company.id, name: spec.name, kind: "service", hsn: spec.hsn, gstRate: spec.gstRate, uomId: uom!.id,
   }).returning();
   return it!.id;
+}
+
+/** Labour for an outside karigar: alteration and tailoring labour debited, the karigar's ledger credited. */
+export async function postKarigarLabour(tx: Tx, actor: Actor, companyId: string, karigarAccountId: string, amount: string, date: string, narration: string) {
+  await ensureTemplateAccounts(tx, actor.tenantId, companyId, ["alteration_labour"]);
+  const [exp] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, companyId), eq(tables.accounts.key, "alteration_labour")));
+  return (await postVoucher(tx, actor, { companyId, type: "journal", date, narration, lines: [{ accountId: exp!.id, debit: amount }, { accountId: karigarAccountId, credit: amount }] })).voucher.id;
 }
 
 /** Handed back to the customer; the charge (unless free) is collected on a counter bill. */
@@ -164,7 +164,7 @@ export async function deliverAlteration(tx: Tx, actor: Actor, id: string, input:
   if (!a.complimentary && dec(a.charge).gt(0)) {
     if (!input.terminalId) throw badRequest("terminal_required");
     const company = await resolveCompany(tx, a.companyId);
-    const itemId = await chargeItem(tx, company);
+    const itemId = await ensureServiceItem(tx, company, CHARGE_ITEM);
     const r = await createBill(tx, actor, {
       terminalId: input.terminalId, lines: [{ itemId, qty: "1", price: a.charge }], payments: input.payments ?? [],
       ...(a.customerPhone ? { customerPhone: a.customerPhone } : {}), ...(a.customerName ? { customerName: a.customerName } : {}),

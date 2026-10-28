@@ -141,6 +141,8 @@ follows the real rules and says on screen that it is simulated.
 | *POS → Returns and exchanges*: return a shirt for size, take store credit, then bill the other size | The refund is a store-credit code; "Bill the exchange now" opens billing with it filled in. |
 | Bill with a phone number, pay part by UPI and part by cash | Change is shown and loyalty points are earned. The next visit can redeem them, up to the set limit. |
 | *POS → Alterations*: hand over the ready slip and collect the charge | A counter bill for "Alteration and tailoring charges". The free slip goes to Salim, comes back, and is handed over with no bill. |
+| *POS → Tailoring*: finish Nikhil Rao's shirts (stitching with Salim, then finishing) and deliver | The tailoring bill has stitching plus 3.4 m of poplin; the ₹1,000 advance comes off and only the balance is collected. |
+| Book a new order: look up a mobile with measurement cards, add a photo to a new card | Earlier cards appear by garment; processes come from the rate table. |
 | Give a slip to Salim Tailors and mark it back | Salim's ledger is credited the labour; the month's labour table shows it. |
 | Close the session | Expected and counted cash, with the difference (cash refunds come off). |
 

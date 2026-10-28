@@ -623,6 +623,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAlterations => 'Alterations';
 
   @override
+  String get navTailoring => 'Tailoring';
+
+  @override
   String dashboardGreeting(String name) {
     return 'Namaste, $name';
   }
@@ -1939,6 +1942,189 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get alterationsErrorsCannotCancel =>
       'A delivered or cancelled slip can\'t be cancelled.';
+
+  @override
+  String get tailoringTitle => 'Made-to-order tailoring';
+
+  @override
+  String get tailoringSubtitle =>
+      'Measurements, an advance, each process through a karigar, and the tailoring bill at delivery.';
+
+  @override
+  String get tailoringNewOrder => 'New tailoring order';
+
+  @override
+  String get tailoringTakeMeasurements => 'Take measurements';
+
+  @override
+  String get tailoringStatusBooked => 'Booked';
+
+  @override
+  String get tailoringStatusInWork => 'In the workroom';
+
+  @override
+  String get tailoringStatusReady => 'Ready for delivery';
+
+  @override
+  String get tailoringTrialDue => 'Trial due';
+
+  @override
+  String get tailoringToday => 'Due today';
+
+  @override
+  String get tailoringMarkDone => 'Done';
+
+  @override
+  String get tailoringMarkReady => 'Mark ready';
+
+  @override
+  String tailoringTotalAdvance(String total, String advance) {
+    return 'Total $total, advance $advance';
+  }
+
+  @override
+  String tailoringDeliver(String amount) {
+    return 'Deliver and collect $amount';
+  }
+
+  @override
+  String get tailoringCancelOrder => 'Cancel order';
+
+  @override
+  String tailoringCardsFound(String n) {
+    return '$n measurement cards on file';
+  }
+
+  @override
+  String get tailoringStitchingPrice => 'Stitching price';
+
+  @override
+  String get tailoringMeasurements => 'Measurement card';
+
+  @override
+  String get tailoringNoCard => 'No card';
+
+  @override
+  String get tailoringFabric => 'Fabric';
+
+  @override
+  String get tailoringOwnFabric => 'Customer\'s own fabric';
+
+  @override
+  String get tailoringMetres => 'Metres';
+
+  @override
+  String get tailoringStyleNotes =>
+      'Style notes (collar, pockets, fit, lining...)';
+
+  @override
+  String get tailoringAddGarment => 'Add garment';
+
+  @override
+  String get tailoringAdvance => 'Advance (₹)';
+
+  @override
+  String get tailoringAdvanceHint =>
+      'Kept as credit for this order; it comes off the bill at delivery';
+
+  @override
+  String get tailoringBook => 'Book order';
+
+  @override
+  String tailoringEstimate(String amount) {
+    return 'Estimate $amount';
+  }
+
+  @override
+  String get tailoringInches =>
+      'Measurements in inches. Leave blank what you don\'t need.';
+
+  @override
+  String get tailoringOtherMeasure => 'Other measurement';
+
+  @override
+  String get tailoringValue => 'Value';
+
+  @override
+  String get tailoringPhoto => 'Add a photo';
+
+  @override
+  String get tailoringRates => 'Karigar rates by process';
+
+  @override
+  String get tailoringRatesHint =>
+      'Labour per piece for each process of a garment, in the order they are done. New orders take these processes.';
+
+  @override
+  String get tailoringProcess => 'Process';
+
+  @override
+  String get tailoringNoRates =>
+      'No rates yet: orders will have no processes until you add them.';
+
+  @override
+  String get tailoringAddRate => 'Add process';
+
+  @override
+  String get tailoringKeysChest => 'Chest';
+
+  @override
+  String get tailoringKeysWaist => 'Waist';
+
+  @override
+  String get tailoringKeysHip => 'Hip';
+
+  @override
+  String get tailoringKeysShoulder => 'Shoulder';
+
+  @override
+  String get tailoringKeysLength => 'Length';
+
+  @override
+  String get tailoringKeysSleeve => 'Sleeve';
+
+  @override
+  String get tailoringKeysNeck => 'Neck';
+
+  @override
+  String get tailoringKeysInseam => 'Inseam';
+
+  @override
+  String get tailoringErrorsPhotoTooBig =>
+      'The photo is too large (6 MB at most).';
+
+  @override
+  String get tailoringErrorsAdvanceMoreThanTotal =>
+      'The advance is more than the order total.';
+
+  @override
+  String get tailoringErrorsAssignFirst =>
+      'Give the process to a karigar first.';
+
+  @override
+  String get tailoringErrorsProcessDone => 'That process is already done.';
+
+  @override
+  String get tailoringErrorsProcessesPending =>
+      'Some processes are not done yet.';
+
+  @override
+  String get tailoringErrorsNotReady => 'This order is not ready yet.';
+
+  @override
+  String get tailoringErrorsOrderClosed =>
+      'This order is already delivered or cancelled.';
+
+  @override
+  String get tailoringErrorsFabricQtyRequired =>
+      'Enter how many metres of fabric.';
+
+  @override
+  String get tailoringErrorsNoMeasurements => 'Enter at least one measurement.';
+
+  @override
+  String get tailoringErrorsDuplicateRate =>
+      'The same garment and process is listed twice.';
 
   @override
   String get reportsParticulars => 'Particulars';

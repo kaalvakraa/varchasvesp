@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import {
-  ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ChevronDown, ClipboardList, Contact, CreditCard, Factory, FileBadge, Handshake, FileCheck2, FileClock, FileText, Filter, FolderKanban, Gift, HandCoins, Hash, Hourglass, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, LogOut, Menu, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Scale, Scissors, ScrollText, Search, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, Wallet, Warehouse, X,
+  ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ChevronDown, ClipboardList, Contact, CreditCard, Factory, FileBadge, Handshake, FileCheck2, FileClock, FileText, Filter, FolderKanban, Gift, HandCoins, Hash, Hourglass, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, LogOut, Menu, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Ruler, Scale, Scissors, ScrollText, Search, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, Wallet, Warehouse, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -80,6 +80,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: "/pos/bills", key: "posBills", icon: ScrollText, permission: "sales.view" },
       { href: "/pos/returns", key: "posReturns", icon: Undo2, permission: "sales.view" },
       { href: "/pos/alterations", key: "alterations", icon: Scissors, permission: "sales.view" },
+      { href: "/pos/tailoring", key: "tailoring", icon: Ruler, permission: "sales.view" },
       { href: "/pos/schemes", key: "schemes", icon: TicketPercent, permission: "sales.view" },
       { href: "/pos/vouchers", key: "vouchers", icon: Gift, permission: "sales.view" },
     ],

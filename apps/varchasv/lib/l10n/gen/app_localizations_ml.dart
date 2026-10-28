@@ -624,6 +624,9 @@ class AppLocalizationsMl extends AppLocalizations {
   String get navAlterations => 'ആൾട്ടറേഷൻ';
 
   @override
+  String get navTailoring => 'തയ്യൽ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'നമസ്കാരം, $name';
   }
@@ -1946,6 +1949,188 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get alterationsErrorsCannotCancel =>
       'കൈമാറിയതോ റദ്ദാക്കിയതോ ആയ സ്ലിപ്പ് റദ്ദാക്കാനാവില്ല.';
+
+  @override
+  String get tailoringTitle => 'ഓർഡർ പ്രകാരം തയ്യൽ';
+
+  @override
+  String get tailoringSubtitle =>
+      'അളവുകൾ, അഡ്വാൻസ്, ഓരോ ജോലിയും കാരിഗർ വഴി, ഡെലിവറിയിൽ തയ്യൽ ബിൽ.';
+
+  @override
+  String get tailoringNewOrder => 'പുതിയ തയ്യൽ ഓർഡർ';
+
+  @override
+  String get tailoringTakeMeasurements => 'അളവ് എടുക്കുക';
+
+  @override
+  String get tailoringStatusBooked => 'ബുക്ക് ചെയ്തു';
+
+  @override
+  String get tailoringStatusInWork => 'ജോലിയിൽ';
+
+  @override
+  String get tailoringStatusReady => 'ഡെലിവറിക്ക് തയ്യാർ';
+
+  @override
+  String get tailoringTrialDue => 'ട്രയൽ ബാക്കി';
+
+  @override
+  String get tailoringToday => 'ഇന്ന് നൽകണം';
+
+  @override
+  String get tailoringMarkDone => 'കഴിഞ്ഞു';
+
+  @override
+  String get tailoringMarkReady => 'തയ്യാർ എന്ന് അടയാളപ്പെടുത്തുക';
+
+  @override
+  String tailoringTotalAdvance(String total, String advance) {
+    return 'ആകെ $total, അഡ്വാൻസ് $advance';
+  }
+
+  @override
+  String tailoringDeliver(String amount) {
+    return 'നൽകി $amount ഈടാക്കുക';
+  }
+
+  @override
+  String get tailoringCancelOrder => 'ഓർഡർ റദ്ദാക്കുക';
+
+  @override
+  String tailoringCardsFound(String n) {
+    return '$n അളവ് കാർഡുകളുണ്ട്';
+  }
+
+  @override
+  String get tailoringStitchingPrice => 'തയ്യൽ വില';
+
+  @override
+  String get tailoringMeasurements => 'അളവ് കാർഡ്';
+
+  @override
+  String get tailoringNoCard => 'കാർഡ് ഇല്ല';
+
+  @override
+  String get tailoringFabric => 'തുണി';
+
+  @override
+  String get tailoringOwnFabric => 'ഉപഭോക്താവിന്റെ സ്വന്തം തുണി';
+
+  @override
+  String get tailoringMetres => 'മീറ്റർ';
+
+  @override
+  String get tailoringStyleNotes =>
+      'സ്റ്റൈൽ കുറിപ്പുകൾ (കോളർ, പോക്കറ്റ്, ഫിറ്റ്...)';
+
+  @override
+  String get tailoringAddGarment => 'വസ്ത്രം ചേർക്കുക';
+
+  @override
+  String get tailoringAdvance => 'അഡ്വാൻസ് (₹)';
+
+  @override
+  String get tailoringAdvanceHint =>
+      'ഈ ഓർഡറിന് വരവായി നിൽക്കും; ഡെലിവറിയിൽ ബില്ലിൽ കുറയ്ക്കും';
+
+  @override
+  String get tailoringBook => 'ഓർഡർ ബുക്ക് ചെയ്യുക';
+
+  @override
+  String tailoringEstimate(String amount) {
+    return 'ഏകദേശം $amount';
+  }
+
+  @override
+  String get tailoringInches =>
+      'അളവുകൾ ഇഞ്ചിൽ. ആവശ്യമില്ലാത്തത് ശൂന്യമായി വിടുക.';
+
+  @override
+  String get tailoringOtherMeasure => 'മറ്റ് അളവ്';
+
+  @override
+  String get tailoringValue => 'മൂല്യം';
+
+  @override
+  String get tailoringPhoto => 'ഫോട്ടോ ചേർക്കുക';
+
+  @override
+  String get tailoringRates => 'ജോലി അനുസരിച്ച് കാരിഗർ നിരക്ക്';
+
+  @override
+  String get tailoringRatesHint =>
+      'ഓരോ വസ്ത്രത്തിന്റെയും ഓരോ ജോലിക്കും എണ്ണം വച്ച് കൂലി, ചെയ്യുന്ന ക്രമത്തിൽ. പുതിയ ഓർഡറുകൾ ഇവ എടുക്കും.';
+
+  @override
+  String get tailoringProcess => 'ജോലി';
+
+  @override
+  String get tailoringNoRates =>
+      'ഇതുവരെ നിരക്കുകളില്ല: ചേർക്കുംവരെ ഓർഡറുകളിൽ ജോലികൾ ഉണ്ടാകില്ല.';
+
+  @override
+  String get tailoringAddRate => 'ജോലി ചേർക്കുക';
+
+  @override
+  String get tailoringKeysChest => 'നെഞ്ച്';
+
+  @override
+  String get tailoringKeysWaist => 'അരക്കെട്ട്';
+
+  @override
+  String get tailoringKeysHip => 'ഹിപ്പ്';
+
+  @override
+  String get tailoringKeysShoulder => 'തോൾ';
+
+  @override
+  String get tailoringKeysLength => 'നീളം';
+
+  @override
+  String get tailoringKeysSleeve => 'സ്ലീവ്';
+
+  @override
+  String get tailoringKeysNeck => 'കഴുത്ത്';
+
+  @override
+  String get tailoringKeysInseam => 'ഉൾനീളം';
+
+  @override
+  String get tailoringErrorsPhotoTooBig =>
+      'ഫോട്ടോ വളരെ വലുതാണ് (പരമാവധി 6 MB).';
+
+  @override
+  String get tailoringErrorsAdvanceMoreThanTotal =>
+      'അഡ്വാൻസ് ഓർഡർ ആകെത്തുകയേക്കാൾ കൂടുതലാണ്.';
+
+  @override
+  String get tailoringErrorsAssignFirst => 'ആദ്യം ജോലി ഒരു കാരിഗറിന് നൽകുക.';
+
+  @override
+  String get tailoringErrorsProcessDone => 'ആ ജോലി ഇതിനകം കഴിഞ്ഞു.';
+
+  @override
+  String get tailoringErrorsProcessesPending =>
+      'ചില ജോലികൾ ഇനിയും കഴിഞ്ഞിട്ടില്ല.';
+
+  @override
+  String get tailoringErrorsNotReady => 'ഈ ഓർഡർ ഇനിയും തയ്യാറായിട്ടില്ല.';
+
+  @override
+  String get tailoringErrorsOrderClosed =>
+      'ഈ ഓർഡർ ഇതിനകം നൽകി അല്ലെങ്കിൽ റദ്ദാക്കി.';
+
+  @override
+  String get tailoringErrorsFabricQtyRequired =>
+      'എത്ര മീറ്റർ തുണി എന്ന് നൽകുക.';
+
+  @override
+  String get tailoringErrorsNoMeasurements => 'കുറഞ്ഞത് ഒരു അളവ് നൽകുക.';
+
+  @override
+  String get tailoringErrorsDuplicateRate =>
+      'ഒരേ വസ്ത്രവും ജോലിയും രണ്ടു തവണയുണ്ട്.';
 
   @override
   String get reportsParticulars => 'വിവരങ്ങൾ';

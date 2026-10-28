@@ -209,7 +209,8 @@
     "targets": "Salesman targets",
     "schemes": "Schemes and offers",
     "posReturns": "Returns and exchanges",
-    "alterations": "Alterations"
+    "alterations": "Alterations",
+    "tailoring": "Tailoring"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -680,6 +681,68 @@
       "delivery_before_date": "The delivery date is before the slip date.",
       "trial_out_of_range": "The trial must fall between the slip date and delivery.",
       "cannot_cancel": "A delivered or cancelled slip can't be cancelled."
+    }
+  },
+  "tailoring": {
+    "title": "Made-to-order tailoring",
+    "subtitle": "Measurements, an advance, each process through a karigar, and the tailoring bill at delivery.",
+    "newOrder": "New tailoring order",
+    "takeMeasurements": "Take measurements",
+    "status": {
+      "booked": "Booked",
+      "in_work": "In the workroom",
+      "ready": "Ready for delivery"
+    },
+    "trialDue": "Trial due",
+    "today": "Due today",
+    "markDone": "Done",
+    "markReady": "Mark ready",
+    "totalAdvance": "Total {total}, advance {advance}",
+    "deliver": "Deliver and collect {amount}",
+    "cancelOrder": "Cancel order",
+    "cardsFound": "{n} measurement cards on file",
+    "stitchingPrice": "Stitching price",
+    "measurements": "Measurement card",
+    "noCard": "No card",
+    "fabric": "Fabric",
+    "ownFabric": "Customer's own fabric",
+    "metres": "Metres",
+    "styleNotes": "Style notes (collar, pockets, fit, lining...)",
+    "addGarment": "Add garment",
+    "advance": "Advance (₹)",
+    "advanceHint": "Kept as credit for this order; it comes off the bill at delivery",
+    "book": "Book order",
+    "estimate": "Estimate {amount}",
+    "inches": "Measurements in inches. Leave blank what you don't need.",
+    "otherMeasure": "Other measurement",
+    "value": "Value",
+    "photo": "Add a photo",
+    "rates": "Karigar rates by process",
+    "ratesHint": "Labour per piece for each process of a garment, in the order they are done. New orders take these processes.",
+    "process": "Process",
+    "noRates": "No rates yet: orders will have no processes until you add them.",
+    "addRate": "Add process",
+    "keys": {
+      "Chest": "Chest",
+      "Waist": "Waist",
+      "Hip": "Hip",
+      "Shoulder": "Shoulder",
+      "Length": "Length",
+      "Sleeve": "Sleeve",
+      "Neck": "Neck",
+      "Inseam": "Inseam"
+    },
+    "errors": {
+      "photo_too_big": "The photo is too large (6 MB at most).",
+      "advance_more_than_total": "The advance is more than the order total.",
+      "assign_first": "Give the process to a karigar first.",
+      "process_done": "That process is already done.",
+      "processes_pending": "Some processes are not done yet.",
+      "not_ready": "This order is not ready yet.",
+      "order_closed": "This order is already delivered or cancelled.",
+      "fabric_qty_required": "Enter how many metres of fabric.",
+      "no_measurements": "Enter at least one measurement.",
+      "duplicate_rate": "The same garment and process is listed twice."
     }
   },
   "reports": {

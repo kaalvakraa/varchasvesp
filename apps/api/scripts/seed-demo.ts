@@ -150,7 +150,7 @@ try {
   const showroom = (await post("/warehouses", { name: "Dadar showroom" })).id;
   const it: Record<string, string> = {};
   const item = async (key: string, body: object) => (it[key] = (await post("/items", body)).id);
-  await item("poplin", { name: "Cotton poplin fabric 58\"", nameHi: "कॉटन पॉपलिन कपड़ा", hsn: "5208", gstRate: "5", uomId: uom("MTR"), purchaseRate: "118", reorderLevel: "800", reorderQty: "2000", leadTimeDays: 7 });
+  await item("poplin", { name: "Cotton poplin fabric 58\"", nameHi: "कॉटन पॉपलिन कपड़ा", hsn: "5208", gstRate: "5", uomId: uom("MTR"), purchaseRate: "118", saleRate: "180", reorderLevel: "800", reorderQty: "2000", leadTimeDays: 7 });
   await item("rayon", { name: "Rayon print fabric 44\"", nameHi: "रेयॉन प्रिंट कपड़ा", hsn: "5408", gstRate: "5", uomId: uom("MTR"), purchaseRate: "92", reorderLevel: "600", reorderQty: "1500", leadTimeDays: 5 });
   await item("embroidered", { name: "Embroidered rayon fabric", nameHi: "कढ़ाई वाला रेयॉन", hsn: "5810", gstRate: "5", uomId: uom("MTR"), purchaseRate: "135" });
   await item("twill", { name: "Polyviscose twill fabric", nameHi: "पॉलीविस्कोस ट्विल", hsn: "5515", gstRate: "5", uomId: uom("MTR"), purchaseRate: "165", reorderLevel: "400", reorderQty: "1000", leadTimeDays: 7 });
@@ -413,6 +413,27 @@ try {
   await post(`/alterations/${slip1.id}/issue`, { karigarId: workroom });
   await post(`/alterations/${slip2.id}/issue`, { karigarId: salim });
   await post(`/alterations/${slip2.id}/receive`, {});
+
+  // ---- tailoring ------------------------------------------------------------------------------------------
+  step("made-to-order tailoring: rates, measurements and orders");
+  await put("/tailoring-rates", { rates: [
+    { garment: "Shirt", process: "Cutting", rate: "40" }, { garment: "Shirt", process: "Stitching", rate: "160" }, { garment: "Shirt", process: "Finishing", rate: "30" },
+    { garment: "Kurta", process: "Cutting", rate: "50" }, { garment: "Kurta", process: "Stitching", rate: "220" }, { garment: "Kurta", process: "Embroidery", rate: "300" },
+    { garment: "Trouser", process: "Cutting", rate: "40" }, { garment: "Trouser", process: "Stitching", rate: "180" },
+  ] });
+  const shirtCard = await post("/measurements", { customerPhone: "9820011223", customerName: "Nikhil Rao", garment: "Shirt", values: { Chest: "40", Waist: "36", Shoulder: "18", Length: "29", Sleeve: "25", Neck: "15.5" }, notes: "Prefers a slim fit" });
+  const kurtaCard = await post("/measurements", { customerPhone: "9820099887", customerName: "Priya Desai", garment: "Kurta", values: { Chest: "36", Waist: "30", Hip: "40", Length: "44", Sleeve: "17" } });
+  const tOrder = await post("/tailoring-orders", {
+    customerName: "Nikhil Rao", customerPhone: "9820011223", trialOn: plus(2), deliveryOn: plus(5), advance: "1000", advancePaidBy: "upi",
+    lines: [{ garment: "Shirt", qty: 2, price: "650", measurementId: shirtCard.id, fabricItemId: it.poplin, fabricQty: "3.4", notes: "Cutaway collar, one pocket" }],
+  });
+  await post(`/tailoring-orders/${tOrder.id}/assign`, { line: 0, process: 0, karigarId: workroom });
+  await post(`/tailoring-orders/${tOrder.id}/done`, { line: 0, process: 0 });
+  await post(`/tailoring-orders/${tOrder.id}/assign`, { line: 0, process: 1, karigarId: salim });
+  await post("/tailoring-orders", {
+    customerName: "Priya Desai", customerPhone: "9820099887", trialOn: plus(4), deliveryOn: plus(9), advance: "800", advancePaidBy: "cash",
+    lines: [{ garment: "Kurta", qty: 1, price: "1400", measurementId: kurtaCard.id, notes: "Customer's own silk, chikan work on yoke" }],
+  });
 
   // ---- fixed assets ------------------------------------------------------------------------------------
   step("fixed assets and depreciation");

@@ -529,6 +529,67 @@ describe("alterations and repairs", () => {
   });
 });
 
+describe("made-to-order tailoring", () => {
+  it("measures, takes an advance, runs each process through karigars and bills stitching and fabric less the advance", async () => {
+    const terminal = (await post("/pos/terminals", { name: "Tailoring desk" })).body.id;
+    await post("/pos/sessions", { terminalId: terminal, openingCash: "0" });
+    const setup = await get("/inventory/setup");
+    const mtr = setup.uoms.find((u: { code: string }) => u.code === "MTR").id;
+    const fabric = (await post("/items", { name: "Linen shirting", hsn: "5309", gstRate: "5", uomId: mtr, saleRate: "600", purchaseRate: "380" })).body.id;
+    await post("/stock-journals", { kind: "opening", lines: [{ itemId: fabric, warehouseId: id.main, qty: "50", rate: "380" }] });
+    expect((await put("/tailoring-rates", { rates: [{ garment: "Shirt", process: "Cutting", rate: "50" }, { garment: "Shirt", process: "Stitching", rate: "150" }] })).status).toBe(200);
+
+    const m = await post("/measurements", { customerPhone: "9855555555", customerName: "Dev", garment: "Shirt", values: { Chest: "40", Length: "29", Sleeve: "24.5", Blank: "" } });
+    expect(m.body.values).toEqual({ Chest: "40", Length: "29", Sleeve: "24.5" });
+    expect((await get("/measurements?phone=9855555555")).length).toBe(1);
+    const anwar = (await post("/karigars", { name: "Anwar", outside: true })).body;
+
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const order = await post("/tailoring-orders", {
+      customerName: "Dev", customerPhone: "9855555555", trialOn: day(2), deliveryOn: day(5), advance: "1000", advancePaidBy: "upi",
+      lines: [{ garment: "shirt", qty: 2, price: "700", measurementId: m.body.id, fabricItemId: fabric, fabricQty: "3.2" }],
+    });
+    expect(order.status).toBe(201);
+    expect(order.body).toMatchObject({ number: expect.stringMatching(/^TLR\//), total: "3320.00", advance: "1000.00", status: "booked" });
+    expect(order.body.lines[0].processes.map((p: { process: string }) => p.process)).toEqual(["Cutting", "Stitching"]);
+    expect((await post("/tailoring-orders", { customerName: "X", customerPhone: "9855555555", deliveryOn: day(1), advance: "5000", lines: [{ garment: "Shirt", qty: 1, price: "700" }] })).body.error).toBe("advance_more_than_total");
+
+    const oid = order.body.id;
+    expect((await post(`/tailoring-orders/${oid}/deliver`, { terminalId: terminal, payments: [] })).body.error).toBe("not_ready");
+    expect((await post(`/tailoring-orders/${oid}/done`, { line: 0, process: 1 })).body.error).toBe("assign_first");
+    await post(`/tailoring-orders/${oid}/assign`, { line: 0, process: 0, karigarId: anwar.id });
+    await post(`/tailoring-orders/${oid}/done`, { line: 0, process: 0 });
+    await post(`/tailoring-orders/${oid}/assign`, { line: 0, process: 1, karigarId: anwar.id });
+    const ready = await post(`/tailoring-orders/${oid}/done`, { line: 0, process: 1 });
+    expect(ready.body.status).toBe("ready");
+    expect((await get(`/reports/ledger/${anwar.accountId}?from=2026-04-01&to=2027-03-31`)).closing).toBe("-400.00"); // (50 + 150) × 2 shirts
+
+    const before = ((await get(`/reports/stock-summary?asOf=${day(0)}`)).rows as { itemId: string; qty: string }[]).find((r) => r.itemId === fabric)!.qty;
+    const done = await post(`/tailoring-orders/${oid}/deliver`, { terminalId: terminal, payments: [{ mode: "cash", amount: "2320" }] });
+    expect(done.status).toBe(200);
+    expect(done.body).toMatchObject({ status: "delivered", billTotal: "3320.00" });
+    const bill = await get(`/pos/bills/${done.body.deliveryBillId}`);
+    expect(bill.promos.vouchers).toEqual([expect.objectContaining({ amount: "1000.00" })]);
+    expect(bill.lines.map((l: { name: string }) => l.name)).toEqual(["Tailoring charges", "Linen shirting"]);
+    const after = ((await get(`/reports/stock-summary?asOf=${day(0)}`)).rows as { itemId: string; qty: string }[]).find((r) => r.itemId === fabric)!.qty;
+    expect(Number(before) - Number(after)).toBeCloseTo(3.2);
+  });
+
+  it("flags trials and deliveries due, and keeps the advance as credit when an order is cancelled", async () => {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const late = await post("/tailoring-orders", { date: day(-6), customerName: "Late", customerPhone: "9866666666", trialOn: day(-3), deliveryOn: day(-1), lines: [{ garment: "Blouse", qty: 1, price: "450" }] });
+    const gone = await post("/tailoring-orders", { customerName: "Gone", customerPhone: "9877777777", deliveryOn: day(4), advance: "200", lines: [{ garment: "Blouse", qty: 1, price: "450" }] });
+    const open = await get("/tailoring-orders?status=open");
+    expect(open.find((o: { id: string }) => o.id === late.body.id)).toMatchObject({ overdue: true, trialDue: true });
+    // No processes set up for blouses: it can be marked ready by hand.
+    expect((await post(`/tailoring-orders/${late.body.id}/ready`, {})).body.status).toBe("ready");
+    await post(`/tailoring-orders/${gone.body.id}/cancel`, { reason: "Customer changed mind" });
+    const cancelled = (await get("/tailoring-orders?status=cancelled")).find((o: { id: string }) => o.id === gone.body.id);
+    expect(cancelled).toMatchObject({ advanceLeft: "200.00" });
+    expect((await get(`/gift-vouchers/${cancelled.advanceCode}`)).status).toBe("active");
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");

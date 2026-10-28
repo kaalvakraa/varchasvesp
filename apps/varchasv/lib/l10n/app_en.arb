@@ -238,6 +238,7 @@
   "navSchemes": "Schemes and offers",
   "navPosReturns": "Returns and exchanges",
   "navAlterations": "Alterations",
+  "navTailoring": "Tailoring",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -852,6 +853,91 @@
   "alterationsErrorsDeliveryBeforeDate": "The delivery date is before the slip date.",
   "alterationsErrorsTrialOutOfRange": "The trial must fall between the slip date and delivery.",
   "alterationsErrorsCannotCancel": "A delivered or cancelled slip can't be cancelled.",
+  "tailoringTitle": "Made-to-order tailoring",
+  "tailoringSubtitle": "Measurements, an advance, each process through a karigar, and the tailoring bill at delivery.",
+  "tailoringNewOrder": "New tailoring order",
+  "tailoringTakeMeasurements": "Take measurements",
+  "tailoringStatusBooked": "Booked",
+  "tailoringStatusInWork": "In the workroom",
+  "tailoringStatusReady": "Ready for delivery",
+  "tailoringTrialDue": "Trial due",
+  "tailoringToday": "Due today",
+  "tailoringMarkDone": "Done",
+  "tailoringMarkReady": "Mark ready",
+  "tailoringTotalAdvance": "Total {total}, advance {advance}",
+  "@tailoringTotalAdvance": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "advance": {
+        "type": "String"
+      }
+    }
+  },
+  "tailoringDeliver": "Deliver and collect {amount}",
+  "@tailoringDeliver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tailoringCancelOrder": "Cancel order",
+  "tailoringCardsFound": "{n} measurement cards on file",
+  "@tailoringCardsFound": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "tailoringStitchingPrice": "Stitching price",
+  "tailoringMeasurements": "Measurement card",
+  "tailoringNoCard": "No card",
+  "tailoringFabric": "Fabric",
+  "tailoringOwnFabric": "Customer's own fabric",
+  "tailoringMetres": "Metres",
+  "tailoringStyleNotes": "Style notes (collar, pockets, fit, lining...)",
+  "tailoringAddGarment": "Add garment",
+  "tailoringAdvance": "Advance (₹)",
+  "tailoringAdvanceHint": "Kept as credit for this order; it comes off the bill at delivery",
+  "tailoringBook": "Book order",
+  "tailoringEstimate": "Estimate {amount}",
+  "@tailoringEstimate": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tailoringInches": "Measurements in inches. Leave blank what you don't need.",
+  "tailoringOtherMeasure": "Other measurement",
+  "tailoringValue": "Value",
+  "tailoringPhoto": "Add a photo",
+  "tailoringRates": "Karigar rates by process",
+  "tailoringRatesHint": "Labour per piece for each process of a garment, in the order they are done. New orders take these processes.",
+  "tailoringProcess": "Process",
+  "tailoringNoRates": "No rates yet: orders will have no processes until you add them.",
+  "tailoringAddRate": "Add process",
+  "tailoringKeysChest": "Chest",
+  "tailoringKeysWaist": "Waist",
+  "tailoringKeysHip": "Hip",
+  "tailoringKeysShoulder": "Shoulder",
+  "tailoringKeysLength": "Length",
+  "tailoringKeysSleeve": "Sleeve",
+  "tailoringKeysNeck": "Neck",
+  "tailoringKeysInseam": "Inseam",
+  "tailoringErrorsPhotoTooBig": "The photo is too large (6 MB at most).",
+  "tailoringErrorsAdvanceMoreThanTotal": "The advance is more than the order total.",
+  "tailoringErrorsAssignFirst": "Give the process to a karigar first.",
+  "tailoringErrorsProcessDone": "That process is already done.",
+  "tailoringErrorsProcessesPending": "Some processes are not done yet.",
+  "tailoringErrorsNotReady": "This order is not ready yet.",
+  "tailoringErrorsOrderClosed": "This order is already delivered or cancelled.",
+  "tailoringErrorsFabricQtyRequired": "Enter how many metres of fabric.",
+  "tailoringErrorsNoMeasurements": "Enter at least one measurement.",
+  "tailoringErrorsDuplicateRate": "The same garment and process is listed twice.",
   "reportsParticulars": "Particulars",
   "reportsTradingIncome": "Sales & direct income",
   "reportsTradingExpense": "Purchases & direct expenses",
