@@ -619,6 +619,9 @@ class AppLocalizationsGu extends AppLocalizations {
   String get navPosReturns => 'વળતર અને બદલી';
 
   @override
+  String get navAlterations => 'ઑલ્ટરેશન';
+
+  @override
   String dashboardGreeting(String name) {
     return 'નમસ્તે, $name';
   }
@@ -1279,11 +1282,11 @@ class AppLocalizationsGu extends AppLocalizations {
   String get accountsInterestRate => 'બાકી પર વ્યાજ (% વાર્ષિક)';
 
   @override
-  String get vouchersTitle => 'વાઉચર અને કૂપન';
+  String get vouchersTitle => 'વાઉચર';
 
   @override
   String get vouchersSubtitle =>
-      'કાઉન્ટર માટે ગિફ્ટ વાઉચર, કૂપન કોડ, ડિસ્કાઉન્ટ કાર્ડ અને લકી ડ્રો.';
+      'તમારા હિસાબની દરેક નોંધ. નોંધાયેલા વાઉચર ક્યારેય બદલાતા નથી: રદ કરીને ફરી નોંધો.';
 
   @override
   String get vouchersNew => 'નવું વાઉચર';
@@ -1436,172 +1439,182 @@ class AppLocalizationsGu extends AppLocalizations {
   String get vouchersErrorsAccountArchived => 'એક ખાતું આર્કાઇવ છે.';
 
   @override
-  String get vouchersErrorsInvalidAmount => 'રૂપિયામાં રકમ લખો.';
-
-  @override
-  String get vouchersErrorsInvalidPercent => '0 થી 100 વચ્ચે ટકા લખો.';
-
-  @override
-  String get vouchersErrorsCodeTaken => 'આ કોડ પહેલેથી વપરાય છે.';
-
-  @override
-  String get vouchersErrorsExpiryBeforeIssue =>
-      'સમાપ્તિ તારીખ આજ પછીની હોવી જોઈએ.';
-
-  @override
-  String get vouchersErrorsEndsBeforeStart =>
-      'છેલ્લી તારીખ શરૂઆતની તારીખ પહેલાં છે.';
-
-  @override
-  String get vouchersErrorsNoEntries =>
-      'તે સમયગાળામાં ગ્રાહક મોબાઇલવાળું કોઈ બિલ નથી.';
-
-  @override
-  String get vouchersErrorsInvalidCode => 'માત્ર અક્ષરો, અંકો અને હાઇફન.';
-
-  @override
-  String get vouchersErrorsInvalidPhone => '10 અંકનો મોબાઇલ નંબર લખો.';
-
-  @override
   String vouchersNegativeWarning(String account, String amount) {
     return '$account શૂન્યથી નીચે જશે: $amount. તમે છતાં નોંધી શકો છો.';
   }
 
   @override
-  String get vouchersStatusesActive => 'ચાલુ';
+  String get promosTitle => 'વાઉચર અને કૂપન';
 
   @override
-  String get vouchersStatusesUsed => 'પૂરું વપરાયું';
+  String get promosSubtitle =>
+      'કાઉન્ટર માટે ગિફ્ટ વાઉચર, કૂપન કોડ, ડિસ્કાઉન્ટ કાર્ડ અને લકી ડ્રો.';
 
   @override
-  String get vouchersStatusesExpired => 'સમયસીમા પૂરી';
+  String get promosStatusesActive => 'ચાલુ';
 
   @override
-  String get vouchersGiftTitle => 'ગિફ્ટ વાઉચર';
+  String get promosStatusesUsed => 'પૂરું વપરાયું';
 
   @override
-  String vouchersGiftHint(String amount) {
+  String get promosStatusesExpired => 'સમયસીમા પૂરી';
+
+  @override
+  String get promosGiftTitle => 'ગિફ્ટ વાઉચર';
+
+  @override
+  String promosGiftHint(String amount) {
     return 'ચાલુ વાઉચર પર હજી $amount બાકી છે. GST વાઉચર વેચતી વખતે નહીં, તેનાથી માલ ખરીદતી વખતે લાગે છે.';
   }
 
   @override
-  String get vouchersGiftCode => 'કોડ';
+  String get promosGiftCode => 'કોડ';
 
   @override
-  String get vouchersGiftFor => 'કોના માટે';
+  String get promosGiftFor => 'કોના માટે';
 
   @override
-  String get vouchersGiftValue => 'મૂલ્ય (₹)';
+  String get promosGiftValue => 'મૂલ્ય (₹)';
 
   @override
-  String get vouchersGiftBalance => 'બાકી';
+  String get promosGiftBalance => 'બાકી';
 
   @override
-  String get vouchersGiftExpires => 'સમાપ્તિ તારીખ';
+  String get promosGiftExpires => 'સમાપ્તિ તારીખ';
 
   @override
-  String get vouchersGiftEmpty => 'હજી કોઈ ગિફ્ટ વાઉચર વેચાયું નથી.';
+  String get promosGiftEmpty => 'હજી કોઈ ગિફ્ટ વાઉચર વેચાયું નથી.';
 
   @override
-  String get vouchersGiftCount => 'કેટલા';
+  String get promosGiftCount => 'કેટલા';
 
   @override
-  String get vouchersGiftPaidBy => 'ચુકવણી રીત';
+  String get promosGiftPaidBy => 'ચુકવણી રીત';
 
   @override
-  String get vouchersGiftSell => 'વાઉચર વેચો';
+  String get promosGiftSell => 'વાઉચર વેચો';
 
   @override
-  String get vouchersGiftIssued => 'વેચાયા. કોડ:';
+  String get promosGiftIssued => 'વેચાયા. કોડ:';
 
   @override
-  String get vouchersGiftExpire => 'સમાપ્ત વાઉચરની રકમ પાછી લખો';
+  String get promosGiftExpire => 'સમાપ્ત વાઉચરની રકમ પાછી લખો';
 
   @override
-  String get vouchersGiftExpireHint =>
+  String get promosGiftExpireHint =>
       'તારીખ વીતી ગયેલા વાઉચરની બાકી રકમ આવક બને છે.';
 
   @override
-  String vouchersGiftExpiredDone(String n, String amount) {
+  String promosGiftExpiredDone(String n, String amount) {
     return '$n વાઉચર સમાપ્ત, $amount પાછા લખ્યા.';
   }
 
   @override
-  String get vouchersCouponsTitle => 'કૂપન કોડ';
+  String get promosCouponsTitle => 'કૂપન કોડ';
 
   @override
-  String get vouchersCouponsNew => 'નવું કૂપન';
+  String get promosCouponsNew => 'નવું કૂપન';
 
   @override
-  String get vouchersCouponsCode => 'કોડ';
+  String get promosCouponsCode => 'કોડ';
 
   @override
-  String get vouchersCouponsOff => 'છૂટ';
+  String get promosCouponsOff => 'છૂટ';
 
   @override
-  String get vouchersCouponsValid => 'માન્ય';
+  String get promosCouponsValid => 'માન્ય';
 
   @override
-  String get vouchersCouponsUsed => 'વપરાશ';
+  String get promosCouponsUsed => 'વપરાશ';
 
   @override
-  String get vouchersCouponsEmpty => 'હજી કોઈ કૂપન નથી.';
+  String get promosCouponsEmpty => 'હજી કોઈ કૂપન નથી.';
 
   @override
-  String vouchersCouponsUpTo(String amount) {
+  String promosCouponsUpTo(String amount) {
     return '$amount સુધી';
   }
 
   @override
-  String get vouchersCouponsMaxDiscount => 'મહત્તમ છૂટ (₹)';
+  String get promosCouponsMaxDiscount => 'મહત્તમ છૂટ (₹)';
 
   @override
-  String get vouchersCouponsMinBill => 'ઓછામાં ઓછું બિલ (₹)';
+  String get promosCouponsMinBill => 'ઓછામાં ઓછું બિલ (₹)';
 
   @override
-  String get vouchersCouponsMaxUses => 'કેટલી વાર';
+  String get promosCouponsMaxUses => 'કેટલી વાર';
 
   @override
-  String get vouchersCouponsMaxUsesHint => 'ખાલી = કોઈ મર્યાદા નહીં';
+  String get promosCouponsMaxUsesHint => 'ખાલી = કોઈ મર્યાદા નહીં';
 
   @override
-  String get vouchersCardsTitle => 'ડિસ્કાઉન્ટ કાર્ડ';
+  String get promosCardsTitle => 'ડિસ્કાઉન્ટ કાર્ડ';
 
   @override
-  String get vouchersCardsNew => 'નવું કાર્ડ';
+  String get promosCardsNew => 'નવું કાર્ડ';
 
   @override
-  String get vouchersCardsNumber => 'કાર્ડ નંબર';
+  String get promosCardsNumber => 'કાર્ડ નંબર';
 
   @override
-  String get vouchersCardsHolder => 'ધારક';
+  String get promosCardsHolder => 'ધારક';
 
   @override
-  String get vouchersCardsValidUntil => 'ક્યાં સુધી માન્ય';
+  String get promosCardsValidUntil => 'ક્યાં સુધી માન્ય';
 
   @override
-  String get vouchersCardsEmpty => 'હજી કોઈ ડિસ્કાઉન્ટ કાર્ડ નથી.';
+  String get promosCardsEmpty => 'હજી કોઈ ડિસ્કાઉન્ટ કાર્ડ નથી.';
 
   @override
-  String get vouchersDrawTitle => 'લકી ડ્રો';
+  String get promosDrawTitle => 'લકી ડ્રો';
 
   @override
-  String vouchersDrawSummary(String from, String to, String entries) {
+  String promosDrawSummary(String from, String to, String entries) {
     return '$from થી $to · $entries એન્ટ્રી';
   }
 
   @override
-  String get vouchersDrawEmpty => 'હજી કોઈ ડ્રો નથી.';
+  String get promosDrawEmpty => 'હજી કોઈ ડ્રો નથી.';
 
   @override
-  String get vouchersDrawWinners => 'વિજેતા';
+  String get promosDrawWinners => 'વિજેતા';
 
   @override
-  String get vouchersDrawHint =>
+  String get promosDrawHint =>
       'આ સમયગાળામાં ગ્રાહક મોબાઇલવાળું દરેક બિલ એક એન્ટ્રી છે; દરેક મોબાઇલ એક જ વાર જીતી શકે.';
 
   @override
-  String get vouchersDrawRun => 'વિજેતા પસંદ કરો';
+  String get promosDrawRun => 'વિજેતા પસંદ કરો';
+
+  @override
+  String get promosStatus => 'સ્થિતિ';
+
+  @override
+  String get promosErrorsInvalidAmount => 'રૂપિયામાં રકમ લખો.';
+
+  @override
+  String get promosErrorsInvalidPercent => '0 થી 100 વચ્ચે ટકા લખો.';
+
+  @override
+  String get promosErrorsCodeTaken => 'આ કોડ પહેલેથી વપરાય છે.';
+
+  @override
+  String get promosErrorsExpiryBeforeIssue =>
+      'સમાપ્તિ તારીખ આજ પછીની હોવી જોઈએ.';
+
+  @override
+  String get promosErrorsEndsBeforeStart =>
+      'છેલ્લી તારીખ શરૂઆતની તારીખ પહેલાં છે.';
+
+  @override
+  String get promosErrorsNoEntries =>
+      'તે સમયગાળામાં ગ્રાહક મોબાઇલવાળું કોઈ બિલ નથી.';
+
+  @override
+  String get promosErrorsInvalidCode => 'માત્ર અક્ષરો, અંકો અને હાઇફન.';
+
+  @override
+  String get promosErrorsInvalidPhone => '10 અંકનો મોબાઇલ નંબર લખો.';
 
   @override
   String get posReturnsTitle => 'વળતર અને બદલી';
@@ -1743,6 +1756,183 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get posReturnsErrorsDuplicateLine => 'એક લાઇન બે વાર છે.';
+
+  @override
+  String get alterationsTitle => 'ઑલ્ટરેશન અને રિપેર';
+
+  @override
+  String get alterationsSubtitle =>
+      'ફિટિંગ માટે કપડાં લો, કારીગરને આપો અને નક્કી દિવસે પાછાં આપો.';
+
+  @override
+  String get alterationsNewSlip => 'નવી ઑલ્ટરેશન સ્લિપ';
+
+  @override
+  String get alterationsSetUpFirst =>
+      'સ્લિપ લેવા પહેલાં નીચે ઑલ્ટરેશનના પ્રકાર ઉમેરો.';
+
+  @override
+  String get alterationsStatusReceived => 'લીધું';
+
+  @override
+  String get alterationsStatusWithKarigar => 'કારીગર પાસે';
+
+  @override
+  String get alterationsStatusReady => 'ગ્રાહક માટે તૈયાર';
+
+  @override
+  String get alterationsNone => 'અહીં કંઈ નથી.';
+
+  @override
+  String alterationsLabour(String from, String to) {
+    return 'કારીગર મજૂરી, $from થી $to';
+  }
+
+  @override
+  String get alterationsKarigar => 'કારીગર';
+
+  @override
+  String get alterationsKarigars => 'કારીગરો';
+
+  @override
+  String get alterationsKarigarHint =>
+      'બહારના કારીગરોનું પોતાનું ખાતું બને છે; કામ પાછું આવે ત્યારે મજૂરી જમા થાય છે. અંદરના કારીગરને પગાર મળે છે.';
+
+  @override
+  String get alterationsNoKarigars => 'હજી કોઈ કારીગર નથી.';
+
+  @override
+  String get alterationsOutside => 'બહારના કારીગર';
+
+  @override
+  String get alterationsInHouse => 'અંદરના';
+
+  @override
+  String get alterationsPhone => 'મોબાઇલ';
+
+  @override
+  String get alterationsSlips => 'સ્લિપ';
+
+  @override
+  String get alterationsPieces => 'નંગ';
+
+  @override
+  String get alterationsLabourCol => 'મજૂરી';
+
+  @override
+  String get alterationsNoLabour =>
+      'આ મહિને કારીગરો પાસેથી કંઈ પાછું આવ્યું નથી.';
+
+  @override
+  String get alterationsOverdue => 'મોડું';
+
+  @override
+  String alterationsDue(String date) {
+    return '$date સુધી';
+  }
+
+  @override
+  String alterationsTrial(String date) {
+    return 'ટ્રાયલ $date';
+  }
+
+  @override
+  String alterationsWith(String name) {
+    return '$name પાસે';
+  }
+
+  @override
+  String get alterationsFree => 'મફત';
+
+  @override
+  String get alterationsGive => 'આપો';
+
+  @override
+  String get alterationsBack => 'કારીગર પાસેથી પાછું';
+
+  @override
+  String get alterationsDeliver => 'સોંપો';
+
+  @override
+  String alterationsDeliverCollect(String amount) {
+    return 'સોંપો અને $amount લો';
+  }
+
+  @override
+  String get alterationsCancelSlip => 'સ્લિપ રદ કરો';
+
+  @override
+  String get alterationsAgainstBill => 'બિલ સામે';
+
+  @override
+  String get alterationsTrialOn => 'ટ્રાયલ તારીખ';
+
+  @override
+  String get alterationsDeliveryOn => 'ડિલિવરી તારીખ';
+
+  @override
+  String get alterationsComplimentary => 'ખરીદી સાથે મફત';
+
+  @override
+  String get alterationsGarment => 'કપડું';
+
+  @override
+  String get alterationsWork => 'કામ';
+
+  @override
+  String get alterationsNotes => 'માપ અને નોંધ';
+
+  @override
+  String get alterationsAddWork => 'કામ ઉમેરો';
+
+  @override
+  String get alterationsTakeIn => 'સ્લિપ બનાવો';
+
+  @override
+  String alterationsCharge(String amount) {
+    return 'ચાર્જ $amount';
+  }
+
+  @override
+  String get alterationsTypes => 'આપાતા ઑલ્ટરેશન અને રિપેર';
+
+  @override
+  String get alterationsCustomerCharge => 'ગ્રાહક ચૂકવે';
+
+  @override
+  String get alterationsKindsAlteration => 'ઑલ્ટરેશન';
+
+  @override
+  String get alterationsKindsRepair => 'રિપેર';
+
+  @override
+  String get alterationsErrorsNameTaken => 'આ નામ પહેલેથી વપરાય છે.';
+
+  @override
+  String get alterationsErrorsNotReceived =>
+      'આ સ્લિપ પહેલેથી કારીગર પાસે ગઈ છે.';
+
+  @override
+  String get alterationsErrorsNotWithKarigar => 'આ સ્લિપ કોઈ કારીગર પાસે નથી.';
+
+  @override
+  String get alterationsErrorsNotReady => 'આ સ્લિપ હજી તૈયાર નથી.';
+
+  @override
+  String get alterationsErrorsTerminalRequired =>
+      'ચાર્જ લેવા માટે કાઉન્ટર પસંદ કરો.';
+
+  @override
+  String get alterationsErrorsDeliveryBeforeDate =>
+      'ડિલિવરી તારીખ સ્લિપની તારીખ પહેલાં છે.';
+
+  @override
+  String get alterationsErrorsTrialOutOfRange =>
+      'ટ્રાયલ સ્લિપ અને ડિલિવરી તારીખ વચ્ચે હોવી જોઈએ.';
+
+  @override
+  String get alterationsErrorsCannotCancel =>
+      'સોંપાયેલી કે રદ સ્લિપ રદ ન થઈ શકે.';
 
   @override
   String get reportsParticulars => 'વિગત';

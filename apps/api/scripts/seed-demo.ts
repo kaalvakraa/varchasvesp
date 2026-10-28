@@ -396,6 +396,24 @@ try {
     payments: Number(due) > 0 ? [{ mode: "cash", amount: due }] : [],
   });
 
+  // ---- alterations ----------------------------------------------------------------------------------------
+  step("alteration desk: karigars, rates and slips");
+  const workroom = (await post("/karigars", { name: "Showroom workroom" })).id;
+  const salim = (await post("/karigars", { name: "Salim Tailors", phone: "9844412345", outside: true })).id;
+  const altTypes: Record<string, string> = {};
+  for (const [key, name, kind, charge, labour] of [
+    ["sleeves", "Shorten sleeves", "alteration", "150", "60"], ["hem", "Trouser hemming", "alteration", "100", "40"], ["waist", "Waist fitting", "alteration", "150", "60"],
+    ["kurta", "Kurta fitting", "alteration", "200", "80"], ["zip", "Button or zip repair", "repair", "80", "30"],
+  ] as const) altTypes[key] = (await post("/alteration-types", { name, kind, charge, labour })).id;
+  const bills = await Promise.all(counterSales.slice(2, 4).map((n) => get(`/pos/bills/lookup?number=${encodeURIComponent(n)}`)));
+  const plus = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const slip1 = await post("/alterations", { billId: bills[0].id, trialOn: plus(1), deliveryOn: plus(2), lines: [{ typeId: altTypes.sleeves, garment: bills[0].lines[0].name, qty: 1, notes: "1 inch shorter" }], complimentary: true });
+  const slip2 = await post("/alterations", { billId: bills[1].id, deliveryOn: plus(1), lines: [{ typeId: altTypes.hem, garment: bills[1].lines[0].name, qty: 1, notes: "Inseam 30" }, { typeId: altTypes.waist, garment: bills[1].lines[0].name, qty: 1 }] });
+  await post("/alterations", { customerName: "Walk-in customer", customerPhone: "9876501234", deliveryOn: plus(3), lines: [{ typeId: altTypes.zip, garment: "Customer's own trousers", qty: 1 }] });
+  await post(`/alterations/${slip1.id}/issue`, { karigarId: workroom });
+  await post(`/alterations/${slip2.id}/issue`, { karigarId: salim });
+  await post(`/alterations/${slip2.id}/receive`, {});
+
   // ---- fixed assets ------------------------------------------------------------------------------------
   step("fixed assets and depreciation");
   const plant = (await post("/assets/classes", { preset: "plant_machinery" })).id;

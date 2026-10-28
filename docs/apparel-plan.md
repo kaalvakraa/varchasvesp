@@ -66,8 +66,12 @@ Status key: [ ] to do, [~] in progress, [x] done.
       voucher) that pays for the size or colour swap on the next bill. Refunds come out of the shift's
       cash; returns come off GSTR-1 B2CS and the B2C HSN summary, count as credit notes in documents
       issued, and reduce GSTR-3B. Returns page with counts by reason and condition.
-- [ ] B4 Alterations (against a bill or manual): karigar issue and receipt, trial and delivery
-      dates, labour rate, alteration report; repairs.
+- [x] B4 Alterations and repairs: karigars (in-house, or outside with their own ledger), types with
+      the customer's charge and the karigar's labour, slips against a counter bill or on their own with
+      trial and delivery dates, taken in, given to a karigar, back (outside labour credited to the
+      karigar), handed over with the charge collected on a counter bill unless free. Board by stage
+      with overdue and trial-today marks, labour by karigar for the month. Removed restaurant tables,
+      kitchen tickets, service charge and recipe-on-sale; the demo is now a garment business.
 - [ ] B5 Tailoring (made to order): customer measurements with photo, order advance, process-wise
       karigar labour rates, trial and delivery alerts, tailoring bill.
 - [ ] B6 Shop-in-shop and consignment: consignee locations, sales reports from consignee,

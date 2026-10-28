@@ -1288,6 +1288,12 @@ abstract class AppLocalizations {
   /// **'Returns and exchanges'**
   String get navPosReturns;
 
+  /// No description provided for @navAlterations.
+  ///
+  /// In en, this message translates to:
+  /// **'Alterations'**
+  String get navAlterations;
+
   /// No description provided for @dashboardGreeting.
   ///
   /// In en, this message translates to:
@@ -2479,13 +2485,13 @@ abstract class AppLocalizations {
   /// No description provided for @vouchersTitle.
   ///
   /// In en, this message translates to:
-  /// **'Vouchers and coupons'**
+  /// **'Vouchers'**
   String get vouchersTitle;
 
   /// No description provided for @vouchersSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Gift vouchers, coupon codes, discount cards and lucky draws for the counter.'**
+  /// **'Every entry in your books. Posted vouchers are never edited: cancel and re-enter instead.'**
   String get vouchersSubtitle;
 
   /// No description provided for @vouchersNew.
@@ -2776,311 +2782,329 @@ abstract class AppLocalizations {
   /// **'One of the accounts is archived.'**
   String get vouchersErrorsAccountArchived;
 
-  /// No description provided for @vouchersErrorsInvalidAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter an amount in rupees.'**
-  String get vouchersErrorsInvalidAmount;
-
-  /// No description provided for @vouchersErrorsInvalidPercent.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a percent from 0 to 100.'**
-  String get vouchersErrorsInvalidPercent;
-
-  /// No description provided for @vouchersErrorsCodeTaken.
-  ///
-  /// In en, this message translates to:
-  /// **'That code is already in use.'**
-  String get vouchersErrorsCodeTaken;
-
-  /// No description provided for @vouchersErrorsExpiryBeforeIssue.
-  ///
-  /// In en, this message translates to:
-  /// **'The expiry date must be after today.'**
-  String get vouchersErrorsExpiryBeforeIssue;
-
-  /// No description provided for @vouchersErrorsEndsBeforeStart.
-  ///
-  /// In en, this message translates to:
-  /// **'The end date is before the start date.'**
-  String get vouchersErrorsEndsBeforeStart;
-
-  /// No description provided for @vouchersErrorsNoEntries.
-  ///
-  /// In en, this message translates to:
-  /// **'No bills with a customer mobile in that period.'**
-  String get vouchersErrorsNoEntries;
-
-  /// No description provided for @vouchersErrorsInvalidCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Use letters, digits and hyphens only.'**
-  String get vouchersErrorsInvalidCode;
-
-  /// No description provided for @vouchersErrorsInvalidPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a 10 digit mobile number.'**
-  String get vouchersErrorsInvalidPhone;
-
   /// No description provided for @vouchersNegativeWarning.
   ///
   /// In en, this message translates to:
   /// **'{account} will go below zero: {amount}. You can still post it.'**
   String vouchersNegativeWarning(String account, String amount);
 
-  /// No description provided for @vouchersStatusesActive.
+  /// No description provided for @promosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vouchers and coupons'**
+  String get promosTitle;
+
+  /// No description provided for @promosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift vouchers, coupon codes, discount cards and lucky draws for the counter.'**
+  String get promosSubtitle;
+
+  /// No description provided for @promosStatusesActive.
   ///
   /// In en, this message translates to:
   /// **'Active'**
-  String get vouchersStatusesActive;
+  String get promosStatusesActive;
 
-  /// No description provided for @vouchersStatusesUsed.
+  /// No description provided for @promosStatusesUsed.
   ///
   /// In en, this message translates to:
   /// **'Used up'**
-  String get vouchersStatusesUsed;
+  String get promosStatusesUsed;
 
-  /// No description provided for @vouchersStatusesExpired.
+  /// No description provided for @promosStatusesExpired.
   ///
   /// In en, this message translates to:
   /// **'Expired'**
-  String get vouchersStatusesExpired;
+  String get promosStatusesExpired;
 
-  /// No description provided for @vouchersGiftTitle.
+  /// No description provided for @promosGiftTitle.
   ///
   /// In en, this message translates to:
   /// **'Gift vouchers'**
-  String get vouchersGiftTitle;
+  String get promosGiftTitle;
 
-  /// No description provided for @vouchersGiftHint.
+  /// No description provided for @promosGiftHint.
   ///
   /// In en, this message translates to:
   /// **'{amount} is still owed on active vouchers. GST is charged on the goods when a voucher is spent, not when it is sold.'**
-  String vouchersGiftHint(String amount);
+  String promosGiftHint(String amount);
 
-  /// No description provided for @vouchersGiftCode.
+  /// No description provided for @promosGiftCode.
   ///
   /// In en, this message translates to:
   /// **'Code'**
-  String get vouchersGiftCode;
+  String get promosGiftCode;
 
-  /// No description provided for @vouchersGiftFor.
+  /// No description provided for @promosGiftFor.
   ///
   /// In en, this message translates to:
   /// **'For'**
-  String get vouchersGiftFor;
+  String get promosGiftFor;
 
-  /// No description provided for @vouchersGiftValue.
+  /// No description provided for @promosGiftValue.
   ///
   /// In en, this message translates to:
   /// **'Value (₹)'**
-  String get vouchersGiftValue;
+  String get promosGiftValue;
 
-  /// No description provided for @vouchersGiftBalance.
+  /// No description provided for @promosGiftBalance.
   ///
   /// In en, this message translates to:
   /// **'Balance'**
-  String get vouchersGiftBalance;
+  String get promosGiftBalance;
 
-  /// No description provided for @vouchersGiftExpires.
+  /// No description provided for @promosGiftExpires.
   ///
   /// In en, this message translates to:
   /// **'Expires on'**
-  String get vouchersGiftExpires;
+  String get promosGiftExpires;
 
-  /// No description provided for @vouchersGiftEmpty.
+  /// No description provided for @promosGiftEmpty.
   ///
   /// In en, this message translates to:
   /// **'No gift vouchers sold yet.'**
-  String get vouchersGiftEmpty;
+  String get promosGiftEmpty;
 
-  /// No description provided for @vouchersGiftCount.
+  /// No description provided for @promosGiftCount.
   ///
   /// In en, this message translates to:
   /// **'How many'**
-  String get vouchersGiftCount;
+  String get promosGiftCount;
 
-  /// No description provided for @vouchersGiftPaidBy.
+  /// No description provided for @promosGiftPaidBy.
   ///
   /// In en, this message translates to:
   /// **'Paid by'**
-  String get vouchersGiftPaidBy;
+  String get promosGiftPaidBy;
 
-  /// No description provided for @vouchersGiftSell.
+  /// No description provided for @promosGiftSell.
   ///
   /// In en, this message translates to:
   /// **'Sell vouchers'**
-  String get vouchersGiftSell;
+  String get promosGiftSell;
 
-  /// No description provided for @vouchersGiftIssued.
+  /// No description provided for @promosGiftIssued.
   ///
   /// In en, this message translates to:
   /// **'Sold. Codes:'**
-  String get vouchersGiftIssued;
+  String get promosGiftIssued;
 
-  /// No description provided for @vouchersGiftExpire.
+  /// No description provided for @promosGiftExpire.
   ///
   /// In en, this message translates to:
   /// **'Write back expired vouchers'**
-  String get vouchersGiftExpire;
+  String get promosGiftExpire;
 
-  /// No description provided for @vouchersGiftExpireHint.
+  /// No description provided for @promosGiftExpireHint.
   ///
   /// In en, this message translates to:
   /// **'What is left on vouchers past their date becomes income.'**
-  String get vouchersGiftExpireHint;
+  String get promosGiftExpireHint;
 
-  /// No description provided for @vouchersGiftExpiredDone.
+  /// No description provided for @promosGiftExpiredDone.
   ///
   /// In en, this message translates to:
   /// **'{n} vouchers expired, {amount} written back.'**
-  String vouchersGiftExpiredDone(String n, String amount);
+  String promosGiftExpiredDone(String n, String amount);
 
-  /// No description provided for @vouchersCouponsTitle.
+  /// No description provided for @promosCouponsTitle.
   ///
   /// In en, this message translates to:
   /// **'Coupon codes'**
-  String get vouchersCouponsTitle;
+  String get promosCouponsTitle;
 
-  /// No description provided for @vouchersCouponsNew.
+  /// No description provided for @promosCouponsNew.
   ///
   /// In en, this message translates to:
   /// **'New coupon'**
-  String get vouchersCouponsNew;
+  String get promosCouponsNew;
 
-  /// No description provided for @vouchersCouponsCode.
+  /// No description provided for @promosCouponsCode.
   ///
   /// In en, this message translates to:
   /// **'Code'**
-  String get vouchersCouponsCode;
+  String get promosCouponsCode;
 
-  /// No description provided for @vouchersCouponsOff.
+  /// No description provided for @promosCouponsOff.
   ///
   /// In en, this message translates to:
   /// **'Discount'**
-  String get vouchersCouponsOff;
+  String get promosCouponsOff;
 
-  /// No description provided for @vouchersCouponsValid.
+  /// No description provided for @promosCouponsValid.
   ///
   /// In en, this message translates to:
   /// **'Valid'**
-  String get vouchersCouponsValid;
+  String get promosCouponsValid;
 
-  /// No description provided for @vouchersCouponsUsed.
+  /// No description provided for @promosCouponsUsed.
   ///
   /// In en, this message translates to:
   /// **'Used'**
-  String get vouchersCouponsUsed;
+  String get promosCouponsUsed;
 
-  /// No description provided for @vouchersCouponsEmpty.
+  /// No description provided for @promosCouponsEmpty.
   ///
   /// In en, this message translates to:
   /// **'No coupons yet.'**
-  String get vouchersCouponsEmpty;
+  String get promosCouponsEmpty;
 
-  /// No description provided for @vouchersCouponsUpTo.
+  /// No description provided for @promosCouponsUpTo.
   ///
   /// In en, this message translates to:
   /// **'up to {amount}'**
-  String vouchersCouponsUpTo(String amount);
+  String promosCouponsUpTo(String amount);
 
-  /// No description provided for @vouchersCouponsMaxDiscount.
+  /// No description provided for @promosCouponsMaxDiscount.
   ///
   /// In en, this message translates to:
   /// **'Most it can take off (₹)'**
-  String get vouchersCouponsMaxDiscount;
+  String get promosCouponsMaxDiscount;
 
-  /// No description provided for @vouchersCouponsMinBill.
+  /// No description provided for @promosCouponsMinBill.
   ///
   /// In en, this message translates to:
   /// **'Minimum bill (₹)'**
-  String get vouchersCouponsMinBill;
+  String get promosCouponsMinBill;
 
-  /// No description provided for @vouchersCouponsMaxUses.
+  /// No description provided for @promosCouponsMaxUses.
   ///
   /// In en, this message translates to:
   /// **'Uses allowed'**
-  String get vouchersCouponsMaxUses;
+  String get promosCouponsMaxUses;
 
-  /// No description provided for @vouchersCouponsMaxUsesHint.
+  /// No description provided for @promosCouponsMaxUsesHint.
   ///
   /// In en, this message translates to:
   /// **'Blank for no limit'**
-  String get vouchersCouponsMaxUsesHint;
+  String get promosCouponsMaxUsesHint;
 
-  /// No description provided for @vouchersCardsTitle.
+  /// No description provided for @promosCardsTitle.
   ///
   /// In en, this message translates to:
   /// **'Discount cards'**
-  String get vouchersCardsTitle;
+  String get promosCardsTitle;
 
-  /// No description provided for @vouchersCardsNew.
+  /// No description provided for @promosCardsNew.
   ///
   /// In en, this message translates to:
   /// **'New card'**
-  String get vouchersCardsNew;
+  String get promosCardsNew;
 
-  /// No description provided for @vouchersCardsNumber.
+  /// No description provided for @promosCardsNumber.
   ///
   /// In en, this message translates to:
   /// **'Card number'**
-  String get vouchersCardsNumber;
+  String get promosCardsNumber;
 
-  /// No description provided for @vouchersCardsHolder.
+  /// No description provided for @promosCardsHolder.
   ///
   /// In en, this message translates to:
   /// **'Holder'**
-  String get vouchersCardsHolder;
+  String get promosCardsHolder;
 
-  /// No description provided for @vouchersCardsValidUntil.
+  /// No description provided for @promosCardsValidUntil.
   ///
   /// In en, this message translates to:
   /// **'Valid until'**
-  String get vouchersCardsValidUntil;
+  String get promosCardsValidUntil;
 
-  /// No description provided for @vouchersCardsEmpty.
+  /// No description provided for @promosCardsEmpty.
   ///
   /// In en, this message translates to:
   /// **'No discount cards yet.'**
-  String get vouchersCardsEmpty;
+  String get promosCardsEmpty;
 
-  /// No description provided for @vouchersDrawTitle.
+  /// No description provided for @promosDrawTitle.
   ///
   /// In en, this message translates to:
   /// **'Lucky draw'**
-  String get vouchersDrawTitle;
+  String get promosDrawTitle;
 
-  /// No description provided for @vouchersDrawSummary.
+  /// No description provided for @promosDrawSummary.
   ///
   /// In en, this message translates to:
   /// **'{from} to {to} · {entries} entries'**
-  String vouchersDrawSummary(String from, String to, String entries);
+  String promosDrawSummary(String from, String to, String entries);
 
-  /// No description provided for @vouchersDrawEmpty.
+  /// No description provided for @promosDrawEmpty.
   ///
   /// In en, this message translates to:
   /// **'No draws yet.'**
-  String get vouchersDrawEmpty;
+  String get promosDrawEmpty;
 
-  /// No description provided for @vouchersDrawWinners.
+  /// No description provided for @promosDrawWinners.
   ///
   /// In en, this message translates to:
   /// **'Winners'**
-  String get vouchersDrawWinners;
+  String get promosDrawWinners;
 
-  /// No description provided for @vouchersDrawHint.
+  /// No description provided for @promosDrawHint.
   ///
   /// In en, this message translates to:
   /// **'Every bill with a customer mobile in the period is one entry; each mobile can win once.'**
-  String get vouchersDrawHint;
+  String get promosDrawHint;
 
-  /// No description provided for @vouchersDrawRun.
+  /// No description provided for @promosDrawRun.
   ///
   /// In en, this message translates to:
   /// **'Pick winners'**
-  String get vouchersDrawRun;
+  String get promosDrawRun;
+
+  /// No description provided for @promosStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get promosStatus;
+
+  /// No description provided for @promosErrorsInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount in rupees.'**
+  String get promosErrorsInvalidAmount;
+
+  /// No description provided for @promosErrorsInvalidPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a percent from 0 to 100.'**
+  String get promosErrorsInvalidPercent;
+
+  /// No description provided for @promosErrorsCodeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is already in use.'**
+  String get promosErrorsCodeTaken;
+
+  /// No description provided for @promosErrorsExpiryBeforeIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'The expiry date must be after today.'**
+  String get promosErrorsExpiryBeforeIssue;
+
+  /// No description provided for @promosErrorsEndsBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end date is before the start date.'**
+  String get promosErrorsEndsBeforeStart;
+
+  /// No description provided for @promosErrorsNoEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'No bills with a customer mobile in that period.'**
+  String get promosErrorsNoEntries;
+
+  /// No description provided for @promosErrorsInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, digits and hyphens only.'**
+  String get promosErrorsInvalidCode;
+
+  /// No description provided for @promosErrorsInvalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10 digit mobile number.'**
+  String get promosErrorsInvalidPhone;
 
   /// No description provided for @posReturnsTitle.
   ///
@@ -3339,6 +3363,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A line is listed twice.'**
   String get posReturnsErrorsDuplicateLine;
+
+  /// No description provided for @alterationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alterations and repairs'**
+  String get alterationsTitle;
+
+  /// No description provided for @alterationsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take garments in for fitting, give them to a karigar, and hand them back on the promised day.'**
+  String get alterationsSubtitle;
+
+  /// No description provided for @alterationsNewSlip.
+  ///
+  /// In en, this message translates to:
+  /// **'New alteration slip'**
+  String get alterationsNewSlip;
+
+  /// No description provided for @alterationsSetUpFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the kinds of alteration you do (below) to start taking slips.'**
+  String get alterationsSetUpFirst;
+
+  /// No description provided for @alterationsStatusReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken in'**
+  String get alterationsStatusReceived;
+
+  /// No description provided for @alterationsStatusWithKarigar.
+  ///
+  /// In en, this message translates to:
+  /// **'With the karigar'**
+  String get alterationsStatusWithKarigar;
+
+  /// No description provided for @alterationsStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for the customer'**
+  String get alterationsStatusReady;
+
+  /// No description provided for @alterationsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here.'**
+  String get alterationsNone;
+
+  /// No description provided for @alterationsLabour.
+  ///
+  /// In en, this message translates to:
+  /// **'Karigar labour, {from} to {to}'**
+  String alterationsLabour(String from, String to);
+
+  /// No description provided for @alterationsKarigar.
+  ///
+  /// In en, this message translates to:
+  /// **'Karigar'**
+  String get alterationsKarigar;
+
+  /// No description provided for @alterationsKarigars.
+  ///
+  /// In en, this message translates to:
+  /// **'Karigars'**
+  String get alterationsKarigars;
+
+  /// No description provided for @alterationsKarigarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside karigars get their own ledger; their labour is credited when the work comes back. In-house karigars are paid through salary.'**
+  String get alterationsKarigarHint;
+
+  /// No description provided for @alterationsNoKarigars.
+  ///
+  /// In en, this message translates to:
+  /// **'No karigars yet.'**
+  String get alterationsNoKarigars;
+
+  /// No description provided for @alterationsOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside karigar'**
+  String get alterationsOutside;
+
+  /// No description provided for @alterationsInHouse.
+  ///
+  /// In en, this message translates to:
+  /// **'In-house'**
+  String get alterationsInHouse;
+
+  /// No description provided for @alterationsPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile'**
+  String get alterationsPhone;
+
+  /// No description provided for @alterationsSlips.
+  ///
+  /// In en, this message translates to:
+  /// **'Slips'**
+  String get alterationsSlips;
+
+  /// No description provided for @alterationsPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces'**
+  String get alterationsPieces;
+
+  /// No description provided for @alterationsLabourCol.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour'**
+  String get alterationsLabourCol;
+
+  /// No description provided for @alterationsNoLabour.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing came back from karigars this month.'**
+  String get alterationsNoLabour;
+
+  /// No description provided for @alterationsOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get alterationsOverdue;
+
+  /// No description provided for @alterationsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String alterationsDue(String date);
+
+  /// No description provided for @alterationsTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial {date}'**
+  String alterationsTrial(String date);
+
+  /// No description provided for @alterationsWith.
+  ///
+  /// In en, this message translates to:
+  /// **'With {name}'**
+  String alterationsWith(String name);
+
+  /// No description provided for @alterationsFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get alterationsFree;
+
+  /// No description provided for @alterationsGive.
+  ///
+  /// In en, this message translates to:
+  /// **'Give'**
+  String get alterationsGive;
+
+  /// No description provided for @alterationsBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back from karigar'**
+  String get alterationsBack;
+
+  /// No description provided for @alterationsDeliver.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over'**
+  String get alterationsDeliver;
+
+  /// No description provided for @alterationsDeliverCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over and collect {amount}'**
+  String alterationsDeliverCollect(String amount);
+
+  /// No description provided for @alterationsCancelSlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel slip'**
+  String get alterationsCancelSlip;
+
+  /// No description provided for @alterationsAgainstBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Against bill'**
+  String get alterationsAgainstBill;
+
+  /// No description provided for @alterationsTrialOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial on'**
+  String get alterationsTrialOn;
+
+  /// No description provided for @alterationsDeliveryOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver on'**
+  String get alterationsDeliveryOn;
+
+  /// No description provided for @alterationsComplimentary.
+  ///
+  /// In en, this message translates to:
+  /// **'Free with the purchase'**
+  String get alterationsComplimentary;
+
+  /// No description provided for @alterationsGarment.
+  ///
+  /// In en, this message translates to:
+  /// **'Garment'**
+  String get alterationsGarment;
+
+  /// No description provided for @alterationsWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get alterationsWork;
+
+  /// No description provided for @alterationsNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements and notes'**
+  String get alterationsNotes;
+
+  /// No description provided for @alterationsAddWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Add work'**
+  String get alterationsAddWork;
+
+  /// No description provided for @alterationsTakeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Take in'**
+  String get alterationsTakeIn;
+
+  /// No description provided for @alterationsCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge {amount}'**
+  String alterationsCharge(String amount);
+
+  /// No description provided for @alterationsTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Alterations and repairs offered'**
+  String get alterationsTypes;
+
+  /// No description provided for @alterationsCustomerCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer pays'**
+  String get alterationsCustomerCharge;
+
+  /// No description provided for @alterationsKindsAlteration.
+  ///
+  /// In en, this message translates to:
+  /// **'Alteration'**
+  String get alterationsKindsAlteration;
+
+  /// No description provided for @alterationsKindsRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair'**
+  String get alterationsKindsRepair;
+
+  /// No description provided for @alterationsErrorsNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That name is already in use.'**
+  String get alterationsErrorsNameTaken;
+
+  /// No description provided for @alterationsErrorsNotReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'This slip has already gone to a karigar.'**
+  String get alterationsErrorsNotReceived;
+
+  /// No description provided for @alterationsErrorsNotWithKarigar.
+  ///
+  /// In en, this message translates to:
+  /// **'This slip is not with a karigar.'**
+  String get alterationsErrorsNotWithKarigar;
+
+  /// No description provided for @alterationsErrorsNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'This slip is not ready yet.'**
+  String get alterationsErrorsNotReady;
+
+  /// No description provided for @alterationsErrorsTerminalRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the counter to collect the charge at.'**
+  String get alterationsErrorsTerminalRequired;
+
+  /// No description provided for @alterationsErrorsDeliveryBeforeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'The delivery date is before the slip date.'**
+  String get alterationsErrorsDeliveryBeforeDate;
+
+  /// No description provided for @alterationsErrorsTrialOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'The trial must fall between the slip date and delivery.'**
+  String get alterationsErrorsTrialOutOfRange;
+
+  /// No description provided for @alterationsErrorsCannotCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'A delivered or cancelled slip can\'t be cancelled.'**
+  String get alterationsErrorsCannotCancel;
 
   /// No description provided for @reportsParticulars.
   ///

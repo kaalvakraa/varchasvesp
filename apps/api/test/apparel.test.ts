@@ -475,6 +475,60 @@ describe("returns and exchanges at the counter", () => {
   });
 });
 
+describe("alterations and repairs", () => {
+  it("takes a slip against a bill, gives it to a karigar, books outside labour and collects the charge at delivery", async () => {
+    const terminal = (await post("/pos/terminals", { name: "Alteration desk" })).body.id;
+    await post("/pos/sessions", { terminalId: terminal, openingCash: "0" });
+    const sale = await post("/pos/bills", { terminalId: terminal, customerPhone: "9833333333", customerName: "Kiran", lines: [{ itemId: id.kurta, qty: "1" }], payments: [{ mode: "cash", amount: "3200" }] });
+    const g = (await get("/accounts/groups")) as { id: string; key: string }[];
+    const ledger = (await post("/accounts", { name: "Salim Tailors", groupId: g.find((x) => x.key === "sundry_creditors")!.id, stateCode: "27" })).body.id;
+    const outside = (await post("/karigars", { name: "Salim", phone: "9844444444", accountId: ledger })).body.id;
+    expect((await post("/karigars", { name: "salim" })).body.error).toBe("name_taken");
+    const sleeves = (await post("/alteration-types", { name: "Shorten sleeves", kind: "alteration", charge: "150", labour: "60" })).body.id;
+    const hem = (await post("/alteration-types", { name: "Hem", kind: "alteration", charge: "100", labour: "40" })).body.id;
+
+    const slip = await post("/alterations", {
+      billId: sale.body.id, date: sale.body.date, trialOn: sale.body.date, deliveryOn: sale.body.date,
+      lines: [{ typeId: sleeves, garment: "Silk kurta", qty: 1, notes: "1 inch" }, { typeId: hem, garment: "Silk kurta", qty: 1 }],
+    });
+    expect(slip.status).toBe(201);
+    expect(slip.body).toMatchObject({ number: expect.stringMatching(/^ALT\//), customerName: "Kiran", charge: "250.00", labour: "100.00", status: "received" });
+    expect((await post(`/alterations/${slip.body.id}/receive`, {})).body.error).toBe("not_with_karigar");
+    await post(`/alterations/${slip.body.id}/issue`, { karigarId: outside });
+    const ready = await post(`/alterations/${slip.body.id}/receive`, {});
+    expect(ready.body).toMatchObject({ status: "ready" });
+    expect(ready.body.labourVoucherId).toBeTruthy();
+    const owed = await get(`/reports/ledger/${ledger}?from=2026-04-01&to=2027-03-31`);
+    expect(owed.closing).toBe("-100.00");
+
+    expect((await post(`/alterations/${slip.body.id}/deliver`, {})).body.error).toBe("terminal_required");
+    const done = await post(`/alterations/${slip.body.id}/deliver`, { terminalId: terminal, payments: [{ mode: "upi", amount: "250", reference: "UPI9" }] });
+    expect(done.body).toMatchObject({ status: "delivered" });
+    const bill = await get(`/pos/bills/${done.body.deliveryBillId}`);
+    expect(bill).toMatchObject({ total: "250.00" });
+    expect(bill.lines[0].name).toBe("Alteration and tailoring charges");
+
+    const labour = await get(`/alterations/labour?from=2026-04-01&to=2027-03-31`);
+    expect(labour.rows).toEqual([expect.objectContaining({ karigar: "Salim", outside: true, slips: 1, pieces: 2, labour: "100.00" })]);
+  });
+
+  it("delivers a free alteration without a bill, and lists what is overdue", async () => {
+    const inHouse = (await post("/karigars", { name: "Workroom" })).body.id;
+    const fit = (await post("/alteration-types", { name: "Waist fitting", kind: "alteration", charge: "120", labour: "50" })).body.id;
+    const free = await post("/alterations", { date: "2026-10-01", deliveryOn: "2026-10-03", complimentary: true, customerName: "Walk-in", lines: [{ typeId: fit, garment: "Trousers", qty: 2 }] });
+    const late = await post("/alterations", { date: "2026-10-01", deliveryOn: "2026-10-02", lines: [{ typeId: fit, garment: "Trousers", qty: 1 }] });
+    expect((await post("/alterations", { date: "2026-10-05", deliveryOn: "2026-10-04", lines: [{ typeId: fit, garment: "x", qty: 1 }] })).body.error).toBe("delivery_before_date");
+    await post(`/alterations/${free.body.id}/issue`, { karigarId: inHouse, date: "2026-10-01" });
+    const back = await post(`/alterations/${free.body.id}/receive`, { date: "2026-10-02" });
+    expect(back.body.labourVoucherId).toBeNull(); // in-house: paid through salary
+    expect((await post(`/alterations/${free.body.id}/deliver`, {})).body).toMatchObject({ status: "delivered", deliveryBillId: null });
+    const open = await get("/alterations?status=open");
+    expect(open.find((a: { id: string }) => a.id === late.body.id)).toMatchObject({ overdue: true, status: "received" });
+    expect((await post(`/alterations/${late.body.id}/cancel`, { reason: "Customer took it back" })).status).toBe(200);
+    expect((await post(`/alterations/${free.body.id}/cancel`, { reason: "Too late" })).body.error).toBe("cannot_cancel");
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");

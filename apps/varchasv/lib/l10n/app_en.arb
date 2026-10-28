@@ -237,6 +237,7 @@
   "navTargets": "Salesman targets",
   "navSchemes": "Schemes and offers",
   "navPosReturns": "Returns and exchanges",
+  "navAlterations": "Alterations",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -532,8 +533,8 @@
   "accountsCreditBlock": "Block",
   "accountsBlockOverdueDays": "Overdue days allowed",
   "accountsInterestRate": "Interest on overdue (% a year)",
-  "vouchersTitle": "Vouchers and coupons",
-  "vouchersSubtitle": "Gift vouchers, coupon codes, discount cards and lucky draws for the counter.",
+  "vouchersTitle": "Vouchers",
+  "vouchersSubtitle": "Every entry in your books. Posted vouchers are never edited: cancel and re-enter instead.",
   "vouchersNew": "New voucher",
   "vouchersTypesJournal": "Journal",
   "vouchersTypesPayment": "Payment",
@@ -582,14 +583,6 @@
   "vouchersErrorsAlreadyCancelled": "This voucher is already cancelled.",
   "vouchersErrorsUnknownAccount": "One of the accounts no longer exists.",
   "vouchersErrorsAccountArchived": "One of the accounts is archived.",
-  "vouchersErrorsInvalidAmount": "Enter an amount in rupees.",
-  "vouchersErrorsInvalidPercent": "Enter a percent from 0 to 100.",
-  "vouchersErrorsCodeTaken": "That code is already in use.",
-  "vouchersErrorsExpiryBeforeIssue": "The expiry date must be after today.",
-  "vouchersErrorsEndsBeforeStart": "The end date is before the start date.",
-  "vouchersErrorsNoEntries": "No bills with a customer mobile in that period.",
-  "vouchersErrorsInvalidCode": "Use letters, digits and hyphens only.",
-  "vouchersErrorsInvalidPhone": "Enter a 10 digit mobile number.",
   "vouchersNegativeWarning": "{account} will go below zero: {amount}. You can still post it.",
   "@vouchersNegativeWarning": {
     "placeholders": {
@@ -601,32 +594,34 @@
       }
     }
   },
-  "vouchersStatusesActive": "Active",
-  "vouchersStatusesUsed": "Used up",
-  "vouchersStatusesExpired": "Expired",
-  "vouchersGiftTitle": "Gift vouchers",
-  "vouchersGiftHint": "{amount} is still owed on active vouchers. GST is charged on the goods when a voucher is spent, not when it is sold.",
-  "@vouchersGiftHint": {
+  "promosTitle": "Vouchers and coupons",
+  "promosSubtitle": "Gift vouchers, coupon codes, discount cards and lucky draws for the counter.",
+  "promosStatusesActive": "Active",
+  "promosStatusesUsed": "Used up",
+  "promosStatusesExpired": "Expired",
+  "promosGiftTitle": "Gift vouchers",
+  "promosGiftHint": "{amount} is still owed on active vouchers. GST is charged on the goods when a voucher is spent, not when it is sold.",
+  "@promosGiftHint": {
     "placeholders": {
       "amount": {
         "type": "String"
       }
     }
   },
-  "vouchersGiftCode": "Code",
-  "vouchersGiftFor": "For",
-  "vouchersGiftValue": "Value (₹)",
-  "vouchersGiftBalance": "Balance",
-  "vouchersGiftExpires": "Expires on",
-  "vouchersGiftEmpty": "No gift vouchers sold yet.",
-  "vouchersGiftCount": "How many",
-  "vouchersGiftPaidBy": "Paid by",
-  "vouchersGiftSell": "Sell vouchers",
-  "vouchersGiftIssued": "Sold. Codes:",
-  "vouchersGiftExpire": "Write back expired vouchers",
-  "vouchersGiftExpireHint": "What is left on vouchers past their date becomes income.",
-  "vouchersGiftExpiredDone": "{n} vouchers expired, {amount} written back.",
-  "@vouchersGiftExpiredDone": {
+  "promosGiftCode": "Code",
+  "promosGiftFor": "For",
+  "promosGiftValue": "Value (₹)",
+  "promosGiftBalance": "Balance",
+  "promosGiftExpires": "Expires on",
+  "promosGiftEmpty": "No gift vouchers sold yet.",
+  "promosGiftCount": "How many",
+  "promosGiftPaidBy": "Paid by",
+  "promosGiftSell": "Sell vouchers",
+  "promosGiftIssued": "Sold. Codes:",
+  "promosGiftExpire": "Write back expired vouchers",
+  "promosGiftExpireHint": "What is left on vouchers past their date becomes income.",
+  "promosGiftExpiredDone": "{n} vouchers expired, {amount} written back.",
+  "@promosGiftExpiredDone": {
     "placeholders": {
       "n": {
         "type": "String"
@@ -636,34 +631,34 @@
       }
     }
   },
-  "vouchersCouponsTitle": "Coupon codes",
-  "vouchersCouponsNew": "New coupon",
-  "vouchersCouponsCode": "Code",
-  "vouchersCouponsOff": "Discount",
-  "vouchersCouponsValid": "Valid",
-  "vouchersCouponsUsed": "Used",
-  "vouchersCouponsEmpty": "No coupons yet.",
-  "vouchersCouponsUpTo": "up to {amount}",
-  "@vouchersCouponsUpTo": {
+  "promosCouponsTitle": "Coupon codes",
+  "promosCouponsNew": "New coupon",
+  "promosCouponsCode": "Code",
+  "promosCouponsOff": "Discount",
+  "promosCouponsValid": "Valid",
+  "promosCouponsUsed": "Used",
+  "promosCouponsEmpty": "No coupons yet.",
+  "promosCouponsUpTo": "up to {amount}",
+  "@promosCouponsUpTo": {
     "placeholders": {
       "amount": {
         "type": "String"
       }
     }
   },
-  "vouchersCouponsMaxDiscount": "Most it can take off (₹)",
-  "vouchersCouponsMinBill": "Minimum bill (₹)",
-  "vouchersCouponsMaxUses": "Uses allowed",
-  "vouchersCouponsMaxUsesHint": "Blank for no limit",
-  "vouchersCardsTitle": "Discount cards",
-  "vouchersCardsNew": "New card",
-  "vouchersCardsNumber": "Card number",
-  "vouchersCardsHolder": "Holder",
-  "vouchersCardsValidUntil": "Valid until",
-  "vouchersCardsEmpty": "No discount cards yet.",
-  "vouchersDrawTitle": "Lucky draw",
-  "vouchersDrawSummary": "{from} to {to} · {entries} entries",
-  "@vouchersDrawSummary": {
+  "promosCouponsMaxDiscount": "Most it can take off (₹)",
+  "promosCouponsMinBill": "Minimum bill (₹)",
+  "promosCouponsMaxUses": "Uses allowed",
+  "promosCouponsMaxUsesHint": "Blank for no limit",
+  "promosCardsTitle": "Discount cards",
+  "promosCardsNew": "New card",
+  "promosCardsNumber": "Card number",
+  "promosCardsHolder": "Holder",
+  "promosCardsValidUntil": "Valid until",
+  "promosCardsEmpty": "No discount cards yet.",
+  "promosDrawTitle": "Lucky draw",
+  "promosDrawSummary": "{from} to {to} · {entries} entries",
+  "@promosDrawSummary": {
     "placeholders": {
       "from": {
         "type": "String"
@@ -676,10 +671,19 @@
       }
     }
   },
-  "vouchersDrawEmpty": "No draws yet.",
-  "vouchersDrawWinners": "Winners",
-  "vouchersDrawHint": "Every bill with a customer mobile in the period is one entry; each mobile can win once.",
-  "vouchersDrawRun": "Pick winners",
+  "promosDrawEmpty": "No draws yet.",
+  "promosDrawWinners": "Winners",
+  "promosDrawHint": "Every bill with a customer mobile in the period is one entry; each mobile can win once.",
+  "promosDrawRun": "Pick winners",
+  "promosStatus": "Status",
+  "promosErrorsInvalidAmount": "Enter an amount in rupees.",
+  "promosErrorsInvalidPercent": "Enter a percent from 0 to 100.",
+  "promosErrorsCodeTaken": "That code is already in use.",
+  "promosErrorsExpiryBeforeIssue": "The expiry date must be after today.",
+  "promosErrorsEndsBeforeStart": "The end date is before the start date.",
+  "promosErrorsNoEntries": "No bills with a customer mobile in that period.",
+  "promosErrorsInvalidCode": "Use letters, digits and hyphens only.",
+  "promosErrorsInvalidPhone": "Enter a 10 digit mobile number.",
   "posReturnsTitle": "Returns and exchanges",
   "posReturnsSubtitle": "Take goods back against a bill. For a size or colour swap, give store credit and bill the new piece with it.",
   "posReturnsReturn": "Return",
@@ -751,6 +755,103 @@
   "posReturnsErrorsOverReturn": "That is more than is left to return on the line.",
   "posReturnsErrorsSessionNotOpen": "Open a shift at this counter first.",
   "posReturnsErrorsDuplicateLine": "A line is listed twice.",
+  "alterationsTitle": "Alterations and repairs",
+  "alterationsSubtitle": "Take garments in for fitting, give them to a karigar, and hand them back on the promised day.",
+  "alterationsNewSlip": "New alteration slip",
+  "alterationsSetUpFirst": "Add the kinds of alteration you do (below) to start taking slips.",
+  "alterationsStatusReceived": "Taken in",
+  "alterationsStatusWithKarigar": "With the karigar",
+  "alterationsStatusReady": "Ready for the customer",
+  "alterationsNone": "Nothing here.",
+  "alterationsLabour": "Karigar labour, {from} to {to}",
+  "@alterationsLabour": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "alterationsKarigar": "Karigar",
+  "alterationsKarigars": "Karigars",
+  "alterationsKarigarHint": "Outside karigars get their own ledger; their labour is credited when the work comes back. In-house karigars are paid through salary.",
+  "alterationsNoKarigars": "No karigars yet.",
+  "alterationsOutside": "Outside karigar",
+  "alterationsInHouse": "In-house",
+  "alterationsPhone": "Mobile",
+  "alterationsSlips": "Slips",
+  "alterationsPieces": "Pieces",
+  "alterationsLabourCol": "Labour",
+  "alterationsNoLabour": "Nothing came back from karigars this month.",
+  "alterationsOverdue": "Overdue",
+  "alterationsDue": "Due {date}",
+  "@alterationsDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "alterationsTrial": "Trial {date}",
+  "@alterationsTrial": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "alterationsWith": "With {name}",
+  "@alterationsWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alterationsFree": "Free",
+  "alterationsGive": "Give",
+  "alterationsBack": "Back from karigar",
+  "alterationsDeliver": "Hand over",
+  "alterationsDeliverCollect": "Hand over and collect {amount}",
+  "@alterationsDeliverCollect": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "alterationsCancelSlip": "Cancel slip",
+  "alterationsAgainstBill": "Against bill",
+  "alterationsTrialOn": "Trial on",
+  "alterationsDeliveryOn": "Deliver on",
+  "alterationsComplimentary": "Free with the purchase",
+  "alterationsGarment": "Garment",
+  "alterationsWork": "Work",
+  "alterationsNotes": "Measurements and notes",
+  "alterationsAddWork": "Add work",
+  "alterationsTakeIn": "Take in",
+  "alterationsCharge": "Charge {amount}",
+  "@alterationsCharge": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "alterationsTypes": "Alterations and repairs offered",
+  "alterationsCustomerCharge": "Customer pays",
+  "alterationsKindsAlteration": "Alteration",
+  "alterationsKindsRepair": "Repair",
+  "alterationsErrorsNameTaken": "That name is already in use.",
+  "alterationsErrorsNotReceived": "This slip has already gone to a karigar.",
+  "alterationsErrorsNotWithKarigar": "This slip is not with a karigar.",
+  "alterationsErrorsNotReady": "This slip is not ready yet.",
+  "alterationsErrorsTerminalRequired": "Choose the counter to collect the charge at.",
+  "alterationsErrorsDeliveryBeforeDate": "The delivery date is before the slip date.",
+  "alterationsErrorsTrialOutOfRange": "The trial must fall between the slip date and delivery.",
+  "alterationsErrorsCannotCancel": "A delivered or cancelled slip can't be cancelled.",
   "reportsParticulars": "Particulars",
   "reportsTradingIncome": "Sales & direct income",
   "reportsTradingExpense": "Purchases & direct expenses",

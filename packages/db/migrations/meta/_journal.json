@@ -288,6 +288,13 @@
       "when": 1793187035140,
       "tag": "0040_remove_food_features",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793208402624,
+      "tag": "0041_alterations",
+      "breakpoints": true
     }
   ]
 }

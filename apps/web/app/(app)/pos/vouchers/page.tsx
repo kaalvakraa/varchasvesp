@@ -4,11 +4,11 @@ import { Vouchers, type Coupon, type DiscountCard, type GiftVoucher, type LuckyD
 import { serverApi, type Me } from "@/lib/server-api";
 
 export async function generateMetadata() {
-  return { title: (await getTranslations("vouchers"))("title") };
+  return { title: (await getTranslations("promos"))("title") };
 }
 
 export default async function VouchersPage() {
-  const t = await getTranslations("vouchers");
+  const t = await getTranslations("promos");
   const [vouchers, coupons, cards, draws, me] = await Promise.all([
     serverApi<GiftVoucher[]>("/gift-vouchers"), serverApi<Coupon[]>("/coupons"), serverApi<DiscountCard[]>("/discount-cards"),
     serverApi<LuckyDraw[]>("/lucky-draws"), serverApi<Me>("/auth/me"),

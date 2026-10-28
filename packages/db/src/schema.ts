@@ -1426,6 +1426,65 @@ export const posSessions = pgTable("pos_sessions", {
   voucherId: uuid("voucher_id").references(() => vouchers.id),
 });
 
+/** Tailors (karigars) who do alterations: in-house staff, or outside karigars paid per piece through their own ledger. */
+export const karigars = pgTable("karigars", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  phone: varchar("phone", { length: 10 }),
+  /** Outside karigars: labour is credited to this ledger when the work comes back. */
+  accountId: uuid("account_id").references(() => accounts.id),
+  employeeId: uuid("employee_id").references(() => employees.id),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("karigars_name").on(t.companyId, sql`lower(${t.name})`)]);
+
+/** What can be done to a garment, with the customer's charge and the karigar's labour. */
+export const alterationTypes = pgTable("alteration_types", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 60 }).notNull(),
+  kind: varchar("kind", { length: 10 }).notNull().default("alteration"), // alteration | repair
+  charge: moneyCol("charge").notNull().default("0"),
+  labour: moneyCol("labour").notNull().default("0"),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("alteration_types_name").on(t.companyId, sql`lower(${t.name})`)]);
+
+/**
+ * An alteration or repair slip: garments taken in (against a counter bill or on their own), given to a
+ * karigar, back for trial and delivery. Charges are collected as a counter bill at delivery.
+ */
+export const alterations = pgTable("alterations", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  billId: uuid("bill_id").references(() => posBills.id),
+  customerName: varchar("customer_name", { length: 80 }),
+  customerPhone: varchar("customer_phone", { length: 10 }),
+  lines: jsonb("lines").$type<{ typeId: string; name: string; garment: string; qty: number; charge: string; labour: string; notes?: string }[]>().notNull(),
+  charge: moneyCol("charge").notNull(),
+  labour: moneyCol("labour").notNull(),
+  /** Free with the purchase: nothing to collect at delivery. */
+  complimentary: boolean("complimentary").notNull().default(false),
+  trialOn: date("trial_on"),
+  deliveryOn: date("delivery_on").notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("received"), // received | with_karigar | ready | delivered | cancelled
+  karigarId: uuid("karigar_id").references(() => karigars.id),
+  issuedOn: date("issued_on"),
+  readyOn: date("ready_on"),
+  deliveredOn: date("delivered_on"),
+  labourVoucherId: uuid("labour_voucher_id").references(() => vouchers.id),
+  deliveryBillId: uuid("delivery_bill_id").references(() => posBills.id),
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("alterations_number").on(t.companyId, t.number), index("alterations_status").on(t.companyId, t.status)]);
+
 export const loyaltyMembers = pgTable("loyalty_members", {
   id: id(),
   tenantId: tenantId(),
@@ -2088,7 +2147,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
+  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

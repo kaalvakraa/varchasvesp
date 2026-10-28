@@ -30,6 +30,7 @@ import { salesRoutes } from "./routes/sales.js";
 import { priceListRoutes } from "./routes/pricelists.js";
 import { commissionRoutes } from "./routes/commission.js";
 import { voucherRoutes } from "./routes/vouchers.js";
+import { alterationRoutes } from "./routes/alterations.js";
 import { styleRoutes } from "./routes/styles.js";
 import { syncRoutes } from "./routes/sync.js";
 import { teamRoutes } from "./routes/team.js";
@@ -110,6 +111,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(priceListRoutes, { db });
   await app.register(commissionRoutes, { db });
   await app.register(voucherRoutes, { db });
+  await app.register(alterationRoutes, { db });
   await app.register(purchasingRoutes, { db });
   await app.register(salesRoutes, { db });
   await app.register(gstRoutes, { db });

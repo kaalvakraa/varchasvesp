@@ -208,7 +208,8 @@
     "agents": "Agent commission",
     "targets": "Salesman targets",
     "schemes": "Schemes and offers",
-    "posReturns": "Returns and exchanges"
+    "posReturns": "Returns and exchanges",
+    "alterations": "Alterations"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -445,8 +446,8 @@
     "interestRate": "Interest on overdue (% a year)"
   },
   "vouchers": {
-    "title": "Vouchers and coupons",
-    "subtitle": "Gift vouchers, coupon codes, discount cards and lucky draws for the counter.",
+    "title": "Vouchers",
+    "subtitle": "Every entry in your books. Posted vouchers are never edited: cancel and re-enter instead.",
     "new": "New voucher",
     "types": {
       "journal": "Journal",
@@ -499,17 +500,13 @@
       "before_books_begin": "This date is before your books begin.",
       "already_cancelled": "This voucher is already cancelled.",
       "unknown_account": "One of the accounts no longer exists.",
-      "account_archived": "One of the accounts is archived.",
-      "invalid_amount": "Enter an amount in rupees.",
-      "invalid_percent": "Enter a percent from 0 to 100.",
-      "code_taken": "That code is already in use.",
-      "expiry_before_issue": "The expiry date must be after today.",
-      "ends_before_start": "The end date is before the start date.",
-      "no_entries": "No bills with a customer mobile in that period.",
-      "invalid_code": "Use letters, digits and hyphens only.",
-      "invalid_phone": "Enter a 10 digit mobile number."
+      "account_archived": "One of the accounts is archived."
     },
-    "negativeWarning": "{account} will go below zero: {amount}. You can still post it.",
+    "negativeWarning": "{account} will go below zero: {amount}. You can still post it."
+  },
+  "promos": {
+    "title": "Vouchers and coupons",
+    "subtitle": "Gift vouchers, coupon codes, discount cards and lucky draws for the counter.",
     "statuses": {
       "active": "Active",
       "used": "Used up",
@@ -561,6 +558,17 @@
       "winners": "Winners",
       "hint": "Every bill with a customer mobile in the period is one entry; each mobile can win once.",
       "run": "Pick winners"
+    },
+    "status": "Status",
+    "errors": {
+      "invalid_amount": "Enter an amount in rupees.",
+      "invalid_percent": "Enter a percent from 0 to 100.",
+      "code_taken": "That code is already in use.",
+      "expiry_before_issue": "The expiry date must be after today.",
+      "ends_before_start": "The end date is before the start date.",
+      "no_entries": "No bills with a customer mobile in that period.",
+      "invalid_code": "Use letters, digits and hyphens only.",
+      "invalid_phone": "Enter a 10 digit mobile number."
     }
   },
   "posReturns": {
@@ -612,6 +620,66 @@
       "over_return": "That is more than is left to return on the line.",
       "session_not_open": "Open a shift at this counter first.",
       "duplicate_line": "A line is listed twice."
+    }
+  },
+  "alterations": {
+    "title": "Alterations and repairs",
+    "subtitle": "Take garments in for fitting, give them to a karigar, and hand them back on the promised day.",
+    "newSlip": "New alteration slip",
+    "setUpFirst": "Add the kinds of alteration you do (below) to start taking slips.",
+    "status": {
+      "received": "Taken in",
+      "with_karigar": "With the karigar",
+      "ready": "Ready for the customer"
+    },
+    "none": "Nothing here.",
+    "labour": "Karigar labour, {from} to {to}",
+    "karigar": "Karigar",
+    "karigars": "Karigars",
+    "karigarHint": "Outside karigars get their own ledger; their labour is credited when the work comes back. In-house karigars are paid through salary.",
+    "noKarigars": "No karigars yet.",
+    "outside": "Outside karigar",
+    "inHouse": "In-house",
+    "phone": "Mobile",
+    "slips": "Slips",
+    "pieces": "Pieces",
+    "labourCol": "Labour",
+    "noLabour": "Nothing came back from karigars this month.",
+    "overdue": "Overdue",
+    "due": "Due {date}",
+    "trial": "Trial {date}",
+    "with": "With {name}",
+    "free": "Free",
+    "give": "Give",
+    "back": "Back from karigar",
+    "deliver": "Hand over",
+    "deliverCollect": "Hand over and collect {amount}",
+    "cancelSlip": "Cancel slip",
+    "againstBill": "Against bill",
+    "trialOn": "Trial on",
+    "deliveryOn": "Deliver on",
+    "complimentary": "Free with the purchase",
+    "garment": "Garment",
+    "work": "Work",
+    "notes": "Measurements and notes",
+    "addWork": "Add work",
+    "takeIn": "Take in",
+    "charge": "Charge {amount}",
+    "types": "Alterations and repairs offered",
+    "customerCharge": "Customer pays",
+    "kinds": {
+      "alteration": "Alteration",
+      "repair": "Repair"
+    },
+    "errors": {
+      "name_taken": "That name is already in use.",
+      "not_received": "This slip has already gone to a karigar.",
+      "not_with_karigar": "This slip is not with a karigar.",
+      "not_ready": "This slip is not ready yet.",
+      "terminal_required": "Choose the counter to collect the charge at.",
+      "delivery_before_date": "The delivery date is before the slip date.",
+      "trial_out_of_range": "The trial must fall between the slip date and delivery.",
+      "cannot_cancel": "A delivered or cancelled slip can't be cancelled."
     }
   },
   "reports": {
