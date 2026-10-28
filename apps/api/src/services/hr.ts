@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { tables, type SalaryComponent, type Tx } from "@varchasv/db";
-import { dec, fiscalYearOf, gratuity, isValidStateCode, leaveEncashment, money, serviceYears } from "@varchasv/domain";
+import { dec, fiscalYearOf, gratuity, isValidStateCode, leaveEncashment, money, serviceYears, businessDate } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { encryptSecret } from "../lib/secrets.js";
@@ -182,7 +182,7 @@ export const monthlyGross = (cs: SalaryComponent[]) => money(cs.reduce((s, c) =>
 export async function listEmployees(tx: Tx, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
   const rows = await tx.select().from(tables.employees).where(eq(tables.employees.companyId, company.id)).orderBy(asc(tables.employees.code));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   return Promise.all(rows.map(async ({ bankAccountEnc: _b, ...e }) => {
     const s = await structureOn(tx, e.id, today > e.joinedOn ? today : e.joinedOn);
     return { ...e, monthlyGross: s ? monthlyGross(s.components) : null };
@@ -358,7 +358,7 @@ function proratedQuota(quota: string, joinedOn: string, fy: { start: string; end
 export async function leaveBalances(tx: Tx, employeeId: string, fyLabel?: string) {
   const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, employeeId));
   if (!e) throw notFound();
-  const fy = fiscalYearOf(fyLabel ? `${fyLabel.slice(0, 4)}-04-01` : new Date().toISOString().slice(0, 10));
+  const fy = fiscalYearOf(fyLabel ? `${fyLabel.slice(0, 4)}-04-01` : businessDate());
   const types = await tx.select().from(tables.leaveTypes).where(and(eq(tables.leaveTypes.companyId, e.companyId), eq(tables.leaveTypes.archived, false))).orderBy(asc(tables.leaveTypes.code));
   const openings = await tx.select().from(tables.leaveOpenings).where(and(eq(tables.leaveOpenings.employeeId, employeeId), eq(tables.leaveOpenings.fy, fy.label)));
   const reqs = await tx.select().from(tables.leaveRequests).where(and(

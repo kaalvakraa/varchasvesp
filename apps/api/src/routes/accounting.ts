@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
-import { VOUCHER_TYPES, isValidStateCode, money, validateGstin } from "@varchasv/domain";
+import { VOUCHER_TYPES, isValidStateCode, money, validateGstin, businessDate } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
@@ -15,7 +15,7 @@ const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform((v) => money(v));
 const SignedAmount = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/, "invalid_amount"), z.number()]).transform((v) => money(v));
 const CompanyQuery = z.object({ companyId: z.uuid().optional() });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 const AccountBody = z.object({
   name: z.string().trim().min(1).max(120),

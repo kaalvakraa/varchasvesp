@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
-import { isValidStateCode } from "@varchasv/domain";
+import { isValidStateCode, businessDate } from "@varchasv/domain";
 import { forbidden, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
@@ -92,7 +92,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/approvals/pending", { preHandler: can("sales.view") }, async (req) => {
     const auth = requireTenant(req);
     const q = z.object({ companyId: z.uuid().optional(), today: IsoDate.optional() }).parse(req.query);
-    return withTenant(db, auth.tenantId, async (tx) => pendingApprovals(tx, (await resolveCompany(tx, q.companyId)).id, q.today ?? new Date().toISOString().slice(0, 10)));
+    return withTenant(db, auth.tenantId, async (tx) => pendingApprovals(tx, (await resolveCompany(tx, q.companyId)).id, q.today ?? businessDate()));
   });
   /** A challan for printing in triplicate: company, branch and the consignee's current details. */
   app.get("/delivery-notes/:id/print", { preHandler: can("sales.view") }, async (req) => {

@@ -368,9 +368,9 @@ try {
   await post("/gift-vouchers", { value: "1000", count: 3, expiresOn: "2027-10-31", paidBy: "upi", customerName: "Corporate Diwali gifts" });
   const terminal = (await post("/pos/terminals", { name: "Dadar showroom counter", warehouseId: showroom })).id;
   await post("/pos/sessions", { terminalId: terminal, openingCash: "5000" });
-  const { applySchemes, posBill } = await import("@varchasv/domain");
+  const { applySchemes, businessDate, posBill } = await import("@varchasv/domain");
   const offers = await get("/pos/schemes");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const counterSales: string[] = [];
   for (let n = 0; n < 14; n++) {
     const lines = [...new Set([pick(all), ...(rnd() > 0.4 ? [pick(shirts), pick(shirts)] : []), ...(rnd() > 0.6 ? [pick(kurtas)] : [])])].map((x) => ({ itemId: x.id, qty: "1", price: Number(x.saleRate) }));
@@ -406,7 +406,7 @@ try {
     ["kurta", "Kurta fitting", "alteration", "200", "80"], ["zip", "Button or zip repair", "repair", "80", "30"],
   ] as const) altTypes[key] = (await post("/alteration-types", { name, kind, charge, labour })).id;
   const bills = await Promise.all(counterSales.slice(2, 4).map((n) => get(`/pos/bills/lookup?number=${encodeURIComponent(n)}`)));
-  const plus = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const plus = (n: number) => businessDate(new Date(Date.now() + n * 86_400_000));
   const slip1 = await post("/alterations", { billId: bills[0].id, trialOn: plus(1), deliveryOn: plus(2), lines: [{ typeId: altTypes.sleeves, garment: bills[0].lines[0].name, qty: 1, notes: "1 inch shorter" }], complimentary: true });
   const slip2 = await post("/alterations", { billId: bills[1].id, deliveryOn: plus(1), lines: [{ typeId: altTypes.hem, garment: bills[1].lines[0].name, qty: 1, notes: "Inseam 30" }, { typeId: altTypes.waist, garment: bills[1].lines[0].name, qty: 1 }] });
   await post("/alterations", { customerName: "Walk-in customer", customerPhone: "9876501234", deliveryOn: plus(3), lines: [{ typeId: altTypes.zip, garment: "Customer's own trousers", qty: 1 }] });

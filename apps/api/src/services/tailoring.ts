@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, money, type PosPayment } from "@varchasv/domain";
+import { dec, money, type PosPayment, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -14,7 +14,7 @@ type Order = typeof tables.tailoringOrders.$inferSelect;
 
 const SERIES = { docType: "tailoring_order", name: "Tailoring orders", pattern: "TLR/{FY}/{SEQ:5}" };
 const STITCHING_ITEM = { name: "Tailoring charges", hsn: "998821", gstRate: "5" };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 const plusYear = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}`;
 
 // ---- measurements and rates -------------------------------------------------------------------------

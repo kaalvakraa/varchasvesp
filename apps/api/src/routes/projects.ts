@@ -7,13 +7,14 @@ import {
   billMilestone, billTime, createProject, decideTime, deleteMilestone, deleteTask, deleteTime, getProject, listProjects, listTime, logTime, removeMember,
   saveMember, saveMilestone, saveTask, updateProject,
 } from "../services/projects.js";
+import { businessDate } from "@varchasv/domain";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const Hours = z.union([z.string().regex(/^\d{1,5}(\.\d{1,2})?$/, "invalid_hours"), z.number().nonnegative()]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const ChildParam = z.object({ id: z.uuid(), childId: z.uuid() });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 export async function projectRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });

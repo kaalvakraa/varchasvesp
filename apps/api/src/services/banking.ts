@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  BankError, CASH_BANK_GROUPS, applyRules, dec, lineFingerprint, money, parseSettlements, parseStatement, suggestMatches,
+  businessDate,   BankError, CASH_BANK_GROUPS, applyRules, dec, lineFingerprint, money, parseSettlements, parseStatement, suggestMatches,
   type BankLineForMatch, type BookEntryForMatch, type StatementLine,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
@@ -42,7 +42,7 @@ const bookBalance = async (tx: Tx, accountId: string, opening: string, asOf: str
 
 export async function listBankAccounts(tx: Tx) {
   const company = await resolveCompany(tx);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const banks = await bankLedgers(tx, company.id);
   const out = [];
   for (const b of banks) {
@@ -122,7 +122,7 @@ export async function disconnectFeed(tx: Tx, actor: Actor, accountId: string) {
 }
 
 /** Fetches new transactions from the feed (from the day after the last fetch, or the last 90 days). */
-export async function fetchFeed(tx: Tx, actor: Actor, accountId: string, to = new Date().toISOString().slice(0, 10)) {
+export async function fetchFeed(tx: Tx, actor: Actor, accountId: string, to = businessDate()) {
   const { company } = await loadBank(tx, accountId);
   const [profile] = await tx.select().from(tables.bankProfiles).where(eq(tables.bankProfiles.accountId, accountId));
   if (!profile?.feedConsentId || profile.feedStatus !== "active") throw conflict("feed_not_connected");

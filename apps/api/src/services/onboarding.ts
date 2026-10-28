@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { tables, type Db, type Tx } from "@varchasv/db";
-import { SYSTEM_ROLES, fiscalYearOf, validateGstin } from "@varchasv/domain";
+import { SYSTEM_ROLES, fiscalYearOf, validateGstin, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest } from "../lib/errors.js";
 import { hashPassword } from "../lib/password.js";
@@ -51,7 +51,7 @@ function checkGstin(input: BusinessInput) {
  */
 export async function createBusiness(tx: Tx, userId: string, input: BusinessInput) {
   const { gstin, pan } = checkGstin(input);
-  const fy = fiscalYearOf(input.today ?? new Date().toISOString().slice(0, 10));
+  const fy = fiscalYearOf(input.today ?? businessDate());
 
   const tenantId = crypto.randomUUID();
   await tx.execute(sql`select set_config('app.tenant_id', ${tenantId}, true)`);

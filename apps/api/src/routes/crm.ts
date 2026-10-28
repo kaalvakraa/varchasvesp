@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
-import { LEAD_SOURCES, LEAD_STAGES } from "@varchasv/domain";
+import { LEAD_SOURCES, LEAD_STAGES, businessDate } from "@varchasv/domain";
 import { messenger } from "../integrations/messaging.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
@@ -12,7 +12,7 @@ import {
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 export async function crmRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });

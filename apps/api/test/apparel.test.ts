@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "./helpers.js";
+import { businessDate } from "@varchasv/domain";
 
 let t: Awaited<ReturnType<typeof testApp>>;
 let c: string;
@@ -544,7 +545,7 @@ describe("made-to-order tailoring", () => {
     expect((await get("/measurements?phone=9855555555")).length).toBe(1);
     const anwar = (await post("/karigars", { name: "Anwar", outside: true })).body;
 
-    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const day = (n: number) => businessDate(new Date(Date.now() + n * 86_400_000));
     const order = await post("/tailoring-orders", {
       customerName: "Dev", customerPhone: "9855555555", trialOn: day(2), deliveryOn: day(5), advance: "1000", advancePaidBy: "upi",
       lines: [{ garment: "shirt", qty: 2, price: "700", measurementId: m.body.id, fabricItemId: fabric, fabricQty: "3.2" }],
@@ -576,7 +577,7 @@ describe("made-to-order tailoring", () => {
   });
 
   it("flags trials and deliveries due, and keeps the advance as credit when an order is cancelled", async () => {
-    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const day = (n: number) => businessDate(new Date(Date.now() + n * 86_400_000));
     const late = await post("/tailoring-orders", { date: day(-6), customerName: "Late", customerPhone: "9866666666", trialOn: day(-3), deliveryOn: day(-1), lines: [{ garment: "Blouse", qty: 1, price: "450" }] });
     const gone = await post("/tailoring-orders", { customerName: "Gone", customerPhone: "9877777777", deliveryOn: day(4), advance: "200", lines: [{ garment: "Blouse", qty: 1, price: "450" }] });
     const open = await get("/tailoring-orders?status=open");

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { BomError, dec, explodeBom, money, planMrp, rollupCost, type Bom, type MrpItem } from "@varchasv/domain";
+import { BomError, dec, explodeBom, money, planMrp, rollupCost, type Bom, type MrpItem, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -161,7 +161,7 @@ export async function getBom(tx: Tx, id: string) {
   const collect = (itemId: string, seen: string[]) => { for (const l of all[itemId]?.lines ?? []) { componentIds.add(l.itemId); if (all[l.itemId] && !seen.includes(l.itemId)) collect(l.itemId, [...seen, l.itemId]); } };
   collect(b.itemId, [b.itemId]);
   let cost: ReturnType<typeof rollupCost> | null = null;
-  try { cost = rollupCost(all, b.itemId, await costRates(tx, company, [...componentIds], new Date().toISOString().slice(0, 10))); } catch (e) { bomErr(e); }
+  try { cost = rollupCost(all, b.itemId, await costRates(tx, company, [...componentIds], businessDate())); } catch (e) { bomErr(e); }
   return {
     ...b, itemName: item!.name, itemNameHi: item!.nameHi, overheadPerBatch: shape.overhead,
     lines: lines.map((l) => ({ ...l.line, name: l.name, nameHi: l.nameHi, uom: l.uom })),

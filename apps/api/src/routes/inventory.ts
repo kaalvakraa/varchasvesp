@@ -2,7 +2,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
-import { GST_RATES, GST_SLABS, checkHsn } from "@varchasv/domain";
+import { GST_RATES, GST_SLABS, checkHsn, businessDate } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
@@ -15,7 +15,7 @@ const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.num
 const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
 const GstRate = z.union([z.string(), z.number()]).transform(String).refine((v) => (GST_RATES as readonly string[]).includes(String(Number(v))), "invalid_gst_rate").transform((v) => String(Number(v)));
 const CompanyQuery = z.object({ companyId: z.uuid().optional() });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 const ItemBody = z.object({
   name: z.string().trim().min(1).max(150),

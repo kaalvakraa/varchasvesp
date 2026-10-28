@@ -1,6 +1,6 @@
 import { and, desc, eq, sql, type SQL } from "drizzle-orm";
 import { tables, withTenant, type Db, type ReportConfig, type Tx } from "@varchasv/db";
-import { PERIOD_PRESETS, ScheduleError, checkSchedule, dec, money, nextRun, presetPeriod, reportPeriod, toCsv, type Frequency, type PeriodPreset } from "@varchasv/domain";
+import { PERIOD_PRESETS, ScheduleError, checkSchedule, dec, money, nextRun, presetPeriod, reportPeriod, toCsv, type Frequency, type PeriodPreset, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import type { Mailer } from "../lib/mailer.js";
@@ -152,7 +152,7 @@ export interface SaveInput {
 
 export async function saveReport(tx: Tx, actor: Actor, perms: Set<string>, input: SaveInput, id?: string, now = new Date()) {
   const company = await resolveCompany(tx);
-  await runReport(tx, perms, input.config, now.toISOString().slice(0, 10)); // checks the definition
+  await runReport(tx, perms, input.config, businessDate(now)); // checks the definition
   let schedule = {};
   if (input.schedule) {
     try { checkSchedule(input.schedule); } catch (e) { throw badRequest(e instanceof ScheduleError ? e.code : "invalid_schedule"); }
@@ -201,7 +201,7 @@ export async function runDueReports(db: Db, mailer: Mailer, now = new Date()) {
         const [owner] = r.createdBy ? await tx.execute<{ permissions: string[] }>(sql`
           select ro.permissions from memberships m join roles ro on ro.id = m.role_id where m.user_id = ${r.createdBy} and m.tenant_id = ${tenantId} and m.status = 'active'`) : [];
         if (!owner) throw new Error("owner_gone");
-        const result = await runReport(tx, new Set(owner.permissions), r.config, now.toISOString().slice(0, 10), reportPeriod(schedule, now));
+        const result = await runReport(tx, new Set(owner.permissions), r.config, businessDate(now), reportPeriod(schedule, now));
         const csv = reportCsv(r.name, result);
         for (const to of r.recipients) {
           await mailer.send({

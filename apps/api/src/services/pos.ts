@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, settlePayments, type Dec, type LoyaltyRule, type PosPayment,
+  businessDate,   applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, settlePayments, type Dec, type LoyaltyRule, type PosPayment,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -18,7 +18,7 @@ type Terminal = typeof tables.posTerminals.$inferSelect;
 
 const POS_ACCOUNTS = ["cash", "upi_clearing", "card_clearing", "gift_vouchers", "sales", "sales_returns", "output_cgst", "output_sgst", "output_utgst", "output_cess", "round_off", "cash_short_excess"];
 const posError = (e: unknown): never => { throw badRequest(e instanceof Error ? e.message : "invalid_bill"); };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 export const terminalSeries = (t: Pick<Terminal, "code">) => ({ docType: `pos_${t.code}`, name: `POS bills ${t.code}`, pattern: `${t.code}/{FY}/{SEQ:5}` });
 

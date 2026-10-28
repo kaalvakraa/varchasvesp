@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { fiscalYearOf } from "@varchasv/domain";
+import { fiscalYearOf, businessDate } from "@varchasv/domain";
 import { testApp } from "./helpers.js";
 
 let t: Awaited<ReturnType<typeof testApp>>;
 let c: string;
 let s: Awaited<ReturnType<Awaited<ReturnType<typeof testApp>>["signup"]>>;
 const id: Record<string, string> = {};
-const today = new Date().toISOString().slice(0, 10);
+const today = businessDate();
 const fy = fiscalYearOf(today);
 
 const get = async (url: string) => (await t.call(c, "GET", url)).body;

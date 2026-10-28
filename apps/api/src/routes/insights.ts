@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
-import { PERIOD_PRESETS } from "@varchasv/domain";
+import { PERIOD_PRESETS, businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import { anomalies, dashboard, fyToDate } from "../services/analytics.js";
 import { ask, assistantTools } from "../services/assistant.js";
@@ -10,7 +10,7 @@ import { DATASETS, deleteReport, describeDatasets, listReports, reportCsv, runRe
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const IdParam = z.object({ id: z.uuid() });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 const Config = z.object({
   dataset: z.enum(Object.keys(DATASETS) as [string, ...string[]]),

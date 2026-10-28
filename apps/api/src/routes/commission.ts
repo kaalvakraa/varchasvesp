@@ -8,6 +8,7 @@ import { resolveCompany } from "../services/accounting.js";
 import {
   agentCommission, cancelBrokerageBill, createBrokerageBill, listBrokerageBills, salesmanReport, setSalesTargets,
 } from "../services/commission.js";
+import { businessDate } from "@varchasv/domain";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "invalid_month");
@@ -15,7 +16,7 @@ const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, "invalid_percent"
 const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const actor = (auth: ReturnType<typeof requireTenant>, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 /** Brokers and agents (commission on money received, brokerage bills) and salesman targets. */
 export async function commissionRoutes(app: FastifyInstance, { db }: { db: Db }) {

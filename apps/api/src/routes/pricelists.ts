@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
-import { dec } from "@varchasv/domain";
+import { dec, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
@@ -101,6 +101,6 @@ export async function priceListRoutes(app: FastifyInstance, { db }: { db: Db }) 
   app.get("/reports/interest", { preHandler: can("reports.view") }, async (req) => {
     const auth = requireTenant(req);
     const q = z.object({ asOf: IsoDate.optional(), rate: Pct.optional(), companyId: z.uuid().optional() }).parse(req.query);
-    return withTenant(db, auth.tenantId, (tx) => overdueInterest(tx, q.companyId, q.asOf ?? new Date().toISOString().slice(0, 10), q.rate));
+    return withTenant(db, auth.tenantId, (tx) => overdueInterest(tx, q.companyId, q.asOf ?? businessDate(), q.rate));
   });
 }

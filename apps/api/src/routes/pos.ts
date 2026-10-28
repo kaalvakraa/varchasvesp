@@ -9,7 +9,7 @@ import {
 } from "../services/pos.js";
 import { resolveCompany } from "../services/accounting.js";
 import { listSchemes, resolvedSchemes, saveScheme } from "../services/schemes.js";
-import { SCHEME_KINDS } from "@varchasv/domain";
+import { SCHEME_KINDS, businessDate } from "@varchasv/domain";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
@@ -102,7 +102,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.get("/pos/returns", { preHandler: can("sales.view") }, async (req) => {
     const q = z.object({ from: IsoDate.optional(), to: IsoDate.optional() }).parse(req.query);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = businessDate();
     return run(req, (tx) => listReturns(tx, { from: q.from ?? today, to: q.to ?? today }));
   });
   app.get("/pos/bills/:id", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => getBill(tx, IdParam.parse(req.params).id)));

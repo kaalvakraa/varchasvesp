@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, money, type PosPayment } from "@varchasv/domain";
+import { dec, money, type PosPayment, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
@@ -171,7 +171,7 @@ export async function deliverAlteration(tx: Tx, actor: Actor, id: string, input:
     });
     deliveryBillId = r.bill.id;
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const [row] = await tx.update(tables.alterations).set({ status: "delivered", deliveredOn: today, deliveryBillId }).where(eq(tables.alterations.id, id)).returning();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "alteration", entityId: id, after: { status: "delivered", bill: deliveryBillId }, ip: actor.ip });
   return row!;
@@ -188,7 +188,7 @@ export async function cancelAlteration(tx: Tx, actor: Actor, id: string, reason:
 /** Slips with the karigar's name; open ones first, with overdue marked. */
 export async function listAlterations(tx: Tx, q: { status?: string | undefined; karigarId?: string | undefined; from?: string | undefined; to?: string | undefined }) {
   const company = await resolveCompany(tx);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const rows = await tx.select({ a: tables.alterations, karigar: tables.karigars.name, billNumber: tables.posBills.number }).from(tables.alterations)
     .leftJoin(tables.karigars, eq(tables.karigars.id, tables.alterations.karigarId))
     .leftJoin(tables.posBills, eq(tables.posBills.id, tables.alterations.billId))

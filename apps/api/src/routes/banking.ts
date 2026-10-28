@@ -6,10 +6,11 @@ import {
   applyBankRules, connectFeed, createFromLine, disconnectFeed, fetchFeed, ignoreLine, importSettlements, importStatement, listBankAccounts, listLines,
   listRules, listSettlements, matchLine, openEntries, reconciliation, saveBankProfile, saveRule, unmatchLine,
 } from "../services/banking.js";
+import { businessDate } from "@varchasv/domain";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const IdParam = z.object({ id: z.uuid() });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 export async function bankingRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });

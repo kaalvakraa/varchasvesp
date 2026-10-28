@@ -2,7 +2,7 @@ import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
-import { VOUCHER_TYPES, fiscalYearOf, isValidStateCode, money, validateGstin } from "@varchasv/domain";
+import { VOUCHER_TYPES, fiscalYearOf, isValidStateCode, money, validateGstin, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, forbidden, HttpError, notFound } from "../lib/errors.js";
 import { can, requireTenant, type TenantAuth } from "../plugins/auth.js";
@@ -314,7 +314,7 @@ export async function syncRoutes(app: FastifyInstance, { db }: { db: Db }) {
       // A number series per voucher type for this device, in the current year of every company.
       const company = await resolveCompany(tx);
       await ensureChart(tx, auth.tenantId, company.id);
-      const fy = fiscalYearOf(new Date().toISOString().slice(0, 10));
+      const fy = fiscalYearOf(businessDate());
       const [fyRow] = await tx.select().from(tables.fiscalYears).where(and(eq(tables.fiscalYears.companyId, company.id), eq(tables.fiscalYears.label, fy.label)));
       if (fyRow) {
         await tx.insert(tables.numberSeries).values(Object.values(DEVICE_SERIES).map((s) => ({

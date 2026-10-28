@@ -9,10 +9,11 @@ import { resolveCompany } from "../services/accounting.js";
 import { connectPortal, disconnectPortal, fileReturn, listFilings, portalStatus, requestFilingOtp, requestPortalOtp, uploadReturn } from "../services/filing.js";
 import { importItems, importParties, importTally } from "../services/importer.js";
 import { gstr1, gstr3b, outstanding } from "../services/returns.js";
+import { businessDate } from "@varchasv/domain";
 
 const Period = z.string().regex(/^(0[1-9]|1[0-2])\d{4}$/, "invalid_period");
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 const Opt = z.string().trim().max(200).optional();
 
 export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {

@@ -8,12 +8,13 @@ import {
   cancelAlteration, createAlteration, deliverAlteration, issueAlteration, labourReport, listAlterations, receiveAlteration, saveAlterationType, saveKarigar,
 } from "../services/alterations.js";
 import { Payment } from "./pos.js";
+import { businessDate } from "@varchasv/domain";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
 const IdParam = z.object({ id: z.uuid() });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 /** Alterations and repairs: karigars, what can be done, and the slips that go through the workroom. */
 export async function alterationRoutes(app: FastifyInstance, { db }: { db: Db }) {

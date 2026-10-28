@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "./helpers.js";
+import { businessDate } from "@varchasv/domain";
 
 let t: Awaited<ReturnType<typeof testApp>>;
 let token = "";
@@ -25,7 +26,7 @@ async function pullUntil(found: (b: Record<string, unknown[]>) => boolean) {
   }
   throw new Error("change never arrived");
 }
-const thisMonth = new Date().toISOString().slice(0, 10);
+const thisMonth = businessDate();
 
 beforeAll(async () => {
   t = await testApp();

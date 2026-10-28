@@ -6,6 +6,7 @@ import {
   assignProcess, cancelTailoring, completeProcess, createTailoringOrder, deliverTailoring, listRates, listTailoring, markReady, measurementsFor, saveMeasurement, setRates,
 } from "../services/tailoring.js";
 import { Payment } from "./pos.js";
+import { businessDate } from "@varchasv/domain";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
@@ -13,7 +14,7 @@ const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.num
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
 const IdParam = z.object({ id: z.uuid() });
 const Step = z.object({ line: z.number().int().min(0).max(30), process: z.number().int().min(0).max(20) });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 /** Made-to-order tailoring: measurements, process rates and orders through to the tailoring bill. */
 export async function tailoringRoutes(app: FastifyInstance, { db }: { db: Db }) {
