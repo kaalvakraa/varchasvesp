@@ -33,14 +33,14 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
     const order = note.orderId ? await serverApi<Linked>(`/sales-orders/${note.orderId}`) : null;
     initial = {
       customerId: note.customerId, ...(note.orderId ? { orderId: note.orderId } : {}),
-      lines: note.lines.filter((l) => dec(l.qty).gt(l.invoicedQty ?? "0")).map((l) => {
+      lines: note.lines.filter((l) => dec(l.qty).minus(l.returnedQty ?? "0").gt(l.invoicedQty ?? "0")).map((l) => {
         const ol = order?.lines.find((o) => o.id === l.orderLineId);
-        const qty = dec(l.qty).minus(l.invoicedQty ?? "0").toString();
+        const qty = dec(l.qty).minus(l.invoicedQty ?? "0").minus(l.returnedQty ?? "0").toString();
         const it = i.find((x) => x.id === l.itemId) as ({ saleRate?: string }) | undefined;
         const discount = ol ? proRata(ol.discount, qty, ol.qty) : undefined;
         return {
           itemId: l.itemId, qty, deliveryLineId: l.id, locked: true,
-          rate: ol ? String(Number(ol.rate)) : String(Number(it?.saleRate ?? "0")),
+          rate: ol ? String(Number(ol.rate)) : l.rate ? String(Number(l.rate)) : String(Number(it?.saleRate ?? "0")),
           ...(discount ? { discount } : {}), ...(ol?.gstRate ? { gstRate: String(Number(ol.gstRate)) } : {}),
         };
       }),

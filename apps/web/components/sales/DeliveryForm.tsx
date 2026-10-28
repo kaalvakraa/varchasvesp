@@ -10,13 +10,20 @@ import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters"
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export interface DeliveryDraftLine { itemId: string; qty: string; orderLineId?: string; maxQty?: string }
-interface Line extends DeliveryDraftLine { key: number; batchNo: string }
+interface Line extends DeliveryDraftLine { key: number; batchNo: string; rate?: string }
 let nextKey = 1;
 
-/** Delivery challan: goods leave the warehouse now; the invoice can follow. */
-export function DeliveryForm({ customers, items, warehouses, initial }: {
+export const CHALLAN_REASONS = ["supply", "approval", "job_work", "not_supply", "lots", "exhibition", "other"] as const;
+const RATE = /^\d+(\.\d{1,4})?$/;
+
+/**
+ * Delivery challan (Rule 55): goods leave the warehouse without a tax invoice, for the reason chosen.
+ * Each line carries its value (the item's sale rate unless changed), which the printed challan must show.
+ */
+export function DeliveryForm({ customers, items, warehouses, initial, reason: initialReason }: {
   customers: CustomerOption[]; items: ItemOption[]; warehouses: WarehouseOption[];
   initial?: { customerId: string; orderId: string; orderNumber: string; lines: DeliveryDraftLine[] };
+  reason?: string | undefined;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -24,6 +31,9 @@ export function DeliveryForm({ customers, items, warehouses, initial }: {
   const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
   const [warehouseId, setWarehouseId] = useState(warehouses.find((w) => w.isDefault)?.id ?? warehouses[0]?.id ?? "");
   const [date, setDate] = useState(todayIso());
+  const [reason, setReason] = useState<string>(CHALLAN_REASONS.find((r) => r === initialReason) ?? "supply");
+  const [transporter, setTransporter] = useState("");
+  const [vehicleNo, setVehicleNo] = useState("");
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines.length ? initial.lines : [{ itemId: "", qty: "" }]).map((l) => ({ ...l, key: nextKey++, batchNo: "" })));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,8 +47,10 @@ export function DeliveryForm({ customers, items, warehouses, initial }: {
     try {
       const r = await api<{ id: string }>("/delivery-notes", {
         body: {
-          customerId, orderId: initial?.orderId, warehouseId, date,
-          lines: lines.filter((l) => l.itemId && Number(l.qty) > 0).map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}), ...(l.batchNo ? { batchNo: l.batchNo } : {}) })),
+          customerId, orderId: initial?.orderId, warehouseId, date, reason, transporter: transporter || undefined, vehicleNo: vehicleNo || undefined,
+          lines: lines.filter((l) => l.itemId && Number(l.qty) > 0).map((l) => ({
+            itemId: l.itemId, qty: l.qty, ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}), ...(l.batchNo ? { batchNo: l.batchNo } : {}), ...(l.rate && RATE.test(l.rate) ? { rate: l.rate } : {}),
+          })),
         },
       });
       router.push(`/sales/deliveries/${r.id}`);
@@ -66,6 +78,13 @@ export function DeliveryForm({ customers, items, warehouses, initial }: {
             <Select id="d-wh" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>
           </Field>
           <Field label={t("common.date")} htmlFor="d-date"><Input id="d-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
+          <Field label={t("sales.deliveries.reason")} htmlFor="d-reason" hint={t(`sales.deliveries.reasonHints.${reason}`)}>
+            <Select id="d-reason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={!!initial}>
+              {CHALLAN_REASONS.map((r) => <option key={r} value={r}>{t(`sales.deliveries.reasons.${r}`)}</option>)}
+            </Select>
+          </Field>
+          <Field label={t("sales.deliveries.transporter")} htmlFor="d-tr"><Input id="d-tr" value={transporter} onChange={(e) => setTransporter(e.target.value)} maxLength={80} /></Field>
+          <Field label={t("sales.deliveries.vehicleNo")} htmlFor="d-veh"><Input id="d-veh" value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} maxLength={16} className="font-mono" /></Field>
         </div>
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
@@ -73,6 +92,7 @@ export function DeliveryForm({ customers, items, warehouses, initial }: {
               <tr className="border-b border-border">
                 <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
                 <th className="w-36 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
+                <th className="w-36 py-2 pr-3 text-right font-medium">{t("purchase.rate")}</th>
                 <th className="w-40 py-2 pr-3 font-medium">{t("sj.batch")}</th>
                 <th className="w-10" />
               </tr>
@@ -91,6 +111,9 @@ export function DeliveryForm({ customers, items, warehouses, initial }: {
                     <td className="py-2 pr-3">
                       <Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} />
                       {l.maxQty ? <span className="block pt-0.5 text-right text-xs text-muted">≤ {Number(l.maxQty).toLocaleString("en-IN")} {item?.uom}</span> : null}
+                    </td>
+                    <td className="py-2 pr-3">
+                      <Input value={l.rate ?? ""} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" placeholder={item?.saleRate ? String(Number(item.saleRate)) : ""} aria-label={t("purchase.rate")} />
                     </td>
                     <td className="py-2 pr-3"><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td>
                     <td className="py-2 text-right">

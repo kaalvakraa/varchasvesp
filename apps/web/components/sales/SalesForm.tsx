@@ -22,15 +22,15 @@ let nextKey = 1;
 const QTY = /^\d+(\.\d{1,4})?$/;
 
 const plusDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-const PATH = { quotation: "quotations", order: "orders", invoice: "invoices" } as const;
-const ENDPOINT = { quotation: "/quotations", order: "/sales-orders", invoice: "/sales-invoices" } as const;
+const PATH = { quotation: "quotations", proforma: "proformas", order: "orders", invoice: "invoices" } as const;
+const ENDPOINT = { quotation: "/quotations", proforma: "/quotations", order: "/sales-orders", invoice: "/sales-invoices" } as const;
 
 /**
  * Quotation, sales order or invoice with a live GST preview. Place of supply is the customer's state unless
  * changed; exports go to "96". The same computeInvoiceTax the server uses produces the preview.
  */
 export function SalesForm({ mode, customers, items, warehouses, homeState, initial }: {
-  mode: "quotation" | "order" | "invoice"; customers: CustomerOption[]; items: ItemOption[]; warehouses: WarehouseOption[]; homeState: string;
+  mode: "quotation" | "proforma" | "order" | "invoice"; customers: CustomerOption[]; items: ItemOption[]; warehouses: WarehouseOption[]; homeState: string;
   initial?: {
     customerId?: string; orderId?: string; quotationId?: string; lines?: SalesDraftLine[];
     supply?: { placeOfSupply?: string; export?: boolean; sez?: boolean; lut?: boolean };
@@ -49,6 +49,8 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const [dueOn, setDueOn] = useState("");
   const [validUntil, setValidUntil] = useState(plusDays(todayIso(), 15));
   const [narration, setNarration] = useState("");
+  const [advanceDue, setAdvanceDue] = useState("");
+  const quoteLike = mode === "quotation" || mode === "proforma";
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines?.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map((l) => ({ ...l, key: nextKey++ })));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,7 +96,8 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
       const doc = await api<{ id: string; warnings?: { code: string; lineNo?: number; detail?: string }[] }>(ENDPOINT[mode], {
         body: {
           customerId, date, supply, narration: narration || undefined, lines: payloadLines,
-          ...(mode === "quotation" ? { validUntil } : { quotationId: initial?.quotationId }),
+          ...(quoteLike ? { validUntil } : { quotationId: initial?.quotationId }),
+          ...(mode === "proforma" ? { kind: "proforma", advanceDue: advanceDue || undefined } : {}),
           ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId } : {}),
         },
       });
@@ -133,11 +136,16 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
             <Field label={t("sales.invoices.dueOn")} htmlFor="s-due" hint={customer?.creditDays ? `+${customer.creditDays}` : undefined}>
               <Input id="s-due" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
             </Field>
-          ) : mode === "quotation" ? (
+          ) : quoteLike ? (
             <Field label={t("sales.quotations.validUntil")} htmlFor="s-valid">
               <Input id="s-valid" type="date" value={validUntil} min={date} onChange={(e) => setValidUntil(e.target.value)} required />
             </Field>
           ) : <div />}
+          {mode === "proforma" ? (
+            <Field label={t("sales.proformas.advanceDue")} htmlFor="s-adv" hint={t("sales.proformas.advanceHint")}>
+              <Input id="s-adv" value={advanceDue} onChange={(e) => setAdvanceDue(e.target.value)} inputMode="decimal" className="num" />
+            </Field>
+          ) : null}
           <div className="md:col-span-2 xl:col-span-3"><Field label={t("common.narration")} htmlFor="s-narr"><Input id="s-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field></div>
           <div className="flex flex-wrap items-end gap-4 pb-2 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={exportSale} onChange={(e) => { setExportSale(e.target.checked); if (e.target.checked) setSez(false); }} className="size-4 accent-[var(--primary)]" />{t("sales.export")}</label>
@@ -229,7 +237,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
       </Card>
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex gap-3">
-        <Button type="submit" disabled={busy || !customerId || !valid.length}>{mode === "quotation" ? t("sales.quotations.save") : mode === "order" ? t("sales.orders.new") : t("sales.invoices.post")}</Button>
+        <Button type="submit" disabled={busy || !customerId || !valid.length}>{mode === "quotation" ? t("sales.quotations.save") : mode === "proforma" ? t("sales.proformas.save") : mode === "order" ? t("sales.orders.new") : t("sales.invoices.post")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>
     </form>

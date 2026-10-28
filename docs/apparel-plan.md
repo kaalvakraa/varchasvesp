@@ -21,9 +21,12 @@ Status key: [ ] to do, [~] in progress, [x] done.
 - [x] A4 Alternate units: buy in dozens or boxes, sell in pieces. Item units with factors (per item or
       for every variant of a style); sales and purchase lines pick the unit and convert quantity and
       rate to the base unit, so stock, GST slabs and valuation always work in pieces.
-- [ ] A5 Documents: proforma invoice (no GST effect, advance request); delivery challan reason types
-      (Rule 55) with triplicate print; approval memo (sale on approval) converting to invoice or return,
-      with an ageing alert.
+- [x] A5 Documents: proforma invoice (own PI series, advance requested, converts to order or invoice,
+      "not a tax invoice" print); delivery challan reasons under Rule 55 (supply, approval, job work, not
+      a supply, lots, exhibition, other) with value and, for supplies, tax on the challan, transporter and
+      vehicle, triplicate print; approval memo with goods taken back (stock returns at the cost it left
+      at), invoicing of the rest, the s. 31(7) six-month invoice-by date, a "Goods on approval" page and
+      dashboard alerts after 30 days and near the six-month limit.
 - [ ] A6 Wholesale credit: optional hard credit block with owner override, ageing 30/60/90/180,
       interest on overdue, party price lists.
 - [ ] A7 Brokers and agents: agent on orders and invoices, commission on money received (reversed on

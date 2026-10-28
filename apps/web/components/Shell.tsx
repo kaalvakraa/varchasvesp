@@ -2,11 +2,7 @@
 
 import clsx from "clsx";
 import {
-  ArrowLeftRight, BarChart3, CalendarCheck, IndianRupee, Plane, BookOpen, Boxes, Building2, CalendarRange, ClipboardList, FileCheck2, FileText, HandCoins, PackageCheck, Truck, Undo2, Upload, Wallet, Warehouse, FileClock, Hash, Landmark, LayoutDashboard, ListTree, LogOut, Menu, Package, Receipt, Scale,
-  ShoppingCart, TrendingUp, UserCog, Users, X, Factory, Layers, CalendarClock, Send, Store, UtensilsCrossed, ChefHat, ScrollText, Settings2,
-  Banknote, Filter, CreditCard, Monitor, TrendingDown, Percent, ReceiptText, Tags, FolderKanban, Timer,
-  Sparkles, Contact, PhoneCall, MessageSquareText, Table2, CalendarClock as Scheduled, ShieldAlert, ChevronDown, Plus, Search,
-  ArrowDownToLine, ArrowUpFromLine, Repeat, NotebookPen, Shirt,
+  ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ChefHat, ChevronDown, ClipboardList, Contact, CreditCard, Factory, FileBadge, FileCheck2, FileClock, FileText, Filter, FolderKanban, HandCoins, Hash, Hourglass, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, LogOut, Menu, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Scale, ScrollText, Search, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, UtensilsCrossed, Wallet, Warehouse, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -40,8 +36,10 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: "/sales/invoices", key: "salesInvoices", icon: Receipt, permission: "sales.view" },
       { href: "/sales/quotations", key: "quotations", icon: FileText, permission: "sales.view" },
+      { href: "/sales/proformas", key: "proformas", icon: FileBadge, permission: "sales.view" },
       { href: "/sales/orders", key: "salesOrders", icon: ClipboardList, permission: "sales.view" },
       { href: "/sales/deliveries", key: "deliveryNotes", icon: Truck, permission: "sales.view" },
+      { href: "/sales/approvals", key: "approvals", icon: Hourglass, permission: "sales.view" },
       { href: "/sales/credit-notes", key: "creditNotes", icon: Undo2, permission: "sales.view" },
     ],
   },

@@ -202,7 +202,9 @@
     "reportBuilder": "Report builder",
     "savedReports": "Saved reports",
     "checks": "Checks",
-    "styles": "Styles"
+    "styles": "Styles",
+    "proformas": "Proforma invoices",
+    "approvals": "Goods on approval"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -990,7 +992,37 @@
       "subtitle": "Goods sent out before (or without) an invoice. Stock goes down on delivery.",
       "new": "New delivery challan",
       "invoice": "Create invoice",
-      "fromOrder": "Against order {number}"
+      "fromOrder": "Against order {number}",
+      "reason": "Reason",
+      "value": "Value",
+      "transporter": "Transporter",
+      "vehicleNo": "Vehicle no.",
+      "print": "Print challan (3 copies)",
+      "invoiceBy": "invoice by {date}",
+      "returnsMade": "{count, plural, one {Goods came back once} other {Goods came back {count} times}}: {dates}",
+      "takeBack": "Take goods back",
+      "stillOut": "Still out",
+      "cameBack": "Came back",
+      "saveReturn": "Save return",
+      "newApproval": "New approval memo",
+      "reasons": {
+        "supply": "Supply, invoice to follow",
+        "approval": "Sale on approval",
+        "job_work": "Job work",
+        "not_supply": "Not a supply (own use, repair)",
+        "lots": "Supply in lots",
+        "exhibition": "Exhibition or fair",
+        "other": "Other"
+      },
+      "reasonHints": {
+        "supply": "Goods sold; the tax invoice follows.",
+        "approval": "The customer keeps what sells. Invoice within six months or take the goods back.",
+        "job_work": "Sent for processing; the goods come back.",
+        "not_supply": "Goods move without a sale, so no tax is shown.",
+        "lots": "One supply sent in several lots.",
+        "exhibition": "Shown at an exhibition; unsold goods come back.",
+        "other": "Any other movement of goods."
+      }
     },
     "invoices": {
       "title": "Sales invoices",
@@ -1024,7 +1056,7 @@
       "unknown_customer": "Choose a customer.",
       "over_delivery": "That's more than is still due on the order.",
       "over_invoicing": "That's more than was delivered and not yet invoiced.",
-      "over_return": "That's more than was invoiced and not yet returned.",
+      "over_return": "More is coming back than is still out.",
       "invoice_has_credit_notes": "Cancel the credit notes against this invoice first.",
       "delivery_is_invoiced": "This challan has been invoiced; cancel the invoice first.",
       "order_has_deliveries": "Goods went out against this order; close it instead.",
@@ -1036,7 +1068,12 @@
       "quotation_customer_mismatch": "The quotation is for a different customer.",
       "valid_until_before_date": "“Valid until” can't be before the quotation date.",
       "cancel_ewb_first": "Cancel the e-way bill first.",
-      "gstr1_filed_for_period": "GSTR-1 for this month is already filed. Date it in the current month, or amend on the GST portal."
+      "gstr1_filed_for_period": "GSTR-1 for this month is already filed. Date it in the current month, or amend on the GST portal.",
+      "advance_more_than_total": "The advance can't be more than the total.",
+      "delivery_has_returns": "Goods have come back on this challan, so it can't be cancelled.",
+      "return_before_challan": "The return date is before the challan date.",
+      "delivery_cancelled": "This challan is cancelled.",
+      "unknown_delivery_line": "That line is not on this challan."
     },
     "quotations": {
       "title": "Quotations",
@@ -1052,6 +1089,22 @@
       "convertedTo": "Converted to {kind, select, order {order} other {invoice}}",
       "fromQuotation": "From quotation {number}",
       "terms": "Terms"
+    },
+    "proformas": {
+      "title": "Proforma invoices",
+      "subtitle": "Ask for payment or an advance before the goods go. No tax or stock effect until the invoice.",
+      "new": "New proforma invoice",
+      "save": "Save proforma",
+      "advanceDue": "Advance requested",
+      "advanceHint": "Leave empty to ask for the full amount"
+    },
+    "approvals": {
+      "title": "Goods on approval",
+      "subtitle": "Approval memos with goods still with the customer. Take back what didn't sell; invoice the rest within six months.",
+      "summary": "{count, plural, one {{count} memo} other {{count} memos}} open, worth {value}",
+      "daysOut": "Days out",
+      "daysLeft": "{days, plural, one {{days} day left} other {{days} days left}}",
+      "empty": "No goods out on approval."
     }
   },
   "einvoice": {
@@ -1169,7 +1222,24 @@
     "quotationNo": "Quotation no.",
     "quotationDate": "Quotation date",
     "quotedTo": "Quoted to",
-    "computerGeneratedQuote": "This is a computer-generated quotation. Prices are valid until the date shown."
+    "computerGeneratedQuote": "This is a computer-generated quotation. Prices are valid until the date shown.",
+    "proforma": "Proforma invoice",
+    "proformaNo": "Proforma no.",
+    "proformaDate": "Proforma date",
+    "computerGeneratedProforma": "This is a proforma invoice, not a tax invoice. The tax invoice will be issued on supply.",
+    "deliveryChallan": "Delivery challan",
+    "approvalMemo": "Approval memo",
+    "copyConsignee": "Original for consignee",
+    "copyTransporter": "Duplicate for transporter",
+    "copyConsignor": "Triplicate for consignor",
+    "consignee": "Consignee",
+    "challanNo": "Challan no.",
+    "challanDate": "Challan date",
+    "invoiceBy": "Invoice by",
+    "value": "Value",
+    "notASupply": "Goods moved for a reason other than a supply. No tax is charged on this challan.",
+    "receivedBy": "Received by",
+    "signatureAndDate": "Signature and date"
   },
   "outstanding": {
     "receivablesTitle": "Receivables",
@@ -2568,7 +2638,9 @@
     "unmatchedBank": "{count} bank statement lines have waited over a week to be matched",
     "claimsWaiting": "{count} expense claims have waited over 3 days for approval",
     "followUpsLate": "{count, plural, one {{count} follow-up is} other {{count} follow-ups are}} late",
-    "negativeCash": "{name} shows a negative balance ({amount}): an entry is missing or wrong"
+    "negativeCash": "{name} shows a negative balance ({amount}): an entry is missing or wrong",
+    "approvalInvoiceDue": "{count, plural, one {{count} approval memo is} other {{count} approval memos are}} near the six-month invoicing limit",
+    "approvalsOut": "{count, plural, one {{count} approval memo has} other {{count} approval memos have}} had goods out for over 30 days"
   },
   "checks": {
     "title": "Checks",

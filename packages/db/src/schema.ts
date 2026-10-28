@@ -653,10 +653,15 @@ const salesLineCols = () => ({
   batchNo: varchar("batch_no", { length: 40 }),
 });
 
-/** Quotations (estimates): no stock or accounts effect; converted into an order or an invoice. */
+/**
+ * Quotations (estimates) and proforma invoices: no stock or accounts effect; converted into an order
+ * or an invoice. A proforma asks for payment (often an advance) before the goods go; it is not a tax invoice.
+ */
 export const quotations = pgTable("quotations", {
   id: id(),
   tenantId: tenantId(),
+  kind: varchar("kind", { length: 10 }).notNull().default("quotation"), // quotation | proforma
+  advanceDue: moneyCol("advance_due"),
   companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   branchId: uuid("branch_id").notNull().references(() => branches.id),
   customerId: uuid("customer_id").notNull().references(() => accounts.id),
@@ -709,7 +714,12 @@ export const salesOrderLines = pgTable("sales_order_lines", {
   invoicedQty: qtyCol("invoiced_qty").notNull().default("0"),
 });
 
-/** Delivery challans: goods leave the warehouse; the invoice may follow later. */
+/**
+ * Delivery challans (Rule 55): goods move without a tax invoice. The reason says why: a supply whose
+ * invoice follows, sale on approval (invoice within six months, s. 31(7), or the goods come back),
+ * job work, a movement that is not a supply, a supply in lots, an exhibition, or another reason.
+ * Values and tax are printed on the challan as the rule requires.
+ */
 export const deliveryNotes = pgTable("delivery_notes", {
   id: id(),
   tenantId: tenantId(),
@@ -719,7 +729,13 @@ export const deliveryNotes = pgTable("delivery_notes", {
   warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
   number: varchar("number", { length: 16 }).notNull(),
   date: date("date").notNull(),
-  status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | invoiced | cancelled
+  status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | invoiced | closed | cancelled
+  reason: varchar("reason", { length: 12 }).notNull().default("supply"), // supply | approval | job_work | not_supply | lots | exhibition | other
+  placeOfSupply: char("place_of_supply", { length: 2 }),
+  supplyKind: varchar("supply_kind", { length: 8 }),
+  transporter: varchar("transporter", { length: 80 }),
+  vehicleNo: varchar("vehicle_no", { length: 16 }),
+  ...taxCols(),
   narration: text("narration"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
@@ -735,6 +751,23 @@ export const deliveryNoteLines = pgTable("delivery_note_lines", {
   qty: qtyCol("qty").notNull(),
   batchNo: varchar("batch_no", { length: 40 }),
   invoicedQty: qtyCol("invoiced_qty").notNull().default("0"),
+  /** Came back unsold (sale on approval) or after the exhibition or repair. */
+  returnedQty: qtyCol("returned_qty").notNull().default("0"),
+  rate: numeric("rate", { precision: 18, scale: 4 }),
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }),
+  taxable: moneyCol("taxable").notNull().default("0"),
+});
+
+/** Goods coming back on a challan: stock returns to the warehouse; the rest stays out or is invoiced. */
+export const deliveryReturns = pgTable("delivery_returns", {
+  id: id(),
+  tenantId: tenantId(),
+  noteId: uuid("note_id").notNull().references(() => deliveryNotes.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  lines: jsonb("lines").$type<{ lineId: string; qty: string }[]>().notNull(),
+  narration: text("narration"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
 });
 
 /**
@@ -1866,7 +1899,7 @@ export const TENANT_TABLES = [
   "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "item_units", "stock_ledger", "stock_journals", "stock_journal_lines",
   "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",
-  "sales_orders", "sales_order_lines", "delivery_notes", "delivery_note_lines", "sales_invoices", "sales_invoice_lines",
+  "sales_orders", "sales_order_lines", "delivery_notes", "delivery_note_lines", "delivery_returns", "sales_invoices", "sales_invoice_lines",
   "credit_notes", "credit_note_lines", "gst_settings", "quotations", "quotation_lines", "gst_filings", "gst_sessions",
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",

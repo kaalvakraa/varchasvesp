@@ -231,6 +231,8 @@
   "navSavedReports": "Saved reports",
   "navChecks": "Checks",
   "navStyles": "Styles",
+  "navProformas": "Proforma invoices",
+  "navApprovals": "Goods on approval",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -1167,6 +1169,49 @@
       }
     }
   },
+  "salesDeliveriesReason": "Reason",
+  "salesDeliveriesValue": "Value",
+  "salesDeliveriesTransporter": "Transporter",
+  "salesDeliveriesVehicleNo": "Vehicle no.",
+  "salesDeliveriesPrint": "Print challan (3 copies)",
+  "salesDeliveriesInvoiceBy": "invoice by {date}",
+  "@salesDeliveriesInvoiceBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "salesDeliveriesReturnsMade": "{count, plural, one {Goods came back once} other {Goods came back {count} times}}: {dates}",
+  "@salesDeliveriesReturnsMade": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "salesDeliveriesTakeBack": "Take goods back",
+  "salesDeliveriesStillOut": "Still out",
+  "salesDeliveriesCameBack": "Came back",
+  "salesDeliveriesSaveReturn": "Save return",
+  "salesDeliveriesNewApproval": "New approval memo",
+  "salesDeliveriesReasonsSupply": "Supply, invoice to follow",
+  "salesDeliveriesReasonsApproval": "Sale on approval",
+  "salesDeliveriesReasonsJobWork": "Job work",
+  "salesDeliveriesReasonsNotSupply": "Not a supply (own use, repair)",
+  "salesDeliveriesReasonsLots": "Supply in lots",
+  "salesDeliveriesReasonsExhibition": "Exhibition or fair",
+  "salesDeliveriesReasonsOther": "Other",
+  "salesDeliveriesReasonHintsSupply": "Goods sold; the tax invoice follows.",
+  "salesDeliveriesReasonHintsApproval": "The customer keeps what sells. Invoice within six months or take the goods back.",
+  "salesDeliveriesReasonHintsJobWork": "Sent for processing; the goods come back.",
+  "salesDeliveriesReasonHintsNotSupply": "Goods move without a sale, so no tax is shown.",
+  "salesDeliveriesReasonHintsLots": "One supply sent in several lots.",
+  "salesDeliveriesReasonHintsExhibition": "Shown at an exhibition; unsold goods come back.",
+  "salesDeliveriesReasonHintsOther": "Any other movement of goods.",
   "salesInvoicesTitle": "Sales invoices",
   "salesInvoicesSubtitle": "Tax invoices. Each one posts to sales, output GST and the customer's account.",
   "salesInvoicesNew": "New invoice",
@@ -1220,7 +1265,7 @@
   "salesErrorsUnknownCustomer": "Choose a customer.",
   "salesErrorsOverDelivery": "That's more than is still due on the order.",
   "salesErrorsOverInvoicing": "That's more than was delivered and not yet invoiced.",
-  "salesErrorsOverReturn": "That's more than was invoiced and not yet returned.",
+  "salesErrorsOverReturn": "More is coming back than is still out.",
   "salesErrorsInvoiceHasCreditNotes": "Cancel the credit notes against this invoice first.",
   "salesErrorsDeliveryIsInvoiced": "This challan has been invoiced; cancel the invoice first.",
   "salesErrorsOrderHasDeliveries": "Goods went out against this order; close it instead.",
@@ -1233,6 +1278,11 @@
   "salesErrorsValidUntilBeforeDate": "“Valid until” can't be before the quotation date.",
   "salesErrorsCancelEwbFirst": "Cancel the e-way bill first.",
   "salesErrorsGstr1FiledForPeriod": "GSTR-1 for this month is already filed. Date it in the current month, or amend on the GST portal.",
+  "salesErrorsAdvanceMoreThanTotal": "The advance can't be more than the total.",
+  "salesErrorsDeliveryHasReturns": "Goods have come back on this challan, so it can't be cancelled.",
+  "salesErrorsReturnBeforeChallan": "The return date is before the challan date.",
+  "salesErrorsDeliveryCancelled": "This challan is cancelled.",
+  "salesErrorsUnknownDeliveryLine": "That line is not on this challan.",
   "salesQuotationsTitle": "Quotations",
   "salesQuotationsSubtitle": "Price quotes for customers. No stock or accounts effect until converted.",
   "salesQuotationsNew": "New quotation",
@@ -1263,6 +1313,35 @@
     }
   },
   "salesQuotationsTerms": "Terms",
+  "salesProformasTitle": "Proforma invoices",
+  "salesProformasSubtitle": "Ask for payment or an advance before the goods go. No tax or stock effect until the invoice.",
+  "salesProformasNew": "New proforma invoice",
+  "salesProformasSave": "Save proforma",
+  "salesProformasAdvanceDue": "Advance requested",
+  "salesProformasAdvanceHint": "Leave empty to ask for the full amount",
+  "salesApprovalsTitle": "Goods on approval",
+  "salesApprovalsSubtitle": "Approval memos with goods still with the customer. Take back what didn't sell; invoice the rest within six months.",
+  "salesApprovalsSummary": "{count, plural, one {{count} memo} other {{count} memos}} open, worth {value}",
+  "@salesApprovalsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "salesApprovalsDaysOut": "Days out",
+  "salesApprovalsDaysLeft": "{days, plural, one {{days} day left} other {{days} days left}}",
+  "@salesApprovalsDaysLeft": {
+    "placeholders": {
+      "days": {
+        "type": "num"
+      }
+    }
+  },
+  "salesApprovalsEmpty": "No goods out on approval.",
   "einvoiceTitle": "e-Invoice",
   "einvoiceStatusNotRequired": "Not required",
   "einvoiceStatusPending": "IRN pending",
@@ -1372,6 +1451,23 @@
   "printQuotationDate": "Quotation date",
   "printQuotedTo": "Quoted to",
   "printComputerGeneratedQuote": "This is a computer-generated quotation. Prices are valid until the date shown.",
+  "printProforma": "Proforma invoice",
+  "printProformaNo": "Proforma no.",
+  "printProformaDate": "Proforma date",
+  "printComputerGeneratedProforma": "This is a proforma invoice, not a tax invoice. The tax invoice will be issued on supply.",
+  "printDeliveryChallan": "Delivery challan",
+  "printApprovalMemo": "Approval memo",
+  "printCopyConsignee": "Original for consignee",
+  "printCopyTransporter": "Duplicate for transporter",
+  "printCopyConsignor": "Triplicate for consignor",
+  "printConsignee": "Consignee",
+  "printChallanNo": "Challan no.",
+  "printChallanDate": "Challan date",
+  "printInvoiceBy": "Invoice by",
+  "printValue": "Value",
+  "printNotASupply": "Goods moved for a reason other than a supply. No tax is charged on this challan.",
+  "printReceivedBy": "Received by",
+  "printSignatureAndDate": "Signature and date",
   "outstandingReceivablesTitle": "Receivables",
   "outstandingReceivablesSubtitle": "What customers owe you, by age. Receipts settle the oldest bills first.",
   "outstandingPayablesTitle": "Payables",
@@ -3011,6 +3107,22 @@
       },
       "amount": {
         "type": "String"
+      }
+    }
+  },
+  "alertsApprovalInvoiceDue": "{count, plural, one {{count} approval memo is} other {{count} approval memos are}} near the six-month invoicing limit",
+  "@alertsApprovalInvoiceDue": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "alertsApprovalsOut": "{count, plural, one {{count} approval memo has} other {{count} approval memos have}} had goods out for over 30 days",
+  "@alertsApprovalsOut": {
+    "placeholders": {
+      "count": {
+        "type": "num"
       }
     }
   },

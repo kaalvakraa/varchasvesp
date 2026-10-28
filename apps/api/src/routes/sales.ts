@@ -7,8 +7,9 @@ import { notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import {
-  cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote, createQuotation, createSalesInvoice,
-  createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, setQuotationStatus, setSalesOrderStatus, updateEwayBillVehicle,
+  CHALLAN_REASONS, approvalInvoiceBy, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
+  createQuotation, createSalesInvoice, createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, pendingApprovals, returnDeliveryGoods, setQuotationStatus,
+  setSalesOrderStatus, updateEwayBillVehicle,
 } from "../services/sales.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -31,7 +32,10 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const list = (path: string, table: unknown) =>
     app.get(path, { preHandler: can("sales.view") }, async (req) => {
       const auth = requireTenant(req);
-      const q = z.object({ companyId: z.uuid().optional(), status: z.string().max(16).optional(), customerId: z.uuid().optional(), from: IsoDate.optional(), to: IsoDate.optional() }).parse(req.query);
+      const q = z.object({
+        companyId: z.uuid().optional(), status: z.string().max(16).optional(), customerId: z.uuid().optional(), from: IsoDate.optional(), to: IsoDate.optional(),
+        kind: z.enum(["quotation", "proforma"]).optional(), reason: z.enum(CHALLAN_REASONS).optional(),
+      }).parse(req.query);
       return withTenant(db, auth.tenantId, async (tx) => {
         const company = await resolveCompany(tx, q.companyId);
         const t = table as Header;
@@ -39,6 +43,9 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
           .where(and(
             eq(t.companyId, company.id), q.status ? eq(t.status, q.status) : undefined, q.customerId ? eq(t.customerId, q.customerId) : undefined,
             q.from ? gte(t.date, q.from) : undefined, q.to ? lte(t.date, q.to) : undefined,
+            // Quotations and proformas share a table; so do challans of every reason.
+            t === (tables.quotations as unknown) ? eq(tables.quotations.kind, q.kind ?? "quotation") : undefined,
+            q.reason && t === (tables.deliveryNotes as unknown) ? eq(tables.deliveryNotes.reason, q.reason) : undefined,
           ))
           .orderBy(desc(t.date), desc(t.createdAt)).limit(500);
         return rows.map((r) => ({ ...r.doc, customerName: r.customerName, signedQr: undefined }));
@@ -64,7 +71,40 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     });
   app.get("/quotations/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.quotations, IdParam.parse(req.params).id, tables.quotationLines, "quotationId"));
   app.get("/sales-orders/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesOrders, IdParam.parse(req.params).id, tables.salesOrderLines, "orderId"));
-  app.get("/delivery-notes/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.deliveryNotes, IdParam.parse(req.params).id, tables.deliveryNoteLines, "noteId"));
+  app.get("/delivery-notes/:id", { preHandler: can("sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = IdParam.parse(req.params);
+    const note = await withLines(auth.tenantId, tables.deliveryNotes, id, tables.deliveryNoteLines, "noteId") as unknown as { date: string; reason: string };
+    const returns = await withTenant(db, auth.tenantId, (tx) => tx.select().from(tables.deliveryReturns).where(eq(tables.deliveryReturns.noteId, id)).orderBy(asc(tables.deliveryReturns.date)));
+    return { ...note, returns, ...(note.reason === "approval" ? { invoiceBy: approvalInvoiceBy(note.date) } : {}) };
+  });
+  /** Approval memos with goods still out, oldest first, with the date each must be invoiced by. */
+  app.get("/approvals/pending", { preHandler: can("sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ companyId: z.uuid().optional(), today: IsoDate.optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => pendingApprovals(tx, (await resolveCompany(tx, q.companyId)).id, q.today ?? new Date().toISOString().slice(0, 10)));
+  });
+  /** A challan for printing in triplicate: company, branch and the consignee's current details. */
+  app.get("/delivery-notes/:id/print", { preHandler: can("sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = IdParam.parse(req.params);
+    const n = await withLines(auth.tenantId, tables.deliveryNotes, id, tables.deliveryNoteLines, "noteId") as unknown as typeof tables.deliveryNotes.$inferSelect & { lines: unknown[] };
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx, n.companyId);
+      const [customer] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, n.customerId));
+      const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
+      const [settings] = await tx.select().from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
+      return {
+        invoice: {
+          ...n, placeOfSupply: n.placeOfSupply ?? customer!.stateCode ?? branch!.stateCode, supplyKind: n.supplyKind ?? "intra", lut: false,
+          customerName: customer!.name, customerGstin: customer!.gstin, billingAddress: { ...(customer!.address ?? {}), stateCode: customer!.stateCode ?? undefined },
+          ...(n.reason === "approval" ? { validUntil: approvalInvoiceBy(n.date) } : {}),
+        },
+        company: { name: company.name, legalName: company.legalName, pan: company.pan }, branch,
+        settings: settings ?? { bilingualPrint: true, printLanguage: "hi", invoiceTerms: null, bankDetails: null },
+      };
+    });
+  });
   app.get("/sales-invoices/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesInvoices, IdParam.parse(req.params).id, tables.salesInvoiceLines, "invoiceId"));
   app.get("/credit-notes/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.creditNotes, IdParam.parse(req.params).id, tables.creditNoteLines, "noteId"));
 
@@ -107,7 +147,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), date: IsoDate, validUntil: IsoDate.optional(),
       customerReference: z.string().max(40).optional(), narration: z.string().max(300).optional(), terms: z.string().max(1000).optional(),
-      supply: Supply, lines: z.array(PriceLine).min(1).max(300),
+      supply: Supply, lines: z.array(PriceLine).min(1).max(300), kind: z.enum(["quotation", "proforma"]).optional(), advanceDue: Money.optional(),
     }).parse(req.body);
     return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createQuotation(tx, actor(auth, req.ip), body)));
   });
@@ -142,10 +182,16 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     const body = z.object({
       companyId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), warehouseId: z.uuid().optional(), date: IsoDate, narration: z.string().max(300).optional(),
-      lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional() })).min(1).max(300),
+      reason: z.enum(CHALLAN_REASONS).optional(), transporter: z.string().trim().max(80).optional(), vehicleNo: z.string().trim().toUpperCase().max(16).optional(),
+      lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), rate: Rate.optional() })).min(1).max(300),
     }).parse(req.body);
     const r = await withTenant(db, auth.tenantId, (tx) => createDeliveryNote(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.note, warnings: r.warnings });
+  });
+  app.post("/delivery-notes/:id/returns", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({ date: IsoDate, narration: z.string().max(300).optional(), lines: z.array(z.object({ lineId: z.uuid(), qty: Qty })).min(1).max(300) }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => returnDeliveryGoods(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body)));
   });
   app.post("/delivery-notes/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {
     const auth = requireTenant(req);

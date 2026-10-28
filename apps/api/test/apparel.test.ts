@@ -148,6 +148,57 @@ describe("styles with colour and size variants", () => {
   });
 });
 
+describe("proforma invoices and challans", () => {
+  const stock = async (itemId: string) => Number((await get("/items")).find((i: { id: string }) => i.id === itemId).stockQty);
+
+  it("issues a proforma with its own series and an advance, then turns it into the invoice", async () => {
+    const pi = await post("/quotations", { kind: "proforma", customerId: id.shop, date: "2026-10-14", advanceDue: "2000", lines: [{ itemId: id.kurta, qty: "2", rate: "2400" }] });
+    expect(pi.status).toBe(201);
+    expect(pi.body).toMatchObject({ kind: "proforma", advanceDue: "2000.00", total: "5040.00" });
+    expect(pi.body.number).toMatch(/^PI\//);
+    expect((await get("/quotations?kind=proforma")).map((q: { id: string }) => q.id)).toContain(pi.body.id);
+    expect((await get("/quotations")).map((q: { id: string }) => q.id)).not.toContain(pi.body.id);
+    expect((await post("/quotations", { kind: "proforma", customerId: id.shop, date: "2026-10-14", advanceDue: "9000", lines: [{ itemId: id.kurta, qty: "1", rate: "2400" }] })).body.error).toBe("advance_more_than_total");
+    const inv = await post("/sales-invoices", { customerId: id.shop, date: "2026-10-15", quotationId: pi.body.id, lines: [{ itemId: id.kurta, qty: "2", rate: "2400" }] });
+    expect(inv.status).toBe(201);
+    expect((await get(`/quotations/${pi.body.id}`)).status).toBe("converted");
+  });
+
+  it("sends goods on approval, takes back what didn't sell and invoices the rest", async () => {
+    const before = await stock(id.kurta);
+    const memo = await post("/delivery-notes", { customerId: id.shop, date: "2026-10-01", reason: "approval", vehicleNo: "mh01ab1234", lines: [{ itemId: id.kurta, qty: "10" }] });
+    expect(memo.status).toBe(201);
+    expect(memo.body).toMatchObject({ reason: "approval", vehicleNo: "MH01AB1234", taxable: "32000.00", total: "37760.00" }); // the item's sale rate, 18% above Rs 2,500
+    expect(await stock(id.kurta)).toBe(before - 10);
+    const note = await get(`/delivery-notes/${memo.body.id}`);
+    expect(note.invoiceBy).toBe("2027-04-01");
+    const pending = (await get("/approvals/pending?today=2026-10-31")).find((p: { id: string }) => p.id === memo.body.id);
+    expect(pending).toMatchObject({ pieces: "10.0000", value: "32000.00", daysOut: 30, invoiceBy: "2027-04-01" });
+
+    const line = note.lines[0].id;
+    expect((await post(`/delivery-notes/${memo.body.id}/returns`, { date: "2026-10-20", lines: [{ lineId: line, qty: "3" }] })).status).toBe(201);
+    expect(await stock(id.kurta)).toBe(before - 7);
+    expect((await post(`/delivery-notes/${memo.body.id}/cancel`, { reason: "changed our mind" })).body.error).toBe("delivery_has_returns");
+    expect((await post("/sales-invoices", { customerId: id.shop, date: "2026-10-21", lines: [{ itemId: id.kurta, qty: "8", rate: "3200", deliveryLineId: line }] })).body.error).toBe("over_invoicing");
+    expect((await post("/sales-invoices", { customerId: id.shop, date: "2026-10-21", lines: [{ itemId: id.kurta, qty: "5", rate: "3200", deliveryLineId: line }] })).status).toBe(201);
+    expect(await stock(id.kurta)).toBe(before - 7); // invoicing a challan doesn't move stock again
+    expect((await post(`/delivery-notes/${memo.body.id}/returns`, { date: "2026-10-22", lines: [{ lineId: line, qty: "3" }] })).body.error).toBe("over_return");
+    await post(`/delivery-notes/${memo.body.id}/returns`, { date: "2026-10-22", lines: [{ lineId: line, qty: "2" }] });
+    const done = await get(`/delivery-notes/${memo.body.id}`);
+    expect(done).toMatchObject({ status: "invoiced" });
+    expect(done.returns).toHaveLength(2);
+    expect((await get("/approvals/pending")).find((p: { id: string }) => p.id === memo.body.id)).toBeUndefined();
+  });
+
+  it("shows value without tax when the goods move but aren't sold", async () => {
+    const dc = await post("/delivery-notes", { customerId: id.shop, date: "2026-10-05", reason: "exhibition", lines: [{ itemId: id.belt, qty: "4", rate: "800" }] });
+    expect(dc.body).toMatchObject({ reason: "exhibition", taxable: "3200.00", total: "3200.00", cgst: "0.00" });
+    const print = await get(`/delivery-notes/${dc.body.id}/print`);
+    expect(print.invoice).toMatchObject({ number: dc.body.number, reason: "exhibition", customerName: "Mumbai Fashion House" });
+    expect(print.invoice.lines[0]).toMatchObject({ rate: "800.0000", gstRate: null, taxable: "3200.00" });
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");

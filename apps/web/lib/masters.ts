@@ -6,7 +6,7 @@ export interface ItemOption {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; hsn: string | null; gstRate: string; cessRate: string;
   gstSlab?: string | null; slabPieces?: number;
   units?: { uomId: string; code: string; factor: string }[];
-  purchaseRate: string; uom: string; trackBatches: boolean; archived: boolean; stockQty: string;
+  purchaseRate: string; saleRate?: string; uom: string; trackBatches: boolean; archived: boolean; stockQty: string;
 }
 export interface SupplierOption { id: string; name: string; nameHi: string | null; gstin: string | null; stateCode: string | null }
 export interface WarehouseOption { id: string; name: string; isDefault: boolean; archived: boolean }

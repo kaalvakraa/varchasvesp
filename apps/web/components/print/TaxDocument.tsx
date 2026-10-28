@@ -10,7 +10,7 @@ interface Line {
 export interface PrintData {
   invoice: {
     number: string; date: string; dueOn?: string | null; validUntil?: string; customerName: string; customerGstin: string | null; placeOfSupply: string; supplyKind: string;
-    lut: boolean; reverseCharge?: boolean; terms?: string | null;
+    lut: boolean; reverseCharge?: boolean; terms?: string | null; kind?: string; advanceDue?: string | null;
     billingAddress: { line1?: string; city?: string; pincode?: string; stateCode?: string }; shippingAddress?: { line1?: string; city?: string; pincode?: string } | null;
     taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; roundOff?: string; total: string; status: string;
     irn?: string | null; ackNo?: string | null; ackDate?: string | null; signedQr?: string | null; ewbNo?: string | null; ewbStatus?: string; lines: Line[];
@@ -24,16 +24,17 @@ export interface PrintData {
 export const printTitle = (d: PrintData) => ({ title: { absolute: `${d.invoice.number.replaceAll("/", "-")} ${d.invoice.customerName}` } });
 
 /**
- * A4 tax invoice (Rule 46) or quotation: supplier and buyer GSTIN, place of supply, HSN, taxable
+ * A4 tax invoice (Rule 46), quotation or proforma invoice: supplier and buyer GSTIN, place of supply, HSN, taxable
  * value and tax by rate, amount in words, and for an e-invoice the IRN with its signed QR code.
  * Labels in English with the second print language (Hindi by default) alongside when bilingual printing is on.
  */
-export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" | "quotation" }) {
+export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" | "quotation" | "proforma" }) {
   const en = await getTranslations({ locale: "en" });
   const second = d.settings.printLanguage ?? "hi";
   const hi = await getTranslations({ locale: second });
   const inv = d.invoice;
-  const quote = kind === "quotation";
+  const quote = kind !== "invoice";
+  const proforma = kind === "proforma";
   const bi = d.settings.bilingualPrint;
   const L = (key: string, values?: Record<string, string>) => (bi ? `${en(key, values)} / ${hi(key, values)}` : en(key, values));
   const state = (code: string) => findState(code)?.name ?? code;
@@ -72,7 +73,7 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
           {d.company.pan ? <p>PAN: {d.company.pan}</p> : null}
         </div>
         <div className="text-right">
-          <p className="text-lg font-bold">{L(quote ? "print.quotation" : "print.taxInvoice")}</p>
+          <p className="text-lg font-bold">{L(proforma ? "print.proforma" : quote ? "print.quotation" : "print.taxInvoice")}</p>
           {quote ? null : <p className="italic">{en("print.original")}</p>}
           {qr ? <div className="mt-2 ml-auto size-28" dangerouslySetInnerHTML={{ __html: qr }} /> : null}
         </div>
@@ -87,7 +88,7 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
 
       <section className="grid grid-cols-2 gap-4 py-3">
         <div>
-          <p className="font-semibold">{L(quote ? "print.quotedTo" : "print.billTo")}</p>
+          <p className="font-semibold">{L(quote && !proforma ? "print.quotedTo" : "print.billTo")}</p>
           <p className="text-sm font-bold">{inv.customerName}</p>
           <p>{[inv.billingAddress.line1, inv.billingAddress.city, inv.billingAddress.pincode].filter(Boolean).join(", ")}</p>
           {inv.customerGstin ? <p className="font-semibold">GSTIN: {inv.customerGstin}</p> : null}
@@ -100,8 +101,8 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
         </div>
         <table className="self-start">
           <tbody>
-            <tr><td className="pr-3 font-semibold">{L(quote ? "print.quotationNo" : "print.invoiceNo")}</td><td className="font-mono">{inv.number}</td></tr>
-            <tr><td className="pr-3 font-semibold">{L(quote ? "print.quotationDate" : "print.invoiceDate")}</td><td>{date(inv.date)}</td></tr>
+            <tr><td className="pr-3 font-semibold">{L(proforma ? "print.proformaNo" : quote ? "print.quotationNo" : "print.invoiceNo")}</td><td className="font-mono">{inv.number}</td></tr>
+            <tr><td className="pr-3 font-semibold">{L(proforma ? "print.proformaDate" : quote ? "print.quotationDate" : "print.invoiceDate")}</td><td>{date(inv.date)}</td></tr>
             {inv.validUntil ? <tr><td className="pr-3 font-semibold">{L("sales.quotations.validUntil")}</td><td>{date(inv.validUntil)}</td></tr> : null}
             {inv.dueOn ? <tr><td className="pr-3 font-semibold">{L("sales.invoices.dueOn")}</td><td>{date(inv.dueOn)}</td></tr> : null}
             <tr><td className="pr-3 font-semibold">{L("sales.placeOfSupply")}</td><td>{state(inv.placeOfSupply)} ({inv.placeOfSupply})</td></tr>
@@ -179,6 +180,7 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
             {dec(inv.cess).gt(0) ? <tr><td className={td}>Cess</td><td className={num}>{money(inv.cess)}</td></tr> : null}
             {inv.roundOff && !dec(inv.roundOff).isZero() ? <tr><td className={td}>{en("calc.roundOff")}</td><td className={num}>{money(inv.roundOff)}</td></tr> : null}
             <tr className="text-sm font-bold"><td className={td}>{L("purchase.total")}</td><td className={num}>₹ {money(inv.total)}</td></tr>
+            {proforma && inv.advanceDue ? <tr className="font-semibold"><td className={td}>{L("sales.proformas.advanceDue")}</td><td className={num}>₹ {money(inv.advanceDue)}</td></tr> : null}
           </tbody>
         </table>
       </section>
@@ -193,7 +195,7 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
           <p className="mt-12">{L("print.signatory")}</p>
         </div>
       </footer>
-      <p className="mt-4 text-center text-[9px] text-black/60">{en(quote ? "print.computerGeneratedQuote" : "print.computerGenerated")}</p>
+      <p className="mt-4 text-center text-[9px] text-black/60">{en(proforma ? "print.computerGeneratedProforma" : quote ? "print.computerGeneratedQuote" : "print.computerGenerated")}</p>
     </main>
   );
 }

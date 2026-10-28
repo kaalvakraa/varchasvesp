@@ -8,16 +8,20 @@ import { rupees, todayIso } from "@/lib/format";
 import { LIST_LIMIT, range } from "@/lib/lists";
 import { serverApi, type Me } from "@/lib/server-api";
 
-interface Doc { id: string; number: string; date: string; customerName: string; status: string; total?: string; einvoiceStatus?: string; ewbStatus?: string; ewbNo?: string | null; validUntil?: string }
+interface Doc { id: string; number: string; date: string; customerName: string; status: string; total?: string; reason?: string; einvoiceStatus?: string; ewbStatus?: string; ewbNo?: string | null; validUntil?: string }
 
-export type SalesKind = "quotations" | "orders" | "deliveries" | "invoices" | "creditNotes";
-export const SALES_ENDPOINT: Record<SalesKind, string> = { quotations: "/quotations", orders: "/sales-orders", deliveries: "/delivery-notes", invoices: "/sales-invoices", creditNotes: "/credit-notes" };
-export const SALES_PATH: Record<SalesKind, string> = { quotations: "/sales/quotations", orders: "/sales/orders", deliveries: "/sales/deliveries", invoices: "/sales/invoices", creditNotes: "/sales/credit-notes" };
+export type SalesKind = "quotations" | "proformas" | "orders" | "deliveries" | "invoices" | "creditNotes";
+export const SALES_ENDPOINT: Record<SalesKind, string> = {
+  quotations: "/quotations", proformas: "/quotations?kind=proforma", orders: "/sales-orders", deliveries: "/delivery-notes", invoices: "/sales-invoices", creditNotes: "/credit-notes",
+};
+export const SALES_PATH: Record<SalesKind, string> = {
+  quotations: "/sales/quotations", proformas: "/sales/proformas", orders: "/sales/orders", deliveries: "/sales/deliveries", invoices: "/sales/invoices", creditNotes: "/sales/credit-notes",
+};
 
 export async function SalesList({ kind, from, to }: { kind: SalesKind; from?: string; to?: string }) {
   const t = await getTranslations();
   const format = await getFormatter();
-  const [rows, me] = await Promise.all([serverApi<Doc[]>(`${SALES_ENDPOINT[kind]}${range(from, to)}`), serverApi<Me>("/auth/me")]);
+  const [rows, me] = await Promise.all([serverApi<Doc[]>(`${SALES_ENDPOINT[kind]}${SALES_ENDPOINT[kind].includes("?") ? range(from, to).replace("?", "&") : range(from, to)}`), serverApi<Me>("/auth/me")]);
   const statusLabel = (s: string) => (t.has(`purchase.statuses.${s}`) ? t(`purchase.statuses.${s}`) : t(`sales.statuses.${s}`));
   const today = todayIso();
   // A quotation past its date shows as expired (it can still be converted if the customer agrees).
@@ -46,8 +50,9 @@ export async function SalesList({ kind, from, to }: { kind: SalesKind; from?: st
                 <th className="px-5 py-3 font-medium">{t("sales.customer")}</th>
                 <th className="px-5 py-3 font-medium">{t("purchase.status")}</th>
                 {kind === "invoices" ? <th className="px-5 py-3 font-medium">{t("einvoice.title")}</th> : null}
-                {kind === "quotations" ? <th className="px-5 py-3 font-medium">{t("sales.quotations.validUntil")}</th> : null}
-                {kind !== "deliveries" ? <th className="px-5 py-3 text-right font-medium">{t("purchase.total")}</th> : null}
+                {kind === "quotations" || kind === "proformas" ? <th className="px-5 py-3 font-medium">{t("sales.quotations.validUntil")}</th> : null}
+                {kind === "deliveries" ? <th className="px-5 py-3 font-medium">{t("sales.deliveries.reason")}</th> : null}
+                <th className="px-5 py-3 text-right font-medium">{kind === "deliveries" ? t("sales.deliveries.value") : t("purchase.total")}</th>
               </tr>
             </thead>
             <tbody>
@@ -63,8 +68,9 @@ export async function SalesList({ kind, from, to }: { kind: SalesKind; from?: st
                       {d.ewbStatus === "active" ? <span className="ml-2 text-muted">EWB</span> : null}
                     </td>
                   ) : null}
-                  {kind === "quotations" ? <td className="px-5 py-2.5 whitespace-nowrap">{d.validUntil ? format.dateTime(new Date(`${d.validUntil}T00:00:00`), { dateStyle: "medium" }) : ""}</td> : null}
-                  {kind !== "deliveries" ? <td className="num px-5 py-2.5 text-right">{d.total ? rupees(d.total) : ""}</td> : null}
+                  {kind === "quotations" || kind === "proformas" ? <td className="px-5 py-2.5 whitespace-nowrap">{d.validUntil ? format.dateTime(new Date(`${d.validUntil}T00:00:00`), { dateStyle: "medium" }) : ""}</td> : null}
+                  {kind === "deliveries" ? <td className="px-5 py-2.5">{d.reason ? t(`sales.deliveries.reasons.${d.reason}`) : ""}</td> : null}
+                  <td className="num px-5 py-2.5 text-right">{d.total && Number(d.total) ? rupees(d.total) : ""}</td>
                 </tr>
               ))}
               {!rows.length ? <tr><td colSpan={6} className="px-5 py-10 text-center text-muted">{t("vouchers.empty")}</td></tr> : null}

@@ -14,6 +14,7 @@ import type { PriceLine } from "./purchasing.js";
 
 export const SALES_SERIES = {
   quotation: { docType: "quotation", name: "Quotations", pattern: "QT/{FY}/{SEQ:5}" },
+  proforma: { docType: "proforma", name: "Proforma invoices", pattern: "PI/{FY}/{SEQ:5}" },
   order: { docType: "sales_order", name: "Sales orders", pattern: "SO/{FY}/{SEQ:5}" },
   delivery: { docType: "delivery_note", name: "Delivery challans", pattern: "DC/{FY}/{SEQ:5}" },
   invoice: { docType: "sales_invoice", name: "Sales invoices", pattern: "INV/{FY}/{SEQ:5}" },
@@ -135,9 +136,11 @@ const addDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00
 export interface QuotationInput {
   companyId?: string | undefined; branchId?: string | undefined; customerId: string; date: string; validUntil?: string | undefined;
   customerReference?: string | undefined; narration?: string | undefined; terms?: string | undefined; supply?: SupplyOptions | undefined; lines: PriceLine[];
+  /** A proforma invoice asks for payment before supply, often an advance; it has its own number series. */
+  kind?: "quotation" | "proforma" | undefined; advanceDue?: string | undefined;
 }
 
-/** A quotation has no stock or accounts effect. It stays valid for 15 days unless told otherwise. */
+/** A quotation or proforma has no stock or accounts effect. It stays valid for 15 days unless told otherwise. */
 export async function createQuotation(tx: Tx, actor: Actor, input: QuotationInput) {
   const company = await resolveCompany(tx, input.companyId);
   const customer = await loadCustomer(tx, company.id, input.customerId);
@@ -147,9 +150,11 @@ export async function createQuotation(tx: Tx, actor: Actor, input: QuotationInpu
   if (validUntil < input.date) throw badRequest("valid_until_before_date");
   const ctx = salesContext(customer, branch, input.supply);
   const tax = computeInvoiceTax(lines, ctx);
-  const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.quotation);
+  const kind = input.kind ?? "quotation";
+  if (input.advanceDue && (kind !== "proforma" || dec(input.advanceDue).gt(tax.grandTotal))) throw badRequest("advance_more_than_total");
+  const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES[kind]);
   const [q] = await tx.insert(tables.quotations).values({
-    tenantId: actor.tenantId, companyId: company.id, branchId: branch.id, customerId: customer.id, number, date: input.date, validUntil,
+    tenantId: actor.tenantId, kind, advanceDue: input.advanceDue ? money(input.advanceDue) : null, companyId: company.id, branchId: branch.id, customerId: customer.id, number, date: input.date, validUntil,
     placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, lut: !!ctx.lut, customerReference: input.customerReference ?? null,
     narration: input.narration ?? null, terms: input.terms ?? null, ...taxFields(tax), total: tax.grandTotal, createdBy: actor.userId,
   }).returning();
@@ -157,7 +162,7 @@ export async function createQuotation(tx: Tx, actor: Actor, input: QuotationInpu
     tenantId: actor.tenantId, quotationId: q!.id, lineNo: i + 1, itemId: l.itemId, description: l.description ?? null,
     qty: q4(l.qty), rate: l.rate, discount: money(l.discount), gstRate: l.gstRate, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
   })));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "quotation", entityId: q!.id, after: { number, customer: customer.name, total: tax.grandTotal }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: kind, entityId: q!.id, after: { number, customer: customer.name, total: tax.grandTotal }, ip: actor.ip });
   return q!;
 }
 
@@ -233,9 +238,23 @@ export async function setSalesOrderStatus(tx: Tx, actor: Actor, id: string, stat
 
 // ---- delivery challans ------------------------------------------------------------------------------
 
+export const CHALLAN_REASONS = ["supply", "approval", "job_work", "not_supply", "lots", "exhibition", "other"] as const;
+export type ChallanReason = (typeof CHALLAN_REASONS)[number];
+/** Reasons where the goods go to the consignee as a supply, so the challan shows the tax as well as the value. */
+const TAXED_REASONS: readonly ChallanReason[] = ["supply", "approval", "lots"];
+
 export interface DeliveryInput {
   companyId?: string | undefined; customerId: string; orderId?: string | undefined; warehouseId?: string | undefined; date: string; narration?: string | undefined;
-  lines: { itemId: string; qty: string; orderLineId?: string | undefined; batchNo?: string | undefined }[];
+  reason?: ChallanReason | undefined; transporter?: string | undefined; vehicleNo?: string | undefined;
+  lines: { itemId: string; qty: string; orderLineId?: string | undefined; batchNo?: string | undefined; rate?: string | undefined }[];
+}
+
+/** A challan is done when every line is invoiced or back: "invoiced" if anything was billed, else "closed". */
+async function refreshNoteStatus(tx: Tx, noteId: string) {
+  const ls = await tx.select().from(tables.deliveryNoteLines).where(eq(tables.deliveryNoteLines.noteId, noteId));
+  const done = ls.every((l) => dec(l.invoicedQty).plus(l.returnedQty).gte(l.qty));
+  const status = done ? (ls.some((l) => dec(l.invoicedQty).gt(0)) ? "invoiced" : "closed") : "posted";
+  await tx.update(tables.deliveryNotes).set({ status }).where(and(eq(tables.deliveryNotes.id, noteId), sql`${tables.deliveryNotes.status} <> 'cancelled'`));
 }
 
 export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryInput) {
@@ -258,13 +277,26 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     if (ol && ol.itemId !== l.itemId) throw badRequest("order_line_item_mismatch");
     if (ol && dec(l.qty).gt(dec(ol.qty).minus(ol.deliveredQty))) throw badRequest("over_delivery");
   }
+  // Rule 55: the challan carries the value (the order's rate, else the item's sale rate) and, for a supply, the tax.
+  const reason = input.reason ?? "supply";
+  const taxed = TAXED_REASONS.includes(reason);
+  const ctx = salesContext(customer, await loadBranch(tx, company.id));
+  const saleRates = await tx.select({ id: tables.items.id, saleRate: tables.items.saleRate }).from(tables.items).where(inArray(tables.items.id, input.lines.map((l) => l.itemId)));
+  const priced = await priceLines(tx, company.id, input.lines.map((l) => {
+    const ol = l.orderLineId ? orderLines.find((x) => x.id === l.orderLineId) : undefined;
+    const rate = l.rate ?? ol?.rate ?? saleRates.find((r) => r.id === l.itemId)?.saleRate ?? "0";
+    return { itemId: l.itemId, qty: l.qty, rate, ...(ol ? { gstRate: ol.gstRate, cessRate: ol.cessRate } : {}) };
+  }), input.date);
+  const tax = computeInvoiceTax(taxed ? priced : priced.map((l) => ({ ...l, gstRate: "0", cessRate: "0" })), ctx);
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.delivery);
   const [note] = await tx.insert(tables.deliveryNotes).values({
     tenantId: actor.tenantId, companyId: company.id, customerId: customer.id, orderId: input.orderId ?? null, warehouseId, number, date: input.date,
-    narration: input.narration ?? null, createdBy: actor.userId,
+    reason, placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, transporter: input.transporter ?? null, vehicleNo: input.vehicleNo ?? null,
+    ...taxFields(tax), total: tax.grandTotal, narration: input.narration ?? null, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.deliveryNoteLines).values(input.lines.map((l, i) => ({
     tenantId: actor.tenantId, noteId: note!.id, lineNo: i + 1, itemId: l.itemId, orderLineId: l.orderLineId ?? null, qty: q4(l.qty), batchNo: l.batchNo ?? null,
+    rate: q4(priced[i]!.rate), gstRate: taxed ? priced[i]!.gstRate : null, taxable: tax.lines[i]!.taxableValue,
   })));
   const { warnings } = await postMoves(tx, company, "delivery_note", note!.id, input.lines.map((l) => ({ itemId: l.itemId, warehouseId, date: input.date, qtyOut: q4(l.qty), batchNo: l.batchNo })));
   for (const l of input.lines) {
@@ -281,6 +313,7 @@ export async function cancelDeliveryNote(tx: Tx, actor: Actor, id: string, reaso
   if (n.status === "cancelled") throw conflict("already_cancelled");
   const lines = await tx.select().from(tables.deliveryNoteLines).where(eq(tables.deliveryNoteLines.noteId, id));
   if (lines.some((l) => dec(l.invoicedQty).gt(0))) throw conflict("delivery_is_invoiced");
+  if (lines.some((l) => dec(l.returnedQty).gt(0))) throw conflict("delivery_has_returns");
   const company = await resolveCompany(tx, n.companyId);
   assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, n.date), n.date);
   await reverseMoves(tx, "delivery_note", id);
@@ -290,6 +323,75 @@ export async function cancelDeliveryNote(tx: Tx, actor: Actor, id: string, reaso
   await tx.update(tables.deliveryNotes).set({ status: "cancelled" }).where(eq(tables.deliveryNotes.id, id));
   if (n.orderId) await refreshOrderStatus(tx, n.orderId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "delivery_note", entityId: id, after: { reason }, ip: actor.ip });
+}
+
+export interface DeliveryReturnInput { date: string; narration?: string | undefined; lines: { lineId: string; qty: string }[] }
+
+/**
+ * Goods coming back on a challan: unsold pieces from a sale on approval, or goods back from an
+ * exhibition or repair. Stock returns to the challan's warehouse at the cost it went out at.
+ */
+export async function returnDeliveryGoods(tx: Tx, actor: Actor, noteId: string, input: DeliveryReturnInput) {
+  const [n] = await tx.select().from(tables.deliveryNotes).where(eq(tables.deliveryNotes.id, noteId)).for("update");
+  if (!n) throw notFound();
+  if (n.status === "cancelled") throw conflict("delivery_cancelled");
+  if (input.date < n.date) throw badRequest("return_before_challan");
+  const company = await resolveCompany(tx, n.companyId);
+  assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, input.date), input.date);
+  const lines = await tx.select().from(tables.deliveryNoteLines).where(eq(tables.deliveryNoteLines.noteId, noteId)).for("update");
+  const back = input.lines.filter((l) => dec(l.qty).gt(0));
+  if (!back.length) throw badRequest("no_lines");
+  for (const r of back) {
+    const l = lines.find((x) => x.id === r.lineId);
+    if (!l) throw badRequest("unknown_delivery_line");
+    if (dec(r.qty).gt(dec(l.qty).minus(l.invoicedQty).minus(l.returnedQty))) throw badRequest("over_return");
+  }
+  const [ret] = await tx.insert(tables.deliveryReturns).values({
+    tenantId: actor.tenantId, noteId, date: input.date, lines: back.map((r) => ({ lineId: r.lineId, qty: q4(r.qty) })), narration: input.narration ?? null, createdBy: actor.userId,
+  }).returning();
+  const moves: Move[] = [];
+  for (const r of back) {
+    const l = lines.find((x) => x.id === r.lineId)!;
+    const [out] = await tx.select({ rate: tables.stockLedger.rate }).from(tables.stockLedger)
+      .where(and(eq(tables.stockLedger.sourceType, "delivery_note"), eq(tables.stockLedger.sourceId, noteId), eq(tables.stockLedger.itemId, l.itemId))).limit(1);
+    const rate = out?.rate ?? (await currentRate(tx, company, l.itemId, n.warehouseId, input.date));
+    moves.push({ itemId: l.itemId, warehouseId: n.warehouseId, date: input.date, qtyIn: q4(r.qty), rate, batchNo: l.batchNo ?? undefined });
+    await tx.update(tables.deliveryNoteLines).set({ returnedQty: sql`${tables.deliveryNoteLines.returnedQty} + ${q4(r.qty)}` }).where(eq(tables.deliveryNoteLines.id, l.id));
+    // What came back was never delivered against the order, so the order can deliver it again.
+    if (l.orderLineId) await tx.update(tables.salesOrderLines).set({ deliveredQty: sql`${tables.salesOrderLines.deliveredQty} - ${q4(r.qty)}` }).where(eq(tables.salesOrderLines.id, l.orderLineId));
+  }
+  await postMoves(tx, company, "delivery_return", ret!.id, moves);
+  await refreshNoteStatus(tx, noteId);
+  if (n.orderId) await refreshOrderStatus(tx, n.orderId);
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "delivery_return", entityId: ret!.id, after: { challan: n.number, lines: back.length }, ip: actor.ip });
+  return ret!;
+}
+
+/** Sale on approval must be invoiced within six months of the goods leaving (CGST Act s. 31(7)). */
+export const APPROVAL_INVOICE_MONTHS = 6;
+export const approvalInvoiceBy = (date: string) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + APPROVAL_INVOICE_MONTHS);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Approval memos with goods still out: pieces out, value out, days out and the date the invoice is due by. */
+export async function pendingApprovals(tx: Tx, companyId: string, today: string) {
+  const rows = await tx.execute<{ id: string; number: string; date: string; customer_id: string; customer_name: string; pieces: string; value: string }>(sql`
+    select n.id, n.number, n.date::text as date, n.customer_id, a.name as customer_name,
+      sum(l.qty - l.invoiced_qty - l.returned_qty)::text as pieces,
+      sum((l.qty - l.invoiced_qty - l.returned_qty) * coalesce(l.rate, 0))::numeric(18,2)::text as value
+    from delivery_notes n join delivery_note_lines l on l.note_id = n.id join accounts a on a.id = n.customer_id
+    where n.company_id = ${companyId} and n.reason = 'approval' and n.status = 'posted'
+    group by n.id, a.name having sum(l.qty - l.invoiced_qty - l.returned_qty) > 0
+    order by n.date`);
+  return [...rows].map((r) => {
+    const invoiceBy = approvalInvoiceBy(r.date);
+    return {
+      id: r.id, number: r.number, date: r.date, customerId: r.customer_id, customerName: r.customer_name, pieces: r.pieces, value: r.value,
+      daysOut: Math.round((Date.parse(today) - Date.parse(r.date)) / 86_400_000), invoiceBy, daysLeft: Math.round((Date.parse(invoiceBy) - Date.parse(today)) / 86_400_000),
+    };
+  });
 }
 
 // ---- invoices ---------------------------------------------------------------------------------------
@@ -332,7 +434,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
       if (dl.note.status === "cancelled") throw conflict("delivery_cancelled");
       if (dl.note.customerId !== customer.id) throw badRequest("delivery_customer_mismatch");
       if (dl.line.itemId !== l.itemId) throw badRequest("delivery_line_item_mismatch");
-      if (dec(l.qty).gt(dec(dl.line.qty).minus(dl.line.invoicedQty))) throw badRequest("over_invoicing");
+      if (dec(l.qty).gt(dec(dl.line.qty).minus(dl.line.invoicedQty).minus(dl.line.returnedQty))) throw badRequest("over_invoicing");
     } else if (l.item.kind === "goods") {
       toShip.push({ itemId: l.itemId, warehouseId: l.warehouseId ?? whDefault, qty: q4(l.qty), batchNo: l.batchNo });
     }
@@ -382,10 +484,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
       }).where(eq(tables.salesOrderLines.id, row.orderLineId));
     }
   }
-  for (const nid of new Set(deliveryLines.map((d) => d.note.id))) {
-    const ls = await tx.select().from(tables.deliveryNoteLines).where(eq(tables.deliveryNoteLines.noteId, nid));
-    if (ls.every((l) => dec(l.invoicedQty).gte(l.qty))) await tx.update(tables.deliveryNotes).set({ status: "invoiced" }).where(eq(tables.deliveryNotes.id, nid));
-  }
+  for (const nid of new Set(deliveryLines.map((d) => d.note.id))) await refreshNoteStatus(tx, nid);
   for (const oid of new Set([input.orderId, ...deliveryLines.map((d) => d.note.orderId)].filter((x): x is string => !!x))) await refreshOrderStatus(tx, oid);
 
   if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "invoice", invoice!.id);
@@ -410,9 +509,8 @@ export async function cancelSalesInvoice(tx: Tx, actor: Actor, id: string, reaso
   const lines = await tx.select().from(tables.salesInvoiceLines).where(eq(tables.salesInvoiceLines.invoiceId, id));
   for (const l of lines) {
     if (l.deliveryLineId) {
-      await tx.update(tables.deliveryNoteLines).set({ invoicedQty: sql`${tables.deliveryNoteLines.invoicedQty} - ${l.qty}` }).where(eq(tables.deliveryNoteLines.id, l.deliveryLineId));
-      await tx.update(tables.deliveryNotes).set({ status: "posted" })
-        .where(and(eq(tables.deliveryNotes.status, "invoiced"), sql`${tables.deliveryNotes.id} = (select note_id from delivery_note_lines where id = ${l.deliveryLineId})`));
+      const [dl] = await tx.update(tables.deliveryNoteLines).set({ invoicedQty: sql`${tables.deliveryNoteLines.invoicedQty} - ${l.qty}` }).where(eq(tables.deliveryNoteLines.id, l.deliveryLineId)).returning();
+      await refreshNoteStatus(tx, dl!.noteId);
     }
     if (l.orderLineId) {
       await tx.update(tables.salesOrderLines).set({

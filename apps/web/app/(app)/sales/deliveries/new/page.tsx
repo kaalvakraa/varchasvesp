@@ -10,8 +10,8 @@ export async function generateMetadata() {
   return { title: (await getTranslations("sales.deliveries"))("new") };
 }
 
-export default async function NewDeliveryPage({ searchParams }: { searchParams: Promise<{ orderId?: string }> }) {
-  const { orderId } = await searchParams;
+export default async function NewDeliveryPage({ searchParams }: { searchParams: Promise<{ orderId?: string; reason?: string }> }) {
+  const { orderId, reason } = await searchParams;
   const t = await getTranslations("sales.deliveries");
   const [c, i, setup, order] = await Promise.all([
     customers(), items(), inventorySetup(), orderId ? serverApi<Doc & { customerId: string }>(`/sales-orders/${orderId}`) : Promise.resolve(null),
@@ -27,8 +27,8 @@ export default async function NewDeliveryPage({ searchParams }: { searchParams: 
   } : undefined;
   return (
     <>
-      <PageHeader title={t("new")} />
-      <DeliveryForm customers={c} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} {...(initial ? { initial } : {})} />
+      <PageHeader title={reason === "approval" ? t("newApproval") : t("new")} />
+      <DeliveryForm customers={c} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} {...(initial ? { initial } : {})} reason={reason} />
     </>
   );
 }

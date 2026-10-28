@@ -161,6 +161,14 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
       if (below) out.push({ key: "lowStock", level: "warning", params: { count: below }, href: "/inventory/stock#reorder" });
     }
   }
+  if (can("sales.view")) {
+    // Sale on approval: chase goods out over 30 days; the invoice is due by law six months after they left.
+    const [ap] = await tx.execute<{ n: number; due: number }>(sql`
+      select count(*)::int as n, count(*) filter (where n.date <= (${today}::date - interval '5 months'))::int as due
+      from delivery_notes n where n.company_id = ${company.id} and n.reason = 'approval' and n.status = 'posted' and n.date < ${addDays(today, -30)}::date`);
+    if (ap!.due) out.push({ key: "approvalInvoiceDue", level: "danger", params: { count: ap!.due }, href: "/sales/approvals" });
+    else if (ap!.n) out.push({ key: "approvalsOut", level: "warning", params: { count: ap!.n }, href: "/sales/approvals" });
+  }
   if (can("banking.view")) {
     const [b] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from bank_lines where company_id = ${company.id} and status = 'unmatched' and date < ${addDays(today, -7)}::date`);
     if (b!.n) out.push({ key: "unmatchedBank", level: "info", params: { count: b!.n }, href: "/banking" });
