@@ -626,6 +626,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navTailoring => 'Tailoring';
 
   @override
+  String get navConsignment => 'Consignment';
+
+  @override
   String dashboardGreeting(String name) {
     return 'Namaste, $name';
   }
@@ -2125,6 +2128,147 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tailoringErrorsDuplicateRate =>
       'The same garment and process is listed twice.';
+
+  @override
+  String get consignmentTitle => 'Consignment and shop-in-shop';
+
+  @override
+  String get consignmentSubtitle =>
+      'Goods kept at other stores stay yours until they sell. Send stock, take it back, and bill what their sales report says was sold.';
+
+  @override
+  String get consignmentSend => 'Send goods';
+
+  @override
+  String get consignmentBillSales => 'Bill their sales';
+
+  @override
+  String get consignmentTakeBack => 'Take goods back';
+
+  @override
+  String get consignmentConsignee => 'Consignee';
+
+  @override
+  String get consignmentHeld => 'With them';
+
+  @override
+  String get consignmentValueAtCost => 'Value at cost';
+
+  @override
+  String get consignmentSold => 'Sold';
+
+  @override
+  String get consignmentAgeing => 'Ageing';
+
+  @override
+  String consignmentItemsAgeing(String n) {
+    return 'Items past 150 days: $n';
+  }
+
+  @override
+  String get consignmentFine => 'All fresh';
+
+  @override
+  String get consignmentNone => 'No goods are out on consignment yet.';
+
+  @override
+  String consignmentReconcileTitle(String name) {
+    return 'Reconciliation: $name';
+  }
+
+  @override
+  String get consignmentReconcileHint =>
+      'Enter what you counted at their store. Pieces short are billed to them as sold. Goods must be billed within six months of going out.';
+
+  @override
+  String get consignmentSent => 'Sent';
+
+  @override
+  String get consignmentReturned => 'Taken back';
+
+  @override
+  String get consignmentCounted => 'Counted';
+
+  @override
+  String get consignmentInvoiceBy => 'Bill by';
+
+  @override
+  String consignmentMismatch(String n) {
+    return 'off by $n';
+  }
+
+  @override
+  String consignmentShortage(String n) {
+    return 'Pieces short in the count: $n';
+  }
+
+  @override
+  String get consignmentShortageNarration =>
+      'Sold, as found in the stock count';
+
+  @override
+  String get consignmentBillShortage => 'Bill the shortage as sold';
+
+  @override
+  String get consignmentRegister => 'Movements';
+
+  @override
+  String get consignmentKindsSend => 'Sent';
+
+  @override
+  String get consignmentKindsReturn => 'Taken back';
+
+  @override
+  String get consignmentKindsSale => 'Sold and billed';
+
+  @override
+  String get consignmentFormsSend => 'Send goods on consignment';
+
+  @override
+  String get consignmentFormsReturn => 'Take goods back';
+
+  @override
+  String get consignmentFormsSales => 'Their sales report';
+
+  @override
+  String get consignmentFormHintsSend =>
+      'Stock moves to their store and stays in your books. Leave the rate blank to use their price list or the item\'s sale rate.';
+
+  @override
+  String get consignmentFormHintsReturn =>
+      'Unsold pieces come back to your main store.';
+
+  @override
+  String get consignmentFormHintsSales =>
+      'Each sales report becomes a tax invoice to them, from the stock at their store. It goes through even over their credit limit, with a warning.';
+
+  @override
+  String get consignmentAgreedRate => 'Agreed rate';
+
+  @override
+  String get consignmentAddLine => 'Add item';
+
+  @override
+  String get consignmentSaveSend => 'Send';
+
+  @override
+  String get consignmentSaveReturn => 'Take back';
+
+  @override
+  String get consignmentSaveSales => 'Make the invoice';
+
+  @override
+  String get consignmentErrorsMoreThanHeld => 'That is more than they hold.';
+
+  @override
+  String get consignmentErrorsNotACustomer => 'Pick a customer account.';
+
+  @override
+  String get consignmentErrorsDuplicateItem => 'The same item is listed twice.';
+
+  @override
+  String get consignmentErrorsUnknownItem =>
+      'One of the items no longer exists.';
 
   @override
   String get reportsParticulars => 'Particulars';

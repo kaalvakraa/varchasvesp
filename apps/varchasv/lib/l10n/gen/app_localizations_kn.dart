@@ -627,6 +627,9 @@ class AppLocalizationsKn extends AppLocalizations {
   String get navTailoring => 'ಹೊಲಿಗೆ';
 
   @override
+  String get navConsignment => 'ಕನ್ಸೈನ್‌ಮೆಂಟ್';
+
+  @override
   String dashboardGreeting(String name) {
     return 'ನಮಸ್ಕಾರ, $name';
   }
@@ -2118,6 +2121,147 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get tailoringErrorsDuplicateRate =>
       'ಅದೇ ಉಡುಪು ಮತ್ತು ಕೆಲಸ ಎರಡು ಬಾರಿ ಇದೆ.';
+
+  @override
+  String get consignmentTitle => 'ಕನ್ಸೈನ್‌ಮೆಂಟ್ ಮತ್ತು ಶಾಪ್-ಇನ್-ಶಾಪ್';
+
+  @override
+  String get consignmentSubtitle =>
+      'ಇತರ ಅಂಗಡಿಗಳಲ್ಲಿ ಇಟ್ಟ ಸರಕು ಮಾರಾಟವಾಗುವವರೆಗೆ ನಿಮ್ಮದೇ. ಸರಕು ಕಳುಹಿಸಿ, ಹಿಂಪಡೆಯಿರಿ ಮತ್ತು ಅವರ ಮಾರಾಟ ವರದಿಯಂತೆ ಬಿಲ್ ಮಾಡಿ.';
+
+  @override
+  String get consignmentSend => 'ಸರಕು ಕಳುಹಿಸಿ';
+
+  @override
+  String get consignmentBillSales => 'ಅವರ ಮಾರಾಟಕ್ಕೆ ಬಿಲ್';
+
+  @override
+  String get consignmentTakeBack => 'ಸರಕು ಹಿಂಪಡೆಯಿರಿ';
+
+  @override
+  String get consignmentConsignee => 'ಕನ್ಸೈನಿ';
+
+  @override
+  String get consignmentHeld => 'ಅವರ ಬಳಿ';
+
+  @override
+  String get consignmentValueAtCost => 'ವೆಚ್ಚದ ಮೌಲ್ಯ';
+
+  @override
+  String get consignmentSold => 'ಮಾರಾಟ';
+
+  @override
+  String get consignmentAgeing => 'ಹಳೆಯ ಸರಕು';
+
+  @override
+  String consignmentItemsAgeing(String n) {
+    return '150 ದಿನ ದಾಟಿದ ವಸ್ತುಗಳು: $n';
+  }
+
+  @override
+  String get consignmentFine => 'ಎಲ್ಲವೂ ಹೊಸದು';
+
+  @override
+  String get consignmentNone => 'ಇನ್ನೂ ಯಾವ ಸರಕೂ ಕನ್ಸೈನ್‌ಮೆಂಟ್‌ನಲ್ಲಿ ಇಲ್ಲ.';
+
+  @override
+  String consignmentReconcileTitle(String name) {
+    return 'ಹೊಂದಾಣಿಕೆ: $name';
+  }
+
+  @override
+  String get consignmentReconcileHint =>
+      'ಅವರ ಅಂಗಡಿಯಲ್ಲಿ ಎಣಿಸಿದ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ. ಕಡಿಮೆ ಬಂದ ತುಂಡುಗಳನ್ನು ಮಾರಾಟವೆಂದು ಅವರಿಗೆ ಬಿಲ್ ಮಾಡಲಾಗುತ್ತದೆ. ಕಳುಹಿಸಿದ ಆರು ತಿಂಗಳೊಳಗೆ ಬಿಲ್ ಮಾಡಬೇಕು.';
+
+  @override
+  String get consignmentSent => 'ಕಳುಹಿಸಿದ್ದು';
+
+  @override
+  String get consignmentReturned => 'ಹಿಂತಿರುಗಿದ್ದು';
+
+  @override
+  String get consignmentCounted => 'ಎಣಿಕೆ';
+
+  @override
+  String get consignmentInvoiceBy => 'ಬಿಲ್ ಕೊನೆಯ ದಿನಾಂಕ';
+
+  @override
+  String consignmentMismatch(String n) {
+    return '$n ವ್ಯತ್ಯಾಸ';
+  }
+
+  @override
+  String consignmentShortage(String n) {
+    return 'ಎಣಿಕೆಯಲ್ಲಿ ಕಡಿಮೆ ತುಂಡುಗಳು: $n';
+  }
+
+  @override
+  String get consignmentShortageNarration =>
+      'ಸ್ಟಾಕ್ ಎಣಿಕೆಯಲ್ಲಿ ಮಾರಾಟವಾದದ್ದು ಕಂಡುಬಂತು';
+
+  @override
+  String get consignmentBillShortage => 'ಕೊರತೆಯನ್ನು ಮಾರಾಟವೆಂದು ಬಿಲ್ ಮಾಡಿ';
+
+  @override
+  String get consignmentRegister => 'ಚಲನೆಗಳು';
+
+  @override
+  String get consignmentKindsSend => 'ಕಳುಹಿಸಿದ್ದು';
+
+  @override
+  String get consignmentKindsReturn => 'ಹಿಂತಿರುಗಿದ್ದು';
+
+  @override
+  String get consignmentKindsSale => 'ಮಾರಾಟವಾಗಿ ಬಿಲ್ ಆಗಿದೆ';
+
+  @override
+  String get consignmentFormsSend => 'ಕನ್ಸೈನ್‌ಮೆಂಟ್‌ನಲ್ಲಿ ಸರಕು ಕಳುಹಿಸಿ';
+
+  @override
+  String get consignmentFormsReturn => 'ಸರಕು ಹಿಂಪಡೆಯಿರಿ';
+
+  @override
+  String get consignmentFormsSales => 'ಅವರ ಮಾರಾಟ ವರದಿ';
+
+  @override
+  String get consignmentFormHintsSend =>
+      'ಸರಕು ಅವರ ಅಂಗಡಿಗೆ ಹೋಗುತ್ತದೆ, ನಿಮ್ಮ ಲೆಕ್ಕದಲ್ಲೇ ಇರುತ್ತದೆ. ದರ ಖಾಲಿ ಬಿಟ್ಟರೆ ಅವರ ಬೆಲೆ ಪಟ್ಟಿ ಅಥವಾ ವಸ್ತುವಿನ ಮಾರಾಟ ದರ ಬಳಸಲಾಗುತ್ತದೆ.';
+
+  @override
+  String get consignmentFormHintsReturn =>
+      'ಮಾರಾಟವಾಗದ ತುಂಡುಗಳು ನಿಮ್ಮ ಮುಖ್ಯ ಗೋದಾಮಿಗೆ ಹಿಂತಿರುಗುತ್ತವೆ.';
+
+  @override
+  String get consignmentFormHintsSales =>
+      'ಪ್ರತಿ ಮಾರಾಟ ವರದಿಯು ಅವರ ಅಂಗಡಿಯ ಸರಕಿನಿಂದ ಅವರಿಗೆ ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್ ಆಗುತ್ತದೆ. ಕ್ರೆಡಿಟ್ ಮಿತಿ ಮೀರಿದರೂ ಎಚ್ಚರಿಕೆಯೊಂದಿಗೆ ಆಗುತ್ತದೆ.';
+
+  @override
+  String get consignmentAgreedRate => 'ಒಪ್ಪಿದ ದರ';
+
+  @override
+  String get consignmentAddLine => 'ವಸ್ತು ಸೇರಿಸಿ';
+
+  @override
+  String get consignmentSaveSend => 'ಕಳುಹಿಸಿ';
+
+  @override
+  String get consignmentSaveReturn => 'ಹಿಂಪಡೆಯಿರಿ';
+
+  @override
+  String get consignmentSaveSales => 'ಇನ್‌ವಾಯ್ಸ್ ಮಾಡಿ';
+
+  @override
+  String get consignmentErrorsMoreThanHeld =>
+      'ಇದು ಅವರ ಬಳಿ ಇರುವುದಕ್ಕಿಂತ ಹೆಚ್ಚು.';
+
+  @override
+  String get consignmentErrorsNotACustomer => 'ಗ್ರಾಹಕ ಖಾತೆ ಆಯ್ಕೆಮಾಡಿ.';
+
+  @override
+  String get consignmentErrorsDuplicateItem => 'ಅದೇ ವಸ್ತು ಎರಡು ಬಾರಿ ಇದೆ.';
+
+  @override
+  String get consignmentErrorsUnknownItem => 'ಒಂದು ವಸ್ತು ಈಗ ಇಲ್ಲ.';
 
   @override
   String get reportsParticulars => 'ವಿವರಗಳು';

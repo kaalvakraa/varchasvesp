@@ -239,6 +239,7 @@
   "navPosReturns": "Returns and exchanges",
   "navAlterations": "Alterations",
   "navTailoring": "Tailoring",
+  "navConsignment": "Consignment",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -938,6 +939,76 @@
   "tailoringErrorsFabricQtyRequired": "Enter how many metres of fabric.",
   "tailoringErrorsNoMeasurements": "Enter at least one measurement.",
   "tailoringErrorsDuplicateRate": "The same garment and process is listed twice.",
+  "consignmentTitle": "Consignment and shop-in-shop",
+  "consignmentSubtitle": "Goods kept at other stores stay yours until they sell. Send stock, take it back, and bill what their sales report says was sold.",
+  "consignmentSend": "Send goods",
+  "consignmentBillSales": "Bill their sales",
+  "consignmentTakeBack": "Take goods back",
+  "consignmentConsignee": "Consignee",
+  "consignmentHeld": "With them",
+  "consignmentValueAtCost": "Value at cost",
+  "consignmentSold": "Sold",
+  "consignmentAgeing": "Ageing",
+  "consignmentItemsAgeing": "Items past 150 days: {n}",
+  "@consignmentItemsAgeing": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "consignmentFine": "All fresh",
+  "consignmentNone": "No goods are out on consignment yet.",
+  "consignmentReconcileTitle": "Reconciliation: {name}",
+  "@consignmentReconcileTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consignmentReconcileHint": "Enter what you counted at their store. Pieces short are billed to them as sold. Goods must be billed within six months of going out.",
+  "consignmentSent": "Sent",
+  "consignmentReturned": "Taken back",
+  "consignmentCounted": "Counted",
+  "consignmentInvoiceBy": "Bill by",
+  "consignmentMismatch": "off by {n}",
+  "@consignmentMismatch": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "consignmentShortage": "Pieces short in the count: {n}",
+  "@consignmentShortage": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "consignmentShortageNarration": "Sold, as found in the stock count",
+  "consignmentBillShortage": "Bill the shortage as sold",
+  "consignmentRegister": "Movements",
+  "consignmentKindsSend": "Sent",
+  "consignmentKindsReturn": "Taken back",
+  "consignmentKindsSale": "Sold and billed",
+  "consignmentFormsSend": "Send goods on consignment",
+  "consignmentFormsReturn": "Take goods back",
+  "consignmentFormsSales": "Their sales report",
+  "consignmentFormHintsSend": "Stock moves to their store and stays in your books. Leave the rate blank to use their price list or the item's sale rate.",
+  "consignmentFormHintsReturn": "Unsold pieces come back to your main store.",
+  "consignmentFormHintsSales": "Each sales report becomes a tax invoice to them, from the stock at their store. It goes through even over their credit limit, with a warning.",
+  "consignmentAgreedRate": "Agreed rate",
+  "consignmentAddLine": "Add item",
+  "consignmentSaveSend": "Send",
+  "consignmentSaveReturn": "Take back",
+  "consignmentSaveSales": "Make the invoice",
+  "consignmentErrorsMoreThanHeld": "That is more than they hold.",
+  "consignmentErrorsNotACustomer": "Pick a customer account.",
+  "consignmentErrorsDuplicateItem": "The same item is listed twice.",
+  "consignmentErrorsUnknownItem": "One of the items no longer exists.",
   "reportsParticulars": "Particulars",
   "reportsTradingIncome": "Sales & direct income",
   "reportsTradingExpense": "Purchases & direct expenses",

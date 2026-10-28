@@ -435,6 +435,23 @@ try {
     lines: [{ garment: "Kurta", qty: 1, price: "1400", measurementId: kurtaCard.id, notes: "Customer's own silk, chikan work on yoke" }],
   });
 
+  // ---- consignment ----------------------------------------------------------------------------------------
+  step("shop-in-shop counter at a department store, on consignment");
+  const phoenix = (await post("/accounts", {
+    name: "Phoenix Mall Department Store", groupId: group("sundry_debtors"), stateCode: "27", creditDays: 30,
+    address: { line1: "Phoenix Mall, Lower Parel", city: "Mumbai", pincode: "400013" },
+  })).id;
+  await post("/consignment/send", { customerId: phoenix, date: day(5, 10), narration: "Festive counter stock", lines: [
+    { itemId: v(kurtas, "Maroon", "M").id, qty: "6", rate: "1050" }, { itemId: v(kurtas, "Mustard", "L").id, qty: "6", rate: "1050" }, { itemId: v(kurtas, "Green", "XL").id, qty: "4", rate: "1050" },
+  ] });
+  await post("/consignment/send", { customerId: phoenix, date: day(8, 1), lines: [
+    { itemId: v(shirts, "White", "M").id, qty: "8", rate: "780" }, { itemId: v(shirts, "Sky blue", "L").id, qty: "8", rate: "780" },
+  ] });
+  await post("/consignment/return", { customerId: phoenix, date: day(9, 15), narration: "Green kurtas not moving", lines: [{ itemId: v(kurtas, "Green", "XL").id, qty: "2" }] });
+  await post("/consignment/sales", { customerId: phoenix, date: day(10, 5), narration: "September sales report", lines: [
+    { itemId: v(kurtas, "Maroon", "M").id, qty: "4", rate: "1050" }, { itemId: v(kurtas, "Mustard", "L").id, qty: "3", rate: "1050" }, { itemId: v(shirts, "White", "M").id, qty: "5", rate: "780" },
+  ] });
+
   // ---- fixed assets ------------------------------------------------------------------------------------
   step("fixed assets and depreciation");
   const plant = (await post("/assets/classes", { preset: "plant_machinery" })).id;

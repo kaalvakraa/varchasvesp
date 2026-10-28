@@ -591,6 +591,40 @@ describe("made-to-order tailoring", () => {
   });
 });
 
+describe("consignment and shop-in-shop", () => {
+  it("sends goods to a consignee, takes some back, bills what they sold and reconciles what is left", async () => {
+    const setup = await get("/inventory/setup");
+    const pcs = setup.uoms.find((u: { code: string }) => u.code === "PCS").id;
+    const dupatta = (await post("/items", { name: "Silk dupatta", hsn: "6214", gstRate: "5", gstSlab: "apparel", uomId: pcs, saleRate: "1200", purchaseRate: "600" })).body.id;
+    await post("/stock-journals", { kind: "opening", date: "2026-04-01", lines: [{ itemId: dupatta, warehouseId: id.main, qty: "40", rate: "600" }] });
+    const g = (await get("/accounts/groups")) as { id: string; key: string }[];
+    const store = (await post("/accounts", { name: "Pune Department Store", groupId: g.find((x) => x.key === "sundry_debtors")!.id, stateCode: "27", creditLimit: "1000", creditControl: "block" })).body.id;
+
+    const sent = await post("/consignment/send", { customerId: store, date: "2026-05-01", lines: [{ itemId: dupatta, qty: "10", rate: "1000" }] });
+    expect(sent.status).toBe(201);
+    expect(sent.body).toMatchObject({ kind: "send", number: expect.stringMatching(/^CSN\//), value: "10000.00" });
+    const at = (await get("/inventory/setup")).warehouses.find((w: { name: string }) => w.name === "At Pune Department Store");
+    expect(at).toBeTruthy();
+
+    expect((await post("/consignment/return", { customerId: store, date: "2026-06-01", lines: [{ itemId: dupatta, qty: "11" }] })).body.error).toBe("more_than_held");
+    expect((await post("/consignment/return", { customerId: store, date: "2026-06-01", lines: [{ itemId: dupatta, qty: "2" }] })).status).toBe(201);
+    // Their sales report: billed even though they are over a blocking credit limit, because the goods are already there.
+    const sold = await post("/consignment/sales", { customerId: store, date: "2026-07-01", lines: [{ itemId: dupatta, qty: "3", rate: "1000" }] });
+    expect(sold.status).toBe(201);
+    expect(sold.body.warnings.map((w: { code: string }) => w.code)).toContain("credit_limit_exceeded");
+    const inv = await get(`/sales-invoices/${sold.body.invoiceId}`);
+    expect(inv.lines[0]).toMatchObject({ warehouseId: at.id });
+    expect(inv.total).toBe("3150.00"); // Rs 1,000 a piece, 5% slab
+
+    const r = await get(`/consignees/${store}?asOf=2026-10-20`);
+    expect(r.rows[0]).toMatchObject({ sent: "10", returned: "2", sold: "3", held: "5", difference: "0", oldestSent: "2026-05-01", invoiceBy: "2026-11-01", overdue: true });
+    expect(r.moves.map((m: { kind: string }) => m.kind)).toEqual(["sale", "return", "send"]);
+    expect((await get("/consignees?asOf=2026-10-20")).find((c: { customerId: string }) => c.customerId === store)).toMatchObject({ pieces: "5", sold: "3", ageing: 1 });
+    const notCustomer = (await post("/accounts", { name: "Some Mill", groupId: g.find((x) => x.key === "sundry_creditors")!.id, stateCode: "27" })).body.id;
+    expect((await post("/consignment/send", { customerId: notCustomer, lines: [{ itemId: dupatta, qty: "1" }] })).body.error).toBe("not_a_customer");
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");

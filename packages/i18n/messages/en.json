@@ -210,7 +210,8 @@
     "schemes": "Schemes and offers",
     "posReturns": "Returns and exchanges",
     "alterations": "Alterations",
-    "tailoring": "Tailoring"
+    "tailoring": "Tailoring",
+    "consignment": "Consignment"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -743,6 +744,60 @@
       "fabric_qty_required": "Enter how many metres of fabric.",
       "no_measurements": "Enter at least one measurement.",
       "duplicate_rate": "The same garment and process is listed twice."
+    }
+  },
+  "consignment": {
+    "title": "Consignment and shop-in-shop",
+    "subtitle": "Goods kept at other stores stay yours until they sell. Send stock, take it back, and bill what their sales report says was sold.",
+    "send": "Send goods",
+    "billSales": "Bill their sales",
+    "takeBack": "Take goods back",
+    "consignee": "Consignee",
+    "held": "With them",
+    "valueAtCost": "Value at cost",
+    "sold": "Sold",
+    "ageing": "Ageing",
+    "itemsAgeing": "Items past 150 days: {n}",
+    "fine": "All fresh",
+    "none": "No goods are out on consignment yet.",
+    "reconcileTitle": "Reconciliation: {name}",
+    "reconcileHint": "Enter what you counted at their store. Pieces short are billed to them as sold. Goods must be billed within six months of going out.",
+    "sent": "Sent",
+    "returned": "Taken back",
+    "counted": "Counted",
+    "invoiceBy": "Bill by",
+    "mismatch": "off by {n}",
+    "shortage": "Pieces short in the count: {n}",
+    "shortageNarration": "Sold, as found in the stock count",
+    "billShortage": "Bill the shortage as sold",
+    "register": "Movements",
+    "kinds": {
+      "send": "Sent",
+      "return": "Taken back",
+      "sale": "Sold and billed"
+    },
+    "forms": {
+      "send": "Send goods on consignment",
+      "return": "Take goods back",
+      "sales": "Their sales report"
+    },
+    "formHints": {
+      "send": "Stock moves to their store and stays in your books. Leave the rate blank to use their price list or the item's sale rate.",
+      "return": "Unsold pieces come back to your main store.",
+      "sales": "Each sales report becomes a tax invoice to them, from the stock at their store. It goes through even over their credit limit, with a warning."
+    },
+    "agreedRate": "Agreed rate",
+    "addLine": "Add item",
+    "save": {
+      "send": "Send",
+      "return": "Take back",
+      "sales": "Make the invoice"
+    },
+    "errors": {
+      "more_than_held": "That is more than they hold.",
+      "not_a_customer": "Pick a customer account.",
+      "duplicate_item": "The same item is listed twice.",
+      "unknown_item": "One of the items no longer exists."
     }
   },
   "reports": {

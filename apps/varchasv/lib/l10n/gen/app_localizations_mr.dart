@@ -623,6 +623,9 @@ class AppLocalizationsMr extends AppLocalizations {
   String get navTailoring => 'शिवणकाम';
 
   @override
+  String get navConsignment => 'कन्साइनमेंट';
+
+  @override
   String dashboardGreeting(String name) {
     return 'नमस्कार, $name';
   }
@@ -2113,6 +2116,146 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get tailoringErrorsDuplicateRate => 'तोच कपडा आणि काम दोनदा आहे.';
+
+  @override
+  String get consignmentTitle => 'कन्साइनमेंट आणि शॉप-इन-शॉप';
+
+  @override
+  String get consignmentSubtitle =>
+      'इतर दुकानांत ठेवलेला माल विकला जाईपर्यंत तुमचाच असतो. माल पाठवा, परत घ्या आणि त्यांच्या विक्री अहवालानुसार बिल करा.';
+
+  @override
+  String get consignmentSend => 'माल पाठवा';
+
+  @override
+  String get consignmentBillSales => 'त्यांच्या विक्रीचे बिल';
+
+  @override
+  String get consignmentTakeBack => 'माल परत घ्या';
+
+  @override
+  String get consignmentConsignee => 'कन्साइनी';
+
+  @override
+  String get consignmentHeld => 'त्यांच्याकडे';
+
+  @override
+  String get consignmentValueAtCost => 'खर्चानुसार मूल्य';
+
+  @override
+  String get consignmentSold => 'विकले';
+
+  @override
+  String get consignmentAgeing => 'जुना माल';
+
+  @override
+  String consignmentItemsAgeing(String n) {
+    return '150 दिवसांपेक्षा जुन्या वस्तू: $n';
+  }
+
+  @override
+  String get consignmentFine => 'सर्व नवीन';
+
+  @override
+  String get consignmentNone => 'अद्याप कोणताही माल कन्साइनमेंटवर नाही.';
+
+  @override
+  String consignmentReconcileTitle(String name) {
+    return 'जुळवणी: $name';
+  }
+
+  @override
+  String get consignmentReconcileHint =>
+      'त्यांच्या दुकानात मोजलेली संख्या भरा. कमी भरलेले पीस विकले म्हणून त्यांना बिल केले जातील. माल पाठवल्यापासून सहा महिन्यांत बिल करणे आवश्यक आहे.';
+
+  @override
+  String get consignmentSent => 'पाठवले';
+
+  @override
+  String get consignmentReturned => 'परत आले';
+
+  @override
+  String get consignmentCounted => 'मोजणी';
+
+  @override
+  String get consignmentInvoiceBy => 'बिलाची अंतिम तारीख';
+
+  @override
+  String consignmentMismatch(String n) {
+    return '$n चा फरक';
+  }
+
+  @override
+  String consignmentShortage(String n) {
+    return 'मोजणीत कमी पीस: $n';
+  }
+
+  @override
+  String get consignmentShortageNarration => 'स्टॉक मोजणीत विकलेले आढळले';
+
+  @override
+  String get consignmentBillShortage => 'कमतरता विकली म्हणून बिल करा';
+
+  @override
+  String get consignmentRegister => 'हालचाली';
+
+  @override
+  String get consignmentKindsSend => 'पाठवले';
+
+  @override
+  String get consignmentKindsReturn => 'परत आले';
+
+  @override
+  String get consignmentKindsSale => 'विकले आणि बिल झाले';
+
+  @override
+  String get consignmentFormsSend => 'कन्साइनमेंटवर माल पाठवा';
+
+  @override
+  String get consignmentFormsReturn => 'माल परत घ्या';
+
+  @override
+  String get consignmentFormsSales => 'त्यांचा विक्री अहवाल';
+
+  @override
+  String get consignmentFormHintsSend =>
+      'माल त्यांच्या दुकानात जातो आणि तुमच्या हिशोबात राहतो. दर रिकामा ठेवल्यास त्यांची किंमत यादी किंवा वस्तूचा विक्री दर लागेल.';
+
+  @override
+  String get consignmentFormHintsReturn =>
+      'न विकलेले पीस तुमच्या मुख्य गोदामात परत येतात.';
+
+  @override
+  String get consignmentFormHintsSales =>
+      'प्रत्येक विक्री अहवाल त्यांच्या दुकानातील मालातून त्यांच्या नावे कर बीजक बनतो. क्रेडिट मर्यादा ओलांडली तरी इशाऱ्यासह बनतो.';
+
+  @override
+  String get consignmentAgreedRate => 'ठरलेला दर';
+
+  @override
+  String get consignmentAddLine => 'वस्तू जोडा';
+
+  @override
+  String get consignmentSaveSend => 'पाठवा';
+
+  @override
+  String get consignmentSaveReturn => 'परत घ्या';
+
+  @override
+  String get consignmentSaveSales => 'बीजक बनवा';
+
+  @override
+  String get consignmentErrorsMoreThanHeld =>
+      'हे त्यांच्याकडील मालापेक्षा जास्त आहे.';
+
+  @override
+  String get consignmentErrorsNotACustomer => 'ग्राहक खाते निवडा.';
+
+  @override
+  String get consignmentErrorsDuplicateItem => 'तीच वस्तू दोनदा आहे.';
+
+  @override
+  String get consignmentErrorsUnknownItem => 'एक वस्तू आता अस्तित्वात नाही.';
 
   @override
   String get reportsParticulars => 'तपशील';

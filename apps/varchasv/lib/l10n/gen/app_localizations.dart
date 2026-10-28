@@ -1300,6 +1300,12 @@ abstract class AppLocalizations {
   /// **'Tailoring'**
   String get navTailoring;
 
+  /// No description provided for @navConsignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Consignment'**
+  String get navConsignment;
+
   /// No description provided for @dashboardGreeting.
   ///
   /// In en, this message translates to:
@@ -4005,6 +4011,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The same garment and process is listed twice.'**
   String get tailoringErrorsDuplicateRate;
+
+  /// No description provided for @consignmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consignment and shop-in-shop'**
+  String get consignmentTitle;
+
+  /// No description provided for @consignmentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods kept at other stores stay yours until they sell. Send stock, take it back, and bill what their sales report says was sold.'**
+  String get consignmentSubtitle;
+
+  /// No description provided for @consignmentSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send goods'**
+  String get consignmentSend;
+
+  /// No description provided for @consignmentBillSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill their sales'**
+  String get consignmentBillSales;
+
+  /// No description provided for @consignmentTakeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Take goods back'**
+  String get consignmentTakeBack;
+
+  /// No description provided for @consignmentConsignee.
+  ///
+  /// In en, this message translates to:
+  /// **'Consignee'**
+  String get consignmentConsignee;
+
+  /// No description provided for @consignmentHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'With them'**
+  String get consignmentHeld;
+
+  /// No description provided for @consignmentValueAtCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Value at cost'**
+  String get consignmentValueAtCost;
+
+  /// No description provided for @consignmentSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get consignmentSold;
+
+  /// No description provided for @consignmentAgeing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ageing'**
+  String get consignmentAgeing;
+
+  /// No description provided for @consignmentItemsAgeing.
+  ///
+  /// In en, this message translates to:
+  /// **'Items past 150 days: {n}'**
+  String consignmentItemsAgeing(String n);
+
+  /// No description provided for @consignmentFine.
+  ///
+  /// In en, this message translates to:
+  /// **'All fresh'**
+  String get consignmentFine;
+
+  /// No description provided for @consignmentNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No goods are out on consignment yet.'**
+  String get consignmentNone;
+
+  /// No description provided for @consignmentReconcileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation: {name}'**
+  String consignmentReconcileTitle(String name);
+
+  /// No description provided for @consignmentReconcileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter what you counted at their store. Pieces short are billed to them as sold. Goods must be billed within six months of going out.'**
+  String get consignmentReconcileHint;
+
+  /// No description provided for @consignmentSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get consignmentSent;
+
+  /// No description provided for @consignmentReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken back'**
+  String get consignmentReturned;
+
+  /// No description provided for @consignmentCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get consignmentCounted;
+
+  /// No description provided for @consignmentInvoiceBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill by'**
+  String get consignmentInvoiceBy;
+
+  /// No description provided for @consignmentMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'off by {n}'**
+  String consignmentMismatch(String n);
+
+  /// No description provided for @consignmentShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces short in the count: {n}'**
+  String consignmentShortage(String n);
+
+  /// No description provided for @consignmentShortageNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold, as found in the stock count'**
+  String get consignmentShortageNarration;
+
+  /// No description provided for @consignmentBillShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill the shortage as sold'**
+  String get consignmentBillShortage;
+
+  /// No description provided for @consignmentRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements'**
+  String get consignmentRegister;
+
+  /// No description provided for @consignmentKindsSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get consignmentKindsSend;
+
+  /// No description provided for @consignmentKindsReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken back'**
+  String get consignmentKindsReturn;
+
+  /// No description provided for @consignmentKindsSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold and billed'**
+  String get consignmentKindsSale;
+
+  /// No description provided for @consignmentFormsSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send goods on consignment'**
+  String get consignmentFormsSend;
+
+  /// No description provided for @consignmentFormsReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Take goods back'**
+  String get consignmentFormsReturn;
+
+  /// No description provided for @consignmentFormsSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Their sales report'**
+  String get consignmentFormsSales;
+
+  /// No description provided for @consignmentFormHintsSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock moves to their store and stays in your books. Leave the rate blank to use their price list or the item\'s sale rate.'**
+  String get consignmentFormHintsSend;
+
+  /// No description provided for @consignmentFormHintsReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsold pieces come back to your main store.'**
+  String get consignmentFormHintsReturn;
+
+  /// No description provided for @consignmentFormHintsSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Each sales report becomes a tax invoice to them, from the stock at their store. It goes through even over their credit limit, with a warning.'**
+  String get consignmentFormHintsSales;
+
+  /// No description provided for @consignmentAgreedRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed rate'**
+  String get consignmentAgreedRate;
+
+  /// No description provided for @consignmentAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get consignmentAddLine;
+
+  /// No description provided for @consignmentSaveSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get consignmentSaveSend;
+
+  /// No description provided for @consignmentSaveReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back'**
+  String get consignmentSaveReturn;
+
+  /// No description provided for @consignmentSaveSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the invoice'**
+  String get consignmentSaveSales;
+
+  /// No description provided for @consignmentErrorsMoreThanHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'That is more than they hold.'**
+  String get consignmentErrorsMoreThanHeld;
+
+  /// No description provided for @consignmentErrorsNotACustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a customer account.'**
+  String get consignmentErrorsNotACustomer;
+
+  /// No description provided for @consignmentErrorsDuplicateItem.
+  ///
+  /// In en, this message translates to:
+  /// **'The same item is listed twice.'**
+  String get consignmentErrorsDuplicateItem;
+
+  /// No description provided for @consignmentErrorsUnknownItem.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the items no longer exists.'**
+  String get consignmentErrorsUnknownItem;
 
   /// No description provided for @reportsParticulars.
   ///

@@ -625,6 +625,9 @@ class AppLocalizationsGu extends AppLocalizations {
   String get navTailoring => 'સિલાઈ';
 
   @override
+  String get navConsignment => 'કન્સાઇનમેન્ટ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'નમસ્તે, $name';
   }
@@ -2114,6 +2117,146 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get tailoringErrorsDuplicateRate => 'એ જ કપડું અને કામ બે વાર છે.';
+
+  @override
+  String get consignmentTitle => 'કન્સાઇનમેન્ટ અને શૉપ-ઇન-શૉપ';
+
+  @override
+  String get consignmentSubtitle =>
+      'બીજી દુકાનોમાં રાખેલો માલ વેચાય ત્યાં સુધી તમારો રહે છે. માલ મોકલો, પાછો લો અને તેમના વેચાણ રિપોર્ટ મુજબ બિલ બનાવો.';
+
+  @override
+  String get consignmentSend => 'માલ મોકલો';
+
+  @override
+  String get consignmentBillSales => 'તેમના વેચાણનું બિલ';
+
+  @override
+  String get consignmentTakeBack => 'માલ પાછો લો';
+
+  @override
+  String get consignmentConsignee => 'કન્સાઇની';
+
+  @override
+  String get consignmentHeld => 'તેમની પાસે';
+
+  @override
+  String get consignmentValueAtCost => 'પડતર મૂલ્ય';
+
+  @override
+  String get consignmentSold => 'વેચાયું';
+
+  @override
+  String get consignmentAgeing => 'જૂનો માલ';
+
+  @override
+  String consignmentItemsAgeing(String n) {
+    return '150 દિવસથી જૂની વસ્તુઓ: $n';
+  }
+
+  @override
+  String get consignmentFine => 'બધું નવું';
+
+  @override
+  String get consignmentNone => 'હજી કોઈ માલ કન્સાઇનમેન્ટ પર નથી.';
+
+  @override
+  String consignmentReconcileTitle(String name) {
+    return 'મેળવણી: $name';
+  }
+
+  @override
+  String get consignmentReconcileHint =>
+      'તેમની દુકાને ગણેલી સંખ્યા ભરો. ઓછા પડેલા પીસ વેચાયેલા ગણી તેમને બિલ થશે. માલ મોકલ્યાના છ મહિનામાં બિલ કરવું જરૂરી છે.';
+
+  @override
+  String get consignmentSent => 'મોકલ્યું';
+
+  @override
+  String get consignmentReturned => 'પાછું આવ્યું';
+
+  @override
+  String get consignmentCounted => 'ગણતરી';
+
+  @override
+  String get consignmentInvoiceBy => 'બિલની અંતિમ તારીખ';
+
+  @override
+  String consignmentMismatch(String n) {
+    return '$n નો તફાવત';
+  }
+
+  @override
+  String consignmentShortage(String n) {
+    return 'ગણતરીમાં ઓછા પીસ: $n';
+  }
+
+  @override
+  String get consignmentShortageNarration => 'સ્ટૉક ગણતરીમાં વેચાયેલું મળ્યું';
+
+  @override
+  String get consignmentBillShortage => 'ઘટને વેચાણ ગણી બિલ કરો';
+
+  @override
+  String get consignmentRegister => 'હેરફેર';
+
+  @override
+  String get consignmentKindsSend => 'મોકલ્યું';
+
+  @override
+  String get consignmentKindsReturn => 'પાછું આવ્યું';
+
+  @override
+  String get consignmentKindsSale => 'વેચાયું અને બિલ થયું';
+
+  @override
+  String get consignmentFormsSend => 'કન્સાઇનમેન્ટ પર માલ મોકલો';
+
+  @override
+  String get consignmentFormsReturn => 'માલ પાછો લો';
+
+  @override
+  String get consignmentFormsSales => 'તેમનો વેચાણ રિપોર્ટ';
+
+  @override
+  String get consignmentFormHintsSend =>
+      'માલ તેમની દુકાને જાય છે અને તમારા ચોપડે રહે છે. દર ખાલી રાખશો તો તેમની ભાવ યાદી અથવા વસ્તુનો વેચાણ દર લાગશે.';
+
+  @override
+  String get consignmentFormHintsReturn =>
+      'ન વેચાયેલા પીસ તમારા મુખ્ય ગોદામમાં પાછા આવે છે.';
+
+  @override
+  String get consignmentFormHintsSales =>
+      'દરેક વેચાણ રિપોર્ટ તેમની દુકાનના માલમાંથી તેમના નામે ટૅક્સ ઇન્વૉઇસ બને છે. ક્રેડિટ મર્યાદા વટાવે તો પણ ચેતવણી સાથે બને છે.';
+
+  @override
+  String get consignmentAgreedRate => 'નક્કી દર';
+
+  @override
+  String get consignmentAddLine => 'વસ્તુ ઉમેરો';
+
+  @override
+  String get consignmentSaveSend => 'મોકલો';
+
+  @override
+  String get consignmentSaveReturn => 'પાછું લો';
+
+  @override
+  String get consignmentSaveSales => 'ઇન્વૉઇસ બનાવો';
+
+  @override
+  String get consignmentErrorsMoreThanHeld =>
+      'આ તેમની પાસેના માલ કરતાં વધુ છે.';
+
+  @override
+  String get consignmentErrorsNotACustomer => 'ગ્રાહક ખાતું પસંદ કરો.';
+
+  @override
+  String get consignmentErrorsDuplicateItem => 'એક જ વસ્તુ બે વાર છે.';
+
+  @override
+  String get consignmentErrorsUnknownItem => 'એક વસ્તુ હવે અસ્તિત્વમાં નથી.';
 
   @override
   String get reportsParticulars => 'વિગત';

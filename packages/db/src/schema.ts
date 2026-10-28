@@ -329,6 +329,8 @@ export const warehouses = pgTable("warehouses", {
   archived: boolean("archived").notNull().default(false),
   /** Stock lying with a job worker (still ours) sits in a warehouse of its own. */
   jobWorkerId: uuid("job_worker_id"),
+  /** Stock on consignment with a customer (sale or return, or our counter in their store): still ours. */
+  consigneeId: uuid("consignee_id"),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("warehouses_company_name").on(t.companyId, sql`lower(${t.name})`)]);
 
@@ -1543,6 +1545,27 @@ export const tailoringOrders = pgTable("tailoring_orders", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("tailoring_orders_number").on(t.companyId, t.number), index("tailoring_orders_status").on(t.companyId, t.status)]);
 
+/**
+ * Consignment register: goods sent to a consignee's location on a Rule 55 challan, goods taken back, and
+ * what the consignee reports sold (billed on a tax invoice from their location).
+ */
+export const consignmentMoves = pgTable("consignment_moves", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  kind: varchar("kind", { length: 8 }).notNull(), // send | return | sale
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  lines: jsonb("lines").$type<{ itemId: string; name: string; qty: string; rate: string }[]>().notNull(),
+  value: moneyCol("value").notNull(),
+  stockJournalId: uuid("stock_journal_id").references(() => stockJournals.id),
+  invoiceId: uuid("invoice_id").references(() => salesInvoices.id),
+  narration: text("narration"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("consignment_moves_customer").on(t.companyId, t.customerId, t.date)]);
+
 export const loyaltyMembers = pgTable("loyalty_members", {
   id: id(),
   tenantId: tenantId(),
@@ -2205,7 +2228,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
+  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

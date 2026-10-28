@@ -625,6 +625,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get navTailoring => 'सिलाई';
 
   @override
+  String get navConsignment => 'कंसाइनमेंट';
+
+  @override
   String dashboardGreeting(String name) {
     return 'नमस्ते, $name';
   }
@@ -2114,6 +2117,146 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get tailoringErrorsDuplicateRate => 'एक ही कपड़ा और काम दो बार है।';
+
+  @override
+  String get consignmentTitle => 'कंसाइनमेंट और शॉप-इन-शॉप';
+
+  @override
+  String get consignmentSubtitle =>
+      'दूसरी दुकानों पर रखा माल बिकने तक आपका रहता है। माल भेजें, वापस लें, और उनकी बिक्री रिपोर्ट के अनुसार बिल बनाएँ।';
+
+  @override
+  String get consignmentSend => 'माल भेजें';
+
+  @override
+  String get consignmentBillSales => 'उनकी बिक्री का बिल';
+
+  @override
+  String get consignmentTakeBack => 'माल वापस लें';
+
+  @override
+  String get consignmentConsignee => 'कंसाइनी';
+
+  @override
+  String get consignmentHeld => 'उनके पास';
+
+  @override
+  String get consignmentValueAtCost => 'लागत पर मूल्य';
+
+  @override
+  String get consignmentSold => 'बिका';
+
+  @override
+  String get consignmentAgeing => 'पुराना माल';
+
+  @override
+  String consignmentItemsAgeing(String n) {
+    return '150 दिन से पुराने आइटम: $n';
+  }
+
+  @override
+  String get consignmentFine => 'सब नया';
+
+  @override
+  String get consignmentNone => 'अभी कोई माल कंसाइनमेंट पर नहीं है।';
+
+  @override
+  String consignmentReconcileTitle(String name) {
+    return 'मिलान: $name';
+  }
+
+  @override
+  String get consignmentReconcileHint =>
+      'उनकी दुकान पर गिनी संख्या भरें। कम निकले पीस उन्हें बिके मानकर बिल होंगे। माल भेजने के छह महीने के भीतर बिल बनाना ज़रूरी है।';
+
+  @override
+  String get consignmentSent => 'भेजा';
+
+  @override
+  String get consignmentReturned => 'वापस आया';
+
+  @override
+  String get consignmentCounted => 'गिनती';
+
+  @override
+  String get consignmentInvoiceBy => 'बिल की अंतिम तिथि';
+
+  @override
+  String consignmentMismatch(String n) {
+    return '$n का अंतर';
+  }
+
+  @override
+  String consignmentShortage(String n) {
+    return 'गिनती में कम पीस: $n';
+  }
+
+  @override
+  String get consignmentShortageNarration => 'स्टॉक गिनती में बिका पाया गया';
+
+  @override
+  String get consignmentBillShortage => 'कमी को बिका मानकर बिल करें';
+
+  @override
+  String get consignmentRegister => 'आवाजाही';
+
+  @override
+  String get consignmentKindsSend => 'भेजा';
+
+  @override
+  String get consignmentKindsReturn => 'वापस आया';
+
+  @override
+  String get consignmentKindsSale => 'बिका और बिल हुआ';
+
+  @override
+  String get consignmentFormsSend => 'कंसाइनमेंट पर माल भेजें';
+
+  @override
+  String get consignmentFormsReturn => 'माल वापस लें';
+
+  @override
+  String get consignmentFormsSales => 'उनकी बिक्री रिपोर्ट';
+
+  @override
+  String get consignmentFormHintsSend =>
+      'माल उनकी दुकान में जाता है और आपकी किताबों में रहता है। दर खाली छोड़ें तो उनकी मूल्य सूची या आइटम की बिक्री दर लगेगी।';
+
+  @override
+  String get consignmentFormHintsReturn =>
+      'न बिके पीस आपके मुख्य गोदाम में लौटते हैं।';
+
+  @override
+  String get consignmentFormHintsSales =>
+      'हर बिक्री रिपोर्ट उनकी दुकान के माल से उनके नाम टैक्स इनवॉइस बनती है। क्रेडिट सीमा पार होने पर भी चेतावनी के साथ बनती है।';
+
+  @override
+  String get consignmentAgreedRate => 'तय दर';
+
+  @override
+  String get consignmentAddLine => 'आइटम जोड़ें';
+
+  @override
+  String get consignmentSaveSend => 'भेजें';
+
+  @override
+  String get consignmentSaveReturn => 'वापस लें';
+
+  @override
+  String get consignmentSaveSales => 'इनवॉइस बनाएँ';
+
+  @override
+  String get consignmentErrorsMoreThanHeld =>
+      'यह उनके पास मौजूद माल से ज़्यादा है।';
+
+  @override
+  String get consignmentErrorsNotACustomer => 'ग्राहक खाता चुनें।';
+
+  @override
+  String get consignmentErrorsDuplicateItem => 'एक ही आइटम दो बार है।';
+
+  @override
+  String get consignmentErrorsUnknownItem => 'एक आइटम अब मौजूद नहीं है।';
 
   @override
   String get reportsParticulars => 'विवरण';

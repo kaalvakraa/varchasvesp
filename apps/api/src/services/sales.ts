@@ -462,7 +462,9 @@ export async function pendingApprovals(tx: Tx, companyId: string, today: string)
 export interface InvoiceInput extends SalesPeople {
   companyId?: string | undefined; branchId?: string | undefined; customerId: string; orderId?: string | undefined; quotationId?: string | undefined; projectId?: string | undefined;
   date: string; dueOn?: string | undefined; supply?: SupplyOptions | undefined; shippingAddress?: { line1?: string | undefined; city?: string | undefined; pincode?: string | undefined; stateCode?: string | undefined } | undefined;
-  narration?: string | undefined; overrideCredit?: boolean | undefined;
+  narration?: string | undefined;
+  /** An owner or admin letting a sale through a credit block; "warn" for goods already with the customer (consignment sold). */
+  overrideCredit?: boolean | "warn" | undefined;
   lines: (PriceLine & { deliveryLineId?: string | undefined; orderLineId?: string | undefined; warehouseId?: string | undefined; batchNo?: string | undefined })[];
 }
 

@@ -78,8 +78,12 @@ Status key: [ ] to do, [~] in progress, [x] done.
       given to a karigar and marked done (outside labour credited then), ready when all are done; the
       tailoring bill is a counter bill for stitching and fabric with the advance taken off. The board
       flags trials due, deliveries today and overdue orders.
-- [ ] B6 Shop-in-shop and consignment: consignee locations, sales reports from consignee,
-      invoicing on sale, reconciliation.
+- [x] B6 Shop-in-shop and consignment: each consignee customer gets its own store ("At <name>"),
+      so goods sent stay in your stock and books; take-backs return them to the main store. Their
+      sales report becomes a tax invoice from that store at the agreed rate (input, price list or
+      sale rate), and goes through over a credit limit with a warning. Reconciliation per item:
+      sent, taken back, sold, with them, any mismatch, the oldest pieces out (first in, first out)
+      with a bill-by date six months on, flagged after 150 days; a stock count bills the shortage.
 - [ ] B7 Image catalogue: photos per style and colour, share on WhatsApp, party-wise selection,
       PDF export.
 - [ ] B8 Counter extras: bill hold, salesman tagging at billing, rate-discount lock, footfall,

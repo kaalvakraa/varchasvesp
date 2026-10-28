@@ -49,6 +49,7 @@ showroom in Dadar, Mumbai. It has:
   - a planned production order for 200 mustard kurtas;
   - an open fabric purchase order, an open sales order and a proforma with an advance;
   - kurtas out on approval with Mumbai Fashion House, partly returned;
+  - a shop-in-shop counter at Phoenix Mall on consignment, with kurtas past 150 days;
   - a pending leave request;
   - a submitted expense claim and a draft one;
   - three unmatched bank lines;
@@ -110,6 +111,8 @@ follows the real rules and says on screen that it is simulated.
 | Generate an e-invoice, then an e-way bill | IRN and signed QR on the print. Cancelling works only within 24 hours, and in order: e-way bill first, then IRN, then the invoice. |
 | Credit note for part of an invoice | Stock comes back and the customer's balance drops. You can't return more than was sold. |
 | *Reports → Receivables* | Ageing buckets. Overdue invoices match the dashboard's warning. |
+| *Sales → Consignment*: open Phoenix Mall Department Store | Sent, taken back, sold and with them per item; the May kurtas show red with a bill-by date six months after they went out. |
+| Enter a count lower than "With them" and bill the shortage | An invoice for the short pieces at the agreed rate, from the stock at their store. Taking back more than they hold is refused. |
 
 ### Purchasing and inventory
 

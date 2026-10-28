@@ -626,6 +626,9 @@ class AppLocalizationsOr extends AppLocalizations {
   String get navTailoring => 'ସିଲେଇ';
 
   @override
+  String get navConsignment => 'କନସାଇନମେଣ୍ଟ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'ନମସ୍କାର, $name';
   }
@@ -2112,6 +2115,146 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get tailoringErrorsDuplicateRate => 'ସମାନ ପୋଷାକ ଓ କାମ ଦୁଇଥର ଅଛି।';
+
+  @override
+  String get consignmentTitle => 'କନସାଇନମେଣ୍ଟ ଓ ଶପ-ଇନ-ଶପ';
+
+  @override
+  String get consignmentSubtitle =>
+      'ଅନ୍ୟ ଦୋକାନରେ ରଖାଯାଇଥିବା ମାଲ ବିକ୍ରି ନହେବା ପର୍ଯ୍ୟନ୍ତ ଆପଣଙ୍କର। ମାଲ ପଠାନ୍ତୁ, ଫେରାଇ ନିଅନ୍ତୁ ଏବଂ ସେମାନଙ୍କ ବିକ୍ରି ରିପୋର୍ଟ ଅନୁସାରେ ବିଲ କରନ୍ତୁ।';
+
+  @override
+  String get consignmentSend => 'ମାଲ ପଠାନ୍ତୁ';
+
+  @override
+  String get consignmentBillSales => 'ସେମାନଙ୍କ ବିକ୍ରିର ବିଲ';
+
+  @override
+  String get consignmentTakeBack => 'ମାଲ ଫେରାଇ ନିଅନ୍ତୁ';
+
+  @override
+  String get consignmentConsignee => 'କନସାଇନି';
+
+  @override
+  String get consignmentHeld => 'ସେମାନଙ୍କ ପାଖରେ';
+
+  @override
+  String get consignmentValueAtCost => 'ଖର୍ଚ୍ଚ ମୂଲ୍ୟ';
+
+  @override
+  String get consignmentSold => 'ବିକ୍ରି';
+
+  @override
+  String get consignmentAgeing => 'ପୁରୁଣା ମାଲ';
+
+  @override
+  String consignmentItemsAgeing(String n) {
+    return '150 ଦିନରୁ ପୁରୁଣା ସାମଗ୍ରୀ: $n';
+  }
+
+  @override
+  String get consignmentFine => 'ସବୁ ନୂଆ';
+
+  @override
+  String get consignmentNone => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ମାଲ କନସାଇନମେଣ୍ଟରେ ନାହିଁ।';
+
+  @override
+  String consignmentReconcileTitle(String name) {
+    return 'ମିଳାନ: $name';
+  }
+
+  @override
+  String get consignmentReconcileHint =>
+      'ସେମାନଙ୍କ ଦୋକାନରେ ଗଣିଥିବା ସଂଖ୍ୟା ଦିଅନ୍ତୁ। କମ୍ ପଡ଼ିଥିବା ପିସ ବିକ୍ରି ବୋଲି ଧରି ସେମାନଙ୍କୁ ବିଲ ହେବ। ମାଲ ପଠାଇବାର ଛଅ ମାସ ମଧ୍ୟରେ ବିଲ କରିବା ଆବଶ୍ୟକ।';
+
+  @override
+  String get consignmentSent => 'ପଠାଯାଇଛି';
+
+  @override
+  String get consignmentReturned => 'ଫେରିଛି';
+
+  @override
+  String get consignmentCounted => 'ଗଣନା';
+
+  @override
+  String get consignmentInvoiceBy => 'ବିଲର ଶେଷ ତାରିଖ';
+
+  @override
+  String consignmentMismatch(String n) {
+    return '$n ପାର୍ଥକ୍ୟ';
+  }
+
+  @override
+  String consignmentShortage(String n) {
+    return 'ଗଣନାରେ କମ୍ ପିସ: $n';
+  }
+
+  @override
+  String get consignmentShortageNarration => 'ଷ୍ଟକ ଗଣନାରେ ବିକ୍ରି ମିଳିଲା';
+
+  @override
+  String get consignmentBillShortage => 'ଅଭାବକୁ ବିକ୍ରି ଧରି ବିଲ କରନ୍ତୁ';
+
+  @override
+  String get consignmentRegister => 'ଗତିବିଧି';
+
+  @override
+  String get consignmentKindsSend => 'ପଠାଯାଇଛି';
+
+  @override
+  String get consignmentKindsReturn => 'ଫେରିଛି';
+
+  @override
+  String get consignmentKindsSale => 'ବିକ୍ରି ଓ ବିଲ ହେଲା';
+
+  @override
+  String get consignmentFormsSend => 'କନସାଇନମେଣ୍ଟରେ ମାଲ ପଠାନ୍ତୁ';
+
+  @override
+  String get consignmentFormsReturn => 'ମାଲ ଫେରାଇ ନିଅନ୍ତୁ';
+
+  @override
+  String get consignmentFormsSales => 'ସେମାନଙ୍କ ବିକ୍ରି ରିପୋର୍ଟ';
+
+  @override
+  String get consignmentFormHintsSend =>
+      'ମାଲ ସେମାନଙ୍କ ଦୋକାନକୁ ଯାଏ ଏବଂ ଆପଣଙ୍କ ହିସାବରେ ରହେ। ଦର ଖାଲି ରଖିଲେ ସେମାନଙ୍କ ମୂଲ୍ୟ ତାଲିକା ବା ସାମଗ୍ରୀର ବିକ୍ରି ଦର ଲାଗିବ।';
+
+  @override
+  String get consignmentFormHintsReturn =>
+      'ବିକ୍ରି ନହୋଇଥିବା ପିସ ଆପଣଙ୍କ ମୁଖ୍ୟ ଗୋଦାମକୁ ଫେରେ।';
+
+  @override
+  String get consignmentFormHintsSales =>
+      'ପ୍ରତ୍ୟେକ ବିକ୍ରି ରିପୋର୍ଟ ସେମାନଙ୍କ ଦୋକାନର ମାଲରୁ ସେମାନଙ୍କ ନାମରେ ଟିକସ ଇନଭଏସ ହୁଏ। କ୍ରେଡିଟ ସୀମା ପାର ହେଲେ ମଧ୍ୟ ଚେତାବନୀ ସହ ହୁଏ।';
+
+  @override
+  String get consignmentAgreedRate => 'ସ୍ଥିର ଦର';
+
+  @override
+  String get consignmentAddLine => 'ସାମଗ୍ରୀ ଯୋଡ଼ନ୍ତୁ';
+
+  @override
+  String get consignmentSaveSend => 'ପଠାନ୍ତୁ';
+
+  @override
+  String get consignmentSaveReturn => 'ଫେରାଇ ନିଅନ୍ତୁ';
+
+  @override
+  String get consignmentSaveSales => 'ଇନଭଏସ ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get consignmentErrorsMoreThanHeld =>
+      'ଏହା ସେମାନଙ୍କ ପାଖରେ ଥିବା ମାଲଠାରୁ ଅଧିକ।';
+
+  @override
+  String get consignmentErrorsNotACustomer => 'ଗ୍ରାହକ ଖାତା ବାଛନ୍ତୁ।';
+
+  @override
+  String get consignmentErrorsDuplicateItem => 'ସମାନ ସାମଗ୍ରୀ ଦୁଇଥର ଅଛି।';
+
+  @override
+  String get consignmentErrorsUnknownItem => 'ଗୋଟିଏ ସାମଗ୍ରୀ ଆଉ ନାହିଁ।';
 
   @override
   String get reportsParticulars => 'ବିବରଣୀ';

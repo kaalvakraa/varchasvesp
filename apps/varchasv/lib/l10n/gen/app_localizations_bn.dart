@@ -625,6 +625,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get navTailoring => 'দর্জির কাজ';
 
   @override
+  String get navConsignment => 'কনসাইনমেন্ট';
+
+  @override
   String dashboardGreeting(String name) {
     return 'নমস্কার, $name';
   }
@@ -2108,6 +2111,146 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get tailoringErrorsDuplicateRate => 'একই পোশাক ও কাজ দুবার আছে।';
+
+  @override
+  String get consignmentTitle => 'কনসাইনমেন্ট ও শপ-ইন-শপ';
+
+  @override
+  String get consignmentSubtitle =>
+      'অন্য দোকানে রাখা মাল বিক্রি না হওয়া পর্যন্ত আপনার থাকে। মাল পাঠান, ফেরত নিন এবং তাদের বিক্রির রিপোর্ট অনুযায়ী বিল করুন।';
+
+  @override
+  String get consignmentSend => 'মাল পাঠান';
+
+  @override
+  String get consignmentBillSales => 'তাদের বিক্রির বিল';
+
+  @override
+  String get consignmentTakeBack => 'মাল ফেরত নিন';
+
+  @override
+  String get consignmentConsignee => 'কনসাইনি';
+
+  @override
+  String get consignmentHeld => 'তাদের কাছে';
+
+  @override
+  String get consignmentValueAtCost => 'খরচ অনুযায়ী মূল্য';
+
+  @override
+  String get consignmentSold => 'বিক্রি';
+
+  @override
+  String get consignmentAgeing => 'পুরনো মাল';
+
+  @override
+  String consignmentItemsAgeing(String n) {
+    return '150 দিনের বেশি পুরনো আইটেম: $n';
+  }
+
+  @override
+  String get consignmentFine => 'সব নতুন';
+
+  @override
+  String get consignmentNone => 'এখনও কোনো মাল কনসাইনমেন্টে নেই।';
+
+  @override
+  String consignmentReconcileTitle(String name) {
+    return 'মিলান: $name';
+  }
+
+  @override
+  String get consignmentReconcileHint =>
+      'তাদের দোকানে গোনা সংখ্যা লিখুন। কম পড়া পিস বিক্রি ধরে তাদের বিল করা হবে। মাল পাঠানোর ছয় মাসের মধ্যে বিল করতে হবে।';
+
+  @override
+  String get consignmentSent => 'পাঠানো';
+
+  @override
+  String get consignmentReturned => 'ফেরত এসেছে';
+
+  @override
+  String get consignmentCounted => 'গোনা';
+
+  @override
+  String get consignmentInvoiceBy => 'বিলের শেষ তারিখ';
+
+  @override
+  String consignmentMismatch(String n) {
+    return '$n পার্থক্য';
+  }
+
+  @override
+  String consignmentShortage(String n) {
+    return 'গোনায় কম পিস: $n';
+  }
+
+  @override
+  String get consignmentShortageNarration => 'স্টক গোনায় বিক্রি পাওয়া গেছে';
+
+  @override
+  String get consignmentBillShortage => 'ঘাটতি বিক্রি ধরে বিল করুন';
+
+  @override
+  String get consignmentRegister => 'চলাচল';
+
+  @override
+  String get consignmentKindsSend => 'পাঠানো';
+
+  @override
+  String get consignmentKindsReturn => 'ফেরত এসেছে';
+
+  @override
+  String get consignmentKindsSale => 'বিক্রি ও বিল হয়েছে';
+
+  @override
+  String get consignmentFormsSend => 'কনসাইনমেন্টে মাল পাঠান';
+
+  @override
+  String get consignmentFormsReturn => 'মাল ফেরত নিন';
+
+  @override
+  String get consignmentFormsSales => 'তাদের বিক্রির রিপোর্ট';
+
+  @override
+  String get consignmentFormHintsSend =>
+      'মাল তাদের দোকানে যায় এবং আপনার হিসাবে থাকে। দর ফাঁকা রাখলে তাদের মূল্য তালিকা বা আইটেমের বিক্রয় দর লাগবে।';
+
+  @override
+  String get consignmentFormHintsReturn =>
+      'অবিক্রীত পিস আপনার মূল গুদামে ফেরে।';
+
+  @override
+  String get consignmentFormHintsSales =>
+      'প্রতিটি বিক্রির রিপোর্ট তাদের দোকানের মাল থেকে তাদের নামে ট্যাক্স ইনভয়েস হয়। ক্রেডিট সীমা ছাড়ালেও সতর্কতাসহ হয়।';
+
+  @override
+  String get consignmentAgreedRate => 'নির্ধারিত দর';
+
+  @override
+  String get consignmentAddLine => 'আইটেম যোগ করুন';
+
+  @override
+  String get consignmentSaveSend => 'পাঠান';
+
+  @override
+  String get consignmentSaveReturn => 'ফেরত নিন';
+
+  @override
+  String get consignmentSaveSales => 'ইনভয়েস তৈরি করুন';
+
+  @override
+  String get consignmentErrorsMoreThanHeld =>
+      'এটি তাদের কাছে থাকা মালের চেয়ে বেশি।';
+
+  @override
+  String get consignmentErrorsNotACustomer => 'একটি গ্রাহক অ্যাকাউন্ট বাছুন।';
+
+  @override
+  String get consignmentErrorsDuplicateItem => 'একই আইটেম দুবার আছে।';
+
+  @override
+  String get consignmentErrorsUnknownItem => 'একটি আইটেম আর নেই।';
 
   @override
   String get reportsParticulars => 'বিবরণ';

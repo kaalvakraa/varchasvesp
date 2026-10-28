@@ -625,6 +625,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get navTailoring => 'দৰ্জীৰ কাম';
 
   @override
+  String get navConsignment => 'কনচাইনমেণ্ট';
+
+  @override
   String dashboardGreeting(String name) {
     return 'নমস্কাৰ, $name';
   }
@@ -2109,6 +2112,146 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get tailoringErrorsDuplicateRate => 'একেটা কাপোৰ আৰু কাম দুবাৰ আছে।';
+
+  @override
+  String get consignmentTitle => 'কনচাইনমেণ্ট আৰু শ্বপ-ইন-শ্বপ';
+
+  @override
+  String get consignmentSubtitle =>
+      'আন দোকানত ৰখা মাল বিক্ৰী নোহোৱালৈকে আপোনাৰেই থাকে। মাল পঠিয়াওক, ঘূৰাই লওক আৰু তেওঁলোকৰ বিক্ৰী প্ৰতিবেদন অনুসৰি বিল কৰক।';
+
+  @override
+  String get consignmentSend => 'মাল পঠিয়াওক';
+
+  @override
+  String get consignmentBillSales => 'তেওঁলোকৰ বিক্ৰীৰ বিল';
+
+  @override
+  String get consignmentTakeBack => 'মাল ঘূৰাই লওক';
+
+  @override
+  String get consignmentConsignee => 'কনচাইনী';
+
+  @override
+  String get consignmentHeld => 'তেওঁলোকৰ ওচৰত';
+
+  @override
+  String get consignmentValueAtCost => 'খৰচ অনুসৰি মূল্য';
+
+  @override
+  String get consignmentSold => 'বিক্ৰী';
+
+  @override
+  String get consignmentAgeing => 'পুৰণি মাল';
+
+  @override
+  String consignmentItemsAgeing(String n) {
+    return '150 দিনতকৈ পুৰণি সামগ্ৰী: $n';
+  }
+
+  @override
+  String get consignmentFine => 'সকলো নতুন';
+
+  @override
+  String get consignmentNone => 'এতিয়ালৈকে কোনো মাল কনচাইনমেণ্টত নাই।';
+
+  @override
+  String consignmentReconcileTitle(String name) {
+    return 'মিলন: $name';
+  }
+
+  @override
+  String get consignmentReconcileHint =>
+      'তেওঁলোকৰ দোকানত গণা সংখ্যা লিখক। কম পৰা পিচ বিক্ৰী বুলি ধৰি তেওঁলোকক বিল কৰা হ\'ব। মাল পঠোৱাৰ ছমাহৰ ভিতৰত বিল কৰিব লাগিব।';
+
+  @override
+  String get consignmentSent => 'পঠোৱা';
+
+  @override
+  String get consignmentReturned => 'ঘূৰি আহিছে';
+
+  @override
+  String get consignmentCounted => 'গণনা';
+
+  @override
+  String get consignmentInvoiceBy => 'বিলৰ শেষ তাৰিখ';
+
+  @override
+  String consignmentMismatch(String n) {
+    return '$n পাৰ্থক্য';
+  }
+
+  @override
+  String consignmentShortage(String n) {
+    return 'গণনাত কম পিচ: $n';
+  }
+
+  @override
+  String get consignmentShortageNarration => 'ষ্টক গণনাত বিক্ৰী পোৱা গ\'ল';
+
+  @override
+  String get consignmentBillShortage => 'ঘাটি বিক্ৰী বুলি ধৰি বিল কৰক';
+
+  @override
+  String get consignmentRegister => 'আহ-যাহ';
+
+  @override
+  String get consignmentKindsSend => 'পঠোৱা';
+
+  @override
+  String get consignmentKindsReturn => 'ঘূৰি আহিছে';
+
+  @override
+  String get consignmentKindsSale => 'বিক্ৰী আৰু বিল হ\'ল';
+
+  @override
+  String get consignmentFormsSend => 'কনচাইনমেণ্টত মাল পঠিয়াওক';
+
+  @override
+  String get consignmentFormsReturn => 'মাল ঘূৰাই লওক';
+
+  @override
+  String get consignmentFormsSales => 'তেওঁলোকৰ বিক্ৰী প্ৰতিবেদন';
+
+  @override
+  String get consignmentFormHintsSend =>
+      'মাল তেওঁলোকৰ দোকানলৈ যায় আৰু আপোনাৰ হিচাপত থাকে। দৰ খালী ৰাখিলে তেওঁলোকৰ মূল্য তালিকা বা সামগ্ৰীৰ বিক্ৰী দৰ লাগিব।';
+
+  @override
+  String get consignmentFormHintsReturn =>
+      'বিক্ৰী নোহোৱা পিচ আপোনাৰ মূল গুদামলৈ ঘূৰি আহে।';
+
+  @override
+  String get consignmentFormHintsSales =>
+      'প্ৰতিটো বিক্ৰী প্ৰতিবেদন তেওঁলোকৰ দোকানৰ মালৰ পৰা তেওঁলোকৰ নামত কৰ চালান হয়। ক্ৰেডিট সীমা পাৰ হ\'লেও সতৰ্কবাণীৰ সৈতে হয়।';
+
+  @override
+  String get consignmentAgreedRate => 'নিৰ্ধাৰিত দৰ';
+
+  @override
+  String get consignmentAddLine => 'সামগ্ৰী যোগ কৰক';
+
+  @override
+  String get consignmentSaveSend => 'পঠিয়াওক';
+
+  @override
+  String get consignmentSaveReturn => 'ঘূৰাই লওক';
+
+  @override
+  String get consignmentSaveSales => 'চালান বনাওক';
+
+  @override
+  String get consignmentErrorsMoreThanHeld =>
+      'এইটো তেওঁলোকৰ ওচৰত থকা মালতকৈ বেছি।';
+
+  @override
+  String get consignmentErrorsNotACustomer => 'এটা গ্ৰাহক একাউণ্ট বাছক।';
+
+  @override
+  String get consignmentErrorsDuplicateItem => 'একেটা সামগ্ৰী দুবাৰ আছে।';
+
+  @override
+  String get consignmentErrorsUnknownItem => 'এটা সামগ্ৰী আৰু নাই।';
 
   @override
   String get reportsParticulars => 'বিৱৰণ';

@@ -40,6 +40,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: "/sales/orders", key: "salesOrders", icon: ClipboardList, permission: "sales.view" },
       { href: "/sales/deliveries", key: "deliveryNotes", icon: Truck, permission: "sales.view" },
       { href: "/sales/approvals", key: "approvals", icon: Hourglass, permission: "sales.view" },
+      { href: "/sales/consignment", key: "consignment", icon: Store, permission: "sales.view" },
       { href: "/sales/credit-notes", key: "creditNotes", icon: Undo2, permission: "sales.view" },
       { href: "/sales/price-lists", key: "priceLists", icon: Tags, permission: "sales.view" },
       { href: "/sales/commission", key: "agents", icon: Handshake, permission: "sales.view" },
