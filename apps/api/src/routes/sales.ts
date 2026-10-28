@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { isValidStateCode } from "@varchasv/domain";
-import { notFound } from "../lib/errors.js";
+import { forbidden, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import {
@@ -21,6 +21,11 @@ const Reason = z.object({ reason: z.string().trim().min(3).max(300) });
 const IdParam = z.object({ id: z.uuid() });
 const State = z.string().refine(isValidStateCode, "invalid_state");
 const Supply = z.object({ placeOfSupply: State.optional(), export: z.boolean().optional(), sez: z.boolean().optional(), lut: z.boolean().optional() }).optional();
+/** Letting a sale through a credit block is for owners and admins (sales.approve). */
+const Override = { overrideCredit: z.boolean().optional() };
+const mayOverride = (auth: ReturnType<typeof requireTenant>, body: { overrideCredit?: boolean | undefined }) => {
+  if (body.overrideCredit && !auth.permissions.has("sales.approve")) throw forbidden("override_not_allowed");
+};
 const PriceLine = z.object({ itemId: z.uuid(), qty: Qty, rate: Rate, discount: Money.optional(), gstRate: Pct.optional(), cessRate: Pct.optional(), description: z.string().max(200).optional() });
 
 export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
@@ -163,8 +168,9 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     const body = z.object({
       companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), quotationId: z.uuid().optional(), date: IsoDate, deliverBy: IsoDate.optional(),
-      customerReference: z.string().max(40).optional(), narration: z.string().max(300).optional(), supply: Supply, lines: z.array(PriceLine).min(1).max(300),
+      customerReference: z.string().max(40).optional(), narration: z.string().max(300).optional(), supply: Supply, lines: z.array(PriceLine).min(1).max(300), ...Override,
     }).parse(req.body);
+    mayOverride(auth, body);
     return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createSalesOrder(tx, actor(auth, req.ip), body)));
   });
   app.post("/sales-orders/:id/close", { preHandler: can("sales.edit") }, async (req) => {
@@ -183,8 +189,9 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       companyId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), warehouseId: z.uuid().optional(), date: IsoDate, narration: z.string().max(300).optional(),
       reason: z.enum(CHALLAN_REASONS).optional(), transporter: z.string().trim().max(80).optional(), vehicleNo: z.string().trim().toUpperCase().max(16).optional(),
-      lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), rate: Rate.optional() })).min(1).max(300),
+      lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), rate: Rate.optional() })).min(1).max(300), ...Override,
     }).parse(req.body);
+    mayOverride(auth, body);
     const r = await withTenant(db, auth.tenantId, (tx) => createDeliveryNote(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.note, warnings: r.warnings });
   });
@@ -210,7 +217,9 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
       lines: z.array(PriceLine.extend({
         deliveryLineId: z.uuid().optional(), orderLineId: z.uuid().optional(), warehouseId: z.uuid().optional(), batchNo: z.string().max(40).optional(),
       })).min(1).max(300),
+      ...Override,
     }).parse(req.body);
+    mayOverride(auth, body);
     const r = await withTenant(db, auth.tenantId, (tx) => createSalesInvoice(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.invoice, warnings: r.warnings });
   });

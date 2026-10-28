@@ -4,7 +4,7 @@ import { Pencil, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GST_STATES, devanagari } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { drCr, fyStart, localName, todayIso } from "@/lib/format";
@@ -16,6 +16,7 @@ export interface Account {
   balance: string; openingBalance: string; gstin: string | null; stateCode: string | null; phone: string | null;
   bank: { accountNumber?: string; ifsc?: string } | null; archived: boolean; system: boolean;
   address?: { line1?: string; city?: string; pincode?: string } | null; creditLimit?: string | null; creditDays?: number | null;
+  creditControl?: "warn" | "block"; blockOverdueDays?: number | null; interestRate?: string | null; priceListId?: string | null;
 }
 
 const PARTY_GROUPS = ["sundry_debtors", "sundry_creditors"];
@@ -108,6 +109,12 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
   const [groupId, setGroupId] = useState(account?.groupId ?? "");
   const [error, setError] = useState<string | null>(null);
   const groupKey = groups.find((g) => g.id === groupId)?.key ?? "";
+  const debtor = groupKey === "sundry_debtors";
+  const [priceListId, setPriceListId] = useState(account?.priceListId ?? "");
+  const [priceLists, setPriceLists] = useState<{ id: string; name: string; archived: boolean }[]>([]);
+  useEffect(() => {
+    if (debtor) api<{ id: string; name: string; archived: boolean }[]>("/price-lists").then(setPriceLists).catch(() => setPriceLists([]));
+  }, [debtor]);
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -121,6 +128,10 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
         gstin: opt("gstin"), stateCode: opt("stateCode"), phone: opt("phone"),
         address: s("line1") || s("city") || s("pincode") ? { line1: s("line1") || undefined, city: s("city") || undefined, pincode: s("pincode") || undefined } : null,
         creditLimit: opt("creditLimit"), creditDays: s("creditDays") ? Number(s("creditDays")) : null,
+      } : {}),
+      ...(debtor ? {
+        creditControl: s("creditControl") || "warn", blockOverdueDays: s("blockOverdueDays") ? Number(s("blockOverdueDays")) : null,
+        interestRate: opt("interestRate"), priceListId: opt("priceListId"),
       } : {}),
       ...(BANK_GROUPS.includes(groupKey) ? { bank: { accountNumber: s("accountNumber") || undefined, ifsc: s("ifsc").toUpperCase() || undefined } } : {}),
       ...(account ? { archived: f.get("archived") === "on" } : {}),
@@ -168,6 +179,24 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
             <Field label={t("company.pincode")} htmlFor="acc-pin"><Input id="acc-pin" name="pincode" defaultValue={account?.address?.pincode ?? ""} inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" /></Field>
             <Field label={t("accounts.creditLimit")} htmlFor="acc-cl"><Input id="acc-cl" name="creditLimit" defaultValue={account?.creditLimit ? Number(account.creditLimit) : ""} inputMode="decimal" className="num" /></Field>
             <Field label={t("accounts.creditDays")} htmlFor="acc-cd"><Input id="acc-cd" name="creditDays" defaultValue={account?.creditDays ?? ""} inputMode="numeric" maxLength={3} className="num" /></Field>
+          </>
+        ) : null}
+        {debtor ? (
+          <>
+            <Field label={t("accounts.creditControl")} htmlFor="acc-cc" hint={t("accounts.creditControlHint")}>
+              <Select id="acc-cc" name="creditControl" defaultValue={account?.creditControl ?? "warn"}>
+                <option value="warn">{t("accounts.creditWarn")}</option>
+                <option value="block">{t("accounts.creditBlock")}</option>
+              </Select>
+            </Field>
+            <Field label={t("accounts.blockOverdueDays")} htmlFor="acc-bod"><Input id="acc-bod" name="blockOverdueDays" defaultValue={account?.blockOverdueDays ?? ""} inputMode="numeric" maxLength={4} className="num" /></Field>
+            <Field label={t("accounts.interestRate")} htmlFor="acc-int"><Input id="acc-int" name="interestRate" defaultValue={account?.interestRate ? Number(account.interestRate) : ""} inputMode="decimal" maxLength={5} className="num" /></Field>
+            <Field label={t("priceLists.one")} htmlFor="acc-pl">
+              <Select id="acc-pl" name="priceListId" value={priceListId} onChange={(e) => setPriceListId(e.target.value)}>
+                <option value="">{t("priceLists.none")}</option>
+                {priceLists.filter((l) => !l.archived || l.id === account?.priceListId).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </Select>
+            </Field>
           </>
         ) : null}
         {BANK_GROUPS.includes(groupKey) ? (

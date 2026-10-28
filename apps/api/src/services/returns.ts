@@ -272,7 +272,7 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string) 
  * Outstanding by party with ageing. Payments and credit notes settle the oldest bills first (FIFO),
  * which is how most small businesses (and Tally's "on account") work without bill-by-bill matching.
  */
-export async function outstanding(tx: Tx, companyId: string | undefined, kind: "receivable" | "payable", asOf: string) {
+export async function outstanding(tx: Tx, companyId: string | undefined, kind: "receivable" | "payable", asOf: string, partyId?: string) {
   const company = await resolveCompany(tx, companyId);
   const groupKey = kind === "receivable" ? "sundry_debtors" : "sundry_creditors";
   const sign = kind === "receivable" ? 1 : -1; // receivables are debit balances, payables credit
@@ -280,7 +280,7 @@ export async function outstanding(tx: Tx, companyId: string | undefined, kind: "
     select a.id, a.name, a.opening_balance as opening, a.phone from accounts a
     join account_groups g on g.id = a.group_id
     left join account_groups p on p.id = g.parent_id
-    where a.company_id = ${company.id} and (g.key = ${groupKey} or p.key = ${groupKey})`);
+    where a.company_id = ${company.id} and (g.key = ${groupKey} or p.key = ${groupKey})${partyId ? sql` and a.id = ${partyId}` : sql``}`);
   if (!parties.length) return { asOf, kind, rows: [], total: money(0) };
   const ids = sql.join([...parties].map((p) => sql`${p.id}::uuid`), sql`, `);
   const entries = await tx.execute<{ account_id: string; date: string; amount: string; number: string; due_on: string | null }>(sql`
@@ -328,10 +328,10 @@ export async function outstanding(tx: Tx, companyId: string | undefined, kind: "
     for (const e of byParty.get(p.id) ?? []) push(e.number, String(e.date), String(e.due_on ?? e.date), dec(e.amount).times(sign));
     const balance = open.reduce((s, o) => s.plus(o.amount), dec(0)).minus(unapplied);
     if (balance.isZero()) continue;
-    const buckets = { notDue: dec(0), d0_30: dec(0), d31_60: dec(0), d61_90: dec(0), d90plus: dec(0) };
+    const buckets = { notDue: dec(0), d0_30: dec(0), d31_60: dec(0), d61_90: dec(0), d91_180: dec(0), d180plus: dec(0) };
     for (const o of open) {
       const overdue = day(asOf) - day(o.dueOn);
-      const b = overdue <= 0 ? "notDue" : overdue <= 30 ? "d0_30" : overdue <= 60 ? "d31_60" : overdue <= 90 ? "d61_90" : "d90plus";
+      const b = overdue <= 0 ? "notDue" : overdue <= 30 ? "d0_30" : overdue <= 60 ? "d31_60" : overdue <= 90 ? "d61_90" : overdue <= 180 ? "d91_180" : "d180plus";
       buckets[b] = buckets[b].plus(o.amount);
     }
     rows.push({
@@ -342,4 +342,27 @@ export async function outstanding(tx: Tx, companyId: string | undefined, kind: "
   }
   rows.sort((a, b) => Number(b.balance) - Number(a.balance));
   return { asOf, kind, rows, total: money(rows.reduce((s, r) => s.plus(r.balance), dec(0))) };
+}
+
+/**
+ * Interest on overdue receivables: each open bill past its due date earns simple interest at the
+ * customer's rate (or the rate asked for) for the days it is late. A statement to send or to bill from.
+ */
+export async function overdueInterest(tx: Tx, companyId: string | undefined, asOf: string, defaultRate?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const rec = await outstanding(tx, company.id, "receivable", asOf);
+  const rates = await tx.execute<{ id: string; rate: string | null }>(sql`select id, interest_rate as rate from accounts where company_id = ${company.id} and interest_rate is not null`);
+  const rateOf = new Map([...rates].map((r) => [r.id, r.rate]));
+  const rows = [];
+  for (const r of rec.rows) {
+    const rate = rateOf.get(r.partyId) ?? defaultRate;
+    if (!rate || !dec(rate).gt(0)) continue;
+    const bills = r.openItems.filter((o) => o.daysOverdue > 0).map((o) => ({
+      ...o, interest: money(dec(o.amount).times(rate).div(100).times(o.daysOverdue).div(365)),
+    }));
+    if (!bills.length) continue;
+    rows.push({ partyId: r.partyId, name: r.name, phone: r.phone, rate: dec(rate).toFixed(2), overdue: money(bills.reduce((s, b) => s.plus(b.amount), dec(0))), interest: money(bills.reduce((s, b) => s.plus(b.interest), dec(0))), bills });
+  }
+  rows.sort((a, b) => Number(b.interest) - Number(a.interest));
+  return { asOf, rows, total: money(rows.reduce((s, r) => s.plus(r.interest), dec(0))) };
 }

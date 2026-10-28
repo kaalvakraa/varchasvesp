@@ -2,7 +2,7 @@
   "@@locale": "en",
   "brandName": "Varchasv",
   "brandFull": "Varchasv ERP Systems",
-  "brandTagline": "Accounts, GST, stock and payroll — online and offline, in your language.",
+  "brandTagline": "Accounts, GST, stock and payroll, online and offline, in your language.",
   "commonSave": "Save",
   "commonSaving": "Saving…",
   "commonSaved": "Saved",
@@ -83,7 +83,7 @@
   "authErrorsGstinLength": "A GSTIN has 15 characters.",
   "authErrorsGstinFormat": "This doesn't look like a GSTIN.",
   "authErrorsGstinState": "The GSTIN starts with an unknown state code.",
-  "authErrorsGstinChecksum": "This GSTIN has a typo — its last character doesn't match.",
+  "authErrorsGstinChecksum": "This GSTIN has a typo: its last character doesn't match.",
   "authErrorsGstinStateMismatch": "This GSTIN belongs to a different state than the one selected.",
   "authErrorsValidation": "Please check the highlighted fields.",
   "authErrorsGeneric": "Something went wrong. Please try again.",
@@ -233,6 +233,8 @@
   "navStyles": "Styles",
   "navProformas": "Proforma invoices",
   "navApprovals": "Goods on approval",
+  "navPriceLists": "Price lists",
+  "navInterest": "Interest on overdue",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -428,7 +430,7 @@
   "teamReactivate": "Reactivate",
   "teamRemove": "Remove",
   "teamInviteLink": "Invitation link",
-  "teamInviteLinkHint": "We've emailed it. You can also share it on WhatsApp — it works once and expires in 7 days.",
+  "teamInviteLinkHint": "We've emailed it. You can also share it on WhatsApp: it works once and expires in 7 days.",
   "teamRoles": "Roles",
   "teamNewRole": "New role",
   "teamRoleName": "Role name",
@@ -520,8 +522,14 @@
   "accountsErrorsSystemAccountGroup": "Built-in accounts stay in their group.",
   "accountsCreditLimit": "Credit limit (₹)",
   "accountsCreditDays": "Credit days",
+  "accountsCreditControl": "Over the limit or overdue",
+  "accountsCreditControlHint": "Block stops new sales until an owner or admin overrides.",
+  "accountsCreditWarn": "Warn and allow",
+  "accountsCreditBlock": "Block",
+  "accountsBlockOverdueDays": "Overdue days allowed",
+  "accountsInterestRate": "Interest on overdue (% a year)",
   "vouchersTitle": "Vouchers",
-  "vouchersSubtitle": "Every entry in your books. Posted vouchers are never edited — cancel and re-enter instead.",
+  "vouchersSubtitle": "Every entry in your books. Posted vouchers are never edited: cancel and re-enter instead.",
   "vouchersNew": "New voucher",
   "vouchersTypesJournal": "Journal",
   "vouchersTypesPayment": "Payment",
@@ -705,7 +713,7 @@
   "reportsErrorsInvalidDay": "Choose a day from 1 to 28.",
   "reportsErrorsUnknownFilter": "That filter isn't available here.",
   "fyTitle": "Financial years",
-  "fySubtitle": "Lock a period once its books are final — for example after filing GST returns. Nobody can post or cancel entries on or before the lock date.",
+  "fySubtitle": "Lock a period once its books are final: for example after filing GST returns. Nobody can post or cancel entries on or before the lock date.",
   "fyYear": "Year",
   "fyPeriod": "Period",
   "fyLockedUpTo": "Locked up to",
@@ -748,7 +756,7 @@
     }
   },
   "appRetry": "Try refused changes again",
-  "appOffline": "Offline — your work is saved on this device and will upload later.",
+  "appOffline": "Offline: your work is saved on this device and will upload later.",
   "appSyncing": "Syncing…",
   "appDevice": "This device",
   "appDeviceCode": "Device code {code}",
@@ -1023,7 +1031,7 @@
   "sjErrorsRateRequired": "Enter the cost rate for opening stock.",
   "sjErrorsServiceHasNoStock": "Services don't have stock.",
   "sjErrorsTransferNeedsTwoWarehouses": "Choose two different warehouses.",
-  "sjErrorsBatchRequired": "This item tracks batches — enter a batch number.",
+  "sjErrorsBatchRequired": "This item tracks batches: enter a batch number.",
   "sjErrorsQtyMustBePositive": "Quantities must be more than zero.",
   "purchaseSupplier": "Supplier",
   "purchaseChooseSupplier": "Choose supplier…",
@@ -1228,7 +1236,7 @@
       }
     }
   },
-  "salesInvoicesWarningsEwayBillRequired": "Goods worth {detail} — an e-way bill is needed before they move.",
+  "salesInvoicesWarningsEwayBillRequired": "Goods worth {detail}: an e-way bill is needed before they move.",
   "@salesInvoicesWarningsEwayBillRequired": {
     "placeholders": {
       "detail": {
@@ -1245,6 +1253,14 @@
     }
   },
   "salesInvoicesWarningsNegativeStock": "Some stock went below zero. Check for a missing purchase entry.",
+  "salesInvoicesWarningsOverdueBills": "This customer has a bill {days} days overdue.",
+  "@salesInvoicesWarningsOverdueBills": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "salesCreditNotesTitle": "Credit notes",
   "salesCreditNotesSubtitle": "Sales returns and price reductions after sale.",
   "salesCreditNotesNew": "Credit note",
@@ -1283,6 +1299,9 @@
   "salesErrorsReturnBeforeChallan": "The return date is before the challan date.",
   "salesErrorsDeliveryCancelled": "This challan is cancelled.",
   "salesErrorsUnknownDeliveryLine": "That line is not on this challan.",
+  "salesErrorsCreditBlocked": "This sale takes the customer over their credit limit, and their account is set to block.",
+  "salesErrorsOverdueBlocked": "This customer has a bill overdue longer than allowed, and their account is set to block.",
+  "salesErrorsOverrideNotAllowed": "Only an owner or admin can override a credit block.",
   "salesQuotationsTitle": "Quotations",
   "salesQuotationsSubtitle": "Price quotes for customers. No stock or accounts effect until converted.",
   "salesQuotationsNew": "New quotation",
@@ -1342,6 +1361,7 @@
     }
   },
   "salesApprovalsEmpty": "No goods out on approval.",
+  "salesOverrideCredit": "Override and save",
   "einvoiceTitle": "e-Invoice",
   "einvoiceStatusNotRequired": "Not required",
   "einvoiceStatusPending": "IRN pending",
@@ -1359,7 +1379,7 @@
   "einvoiceIrn": "IRN",
   "einvoiceAckNo": "Ack. no.",
   "einvoiceAckDate": "Ack. date",
-  "einvoiceSimulator": "Test mode — IRNs come from the built-in simulator until a GST provider is connected.",
+  "einvoiceSimulator": "Test mode: IRNs come from the built-in simulator until a GST provider is connected.",
   "einvoiceErrorsEinvoiceBuyerGstinRequired": "The customer has no GSTIN; e-invoices are only for registered buyers and exports.",
   "einvoiceErrorsEinvoiceInvalidDocNumber": "The invoice number isn't valid for the IRP.",
   "einvoiceErrorsEinvoiceInvalidPincode": "Add a valid PIN code for the customer and your branch.",
@@ -1475,10 +1495,9 @@
   "outstandingParty": "Party",
   "outstandingBalance": "Balance",
   "outstandingNotDue": "Not yet due",
-  "outstandingD030": "1–30 days",
-  "outstandingD3160": "31–60 days",
-  "outstandingD6190": "61–90 days",
-  "outstandingD90plus": "Over 90 days",
+  "outstandingD030": "1 to 30 days",
+  "outstandingD3160": "31 to 60 days",
+  "outstandingD6190": "61 to 90 days",
   "outstandingAdvance": "Advance",
   "outstandingOpenItems": "Open bills",
   "outstandingOverdue": "{days, plural, =0 {due} one {{days} day overdue} other {{days} days overdue}}",
@@ -1493,6 +1512,8 @@
     }
   },
   "outstandingNone": "Nothing outstanding.",
+  "outstandingD91180": "91 to 180 days",
+  "outstandingD180plus": "Over 180 days",
   "returnsTitle": "GST returns",
   "returnsSubtitle": "GSTR-1 and GSTR-3B from your invoices and bills. File them here, or download the JSON for the GST portal's offline tool.",
   "returnsPeriod": "Tax period",
@@ -1503,8 +1524,8 @@
   "returnsCount": "Invoices",
   "returnsTaxable": "Taxable value",
   "returnsTax": "Tax",
-  "returnsB2b": "B2B — registered customers",
-  "returnsB2cl": "B2C large — other state, over ₹1 lakh",
+  "returnsB2b": "B2B: registered customers",
+  "returnsB2cl": "B2C large: other state, over ₹1 lakh",
   "returnsB2cs": "B2C small",
   "returnsExp": "Exports",
   "returnsCdn": "Credit notes",
@@ -1549,7 +1570,7 @@
   "importRow": "Row",
   "importStatus": "Result",
   "importCreate": "Will be created",
-  "importExists": "Already exists — skipped",
+  "importExists": "Already exists: skipped",
   "importDone": "Imported.",
   "filingTitle": "File on the GST portal",
   "filingPortal": "GST portal connection",
@@ -3352,5 +3373,52 @@
   "crmErrorsNothingOutstanding": "Nothing is outstanding from this customer.",
   "crmErrorsInvalidTemplateName": "Use lowercase letters, digits and _ only.",
   "crmErrorsUnknownAccount": "Choose a customer.",
-  "crmErrorsInvalidStage": "Choose a stage."
+  "crmErrorsInvalidStage": "Choose a stage.",
+  "priceListsTitle": "Price lists",
+  "priceListsSubtitle": "Wholesale, distributor or retailer rates. A customer on a list gets its rates on new orders and invoices.",
+  "priceListsOne": "Price list",
+  "priceListsNone": "None (sale rate)",
+  "priceListsNew": "New price list",
+  "priceListsName": "Name",
+  "priceListsDiscountPct": "Discount off sale rate (%)",
+  "priceListsDiscountHint": "Applies to every item without a fixed rate",
+  "priceListsFixedRates": "Fixed rates",
+  "priceListsCustomers": "Customers",
+  "priceListsEmpty": "No price lists yet.",
+  "priceListsAddRate": "Add a fixed rate",
+  "priceListsErrorsPriceListNameTaken": "A price list with this name already exists.",
+  "priceListsErrorsDuplicateItem": "An item is listed twice.",
+  "interestTitle": "Interest on overdue",
+  "interestSubtitle": "Simple interest on each bill for the days it is past due, at the customer's rate.",
+  "interestPartyRates": "Customers with an interest rate set.",
+  "interestUsingRate": "Customers without their own rate are worked out at {rate}%.",
+  "@interestUsingRate": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "interestPartyRatesOnly": "Only customers with a rate",
+  "interestTryRate": "Work out everyone at {rate}%",
+  "@interestTryRate": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "interestRate": "Rate",
+  "interestOverdue": "Overdue",
+  "interestInterest": "Interest",
+  "interestDueOn": "due {date}",
+  "@interestDueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "interestNone": "No overdue bills to charge interest on.",
+  "interestGstNote": "Interest charged for late payment is part of the value of the supply (CGST Act s. 15(2)(d)); bill it with GST at the rate of the goods."
 }

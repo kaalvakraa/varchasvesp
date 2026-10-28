@@ -6,11 +6,11 @@ import { serverApi } from "@/lib/server-api";
 
 interface Row {
   partyId: string; name: string; phone: string | null; balance: string; advance: string;
-  buckets: Record<"notDue" | "d0_30" | "d31_60" | "d61_90" | "d90plus", string>;
+  buckets: Record<(typeof BUCKETS)[number], string>;
   openItems: { number: string; date: string; dueOn: string; amount: string; daysOverdue: number }[];
 }
 
-const BUCKETS = ["notDue", "d0_30", "d31_60", "d61_90", "d90plus"] as const;
+const BUCKETS = ["notDue", "d0_30", "d31_60", "d61_90", "d91_180", "d180plus"] as const;
 
 /** Receivables or payables with ageing buckets; each party expands to its open bills. */
 export async function Outstanding({ kind, asOf }: { kind: "receivables" | "payables"; asOf?: string }) {
@@ -56,11 +56,11 @@ export async function Outstanding({ kind, asOf }: { kind: "receivables" | "payab
                     </details>
                     {r.phone ? <span className="block text-xs text-muted">{r.phone}</span> : null}
                   </td>
-                  {cell(r.buckets.notDue)}{cell(r.buckets.d0_30, true)}{cell(r.buckets.d31_60, true)}{cell(r.buckets.d61_90, true)}{cell(r.buckets.d90plus, true)}
+                  {BUCKETS.map((b) => cell(r.buckets[b], b !== "notDue", b))}
                   <td className="num px-4 py-2.5 text-right font-semibold">{rupees(r.balance)}</td>
                 </tr>
               ))}
-              {!data.rows.length ? <tr><td colSpan={7} className="px-4 py-10 text-center text-muted">{t("outstanding.none")}</td></tr> : null}
+              {!data.rows.length ? <tr><td colSpan={8} className="px-4 py-10 text-center text-muted">{t("outstanding.none")}</td></tr> : null}
             </tbody>
             {data.rows.length ? (
               <tfoot>

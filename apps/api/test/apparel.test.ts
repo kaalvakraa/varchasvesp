@@ -199,6 +199,55 @@ describe("proforma invoices and challans", () => {
   });
 });
 
+describe("wholesale credit, interest and price lists", () => {
+  const debtor = async (name: string, extra: Record<string, unknown>) => {
+    const groups: { id: string; key: string }[] = await get("/accounts/groups");
+    return (await post("/accounts", { name, groupId: groups.find((g) => g.key === "sundry_debtors")!.id, stateCode: "27", ...extra })).body.id as string;
+  };
+
+  it("blocks a sale over the credit limit unless an owner overrides it", async () => {
+    const party = await debtor("Bhiwandi Wholesale", { creditLimit: "10000", creditControl: "block" });
+    const sale = { customerId: party, date: "2026-10-10", lines: [{ itemId: id.belt, qty: "20", rate: "900" }] };
+    expect((await post("/sales-invoices", sale)).body.error).toBe("credit_blocked");
+    expect((await post("/sales-orders", sale)).body.error).toBe("credit_blocked");
+    const ok = await post("/sales-invoices", { ...sale, overrideCredit: true });
+    expect(ok.status).toBe(201);
+    expect(ok.body.warnings.map((w: { code: string }) => w.code)).toContain("credit_limit_exceeded");
+    // With "warn" the same sale goes through with the warning.
+    await patch(`/accounts/${party}`, { creditControl: "warn" });
+    const warned = await post("/sales-orders", sale);
+    expect(warned.status).toBe(201);
+    expect(warned.body.warnings.map((w: { code: string }) => w.code)).toEqual(["credit_limit_exceeded"]);
+  });
+
+  it("blocks a customer with a bill overdue too long, ages it past 90 days and works out the interest", async () => {
+    const party = await debtor("Ulhasnagar Traders", { interestRate: "18" });
+    const old = await post("/sales-invoices", { customerId: party, date: "2026-06-01", dueOn: "2026-06-15", lines: [{ itemId: id.belt, qty: "10", rate: "1000" }] });
+    expect(old.status).toBe(201);
+    await patch(`/accounts/${party}`, { blockOverdueDays: 60, creditControl: "block" });
+    expect((await post("/sales-invoices", { customerId: party, date: "2026-10-20", lines: [{ itemId: id.belt, qty: "1", rate: "900" }] })).body.error).toBe("overdue_blocked");
+
+    const ageing = (await get("/reports/receivables?asOf=2026-10-20")).rows.find((r: { partyId: string }) => r.partyId === party);
+    expect(ageing.buckets).toMatchObject({ d91_180: old.body.total, d180plus: "0.00" });
+    const interest = (await get("/reports/interest?asOf=2026-10-20")).rows.find((r: { partyId: string }) => r.partyId === party);
+    // Rs 11,800 at 18% a year for the 127 days it is late.
+    expect(interest).toMatchObject({ rate: "18.00", overdue: "11800.00", interest: "739.04" });
+    expect(interest.bills[0]).toMatchObject({ daysOverdue: 127 });
+  });
+
+  it("prices a customer's sales from their price list", async () => {
+    const list = await post("/price-lists", { name: "Wholesale", discountPct: "10", items: [{ itemId: id.belt, rate: "750" }] });
+    expect(list.status).toBe(201);
+    expect((await post("/price-lists", { name: "wholesale" })).body.error).toBe("price_list_name_taken");
+    const rates = await get(`/price-lists/${list.body.id}/rates`);
+    expect(rates[id.belt]).toBe("750");
+    expect(rates[id.kurta]).toBe("2880"); // Rs 3,200 less 10%
+    const party = await debtor("Kalyan Retail", { priceListId: list.body.id });
+    expect((await get("/accounts")).find((a: { id: string }) => a.id === party).priceListId).toBe(list.body.id);
+    expect((await get("/price-lists")).find((l: { id: string }) => l.id === list.body.id)).toMatchObject({ items: 1, customers: 1 });
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");

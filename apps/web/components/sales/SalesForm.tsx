@@ -3,7 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GST_RATES, GST_STATES, amountInWords, computeInvoiceTax, dec, lineGstRate, wordsLang, devanagari } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
@@ -53,7 +53,15 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const quoteLike = mode === "quotation" || mode === "proforma";
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines?.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map((l) => ({ ...l, key: nextKey++ })));
   const [error, setError] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  // A customer on a price list gets its rates for the items added from now on.
+  const [listRates, setListRates] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const id = customer?.priceListId;
+    if (!id) { setListRates({}); return; }
+    api<Record<string, string>>(`/price-lists/${id}/rates`).then(setListRates).catch(() => setListRates({}));
+  }, [customer?.priceListId]);
 
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const sorted = useMemo(() => [...items].filter((i) => !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale))), [items, locale]);
@@ -81,10 +89,15 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(valid), placeOfSupply, homeState, sez, lut, exportSale, date]);
 
-  async function submit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
+    void send(false);
+  }
+
+  async function send(overrideCredit: boolean) {
     setBusy(true);
     setError(null);
+    setBlocked(false);
     const supply = { ...(pos && !exportSale ? { placeOfSupply: pos } : {}), ...(exportSale ? { export: true } : {}), ...(sez ? { sez: true } : {}), ...((exportSale || sez) && lut ? { lut: true } : {}) };
     const payloadLines = valid.map((l) => ({
       itemId: l.itemId, ...eff(l), ...(l.gstRate ? { gstRate: String(Number(l.gstRate)) } : {}), ...(l.discount ? { discount: l.discount } : {}),
@@ -95,7 +108,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     try {
       const doc = await api<{ id: string; warnings?: { code: string; lineNo?: number; detail?: string }[] }>(ENDPOINT[mode], {
         body: {
-          customerId, date, supply, narration: narration || undefined, lines: payloadLines,
+          customerId, date, supply, narration: narration || undefined, lines: payloadLines, ...(overrideCredit ? { overrideCredit: true } : {}),
           ...(quoteLike ? { validUntil } : { quotationId: initial?.quotationId }),
           ...(mode === "proforma" ? { kind: "proforma", advanceDue: advanceDue || undefined } : {}),
           ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId } : {}),
@@ -108,6 +121,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
       const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
       const key = [`sales.errors.${code}`, `purchase.errors.${code}`, `vouchers.errors.${code}`, `items.errors.${code}`].find((k) => t.has(k));
       setError(key ? t(key) : t("auth.errors.generic"));
+      setBlocked(code === "credit_blocked" || code === "overdue_blocked");
       setBusy(false);
     }
   }
@@ -176,7 +190,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                   <tr key={l.key} className="border-b border-border align-top">
                     <td className="py-2 pr-3">
                       <Select value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`}
-                        onChange={(e) => { const it = byId.get(e.target.value) as (ItemOption & { saleRate?: string }) | undefined; update(l.key, { itemId: e.target.value, rate: l.rate || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""), gstRate: undefined, per: undefined }); }}>
+                        onChange={(e) => { const it = byId.get(e.target.value) as (ItemOption & { saleRate?: string }) | undefined; update(l.key, { itemId: e.target.value, rate: l.rate || listRates[e.target.value] || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""), gstRate: undefined, per: undefined }); }}>
                         <option value="">{t("purchase.chooseItem")}</option>
                         {sorted.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)}{it.kind === "goods" ? ` (${Number(it.stockQty).toLocaleString("en-IN")} ${it.uom})` : ""}</option>)}
                       </Select>
@@ -235,7 +249,12 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           </dl>
         ) : null}
       </Card>
-      {error ? <Alert>{error}</Alert> : null}
+      {error ? (
+        <Alert>
+          {error}
+          {blocked ? <Button type="button" variant="outline" disabled={busy} onClick={() => void send(true)} className="ml-3 h-8">{t("sales.overrideCredit")}</Button> : null}
+        </Alert>
+      ) : null}
       <div className="flex gap-3">
         <Button type="submit" disabled={busy || !customerId || !valid.length}>{mode === "quotation" ? t("sales.quotations.save") : mode === "proforma" ? t("sales.proformas.save") : mode === "order" ? t("sales.orders.new") : t("sales.invoices.post")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>

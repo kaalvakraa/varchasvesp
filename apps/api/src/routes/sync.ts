@@ -163,7 +163,7 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
       if (done) return { ...done, replayed: true };
       const o = await createSalesOrder(tx, actor, {
         id: p.id, customerId: p.customerId, date: p.date, deliverBy: p.deliverBy ?? undefined, customerReference: p.customerReference ?? undefined,
-        narration: p.narration ?? "Field order (mobile)", lines: p.lines.map((l) => ({ itemId: l.itemId, qty: l.qty, rate: l.rate, ...(l.discount ? { discount: l.discount } : {}) })),
+        narration: p.narration ?? "Field order (mobile)", overrideCredit: "warn", lines: p.lines.map((l) => ({ itemId: l.itemId, qty: l.qty, rate: l.rate, ...(l.discount ? { discount: l.discount } : {}) })),
       });
       return { id: o.id, number: o.number, total: o.total };
     }

@@ -14,7 +14,7 @@ export function InvoiceWarnings({ warnings }: { warnings: { code: string; lineNo
       {[...new Map(shown.map((w) => [`${w.code}${w.lineNo ?? ""}`, w])).values()].map((w) => (
         <li key={`${w.code}${w.lineNo ?? ""}`} role="status" className="flex items-start gap-2 rounded-lg bg-accent-soft px-3 py-2 text-sm">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-          {t(w.code, { lineNo: w.lineNo ?? "", detail: w.detail && /^-?\d/.test(w.detail) ? `₹ ${formatIndian(w.detail)}` : (w.detail ?? "") })}
+          {t(w.code, { lineNo: w.lineNo ?? "", days: w.detail ?? "", detail: w.detail && /^-?\d/.test(w.detail) ? `₹ ${formatIndian(w.detail)}` : (w.detail ?? "") })}
         </li>
       ))}
     </ul>

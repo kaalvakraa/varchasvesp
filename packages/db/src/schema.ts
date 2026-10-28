@@ -220,6 +220,12 @@ export const accounts = pgTable("accounts", {
   address: jsonb("address").$type<{ line1?: string; line2?: string; city?: string; pincode?: string }>(),
   creditLimit: numeric("credit_limit", { precision: 18, scale: 2 }),
   creditDays: integer("credit_days"),
+  /** Over the limit or with bills overdue too long: "warn" lets the sale through with a warning, "block" needs an owner's override. */
+  creditControl: varchar("credit_control", { length: 8 }).notNull().default("warn"),
+  blockOverdueDays: integer("block_overdue_days"),
+  /** Interest on overdue bills, % a year, for the interest statement. */
+  interestRate: numeric("interest_rate", { precision: 5, scale: 2 }),
+  priceListId: uuid("price_list_id").references(() => priceLists.id, { onDelete: "set null" }),
   archived: boolean("archived").notNull().default(false),
   system: boolean("system").notNull().default(false),
   createdAt: createdAt(),
@@ -429,6 +435,28 @@ export const itemUnits = pgTable("item_units", {
   uomId: uuid("uom_id").notNull().references(() => uoms.id),
   factor: numeric("factor", { precision: 18, scale: 4 }).notNull(),
 }, (t) => [uniqueIndex("item_units_item_uom").on(t.itemId, t.uomId)]);
+
+/**
+ * Party price lists (wholesale, distributor, retailer): a discount off the item's sale rate, with
+ * fixed rates for chosen items. A customer on a list gets its rates on new sales documents.
+ */
+export const priceLists = pgTable("price_lists", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 60 }).notNull(),
+  discountPct: numeric("discount_pct", { precision: 5, scale: 2 }).notNull().default("0"),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("price_lists_name").on(t.companyId, sql`lower(${t.name})`)]);
+
+export const priceListItems = pgTable("price_list_items", {
+  id: id(),
+  tenantId: tenantId(),
+  priceListId: uuid("price_list_id").notNull().references(() => priceLists.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id, { onDelete: "cascade" }),
+  rate: numeric("rate", { precision: 18, scale: 4 }).notNull(),
+}, (t) => [uniqueIndex("price_list_items_item").on(t.priceListId, t.itemId)]);
 
 /** The pieces in a set: selling or buying one set moves these quantities of each piece. */
 export const itemPackLines = pgTable("item_pack_lines", {
@@ -1896,7 +1924,7 @@ export const savedReports = pgTable("saved_reports", {
 export const TENANT_TABLES = [
   "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
   "account_groups", "accounts", "vouchers", "voucher_lines", "gl_entries",
-  "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "item_units", "stock_ledger", "stock_journals", "stock_journal_lines",
+  "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "item_units", "price_lists", "price_list_items", "stock_ledger", "stock_journals", "stock_journal_lines",
   "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",
   "sales_orders", "sales_order_lines", "delivery_notes", "delivery_note_lines", "delivery_returns", "sales_invoices", "sales_invoice_lines",

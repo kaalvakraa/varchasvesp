@@ -41,6 +41,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: "/sales/deliveries", key: "deliveryNotes", icon: Truck, permission: "sales.view" },
       { href: "/sales/approvals", key: "approvals", icon: Hourglass, permission: "sales.view" },
       { href: "/sales/credit-notes", key: "creditNotes", icon: Undo2, permission: "sales.view" },
+      { href: "/sales/price-lists", key: "priceLists", icon: Tags, permission: "sales.view" },
     ],
   },
   {
@@ -118,6 +119,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
     title: "reports",
     items: [
       { href: "/reports/receivables", key: "receivables", icon: HandCoins, permission: "reports.view" },
+      { href: "/reports/interest", key: "interest", icon: Percent, permission: "reports.view" },
       { href: "/reports/payables", key: "payables", icon: Wallet, permission: "reports.view" },
       { href: "/reports/trial-balance", key: "trialBalance", icon: Scale, permission: "reports.view" },
       { href: "/reports/profit-loss", key: "profitLoss", icon: TrendingUp, permission: "reports.view" },

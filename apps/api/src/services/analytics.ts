@@ -79,7 +79,7 @@ export async function dashboard(tx: Tx, perms: Set<string>, today: string) {
   if (can("reports.view") || can("accounts.view")) {
     const rec = (known.receivables = await outstanding(tx, company.id, "receivable", today));
     const pay = await outstanding(tx, company.id, "payable", today);
-    const overdue = rec.rows.reduce((s, r) => s.plus(r.buckets.d0_30 ?? 0).plus(r.buckets.d31_60 ?? 0).plus(r.buckets.d61_90 ?? 0).plus(r.buckets.d90plus ?? 0), dec(0));
+    const overdue = rec.rows.reduce((s, r) => s.plus(r.buckets.d0_30 ?? 0).plus(r.buckets.d31_60 ?? 0).plus(r.buckets.d61_90 ?? 0).plus(r.buckets.d91_180 ?? 0).plus(r.buckets.d180plus ?? 0), dec(0));
     const dueSoon = pay.rows.flatMap((r) => r.openItems).filter((i) => i.dueOn <= addDays(today, 7)).reduce((s, i) => s.plus(i.amount), dec(0));
     // What is owed either way; advances paid to suppliers (or received from customers) don't reduce it.
     const owed = (rows: { balance: string }[]) => money(rows.reduce((s, r) => (dec(r.balance).gt(0) ? s.plus(r.balance) : s), dec(0)));
@@ -136,7 +136,7 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
   const can = (p: string) => perms.has(p);
   if (can("reports.view")) {
     const rec = known.receivables ?? (await outstanding(tx, company.id, "receivable", today));
-    const late = rec.rows.map((r) => ({ name: r.name, amount: dec(r.buckets.d61_90 ?? 0).plus(r.buckets.d90plus ?? 0) })).filter((r) => r.amount.gt(0));
+    const late = rec.rows.map((r) => ({ name: r.name, amount: dec(r.buckets.d61_90 ?? 0).plus(r.buckets.d91_180 ?? 0).plus(r.buckets.d180plus ?? 0) })).filter((r) => r.amount.gt(0));
     if (late.length) out.push({ key: "overdue60", level: "danger", params: { count: late.length, amount: money(late.reduce((s, r) => s.plus(r.amount), dec(0))) }, href: "/reports/receivables" });
   }
   if (can("gst.view")) {

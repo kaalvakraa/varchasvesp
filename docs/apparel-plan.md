@@ -27,8 +27,12 @@ Status key: [ ] to do, [~] in progress, [x] done.
       vehicle, triplicate print; approval memo with goods taken back (stock returns at the cost it left
       at), invoicing of the rest, the s. 31(7) six-month invoice-by date, a "Goods on approval" page and
       dashboard alerts after 30 days and near the six-month limit.
-- [ ] A6 Wholesale credit: optional hard credit block with owner override, ageing 30/60/90/180,
-      interest on overdue, party price lists.
+- [x] A6 Wholesale credit: per customer "warn" or "block" when over the credit limit or with a bill
+      overdue past the allowed days (orders, challans sent as supplies, invoices; offline field orders
+      only warn); owners and admins (sales.approve) can override, recorded in the audit log. Ageing
+      30/60/90/180 and over. Interest on overdue at each customer's rate (or one asked for), with the
+      s. 15(2)(d) note that it is billed with GST. Party price lists: a discount off the sale rate plus
+      fixed item rates, filled in on new sales documents.
 - [ ] A7 Brokers and agents: agent on orders and invoices, commission on money received (reversed on
       returns), brokerage bill, TDS on payout. Salesman targets and commission slabs.
 

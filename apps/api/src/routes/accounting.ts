@@ -35,6 +35,10 @@ const AccountBody = z.object({
   }).nullish(),
   creditLimit: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/), z.number().nonnegative()]).transform(String).nullish(),
   creditDays: z.number().int().min(0).max(365).nullish(),
+  creditControl: z.enum(["warn", "block"]).optional(),
+  blockOverdueDays: z.number().int().min(1).max(3650).nullish(),
+  interestRate: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99)]).transform(String).nullish(),
+  priceListId: z.uuid().nullish(),
 });
 
 function checkPartyGstin(body: { gstin?: string | null | undefined; stateCode?: string | null | undefined }) {
@@ -89,7 +93,8 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
         tenantId: auth.tenantId, companyId: company.id, groupId: group.id, name: body.name, nameHi: body.nameHi ?? null, code: body.code ?? null,
         openingBalance: body.openingBalance ?? "0", stateCode: body.stateCode ?? null, phone: body.phone ?? null, email: body.email ?? null,
         bank: body.bank ?? null, gstin: body.gstin ?? null, pan: body.pan ?? null, address: body.address ?? null,
-        creditLimit: body.creditLimit ?? null, creditDays: body.creditDays ?? null, ...party,
+        creditLimit: body.creditLimit ?? null, creditDays: body.creditDays ?? null, creditControl: body.creditControl ?? "warn",
+        blockOverdueDays: body.blockOverdueDays ?? null, interestRate: body.interestRate ?? null, priceListId: body.priceListId ?? null, ...party,
       }).returning().catch((e) => {
         if (e?.cause?.code === "23505") throw badRequest("account_name_taken");
         throw e;
