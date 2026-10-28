@@ -52,8 +52,13 @@ Status key: [ ] to do, [~] in progress, [x] done.
       scheme, a line with its own discount takes none, and every order of up to six schemes is tried
       to find the biggest saving. Bills record the schemes applied. Wholesale invoices do not take
       schemes yet (trade schemes can follow in E or as a later step).
-- [ ] B2 Gift vouchers, discount cards and coupons (issue, redeem at any store, liability ledger,
-      expiry); referral points; lucky draw.
+- [x] B2 Gift vouchers sold with their own codes (money held as a liability, no GST until spent on
+      goods), paying all or part of a counter bill, balances given back on a void, unspent balances
+      written back to income after expiry. Coupon codes (percent with a cap, or an amount; minimum bill,
+      dates, uses) and discount cards (percent while valid), both price reductions worked out by
+      promoDiscounts in packages/domain so the screen and the server agree. Referral points for the
+      member who brings a new one. Lucky draws among the period's bills with a mobile, one win per
+      mobile. Online counters only; the offline counter refuses them.
 - [ ] B3 Exchange with size or colour swap at the counter; return reasons and condition grade.
 - [ ] B4 Alterations (against a bill or manual): karigar issue and receipt, trial and delivery
       dates, labour rate, alteration report; repairs.

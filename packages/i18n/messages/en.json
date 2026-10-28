@@ -140,7 +140,7 @@
     "tools": "Tools",
     "team": "Team & roles",
     "chart": "Chart of accounts",
-    "vouchers": "Vouchers",
+    "vouchers": "Vouchers and coupons",
     "trialBalance": "Trial balance",
     "profitLoss": "Profit & loss",
     "balanceSheet": "Balance sheet",
@@ -446,8 +446,8 @@
     "interestRate": "Interest on overdue (% a year)"
   },
   "vouchers": {
-    "title": "Vouchers",
-    "subtitle": "Every entry in your books. Posted vouchers are never edited: cancel and re-enter instead.",
+    "title": "Vouchers and coupons",
+    "subtitle": "Gift vouchers, coupon codes, discount cards and lucky draws for the counter.",
     "new": "New voucher",
     "types": {
       "journal": "Journal",
@@ -500,9 +500,69 @@
       "before_books_begin": "This date is before your books begin.",
       "already_cancelled": "This voucher is already cancelled.",
       "unknown_account": "One of the accounts no longer exists.",
-      "account_archived": "One of the accounts is archived."
+      "account_archived": "One of the accounts is archived.",
+      "invalid_amount": "Enter an amount in rupees.",
+      "invalid_percent": "Enter a percent from 0 to 100.",
+      "code_taken": "That code is already in use.",
+      "expiry_before_issue": "The expiry date must be after today.",
+      "ends_before_start": "The end date is before the start date.",
+      "no_entries": "No bills with a customer mobile in that period.",
+      "invalid_code": "Use letters, digits and hyphens only.",
+      "invalid_phone": "Enter a 10 digit mobile number."
     },
-    "negativeWarning": "{account} will go below zero: {amount}. You can still post it."
+    "negativeWarning": "{account} will go below zero: {amount}. You can still post it.",
+    "statuses": {
+      "active": "Active",
+      "used": "Used up",
+      "expired": "Expired"
+    },
+    "gift": {
+      "title": "Gift vouchers",
+      "hint": "{amount} is still owed on active vouchers. GST is charged on the goods when a voucher is spent, not when it is sold.",
+      "code": "Code",
+      "for": "For",
+      "value": "Value (₹)",
+      "balance": "Balance",
+      "expires": "Expires on",
+      "empty": "No gift vouchers sold yet.",
+      "count": "How many",
+      "paidBy": "Paid by",
+      "sell": "Sell vouchers",
+      "issued": "Sold. Codes:",
+      "expire": "Write back expired vouchers",
+      "expireHint": "What is left on vouchers past their date becomes income.",
+      "expiredDone": "{n} vouchers expired, {amount} written back."
+    },
+    "coupons": {
+      "title": "Coupon codes",
+      "new": "New coupon",
+      "code": "Code",
+      "off": "Discount",
+      "valid": "Valid",
+      "used": "Used",
+      "empty": "No coupons yet.",
+      "upTo": "up to {amount}",
+      "maxDiscount": "Most it can take off (₹)",
+      "minBill": "Minimum bill (₹)",
+      "maxUses": "Uses allowed",
+      "maxUsesHint": "Blank for no limit"
+    },
+    "cards": {
+      "title": "Discount cards",
+      "new": "New card",
+      "number": "Card number",
+      "holder": "Holder",
+      "validUntil": "Valid until",
+      "empty": "No discount cards yet."
+    },
+    "draw": {
+      "title": "Lucky draw",
+      "summary": "{from} to {to} · {entries} entries",
+      "empty": "No draws yet.",
+      "winners": "Winners",
+      "hint": "Every bill with a customer mobile in the period is one entry; each mobile can win once.",
+      "run": "Pick winners"
+    }
   },
   "reports": {
     "particulars": "Particulars",
@@ -2156,6 +2216,35 @@
       "mismatch": "Server total {total}",
       "offlineNote": "Bills are numbered on this device and upload when online.",
       "noFiscalYear": "No financial year covers today. Sync with the cloud first."
+    },
+    "promo": {
+      "referredBy": "Referred by (mobile)",
+      "referredHint": "They get {points} points",
+      "coupon": "Coupon code",
+      "couponOk": "{off} off",
+      "card": "Discount card",
+      "cardOff": "Discount card",
+      "couponOff": "Coupon {code}",
+      "voucher": "Gift voucher {code}",
+      "toPay": "To pay",
+      "voucherCode": "Gift voucher code",
+      "useVoucher": "Use voucher",
+      "referralPoints": "Referral points",
+      "referralPointsHint": "For a member whose referral joins and buys (0 = off)",
+      "errors": {
+        "coupon_not_found": "No such coupon, or it is switched off.",
+        "coupon_not_valid_today": "This coupon is not valid today.",
+        "coupon_used_up": "This coupon has been used up.",
+        "coupon_min_bill": "The bill is below this coupon's minimum.",
+        "card_not_found": "No such discount card, or it is switched off.",
+        "card_expired": "This discount card has expired.",
+        "voucher_not_found": "No gift voucher with that code.",
+        "voucher_not_usable": "This gift voucher is used up or expired.",
+        "voucher_balance_low": "The voucher does not have that much left.",
+        "voucher_more_than_bill": "Vouchers come to more than the bill.",
+        "voucher_twice": "The same voucher is entered twice.",
+        "online_only": "Coupons, cards and gift vouchers need the online counter."
+      }
     }
   },
   "banking": {

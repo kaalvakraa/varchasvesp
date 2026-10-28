@@ -32,7 +32,7 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
         body: {
           pricesIncludeTax: f.get("pricesIncludeTax") === "on", restaurant: f.get("restaurant") === "on",
           serviceChargePct: s("serviceChargePct") || "0", serviceChargeGstRate: s("serviceChargeGstRate") || "5",
-          loyaltyEnabled: loyalty, ...(loyalty ? { loyaltyPointsPer100: Number(s("loyaltyPointsPer100") || 1), loyaltyPointValue: s("loyaltyPointValue") || "1", loyaltyMaxRedeemPct: s("loyaltyMaxRedeemPct") || "20" } : {}),
+          loyaltyEnabled: loyalty, ...(loyalty ? { loyaltyPointsPer100: Number(s("loyaltyPointsPer100") || 1), loyaltyPointValue: s("loyaltyPointValue") || "1", loyaltyMaxRedeemPct: s("loyaltyMaxRedeemPct") || "20", referralPoints: Number(s("referralPoints") || 0) } : {}),
           receiptFooter: s("receiptFooter") || null,
         },
       });
@@ -60,6 +60,7 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
             <Field label={t("pos.settings.pointsPer100")} htmlFor="ps-pp"><Input id="ps-pp" name="loyaltyPointsPer100" defaultValue={settings.loyaltyPointsPer100} inputMode="numeric" className="num" disabled={!canEdit} /></Field>
             <Field label={t("pos.settings.pointValue")} htmlFor="ps-pv"><Input id="ps-pv" name="loyaltyPointValue" defaultValue={Number(settings.loyaltyPointValue)} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
             <Field label={t("pos.settings.maxRedeem")} htmlFor="ps-mr"><Input id="ps-mr" name="loyaltyMaxRedeemPct" defaultValue={Number(settings.loyaltyMaxRedeemPct)} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
+            <Field label={t("pos.promo.referralPoints")} htmlFor="ps-ref" hint={t("pos.promo.referralPointsHint")}><Input id="ps-ref" name="referralPoints" defaultValue={settings.referralPoints ?? 0} inputMode="numeric" className="num" disabled={!canEdit} /></Field>
           </>
         ) : null}
         <div className="md:col-span-2 xl:col-span-4">

@@ -168,7 +168,7 @@
   "navTools": "Tools",
   "navTeam": "Team & roles",
   "navChart": "Chart of accounts",
-  "navVouchers": "Vouchers",
+  "navVouchers": "Vouchers and coupons",
   "navTrialBalance": "Trial balance",
   "navProfitLoss": "Profit & loss",
   "navBalanceSheet": "Balance sheet",
@@ -533,8 +533,8 @@
   "accountsCreditBlock": "Block",
   "accountsBlockOverdueDays": "Overdue days allowed",
   "accountsInterestRate": "Interest on overdue (% a year)",
-  "vouchersTitle": "Vouchers",
-  "vouchersSubtitle": "Every entry in your books. Posted vouchers are never edited: cancel and re-enter instead.",
+  "vouchersTitle": "Vouchers and coupons",
+  "vouchersSubtitle": "Gift vouchers, coupon codes, discount cards and lucky draws for the counter.",
   "vouchersNew": "New voucher",
   "vouchersTypesJournal": "Journal",
   "vouchersTypesPayment": "Payment",
@@ -583,6 +583,14 @@
   "vouchersErrorsAlreadyCancelled": "This voucher is already cancelled.",
   "vouchersErrorsUnknownAccount": "One of the accounts no longer exists.",
   "vouchersErrorsAccountArchived": "One of the accounts is archived.",
+  "vouchersErrorsInvalidAmount": "Enter an amount in rupees.",
+  "vouchersErrorsInvalidPercent": "Enter a percent from 0 to 100.",
+  "vouchersErrorsCodeTaken": "That code is already in use.",
+  "vouchersErrorsExpiryBeforeIssue": "The expiry date must be after today.",
+  "vouchersErrorsEndsBeforeStart": "The end date is before the start date.",
+  "vouchersErrorsNoEntries": "No bills with a customer mobile in that period.",
+  "vouchersErrorsInvalidCode": "Use letters, digits and hyphens only.",
+  "vouchersErrorsInvalidPhone": "Enter a 10 digit mobile number.",
   "vouchersNegativeWarning": "{account} will go below zero: {amount}. You can still post it.",
   "@vouchersNegativeWarning": {
     "placeholders": {
@@ -594,6 +602,85 @@
       }
     }
   },
+  "vouchersStatusesActive": "Active",
+  "vouchersStatusesUsed": "Used up",
+  "vouchersStatusesExpired": "Expired",
+  "vouchersGiftTitle": "Gift vouchers",
+  "vouchersGiftHint": "{amount} is still owed on active vouchers. GST is charged on the goods when a voucher is spent, not when it is sold.",
+  "@vouchersGiftHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "vouchersGiftCode": "Code",
+  "vouchersGiftFor": "For",
+  "vouchersGiftValue": "Value (₹)",
+  "vouchersGiftBalance": "Balance",
+  "vouchersGiftExpires": "Expires on",
+  "vouchersGiftEmpty": "No gift vouchers sold yet.",
+  "vouchersGiftCount": "How many",
+  "vouchersGiftPaidBy": "Paid by",
+  "vouchersGiftSell": "Sell vouchers",
+  "vouchersGiftIssued": "Sold. Codes:",
+  "vouchersGiftExpire": "Write back expired vouchers",
+  "vouchersGiftExpireHint": "What is left on vouchers past their date becomes income.",
+  "vouchersGiftExpiredDone": "{n} vouchers expired, {amount} written back.",
+  "@vouchersGiftExpiredDone": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "vouchersCouponsTitle": "Coupon codes",
+  "vouchersCouponsNew": "New coupon",
+  "vouchersCouponsCode": "Code",
+  "vouchersCouponsOff": "Discount",
+  "vouchersCouponsValid": "Valid",
+  "vouchersCouponsUsed": "Used",
+  "vouchersCouponsEmpty": "No coupons yet.",
+  "vouchersCouponsUpTo": "up to {amount}",
+  "@vouchersCouponsUpTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "vouchersCouponsMaxDiscount": "Most it can take off (₹)",
+  "vouchersCouponsMinBill": "Minimum bill (₹)",
+  "vouchersCouponsMaxUses": "Uses allowed",
+  "vouchersCouponsMaxUsesHint": "Blank for no limit",
+  "vouchersCardsTitle": "Discount cards",
+  "vouchersCardsNew": "New card",
+  "vouchersCardsNumber": "Card number",
+  "vouchersCardsHolder": "Holder",
+  "vouchersCardsValidUntil": "Valid until",
+  "vouchersCardsEmpty": "No discount cards yet.",
+  "vouchersDrawTitle": "Lucky draw",
+  "vouchersDrawSummary": "{from} to {to} · {entries} entries",
+  "@vouchersDrawSummary": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "entries": {
+        "type": "String"
+      }
+    }
+  },
+  "vouchersDrawEmpty": "No draws yet.",
+  "vouchersDrawWinners": "Winners",
+  "vouchersDrawHint": "Every bill with a customer mobile in the period is one entry; each mobile can win once.",
+  "vouchersDrawRun": "Pick winners",
   "reportsParticulars": "Particulars",
   "reportsTradingIncome": "Sales & direct income",
   "reportsTradingExpense": "Purchases & direct expenses",
@@ -2485,6 +2572,59 @@
   },
   "posDeviceOfflineNote": "Bills are numbered on this device and upload when online.",
   "posDeviceNoFiscalYear": "No financial year covers today. Sync with the cloud first.",
+  "posPromoReferredBy": "Referred by (mobile)",
+  "posPromoReferredHint": "They get {points} points",
+  "@posPromoReferredHint": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "posPromoCoupon": "Coupon code",
+  "posPromoCouponOk": "{off} off",
+  "@posPromoCouponOk": {
+    "placeholders": {
+      "off": {
+        "type": "String"
+      }
+    }
+  },
+  "posPromoCard": "Discount card",
+  "posPromoCardOff": "Discount card",
+  "posPromoCouponOff": "Coupon {code}",
+  "@posPromoCouponOff": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "posPromoVoucher": "Gift voucher {code}",
+  "@posPromoVoucher": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "posPromoToPay": "To pay",
+  "posPromoVoucherCode": "Gift voucher code",
+  "posPromoUseVoucher": "Use voucher",
+  "posPromoReferralPoints": "Referral points",
+  "posPromoReferralPointsHint": "For a member whose referral joins and buys (0 = off)",
+  "posPromoErrorsCouponNotFound": "No such coupon, or it is switched off.",
+  "posPromoErrorsCouponNotValidToday": "This coupon is not valid today.",
+  "posPromoErrorsCouponUsedUp": "This coupon has been used up.",
+  "posPromoErrorsCouponMinBill": "The bill is below this coupon's minimum.",
+  "posPromoErrorsCardNotFound": "No such discount card, or it is switched off.",
+  "posPromoErrorsCardExpired": "This discount card has expired.",
+  "posPromoErrorsVoucherNotFound": "No gift voucher with that code.",
+  "posPromoErrorsVoucherNotUsable": "This gift voucher is used up or expired.",
+  "posPromoErrorsVoucherBalanceLow": "The voucher does not have that much left.",
+  "posPromoErrorsVoucherMoreThanBill": "Vouchers come to more than the bill.",
+  "posPromoErrorsVoucherTwice": "The same voucher is entered twice.",
+  "posPromoErrorsOnlineOnly": "Coupons, cards and gift vouchers need the online counter.",
   "bankingAccountsTitle": "Banks",
   "bankingAccountsSubtitle": "Match your bank statements with the books.",
   "bankingAccountsBookBalance": "As per books",

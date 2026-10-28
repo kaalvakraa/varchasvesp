@@ -1,4 +1,4 @@
-import { D, dec, money, type Dec, type DecimalInput } from "./money.js";
+import { D, dec, money, round2, type Dec, type DecimalInput } from "./money.js";
 import { isGstSlab, slabRate, slabRateInclusive } from "./slab.js";
 
 /**
@@ -124,4 +124,25 @@ export function loyaltyRedeemable(balance: number, billAmount: DecimalInput, rul
   const cap = dec(billAmount).times(rule.maxRedeemPct).div(100);
   const points = Math.min(balance, cap.div(value).toDecimalPlaces(0, D.ROUND_DOWN).toNumber());
   return { points, value: money(value.times(points)) };
+}
+
+export interface CouponRule { kind: "percent" | "amount"; value: DecimalInput; maxDiscount?: DecimalInput | null | undefined; minBill?: DecimalInput | null | undefined }
+
+/**
+ * Discount card and coupon on a bill (online counters only): the card's percent of the bill first, then
+ * the coupon on what is left (a percent up to its cap, or a fixed amount). The coupon's minimum is
+ * checked against the bill before either. Both are price reductions, like a bill discount.
+ */
+export function promoDiscounts(bill: DecimalInput, card?: { pct: DecimalInput } | null, coupon?: CouponRule | null) {
+  const base = dec(bill);
+  if (coupon?.minBill && base.lt(coupon.minBill)) throw new Error("coupon_min_bill");
+  const cardOff = card ? round2(base.times(card.pct).div(100)) : dec(0);
+  const left = base.minus(cardOff);
+  let couponOff = dec(0);
+  if (coupon) {
+    couponOff = coupon.kind === "percent" ? round2(left.times(coupon.value).div(100)) : round2(coupon.value);
+    if (coupon.maxDiscount && couponOff.gt(coupon.maxDiscount)) couponOff = round2(coupon.maxDiscount);
+    if (couponOff.gt(left)) couponOff = left;
+  }
+  return { card: money(cardOff), coupon: money(couponOff) };
 }

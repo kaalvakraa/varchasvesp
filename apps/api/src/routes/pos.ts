@@ -20,7 +20,10 @@ export const Payment = z.object({ mode: z.enum(["cash", "upi", "card", "credit"]
 export const BillFields = z.object({
   billDiscount: Money.optional(), serviceCharge: z.boolean().optional(), redeemPoints: z.number().int().min(0).optional(),
   customerPhone: Phone.optional(), customerName: z.string().trim().max(80).optional(), customerAccountId: z.uuid().optional(),
-  payments: z.array(Payment).min(1).max(6),
+  // Empty when gift vouchers pay the whole bill.
+  payments: z.array(Payment).max(6),
+  couponCode: z.string().trim().min(1).max(20).optional(), cardNumber: z.string().trim().min(1).max(20).optional(), referredBy: Phone.optional(),
+  giftVouchers: z.array(z.object({ code: z.string().trim().min(4).max(16), amount: Money })).max(5).optional(),
 });
 export const BillLine = z.object({ itemId: z.uuid(), qty: Qty, price: Money.optional(), discount: Money.optional() });
 
@@ -59,7 +62,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       pricesIncludeTax: z.boolean().optional(), serviceChargePct: Pct.optional(), serviceChargeGstRate: Pct.optional(), restaurant: z.boolean().optional(),
       loyaltyEnabled: z.boolean().optional(), loyaltyPointsPer100: z.number().int().min(0).max(100).optional(), loyaltyPointValue: Money.optional(),
-      loyaltyMaxRedeemPct: Pct.optional(), receiptFooter: z.string().max(300).nullable().optional(),
+      loyaltyMaxRedeemPct: Pct.optional(), referralPoints: z.number().int().min(0).max(100000).optional(), receiptFooter: z.string().max(300).nullable().optional(),
     }).parse(req.body);
     return run(req, (tx, a) => savePosSettings(tx, a, body));
   });

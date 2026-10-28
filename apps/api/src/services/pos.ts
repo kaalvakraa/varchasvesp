@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  applySchemes, dec, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, settlePayments, type LoyaltyRule, type PosPayment,
+  applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, settlePayments, type LoyaltyRule, type PosPayment,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -10,12 +10,13 @@ import { assertGstr1Open } from "./filing.js";
 import { documentNumber, ensureInventory, postMoves, reverseMoves } from "./inventory.js";
 import { saleMoves } from "./manufacturing.js";
 import { resolvedSchemes } from "./schemes.js";
+import { couponRule, recordRedemptions, takeGiftVouchers, undoPromos, usableCard, usableCoupon } from "./vouchers.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
 type Terminal = typeof tables.posTerminals.$inferSelect;
 
-const POS_ACCOUNTS = ["cash", "upi_clearing", "card_clearing", "sales", "output_cgst", "output_sgst", "output_utgst", "output_cess", "round_off", "cash_short_excess"];
+const POS_ACCOUNTS = ["cash", "upi_clearing", "card_clearing", "gift_vouchers", "sales", "output_cgst", "output_sgst", "output_utgst", "output_cess", "round_off", "cash_short_excess"];
 const posError = (e: unknown): never => { throw badRequest(e instanceof Error ? e.message : "invalid_bill"); };
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -183,6 +184,8 @@ export interface BillInput {
   payments: PosPayment[];
   /** Schemes a device already took off its lines (the server applies schemes only to lines without a discount). */
   schemes?: { schemeId: string; name: string; discount: string }[] | undefined;
+  /** Online counters only: a coupon code, a discount card, gift vouchers paying part of the bill, and who referred a new member. */
+  couponCode?: string | undefined; cardNumber?: string | undefined; giftVouchers?: { code: string; amount: string }[] | undefined; referredBy?: string | undefined;
   /** Offline devices: the number the device printed, and its totals to check against. */
   number?: string | undefined; deviceTotal?: string | undefined; deviceId?: string | undefined;
 }
@@ -232,13 +235,37 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   };
   const priced = lines.map((l) => ({ qty: l.qty, price: l.price, gstRate: l.gstRate, cessRate: l.cessRate, discount: l.discount, gstSlab: l.it.gstSlab, slabPieces: l.it.slabPieces }));
 
+  // Discount card, then coupon: price reductions on the bill (after schemes and any bill discount).
+  const promos: typeof tables.posBills.$inferInsert["promos"] = {};
+  if (input.couponCode || input.cardNumber) {
+    if (t.deviceId) throw badRequest("online_only");
+    const coupon = input.couponCode ? await usableCoupon(tx, company.id, input.couponCode, date, true) : null;
+    const card = input.cardNumber ? await usableCard(tx, company.id, input.cardNumber, date) : null;
+    let pre;
+    try { pre = posBill(priced, opts); } catch (e) { posError(e); }
+    let off;
+    try { off = promoDiscounts(dec(pre!.total).minus(pre!.serviceCharge.total), card ? { pct: card.pct } : null, coupon ? couponRule(coupon) : null); } catch (e) { throw badRequest((e as Error).message); }
+    opts.billDiscount = money(dec(opts.billDiscount).plus(off.card).plus(off.coupon));
+    if (card) promos.card = { id: card.id, number: card.number, discount: off.card };
+    if (coupon) promos.coupon = { id: coupon.id, code: coupon.code, discount: off.coupon };
+  }
+
   // Loyalty: points redeemed are a price reduction; points are earned on the amount paid.
   const rule: LoyaltyRule = { pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct };
   let member: typeof tables.loyaltyMembers.$inferSelect | undefined;
   if (input.customerPhone && !/^[6-9]\d{9}$/.test(input.customerPhone)) throw badRequest("invalid_phone");
   if (settings.loyaltyEnabled && input.customerPhone) {
     [member] = await tx.select().from(tables.loyaltyMembers).where(and(eq(tables.loyaltyMembers.companyId, company.id), eq(tables.loyaltyMembers.phone, input.customerPhone))).for("update");
-    if (!member) [member] = await tx.insert(tables.loyaltyMembers).values({ tenantId: actor.tenantId, companyId: company.id, phone: input.customerPhone, name: input.customerName ?? null }).returning();
+    if (!member) {
+      // A new member's referrer (an existing member) earns the referral points.
+      let referredBy: string | null = null;
+      if (input.referredBy && input.referredBy !== input.customerPhone && settings.referralPoints > 0) {
+        const [ref] = await tx.update(tables.loyaltyMembers).set({ points: sql`${tables.loyaltyMembers.points} + ${settings.referralPoints}`, lifetimePoints: sql`${tables.loyaltyMembers.lifetimePoints} + ${settings.referralPoints}` })
+          .where(and(eq(tables.loyaltyMembers.companyId, company.id), eq(tables.loyaltyMembers.phone, input.referredBy))).returning({ phone: tables.loyaltyMembers.phone });
+        referredBy = ref?.phone ?? null;
+      }
+      [member] = await tx.insert(tables.loyaltyMembers).values({ tenantId: actor.tenantId, companyId: company.id, phone: input.customerPhone, name: input.customerName ?? null, referredBy }).returning();
+    }
   }
   let redeemValue = "0";
   const redeem = input.redeemPoints ?? 0;
@@ -253,8 +280,14 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   let bill;
   try { bill = posBill(priced, { ...opts, billDiscount: money(dec(opts.billDiscount).plus(redeemValue)) }); } catch (e) { posError(e); }
   const b = bill!;
+  // Gift vouchers pay first; the rest is settled in cash, UPI, card or on account.
+  if (input.giftVouchers?.length && t.deviceId) throw badRequest("online_only");
+  const gvs = input.giftVouchers?.length ? await takeGiftVouchers(tx, company.id, input.giftVouchers, date) : [];
+  const gvTotal = gvs.reduce((s, g) => s.plus(g.amount), dec(0));
+  if (gvTotal.gt(b.total)) throw badRequest("voucher_more_than_bill");
+  if (gvs.length) promos.vouchers = gvs.map((g) => ({ id: g.row.id, code: g.row.code, amount: g.amount }));
   let pay;
-  try { pay = settlePayments(b.total, input.payments); } catch (e) { posError(e); }
+  try { pay = settlePayments(dec(b.total).minus(gvTotal), input.payments); } catch (e) { posError(e); }
   if (dec(pay!.credit).gt(0)) {
     if (!input.customerAccountId) throw badRequest("customer_required_for_credit");
     const [cust] = await tx.select({ a: tables.accounts, key: tables.accountGroups.key }).from(tables.accounts)
@@ -283,6 +316,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     if (dec(pay![mode]).gt(0)) vLines.push({ accountId: acc[key]!, debit: pay![mode] });
   }
   if (dec(pay!.credit).gt(0)) vLines.push({ accountId: input.customerAccountId!, debit: pay!.credit });
+  if (gvTotal.gt(0)) vLines.push({ accountId: acc.gift_vouchers!, debit: money(gvTotal) });
   vLines.push({ accountId: acc.sales!, credit: b.taxable });
   if (dec(b.cgst).gt(0)) vLines.push({ accountId: acc.output_cgst!, credit: b.cgst }, { accountId: acc[ut ? "output_utgst" : "output_sgst"]!, credit: b.sgst });
   if (dec(b.cess).gt(0)) vLines.push({ accountId: acc.output_cess!, credit: b.cess });
@@ -290,13 +324,13 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   if (!ro.isZero()) vLines.push(ro.gt(0) ? { accountId: acc.round_off!, credit: money(ro) } : { accountId: acc.round_off!, debit: money(ro.abs()) });
   const { voucher } = await postVoucher(tx, actor, { companyId: company.id, type: "sales", documentNumber: number, date, narration: `POS ${t.code}${input.customerName ? ` · ${input.customerName}` : ""}`, lines: vLines });
 
-  const earned = member ? loyaltyEarned(dec(b.total).minus(pay!.credit), rule) : 0;
+  const earned = member ? loyaltyEarned(dec(b.total).minus(pay!.credit).minus(gvTotal), rule) : 0;
   const [row] = await tx.insert(tables.posBills).values({
     ...(input.id ? { id: input.id } : {}), tenantId: actor.tenantId, companyId: company.id, terminalId: t.id, sessionId, orderId: input.orderId ?? null, number, date,
     customerPhone: input.customerPhone ?? null, customerName: input.customerName ?? null, customerAccountId: input.customerAccountId ?? null,
     pricesIncludeTax: settings.pricesIncludeTax, taxable: b.taxable, cgst: b.cgst, sgst: b.sgst, cess: b.cess, discount: b.discount, serviceCharge: b.serviceCharge.taxable,
     roundOff: b.roundOff, total: b.total, payments: input.payments.map((p) => ({ mode: p.mode, amount: money(p.amount), ...(p.reference ? { reference: p.reference } : {}) })),
-    change: pay!.change, taxByRate: b.taxByRate, schemes: schemesApplied, loyaltyEarned: earned, loyaltyRedeemed: redeem, voucherId: voucher.id,
+    change: pay!.change, taxByRate: b.taxByRate, schemes: schemesApplied, promos, loyaltyEarned: earned, loyaltyRedeemed: redeem, voucherId: voucher.id,
     source: t.deviceId ? "device" : "web", mismatch, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({
@@ -305,6 +339,8 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   })));
   const moves = await saleMoves(tx, company.id, lines.filter((l) => l.it.kind === "goods").map((l) => ({ itemId: l.it.id, qty: dec(l.qty).toFixed(4), warehouseId: t.warehouseId })), date);
   const { warnings } = await postMoves(tx, company, "pos_bill", row!.id, moves);
+  if (gvs.length) await recordRedemptions(tx, actor.tenantId, row!.id, date, gvs);
+  if (promos.coupon) await tx.update(tables.coupons).set({ used: sql`${tables.coupons.used} + 1` }).where(eq(tables.coupons.id, promos.coupon.id));
   if (member) {
     await tx.update(tables.loyaltyMembers).set({ points: member.points - redeem + earned, lifetimePoints: member.lifetimePoints + earned, ...(input.customerName && !member.name ? { name: input.customerName } : {}) })
       .where(eq(tables.loyaltyMembers.id, member.id));
@@ -327,6 +363,7 @@ export async function voidBill(tx: Tx, actor: Actor, id: string, reason: string)
   await assertGstr1Open(tx, b.companyId, b.date);
   if (b.voucherId) await cancelVoucher(tx, actor, b.voucherId, reason);
   await reverseMoves(tx, "pos_bill", id);
+  await undoPromos(tx, b);
   if (b.customerPhone && (b.loyaltyEarned || b.loyaltyRedeemed)) {
     await tx.update(tables.loyaltyMembers).set({
       points: sql`${tables.loyaltyMembers.points} - ${b.loyaltyEarned} + ${b.loyaltyRedeemed}`, lifetimePoints: sql`${tables.loyaltyMembers.lifetimePoints} - ${b.loyaltyEarned}`,

@@ -3,13 +3,13 @@
 import { Plus, Search, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
-import { applySchemes, loyaltyRedeemable, posBill, settlePayments, type PayMode, type Scheme } from "@varchasv/domain";
-import { api } from "@/lib/client-api";
+import { applySchemes, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
+import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
 import { Alert, Button, Field, Input, Select } from "../ui";
 
-export const POS_NS = ["pos.errors", "sales.errors", "items.errors"];
+export const POS_NS = ["pos.errors", "pos.promo.errors", "sales.errors", "items.errors"];
 
 export interface PosItem {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; archived: boolean; uom: string;
@@ -17,7 +17,7 @@ export interface PosItem {
 }
 export interface PosSettings {
   pricesIncludeTax: boolean; serviceChargePct: string; serviceChargeGstRate: string; restaurant: boolean;
-  loyaltyEnabled: boolean; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null;
+  loyaltyEnabled: boolean; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
   /** Switched-on store schemes, resolved to item ids (the server applies the same ones). */
   schemes?: Scheme[];
 }
@@ -117,6 +117,15 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
   const [payments, setPayments] = useState<{ mode: PayMode; amount: string; reference: string }[]>([{ mode: "cash", amount: "", reference: "" }]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Coupon, discount card and gift vouchers (checked with the server as they are entered; the bill checks again).
+  const [couponCode, setCouponCode] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [coupon, setCoupon] = useState<(CouponRule & { code: string }) | null>(null);
+  const [card, setCard] = useState<{ number: string; holder: string; pct: string } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [voucherCode, setVoucherCode] = useState("");
+  const [vouchers, setVouchers] = useState<{ code: string; amount: string; balance: string }[]>([]);
+  const [referredBy, setReferredBy] = useState("");
   const rule = { pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct };
 
   const billed = lines.filter((l) => Number(l.qty) > 0).map((l) => ({ l, it: items.find((i) => i.id === l.itemId)! }));
@@ -127,18 +136,61 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
   const opts = { inclusive: settings.pricesIncludeTax, date: todayIso(), serviceChargePct: service ? settings.serviceChargePct : "0", serviceChargeGstRate: settings.serviceChargeGstRate };
   const calc = useMemo(() => {
     try {
-      const before = posBill(priced, { ...opts, billDiscount: discount || "0" });
+      // Same order as the server: card and coupon on the bill after schemes and the bill discount, then points.
+      let off = { card: "0.00", coupon: "0.00" };
+      let promoErr: string | null = null;
+      if (card || coupon) {
+        const pre = posBill(priced, { ...opts, billDiscount: discount || "0" });
+        try { off = promoDiscounts((Number(pre.total) - Number(pre.serviceCharge.total)).toFixed(2), card, coupon); } catch (e) { promoErr = (e as Error).message; }
+      }
+      const promoTotal = Number(off.card) + Number(off.coupon);
+      const before = posBill(priced, { ...opts, billDiscount: (Number(discount || 0) + promoTotal).toFixed(2) });
       const can = balance ? loyaltyRedeemable(balance, before.total, rule) : { points: 0, value: "0.00" };
       const pts = Math.min(Number(redeem || 0), can.points);
-      const bill = posBill(priced, { ...opts, billDiscount: (Number(discount || 0) + pts * Number(settings.loyaltyPointValue)).toFixed(2) });
-      return { bill, can, pts, err: null as string | null };
-    } catch (e) { return { bill: null, can: { points: 0, value: "0.00" }, pts: 0, err: (e as Error).message }; }
-  }, [JSON.stringify(priced), discount, service, balance, redeem]); // eslint-disable-line react-hooks/exhaustive-deps
+      const bill = posBill(priced, { ...opts, billDiscount: (Number(discount || 0) + promoTotal + pts * Number(settings.loyaltyPointValue)).toFixed(2) });
+      return { bill, can, pts, off, promoErr, err: null as string | null };
+    } catch (e) { return { bill: null, can: { points: 0, value: "0.00" }, pts: 0, off: { card: "0.00", coupon: "0.00" }, promoErr: null, err: (e as Error).message }; }
+  }, [JSON.stringify(priced), discount, service, balance, redeem, coupon, card]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = calc.bill?.total ?? "0";
+  const vTotal = vouchers.reduce((s, v) => s + Number(v.amount), 0);
+  const toPay = Math.max(0, Number(total) - vTotal);
   const paid = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
   let settle: { change: string } | null = null;
-  try { settle = settlePayments(total, payments.filter((p) => Number(p.amount) > 0).map((p) => ({ mode: p.mode, amount: p.amount }))); } catch { settle = null; }
+  try {
+    if (vTotal > Number(total)) throw new Error("voucher_more_than_bill");
+    settle = settlePayments(toPay.toFixed(2), payments.filter((p) => Number(p.amount) > 0).map((p) => ({ mode: p.mode, amount: p.amount })));
+  } catch { settle = null; }
+
+  const promoText = (err: unknown) => {
+    const code = err instanceof ApiError ? err.code : typeof err === "string" ? err : "generic";
+    return t.has(`pos.promo.errors.${code}`) ? t(`pos.promo.errors.${code}`) : t("auth.errors.generic");
+  };
+  async function checkPromo(kind: "coupon" | "card") {
+    const v = (kind === "coupon" ? couponCode : cardNumber).trim();
+    setPromoError(null);
+    if (!v) { if (kind === "coupon") setCoupon(null); else setCard(null); return; }
+    try {
+      const r = await api<{ coupon: (CouponRule & { code: string }) | null; card: { number: string; holder: string; pct: string } | null }>(`/pos/promo?${kind}=${encodeURIComponent(v)}`);
+      if (kind === "coupon") setCoupon(r.coupon); else setCard(r.card);
+    } catch (err) {
+      if (kind === "coupon") setCoupon(null); else setCard(null);
+      setPromoError(promoText(err));
+    }
+  }
+  async function addVoucher() {
+    const code = voucherCode.trim().toUpperCase();
+    setPromoError(null);
+    if (!code || vouchers.some((v) => v.code === code)) return;
+    try {
+      const v = await api<{ code: string; balance: string; status: string; expiresOn: string }>(`/gift-vouchers/${encodeURIComponent(code)}`);
+      if (v.status !== "active" || v.expiresOn < todayIso()) { setPromoError(promoText("voucher_not_usable")); return; }
+      const amount = Math.min(Number(v.balance), Math.max(0, Number(total) - vTotal));
+      if (amount <= 0) return;
+      setVouchers([...vouchers, { code: v.code, balance: v.balance, amount: amount.toFixed(2) }]);
+      setVoucherCode("");
+    } catch (err) { setPromoError(promoText(err instanceof ApiError && err.status === 404 ? "voucher_not_found" : err)); }
+  }
 
   async function lookup(v: string) {
     setPhone(v);
@@ -159,6 +211,9 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
         ...(Number(discount) ? { billDiscount: discount } : {}), ...(Number(settings.serviceChargePct) ? { serviceCharge: service } : {}),
         ...(phone ? { customerPhone: phone } : {}), ...(name ? { customerName: name } : {}), ...(calc.pts ? { redeemPoints: calc.pts } : {}),
         ...(accountId ? { customerAccountId: accountId } : {}),
+        ...(coupon ? { couponCode: coupon.code } : {}), ...(card ? { cardNumber: card.number } : {}),
+        ...(vouchers.length ? { giftVouchers: vouchers.map((v) => ({ code: v.code, amount: v.amount })) } : {}),
+        ...(referredBy.length === 10 && balance === null ? { referredBy } : {}),
       };
       onDone(await submit(body));
     } catch (err) { setError(errorText(t, err, POS_NS)); } finally { setBusy(false); }
@@ -175,12 +230,26 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
           <Input id="co-phone" value={phone} onChange={(e) => void lookup(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="tel" className="num" />
         </Field>
         {phone.length === 10 ? <Field label={t("pos.billing.customerName")} htmlFor="co-name"><Input id="co-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} /></Field> : null}
+        {settings.loyaltyEnabled && settings.referralPoints && phone.length === 10 && balance === null ? (
+          <Field label={t("pos.promo.referredBy")} htmlFor="co-ref" hint={t("pos.promo.referredHint", { points: settings.referralPoints })}>
+            <Input id="co-ref" value={referredBy} onChange={(e) => setReferredBy(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="tel" className="num" />
+          </Field>
+        ) : null}
+        <Field label={t("pos.promo.coupon")} htmlFor="co-coupon" hint={coupon ? t("pos.promo.couponOk", { off: coupon.kind === "percent" ? `${Number(coupon.value)}%` : rupees(String(coupon.value)) }) : undefined}>
+          <Input id="co-coupon" value={couponCode} onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); if (coupon) setCoupon(null); }} onBlur={() => void checkPromo("coupon")}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void checkPromo("coupon"); } }} maxLength={20} className="uppercase" />
+        </Field>
+        <Field label={t("pos.promo.card")} htmlFor="co-card" hint={card ? `${card.holder} · ${Number(card.pct)}%` : undefined}>
+          <Input id="co-card" value={cardNumber} onChange={(e) => { setCardNumber(e.target.value.toUpperCase()); if (card) setCard(null); }} onBlur={() => void checkPromo("card")}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void checkPromo("card"); } }} maxLength={20} className="uppercase" />
+        </Field>
         {calc.can.points > 0 ? (
           <Field label={t("pos.billing.redeem")} htmlFor="co-redeem" hint={t("pos.billing.redeemable", { points: calc.can.points, value: calc.can.value })}>
             <Input id="co-redeem" value={redeem} onChange={(e) => setRedeem(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="num" />
           </Field>
         ) : null}
       </div>
+      {promoError || calc.promoErr ? <Alert>{promoError ?? promoText(calc.promoErr)}</Alert> : null}
       {Number(settings.serviceChargePct) ? (
         <label className="flex items-center gap-2 text-sm" title={t("pos.settings.serviceChargeHint")}>
           <input type="checkbox" checked={service} onChange={(e) => setService(e.target.checked)} className="size-4 accent-[var(--primary)]" />
@@ -192,21 +261,37 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
           {row(t("pos.billing.taxable"), rupees(b.taxable))}
           {row(t("pos.billing.tax"), rupees(Number(b.cgst) + Number(b.sgst) + Number(b.cess)))}
           {offers.applied.map((o) => <div key={o.schemeId}>{row(o.name, `− ${rupees(o.discount)}`)}</div>)}
-          {Number(b.discount) ? row(t("pos.billing.discount"), `− ${rupees(b.discount)}`) : null}
+          {Number(calc.off.card) ? row(t("pos.promo.cardOff"), `− ${rupees(calc.off.card)}`) : null}
+          {Number(calc.off.coupon) ? row(t("pos.promo.couponOff", { code: coupon?.code ?? "" }), `− ${rupees(calc.off.coupon)}`) : null}
+          {Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon) > 0.004 ? row(t("pos.billing.discount"), `− ${rupees(Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon))}`) : null}
           {Number(b.serviceCharge.total) ? row(t("pos.billing.serviceCharge"), rupees(b.serviceCharge.total)) : null}
           {Number(b.roundOff) ? row(t("pos.billing.roundOff"), b.roundOff) : null}
           {row(t("pos.billing.total"), rupees(b.total), true)}
+          {vouchers.map((v) => (
+            <div key={v.code} className="flex items-center justify-between text-sm text-muted">
+              <span>{t("pos.promo.voucher", { code: v.code })}</span>
+              <span className="flex items-center gap-2"><span className="num">− {rupees(v.amount)}</span>
+                <button type="button" onClick={() => setVouchers(vouchers.filter((x) => x.code !== v.code))} className="text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-3.5" aria-hidden /></button>
+              </span>
+            </div>
+          ))}
+          {vTotal > 0 ? row(t("pos.promo.toPay"), rupees(toPay), true) : null}
         </div>
       ) : calc.err && lines.length ? <Alert>{t.has(`pos.errors.${calc.err}`) ? t(`pos.errors.${calc.err}`) : t("auth.errors.generic")}</Alert> : null}
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t("pos.billing.payments")}</span>
+        <div className="flex gap-2">
+          <Input value={voucherCode} onChange={(e) => setVoucherCode(e.target.value.toUpperCase())} placeholder={t("pos.promo.voucherCode")} aria-label={t("pos.promo.voucherCode")} maxLength={16} className="uppercase"
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addVoucher(); } }} />
+          <Button type="button" variant="outline" onClick={() => void addVoucher()} disabled={!voucherCode.trim() || !b}>{t("pos.promo.useVoucher")}</Button>
+        </div>
         {payments.map((p, i) => (
           <div key={i} className="grid grid-cols-[110px_1fr_1fr_auto] items-center gap-2">
             <Select value={p.mode} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, mode: e.target.value as PayMode } : x)))} aria-label={t("pos.billing.payments")}>
               {(["cash", "upi", "card", "credit"] as const).map((m) => <option key={m} value={m}>{t(`pos.billing.modes.${m}`)}</option>)}
             </Select>
-            <Input value={p.amount} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} placeholder={b ? String(Number(b.total) - paid + Number(p.amount || 0)) : ""} inputMode="decimal" className="num" aria-label={t("pos.billing.amount")}
-              onFocus={() => { if (!p.amount && b) setPayments(payments.map((x, j) => (j === i ? { ...x, amount: String(Math.max(0, Number(b.total) - paid)) } : x))); }} />
+            <Input value={p.amount} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} placeholder={b ? String(toPay - paid + Number(p.amount || 0)) : ""} inputMode="decimal" className="num" aria-label={t("pos.billing.amount")}
+              onFocus={() => { if (!p.amount && b) setPayments(payments.map((x, j) => (j === i ? { ...x, amount: String(Math.max(0, toPay - paid)) } : x))); }} />
             <Input value={p.reference} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, reference: e.target.value } : x)))} placeholder={t("pos.billing.reference")} maxLength={40} disabled={p.mode === "cash"} />
             {payments.length > 1 ? <button type="button" onClick={() => setPayments(payments.filter((_, j) => j !== i))} className="rounded-md p-1.5 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button> : <span />}
           </div>
@@ -220,7 +305,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
         {payments.length < 6 ? <div><Button type="button" variant="ghost" className="-ml-3" onClick={() => setPayments([...payments, { mode: "upi", amount: "", reference: "" }])}><Plus className="size-4" aria-hidden />{t("pos.billing.addPayment")}</Button></div> : null}
         {b && paid > 0 ? (
           settle && Number(settle.change) > 0 ? <p className="text-lg font-semibold text-success">{t("pos.billing.change")}: <span className="num">{rupees(settle.change)}</span></p>
-            : !settle && paid < Number(b.total) ? <p className="text-sm text-danger">{t("pos.billing.due")}: <span className="num">{rupees(Number(b.total) - paid)}</span></p> : null
+            : !settle && paid < toPay ? <p className="text-sm text-danger">{t("pos.billing.due")}: <span className="num">{rupees(toPay - paid)}</span></p> : null
         ) : null}
       </div>
       {error ? <Alert>{error}</Alert> : null}

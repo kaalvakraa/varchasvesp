@@ -1396,6 +1396,8 @@ export const posSettings = pgTable("pos_settings", {
   loyaltyPointsPer100: integer("loyalty_points_per_100").notNull().default(1),
   loyaltyPointValue: numeric("loyalty_point_value", { precision: 10, scale: 2 }).notNull().default("1"),
   loyaltyMaxRedeemPct: numeric("loyalty_max_redeem_pct", { precision: 5, scale: 2 }).notNull().default("20"),
+  /** Points for a member whose referral joins and buys. */
+  referralPoints: integer("referral_points").notNull().default(0),
   receiptFooter: text("receipt_footer"),
 });
 
@@ -1472,8 +1474,90 @@ export const loyaltyMembers = pgTable("loyalty_members", {
   name: varchar("name", { length: 80 }),
   points: integer("points").notNull().default(0),
   lifetimePoints: integer("lifetime_points").notNull().default(0),
+  referredBy: varchar("referred_by", { length: 10 }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("loyalty_members_phone").on(t.companyId, t.phone)]);
+
+/**
+ * Gift vouchers sold at the counter: the money is a liability until the voucher pays for goods (GST is
+ * charged then, on the goods), and what is left at expiry is written back as income.
+ */
+export const giftVouchers = pgTable("gift_vouchers", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 16 }).notNull(),
+  value: moneyCol("value").notNull(),
+  balance: moneyCol("balance").notNull(),
+  issuedOn: date("issued_on").notNull(),
+  expiresOn: date("expires_on").notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("active"), // active | used | expired
+  customerPhone: varchar("customer_phone", { length: 10 }),
+  customerName: varchar("customer_name", { length: 80 }),
+  paidBy: varchar("paid_by", { length: 6 }).notNull(), // cash | upi | card
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  expiryVoucherId: uuid("expiry_voucher_id").references(() => vouchers.id),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("gift_vouchers_code").on(t.companyId, t.code)]);
+
+export const giftVoucherRedemptions = pgTable("gift_voucher_redemptions", {
+  id: id(),
+  tenantId: tenantId(),
+  giftVoucherId: uuid("gift_voucher_id").notNull().references(() => giftVouchers.id, { onDelete: "cascade" }),
+  billId: uuid("bill_id").notNull(),
+  date: date("date").notNull(),
+  amount: moneyCol("amount").notNull(),
+  reversed: boolean("reversed").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [index("gift_voucher_redemptions_voucher").on(t.giftVoucherId)]);
+
+/** Coupon codes: percent (with a cap) or an amount off the bill, above a minimum, for a period and a number of uses. */
+export const coupons = pgTable("coupons", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 20 }).notNull(),
+  kind: varchar("kind", { length: 8 }).notNull(), // percent | amount
+  value: numeric("value", { precision: 18, scale: 2 }).notNull(),
+  maxDiscount: moneyCol("max_discount"),
+  minBill: moneyCol("min_bill"),
+  startsOn: date("starts_on"),
+  endsOn: date("ends_on"),
+  maxUses: integer("max_uses"),
+  used: integer("used").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("coupons_code").on(t.companyId, sql`upper(${t.code})`)]);
+
+/** Discount cards (staff, members, privilege): a percent off every bill while the card is valid. */
+export const discountCards = pgTable("discount_cards", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 20 }).notNull(),
+  holder: varchar("holder", { length: 80 }).notNull(),
+  phone: varchar("phone", { length: 10 }),
+  pct: numeric("pct", { precision: 5, scale: 2 }).notNull(),
+  validUntil: date("valid_until"),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("discount_cards_number").on(t.companyId, sql`upper(${t.number})`)]);
+
+/** Lucky draws among the bills of a period: winners picked at random, one per customer. */
+export const luckyDraws = pgTable("lucky_draws", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  fromDate: date("from_date").notNull(),
+  toDate: date("to_date").notNull(),
+  minBill: moneyCol("min_bill"),
+  entries: integer("entries").notNull(),
+  winners: jsonb("winners").$type<{ billId: string; number: string; date: string; phone: string; name: string | null; total: string }[]>().notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
 
 /** Retail bills (B2C tax invoices / cash memos) from POS terminals. */
 /**
@@ -1532,6 +1616,11 @@ export const posBills = pgTable("pos_bills", {
   voidReason: text("void_reason"),
   voucherId: uuid("voucher_id").references(() => vouchers.id),
   source: varchar("source", { length: 8 }).notNull().default("web"), // web | device
+  /** Coupon, discount card and gift vouchers used on the bill. */
+  promos: jsonb("promos").$type<{
+    coupon?: { id: string; code: string; discount: string }; card?: { id: string; number: string; discount: string };
+    vouchers?: { id: string; code: string; amount: string }[];
+  }>().notNull().default({}),
   /** Store schemes the bill got, with what each took off. */
   schemes: jsonb("schemes").$type<{ schemeId: string; name: string; discount: string }[]>().notNull().default([]),
   /** A device bill whose totals the server worked out differently (kept as charged, flagged). */
@@ -2009,7 +2098,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "pos_tables", "pos_orders", "kots", "loyalty_members", "pos_bills", "pos_bill_lines", "schemes",
+  "pos_settings", "pos_terminals", "pos_sessions", "pos_tables", "pos_orders", "kots", "loyalty_members", "pos_bills", "pos_bill_lines", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

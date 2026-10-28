@@ -362,6 +362,78 @@ describe("store schemes at the counter", () => {
   });
 });
 
+describe("gift vouchers, coupons, discount cards and referrals", () => {
+  let terminal: string;
+  const bill = (body: Record<string, unknown>) => post("/pos/bills", { terminalId: terminal, payments: [], ...body });
+  const belt = (qty: string) => [{ itemId: id.belt, qty }];
+
+  it("sells gift vouchers as a liability and takes them as payment, giving the balance back on a void", async () => {
+    terminal = (await post("/pos/terminals", { name: "Voucher counter" })).body.id;
+    await post("/pos/sessions", { terminalId: terminal, openingCash: "0" });
+    const sold = await post("/gift-vouchers", { value: "1000", count: 2, expiresOn: "2027-03-31", paidBy: "cash", customerName: "Riya" });
+    expect(sold.status).toBe(201);
+    const [a, b] = sold.body as { code: string; balance: string }[];
+    expect(a!.code).toMatch(/^[A-Z2-9]{10}$/);
+    const liability = (await get("/accounts")).find((x: { key: string }) => x.key === "gift_vouchers");
+    expect(Math.abs(Number(liability.balance))).toBe(2000);
+
+    const paid = await bill({ lines: belt("1"), giftVouchers: [{ code: a!.code, amount: "900" }] });
+    expect(paid.status).toBe(201);
+    expect(paid.body.promos.vouchers).toEqual([expect.objectContaining({ code: a!.code, amount: "900.00" })]);
+    expect((await get(`/gift-vouchers/${a!.code.toLowerCase()}`))).toMatchObject({ balance: "100.00", status: "active" });
+    expect((await bill({ lines: belt("1"), giftVouchers: [{ code: b!.code, amount: "1000" }] })).body.error).toBe("voucher_more_than_bill");
+    expect((await bill({ lines: belt("1"), giftVouchers: [{ code: a!.code, amount: "500" }] })).body.error).toBe("voucher_balance_low");
+
+    expect((await post(`/pos/bills/${paid.body.id}/void`, { reason: "Wrong item" })).status).toBe(200);
+    expect((await get(`/gift-vouchers/${a!.code}`))).toMatchObject({ balance: "1000.00", status: "active" });
+  });
+
+  it("writes back what is left on expired vouchers", async () => {
+    const [v] = (await post("/gift-vouchers", { value: "500", count: 1, expiresOn: "2026-11-01", paidBy: "upi" })).body as { code: string }[];
+    const r = await post("/gift-vouchers/expire", { asOf: "2026-11-02" });
+    expect(r.body).toEqual({ expired: 1, amount: "500.00" });
+    expect((await get(`/gift-vouchers/${v!.code}`)).status).toBe("expired");
+  });
+
+  it("applies a coupon above its minimum, up to its cap and its uses", async () => {
+    expect((await post("/coupons", { code: "save10", kind: "percent", value: "10", maxDiscount: "50", minBill: "1000", maxUses: 1 })).status).toBe(201);
+    expect((await post("/coupons", { code: "SAVE10", kind: "amount", value: "5" })).body.error).toBe("code_taken");
+    expect((await bill({ lines: belt("1"), couponCode: "SAVE10", payments: [{ mode: "cash", amount: "900" }] })).body.error).toBe("coupon_min_bill");
+    const r = await bill({ lines: belt("2"), couponCode: "save10", payments: [{ mode: "cash", amount: "1750" }] });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ total: "1750.00", promos: { coupon: expect.objectContaining({ code: "SAVE10", discount: "50.00" }) } });
+    expect((await bill({ lines: belt("2"), couponCode: "SAVE10", payments: [{ mode: "cash", amount: "1800" }] })).body.error).toBe("coupon_used_up");
+    expect((await get("/pos/promo?coupon=nope")).error).toBe("coupon_not_found");
+  });
+
+  it("takes a discount card's percent off the bill", async () => {
+    await post("/discount-cards", { number: "STAFF-1", holder: "Store staff", pct: "20" });
+    expect((await get("/pos/promo?card=staff-1")).card).toMatchObject({ holder: "Store staff", pct: "20.00" });
+    const r = await bill({ lines: belt("1"), cardNumber: "staff-1", payments: [{ mode: "cash", amount: "720" }] });
+    expect(r.body).toMatchObject({ total: "720.00", promos: { card: expect.objectContaining({ discount: "180.00" }) } });
+  });
+
+  it("gives points to the member who referred a new customer", async () => {
+    await put("/pos/settings", { loyaltyEnabled: true, referralPoints: 50 });
+    await bill({ lines: belt("1"), customerPhone: "9811111111", payments: [{ mode: "cash", amount: "900" }] });
+    const before = (await get("/pos/loyalty/9811111111")).points;
+    await bill({ lines: belt("1"), customerPhone: "9822222222", referredBy: "9811111111", payments: [{ mode: "cash", amount: "900" }] });
+    expect((await get("/pos/loyalty/9811111111")).points).toBe(before + 50);
+    // Only a new member brings referral points.
+    await bill({ lines: belt("1"), customerPhone: "9822222222", referredBy: "9811111111", payments: [{ mode: "cash", amount: "900" }] });
+    expect((await get("/pos/loyalty/9811111111")).points).toBe(before + 50);
+  });
+
+  it("picks lucky draw winners, one per customer", async () => {
+    const r = await post("/lucky-draws", { name: "Diwali draw", fromDate: "2026-10-01", toDate: "2026-12-31", winners: 5 });
+    expect(r.status).toBe(201);
+    expect(r.body.entries).toBeGreaterThanOrEqual(3);
+    const phones = r.body.winners.map((w: { phone: string }) => w.phone);
+    expect(new Set(phones).size).toBe(phones.length);
+    expect(phones.length).toBeGreaterThanOrEqual(2); // at least the two members above
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");
