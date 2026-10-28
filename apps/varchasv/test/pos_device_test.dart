@@ -23,7 +23,7 @@ Map<String, dynamic> pull({String? lastNumber, List<Map<String, dynamic>>? termi
         {'id': cola, 'name': 'Cola 300ml', 'nameHi': null, 'sku': null, 'barcode': '8901234567890', 'kind': 'goods', 'hsn': '2202', 'gstRate': '18.00', 'cessRate': '0.00', 'saleRate': '40.0000', 'uom': 'PCS', 'archived': false},
       ],
       'posTerminals': terminals ?? [{'id': counter, 'code': 'T2', 'name': 'Tablet counter', 'archived': false, 'lastNumber': lastNumber}],
-      'posSettings': {'pricesIncludeTax': true, 'serviceChargePct': '0.00', 'serviceChargeGstRate': '5.00', 'loyaltyEnabled': true, 'receiptFooter': 'Pure veg'},
+      'posSettings': {'pricesIncludeTax': true, 'loyaltyEnabled': true, 'receiptFooter': 'Pure veg'},
     };
 
 void main() {

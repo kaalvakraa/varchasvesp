@@ -30,8 +30,7 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
       await api("/pos/settings", {
         method: "PUT",
         body: {
-          pricesIncludeTax: f.get("pricesIncludeTax") === "on", restaurant: f.get("restaurant") === "on",
-          serviceChargePct: s("serviceChargePct") || "0", serviceChargeGstRate: s("serviceChargeGstRate") || "5",
+          pricesIncludeTax: f.get("pricesIncludeTax") === "on",
           loyaltyEnabled: loyalty, ...(loyalty ? { loyaltyPointsPer100: Number(s("loyaltyPointsPer100") || 1), loyaltyPointValue: s("loyaltyPointValue") || "1", loyaltyMaxRedeemPct: s("loyaltyMaxRedeemPct") || "20", referralPoints: Number(s("referralPoints") || 0) } : {}),
           receiptFooter: s("receiptFooter") || null,
         },
@@ -48,10 +47,7 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
       <form onSubmit={save} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div className="flex flex-col gap-3 md:col-span-2 xl:col-span-4">
           {check("pricesIncludeTax", t("pos.settings.pricesIncludeTax"), settings.pricesIncludeTax)}
-          {check("restaurant", t("pos.settings.restaurant"), settings.restaurant)}
         </div>
-        <Field label={t("pos.settings.serviceChargePct")} htmlFor="ps-sc" hint={t("pos.settings.serviceChargeHint")}><Input id="ps-sc" name="serviceChargePct" defaultValue={Number(settings.serviceChargePct) || ""} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
-        <Field label={t("pos.settings.serviceChargeGst")} htmlFor="ps-scg"><Input id="ps-scg" name="serviceChargeGstRate" defaultValue={Number(settings.serviceChargeGstRate)} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
         <div className="md:col-span-2 xl:col-span-4">
           <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={loyalty} onChange={(e) => setLoyalty(e.target.checked)} disabled={!canEdit} className="size-4 accent-[var(--primary)]" />{t("pos.settings.loyaltyEnabled")}</label>
         </div>
@@ -114,40 +110,6 @@ export function TerminalsEditor({ terminals, warehouses, devices, canEdit }: { t
         ))}
       </div>
       {canEdit ? <Button variant="ghost" className="-ml-3 mt-2" onClick={() => setRows([...rows, { id: undefined, code: "", name: "", warehouseId: warehouses[0]?.id ?? "", deviceId: "", archived: false }])}><Plus className="size-4" aria-hidden />{t("pos.settings.addTerminal")}</Button> : null}
-      {error ? <div className="mt-3"><Alert>{error}</Alert></div> : null}
-    </Card>
-  );
-}
-
-export function TablesEditor({ tables, canEdit }: { tables: { id: string; name: string; area: string | null; seats: number }[]; canEdit: boolean }) {
-  const t = useTranslations();
-  const router = useRouter();
-  const [rows, setRows] = useState(tables.map((x) => ({ id: x.id as string | undefined, name: x.name, area: x.area ?? "", seats: String(x.seats), archived: false })));
-  const [error, setError] = useState<string | null>(null);
-  const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  async function save(i: number) {
-    const r = rows[i]!;
-    setError(null);
-    try {
-      await api(r.id ? `/pos/tables/${r.id}` : "/pos/tables", { method: r.id ? "PUT" : "POST", body: { name: r.name, ...(r.area ? { area: r.area } : {}), seats: Number(r.seats) || 4, archived: r.archived } });
-      router.refresh();
-    } catch (err) { setError(errorText(t, err, NS)); }
-  }
-  return (
-    <Card>
-      <h2 className="mb-3 font-semibold">{t("pos.settings.tables")}</h2>
-      <div className="flex flex-col gap-3">
-        {rows.map((r, i) => (
-          <div key={r.id ?? `new-${i}`} className="grid items-end gap-3 md:grid-cols-[1fr_1fr_100px_auto_auto]">
-            <Field label={t("pos.settings.tableName")} htmlFor={`tt-n-${i}`}><Input id={`tt-n-${i}`} value={r.name} onChange={(e) => set(i, { name: e.target.value })} maxLength={20} disabled={!canEdit} /></Field>
-            <Field label={t("pos.settings.area")} htmlFor={`tt-a-${i}`}><Input id={`tt-a-${i}`} value={r.area} onChange={(e) => set(i, { area: e.target.value })} maxLength={30} disabled={!canEdit} /></Field>
-            <Field label={t("pos.settings.seats")} htmlFor={`tt-s-${i}`}><Input id={`tt-s-${i}`} value={r.seats} onChange={(e) => set(i, { seats: e.target.value.replace(/\D/g, "") })} inputMode="numeric" className="num" disabled={!canEdit} /></Field>
-            <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" checked={r.archived} onChange={(e) => set(i, { archived: e.target.checked })} disabled={!canEdit || !r.id} className="size-4 accent-[var(--primary)]" />{t("common.archived")}</label>
-            {canEdit ? <Button variant="outline" onClick={() => save(i)} disabled={!r.name.trim()}>{t("pos.settings.save")}</Button> : <span />}
-          </div>
-        ))}
-      </div>
-      {canEdit ? <Button variant="ghost" className="-ml-3 mt-2" onClick={() => setRows([...rows, { id: undefined, name: "", area: rows.at(-1)?.area ?? "", seats: "4", archived: false }])}><Plus className="size-4" aria-hidden />{t("pos.settings.addTable")}</Button> : null}
       {error ? <div className="mt-3"><Alert>{error}</Alert></div> : null}
     </Card>
   );

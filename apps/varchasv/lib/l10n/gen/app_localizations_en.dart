@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get brandTagline =>
-      'Accounts, GST, stock and payroll — online and offline, in your language.';
+      'Accounts, GST, stock and payroll, online and offline, in your language.';
 
   @override
   String get commonSave => 'Save';
@@ -227,7 +227,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authErrorsGstinChecksum =>
-      'This GSTIN has a typo — its last character doesn\'t match.';
+      'This GSTIN has a typo: its last character doesn\'t match.';
 
   @override
   String get authErrorsGstinStateMismatch =>
@@ -350,13 +350,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Password changed. Your other devices have been signed out.';
 
   @override
+  String get industryApparel => 'Apparel and textiles';
+
+  @override
   String get industryGeneral => 'General';
 
   @override
   String get industryTrading => 'Trading / distribution';
-
-  @override
-  String get industryRestaurant => 'Restaurant / café / bakery';
 
   @override
   String get industryManufacturing => 'Manufacturing';
@@ -413,7 +413,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navChart => 'Chart of accounts';
 
   @override
-  String get navVouchers => 'Vouchers';
+  String get navVouchers => 'Vouchers and coupons';
 
   @override
   String get navTrialBalance => 'Trial balance';
@@ -521,12 +521,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navPosBilling => 'Billing';
 
   @override
-  String get navPosTables => 'Tables';
-
-  @override
-  String get navPosKitchen => 'Kitchen';
-
-  @override
   String get navPosBills => 'Bills';
 
   @override
@@ -597,6 +591,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navChecks => 'Checks';
+
+  @override
+  String get navStyles => 'Styles';
+
+  @override
+  String get navProformas => 'Proforma invoices';
+
+  @override
+  String get navApprovals => 'Goods on approval';
+
+  @override
+  String get navPriceLists => 'Price lists';
+
+  @override
+  String get navInterest => 'Interest on overdue';
+
+  @override
+  String get navAgents => 'Agent commission';
+
+  @override
+  String get navTargets => 'Salesman targets';
+
+  @override
+  String get navSchemes => 'Schemes and offers';
+
+  @override
+  String get navPosReturns => 'Returns and exchanges';
 
   @override
   String dashboardGreeting(String name) {
@@ -1008,7 +1029,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamInviteLinkHint =>
-      'We\'ve emailed it. You can also share it on WhatsApp — it works once and expires in 7 days.';
+      'We\'ve emailed it. You can also share it on WhatsApp: it works once and expires in 7 days.';
 
   @override
   String get teamRoles => 'Roles';
@@ -1226,17 +1247,44 @@ class AppLocalizationsEn extends AppLocalizations {
       'Built-in accounts stay in their group.';
 
   @override
+  String get accountsErrorsNotAnAgent =>
+      'Choose a ledger marked as a broker or agent.';
+
+  @override
+  String get accountsErrorsUnknownSalesman =>
+      'Choose a salesman from your employees.';
+
+  @override
   String get accountsCreditLimit => 'Credit limit (₹)';
 
   @override
   String get accountsCreditDays => 'Credit days';
 
   @override
-  String get vouchersTitle => 'Vouchers';
+  String get accountsCreditControl => 'Over the limit or overdue';
+
+  @override
+  String get accountsCreditControlHint =>
+      'Block stops new sales until an owner or admin overrides.';
+
+  @override
+  String get accountsCreditWarn => 'Warn and allow';
+
+  @override
+  String get accountsCreditBlock => 'Block';
+
+  @override
+  String get accountsBlockOverdueDays => 'Overdue days allowed';
+
+  @override
+  String get accountsInterestRate => 'Interest on overdue (% a year)';
+
+  @override
+  String get vouchersTitle => 'Vouchers and coupons';
 
   @override
   String get vouchersSubtitle =>
-      'Every entry in your books. Posted vouchers are never edited — cancel and re-enter instead.';
+      'Gift vouchers, coupon codes, discount cards and lucky draws for the counter.';
 
   @override
   String get vouchersNew => 'New voucher';
@@ -1279,6 +1327,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vouchersTypesExpenseClaim => 'Expense claim';
+
+  @override
+  String get vouchersTypesBrokerage => 'Brokerage bill';
 
   @override
   String get vouchersTypeHintsJournal =>
@@ -1389,9 +1440,315 @@ class AppLocalizationsEn extends AppLocalizations {
       'One of the accounts is archived.';
 
   @override
+  String get vouchersErrorsInvalidAmount => 'Enter an amount in rupees.';
+
+  @override
+  String get vouchersErrorsInvalidPercent => 'Enter a percent from 0 to 100.';
+
+  @override
+  String get vouchersErrorsCodeTaken => 'That code is already in use.';
+
+  @override
+  String get vouchersErrorsExpiryBeforeIssue =>
+      'The expiry date must be after today.';
+
+  @override
+  String get vouchersErrorsEndsBeforeStart =>
+      'The end date is before the start date.';
+
+  @override
+  String get vouchersErrorsNoEntries =>
+      'No bills with a customer mobile in that period.';
+
+  @override
+  String get vouchersErrorsInvalidCode =>
+      'Use letters, digits and hyphens only.';
+
+  @override
+  String get vouchersErrorsInvalidPhone => 'Enter a 10 digit mobile number.';
+
+  @override
   String vouchersNegativeWarning(String account, String amount) {
     return '$account will go below zero: $amount. You can still post it.';
   }
+
+  @override
+  String get vouchersStatusesActive => 'Active';
+
+  @override
+  String get vouchersStatusesUsed => 'Used up';
+
+  @override
+  String get vouchersStatusesExpired => 'Expired';
+
+  @override
+  String get vouchersGiftTitle => 'Gift vouchers';
+
+  @override
+  String vouchersGiftHint(String amount) {
+    return '$amount is still owed on active vouchers. GST is charged on the goods when a voucher is spent, not when it is sold.';
+  }
+
+  @override
+  String get vouchersGiftCode => 'Code';
+
+  @override
+  String get vouchersGiftFor => 'For';
+
+  @override
+  String get vouchersGiftValue => 'Value (₹)';
+
+  @override
+  String get vouchersGiftBalance => 'Balance';
+
+  @override
+  String get vouchersGiftExpires => 'Expires on';
+
+  @override
+  String get vouchersGiftEmpty => 'No gift vouchers sold yet.';
+
+  @override
+  String get vouchersGiftCount => 'How many';
+
+  @override
+  String get vouchersGiftPaidBy => 'Paid by';
+
+  @override
+  String get vouchersGiftSell => 'Sell vouchers';
+
+  @override
+  String get vouchersGiftIssued => 'Sold. Codes:';
+
+  @override
+  String get vouchersGiftExpire => 'Write back expired vouchers';
+
+  @override
+  String get vouchersGiftExpireHint =>
+      'What is left on vouchers past their date becomes income.';
+
+  @override
+  String vouchersGiftExpiredDone(String n, String amount) {
+    return '$n vouchers expired, $amount written back.';
+  }
+
+  @override
+  String get vouchersCouponsTitle => 'Coupon codes';
+
+  @override
+  String get vouchersCouponsNew => 'New coupon';
+
+  @override
+  String get vouchersCouponsCode => 'Code';
+
+  @override
+  String get vouchersCouponsOff => 'Discount';
+
+  @override
+  String get vouchersCouponsValid => 'Valid';
+
+  @override
+  String get vouchersCouponsUsed => 'Used';
+
+  @override
+  String get vouchersCouponsEmpty => 'No coupons yet.';
+
+  @override
+  String vouchersCouponsUpTo(String amount) {
+    return 'up to $amount';
+  }
+
+  @override
+  String get vouchersCouponsMaxDiscount => 'Most it can take off (₹)';
+
+  @override
+  String get vouchersCouponsMinBill => 'Minimum bill (₹)';
+
+  @override
+  String get vouchersCouponsMaxUses => 'Uses allowed';
+
+  @override
+  String get vouchersCouponsMaxUsesHint => 'Blank for no limit';
+
+  @override
+  String get vouchersCardsTitle => 'Discount cards';
+
+  @override
+  String get vouchersCardsNew => 'New card';
+
+  @override
+  String get vouchersCardsNumber => 'Card number';
+
+  @override
+  String get vouchersCardsHolder => 'Holder';
+
+  @override
+  String get vouchersCardsValidUntil => 'Valid until';
+
+  @override
+  String get vouchersCardsEmpty => 'No discount cards yet.';
+
+  @override
+  String get vouchersDrawTitle => 'Lucky draw';
+
+  @override
+  String vouchersDrawSummary(String from, String to, String entries) {
+    return '$from to $to · $entries entries';
+  }
+
+  @override
+  String get vouchersDrawEmpty => 'No draws yet.';
+
+  @override
+  String get vouchersDrawWinners => 'Winners';
+
+  @override
+  String get vouchersDrawHint =>
+      'Every bill with a customer mobile in the period is one entry; each mobile can win once.';
+
+  @override
+  String get vouchersDrawRun => 'Pick winners';
+
+  @override
+  String get posReturnsTitle => 'Returns and exchanges';
+
+  @override
+  String get posReturnsSubtitle =>
+      'Take goods back against a bill. For a size or colour swap, give store credit and bill the new piece with it.';
+
+  @override
+  String get posReturnsReturn => 'Return';
+
+  @override
+  String posReturnsSaved(String number) {
+    return 'Return $number saved';
+  }
+
+  @override
+  String get posReturnsCreditCode => 'Store credit code:';
+
+  @override
+  String get posReturnsExchangeNow => 'Bill the exchange now';
+
+  @override
+  String posReturnsRefunded(String mode) {
+    return 'Refunded by $mode.';
+  }
+
+  @override
+  String posReturnsAgainst(String number) {
+    return 'Return against $number';
+  }
+
+  @override
+  String get posReturnsCanReturn => 'Can return';
+
+  @override
+  String get posReturnsQty => 'Qty back';
+
+  @override
+  String get posReturnsReason => 'Reason';
+
+  @override
+  String get posReturnsCondition => 'Condition';
+
+  @override
+  String get posReturnsCounter => 'Counter';
+
+  @override
+  String get posReturnsNoShift => 'Open a shift at a counter first.';
+
+  @override
+  String get posReturnsGive => 'Give back as';
+
+  @override
+  String get posReturnsVoucherHint =>
+      'A voucher code to pay for the exchange now or later';
+
+  @override
+  String get posReturnsStoreCredit => 'Store credit (exchange)';
+
+  @override
+  String posReturnsAbout(String amount) {
+    return 'About $amount';
+  }
+
+  @override
+  String get posReturnsTake => 'Take back';
+
+  @override
+  String get posReturnsNumber => 'Return';
+
+  @override
+  String get posReturnsBill => 'Bill';
+
+  @override
+  String get posReturnsWhat => 'What came back';
+
+  @override
+  String get posReturnsNone => 'No returns on this day.';
+
+  @override
+  String get posReturnsByReason => 'By reason';
+
+  @override
+  String get posReturnsByCondition => 'By condition';
+
+  @override
+  String get posReturnsBillNumber => 'Bill number';
+
+  @override
+  String get posReturnsFind => 'Find bill';
+
+  @override
+  String get posReturnsNotFound => 'No bill with that number.';
+
+  @override
+  String get posReturnsDate => 'Date';
+
+  @override
+  String get posReturnsShow => 'Show';
+
+  @override
+  String get posReturnsReasonsSize => 'Size';
+
+  @override
+  String get posReturnsReasonsColour => 'Colour';
+
+  @override
+  String get posReturnsReasonsDefect => 'Manufacturing defect';
+
+  @override
+  String get posReturnsReasonsDamaged => 'Damaged';
+
+  @override
+  String get posReturnsReasonsNotLiked => 'Did not like it';
+
+  @override
+  String get posReturnsReasonsOther => 'Other';
+
+  @override
+  String get posReturnsGradesA => 'A: as new, back on the shelf';
+
+  @override
+  String get posReturnsGradesB => 'B: minor fault, sell as second';
+
+  @override
+  String get posReturnsGradesC => 'C: cannot be sold';
+
+  @override
+  String get posReturnsErrorsBillVoid =>
+      'This bill was voided; nothing can be returned against it.';
+
+  @override
+  String get posReturnsErrorsOverReturn =>
+      'That is more than is left to return on the line.';
+
+  @override
+  String get posReturnsErrorsSessionNotOpen =>
+      'Open a shift at this counter first.';
+
+  @override
+  String get posReturnsErrorsDuplicateLine => 'A line is listed twice.';
 
   @override
   String get reportsParticulars => 'Particulars';
@@ -1720,7 +2077,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fySubtitle =>
-      'Lock a period once its books are final — for example after filing GST returns. Nobody can post or cancel entries on or before the lock date.';
+      'Lock a period once its books are final: for example after filing GST returns. Nobody can post or cancel entries on or before the lock date.';
 
   @override
   String get fyYear => 'Year';
@@ -1810,7 +2167,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appOffline =>
-      'Offline — your work is saved on this device and will upload later.';
+      'Offline: your work is saved on this device and will upload later.';
 
   @override
   String get appSyncing => 'Syncing…';
@@ -2028,14 +2385,284 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemsErrorsUnknownUom => 'Choose a unit.';
 
   @override
-  String get itemsRecipeOnSale => 'Sold from its recipe (dish / made to order)';
+  String get itemsErrorsSameAsBaseUnit =>
+      'This is already the item\'s own unit.';
 
   @override
-  String get itemsRecipeOnSaleHint =>
-      'Selling it uses up the ingredients in its BOM instead of its own stock.';
+  String get itemsErrorsDuplicateUnit => 'Each unit can be added once.';
+
+  @override
+  String get itemsErrorsInvalidFactor =>
+      'Enter how many base units it holds, more than 0.';
 
   @override
   String get itemsLeadTimeDays => 'Lead time (days)';
+
+  @override
+  String get itemsGstSlab => 'GST rate';
+
+  @override
+  String get itemsSlabNone => 'Fixed rate';
+
+  @override
+  String get itemsSlabApparel =>
+      '5% up to ₹2,500 a piece after discount, 18% above (from 22 Sep 2025)';
+
+  @override
+  String get itemsSlabFootwear =>
+      '5% up to ₹2,500 a pair after discount, 18% above (from 22 Sep 2025)';
+
+  @override
+  String get itemsSlabPieces => 'Pieces in one unit';
+
+  @override
+  String get itemsSlabPiecesHint =>
+      'For a set sold as one unit, its price is split across this many pieces for the GST test. Enter 1 to treat the set as one piece.';
+
+  @override
+  String get itemsByPrice => 'By price';
+
+  @override
+  String get itemsOtherUnits => 'Other units';
+
+  @override
+  String get itemsUnitFactor => 'How many in the base unit';
+
+  @override
+  String get itemsOfBaseUnit => 'of the base unit';
+
+  @override
+  String get itemsAddUnit => 'Add a unit';
+
+  @override
+  String get stylesTitle => 'Styles';
+
+  @override
+  String get stylesSubtitle =>
+      'Designs sold in colours and sizes. Each colour and size is its own item, with its own barcode and stock.';
+
+  @override
+  String get stylesSizesAndColors => 'Sizes and colours';
+
+  @override
+  String get stylesSizesAndColorsSubtitle =>
+      'The size scales and colours you pick from when you add a style.';
+
+  @override
+  String get stylesNew => 'New style';
+
+  @override
+  String get stylesCreate => 'Create style';
+
+  @override
+  String get stylesCode => 'Design no.';
+
+  @override
+  String get stylesCodeHint => 'Used in every SKU, for example KT-101-NVY-M.';
+
+  @override
+  String get stylesName => 'Name';
+
+  @override
+  String get stylesBrand => 'Brand';
+
+  @override
+  String get stylesCategory => 'Category';
+
+  @override
+  String get stylesSeason => 'Season';
+
+  @override
+  String get stylesSeasonExample => 'Festive 2026';
+
+  @override
+  String get stylesCollection => 'Collection';
+
+  @override
+  String get stylesSizeScale => 'Size scale';
+
+  @override
+  String get stylesSizes => 'Sizes';
+
+  @override
+  String get stylesSizesExample => 'S, M, L, XL';
+
+  @override
+  String get stylesColors => 'Colours';
+
+  @override
+  String get stylesColor => 'Colour';
+
+  @override
+  String get stylesFits => 'Fits';
+
+  @override
+  String get stylesFitsHint =>
+      'A third choice besides colour and size, separated by commas.';
+
+  @override
+  String get stylesFitsExample => 'Slim, Regular';
+
+  @override
+  String get stylesVariants => 'Variants';
+
+  @override
+  String get stylesSaleRate => 'Sale rate';
+
+  @override
+  String stylesWillCreate(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This creates $count items, one for each colour and size.',
+      one: 'This creates $count item.',
+      zero: 'Pick sizes and colours.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesEmpty =>
+      'No styles yet. Add one to create its colours and sizes in one go.';
+
+  @override
+  String get stylesNoMatch => 'No style matches your search.';
+
+  @override
+  String get stylesSearchStyles => 'Search by design no., name or brand';
+
+  @override
+  String get stylesNoStyles => 'No styles found.';
+
+  @override
+  String get stylesChooseStyle => 'Choose a style';
+
+  @override
+  String get stylesOtherStyle => 'Another style';
+
+  @override
+  String get stylesAddBySize => 'Add by size';
+
+  @override
+  String stylesAddPieces(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count pieces',
+      one: 'Add $count piece',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesStockUnder =>
+      'The small number under each box is the stock in hand.';
+
+  @override
+  String get stylesStockGrid => 'Stock by colour and size';
+
+  @override
+  String get stylesAllWarehouses => 'All warehouses';
+
+  @override
+  String get stylesDetails => 'Style details';
+
+  @override
+  String get stylesApplyPrices => 'Apply these prices to every size';
+
+  @override
+  String get stylesAddVariants => 'Add colours or sizes';
+
+  @override
+  String get stylesAddVariantsHint =>
+      'Pick new colours, sizes, or both. Variants the style already has are left as they are.';
+
+  @override
+  String get stylesSets => 'Sets';
+
+  @override
+  String get stylesNoSets => 'No sets yet.';
+
+  @override
+  String get stylesNewSet => 'New set';
+
+  @override
+  String get stylesNewSetHint =>
+      'A set of one colour in a size ratio, sold as one unit. Stock moves as its pieces.';
+
+  @override
+  String get stylesRatio => 'Pieces of size';
+
+  @override
+  String get stylesSetAsOnePiece => 'Count the whole set as one piece for GST';
+
+  @override
+  String stylesCreateSet(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Create set of $count pieces',
+      one: 'Create set of $count piece',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesSizeScales => 'Size scales';
+
+  @override
+  String get stylesScaleName => 'Scale name';
+
+  @override
+  String get stylesColorName => 'Colour name';
+
+  @override
+  String get stylesColorCode => 'Code';
+
+  @override
+  String get stylesSwatch => 'Swatch';
+
+  @override
+  String get stylesArchive => 'Archive';
+
+  @override
+  String get stylesRestore => 'Restore';
+
+  @override
+  String get stylesErrorsStyleCodeTaken =>
+      'Another style already uses this design no.';
+
+  @override
+  String get stylesErrorsColorsAndSizesRequired =>
+      'Pick at least one colour and one size.';
+
+  @override
+  String get stylesErrorsUnknownColor => 'That colour is not in your list.';
+
+  @override
+  String get stylesErrorsVariantMissing =>
+      'This style has no item for one of those sizes in that colour. Add it first.';
+
+  @override
+  String get stylesErrorsRatioRequired =>
+      'Enter how many pieces of at least one size go in the set.';
+
+  @override
+  String get stylesErrorsPackExists => 'This set already exists.';
+
+  @override
+  String get stylesErrorsScaleNameTaken =>
+      'Another size scale already has this name.';
+
+  @override
+  String get stylesErrorsColorTaken =>
+      'Another colour already has this name or code.';
+
+  @override
+  String get stylesErrorsSizesRequired => 'Enter at least one size.';
+
+  @override
+  String get stylesErrorsColorCodeRequired => 'Enter a code for the colour.';
 
   @override
   String get stockTitle => 'Stock summary';
@@ -2179,7 +2806,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sjErrorsBatchRequired =>
-      'This item tracks batches — enter a batch number.';
+      'This item tracks batches: enter a batch number.';
 
   @override
   String get sjErrorsQtyMustBePositive => 'Quantities must be more than zero.';
@@ -2542,6 +3169,101 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get salesDeliveriesReason => 'Reason';
+
+  @override
+  String get salesDeliveriesValue => 'Value';
+
+  @override
+  String get salesDeliveriesTransporter => 'Transporter';
+
+  @override
+  String get salesDeliveriesVehicleNo => 'Vehicle no.';
+
+  @override
+  String get salesDeliveriesPrint => 'Print challan (3 copies)';
+
+  @override
+  String salesDeliveriesInvoiceBy(String date) {
+    return 'invoice by $date';
+  }
+
+  @override
+  String salesDeliveriesReturnsMade(num count, String dates) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Goods came back $count times',
+      one: 'Goods came back once',
+    );
+    return '$_temp0: $dates';
+  }
+
+  @override
+  String get salesDeliveriesTakeBack => 'Take goods back';
+
+  @override
+  String get salesDeliveriesStillOut => 'Still out';
+
+  @override
+  String get salesDeliveriesCameBack => 'Came back';
+
+  @override
+  String get salesDeliveriesSaveReturn => 'Save return';
+
+  @override
+  String get salesDeliveriesNewApproval => 'New approval memo';
+
+  @override
+  String get salesDeliveriesReasonsSupply => 'Supply, invoice to follow';
+
+  @override
+  String get salesDeliveriesReasonsApproval => 'Sale on approval';
+
+  @override
+  String get salesDeliveriesReasonsJobWork => 'Job work';
+
+  @override
+  String get salesDeliveriesReasonsNotSupply =>
+      'Not a supply (own use, repair)';
+
+  @override
+  String get salesDeliveriesReasonsLots => 'Supply in lots';
+
+  @override
+  String get salesDeliveriesReasonsExhibition => 'Exhibition or fair';
+
+  @override
+  String get salesDeliveriesReasonsOther => 'Other';
+
+  @override
+  String get salesDeliveriesReasonHintsSupply =>
+      'Goods sold; the tax invoice follows.';
+
+  @override
+  String get salesDeliveriesReasonHintsApproval =>
+      'The customer keeps what sells. Invoice within six months or take the goods back.';
+
+  @override
+  String get salesDeliveriesReasonHintsJobWork =>
+      'Sent for processing; the goods come back.';
+
+  @override
+  String get salesDeliveriesReasonHintsNotSupply =>
+      'Goods move without a sale, so no tax is shown.';
+
+  @override
+  String get salesDeliveriesReasonHintsLots =>
+      'One supply sent in several lots.';
+
+  @override
+  String get salesDeliveriesReasonHintsExhibition =>
+      'Shown at an exhibition; unsold goods come back.';
+
+  @override
+  String get salesDeliveriesReasonHintsOther => 'Any other movement of goods.';
+
+  @override
   String get salesInvoicesTitle => 'Sales invoices';
 
   @override
@@ -2573,7 +3295,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String salesInvoicesWarningsEwayBillRequired(String detail) {
-    return 'Goods worth $detail — an e-way bill is needed before they move.';
+    return 'Goods worth $detail: an e-way bill is needed before they move.';
   }
 
   @override
@@ -2584,6 +3306,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get salesInvoicesWarningsNegativeStock =>
       'Some stock went below zero. Check for a missing purchase entry.';
+
+  @override
+  String salesInvoicesWarningsOverdueBills(String days) {
+    return 'This customer has a bill $days days overdue.';
+  }
 
   @override
   String get salesCreditNotesTitle => 'Credit notes';
@@ -2632,8 +3359,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'That\'s more than was delivered and not yet invoiced.';
 
   @override
-  String get salesErrorsOverReturn =>
-      'That\'s more than was invoiced and not yet returned.';
+  String get salesErrorsOverReturn => 'More is coming back than is still out.';
 
   @override
   String get salesErrorsInvoiceHasCreditNotes =>
@@ -2679,6 +3405,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get salesErrorsGstr1FiledForPeriod =>
       'GSTR-1 for this month is already filed. Date it in the current month, or amend on the GST portal.';
+
+  @override
+  String get salesErrorsAdvanceMoreThanTotal =>
+      'The advance can\'t be more than the total.';
+
+  @override
+  String get salesErrorsDeliveryHasReturns =>
+      'Goods have come back on this challan, so it can\'t be cancelled.';
+
+  @override
+  String get salesErrorsReturnBeforeChallan =>
+      'The return date is before the challan date.';
+
+  @override
+  String get salesErrorsDeliveryCancelled => 'This challan is cancelled.';
+
+  @override
+  String get salesErrorsUnknownDeliveryLine =>
+      'That line is not on this challan.';
+
+  @override
+  String get salesErrorsCreditBlocked =>
+      'This sale takes the customer over their credit limit, and their account is set to block.';
+
+  @override
+  String get salesErrorsOverdueBlocked =>
+      'This customer has a bill overdue longer than allowed, and their account is set to block.';
+
+  @override
+  String get salesErrorsOverrideNotAllowed =>
+      'Only an owner or admin can override a credit block.';
+
+  @override
+  String get salesErrorsNotAnAgent =>
+      'Choose a ledger marked as a broker or agent.';
+
+  @override
+  String get salesErrorsUnknownSalesman =>
+      'Choose a salesman from your employees.';
+
+  @override
+  String get salesErrorsUnknownOrder => 'That order was not found.';
 
   @override
   String get salesQuotationsTitle => 'Quotations';
@@ -2727,6 +3495,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get salesQuotationsTerms => 'Terms';
+
+  @override
+  String get salesProformasTitle => 'Proforma invoices';
+
+  @override
+  String get salesProformasSubtitle =>
+      'Ask for payment or an advance before the goods go. No tax or stock effect until the invoice.';
+
+  @override
+  String get salesProformasNew => 'New proforma invoice';
+
+  @override
+  String get salesProformasSave => 'Save proforma';
+
+  @override
+  String get salesProformasAdvanceDue => 'Advance requested';
+
+  @override
+  String get salesProformasAdvanceHint =>
+      'Leave empty to ask for the full amount';
+
+  @override
+  String get salesApprovalsTitle => 'Goods on approval';
+
+  @override
+  String get salesApprovalsSubtitle =>
+      'Approval memos with goods still with the customer. Take back what didn\'t sell; invoice the rest within six months.';
+
+  @override
+  String salesApprovalsSummary(num count, String value) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count memos',
+      one: '$count memo',
+    );
+    return '$_temp0 open, worth $value';
+  }
+
+  @override
+  String get salesApprovalsDaysOut => 'Days out';
+
+  @override
+  String salesApprovalsDaysLeft(num days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '$days day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get salesApprovalsEmpty => 'No goods out on approval.';
+
+  @override
+  String get salesOverrideCredit => 'Override and save';
 
   @override
   String get einvoiceTitle => 'e-Invoice';
@@ -2782,7 +3608,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get einvoiceSimulator =>
-      'Test mode — IRNs come from the built-in simulator until a GST provider is connected.';
+      'Test mode: IRNs come from the built-in simulator until a GST provider is connected.';
 
   @override
   String get einvoiceErrorsEinvoiceBuyerGstinRequired =>
@@ -3039,6 +3865,59 @@ class AppLocalizationsEn extends AppLocalizations {
       'This is a computer-generated quotation. Prices are valid until the date shown.';
 
   @override
+  String get printProforma => 'Proforma invoice';
+
+  @override
+  String get printProformaNo => 'Proforma no.';
+
+  @override
+  String get printProformaDate => 'Proforma date';
+
+  @override
+  String get printComputerGeneratedProforma =>
+      'This is a proforma invoice, not a tax invoice. The tax invoice will be issued on supply.';
+
+  @override
+  String get printDeliveryChallan => 'Delivery challan';
+
+  @override
+  String get printApprovalMemo => 'Approval memo';
+
+  @override
+  String get printCopyConsignee => 'Original for consignee';
+
+  @override
+  String get printCopyTransporter => 'Duplicate for transporter';
+
+  @override
+  String get printCopyConsignor => 'Triplicate for consignor';
+
+  @override
+  String get printConsignee => 'Consignee';
+
+  @override
+  String get printChallanNo => 'Challan no.';
+
+  @override
+  String get printChallanDate => 'Challan date';
+
+  @override
+  String get printInvoiceBy => 'Invoice by';
+
+  @override
+  String get printValue => 'Value';
+
+  @override
+  String get printNotASupply =>
+      'Goods moved for a reason other than a supply. No tax is charged on this challan.';
+
+  @override
+  String get printReceivedBy => 'Received by';
+
+  @override
+  String get printSignatureAndDate => 'Signature and date';
+
+  @override
   String get outstandingReceivablesTitle => 'Receivables';
 
   @override
@@ -3062,16 +3941,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outstandingNotDue => 'Not yet due';
 
   @override
-  String get outstandingD030 => '1–30 days';
+  String get outstandingD030 => '1 to 30 days';
 
   @override
-  String get outstandingD3160 => '31–60 days';
+  String get outstandingD3160 => '31 to 60 days';
 
   @override
-  String get outstandingD6190 => '61–90 days';
-
-  @override
-  String get outstandingD90plus => 'Over 90 days';
+  String get outstandingD6190 => '61 to 90 days';
 
   @override
   String get outstandingAdvance => 'Advance';
@@ -3093,6 +3969,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get outstandingNone => 'Nothing outstanding.';
+
+  @override
+  String get outstandingD91180 => '91 to 180 days';
+
+  @override
+  String get outstandingD180plus => 'Over 180 days';
 
   @override
   String get returnsTitle => 'GST returns';
@@ -3126,10 +4008,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get returnsTax => 'Tax';
 
   @override
-  String get returnsB2b => 'B2B — registered customers';
+  String get returnsB2b => 'B2B: registered customers';
 
   @override
-  String get returnsB2cl => 'B2C large — other state, over ₹1 lakh';
+  String get returnsB2cl => 'B2C large: other state, over ₹1 lakh';
 
   @override
   String get returnsB2cs => 'B2C small';
@@ -3256,7 +4138,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importCreate => 'Will be created';
 
   @override
-  String get importExists => 'Already exists — skipped';
+  String get importExists => 'Already exists: skipped';
 
   @override
   String get importDone => 'Imported.';
@@ -5123,9 +6005,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get posBillingDiscount => 'Bill discount (₹)';
 
   @override
-  String get posBillingServiceCharge => 'Service charge';
-
-  @override
   String get posBillingCustomer => 'Customer mobile (for points)';
 
   @override
@@ -5208,83 +6087,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This counter bills from its device (offline app).';
 
   @override
-  String get posTablesTitle => 'Tables';
-
-  @override
-  String get posTablesFree => 'Free';
-
-  @override
-  String get posTablesOccupied => 'Occupied';
-
-  @override
-  String get posTablesCovers => 'Guests';
-
-  @override
-  String get posTablesOpen => 'Seat guests';
-
-  @override
-  String get posTablesKot => 'Send to kitchen (KOT)';
-
-  @override
-  String get posTablesAddItems => 'Add items';
-
-  @override
-  String get posTablesBill => 'Bill the table';
-
-  @override
-  String get posTablesCancel => 'Cancel order';
-
-  @override
-  String get posTablesKots => 'Kitchen tickets';
-
-  @override
-  String get posTablesNote => 'Note';
-
-  @override
-  String get posTablesNoTables => 'Add tables in POS settings.';
-
-  @override
-  String get posKitchenTitle => 'Kitchen';
-
-  @override
-  String get posKitchenSubtitle => 'Tickets waiting to be prepared and served.';
-
-  @override
-  String get posKitchenStatusesNew => 'New';
-
-  @override
-  String get posKitchenStatusesPreparing => 'Preparing';
-
-  @override
-  String get posKitchenStatusesReady => 'Ready';
-
-  @override
-  String get posKitchenStatusesServed => 'Served';
-
-  @override
-  String get posKitchenStatusesCancelled => 'Cancelled';
-
-  @override
-  String get posKitchenStart => 'Start';
-
-  @override
-  String get posKitchenReady => 'Ready';
-
-  @override
-  String get posKitchenServed => 'Served';
-
-  @override
-  String get posKitchenEmpty => 'No tickets waiting.';
-
-  @override
-  String posKitchenTable(String name) {
-    return 'Table $name';
-  }
-
-  @override
-  String get posKitchenCounter => 'Counter';
-
-  @override
   String get posBillsTitle => 'POS bills';
 
   @override
@@ -5334,19 +6136,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get posSettingsPricesIncludeTax => 'Prices include GST';
 
   @override
-  String get posSettingsRestaurant => 'Restaurant (tables and kitchen tickets)';
-
-  @override
-  String get posSettingsServiceChargePct => 'Service charge %';
-
-  @override
-  String get posSettingsServiceChargeHint =>
-      'Optional for the customer (CCPA guidelines); it can be removed on each bill.';
-
-  @override
-  String get posSettingsServiceChargeGst => 'GST on service charge %';
-
-  @override
   String get posSettingsLoyalty => 'Loyalty points';
 
   @override
@@ -5383,19 +6172,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get posSettingsAddTerminal => 'Add counter';
 
   @override
-  String get posSettingsTables => 'Tables';
-
-  @override
-  String get posSettingsTableName => 'Table';
-
-  @override
   String get posSettingsArea => 'Area';
 
   @override
   String get posSettingsSeats => 'Seats';
-
-  @override
-  String get posSettingsAddTable => 'Add table';
 
   @override
   String get posSettingsSave => 'Save';
@@ -5512,6 +6292,98 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get posDeviceNoFiscalYear =>
       'No financial year covers today. Sync with the cloud first.';
+
+  @override
+  String get posPromoReferredBy => 'Referred by (mobile)';
+
+  @override
+  String posPromoReferredHint(String points) {
+    return 'They get $points points';
+  }
+
+  @override
+  String get posPromoCoupon => 'Coupon code';
+
+  @override
+  String posPromoCouponOk(String off) {
+    return '$off off';
+  }
+
+  @override
+  String get posPromoCard => 'Discount card';
+
+  @override
+  String get posPromoCardOff => 'Discount card';
+
+  @override
+  String posPromoCouponOff(String code) {
+    return 'Coupon $code';
+  }
+
+  @override
+  String posPromoVoucher(String code) {
+    return 'Gift voucher $code';
+  }
+
+  @override
+  String get posPromoToPay => 'To pay';
+
+  @override
+  String get posPromoVoucherCode => 'Gift voucher code';
+
+  @override
+  String get posPromoUseVoucher => 'Use voucher';
+
+  @override
+  String get posPromoReferralPoints => 'Referral points';
+
+  @override
+  String get posPromoReferralPointsHint =>
+      'For a member whose referral joins and buys (0 = off)';
+
+  @override
+  String get posPromoErrorsCouponNotFound =>
+      'No such coupon, or it is switched off.';
+
+  @override
+  String get posPromoErrorsCouponNotValidToday =>
+      'This coupon is not valid today.';
+
+  @override
+  String get posPromoErrorsCouponUsedUp => 'This coupon has been used up.';
+
+  @override
+  String get posPromoErrorsCouponMinBill =>
+      'The bill is below this coupon\'s minimum.';
+
+  @override
+  String get posPromoErrorsCardNotFound =>
+      'No such discount card, or it is switched off.';
+
+  @override
+  String get posPromoErrorsCardExpired => 'This discount card has expired.';
+
+  @override
+  String get posPromoErrorsVoucherNotFound => 'No gift voucher with that code.';
+
+  @override
+  String get posPromoErrorsVoucherNotUsable =>
+      'This gift voucher is used up or expired.';
+
+  @override
+  String get posPromoErrorsVoucherBalanceLow =>
+      'The voucher does not have that much left.';
+
+  @override
+  String get posPromoErrorsVoucherMoreThanBill =>
+      'Vouchers come to more than the bill.';
+
+  @override
+  String get posPromoErrorsVoucherTwice => 'The same voucher is entered twice.';
+
+  @override
+  String get posPromoErrorsOnlineOnly =>
+      'Coupons, cards and gift vouchers need the online counter.';
 
   @override
   String get bankingAccountsTitle => 'Banks';
@@ -6904,6 +7776,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String alertsApprovalInvoiceDue(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count approval memos are',
+      one: '$count approval memo is',
+    );
+    return '$_temp0 near the six-month invoicing limit';
+  }
+
+  @override
+  String alertsApprovalsOut(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count approval memos have',
+      one: '$count approval memo has',
+    );
+    return '$_temp0 had goods out for over 30 days';
+  }
+
+  @override
   String get checksTitle => 'Checks';
 
   @override
@@ -7317,4 +8211,512 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get crmErrorsInvalidStage => 'Choose a stage.';
+
+  @override
+  String get priceListsTitle => 'Price lists';
+
+  @override
+  String get priceListsSubtitle =>
+      'Wholesale, distributor or retailer rates. A customer on a list gets its rates on new orders and invoices.';
+
+  @override
+  String get priceListsOne => 'Price list';
+
+  @override
+  String get priceListsNone => 'None (sale rate)';
+
+  @override
+  String get priceListsNew => 'New price list';
+
+  @override
+  String get priceListsName => 'Name';
+
+  @override
+  String get priceListsDiscountPct => 'Discount off sale rate (%)';
+
+  @override
+  String get priceListsDiscountHint =>
+      'Applies to every item without a fixed rate';
+
+  @override
+  String get priceListsFixedRates => 'Fixed rates';
+
+  @override
+  String get priceListsCustomers => 'Customers';
+
+  @override
+  String get priceListsEmpty => 'No price lists yet.';
+
+  @override
+  String get priceListsAddRate => 'Add a fixed rate';
+
+  @override
+  String get priceListsErrorsPriceListNameTaken =>
+      'A price list with this name already exists.';
+
+  @override
+  String get priceListsErrorsDuplicateItem => 'An item is listed twice.';
+
+  @override
+  String get agentsTitle => 'Brokers and agents';
+
+  @override
+  String get agentsSubtitle =>
+      'Commission on money received from the customers each agent brought. Goods returned take it back.';
+
+  @override
+  String get agentsIsAgent => 'Broker or agent (earns commission)';
+
+  @override
+  String get agentsCommissionPct => 'Commission (%)';
+
+  @override
+  String get agentsCommissionHint =>
+      'On the taxable value, as the customer pays';
+
+  @override
+  String get agentsAgent => 'Agent';
+
+  @override
+  String get agentsNoAgent => 'No agent';
+
+  @override
+  String get agentsSalesman => 'Salesman';
+
+  @override
+  String get agentsNoSalesman => 'No salesman';
+
+  @override
+  String get agentsEarned => 'Earned';
+
+  @override
+  String get agentsBilled => 'Billed';
+
+  @override
+  String get agentsDue => 'Due';
+
+  @override
+  String get agentsInvoice => 'Invoice';
+
+  @override
+  String get agentsBase => 'Taxable value';
+
+  @override
+  String get agentsReceived => 'Received';
+
+  @override
+  String get agentsNoInvoices => 'No invoices yet.';
+
+  @override
+  String get agentsMakeBill => 'Make brokerage bill';
+
+  @override
+  String get agentsEmpty =>
+      'No agents yet. Mark a ledger as a broker or agent in the chart of accounts.';
+
+  @override
+  String get agentsBills => 'Brokerage bills';
+
+  @override
+  String get agentsNumber => 'Number';
+
+  @override
+  String get agentsCommission => 'Commission';
+
+  @override
+  String get agentsTds => 'TDS';
+
+  @override
+  String get agentsNet => 'Net payable';
+
+  @override
+  String get agentsNoBills => 'No brokerage bills yet.';
+
+  @override
+  String agentsBillFor(String name, String amount) {
+    return 'Bill $name for the $amount of commission due.';
+  }
+
+  @override
+  String get agentsTdsRate => 'TDS rate (%)';
+
+  @override
+  String get agentsTdsHint =>
+      'Blank: 2% under 194H once the year\'s commission passes ₹20,000';
+
+  @override
+  String get agentsPost => 'Post bill';
+
+  @override
+  String get agentsCancelBill => 'Cancel bill';
+
+  @override
+  String get agentsErrorsNothingToBill =>
+      'Nothing is due to this agent on that date.';
+
+  @override
+  String get agentsErrorsNotAnAgent =>
+      'Choose a ledger marked as a broker or agent.';
+
+  @override
+  String get targetsTitle => 'Salesman targets';
+
+  @override
+  String get targetsSubtitle =>
+      'Monthly targets with commission slabs, against each salesman\'s invoiced sales less returns.';
+
+  @override
+  String get targetsPrevious => 'Previous month';
+
+  @override
+  String get targetsNext => 'Next month';
+
+  @override
+  String get targetsEdit => 'Set targets';
+
+  @override
+  String get targetsChooseSalesman => 'Choose salesman';
+
+  @override
+  String get targetsTarget => 'Target';
+
+  @override
+  String get targetsSlabs => 'Slabs';
+
+  @override
+  String get targetsSlabsHint =>
+      'Slabs are percent of target reached : commission percent. For example 0:1, 100:2 pays 1% below target and 2% at or above it.';
+
+  @override
+  String get targetsAdd => 'Add salesman';
+
+  @override
+  String get targetsCopyLast => 'Copy last month';
+
+  @override
+  String get targetsAchieved => 'Achieved';
+
+  @override
+  String get targetsProgress => 'Of target';
+
+  @override
+  String get targetsRate => 'Rate';
+
+  @override
+  String targetsInvoices(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n invoices',
+      one: '$n invoice',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String targetsReturns(String amount) {
+    return 'returns $amount';
+  }
+
+  @override
+  String get targetsNoTarget => 'No target';
+
+  @override
+  String get targetsEmpty => 'No targets or salesman sales this month.';
+
+  @override
+  String get targetsNote =>
+      'Sales are the taxable value of invoices tagged with the salesman, less credit notes issued in the month on those invoices.';
+
+  @override
+  String get targetsErrorsInvalid =>
+      'Each row needs a salesman, a target in rupees and slabs written like 0:1, 100:2.';
+
+  @override
+  String get targetsErrorsDuplicateSalesman => 'A salesman is listed twice.';
+
+  @override
+  String get targetsErrorsDuplicateSlab =>
+      'Two slabs start at the same percent.';
+
+  @override
+  String get targetsErrorsUnknownEmployee =>
+      'Choose a salesman from your employees.';
+
+  @override
+  String get schemesTitle => 'Schemes and offers';
+
+  @override
+  String get schemesSubtitle =>
+      'Offers the counter applies on its own: percent off, amount off, buy X get Y, slabs and combos.';
+
+  @override
+  String get schemesNew => 'New scheme';
+
+  @override
+  String get schemesName => 'Name';
+
+  @override
+  String get schemesOffer => 'Offer';
+
+  @override
+  String get schemesOn => 'On';
+
+  @override
+  String get schemesDates => 'Dates';
+
+  @override
+  String get schemesOff => 'switched off';
+
+  @override
+  String get schemesEmpty => 'No schemes yet.';
+
+  @override
+  String get schemesRules =>
+      'Each line gets one scheme at most, and the bill gets the mix of schemes that saves the customer most. A line with its own discount takes no scheme.';
+
+  @override
+  String get schemesEverything => 'Everything';
+
+  @override
+  String get schemesAlways => 'Always';
+
+  @override
+  String get schemesNow => 'now';
+
+  @override
+  String get schemesNoEnd => 'no end date';
+
+  @override
+  String schemesRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get schemesKind => 'Type';
+
+  @override
+  String get schemesStartsOn => 'From';
+
+  @override
+  String get schemesEndsOn => 'Until';
+
+  @override
+  String get schemesPct => 'Discount (%)';
+
+  @override
+  String get schemesOffPct => 'Discount on the extra pieces (%)';
+
+  @override
+  String get schemesOffPctHint => '100 makes them free';
+
+  @override
+  String get schemesAmount => 'Amount off (₹)';
+
+  @override
+  String get schemesMinValue => 'Minimum on these items (₹)';
+
+  @override
+  String get schemesBuy => 'Buy';
+
+  @override
+  String get schemesGet => 'Get';
+
+  @override
+  String get schemesSlabs => 'Slabs';
+
+  @override
+  String get schemesQtySlabsHint => 'Pieces : percent off, e.g. 3:10, 5:20';
+
+  @override
+  String get schemesValueSlabsHint =>
+      'Rupees : percent off, e.g. 2000:5, 5000:10';
+
+  @override
+  String get schemesComboPrice => 'Combo price (₹)';
+
+  @override
+  String get schemesComboItems => 'Items in the combo';
+
+  @override
+  String get schemesItem => 'Item';
+
+  @override
+  String get schemesQty => 'Qty';
+
+  @override
+  String get schemesAddItem => 'Add item';
+
+  @override
+  String get schemesAddStyle => 'Add style';
+
+  @override
+  String get schemesScopeHint =>
+      'Leave all of these empty to cover every item; otherwise an item matching any of them counts.';
+
+  @override
+  String get schemesBrands => 'Brands';
+
+  @override
+  String get schemesCategories => 'Categories';
+
+  @override
+  String get schemesStyles => 'Styles';
+
+  @override
+  String get schemesItems => 'Items';
+
+  @override
+  String get schemesCommaHint => 'Separate with commas';
+
+  @override
+  String get schemesActive => 'Switched on';
+
+  @override
+  String get schemesKindsPercent => 'Percent off';
+
+  @override
+  String get schemesKindsAmountOff => 'Amount off';
+
+  @override
+  String get schemesKindsQtySlab => 'Quantity slabs';
+
+  @override
+  String get schemesKindsValueSlab => 'Value slabs';
+
+  @override
+  String get schemesKindsBuyGet => 'Buy X get Y';
+
+  @override
+  String get schemesKindsCombo => 'Combo or hamper';
+
+  @override
+  String get schemesKindHintPercent => 'Same percent off every covered item';
+
+  @override
+  String get schemesKindHintAmountOff => 'A fixed amount off, spread by value';
+
+  @override
+  String get schemesKindHintQtySlab => 'More pieces, bigger percent';
+
+  @override
+  String get schemesKindHintValueSlab => 'Bigger bill, bigger percent';
+
+  @override
+  String get schemesKindHintBuyGet =>
+      'The cheapest of each group are free or discounted';
+
+  @override
+  String get schemesKindHintCombo => 'A set of items at one price';
+
+  @override
+  String schemesSumPercent(String pct) {
+    return '$pct% off';
+  }
+
+  @override
+  String schemesSumMin(String amount) {
+    return 'on $amount or more';
+  }
+
+  @override
+  String schemesSumAmountOff(String amount) {
+    return '$amount off';
+  }
+
+  @override
+  String schemesSumQtySlab(String from, String pct) {
+    return '$from+ pcs $pct%';
+  }
+
+  @override
+  String schemesSumValueSlab(String from, String pct) {
+    return '$from+ $pct%';
+  }
+
+  @override
+  String schemesSumBuyGetFree(String buy, String get) {
+    return 'Buy $buy get $get free';
+  }
+
+  @override
+  String schemesSumBuyGetOff(String buy, String get, String pct) {
+    return 'Buy $buy get $get at $pct% off';
+  }
+
+  @override
+  String schemesSumCombo(String n, String price) {
+    return '$n items for $price';
+  }
+
+  @override
+  String get schemesErrorsSchemeIncomplete =>
+      'Fill in what this type of scheme needs.';
+
+  @override
+  String get schemesErrorsSchemeNameTaken =>
+      'A scheme with this name already exists.';
+
+  @override
+  String get schemesErrorsEndsBeforeStart =>
+      'The end date is before the start date.';
+
+  @override
+  String get schemesErrorsDuplicateSlab => 'Two slabs start at the same point.';
+
+  @override
+  String get schemesErrorsUnknownItem => 'Choose items from your list.';
+
+  @override
+  String get schemesErrorsUnknownStyle => 'Choose styles from your list.';
+
+  @override
+  String get schemesErrorsSlabs => 'Write slabs like 3:10, 5:20.';
+
+  @override
+  String get schemesErrorsNumber => 'Amounts and percents must be numbers.';
+
+  @override
+  String get interestTitle => 'Interest on overdue';
+
+  @override
+  String get interestSubtitle =>
+      'Simple interest on each bill for the days it is past due, at the customer\'s rate.';
+
+  @override
+  String get interestPartyRates => 'Customers with an interest rate set.';
+
+  @override
+  String interestUsingRate(String rate) {
+    return 'Customers without their own rate are worked out at $rate%.';
+  }
+
+  @override
+  String get interestPartyRatesOnly => 'Only customers with a rate';
+
+  @override
+  String interestTryRate(String rate) {
+    return 'Work out everyone at $rate%';
+  }
+
+  @override
+  String get interestRate => 'Rate';
+
+  @override
+  String get interestOverdue => 'Overdue';
+
+  @override
+  String get interestInterest => 'Interest';
+
+  @override
+  String interestDueOn(String date) {
+    return 'due $date';
+  }
+
+  @override
+  String get interestNone => 'No overdue bills to charge interest on.';
+
+  @override
+  String get interestGstNote =>
+      'Interest charged for late payment is part of the value of the supply (CGST Act s. 15(2)(d)); bill it with GST at the rate of the goods.';
 }

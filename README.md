@@ -33,8 +33,9 @@ npm run dev -w @varchasv/web   # http://localhost:3100
 Copy `.env.example` to `.env` first. The app connects as `varchasv_app`, a role that cannot bypass
 row-level security; migrations run as the owner role.
 
-`npm run demo:seed` creates a complete demo business (six months of purchases, production, sales, café
-bills, payroll, assets, banking, expenses, projects and CRM) with one sign-in per role. See
+`npm run demo:seed` creates a complete demo garment business (six months of fabric purchases, job work,
+production, wholesale and showroom sales, payroll, assets, banking, expenses, projects and CRM) with one
+sign-in per role. See
 [TESTING.md](TESTING.md).
 
 **Everything in Docker** (for testers): set `SECRETS_KEY` in `.env`, then
@@ -229,8 +230,6 @@ Limits on the Hobby plan:
   `spec/fixtures/manufacturing-pos.json`): multi-level, with wastage %, work-centre minutes × cost per
   hour and a fixed overhead per batch. Each save is a new version; one is the default. A loop is refused.
   Cost roll-up uses current stock rates (a sub-assembly without stock uses its own BOM cost).
-- **Recipe items** ("sold from recipe" on the item, e.g. a dish): not stocked themselves; selling
-  one on an invoice or a POS bill takes its default BOM's ingredients out of stock instead.
 - **Production orders** (`PRD/26-27/00001`): planned → released → output recorded (materials for
   good + rejected units are backflushed; unit cost = materials + overheads + extra issues ÷ good
   units) → completed. Extra material can be issued; cancelling reverses all the stock.
@@ -241,15 +240,13 @@ Limits on the Hobby plan:
   ours); a JWI challan brings back processed goods at sent cost + job charges. **ITC-04** lists
   what was sent, received and is still out, with the one-year (three for capital goods) return date.
 - **POS** (`packages/domain/src/pos.ts`): prices with or without GST inside (the tax is split out so
-  the customer pays the menu price), bill discount spread by value, optional service charge with its
-  own GST, round off, split payments (only cash gives change), and loyalty points (earned per ₹100
+  the customer pays the tag price), bill discount spread by value, round off, split payments (only cash gives change), and loyalty points (earned per ₹100
   paid, redeemed as a discount up to a share of the bill). Each counter has its own series
   (`T1/26-27/00001`). A shift is opened with a float and closed by counting cash; a shortage or
   excess posts to Cash Short/Excess. Bills post Dr cash / UPI clearing / card clearing / customer,
   Cr sales and output GST. Voiding is same day, in an open shift, and puts stock and points back.
-- **Restaurant:** tables, orders sent to the kitchen on KOTs (numbered daily), a kitchen display
-  (`/pos/kitchen`) and billing the table. **GSTR-1** includes POS bills as B2C small by rate, POS lines
-  in the HSN summary, and each counter's series in the document summary.
+- **GSTR-1** includes POS bills as B2C small by rate (less counter returns), POS lines in the HSN
+  summary, and each counter's bill and return series in the document summary.
 - **Offline counter:** a counter linked to a device (POS settings on the web) bills from the Flutter
   app with no connection. The device numbers the bills from its own series (continuing after the
   last number the cloud has), works them out with the Dart port and uploads them as `pos.bill`

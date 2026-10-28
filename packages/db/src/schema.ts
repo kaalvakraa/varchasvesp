@@ -411,8 +411,6 @@ export const items = pgTable("items", {
   reorderLevel: qtyCol("reorder_level"),
   reorderQty: qtyCol("reorder_qty"),
   trackBatches: boolean("track_batches").notNull().default(false),
-  /** Selling it uses up its recipe (a restaurant dish, a made-to-order item): ingredients leave stock, not the item. */
-  recipeOnSale: boolean("recipe_on_sale").notNull().default(false),
   leadTimeDays: integer("lead_time_days").notNull().default(0),
   /** Apparel variant: the style it belongs to and its colour, size and fit. */
   styleId: uuid("style_id").references(() => styles.id),
@@ -1389,9 +1387,6 @@ export const posSettings = pgTable("pos_settings", {
   companyId: uuid("company_id").primaryKey().references(() => companies.id, { onDelete: "cascade" }),
   tenantId: tenantId(),
   pricesIncludeTax: boolean("prices_include_tax").notNull().default(true),
-  serviceChargePct: numeric("service_charge_pct", { precision: 5, scale: 2 }).notNull().default("0"),
-  serviceChargeGstRate: numeric("service_charge_gst_rate", { precision: 5, scale: 2 }).notNull().default("5"),
-  restaurant: boolean("restaurant").notNull().default(false),
   loyaltyEnabled: boolean("loyalty_enabled").notNull().default(false),
   loyaltyPointsPer100: integer("loyalty_points_per_100").notNull().default(1),
   loyaltyPointValue: numeric("loyalty_point_value", { precision: 10, scale: 2 }).notNull().default("1"),
@@ -1429,41 +1424,6 @@ export const posSessions = pgTable("pos_sessions", {
   difference: moneyCol("difference"),
   totals: jsonb("totals").$type<Record<string, string>>(),
   voucherId: uuid("voucher_id").references(() => vouchers.id),
-});
-
-export const posTables = pgTable("pos_tables", {
-  id: id(),
-  tenantId: tenantId(),
-  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
-  name: varchar("name", { length: 20 }).notNull(),
-  area: varchar("area", { length: 30 }),
-  seats: integer("seats").notNull().default(4),
-  archived: boolean("archived").notNull().default(false),
-}, (t) => [uniqueIndex("pos_tables_name").on(t.companyId, t.name)]);
-
-/** A running order at a table: items go to the kitchen on KOTs and are billed together at the end. */
-export const posOrders = pgTable("pos_orders", {
-  id: id(),
-  tenantId: tenantId(),
-  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
-  tableId: uuid("table_id").references(() => posTables.id),
-  terminalId: uuid("terminal_id").notNull().references(() => posTerminals.id),
-  covers: integer("covers").notNull().default(1),
-  status: varchar("status", { length: 10 }).notNull().default("open"), // open | billed | cancelled
-  billId: uuid("bill_id"),
-  openedBy: uuid("opened_by").references(() => users.id, { onDelete: "set null" }),
-  openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const kots = pgTable("kots", {
-  id: id(),
-  tenantId: tenantId(),
-  orderId: uuid("order_id").notNull().references(() => posOrders.id, { onDelete: "cascade" }),
-  number: integer("number").notNull(),
-  lines: jsonb("lines").$type<{ itemId: string; name: string; qty: string; note?: string }[]>().notNull(),
-  status: varchar("status", { length: 10 }).notNull().default("new"), // new | preparing | ready | served | cancelled
-  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
-  createdAt: createdAt(),
 });
 
 export const loyaltyMembers = pgTable("loyalty_members", {
@@ -1592,7 +1552,6 @@ export const posBills = pgTable("pos_bills", {
   companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   terminalId: uuid("terminal_id").notNull().references(() => posTerminals.id),
   sessionId: uuid("session_id").references(() => posSessions.id),
-  orderId: uuid("order_id"),
   number: varchar("number", { length: 16 }).notNull(),
   date: date("date").notNull(),
   customerPhone: varchar("customer_phone", { length: 10 }),
@@ -1604,7 +1563,6 @@ export const posBills = pgTable("pos_bills", {
   sgst: moneyCol("sgst").notNull().default("0"),
   cess: moneyCol("cess").notNull().default("0"),
   discount: moneyCol("discount").notNull().default("0"),
-  serviceCharge: moneyCol("service_charge").notNull().default("0"),
   roundOff: moneyCol("round_off").notNull().default("0"),
   total: moneyCol("total").notNull(),
   payments: jsonb("payments").$type<{ mode: string; amount: string; reference?: string }[]>().notNull(),
@@ -2130,7 +2088,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "pos_tables", "pos_orders", "kots", "loyalty_members", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
+  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

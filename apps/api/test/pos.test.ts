@@ -17,17 +17,15 @@ const tb = async (key: string) => ((await get(`/reports/trial-balance?asOf=${tod
 
 beforeAll(async () => {
   t = await testApp();
-  s = await t.signup("cafe", { gstin: "27AAPFU0939F1ZV" });
+  s = await t.signup("store", { gstin: "27AAPFU0939F1ZV" });
   c = s.cookie;
   const setup = await get("/inventory/setup");
   const uom = (code: string) => setup.uoms.find((u: { code: string }) => u.code === code).id;
   id.main = setup.warehouses[0].id;
-  id.batter = (await post("/items", { name: "Dosa batter", uomId: uom("KGS"), gstRate: "5", hsn: "1106", purchaseRate: "80" })).body.id;
-  id.dosa = (await post("/items", { name: "Masala dosa", uomId: uom("PCS"), gstRate: "5", hsn: "996331", saleRate: "110", recipeOnSale: true })).body.id;
+  id.dosa = (await post("/items", { name: "Cotton handkerchief pack", uomId: uom("PCS"), gstRate: "5", hsn: "6213", saleRate: "110", purchaseRate: "60" })).body.id;
   id.coke = (await post("/items", { name: "Cola 300ml", uomId: uom("PCS"), gstRate: "18", cessRate: "0", hsn: "2202", saleRate: "40", barcode: "8901234567890" })).body.id;
-  await post("/stock-journals", { kind: "opening", lines: [{ itemId: id.batter, warehouseId: id.main, qty: "10", rate: "80" }, { itemId: id.coke, warehouseId: id.main, qty: "24", rate: "25" }] });
-  await post("/boms", { itemId: id.dosa, outputQty: "1", lines: [{ itemId: id.batter, qty: "0.25" }] });
-  await put("/pos/settings", { pricesIncludeTax: true, loyaltyEnabled: true, loyaltyPointsPer100: 2, loyaltyPointValue: "0.5", loyaltyMaxRedeemPct: "20", restaurant: true });
+  await post("/stock-journals", { kind: "opening", lines: [{ itemId: id.dosa, warehouseId: id.main, qty: "10", rate: "60" }, { itemId: id.coke, warehouseId: id.main, qty: "24", rate: "25" }] });
+  await put("/pos/settings", { pricesIncludeTax: true, loyaltyEnabled: true, loyaltyPointsPer100: 2, loyaltyPointValue: "0.5", loyaltyMaxRedeemPct: "20" });
   id.t1 = (await post("/pos/terminals", { name: "Front counter" })).body.id;
 });
 afterAll(() => t.close());
@@ -52,7 +50,7 @@ describe("counter billing", () => {
     // Dosa 220 → 209.52 + 5.24 + 5.24; cola 40 → 33.90 + 3.05 + 3.05
     expect(r.body).toMatchObject({ number: `T1/${fy.short}/00001`, taxable: "243.42", cgst: "8.29", sgst: "8.29", total: "260.00", change: "40.00", loyaltyEarned: 4 });
     expect(await stock(id.coke)).toBe("23.0000");
-    expect(await stock(id.batter)).toBe("9.5000"); // 2 dosas × 0.25 kg; the dish itself isn't stocked
+    expect(await stock(id.dosa)).toBe("8.0000");
     for (const a of await get("/accounts") as { id: string; key: string | null }[]) if (a.key) id[a.key] = a.id;
     expect((await tb("cash")).dr).toBe("260.00");
     expect((await tb("sales")).cr).toBe("243.42");
@@ -85,35 +83,18 @@ describe("counter billing", () => {
     expect((await get("/pos/loyalty/9876543210")).points).toBe(2);
     const summary = await get(`/pos/summary?date=${today}`);
     expect(summary).toMatchObject({ bills: 2, voided: 1, total: "368.00", cash: "260.00", upi: "108.00" });
-    expect(summary.topItems[0]).toMatchObject({ name: "Masala dosa", qty: "3", amount: "328.00" });
+    expect(summary.topItems[0]).toMatchObject({ name: "Cotton handkerchief pack", qty: "3", amount: "328.00" });
   });
 });
 
-describe("restaurant", () => {
-  it("takes a table's order on KOTs and bills only what wasn't cancelled", async () => {
-    const table = (await post("/pos/tables", { name: "T1", area: "Ground floor", seats: 4 })).body.id;
-    const order = (await post("/pos/orders", { terminalId: id.t1, tableId: table, covers: 2 })).body.id;
-    expect((await post("/pos/orders", { terminalId: id.t1, tableId: table })).body.error).toBe("table_occupied");
-    const k1 = (await post(`/pos/orders/${order}/kots`, { lines: [{ itemId: id.dosa, qty: "2", note: "Less spicy" }] })).body;
-    const k2 = (await post(`/pos/orders/${order}/kots`, { lines: [{ itemId: id.coke, qty: "1" }] })).body;
-    expect(k2.number).toBe(k1.number + 1);
-    expect((await get("/pos/kitchen")).length).toBe(2);
-    await post(`/pos/kots/${k2.id}/status`, { status: "cancelled" });
-    await post(`/pos/kots/${k1.id}/status`, { status: "served" });
-    const tables = await get("/pos/tables");
-    expect(tables[0].order).toMatchObject({ covers: 2, amount: "220.00" });
-    const bill = await post(`/pos/orders/${order}/bill`, { payments: [{ mode: "card", amount: "220", reference: "4242" }] });
-    expect(bill.body).toMatchObject({ total: "220.00", orderId: order });
-    expect((await get("/pos/tables"))[0].order).toBeNull();
-  });
-
+describe("GST", () => {
   it("puts POS sales in GSTR-1 as B2C small, with each terminal's series in the document summary", async () => {
     const fp = `${today.slice(5, 7)}${today.slice(0, 4)}`;
     const r = await get(`/gst/gstr1?period=${fp}`);
-    expect(r.summary.POS).toMatchObject({ count: 3, taxable: "555.80" }); // the voided bill is left out
+    expect(r.summary.POS).toMatchObject({ count: 2, taxable: "346.28" }); // the voided bill is left out
     const b2cs = Object.fromEntries(r.json.b2cs.map((x: { rt: number; txval: number }) => [x.rt, x.txval]));
-    expect(b2cs).toEqual({ 5: 521.9, 18: 33.9 }); // 209.52 + 102.86 + 209.52; cola 33.90
-    expect(r.json.doc_issue.doc_det[0].docs).toEqual([expect.objectContaining({ from: `T1/${fy.short}/00001`, to: `T1/${fy.short}/00004`, totnum: 4, cancel: 1, net_issue: 3 })]);
+    expect(b2cs).toEqual({ 5: 312.38, 18: 33.9 }); // 209.52 + 102.86; cola 33.90
+    expect(r.json.doc_issue.doc_det[0].docs).toEqual([expect.objectContaining({ from: `T1/${fy.short}/00001`, to: `T1/${fy.short}/00003`, totnum: 3, cancel: 1, net_issue: 2 })]);
   });
 });
 

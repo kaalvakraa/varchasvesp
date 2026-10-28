@@ -3,12 +3,14 @@
  * permission check runs exactly as it does for a user):
  *
  *   npm run demo:seed                                   # a fresh business with a random tester email
- *   npm run demo:seed -- --email asha@example.test --business "Asha Foods"
+ *   npm run demo:seed -- --email asha@example.test --business "Asha Garments"
  *   npm run demo:seed -- --url https://varchasv-api.vercel.app   # through a deployed API, over HTTPS
  *
- * The business is a small food maker in Pune with a café: it buys flour, sugar and butter, bakes cakes
- * and cookies, sells them wholesale on GST invoices and over the café counter, and has staff on payroll.
- * It covers April to September 2026 (FY 2026-27) so reports, the dashboard and payroll have history.
+ * The business is a garment maker and wholesaler in Bhiwandi with a retail showroom in Dadar, Mumbai: it
+ * buys fabric and trims, sends rayon out for embroidery, cuts and stitches shirts, kurtas and trousers in
+ * colours and sizes, sells them wholesale on GST invoices (some through a broker, some on approval) and
+ * over the showroom counter with offers, vouchers and exchanges, and has staff on payroll. It covers
+ * April to September 2026 (FY 2026-27) so reports, the dashboard and payroll have history.
  *
  * Everyone it creates signs in with --password, or DEV_DEMO_PASSWORD from .env / .env.example.
  * Without --url it runs the API in-process, so the database must be up and migrated
@@ -36,7 +38,7 @@ const fromEnvFiles = (key: string) => {
 const suffix = Math.random().toString(36).slice(2, 6);
 const email = arg("email") ?? `tester-${suffix}@varchasv.test`;
 const password = arg("password") ?? process.env.DEV_DEMO_PASSWORD ?? fromEnvFiles("DEV_DEMO_PASSWORD");
-const business = arg("business") ?? "Shree Ganesh Foods";
+const business = arg("business") ?? "Shree Ganesh Textiles";
 if (!password || password.length < 8) throw new Error("Pass --password (8+ characters) or set DEV_DEMO_PASSWORD in .env");
 
 interface Reply { status: number; body: string; session?: string }
@@ -94,201 +96,176 @@ const step = (label: string) => process.stdout.write(`  · ${label}\n`);
 
 try {
   console.log(`Creating demo business "${business}"…`);
-  const signup = await send("POST", "/auth/signup", {
-    name: "Asha Verma", email, password, businessName: business, stateCode: "27", gstin: "27AAPFU0939F1ZV", industry: "manufacturing",
-  }, "");
-  if ((signup.status !== 201 && signup.status !== 200) || !signup.session) throw new Error(`sign-up failed: ${signup.status} ${signup.body}`);
-  cookie = signup.session;
+  const firm = { businessName: business, stateCode: "27", gstin: "27AAPFU0939F1ZV", industry: "apparel" };
+  const signup = await send("POST", "/auth/signup", { name: "Asha Verma", email, password, ...firm }, "");
+  if (signup.status === 409) {
+    // The login already exists (an earlier demo): sign in and add this business to it.
+    const login = await send("POST", "/auth/login", { email, password }, "");
+    if (login.status !== 200 || !login.session) throw new Error(`sign-in failed: ${login.status} ${login.body}`);
+    cookie = login.session;
+    await post("/tenants", firm);
+  } else {
+    if ((signup.status !== 201 && signup.status !== 200) || !signup.session) throw new Error(`sign-up failed: ${signup.status} ${signup.body}`);
+    cookie = signup.session;
+  }
 
   // ---- company, accounts, parties ----------------------------------------------------------------------
-  step("company, bank and parties");
+  step("company, bank, customers, suppliers and agent");
   const [company] = await get("/companies");
   await call("PATCH", `/companies/${company.id}`, { legalName: `${business} Private Limited`, pan: "AAPFU0939F" });
-  await call("PATCH", `/branches/${company.branches[0].id}`, { address: { line1: "Plot 14, Bhosari MIDC", city: "Pune", pincode: "411026" } });
+  await call("PATCH", `/branches/${company.branches[0].id}`, { address: { line1: "Gala 7, Kalher Textile Park, Bhiwandi", city: "Thane", pincode: "421302" } });
   const groups: { id: string; key: string }[] = await get("/accounts/groups");
   const group = (k: string) => groups.find((g) => g.key === k)!.id;
   const acc: Record<string, string> = {};
   const account = async (key: string, body: object) => (acc[key] = (await post("/accounts", body)).id);
-  await account("hdfc", { name: "HDFC Bank Current A/c", groupId: group("bank_accounts"), openingBalance: "450000" });
+  await account("hdfc", { name: "HDFC Bank Current A/c", groupId: group("bank_accounts"), openingBalance: "850000" });
+  // A broker who brings in the up-country retailers, paid 2% on what they pay.
+  await account("broker", { name: "Ramesh Textile Brokers", groupId: group("sundry_creditors"), stateCode: "27", isAgent: true, commissionPct: "2" });
+  const wholesaleList = (await post("/price-lists", { name: "Wholesale", discountPct: "10" })).id;
   const customers = [
-    { key: "dmart", name: "Pune Fresh Mart", gstin: "27AABCU9603R1ZN", city: "Pune", pincode: "411001", creditDays: 30, creditLimit: "300000" },
-    { key: "kolhapur", name: "Kolhapur Bakers Supply", stateCode: "27", city: "Kolhapur", pincode: "416001", creditDays: 15 },
-    { key: "goa", name: "Goa Coastal Cafés", gstin: "30AAACG1234F1ZH", city: "Panaji", pincode: "403001", creditDays: 30 },
-    { key: "bengaluru", name: "Bengaluru Tea House", gstin: "29AAGCB7383J1Z4", city: "Bengaluru", pincode: "560001", creditDays: 45, creditLimit: "200000" },
-    { key: "hotel", name: "Hotel Panchavati", stateCode: "27", city: "Nashik", pincode: "422001", creditDays: 7 },
+    { key: "mfh", name: "Mumbai Fashion House", gstin: "27AABCU9603R1ZN", city: "Mumbai", pincode: "400002", creditDays: 30, creditLimit: "600000", priceListId: wholesaleList },
+    { key: "surat", name: "Surat Saree Kendra", gstin: "24AAACS1234F1ZY", city: "Surat", pincode: "395003", creditDays: 45, creditLimit: "400000", priceListId: wholesaleList },
+    { key: "blr", name: "Bengaluru Trends", gstin: "29AAGCB7383J1Z4", city: "Bengaluru", pincode: "560009", creditDays: 45, creditLimit: "500000" },
+    { key: "kolhapur", name: "Kolhapur Kapda Bazaar", stateCode: "27", city: "Kolhapur", pincode: "416002", creditDays: 30, creditLimit: "150000", creditControl: "block", agentId: acc.broker, interestRate: "18" },
+    { key: "nashik", name: "Nashik Readymade Stores", stateCode: "27", city: "Nashik", pincode: "422001", creditDays: 21, agentId: acc.broker },
+    { key: "school", name: "St. Mary's High School", stateCode: "27", city: "Thane", pincode: "400601", creditDays: 15 },
   ];
   for (const c of customers) {
     const { key, city, pincode, ...rest } = c;
-    await account(key, { ...rest, groupId: group("sundry_debtors"), address: { line1: "Main Road", city, pincode } });
+    await account(key, { ...rest, groupId: group("sundry_debtors"), address: { line1: "Main Market Road", city, pincode } });
   }
-  await account("anand", { name: "Anand Dairy", groupId: group("sundry_creditors"), stateCode: "27" });
-  await account("millers", { name: "Deccan Flour Mills", groupId: group("sundry_creditors"), stateCode: "27" });
-  await account("sugar", { name: "Sahyadri Sugar Co.", groupId: group("sundry_creditors"), stateCode: "27" });
+  await account("arvind", { name: "Arvind Fabrics", groupId: group("sundry_creditors"), gstin: "24AABCA1234B1ZN", stateCode: "24" });
+  await account("weaving", { name: "Bhiwandi Weaving Mills", groupId: group("sundry_creditors"), stateCode: "27" });
+  await account("trims", { name: "Sai Trims and Buttons", groupId: group("sundry_creditors"), stateCode: "27" });
   await account("packing", { name: "Shubh Packaging", groupId: group("sundry_creditors"), stateCode: "27" });
+  await account("raju", { name: "Raju Embroidery Works", groupId: group("sundry_creditors"), stateCode: "27" });
   await account("croma", { name: "Sai Computers", groupId: group("sundry_creditors"), gstin: "27AAECS5678K1ZP" });
   for (const a of (await get("/accounts")) as { id: string; key: string | null }[]) if (a.key && !acc[a.key]) acc[a.key] = a.id;
 
-  // ---- items and opening stock -------------------------------------------------------------------------
-  step("items, recipes and opening stock");
+  // ---- materials, styles and opening stock -------------------------------------------------------------
+  step("fabrics, trims, styles in colours and sizes, opening stock");
   const setup = await get("/inventory/setup");
   const uom = (code: string) => setup.uoms.find((u: { code: string }) => u.code === code).id;
   const main = setup.warehouses[0].id;
-  const cafe = (await post("/warehouses", { name: "Café store" })).id;
+  const showroom = (await post("/warehouses", { name: "Dadar showroom" })).id;
   const it: Record<string, string> = {};
   const item = async (key: string, body: object) => (it[key] = (await post("/items", body)).id);
-  await item("flour", { name: "Maida (wheat flour)", nameHi: "मैदा", hsn: "1101", gstRate: "0", uomId: uom("KGS"), purchaseRate: "38", reorderLevel: "200", reorderQty: "500", leadTimeDays: 3 });
-  await item("sugar", { name: "Sugar", nameHi: "चीनी", hsn: "1701", gstRate: "5", uomId: uom("KGS"), purchaseRate: "42", reorderLevel: "100", reorderQty: "300" });
-  await item("butter", { name: "Butter", nameHi: "मक्खन", hsn: "0405", gstRate: "12", uomId: uom("KGS"), purchaseRate: "480", reorderLevel: "40", reorderQty: "100" });
-  await item("milk", { name: "Milk", nameHi: "दूध", hsn: "0401", gstRate: "0", uomId: uom("LTR"), purchaseRate: "56", reorderLevel: "50", reorderQty: "200" });
-  await item("box", { name: "Cake box", hsn: "4819", gstRate: "18", uomId: uom("NOS"), purchaseRate: "9", reorderLevel: "300", reorderQty: "1000" });
-  await item("cake", { name: "Black Forest Cake 1kg", nameHi: "ब्लैक फॉरेस्ट केक 1 किलो", hsn: "1905", gstRate: "18", uomId: uom("NOS"), saleRate: "650", mrp: "800", barcode: "8901234500011" });
-  await item("cookies", { name: "Butter Cookies 400g", nameHi: "बटर कुकीज़ 400 ग्राम", hsn: "1905", gstRate: "18", uomId: uom("PAC"), saleRate: "180", mrp: "220", barcode: "8901234500028" });
-  await item("rusk", { name: "Milk Rusk 300g", nameHi: "मिल्क रस्क", hsn: "1905", gstRate: "5", uomId: uom("PAC"), saleRate: "60", mrp: "75", barcode: "8901234500035" });
-  await item("coffee", { name: "Filter Coffee", nameHi: "फ़िल्टर कॉफ़ी", hsn: "996331", gstRate: "5", uomId: uom("NOS"), saleRate: "60", recipeOnSale: true });
-  await item("sandwich", { name: "Veg Sandwich", nameHi: "वेज सैंडविच", hsn: "996331", gstRate: "5", uomId: uom("NOS"), saleRate: "120" });
-  await item("pastry", { name: "Pastry slice", nameHi: "पेस्ट्री", hsn: "996331", gstRate: "5", uomId: uom("NOS"), saleRate: "90" });
-  await item("delivery", { name: "Delivery charges", kind: "service", hsn: "996511", gstRate: "18", uomId: uom("OTH"), saleRate: "300" });
-  await item("catering", { name: "Event catering", kind: "service", hsn: "996334", gstRate: "18", uomId: uom("OTH") });
+  await item("poplin", { name: "Cotton poplin fabric 58\"", nameHi: "कॉटन पॉपलिन कपड़ा", hsn: "5208", gstRate: "5", uomId: uom("MTR"), purchaseRate: "118", reorderLevel: "800", reorderQty: "2000", leadTimeDays: 7 });
+  await item("rayon", { name: "Rayon print fabric 44\"", nameHi: "रेयॉन प्रिंट कपड़ा", hsn: "5408", gstRate: "5", uomId: uom("MTR"), purchaseRate: "92", reorderLevel: "600", reorderQty: "1500", leadTimeDays: 5 });
+  await item("embroidered", { name: "Embroidered rayon fabric", nameHi: "कढ़ाई वाला रेयॉन", hsn: "5810", gstRate: "5", uomId: uom("MTR"), purchaseRate: "135" });
+  await item("twill", { name: "Polyviscose twill fabric", nameHi: "पॉलीविस्कोस ट्विल", hsn: "5515", gstRate: "5", uomId: uom("MTR"), purchaseRate: "165", reorderLevel: "400", reorderQty: "1000", leadTimeDays: 7 });
+  await item("buttons", { name: "Shirt buttons (pack of 144)", hsn: "9606", gstRate: "18", uomId: uom("PAC"), purchaseRate: "85", reorderLevel: "40", reorderQty: "100" });
+  await item("thread", { name: "Polyester thread cone 5000 m", hsn: "5401", gstRate: "12", uomId: uom("NOS"), purchaseRate: "95", reorderLevel: "60", reorderQty: "200" });
+  await item("labels", { name: "Woven brand labels", hsn: "5807", gstRate: "12", uomId: uom("NOS"), purchaseRate: "1.2", reorderLevel: "3000", reorderQty: "10000" });
+  await item("polybag", { name: "Poly bag with print", hsn: "3923", gstRate: "18", uomId: uom("NOS"), purchaseRate: "2.5", reorderLevel: "2000", reorderQty: "10000" });
+  await item("stitching", { name: "Uniform stitching (customer fabric)", kind: "service", hsn: "998821", gstRate: "5", uomId: uom("OTH"), saleRate: "250" });
+  await item("freight", { name: "Freight charges", kind: "service", hsn: "996511", gstRate: "18", uomId: uom("OTH"), saleRate: "1500" });
+
+  const scales: { id: string; name: string }[] = await get("/size-scales");
+  const garments = scales.find((x) => x.name.startsWith("Garments"))!.id;
+  const waist = scales.find((x) => x.name.startsWith("Waist"))!.id;
+  const colors: { id: string; name: string }[] = await get("/colors");
+  const color = (name: string) => colors.find((x) => x.name === name)!.id;
+  type Variant = { id: string; color: string; size: string; saleRate: string };
+  const style = async (body: object) => (await post("/styles", { uomId: uom("PCS"), gstSlab: "apparel", ...body })).variants as Variant[];
+  const shirts = await style({
+    code: "SH-101", name: "Cotton Formal Shirt", nameHi: "कॉटन फ़ॉर्मल शर्ट", brand: "Ganesh Classic", category: "Shirts", season: "Core", hsn: "6205",
+    purchaseRate: "380", saleRate: "899", mrp: "1299", sizeScaleId: garments, colorIds: [color("White"), color("Sky blue"), color("Navy")], sizes: ["S", "M", "L", "XL", "XXL"],
+    sizePrices: { XXL: { saleRate: "949", mrp: "1399" } },
+  });
+  const kurtas = await style({
+    code: "KT-201", name: "Embroidered Rayon Kurta", nameHi: "कढ़ाईदार रेयॉन कुर्ता", brand: "Anvi", category: "Kurtas", season: "Festive 2026", collection: "Diwali", hsn: "6211",
+    purchaseRate: "520", saleRate: "1199", mrp: "1599", sizeScaleId: garments, colorIds: [color("Maroon"), color("Mustard"), color("Green")], sizes: ["M", "L", "XL", "XXL"],
+  });
+  const trousers = await style({
+    code: "TR-301", name: "Formal Trousers", nameHi: "फ़ॉर्मल पतलून", brand: "Ganesh Classic", category: "Trousers", season: "Core", hsn: "6203",
+    purchaseRate: "540", saleRate: "1099", mrp: "1499", sizeScaleId: waist, colorIds: [color("Black"), color("Grey"), color("Navy")], sizes: ["30", "32", "34", "36", "38"],
+  });
+  const all = [...shirts, ...kurtas, ...trousers];
+  const v = (list: Variant[], c: string, size: string) => list.find((x) => x.color === c && x.size === size)!;
 
   await post("/stock-journals", {
     kind: "opening", date: "2026-04-01", narration: "Opening stock",
     lines: [
-      { itemId: it.flour, warehouseId: main, qty: "1500", rate: "36" },
-      { itemId: it.sugar, warehouseId: main, qty: "600", rate: "40" },
-      { itemId: it.butter, warehouseId: main, qty: "200", rate: "460" },
-      { itemId: it.milk, warehouseId: main, qty: "300", rate: "54" },
-      { itemId: it.box, warehouseId: main, qty: "3000", rate: "8" },
-      { itemId: it.cake, warehouseId: main, qty: "120", rate: "380" },
-      { itemId: it.cookies, warehouseId: main, qty: "800", rate: "95" },
-      { itemId: it.rusk, warehouseId: main, qty: "1200", rate: "32" },
-      { itemId: it.sandwich, warehouseId: cafe, qty: "60", rate: "55" },
-      { itemId: it.pastry, warehouseId: cafe, qty: "80", rate: "40" },
+      { itemId: it.poplin, warehouseId: main, qty: "3000", rate: "115" },
+      { itemId: it.rayon, warehouseId: main, qty: "1800", rate: "90" },
+      { itemId: it.twill, warehouseId: main, qty: "1500", rate: "160" },
+      { itemId: it.buttons, warehouseId: main, qty: "150", rate: "82" },
+      { itemId: it.thread, warehouseId: main, qty: "300", rate: "92" },
+      { itemId: it.labels, warehouseId: main, qty: "15000", rate: "1.1" },
+      { itemId: it.polybag, warehouseId: main, qty: "12000", rate: "2.4" },
+      ...all.map((x) => ({ itemId: x.id, warehouseId: main, qty: String(between(40, 90)), rate: shirts.includes(x) ? "380" : kurtas.includes(x) ? "520" : "540" })),
     ],
   });
 
-  // ---- manufacturing -----------------------------------------------------------------------------------
-  step("bills of materials and production");
-  const oven = (await post("/work-centres", { name: "Deck oven", costPerHour: "350" })).id;
-  await post("/work-centres", { name: "Packing line", costPerHour: "150" });
-  await post("/boms", {
-    itemId: it.cake, outputQty: "10", overhead: "250",
-    lines: [{ itemId: it.flour, qty: "3", wastagePct: "4" }, { itemId: it.sugar, qty: "2.5" }, { itemId: it.butter, qty: "1.5" }, { itemId: it.milk, qty: "2" }, { itemId: it.box, qty: "10" }],
-    operations: [{ name: "Bake", workCentreId: oven, minutes: "90" }],
-  });
-  await post("/boms", {
-    itemId: it.cookies, outputQty: "50", overhead: "150",
-    lines: [{ itemId: it.flour, qty: "10", wastagePct: "3" }, { itemId: it.sugar, qty: "5" }, { itemId: it.butter, qty: "6" }],
-    operations: [{ name: "Bake", workCentreId: oven, minutes: "60" }],
-  });
-  await post("/boms", { itemId: it.coffee, outputQty: "1", lines: [{ itemId: it.milk, qty: "0.15" }, { itemId: it.sugar, qty: "0.01" }] });
-  for (const m of [4, 5, 6, 7, 8, 9]) {
-    const cakes = await post("/production-orders", { itemId: it.cake, qty: "40", date: day(m, 3), release: true });
-    await post(`/production-orders/${cakes.id}/complete`, { date: day(m, 4), goodQty: String(between(37, 40)), rejectedQty: "0" });
-    const cookies = await post("/production-orders", { itemId: it.cookies, qty: "200", date: day(m, 10), release: true });
-    await post(`/production-orders/${cookies.id}/complete`, { date: day(m, 11), goodQty: "200" });
+  // ---- production: BOMs, job work and production orders ------------------------------------------------
+  step("BOMs per variant, embroidery job work and monthly production");
+  const cutting = (await post("/work-centres", { name: "Cutting table", costPerHour: "250" })).id;
+  const stitching = (await post("/work-centres", { name: "Stitching line (12 machines)", costPerHour: "900" })).id;
+  await post("/work-centres", { name: "Finishing and packing", costPerHour: "300" });
+  const ops = (minutes: string) => [{ name: "Cut", workCentreId: cutting, minutes: "60" }, { name: "Stitch", workCentreId: stitching, minutes }];
+  const trimsFor = (buttons: string) => [{ itemId: it.buttons, qty: buttons }, { itemId: it.thread, qty: "2" }, { itemId: it.labels, qty: "100" }, { itemId: it.polybag, qty: "100" }];
+  for (const s of shirts) {
+    // Fabric per shirt grows with the size: 1.5 m for S up to 1.9 m for XXL, for a lot of 100.
+    const metres = { S: 150, M: 160, L: 170, XL: 180, XXL: 190 }[s.size as "S"]!;
+    await post("/boms", { itemId: s.id, outputQty: "100", overhead: "1500", lines: [{ itemId: it.poplin, qty: String(metres), wastagePct: "4" }, ...trimsFor("6")], operations: ops("480") });
   }
-  await post("/production-orders", { itemId: it.cake, qty: "60", date: "2026-10-05" }); // planned, for testers to run
+  for (const k of kurtas) {
+    const metres = { M: 250, L: 260, XL: 270, XXL: 280 }[k.size as "M"]!;
+    await post("/boms", { itemId: k.id, outputQty: "100", overhead: "2000", lines: [{ itemId: it.embroidered, qty: String(metres), wastagePct: "5" }, ...trimsFor("0.5")], operations: ops("600") });
+  }
+  for (const tr of trousers) {
+    await post("/boms", { itemId: tr.id, outputQty: "100", overhead: "1800", lines: [{ itemId: it.twill, qty: "125", wastagePct: "4" }, ...trimsFor("1")], operations: ops("540") });
+  }
+  // Rayon goes to Raju for embroidery and comes back as embroidered fabric, a little short.
+  for (const m of [4, 6, 8]) {
+    const sent = await post("/job-work/send", { date: day(m, 2), jobWorkerId: acc.raju, process: "Chikan embroidery", lines: [{ itemId: it.rayon, qty: "600" }] });
+    await post("/job-work/receive", {
+      date: day(m, 12), sentChallanId: sent.challan.id, charges: String(600 * 38),
+      received: [{ itemId: it.embroidered, qty: "588" }], consumed: [{ itemId: it.rayon, qty: "600" }],
+    });
+  }
+  for (const m of [4, 5, 6, 7, 8, 9]) {
+    for (const [list, c, size, qty] of [[shirts, "White", "M", 100], [shirts, "Sky blue", "L", 100], [trousers, "Black", "32", 100], ...(m % 2 === 0 ? [[kurtas, "Maroon", "L", 100]] : [])] as [Variant[], string, string, number][]) {
+      const po = await post("/production-orders", { itemId: v(list, c, size).id, qty: String(qty), date: day(m, 5), release: true });
+      await post(`/production-orders/${po.id}/complete`, { date: day(m, 9), goodQty: String(qty - between(0, 3)), rejectedQty: "0" });
+    }
+  }
+  await post("/production-orders", { itemId: v(kurtas, "Mustard", "XL").id, qty: "200", date: "2026-10-06" }); // planned, for testers to run
 
   // ---- purchasing --------------------------------------------------------------------------------------
-  step("purchase orders, receipts and bills");
-  const suppliers: [string, string, string][] = [["millers", "flour", "38"], ["sugar", "sugar", "42"], ["anand", "butter", "480"], ["anand", "milk", "56"], ["packing", "box", "9"]];
-  let billNo = 100;
-  const billed: Record<string, number> = {}; // supplier:month → bill total, to pay later
+  step("fabric and trims purchases");
+  const buys: [string, string, string, string][] = [["arvind", "poplin", "1200", "118"], ["arvind", "rayon", "700", "92"], ["weaving", "twill", "500", "165"], ["trims", "buttons", "20", "85"], ["trims", "thread", "40", "95"], ["packing", "polybag", "4000", "2.5"]];
+  let billNo = 300;
+  const billed: Record<string, number> = {};
   for (const m of [4, 5, 6, 7, 8, 9]) {
-    for (const [sup, itemKey, rate] of suppliers) {
-      const qty = itemKey === "box" ? "800" : itemKey === "butter" ? "60" : itemKey === "milk" ? "150" : "400";
+    for (const [sup, itemKey, qty, rate] of buys) {
       const bill = await post("/purchase-bills", {
-        supplierId: acc[sup], date: day(m, between(5, 20)), supplierInvoiceNo: `${sup.slice(0, 3).toUpperCase()}/${++billNo}`, supplierInvoiceDate: day(m, 4),
+        supplierId: acc[sup], date: day(m, between(6, 20)), supplierInvoiceNo: `${sup.slice(0, 3).toUpperCase()}/${++billNo}`, supplierInvoiceDate: day(m, 5),
         lines: [{ itemId: it[itemKey], qty, rate }],
       });
       billed[`${sup}:${m}`] = (billed[`${sup}:${m}`] ?? 0) + Number(bill.total);
     }
   }
-  const po = await post("/purchase-orders", { supplierId: acc.millers, date: "2026-09-25", lines: [{ itemId: it.flour, qty: "800", rate: "37.5" }, { itemId: it.sugar, qty: "200", rate: "42" }] });
+  const po = await post("/purchase-orders", { supplierId: acc.arvind, date: "2026-09-24", lines: [{ itemId: it.poplin, qty: "2000", rate: "116" }, { itemId: it.rayon, qty: "1000", rate: "91" }] });
   const poLines = (await get(`/purchase-orders/${po.id}`)).lines;
-  await post("/goods-receipts", { supplierId: acc.millers, orderId: po.id, date: "2026-09-29", lines: [{ itemId: it.flour, qty: "500", orderLineId: poLines[0].id }] });
-  await post("/purchase-orders", { supplierId: acc.anand, date: "2026-10-01", lines: [{ itemId: it.butter, qty: "80", rate: "475" }] });
+  await post("/goods-receipts", { supplierId: acc.arvind, orderId: po.id, date: "2026-09-30", lines: [{ itemId: it.poplin, qty: "1200", orderLineId: poLines[0].id }] });
+  await post("/purchase-orders", { supplierId: acc.weaving, date: "2026-10-02", lines: [{ itemId: it.twill, qty: "800", rate: "162" }] });
 
-  // ---- sales -------------------------------------------------------------------------------------------
-  step("wholesale invoices, receipts, quotations and orders");
-  const wholesale = ["dmart", "kolhapur", "goa", "bengaluru", "hotel"];
-  const invoices: { id: string; customer: string; total: string; date: string }[] = [];
-  for (const m of [4, 5, 6, 7, 8, 9]) {
-    for (let n = 0; n < 6; n++) {
-      const customer = pick(wholesale);
-      const date = day(m, between(2, 28));
-      const lines = [
-        { itemId: it.cake, qty: String(between(5, 25)), rate: "650" },
-        { itemId: it.cookies, qty: String(between(40, 160)), rate: "180" },
-        ...(rnd() > 0.5 ? [{ itemId: it.rusk, qty: String(between(50, 200)), rate: "60" }] : []),
-        ...(customer === "goa" || customer === "bengaluru" ? [{ itemId: it.delivery, qty: "1", rate: "1500" }] : []),
-      ];
-      const inv = await post("/sales-invoices", { customerId: acc[customer], date, lines });
-      invoices.push({ id: inv.id, customer, total: inv.total, date });
-    }
-  }
-  // Most invoices are paid; recent ones and a few old ones stay open so ageing and reminders have work.
-  for (const inv of invoices) {
-    const recent = inv.date >= "2026-09-01";
-    if (recent || rnd() < 0.15) continue;
-    const paidOn = new Date(Date.parse(inv.date) + between(5, 25) * 86_400_000).toISOString().slice(0, 10);
-    await post("/vouchers", { type: "receipt", date: paidOn > "2026-09-30" ? "2026-09-30" : paidOn, reference: `UTR${between(100000, 999999)}`, lines: [{ accountId: acc.hdfc, debit: inv.total }, { accountId: acc[inv.customer], credit: inv.total }] });
-  }
-  // Suppliers are paid each month's bills early the next month; September's are still due.
-  for (const m of [4, 5, 6, 7, 8]) {
-    for (const sup of ["millers", "sugar", "anand", "packing"]) {
-      const amount = billed[`${sup}:${m}`]!.toFixed(2);
-      await post("/vouchers", { type: "payment", date: day(m + 1, 2), lines: [{ accountId: acc[sup], debit: amount }, { accountId: acc.hdfc, credit: amount }] });
-    }
-  }
-  // A return.
-  const returned = invoices.find((i) => i.date >= "2026-09-01")!;
-  const cakeLine = (await get(`/sales-invoices/${returned.id}`)).lines[0];
-  await post("/credit-notes", { invoiceId: returned.id, date: "2026-09-29", reason: "Two cakes damaged in transit", lines: [{ invoiceLineId: cakeLine.id, qty: "2" }] });
-  // Pipeline documents.
-  const qLines = [{ itemId: it.cake, qty: "30", rate: "620" }, { itemId: it.cookies, qty: "200", rate: "170" }];
-  const quote = await post("/quotations", { customerId: acc.bengaluru, date: "2026-09-26", lines: qLines });
-  await post("/quotations", { customerId: acc.hotel, date: "2026-10-01", lines: [{ itemId: it.catering, qty: "1", rate: "45000" }] });
-  await post("/sales-orders", { customerId: acc.bengaluru, quotationId: quote.id, date: "2026-09-28", lines: qLines });
-  await post("/sales-orders", { customerId: acc.dmart, date: "2026-10-01", lines: [{ itemId: it.rusk, qty: "300", rate: "58" }] });
-
-  // ---- café POS ----------------------------------------------------------------------------------------
-  step("café counter: tables, bills and an open order");
-  await put("/pos/settings", { pricesIncludeTax: true, loyaltyEnabled: true, loyaltyPointsPer100: 2, loyaltyPointValue: "0.5", loyaltyMaxRedeemPct: "20", restaurant: true });
-  const terminal = (await post("/pos/terminals", { name: "Café counter", warehouseId: cafe })).id;
-  const tables: string[] = [];
-  for (let n = 1; n <= 6; n++) tables.push((await post("/pos/tables", { name: `T${n}`, area: n <= 4 ? "Inside" : "Terrace", seats: n <= 4 ? 4 : 2 })).id);
-  // Café stock lives in the café store.
-  await post("/stock-journals", { kind: "transfer", date: "2026-09-30", lines: [{ itemId: it.milk, warehouseId: main, toWarehouseId: cafe, qty: "60" }, { itemId: it.sugar, warehouseId: main, toWarehouseId: cafe, qty: "20" }] });
-  await post("/pos/sessions", { terminalId: terminal, openingCash: "2000" });
-  const menu = [it.coffee, it.sandwich, it.pastry];
-  for (let n = 0; n < 12; n++) {
-    const lines = [{ itemId: pick(menu), qty: String(between(1, 3)) }, { itemId: it.coffee, qty: "1" }];
-    const mode = pick(["cash", "upi", "upi", "card"]);
-    const prices: Record<string, number> = { [it.coffee!]: 60, [it.sandwich!]: 120, [it.pastry!]: 90 };
-    const total = lines.reduce((sum, l) => sum + prices[l.itemId]! * Number(l.qty), 0);
-    await post("/pos/bills", {
-      terminalId: terminal, ...(n % 3 === 0 ? { customerPhone: `98${between(10000000, 99999999)}`, customerName: pick(["Rohan", "Sneha", "Imran", "Kavya"]) } : {}),
-      lines, payments: [{ mode, amount: String(total), ...(mode !== "cash" ? { reference: String(between(1000, 9999)) } : {}) }],
-    });
-  }
-  const order = (await post("/pos/orders", { terminalId: terminal, tableId: tables[1], covers: 3 })).id;
-  await post(`/pos/orders/${order}/kots`, { lines: [{ itemId: it.coffee, qty: "3", note: "One without sugar" }, { itemId: it.sandwich, qty: "2" }] });
-
-  // ---- HR and payroll ----------------------------------------------------------------------------------
+  // ---- staff (salesman needed before sales) ------------------------------------------------------------
   step("staff, attendance, leave and three payroll runs");
-  await put("/payroll/settings", { tan: "PNEG12345B" });
-  await post("/shifts", { name: "Day", startTime: "09:00", endTime: "18:00", graceMinutes: 10, fullDayMinutes: 480, halfDayMinutes: 240, isDefault: true });
+  await put("/payroll/settings", { tan: "MUMG12345B" });
+  await post("/shifts", { name: "General", startTime: "09:30", endTime: "18:30", graceMinutes: 10, fullDayMinutes: 480, halfDayMinutes: 240, isDefault: true });
   await post("/holidays", { date: "2026-08-15", name: "Independence Day" });
   await post("/holidays", { date: "2026-09-14", name: "Ganesh Chaturthi" });
   await post("/holidays", { date: "2026-10-02", name: "Gandhi Jayanti" });
   const staff = [
-    { name: "Ravi Kulkarni", nameHi: "रवि कुलकर्णी", gender: "male", department: "Production", designation: "Head baker", basic: "18000", hra: "7200", other: "4800", uan: "100200300400", bank: true },
-    { name: "Meera Patil", nameHi: "मीरा पाटिल", gender: "female", department: "Café", designation: "Café supervisor", basic: "9000", hra: "3600", other: "2400", esi: "1234567890", bank: true },
+    { name: "Ravi Kulkarni", nameHi: "रवि कुलकर्णी", gender: "male", department: "Production", designation: "Cutting master", basic: "18000", hra: "7200", other: "4800", uan: "100200300400", bank: true },
+    { name: "Meera Patil", nameHi: "मीरा पाटिल", gender: "female", department: "Showroom", designation: "Showroom manager", basic: "15000", hra: "6000", other: "4000", bank: true },
     { name: "Arjun Shinde", nameHi: "अर्जुन शिंदे", gender: "male", department: "Sales", designation: "Sales executive", basic: "22000", hra: "8800", other: "9200", bank: true },
     { name: "Fatima Shaikh", nameHi: "फ़ातिमा शेख़", gender: "female", department: "Accounts", designation: "Accountant", basic: "20000", hra: "8000", other: "6000", bank: true },
-    { name: "Suresh Pawar", nameHi: "सुरेश पवार", gender: "male", department: "Production", designation: "Baker", basic: "8000", hra: "3200", other: "1800", esi: "1234567891", bank: false },
-    { name: "Lata More", nameHi: "लता मोरे", gender: "female", department: "Café", designation: "Barista", basic: "7500", hra: "3000", other: "1500", esi: "1234567892", bank: false },
+    { name: "Suresh Pawar", nameHi: "सुरेश पवार", gender: "male", department: "Production", designation: "Tailor", basic: "8000", hra: "3200", other: "1800", esi: "1234567891", bank: false },
+    { name: "Lata More", nameHi: "लता मोरे", gender: "female", department: "Production", designation: "Tailor", basic: "7500", hra: "3000", other: "1500", esi: "1234567892", bank: false },
   ];
   const emp: string[] = [];
   for (const [n, p] of staff.entries()) {
@@ -305,6 +282,10 @@ try {
       ],
     })).id);
   }
+  const salesman = emp[2]!;
+  for (const key of ["mfh", "blr", "surat"]) await call("PATCH", `/accounts/${acc[key]}`, { salesmanId: salesman });
+  const slabs = [{ from: "0", rate: "0.5" }, { from: "80", rate: "1" }, { from: "100", rate: "1.5" }];
+  for (const month of ["2026-08", "2026-09", "2026-10"]) await put(`/sales-targets/${month}`, { targets: [{ employeeId: salesman, target: "400000", slabs }] });
   const leaveTypes: { id: string; code: string }[] = await get("/leave-types");
   const lt = (code: string) => leaveTypes.find((l) => l.code === code)!.id;
   const leave = await post("/leave-requests", { employeeId: emp[1], leaveTypeId: lt("CL"), fromDate: "2026-08-20", toDate: "2026-08-21", reason: "Family function" });
@@ -325,17 +306,107 @@ try {
     await post(`/payroll-runs/${run.id}/pay`, { accountId: acc.hdfc, date: lastDay });
   }
 
+  // ---- wholesale -----------------------------------------------------------------------------------------
+  step("wholesale invoices, receipts, a return, quotation, proforma, order and approval challan");
+  const wholesale = ["mfh", "surat", "blr", "kolhapur", "nashik"];
+  const invoices: { id: string; customer: string; total: string; date: string }[] = [];
+  const pickSizes = (list: Variant[], n: number) => Array.from({ length: n }, () => pick(list));
+  for (const m of [4, 5, 6, 7, 8, 9]) {
+    for (let n = 0; n < 6; n++) {
+      const customer = pick(wholesale);
+      const date = day(m, between(2, 28));
+      // A set per style: a few colour and size variants, 6 to 24 pieces each, at wholesale rates.
+      const chosen = [...new Set([...pickSizes(shirts, 4), ...pickSizes(trousers, 3), ...(m >= 8 ? pickSizes(kurtas, 3) : [])])];
+      const lines = [
+        ...chosen.map((x) => ({ itemId: x.id, qty: String(between(1, 4) * 6), rate: String(Math.round(Number(x.saleRate) * 0.9)) })),
+        ...(customer === "blr" || customer === "surat" ? [{ itemId: it.freight, qty: "1", rate: "2500" }] : []),
+      ];
+      const inv = await post("/sales-invoices", { customerId: acc[customer], date, lines, overrideCredit: true });
+      invoices.push({ id: inv.id, customer, total: inv.total, date });
+    }
+  }
+  // Most invoices are paid; recent ones and a few old ones stay open so ageing, interest and reminders have work.
+  for (const inv of invoices) {
+    const recent = inv.date >= "2026-09-01";
+    if (recent || rnd() < 0.15) continue;
+    const paidOn = new Date(Date.parse(inv.date) + between(10, 40) * 86_400_000).toISOString().slice(0, 10);
+    await post("/vouchers", { type: "receipt", date: paidOn > "2026-09-30" ? "2026-09-30" : paidOn, reference: `UTR${between(100000, 999999)}`, lines: [{ accountId: acc.hdfc, debit: inv.total }, { accountId: acc[inv.customer], credit: inv.total }] });
+  }
+  for (const m of [4, 5, 6, 7, 8]) {
+    for (const sup of ["arvind", "weaving", "trims", "packing"]) {
+      const amount = billed[`${sup}:${m}`]!.toFixed(2);
+      await post("/vouchers", { type: "payment", date: day(m + 1, 3), lines: [{ accountId: acc[sup], debit: amount }, { accountId: acc.hdfc, credit: amount }] });
+    }
+  }
+  try { await post("/brokerage-bills", { agentId: acc.broker, date: "2026-09-30" }); } catch { /* nothing earned yet */ }
+  const returned = invoices.find((i) => i.date >= "2026-09-01")!;
+  const firstLine = (await get(`/sales-invoices/${returned.id}`)).lines[0];
+  await post("/credit-notes", { invoiceId: returned.id, date: "2026-09-29", reason: "Six pieces with stitching faults", lines: [{ invoiceLineId: firstLine.id, qty: "6" }] });
+  const festive = kurtas.slice(0, 6).map((x) => ({ itemId: x.id, qty: "24", rate: "1050" }));
+  const quote = await post("/quotations", { customerId: acc.blr, date: "2026-09-26", lines: festive });
+  await post("/quotations", { customerId: acc.school, date: "2026-10-01", lines: [{ itemId: it.stitching, qty: "400", rate: "250" }] });
+  await post("/sales-orders", { customerId: acc.blr, quotationId: quote.id, date: "2026-09-28", lines: festive });
+  await post("/sales-orders", { customerId: acc.kolhapur, date: "2026-10-01", lines: shirts.slice(0, 5).map((x) => ({ itemId: x.id, qty: "12", rate: "810" })), overrideCredit: true });
+  await post("/quotations", { kind: "proforma", customerId: acc.surat, date: "2026-10-03", advanceDue: "50000", lines: kurtas.slice(4, 8).map((x) => ({ itemId: x.id, qty: "30", rate: "1080" })) });
+  // Goods sent to a retailer on approval: they keep what sells and send back the rest.
+  const approval = await post("/delivery-notes", {
+    customerId: acc.mfh, date: "2026-09-20", reason: "approval", transporter: "Shree Sai Transport", vehicleNo: "MH04AB1234",
+    lines: kurtas.slice(0, 4).map((x) => ({ itemId: x.id, qty: "10", rate: "1080" })),
+  });
+  const approvalLines = (await get(`/delivery-notes/${approval.id}`)).lines;
+  await post(`/delivery-notes/${approval.id}/returns`, { date: "2026-10-05", lines: [{ lineId: approvalLines[0].id, qty: "4" }] });
+
+  // ---- showroom counter ------------------------------------------------------------------------------------
+  step("Dadar showroom: offers, vouchers, bills and an exchange");
+  await post("/stock-journals", { kind: "transfer", date: "2026-09-30", lines: all.map((x) => ({ itemId: x.id, warehouseId: main, toWarehouseId: showroom, qty: "8" })) });
+  await put("/pos/settings", { pricesIncludeTax: true, loyaltyEnabled: true, loyaltyPointsPer100: 1, loyaltyPointValue: "1", loyaltyMaxRedeemPct: "10", referralPoints: 50, receiptFooter: "Exchange within 15 days with the bill. No exchange on altered garments." });
+  await post("/schemes", { name: "Diwali 15% on Anvi", kind: "percent", pct: "15", startsOn: "2026-10-01", endsOn: "2026-11-15", scope: { brands: ["Anvi"] } });
+  await post("/schemes", { name: "Shirts: buy 2 get 1 free", kind: "buy_get", buy: 2, get: 1, pct: "100", scope: { categories: ["Shirts"] } });
+  await post("/schemes", { name: "Shirt and trouser combo 1799", kind: "combo", comboPrice: "1799", comboItems: [{ itemId: v(shirts, "White", "L").id, qty: 1 }, { itemId: v(trousers, "Black", "34").id, qty: 1 }] });
+  await post("/coupons", { code: "DIWALI200", kind: "amount", value: "200", minBill: "2000", endsOn: "2026-11-15", maxUses: 500 });
+  await post("/discount-cards", { number: "STAFF-01", holder: "Showroom staff", pct: "20", validUntil: "2027-03-31" });
+  await post("/gift-vouchers", { value: "1000", count: 3, expiresOn: "2027-10-31", paidBy: "upi", customerName: "Corporate Diwali gifts" });
+  const terminal = (await post("/pos/terminals", { name: "Dadar showroom counter", warehouseId: showroom })).id;
+  await post("/pos/sessions", { terminalId: terminal, openingCash: "5000" });
+  const { applySchemes, posBill } = await import("@varchasv/domain");
+  const offers = await get("/pos/schemes");
+  const today = new Date().toISOString().slice(0, 10);
+  const counterSales: string[] = [];
+  for (let n = 0; n < 14; n++) {
+    const lines = [...new Set([pick(all), ...(rnd() > 0.4 ? [pick(shirts), pick(shirts)] : []), ...(rnd() > 0.6 ? [pick(kurtas)] : [])])].map((x) => ({ itemId: x.id, qty: "1", price: Number(x.saleRate) }));
+    // The counter works out the same figures as the server: schemes, then GST taken out of the price.
+    const got = applySchemes(lines.map((l) => ({ itemId: l.itemId, qty: l.qty, price: String(l.price) })), offers, today);
+    const bill = posBill(lines.map((l, i) => ({ qty: l.qty, price: l.price, gstRate: "5", discount: got.discounts[i], gstSlab: "apparel", slabPieces: 1 })), { inclusive: true, date: today });
+    const mode = pick(["cash", "upi", "upi", "card"]);
+    const r = await post("/pos/bills", {
+      terminalId: terminal, ...(n % 3 === 0 ? { customerPhone: `98${between(10000000, 99999999)}`, customerName: pick(["Rohan Mehta", "Sneha Iyer", "Imran Khan", "Kavya Nair"]) } : {}),
+      lines: lines.map((l) => ({ itemId: l.itemId, qty: l.qty })), payments: [{ mode, amount: bill.total, ...(mode !== "cash" ? { reference: String(between(1000, 9999)) } : {}) }],
+    });
+    counterSales.push(r.number);
+  }
+  // A customer brings back a shirt in the wrong size and takes another size with the store credit.
+  const sold = await get(`/pos/bills/lookup?number=${encodeURIComponent(counterSales[1]!)}`);
+  const swap = await post("/pos/returns", { billId: sold.id, terminalId: terminal, refundMode: "voucher", lines: [{ lineId: sold.lines[0].id, qty: "1", reason: "size", grade: "A" }] });
+  const credit = Number(swap.total);
+  const other = all.find((x) => Number(x.saleRate) >= credit && x.id !== sold.lines[0].itemId)!;
+  const exchange = posBill([{ qty: "1", price: other.saleRate, gstRate: "5", discount: applySchemes([{ itemId: other.id, qty: "1", price: other.saleRate }], offers, today).discounts[0], gstSlab: "apparel" }], { inclusive: true, date: today });
+  const due = (Number(exchange.total) - credit).toFixed(2);
+  await post("/pos/bills", {
+    terminalId: terminal, lines: [{ itemId: other.id, qty: "1" }], giftVouchers: [{ code: swap.voucherCode, amount: Math.min(credit, Number(exchange.total)).toFixed(2) }],
+    payments: Number(due) > 0 ? [{ mode: "cash", amount: due }] : [],
+  });
+
   // ---- fixed assets ------------------------------------------------------------------------------------
   step("fixed assets and depreciation");
   const plant = (await post("/assets/classes", { preset: "plant_machinery" })).id;
   const vehicles = (await post("/assets/classes", { preset: "vehicles" })).id;
   const computers = (await post("/assets/classes", { preset: "computers" })).id;
   const furniture = (await post("/assets/classes", { preset: "furniture" })).id;
-  await post("/assets", { classId: plant, name: "Deck oven (3 deck)", purchaseDate: "2024-04-10", cost: "650000", acquisition: "opening", openingAccumulated: "123500", location: "Bhosari" });
-  await post("/assets", { classId: plant, name: "Planetary mixer 40L", purchaseDate: "2025-01-15", cost: "180000", acquisition: "opening", openingAccumulated: "14250", location: "Bhosari" });
-  await post("/assets", { classId: vehicles, name: "Tata Ace delivery van", purchaseDate: "2025-04-01", cost: "720000", acquisition: "opening", openingAccumulated: "89000", location: "Pune" });
+  await post("/assets", { classId: plant, name: "Juki industrial sewing machines (12)", purchaseDate: "2024-04-10", cost: "540000", acquisition: "opening", openingAccumulated: "102600", location: "Bhiwandi" });
+  await post("/assets", { classId: plant, name: "Straight knife cutting machine", purchaseDate: "2025-01-15", cost: "95000", acquisition: "opening", openingAccumulated: "7520", location: "Bhiwandi" });
+  await post("/assets", { classId: vehicles, name: "Tata Ace delivery van", purchaseDate: "2025-04-01", cost: "720000", acquisition: "opening", openingAccumulated: "89000", location: "Bhiwandi" });
   await post("/assets", { classId: computers, name: "Dell Vostro laptop", purchaseDate: "2026-06-12", cost: "58000", acquisition: "supplier", accountId: acc.croma, gstRate: "18", invoiceRef: "SC/7781" });
-  await post("/assets", { classId: furniture, name: "Café tables and chairs", purchaseDate: "2026-04-20", cost: "96000", acquisition: "opening", openingAccumulated: "0", location: "Café" });
+  await post("/assets", { classId: furniture, name: "Showroom racks and display fixtures", purchaseDate: "2026-04-20", cost: "240000", acquisition: "opening", openingAccumulated: "0", location: "Dadar" });
   await post("/assets/depreciation", { from: "2026-04-01", to: "2026-09-30" });
 
   // ---- banking -----------------------------------------------------------------------------------------
@@ -358,38 +429,38 @@ try {
     else line(r.date, r.type === "payment" ? `NEFT DR-${who}` : `BULK PAYMENT-${who}`, ref, Number(r.credit), 0);
   }
   line("2026-09-30", "SMS CHARGES FOR SEP", "", 17.7, 0);
-  line("2026-09-30", "MSEDCL ELECTRICITY BILL AUTOPAY", "", 8640, 0);
-  line("2026-09-30", "UPI-HOTEL PANCHAVATI-PANCHAVATI@OKHDFC-627499991234", "627499991234", 0, 15000);
+  line("2026-09-30", "MSEDCL ELECTRICITY BILL AUTOPAY", "", 18640, 0);
+  line("2026-09-30", "UPI-NASHIK READYMADE-NASHIKREADY@OKHDFC-627499991234", "627499991234", 0, 25000);
   await post(`/banking/accounts/${acc.hdfc}/statements`, { fileName: "hdfc-september.csv", csv: rows.join("\n") });
   if (acc.bank_charges) await post("/banking/rules", { contains: "sms charges", direction: "out", accountId: acc.bank_charges, narration: "SMS alert charges" });
 
   // ---- expenses and projects ---------------------------------------------------------------------------
-  step("expense claims and a catering project");
+  step("expense claims and a school uniform project");
   const cats: { id: string; name: string }[] = await get("/expenses/categories");
   const cat = (word: string) => (cats.find((c) => c.name.toLowerCase().includes(word)) ?? cats[0]!).id;
-  const claim1 = await post("/expenses/claims", { employeeId: emp[2], date: "2026-09-12", title: "Client visit, Kolhapur", submit: true, lines: [{ date: "2026-09-11", categoryId: cat("travel"), amount: "450" }, { date: "2026-09-11", categoryId: cat("meal"), amount: "320" }] });
+  const claim1 = await post("/expenses/claims", { employeeId: emp[2], date: "2026-09-12", title: "Retailer visits, Kolhapur and Sangli", submit: true, lines: [{ date: "2026-09-11", categoryId: cat("travel"), amount: "1450" }, { date: "2026-09-11", categoryId: cat("meal"), amount: "520" }] });
   await post(`/expenses/claims/${claim1.id}/approve`);
   await post(`/expenses/claims/${claim1.id}/pay`, { date: "2026-09-20", accountId: acc.cash ?? acc.hdfc });
-  await post("/expenses/claims", { employeeId: emp[1], date: "2026-09-28", title: "Café supplies from market", submit: true, lines: [{ date: "2026-09-27", categoryId: cat("travel"), amount: "180" }] });
-  await post("/expenses/claims", { employeeId: emp[0], date: "2026-10-01", title: "Oven repair visit (draft)", lines: [{ date: "2026-09-30", categoryId: cat("travel"), amount: "260" }] });
-  const project = await post("/projects", { name: "Diwali gift hampers – Hotel Panchavati", customerId: acc.hotel, billing: "fixed", contractValue: "120000", billingItemId: it.catering, budgetCost: "70000", budgetHours: "80" });
-  await post(`/projects/${project.id}/milestones`, { name: "Advance on order", amount: "40000", dueOn: "2026-10-05" });
-  await post(`/projects/${project.id}/milestones`, { name: "Delivery of 300 hampers", amount: "80000", dueOn: "2026-11-05" });
-  for (const [e, d, h] of [[0, "2026-09-24", "6"], [2, "2026-09-25", "4"], [0, "2026-09-29", "5"]] as const) {
+  await post("/expenses/claims", { employeeId: emp[1], date: "2026-09-28", title: "Showroom display props", submit: true, lines: [{ date: "2026-09-27", categoryId: cat("travel"), amount: "380" }] });
+  await post("/expenses/claims", { employeeId: emp[0], date: "2026-10-01", title: "Cutting machine blade (draft)", lines: [{ date: "2026-09-30", categoryId: cat("travel"), amount: "260" }] });
+  const project = await post("/projects", { name: "School uniforms, St. Mary's High School", customerId: acc.school, billing: "fixed", contractValue: "100000", billingItemId: it.stitching, budgetCost: "62000", budgetHours: "120" });
+  await post(`/projects/${project.id}/milestones`, { name: "Advance on order", amount: "30000", dueOn: "2026-10-05" });
+  await post(`/projects/${project.id}/milestones`, { name: "Delivery of 400 sets", amount: "70000", dueOn: "2026-11-10" });
+  for (const [e, d, h] of [[0, "2026-09-24", "6"], [4, "2026-09-25", "8"], [5, "2026-09-29", "8"]] as const) {
     await post("/timesheets", { projectId: project.id, employeeId: emp[e], date: d, hours: h });
   }
 
   // ---- CRM ---------------------------------------------------------------------------------------------
   step("leads and follow-ups");
   const leads = [
-    { name: "Ritu Jain", organisation: "Jain Caterers", phone: "+91 99887 76655", source: "indiamart", stage: "qualified", value: "50000", city: "Pune" },
-    { name: "Vikram Desai", organisation: "Desai Weddings", phone: "9822012345", source: "referral", stage: "proposal", value: "180000", city: "Mumbai" },
-    { name: "Neha Kapoor", organisation: "Kapoor Corporate Gifts", phone: "9765012345", source: "website", stage: "new", value: "75000", city: "Pune" },
-    { name: "Anil Gupta", organisation: "Gupta Supermarket", phone: "9890012345", source: "walk_in", stage: "contacted", value: "240000", city: "Nagpur" },
+    { name: "Ritu Jain", organisation: "Jain Garments, Pune", phone: "+91 99887 76655", source: "indiamart", stage: "qualified", value: "250000", city: "Pune" },
+    { name: "Vikram Desai", organisation: "Desai Wedding Collection", phone: "9822012345", source: "referral", stage: "proposal", value: "480000", city: "Mumbai" },
+    { name: "Neha Kapoor", organisation: "Kapoor Corporate Uniforms", phone: "9765012345", source: "website", stage: "new", value: "175000", city: "Pune" },
+    { name: "Anil Gupta", organisation: "Gupta Cloth Emporium", phone: "9890012345", source: "walk_in", stage: "contacted", value: "340000", city: "Nagpur" },
   ];
   for (const [n, l] of leads.entries()) {
     const lead = await post("/crm/leads", l);
-    await post("/crm/activities", { leadId: lead.id, kind: n % 2 ? "meeting" : "call", subject: n % 2 ? "Tasting session at the café" : "Call back with price list", dueAt: new Date(Date.UTC(2026, 9, 3 + n * 2, 5, 30)).toISOString() });
+    await post("/crm/activities", { leadId: lead.id, kind: n % 2 ? "meeting" : "call", subject: n % 2 ? "Show the festive collection at the showroom" : "Call back with the wholesale price list", dueAt: new Date(Date.UTC(2026, 9, 3 + n * 2, 5, 30)).toISOString() });
   }
 
   // ---- team: one login per role ------------------------------------------------------------------------
@@ -401,8 +472,13 @@ try {
     const memberEmail = `${local}+${r.key}@${domain}`;
     const inv = await post("/invitations", { email: memberEmail, roleId: r.id });
     const token = inv.inviteUrl.split("/invite/")[1];
-    await call("POST", "/invitations/accept", { token, name: `${r.name} (demo)`, password }, false);
-    team.push(`${r.name.padEnd(14)} ${memberEmail}`);
+    try {
+      await call("POST", "/invitations/accept", { token, name: `${r.name} (demo)`, password }, false);
+      team.push(`${r.name.padEnd(14)} ${memberEmail}`);
+    } catch {
+      // A login from an earlier demo: the invitation waits for them to accept it after signing in.
+      team.push(`${r.name.padEnd(14)} ${memberEmail} (invited; accept after signing in)`);
+    }
   }
 
   console.log(`\nDone. "${business}" is ready (books from 1 April 2026, activity to early October 2026).\n`);

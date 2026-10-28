@@ -117,9 +117,9 @@
     "passwordChanged": "Password changed. Your other devices have been signed out."
   },
   "industry": {
+    "apparel": "Apparel and textiles",
     "general": "General",
     "trading": "Trading / distribution",
-    "restaurant": "Restaurant / café / bakery",
     "manufacturing": "Manufacturing",
     "retail": "Retail shop",
     "services": "Services"
@@ -176,8 +176,6 @@
     "jobWork": "Job work",
     "pos": "Point of sale",
     "posBilling": "Billing",
-    "posTables": "Tables",
-    "posKitchen": "Kitchen",
     "posBills": "Bills",
     "posSettings": "POS & restaurant",
     "banking": "Banking",
@@ -842,8 +840,6 @@
       "duplicate_unit": "Each unit can be added once.",
       "invalid_factor": "Enter how many base units it holds, more than 0."
     },
-    "recipeOnSale": "Sold from its recipe (dish / made to order)",
-    "recipeOnSaleHint": "Selling it uses up the ingredients in its BOM instead of its own stock.",
     "leadTimeDays": "Lead time (days)",
     "gstSlab": "GST rate",
     "slabNone": "Fixed rate",
@@ -2129,7 +2125,6 @@
       "price": "Price",
       "amount": "Amount",
       "discount": "Bill discount (₹)",
-      "serviceCharge": "Service charge",
       "customer": "Customer mobile (for points)",
       "customerName": "Name",
       "points": "{points} points",
@@ -2158,37 +2153,6 @@
       "bills": "Bills",
       "deviceTerminal": "This counter bills from its device (offline app)."
     },
-    "tables": {
-      "title": "Tables",
-      "free": "Free",
-      "occupied": "Occupied",
-      "covers": "Guests",
-      "open": "Seat guests",
-      "kot": "Send to kitchen (KOT)",
-      "addItems": "Add items",
-      "bill": "Bill the table",
-      "cancel": "Cancel order",
-      "kots": "Kitchen tickets",
-      "note": "Note",
-      "noTables": "Add tables in POS settings."
-    },
-    "kitchen": {
-      "title": "Kitchen",
-      "subtitle": "Tickets waiting to be prepared and served.",
-      "statuses": {
-        "new": "New",
-        "preparing": "Preparing",
-        "ready": "Ready",
-        "served": "Served",
-        "cancelled": "Cancelled"
-      },
-      "start": "Start",
-      "ready": "Ready",
-      "served": "Served",
-      "empty": "No tickets waiting.",
-      "table": "Table {name}",
-      "counter": "Counter"
-    },
     "bills": {
       "title": "POS bills",
       "subtitle": "Bills from all counters for a day.",
@@ -2208,10 +2172,6 @@
       "title": "POS & restaurant",
       "subtitle": "Pricing, service charge, loyalty, counters and tables.",
       "pricesIncludeTax": "Prices include GST",
-      "restaurant": "Restaurant (tables and kitchen tickets)",
-      "serviceChargePct": "Service charge %",
-      "serviceChargeHint": "Optional for the customer (CCPA guidelines); it can be removed on each bill.",
-      "serviceChargeGst": "GST on service charge %",
       "loyalty": "Loyalty points",
       "loyaltyEnabled": "Give loyalty points",
       "pointsPer100": "Points per ₹100",
@@ -2224,11 +2184,8 @@
       "device": "Offline device",
       "noDevice": "None (web billing)",
       "addTerminal": "Add counter",
-      "tables": "Tables",
-      "tableName": "Table",
       "area": "Area",
       "seats": "Seats",
-      "addTable": "Add table",
       "save": "Save"
     },
     "receipt": {

@@ -32,17 +32,14 @@ class PosLineInput {
 }
 
 class PosOptions {
-  const PosOptions({required this.inclusive, this.billDiscount = '0', this.serviceChargePct = '0', this.serviceChargeGstRate = '0', this.roundOff = true, this.date});
+  const PosOptions({required this.inclusive, this.billDiscount = '0', this.roundOff = true, this.date});
   final bool inclusive;
   /// Bill date (YYYY-MM-DD) for price-based GST; null means the rule in force now.
   final String? date;
   final String billDiscount;
-  final String serviceChargePct;
-  final String serviceChargeGstRate;
   final bool roundOff;
   factory PosOptions.fromJson(Map<String, dynamic> j) => PosOptions(
         inclusive: j['inclusive'] as bool, billDiscount: (j['billDiscount'] ?? '0').toString(),
-        serviceChargePct: (j['serviceChargePct'] ?? '0').toString(), serviceChargeGstRate: (j['serviceChargeGstRate'] ?? '0').toString(),
         roundOff: j['roundOff'] as bool? ?? true, date: j['date'] as String?,
       );
 }
@@ -109,11 +106,7 @@ Map<String, dynamic> posBill(List<PosLineInput> lines, PosOptions o) {
     });
   }
   Decimal sum(String k) => out.fold<Decimal>(zero, (s, l) => s + dec(l[k]!));
-  final itemsTaxable = sum('taxable');
-  final scTaxable = _r2(_div(itemsTaxable * dec(o.serviceChargePct), 100));
-  final scHalf = _r2(_div(scTaxable * dec(o.serviceChargeGstRate), 200));
-  final scTotal = scTaxable + scHalf * Decimal.fromInt(2);
-  final exact = sum('total') + scTotal;
+  final exact = sum('total');
   final total = o.roundOff ? exact.round() : exact;
   final byRate = <String, List<Decimal>>{};
   void addRate(String rate, Decimal t, Decimal c, Decimal s, Decimal x) {
@@ -124,15 +117,13 @@ Map<String, dynamic> posBill(List<PosLineInput> lines, PosOptions o) {
   for (final l in out) {
     addRate(l['gstRate']!, dec(l['taxable']!), dec(l['cgst']!), dec(l['sgst']!), dec(l['cess']!));
   }
-  if (scTaxable > zero) addRate(_num(dec(o.serviceChargeGstRate)), scTaxable, scHalf, scHalf, zero);
   final rates = byRate.keys.toList()..sort((a, b) => dec(a).compareTo(dec(b)));
   return {
     'lines': out,
     'discount': money(billDiscount),
-    'serviceCharge': {'taxable': money(scTaxable), 'cgst': money(scHalf), 'sgst': money(scHalf), 'total': money(scTotal)},
-    'taxable': money(itemsTaxable + scTaxable),
-    'cgst': money(sum('cgst') + scHalf),
-    'sgst': money(sum('sgst') + scHalf),
+    'taxable': money(sum('taxable')),
+    'cgst': money(sum('cgst')),
+    'sgst': money(sum('sgst')),
     'cess': money(sum('cess')),
     'roundOff': money(total - exact),
     'total': money(total),

@@ -36,7 +36,6 @@ const ItemBody = z.object({
   reorderLevel: Qty.nullish(),
   reorderQty: Qty.nullish(),
   trackBatches: z.boolean().default(false),
-  recipeOnSale: z.boolean().default(false),
   leadTimeDays: z.number().int().min(0).max(365).default(0),
 });
 

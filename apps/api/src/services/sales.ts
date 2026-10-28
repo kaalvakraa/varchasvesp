@@ -649,9 +649,7 @@ export async function createCreditNote(tx: Tx, actor: Actor, input: CreditNoteIn
   let warnings: unknown[] = [];
   if (input.goodsReturned) {
     const moves: Move[] = [];
-    // A recipe item sold (a dish) was used up; nothing goes back into stock.
-    const recipe = new Set((await tx.select({ id: tables.items.id }).from(tables.items).where(and(inArray(tables.items.id, prepared.map((x) => x.il.line.itemId)), eq(tables.items.recipeOnSale, true)))).map((x) => x.id));
-    for (const p of prepared.filter((x) => x.il.kind === "goods" && !recipe.has(x.il.line.itemId))) {
+    for (const p of prepared.filter((x) => x.il.kind === "goods")) {
       const warehouseId = input.warehouseId ?? p.il.line.warehouseId ?? whDefault;
       // Returned goods come back at the item's current cost, so stock value stays consistent.
       moves.push({ itemId: p.il.line.itemId, warehouseId, date: input.date, qtyIn: q4(p.qty), rate: await currentRate(tx, company, p.il.line.itemId, warehouseId, input.date), batchNo: p.il.line.batchNo });

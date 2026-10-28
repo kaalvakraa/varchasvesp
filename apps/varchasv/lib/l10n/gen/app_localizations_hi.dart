@@ -17,7 +17,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get brandTagline =>
-      'हिसाब-किताब, जीएसटी, स्टॉक और पेरोल — ऑनलाइन और ऑफ़लाइन, आपकी भाषा में।';
+      'हिसाब-किताब, जीएसटी, स्टॉक और पेरोल, ऑनलाइन और ऑफ़लाइन, आपकी भाषा में।';
 
   @override
   String get commonSave => 'सहेजें';
@@ -226,7 +226,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get authErrorsGstinChecksum =>
-      'इस जीएसटीआईएन में टाइपिंग की गलती है — अंतिम अक्षर मेल नहीं खाता।';
+      'इस जीएसटीआईएन में टाइपिंग की गलती है: अंतिम अक्षर मेल नहीं खाता।';
 
   @override
   String get authErrorsGstinStateMismatch =>
@@ -349,13 +349,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'पासवर्ड बदल गया। आपके दूसरे डिवाइस साइन आउट कर दिए गए हैं।';
 
   @override
+  String get industryApparel => 'परिधान और कपड़ा';
+
+  @override
   String get industryGeneral => 'सामान्य';
 
   @override
   String get industryTrading => 'ट्रेडिंग / वितरण';
-
-  @override
-  String get industryRestaurant => 'रेस्टोरेंट / कैफ़े / बेकरी';
 
   @override
   String get industryManufacturing => 'निर्माण (मैन्युफैक्चरिंग)';
@@ -412,7 +412,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get navChart => 'खातों की सूची';
 
   @override
-  String get navVouchers => 'वाउचर';
+  String get navVouchers => 'वाउचर और कूपन';
 
   @override
   String get navTrialBalance => 'तलपट (ट्रायल बैलेंस)';
@@ -520,12 +520,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get navPosBilling => 'बिलिंग';
 
   @override
-  String get navPosTables => 'टेबल';
-
-  @override
-  String get navPosKitchen => 'रसोई';
-
-  @override
   String get navPosBills => 'बिल';
 
   @override
@@ -596,6 +590,33 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get navChecks => 'जाँच';
+
+  @override
+  String get navStyles => 'स्टाइल';
+
+  @override
+  String get navProformas => 'प्रोफ़ॉर्मा इनवॉइस';
+
+  @override
+  String get navApprovals => 'अप्रूवल पर माल';
+
+  @override
+  String get navPriceLists => 'मूल्य सूची';
+
+  @override
+  String get navInterest => 'बकाया पर ब्याज';
+
+  @override
+  String get navAgents => 'एजेंट कमीशन';
+
+  @override
+  String get navTargets => 'सेल्समैन लक्ष्य';
+
+  @override
+  String get navSchemes => 'स्कीम और ऑफ़र';
+
+  @override
+  String get navPosReturns => 'वापसी और बदलाव';
 
   @override
   String dashboardGreeting(String name) {
@@ -1007,7 +1028,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get teamInviteLinkHint =>
-      'हमने इसे ईमेल कर दिया है। आप इसे व्हाट्सऐप पर भी भेज सकते हैं — यह एक बार चलता है और 7 दिन में समाप्त हो जाता है।';
+      'हमने इसे ईमेल कर दिया है। आप इसे व्हाट्सऐप पर भी भेज सकते हैं: यह एक बार चलता है और 7 दिन में समाप्त हो जाता है।';
 
   @override
   String get teamRoles => 'भूमिकाएँ';
@@ -1227,17 +1248,43 @@ class AppLocalizationsHi extends AppLocalizations {
       'बिल्ट-इन खाते अपने समूह में ही रहते हैं।';
 
   @override
+  String get accountsErrorsNotAnAgent => 'दलाल या एजेंट चिह्नित खाता चुनें।';
+
+  @override
+  String get accountsErrorsUnknownSalesman =>
+      'अपने कर्मचारियों में से सेल्समैन चुनें।';
+
+  @override
   String get accountsCreditLimit => 'क्रेडिट सीमा (₹)';
 
   @override
   String get accountsCreditDays => 'क्रेडिट दिन';
 
   @override
-  String get vouchersTitle => 'वाउचर';
+  String get accountsCreditControl => 'सीमा से अधिक या बकाया होने पर';
+
+  @override
+  String get accountsCreditControlHint =>
+      'ब्लॉक करने पर नई बिक्री तब तक रुकती है जब तक मालिक या एडमिन अनुमति न दे।';
+
+  @override
+  String get accountsCreditWarn => 'चेतावनी देकर अनुमति';
+
+  @override
+  String get accountsCreditBlock => 'ब्लॉक';
+
+  @override
+  String get accountsBlockOverdueDays => 'अनुमत बकाया दिन';
+
+  @override
+  String get accountsInterestRate => 'बकाया पर ब्याज (% वार्षिक)';
+
+  @override
+  String get vouchersTitle => 'वाउचर और कूपन';
 
   @override
   String get vouchersSubtitle =>
-      'आपके खातों की हर प्रविष्टि। पोस्ट किए गए वाउचर बदले नहीं जाते — रद्द करके दोबारा दर्ज करें।';
+      'काउंटर के लिए गिफ्ट वाउचर, कूपन कोड, डिस्काउंट कार्ड और लकी ड्रॉ।';
 
   @override
   String get vouchersNew => 'नया वाउचर';
@@ -1280,6 +1327,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get vouchersTypesExpenseClaim => 'व्यय दावा';
+
+  @override
+  String get vouchersTypesBrokerage => 'दलाली बिल';
 
   @override
   String get vouchersTypeHintsJournal =>
@@ -1388,9 +1438,313 @@ class AppLocalizationsHi extends AppLocalizations {
   String get vouchersErrorsAccountArchived => 'एक खाता संग्रहीत है।';
 
   @override
+  String get vouchersErrorsInvalidAmount => 'रुपये में रकम डालें।';
+
+  @override
+  String get vouchersErrorsInvalidPercent => '0 से 100 के बीच प्रतिशत डालें।';
+
+  @override
+  String get vouchersErrorsCodeTaken => 'यह कोड पहले से इस्तेमाल में है।';
+
+  @override
+  String get vouchersErrorsExpiryBeforeIssue =>
+      'समाप्ति तिथि आज के बाद की होनी चाहिए।';
+
+  @override
+  String get vouchersErrorsEndsBeforeStart =>
+      'अंतिम तारीख शुरुआती तारीख से पहले है।';
+
+  @override
+  String get vouchersErrorsNoEntries =>
+      'उस अवधि में ग्राहक मोबाइल वाला कोई बिल नहीं।';
+
+  @override
+  String get vouchersErrorsInvalidCode => 'केवल अक्षर, अंक और हाइफ़न।';
+
+  @override
+  String get vouchersErrorsInvalidPhone => '10 अंकों का मोबाइल नंबर डालें।';
+
+  @override
   String vouchersNegativeWarning(String account, String amount) {
     return '$account शून्य से नीचे चला जाएगा: $amount। आप फिर भी पोस्ट कर सकते हैं।';
   }
+
+  @override
+  String get vouchersStatusesActive => 'चालू';
+
+  @override
+  String get vouchersStatusesUsed => 'पूरा इस्तेमाल';
+
+  @override
+  String get vouchersStatusesExpired => 'समाप्त';
+
+  @override
+  String get vouchersGiftTitle => 'गिफ्ट वाउचर';
+
+  @override
+  String vouchersGiftHint(String amount) {
+    return 'चालू वाउचर पर अभी $amount देय है। GST वाउचर बेचते समय नहीं, उससे सामान खरीदते समय लगता है।';
+  }
+
+  @override
+  String get vouchersGiftCode => 'कोड';
+
+  @override
+  String get vouchersGiftFor => 'किसके लिए';
+
+  @override
+  String get vouchersGiftValue => 'मूल्य (₹)';
+
+  @override
+  String get vouchersGiftBalance => 'बाकी';
+
+  @override
+  String get vouchersGiftExpires => 'समाप्ति तिथि';
+
+  @override
+  String get vouchersGiftEmpty => 'अभी कोई गिफ्ट वाउचर नहीं बेचा।';
+
+  @override
+  String get vouchersGiftCount => 'कितने';
+
+  @override
+  String get vouchersGiftPaidBy => 'भुगतान का तरीका';
+
+  @override
+  String get vouchersGiftSell => 'वाउचर बेचें';
+
+  @override
+  String get vouchersGiftIssued => 'बिक गए। कोड:';
+
+  @override
+  String get vouchersGiftExpire => 'समाप्त वाउचर की रकम वापस लिखें';
+
+  @override
+  String get vouchersGiftExpireHint =>
+      'तारीख निकल चुके वाउचर की बची रकम आय बन जाती है।';
+
+  @override
+  String vouchersGiftExpiredDone(String n, String amount) {
+    return '$n वाउचर समाप्त, $amount वापस लिखा गया।';
+  }
+
+  @override
+  String get vouchersCouponsTitle => 'कूपन कोड';
+
+  @override
+  String get vouchersCouponsNew => 'नया कूपन';
+
+  @override
+  String get vouchersCouponsCode => 'कोड';
+
+  @override
+  String get vouchersCouponsOff => 'छूट';
+
+  @override
+  String get vouchersCouponsValid => 'मान्य';
+
+  @override
+  String get vouchersCouponsUsed => 'उपयोग';
+
+  @override
+  String get vouchersCouponsEmpty => 'अभी कोई कूपन नहीं।';
+
+  @override
+  String vouchersCouponsUpTo(String amount) {
+    return '$amount तक';
+  }
+
+  @override
+  String get vouchersCouponsMaxDiscount => 'अधिकतम छूट (₹)';
+
+  @override
+  String get vouchersCouponsMinBill => 'न्यूनतम बिल (₹)';
+
+  @override
+  String get vouchersCouponsMaxUses => 'कितनी बार';
+
+  @override
+  String get vouchersCouponsMaxUsesHint => 'खाली = कोई सीमा नहीं';
+
+  @override
+  String get vouchersCardsTitle => 'डिस्काउंट कार्ड';
+
+  @override
+  String get vouchersCardsNew => 'नया कार्ड';
+
+  @override
+  String get vouchersCardsNumber => 'कार्ड नंबर';
+
+  @override
+  String get vouchersCardsHolder => 'धारक';
+
+  @override
+  String get vouchersCardsValidUntil => 'कब तक मान्य';
+
+  @override
+  String get vouchersCardsEmpty => 'अभी कोई डिस्काउंट कार्ड नहीं।';
+
+  @override
+  String get vouchersDrawTitle => 'लकी ड्रॉ';
+
+  @override
+  String vouchersDrawSummary(String from, String to, String entries) {
+    return '$from से $to · $entries प्रविष्टियाँ';
+  }
+
+  @override
+  String get vouchersDrawEmpty => 'अभी कोई ड्रॉ नहीं।';
+
+  @override
+  String get vouchersDrawWinners => 'विजेता';
+
+  @override
+  String get vouchersDrawHint =>
+      'इस अवधि में ग्राहक मोबाइल वाला हर बिल एक प्रविष्टि है; हर मोबाइल एक बार ही जीत सकता है।';
+
+  @override
+  String get vouchersDrawRun => 'विजेता चुनें';
+
+  @override
+  String get posReturnsTitle => 'वापसी और बदलाव';
+
+  @override
+  String get posReturnsSubtitle =>
+      'बिल के सामने सामान वापस लें। साइज़ या रंग बदलने के लिए स्टोर क्रेडिट दें और उससे नया पीस बिल करें।';
+
+  @override
+  String get posReturnsReturn => 'वापसी';
+
+  @override
+  String posReturnsSaved(String number) {
+    return 'वापसी $number सहेजी गई';
+  }
+
+  @override
+  String get posReturnsCreditCode => 'स्टोर क्रेडिट कोड:';
+
+  @override
+  String get posReturnsExchangeNow => 'अभी बदलाव का बिल बनाएँ';
+
+  @override
+  String posReturnsRefunded(String mode) {
+    return '$mode से लौटाया गया।';
+  }
+
+  @override
+  String posReturnsAgainst(String number) {
+    return '$number के सामने वापसी';
+  }
+
+  @override
+  String get posReturnsCanReturn => 'वापस हो सकता';
+
+  @override
+  String get posReturnsQty => 'वापस मात्रा';
+
+  @override
+  String get posReturnsReason => 'कारण';
+
+  @override
+  String get posReturnsCondition => 'हालत';
+
+  @override
+  String get posReturnsCounter => 'काउंटर';
+
+  @override
+  String get posReturnsNoShift => 'पहले किसी काउंटर पर शिफ्ट खोलें।';
+
+  @override
+  String get posReturnsGive => 'किस रूप में लौटाएँ';
+
+  @override
+  String get posReturnsVoucherHint =>
+      'अभी या बाद में बदलाव के भुगतान के लिए वाउचर कोड';
+
+  @override
+  String get posReturnsStoreCredit => 'स्टोर क्रेडिट (बदलाव)';
+
+  @override
+  String posReturnsAbout(String amount) {
+    return 'लगभग $amount';
+  }
+
+  @override
+  String get posReturnsTake => 'वापस लें';
+
+  @override
+  String get posReturnsNumber => 'वापसी';
+
+  @override
+  String get posReturnsBill => 'बिल';
+
+  @override
+  String get posReturnsWhat => 'क्या वापस आया';
+
+  @override
+  String get posReturnsNone => 'इस दिन कोई वापसी नहीं।';
+
+  @override
+  String get posReturnsByReason => 'कारण के अनुसार';
+
+  @override
+  String get posReturnsByCondition => 'हालत के अनुसार';
+
+  @override
+  String get posReturnsBillNumber => 'बिल नंबर';
+
+  @override
+  String get posReturnsFind => 'बिल खोजें';
+
+  @override
+  String get posReturnsNotFound => 'उस नंबर का कोई बिल नहीं।';
+
+  @override
+  String get posReturnsDate => 'तारीख';
+
+  @override
+  String get posReturnsShow => 'दिखाएँ';
+
+  @override
+  String get posReturnsReasonsSize => 'साइज़';
+
+  @override
+  String get posReturnsReasonsColour => 'रंग';
+
+  @override
+  String get posReturnsReasonsDefect => 'निर्माण दोष';
+
+  @override
+  String get posReturnsReasonsDamaged => 'क्षतिग्रस्त';
+
+  @override
+  String get posReturnsReasonsNotLiked => 'पसंद नहीं आया';
+
+  @override
+  String get posReturnsReasonsOther => 'अन्य';
+
+  @override
+  String get posReturnsGradesA => 'A: नया जैसा, शेल्फ़ पर वापस';
+
+  @override
+  String get posReturnsGradesB => 'B: छोटी खामी, सेकंड में बेचें';
+
+  @override
+  String get posReturnsGradesC => 'C: बेचा नहीं जा सकता';
+
+  @override
+  String get posReturnsErrorsBillVoid =>
+      'यह बिल रद्द हो चुका है; इस पर वापसी नहीं हो सकती।';
+
+  @override
+  String get posReturnsErrorsOverReturn =>
+      'यह उस पंक्ति पर बची मात्रा से ज़्यादा है।';
+
+  @override
+  String get posReturnsErrorsSessionNotOpen => 'पहले इस काउंटर पर शिफ्ट खोलें।';
+
+  @override
+  String get posReturnsErrorsDuplicateLine => 'एक पंक्ति दो बार है।';
 
   @override
   String get reportsParticulars => 'विवरण';
@@ -1716,7 +2070,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get fySubtitle =>
-      'जब किसी अवधि के खाते अंतिम हो जाएँ, उसे लॉक करें — जैसे जीएसटी रिटर्न भरने के बाद। लॉक की तारीख तक कोई प्रविष्टि पोस्ट या रद्द नहीं कर सकता।';
+      'जब किसी अवधि के खाते अंतिम हो जाएँ, उसे लॉक करें: जैसे जीएसटी रिटर्न भरने के बाद। लॉक की तारीख तक कोई प्रविष्टि पोस्ट या रद्द नहीं कर सकता।';
 
   @override
   String get fyYear => 'वर्ष';
@@ -1806,7 +2160,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get appOffline =>
-      'ऑफ़लाइन — आपका काम इस डिवाइस पर सुरक्षित है और बाद में अपलोड होगा।';
+      'ऑफ़लाइन: आपका काम इस डिवाइस पर सुरक्षित है और बाद में अपलोड होगा।';
 
   @override
   String get appSyncing => 'सिंक हो रहा है…';
@@ -2023,14 +2377,281 @@ class AppLocalizationsHi extends AppLocalizations {
   String get itemsErrorsUnknownUom => 'इकाई चुनें।';
 
   @override
-  String get itemsRecipeOnSale => 'रेसिपी से बिकता है (व्यंजन / ऑर्डर पर बना)';
+  String get itemsErrorsSameAsBaseUnit => 'यह पहले से आइटम की अपनी इकाई है।';
 
   @override
-  String get itemsRecipeOnSaleHint =>
-      'बेचने पर इसके बीओएम की सामग्री स्टॉक से घटती है, इसका अपना स्टॉक नहीं।';
+  String get itemsErrorsDuplicateUnit => 'हर इकाई एक बार ही जोड़ी जा सकती है।';
+
+  @override
+  String get itemsErrorsInvalidFactor =>
+      'इसमें मूल इकाई की कितनी मात्रा है, 0 से अधिक लिखें।';
 
   @override
   String get itemsLeadTimeDays => 'आपूर्ति समय (दिन)';
+
+  @override
+  String get itemsGstSlab => 'जीएसटी दर';
+
+  @override
+  String get itemsSlabNone => 'तय दर';
+
+  @override
+  String get itemsSlabApparel =>
+      'छूट के बाद ₹2,500 प्रति पीस तक 5%, उससे ऊपर 18% (22 सितंबर 2025 से)';
+
+  @override
+  String get itemsSlabFootwear =>
+      'छूट के बाद ₹2,500 प्रति जोड़ी तक 5%, उससे ऊपर 18% (22 सितंबर 2025 से)';
+
+  @override
+  String get itemsSlabPieces => 'एक इकाई में पीस';
+
+  @override
+  String get itemsSlabPiecesHint =>
+      'एक इकाई के रूप में बिकने वाले सेट की कीमत जीएसटी जाँच के लिए इतने पीस में बाँटी जाती है। सेट को एक पीस मानने के लिए 1 लिखें।';
+
+  @override
+  String get itemsByPrice => 'कीमत से';
+
+  @override
+  String get itemsOtherUnits => 'अन्य इकाइयाँ';
+
+  @override
+  String get itemsUnitFactor => 'मूल इकाई में कितने';
+
+  @override
+  String get itemsOfBaseUnit => 'मूल इकाई';
+
+  @override
+  String get itemsAddUnit => 'इकाई जोड़ें';
+
+  @override
+  String get stylesTitle => 'स्टाइल';
+
+  @override
+  String get stylesSubtitle =>
+      'रंगों और साइज़ में बिकने वाले डिज़ाइन। हर रंग और साइज़ एक अलग आइटम है, जिसका अपना बारकोड और स्टॉक है।';
+
+  @override
+  String get stylesSizesAndColors => 'साइज़ और रंग';
+
+  @override
+  String get stylesSizesAndColorsSubtitle =>
+      'स्टाइल जोड़ते समय चुने जाने वाले साइज़ स्केल और रंग।';
+
+  @override
+  String get stylesNew => 'नई स्टाइल';
+
+  @override
+  String get stylesCreate => 'स्टाइल बनाएँ';
+
+  @override
+  String get stylesCode => 'डिज़ाइन नं.';
+
+  @override
+  String get stylesCodeHint => 'हर SKU में लगता है, जैसे KT-101-NVY-M।';
+
+  @override
+  String get stylesName => 'नाम';
+
+  @override
+  String get stylesBrand => 'ब्रांड';
+
+  @override
+  String get stylesCategory => 'श्रेणी';
+
+  @override
+  String get stylesSeason => 'सीज़न';
+
+  @override
+  String get stylesSeasonExample => 'त्योहार 2026';
+
+  @override
+  String get stylesCollection => 'कलेक्शन';
+
+  @override
+  String get stylesSizeScale => 'साइज़ स्केल';
+
+  @override
+  String get stylesSizes => 'साइज़';
+
+  @override
+  String get stylesSizesExample => 'S, M, L, XL';
+
+  @override
+  String get stylesColors => 'रंग';
+
+  @override
+  String get stylesColor => 'रंग';
+
+  @override
+  String get stylesFits => 'फ़िट';
+
+  @override
+  String get stylesFitsHint =>
+      'रंग और साइज़ के अलावा तीसरा विकल्प, अल्पविराम से अलग।';
+
+  @override
+  String get stylesFitsExample => 'स्लिम, रेगुलर';
+
+  @override
+  String get stylesVariants => 'वैरिएंट';
+
+  @override
+  String get stylesSaleRate => 'बिक्री दर';
+
+  @override
+  String stylesWillCreate(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'इससे $count आइटम बनेंगे, हर रंग और साइज़ का एक।',
+      one: 'इससे $count आइटम बनेगा।',
+      zero: 'साइज़ और रंग चुनें।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesEmpty =>
+      'अभी कोई स्टाइल नहीं। एक जोड़ें और उसके सभी रंग-साइज़ एक साथ बन जाएँगे।';
+
+  @override
+  String get stylesNoMatch => 'आपकी खोज से कोई स्टाइल नहीं मिली।';
+
+  @override
+  String get stylesSearchStyles => 'डिज़ाइन नं., नाम या ब्रांड से खोजें';
+
+  @override
+  String get stylesNoStyles => 'कोई स्टाइल नहीं मिली।';
+
+  @override
+  String get stylesChooseStyle => 'स्टाइल चुनें';
+
+  @override
+  String get stylesOtherStyle => 'दूसरी स्टाइल';
+
+  @override
+  String get stylesAddBySize => 'साइज़ से जोड़ें';
+
+  @override
+  String stylesAddPieces(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count पीस जोड़ें',
+      one: '$count पीस जोड़ें',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesStockUnder =>
+      'हर खाने के नीचे छोटी संख्या हाथ में स्टॉक है।';
+
+  @override
+  String get stylesStockGrid => 'रंग और साइज़ के अनुसार स्टॉक';
+
+  @override
+  String get stylesAllWarehouses => 'सभी गोदाम';
+
+  @override
+  String get stylesDetails => 'स्टाइल का विवरण';
+
+  @override
+  String get stylesApplyPrices => 'ये दरें हर साइज़ पर लागू करें';
+
+  @override
+  String get stylesAddVariants => 'रंग या साइज़ जोड़ें';
+
+  @override
+  String get stylesAddVariantsHint =>
+      'नए रंग, साइज़ या दोनों चुनें। स्टाइल में पहले से मौजूद वैरिएंट वैसे ही रहेंगे।';
+
+  @override
+  String get stylesSets => 'सेट';
+
+  @override
+  String get stylesNoSets => 'अभी कोई सेट नहीं।';
+
+  @override
+  String get stylesNewSet => 'नया सेट';
+
+  @override
+  String get stylesNewSetHint =>
+      'एक रंग का साइज़ अनुपात वाला सेट, जो एक इकाई के रूप में बिकता है। स्टॉक उसके पीस के रूप में घटता-बढ़ता है।';
+
+  @override
+  String get stylesRatio => 'साइज़ के पीस';
+
+  @override
+  String get stylesSetAsOnePiece => 'जीएसटी के लिए पूरे सेट को एक पीस मानें';
+
+  @override
+  String stylesCreateSet(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count पीस का सेट बनाएँ',
+      one: '$count पीस का सेट बनाएँ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesSizeScales => 'साइज़ स्केल';
+
+  @override
+  String get stylesScaleName => 'स्केल का नाम';
+
+  @override
+  String get stylesColorName => 'रंग का नाम';
+
+  @override
+  String get stylesColorCode => 'कोड';
+
+  @override
+  String get stylesSwatch => 'रंग नमूना';
+
+  @override
+  String get stylesArchive => 'संग्रहित करें';
+
+  @override
+  String get stylesRestore => 'वापस लाएँ';
+
+  @override
+  String get stylesErrorsStyleCodeTaken =>
+      'यह डिज़ाइन नं. किसी दूसरी स्टाइल में पहले से है।';
+
+  @override
+  String get stylesErrorsColorsAndSizesRequired =>
+      'कम से कम एक रंग और एक साइज़ चुनें।';
+
+  @override
+  String get stylesErrorsUnknownColor => 'यह रंग आपकी सूची में नहीं है।';
+
+  @override
+  String get stylesErrorsVariantMissing =>
+      'इस स्टाइल में उस रंग का कोई साइज़ आइटम नहीं है। पहले उसे जोड़ें।';
+
+  @override
+  String get stylesErrorsRatioRequired =>
+      'सेट में कम से कम एक साइज़ के पीस लिखें।';
+
+  @override
+  String get stylesErrorsPackExists => 'यह सेट पहले से मौजूद है।';
+
+  @override
+  String get stylesErrorsScaleNameTaken => 'इस नाम का साइज़ स्केल पहले से है।';
+
+  @override
+  String get stylesErrorsColorTaken => 'इस नाम या कोड का रंग पहले से है।';
+
+  @override
+  String get stylesErrorsSizesRequired => 'कम से कम एक साइज़ लिखें।';
+
+  @override
+  String get stylesErrorsColorCodeRequired => 'रंग का कोड लिखें।';
 
   @override
   String get stockTitle => 'स्टॉक सारांश';
@@ -2174,7 +2795,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get sjErrorsBatchRequired =>
-      'यह आइटम बैच ट्रैक करता है — बैच नंबर डालें।';
+      'यह आइटम बैच ट्रैक करता है: बैच नंबर डालें।';
 
   @override
   String get sjErrorsQtyMustBePositive => 'मात्रा शून्य से अधिक होनी चाहिए।';
@@ -2535,6 +3156,94 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get salesDeliveriesReason => 'कारण';
+
+  @override
+  String get salesDeliveriesValue => 'मूल्य';
+
+  @override
+  String get salesDeliveriesTransporter => 'ट्रांसपोर्टर';
+
+  @override
+  String get salesDeliveriesVehicleNo => 'वाहन सं.';
+
+  @override
+  String get salesDeliveriesPrint => 'चालान छापें (3 प्रतियाँ)';
+
+  @override
+  String salesDeliveriesInvoiceBy(String date) {
+    return '$date तक इनवॉइस';
+  }
+
+  @override
+  String salesDeliveriesReturnsMade(num count, String dates) {
+    return 'माल $count बार वापस आया: $dates';
+  }
+
+  @override
+  String get salesDeliveriesTakeBack => 'माल वापस लें';
+
+  @override
+  String get salesDeliveriesStillOut => 'अभी बाहर';
+
+  @override
+  String get salesDeliveriesCameBack => 'वापस आया';
+
+  @override
+  String get salesDeliveriesSaveReturn => 'वापसी सहेजें';
+
+  @override
+  String get salesDeliveriesNewApproval => 'नया अप्रूवल मेमो';
+
+  @override
+  String get salesDeliveriesReasonsSupply => 'आपूर्ति, इनवॉइस बाद में';
+
+  @override
+  String get salesDeliveriesReasonsApproval => 'अप्रूवल पर बिक्री';
+
+  @override
+  String get salesDeliveriesReasonsJobWork => 'जॉब वर्क';
+
+  @override
+  String get salesDeliveriesReasonsNotSupply =>
+      'आपूर्ति नहीं (स्वयं उपयोग, मरम्मत)';
+
+  @override
+  String get salesDeliveriesReasonsLots => 'किस्तों में आपूर्ति';
+
+  @override
+  String get salesDeliveriesReasonsExhibition => 'प्रदर्शनी या मेला';
+
+  @override
+  String get salesDeliveriesReasonsOther => 'अन्य';
+
+  @override
+  String get salesDeliveriesReasonHintsSupply =>
+      'माल बिका; टैक्स इनवॉइस बाद में।';
+
+  @override
+  String get salesDeliveriesReasonHintsApproval =>
+      'ग्राहक जो बिके वह रखता है। छह महीने में इनवॉइस बनाएँ या माल वापस लें।';
+
+  @override
+  String get salesDeliveriesReasonHintsJobWork =>
+      'प्रोसेसिंग के लिए भेजा; माल वापस आएगा।';
+
+  @override
+  String get salesDeliveriesReasonHintsNotSupply =>
+      'बिना बिक्री के माल जाता है, इसलिए टैक्स नहीं दिखता।';
+
+  @override
+  String get salesDeliveriesReasonHintsLots => 'एक आपूर्ति कई किस्तों में।';
+
+  @override
+  String get salesDeliveriesReasonHintsExhibition =>
+      'प्रदर्शनी में दिखाया; न बिका माल वापस आएगा।';
+
+  @override
+  String get salesDeliveriesReasonHintsOther => 'माल का कोई अन्य आवागमन।';
+
+  @override
   String get salesInvoicesTitle => 'बिक्री इनवॉइस';
 
   @override
@@ -2566,7 +3275,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String salesInvoicesWarningsEwayBillRequired(String detail) {
-    return '$detail का माल — भेजने से पहले ई-वे बिल ज़रूरी है।';
+    return '$detail का माल: भेजने से पहले ई-वे बिल ज़रूरी है।';
   }
 
   @override
@@ -2577,6 +3286,11 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get salesInvoicesWarningsNegativeStock =>
       'कुछ स्टॉक शून्य से नीचे चला गया। कोई खरीद प्रविष्टि छूटी तो नहीं, जाँचें।';
+
+  @override
+  String salesInvoicesWarningsOverdueBills(String days) {
+    return 'इस ग्राहक का एक बिल $days दिन से बकाया है।';
+  }
 
   @override
   String get salesCreditNotesTitle => 'क्रेडिट नोट';
@@ -2625,8 +3339,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह डिलीवर और अभी तक इनवॉइस न हुई मात्रा से ज़्यादा है।';
 
   @override
-  String get salesErrorsOverReturn =>
-      'यह इनवॉइस की गई और अभी तक वापस न हुई मात्रा से ज़्यादा है।';
+  String get salesErrorsOverReturn => 'जितना बाहर है उससे अधिक वापस आ रहा है।';
 
   @override
   String get salesErrorsInvoiceHasCreditNotes =>
@@ -2672,6 +3385,46 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get salesErrorsGstr1FiledForPeriod =>
       'इस महीने का GSTR-1 दाखिल हो चुका है। चालू महीने की तारीख डालें, या GST पोर्टल पर संशोधन करें।';
+
+  @override
+  String get salesErrorsAdvanceMoreThanTotal =>
+      'अग्रिम कुल राशि से अधिक नहीं हो सकता।';
+
+  @override
+  String get salesErrorsDeliveryHasReturns =>
+      'इस चालान पर माल वापस आया है, इसलिए रद्द नहीं हो सकता।';
+
+  @override
+  String get salesErrorsReturnBeforeChallan =>
+      'वापसी की तिथि चालान की तिथि से पहले है।';
+
+  @override
+  String get salesErrorsDeliveryCancelled => 'यह चालान रद्द है।';
+
+  @override
+  String get salesErrorsUnknownDeliveryLine => 'यह लाइन इस चालान पर नहीं है।';
+
+  @override
+  String get salesErrorsCreditBlocked =>
+      'यह बिक्री ग्राहक को क्रेडिट सीमा से ऊपर ले जाती है, और उनका खाता ब्लॉक पर है।';
+
+  @override
+  String get salesErrorsOverdueBlocked =>
+      'इस ग्राहक का एक बिल अनुमत अवधि से अधिक बकाया है, और उनका खाता ब्लॉक पर है।';
+
+  @override
+  String get salesErrorsOverrideNotAllowed =>
+      'केवल मालिक या एडमिन क्रेडिट ब्लॉक हटा सकते हैं।';
+
+  @override
+  String get salesErrorsNotAnAgent => 'दलाल या एजेंट चिह्नित खाता चुनें।';
+
+  @override
+  String get salesErrorsUnknownSalesman =>
+      'अपने कर्मचारियों में से सेल्समैन चुनें।';
+
+  @override
+  String get salesErrorsUnknownOrder => 'वह ऑर्डर नहीं मिला।';
 
   @override
   String get salesQuotationsTitle => 'कोटेशन';
@@ -2720,6 +3473,51 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get salesQuotationsTerms => 'शर्तें';
+
+  @override
+  String get salesProformasTitle => 'प्रोफ़ॉर्मा इनवॉइस';
+
+  @override
+  String get salesProformasSubtitle =>
+      'माल भेजने से पहले भुगतान या अग्रिम माँगें। इनवॉइस तक टैक्स या स्टॉक पर असर नहीं।';
+
+  @override
+  String get salesProformasNew => 'नया प्रोफ़ॉर्मा इनवॉइस';
+
+  @override
+  String get salesProformasSave => 'प्रोफ़ॉर्मा सहेजें';
+
+  @override
+  String get salesProformasAdvanceDue => 'माँगा गया अग्रिम';
+
+  @override
+  String get salesProformasAdvanceHint => 'पूरी राशि माँगने के लिए खाली छोड़ें';
+
+  @override
+  String get salesApprovalsTitle => 'अप्रूवल पर माल';
+
+  @override
+  String get salesApprovalsSubtitle =>
+      'जिन अप्रूवल मेमो का माल अभी ग्राहक के पास है। न बिका माल वापस लें; बाकी का छह महीने में इनवॉइस बनाएँ।';
+
+  @override
+  String salesApprovalsSummary(num count, String value) {
+    return '$count मेमो खुले, मूल्य $value';
+  }
+
+  @override
+  String get salesApprovalsDaysOut => 'बाहर दिन';
+
+  @override
+  String salesApprovalsDaysLeft(num days) {
+    return '$days दिन बाकी';
+  }
+
+  @override
+  String get salesApprovalsEmpty => 'अप्रूवल पर कोई माल बाहर नहीं।';
+
+  @override
+  String get salesOverrideCredit => 'अनुमति देकर सहेजें';
 
   @override
   String get einvoiceTitle => 'ई-इनवॉइस';
@@ -2775,7 +3573,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get einvoiceSimulator =>
-      'परीक्षण मोड — जीएसटी प्रदाता जुड़ने तक आईआरएन अंतर्निहित सिम्युलेटर से आते हैं।';
+      'परीक्षण मोड: जीएसटी प्रदाता जुड़ने तक आईआरएन अंतर्निहित सिम्युलेटर से आते हैं।';
 
   @override
   String get einvoiceErrorsEinvoiceBuyerGstinRequired =>
@@ -3030,6 +3828,59 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह कंप्यूटर से बना कोटेशन है। भाव दिखाई गई तारीख तक मान्य हैं।';
 
   @override
+  String get printProforma => 'प्रोफ़ॉर्मा इनवॉइस';
+
+  @override
+  String get printProformaNo => 'प्रोफ़ॉर्मा सं.';
+
+  @override
+  String get printProformaDate => 'प्रोफ़ॉर्मा तिथि';
+
+  @override
+  String get printComputerGeneratedProforma =>
+      'यह प्रोफ़ॉर्मा इनवॉइस है, टैक्स इनवॉइस नहीं। आपूर्ति पर टैक्स इनवॉइस जारी होगा।';
+
+  @override
+  String get printDeliveryChallan => 'डिलीवरी चालान';
+
+  @override
+  String get printApprovalMemo => 'अप्रूवल मेमो';
+
+  @override
+  String get printCopyConsignee => 'मूल प्रति प्राप्तकर्ता के लिए';
+
+  @override
+  String get printCopyTransporter => 'दूसरी प्रति ट्रांसपोर्टर के लिए';
+
+  @override
+  String get printCopyConsignor => 'तीसरी प्रति प्रेषक के लिए';
+
+  @override
+  String get printConsignee => 'प्राप्तकर्ता';
+
+  @override
+  String get printChallanNo => 'चालान सं.';
+
+  @override
+  String get printChallanDate => 'चालान तिथि';
+
+  @override
+  String get printInvoiceBy => 'इनवॉइस की अंतिम तिथि';
+
+  @override
+  String get printValue => 'मूल्य';
+
+  @override
+  String get printNotASupply =>
+      'माल आपूर्ति के अलावा किसी कारण से भेजा गया। इस चालान पर कोई टैक्स नहीं।';
+
+  @override
+  String get printReceivedBy => 'प्राप्तकर्ता';
+
+  @override
+  String get printSignatureAndDate => 'हस्ताक्षर और तिथि';
+
+  @override
   String get outstandingReceivablesTitle => 'लेनदारी (प्राप्य)';
 
   @override
@@ -3053,16 +3904,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get outstandingNotDue => 'अभी देय नहीं';
 
   @override
-  String get outstandingD030 => '1–30 दिन';
+  String get outstandingD030 => '1-30 दिन';
 
   @override
-  String get outstandingD3160 => '31–60 दिन';
+  String get outstandingD3160 => '31-60 दिन';
 
   @override
-  String get outstandingD6190 => '61–90 दिन';
-
-  @override
-  String get outstandingD90plus => '90 दिन से अधिक';
+  String get outstandingD6190 => '61-90 दिन';
 
   @override
   String get outstandingAdvance => 'अग्रिम';
@@ -3084,6 +3932,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get outstandingNone => 'कुछ भी बकाया नहीं।';
+
+  @override
+  String get outstandingD91180 => '91 से 180 दिन';
+
+  @override
+  String get outstandingD180plus => '180 दिन से अधिक';
 
   @override
   String get returnsTitle => 'जीएसटी रिटर्न';
@@ -3117,10 +3971,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get returnsTax => 'कर';
 
   @override
-  String get returnsB2b => 'बी2बी — पंजीकृत ग्राहक';
+  String get returnsB2b => 'बी2बी: पंजीकृत ग्राहक';
 
   @override
-  String get returnsB2cl => 'बी2सी बड़े — दूसरे राज्य, ₹1 लाख से अधिक';
+  String get returnsB2cl => 'बी2सी बड़े: दूसरे राज्य, ₹1 लाख से अधिक';
 
   @override
   String get returnsB2cs => 'बी2सी छोटे';
@@ -3247,7 +4101,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get importCreate => 'बनाई जाएगी';
 
   @override
-  String get importExists => 'पहले से है — छोड़ी गई';
+  String get importExists => 'पहले से है: छोड़ी गई';
 
   @override
   String get importDone => 'आयात हो गया।';
@@ -5110,9 +5964,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get posBillingDiscount => 'बिल छूट (₹)';
 
   @override
-  String get posBillingServiceCharge => 'सेवा शुल्क';
-
-  @override
   String get posBillingCustomer => 'ग्राहक मोबाइल (पॉइंट के लिए)';
 
   @override
@@ -5195,83 +6046,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह काउंटर अपने डिवाइस (ऑफ़लाइन ऐप) से बिल करता है।';
 
   @override
-  String get posTablesTitle => 'टेबल';
-
-  @override
-  String get posTablesFree => 'खाली';
-
-  @override
-  String get posTablesOccupied => 'भरी';
-
-  @override
-  String get posTablesCovers => 'मेहमान';
-
-  @override
-  String get posTablesOpen => 'मेहमान बैठाएँ';
-
-  @override
-  String get posTablesKot => 'रसोई भेजें (केओटी)';
-
-  @override
-  String get posTablesAddItems => 'वस्तुएँ जोड़ें';
-
-  @override
-  String get posTablesBill => 'टेबल का बिल';
-
-  @override
-  String get posTablesCancel => 'आदेश रद्द करें';
-
-  @override
-  String get posTablesKots => 'रसोई टिकट';
-
-  @override
-  String get posTablesNote => 'टिप्पणी';
-
-  @override
-  String get posTablesNoTables => 'पीओएस सेटिंग में टेबल जोड़ें।';
-
-  @override
-  String get posKitchenTitle => 'रसोई';
-
-  @override
-  String get posKitchenSubtitle => 'तैयार होने और परोसे जाने वाले टिकट।';
-
-  @override
-  String get posKitchenStatusesNew => 'नया';
-
-  @override
-  String get posKitchenStatusesPreparing => 'बन रहा';
-
-  @override
-  String get posKitchenStatusesReady => 'तैयार';
-
-  @override
-  String get posKitchenStatusesServed => 'परोसा';
-
-  @override
-  String get posKitchenStatusesCancelled => 'रद्द';
-
-  @override
-  String get posKitchenStart => 'शुरू करें';
-
-  @override
-  String get posKitchenReady => 'तैयार';
-
-  @override
-  String get posKitchenServed => 'परोसा';
-
-  @override
-  String get posKitchenEmpty => 'कोई टिकट बाकी नहीं।';
-
-  @override
-  String posKitchenTable(String name) {
-    return 'टेबल $name';
-  }
-
-  @override
-  String get posKitchenCounter => 'काउंटर';
-
-  @override
   String get posBillsTitle => 'पीओएस बिल';
 
   @override
@@ -5321,19 +6095,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get posSettingsPricesIncludeTax => 'मूल्य में जीएसटी शामिल';
 
   @override
-  String get posSettingsRestaurant => 'रेस्टोरेंट (टेबल और रसोई टिकट)';
-
-  @override
-  String get posSettingsServiceChargePct => 'सेवा शुल्क %';
-
-  @override
-  String get posSettingsServiceChargeHint =>
-      'ग्राहक के लिए वैकल्पिक (सीसीपीए दिशानिर्देश); हर बिल पर हटाया जा सकता है।';
-
-  @override
-  String get posSettingsServiceChargeGst => 'सेवा शुल्क पर जीएसटी %';
-
-  @override
   String get posSettingsLoyalty => 'लॉयल्टी पॉइंट';
 
   @override
@@ -5370,19 +6131,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get posSettingsAddTerminal => 'काउंटर जोड़ें';
 
   @override
-  String get posSettingsTables => 'टेबल';
-
-  @override
-  String get posSettingsTableName => 'टेबल';
-
-  @override
   String get posSettingsArea => 'क्षेत्र';
 
   @override
   String get posSettingsSeats => 'सीटें';
-
-  @override
-  String get posSettingsAddTable => 'टेबल जोड़ें';
 
   @override
   String get posSettingsSave => 'सहेजें';
@@ -5497,6 +6249,96 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get posDeviceNoFiscalYear =>
       'आज की तारीख किसी वित्त वर्ष में नहीं है। पहले क्लाउड से सिंक करें।';
+
+  @override
+  String get posPromoReferredBy => 'किसने भेजा (मोबाइल)';
+
+  @override
+  String posPromoReferredHint(String points) {
+    return 'उन्हें $points पॉइंट मिलेंगे';
+  }
+
+  @override
+  String get posPromoCoupon => 'कूपन कोड';
+
+  @override
+  String posPromoCouponOk(String off) {
+    return '$off छूट';
+  }
+
+  @override
+  String get posPromoCard => 'डिस्काउंट कार्ड';
+
+  @override
+  String get posPromoCardOff => 'डिस्काउंट कार्ड';
+
+  @override
+  String posPromoCouponOff(String code) {
+    return 'कूपन $code';
+  }
+
+  @override
+  String posPromoVoucher(String code) {
+    return 'गिफ्ट वाउचर $code';
+  }
+
+  @override
+  String get posPromoToPay => 'भुगतान करना है';
+
+  @override
+  String get posPromoVoucherCode => 'गिफ्ट वाउचर कोड';
+
+  @override
+  String get posPromoUseVoucher => 'वाउचर लगाएँ';
+
+  @override
+  String get posPromoReferralPoints => 'रेफ़रल पॉइंट';
+
+  @override
+  String get posPromoReferralPointsHint =>
+      'उस सदस्य को जिसका भेजा ग्राहक जुड़कर खरीदे (0 = बंद)';
+
+  @override
+  String get posPromoErrorsCouponNotFound => 'ऐसा कोई कूपन नहीं, या बंद है।';
+
+  @override
+  String get posPromoErrorsCouponNotValidToday => 'यह कूपन आज मान्य नहीं है।';
+
+  @override
+  String get posPromoErrorsCouponUsedUp => 'यह कूपन पूरा इस्तेमाल हो चुका है।';
+
+  @override
+  String get posPromoErrorsCouponMinBill =>
+      'बिल इस कूपन की न्यूनतम राशि से कम है।';
+
+  @override
+  String get posPromoErrorsCardNotFound =>
+      'ऐसा कोई डिस्काउंट कार्ड नहीं, या बंद है।';
+
+  @override
+  String get posPromoErrorsCardExpired =>
+      'यह डिस्काउंट कार्ड समाप्त हो चुका है।';
+
+  @override
+  String get posPromoErrorsVoucherNotFound => 'उस कोड का कोई गिफ्ट वाउचर नहीं।';
+
+  @override
+  String get posPromoErrorsVoucherNotUsable =>
+      'यह गिफ्ट वाउचर पूरा इस्तेमाल हो चुका या समाप्त है।';
+
+  @override
+  String get posPromoErrorsVoucherBalanceLow => 'वाउचर पर इतनी रकम नहीं बची।';
+
+  @override
+  String get posPromoErrorsVoucherMoreThanBill =>
+      'वाउचर की रकम बिल से ज़्यादा है।';
+
+  @override
+  String get posPromoErrorsVoucherTwice => 'एक ही वाउचर दो बार डाला गया।';
+
+  @override
+  String get posPromoErrorsOnlineOnly =>
+      'कूपन, कार्ड और गिफ्ट वाउचर के लिए ऑनलाइन काउंटर चाहिए।';
 
   @override
   String get bankingAccountsTitle => 'बैंक';
@@ -6884,6 +7726,16 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String alertsApprovalInvoiceDue(num count) {
+    return '$count अप्रूवल मेमो छह महीने की इनवॉइस सीमा के पास हैं';
+  }
+
+  @override
+  String alertsApprovalsOut(num count) {
+    return '$count अप्रूवल मेमो का माल 30 दिन से अधिक से बाहर है';
+  }
+
+  @override
   String get checksTitle => 'जाँच';
 
   @override
@@ -7296,4 +8148,505 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get crmErrorsInvalidStage => 'चरण चुनें।';
+
+  @override
+  String get priceListsTitle => 'मूल्य सूची';
+
+  @override
+  String get priceListsSubtitle =>
+      'थोक, वितरक या खुदरा दरें। सूची वाले ग्राहक को नए ऑर्डर और इनवॉइस पर उसकी दरें मिलती हैं।';
+
+  @override
+  String get priceListsOne => 'मूल्य सूची';
+
+  @override
+  String get priceListsNone => 'कोई नहीं (बिक्री दर)';
+
+  @override
+  String get priceListsNew => 'नई मूल्य सूची';
+
+  @override
+  String get priceListsName => 'नाम';
+
+  @override
+  String get priceListsDiscountPct => 'बिक्री दर पर छूट (%)';
+
+  @override
+  String get priceListsDiscountHint => 'बिना तय दर वाले हर आइटम पर लागू';
+
+  @override
+  String get priceListsFixedRates => 'तय दरें';
+
+  @override
+  String get priceListsCustomers => 'ग्राहक';
+
+  @override
+  String get priceListsEmpty => 'अभी कोई मूल्य सूची नहीं।';
+
+  @override
+  String get priceListsAddRate => 'तय दर जोड़ें';
+
+  @override
+  String get priceListsErrorsPriceListNameTaken =>
+      'इस नाम की मूल्य सूची पहले से है।';
+
+  @override
+  String get priceListsErrorsDuplicateItem => 'एक आइटम दो बार है।';
+
+  @override
+  String get agentsTitle => 'दलाल और एजेंट';
+
+  @override
+  String get agentsSubtitle =>
+      'हर एजेंट के लाए ग्राहकों से मिले पैसे पर कमीशन। माल वापस आने पर कमीशन वापस होता है।';
+
+  @override
+  String get agentsIsAgent => 'दलाल या एजेंट (कमीशन पाता है)';
+
+  @override
+  String get agentsCommissionPct => 'कमीशन (%)';
+
+  @override
+  String get agentsCommissionHint =>
+      'कर योग्य मूल्य पर, जैसे-जैसे ग्राहक भुगतान करे';
+
+  @override
+  String get agentsAgent => 'एजेंट';
+
+  @override
+  String get agentsNoAgent => 'कोई एजेंट नहीं';
+
+  @override
+  String get agentsSalesman => 'सेल्समैन';
+
+  @override
+  String get agentsNoSalesman => 'कोई सेल्समैन नहीं';
+
+  @override
+  String get agentsEarned => 'अर्जित';
+
+  @override
+  String get agentsBilled => 'बिल किया';
+
+  @override
+  String get agentsDue => 'देय';
+
+  @override
+  String get agentsInvoice => 'बिल';
+
+  @override
+  String get agentsBase => 'कर योग्य मूल्य';
+
+  @override
+  String get agentsReceived => 'प्राप्त';
+
+  @override
+  String get agentsNoInvoices => 'अभी कोई बिल नहीं।';
+
+  @override
+  String get agentsMakeBill => 'दलाली बिल बनाएँ';
+
+  @override
+  String get agentsEmpty =>
+      'अभी कोई एजेंट नहीं। खातों की सूची में किसी खाते को दलाल या एजेंट चिह्नित करें।';
+
+  @override
+  String get agentsBills => 'दलाली बिल';
+
+  @override
+  String get agentsNumber => 'संख्या';
+
+  @override
+  String get agentsCommission => 'कमीशन';
+
+  @override
+  String get agentsTds => 'टीडीएस';
+
+  @override
+  String get agentsNet => 'शुद्ध देय';
+
+  @override
+  String get agentsNoBills => 'अभी कोई दलाली बिल नहीं।';
+
+  @override
+  String agentsBillFor(String name, String amount) {
+    return '$name को देय $amount कमीशन का बिल बनाएँ।';
+  }
+
+  @override
+  String get agentsTdsRate => 'टीडीएस दर (%)';
+
+  @override
+  String get agentsTdsHint =>
+      'खाली छोड़ें: साल का कमीशन ₹20,000 से ऊपर होने पर 194H के तहत 2%';
+
+  @override
+  String get agentsPost => 'बिल पोस्ट करें';
+
+  @override
+  String get agentsCancelBill => 'बिल रद्द करें';
+
+  @override
+  String get agentsErrorsNothingToBill =>
+      'उस तारीख तक इस एजेंट का कुछ देय नहीं है।';
+
+  @override
+  String get agentsErrorsNotAnAgent => 'दलाल या एजेंट चिह्नित खाता चुनें।';
+
+  @override
+  String get targetsTitle => 'सेल्समैन लक्ष्य';
+
+  @override
+  String get targetsSubtitle =>
+      'कमीशन स्लैब के साथ मासिक लक्ष्य, हर सेल्समैन की बिक्री (वापसी घटाकर) के मुकाबले।';
+
+  @override
+  String get targetsPrevious => 'पिछला महीना';
+
+  @override
+  String get targetsNext => 'अगला महीना';
+
+  @override
+  String get targetsEdit => 'लक्ष्य तय करें';
+
+  @override
+  String get targetsChooseSalesman => 'सेल्समैन चुनें';
+
+  @override
+  String get targetsTarget => 'लक्ष्य';
+
+  @override
+  String get targetsSlabs => 'स्लैब';
+
+  @override
+  String get targetsSlabsHint =>
+      'स्लैब = लक्ष्य का कितना प्रतिशत : कमीशन प्रतिशत। जैसे 0:1, 100:2 लक्ष्य से नीचे 1% और लक्ष्य पर या ऊपर 2% देता है।';
+
+  @override
+  String get targetsAdd => 'सेल्समैन जोड़ें';
+
+  @override
+  String get targetsCopyLast => 'पिछले महीने से कॉपी करें';
+
+  @override
+  String get targetsAchieved => 'हासिल';
+
+  @override
+  String get targetsProgress => 'लक्ष्य का';
+
+  @override
+  String get targetsRate => 'दर';
+
+  @override
+  String targetsInvoices(num n) {
+    return '$n बिल';
+  }
+
+  @override
+  String targetsReturns(String amount) {
+    return 'वापसी $amount';
+  }
+
+  @override
+  String get targetsNoTarget => 'कोई लक्ष्य नहीं';
+
+  @override
+  String get targetsEmpty => 'इस महीने कोई लक्ष्य या सेल्समैन की बिक्री नहीं।';
+
+  @override
+  String get targetsNote =>
+      'बिक्री = सेल्समैन वाले बिलों का कर योग्य मूल्य, उस महीने उन बिलों पर जारी क्रेडिट नोट घटाकर।';
+
+  @override
+  String get targetsErrorsInvalid =>
+      'हर पंक्ति में सेल्समैन, रुपये में लक्ष्य और 0:1, 100:2 जैसे स्लैब चाहिए।';
+
+  @override
+  String get targetsErrorsDuplicateSalesman => 'एक सेल्समैन दो बार है।';
+
+  @override
+  String get targetsErrorsDuplicateSlab =>
+      'दो स्लैब एक ही प्रतिशत से शुरू होते हैं।';
+
+  @override
+  String get targetsErrorsUnknownEmployee =>
+      'अपने कर्मचारियों में से सेल्समैन चुनें।';
+
+  @override
+  String get schemesTitle => 'स्कीम और ऑफ़र';
+
+  @override
+  String get schemesSubtitle =>
+      'काउंटर पर अपने आप लगने वाले ऑफ़र: प्रतिशत छूट, रकम छूट, X खरीदें Y पाएँ, स्लैब और कॉम्बो।';
+
+  @override
+  String get schemesNew => 'नई स्कीम';
+
+  @override
+  String get schemesName => 'नाम';
+
+  @override
+  String get schemesOffer => 'ऑफ़र';
+
+  @override
+  String get schemesOn => 'किस पर';
+
+  @override
+  String get schemesDates => 'तारीखें';
+
+  @override
+  String get schemesOff => 'बंद';
+
+  @override
+  String get schemesEmpty => 'अभी कोई स्कीम नहीं।';
+
+  @override
+  String get schemesRules =>
+      'हर पंक्ति पर ज़्यादा से ज़्यादा एक स्कीम लगती है, और बिल पर वह मेल लगता है जिससे ग्राहक की सबसे ज़्यादा बचत हो। अपनी छूट वाली पंक्ति पर स्कीम नहीं लगती।';
+
+  @override
+  String get schemesEverything => 'सब कुछ';
+
+  @override
+  String get schemesAlways => 'हमेशा';
+
+  @override
+  String get schemesNow => 'अभी से';
+
+  @override
+  String get schemesNoEnd => 'कोई अंतिम तारीख नहीं';
+
+  @override
+  String schemesRange(String from, String to) {
+    return '$from से $to';
+  }
+
+  @override
+  String get schemesKind => 'प्रकार';
+
+  @override
+  String get schemesStartsOn => 'से';
+
+  @override
+  String get schemesEndsOn => 'तक';
+
+  @override
+  String get schemesPct => 'छूट (%)';
+
+  @override
+  String get schemesOffPct => 'अतिरिक्त पीस पर छूट (%)';
+
+  @override
+  String get schemesOffPctHint => '100 से मुफ़्त';
+
+  @override
+  String get schemesAmount => 'छूट की रकम (₹)';
+
+  @override
+  String get schemesMinValue => 'इन वस्तुओं पर न्यूनतम (₹)';
+
+  @override
+  String get schemesBuy => 'खरीदें';
+
+  @override
+  String get schemesGet => 'पाएँ';
+
+  @override
+  String get schemesSlabs => 'स्लैब';
+
+  @override
+  String get schemesQtySlabsHint => 'पीस : प्रतिशत छूट, जैसे 3:10, 5:20';
+
+  @override
+  String get schemesValueSlabsHint =>
+      'रुपये : प्रतिशत छूट, जैसे 2000:5, 5000:10';
+
+  @override
+  String get schemesComboPrice => 'कॉम्बो कीमत (₹)';
+
+  @override
+  String get schemesComboItems => 'कॉम्बो की वस्तुएँ';
+
+  @override
+  String get schemesItem => 'वस्तु';
+
+  @override
+  String get schemesQty => 'मात्रा';
+
+  @override
+  String get schemesAddItem => 'वस्तु जोड़ें';
+
+  @override
+  String get schemesAddStyle => 'स्टाइल जोड़ें';
+
+  @override
+  String get schemesScopeHint =>
+      'सभी वस्तुओं के लिए इन्हें खाली छोड़ें; वरना इनमें से किसी से भी मेल खाने वाली वस्तु गिनी जाएगी।';
+
+  @override
+  String get schemesBrands => 'ब्रांड';
+
+  @override
+  String get schemesCategories => 'श्रेणियाँ';
+
+  @override
+  String get schemesStyles => 'स्टाइल';
+
+  @override
+  String get schemesItems => 'वस्तुएँ';
+
+  @override
+  String get schemesCommaHint => 'कॉमा से अलग करें';
+
+  @override
+  String get schemesActive => 'चालू';
+
+  @override
+  String get schemesKindsPercent => 'प्रतिशत छूट';
+
+  @override
+  String get schemesKindsAmountOff => 'रकम छूट';
+
+  @override
+  String get schemesKindsQtySlab => 'मात्रा स्लैब';
+
+  @override
+  String get schemesKindsValueSlab => 'मूल्य स्लैब';
+
+  @override
+  String get schemesKindsBuyGet => 'X खरीदें Y पाएँ';
+
+  @override
+  String get schemesKindsCombo => 'कॉम्बो या हैम्पर';
+
+  @override
+  String get schemesKindHintPercent => 'हर शामिल वस्तु पर एक-सा प्रतिशत';
+
+  @override
+  String get schemesKindHintAmountOff =>
+      'एक तय रकम की छूट, मूल्य के हिसाब से बँटी';
+
+  @override
+  String get schemesKindHintQtySlab => 'ज़्यादा पीस, ज़्यादा प्रतिशत';
+
+  @override
+  String get schemesKindHintValueSlab => 'बड़ा बिल, ज़्यादा प्रतिशत';
+
+  @override
+  String get schemesKindHintBuyGet =>
+      'हर समूह की सबसे सस्ती वस्तुएँ मुफ़्त या छूट पर';
+
+  @override
+  String get schemesKindHintCombo => 'वस्तुओं का सेट एक कीमत पर';
+
+  @override
+  String schemesSumPercent(String pct) {
+    return '$pct% छूट';
+  }
+
+  @override
+  String schemesSumMin(String amount) {
+    return '$amount या ज़्यादा पर';
+  }
+
+  @override
+  String schemesSumAmountOff(String amount) {
+    return '$amount छूट';
+  }
+
+  @override
+  String schemesSumQtySlab(String from, String pct) {
+    return '$from+ पीस $pct%';
+  }
+
+  @override
+  String schemesSumValueSlab(String from, String pct) {
+    return '$from+ $pct%';
+  }
+
+  @override
+  String schemesSumBuyGetFree(String buy, String get) {
+    return '$buy खरीदें $get मुफ़्त';
+  }
+
+  @override
+  String schemesSumBuyGetOff(String buy, String get, String pct) {
+    return '$buy खरीदें $get पर $pct% छूट';
+  }
+
+  @override
+  String schemesSumCombo(String n, String price) {
+    return '$n वस्तुएँ $price में';
+  }
+
+  @override
+  String get schemesErrorsSchemeIncomplete =>
+      'इस प्रकार की स्कीम के लिए ज़रूरी चीज़ें भरें।';
+
+  @override
+  String get schemesErrorsSchemeNameTaken => 'इस नाम की स्कीम पहले से है।';
+
+  @override
+  String get schemesErrorsEndsBeforeStart =>
+      'अंतिम तारीख शुरुआती तारीख से पहले है।';
+
+  @override
+  String get schemesErrorsDuplicateSlab =>
+      'दो स्लैब एक ही जगह से शुरू होते हैं।';
+
+  @override
+  String get schemesErrorsUnknownItem => 'अपनी सूची से वस्तुएँ चुनें।';
+
+  @override
+  String get schemesErrorsUnknownStyle => 'अपनी सूची से स्टाइल चुनें।';
+
+  @override
+  String get schemesErrorsSlabs => 'स्लैब ऐसे लिखें: 3:10, 5:20।';
+
+  @override
+  String get schemesErrorsNumber => 'रकम और प्रतिशत संख्या होने चाहिए।';
+
+  @override
+  String get interestTitle => 'बकाया पर ब्याज';
+
+  @override
+  String get interestSubtitle =>
+      'हर बिल पर देय तिथि के बाद के दिनों का साधारण ब्याज, ग्राहक की दर से।';
+
+  @override
+  String get interestPartyRates => 'जिन ग्राहकों की ब्याज दर तय है।';
+
+  @override
+  String interestUsingRate(String rate) {
+    return 'जिन ग्राहकों की अपनी दर नहीं, उनका $rate% से हिसाब।';
+  }
+
+  @override
+  String get interestPartyRatesOnly => 'केवल दर वाले ग्राहक';
+
+  @override
+  String interestTryRate(String rate) {
+    return 'सबका $rate% से हिसाब करें';
+  }
+
+  @override
+  String get interestRate => 'दर';
+
+  @override
+  String get interestOverdue => 'बकाया';
+
+  @override
+  String get interestInterest => 'ब्याज';
+
+  @override
+  String interestDueOn(String date) {
+    return 'देय $date';
+  }
+
+  @override
+  String get interestNone => 'ब्याज लगाने के लिए कोई बकाया बिल नहीं।';
+
+  @override
+  String get interestGstNote =>
+      'देरी से भुगतान पर लिया गया ब्याज आपूर्ति मूल्य का हिस्सा है (CGST अधिनियम धारा 15(2)(d)); इसे माल की दर से GST सहित बिल करें।';
 }

@@ -16,12 +16,12 @@ export interface PosItem {
   saleRate: string; gstRate: string; cessRate: string; barcode: string | null; sku: string | null; gstSlab?: string | null; slabPieces?: number;
 }
 export interface PosSettings {
-  pricesIncludeTax: boolean; serviceChargePct: string; serviceChargeGstRate: string; restaurant: boolean;
+  pricesIncludeTax: boolean;
   loyaltyEnabled: boolean; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
   /** Switched-on store schemes, resolved to item ids (the server applies the same ones). */
   schemes?: Scheme[];
 }
-export interface CartLine { itemId: string; qty: string; note?: string }
+export interface CartLine { itemId: string; qty: string }
 export interface Bill { id: string; number: string; total: string; change: string; loyaltyEarned: number }
 type Customer = { id: string; name: string; nameHi: string | null };
 
@@ -62,7 +62,7 @@ export function ItemSearch({ items, onAdd }: { items: PosItem[]; onAdd: (id: str
 }
 
 /** Editable cart lines. */
-export function CartTable({ lines, items, onChange, notes }: { lines: CartLine[]; items: PosItem[]; onChange: (l: CartLine[]) => void; notes?: boolean }) {
+export function CartTable({ lines, items, onChange }: { lines: CartLine[]; items: PosItem[]; onChange: (l: CartLine[]) => void }) {
   const t = useTranslations();
   const locale = useLocale();
   const set = (i: number, patch: Partial<CartLine>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -84,7 +84,6 @@ export function CartTable({ lines, items, onChange, notes }: { lines: CartLine[]
             </div>
             <span className="num w-20 text-right">{rupees(Number(l.qty || 0) * Number(it?.saleRate ?? 0))}</span>
             <button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} className="rounded-md p-1.5 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button>
-            {notes ? <Input value={l.note ?? ""} onChange={(e) => set(i, { note: e.target.value })} placeholder={t("pos.tables.note")} maxLength={80} className="h-8 basis-full text-xs" /> : null}
           </li>
         );
       })}
@@ -93,7 +92,7 @@ export function CartTable({ lines, items, onChange, notes }: { lines: CartLine[]
 }
 
 export const addToCart = (lines: CartLine[], itemId: string) => {
-  const i = lines.findIndex((l) => l.itemId === itemId && !l.note);
+  const i = lines.findIndex((l) => l.itemId === itemId);
   return i >= 0 ? lines.map((l, j) => (j === i ? { ...l, qty: String(Number(l.qty) + 1) } : l)) : [...lines, { itemId, qty: "1" }];
 };
 
@@ -108,7 +107,6 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   const t = useTranslations();
   const locale = useLocale();
   const [discount, setDiscount] = useState("");
-  const [service, setService] = useState(true);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [balance, setBalance] = useState<number | null>(null);
@@ -133,7 +131,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   const priced = billed.map(({ l, it }, i) => ({
     qty: l.qty, price: it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces, discount: offers.discounts[i],
   }));
-  const opts = { inclusive: settings.pricesIncludeTax, date: todayIso(), serviceChargePct: service ? settings.serviceChargePct : "0", serviceChargeGstRate: settings.serviceChargeGstRate };
+  const opts = { inclusive: settings.pricesIncludeTax, date: todayIso() };
   const calc = useMemo(() => {
     try {
       // Same order as the server: card and coupon on the bill after schemes and the bill discount, then points.
@@ -141,7 +139,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
       let promoErr: string | null = null;
       if (card || coupon) {
         const pre = posBill(priced, { ...opts, billDiscount: discount || "0" });
-        try { off = promoDiscounts((Number(pre.total) - Number(pre.serviceCharge.total)).toFixed(2), card, coupon); } catch (e) { promoErr = (e as Error).message; }
+        try { off = promoDiscounts(pre.total, card, coupon); } catch (e) { promoErr = (e as Error).message; }
       }
       const promoTotal = Number(off.card) + Number(off.coupon);
       const before = posBill(priced, { ...opts, billDiscount: (Number(discount || 0) + promoTotal).toFixed(2) });
@@ -150,7 +148,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
       const bill = posBill(priced, { ...opts, billDiscount: (Number(discount || 0) + promoTotal + pts * Number(settings.loyaltyPointValue)).toFixed(2) });
       return { bill, can, pts, off, promoErr, err: null as string | null };
     } catch (e) { return { bill: null, can: { points: 0, value: "0.00" }, pts: 0, off: { card: "0.00", coupon: "0.00" }, promoErr: null, err: (e as Error).message }; }
-  }, [JSON.stringify(priced), discount, service, balance, redeem, coupon, card]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(priced), discount, balance, redeem, coupon, card]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = calc.bill?.total ?? "0";
   const vTotal = vouchers.reduce((s, v) => s + Number(v.amount), 0);
@@ -208,7 +206,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
     try {
       const body = {
         payments: payments.filter((p) => Number(p.amount) > 0).map((p) => ({ mode: p.mode, amount: p.amount, ...(p.reference ? { reference: p.reference } : {}) })),
-        ...(Number(discount) ? { billDiscount: discount } : {}), ...(Number(settings.serviceChargePct) ? { serviceCharge: service } : {}),
+        ...(Number(discount) ? { billDiscount: discount } : {}),
         ...(phone ? { customerPhone: phone } : {}), ...(name ? { customerName: name } : {}), ...(calc.pts ? { redeemPoints: calc.pts } : {}),
         ...(accountId ? { customerAccountId: accountId } : {}),
         ...(coupon ? { couponCode: coupon.code } : {}), ...(card ? { cardNumber: card.number } : {}),
@@ -250,12 +248,6 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
         ) : null}
       </div>
       {promoError || calc.promoErr ? <Alert>{promoError ?? promoText(calc.promoErr)}</Alert> : null}
-      {Number(settings.serviceChargePct) ? (
-        <label className="flex items-center gap-2 text-sm" title={t("pos.settings.serviceChargeHint")}>
-          <input type="checkbox" checked={service} onChange={(e) => setService(e.target.checked)} className="size-4 accent-[var(--primary)]" />
-          {t("pos.billing.serviceCharge")} {Number(settings.serviceChargePct)}%
-        </label>
-      ) : null}
       {b ? (
         <div className="flex flex-col gap-1 rounded-lg bg-surface-2 p-3">
           {row(t("pos.billing.taxable"), rupees(b.taxable))}
@@ -264,7 +256,6 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
           {Number(calc.off.card) ? row(t("pos.promo.cardOff"), `− ${rupees(calc.off.card)}`) : null}
           {Number(calc.off.coupon) ? row(t("pos.promo.couponOff", { code: coupon?.code ?? "" }), `− ${rupees(calc.off.coupon)}`) : null}
           {Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon) > 0.004 ? row(t("pos.billing.discount"), `− ${rupees(Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon))}`) : null}
-          {Number(b.serviceCharge.total) ? row(t("pos.billing.serviceCharge"), rupees(b.serviceCharge.total)) : null}
           {Number(b.roundOff) ? row(t("pos.billing.roundOff"), b.roundOff) : null}
           {row(t("pos.billing.total"), rupees(b.total), true)}
           {vouchers.map((v) => (

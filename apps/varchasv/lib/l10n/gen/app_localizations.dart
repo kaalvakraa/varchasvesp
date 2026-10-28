@@ -133,7 +133,7 @@ abstract class AppLocalizations {
   /// No description provided for @brandTagline.
   ///
   /// In en, this message translates to:
-  /// **'Accounts, GST, stock and payroll — online and offline, in your language.'**
+  /// **'Accounts, GST, stock and payroll, online and offline, in your language.'**
   String get brandTagline;
 
   /// No description provided for @commonSave.
@@ -535,7 +535,7 @@ abstract class AppLocalizations {
   /// No description provided for @authErrorsGstinChecksum.
   ///
   /// In en, this message translates to:
-  /// **'This GSTIN has a typo — its last character doesn\'t match.'**
+  /// **'This GSTIN has a typo: its last character doesn\'t match.'**
   String get authErrorsGstinChecksum;
 
   /// No description provided for @authErrorsGstinStateMismatch.
@@ -748,6 +748,12 @@ abstract class AppLocalizations {
   /// **'Password changed. Your other devices have been signed out.'**
   String get accountPasswordChanged;
 
+  /// No description provided for @industryApparel.
+  ///
+  /// In en, this message translates to:
+  /// **'Apparel and textiles'**
+  String get industryApparel;
+
   /// No description provided for @industryGeneral.
   ///
   /// In en, this message translates to:
@@ -759,12 +765,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Trading / distribution'**
   String get industryTrading;
-
-  /// No description provided for @industryRestaurant.
-  ///
-  /// In en, this message translates to:
-  /// **'Restaurant / café / bakery'**
-  String get industryRestaurant;
 
   /// No description provided for @industryManufacturing.
   ///
@@ -877,7 +877,7 @@ abstract class AppLocalizations {
   /// No description provided for @navVouchers.
   ///
   /// In en, this message translates to:
-  /// **'Vouchers'**
+  /// **'Vouchers and coupons'**
   String get navVouchers;
 
   /// No description provided for @navTrialBalance.
@@ -1090,18 +1090,6 @@ abstract class AppLocalizations {
   /// **'Billing'**
   String get navPosBilling;
 
-  /// No description provided for @navPosTables.
-  ///
-  /// In en, this message translates to:
-  /// **'Tables'**
-  String get navPosTables;
-
-  /// No description provided for @navPosKitchen.
-  ///
-  /// In en, this message translates to:
-  /// **'Kitchen'**
-  String get navPosKitchen;
-
   /// No description provided for @navPosBills.
   ///
   /// In en, this message translates to:
@@ -1245,6 +1233,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checks'**
   String get navChecks;
+
+  /// No description provided for @navStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles'**
+  String get navStyles;
+
+  /// No description provided for @navProformas.
+  ///
+  /// In en, this message translates to:
+  /// **'Proforma invoices'**
+  String get navProformas;
+
+  /// No description provided for @navApprovals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods on approval'**
+  String get navApprovals;
+
+  /// No description provided for @navPriceLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Price lists'**
+  String get navPriceLists;
+
+  /// No description provided for @navInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest on overdue'**
+  String get navInterest;
+
+  /// No description provided for @navAgents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent commission'**
+  String get navAgents;
+
+  /// No description provided for @navTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesman targets'**
+  String get navTargets;
+
+  /// No description provided for @navSchemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Schemes and offers'**
+  String get navSchemes;
+
+  /// No description provided for @navPosReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns and exchanges'**
+  String get navPosReturns;
 
   /// No description provided for @dashboardGreeting.
   ///
@@ -1981,7 +2023,7 @@ abstract class AppLocalizations {
   /// No description provided for @teamInviteLinkHint.
   ///
   /// In en, this message translates to:
-  /// **'We\'ve emailed it. You can also share it on WhatsApp — it works once and expires in 7 days.'**
+  /// **'We\'ve emailed it. You can also share it on WhatsApp: it works once and expires in 7 days.'**
   String get teamInviteLinkHint;
 
   /// No description provided for @teamRoles.
@@ -2374,6 +2416,18 @@ abstract class AppLocalizations {
   /// **'Built-in accounts stay in their group.'**
   String get accountsErrorsSystemAccountGroup;
 
+  /// No description provided for @accountsErrorsNotAnAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a ledger marked as a broker or agent.'**
+  String get accountsErrorsNotAnAgent;
+
+  /// No description provided for @accountsErrorsUnknownSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a salesman from your employees.'**
+  String get accountsErrorsUnknownSalesman;
+
   /// No description provided for @accountsCreditLimit.
   ///
   /// In en, this message translates to:
@@ -2386,16 +2440,52 @@ abstract class AppLocalizations {
   /// **'Credit days'**
   String get accountsCreditDays;
 
+  /// No description provided for @accountsCreditControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the limit or overdue'**
+  String get accountsCreditControl;
+
+  /// No description provided for @accountsCreditControlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Block stops new sales until an owner or admin overrides.'**
+  String get accountsCreditControlHint;
+
+  /// No description provided for @accountsCreditWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn and allow'**
+  String get accountsCreditWarn;
+
+  /// No description provided for @accountsCreditBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get accountsCreditBlock;
+
+  /// No description provided for @accountsBlockOverdueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue days allowed'**
+  String get accountsBlockOverdueDays;
+
+  /// No description provided for @accountsInterestRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest on overdue (% a year)'**
+  String get accountsInterestRate;
+
   /// No description provided for @vouchersTitle.
   ///
   /// In en, this message translates to:
-  /// **'Vouchers'**
+  /// **'Vouchers and coupons'**
   String get vouchersTitle;
 
   /// No description provided for @vouchersSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Every entry in your books. Posted vouchers are never edited — cancel and re-enter instead.'**
+  /// **'Gift vouchers, coupon codes, discount cards and lucky draws for the counter.'**
   String get vouchersSubtitle;
 
   /// No description provided for @vouchersNew.
@@ -2481,6 +2571,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expense claim'**
   String get vouchersTypesExpenseClaim;
+
+  /// No description provided for @vouchersTypesBrokerage.
+  ///
+  /// In en, this message translates to:
+  /// **'Brokerage bill'**
+  String get vouchersTypesBrokerage;
 
   /// No description provided for @vouchersTypeHintsJournal.
   ///
@@ -2680,11 +2776,569 @@ abstract class AppLocalizations {
   /// **'One of the accounts is archived.'**
   String get vouchersErrorsAccountArchived;
 
+  /// No description provided for @vouchersErrorsInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount in rupees.'**
+  String get vouchersErrorsInvalidAmount;
+
+  /// No description provided for @vouchersErrorsInvalidPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a percent from 0 to 100.'**
+  String get vouchersErrorsInvalidPercent;
+
+  /// No description provided for @vouchersErrorsCodeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is already in use.'**
+  String get vouchersErrorsCodeTaken;
+
+  /// No description provided for @vouchersErrorsExpiryBeforeIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'The expiry date must be after today.'**
+  String get vouchersErrorsExpiryBeforeIssue;
+
+  /// No description provided for @vouchersErrorsEndsBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end date is before the start date.'**
+  String get vouchersErrorsEndsBeforeStart;
+
+  /// No description provided for @vouchersErrorsNoEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'No bills with a customer mobile in that period.'**
+  String get vouchersErrorsNoEntries;
+
+  /// No description provided for @vouchersErrorsInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, digits and hyphens only.'**
+  String get vouchersErrorsInvalidCode;
+
+  /// No description provided for @vouchersErrorsInvalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10 digit mobile number.'**
+  String get vouchersErrorsInvalidPhone;
+
   /// No description provided for @vouchersNegativeWarning.
   ///
   /// In en, this message translates to:
   /// **'{account} will go below zero: {amount}. You can still post it.'**
   String vouchersNegativeWarning(String account, String amount);
+
+  /// No description provided for @vouchersStatusesActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get vouchersStatusesActive;
+
+  /// No description provided for @vouchersStatusesUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used up'**
+  String get vouchersStatusesUsed;
+
+  /// No description provided for @vouchersStatusesExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get vouchersStatusesExpired;
+
+  /// No description provided for @vouchersGiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift vouchers'**
+  String get vouchersGiftTitle;
+
+  /// No description provided for @vouchersGiftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} is still owed on active vouchers. GST is charged on the goods when a voucher is spent, not when it is sold.'**
+  String vouchersGiftHint(String amount);
+
+  /// No description provided for @vouchersGiftCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get vouchersGiftCode;
+
+  /// No description provided for @vouchersGiftFor.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get vouchersGiftFor;
+
+  /// No description provided for @vouchersGiftValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value (₹)'**
+  String get vouchersGiftValue;
+
+  /// No description provided for @vouchersGiftBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get vouchersGiftBalance;
+
+  /// No description provided for @vouchersGiftExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires on'**
+  String get vouchersGiftExpires;
+
+  /// No description provided for @vouchersGiftEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No gift vouchers sold yet.'**
+  String get vouchersGiftEmpty;
+
+  /// No description provided for @vouchersGiftCount.
+  ///
+  /// In en, this message translates to:
+  /// **'How many'**
+  String get vouchersGiftCount;
+
+  /// No description provided for @vouchersGiftPaidBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by'**
+  String get vouchersGiftPaidBy;
+
+  /// No description provided for @vouchersGiftSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell vouchers'**
+  String get vouchersGiftSell;
+
+  /// No description provided for @vouchersGiftIssued.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold. Codes:'**
+  String get vouchersGiftIssued;
+
+  /// No description provided for @vouchersGiftExpire.
+  ///
+  /// In en, this message translates to:
+  /// **'Write back expired vouchers'**
+  String get vouchersGiftExpire;
+
+  /// No description provided for @vouchersGiftExpireHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left on vouchers past their date becomes income.'**
+  String get vouchersGiftExpireHint;
+
+  /// No description provided for @vouchersGiftExpiredDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} vouchers expired, {amount} written back.'**
+  String vouchersGiftExpiredDone(String n, String amount);
+
+  /// No description provided for @vouchersCouponsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon codes'**
+  String get vouchersCouponsTitle;
+
+  /// No description provided for @vouchersCouponsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New coupon'**
+  String get vouchersCouponsNew;
+
+  /// No description provided for @vouchersCouponsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get vouchersCouponsCode;
+
+  /// No description provided for @vouchersCouponsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get vouchersCouponsOff;
+
+  /// No description provided for @vouchersCouponsValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get vouchersCouponsValid;
+
+  /// No description provided for @vouchersCouponsUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get vouchersCouponsUsed;
+
+  /// No description provided for @vouchersCouponsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No coupons yet.'**
+  String get vouchersCouponsEmpty;
+
+  /// No description provided for @vouchersCouponsUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'up to {amount}'**
+  String vouchersCouponsUpTo(String amount);
+
+  /// No description provided for @vouchersCouponsMaxDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Most it can take off (₹)'**
+  String get vouchersCouponsMaxDiscount;
+
+  /// No description provided for @vouchersCouponsMinBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum bill (₹)'**
+  String get vouchersCouponsMinBill;
+
+  /// No description provided for @vouchersCouponsMaxUses.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses allowed'**
+  String get vouchersCouponsMaxUses;
+
+  /// No description provided for @vouchersCouponsMaxUsesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank for no limit'**
+  String get vouchersCouponsMaxUsesHint;
+
+  /// No description provided for @vouchersCardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount cards'**
+  String get vouchersCardsTitle;
+
+  /// No description provided for @vouchersCardsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New card'**
+  String get vouchersCardsNew;
+
+  /// No description provided for @vouchersCardsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Card number'**
+  String get vouchersCardsNumber;
+
+  /// No description provided for @vouchersCardsHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Holder'**
+  String get vouchersCardsHolder;
+
+  /// No description provided for @vouchersCardsValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until'**
+  String get vouchersCardsValidUntil;
+
+  /// No description provided for @vouchersCardsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No discount cards yet.'**
+  String get vouchersCardsEmpty;
+
+  /// No description provided for @vouchersDrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lucky draw'**
+  String get vouchersDrawTitle;
+
+  /// No description provided for @vouchersDrawSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to} · {entries} entries'**
+  String vouchersDrawSummary(String from, String to, String entries);
+
+  /// No description provided for @vouchersDrawEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No draws yet.'**
+  String get vouchersDrawEmpty;
+
+  /// No description provided for @vouchersDrawWinners.
+  ///
+  /// In en, this message translates to:
+  /// **'Winners'**
+  String get vouchersDrawWinners;
+
+  /// No description provided for @vouchersDrawHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every bill with a customer mobile in the period is one entry; each mobile can win once.'**
+  String get vouchersDrawHint;
+
+  /// No description provided for @vouchersDrawRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick winners'**
+  String get vouchersDrawRun;
+
+  /// No description provided for @posReturnsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns and exchanges'**
+  String get posReturnsTitle;
+
+  /// No description provided for @posReturnsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take goods back against a bill. For a size or colour swap, give store credit and bill the new piece with it.'**
+  String get posReturnsSubtitle;
+
+  /// No description provided for @posReturnsReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get posReturnsReturn;
+
+  /// No description provided for @posReturnsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Return {number} saved'**
+  String posReturnsSaved(String number);
+
+  /// No description provided for @posReturnsCreditCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Store credit code:'**
+  String get posReturnsCreditCode;
+
+  /// No description provided for @posReturnsExchangeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill the exchange now'**
+  String get posReturnsExchangeNow;
+
+  /// No description provided for @posReturnsRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded by {mode}.'**
+  String posReturnsRefunded(String mode);
+
+  /// No description provided for @posReturnsAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'Return against {number}'**
+  String posReturnsAgainst(String number);
+
+  /// No description provided for @posReturnsCanReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Can return'**
+  String get posReturnsCanReturn;
+
+  /// No description provided for @posReturnsQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty back'**
+  String get posReturnsQty;
+
+  /// No description provided for @posReturnsReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get posReturnsReason;
+
+  /// No description provided for @posReturnsCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition'**
+  String get posReturnsCondition;
+
+  /// No description provided for @posReturnsCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter'**
+  String get posReturnsCounter;
+
+  /// No description provided for @posReturnsNoShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a shift at a counter first.'**
+  String get posReturnsNoShift;
+
+  /// No description provided for @posReturnsGive.
+  ///
+  /// In en, this message translates to:
+  /// **'Give back as'**
+  String get posReturnsGive;
+
+  /// No description provided for @posReturnsVoucherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A voucher code to pay for the exchange now or later'**
+  String get posReturnsVoucherHint;
+
+  /// No description provided for @posReturnsStoreCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Store credit (exchange)'**
+  String get posReturnsStoreCredit;
+
+  /// No description provided for @posReturnsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount}'**
+  String posReturnsAbout(String amount);
+
+  /// No description provided for @posReturnsTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back'**
+  String get posReturnsTake;
+
+  /// No description provided for @posReturnsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get posReturnsNumber;
+
+  /// No description provided for @posReturnsBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get posReturnsBill;
+
+  /// No description provided for @posReturnsWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What came back'**
+  String get posReturnsWhat;
+
+  /// No description provided for @posReturnsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No returns on this day.'**
+  String get posReturnsNone;
+
+  /// No description provided for @posReturnsByReason.
+  ///
+  /// In en, this message translates to:
+  /// **'By reason'**
+  String get posReturnsByReason;
+
+  /// No description provided for @posReturnsByCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'By condition'**
+  String get posReturnsByCondition;
+
+  /// No description provided for @posReturnsBillNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill number'**
+  String get posReturnsBillNumber;
+
+  /// No description provided for @posReturnsFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find bill'**
+  String get posReturnsFind;
+
+  /// No description provided for @posReturnsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No bill with that number.'**
+  String get posReturnsNotFound;
+
+  /// No description provided for @posReturnsDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get posReturnsDate;
+
+  /// No description provided for @posReturnsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get posReturnsShow;
+
+  /// No description provided for @posReturnsReasonsSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get posReturnsReasonsSize;
+
+  /// No description provided for @posReturnsReasonsColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get posReturnsReasonsColour;
+
+  /// No description provided for @posReturnsReasonsDefect.
+  ///
+  /// In en, this message translates to:
+  /// **'Manufacturing defect'**
+  String get posReturnsReasonsDefect;
+
+  /// No description provided for @posReturnsReasonsDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get posReturnsReasonsDamaged;
+
+  /// No description provided for @posReturnsReasonsNotLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not like it'**
+  String get posReturnsReasonsNotLiked;
+
+  /// No description provided for @posReturnsReasonsOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get posReturnsReasonsOther;
+
+  /// No description provided for @posReturnsGradesA.
+  ///
+  /// In en, this message translates to:
+  /// **'A: as new, back on the shelf'**
+  String get posReturnsGradesA;
+
+  /// No description provided for @posReturnsGradesB.
+  ///
+  /// In en, this message translates to:
+  /// **'B: minor fault, sell as second'**
+  String get posReturnsGradesB;
+
+  /// No description provided for @posReturnsGradesC.
+  ///
+  /// In en, this message translates to:
+  /// **'C: cannot be sold'**
+  String get posReturnsGradesC;
+
+  /// No description provided for @posReturnsErrorsBillVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill was voided; nothing can be returned against it.'**
+  String get posReturnsErrorsBillVoid;
+
+  /// No description provided for @posReturnsErrorsOverReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'That is more than is left to return on the line.'**
+  String get posReturnsErrorsOverReturn;
+
+  /// No description provided for @posReturnsErrorsSessionNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a shift at this counter first.'**
+  String get posReturnsErrorsSessionNotOpen;
+
+  /// No description provided for @posReturnsErrorsDuplicateLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A line is listed twice.'**
+  String get posReturnsErrorsDuplicateLine;
 
   /// No description provided for @reportsParticulars.
   ///
@@ -3313,7 +3967,7 @@ abstract class AppLocalizations {
   /// No description provided for @fySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Lock a period once its books are final — for example after filing GST returns. Nobody can post or cancel entries on or before the lock date.'**
+  /// **'Lock a period once its books are final: for example after filing GST returns. Nobody can post or cancel entries on or before the lock date.'**
   String get fySubtitle;
 
   /// No description provided for @fyYear.
@@ -3445,7 +4099,7 @@ abstract class AppLocalizations {
   /// No description provided for @appOffline.
   ///
   /// In en, this message translates to:
-  /// **'Offline — your work is saved on this device and will upload later.'**
+  /// **'Offline: your work is saved on this device and will upload later.'**
   String get appOffline;
 
   /// No description provided for @appSyncing.
@@ -3826,23 +4480,479 @@ abstract class AppLocalizations {
   /// **'Choose a unit.'**
   String get itemsErrorsUnknownUom;
 
-  /// No description provided for @itemsRecipeOnSale.
+  /// No description provided for @itemsErrorsSameAsBaseUnit.
   ///
   /// In en, this message translates to:
-  /// **'Sold from its recipe (dish / made to order)'**
-  String get itemsRecipeOnSale;
+  /// **'This is already the item\'s own unit.'**
+  String get itemsErrorsSameAsBaseUnit;
 
-  /// No description provided for @itemsRecipeOnSaleHint.
+  /// No description provided for @itemsErrorsDuplicateUnit.
   ///
   /// In en, this message translates to:
-  /// **'Selling it uses up the ingredients in its BOM instead of its own stock.'**
-  String get itemsRecipeOnSaleHint;
+  /// **'Each unit can be added once.'**
+  String get itemsErrorsDuplicateUnit;
+
+  /// No description provided for @itemsErrorsInvalidFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how many base units it holds, more than 0.'**
+  String get itemsErrorsInvalidFactor;
 
   /// No description provided for @itemsLeadTimeDays.
   ///
   /// In en, this message translates to:
   /// **'Lead time (days)'**
   String get itemsLeadTimeDays;
+
+  /// No description provided for @itemsGstSlab.
+  ///
+  /// In en, this message translates to:
+  /// **'GST rate'**
+  String get itemsGstSlab;
+
+  /// No description provided for @itemsSlabNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed rate'**
+  String get itemsSlabNone;
+
+  /// No description provided for @itemsSlabApparel.
+  ///
+  /// In en, this message translates to:
+  /// **'5% up to ₹2,500 a piece after discount, 18% above (from 22 Sep 2025)'**
+  String get itemsSlabApparel;
+
+  /// No description provided for @itemsSlabFootwear.
+  ///
+  /// In en, this message translates to:
+  /// **'5% up to ₹2,500 a pair after discount, 18% above (from 22 Sep 2025)'**
+  String get itemsSlabFootwear;
+
+  /// No description provided for @itemsSlabPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces in one unit'**
+  String get itemsSlabPieces;
+
+  /// No description provided for @itemsSlabPiecesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a set sold as one unit, its price is split across this many pieces for the GST test. Enter 1 to treat the set as one piece.'**
+  String get itemsSlabPiecesHint;
+
+  /// No description provided for @itemsByPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'By price'**
+  String get itemsByPrice;
+
+  /// No description provided for @itemsOtherUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Other units'**
+  String get itemsOtherUnits;
+
+  /// No description provided for @itemsUnitFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'How many in the base unit'**
+  String get itemsUnitFactor;
+
+  /// No description provided for @itemsOfBaseUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'of the base unit'**
+  String get itemsOfBaseUnit;
+
+  /// No description provided for @itemsAddUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a unit'**
+  String get itemsAddUnit;
+
+  /// No description provided for @stylesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles'**
+  String get stylesTitle;
+
+  /// No description provided for @stylesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Designs sold in colours and sizes. Each colour and size is its own item, with its own barcode and stock.'**
+  String get stylesSubtitle;
+
+  /// No description provided for @stylesSizesAndColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sizes and colours'**
+  String get stylesSizesAndColors;
+
+  /// No description provided for @stylesSizesAndColorsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The size scales and colours you pick from when you add a style.'**
+  String get stylesSizesAndColorsSubtitle;
+
+  /// No description provided for @stylesNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New style'**
+  String get stylesNew;
+
+  /// No description provided for @stylesCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create style'**
+  String get stylesCreate;
+
+  /// No description provided for @stylesCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Design no.'**
+  String get stylesCode;
+
+  /// No description provided for @stylesCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Used in every SKU, for example KT-101-NVY-M.'**
+  String get stylesCodeHint;
+
+  /// No description provided for @stylesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get stylesName;
+
+  /// No description provided for @stylesBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand'**
+  String get stylesBrand;
+
+  /// No description provided for @stylesCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get stylesCategory;
+
+  /// No description provided for @stylesSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Season'**
+  String get stylesSeason;
+
+  /// No description provided for @stylesSeasonExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Festive 2026'**
+  String get stylesSeasonExample;
+
+  /// No description provided for @stylesCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get stylesCollection;
+
+  /// No description provided for @stylesSizeScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Size scale'**
+  String get stylesSizeScale;
+
+  /// No description provided for @stylesSizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sizes'**
+  String get stylesSizes;
+
+  /// No description provided for @stylesSizesExample.
+  ///
+  /// In en, this message translates to:
+  /// **'S, M, L, XL'**
+  String get stylesSizesExample;
+
+  /// No description provided for @stylesColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get stylesColors;
+
+  /// No description provided for @stylesColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get stylesColor;
+
+  /// No description provided for @stylesFits.
+  ///
+  /// In en, this message translates to:
+  /// **'Fits'**
+  String get stylesFits;
+
+  /// No description provided for @stylesFitsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A third choice besides colour and size, separated by commas.'**
+  String get stylesFitsHint;
+
+  /// No description provided for @stylesFitsExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Slim, Regular'**
+  String get stylesFitsExample;
+
+  /// No description provided for @stylesVariants.
+  ///
+  /// In en, this message translates to:
+  /// **'Variants'**
+  String get stylesVariants;
+
+  /// No description provided for @stylesSaleRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale rate'**
+  String get stylesSaleRate;
+
+  /// No description provided for @stylesWillCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0 {Pick sizes and colours.} one {This creates {count} item.} other {This creates {count} items, one for each colour and size.}}'**
+  String stylesWillCreate(num count);
+
+  /// No description provided for @stylesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No styles yet. Add one to create its colours and sizes in one go.'**
+  String get stylesEmpty;
+
+  /// No description provided for @stylesNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No style matches your search.'**
+  String get stylesNoMatch;
+
+  /// No description provided for @stylesSearchStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by design no., name or brand'**
+  String get stylesSearchStyles;
+
+  /// No description provided for @stylesNoStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'No styles found.'**
+  String get stylesNoStyles;
+
+  /// No description provided for @stylesChooseStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a style'**
+  String get stylesChooseStyle;
+
+  /// No description provided for @stylesOtherStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Another style'**
+  String get stylesOtherStyle;
+
+  /// No description provided for @stylesAddBySize.
+  ///
+  /// In en, this message translates to:
+  /// **'Add by size'**
+  String get stylesAddBySize;
+
+  /// No description provided for @stylesAddPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {Add {count} piece} other {Add {count} pieces}}'**
+  String stylesAddPieces(num count);
+
+  /// No description provided for @stylesStockUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'The small number under each box is the stock in hand.'**
+  String get stylesStockUnder;
+
+  /// No description provided for @stylesStockGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock by colour and size'**
+  String get stylesStockGrid;
+
+  /// No description provided for @stylesAllWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'All warehouses'**
+  String get stylesAllWarehouses;
+
+  /// No description provided for @stylesDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Style details'**
+  String get stylesDetails;
+
+  /// No description provided for @stylesApplyPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply these prices to every size'**
+  String get stylesApplyPrices;
+
+  /// No description provided for @stylesAddVariants.
+  ///
+  /// In en, this message translates to:
+  /// **'Add colours or sizes'**
+  String get stylesAddVariants;
+
+  /// No description provided for @stylesAddVariantsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick new colours, sizes, or both. Variants the style already has are left as they are.'**
+  String get stylesAddVariantsHint;
+
+  /// No description provided for @stylesSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get stylesSets;
+
+  /// No description provided for @stylesNoSets.
+  ///
+  /// In en, this message translates to:
+  /// **'No sets yet.'**
+  String get stylesNoSets;
+
+  /// No description provided for @stylesNewSet.
+  ///
+  /// In en, this message translates to:
+  /// **'New set'**
+  String get stylesNewSet;
+
+  /// No description provided for @stylesNewSetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A set of one colour in a size ratio, sold as one unit. Stock moves as its pieces.'**
+  String get stylesNewSetHint;
+
+  /// No description provided for @stylesRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces of size'**
+  String get stylesRatio;
+
+  /// No description provided for @stylesSetAsOnePiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the whole set as one piece for GST'**
+  String get stylesSetAsOnePiece;
+
+  /// No description provided for @stylesCreateSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {Create set of {count} piece} other {Create set of {count} pieces}}'**
+  String stylesCreateSet(num count);
+
+  /// No description provided for @stylesSizeScales.
+  ///
+  /// In en, this message translates to:
+  /// **'Size scales'**
+  String get stylesSizeScales;
+
+  /// No description provided for @stylesScaleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale name'**
+  String get stylesScaleName;
+
+  /// No description provided for @stylesColorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour name'**
+  String get stylesColorName;
+
+  /// No description provided for @stylesColorCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get stylesColorCode;
+
+  /// No description provided for @stylesSwatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Swatch'**
+  String get stylesSwatch;
+
+  /// No description provided for @stylesArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get stylesArchive;
+
+  /// No description provided for @stylesRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get stylesRestore;
+
+  /// No description provided for @stylesErrorsStyleCodeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another style already uses this design no.'**
+  String get stylesErrorsStyleCodeTaken;
+
+  /// No description provided for @stylesErrorsColorsAndSizesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one colour and one size.'**
+  String get stylesErrorsColorsAndSizesRequired;
+
+  /// No description provided for @stylesErrorsUnknownColor.
+  ///
+  /// In en, this message translates to:
+  /// **'That colour is not in your list.'**
+  String get stylesErrorsUnknownColor;
+
+  /// No description provided for @stylesErrorsVariantMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This style has no item for one of those sizes in that colour. Add it first.'**
+  String get stylesErrorsVariantMissing;
+
+  /// No description provided for @stylesErrorsRatioRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how many pieces of at least one size go in the set.'**
+  String get stylesErrorsRatioRequired;
+
+  /// No description provided for @stylesErrorsPackExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This set already exists.'**
+  String get stylesErrorsPackExists;
+
+  /// No description provided for @stylesErrorsScaleNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another size scale already has this name.'**
+  String get stylesErrorsScaleNameTaken;
+
+  /// No description provided for @stylesErrorsColorTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another colour already has this name or code.'**
+  String get stylesErrorsColorTaken;
+
+  /// No description provided for @stylesErrorsSizesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one size.'**
+  String get stylesErrorsSizesRequired;
+
+  /// No description provided for @stylesErrorsColorCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a code for the colour.'**
+  String get stylesErrorsColorCodeRequired;
 
   /// No description provided for @stockTitle.
   ///
@@ -4105,7 +5215,7 @@ abstract class AppLocalizations {
   /// No description provided for @sjErrorsBatchRequired.
   ///
   /// In en, this message translates to:
-  /// **'This item tracks batches — enter a batch number.'**
+  /// **'This item tracks batches: enter a batch number.'**
   String get sjErrorsBatchRequired;
 
   /// No description provided for @sjErrorsQtyMustBePositive.
@@ -4768,6 +5878,162 @@ abstract class AppLocalizations {
   /// **'Against order {number}'**
   String salesDeliveriesFromOrder(String number);
 
+  /// No description provided for @salesDeliveriesReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get salesDeliveriesReason;
+
+  /// No description provided for @salesDeliveriesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get salesDeliveriesValue;
+
+  /// No description provided for @salesDeliveriesTransporter.
+  ///
+  /// In en, this message translates to:
+  /// **'Transporter'**
+  String get salesDeliveriesTransporter;
+
+  /// No description provided for @salesDeliveriesVehicleNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle no.'**
+  String get salesDeliveriesVehicleNo;
+
+  /// No description provided for @salesDeliveriesPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print challan (3 copies)'**
+  String get salesDeliveriesPrint;
+
+  /// No description provided for @salesDeliveriesInvoiceBy.
+  ///
+  /// In en, this message translates to:
+  /// **'invoice by {date}'**
+  String salesDeliveriesInvoiceBy(String date);
+
+  /// No description provided for @salesDeliveriesReturnsMade.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {Goods came back once} other {Goods came back {count} times}}: {dates}'**
+  String salesDeliveriesReturnsMade(num count, String dates);
+
+  /// No description provided for @salesDeliveriesTakeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Take goods back'**
+  String get salesDeliveriesTakeBack;
+
+  /// No description provided for @salesDeliveriesStillOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Still out'**
+  String get salesDeliveriesStillOut;
+
+  /// No description provided for @salesDeliveriesCameBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Came back'**
+  String get salesDeliveriesCameBack;
+
+  /// No description provided for @salesDeliveriesSaveReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Save return'**
+  String get salesDeliveriesSaveReturn;
+
+  /// No description provided for @salesDeliveriesNewApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'New approval memo'**
+  String get salesDeliveriesNewApproval;
+
+  /// No description provided for @salesDeliveriesReasonsSupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply, invoice to follow'**
+  String get salesDeliveriesReasonsSupply;
+
+  /// No description provided for @salesDeliveriesReasonsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale on approval'**
+  String get salesDeliveriesReasonsApproval;
+
+  /// No description provided for @salesDeliveriesReasonsJobWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Job work'**
+  String get salesDeliveriesReasonsJobWork;
+
+  /// No description provided for @salesDeliveriesReasonsNotSupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a supply (own use, repair)'**
+  String get salesDeliveriesReasonsNotSupply;
+
+  /// No description provided for @salesDeliveriesReasonsLots.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply in lots'**
+  String get salesDeliveriesReasonsLots;
+
+  /// No description provided for @salesDeliveriesReasonsExhibition.
+  ///
+  /// In en, this message translates to:
+  /// **'Exhibition or fair'**
+  String get salesDeliveriesReasonsExhibition;
+
+  /// No description provided for @salesDeliveriesReasonsOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get salesDeliveriesReasonsOther;
+
+  /// No description provided for @salesDeliveriesReasonHintsSupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods sold; the tax invoice follows.'**
+  String get salesDeliveriesReasonHintsSupply;
+
+  /// No description provided for @salesDeliveriesReasonHintsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer keeps what sells. Invoice within six months or take the goods back.'**
+  String get salesDeliveriesReasonHintsApproval;
+
+  /// No description provided for @salesDeliveriesReasonHintsJobWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent for processing; the goods come back.'**
+  String get salesDeliveriesReasonHintsJobWork;
+
+  /// No description provided for @salesDeliveriesReasonHintsNotSupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods move without a sale, so no tax is shown.'**
+  String get salesDeliveriesReasonHintsNotSupply;
+
+  /// No description provided for @salesDeliveriesReasonHintsLots.
+  ///
+  /// In en, this message translates to:
+  /// **'One supply sent in several lots.'**
+  String get salesDeliveriesReasonHintsLots;
+
+  /// No description provided for @salesDeliveriesReasonHintsExhibition.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown at an exhibition; unsold goods come back.'**
+  String get salesDeliveriesReasonHintsExhibition;
+
+  /// No description provided for @salesDeliveriesReasonHintsOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Any other movement of goods.'**
+  String get salesDeliveriesReasonHintsOther;
+
   /// No description provided for @salesInvoicesTitle.
   ///
   /// In en, this message translates to:
@@ -4825,7 +6091,7 @@ abstract class AppLocalizations {
   /// No description provided for @salesInvoicesWarningsEwayBillRequired.
   ///
   /// In en, this message translates to:
-  /// **'Goods worth {detail} — an e-way bill is needed before they move.'**
+  /// **'Goods worth {detail}: an e-way bill is needed before they move.'**
   String salesInvoicesWarningsEwayBillRequired(String detail);
 
   /// No description provided for @salesInvoicesWarningsMissingHsn.
@@ -4839,6 +6105,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some stock went below zero. Check for a missing purchase entry.'**
   String get salesInvoicesWarningsNegativeStock;
+
+  /// No description provided for @salesInvoicesWarningsOverdueBills.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer has a bill {days} days overdue.'**
+  String salesInvoicesWarningsOverdueBills(String days);
 
   /// No description provided for @salesCreditNotesTitle.
   ///
@@ -4921,7 +6193,7 @@ abstract class AppLocalizations {
   /// No description provided for @salesErrorsOverReturn.
   ///
   /// In en, this message translates to:
-  /// **'That\'s more than was invoiced and not yet returned.'**
+  /// **'More is coming back than is still out.'**
   String get salesErrorsOverReturn;
 
   /// No description provided for @salesErrorsInvoiceHasCreditNotes.
@@ -4995,6 +6267,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'GSTR-1 for this month is already filed. Date it in the current month, or amend on the GST portal.'**
   String get salesErrorsGstr1FiledForPeriod;
+
+  /// No description provided for @salesErrorsAdvanceMoreThanTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'The advance can\'t be more than the total.'**
+  String get salesErrorsAdvanceMoreThanTotal;
+
+  /// No description provided for @salesErrorsDeliveryHasReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods have come back on this challan, so it can\'t be cancelled.'**
+  String get salesErrorsDeliveryHasReturns;
+
+  /// No description provided for @salesErrorsReturnBeforeChallan.
+  ///
+  /// In en, this message translates to:
+  /// **'The return date is before the challan date.'**
+  String get salesErrorsReturnBeforeChallan;
+
+  /// No description provided for @salesErrorsDeliveryCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This challan is cancelled.'**
+  String get salesErrorsDeliveryCancelled;
+
+  /// No description provided for @salesErrorsUnknownDeliveryLine.
+  ///
+  /// In en, this message translates to:
+  /// **'That line is not on this challan.'**
+  String get salesErrorsUnknownDeliveryLine;
+
+  /// No description provided for @salesErrorsCreditBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This sale takes the customer over their credit limit, and their account is set to block.'**
+  String get salesErrorsCreditBlocked;
+
+  /// No description provided for @salesErrorsOverdueBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer has a bill overdue longer than allowed, and their account is set to block.'**
+  String get salesErrorsOverdueBlocked;
+
+  /// No description provided for @salesErrorsOverrideNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an owner or admin can override a credit block.'**
+  String get salesErrorsOverrideNotAllowed;
+
+  /// No description provided for @salesErrorsNotAnAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a ledger marked as a broker or agent.'**
+  String get salesErrorsNotAnAgent;
+
+  /// No description provided for @salesErrorsUnknownSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a salesman from your employees.'**
+  String get salesErrorsUnknownSalesman;
+
+  /// No description provided for @salesErrorsUnknownOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'That order was not found.'**
+  String get salesErrorsUnknownOrder;
 
   /// No description provided for @salesQuotationsTitle.
   ///
@@ -5073,6 +6411,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Terms'**
   String get salesQuotationsTerms;
+
+  /// No description provided for @salesProformasTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Proforma invoices'**
+  String get salesProformasTitle;
+
+  /// No description provided for @salesProformasSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for payment or an advance before the goods go. No tax or stock effect until the invoice.'**
+  String get salesProformasSubtitle;
+
+  /// No description provided for @salesProformasNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New proforma invoice'**
+  String get salesProformasNew;
+
+  /// No description provided for @salesProformasSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save proforma'**
+  String get salesProformasSave;
+
+  /// No description provided for @salesProformasAdvanceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance requested'**
+  String get salesProformasAdvanceDue;
+
+  /// No description provided for @salesProformasAdvanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to ask for the full amount'**
+  String get salesProformasAdvanceHint;
+
+  /// No description provided for @salesApprovalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods on approval'**
+  String get salesApprovalsTitle;
+
+  /// No description provided for @salesApprovalsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval memos with goods still with the customer. Take back what didn\'t sell; invoice the rest within six months.'**
+  String get salesApprovalsSubtitle;
+
+  /// No description provided for @salesApprovalsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} memo} other {{count} memos}} open, worth {value}'**
+  String salesApprovalsSummary(num count, String value);
+
+  /// No description provided for @salesApprovalsDaysOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Days out'**
+  String get salesApprovalsDaysOut;
+
+  /// No description provided for @salesApprovalsDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one {{days} day left} other {{days} days left}}'**
+  String salesApprovalsDaysLeft(num days);
+
+  /// No description provided for @salesApprovalsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No goods out on approval.'**
+  String get salesApprovalsEmpty;
+
+  /// No description provided for @salesOverrideCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Override and save'**
+  String get salesOverrideCredit;
 
   /// No description provided for @einvoiceTitle.
   ///
@@ -5179,7 +6595,7 @@ abstract class AppLocalizations {
   /// No description provided for @einvoiceSimulator.
   ///
   /// In en, this message translates to:
-  /// **'Test mode — IRNs come from the built-in simulator until a GST provider is connected.'**
+  /// **'Test mode: IRNs come from the built-in simulator until a GST provider is connected.'**
   String get einvoiceSimulator;
 
   /// No description provided for @einvoiceErrorsEinvoiceBuyerGstinRequired.
@@ -5644,6 +7060,108 @@ abstract class AppLocalizations {
   /// **'This is a computer-generated quotation. Prices are valid until the date shown.'**
   String get printComputerGeneratedQuote;
 
+  /// No description provided for @printProforma.
+  ///
+  /// In en, this message translates to:
+  /// **'Proforma invoice'**
+  String get printProforma;
+
+  /// No description provided for @printProformaNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Proforma no.'**
+  String get printProformaNo;
+
+  /// No description provided for @printProformaDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Proforma date'**
+  String get printProformaDate;
+
+  /// No description provided for @printComputerGeneratedProforma.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a proforma invoice, not a tax invoice. The tax invoice will be issued on supply.'**
+  String get printComputerGeneratedProforma;
+
+  /// No description provided for @printDeliveryChallan.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery challan'**
+  String get printDeliveryChallan;
+
+  /// No description provided for @printApprovalMemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval memo'**
+  String get printApprovalMemo;
+
+  /// No description provided for @printCopyConsignee.
+  ///
+  /// In en, this message translates to:
+  /// **'Original for consignee'**
+  String get printCopyConsignee;
+
+  /// No description provided for @printCopyTransporter.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate for transporter'**
+  String get printCopyTransporter;
+
+  /// No description provided for @printCopyConsignor.
+  ///
+  /// In en, this message translates to:
+  /// **'Triplicate for consignor'**
+  String get printCopyConsignor;
+
+  /// No description provided for @printConsignee.
+  ///
+  /// In en, this message translates to:
+  /// **'Consignee'**
+  String get printConsignee;
+
+  /// No description provided for @printChallanNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Challan no.'**
+  String get printChallanNo;
+
+  /// No description provided for @printChallanDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Challan date'**
+  String get printChallanDate;
+
+  /// No description provided for @printInvoiceBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice by'**
+  String get printInvoiceBy;
+
+  /// No description provided for @printValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get printValue;
+
+  /// No description provided for @printNotASupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods moved for a reason other than a supply. No tax is charged on this challan.'**
+  String get printNotASupply;
+
+  /// No description provided for @printReceivedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Received by'**
+  String get printReceivedBy;
+
+  /// No description provided for @printSignatureAndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature and date'**
+  String get printSignatureAndDate;
+
   /// No description provided for @outstandingReceivablesTitle.
   ///
   /// In en, this message translates to:
@@ -5689,26 +7207,20 @@ abstract class AppLocalizations {
   /// No description provided for @outstandingD030.
   ///
   /// In en, this message translates to:
-  /// **'1–30 days'**
+  /// **'1 to 30 days'**
   String get outstandingD030;
 
   /// No description provided for @outstandingD3160.
   ///
   /// In en, this message translates to:
-  /// **'31–60 days'**
+  /// **'31 to 60 days'**
   String get outstandingD3160;
 
   /// No description provided for @outstandingD6190.
   ///
   /// In en, this message translates to:
-  /// **'61–90 days'**
+  /// **'61 to 90 days'**
   String get outstandingD6190;
-
-  /// No description provided for @outstandingD90plus.
-  ///
-  /// In en, this message translates to:
-  /// **'Over 90 days'**
-  String get outstandingD90plus;
 
   /// No description provided for @outstandingAdvance.
   ///
@@ -5733,6 +7245,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing outstanding.'**
   String get outstandingNone;
+
+  /// No description provided for @outstandingD91180.
+  ///
+  /// In en, this message translates to:
+  /// **'91 to 180 days'**
+  String get outstandingD91180;
+
+  /// No description provided for @outstandingD180plus.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 180 days'**
+  String get outstandingD180plus;
 
   /// No description provided for @returnsTitle.
   ///
@@ -5797,13 +7321,13 @@ abstract class AppLocalizations {
   /// No description provided for @returnsB2b.
   ///
   /// In en, this message translates to:
-  /// **'B2B — registered customers'**
+  /// **'B2B: registered customers'**
   String get returnsB2b;
 
   /// No description provided for @returnsB2cl.
   ///
   /// In en, this message translates to:
-  /// **'B2C large — other state, over ₹1 lakh'**
+  /// **'B2C large: other state, over ₹1 lakh'**
   String get returnsB2cl;
 
   /// No description provided for @returnsB2cs.
@@ -6031,7 +7555,7 @@ abstract class AppLocalizations {
   /// No description provided for @importExists.
   ///
   /// In en, this message translates to:
-  /// **'Already exists — skipped'**
+  /// **'Already exists: skipped'**
   String get importExists;
 
   /// No description provided for @importDone.
@@ -9490,12 +11014,6 @@ abstract class AppLocalizations {
   /// **'Bill discount (₹)'**
   String get posBillingDiscount;
 
-  /// No description provided for @posBillingServiceCharge.
-  ///
-  /// In en, this message translates to:
-  /// **'Service charge'**
-  String get posBillingServiceCharge;
-
   /// No description provided for @posBillingCustomer.
   ///
   /// In en, this message translates to:
@@ -9646,156 +11164,6 @@ abstract class AppLocalizations {
   /// **'This counter bills from its device (offline app).'**
   String get posBillingDeviceTerminal;
 
-  /// No description provided for @posTablesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tables'**
-  String get posTablesTitle;
-
-  /// No description provided for @posTablesFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Free'**
-  String get posTablesFree;
-
-  /// No description provided for @posTablesOccupied.
-  ///
-  /// In en, this message translates to:
-  /// **'Occupied'**
-  String get posTablesOccupied;
-
-  /// No description provided for @posTablesCovers.
-  ///
-  /// In en, this message translates to:
-  /// **'Guests'**
-  String get posTablesCovers;
-
-  /// No description provided for @posTablesOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Seat guests'**
-  String get posTablesOpen;
-
-  /// No description provided for @posTablesKot.
-  ///
-  /// In en, this message translates to:
-  /// **'Send to kitchen (KOT)'**
-  String get posTablesKot;
-
-  /// No description provided for @posTablesAddItems.
-  ///
-  /// In en, this message translates to:
-  /// **'Add items'**
-  String get posTablesAddItems;
-
-  /// No description provided for @posTablesBill.
-  ///
-  /// In en, this message translates to:
-  /// **'Bill the table'**
-  String get posTablesBill;
-
-  /// No description provided for @posTablesCancel.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel order'**
-  String get posTablesCancel;
-
-  /// No description provided for @posTablesKots.
-  ///
-  /// In en, this message translates to:
-  /// **'Kitchen tickets'**
-  String get posTablesKots;
-
-  /// No description provided for @posTablesNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Note'**
-  String get posTablesNote;
-
-  /// No description provided for @posTablesNoTables.
-  ///
-  /// In en, this message translates to:
-  /// **'Add tables in POS settings.'**
-  String get posTablesNoTables;
-
-  /// No description provided for @posKitchenTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Kitchen'**
-  String get posKitchenTitle;
-
-  /// No description provided for @posKitchenSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tickets waiting to be prepared and served.'**
-  String get posKitchenSubtitle;
-
-  /// No description provided for @posKitchenStatusesNew.
-  ///
-  /// In en, this message translates to:
-  /// **'New'**
-  String get posKitchenStatusesNew;
-
-  /// No description provided for @posKitchenStatusesPreparing.
-  ///
-  /// In en, this message translates to:
-  /// **'Preparing'**
-  String get posKitchenStatusesPreparing;
-
-  /// No description provided for @posKitchenStatusesReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready'**
-  String get posKitchenStatusesReady;
-
-  /// No description provided for @posKitchenStatusesServed.
-  ///
-  /// In en, this message translates to:
-  /// **'Served'**
-  String get posKitchenStatusesServed;
-
-  /// No description provided for @posKitchenStatusesCancelled.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancelled'**
-  String get posKitchenStatusesCancelled;
-
-  /// No description provided for @posKitchenStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start'**
-  String get posKitchenStart;
-
-  /// No description provided for @posKitchenReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready'**
-  String get posKitchenReady;
-
-  /// No description provided for @posKitchenServed.
-  ///
-  /// In en, this message translates to:
-  /// **'Served'**
-  String get posKitchenServed;
-
-  /// No description provided for @posKitchenEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No tickets waiting.'**
-  String get posKitchenEmpty;
-
-  /// No description provided for @posKitchenTable.
-  ///
-  /// In en, this message translates to:
-  /// **'Table {name}'**
-  String posKitchenTable(String name);
-
-  /// No description provided for @posKitchenCounter.
-  ///
-  /// In en, this message translates to:
-  /// **'Counter'**
-  String get posKitchenCounter;
-
   /// No description provided for @posBillsTitle.
   ///
   /// In en, this message translates to:
@@ -9892,30 +11260,6 @@ abstract class AppLocalizations {
   /// **'Prices include GST'**
   String get posSettingsPricesIncludeTax;
 
-  /// No description provided for @posSettingsRestaurant.
-  ///
-  /// In en, this message translates to:
-  /// **'Restaurant (tables and kitchen tickets)'**
-  String get posSettingsRestaurant;
-
-  /// No description provided for @posSettingsServiceChargePct.
-  ///
-  /// In en, this message translates to:
-  /// **'Service charge %'**
-  String get posSettingsServiceChargePct;
-
-  /// No description provided for @posSettingsServiceChargeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional for the customer (CCPA guidelines); it can be removed on each bill.'**
-  String get posSettingsServiceChargeHint;
-
-  /// No description provided for @posSettingsServiceChargeGst.
-  ///
-  /// In en, this message translates to:
-  /// **'GST on service charge %'**
-  String get posSettingsServiceChargeGst;
-
   /// No description provided for @posSettingsLoyalty.
   ///
   /// In en, this message translates to:
@@ -9988,18 +11332,6 @@ abstract class AppLocalizations {
   /// **'Add counter'**
   String get posSettingsAddTerminal;
 
-  /// No description provided for @posSettingsTables.
-  ///
-  /// In en, this message translates to:
-  /// **'Tables'**
-  String get posSettingsTables;
-
-  /// No description provided for @posSettingsTableName.
-  ///
-  /// In en, this message translates to:
-  /// **'Table'**
-  String get posSettingsTableName;
-
   /// No description provided for @posSettingsArea.
   ///
   /// In en, this message translates to:
@@ -10011,12 +11343,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Seats'**
   String get posSettingsSeats;
-
-  /// No description provided for @posSettingsAddTable.
-  ///
-  /// In en, this message translates to:
-  /// **'Add table'**
-  String get posSettingsAddTable;
 
   /// No description provided for @posSettingsSave.
   ///
@@ -10215,6 +11541,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No financial year covers today. Sync with the cloud first.'**
   String get posDeviceNoFiscalYear;
+
+  /// No description provided for @posPromoReferredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Referred by (mobile)'**
+  String get posPromoReferredBy;
+
+  /// No description provided for @posPromoReferredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They get {points} points'**
+  String posPromoReferredHint(String points);
+
+  /// No description provided for @posPromoCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon code'**
+  String get posPromoCoupon;
+
+  /// No description provided for @posPromoCouponOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{off} off'**
+  String posPromoCouponOk(String off);
+
+  /// No description provided for @posPromoCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount card'**
+  String get posPromoCard;
+
+  /// No description provided for @posPromoCardOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount card'**
+  String get posPromoCardOff;
+
+  /// No description provided for @posPromoCouponOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon {code}'**
+  String posPromoCouponOff(String code);
+
+  /// No description provided for @posPromoVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift voucher {code}'**
+  String posPromoVoucher(String code);
+
+  /// No description provided for @posPromoToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get posPromoToPay;
+
+  /// No description provided for @posPromoVoucherCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift voucher code'**
+  String get posPromoVoucherCode;
+
+  /// No description provided for @posPromoUseVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Use voucher'**
+  String get posPromoUseVoucher;
+
+  /// No description provided for @posPromoReferralPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Referral points'**
+  String get posPromoReferralPoints;
+
+  /// No description provided for @posPromoReferralPointsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a member whose referral joins and buys (0 = off)'**
+  String get posPromoReferralPointsHint;
+
+  /// No description provided for @posPromoErrorsCouponNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No such coupon, or it is switched off.'**
+  String get posPromoErrorsCouponNotFound;
+
+  /// No description provided for @posPromoErrorsCouponNotValidToday.
+  ///
+  /// In en, this message translates to:
+  /// **'This coupon is not valid today.'**
+  String get posPromoErrorsCouponNotValidToday;
+
+  /// No description provided for @posPromoErrorsCouponUsedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'This coupon has been used up.'**
+  String get posPromoErrorsCouponUsedUp;
+
+  /// No description provided for @posPromoErrorsCouponMinBill.
+  ///
+  /// In en, this message translates to:
+  /// **'The bill is below this coupon\'s minimum.'**
+  String get posPromoErrorsCouponMinBill;
+
+  /// No description provided for @posPromoErrorsCardNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No such discount card, or it is switched off.'**
+  String get posPromoErrorsCardNotFound;
+
+  /// No description provided for @posPromoErrorsCardExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This discount card has expired.'**
+  String get posPromoErrorsCardExpired;
+
+  /// No description provided for @posPromoErrorsVoucherNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No gift voucher with that code.'**
+  String get posPromoErrorsVoucherNotFound;
+
+  /// No description provided for @posPromoErrorsVoucherNotUsable.
+  ///
+  /// In en, this message translates to:
+  /// **'This gift voucher is used up or expired.'**
+  String get posPromoErrorsVoucherNotUsable;
+
+  /// No description provided for @posPromoErrorsVoucherBalanceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'The voucher does not have that much left.'**
+  String get posPromoErrorsVoucherBalanceLow;
+
+  /// No description provided for @posPromoErrorsVoucherMoreThanBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Vouchers come to more than the bill.'**
+  String get posPromoErrorsVoucherMoreThanBill;
+
+  /// No description provided for @posPromoErrorsVoucherTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'The same voucher is entered twice.'**
+  String get posPromoErrorsVoucherTwice;
+
+  /// No description provided for @posPromoErrorsOnlineOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupons, cards and gift vouchers need the online counter.'**
+  String get posPromoErrorsOnlineOnly;
 
   /// No description provided for @bankingAccountsTitle.
   ///
@@ -12718,6 +14194,18 @@ abstract class AppLocalizations {
   /// **'{name} shows a negative balance ({amount}): an entry is missing or wrong'**
   String alertsNegativeCash(String name, String amount);
 
+  /// No description provided for @alertsApprovalInvoiceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} approval memo is} other {{count} approval memos are}} near the six-month invoicing limit'**
+  String alertsApprovalInvoiceDue(num count);
+
+  /// No description provided for @alertsApprovalsOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} approval memo has} other {{count} approval memos have}} had goods out for over 30 days'**
+  String alertsApprovalsOut(num count);
+
   /// No description provided for @checksTitle.
   ///
   /// In en, this message translates to:
@@ -13471,6 +14959,900 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a stage.'**
   String get crmErrorsInvalidStage;
+
+  /// No description provided for @priceListsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price lists'**
+  String get priceListsTitle;
+
+  /// No description provided for @priceListsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wholesale, distributor or retailer rates. A customer on a list gets its rates on new orders and invoices.'**
+  String get priceListsSubtitle;
+
+  /// No description provided for @priceListsOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Price list'**
+  String get priceListsOne;
+
+  /// No description provided for @priceListsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None (sale rate)'**
+  String get priceListsNone;
+
+  /// No description provided for @priceListsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New price list'**
+  String get priceListsNew;
+
+  /// No description provided for @priceListsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get priceListsName;
+
+  /// No description provided for @priceListsDiscountPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount off sale rate (%)'**
+  String get priceListsDiscountPct;
+
+  /// No description provided for @priceListsDiscountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to every item without a fixed rate'**
+  String get priceListsDiscountHint;
+
+  /// No description provided for @priceListsFixedRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed rates'**
+  String get priceListsFixedRates;
+
+  /// No description provided for @priceListsCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get priceListsCustomers;
+
+  /// No description provided for @priceListsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No price lists yet.'**
+  String get priceListsEmpty;
+
+  /// No description provided for @priceListsAddRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a fixed rate'**
+  String get priceListsAddRate;
+
+  /// No description provided for @priceListsErrorsPriceListNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'A price list with this name already exists.'**
+  String get priceListsErrorsPriceListNameTaken;
+
+  /// No description provided for @priceListsErrorsDuplicateItem.
+  ///
+  /// In en, this message translates to:
+  /// **'An item is listed twice.'**
+  String get priceListsErrorsDuplicateItem;
+
+  /// No description provided for @agentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Brokers and agents'**
+  String get agentsTitle;
+
+  /// No description provided for @agentsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission on money received from the customers each agent brought. Goods returned take it back.'**
+  String get agentsSubtitle;
+
+  /// No description provided for @agentsIsAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Broker or agent (earns commission)'**
+  String get agentsIsAgent;
+
+  /// No description provided for @agentsCommissionPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission (%)'**
+  String get agentsCommissionPct;
+
+  /// No description provided for @agentsCommissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the taxable value, as the customer pays'**
+  String get agentsCommissionHint;
+
+  /// No description provided for @agentsAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get agentsAgent;
+
+  /// No description provided for @agentsNoAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'No agent'**
+  String get agentsNoAgent;
+
+  /// No description provided for @agentsSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesman'**
+  String get agentsSalesman;
+
+  /// No description provided for @agentsNoSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'No salesman'**
+  String get agentsNoSalesman;
+
+  /// No description provided for @agentsEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned'**
+  String get agentsEarned;
+
+  /// No description provided for @agentsBilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed'**
+  String get agentsBilled;
+
+  /// No description provided for @agentsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get agentsDue;
+
+  /// No description provided for @agentsInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get agentsInvoice;
+
+  /// No description provided for @agentsBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxable value'**
+  String get agentsBase;
+
+  /// No description provided for @agentsReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get agentsReceived;
+
+  /// No description provided for @agentsNoInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'No invoices yet.'**
+  String get agentsNoInvoices;
+
+  /// No description provided for @agentsMakeBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Make brokerage bill'**
+  String get agentsMakeBill;
+
+  /// No description provided for @agentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No agents yet. Mark a ledger as a broker or agent in the chart of accounts.'**
+  String get agentsEmpty;
+
+  /// No description provided for @agentsBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Brokerage bills'**
+  String get agentsBills;
+
+  /// No description provided for @agentsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get agentsNumber;
+
+  /// No description provided for @agentsCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission'**
+  String get agentsCommission;
+
+  /// No description provided for @agentsTds.
+  ///
+  /// In en, this message translates to:
+  /// **'TDS'**
+  String get agentsTds;
+
+  /// No description provided for @agentsNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net payable'**
+  String get agentsNet;
+
+  /// No description provided for @agentsNoBills.
+  ///
+  /// In en, this message translates to:
+  /// **'No brokerage bills yet.'**
+  String get agentsNoBills;
+
+  /// No description provided for @agentsBillFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill {name} for the {amount} of commission due.'**
+  String agentsBillFor(String name, String amount);
+
+  /// No description provided for @agentsTdsRate.
+  ///
+  /// In en, this message translates to:
+  /// **'TDS rate (%)'**
+  String get agentsTdsRate;
+
+  /// No description provided for @agentsTdsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank: 2% under 194H once the year\'s commission passes ₹20,000'**
+  String get agentsTdsHint;
+
+  /// No description provided for @agentsPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post bill'**
+  String get agentsPost;
+
+  /// No description provided for @agentsCancelBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel bill'**
+  String get agentsCancelBill;
+
+  /// No description provided for @agentsErrorsNothingToBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is due to this agent on that date.'**
+  String get agentsErrorsNothingToBill;
+
+  /// No description provided for @agentsErrorsNotAnAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a ledger marked as a broker or agent.'**
+  String get agentsErrorsNotAnAgent;
+
+  /// No description provided for @targetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesman targets'**
+  String get targetsTitle;
+
+  /// No description provided for @targetsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly targets with commission slabs, against each salesman\'s invoiced sales less returns.'**
+  String get targetsSubtitle;
+
+  /// No description provided for @targetsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get targetsPrevious;
+
+  /// No description provided for @targetsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get targetsNext;
+
+  /// No description provided for @targetsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Set targets'**
+  String get targetsEdit;
+
+  /// No description provided for @targetsChooseSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose salesman'**
+  String get targetsChooseSalesman;
+
+  /// No description provided for @targetsTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get targetsTarget;
+
+  /// No description provided for @targetsSlabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Slabs'**
+  String get targetsSlabs;
+
+  /// No description provided for @targetsSlabsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Slabs are percent of target reached : commission percent. For example 0:1, 100:2 pays 1% below target and 2% at or above it.'**
+  String get targetsSlabsHint;
+
+  /// No description provided for @targetsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add salesman'**
+  String get targetsAdd;
+
+  /// No description provided for @targetsCopyLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy last month'**
+  String get targetsCopyLast;
+
+  /// No description provided for @targetsAchieved.
+  ///
+  /// In en, this message translates to:
+  /// **'Achieved'**
+  String get targetsAchieved;
+
+  /// No description provided for @targetsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Of target'**
+  String get targetsProgress;
+
+  /// No description provided for @targetsRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get targetsRate;
+
+  /// No description provided for @targetsInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one {{n} invoice} other {{n} invoices}}'**
+  String targetsInvoices(num n);
+
+  /// No description provided for @targetsReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'returns {amount}'**
+  String targetsReturns(String amount);
+
+  /// No description provided for @targetsNoTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'No target'**
+  String get targetsNoTarget;
+
+  /// No description provided for @targetsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No targets or salesman sales this month.'**
+  String get targetsEmpty;
+
+  /// No description provided for @targetsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales are the taxable value of invoices tagged with the salesman, less credit notes issued in the month on those invoices.'**
+  String get targetsNote;
+
+  /// No description provided for @targetsErrorsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Each row needs a salesman, a target in rupees and slabs written like 0:1, 100:2.'**
+  String get targetsErrorsInvalid;
+
+  /// No description provided for @targetsErrorsDuplicateSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'A salesman is listed twice.'**
+  String get targetsErrorsDuplicateSalesman;
+
+  /// No description provided for @targetsErrorsDuplicateSlab.
+  ///
+  /// In en, this message translates to:
+  /// **'Two slabs start at the same percent.'**
+  String get targetsErrorsDuplicateSlab;
+
+  /// No description provided for @targetsErrorsUnknownEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a salesman from your employees.'**
+  String get targetsErrorsUnknownEmployee;
+
+  /// No description provided for @schemesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Schemes and offers'**
+  String get schemesTitle;
+
+  /// No description provided for @schemesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers the counter applies on its own: percent off, amount off, buy X get Y, slabs and combos.'**
+  String get schemesSubtitle;
+
+  /// No description provided for @schemesNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New scheme'**
+  String get schemesNew;
+
+  /// No description provided for @schemesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get schemesName;
+
+  /// No description provided for @schemesOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer'**
+  String get schemesOffer;
+
+  /// No description provided for @schemesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get schemesOn;
+
+  /// No description provided for @schemesDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get schemesDates;
+
+  /// No description provided for @schemesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'switched off'**
+  String get schemesOff;
+
+  /// No description provided for @schemesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No schemes yet.'**
+  String get schemesEmpty;
+
+  /// No description provided for @schemesRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Each line gets one scheme at most, and the bill gets the mix of schemes that saves the customer most. A line with its own discount takes no scheme.'**
+  String get schemesRules;
+
+  /// No description provided for @schemesEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get schemesEverything;
+
+  /// No description provided for @schemesAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get schemesAlways;
+
+  /// No description provided for @schemesNow.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get schemesNow;
+
+  /// No description provided for @schemesNoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'no end date'**
+  String get schemesNoEnd;
+
+  /// No description provided for @schemesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String schemesRange(String from, String to);
+
+  /// No description provided for @schemesKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get schemesKind;
+
+  /// No description provided for @schemesStartsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get schemesStartsOn;
+
+  /// No description provided for @schemesEndsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get schemesEndsOn;
+
+  /// No description provided for @schemesPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount (%)'**
+  String get schemesPct;
+
+  /// No description provided for @schemesOffPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount on the extra pieces (%)'**
+  String get schemesOffPct;
+
+  /// No description provided for @schemesOffPctHint.
+  ///
+  /// In en, this message translates to:
+  /// **'100 makes them free'**
+  String get schemesOffPctHint;
+
+  /// No description provided for @schemesAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount off (₹)'**
+  String get schemesAmount;
+
+  /// No description provided for @schemesMinValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum on these items (₹)'**
+  String get schemesMinValue;
+
+  /// No description provided for @schemesBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy'**
+  String get schemesBuy;
+
+  /// No description provided for @schemesGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get'**
+  String get schemesGet;
+
+  /// No description provided for @schemesSlabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Slabs'**
+  String get schemesSlabs;
+
+  /// No description provided for @schemesQtySlabsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces : percent off, e.g. 3:10, 5:20'**
+  String get schemesQtySlabsHint;
+
+  /// No description provided for @schemesValueSlabsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rupees : percent off, e.g. 2000:5, 5000:10'**
+  String get schemesValueSlabsHint;
+
+  /// No description provided for @schemesComboPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo price (₹)'**
+  String get schemesComboPrice;
+
+  /// No description provided for @schemesComboItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items in the combo'**
+  String get schemesComboItems;
+
+  /// No description provided for @schemesItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get schemesItem;
+
+  /// No description provided for @schemesQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get schemesQty;
+
+  /// No description provided for @schemesAddItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get schemesAddItem;
+
+  /// No description provided for @schemesAddStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add style'**
+  String get schemesAddStyle;
+
+  /// No description provided for @schemesScopeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave all of these empty to cover every item; otherwise an item matching any of them counts.'**
+  String get schemesScopeHint;
+
+  /// No description provided for @schemesBrands.
+  ///
+  /// In en, this message translates to:
+  /// **'Brands'**
+  String get schemesBrands;
+
+  /// No description provided for @schemesCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get schemesCategories;
+
+  /// No description provided for @schemesStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles'**
+  String get schemesStyles;
+
+  /// No description provided for @schemesItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get schemesItems;
+
+  /// No description provided for @schemesCommaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate with commas'**
+  String get schemesCommaHint;
+
+  /// No description provided for @schemesActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched on'**
+  String get schemesActive;
+
+  /// No description provided for @schemesKindsPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent off'**
+  String get schemesKindsPercent;
+
+  /// No description provided for @schemesKindsAmountOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount off'**
+  String get schemesKindsAmountOff;
+
+  /// No description provided for @schemesKindsQtySlab.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity slabs'**
+  String get schemesKindsQtySlab;
+
+  /// No description provided for @schemesKindsValueSlab.
+  ///
+  /// In en, this message translates to:
+  /// **'Value slabs'**
+  String get schemesKindsValueSlab;
+
+  /// No description provided for @schemesKindsBuyGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy X get Y'**
+  String get schemesKindsBuyGet;
+
+  /// No description provided for @schemesKindsCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo or hamper'**
+  String get schemesKindsCombo;
+
+  /// No description provided for @schemesKindHintPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Same percent off every covered item'**
+  String get schemesKindHintPercent;
+
+  /// No description provided for @schemesKindHintAmountOff.
+  ///
+  /// In en, this message translates to:
+  /// **'A fixed amount off, spread by value'**
+  String get schemesKindHintAmountOff;
+
+  /// No description provided for @schemesKindHintQtySlab.
+  ///
+  /// In en, this message translates to:
+  /// **'More pieces, bigger percent'**
+  String get schemesKindHintQtySlab;
+
+  /// No description provided for @schemesKindHintValueSlab.
+  ///
+  /// In en, this message translates to:
+  /// **'Bigger bill, bigger percent'**
+  String get schemesKindHintValueSlab;
+
+  /// No description provided for @schemesKindHintBuyGet.
+  ///
+  /// In en, this message translates to:
+  /// **'The cheapest of each group are free or discounted'**
+  String get schemesKindHintBuyGet;
+
+  /// No description provided for @schemesKindHintCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'A set of items at one price'**
+  String get schemesKindHintCombo;
+
+  /// No description provided for @schemesSumPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% off'**
+  String schemesSumPercent(String pct);
+
+  /// No description provided for @schemesSumMin.
+  ///
+  /// In en, this message translates to:
+  /// **'on {amount} or more'**
+  String schemesSumMin(String amount);
+
+  /// No description provided for @schemesSumAmountOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} off'**
+  String schemesSumAmountOff(String amount);
+
+  /// No description provided for @schemesSumQtySlab.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}+ pcs {pct}%'**
+  String schemesSumQtySlab(String from, String pct);
+
+  /// No description provided for @schemesSumValueSlab.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}+ {pct}%'**
+  String schemesSumValueSlab(String from, String pct);
+
+  /// No description provided for @schemesSumBuyGetFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy {buy} get {get} free'**
+  String schemesSumBuyGetFree(String buy, String get);
+
+  /// No description provided for @schemesSumBuyGetOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy {buy} get {get} at {pct}% off'**
+  String schemesSumBuyGetOff(String buy, String get, String pct);
+
+  /// No description provided for @schemesSumCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} items for {price}'**
+  String schemesSumCombo(String n, String price);
+
+  /// No description provided for @schemesErrorsSchemeIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in what this type of scheme needs.'**
+  String get schemesErrorsSchemeIncomplete;
+
+  /// No description provided for @schemesErrorsSchemeNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'A scheme with this name already exists.'**
+  String get schemesErrorsSchemeNameTaken;
+
+  /// No description provided for @schemesErrorsEndsBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end date is before the start date.'**
+  String get schemesErrorsEndsBeforeStart;
+
+  /// No description provided for @schemesErrorsDuplicateSlab.
+  ///
+  /// In en, this message translates to:
+  /// **'Two slabs start at the same point.'**
+  String get schemesErrorsDuplicateSlab;
+
+  /// No description provided for @schemesErrorsUnknownItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose items from your list.'**
+  String get schemesErrorsUnknownItem;
+
+  /// No description provided for @schemesErrorsUnknownStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose styles from your list.'**
+  String get schemesErrorsUnknownStyle;
+
+  /// No description provided for @schemesErrorsSlabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Write slabs like 3:10, 5:20.'**
+  String get schemesErrorsSlabs;
+
+  /// No description provided for @schemesErrorsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts and percents must be numbers.'**
+  String get schemesErrorsNumber;
+
+  /// No description provided for @interestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest on overdue'**
+  String get interestTitle;
+
+  /// No description provided for @interestSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple interest on each bill for the days it is past due, at the customer\'s rate.'**
+  String get interestSubtitle;
+
+  /// No description provided for @interestPartyRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers with an interest rate set.'**
+  String get interestPartyRates;
+
+  /// No description provided for @interestUsingRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers without their own rate are worked out at {rate}%.'**
+  String interestUsingRate(String rate);
+
+  /// No description provided for @interestPartyRatesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only customers with a rate'**
+  String get interestPartyRatesOnly;
+
+  /// No description provided for @interestTryRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Work out everyone at {rate}%'**
+  String interestTryRate(String rate);
+
+  /// No description provided for @interestRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get interestRate;
+
+  /// No description provided for @interestOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get interestOverdue;
+
+  /// No description provided for @interestInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest'**
+  String get interestInterest;
+
+  /// No description provided for @interestDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'due {date}'**
+  String interestDueOn(String date);
+
+  /// No description provided for @interestNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No overdue bills to charge interest on.'**
+  String get interestNone;
+
+  /// No description provided for @interestGstNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest charged for late payment is part of the value of the supply (CGST Act s. 15(2)(d)); bill it with GST at the rate of the goods.'**
+  String get interestGstNote;
 }
 
 class _AppLocalizationsDelegate

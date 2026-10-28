@@ -170,33 +170,15 @@ export async function getBom(tx: Tx, id: string) {
   };
 }
 
-// ---- recipe items sold -------------------------------------------------------------------------------
+// ---- goods sold ---------------------------------------------------------------------------------------
 
-/**
- * Stock movements for goods sold. An item marked "recipe on sale" (a dish, a made-to-order item)
- * isn't stocked itself: its default BOM's ingredients leave stock instead, going through any
- * ingredient that is itself a recipe item.
- */
+/** Stock movements for goods sold: each goods line leaves its warehouse (services move nothing). */
 export async function saleMoves(tx: Tx, companyId: string, lines: { itemId: string; qty: string; warehouseId: string; batchNo?: string | undefined }[], date: string): Promise<Move[]> {
   if (!lines.length) return [];
-  const its = await tx.select().from(tables.items).where(eq(tables.items.companyId, companyId));
-  const byId = new Map(its.map((i) => [i.id, i]));
-  const needsBom = lines.some((l) => byId.get(l.itemId)?.recipeOnSale);
-  const boms = needsBom ? await defaultBoms(tx, companyId) : {};
-  const moves: Move[] = [];
-  const add = (itemId: string, qty: string, warehouseId: string, depth: number, batchNo?: string) => {
-    const it = byId.get(itemId);
-    if (!it || it.kind !== "goods") return;
-    if (it.recipeOnSale) {
-      if (depth > 10) throw badRequest("bom_cycle");
-      if (!boms[itemId]) throw badRequest("recipe_missing");
-      for (const c of explodeBom(boms, itemId, qty)) add(c.itemId, c.qty, warehouseId, depth + 1);
-      return;
-    }
-    moves.push({ itemId, warehouseId, date, qtyOut: q4(qty), batchNo });
-  };
-  for (const l of lines) add(l.itemId, l.qty, l.warehouseId, 0, l.batchNo);
-  return moves;
+  const its = await tx.select({ id: tables.items.id, kind: tables.items.kind }).from(tables.items)
+    .where(and(eq(tables.items.companyId, companyId), inArray(tables.items.id, [...new Set(lines.map((l) => l.itemId))])));
+  const goods = new Set(its.filter((i) => i.kind === "goods").map((i) => i.id));
+  return lines.filter((l) => goods.has(l.itemId)).map((l) => ({ itemId: l.itemId, warehouseId: l.warehouseId, date, qtyOut: q4(l.qty), batchNo: l.batchNo }));
 }
 
 // ---- production orders ---------------------------------------------------------------------------------
@@ -383,11 +365,9 @@ export async function runMrp(tx: Tx, today: string, companyId?: string) {
       ...(it.reorderLevel ? { safetyStock: it.reorderLevel } : {}), ...(it.reorderQty ? { minOrderQty: it.reorderQty } : {}), leadTimeDays: it.leadTimeDays,
     };
   }
-  // Recipe items sold from ingredients aren't made ahead or stocked.
-  const planBoms = Object.fromEntries(Object.entries(boms).filter(([id]) => !items.find((i) => i.id === id)?.recipeOnSale));
   const demands = soLines.map((l) => ({ itemId: l.item_id, qty: l.open, dueDate: l.due < today ? today : l.due }));
   let planned;
-  try { planned = planMrp(mrpItems, planBoms, demands, today); } catch (e) { bomErr(e); }
+  try { planned = planMrp(mrpItems, boms, demands, today); } catch (e) { bomErr(e); }
   return planned!.map((p) => {
     const it = items.find((i) => i.id === p.itemId);
     const sup = lastSuppliers.find((s) => s.item_id === p.itemId);

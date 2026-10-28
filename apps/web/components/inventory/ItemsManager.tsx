@@ -12,7 +12,7 @@ import type { ItemOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 type Uom = { id: string; code: string; name: string; nameHi: string | null };
-export type Item = ItemOption & { uomId: string; sku: string | null; barcode: string | null; saleRate: string; mrp: string | null; reorderLevel: string | null; reorderQty: string | null; recipeOnSale?: boolean; leadTimeDays?: number };
+export type Item = ItemOption & { uomId: string; sku: string | null; barcode: string | null; saleRate: string; mrp: string | null; reorderLevel: string | null; reorderQty: string | null; leadTimeDays?: number };
 
 export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[]; uoms: Uom[]; canCreate: boolean; canEdit: boolean }) {
   const t = useTranslations();
@@ -94,7 +94,7 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
       name: s("name"), nameHi: opt("nameHi"), sku: opt("sku"), barcode: opt("barcode"), hsn: opt("hsn"), gstRate: slab ? "5" : s("gstRate"), uomId: s("uomId"),
       gstSlab: slab || null, slabPieces: slab ? Math.max(1, Number(f.get("slabPieces") || 1)) : 1,
       purchaseRate: s("purchaseRate") || "0", saleRate: s("saleRate") || "0", mrp: opt("mrp"),
-      reorderLevel: opt("reorderLevel"), reorderQty: opt("reorderQty"), trackBatches: f.get("trackBatches") === "on", recipeOnSale: f.get("recipeOnSale") === "on", leadTimeDays: Number(f.get("leadTimeDays") || 0),
+      reorderLevel: opt("reorderLevel"), reorderQty: opt("reorderQty"), trackBatches: f.get("trackBatches") === "on", leadTimeDays: Number(f.get("leadTimeDays") || 0),
       ...(item ? { archived: f.get("archived") === "on" } : { kind }),
     };
     setError(null);
@@ -182,9 +182,6 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
         <div className="flex flex-wrap items-center gap-4 md:col-span-2 xl:col-span-4">
           {kind === "goods" ? (
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="trackBatches" defaultChecked={item?.trackBatches} className="size-4 accent-[var(--primary)]" />{t("items.trackBatches")}</label>
-          ) : null}
-          {kind === "goods" ? (
-            <label className="flex items-center gap-2 text-sm" title={t("items.recipeOnSaleHint")}><input type="checkbox" name="recipeOnSale" defaultChecked={item?.recipeOnSale} className="size-4 accent-[var(--primary)]" />{t("items.recipeOnSale")}</label>
           ) : null}
           {item ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="archived" defaultChecked={item.archived} className="size-4 accent-[var(--primary)]" />{t("common.archived")}</label> : null}
         </div>

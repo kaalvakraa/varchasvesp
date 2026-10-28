@@ -5,7 +5,7 @@ import { serverApi } from "@/lib/server-api";
 
 interface Receipt {
   id: string; number: string; date: string; createdAt: string; status: string; customerPhone: string | null; customerName: string | null;
-  taxable: string; cgst: string; sgst: string; cess: string; discount: string; serviceCharge: string; roundOff: string; total: string; change: string;
+  taxable: string; cgst: string; sgst: string; cess: string; discount: string; roundOff: string; total: string; change: string;
   payments: { mode: string; amount: string; reference?: string }[];
   taxByRate: { rate: string; taxable: string; cgst: string; sgst: string; cess: string }[];
   loyaltyEarned: number; loyaltyRedeemed: number; loyaltyBalance: number | null;
@@ -52,7 +52,6 @@ export default async function ReceiptPrint({ params }: { params: Promise<{ id: s
       ))}
       {line}
       {Number(r.discount) ? row(t("pos.billing.discount"), `-${m(r.discount)}`) : null}
-      {Number(r.serviceCharge) ? row(t("pos.billing.serviceCharge"), m(r.serviceCharge)) : null}
       {Number(r.roundOff) ? row(t("pos.billing.roundOff"), r.roundOff) : null}
       {row(t("pos.billing.total"), `₹ ${m(r.total)}`, true)}
       {r.payments.map((p, i) => <div key={i}>{row(`${t(`pos.billing.modes.${p.mode}`)}${p.reference ? ` ${p.reference}` : ""}`, m(p.amount))}</div>)}

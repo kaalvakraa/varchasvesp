@@ -22,7 +22,7 @@ const SignupBody = z.object({
   businessName: z.string().trim().min(2).max(150),
   stateCode: z.string().refine(isValidStateCode, "invalid_state"),
   gstin: z.string().trim().max(15).optional().transform((v) => (v ? v : undefined)),
-  industry: z.enum(["general", "trading", "restaurant", "manufacturing", "retail", "services"]).optional(),
+  industry: z.enum(["general", "apparel", "trading", "manufacturing", "retail", "services"]).optional(),
   locale: Locale.optional(),
 });
 

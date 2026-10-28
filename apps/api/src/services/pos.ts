@@ -29,13 +29,13 @@ async function accounts(tx: Tx, company: Company) {
   return Object.fromEntries(rows.map((r) => [r.key!, r.id])) as Record<string, string>;
 }
 
-// ---- settings, terminals, tables -----------------------------------------------------------------------
+// ---- settings and terminals ---------------------------------------------------------------------------
 
 export async function posSettings(tx: Tx, companyId: string) {
   const [s] = await tx.select().from(tables.posSettings).where(eq(tables.posSettings.companyId, companyId));
   return s ?? {
-    companyId, pricesIncludeTax: true, serviceChargePct: "0.00", serviceChargeGstRate: "5.00", restaurant: false, loyaltyEnabled: false,
-    loyaltyPointsPer100: 1, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", receiptFooter: null,
+    companyId, pricesIncludeTax: true, loyaltyEnabled: false,
+    loyaltyPointsPer100: 1, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", referralPoints: 0, receiptFooter: null,
   };
 }
 
@@ -83,31 +83,6 @@ export async function saveTerminal(tx: Tx, actor: Actor, input: { name: string; 
   }).returning();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "pos_terminal", entityId: row!.id, after: { code: row!.code, name: input.name }, ip: actor.ip });
   return row!;
-}
-
-export async function listTables(tx: Tx, companyId?: string) {
-  const company = await resolveCompany(tx, companyId);
-  const rows = await tx.select().from(tables.posTables).where(and(eq(tables.posTables.companyId, company.id), eq(tables.posTables.archived, false))).orderBy(asc(tables.posTables.area), asc(tables.posTables.name));
-  const open = await tx.select().from(tables.posOrders).where(and(eq(tables.posOrders.companyId, company.id), eq(tables.posOrders.status, "open")));
-  const items = await tx.select({ id: tables.items.id, rate: tables.items.saleRate }).from(tables.items).where(eq(tables.items.companyId, company.id));
-  const out = [];
-  for (const t of rows) {
-    const o = open.find((x) => x.tableId === t.id);
-    let amount = dec(0);
-    if (o) for (const l of await orderLines(tx, o.id)) amount = amount.plus(dec(l.qty).times(items.find((i) => i.id === l.itemId)?.rate ?? 0));
-    out.push({ ...t, order: o ? { id: o.id, covers: o.covers, openedAt: o.openedAt, amount: money(amount) } : null });
-  }
-  return out;
-}
-
-export async function saveTable(tx: Tx, actor: Actor, input: { name: string; area?: string | undefined; seats?: number | undefined; archived?: boolean | undefined }, id?: string) {
-  const company = await resolveCompany(tx);
-  const values = { name: input.name, area: input.area ?? null, seats: input.seats ?? 4, archived: !!input.archived };
-  const [row] = id
-    ? await tx.update(tables.posTables).set(values).where(and(eq(tables.posTables.id, id), eq(tables.posTables.companyId, company.id))).returning()
-    : await tx.insert(tables.posTables).values({ tenantId: actor.tenantId, companyId: company.id, ...values }).returning();
-  if (!row) throw notFound();
-  return row;
 }
 
 // ---- sessions ---------------------------------------------------------------------------------------------
@@ -181,9 +156,9 @@ export async function getSession(tx: Tx, id: string) {
 // ---- bills ------------------------------------------------------------------------------------------------
 
 export interface BillInput {
-  id?: string | undefined; terminalId: string; sessionId?: string | undefined; orderId?: string | undefined; date?: string | undefined;
+  id?: string | undefined; terminalId: string; sessionId?: string | undefined; date?: string | undefined;
   lines: { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined }[];
-  billDiscount?: string | undefined; serviceCharge?: boolean | undefined; redeemPoints?: number | undefined;
+  billDiscount?: string | undefined; redeemPoints?: number | undefined;
   customerPhone?: string | undefined; customerName?: string | undefined; customerAccountId?: string | undefined;
   payments: PosPayment[];
   /** Schemes a device already took off its lines (the server applies schemes only to lines without a discount). */
@@ -233,10 +208,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   const offers = applySchemes(lines.map((l) => ({ itemId: l.it.id, qty: l.qty, price: l.price, discount: l.discount })), await resolvedSchemes(tx, company.id), date);
   lines.forEach((l, i) => { if (dec(offers.discounts[i]!).gt(0)) l.discount = offers.discounts[i]!; });
   const schemesApplied = [...(input.schemes ?? []).map((s) => ({ schemeId: s.schemeId, name: s.name, discount: money(s.discount) })), ...offers.applied];
-  const opts = {
-    inclusive: settings.pricesIncludeTax, billDiscount: input.billDiscount ?? "0", date,
-    serviceChargePct: input.serviceCharge === false ? "0" : settings.serviceChargePct, serviceChargeGstRate: settings.serviceChargeGstRate,
-  };
+  const opts = { inclusive: settings.pricesIncludeTax, billDiscount: input.billDiscount ?? "0", date };
   const priced = lines.map((l) => ({ qty: l.qty, price: l.price, gstRate: l.gstRate, cessRate: l.cessRate, discount: l.discount, gstSlab: l.it.gstSlab, slabPieces: l.it.slabPieces }));
 
   // Discount card, then coupon: price reductions on the bill (after schemes and any bill discount).
@@ -248,7 +220,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     let pre;
     try { pre = posBill(priced, opts); } catch (e) { posError(e); }
     let off;
-    try { off = promoDiscounts(dec(pre!.total).minus(pre!.serviceCharge.total), card ? { pct: card.pct } : null, coupon ? couponRule(coupon) : null); } catch (e) { throw badRequest((e as Error).message); }
+    try { off = promoDiscounts(pre!.total, card ? { pct: card.pct } : null, coupon ? couponRule(coupon) : null); } catch (e) { throw badRequest((e as Error).message); }
     opts.billDiscount = money(dec(opts.billDiscount).plus(off.card).plus(off.coupon));
     if (card) promos.card = { id: card.id, number: card.number, discount: off.card };
     if (coupon) promos.coupon = { id: coupon.id, code: coupon.code, discount: off.coupon };
@@ -330,9 +302,9 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
 
   const earned = member ? loyaltyEarned(dec(b.total).minus(pay!.credit).minus(gvTotal), rule) : 0;
   const [row] = await tx.insert(tables.posBills).values({
-    ...(input.id ? { id: input.id } : {}), tenantId: actor.tenantId, companyId: company.id, terminalId: t.id, sessionId, orderId: input.orderId ?? null, number, date,
+    ...(input.id ? { id: input.id } : {}), tenantId: actor.tenantId, companyId: company.id, terminalId: t.id, sessionId, number, date,
     customerPhone: input.customerPhone ?? null, customerName: input.customerName ?? null, customerAccountId: input.customerAccountId ?? null,
-    pricesIncludeTax: settings.pricesIncludeTax, taxable: b.taxable, cgst: b.cgst, sgst: b.sgst, cess: b.cess, discount: b.discount, serviceCharge: b.serviceCharge.taxable,
+    pricesIncludeTax: settings.pricesIncludeTax, taxable: b.taxable, cgst: b.cgst, sgst: b.sgst, cess: b.cess, discount: b.discount,
     roundOff: b.roundOff, total: b.total, payments: input.payments.map((p) => ({ mode: p.mode, amount: money(p.amount), ...(p.reference ? { reference: p.reference } : {}) })),
     change: pay!.change, taxByRate: b.taxByRate, schemes: schemesApplied, promos, loyaltyEarned: earned, loyaltyRedeemed: redeem, voucherId: voucher.id,
     source: t.deviceId ? "device" : "web", mismatch, createdBy: actor.userId,
@@ -349,7 +321,6 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     await tx.update(tables.loyaltyMembers).set({ points: member.points - redeem + earned, lifetimePoints: member.lifetimePoints + earned, ...(input.customerName && !member.name ? { name: input.customerName } : {}) })
       .where(eq(tables.loyaltyMembers.id, member.id));
   }
-  if (input.orderId) await tx.update(tables.posOrders).set({ status: "billed", billId: row!.id }).where(eq(tables.posOrders.id, input.orderId));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "pos_bill", entityId: row!.id, after: { number, total: b.total, ...(mismatch ? { mismatch } : {}) }, ip: actor.ip });
   return { bill: row!, warnings: warnings.map((w) => ({ code: "negative_stock", detail: w.itemId })), replayed: false };
 }
@@ -373,7 +344,6 @@ export async function voidBill(tx: Tx, actor: Actor, id: string, reason: string)
       points: sql`${tables.loyaltyMembers.points} - ${b.loyaltyEarned} + ${b.loyaltyRedeemed}`, lifetimePoints: sql`${tables.loyaltyMembers.lifetimePoints} - ${b.loyaltyEarned}`,
     }).where(and(eq(tables.loyaltyMembers.companyId, b.companyId), eq(tables.loyaltyMembers.phone, b.customerPhone)));
   }
-  if (b.orderId) await tx.update(tables.posOrders).set({ status: "open", billId: null }).where(eq(tables.posOrders.id, b.orderId));
   await tx.update(tables.posBills).set({ status: "void", voidReason: reason }).where(eq(tables.posBills.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "pos_bill", entityId: id, after: { reason }, ip: actor.ip });
 }
@@ -434,99 +404,6 @@ export async function dailySummary(tx: Tx, date: string, terminalId?: string, co
     topItems: [...top].map((t) => ({ name: t.name, qty: dec(t.qty).toString(), amount: money(t.amount) })),
   };
 }
-
-// ---- restaurant: table orders and KOTs -------------------------------------------------------------
-
-export async function openOrder(tx: Tx, actor: Actor, input: { terminalId: string; tableId?: string | undefined; covers?: number | undefined }) {
-  const t = await loadTerminal(tx, input.terminalId);
-  if (input.tableId) {
-    const [table] = await tx.select().from(tables.posTables).where(eq(tables.posTables.id, input.tableId));
-    if (!table || table.companyId !== t.companyId) throw badRequest("unknown_table");
-    const [busy] = await tx.select({ id: tables.posOrders.id }).from(tables.posOrders).where(and(eq(tables.posOrders.tableId, input.tableId), eq(tables.posOrders.status, "open")));
-    if (busy) throw conflict("table_occupied");
-  }
-  const [o] = await tx.insert(tables.posOrders).values({ tenantId: actor.tenantId, companyId: t.companyId, tableId: input.tableId ?? null, terminalId: t.id, covers: input.covers ?? 1, openedBy: actor.userId }).returning();
-  return o!;
-}
-
-async function loadOpenOrder(tx: Tx, id: string) {
-  const [o] = await tx.select().from(tables.posOrders).where(eq(tables.posOrders.id, id)).for("update");
-  if (!o) throw notFound();
-  if (o.status !== "open") throw conflict("order_not_open");
-  return o;
-}
-
-/** A kitchen order ticket: numbered from 1 each day. */
-export async function addKot(tx: Tx, actor: Actor, orderId: string, lines: { itemId: string; qty: string; note?: string | undefined }[]) {
-  const o = await loadOpenOrder(tx, orderId);
-  if (!lines.length) throw badRequest("no_lines");
-  const its = await tx.select().from(tables.items).where(inArray(tables.items.id, [...new Set(lines.map((l) => l.itemId))]));
-  const [{ n }] = (await tx.execute<{ n: number }>(sql`
-    select coalesce(max(k.number), 0)::int as n from kots k join pos_orders o on o.id = k.order_id
-    where o.company_id = ${o.companyId} and k.created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'`)) as unknown as [{ n: number }];
-  const [k] = await tx.insert(tables.kots).values({
-    tenantId: actor.tenantId, orderId, number: n + 1, createdBy: actor.userId,
-    lines: lines.map((l) => {
-      const it = its.find((i) => i.id === l.itemId);
-      if (!it || it.companyId !== o.companyId) throw badRequest("unknown_item");
-      if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
-      return { itemId: it.id, name: it.name, qty: dec(l.qty).toString(), ...(l.note ? { note: l.note } : {}) };
-    }),
-  }).returning();
-  return k!;
-}
-
-export async function setKotStatus(tx: Tx, id: string, status: "preparing" | "ready" | "served" | "cancelled") {
-  const [k] = await tx.select().from(tables.kots).where(eq(tables.kots.id, id)).for("update");
-  if (!k) throw notFound();
-  if (k.status === "cancelled") throw conflict("kot_cancelled");
-  if (status === "cancelled" && k.status === "served") throw conflict("kot_served");
-  await tx.update(tables.kots).set({ status }).where(eq(tables.kots.id, id));
-}
-
-async function orderLines(tx: Tx, orderId: string) {
-  const ks = await tx.select().from(tables.kots).where(eq(tables.kots.orderId, orderId));
-  const qty = new Map<string, { name: string; qty: ReturnType<typeof dec> }>();
-  for (const k of ks.filter((x) => x.status !== "cancelled")) for (const l of k.lines) {
-    const cur = qty.get(l.itemId) ?? { name: l.name, qty: dec(0) };
-    qty.set(l.itemId, { name: cur.name, qty: cur.qty.plus(l.qty) });
-  }
-  return [...qty.entries()].map(([itemId, v]) => ({ itemId, name: v.name, qty: v.qty.toString() }));
-}
-
-export async function getOrder(tx: Tx, id: string) {
-  const [o] = await tx.select().from(tables.posOrders).where(eq(tables.posOrders.id, id));
-  if (!o) throw notFound();
-  const kotList = await tx.select().from(tables.kots).where(eq(tables.kots.orderId, id)).orderBy(asc(tables.kots.createdAt));
-  return { ...o, kots: kotList, lines: await orderLines(tx, id) };
-}
-
-/** Kitchen display: today's tickets that aren't served or cancelled. */
-export async function kitchenQueue(tx: Tx, companyId?: string) {
-  const company = await resolveCompany(tx, companyId);
-  return tx.select({ kot: tables.kots, table: tables.posTables.name }).from(tables.kots)
-    .innerJoin(tables.posOrders, eq(tables.posOrders.id, tables.kots.orderId)).leftJoin(tables.posTables, eq(tables.posTables.id, tables.posOrders.tableId))
-    .where(and(eq(tables.posOrders.companyId, company.id), inArray(tables.kots.status, ["new", "preparing", "ready"]), gte(tables.kots.createdAt, new Date(Date.now() - 24 * 3600_000))))
-    .orderBy(asc(tables.kots.createdAt));
-}
-
-export async function billOrder(tx: Tx, actor: Actor, orderId: string, input: Omit<BillInput, "terminalId" | "orderId" | "lines">) {
-  const o = await loadOpenOrder(tx, orderId);
-  const lines = await orderLines(tx, orderId);
-  if (!lines.length) throw badRequest("no_lines");
-  return createBill(tx, actor, { ...input, terminalId: o.terminalId, orderId, lines: lines.map((l) => ({ itemId: l.itemId, qty: l.qty })) });
-}
-
-export async function cancelOrder(tx: Tx, actor: Actor, orderId: string) {
-  const o = await loadOpenOrder(tx, orderId);
-  const ks = await tx.select().from(tables.kots).where(eq(tables.kots.orderId, orderId));
-  if (ks.some((k) => k.status === "served")) throw conflict("order_has_served_items");
-  await tx.update(tables.kots).set({ status: "cancelled" }).where(eq(tables.kots.orderId, orderId));
-  await tx.update(tables.posOrders).set({ status: "cancelled" }).where(eq(tables.posOrders.id, o.id));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "pos_order", entityId: orderId, ip: actor.ip });
-}
-
-
 
 // ---- Returns and exchanges at the counter --------------------------------------------------------
 
@@ -625,8 +502,8 @@ export async function createPosReturn(tx: Tx, actor: Actor, input: ReturnInput) 
   }).returning();
 
   // Stock back: good pieces to the counter's store, the rest to the damaged and seconds store, at the cost they left at.
-  const damaged = lines.some((l) => l.grade !== "A" && l.item.kind === "goods" && !l.item.recipeOnSale) ? await damagedStore(tx, company) : null;
-  const moves = await explodePacks(tx, lines.filter((l) => l.item.kind === "goods" && !l.item.recipeOnSale)
+  const damaged = lines.some((l) => l.grade !== "A" && l.item.kind === "goods") ? await damagedStore(tx, company) : null;
+  const moves = await explodePacks(tx, lines.filter((l) => l.item.kind === "goods")
     .map((l): Move => ({ itemId: l.item.id, warehouseId: l.grade === "A" ? t.warehouseId : damaged!, date, qtyIn: l.row.qty })));
   for (const m of moves) {
     const [out] = await tx.select({ rate: tables.stockLedger.rate }).from(tables.stockLedger)

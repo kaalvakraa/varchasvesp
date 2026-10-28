@@ -25,24 +25,33 @@ and open that address on the other machine. `COOKIE_SECURE` stays `false` becaus
 
 ### The demo business
 
-`demo:seed` creates **Shree Ganesh Foods**, a food maker in Pune with a café. It has:
+`demo:seed` creates **Shree Ganesh Textiles**, a garment maker and wholesaler in Bhiwandi with a retail
+showroom in Dadar, Mumbai. It has:
 
+- Three styles in colours and sizes, each variant its own item with a barcode: *SH-101 Cotton Formal
+  Shirt* (Ganesh Classic, S to XXL), *KT-201 Embroidered Rayon Kurta* (Anvi, Diwali collection) and
+  *TR-301 Formal Trousers* (waist 30 to 38). GST is picked by price per piece (apparel slab).
 - Six months of history (April to September 2026):
-  - raw material purchases and paid supplier bills;
-  - monthly production of cakes and cookies;
-  - wholesale invoices to customers in Maharashtra, Goa and Karnataka, with receipts;
-  - café bills and a credit note;
-  - three payroll runs (July to September), with leave and attendance;
-  - fixed assets and their depreciation;
-  - a September bank statement, expense claims, a catering project, and CRM leads.
+  - fabric, trims and packing purchases, with paid supplier bills;
+  - rayon sent to Raju Embroidery Works on job work and received back as embroidered fabric;
+  - a BOM for every variant (fabric by size, buttons, thread, labels, poly bags) and monthly production;
+  - wholesale invoices to retailers in Maharashtra, Gujarat and Karnataka, two of them brought by a
+    broker on 2% commission, with receipts, a brokerage bill and a credit note;
+  - three payroll runs (July to September), with leave and attendance, and monthly targets for the
+    sales executive;
+  - fixed assets (sewing and cutting machines, van, showroom fixtures) and their depreciation;
+  - a September bank statement, expense claims, a school uniform project and CRM leads.
+- The Dadar showroom counter (today's date): Diwali offers (15% on Anvi, shirts buy 2 get 1, a shirt
+  and trouser combo), coupon `DIWALI200`, staff discount card `STAFF-01`, three gift vouchers, bills
+  with loyalty, and a size exchange paid with store credit.
 - Work left open on purpose, for testers to finish:
-  - unpaid and overdue invoices;
-  - a planned production order;
-  - an open purchase order and an open sales order;
+  - unpaid and overdue invoices (one customer is on credit block with interest at 18%);
+  - a planned production order for 200 mustard kurtas;
+  - an open fabric purchase order, an open sales order and a proforma with an advance;
+  - kurtas out on approval with Mumbai Fashion House, partly returned;
   - a pending leave request;
   - a submitted expense claim and a draft one;
   - three unmatched bank lines;
-  - an occupied café table with a kitchen order;
   - follow-ups that are due.
 
 It prints the sign-in emails:
@@ -52,7 +61,7 @@ It prints the sign-in emails:
 
 Everyone signs in with the `DEV_DEMO_PASSWORD` from `.env` (or `.env.example`). Run the seed again to
 get a fresh business, for example one per tester. Pass `--email` to choose the address and
-`--business` to choose the name.
+`--business` to choose the name. An address that already has a login gets the new business added to it.
 
 ### What is simulated
 
@@ -96,8 +105,8 @@ follows the real rules and says on screen that it is simulated.
 | Do this | Expect |
 |---|---|
 | Quotation → convert to order → delivery challan → invoice | Each step carries the lines forward. Stock goes out at delivery, not again at invoice. |
-| Invoice the Goa or Bengaluru customer | IGST (inter-state). A Maharashtra customer gets CGST + SGST. |
-| Invoice a customer beyond their credit limit | A warning, not a block. |
+| Invoice Surat Saree Kendra or Bengaluru Trends | IGST (inter-state). A Maharashtra customer gets CGST + SGST. |
+| Invoice a customer beyond their credit limit | A warning. Kolhapur Kapda Bazaar is set to block: only an owner or admin can override, and it is logged. |
 | Generate an e-invoice, then an e-way bill | IRN and signed QR on the print. Cancelling works only within 24 hours, and in order: e-way bill first, then IRN, then the invoice. |
 | Credit note for part of an invoice | Stock comes back and the customer's balance drops. You can't return more than was sold. |
 | *Reports → Receivables* | Ageing buckets. Overdue invoices match the dashboard's warning. |
@@ -106,28 +115,32 @@ follows the real rules and says on screen that it is simulated.
 
 | Do this | Expect |
 |---|---|
-| Receive the open flour purchase order in full | The order closes. Receiving more than was ordered is refused. |
+| Receive the rest of the open Arvind Fabrics purchase order | The order closes. Receiving more than was ordered is refused. |
 | Bill it | The supplier's balance goes up. Entering the same supplier invoice number twice is refused. |
 | Return part of a bill | A debit note, and stock goes out. |
 | *Inventory → Stock summary* | Quantities and values agree with the purchases, sales and production you made. |
-| Transfer stock to the café store | The stock moves. Total value is unchanged. |
+| Transfer shirts to the Dadar showroom | The stock moves. Total value is unchanged. |
+| *Inventory → Styles*: open KT-201 | The colour by size stock grid; add a new colour and only the missing variants are created. |
 | Follow the dashboard's low-stock warning | It opens the stock summary at the reorder list: items below their reorder level, with suggested quantities. |
 
 ### Manufacturing
 
 | Do this | Expect |
 |---|---|
-| Release and complete the planned cake production order (some rejected) | Materials consumed per the recipe, including wastage. Good cakes go into stock at cost. |
+| Release and complete the planned kurta production order (some rejected) | Embroidered fabric and trims consumed per the BOM, including wastage. Good kurtas go into stock at cost. |
+| *Manufacturing → Job work*: send rayon to Raju Embroidery Works, then receive it | The fabric stays ours while away. The ITC-04 report lists what was sent and received. |
 | *Manufacturing → Material planning* | Shortages for open orders, with purchase suggestions. |
 
-### Café (POS)
+### Showroom (POS)
 
 | Do this | Expect |
 |---|---|
-| *POS → Tables*: add to table T2's order, send a KOT, then bill it | The kitchen screen shows the KOT. The bill closes the table. |
+| Bill two Anvi kurtas and three shirts | The Diwali 15% and "buy 2 get 1" offers appear on the bill. The best mix for the customer is chosen. |
+| Add coupon `DIWALI200` on a bill over ₹2,000, or card `STAFF-01` | The discount comes off before GST. A bill below the minimum is refused. |
+| Pay part of a bill with one of the gift vouchers | The voucher balance drops. Voiding the bill gives it back. |
+| *POS → Returns and exchanges*: return a shirt for size, take store credit, then bill the other size | The refund is a store-credit code; "Bill the exchange now" opens billing with it filled in. |
 | Bill with a phone number, pay part by UPI and part by cash | Change is shown and loyalty points are earned. The next visit can redeem them, up to the set limit. |
-| Sell a coffee | Milk and sugar go out of the café store (recipe on sale). |
-| Close the session | Expected and counted cash, with the difference. |
+| Close the session | Expected and counted cash, with the difference (cash refunds come off). |
 
 ### Accounting and GST
 

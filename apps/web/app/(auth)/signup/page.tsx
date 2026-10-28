@@ -8,7 +8,7 @@ import { GST_STATES, validateGstin, devanagari } from "@varchasv/domain";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import { ApiError, api } from "@/lib/client-api";
 
-const INDUSTRIES = ["general", "trading", "restaurant", "manufacturing", "retail", "services"] as const;
+const INDUSTRIES = ["apparel", "general", "trading", "manufacturing", "retail", "services"] as const;
 
 export default function SignupPage() {
   const t = useTranslations();
@@ -84,7 +84,7 @@ export default function SignupPage() {
             </Select>
           </Field>
           <Field label={t("auth.industry")} htmlFor="industry">
-            <Select id="industry" name="industry" defaultValue="general">
+            <Select id="industry" name="industry" defaultValue="apparel">
               {INDUSTRIES.map((i) => <option key={i} value={i}>{t(`industry.${i}`)}</option>)}
             </Select>
           </Field>

@@ -5,7 +5,7 @@ import { isGstSlab, slabRate, slabRateInclusive } from "./slab.js";
  * Point-of-sale bill for a walk-in (B2C, same state) sale. Shop and menu prices usually include GST,
  * so the tax is taken out of the price and the customer pays exactly the printed price; exclusive
  * pricing adds tax on top. A bill discount (or loyalty points redeemed) is a price reduction, spread
- * over the lines by value before tax. An optional service charge is taxed at its own rate.
+ * over the lines by value before tax.
  */
 export interface PosLineInput {
   qty: DecimalInput; price: DecimalInput; gstRate: DecimalInput; cessRate?: DecimalInput; discount?: DecimalInput;
@@ -18,8 +18,6 @@ export interface PosOptions {
   /** Bill date (YYYY-MM-DD), for price-based GST rules. Defaults to the rule in force now. */
   date?: string;
   billDiscount?: DecimalInput;
-  serviceChargePct?: DecimalInput;
-  serviceChargeGstRate?: DecimalInput;
   roundOff?: boolean;
 }
 
@@ -68,11 +66,7 @@ export function posBill(lines: PosLineInput[], o: PosOptions) {
     return { qty: dec(l.qty).toString(), price: money(l.price), gstRate: rate.toString(), discount: money(dec(l.discount ?? 0).plus(shares[i]!)), taxable: money(taxable), cgst: money(half), sgst: money(half), cess: money(cess), total: money(taxable.plus(half.times(2)).plus(cess)) };
   });
   const sum = (k: "taxable" | "cgst" | "sgst" | "cess" | "total") => out.reduce((s, l) => s.plus(l[k]), dec(0));
-  const itemsTaxable = sum("taxable");
-  const scTaxable = r2(itemsTaxable.times(o.serviceChargePct ?? 0).div(100));
-  const scHalf = r2(scTaxable.times(o.serviceChargeGstRate ?? 0).div(200));
-  const serviceCharge = { taxable: money(scTaxable), cgst: money(scHalf), sgst: money(scHalf), total: money(scTaxable.plus(scHalf.times(2))) };
-  const exact = sum("total").plus(serviceCharge.total);
+  const exact = sum("total");
   const total = o.roundOff === false ? exact : exact.toDecimalPlaces(0, D.ROUND_HALF_UP);
   // Tax by rate, as the bill and GSTR-1 (B2CS) show it.
   const byRate = new Map<string, { taxable: Dec; cgst: Dec; sgst: Dec; cess: Dec }>();
@@ -81,10 +75,9 @@ export function posBill(lines: PosLineInput[], o: PosOptions) {
     byRate.set(rate, { taxable: cur.taxable.plus(t), cgst: cur.cgst.plus(c), sgst: cur.sgst.plus(s), cess: cur.cess.plus(x) });
   };
   for (const l of out) addRate(l.gstRate, l.taxable, l.cgst, l.sgst, l.cess);
-  if (scTaxable.gt(0)) addRate(dec(o.serviceChargeGstRate ?? 0).toString(), scTaxable, scHalf, scHalf, 0);
   return {
-    lines: out, discount: money(billDiscount), serviceCharge,
-    taxable: money(itemsTaxable.plus(scTaxable)), cgst: money(sum("cgst").plus(scHalf)), sgst: money(sum("sgst").plus(scHalf)), cess: money(sum("cess")),
+    lines: out, discount: money(billDiscount),
+    taxable: money(sum("taxable")), cgst: money(sum("cgst")), sgst: money(sum("sgst")), cess: money(sum("cess")),
     roundOff: money(total.minus(exact)), total: money(total),
     taxByRate: [...byRate.entries()].sort((a, b) => Number(a[0]) - Number(b[0])).map(([rate, v]) => ({ rate, taxable: money(v.taxable), cgst: money(v.cgst), sgst: money(v.sgst), cess: money(v.cess) })),
   };

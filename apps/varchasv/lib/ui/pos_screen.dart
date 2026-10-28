@@ -133,7 +133,7 @@ class _BillingTabState extends State<_BillingTab> {
   Map<String, dynamic>? get _bill {
     if (_cart.isEmpty) return null;
     try {
-      return AppScope.of(context).pos.preview(_cart, _settings, billDiscount: _discount.text.trim(), serviceCharge: false, schemes: _schemes);
+      return AppScope.of(context).pos.preview(_cart, _settings, billDiscount: _discount.text.trim(), schemes: _schemes);
     } on PosError {
       return null;
     } on FormatException {

@@ -12,15 +12,12 @@ const posSeriesPattern = '{CODE}/{FY}/{SEQ:5}';
 String posDocType(String code) => 'pos_$code';
 
 class PosSettingsData {
-  const PosSettingsData({this.pricesIncludeTax = true, this.serviceChargePct = '0', this.serviceChargeGstRate = '5', this.loyaltyEnabled = false, this.receiptFooter});
+  const PosSettingsData({this.pricesIncludeTax = true, this.loyaltyEnabled = false, this.receiptFooter});
   final bool pricesIncludeTax;
-  final String serviceChargePct;
-  final String serviceChargeGstRate;
   final bool loyaltyEnabled;
   final String? receiptFooter;
   factory PosSettingsData.fromJson(Map<String, dynamic> j) => PosSettingsData(
-        pricesIncludeTax: j['pricesIncludeTax'] as bool? ?? true, serviceChargePct: (j['serviceChargePct'] ?? '0').toString(),
-        serviceChargeGstRate: (j['serviceChargeGstRate'] ?? '5').toString(), loyaltyEnabled: j['loyaltyEnabled'] as bool? ?? false,
+        pricesIncludeTax: j['pricesIncludeTax'] as bool? ?? true, loyaltyEnabled: j['loyaltyEnabled'] as bool? ?? false,
         receiptFooter: j['receiptFooter'] as String?,
       );
 }
@@ -62,7 +59,7 @@ class Pos {
   }
 
   /// The bill's figures before saving (for the screen), with any store schemes taken off the lines.
-  Map<String, dynamic> preview(List<CartItem> cart, PosSettingsData s, {String billDiscount = '0', bool serviceCharge = true, String? date, List<Scheme> schemes = const []}) {
+  Map<String, dynamic> preview(List<CartItem> cart, PosSettingsData s, {String billDiscount = '0', String? date, List<Scheme> schemes = const []}) {
     final day = date ?? _today();
     final offers = applySchemes([for (final c in cart) SchemeLine(itemId: c.item.id, qty: c.qty, price: c.item.saleRate)], schemes, day);
     final bill = posBill(
@@ -71,8 +68,7 @@ class Pos {
           PosLineInput(qty: c.qty, price: c.item.saleRate, gstRate: c.item.gstRate, cessRate: c.item.cessRate, gstSlab: c.item.gstSlab, slabPieces: c.item.slabPieces,
               discount: offers.discounts[i]),
       ],
-      PosOptions(inclusive: s.pricesIncludeTax, billDiscount: billDiscount.isEmpty ? '0' : billDiscount,
-          serviceChargePct: serviceCharge ? s.serviceChargePct : '0', serviceChargeGstRate: s.serviceChargeGstRate, date: day),
+      PosOptions(inclusive: s.pricesIncludeTax, billDiscount: billDiscount.isEmpty ? '0' : billDiscount, date: day),
     );
     return {...bill, 'schemes': offers.applied, 'schemeDiscounts': offers.discounts};
   }
@@ -99,8 +95,7 @@ class Pos {
     final Map<String, dynamic> bill;
     final Map<String, String> paid;
     try {
-      // Service charge is optional for the customer; devices bill without it (the web can add it).
-      bill = preview(cart, s, billDiscount: billDiscount, serviceCharge: false, date: date, schemes: offers);
+      bill = preview(cart, s, billDiscount: billDiscount, date: date, schemes: offers);
       paid = settlePayments(bill['total'], payments);
     } on PosError catch (e) {
       throw BooksException(e.code);

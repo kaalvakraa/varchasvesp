@@ -151,13 +151,6 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     const it = retItems.find((i) => i.id === l.itemId);
     addHsn(l.hsn, it?.kind === "service" ? "NA" : it?.uom ?? "OTH", { ...l, utgst: "0", igst: "0" }, false, -1);
   }
-  // A service charge is part of the restaurant service (SAC 996331).
-  for (const b of paidPos.filter((x) => dec(x.serviceCharge).gt(0))) {
-    const mine = posLines.filter((l) => l.line.billId === b.id);
-    const scCgst = dec(b.cgst).minus(mine.reduce((t, l) => t.plus(l.line.cgst), dec(0)));
-    const scRate = scCgst.isZero() ? "0" : scCgst.times(200).div(b.serviceCharge).toDecimalPlaces(0).toString();
-    addHsn("996331", "NA", { qty: "0", taxable: b.serviceCharge, cgst: money(scCgst), sgst: money(scCgst), utgst: "0", igst: "0", cess: "0", gstRate: scRate }, false, 1);
-  }
   const hsnData = (b2bRows: boolean) => [...hsnRows.values()].filter((h) => h.b2b === b2bRows).map((h, i) => ({
     num: i + 1, hsn_sc: h.hsn_sc, uqc: h.uqc, qty: Number(h.qty.toFixed(2)), rt: h.rt, txval: n(h.txval), iamt: n(h.iamt), camt: n(h.camt), samt: n(h.samt), csamt: n(h.csamt),
   }));

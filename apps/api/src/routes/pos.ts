@@ -3,8 +3,8 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
-  addKot, billOrder, cancelOrder, closeSession, createBill, dailySummary, getBill, getOrder, getSession, kitchenQueue, listBills, listTables, listTerminals,
-  loyaltyMember, openOrder, openSession, posSettings, savePosSettings, saveTable, saveTerminal, setKotStatus, voidBill,
+  closeSession, createBill, dailySummary, getBill, getSession, listBills, listTerminals,
+  loyaltyMember, openSession, posSettings, savePosSettings, saveTerminal, voidBill,
   billByNumber, createPosReturn, listReturns, RETURN_GRADES, RETURN_REASONS,
 } from "../services/pos.js";
 import { resolveCompany } from "../services/accounting.js";
@@ -19,7 +19,7 @@ const IdParam = z.object({ id: z.uuid() });
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
 export const Payment = z.object({ mode: z.enum(["cash", "upi", "card", "credit"]), amount: Money, reference: z.string().trim().max(40).optional() });
 export const BillFields = z.object({
-  billDiscount: Money.optional(), serviceCharge: z.boolean().optional(), redeemPoints: z.number().int().min(0).optional(),
+  billDiscount: Money.optional(), redeemPoints: z.number().int().min(0).optional(),
   customerPhone: Phone.optional(), customerName: z.string().trim().max(80).optional(), customerAccountId: z.uuid().optional(),
   // Empty when gift vouchers pay the whole bill.
   payments: z.array(Payment).max(6),
@@ -61,7 +61,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/pos/settings", { preHandler: can("sales.view") }, async (req) => run(req, async (tx) => posSettings(tx, (await resolveCompany(tx)).id)));
   app.put("/pos/settings", { preHandler: can("sales.edit") }, async (req) => {
     const body = z.object({
-      pricesIncludeTax: z.boolean().optional(), serviceChargePct: Pct.optional(), serviceChargeGstRate: Pct.optional(), restaurant: z.boolean().optional(),
+      pricesIncludeTax: z.boolean().optional(),
       loyaltyEnabled: z.boolean().optional(), loyaltyPointsPer100: z.number().int().min(0).max(100).optional(), loyaltyPointValue: Money.optional(),
       loyaltyMaxRedeemPct: Pct.optional(), referralPoints: z.number().int().min(0).max(100000).optional(), receiptFooter: z.string().max(300).nullable().optional(),
     }).parse(req.body);
@@ -73,10 +73,6 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/pos/terminals", { preHandler: can("sales.edit") }, async (req, reply) => reply.code(201).send(await run(req, (tx, a) => saveTerminal(tx, a, Terminal.parse(req.body)))));
   app.put("/pos/terminals/:id", { preHandler: can("sales.edit") }, async (req) => run(req, (tx, a) => saveTerminal(tx, a, Terminal.parse(req.body), IdParam.parse(req.params).id)));
 
-  const Table = z.object({ name: z.string().trim().min(1).max(20), area: z.string().trim().max(30).optional(), seats: z.number().int().min(1).max(50).optional(), archived: z.boolean().optional() });
-  app.get("/pos/tables", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => listTables(tx)));
-  app.post("/pos/tables", { preHandler: can("sales.edit") }, async (req, reply) => reply.code(201).send(await run(req, (tx, a) => saveTable(tx, a, Table.parse(req.body)))));
-  app.put("/pos/tables/:id", { preHandler: can("sales.edit") }, async (req) => run(req, (tx, a) => saveTable(tx, a, Table.parse(req.body), IdParam.parse(req.params).id)));
 
   app.post("/pos/sessions", { preHandler: can("sales.create") }, async (req, reply) => {
     const body = z.object({ terminalId: z.uuid(), openingCash: Money.default("0") }).parse(req.body);
@@ -127,31 +123,5 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/pos/loyalty/:phone", { preHandler: can("sales.view") }, async (req) => {
     const { phone } = z.object({ phone: Phone }).parse(req.params);
     return run(req, async (tx) => (await loyaltyMember(tx, phone)) ?? { phone, points: 0, name: null });
-  });
-
-  // ---- restaurant ----------------------------------------------------------------------------------
-  app.post("/pos/orders", { preHandler: can("sales.create") }, async (req, reply) => {
-    const body = z.object({ terminalId: z.uuid(), tableId: z.uuid().optional(), covers: z.number().int().min(1).max(100).optional() }).parse(req.body);
-    return reply.code(201).send(await run(req, (tx, a) => openOrder(tx, a, body)));
-  });
-  app.get("/pos/orders/:id", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => getOrder(tx, IdParam.parse(req.params).id)));
-  app.post("/pos/orders/:id/kots", { preHandler: can("sales.create") }, async (req, reply) => {
-    const { lines } = z.object({ lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, note: z.string().trim().max(80).optional() })).min(1).max(100) }).parse(req.body);
-    return reply.code(201).send(await run(req, (tx, a) => addKot(tx, a, IdParam.parse(req.params).id, lines)));
-  });
-  app.post("/pos/kots/:id/status", { preHandler: can("sales.create") }, async (req) => {
-    const { status } = z.object({ status: z.enum(["preparing", "ready", "served", "cancelled"]) }).parse(req.body);
-    await run(req, (tx) => setKotStatus(tx, IdParam.parse(req.params).id, status));
-    return { ok: true };
-  });
-  app.get("/pos/kitchen", { preHandler: can("sales.view") }, async (req) => run(req, async (tx) => (await kitchenQueue(tx)).map((r) => ({ ...r.kot, table: r.table }))));
-  app.post("/pos/orders/:id/bill", { preHandler: can("sales.create") }, async (req, reply) => {
-    const body = BillFields.parse(req.body);
-    const r = await run(req, (tx, a) => billOrder(tx, a, IdParam.parse(req.params).id, body));
-    return reply.code(201).send({ ...r.bill, warnings: r.warnings });
-  });
-  app.post("/pos/orders/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {
-    await run(req, (tx, a) => cancelOrder(tx, a, IdParam.parse(req.params).id));
-    return { ok: true };
   });
 }
