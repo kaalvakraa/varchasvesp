@@ -3,7 +3,7 @@
 import { Plus, Search, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
-import { loyaltyRedeemable, posBill, settlePayments, type PayMode } from "@varchasv/domain";
+import { applySchemes, loyaltyRedeemable, posBill, settlePayments, type PayMode, type Scheme } from "@varchasv/domain";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
@@ -18,6 +18,8 @@ export interface PosItem {
 export interface PosSettings {
   pricesIncludeTax: boolean; serviceChargePct: string; serviceChargeGstRate: string; restaurant: boolean;
   loyaltyEnabled: boolean; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null;
+  /** Switched-on store schemes, resolved to item ids (the server applies the same ones). */
+  schemes?: Scheme[];
 }
 export interface CartLine { itemId: string; qty: string; note?: string }
 export interface Bill { id: string; number: string; total: string; change: string; loyaltyEarned: number }
@@ -117,10 +119,11 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
   const [busy, setBusy] = useState(false);
   const rule = { pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct };
 
-  const priced = lines.filter((l) => Number(l.qty) > 0).map((l) => {
-    const it = items.find((i) => i.id === l.itemId)!;
-    return { qty: l.qty, price: it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces };
-  });
+  const billed = lines.filter((l) => Number(l.qty) > 0).map((l) => ({ l, it: items.find((i) => i.id === l.itemId)! }));
+  const offers = applySchemes(billed.map(({ l, it }) => ({ itemId: it.id, qty: l.qty, price: it.saleRate })), settings.schemes ?? [], todayIso());
+  const priced = billed.map(({ l, it }, i) => ({
+    qty: l.qty, price: it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces, discount: offers.discounts[i],
+  }));
   const opts = { inclusive: settings.pricesIncludeTax, date: todayIso(), serviceChargePct: service ? settings.serviceChargePct : "0", serviceChargeGstRate: settings.serviceChargeGstRate };
   const calc = useMemo(() => {
     try {
@@ -188,6 +191,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone }: 
         <div className="flex flex-col gap-1 rounded-lg bg-surface-2 p-3">
           {row(t("pos.billing.taxable"), rupees(b.taxable))}
           {row(t("pos.billing.tax"), rupees(Number(b.cgst) + Number(b.sgst) + Number(b.cess)))}
+          {offers.applied.map((o) => <div key={o.schemeId}>{row(o.name, `− ${rupees(o.discount)}`)}</div>)}
           {Number(b.discount) ? row(t("pos.billing.discount"), `− ${rupees(b.discount)}`) : null}
           {Number(b.serviceCharge.total) ? row(t("pos.billing.serviceCharge"), rupees(b.serviceCharge.total)) : null}
           {Number(b.roundOff) ? row(t("pos.billing.roundOff"), b.roundOff) : null}

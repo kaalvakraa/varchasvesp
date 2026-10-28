@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import {
-  ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ChefHat, ChevronDown, ClipboardList, Contact, CreditCard, Factory, FileBadge, Handshake, FileCheck2, FileClock, FileText, Filter, FolderKanban, HandCoins, Hash, Hourglass, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, LogOut, Menu, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Scale, ScrollText, Search, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Target, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, UtensilsCrossed, Wallet, Warehouse, X,
+  ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ChefHat, ChevronDown, ClipboardList, Contact, CreditCard, Factory, FileBadge, Handshake, FileCheck2, FileClock, FileText, Filter, FolderKanban, HandCoins, Hash, Hourglass, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, LogOut, Menu, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Scale, ScrollText, Search, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, UtensilsCrossed, Wallet, Warehouse, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -80,6 +80,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: "/pos/tables", key: "posTables", icon: UtensilsCrossed, permission: "sales.create" },
       { href: "/pos/kitchen", key: "posKitchen", icon: ChefHat, permission: "sales.view" },
       { href: "/pos/bills", key: "posBills", icon: ScrollText, permission: "sales.view" },
+      { href: "/pos/schemes", key: "schemes", icon: TicketPercent, permission: "sales.view" },
     ],
   },
   {

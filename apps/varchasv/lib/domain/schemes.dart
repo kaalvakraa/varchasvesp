@@ -1,0 +1,229 @@
+import 'package:decimal/decimal.dart';
+
+import 'money.dart';
+
+/// Port of packages/domain/src/schemes.ts. Must match spec/fixtures/schemes.json exactly.
+///
+/// Store schemes at billing. The server has already turned each scheme's items, styles, brands and
+/// categories into item ids (`itemIds == null` covers every item). A line with its own discount takes
+/// no scheme; each line gets at most one; schemes are tried in every order (up to six that touch the
+/// bill) and the order saving the customer most wins, else the biggest discount goes first.
+
+class Scheme {
+  const Scheme({
+    required this.id, required this.name, required this.kind, this.startsOn, this.endsOn, this.itemIds,
+    this.pct, this.amount, this.minValue, this.buy, this.get, this.slabs = const [], this.comboPrice, this.comboItems = const [],
+  });
+  final String id;
+  final String name;
+  final String kind;
+  final String? startsOn;
+  final String? endsOn;
+  final List<String>? itemIds;
+  final String? pct;
+  final String? amount;
+  final String? minValue;
+  final int? buy;
+  final int? get;
+  final List<({String from, String pct})> slabs;
+  final String? comboPrice;
+  final List<({String itemId, int qty})> comboItems;
+
+  factory Scheme.fromJson(Map<String, dynamic> j) => Scheme(
+        id: j['id'] as String, name: j['name'] as String, kind: j['kind'] as String,
+        startsOn: j['startsOn'] as String?, endsOn: j['endsOn'] as String?,
+        itemIds: (j['itemIds'] as List?)?.cast<String>(),
+        pct: j['pct']?.toString(), amount: j['amount']?.toString(), minValue: j['minValue']?.toString(),
+        buy: j['buy'] as int?, get: j['get'] as int?,
+        slabs: [for (final s in (j['slabs'] as List? ?? const [])) (from: (s as Map)['from'].toString(), pct: s['pct'].toString())],
+        comboPrice: j['comboPrice']?.toString(),
+        comboItems: [for (final c in (j['comboItems'] as List? ?? const [])) (itemId: (c as Map)['itemId'] as String, qty: c['qty'] as int)],
+      );
+
+  bool activeOn(String date) => (startsOn == null || startsOn!.compareTo(date) <= 0) && (endsOn == null || date.compareTo(endsOn!) <= 0);
+}
+
+class SchemeLine {
+  const SchemeLine({required this.itemId, required this.qty, required this.price, this.discount = '0'});
+  final String itemId;
+  final String qty;
+  final String price;
+  final String discount;
+  factory SchemeLine.fromJson(Map<String, dynamic> j) =>
+      SchemeLine(itemId: j['itemId'] as String, qty: j['qty'].toString(), price: j['price'].toString(), discount: (j['discount'] ?? '0').toString());
+}
+
+class _Candidate {
+  _Candidate(this.total, this.perLine, this.uses);
+  final Decimal total;
+  final Map<int, Decimal> perLine;
+  final List<int> uses;
+}
+
+Decimal _div(Decimal a, Decimal b) => (a / b).toDecimal(scaleOnInfinitePrecision: 20);
+bool _whole(String qty) => dec(qty) == dec(qty).floor();
+int _floor(String qty) => dec(qty).floor().toBigInt().toInt();
+
+Map<int, Decimal> _spread(Decimal total, List<int> idx, Decimal Function(int) value) {
+  final out = <int, Decimal>{};
+  final all = idx.fold(zero, (Decimal s, i) => s + value(i));
+  var left = round2(total);
+  for (var k = 0; k < idx.length; k++) {
+    final i = idx[k];
+    final share = k == idx.length - 1 ? left : round2(_div(round2(total) * value(i), all));
+    out[i] = share;
+    left -= share;
+  }
+  return out;
+}
+
+_Candidate? _evaluate(Scheme s, List<SchemeLine> lines, List<int> free) {
+  Decimal value(int i) => dec(lines[i].qty) * dec(lines[i].price);
+  if (s.kind == 'combo') {
+    if (s.comboItems.isEmpty || s.comboPrice == null) return null;
+    int? sets;
+    for (final p in s.comboItems) {
+      final have = free.where((i) => lines[i].itemId == p.itemId && _whole(lines[i].qty)).fold(0, (int n, i) => n + _floor(lines[i].qty));
+      final n = have ~/ p.qty;
+      sets = sets == null || n < sets ? n : sets;
+    }
+    if (sets == null || sets == 0) return null;
+    final used = <int, int>{};
+    for (final p in s.comboItems) {
+      var need = p.qty * sets;
+      for (final i in free) {
+        if (need == 0) break;
+        if (lines[i].itemId != p.itemId || !_whole(lines[i].qty)) continue;
+        final room = _floor(lines[i].qty) - (used[i] ?? 0);
+        final take = need < room ? need : room;
+        if (take <= 0) continue;
+        used[i] = (used[i] ?? 0) + take;
+        need -= take;
+      }
+    }
+    final idx = used.keys.toList()..sort();
+    Decimal usedValue(int i) => Decimal.fromInt(used[i]!) * dec(lines[i].price);
+    final listValue = idx.fold(zero, (Decimal t, i) => t + usedValue(i));
+    final total = round2(listValue - dec(s.comboPrice!) * Decimal.fromInt(sets));
+    if (total <= zero) return null;
+    return _Candidate(total, _spread(total, idx, usedValue), idx);
+  }
+
+  final idx = free.where((i) => s.itemIds == null || s.itemIds!.contains(lines[i].itemId)).toList();
+  if (idx.isEmpty) return null;
+  final covered = idx.fold(zero, (Decimal t, i) => t + value(i));
+  _Candidate byPct(Decimal pct) {
+    final perLine = {for (final i in idx) i: round2(_div(value(i) * pct, Decimal.fromInt(100)))};
+    return _Candidate(perLine.values.fold(zero, (Decimal t, v) => t + v), perLine, idx);
+  }
+
+  switch (s.kind) {
+    case 'percent':
+      if (s.minValue != null && covered < dec(s.minValue!)) return null;
+      return byPct(dec(s.pct ?? '0'));
+    case 'amount_off':
+      if (s.minValue != null && covered < dec(s.minValue!)) return null;
+      final amount = dec(s.amount ?? '0');
+      final total = round2(amount > covered ? covered : amount);
+      return _Candidate(total, _spread(total, idx, value), idx);
+    case 'qty_slab':
+    case 'value_slab':
+      final reached = s.kind == 'qty_slab' ? idx.fold(zero, (Decimal t, i) => t + dec(lines[i].qty)) : covered;
+      var pct = zero;
+      final sorted = [...s.slabs]..sort((a, b) => dec(a.from).compareTo(dec(b.from)));
+      for (final sl in sorted) {
+        if (reached >= dec(sl.from)) pct = dec(sl.pct);
+      }
+      return byPct(pct);
+    case 'buy_get':
+      final buy = s.buy ?? 0, get = s.get ?? 0;
+      if (buy < 1 || get < 1) return null;
+      final pieces = <({int line, Decimal price})>[];
+      for (final i in idx.where((x) => _whole(lines[x].qty))) {
+        for (var n = 0; n < _floor(lines[i].qty); n++) {
+          pieces.add((line: i, price: dec(lines[i].price)));
+        }
+      }
+      pieces.sort((a, b) {
+        final c = b.price.compareTo(a.price);
+        return c != 0 ? c : a.line - b.line;
+      });
+      final size = buy + get;
+      final raw = <int, Decimal>{};
+      final pct = dec(s.pct ?? '100');
+      for (var g = 0; g + size <= pieces.length; g += size) {
+        for (final p in pieces.sublist(g + buy, g + size)) {
+          raw[p.line] = (raw[p.line] ?? zero) + _div(p.price * pct, Decimal.fromInt(100));
+        }
+      }
+      final perLine = {for (final e in raw.entries) e.key: round2(e.value)};
+      return _Candidate(perLine.values.fold(zero, (Decimal t, v) => t + v), perLine, idx);
+  }
+  return null;
+}
+
+class _Run {
+  _Run(this.total, this.discounts, this.applied);
+  final Decimal total;
+  final List<Decimal> discounts;
+  final List<Map<String, String>> applied;
+}
+
+_Run _run(List<SchemeLine> lines, List<Scheme> order, List<int> start) {
+  final discounts = [for (final _ in lines) zero];
+  final applied = <Map<String, String>>[];
+  var free = start;
+  var total = zero;
+  for (final s in order) {
+    final c = _evaluate(s, lines, free);
+    if (c == null || c.total <= zero) continue;
+    c.perLine.forEach((i, v) => discounts[i] += v);
+    applied.add({'schemeId': s.id, 'name': s.name, 'discount': money(c.total)});
+    total += c.total;
+    free = free.where((i) => !c.uses.contains(i)).toList();
+  }
+  return _Run(total, discounts, applied);
+}
+
+/// Discount per line (money strings, in order) and the schemes applied.
+({List<String> discounts, List<Map<String, String>> applied}) applySchemes(List<SchemeLine> lines, List<Scheme> schemes, String date) {
+  final start = [for (var i = 0; i < lines.length; i++) if (dec(lines[i].discount) == zero && dec(lines[i].qty) > zero) i];
+  final touching = schemes.where((s) => s.activeOn(date) && _evaluate(s, lines, start) != null).toList();
+  late _Run best;
+  if (touching.length <= 6) {
+    best = _run(lines, const [], start);
+    void permute(List<Scheme> chosen, List<Scheme> rest) {
+      if (rest.isEmpty) {
+        final r = _run(lines, chosen, start);
+        if (r.total > best.total) best = r;
+        return;
+      }
+      for (var k = 0; k < rest.length; k++) {
+        permute([...chosen, rest[k]], [...rest.sublist(0, k), ...rest.sublist(k + 1)]);
+      }
+    }
+
+    permute(const [], touching);
+  } else {
+    final order = <Scheme>[];
+    var free = start;
+    var left = touching;
+    while (true) {
+      Scheme? pick;
+      _Candidate? pc;
+      for (final s in left) {
+        final c = _evaluate(s, lines, free);
+        if (c != null && c.total > zero && (pc == null || c.total > pc.total)) {
+          pick = s;
+          pc = c;
+        }
+      }
+      if (pick == null) break;
+      order.add(pick);
+      free = free.where((i) => !pc!.uses.contains(i)).toList();
+      left = left.where((s) => s != pick).toList();
+    }
+    best = _run(lines, order, start);
+  }
+  return (discounts: [for (final d in best.discounts) money(d)], applied: best.applied);
+}

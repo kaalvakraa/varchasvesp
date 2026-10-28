@@ -9,6 +9,7 @@ import { can, requireTenant, type TenantAuth } from "../plugins/auth.js";
 import { DEVICE_SERIES, cancelVoucher, ensureChart, postVoucher, resolveCompany } from "../services/accounting.js";
 import { markAttendance, requestLeave } from "../services/hr.js";
 import { createBill, posSettings } from "../services/pos.js";
+import { resolvedSchemes } from "../services/schemes.js";
 import { createClaim, listCategories } from "../services/expenses.js";
 import { createSalesOrder } from "../services/sales.js";
 
@@ -62,6 +63,7 @@ const PosBill = z.object({
   lines: z.array(z.object({ itemId: z.uuid(), qty: z.string().regex(/^\d+(\.\d{1,4})?$/), price: Amount, discount: Amount.optional() })).min(1).max(300),
   billDiscount: Amount.optional(), customerPhone: z.string().regex(/^[6-9]\d{9}$/).nullish(), customerName: z.string().trim().max(80).nullish(),
   payments: z.array(z.object({ mode: z.enum(["cash", "upi", "card"]), amount: Amount, reference: z.string().max(40).nullish() })).min(1).max(6),
+  schemes: z.array(z.object({ schemeId: z.uuid(), name: z.string().max(60), discount: Amount })).max(20).optional(),
 });
 
 const Op = z.discriminatedUnion("kind", [
@@ -143,7 +145,7 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
       const r = await createBill(tx, actor, {
         id: p.id, terminalId: p.terminalId, number: p.number, date: p.date, deviceId, deviceTotal: p.total, lines: p.lines, billDiscount: p.billDiscount,
         customerPhone: p.customerPhone ?? undefined, customerName: p.customerName ?? undefined,
-        payments: p.payments.map((x) => ({ mode: x.mode, amount: x.amount, ...(x.reference ? { reference: x.reference } : {}) })),
+        payments: p.payments.map((x) => ({ mode: x.mode, amount: x.amount, ...(x.reference ? { reference: x.reference } : {}) })), schemes: p.schemes,
       });
       return { id: r.bill.id, number: r.bill.number, total: r.bill.total, mismatch: r.bill.mismatch ?? null, replayed: r.replayed };
     }
@@ -247,7 +249,9 @@ async function loadPos(tx: Tx, ids: Map<string, string[]> | null, deviceId: stri
     select distinct on (terminal_id) terminal_id, number from pos_bills where terminal_id in (${sql.join(terminals.map((t) => sql`${t.id}::uuid`), sql`, `)})
     order by terminal_id, number desc`) : [];
   const settings = terminals.length ? await posSettings(tx, terminals[0]!.companyId) : null;
-  return { items, posTerminals: terminals.map((t) => ({ ...t, lastNumber: lastNumbers.find((l) => l.terminal_id === t.id)?.number ?? null })), posSettings: settings };
+  // Schemes go out whole on every pull (a handful of rows), already turned into item ids.
+  const posSchemes = terminals.length ? await resolvedSchemes(tx, terminals[0]!.companyId) : null;
+  return { items, posTerminals: terminals.map((t) => ({ ...t, lastNumber: lastNumbers.find((l) => l.terminal_id === t.id)?.number ?? null })), posSettings: settings, posSchemes };
 }
 
 /**

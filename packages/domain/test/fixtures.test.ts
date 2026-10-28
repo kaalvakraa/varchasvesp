@@ -6,6 +6,7 @@ import {
   amountInWords, checkSeriesPattern, gstr1Section, gstPeriodOf, gstSetOff, taxPeriod, type OutwardInvoice, type TaxHeads, computeInvoiceTax, fiscalYearOf, formatDocumentNumber,
   formatIndian, validateGstin, validateJournal, type LineInput, type TaxContext, type WordsLang,
   lineGstRate, posBill, slabAmbiguous, slabRate, slabRateInclusive, type GstSlab, type PosLineInput, type PosOptions, type SlabItem,
+  applySchemes, type Scheme, type SchemeLine, type SchemeResult,
 } from "../src/index.js";
 
 const fixture = (name: string) =>
@@ -119,4 +120,9 @@ describe("price-based GST fixtures", () => {
   it.each(f.posBill.map((c) => [c.name, c] as const))("%s", (_n, c) => {
     expect(posBill(c.lines, c.options).lines.map((l) => l.gstRate)).toEqual(c.expectRates);
   });
+});
+
+describe("store scheme fixtures", () => {
+  const { cases } = fixture("schemes.json") as { cases: { name: string; date: string; lines: SchemeLine[]; schemes: Scheme[]; expect: SchemeResult }[] };
+  it.each(cases.map((c) => [c.name, c] as const))("%s", (_n, c) => expect(applySchemes(c.lines, c.schemes, c.date)).toEqual(c.expect));
 });

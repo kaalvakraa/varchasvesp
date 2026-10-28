@@ -319,6 +319,49 @@ describe("brokers, agents and salesman targets", () => {
   });
 });
 
+describe("store schemes at the counter", () => {
+  let terminal: string;
+  const bill = (lines: { itemId: string; qty: string; discount?: string }[], cash = "10000") =>
+    post("/pos/bills", { terminalId: terminal, lines, payments: [{ mode: "cash", amount: cash }] });
+
+  it("takes a brand's percent off, finding the brand through the style", async () => {
+    terminal = (await post("/pos/terminals", { name: "Offers counter" })).body.id;
+    await post("/pos/sessions", { terminalId: terminal, openingCash: "0" });
+    const anvi = await post("/schemes", { name: "Anvi 20%", kind: "percent", pct: "20", startsOn: "2026-10-01", scope: { brands: ["anvi"] } });
+    expect(anvi.status).toBe(201);
+    const resolved = (await get("/pos/schemes")).find((x: { id: string }) => x.id === anvi.body.id);
+    expect(resolved.itemIds.length).toBeGreaterThanOrEqual(11); // every Anvi kurta variant
+    const kurta = resolved.itemIds[0];
+    const r = await bill([{ itemId: kurta, qty: "1" }, { itemId: id.belt, qty: "1" }]);
+    expect(r.status).toBe(201);
+    const discount = (await get(`/pos/bills/${r.body.id}`)).lines.map((l: { discount: string }) => l.discount);
+    expect(r.body.schemes).toEqual([{ schemeId: anvi.body.id, name: "Anvi 20%", discount: expect.stringMatching(/^2[57]9\.80$/) }]);
+    expect(discount[1]).toBe("0.00");
+    await put(`/schemes/${anvi.body.id}`, { name: "Anvi 20%", kind: "percent", pct: "20", active: false, scope: { brands: ["anvi"] } });
+    expect((await get("/pos/schemes")).some((x: { id: string }) => x.id === anvi.body.id)).toBe(false);
+  });
+
+  it("gives the third belt free, but not on a line with its own discount", async () => {
+    const b = await post("/schemes", { name: "Belts buy 2 get 1", kind: "buy_get", buy: 2, get: 1, scope: { itemIds: [id.belt] } });
+    expect(b.body).toMatchObject({ pct: "100.00", buy: 2, get: 1 });
+    const r = await bill([{ itemId: id.belt, qty: "3" }]);
+    expect(r.body.schemes).toEqual([{ schemeId: b.body.id, name: "Belts buy 2 get 1", discount: "900.00" }]);
+    expect(r.body.total).toBe("1800.00");
+    const manual = await bill([{ itemId: id.belt, qty: "3", discount: "100" }]);
+    expect(manual.body.schemes).toEqual([]);
+    await put(`/schemes/${b.body.id}`, { name: "Belts buy 2 get 1", kind: "buy_get", buy: 2, get: 1, active: false, scope: { itemIds: [id.belt] } });
+  });
+
+  it("checks what a scheme needs", async () => {
+    expect((await post("/schemes", { name: "Broken", kind: "percent" })).body.error).toBe("scheme_incomplete");
+    expect((await post("/schemes", { name: "Late", kind: "percent", pct: "5", startsOn: "2026-11-30", endsOn: "2026-11-01" })).body.error).toBe("ends_before_start");
+    expect((await post("/schemes", { name: "anvi 20%", kind: "percent", pct: "5" })).body.error).toBe("scheme_name_taken");
+    const combo = await post("/schemes", { name: "Hamper", kind: "combo", comboPrice: "1000", comboItems: [{ itemId: id.belt, qty: 1 }, { itemId: id.kurta, qty: 1 }], scope: { brands: ["x"] } });
+    expect(combo.body.scope).toEqual({}); // a combo names its own items
+    await put(`/schemes/${combo.body.id}`, { name: "Hamper", kind: "combo", comboPrice: "1000", comboItems: [{ itemId: id.belt, qty: 1 }, { itemId: id.kurta, qty: 1 }], active: false });
+  });
+});
+
 describe("other units", () => {
   it("buys in dozens and keeps stock in pieces", async () => {
     const setup = await get("/inventory/setup");

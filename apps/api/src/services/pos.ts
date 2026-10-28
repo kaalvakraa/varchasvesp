@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  dec, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, settlePayments, type LoyaltyRule, type PosPayment,
+  applySchemes, dec, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, settlePayments, type LoyaltyRule, type PosPayment,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -9,6 +9,7 @@ import { assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForD
 import { assertGstr1Open } from "./filing.js";
 import { documentNumber, ensureInventory, postMoves, reverseMoves } from "./inventory.js";
 import { saleMoves } from "./manufacturing.js";
+import { resolvedSchemes } from "./schemes.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
@@ -180,6 +181,8 @@ export interface BillInput {
   billDiscount?: string | undefined; serviceCharge?: boolean | undefined; redeemPoints?: number | undefined;
   customerPhone?: string | undefined; customerName?: string | undefined; customerAccountId?: string | undefined;
   payments: PosPayment[];
+  /** Schemes a device already took off its lines (the server applies schemes only to lines without a discount). */
+  schemes?: { schemeId: string; name: string; discount: string }[] | undefined;
   /** Offline devices: the number the device printed, and its totals to check against. */
   number?: string | undefined; deviceTotal?: string | undefined; deviceId?: string | undefined;
 }
@@ -219,6 +222,10 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
     return { it, qty: l.qty, price: l.price ?? money(it.saleRate), discount: l.discount ?? "0", gstRate: it.gstRate, cessRate: it.cessRate };
   });
+  // Store schemes on the lines without a discount of their own.
+  const offers = applySchemes(lines.map((l) => ({ itemId: l.it.id, qty: l.qty, price: l.price, discount: l.discount })), await resolvedSchemes(tx, company.id), date);
+  lines.forEach((l, i) => { if (dec(offers.discounts[i]!).gt(0)) l.discount = offers.discounts[i]!; });
+  const schemesApplied = [...(input.schemes ?? []).map((s) => ({ schemeId: s.schemeId, name: s.name, discount: money(s.discount) })), ...offers.applied];
   const opts = {
     inclusive: settings.pricesIncludeTax, billDiscount: input.billDiscount ?? "0", date,
     serviceChargePct: input.serviceCharge === false ? "0" : settings.serviceChargePct, serviceChargeGstRate: settings.serviceChargeGstRate,
@@ -289,7 +296,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     customerPhone: input.customerPhone ?? null, customerName: input.customerName ?? null, customerAccountId: input.customerAccountId ?? null,
     pricesIncludeTax: settings.pricesIncludeTax, taxable: b.taxable, cgst: b.cgst, sgst: b.sgst, cess: b.cess, discount: b.discount, serviceCharge: b.serviceCharge.taxable,
     roundOff: b.roundOff, total: b.total, payments: input.payments.map((p) => ({ mode: p.mode, amount: money(p.amount), ...(p.reference ? { reference: p.reference } : {}) })),
-    change: pay!.change, taxByRate: b.taxByRate, loyaltyEarned: earned, loyaltyRedeemed: redeem, voucherId: voucher.id,
+    change: pay!.change, taxByRate: b.taxByRate, schemes: schemesApplied, loyaltyEarned: earned, loyaltyRedeemed: redeem, voucherId: voucher.id,
     source: t.deviceId ? "device" : "web", mismatch, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({

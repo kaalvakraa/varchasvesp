@@ -50,6 +50,7 @@ class _BillingTabState extends State<_BillingTab> {
   List<PosTerminal> _terminals = [];
   List<PosItem> _items = [];
   PosSettingsData _settings = const PosSettingsData();
+  List<Scheme> _schemes = const [];
   String? _terminalId;
   bool _loaded = false;
   final _cart = <CartItem>[];
@@ -96,12 +97,14 @@ class _BillingTabState extends State<_BillingTab> {
     final terminals = await pos.terminals();
     final items = await pos.items();
     final settings = await pos.settings();
+    final schemes = await pos.schemes();
     if (!mounted) return;
     setState(() {
       _loaded = true;
       _terminals = terminals;
       _items = items;
       _settings = settings;
+      _schemes = schemes;
       if (_terminalId == null || !terminals.any((x) => x.id == _terminalId)) _terminalId = terminals.isEmpty ? null : terminals.first.id;
     });
   }
@@ -130,7 +133,7 @@ class _BillingTabState extends State<_BillingTab> {
   Map<String, dynamic>? get _bill {
     if (_cart.isEmpty) return null;
     try {
-      return AppScope.of(context).pos.preview(_cart, _settings, billDiscount: _discount.text.trim(), serviceCharge: false);
+      return AppScope.of(context).pos.preview(_cart, _settings, billDiscount: _discount.text.trim(), serviceCharge: false, schemes: _schemes);
     } on PosError {
       return null;
     } on FormatException {
@@ -298,6 +301,7 @@ class _BillingTabState extends State<_BillingTab> {
         if (bill != null) ...[
           row(t.posBillingTaxable, '₹ ${formatIndian(bill['taxable'] as String)}'),
           row(t.posBillingTax, '₹ ${formatIndian((dec(bill['cgst'] as String) + dec(bill['sgst'] as String) + dec(bill['cess'] as String)).toString())}'),
+          for (final s in (bill['schemes'] as List).cast<Map<String, String>>()) row(s['name']!, '− ₹ ${formatIndian(s['discount']!)}'),
           if (dec(bill['discount'] as String) > zero) row(t.posBillingDiscount, '− ₹ ${formatIndian(bill['discount'] as String)}'),
           if (dec(bill['roundOff'] as String) != zero) row(t.posBillingRoundOff, bill['roundOff'] as String),
           row(t.posBillingTotal, '₹ ${formatIndian(bill['total'] as String)}', strong: true),

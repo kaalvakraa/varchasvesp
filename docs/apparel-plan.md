@@ -44,7 +44,14 @@ Status key: [ ] to do, [~] in progress, [x] done.
       that month's credit notes.
 
 ## Phase B: store floor (GRetail parity)
-- [ ] B1 Schemes: buy X get Y, slab %, flat, brand or category %, combos and hampers, date ranges.
+- [x] B1 Schemes at the counter: percent off (with a minimum), amount off, quantity and value slabs,
+      buy X get Y (free or a percent off the cheapest of each group), combos and hampers at one price,
+      date ranges and an on or off switch. A scheme covers items, styles, brands or categories (the
+      server turns these into item ids); one rule set in packages/domain/src/schemes.ts with a Dart
+      port and shared fixtures, so the offline counter gives the same discounts. Each line takes one
+      scheme, a line with its own discount takes none, and every order of up to six schemes is tried
+      to find the biggest saving. Bills record the schemes applied. Wholesale invoices do not take
+      schemes yet (trade schemes can follow in E or as a later step).
 - [ ] B2 Gift vouchers, discount cards and coupons (issue, redeem at any store, liability ledger,
       expiry); referral points; lucky draw.
 - [ ] B3 Exchange with size or colour swap at the counter; return reasons and condition grade.

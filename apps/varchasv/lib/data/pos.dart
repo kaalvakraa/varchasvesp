@@ -48,6 +48,12 @@ class Pos {
     return raw == null ? const PosSettingsData() : PosSettingsData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
+  /// Store schemes from the last pull (already resolved to item ids by the server).
+  Future<List<Scheme>> schemes() async {
+    final raw = await db.getMeta('posSchemes');
+    return raw == null ? const [] : [for (final s in jsonDecode(raw) as List) Scheme.fromJson(s as Map<String, dynamic>)];
+  }
+
   /// Exact barcode or SKU match (for a scanner), else null.
   Future<PosItem?> byCode(String code) async {
     final c = code.trim();
@@ -55,15 +61,21 @@ class Pos {
     return (db.select(db.posItems)..where((i) => i.archived.equals(false) & (i.barcode.equals(c) | i.sku.equals(c)))..limit(1)).getSingleOrNull();
   }
 
-  /// The bill's figures before saving (for the screen).
-  Map<String, dynamic> preview(List<CartItem> cart, PosSettingsData s, {String billDiscount = '0', bool serviceCharge = true, String? date}) => posBill(
-        [
-          for (final c in cart)
-            PosLineInput(qty: c.qty, price: c.item.saleRate, gstRate: c.item.gstRate, cessRate: c.item.cessRate, gstSlab: c.item.gstSlab, slabPieces: c.item.slabPieces),
-        ],
-        PosOptions(inclusive: s.pricesIncludeTax, billDiscount: billDiscount.isEmpty ? '0' : billDiscount,
-            serviceChargePct: serviceCharge ? s.serviceChargePct : '0', serviceChargeGstRate: s.serviceChargeGstRate, date: date ?? _today()),
-      );
+  /// The bill's figures before saving (for the screen), with any store schemes taken off the lines.
+  Map<String, dynamic> preview(List<CartItem> cart, PosSettingsData s, {String billDiscount = '0', bool serviceCharge = true, String? date, List<Scheme> schemes = const []}) {
+    final day = date ?? _today();
+    final offers = applySchemes([for (final c in cart) SchemeLine(itemId: c.item.id, qty: c.qty, price: c.item.saleRate)], schemes, day);
+    final bill = posBill(
+      [
+        for (final (i, c) in cart.indexed)
+          PosLineInput(qty: c.qty, price: c.item.saleRate, gstRate: c.item.gstRate, cessRate: c.item.cessRate, gstSlab: c.item.gstSlab, slabPieces: c.item.slabPieces,
+              discount: offers.discounts[i]),
+      ],
+      PosOptions(inclusive: s.pricesIncludeTax, billDiscount: billDiscount.isEmpty ? '0' : billDiscount,
+          serviceChargePct: serviceCharge ? s.serviceChargePct : '0', serviceChargeGstRate: s.serviceChargeGstRate, date: day),
+    );
+    return {...bill, 'schemes': offers.applied, 'schemeDiscounts': offers.discounts};
+  }
 
   static String _today() {
     final at = DateTime.now();
@@ -83,11 +95,12 @@ class Pos {
     if (customerPhone != null && customerPhone.isNotEmpty && !RegExp(r'^[6-9]\d{9}$').hasMatch(customerPhone)) throw BooksException('invalid_phone');
     if (payments.any((p) => p.mode == 'credit')) throw BooksException('customer_required_for_credit'); // on-account sales need the web
     final s = await settings();
+    final offers = await schemes();
     final Map<String, dynamic> bill;
     final Map<String, String> paid;
     try {
       // Service charge is optional for the customer; devices bill without it (the web can add it).
-      bill = preview(cart, s, billDiscount: billDiscount, serviceCharge: false, date: date);
+      bill = preview(cart, s, billDiscount: billDiscount, serviceCharge: false, date: date, schemes: offers);
       paid = settlePayments(bill['total'], payments);
     } on PosError catch (e) {
       throw BooksException(e.code);
@@ -105,7 +118,7 @@ class Pos {
       ];
       final detail = {
         'lines': lines, 'taxable': bill['taxable'], 'cgst': bill['cgst'], 'sgst': bill['sgst'], 'cess': bill['cess'], 'discount': bill['discount'],
-        'roundOff': bill['roundOff'], 'taxByRate': bill['taxByRate'], 'payments': [for (final p in payments) p.toJson()],
+        'roundOff': bill['roundOff'], 'taxByRate': bill['taxByRate'], 'payments': [for (final p in payments) p.toJson()], 'schemes': bill['schemes'],
       };
       final row = PosBillsCompanion.insert(
         id: id, terminalId: terminalId, number: number, date: date, createdAt: at.toIso8601String(),
@@ -115,7 +128,14 @@ class Pos {
       await db.into(db.posBills).insert(row);
       await db.into(db.outbox).insert(OutboxCompanion.insert(opId: _uuid.v4(), kind: 'pos.bill', payload: jsonEncode({
         'id': id, 'terminalId': terminalId, 'number': number, 'date': date, 'total': bill['total'],
-        'lines': [for (final c in cart) {'itemId': c.item.id, 'qty': c.qty, 'price': money(c.item.saleRate)}],
+        'lines': [
+          for (final (i, c) in cart.indexed)
+            {
+              'itemId': c.item.id, 'qty': c.qty, 'price': money(c.item.saleRate),
+              if (dec((bill['schemeDiscounts'] as List<String>)[i]) > zero) 'discount': (bill['schemeDiscounts'] as List<String>)[i],
+            },
+        ],
+        if ((bill['schemes'] as List).isNotEmpty) 'schemes': bill['schemes'],
         if (dec(billDiscount.isEmpty ? '0' : billDiscount) > zero) 'billDiscount': money(billDiscount),
         if (row.customerPhone.value != null) 'customerPhone': row.customerPhone.value,
         if (row.customerName.value != null) 'customerName': row.customerName.value,
@@ -185,4 +205,5 @@ Future<void> applyPosPull(LocalDb db, Map<String, dynamic> data) async {
     }
   }
   if (data['posSettings'] != null) await db.setMeta('posSettings', jsonEncode(data['posSettings']));
+  if (data['posSchemes'] != null) await db.setMeta('posSchemes', jsonEncode(data['posSchemes']));
 }

@@ -7,6 +7,8 @@ import {
   loyaltyMember, openOrder, openSession, posSettings, savePosSettings, saveTable, saveTerminal, setKotStatus, voidBill,
 } from "../services/pos.js";
 import { resolveCompany } from "../services/accounting.js";
+import { listSchemes, resolvedSchemes, saveScheme } from "../services/schemes.js";
+import { SCHEME_KINDS } from "@varchasv/domain";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
@@ -28,6 +30,29 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     return withTenant(db, auth.tenantId, (tx) => fn(tx, actor(auth, req.ip)));
   };
+
+  // Store schemes: the list to manage, and the switched-on ones resolved to item ids for the counter.
+  const SchemeBody = z.object({
+    name: z.string().trim().min(1).max(60), kind: z.enum(SCHEME_KINDS), startsOn: IsoDate.nullish(), endsOn: IsoDate.nullish(), active: z.boolean().optional(),
+    scope: z.object({
+      itemIds: z.array(z.uuid()).max(2000).optional(), styleIds: z.array(z.uuid()).max(500).optional(),
+      brands: z.array(z.string().trim().max(60)).max(50).optional(), categories: z.array(z.string().trim().max(60)).max(50).optional(),
+    }).optional(),
+    pct: Pct.nullish(), amount: Money.nullish(), minValue: Money.nullish(),
+    buy: z.number().int().min(1).max(50).nullish(), get: z.number().int().min(1).max(50).nullish(),
+    slabs: z.array(z.object({ from: Money, pct: Pct })).max(10).nullish(),
+    comboPrice: Money.nullish(), comboItems: z.array(z.object({ itemId: z.uuid(), qty: z.number().int().min(1).max(100) })).max(20).nullish(),
+  });
+  app.get("/schemes", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => listSchemes(tx)));
+  app.get("/pos/schemes", { preHandler: can("sales.view") }, async (req) => run(req, async (tx) => resolvedSchemes(tx, (await resolveCompany(tx)).id)));
+  app.post("/schemes", { preHandler: can("sales.edit") }, async (req, reply) => {
+    const body = SchemeBody.parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => saveScheme(tx, a, body)));
+  });
+  app.put("/schemes/:id", { preHandler: can("sales.edit") }, async (req) => {
+    const body = SchemeBody.parse(req.body);
+    return run(req, (tx, a) => saveScheme(tx, a, body, IdParam.parse(req.params).id));
+  });
 
   app.get("/pos/settings", { preHandler: can("sales.view") }, async (req) => run(req, async (tx) => posSettings(tx, (await resolveCompany(tx)).id)));
   app.put("/pos/settings", { preHandler: can("sales.edit") }, async (req) => {

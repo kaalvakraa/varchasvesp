@@ -1,0 +1,195 @@
+import { dec, money, round2, type Dec } from "./money.js";
+
+/**
+ * Store schemes (offers) applied at billing. The server works out which items a scheme covers (by
+ * item, style, brand or category) before calling this, so here a scheme only lists item ids
+ * (`null` covers every item). The same rules run on the offline counter (Dart port, spec/fixtures/schemes.json).
+ *
+ * - percent: pct off every covered line, once the covered value reaches minValue.
+ * - amount_off: a fixed amount off the covered value once it reaches minValue, spread by value.
+ * - qty_slab / value_slab: the highest slab reached by covered pieces (or value) sets the pct off.
+ * - buy_get: pieces sorted dearest first, in groups of buy + get; the get cheapest of each group
+ *   are pct off (100 = free).
+ * - combo: a fixed price for a set of items (a hamper); as many sets as the bill holds.
+ *
+ * A line with its own discount takes no scheme, and a combo takes the whole of each line it draws from.
+ * Each line gets at most one scheme; each scheme takes every free line it covers. Schemes are tried in
+ * every order (up to six that touch the bill) and the order that saves the customer most wins; with
+ * more, the biggest discount on the lines still free goes first. Free pieces and combos count only
+ * whole pieces (not loose goods sold by weight).
+ */
+export type SchemeKind = "percent" | "amount_off" | "qty_slab" | "value_slab" | "buy_get" | "combo";
+export const SCHEME_KINDS = ["percent", "amount_off", "qty_slab", "value_slab", "buy_get", "combo"] as const;
+
+export interface Scheme {
+  id: string;
+  name: string;
+  kind: SchemeKind;
+  startsOn?: string | null;
+  endsOn?: string | null;
+  itemIds: string[] | null;
+  pct?: string | null;
+  amount?: string | null;
+  minValue?: string | null;
+  buy?: number | null;
+  get?: number | null;
+  slabs?: { from: string; pct: string }[] | null;
+  comboPrice?: string | null;
+  comboItems?: { itemId: string; qty: number }[] | null;
+}
+
+export interface SchemeLine { itemId: string; qty: string; price: string; discount?: string | undefined }
+
+export interface SchemeResult {
+  /** Discount on each line, in the order given ("0.00" for none). */
+  discounts: string[];
+  applied: { schemeId: string; name: string; discount: string }[];
+}
+
+interface Candidate { total: Dec; perLine: Map<number, Dec>; uses: number[] }
+
+export const schemeActive = (s: Pick<Scheme, "startsOn" | "endsOn">, date: string) => (!s.startsOn || s.startsOn <= date) && (!s.endsOn || date <= s.endsOn);
+
+/** Splits an amount over lines in proportion to their value; the last line takes what rounding leaves. */
+function spread(total: Dec, idx: number[], value: (i: number) => Dec): Map<number, Dec> {
+  const out = new Map<number, Dec>();
+  const all = idx.reduce((s, i) => s.plus(value(i)), dec(0));
+  let left = round2(total);
+  idx.forEach((i, k) => {
+    const share = k === idx.length - 1 ? left : round2(round2(total).times(value(i)).div(all));
+    out.set(i, share);
+    left = left.minus(share);
+  });
+  return out;
+}
+
+const whole = (qty: string) => dec(qty).isInteger();
+
+function evaluate(s: Scheme, lines: SchemeLine[], free: number[]): Candidate | null {
+  const value = (i: number) => dec(lines[i]!.qty).times(lines[i]!.price);
+  if (s.kind === "combo") {
+    const parts = s.comboItems ?? [];
+    if (!parts.length || !s.comboPrice) return null;
+    // Sets the bill holds: the scarcest part decides.
+    let sets = Infinity;
+    for (const p of parts) {
+      const have = free.filter((i) => lines[i]!.itemId === p.itemId && whole(lines[i]!.qty)).reduce((n, i) => n + Math.floor(Number(lines[i]!.qty)), 0);
+      sets = Math.min(sets, Math.floor(have / p.qty));
+    }
+    if (!sets || !Number.isFinite(sets)) return null;
+    // Take the pieces line by line; the set's list value against its combo price.
+    const used = new Map<number, Dec>();
+    for (const p of parts) {
+      let need = p.qty * sets;
+      for (const i of free) {
+        if (!need) break;
+        if (lines[i]!.itemId !== p.itemId || !whole(lines[i]!.qty)) continue;
+        const take = Math.min(need, Math.floor(Number(lines[i]!.qty)) - (used.get(i)?.toNumber() ?? 0));
+        if (take <= 0) continue;
+        used.set(i, (used.get(i) ?? dec(0)).plus(take));
+        need -= take;
+      }
+    }
+    const idx = [...used.keys()].sort((a, b) => a - b);
+    const usedValue = (i: number) => used.get(i)!.times(lines[i]!.price);
+    const listValue = idx.reduce((t, i) => t.plus(usedValue(i)), dec(0));
+    const total = round2(listValue.minus(dec(s.comboPrice).times(sets)));
+    if (!total.gt(0)) return null;
+    return { total, perLine: spread(total, idx, usedValue), uses: idx };
+  }
+
+  const idx = free.filter((i) => s.itemIds === null || s.itemIds.includes(lines[i]!.itemId));
+  if (!idx.length) return null;
+  const covered = idx.reduce((t, i) => t.plus(value(i)), dec(0));
+  const byPct = (pct: Dec) => {
+    const perLine = new Map(idx.map((i) => [i, round2(value(i).times(pct).div(100))]));
+    return { total: [...perLine.values()].reduce((t, v) => t.plus(v), dec(0)), perLine, uses: idx };
+  };
+  switch (s.kind) {
+    case "percent":
+      if (s.minValue && covered.lt(s.minValue)) return null;
+      return byPct(dec(s.pct ?? 0));
+    case "amount_off": {
+      if (s.minValue && covered.lt(s.minValue)) return null;
+      const total = round2(dec(s.amount ?? 0).gt(covered) ? covered : dec(s.amount ?? 0));
+      return { total, perLine: spread(total, idx, value), uses: idx };
+    }
+    case "qty_slab":
+    case "value_slab": {
+      const reached = s.kind === "qty_slab" ? idx.reduce((t, i) => t.plus(lines[i]!.qty), dec(0)) : covered;
+      let pct = dec(0);
+      for (const sl of [...(s.slabs ?? [])].sort((a, b) => dec(a.from).cmp(b.from))) if (reached.gte(sl.from)) pct = dec(sl.pct);
+      return byPct(pct);
+    }
+    case "buy_get": {
+      const buy = s.buy ?? 0, get = s.get ?? 0;
+      if (buy < 1 || get < 1) return null;
+      const pieces: { line: number; price: Dec }[] = [];
+      for (const i of idx.filter((x) => whole(lines[x]!.qty))) for (let n = 0; n < Math.floor(Number(lines[i]!.qty)); n++) pieces.push({ line: i, price: dec(lines[i]!.price) });
+      pieces.sort((a, b) => b.price.cmp(a.price) || a.line - b.line);
+      const size = buy + get;
+      const raw = new Map<number, Dec>();
+      for (let g = 0; g + size <= pieces.length; g += size) {
+        for (const p of pieces.slice(g + buy, g + size)) raw.set(p.line, (raw.get(p.line) ?? dec(0)).plus(p.price.times(s.pct ?? 100).div(100)));
+      }
+      const perLine = new Map([...raw].map(([i, v]) => [i, round2(v)]));
+      return { total: [...perLine.values()].reduce((t, v) => t.plus(v), dec(0)), perLine, uses: idx };
+    }
+  }
+  return null;
+}
+
+interface Run { total: Dec; discounts: Dec[]; applied: SchemeResult["applied"] }
+
+/** Applies schemes in the given order, each to the free lines it covers. */
+function run(lines: SchemeLine[], order: Scheme[], start: number[]): Run {
+  const discounts = lines.map(() => dec(0));
+  const applied: SchemeResult["applied"] = [];
+  let free = start;
+  let total = dec(0);
+  for (const s of order) {
+    const c = evaluate(s, lines, free);
+    if (!c || !c.total.gt(0)) continue;
+    for (const [i, v] of c.perLine) discounts[i] = discounts[i]!.plus(v);
+    applied.push({ schemeId: s.id, name: s.name, discount: money(c.total) });
+    total = total.plus(c.total);
+    free = free.filter((i) => !c.uses.includes(i));
+  }
+  return { total, discounts, applied };
+}
+
+export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: string): SchemeResult {
+  const start = lines.map((_, i) => i).filter((i) => dec(lines[i]!.discount ?? 0).isZero() && dec(lines[i]!.qty).gt(0));
+  const touching = schemes.filter((s) => schemeActive(s, date) && evaluate(s, lines, start));
+  let best: Run;
+  if (touching.length <= 6) {
+    best = run(lines, [], start);
+    const permute = (chosen: Scheme[], rest: Scheme[]) => {
+      if (!rest.length) {
+        const r = run(lines, chosen, start);
+        if (r.total.gt(best.total)) best = r;
+        return;
+      }
+      rest.forEach((s, k) => permute([...chosen, s], [...rest.slice(0, k), ...rest.slice(k + 1)]));
+    };
+    permute([], touching);
+  } else {
+    // Many schemes: the biggest discount on the lines still free first.
+    const order: Scheme[] = [];
+    let free = start;
+    let left = touching;
+    for (;;) {
+      let pick: { s: Scheme; c: Candidate } | null = null;
+      for (const s of left) {
+        const c = evaluate(s, lines, free);
+        if (c && c.total.gt(0) && (!pick || c.total.gt(pick.c.total))) pick = { s, c };
+      }
+      if (!pick) break;
+      order.push(pick.s);
+      free = free.filter((i) => !pick!.c.uses.includes(i));
+      left = left.filter((s) => s !== pick!.s);
+    }
+    best = run(lines, order, start);
+  }
+  return { discounts: best.discounts.map((d) => money(d)), applied: best.applied };
+}

@@ -1476,6 +1476,32 @@ export const loyaltyMembers = pgTable("loyalty_members", {
 }, (t) => [uniqueIndex("loyalty_members_phone").on(t.companyId, t.phone)]);
 
 /** Retail bills (B2C tax invoices / cash memos) from POS terminals. */
+/**
+ * Store schemes (offers) applied at the counter: see packages/domain/src/schemes.ts for the rules.
+ * Scope picks items by id, style, brand or category (any of them; all empty means every item).
+ */
+export const schemes = pgTable("schemes", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 60 }).notNull(),
+  kind: varchar("kind", { length: 12 }).notNull(), // percent | amount_off | qty_slab | value_slab | buy_get | combo
+  startsOn: date("starts_on"),
+  endsOn: date("ends_on"),
+  active: boolean("active").notNull().default(true),
+  scope: jsonb("scope").$type<{ itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[] }>().notNull().default({}),
+  pct: numeric("pct", { precision: 5, scale: 2 }),
+  amount: moneyCol("amount"),
+  minValue: moneyCol("min_value"),
+  buy: integer("buy"),
+  get: integer("get"),
+  slabs: jsonb("slabs").$type<{ from: string; pct: string }[]>(),
+  comboPrice: moneyCol("combo_price"),
+  comboItems: jsonb("combo_items").$type<{ itemId: string; qty: number }[]>(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("schemes_name").on(t.companyId, sql`lower(${t.name})`)]);
+
 export const posBills = pgTable("pos_bills", {
   id: id(),
   tenantId: tenantId(),
@@ -1506,6 +1532,8 @@ export const posBills = pgTable("pos_bills", {
   voidReason: text("void_reason"),
   voucherId: uuid("voucher_id").references(() => vouchers.id),
   source: varchar("source", { length: 8 }).notNull().default("web"), // web | device
+  /** Store schemes the bill got, with what each took off. */
+  schemes: jsonb("schemes").$type<{ schemeId: string; name: string; discount: string }[]>().notNull().default([]),
   /** A device bill whose totals the server worked out differently (kept as charged, flagged). */
   mismatch: jsonb("mismatch").$type<Record<string, unknown>>(),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -1981,7 +2009,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "pos_tables", "pos_orders", "kots", "loyalty_members", "pos_bills", "pos_bill_lines",
+  "pos_settings", "pos_terminals", "pos_sessions", "pos_tables", "pos_orders", "kots", "loyalty_members", "pos_bills", "pos_bill_lines", "schemes",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

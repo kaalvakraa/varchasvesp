@@ -237,6 +237,7 @@
   "navInterest": "Interest on overdue",
   "navAgents": "Agent commission",
   "navTargets": "Salesman targets",
+  "navSchemes": "Schemes and offers",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -3474,6 +3475,159 @@
   "targetsErrorsDuplicateSalesman": "A salesman is listed twice.",
   "targetsErrorsDuplicateSlab": "Two slabs start at the same percent.",
   "targetsErrorsUnknownEmployee": "Choose a salesman from your employees.",
+  "schemesTitle": "Schemes and offers",
+  "schemesSubtitle": "Offers the counter applies on its own: percent off, amount off, buy X get Y, slabs and combos.",
+  "schemesNew": "New scheme",
+  "schemesName": "Name",
+  "schemesOffer": "Offer",
+  "schemesOn": "On",
+  "schemesDates": "Dates",
+  "schemesOff": "switched off",
+  "schemesEmpty": "No schemes yet.",
+  "schemesRules": "Each line gets one scheme at most, and the bill gets the mix of schemes that saves the customer most. A line with its own discount takes no scheme.",
+  "schemesEverything": "Everything",
+  "schemesAlways": "Always",
+  "schemesNow": "now",
+  "schemesNoEnd": "no end date",
+  "schemesRange": "{from} to {to}",
+  "@schemesRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "schemesKind": "Type",
+  "schemesStartsOn": "From",
+  "schemesEndsOn": "Until",
+  "schemesPct": "Discount (%)",
+  "schemesOffPct": "Discount on the extra pieces (%)",
+  "schemesOffPctHint": "100 makes them free",
+  "schemesAmount": "Amount off (₹)",
+  "schemesMinValue": "Minimum on these items (₹)",
+  "schemesBuy": "Buy",
+  "schemesGet": "Get",
+  "schemesSlabs": "Slabs",
+  "schemesQtySlabsHint": "Pieces : percent off, e.g. 3:10, 5:20",
+  "schemesValueSlabsHint": "Rupees : percent off, e.g. 2000:5, 5000:10",
+  "schemesComboPrice": "Combo price (₹)",
+  "schemesComboItems": "Items in the combo",
+  "schemesItem": "Item",
+  "schemesQty": "Qty",
+  "schemesAddItem": "Add item",
+  "schemesAddStyle": "Add style",
+  "schemesScopeHint": "Leave all of these empty to cover every item; otherwise an item matching any of them counts.",
+  "schemesBrands": "Brands",
+  "schemesCategories": "Categories",
+  "schemesStyles": "Styles",
+  "schemesItems": "Items",
+  "schemesCommaHint": "Separate with commas",
+  "schemesActive": "Switched on",
+  "schemesKindsPercent": "Percent off",
+  "schemesKindsAmountOff": "Amount off",
+  "schemesKindsQtySlab": "Quantity slabs",
+  "schemesKindsValueSlab": "Value slabs",
+  "schemesKindsBuyGet": "Buy X get Y",
+  "schemesKindsCombo": "Combo or hamper",
+  "schemesKindHintPercent": "Same percent off every covered item",
+  "schemesKindHintAmountOff": "A fixed amount off, spread by value",
+  "schemesKindHintQtySlab": "More pieces, bigger percent",
+  "schemesKindHintValueSlab": "Bigger bill, bigger percent",
+  "schemesKindHintBuyGet": "The cheapest of each group are free or discounted",
+  "schemesKindHintCombo": "A set of items at one price",
+  "schemesSumPercent": "{pct}% off",
+  "@schemesSumPercent": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "schemesSumMin": "on {amount} or more",
+  "@schemesSumMin": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "schemesSumAmountOff": "{amount} off",
+  "@schemesSumAmountOff": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "schemesSumQtySlab": "{from}+ pcs {pct}%",
+  "@schemesSumQtySlab": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "schemesSumValueSlab": "{from}+ {pct}%",
+  "@schemesSumValueSlab": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "schemesSumBuyGetFree": "Buy {buy} get {get} free",
+  "@schemesSumBuyGetFree": {
+    "placeholders": {
+      "buy": {
+        "type": "String"
+      },
+      "get": {
+        "type": "String"
+      }
+    }
+  },
+  "schemesSumBuyGetOff": "Buy {buy} get {get} at {pct}% off",
+  "@schemesSumBuyGetOff": {
+    "placeholders": {
+      "buy": {
+        "type": "String"
+      },
+      "get": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "schemesSumCombo": "{n} items for {price}",
+  "@schemesSumCombo": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "schemesErrorsSchemeIncomplete": "Fill in what this type of scheme needs.",
+  "schemesErrorsSchemeNameTaken": "A scheme with this name already exists.",
+  "schemesErrorsEndsBeforeStart": "The end date is before the start date.",
+  "schemesErrorsDuplicateSlab": "Two slabs start at the same point.",
+  "schemesErrorsUnknownItem": "Choose items from your list.",
+  "schemesErrorsUnknownStyle": "Choose styles from your list.",
+  "schemesErrorsSlabs": "Write slabs like 3:10, 5:20.",
+  "schemesErrorsNumber": "Amounts and percents must be numbers.",
   "interestTitle": "Interest on overdue",
   "interestSubtitle": "Simple interest on each bill for the days it is past due, at the customer's rate.",
   "interestPartyRates": "Customers with an interest rate set.",
