@@ -328,12 +328,14 @@ try {
     { name: "Fatima Shaikh", nameHi: "फ़ातिमा शेख़", gender: "female", department: "Accounts", designation: "Accountant", basic: "20000", hra: "8000", other: "6000", bank: true },
     { name: "Suresh Pawar", nameHi: "सुरेश पवार", gender: "male", department: "Production", designation: "Tailor", basic: "8000", hra: "3200", other: "1800", esi: "1234567891", bank: false },
     { name: "Lata More", nameHi: "लता मोरे", gender: "female", department: "Production", designation: "Tailor", basic: "7500", hra: "3000", other: "1500", esi: "1234567892", bank: false },
+    { name: "Pooja Sawant", nameHi: "पूजा सावंत", gender: "female", department: "Showroom", designation: "Sales associate", basic: "12000", hra: "4800", other: "3200", bank: true },
+    { name: "Rahul Gaikwad", nameHi: "राहुल गायकवाड", gender: "male", department: "Showroom", designation: "Sales associate", basic: "12000", hra: "4800", other: "3200", bank: true },
   ];
   const emp: string[] = [];
   for (const [n, p] of staff.entries()) {
     emp.push((await post("/employees", {
       name: p.name, nameHi: p.nameHi, gender: p.gender, joinedOn: n < 4 ? "2023-06-01" : "2026-04-15", workState: "27", department: p.department, designation: p.designation,
-      phone: `98${String(22000000 + n * 1111111).slice(0, 8)}`, pan: ["ABCPK1234F", "BCDPP2345G", "CDEPS3456H", "DEFPS4567J", "EFGPP5678K", "FGHPM6789L"][n],
+      phone: `98${String(22000000 + n * 1111111).slice(0, 8)}`, pan: ["ABCPK1234F", "BCDPP2345G", "CDEPS3456H", "DEFPS4567J", "EFGPP5678K", "FGHPM6789L", "GHIPS7890M", "HIJPG8901N"][n],
       ...(p.uan ? { uan: p.uan } : {}), ...(p.esi ? { esiNumber: p.esi } : {}),
       ...(p.bank ? { paymentMode: "bank", bankName: "HDFC Bank", bankIfsc: "HDFC0001234", bankAccount: `501000${12345678 + n}` } : { paymentMode: "cash" }),
       costPerHour: String(Math.round(Number(p.basic) * 2 / 26 / 8)),
@@ -453,7 +455,9 @@ try {
   // ---- showroom counter ------------------------------------------------------------------------------------
   step("Dadar showroom: offers, vouchers, bills and an exchange");
   await post("/stock-journals", { kind: "transfer", date: "2026-09-30", lines: all.map((x) => ({ itemId: x.id, warehouseId: main, toWarehouseId: showroom, qty: "8" })) });
-  await put("/pos/settings", { pricesIncludeTax: true, loyaltyEnabled: true, loyaltyPointsPer100: 1, loyaltyPointValue: "1", loyaltyMaxRedeemPct: "10", referralPoints: 50, receiptFooter: "Exchange within 15 days with the bill. No exchange on altered garments." });
+  await put("/pos/settings", { pricesIncludeTax: true, loyaltyEnabled: true, loyaltyPointsPer100: 1, loyaltyPointValue: "1", loyaltyMaxRedeemPct: "10", referralPoints: 50, receiptFooter: "Exchange within 15 days with the bill. No exchange on altered garments.",
+    // Cashiers may give up to 10% on a line and 5% on a bill; more needs the owner or an admin with a reason.
+    allowRateChange: false, maxLineDiscountPct: "10", maxBillDiscountPct: "5" });
   await post("/schemes", { name: "Diwali 15% on Anvi", kind: "percent", pct: "15", startsOn: "2026-10-01", endsOn: "2026-11-15", scope: { brands: ["Anvi"] } });
   await post("/schemes", { name: "Shirts: buy 2 get 1 free", kind: "buy_get", buy: 2, get: 1, pct: "100", scope: { categories: ["Shirts"] } });
   await post("/schemes", { name: "Shirt and trouser combo 1799", kind: "combo", comboPrice: "1799", comboItems: [{ itemId: v(shirts, "White", "L").id, qty: 1 }, { itemId: v(trousers, "Black", "34").id, qty: 1 }] });
@@ -466,6 +470,7 @@ try {
   const offers = await get("/pos/schemes");
   const today = businessDate();
   const counterSales: string[] = [];
+  const floorStaff = [emp[1]!, emp[6]!, emp[7]!]; // the showroom manager and two sales associates
   for (let n = 0; n < 14; n++) {
     const lines = [...new Set([pick(all), ...(rnd() > 0.4 ? [pick(shirts), pick(shirts)] : []), ...(rnd() > 0.6 ? [pick(kurtas)] : [])])].map((x) => ({ itemId: x.id, qty: "1", price: Number(x.saleRate) }));
     // The counter works out the same figures as the server: schemes, then GST taken out of the price.
@@ -473,7 +478,7 @@ try {
     const bill = posBill(lines.map((l, i) => ({ qty: l.qty, price: l.price, gstRate: "5", discount: got.discounts[i], gstSlab: "apparel", slabPieces: 1 })), { inclusive: true, date: today });
     const mode = pick(["cash", "upi", "upi", "card"]);
     const r = await post("/pos/bills", {
-      terminalId: terminal, ...(n % 3 === 0 ? { customerPhone: `98${between(10000000, 99999999)}`, customerName: pick(["Rohan Mehta", "Sneha Iyer", "Imran Khan", "Kavya Nair"]) } : {}),
+      terminalId: terminal, salesmanId: pick(floorStaff), ...(n % 3 === 0 ? { customerPhone: `98${between(10000000, 99999999)}`, customerName: pick(["Rohan Mehta", "Sneha Iyer", "Imran Khan", "Kavya Nair"]) } : {}),
       lines: lines.map((l) => ({ itemId: l.itemId, qty: l.qty })), payments: [{ mode, amount: bill.total, ...(mode !== "cash" ? { reference: String(between(1000, 9999)) } : {}) }],
     });
     counterSales.push(r.number);
@@ -489,6 +494,8 @@ try {
     terminalId: terminal, lines: [{ itemId: other.id, qty: "1" }], giftVouchers: [{ code: swap.voucherCode, amount: Math.min(credit, Number(exchange.total)).toFixed(2) }],
     payments: Number(due) > 0 ? [{ mode: "cash", amount: due }] : [],
   });
+  // A customer still trying trousers: the bill waits on hold for testers to pick up (F4 on the counter).
+  await post("/pos/held", { terminalId: terminal, label: "Gentleman in the trial room", lines: [{ itemId: v(trousers, "Black", "34").id, qty: "1", salesmanId: emp[6] }, { itemId: v(shirts, "White", "L").id, qty: "1", salesmanId: emp[6] }] });
 
   // ---- alterations ----------------------------------------------------------------------------------------
   step("alteration desk: karigars, rates and slips");

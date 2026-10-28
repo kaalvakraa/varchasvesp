@@ -2565,6 +2565,64 @@
         "voucher_twice": "The same voucher is entered twice.",
         "online_only": "Coupons, cards and gift vouchers need the online counter."
       }
+    },
+    "counter": {
+      "controls": "Counter controls",
+      "allowRateChange": "Cashiers may change a rate",
+      "requireSalesman": "Every line needs a salesman",
+      "maxLineDiscount": "Largest line discount, %",
+      "maxBillDiscount": "Largest bill discount, %",
+      "limitHint": "Blank: no limit. More needs an approver's reason.",
+      "salesman": "Salesman",
+      "noSalesman": "No salesman",
+      "billSalesman": "Salesman for the bill",
+      "rate": "Rate",
+      "rateLocked": "Rate locked",
+      "disc": "Disc ₹",
+      "lineDiscount": "Line discount in rupees",
+      "visits": "Visits: {n}",
+      "spent": "Spent {v}",
+      "returned": "returned {v}",
+      "lastVisit": "last on {date}",
+      "buys": "Usually buys",
+      "newCustomer": "New customer: they join on this bill.",
+      "approvalReason": "Reason for approving",
+      "broken": {
+        "rate": "rate changed",
+        "line_discount": "line discount over the limit",
+        "bill_discount": "bill discount over the limit"
+      },
+      "needsApprover": "Needs a manager to approve",
+      "hold": "Hold bill",
+      "heldBills": "Held bills ({n})",
+      "holdLabel": "Who is it for? (optional)",
+      "holdNow": "Hold",
+      "unnamed": "Customer",
+      "pieces": "pieces: {n}",
+      "resume": "Bill this",
+      "noneHeld": "No held bills.",
+      "holdFirst": "Hold or finish the current bill before picking another.",
+      "sizeStock": "stock by size here",
+      "addSize": "Add this colour and size",
+      "keys": {
+        "search": "scan or search",
+        "hold": "hold bill",
+        "held": "held bills",
+        "customer": "customer",
+        "discount": "discount",
+        "cash": "all cash",
+        "upi": "all UPI",
+        "card": "all card",
+        "pay": "finish bill"
+      },
+      "errors": {
+        "rate_locked": "The rate is locked. A manager can allow it with a reason.",
+        "discount_over_limit": "A line discount is over the counter limit. A manager can allow it with a reason.",
+        "bill_discount_over_limit": "The bill discount is over the counter limit. A manager can allow it with a reason.",
+        "salesman_required": "Choose the salesman for every line.",
+        "unknown_salesman": "That salesman is not on the staff list.",
+        "held_bill_gone": "That held bill was already picked up."
+      }
     }
   },
   "banking": {

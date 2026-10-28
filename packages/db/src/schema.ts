@@ -1396,6 +1396,12 @@ export const posSettings = pgTable("pos_settings", {
   /** Points for a member whose referral joins and buys. */
   referralPoints: integer("referral_points").notNull().default(0),
   receiptFooter: text("receipt_footer"),
+  /** Counter controls: whether the cashier may change a rate (on unless locked), and the largest discounts without an approver. */
+  allowRateChange: boolean("allow_rate_change").notNull().default(true),
+  maxLineDiscountPct: numeric("max_line_discount_pct", { precision: 5, scale: 2 }),
+  maxBillDiscountPct: numeric("max_bill_discount_pct", { precision: 5, scale: 2 }),
+  /** Every line must name the salesman who sold it (for commission and targets). */
+  requireSalesman: boolean("require_salesman").notNull().default(false),
 });
 
 /** A billing counter. A terminal bound to a device numbers its own bills (it may be offline). */
@@ -1762,6 +1768,8 @@ export const posBills = pgTable("pos_bills", {
   schemes: jsonb("schemes").$type<{ schemeId: string; name: string; discount: string }[]>().notNull().default([]),
   /** A device bill whose totals the server worked out differently (kept as charged, flagged). */
   mismatch: jsonb("mismatch").$type<Record<string, unknown>>(),
+  /** Rate changes and discounts over the counter limits, with who allowed them and why. */
+  overrides: jsonb("overrides").$type<{ kind: "rate" | "line_discount" | "bill_discount"; lineNo?: number; reason: string }[]>().notNull().default([]),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("pos_bills_number").on(t.companyId, t.number), index("pos_bills_date").on(t.companyId, t.date)]);
@@ -1785,7 +1793,23 @@ export const posBillLines = pgTable("pos_bill_lines", {
   cess: moneyCol("cess").notNull().default("0"),
   total: moneyCol("total").notNull(),
   returnedQty: qtyCol("returned_qty").notNull().default("0"),
+  /** Who sold this line (commission, targets, salesman reports). */
+  salesmanId: uuid("salesman_id").references(() => employees.id),
 });
+
+/** A bill parked at the counter (customer still choosing), to finish later on any counter of the store. */
+export const posHeldBills = pgTable("pos_held_bills", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  terminalId: uuid("terminal_id").notNull().references(() => posTerminals.id),
+  label: varchar("label", { length: 60 }),
+  customerPhone: varchar("customer_phone", { length: 10 }),
+  customerName: varchar("customer_name", { length: 80 }),
+  lines: jsonb("lines").$type<{ itemId: string; qty: string; price?: string; discount?: string; salesmanId?: string }[]>().notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("pos_held_bills_terminal").on(t.terminalId, t.createdAt)]);
 
 /**
  * Goods brought back to the counter against a bill: each line with its reason and condition (A back on
@@ -2267,7 +2291,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "pos_bills", "pos_bill_lines", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
+  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

@@ -7211,6 +7211,176 @@ class AppLocalizationsBn extends AppLocalizations {
       'কুপন, কার্ড ও গিফট ভাউচারের জন্য অনলাইন কাউন্টার দরকার।';
 
   @override
+  String get posCounterControls => 'কাউন্টার নিয়ন্ত্রণ';
+
+  @override
+  String get posCounterAllowRateChange => 'ক্যাশিয়ার দর বদলাতে পারেন';
+
+  @override
+  String get posCounterRequireSalesman => 'প্রতি লাইনে সেলসম্যান লাগবে';
+
+  @override
+  String get posCounterMaxLineDiscount => 'সর্বোচ্চ লাইন ছাড়, %';
+
+  @override
+  String get posCounterMaxBillDiscount => 'সর্বোচ্চ বিল ছাড়, %';
+
+  @override
+  String get posCounterLimitHint =>
+      'ফাঁকা: সীমা নেই। বেশি হলে অনুমোদকের কারণ লাগবে।';
+
+  @override
+  String get posCounterSalesman => 'সেলসম্যান';
+
+  @override
+  String get posCounterNoSalesman => 'সেলসম্যান নেই';
+
+  @override
+  String get posCounterBillSalesman => 'বিলের সেলসম্যান';
+
+  @override
+  String get posCounterRate => 'দর';
+
+  @override
+  String get posCounterRateLocked => 'দর লক করা';
+
+  @override
+  String get posCounterDisc => 'ছাড় ₹';
+
+  @override
+  String get posCounterLineDiscount => 'লাইন ছাড় টাকায়';
+
+  @override
+  String posCounterVisits(String n) {
+    return 'আসা: $n বার';
+  }
+
+  @override
+  String posCounterSpent(String v) {
+    return 'খরচ $v';
+  }
+
+  @override
+  String posCounterReturned(String v) {
+    return 'ফেরত $v';
+  }
+
+  @override
+  String posCounterLastVisit(String date) {
+    return 'শেষবার $date';
+  }
+
+  @override
+  String get posCounterBuys => 'সাধারণত কেনেন';
+
+  @override
+  String get posCounterNewCustomer => 'নতুন গ্রাহক: এই বিলে যোগ দেবেন।';
+
+  @override
+  String get posCounterApprovalReason => 'অনুমোদনের কারণ';
+
+  @override
+  String get posCounterBrokenRate => 'দর বদলানো';
+
+  @override
+  String get posCounterBrokenLineDiscount => 'লাইন ছাড় সীমার বেশি';
+
+  @override
+  String get posCounterBrokenBillDiscount => 'বিল ছাড় সীমার বেশি';
+
+  @override
+  String get posCounterNeedsApprover => 'ম্যানেজারের অনুমোদন লাগবে';
+
+  @override
+  String get posCounterHold => 'বিল আটকে রাখুন';
+
+  @override
+  String posCounterHeldBills(String n) {
+    return 'আটকানো বিল ($n)';
+  }
+
+  @override
+  String get posCounterHoldLabel => 'কার জন্য? (ঐচ্ছিক)';
+
+  @override
+  String get posCounterHoldNow => 'রাখুন';
+
+  @override
+  String get posCounterUnnamed => 'গ্রাহক';
+
+  @override
+  String posCounterPieces(String n) {
+    return 'পিস: $n';
+  }
+
+  @override
+  String get posCounterResume => 'এটির বিল করুন';
+
+  @override
+  String get posCounterNoneHeld => 'কোনো আটকানো বিল নেই।';
+
+  @override
+  String get posCounterHoldFirst =>
+      'অন্যটি নেওয়ার আগে চলতি বিল রাখুন বা শেষ করুন।';
+
+  @override
+  String get posCounterSizeStock => 'এখানে সাইজ অনুযায়ী স্টক';
+
+  @override
+  String get posCounterAddSize => 'এই রং ও সাইজ যোগ করুন';
+
+  @override
+  String get posCounterKeysSearch => 'স্ক্যান বা খোঁজ';
+
+  @override
+  String get posCounterKeysHold => 'বিল রাখুন';
+
+  @override
+  String get posCounterKeysHeld => 'আটকানো বিল';
+
+  @override
+  String get posCounterKeysCustomer => 'গ্রাহক';
+
+  @override
+  String get posCounterKeysDiscount => 'ছাড়';
+
+  @override
+  String get posCounterKeysCash => 'পুরো নগদ';
+
+  @override
+  String get posCounterKeysUpi => 'পুরো UPI';
+
+  @override
+  String get posCounterKeysCard => 'পুরো কার্ড';
+
+  @override
+  String get posCounterKeysPay => 'বিল শেষ';
+
+  @override
+  String get posCounterErrorsRateLocked =>
+      'দর লক করা। ম্যানেজার কারণ দিয়ে অনুমতি দিতে পারেন।';
+
+  @override
+  String get posCounterErrorsDiscountOverLimit =>
+      'লাইন ছাড় সীমার বেশি। ম্যানেজার কারণ দিয়ে অনুমতি দিতে পারেন।';
+
+  @override
+  String get posCounterErrorsBillDiscountOverLimit =>
+      'বিল ছাড় সীমার বেশি। ম্যানেজার কারণ দিয়ে অনুমতি দিতে পারেন।';
+
+  @override
+  String get posCounterErrorsSalesmanRequired =>
+      'প্রতিটি লাইনের সেলসম্যান বাছুন।';
+
+  @override
+  String get posCounterErrorsUnknownSalesman =>
+      'সেই সেলসম্যান কর্মী তালিকায় নেই।';
+
+  @override
+  String get posCounterErrorsHeldBillGone =>
+      'সেই আটকানো বিল আগেই নেওয়া হয়েছে।';
+
+  @override
   String get bankingAccountsTitle => 'ব্যাংক';
 
   @override

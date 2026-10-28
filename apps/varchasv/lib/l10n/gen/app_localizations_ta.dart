@@ -7339,6 +7339,177 @@ class AppLocalizationsTa extends AppLocalizations {
       'கூப்பன், அட்டை, பரிசு வவுச்சருக்கு ஆன்லைன் கவுண்டர் வேண்டும்.';
 
   @override
+  String get posCounterControls => 'கவுண்டர் கட்டுப்பாடுகள்';
+
+  @override
+  String get posCounterAllowRateChange => 'காசாளர் விலையை மாற்றலாம்';
+
+  @override
+  String get posCounterRequireSalesman => 'ஒவ்வொரு வரிக்கும் விற்பனையாளர் தேவை';
+
+  @override
+  String get posCounterMaxLineDiscount => 'அதிகபட்ச வரி தள்ளுபடி, %';
+
+  @override
+  String get posCounterMaxBillDiscount => 'அதிகபட்ச பில் தள்ளுபடி, %';
+
+  @override
+  String get posCounterLimitHint =>
+      'காலி: வரம்பு இல்லை. அதிகமெனில் ஒப்புதலாளர் காரணம் தேவை.';
+
+  @override
+  String get posCounterSalesman => 'விற்பனையாளர்';
+
+  @override
+  String get posCounterNoSalesman => 'விற்பனையாளர் இல்லை';
+
+  @override
+  String get posCounterBillSalesman => 'பில்லின் விற்பனையாளர்';
+
+  @override
+  String get posCounterRate => 'விலை';
+
+  @override
+  String get posCounterRateLocked => 'விலை பூட்டப்பட்டது';
+
+  @override
+  String get posCounterDisc => 'தள்ளு ₹';
+
+  @override
+  String get posCounterLineDiscount => 'வரி தள்ளுபடி ரூபாயில்';
+
+  @override
+  String posCounterVisits(String n) {
+    return 'வருகைகள்: $n';
+  }
+
+  @override
+  String posCounterSpent(String v) {
+    return 'செலவு $v';
+  }
+
+  @override
+  String posCounterReturned(String v) {
+    return 'திருப்பியது $v';
+  }
+
+  @override
+  String posCounterLastVisit(String date) {
+    return 'கடைசியாக $date';
+  }
+
+  @override
+  String get posCounterBuys => 'வழக்கமாக வாங்குவது';
+
+  @override
+  String get posCounterNewCustomer =>
+      'புதிய வாடிக்கையாளர்: இந்தப் பில்லில் சேருவார்.';
+
+  @override
+  String get posCounterApprovalReason => 'ஒப்புதல் காரணம்';
+
+  @override
+  String get posCounterBrokenRate => 'விலை மாற்றம்';
+
+  @override
+  String get posCounterBrokenLineDiscount => 'வரி தள்ளுபடி வரம்பை மீறியது';
+
+  @override
+  String get posCounterBrokenBillDiscount => 'பில் தள்ளுபடி வரம்பை மீறியது';
+
+  @override
+  String get posCounterNeedsApprover => 'மேலாளர் ஒப்புதல் தேவை';
+
+  @override
+  String get posCounterHold => 'பில்லை நிறுத்து';
+
+  @override
+  String posCounterHeldBills(String n) {
+    return 'நிறுத்திய பில்கள் ($n)';
+  }
+
+  @override
+  String get posCounterHoldLabel => 'யாருக்கு? (விருப்பம்)';
+
+  @override
+  String get posCounterHoldNow => 'நிறுத்து';
+
+  @override
+  String get posCounterUnnamed => 'வாடிக்கையாளர்';
+
+  @override
+  String posCounterPieces(String n) {
+    return 'துண்டுகள்: $n';
+  }
+
+  @override
+  String get posCounterResume => 'இதற்குப் பில்';
+
+  @override
+  String get posCounterNoneHeld => 'நிறுத்திய பில் இல்லை.';
+
+  @override
+  String get posCounterHoldFirst =>
+      'இன்னொன்றை எடுக்கும் முன் இப்போதைய பில்லை நிறுத்தவும் அல்லது முடிக்கவும்.';
+
+  @override
+  String get posCounterSizeStock => 'இங்கே அளவு வாரி இருப்பு';
+
+  @override
+  String get posCounterAddSize => 'இந்த நிறம், அளவைச் சேர்';
+
+  @override
+  String get posCounterKeysSearch => 'ஸ்கேன் அல்லது தேடல்';
+
+  @override
+  String get posCounterKeysHold => 'பில் நிறுத்து';
+
+  @override
+  String get posCounterKeysHeld => 'நிறுத்திய பில்கள்';
+
+  @override
+  String get posCounterKeysCustomer => 'வாடிக்கையாளர்';
+
+  @override
+  String get posCounterKeysDiscount => 'தள்ளுபடி';
+
+  @override
+  String get posCounterKeysCash => 'முழு ரொக்கம்';
+
+  @override
+  String get posCounterKeysUpi => 'முழு UPI';
+
+  @override
+  String get posCounterKeysCard => 'முழு அட்டை';
+
+  @override
+  String get posCounterKeysPay => 'பில் முடி';
+
+  @override
+  String get posCounterErrorsRateLocked =>
+      'விலை பூட்டப்பட்டது. மேலாளர் காரணத்துடன் அனுமதிக்கலாம்.';
+
+  @override
+  String get posCounterErrorsDiscountOverLimit =>
+      'வரி தள்ளுபடி வரம்பை மீறியது. மேலாளர் காரணத்துடன் அனுமதிக்கலாம்.';
+
+  @override
+  String get posCounterErrorsBillDiscountOverLimit =>
+      'பில் தள்ளுபடி வரம்பை மீறியது. மேலாளர் காரணத்துடன் அனுமதிக்கலாம்.';
+
+  @override
+  String get posCounterErrorsSalesmanRequired =>
+      'ஒவ்வொரு வரிக்கும் விற்பனையாளரைத் தேர்ந்தெடுங்கள்.';
+
+  @override
+  String get posCounterErrorsUnknownSalesman =>
+      'அந்த விற்பனையாளர் பணியாளர் பட்டியலில் இல்லை.';
+
+  @override
+  String get posCounterErrorsHeldBillGone =>
+      'அந்த நிறுத்திய பில் ஏற்கனவே எடுக்கப்பட்டது.';
+
+  @override
   String get bankingAccountsTitle => 'வங்கிகள்';
 
   @override

@@ -3147,6 +3147,98 @@
   "posPromoErrorsVoucherMoreThanBill": "Vouchers come to more than the bill.",
   "posPromoErrorsVoucherTwice": "The same voucher is entered twice.",
   "posPromoErrorsOnlineOnly": "Coupons, cards and gift vouchers need the online counter.",
+  "posCounterControls": "Counter controls",
+  "posCounterAllowRateChange": "Cashiers may change a rate",
+  "posCounterRequireSalesman": "Every line needs a salesman",
+  "posCounterMaxLineDiscount": "Largest line discount, %",
+  "posCounterMaxBillDiscount": "Largest bill discount, %",
+  "posCounterLimitHint": "Blank: no limit. More needs an approver's reason.",
+  "posCounterSalesman": "Salesman",
+  "posCounterNoSalesman": "No salesman",
+  "posCounterBillSalesman": "Salesman for the bill",
+  "posCounterRate": "Rate",
+  "posCounterRateLocked": "Rate locked",
+  "posCounterDisc": "Disc ₹",
+  "posCounterLineDiscount": "Line discount in rupees",
+  "posCounterVisits": "Visits: {n}",
+  "@posCounterVisits": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "posCounterSpent": "Spent {v}",
+  "@posCounterSpent": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "posCounterReturned": "returned {v}",
+  "@posCounterReturned": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "posCounterLastVisit": "last on {date}",
+  "@posCounterLastVisit": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "posCounterBuys": "Usually buys",
+  "posCounterNewCustomer": "New customer: they join on this bill.",
+  "posCounterApprovalReason": "Reason for approving",
+  "posCounterBrokenRate": "rate changed",
+  "posCounterBrokenLineDiscount": "line discount over the limit",
+  "posCounterBrokenBillDiscount": "bill discount over the limit",
+  "posCounterNeedsApprover": "Needs a manager to approve",
+  "posCounterHold": "Hold bill",
+  "posCounterHeldBills": "Held bills ({n})",
+  "@posCounterHeldBills": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "posCounterHoldLabel": "Who is it for? (optional)",
+  "posCounterHoldNow": "Hold",
+  "posCounterUnnamed": "Customer",
+  "posCounterPieces": "pieces: {n}",
+  "@posCounterPieces": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "posCounterResume": "Bill this",
+  "posCounterNoneHeld": "No held bills.",
+  "posCounterHoldFirst": "Hold or finish the current bill before picking another.",
+  "posCounterSizeStock": "stock by size here",
+  "posCounterAddSize": "Add this colour and size",
+  "posCounterKeysSearch": "scan or search",
+  "posCounterKeysHold": "hold bill",
+  "posCounterKeysHeld": "held bills",
+  "posCounterKeysCustomer": "customer",
+  "posCounterKeysDiscount": "discount",
+  "posCounterKeysCash": "all cash",
+  "posCounterKeysUpi": "all UPI",
+  "posCounterKeysCard": "all card",
+  "posCounterKeysPay": "finish bill",
+  "posCounterErrorsRateLocked": "The rate is locked. A manager can allow it with a reason.",
+  "posCounterErrorsDiscountOverLimit": "A line discount is over the counter limit. A manager can allow it with a reason.",
+  "posCounterErrorsBillDiscountOverLimit": "The bill discount is over the counter limit. A manager can allow it with a reason.",
+  "posCounterErrorsSalesmanRequired": "Choose the salesman for every line.",
+  "posCounterErrorsUnknownSalesman": "That salesman is not on the staff list.",
+  "posCounterErrorsHeldBillGone": "That held bill was already picked up.",
   "bankingAccountsTitle": "Banks",
   "bankingAccountsSubtitle": "Match your bank statements with the books.",
   "bankingAccountsBookBalance": "As per books",

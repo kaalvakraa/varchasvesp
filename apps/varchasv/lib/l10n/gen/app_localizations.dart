@@ -13306,6 +13306,306 @@ abstract class AppLocalizations {
   /// **'Coupons, cards and gift vouchers need the online counter.'**
   String get posPromoErrorsOnlineOnly;
 
+  /// No description provided for @posCounterControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter controls'**
+  String get posCounterControls;
+
+  /// No description provided for @posCounterAllowRateChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashiers may change a rate'**
+  String get posCounterAllowRateChange;
+
+  /// No description provided for @posCounterRequireSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'Every line needs a salesman'**
+  String get posCounterRequireSalesman;
+
+  /// No description provided for @posCounterMaxLineDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest line discount, %'**
+  String get posCounterMaxLineDiscount;
+
+  /// No description provided for @posCounterMaxBillDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest bill discount, %'**
+  String get posCounterMaxBillDiscount;
+
+  /// No description provided for @posCounterLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank: no limit. More needs an approver\'s reason.'**
+  String get posCounterLimitHint;
+
+  /// No description provided for @posCounterSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesman'**
+  String get posCounterSalesman;
+
+  /// No description provided for @posCounterNoSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'No salesman'**
+  String get posCounterNoSalesman;
+
+  /// No description provided for @posCounterBillSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesman for the bill'**
+  String get posCounterBillSalesman;
+
+  /// No description provided for @posCounterRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get posCounterRate;
+
+  /// No description provided for @posCounterRateLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate locked'**
+  String get posCounterRateLocked;
+
+  /// No description provided for @posCounterDisc.
+  ///
+  /// In en, this message translates to:
+  /// **'Disc ₹'**
+  String get posCounterDisc;
+
+  /// No description provided for @posCounterLineDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Line discount in rupees'**
+  String get posCounterLineDiscount;
+
+  /// No description provided for @posCounterVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits: {n}'**
+  String posCounterVisits(String n);
+
+  /// No description provided for @posCounterSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {v}'**
+  String posCounterSpent(String v);
+
+  /// No description provided for @posCounterReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'returned {v}'**
+  String posCounterReturned(String v);
+
+  /// No description provided for @posCounterLastVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'last on {date}'**
+  String posCounterLastVisit(String date);
+
+  /// No description provided for @posCounterBuys.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually buys'**
+  String get posCounterBuys;
+
+  /// No description provided for @posCounterNewCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'New customer: they join on this bill.'**
+  String get posCounterNewCustomer;
+
+  /// No description provided for @posCounterApprovalReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for approving'**
+  String get posCounterApprovalReason;
+
+  /// No description provided for @posCounterBrokenRate.
+  ///
+  /// In en, this message translates to:
+  /// **'rate changed'**
+  String get posCounterBrokenRate;
+
+  /// No description provided for @posCounterBrokenLineDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'line discount over the limit'**
+  String get posCounterBrokenLineDiscount;
+
+  /// No description provided for @posCounterBrokenBillDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'bill discount over the limit'**
+  String get posCounterBrokenBillDiscount;
+
+  /// No description provided for @posCounterNeedsApprover.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a manager to approve'**
+  String get posCounterNeedsApprover;
+
+  /// No description provided for @posCounterHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold bill'**
+  String get posCounterHold;
+
+  /// No description provided for @posCounterHeldBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Held bills ({n})'**
+  String posCounterHeldBills(String n);
+
+  /// No description provided for @posCounterHoldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is it for? (optional)'**
+  String get posCounterHoldLabel;
+
+  /// No description provided for @posCounterHoldNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get posCounterHoldNow;
+
+  /// No description provided for @posCounterUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get posCounterUnnamed;
+
+  /// No description provided for @posCounterPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'pieces: {n}'**
+  String posCounterPieces(String n);
+
+  /// No description provided for @posCounterResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill this'**
+  String get posCounterResume;
+
+  /// No description provided for @posCounterNoneHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'No held bills.'**
+  String get posCounterNoneHeld;
+
+  /// No description provided for @posCounterHoldFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold or finish the current bill before picking another.'**
+  String get posCounterHoldFirst;
+
+  /// No description provided for @posCounterSizeStock.
+  ///
+  /// In en, this message translates to:
+  /// **'stock by size here'**
+  String get posCounterSizeStock;
+
+  /// No description provided for @posCounterAddSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this colour and size'**
+  String get posCounterAddSize;
+
+  /// No description provided for @posCounterKeysSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'scan or search'**
+  String get posCounterKeysSearch;
+
+  /// No description provided for @posCounterKeysHold.
+  ///
+  /// In en, this message translates to:
+  /// **'hold bill'**
+  String get posCounterKeysHold;
+
+  /// No description provided for @posCounterKeysHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'held bills'**
+  String get posCounterKeysHeld;
+
+  /// No description provided for @posCounterKeysCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'customer'**
+  String get posCounterKeysCustomer;
+
+  /// No description provided for @posCounterKeysDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'discount'**
+  String get posCounterKeysDiscount;
+
+  /// No description provided for @posCounterKeysCash.
+  ///
+  /// In en, this message translates to:
+  /// **'all cash'**
+  String get posCounterKeysCash;
+
+  /// No description provided for @posCounterKeysUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'all UPI'**
+  String get posCounterKeysUpi;
+
+  /// No description provided for @posCounterKeysCard.
+  ///
+  /// In en, this message translates to:
+  /// **'all card'**
+  String get posCounterKeysCard;
+
+  /// No description provided for @posCounterKeysPay.
+  ///
+  /// In en, this message translates to:
+  /// **'finish bill'**
+  String get posCounterKeysPay;
+
+  /// No description provided for @posCounterErrorsRateLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The rate is locked. A manager can allow it with a reason.'**
+  String get posCounterErrorsRateLocked;
+
+  /// No description provided for @posCounterErrorsDiscountOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A line discount is over the counter limit. A manager can allow it with a reason.'**
+  String get posCounterErrorsDiscountOverLimit;
+
+  /// No description provided for @posCounterErrorsBillDiscountOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The bill discount is over the counter limit. A manager can allow it with a reason.'**
+  String get posCounterErrorsBillDiscountOverLimit;
+
+  /// No description provided for @posCounterErrorsSalesmanRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the salesman for every line.'**
+  String get posCounterErrorsSalesmanRequired;
+
+  /// No description provided for @posCounterErrorsUnknownSalesman.
+  ///
+  /// In en, this message translates to:
+  /// **'That salesman is not on the staff list.'**
+  String get posCounterErrorsUnknownSalesman;
+
+  /// No description provided for @posCounterErrorsHeldBillGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That held bill was already picked up.'**
+  String get posCounterErrorsHeldBillGone;
+
   /// No description provided for @bankingAccountsTitle.
   ///
   /// In en, this message translates to:

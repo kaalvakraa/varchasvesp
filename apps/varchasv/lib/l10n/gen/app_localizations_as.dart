@@ -7227,6 +7227,173 @@ class AppLocalizationsAs extends AppLocalizations {
       'কুপন, কাৰ্ড আৰু গিফ্ট ভাউচাৰৰ বাবে অনলাইন কাউণ্টাৰ লাগে।';
 
   @override
+  String get posCounterControls => 'কাউণ্টাৰ নিয়ন্ত্ৰণ';
+
+  @override
+  String get posCounterAllowRateChange => 'কেচিয়াৰে দৰ সলনি কৰিব পাৰে';
+
+  @override
+  String get posCounterRequireSalesman => 'প্ৰতিটো শাৰীত চেলছমেন লাগিব';
+
+  @override
+  String get posCounterMaxLineDiscount => 'সৰ্বাধিক শাৰী ৰেহাই, %';
+
+  @override
+  String get posCounterMaxBillDiscount => 'সৰ্বাধিক বিল ৰেহাই, %';
+
+  @override
+  String get posCounterLimitHint =>
+      'খালী: সীমা নাই। বেছি হ\'লে অনুমোদকৰ কাৰণ লাগিব।';
+
+  @override
+  String get posCounterSalesman => 'চেলছমেন';
+
+  @override
+  String get posCounterNoSalesman => 'চেলছমেন নাই';
+
+  @override
+  String get posCounterBillSalesman => 'বিলৰ চেলছমেন';
+
+  @override
+  String get posCounterRate => 'দৰ';
+
+  @override
+  String get posCounterRateLocked => 'দৰ লক কৰা';
+
+  @override
+  String get posCounterDisc => 'ৰেহাই ₹';
+
+  @override
+  String get posCounterLineDiscount => 'শাৰী ৰেহাই টকাত';
+
+  @override
+  String posCounterVisits(String n) {
+    return 'অহা: $n বাৰ';
+  }
+
+  @override
+  String posCounterSpent(String v) {
+    return 'খৰচ $v';
+  }
+
+  @override
+  String posCounterReturned(String v) {
+    return 'ঘূৰাই দিয়া $v';
+  }
+
+  @override
+  String posCounterLastVisit(String date) {
+    return 'শেষবাৰ $date';
+  }
+
+  @override
+  String get posCounterBuys => 'সাধাৰণতে কিনে';
+
+  @override
+  String get posCounterNewCustomer => 'নতুন গ্ৰাহক: এই বিলত যোগ দিব।';
+
+  @override
+  String get posCounterApprovalReason => 'অনুমোদনৰ কাৰণ';
+
+  @override
+  String get posCounterBrokenRate => 'দৰ সলনি';
+
+  @override
+  String get posCounterBrokenLineDiscount => 'শাৰী ৰেহাই সীমাতকৈ বেছি';
+
+  @override
+  String get posCounterBrokenBillDiscount => 'বিল ৰেহাই সীমাতকৈ বেছি';
+
+  @override
+  String get posCounterNeedsApprover => 'মেনেজাৰৰ অনুমোদন লাগিব';
+
+  @override
+  String get posCounterHold => 'বিল ৰখাওক';
+
+  @override
+  String posCounterHeldBills(String n) {
+    return 'ৰখোৱা বিল ($n)';
+  }
+
+  @override
+  String get posCounterHoldLabel => 'কাৰ বাবে? (ঐচ্ছিক)';
+
+  @override
+  String get posCounterHoldNow => 'ৰাখক';
+
+  @override
+  String get posCounterUnnamed => 'গ্ৰাহক';
+
+  @override
+  String posCounterPieces(String n) {
+    return 'পিচ: $n';
+  }
+
+  @override
+  String get posCounterResume => 'ইয়াৰ বিল কৰক';
+
+  @override
+  String get posCounterNoneHeld => 'কোনো ৰখোৱা বিল নাই।';
+
+  @override
+  String get posCounterHoldFirst => 'আনটো লোৱাৰ আগতে চলিত বিল ৰাখক বা শেষ কৰক।';
+
+  @override
+  String get posCounterSizeStock => 'ইয়াত আকাৰ অনুসৰি ষ্টক';
+
+  @override
+  String get posCounterAddSize => 'এই ৰং আৰু আকাৰ যোগ কৰক';
+
+  @override
+  String get posCounterKeysSearch => 'স্কেন বা সন্ধান';
+
+  @override
+  String get posCounterKeysHold => 'বিল ৰাখক';
+
+  @override
+  String get posCounterKeysHeld => 'ৰখোৱা বিল';
+
+  @override
+  String get posCounterKeysCustomer => 'গ্ৰাহক';
+
+  @override
+  String get posCounterKeysDiscount => 'ৰেহাই';
+
+  @override
+  String get posCounterKeysCash => 'সম্পূৰ্ণ নগদ';
+
+  @override
+  String get posCounterKeysUpi => 'সম্পূৰ্ণ UPI';
+
+  @override
+  String get posCounterKeysCard => 'সম্পূৰ্ণ কাৰ্ড';
+
+  @override
+  String get posCounterKeysPay => 'বিল শেষ';
+
+  @override
+  String get posCounterErrorsRateLocked =>
+      'দৰ লক কৰা। মেনেজাৰে কাৰণসহ অনুমতি দিব পাৰে।';
+
+  @override
+  String get posCounterErrorsDiscountOverLimit =>
+      'শাৰী ৰেহাই সীমাতকৈ বেছি। মেনেজাৰে কাৰণসহ অনুমতি দিব পাৰে।';
+
+  @override
+  String get posCounterErrorsBillDiscountOverLimit =>
+      'বিল ৰেহাই সীমাতকৈ বেছি। মেনেজাৰে কাৰণসহ অনুমতি দিব পাৰে।';
+
+  @override
+  String get posCounterErrorsSalesmanRequired => 'প্ৰতিটো শাৰীৰ চেলছমেন বাছক।';
+
+  @override
+  String get posCounterErrorsUnknownSalesman =>
+      'সেই চেলছমেন কৰ্মী তালিকাত নাই।';
+
+  @override
+  String get posCounterErrorsHeldBillGone => 'সেই ৰখোৱা বিল আগতেই লোৱা হৈছে।';
+
+  @override
   String get bankingAccountsTitle => 'বেংক';
 
   @override

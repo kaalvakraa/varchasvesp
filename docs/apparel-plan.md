@@ -183,7 +183,12 @@ item links to the exact record).
       the old one), is sent on WhatsApp (demo messenger until a key is set), and turns size quantities
       into a sales order at the party's rates. Still to come: thumbnails on the bill (U2), counts started
       from the catalogue (R3), photo review queue and weight ranges if customers ask.
-- [ ] B8 Counter extras: hold and resume bills (several open at once), salesman per bill or per line,
+- [~] B8 Counter extras. Done (30 Oct 2026, demo-first): held bills shared by every counter, salesman per
+      bill and per line, rate lock and line and bill discount limits that only an approver can pass with a
+      reason (kept on the bill), function keys F2 to F10 and Ctrl+Enter with a key bar, the scanned design's
+      photo and stock by colour and size beside the bill (a click adds that piece), and the customer's
+      visits, spend net of returns, last visit and usual buys when their mobile is entered.
+      Still to do: hold and resume bills (several open at once), salesman per bill or per line,
       rate and discount lock by role with override reason, Enter-to-finish keyboard flow with the
       function-key bar, footfall count per store and hour, appointments and tokens (fitting, trial,
       tailoring, alteration and repair desks with wait, no-show and reschedule), counter slips, barcode

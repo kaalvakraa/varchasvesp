@@ -139,7 +139,8 @@ export async function addVariants(tx: Tx, actor: Actor, styleId: string, spec: V
   const colorRows = await tx.select().from(tables.colors).where(and(eq(tables.colors.companyId, company.id), inArray(tables.colors.id, spec.colorIds)));
   if (colorRows.length !== new Set(spec.colorIds).size) throw badRequest("unknown_color");
   const scale = style.sizeScaleId ? (await tx.select().from(tables.sizeScales).where(eq(tables.sizeScales.id, style.sizeScaleId)))[0] : undefined;
-  const order = (size: string) => { const i = scale?.sizes.indexOf(size) ?? -1; return i < 0 ? 999 : i; };
+  // The scale's order; sizes not on a scale keep the order they were typed in, after the scale's.
+  const order = (size: string) => { const i = scale?.sizes.indexOf(size) ?? -1; return i >= 0 ? i : 500 + spec.sizes.indexOf(size); };
   const fits = spec.fits?.length ? spec.fits : style.fits?.length ? style.fits : [null];
   const existing = await tx.select({ color: tables.items.color, size: tables.items.size, fit: tables.items.fit }).from(tables.items).where(eq(tables.items.styleId, style.id));
   const has = new Set(existing.map((e) => `${e.color}|${e.size}|${e.fit ?? ""}`));

@@ -6,6 +6,7 @@ import {
   closeSession, createBill, dailySummary, getBill, getSession, listBills, listTerminals,
   loyaltyMember, openSession, posSettings, savePosSettings, saveTerminal, voidBill,
   billByNumber, createPosReturn, listReturns, RETURN_GRADES, RETURN_REASONS,
+  counterSalesmen, customerHistory, holdBill, listHeld, resumeHeld,
 } from "../services/pos.js";
 import { resolveCompany } from "../services/accounting.js";
 import { listSchemes, resolvedSchemes, saveScheme } from "../services/schemes.js";
@@ -25,8 +26,9 @@ export const BillFields = z.object({
   payments: z.array(Payment).max(6),
   couponCode: z.string().trim().min(1).max(20).optional(), cardNumber: z.string().trim().min(1).max(20).optional(), referredBy: Phone.optional(),
   giftVouchers: z.array(z.object({ code: z.string().trim().min(4).max(16), amount: Money })).max(5).optional(),
+  salesmanId: z.uuid().optional(), overrideReason: z.string().trim().min(3).max(200).optional(),
 });
-export const BillLine = z.object({ itemId: z.uuid(), qty: Qty, price: Money.optional(), discount: Money.optional() });
+export const BillLine = z.object({ itemId: z.uuid(), qty: Qty, price: Money.optional(), discount: Money.optional(), salesmanId: z.uuid().optional() });
 
 export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
@@ -64,6 +66,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
       pricesIncludeTax: z.boolean().optional(),
       loyaltyEnabled: z.boolean().optional(), loyaltyPointsPer100: z.number().int().min(0).max(100).optional(), loyaltyPointValue: Money.optional(),
       loyaltyMaxRedeemPct: Pct.optional(), referralPoints: z.number().int().min(0).max(100000).optional(), receiptFooter: z.string().max(300).nullable().optional(),
+      allowRateChange: z.boolean().optional(), maxLineDiscountPct: Pct.nullable().optional(), maxBillDiscountPct: Pct.nullable().optional(), requireSalesman: z.boolean().optional(),
     }).parse(req.body);
     return run(req, (tx, a) => savePosSettings(tx, a, body));
   });
@@ -108,7 +111,9 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/pos/bills/:id", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => getBill(tx, IdParam.parse(req.params).id)));
   app.post("/pos/bills", { preHandler: can("sales.create") }, async (req, reply) => {
     const body = BillFields.extend({ terminalId: z.uuid(), lines: z.array(BillLine).min(1).max(300) }).parse(req.body);
-    const r = await run(req, (tx, a) => createBill(tx, a, body));
+    // Only someone who may approve sales can let a rate change or an over-limit discount through.
+    const canOverride = requireTenant(req).permissions.has("sales.approve");
+    const r = await run(req, (tx, a) => createBill(tx, a, { ...body, canOverride }));
     return reply.code(201).send({ ...r.bill, warnings: r.warnings });
   });
   app.post("/pos/bills/:id/void", { preHandler: can("sales.cancel") }, async (req) => {
@@ -119,6 +124,21 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/pos/summary", { preHandler: can("sales.view") }, async (req) => {
     const q = z.object({ date: IsoDate, terminalId: z.uuid().optional() }).parse(req.query);
     return run(req, (tx) => dailySummary(tx, q.date, q.terminalId));
+  });
+  // Held bills: parked while the customer keeps choosing, picked up again on any counter.
+  app.get("/pos/held", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => listHeld(tx)));
+  app.post("/pos/held", { preHandler: can("sales.create") }, async (req, reply) => {
+    const body = z.object({
+      terminalId: z.uuid(), label: z.string().trim().max(60).optional(), customerPhone: Phone.optional(), customerName: z.string().trim().max(80).optional(),
+      lines: z.array(BillLine).min(1).max(300),
+    }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => holdBill(tx, a, body)));
+  });
+  app.post("/pos/held/:id/resume", { preHandler: can("sales.create") }, async (req) => run(req, (tx) => resumeHeld(tx, IdParam.parse(req.params).id)));
+  app.get("/pos/salesmen", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => counterSalesmen(tx)));
+  app.get("/pos/customers/:phone", { preHandler: can("sales.view") }, async (req) => {
+    const { phone } = z.object({ phone: Phone }).parse(req.params);
+    return run(req, (tx) => customerHistory(tx, phone));
   });
   app.get("/pos/loyalty/:phone", { preHandler: can("sales.view") }, async (req) => {
     const { phone } = z.object({ phone: Phone }).parse(req.params);

@@ -1,33 +1,37 @@
 "use client";
 
-import { Plus, Search, Trash2 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useRef, useState } from "react";
+import { Lock, Plus, Search, Trash2 } from "lucide-react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { applySchemes, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
 import { Alert, Button, Field, Input, Select } from "../ui";
 
-export const POS_NS = ["pos.errors", "pos.promo.errors", "sales.errors", "items.errors"];
+export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "sales.errors", "items.errors"];
 
 export interface PosItem {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; archived: boolean; uom: string;
   saleRate: string; gstRate: string; cessRate: string; barcode: string | null; sku: string | null; gstSlab?: string | null; slabPieces?: number;
+  styleId?: string | null; color?: string | null; size?: string | null;
 }
 export interface PosSettings {
   pricesIncludeTax: boolean;
   loyaltyEnabled: boolean; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
   /** Switched-on store schemes, resolved to item ids (the server applies the same ones). */
   schemes?: Scheme[];
+  allowRateChange?: boolean; maxLineDiscountPct?: string | null; maxBillDiscountPct?: string | null; requireSalesman?: boolean;
 }
-export interface CartLine { itemId: string; qty: string }
+/** A cart line: the item, quantity, and optionally a changed rate, a line discount and who sold it. */
+export interface CartLine { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined }
 export interface Bill { id: string; number: string; total: string; change: string; loyaltyEarned: number }
+export type Salesman = { id: string; code: string; name: string };
 type Customer = { id: string; name: string; nameHi: string | null };
-
+type History = { name: string | null; points: number; visits: number; spent: string; returned: string; lastVisit: string | null; top: { name: string; qty: string }[]; recent: { id: string; number: string; date: string; total: string }[] };
 
 /** Search box that adds on Enter: an exact barcode or SKU first, else the first name match. */
-export function ItemSearch({ items, onAdd }: { items: PosItem[]; onAdd: (id: string) => void }) {
+export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd: (id: string) => void; children?: React.ReactNode }) {
   const t = useTranslations();
   const locale = useLocale();
   const [q, setQ] = useState("");
@@ -40,7 +44,7 @@ export function ItemSearch({ items, onAdd }: { items: PosItem[]; onAdd: (id: str
     <div className="flex flex-col gap-3">
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-        <Input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("pos.billing.search")} aria-label={t("pos.billing.search")} className="pl-9" autoFocus
+        <Input ref={ref} id="pos-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("pos.billing.search")} aria-label={t("pos.billing.search")} className="pl-9" autoFocus
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
@@ -49,7 +53,8 @@ export function ItemSearch({ items, onAdd }: { items: PosItem[]; onAdd: (id: str
             if (hit) add(hit.id);
           }} />
       </div>
-      <div className="grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3 2xl:grid-cols-4">
+      {children}
+      <div className="grid max-h-[50vh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3 2xl:grid-cols-4">
         {matches.slice(0, 60).map((i) => (
           <button key={i.id} type="button" onClick={() => add(i.id)} className="flex min-h-16 flex-col items-start justify-between rounded-lg border border-border bg-surface p-2.5 text-left text-sm hover:border-primary hover:bg-primary-soft">
             <span className="line-clamp-2 font-medium">{localName(i, locale)}</span>
@@ -61,8 +66,10 @@ export function ItemSearch({ items, onAdd }: { items: PosItem[]; onAdd: (id: str
   );
 }
 
-/** Editable cart lines. */
-export function CartTable({ lines, items, onChange }: { lines: CartLine[]; items: PosItem[]; onChange: (l: CartLine[]) => void }) {
+/** Editable cart lines: quantity, and per line the salesman, the rate (locked unless allowed) and a discount. */
+export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
+  lines: CartLine[]; items: PosItem[]; onChange: (l: CartLine[]) => void; salesmen: Salesman[]; rateEditable: boolean;
+}) {
   const t = useTranslations();
   const locale = useLocale();
   const set = (i: number, patch: Partial<CartLine>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -71,19 +78,34 @@ export function CartTable({ lines, items, onChange }: { lines: CartLine[]; items
     <ul className="divide-y divide-border">
       {lines.map((l, i) => {
         const it = items.find((x) => x.id === l.itemId);
+        const rate = Number(l.price ?? it?.saleRate ?? 0);
+        const amount = Number(l.qty || 0) * rate - Number(l.discount || 0);
         return (
-          <li key={`${l.itemId}-${i}`} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{it ? localName(it, locale) : ""}</span>
-              <span className="num text-xs text-muted">{rupees(it?.saleRate ?? 0)} · {Number(it?.gstRate ?? 0)}%</span>
-            </span>
-            <div className="flex items-center">
-              <button type="button" className="size-8 rounded-l-md border border-border hover:bg-surface-2" onClick={() => (Number(l.qty) <= 1 ? onChange(lines.filter((_, j) => j !== i)) : set(i, { qty: String(Number(l.qty) - 1) }))} aria-label="−">−</button>
-              <Input value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} inputMode="decimal" className="num h-8 w-14 rounded-none text-center" aria-label={t("pos.billing.qty")} />
-              <button type="button" className="size-8 rounded-r-md border border-border hover:bg-surface-2" onClick={() => set(i, { qty: String(Number(l.qty) + 1) })} aria-label="+">+</button>
+          <li key={`${l.itemId}-${i}`} className="flex flex-col gap-1.5 py-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{it ? localName(it, locale) : ""}</span>
+                <span className="num text-xs text-muted">{rupees(it?.saleRate ?? 0)} · {Number(it?.gstRate ?? 0)}%</span>
+              </span>
+              <div className="flex items-center">
+                <button type="button" className="size-8 rounded-l-md border border-border hover:bg-surface-2" onClick={() => (Number(l.qty) <= 1 ? onChange(lines.filter((_, j) => j !== i)) : set(i, { qty: String(Number(l.qty) - 1) }))} aria-label="−">−</button>
+                <Input value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} inputMode="decimal" className="num h-8 w-14 rounded-none text-center" aria-label={t("pos.billing.qty")} />
+                <button type="button" className="size-8 rounded-r-md border border-border hover:bg-surface-2" onClick={() => set(i, { qty: String(Number(l.qty) + 1) })} aria-label="+">+</button>
+              </div>
+              <span className="num w-20 text-right">{rupees(amount)}</span>
+              <button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} className="rounded-md p-1.5 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button>
             </div>
-            <span className="num w-20 text-right">{rupees(Number(l.qty || 0) * Number(it?.saleRate ?? 0))}</span>
-            <button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} className="rounded-md p-1.5 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button>
+            <div className="grid grid-cols-[1fr_88px_80px] gap-2">
+              <Select value={l.salesmanId ?? ""} onChange={(e) => set(i, { salesmanId: e.target.value || undefined })} className="h-8 text-xs" aria-label={t("pos.counter.salesman")}>
+                <option value="">{t("pos.counter.noSalesman")}</option>
+                {salesmen.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </Select>
+              <div className="relative">
+                <Input value={l.price ?? ""} onChange={(e) => set(i, { price: e.target.value || undefined })} placeholder={String(Number(it?.saleRate ?? 0))} inputMode="decimal" className="num h-8 pr-6 text-xs" aria-label={t("pos.counter.rate")} disabled={!rateEditable} />
+                {!rateEditable ? <Lock className="pointer-events-none absolute top-2 right-2 size-3.5 text-muted" aria-label={t("pos.counter.rateLocked")} /> : null}
+              </div>
+              <Input value={l.discount ?? ""} onChange={(e) => set(i, { discount: e.target.value || undefined })} placeholder={t("pos.counter.disc")} inputMode="decimal" className="num h-8 text-xs" aria-label={t("pos.counter.lineDiscount")} />
+            </div>
           </li>
         );
       })}
@@ -91,30 +113,52 @@ export function CartTable({ lines, items, onChange }: { lines: CartLine[]; items
   );
 }
 
-export const addToCart = (lines: CartLine[], itemId: string) => {
-  const i = lines.findIndex((l) => l.itemId === itemId);
-  return i >= 0 ? lines.map((l, j) => (j === i ? { ...l, qty: String(Number(l.qty) + 1) } : l)) : [...lines, { itemId, qty: "1" }];
+export const addToCart = (lines: CartLine[], itemId: string, salesmanId?: string) => {
+  const i = lines.findIndex((l) => l.itemId === itemId && !l.price && !l.discount && (l.salesmanId ?? "") === (salesmanId ?? ""));
+  return i >= 0 ? lines.map((l, j) => (j === i ? { ...l, qty: String(Number(l.qty) + 1) } : l)) : [...lines, { itemId, qty: "1", ...(salesmanId ? { salesmanId } : {}) }];
 };
+
+/** Which counter limits a cart breaks (the server checks the same; an approver can let it through with a reason). */
+export function limitsBroken(lines: CartLine[], items: PosItem[], billDiscount: string, s: PosSettings) {
+  const out: ("rate" | "line_discount" | "bill_discount")[] = [];
+  let net = 0;
+  for (const l of lines) {
+    const it = items.find((x) => x.id === l.itemId);
+    if (!it) continue;
+    const price = Number(l.price ?? it.saleRate);
+    const gross = price * Number(l.qty || 0);
+    net += gross - Number(l.discount || 0);
+    if (l.price !== undefined && price !== Number(it.saleRate) && !s.allowRateChange && !out.includes("rate")) out.push("rate");
+    if (s.maxLineDiscountPct != null && gross > 0 && (Number(l.discount || 0) / gross) * 100 > Number(s.maxLineDiscountPct) && !out.includes("line_discount")) out.push("line_discount");
+  }
+  if (s.maxBillDiscountPct != null && net > 0 && (Number(billDiscount || 0) / net) * 100 > Number(s.maxBillDiscountPct)) out.push("bill_discount");
+  return out;
+}
 
 /**
  * Totals, customer, loyalty and split payment for a bill. It works the bill out with the same
  * domain function the server uses, then sends the bill; the server's figures are the ones kept.
+ * Keys: F6 customer, F7 discount, F8 cash, F9 UPI, F10 card (the full amount), Ctrl+Enter or Enter in an amount pays.
  */
-export function Checkout({ lines, items, settings, customers, submit, onDone, voucherCode: initialVoucher }: {
+export function Checkout({ lines, items, settings, customers, submit, onDone, voucherCode: initialVoucher, canOverride = false, initialPhone, initialName }: {
   lines: CartLine[]; items: PosItem[]; settings: PosSettings; customers: Customer[]; voucherCode?: string | undefined;
-  submit: (body: Record<string, unknown>) => Promise<Bill>; onDone: (b: Bill) => void;
+  submit: (body: Record<string, unknown>) => Promise<Bill>; onDone: (b: Bill) => void; canOverride?: boolean;
+  initialPhone?: string | undefined; initialName?: string | undefined;
 }) {
   const t = useTranslations();
   const locale = useLocale();
+  const format = useFormatter();
   const [discount, setDiscount] = useState("");
   const [phone, setPhone] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName ?? "");
   const [balance, setBalance] = useState<number | null>(null);
+  const [history, setHistory] = useState<History | null>(null);
   const [redeem, setRedeem] = useState("");
   const [accountId, setAccountId] = useState("");
   const [payments, setPayments] = useState<{ mode: PayMode; amount: string; reference: string }[]>([{ mode: "cash", amount: "", reference: "" }]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
   // Coupon, discount card and gift vouchers (checked with the server as they are entered; the bill checks again).
   const [couponCode, setCouponCode] = useState("");
   const [cardNumber, setCardNumber] = useState("");
@@ -126,10 +170,12 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   const [referredBy, setReferredBy] = useState("");
   const rule = { pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct };
 
-  const billed = lines.filter((l) => Number(l.qty) > 0).map((l) => ({ l, it: items.find((i) => i.id === l.itemId)! }));
-  const offers = applySchemes(billed.map(({ l, it }) => ({ itemId: it.id, qty: l.qty, price: it.saleRate })), settings.schemes ?? [], todayIso());
+  const billed = lines.filter((l) => Number(l.qty) > 0).map((l) => ({ l, it: items.find((i) => i.id === l.itemId)! })).filter((x) => x.it);
+  // Same as the server: schemes only on lines without a discount of their own.
+  const offers = applySchemes(billed.map(({ l, it }) => ({ itemId: it.id, qty: l.qty, price: l.price ?? it.saleRate, discount: l.discount ?? "0" })), settings.schemes ?? [], todayIso());
   const priced = billed.map(({ l, it }, i) => ({
-    qty: l.qty, price: it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces, discount: offers.discounts[i],
+    qty: l.qty, price: l.price ?? it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces,
+    discount: Number(offers.discounts[i]) > 0 ? offers.discounts[i] : (l.discount ?? "0"),
   }));
   const opts = { inclusive: settings.pricesIncludeTax, date: todayIso() };
   const calc = useMemo(() => {
@@ -150,6 +196,8 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
     } catch (e) { return { bill: null, can: { points: 0, value: "0.00" }, pts: 0, off: { card: "0.00", coupon: "0.00" }, promoErr: null, err: (e as Error).message }; }
   }, [JSON.stringify(priced), discount, balance, redeem, coupon, card]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const broken = limitsBroken(lines, items, discount, settings);
+  const needsReason = broken.length > 0;
   const total = calc.bill?.total ?? "0";
   const vTotal = vouchers.reduce((s, v) => s + Number(v.amount), 0);
   const toPay = Math.max(0, Number(total) - vTotal);
@@ -159,6 +207,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
     if (vTotal > Number(total)) throw new Error("voucher_more_than_bill");
     settle = settlePayments(toPay.toFixed(2), payments.filter((p) => Number(p.amount) > 0).map((p) => ({ mode: p.mode, amount: p.amount })));
   } catch { settle = null; }
+  const canPay = !busy && !!calc.bill && !!settle && (!needsReason || (canOverride && reason.trim().length >= 3));
 
   const promoText = (err: unknown) => {
     const code = err instanceof ApiError ? err.code : typeof err === "string" ? err : "generic";
@@ -193,14 +242,19 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   async function lookup(v: string) {
     setPhone(v);
     setBalance(null);
-    if (!settings.loyaltyEnabled || !/^[6-9]\d{9}$/.test(v)) return;
+    setHistory(null);
+    if (!/^[6-9]\d{9}$/.test(v)) return;
     try {
-      const m = await api<{ points: number; name: string | null }>(`/pos/loyalty/${v}`);
-      setBalance(m.points);
-      if (m.name && !name) setName(m.name);
+      const h = await api<History>(`/pos/customers/${v}`);
+      setHistory(h);
+      if (settings.loyaltyEnabled && (h.visits > 0 || h.points > 0)) setBalance(h.points);
+      if (h.name) setName((n) => n || h.name!);
     } catch { /* unknown customer: they join on this bill */ }
   }
+  useEffect(() => { if (initialPhone) void lookup(initialPhone); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function pay() {
+    if (!canPay) return;
     setBusy(true);
     setError(null);
     try {
@@ -212,10 +266,26 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
         ...(coupon ? { couponCode: coupon.code } : {}), ...(card ? { cardNumber: card.number } : {}),
         ...(vouchers.length ? { giftVouchers: vouchers.map((v) => ({ code: v.code, amount: v.amount })) } : {}),
         ...(referredBy.length === 10 && balance === null ? { referredBy } : {}),
+        ...(needsReason && reason.trim() ? { overrideReason: reason.trim() } : {}),
       };
       onDone(await submit(body));
     } catch (err) { setError(errorText(t, err, POS_NS)); } finally { setBusy(false); }
   }
+  // Function keys: one tender takes the whole amount; F6 and F7 jump to the customer and discount.
+  const payAll = (mode: PayMode) => setPayments([{ mode, amount: toPay.toFixed(2), reference: "" }]);
+  const keys = useRef({ payAll, pay });
+  keys.current = { payAll, pay };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = e.key;
+      if (k === "F6" || k === "F7") { e.preventDefault(); document.getElementById(k === "F6" ? "co-phone" : "co-disc")?.focus(); }
+      else if (k === "F8" || k === "F9" || k === "F10") { e.preventDefault(); keys.current.payAll(k === "F8" ? "cash" : k === "F9" ? "upi" : "card"); }
+      else if (k === "Enter" && e.ctrlKey) { e.preventDefault(); void keys.current.pay(); }
+    };
+    window.addEventListener("keydown", onKey, true); // capture: before the app-wide shortcuts
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+
   const row = (label: string, v: string, strong = false) => (
     <div className={`flex justify-between ${strong ? "text-lg font-semibold" : "text-sm text-muted"}`}><span>{label}</span><span className="num">{v}</span></div>
   );
@@ -247,6 +317,18 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
           </Field>
         ) : null}
       </div>
+      {history && history.visits > 0 ? (
+        <div className="rounded-lg border border-border p-3 text-sm">
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <span className="font-medium">{history.name ?? phone}</span>
+            <span>{t("pos.counter.visits", { n: history.visits })}</span>
+            <span>{t("pos.counter.spent", { v: rupees(history.spent) })}</span>
+            {Number(history.returned) > 0 ? <span className="text-muted">{t("pos.counter.returned", { v: rupees(history.returned) })}</span> : null}
+            {history.lastVisit ? <span className="text-muted">{t("pos.counter.lastVisit", { date: format.dateTime(new Date(`${history.lastVisit}T00:00:00`), { dateStyle: "medium" }) })}</span> : null}
+          </div>
+          {history.top.length ? <p className="mt-1 text-xs text-muted">{t("pos.counter.buys")}: {history.top.map((x) => `${x.name} (${x.qty})`).join(", ")}</p> : null}
+        </div>
+      ) : history ? <p className="text-xs text-muted">{t("pos.counter.newCustomer")}</p> : null}
       {promoError || calc.promoErr ? <Alert>{promoError ?? promoText(calc.promoErr)}</Alert> : null}
       {b ? (
         <div className="flex flex-col gap-1 rounded-lg bg-surface-2 p-3">
@@ -269,6 +351,13 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
           {vTotal > 0 ? row(t("pos.promo.toPay"), rupees(toPay), true) : null}
         </div>
       ) : calc.err && lines.length ? <Alert>{t.has(`pos.errors.${calc.err}`) ? t(`pos.errors.${calc.err}`) : t("auth.errors.generic")}</Alert> : null}
+      {needsReason ? (
+        canOverride ? (
+          <Field label={t("pos.counter.approvalReason")} htmlFor="co-reason" hint={broken.map((k) => t(`pos.counter.broken.${k}`)).join(" · ")}>
+            <Input id="co-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
+          </Field>
+        ) : <Alert>{t("pos.counter.needsApprover")}: {broken.map((k) => t(`pos.counter.broken.${k}`)).join(", ")}</Alert>
+      ) : null}
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t("pos.billing.payments")}</span>
         <div className="flex gap-2">
@@ -282,7 +371,8 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
               {(["cash", "upi", "card", "credit"] as const).map((m) => <option key={m} value={m}>{t(`pos.billing.modes.${m}`)}</option>)}
             </Select>
             <Input value={p.amount} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} placeholder={b ? String(toPay - paid + Number(p.amount || 0)) : ""} inputMode="decimal" className="num" aria-label={t("pos.billing.amount")}
-              onFocus={() => { if (!p.amount && b) setPayments(payments.map((x, j) => (j === i ? { ...x, amount: String(Math.max(0, toPay - paid)) } : x))); }} />
+              onFocus={() => { if (!p.amount && b) setPayments(payments.map((x, j) => (j === i ? { ...x, amount: String(Math.max(0, toPay - paid)) } : x))); }}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void pay(); } }} />
             <Input value={p.reference} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, reference: e.target.value } : x)))} placeholder={t("pos.billing.reference")} maxLength={40} disabled={p.mode === "cash"} />
             {payments.length > 1 ? <button type="button" onClick={() => setPayments(payments.filter((_, j) => j !== i))} className="rounded-md p-1.5 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button> : <span />}
           </div>
@@ -300,7 +390,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
         ) : null}
       </div>
       {error ? <Alert>{error}</Alert> : null}
-      <Button onClick={pay} disabled={busy || !b || !settle} className="h-12 text-base">{t("pos.billing.pay")}{b ? ` · ${rupees(b.total)}` : ""}</Button>
+      <Button onClick={pay} disabled={!canPay} className="h-12 text-base">{t("pos.billing.pay")}{b ? ` · ${rupees(b.total)}` : ""}</Button>
     </div>
   );
 }

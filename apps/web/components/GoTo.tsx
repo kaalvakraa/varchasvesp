@@ -57,7 +57,8 @@ export function GoTo({ items, open, onOpenChange }: { items: GoToItem[]; open: b
         onOpenChange(!open);
         return;
       }
-      if (open || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      // A screen with its own function keys (the billing counter) claims them first.
+      if (e.defaultPrevented || open || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const hit = items.find((it) => it.key === e.key);
       if (hit) {
         e.preventDefault();

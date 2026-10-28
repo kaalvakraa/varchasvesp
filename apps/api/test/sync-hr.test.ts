@@ -18,7 +18,7 @@ const push = (ops: unknown[]) => device("POST", "/sync/push", { deviceId, ops })
 /** Pulls until `found` sees what it's waiting for (the horizon can hold back a just-committed change). */
 async function pullUntil(found: (b: Record<string, unknown[]>) => boolean) {
   // Other test files' open transactions hold the horizon back too, so give it time, not just retries.
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 120; i++) {
     const r = await device("GET", `/sync/pull?deviceId=${deviceId}&cursor=${cursor}`);
     cursor = r.body.cursor;
     if (found(r.body)) return r.body;

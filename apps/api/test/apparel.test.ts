@@ -670,7 +670,7 @@ describe("image catalogue", () => {
     expect(open.body).toMatchObject({ name: "Summer picks", party: "Catalogue Buyer" });
     expect(open.body.tiles[0]).toMatchObject({ rate: "1200.00", sizes: [{ size: "M", inStock: true }, { size: "L", inStock: false }] });
     expect((await t.app.inject({ url: `/public/catalogue/${token}/files/${f2}` })).statusCode).toBe(200);
-    expect((await t.app.inject({ url: `/public/catalogue/${token}/files/${t1.replace(/.$/, "0")}` })).statusCode).toBe(404);
+    expect((await t.app.inject({ url: `/public/catalogue/${token}/files/00000000-0000-4000-8000-000000000000` })).statusCode).toBe(404);
     const sent = await post(`/catalogue/selections/${sel.body.id}/send`, { url: share.url });
     expect(sent.body).toMatchObject({ to: "919876543210", status: "sent" });
     // A new link replaces the old one; stopping sharing closes it.

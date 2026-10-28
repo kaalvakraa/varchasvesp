@@ -157,6 +157,11 @@ follows the real rules and says on screen that it is simulated.
 | *POS → Tailoring*: finish Nikhil Rao's shirts (stitching with Salim, then finishing) and deliver | The tailoring bill has stitching plus 3.4 m of poplin; the ₹1,000 advance comes off and only the balance is collected. |
 | Book a new order: look up a mobile with measurement cards, add a photo to a new card | Earlier cards appear by garment; processes come from the rate table. |
 | Give a slip to Salim Tailors and mark it back | Salim's ledger is credited the labour; the month's labour table shows it. |
+| *POS → Billing*: scan or search a kurta | Its photo and stock by colour and size appear under the search box; clicking a number adds that colour and size. |
+| Pick a salesman for the bill, press F3 and hold it, then F4 and "Bill this" | The held bill comes back with its salesmen. "Gentleman in the trial room" is already waiting. |
+| Type a customer's mobile (F6) who bought before | Visits, spend, last visit and usual buys show; the name fills in. |
+| Give 15% off a line or 8% off the bill | Over the 10% and 5% limits: an owner or admin must type a reason (kept on the bill); a cashier cannot. |
+| F8, F9 or F10 then Ctrl+Enter | The whole amount goes to cash, UPI or card and the bill is finished. |
 | Close the session | Expected and counted cash, with the difference (cash refunds come off). |
 
 ### Accounting and GST

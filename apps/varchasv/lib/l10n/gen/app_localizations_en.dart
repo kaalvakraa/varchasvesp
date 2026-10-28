@@ -7295,6 +7295,176 @@ class AppLocalizationsEn extends AppLocalizations {
       'Coupons, cards and gift vouchers need the online counter.';
 
   @override
+  String get posCounterControls => 'Counter controls';
+
+  @override
+  String get posCounterAllowRateChange => 'Cashiers may change a rate';
+
+  @override
+  String get posCounterRequireSalesman => 'Every line needs a salesman';
+
+  @override
+  String get posCounterMaxLineDiscount => 'Largest line discount, %';
+
+  @override
+  String get posCounterMaxBillDiscount => 'Largest bill discount, %';
+
+  @override
+  String get posCounterLimitHint =>
+      'Blank: no limit. More needs an approver\'s reason.';
+
+  @override
+  String get posCounterSalesman => 'Salesman';
+
+  @override
+  String get posCounterNoSalesman => 'No salesman';
+
+  @override
+  String get posCounterBillSalesman => 'Salesman for the bill';
+
+  @override
+  String get posCounterRate => 'Rate';
+
+  @override
+  String get posCounterRateLocked => 'Rate locked';
+
+  @override
+  String get posCounterDisc => 'Disc ₹';
+
+  @override
+  String get posCounterLineDiscount => 'Line discount in rupees';
+
+  @override
+  String posCounterVisits(String n) {
+    return 'Visits: $n';
+  }
+
+  @override
+  String posCounterSpent(String v) {
+    return 'Spent $v';
+  }
+
+  @override
+  String posCounterReturned(String v) {
+    return 'returned $v';
+  }
+
+  @override
+  String posCounterLastVisit(String date) {
+    return 'last on $date';
+  }
+
+  @override
+  String get posCounterBuys => 'Usually buys';
+
+  @override
+  String get posCounterNewCustomer => 'New customer: they join on this bill.';
+
+  @override
+  String get posCounterApprovalReason => 'Reason for approving';
+
+  @override
+  String get posCounterBrokenRate => 'rate changed';
+
+  @override
+  String get posCounterBrokenLineDiscount => 'line discount over the limit';
+
+  @override
+  String get posCounterBrokenBillDiscount => 'bill discount over the limit';
+
+  @override
+  String get posCounterNeedsApprover => 'Needs a manager to approve';
+
+  @override
+  String get posCounterHold => 'Hold bill';
+
+  @override
+  String posCounterHeldBills(String n) {
+    return 'Held bills ($n)';
+  }
+
+  @override
+  String get posCounterHoldLabel => 'Who is it for? (optional)';
+
+  @override
+  String get posCounterHoldNow => 'Hold';
+
+  @override
+  String get posCounterUnnamed => 'Customer';
+
+  @override
+  String posCounterPieces(String n) {
+    return 'pieces: $n';
+  }
+
+  @override
+  String get posCounterResume => 'Bill this';
+
+  @override
+  String get posCounterNoneHeld => 'No held bills.';
+
+  @override
+  String get posCounterHoldFirst =>
+      'Hold or finish the current bill before picking another.';
+
+  @override
+  String get posCounterSizeStock => 'stock by size here';
+
+  @override
+  String get posCounterAddSize => 'Add this colour and size';
+
+  @override
+  String get posCounterKeysSearch => 'scan or search';
+
+  @override
+  String get posCounterKeysHold => 'hold bill';
+
+  @override
+  String get posCounterKeysHeld => 'held bills';
+
+  @override
+  String get posCounterKeysCustomer => 'customer';
+
+  @override
+  String get posCounterKeysDiscount => 'discount';
+
+  @override
+  String get posCounterKeysCash => 'all cash';
+
+  @override
+  String get posCounterKeysUpi => 'all UPI';
+
+  @override
+  String get posCounterKeysCard => 'all card';
+
+  @override
+  String get posCounterKeysPay => 'finish bill';
+
+  @override
+  String get posCounterErrorsRateLocked =>
+      'The rate is locked. A manager can allow it with a reason.';
+
+  @override
+  String get posCounterErrorsDiscountOverLimit =>
+      'A line discount is over the counter limit. A manager can allow it with a reason.';
+
+  @override
+  String get posCounterErrorsBillDiscountOverLimit =>
+      'The bill discount is over the counter limit. A manager can allow it with a reason.';
+
+  @override
+  String get posCounterErrorsSalesmanRequired =>
+      'Choose the salesman for every line.';
+
+  @override
+  String get posCounterErrorsUnknownSalesman =>
+      'That salesman is not on the staff list.';
+
+  @override
+  String get posCounterErrorsHeldBillGone =>
+      'That held bill was already picked up.';
+
+  @override
   String get bankingAccountsTitle => 'Banks';
 
   @override

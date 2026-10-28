@@ -33,6 +33,8 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
           pricesIncludeTax: f.get("pricesIncludeTax") === "on",
           loyaltyEnabled: loyalty, ...(loyalty ? { loyaltyPointsPer100: Number(s("loyaltyPointsPer100") || 1), loyaltyPointValue: s("loyaltyPointValue") || "1", loyaltyMaxRedeemPct: s("loyaltyMaxRedeemPct") || "20", referralPoints: Number(s("referralPoints") || 0) } : {}),
           receiptFooter: s("receiptFooter") || null,
+          allowRateChange: f.get("allowRateChange") === "on", requireSalesman: f.get("requireSalesman") === "on",
+          maxLineDiscountPct: s("maxLineDiscountPct") || null, maxBillDiscountPct: s("maxBillDiscountPct") || null,
         },
       });
       setSaved(true);
@@ -59,6 +61,13 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
             <Field label={t("pos.promo.referralPoints")} htmlFor="ps-ref" hint={t("pos.promo.referralPointsHint")}><Input id="ps-ref" name="referralPoints" defaultValue={settings.referralPoints ?? 0} inputMode="numeric" className="num" disabled={!canEdit} /></Field>
           </>
         ) : null}
+        <div className="flex flex-col gap-3 border-t border-border pt-4 md:col-span-2 xl:col-span-4">
+          <span className="text-sm font-medium">{t("pos.counter.controls")}</span>
+          {check("allowRateChange", t("pos.counter.allowRateChange"), settings.allowRateChange ?? false)}
+          {check("requireSalesman", t("pos.counter.requireSalesman"), settings.requireSalesman ?? false)}
+        </div>
+        <Field label={t("pos.counter.maxLineDiscount")} htmlFor="ps-mld" hint={t("pos.counter.limitHint")}><Input id="ps-mld" name="maxLineDiscountPct" defaultValue={settings.maxLineDiscountPct === null || settings.maxLineDiscountPct === undefined ? "" : Number(settings.maxLineDiscountPct)} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
+        <Field label={t("pos.counter.maxBillDiscount")} htmlFor="ps-mbd" hint={t("pos.counter.limitHint")}><Input id="ps-mbd" name="maxBillDiscountPct" defaultValue={settings.maxBillDiscountPct === null || settings.maxBillDiscountPct === undefined ? "" : Number(settings.maxBillDiscountPct)} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
         <div className="md:col-span-2 xl:col-span-4">
           <Field label={t("pos.settings.footer")} htmlFor="ps-footer"><Input id="ps-footer" name="receiptFooter" defaultValue={settings.receiptFooter ?? ""} maxLength={300} disabled={!canEdit} /></Field>
         </div>

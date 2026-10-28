@@ -7265,6 +7265,176 @@ class AppLocalizationsTe extends AppLocalizations {
       'కూపన్లు, కార్డులు, గిఫ్ట్ వోచర్లకు ఆన్‌లైన్ కౌంటర్ కావాలి.';
 
   @override
+  String get posCounterControls => 'కౌంటర్ నియంత్రణలు';
+
+  @override
+  String get posCounterAllowRateChange => 'క్యాషియర్లు ధర మార్చవచ్చు';
+
+  @override
+  String get posCounterRequireSalesman => 'ప్రతి లైన్‌కు సేల్స్‌మెన్ అవసరం';
+
+  @override
+  String get posCounterMaxLineDiscount => 'గరిష్ఠ లైన్ డిస్కౌంట్, %';
+
+  @override
+  String get posCounterMaxBillDiscount => 'గరిష్ఠ బిల్ డిస్కౌంట్, %';
+
+  @override
+  String get posCounterLimitHint =>
+      'ఖాళీ: పరిమితి లేదు. ఎక్కువైతే ఆమోదించేవారి కారణం అవసరం.';
+
+  @override
+  String get posCounterSalesman => 'సేల్స్‌మెన్';
+
+  @override
+  String get posCounterNoSalesman => 'సేల్స్‌మెన్ లేరు';
+
+  @override
+  String get posCounterBillSalesman => 'బిల్లు సేల్స్‌మెన్';
+
+  @override
+  String get posCounterRate => 'ధర';
+
+  @override
+  String get posCounterRateLocked => 'ధర లాక్ అయింది';
+
+  @override
+  String get posCounterDisc => 'తగ్గింపు ₹';
+
+  @override
+  String get posCounterLineDiscount => 'లైన్ డిస్కౌంట్ రూపాయల్లో';
+
+  @override
+  String posCounterVisits(String n) {
+    return 'సందర్శనలు: $n';
+  }
+
+  @override
+  String posCounterSpent(String v) {
+    return 'ఖర్చు $v';
+  }
+
+  @override
+  String posCounterReturned(String v) {
+    return 'తిరిగిచ్చినది $v';
+  }
+
+  @override
+  String posCounterLastVisit(String date) {
+    return 'చివరిసారి $date';
+  }
+
+  @override
+  String get posCounterBuys => 'సాధారణంగా కొనేవి';
+
+  @override
+  String get posCounterNewCustomer => 'కొత్త కస్టమర్: ఈ బిల్లుతో చేరతారు.';
+
+  @override
+  String get posCounterApprovalReason => 'ఆమోదించిన కారణం';
+
+  @override
+  String get posCounterBrokenRate => 'ధర మారింది';
+
+  @override
+  String get posCounterBrokenLineDiscount => 'లైన్ డిస్కౌంట్ పరిమితి మించింది';
+
+  @override
+  String get posCounterBrokenBillDiscount => 'బిల్ డిస్కౌంట్ పరిమితి మించింది';
+
+  @override
+  String get posCounterNeedsApprover => 'మేనేజర్ ఆమోదం అవసరం';
+
+  @override
+  String get posCounterHold => 'బిల్ హోల్డ్';
+
+  @override
+  String posCounterHeldBills(String n) {
+    return 'హోల్డ్ బిల్లులు ($n)';
+  }
+
+  @override
+  String get posCounterHoldLabel => 'ఎవరి కోసం? (ఐచ్ఛికం)';
+
+  @override
+  String get posCounterHoldNow => 'హోల్డ్';
+
+  @override
+  String get posCounterUnnamed => 'కస్టమర్';
+
+  @override
+  String posCounterPieces(String n) {
+    return 'ముక్కలు: $n';
+  }
+
+  @override
+  String get posCounterResume => 'దీనికి బిల్లు';
+
+  @override
+  String get posCounterNoneHeld => 'హోల్డ్ బిల్లులు లేవు.';
+
+  @override
+  String get posCounterHoldFirst =>
+      'మరొకటి తీసుకునే ముందు ప్రస్తుత బిల్లు హోల్డ్ చేయండి లేదా పూర్తి చేయండి.';
+
+  @override
+  String get posCounterSizeStock => 'ఇక్కడ సైజు వారీ స్టాక్';
+
+  @override
+  String get posCounterAddSize => 'ఈ రంగు, సైజు జోడించండి';
+
+  @override
+  String get posCounterKeysSearch => 'స్కాన్ లేదా శోధన';
+
+  @override
+  String get posCounterKeysHold => 'బిల్ హోల్డ్';
+
+  @override
+  String get posCounterKeysHeld => 'హోల్డ్ బిల్లులు';
+
+  @override
+  String get posCounterKeysCustomer => 'కస్టమర్';
+
+  @override
+  String get posCounterKeysDiscount => 'డిస్కౌంట్';
+
+  @override
+  String get posCounterKeysCash => 'పూర్తి నగదు';
+
+  @override
+  String get posCounterKeysUpi => 'పూర్తి UPI';
+
+  @override
+  String get posCounterKeysCard => 'పూర్తి కార్డ్';
+
+  @override
+  String get posCounterKeysPay => 'బిల్ పూర్తి';
+
+  @override
+  String get posCounterErrorsRateLocked =>
+      'ధర లాక్ అయింది. మేనేజర్ కారణంతో అనుమతించవచ్చు.';
+
+  @override
+  String get posCounterErrorsDiscountOverLimit =>
+      'లైన్ డిస్కౌంట్ పరిమితి మించింది. మేనేజర్ కారణంతో అనుమతించవచ్చు.';
+
+  @override
+  String get posCounterErrorsBillDiscountOverLimit =>
+      'బిల్ డిస్కౌంట్ పరిమితి మించింది. మేనేజర్ కారణంతో అనుమతించవచ్చు.';
+
+  @override
+  String get posCounterErrorsSalesmanRequired =>
+      'ప్రతి లైన్‌కు సేల్స్‌మెన్‌ను ఎంచుకోండి.';
+
+  @override
+  String get posCounterErrorsUnknownSalesman =>
+      'ఆ సేల్స్‌మెన్ సిబ్బంది జాబితాలో లేరు.';
+
+  @override
+  String get posCounterErrorsHeldBillGone =>
+      'ఆ హోల్డ్ బిల్లు ఇప్పటికే తీసుకున్నారు.';
+
+  @override
   String get bankingAccountsTitle => 'బ్యాంకులు';
 
   @override

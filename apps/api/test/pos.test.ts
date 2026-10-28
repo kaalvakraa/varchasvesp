@@ -124,3 +124,39 @@ describe("offline POS device", () => {
     expect((await post("/pos/bills", { terminalId: term.id, lines: [{ itemId: id.coke, qty: "1" }], payments: [{ mode: "cash", amount: "40" }] })).body.error).toBe("terminal_on_other_device");
   });
 });
+
+describe("counter controls, salesmen, held bills and customer history", () => {
+  it("locks rates and big discounts unless an approver gives a reason, and records who sold each line", async () => {
+    const t2 = (await post("/pos/terminals", { name: "Ladies counter" })).body.id;
+    await post("/pos/sessions", { terminalId: t2, openingCash: "1000" });
+    await put("/pos/settings", { pricesIncludeTax: true, allowRateChange: false, maxLineDiscountPct: "10", maxBillDiscountPct: "5", requireSalesman: true });
+    const emp = (await post("/employees", {
+      name: "Pooja Sawant", gender: "female", joinedOn: "2026-04-01", workState: "27", department: "Showroom",
+      components: [{ code: "BASIC", name: "Basic", monthly: "12000", pfWage: true }],
+    })).body.id;
+    expect((await get("/pos/salesmen")).map((x: { name: string }) => x.name)).toContain("Pooja Sawant");
+    const pay = (amount: string) => [{ mode: "cash", amount }];
+    expect((await post("/pos/bills", { terminalId: t2, lines: [{ itemId: id.dosa, qty: "1" }], payments: pay("110") })).body.error).toBe("salesman_required");
+    expect((await post("/pos/bills", { terminalId: t2, salesmanId: emp, lines: [{ itemId: id.dosa, qty: "1", price: "100" }], payments: pay("100") })).body.error).toBe("rate_locked");
+    expect((await post("/pos/bills", { terminalId: t2, salesmanId: emp, lines: [{ itemId: id.dosa, qty: "2", discount: "40" }], payments: pay("180") })).body.error).toBe("discount_over_limit");
+    expect((await post("/pos/bills", { terminalId: t2, salesmanId: emp, lines: [{ itemId: id.dosa, qty: "2" }], billDiscount: "20", payments: pay("200") })).body.error).toBe("bill_discount_over_limit");
+    // The owner may approve sales: with a reason, the bill goes through and the override is kept.
+    const ok = await post("/pos/bills", { terminalId: t2, salesmanId: emp, customerPhone: "9811122233", customerName: "Kavya Nair", lines: [{ itemId: id.dosa, qty: "1", price: "100" }], overrideReason: "Old stock, owner agreed", payments: pay("100") });
+    expect(ok.status).toBe(201);
+    expect(ok.body.overrides).toEqual([{ kind: "rate", lineNo: 1, reason: "Old stock, owner agreed" }]);
+    expect((await get(`/pos/bills/${ok.body.id}`)).lines[0].salesmanId).toBe(emp);
+    expect((await post("/pos/bills", { terminalId: t2, lines: [{ itemId: id.dosa, qty: "1", salesmanId: "00000000-0000-4000-8000-000000000000" }], payments: pay("110") })).body.error).toBe("unknown_salesman");
+
+    // Held bills: parked on one counter, picked up once.
+    const held = await post("/pos/held", { terminalId: t2, label: "Lady in red saree", customerPhone: "9811122233", lines: [{ itemId: id.dosa, qty: "3", salesmanId: emp }] });
+    expect(held.status).toBe(201);
+    expect((await get("/pos/held")).find((h: { id: string }) => h.id === held.body.id)).toMatchObject({ pieces: 3, label: "Lady in red saree" });
+    expect((await post(`/pos/held/${held.body.id}/resume`, {})).body.lines).toEqual([{ itemId: id.dosa, qty: "3", salesmanId: emp }]);
+    expect((await post(`/pos/held/${held.body.id}/resume`, {})).body.error).toBe("held_bill_gone");
+
+    const h = await get("/pos/customers/9811122233");
+    expect(h).toMatchObject({ name: "Kavya Nair", visits: 1, spent: "100.00", lastVisit: today, top: [{ name: "Cotton handkerchief pack", qty: "1" }] });
+    expect((await get("/pos/customers/9999988888")).visits).toBe(0);
+    await put("/pos/settings", { allowRateChange: true, maxLineDiscountPct: null, maxBillDiscountPct: null, requireSalesman: false });
+  });
+});

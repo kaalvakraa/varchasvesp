@@ -36,6 +36,7 @@ export async function posSettings(tx: Tx, companyId: string) {
   return s ?? {
     companyId, pricesIncludeTax: true, loyaltyEnabled: false,
     loyaltyPointsPer100: 1, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", referralPoints: 0, receiptFooter: null,
+    allowRateChange: true, maxLineDiscountPct: null as string | null, maxBillDiscountPct: null as string | null, requireSalesman: false,
   };
 }
 
@@ -157,8 +158,12 @@ export async function getSession(tx: Tx, id: string) {
 
 export interface BillInput {
   id?: string | undefined; terminalId: string; sessionId?: string | undefined; date?: string | undefined;
-  lines: { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined }[];
+  lines: { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined }[];
   billDiscount?: string | undefined; redeemPoints?: number | undefined;
+  /** The salesman for lines that name none. */
+  salesmanId?: string | undefined;
+  /** Why a rate change or a discount over the counter limit is allowed (only someone who may approve sales can). */
+  overrideReason?: string | undefined; canOverride?: boolean | undefined;
   customerPhone?: string | undefined; customerName?: string | undefined; customerAccountId?: string | undefined;
   payments: PosPayment[];
   /** Schemes a device already took off its lines (the server applies schemes only to lines without a discount). */
@@ -204,6 +209,33 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
     return { it, qty: l.qty, price: l.price ?? money(it.saleRate), discount: l.discount ?? "0", gstRate: it.gstRate, cessRate: it.cessRate };
   });
+  // Counter controls (web counters; an offline device has already printed its bill).
+  const overrides: { kind: "rate" | "line_discount" | "bill_discount"; lineNo?: number; reason: string }[] = [];
+  const allow = (kind: (typeof overrides)[number]["kind"], code: string, lineNo?: number) => {
+    const reason = input.overrideReason?.trim();
+    if (!input.canOverride || !reason) throw badRequest(code);
+    overrides.push({ kind, ...(lineNo ? { lineNo } : {}), reason });
+  };
+  if (!t.deviceId) {
+    lines.forEach((l, i) => {
+      if (input.lines[i]!.price !== undefined && !dec(l.price).eq(l.it.saleRate) && !settings.allowRateChange) allow("rate", "rate_locked", i + 1);
+      const gross = dec(l.price).times(l.qty);
+      if (settings.maxLineDiscountPct !== null && gross.gt(0) && dec(l.discount).div(gross).times(100).gt(settings.maxLineDiscountPct)) allow("line_discount", "discount_over_limit", i + 1);
+    });
+    if (input.billDiscount && dec(input.billDiscount).gt(0) && settings.maxBillDiscountPct !== null) {
+      const net = lines.reduce((v, l) => v.plus(dec(l.price).times(l.qty)).minus(l.discount), dec(0));
+      if (net.gt(0) && dec(input.billDiscount).div(net).times(100).gt(settings.maxBillDiscountPct)) allow("bill_discount", "bill_discount_over_limit");
+    }
+  }
+  // Who sold each line: its own salesman, else the bill's.
+  const salesmen = input.lines.map((l) => l.salesmanId ?? input.salesmanId ?? null);
+  const named = [...new Set(salesmen.filter((x): x is string => !!x))];
+  if (named.length) {
+    const found = await tx.select({ id: tables.employees.id, companyId: tables.employees.companyId, status: tables.employees.status }).from(tables.employees).where(inArray(tables.employees.id, named));
+    if (found.length !== named.length || found.some((e) => e.companyId !== company.id || e.status !== "active")) throw badRequest("unknown_salesman");
+  }
+  if (settings.requireSalesman && !t.deviceId && salesmen.some((x) => !x)) throw badRequest("salesman_required");
+
   // Store schemes on the lines without a discount of their own.
   const offers = applySchemes(lines.map((l) => ({ itemId: l.it.id, qty: l.qty, price: l.price, discount: l.discount })), await resolvedSchemes(tx, company.id), date);
   lines.forEach((l, i) => { if (dec(offers.discounts[i]!).gt(0)) l.discount = offers.discounts[i]!; });
@@ -307,11 +339,12 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     pricesIncludeTax: settings.pricesIncludeTax, taxable: b.taxable, cgst: b.cgst, sgst: b.sgst, cess: b.cess, discount: b.discount,
     roundOff: b.roundOff, total: b.total, payments: input.payments.map((p) => ({ mode: p.mode, amount: money(p.amount), ...(p.reference ? { reference: p.reference } : {}) })),
     change: pay!.change, taxByRate: b.taxByRate, schemes: schemesApplied, promos, loyaltyEarned: earned, loyaltyRedeemed: redeem, voucherId: voucher.id,
-    source: t.deviceId ? "device" : "web", mismatch, createdBy: actor.userId,
+    source: t.deviceId ? "device" : "web", mismatch, overrides, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, billId: row!.id, lineNo: i + 1, itemId: l.it.id, name: l.it.name, hsn: l.it.hsn, qty: dec(l.qty).toFixed(4), price: money(l.price),
     gstRate: b.lines[i]!.gstRate, cessRate: l.cessRate, discount: b.lines[i]!.discount, taxable: b.lines[i]!.taxable, cgst: b.lines[i]!.cgst, sgst: b.lines[i]!.sgst, cess: b.lines[i]!.cess, total: b.lines[i]!.total,
+    salesmanId: salesmen[i],
   })));
   const moves = await saleMoves(tx, company.id, lines.filter((l) => l.it.kind === "goods").map((l) => ({ itemId: l.it.id, qty: dec(l.qty).toFixed(4), warehouseId: t.warehouseId })), date);
   const { warnings } = await postMoves(tx, company, "pos_bill", row!.id, moves);
@@ -321,7 +354,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     await tx.update(tables.loyaltyMembers).set({ points: member.points - redeem + earned, lifetimePoints: member.lifetimePoints + earned, ...(input.customerName && !member.name ? { name: input.customerName } : {}) })
       .where(eq(tables.loyaltyMembers.id, member.id));
   }
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "pos_bill", entityId: row!.id, after: { number, total: b.total, ...(mismatch ? { mismatch } : {}) }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "pos_bill", entityId: row!.id, after: { number, total: b.total, ...(mismatch ? { mismatch } : {}), ...(overrides.length ? { overrides } : {}) }, ip: actor.ip });
   return { bill: row!, warnings: warnings.map((w) => ({ code: "negative_stock", detail: w.itemId })), replayed: false };
 }
 
@@ -543,5 +576,72 @@ export async function listReturns(tx: Tx, q: { from: string; to: string }, compa
     from: q.from, to: q.to, total: money(rows.reduce((s, x) => s.plus(x.r.total), dec(0))),
     byReason: tally("reason"), byGrade: tally("grade"),
     returns: rows.map((x) => ({ ...x.r, billNumber: x.bill })),
+  };
+}
+
+// ---- held bills, salesmen and customer history at the counter ---------------------------------------------
+
+export interface HeldInput {
+  terminalId: string; label?: string | undefined; customerPhone?: string | undefined; customerName?: string | undefined;
+  lines: { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined }[];
+}
+
+/** Parks a bill while the customer keeps choosing; any counter of the business can pick it up. */
+export async function holdBill(tx: Tx, actor: Actor, input: HeldInput) {
+  const t = await loadTerminal(tx, input.terminalId);
+  if (!input.lines.length) throw badRequest("no_lines");
+  const its = await tx.select({ id: tables.items.id, companyId: tables.items.companyId }).from(tables.items).where(inArray(tables.items.id, [...new Set(input.lines.map((l) => l.itemId))]));
+  if (its.length !== new Set(input.lines.map((l) => l.itemId)).size || its.some((i) => i.companyId !== t.companyId)) throw badRequest("unknown_item");
+  const lines = input.lines.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.price ? { price: l.price } : {}), ...(l.discount ? { discount: l.discount } : {}), ...(l.salesmanId ? { salesmanId: l.salesmanId } : {}) }));
+  const [row] = await tx.insert(tables.posHeldBills).values({
+    tenantId: actor.tenantId, companyId: t.companyId, terminalId: t.id, label: input.label?.trim() || null,
+    customerPhone: input.customerPhone ?? null, customerName: input.customerName ?? null, lines, createdBy: actor.userId,
+  }).returning();
+  return row!;
+}
+
+export async function listHeld(tx: Tx) {
+  const company = await resolveCompany(tx);
+  const rows = await tx.select({ h: tables.posHeldBills, code: tables.posTerminals.code }).from(tables.posHeldBills)
+    .innerJoin(tables.posTerminals, eq(tables.posTerminals.id, tables.posHeldBills.terminalId))
+    .where(eq(tables.posHeldBills.companyId, company.id)).orderBy(asc(tables.posHeldBills.createdAt));
+  return rows.map(({ h, code }) => ({ ...h, terminal: code, pieces: h.lines.reduce((n, l) => n + Number(l.qty), 0) }));
+}
+
+/** Takes a held bill back to the counter (it is removed from the held list). */
+export async function resumeHeld(tx: Tx, id: string) {
+  const company = await resolveCompany(tx);
+  const [h] = await tx.select().from(tables.posHeldBills).where(eq(tables.posHeldBills.id, id)).for("update");
+  if (!h || h.companyId !== company.id) throw notFound("held_bill_gone");
+  await tx.delete(tables.posHeldBills).where(eq(tables.posHeldBills.id, id));
+  return h;
+}
+
+/** Staff who can be named as the salesman on a counter bill. */
+export async function counterSalesmen(tx: Tx) {
+  const company = await resolveCompany(tx);
+  return tx.select({ id: tables.employees.id, code: tables.employees.code, name: tables.employees.name, department: tables.employees.department })
+    .from(tables.employees).where(and(eq(tables.employees.companyId, company.id), eq(tables.employees.status, "active"))).orderBy(asc(tables.employees.name));
+}
+
+/** What the counter shows when a customer's mobile is entered: visits, spend net of returns, what they buy, last bills. */
+export async function customerHistory(tx: Tx, phone: string) {
+  const company = await resolveCompany(tx);
+  const bills = await tx.select({ id: tables.posBills.id, number: tables.posBills.number, date: tables.posBills.date, total: tables.posBills.total, name: tables.posBills.customerName })
+    .from(tables.posBills).where(and(eq(tables.posBills.companyId, company.id), eq(tables.posBills.customerPhone, phone), eq(tables.posBills.status, "paid")))
+    .orderBy(desc(tables.posBills.date), desc(tables.posBills.createdAt));
+  const member = await loyaltyMember(tx, phone, company.id);
+  if (!bills.length) return { phone, name: member?.name ?? null, points: member?.points ?? 0, visits: 0, spent: "0.00", returned: "0.00", lastVisit: null, top: [], recent: [] };
+  const ids = bills.map((b) => b.id);
+  const [ret] = await tx.select({ total: sql<string>`coalesce(sum(${tables.posReturns.total}), 0)::text` }).from(tables.posReturns).where(inArray(tables.posReturns.billId, ids));
+  const top = await tx.select({ name: tables.posBillLines.name, qty: sql<string>`sum(${tables.posBillLines.qty} - ${tables.posBillLines.returnedQty})::text` })
+    .from(tables.posBillLines).where(inArray(tables.posBillLines.billId, ids)).groupBy(tables.posBillLines.name)
+    .orderBy(desc(sql`sum(${tables.posBillLines.qty} - ${tables.posBillLines.returnedQty})`)).limit(5);
+  const spent = bills.reduce((v, b) => v.plus(b.total), dec(0));
+  return {
+    phone, name: member?.name ?? bills.find((b) => b.name)?.name ?? null, points: member?.points ?? 0,
+    visits: bills.length, spent: money(spent), returned: money(ret?.total ?? 0), lastVisit: bills[0]!.date,
+    top: top.filter((x) => Number(x.qty) > 0).map((x) => ({ name: x.name, qty: dec(x.qty).toString() })),
+    recent: bills.slice(0, 5).map(({ id, number, date, total }) => ({ id, number, date, total })),
   };
 }

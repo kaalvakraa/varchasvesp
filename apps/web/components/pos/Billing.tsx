@@ -1,14 +1,15 @@
 "use client";
 
-import { CheckCircle2, Printer } from "lucide-react";
+import { CheckCircle2, ListRestart, PauseCircle, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees } from "@/lib/format";
+import { fileUrl } from "@/lib/images";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
-import { addToCart, CartTable, Checkout, ItemSearch, POS_NS, type Bill, type CartLine, type PosItem, type PosSettings } from "./Checkout";
+import { addToCart, CartTable, Checkout, ItemSearch, POS_NS, type Bill, type CartLine, type PosItem, type PosSettings, type Salesman } from "./Checkout";
 
 export interface Terminal {
   id: string; code: string; name: string; warehouseId: string; warehouse: string; deviceId: string | null; device: string | null; archived: boolean;
@@ -109,12 +110,20 @@ export function OpenShift({ terminal }: { terminal: Terminal }) {
   );
 }
 
-export function Billing({ terminals, items, settings, customers, voucher }: { terminals: Terminal[]; items: PosItem[]; settings: PosSettings; customers: { id: string; name: string; nameHi: string | null }[]; voucher?: string | undefined }) {
+export function Billing({ terminals, items, settings, customers, voucher, salesmen = [], canOverride = false }: {
+  terminals: Terminal[]; items: PosItem[]; settings: PosSettings; customers: { id: string; name: string; nameHi: string | null }[]; voucher?: string | undefined;
+  salesmen?: Salesman[]; canOverride?: boolean;
+}) {
   const t = useTranslations();
   const { terminal, usable, choose } = useTerminal(terminals);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [done, setDone] = useState<Bill | null>(null);
   const [round, setRound] = useState(0);
+  const [salesman, setSalesman] = useState("");
+  const [last, setLast] = useState<string | null>(null);
+  const [resumed, setResumed] = useState<{ phone?: string; name?: string } | null>(null);
+  const add = (id: string) => { setCart((c) => addToCart(c, id, salesman || undefined)); setLast(id); };
+  const reset = () => { setCart([]); setLast(null); setResumed(null); setRound((r) => r + 1); };
 
   if (!usable.length) return <Alert>{t("pos.billing.chooseTerminal")} → <a href="/settings/pos" className="underline">{t("pos.settings.title")}</a></Alert>;
   const header = (
@@ -127,6 +136,7 @@ export function Billing({ terminals, items, settings, customers, voucher }: { te
   if (terminal.deviceId) return <div className="flex flex-col gap-4">{header}<Alert>{t("pos.billing.deviceTerminal")}</Alert></div>;
   if (!terminal.openSession) return <div className="flex flex-col gap-4">{header}<OpenShift terminal={terminal} /></div>;
   const sellable = items.filter((i) => !i.archived);
+  const lastItem = last ? items.find((i) => i.id === last) : undefined;
   return (
     <div className="flex flex-col gap-4">
       {header}
@@ -138,23 +148,181 @@ export function Billing({ terminals, items, settings, customers, voucher }: { te
           {Number(done.change) > 0 ? <p className="text-lg text-success">{t("pos.billing.change")}: <span className="num">{rupees(done.change)}</span></p> : null}
           <div className="flex gap-3">
             <a href={`/print/receipt/${done.id}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium hover:bg-surface-2"><Printer className="size-4" aria-hidden />{t("pos.billing.print")}</a>
-            <Button onClick={() => { setDone(null); setCart([]); }} autoFocus>{t("pos.billing.newBill")}</Button>
+            <Button onClick={() => { setDone(null); setCart([]); setLast(null); }} autoFocus>{t("pos.billing.newBill")}</Button>
           </div>
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_440px]">
-          <Card><ItemSearch items={sellable} onAdd={(id) => setCart(addToCart(cart, id))} /></Card>
-          <Card className="flex flex-col gap-4">
-            <h2 className="font-semibold">{t("pos.billing.cart")}</h2>
-            <CartTable lines={cart} items={items} onChange={setCart} />
-            {cart.length ? (
-              <Checkout key={round} lines={cart} items={items} settings={settings} customers={customers} voucherCode={round === 0 ? voucher : undefined}
-                submit={(body) => api<Bill>("/pos/bills", { body: { ...body, terminalId: terminal.id, lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty })) } })}
-                onDone={(b) => { setDone(b); setRound(round + 1); }} />
-            ) : null}
-          </Card>
-        </div>
+        <>
+          <div className="grid gap-4 lg:grid-cols-[1fr_460px]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <Card>
+                <ItemSearch items={sellable} onAdd={add}>
+                  {lastItem?.styleId ? <SizeStock item={lastItem} warehouseId={terminal.warehouseId} onAdd={add} /> : null}
+                </ItemSearch>
+              </Card>
+            </div>
+            <Card className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">{t("pos.billing.cart")}</h2>
+                <Select value={salesman} onChange={(e) => { const v = e.target.value; setSalesman(v); setCart((c) => c.map((l) => (l.salesmanId || !v ? l : { ...l, salesmanId: v }))); }} className="h-8 w-44 text-xs" aria-label={t("pos.counter.billSalesman")}>
+                  <option value="">{t("pos.counter.billSalesman")}</option>
+                  {salesmen.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </Select>
+              </div>
+              <HeldBills terminalId={terminal.id} cart={cart}
+                onResume={(h) => { reset(); setCart(h.lines); setResumed({ ...(h.customerPhone ? { phone: h.customerPhone } : {}), ...(h.customerName ? { name: h.customerName } : {}) }); }}
+                onHeld={reset} />
+              <CartTable lines={cart} items={items} onChange={setCart} salesmen={salesmen} rateEditable={!!settings.allowRateChange || canOverride} />
+              {cart.length ? (
+                <Checkout key={round} lines={cart} items={items} settings={settings} customers={customers} voucherCode={round === 0 ? voucher : undefined} canOverride={canOverride}
+                  initialPhone={resumed?.phone} initialName={resumed?.name}
+                  submit={(body) => api<Bill>("/pos/bills", { body: {
+                    ...body, terminalId: terminal.id, ...(salesman ? { salesmanId: salesman } : {}),
+                    lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.price ? { price: l.price } : {}), ...(l.discount ? { discount: l.discount } : {}), ...(l.salesmanId ? { salesmanId: l.salesmanId } : {}) })),
+                  } })}
+                  onDone={(b) => { setDone(b); setRound(round + 1); setResumed(null); }} />
+              ) : null}
+            </Card>
+          </div>
+          <KeyBar />
+        </>
       )}
+    </div>
+  );
+}
+
+type Held = { id: string; label: string | null; terminal: string; customerPhone: string | null; customerName: string | null; pieces: number; createdAt: string; lines: CartLine[] };
+
+/** Park the cart (F3) and pick a parked bill back up (F4); parked bills are shared by every counter. */
+function HeldBills({ terminalId, cart, onResume, onHeld }: { terminalId: string; cart: CartLine[]; onResume: (h: Held) => void; onHeld: () => void }) {
+  const t = useTranslations();
+  const [list, setList] = useState<Held[]>([]);
+  const [open, setOpen] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [label, setLabel] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const load = () => api<Held[]>("/pos/held").then(setList).catch(() => undefined);
+  useEffect(() => { void load(); }, []);
+  const hold = async () => {
+    setError(null);
+    try {
+      await api("/pos/held", { body: { terminalId, ...(label.trim() ? { label: label.trim() } : {}), lines: cart } });
+      setNaming(false);
+      setLabel("");
+      onHeld();
+      void load();
+    } catch (err) { setError(errorText(t, err, POS_NS)); }
+  };
+  const resume = async (id: string) => {
+    setError(null);
+    try {
+      onResume(await api<Held>(`/pos/held/${id}/resume`, { body: {} }));
+      setOpen(false);
+    } catch (err) { setError(errorText(t, err, POS_NS)); }
+    void load();
+  };
+  const keys = useRef({ cart, setNaming, setOpen });
+  keys.current = { cart, setNaming, setOpen };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "F3") { e.preventDefault(); if (keys.current.cart.length) keys.current.setNaming(true); }
+      else if (e.key === "F4") { e.preventDefault(); keys.current.setOpen((o) => !o); void load(); }
+      else if (e.key === "F2") { e.preventDefault(); document.getElementById("pos-search")?.focus(); }
+      // The rest of F5 to F10 belong to the bill here, even before anything is scanned.
+      else if (/^F([5-9]|10)$/.test(e.key)) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey, true); // capture: before the app-wide shortcuts
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" className="h-8 text-xs" disabled={!cart.length} onClick={() => setNaming(true)}><PauseCircle className="size-4" aria-hidden />{t("pos.counter.hold")}</Button>
+        <Button variant={list.length ? "outline" : "ghost"} className="h-8 text-xs" onClick={() => { setOpen(!open); void load(); }}><ListRestart className="size-4" aria-hidden />{t("pos.counter.heldBills", { n: list.length })}</Button>
+      </div>
+      {naming ? (
+        <form onSubmit={(e) => { e.preventDefault(); void hold(); }} className="flex gap-2">
+          <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("pos.counter.holdLabel")} aria-label={t("pos.counter.holdLabel")} maxLength={60} className="h-8 text-sm" autoFocus />
+          <Button type="submit" className="h-8 text-xs">{t("pos.counter.holdNow")}</Button>
+          <Button type="button" variant="ghost" className="h-8 text-xs" onClick={() => setNaming(false)}>{t("common.cancel")}</Button>
+        </form>
+      ) : null}
+      {open ? (
+        <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+          {list.map((h) => (
+            <li key={h.id} className="flex items-center justify-between gap-2 px-3 py-2">
+              <span className="min-w-0">
+                <span className="font-medium">{h.label ?? h.customerName ?? h.customerPhone ?? t("pos.counter.unnamed")}</span>
+                <span className="ml-2 text-xs text-muted">{h.terminal} · {t("pos.counter.pieces", { n: h.pieces })} · {new Date(h.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
+              </span>
+              <Button variant="outline" className="h-7 text-xs" disabled={cart.length > 0} onClick={() => void resume(h.id)}>{t("pos.counter.resume")}</Button>
+            </li>
+          ))}
+          {!list.length ? <li className="px-3 py-2 text-muted">{t("pos.counter.noneHeld")}</li> : null}
+        </ul>
+      ) : null}
+      {open && cart.length > 0 && list.length > 0 ? <p className="text-xs text-muted">{t("pos.counter.holdFirst")}</p> : null}
+      {error ? <Alert>{error}</Alert> : null}
+    </div>
+  );
+}
+
+type StyleGrid = { id: string; code: string; name: string; sizes: string[]; colors: string[]; variants: { id: string; color: string; size: string; stockQty: string }[] };
+
+/** The scanned design's stock by colour and size at this counter's store; a click adds that piece. */
+function SizeStock({ item, warehouseId, onAdd }: { item: PosItem; warehouseId: string; onAdd: (id: string) => void }) {
+  const t = useTranslations();
+  const [grid, setGrid] = useState<StyleGrid | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void api<StyleGrid>(`/styles/${item.styleId}?warehouseId=${warehouseId}`).then((g) => { if (live) setGrid(g); }).catch(() => undefined);
+    void api<{ color: string | null; thumbFileId: string }[]>(`/styles/${item.styleId}/images`)
+      .then((imgs) => { if (live) setPhoto((imgs.find((i) => i.color === item.color) ?? imgs.find((i) => i.color === null))?.thumbFileId ?? null); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [item.styleId, item.color, warehouseId]);
+  if (!grid) return null;
+  return (
+    <div className="flex gap-4 rounded-lg border border-border bg-surface-2 p-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {photo ? <img src={fileUrl(photo)} alt={`${grid.name} ${item.color ?? ""}`} className="h-36 w-28 shrink-0 rounded-md object-cover" /> : null}
+      <div className="min-w-0 flex-1 overflow-x-auto">
+        <h3 className="mb-2 text-sm font-semibold"><span className="font-mono text-xs text-muted">{grid.code}</span> {grid.name} · {t("pos.counter.sizeStock")}</h3>
+        <table className="text-sm">
+          <thead><tr><th className="pr-3" />{grid.sizes.map((s) => <th key={s} className="num min-w-12 px-1 text-center font-medium text-muted">{s}</th>)}</tr></thead>
+          <tbody>
+            {grid.colors.map((c) => (
+              <tr key={c} className={c === item.color ? "bg-primary-soft" : ""}>
+                <td className="py-1 pr-3 whitespace-nowrap">{c}</td>
+                {grid.sizes.map((s) => {
+                  const v = grid.variants.find((x) => x.color === c && x.size === s);
+                  const n = v ? Number(v.stockQty) : 0;
+                  return (
+                    <td key={s} className="px-1 py-1 text-center">
+                      {v ? (
+                        <button type="button" onClick={() => onAdd(v.id)} title={t("pos.counter.addSize")}
+                          className={`num w-full rounded px-1 hover:bg-primary hover:text-on-primary ${n > 0 ? "" : "text-muted"} ${v.id === item.id ? "font-bold" : ""}`}>{n}</button>
+                      ) : <span className="text-muted">·</span>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** The keyboard map, always visible under the counter. */
+function KeyBar() {
+  const t = useTranslations();
+  const keys: [string, string][] = [["F2", "search"], ["F3", "hold"], ["F4", "held"], ["F6", "customer"], ["F7", "discount"], ["F8", "cash"], ["F9", "upi"], ["F10", "card"], ["Ctrl+Enter", "pay"]];
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-border bg-surface px-4 py-2 text-xs text-muted">
+      {keys.map(([k, v]) => <span key={k}><kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-text">{k}</kbd> {t(`pos.counter.keys.${v}`)}</span>)}
     </div>
   );
 }
