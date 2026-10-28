@@ -1,10 +1,94 @@
-# Apparel edition: build plan
+# Varchasv ERP: product plan (apparel, retail, wholesale and manufacturing)
 
-Source: `E:\AnvishaMain\reports\Apparel ERP module requirements.md` (research, 27 Oct 2026) and the
-GRetail Extreme comparison. The user asked to add every feature in that list ("add all"). Work goes
-phase by phase; each phase ends with tests green, the docs updated, a commit and a Vercel deploy.
+Sources, all of which are in scope ("add all"):
+- `E:\AnvishaMain\reports\Apparel ERP module requirements.md` (research, 27 Oct 2026).
+- The G-Retail Extreme / G-Soft Extreme feature list and screenshots (29 Oct 2026), checked item by item
+  against the code.
+- `additional_erp_features_roadmap.md` (v2) and `additional_erp_features_roadmap_v3.md` (Advanced ERP
+  Product Blueprint), both 29 Oct 2026.
+
+Work goes phase by phase in dependency order. Each step ends with tests green, the docs updated, a
+commit and a Vercel deploy. Rewritten 29 Oct 2026 to take in v3 and the G-Soft parity audit.
 
 Status key: [ ] to do, [~] in progress, [x] done.
+
+## How we build (applies to every step)
+
+Non-negotiables (v3 section 19):
+- No silent stock or accounting adjustments; every balance is explainable from recorded movements.
+- No untraceable change to a posted document. Corrections go through reversal, credit or debit note, or
+  an approved amendment. Issued invoice numbers are never regenerated (GST needs them in sequence).
+- No external event processed twice because a provider or device retried it (idempotency keys).
+- No front-end-only security: tenant, branch and permission checks happen on the server and, where
+  possible, in the database.
+- No claim of a filed return, successful payment, delivered shipment or completed sync without evidence.
+- No recommendation shown as certainty; high-impact actions need a person to approve them.
+- No forks per customer: differences are configuration, not copies of the code.
+
+Before a step starts, write down: the outcome it improves, which records own its data, its states and
+reversals, retry and offline behaviour, accounting, tax and stock effects, permissions and audit, how it
+behaves across branches and entities, how it is reconciled and tested, and the metric that shows it works.
+
+Conventions:
+- Rules live in `packages/domain` (TypeScript) with a Dart port in `apps/varchasv/lib/domain` and cases in
+  `spec/fixtures` whenever the offline app needs them.
+- Every new string goes into all 12 catalogues (`npm run i18n:check`).
+- Services that need a paid account (SMS, card terminal, couriers, marketplaces, Shopify, Account
+  Aggregator, GSP) ship as working demo adapters that switch to the real API when a key is set.
+- AI and forecasting use statistics and rules that run in our own code; no paid model is required.
+- Hosting stays on free tiers (Vercel Hobby, Neon Free) unless the user agrees otherwise.
+- No em dashes in UI text or docs.
+- A modular monolith: Accounting, Tax, Inventory, Orders, Purchasing, Production, POS, Customers,
+  Payroll and Integrations stay modules of one app with tested contracts between them.
+
+## UI and UX direction
+
+The user wants the product to feel like G-Retail Extreme in how it is organised and how fast it is to
+operate, with a modern look of our own. A full redesign pass is phase U; new screens built before then
+already follow these rules.
+
+What to take from the G-Retail screens:
+- **Transaction menu as a launcher.** One screen lists every action in labelled groups (Sales,
+  Accounting, Purchase, Branch, Job work, Other), each an icon tile with a short name (Sales, Counter
+  slip, Tailoring, Delivery bill, Sales order, Order cancel, Sales order repairing, Approval issue,
+  Approval receipt, Advance receipt, Gift coupon, Credit note, Inquiry, Customer token; Cash pay/rec,
+  Bank pay/rec, Bill-wise receipt, Card receipt, Journal, Cash transfer; Purchase order, Inward challan,
+  Purchase, Goods return, Debit note, GST JV; Stock outward, Packing slip, Stock inward, Stock
+  distribution, Godown challan, Branch transfer; Alteration issue and receipt, Delivery memo, Job issue,
+  Unfinished job issue and receipt, Job receipt). A filter box searches the tiles.
+- **A home rail of things waiting:** today's summary, pending vouchers (credit notes not yet used,
+  inward challans not yet billed, alterations pending, branch stock not yet received), outstanding
+  payable and receivable, reminders (birthdays and anniversaries, last backup, SMS balance).
+- **Keyboard-first entry.** Barcode scan into the line, Enter moves on, function keys for tenders and
+  actions (F3 barcode, F5 card, F6 cheque, F7 credit note, F8 gift voucher, F9 cash, F10 adjust
+  outstanding, F11 cash tender, Ctrl+I image, Ctrl+Q alteration slip, F12 print). Every shortcut is shown
+  in a footer bar.
+- **Dense, single-screen documents.** The sales bill keeps header (bill no., date, day, time, due
+  balance, scheme points, token no., approval and advance links), the line grid (type sale or return,
+  barcode, item, salesman, design, colour, alteration flag, qty, rate, discount, tax, net), and side
+  panels (size-wise stock of the scanned design, item photo, customer card with points, ledger and
+  outstanding, bill totals, payment split) on one screen without scrolling.
+- **Context panels on entry screens.** Inward challan shows the item photo, the last five purchase rates
+  and MRPs, size-wise entry, mark-up and mark-down % to MRP, and transport and LR details.
+- **Report conventions.** A filter row under every column header, totals in a footer, Print, Export
+  (Excel and PDF) and Email on every report, summary or detail toggles, branch filter, "compare to last
+  year", % of total columns, group-wise, with-account and main-account views, vertical or standard
+  balance sheet, and a chart under the grid that can switch type.
+- **Business intelligence home.** KPI tiles (sales qty and amount, average bill and rate, profit %,
+  stock, purchases, receivable and payable) with hourly sales, top salesmen, top products, top
+  suppliers by sales, sales by tender, and sales ageing buckets.
+- **Colour and size matrices** with sizes as columns, a thumbnail per design and colour that enlarges on
+  hover, and brand, product, design, lot and department filters.
+- **Image catalogue as a shop.** Filter facets on the left (inward date, stock, rate slider, brand,
+  product, design, colour, lot), tiles with photo, price, stock, sales, sizes and rating, add to cart,
+  party-wise stock switch, tile size slider.
+- **Listings that read like registers.** Sales listing shows each bill with qty, gross, item discount,
+  net, bill discount, cash, card, outstanding, loyalty and advance columns, with discounted bills
+  highlighted.
+
+What we do better than the reference: clean modern styling with one text size, light and dark themes,
+works on a phone and a desktop, the same screens in 12 languages, and no hidden state (every pending
+item links to the exact record).
 
 ## Phase A: data model and tax (blocks every apparel sale)
 - [x] A1 GST rate by price: slab presets (apparel and footwear, effective-dated: before 22 Sep 2025
@@ -12,7 +96,7 @@ Status key: [ ] to do, [~] in progress, [x] done.
       item `gst_slab` + `slab_pieces`, rate picked per line after discounts (bill discounts spread
       first), in the TypeScript and Dart rules with shared fixtures; applied in sales, purchase, POS
       (web and offline); credit notes keep the original line rate. The slab exception report moves to
-      D2. Also fixed: PATCH routes no longer reset defaulted fields (zod fills defaults inside partial()).
+      D4. Also fixed: PATCH routes no longer reset defaulted fields (zod fills defaults inside partial()).
 - [x] A2 Styles: style master (design no., brand, category, season, collection), colour library, size
       scales, optional third dimension (fit); SKU generation (one item per colour and size, own code
       and in-store EAN-13), grid entry on sales, purchase, stock and POS screens; colour-size stock grid.
@@ -51,7 +135,7 @@ Status key: [ ] to do, [~] in progress, [x] done.
       port and shared fixtures, so the offline counter gives the same discounts. Each line takes one
       scheme, a line with its own discount takes none, and every order of up to six schemes is tried
       to find the biggest saving. Bills record the schemes applied. Wholesale invoices do not take
-      schemes yet (trade schemes can follow in E or as a later step).
+      schemes yet (trade schemes follow in M4).
 - [x] B2 Gift vouchers sold with their own codes (money held as a liability, no GST until spent on
       goods), paying all or part of a counter bill, balances given back on a void, unspent balances
       written back to income after expiry. Coupon codes (percent with a cap, or an amount; minimum bill,
@@ -84,48 +168,293 @@ Status key: [ ] to do, [~] in progress, [x] done.
       sale rate), and goes through over a credit limit with a warning. Reconciliation per item:
       sent, taken back, sold, with them, any mismatch, the oldest pieces out (first in, first out)
       with a bill-by date six months on, flagged after 150 days; a stock count bills the shortage.
-- [ ] B7 Image catalogue: photos per style and colour, share on WhatsApp, party-wise selection,
-      PDF export.
-- [ ] B8 Counter extras: bill hold, salesman tagging at billing, rate-discount lock, footfall,
-      appointments and tokens, label printing, SMS adapter (demo until a provider key is set),
-      card terminal adapter (demo), RFID file import for stock counts.
+- [x] Books from a past date and two years of demo history: a business can start its books on a past
+      date (from FY 2024-25); payroll has the FY 2024-25 tax slabs; the demo seed trades every month from
+      1 April 2024.
+- [ ] B7 Image catalogue: photos per style and colour (several views, versions, mobile capture with
+      review), search by barcode, design, colour, size, vendor, category, sub-item and rate or weight
+      range; the catalogue screen as a shop (facets, tiles with price, stock, sales and sizes, tile size,
+      party-wise stock); select into a party-wise selection or cart, export PDF and Excel with chosen
+      fields, share on WhatsApp (demo adapter until a key is set) as images or a link; add to order or
+      look up stock from the catalogue with the party's price list (never reserving stock by itself);
+      start an authorised stock count from it; thumbnails in the colour-size matrix and on the bill.
+- [ ] B8 Counter extras: hold and resume bills (several open at once), salesman per bill or per line,
+      rate and discount lock by role with override reason, Enter-to-finish keyboard flow with the
+      function-key bar, footfall count per store and hour, appointments and tokens (fitting, trial,
+      tailoring, alteration and repair desks with wait, no-show and reschedule), counter slips, barcode
+      and price label printing (templates, multi-select), SMS adapter (demo until a provider key is
+      set), card terminal adapter (demo), RFID file import for stock counts with duplicate-read filtering.
 
-## Phase C: job work and production
-- [ ] C1 Fabric: rolls and dye lots on batches, metres and kg with per-lot conversion, grey and
-      finished stores, one dye lot per lay.
-- [ ] C2 Job work depth: process routes, challan from one job worker to the next, partial receipts
-      with conversion and loss tolerance, shortage debit note, 11 and 35 month alerts with a
-      deemed-supply proposal, rate cards, karigar pending view, 194C on job charges, MRP counting
-      stock with job workers; job-worker mode (bill processing only).
-- [ ] C3 Cut to pack: size-wise BOM lines, cut order (ratio and plies), lay record, QR bundle
-      tickets, stage WIP, rejections and rework, piece-rate wages into payroll.
-- [ ] C4 Dispatch: transporter, LR number and date, bale or carton packing list; deductions ledger.
+## Phase S: prove the foundation (v3 stage 0; before more features)
+- [ ] S1 Canonical IDs and states: written lifecycle states for item and variant, order, payment, return,
+      stock movement, production order and posting; a test per state change and reversal.
+- [ ] S2 Integrity checks: sub-ledgers against the general ledger (stock value, receivables, payables,
+      payroll payable, GST payable, gift-voucher liability, consignment stores); invariant tests that no
+      flow double-posts; an Integrity page listing any difference with the records behind it.
+- [ ] S3 Tenant safety: cross-tenant tests across API routes, background jobs, files, reports, exports
+      and scheduled emails; branch and warehouse scope on permissions.
+- [ ] S4 Backups the business owns: per-business export (all data, documented formats, CSV and JSON),
+      scheduled encrypted backups with a restore drill and failure alerts, restore to a test copy.
+- [ ] S5 Tamper-evident audit: each audit entry chained to the previous one by hash, with a verify
+      button; correlation IDs on requests; reasons captured on overrides.
+- [ ] S6 Sensitive-change controls: alerts when bank details, credit limits, tax settings or
+      permissions change; maker-checker approval for supplier and employee bank details; configuration
+      versioning with effective dates and history.
+- [ ] S7 Offline declared per action: each offline-app action marked allowed, read-only or online-only;
+      device enrolment, remote revoke and local data protection; sync status and conflict queue visible.
 
-## Phase D: compliance and finance
-- [ ] D1 Vendor TDS (section 393 with legacy codes), 194Q per-seller tracker, MSME (Udyam, 15 and
-      45 day ageing, disallowance report).
-- [ ] D2 GSTR-2B and IMS reconciliation (2B JSON import), Rule 37 and 37A lists, e-invoice 30-day
-      alert, GSTR-9 summary, GSTR-2A comparison.
-- [ ] D3 Post-dated cheques, stock ageing with NRV write-down, bank stock statement (drawing power),
-      cost centres per store, channel and GSTIN.
-- [ ] D4 Exports: shipping bill and BRC, RoSCTL and RoDTEP scrip ledger with dated rates, inverted
-      duty refund working.
+## Phase R: retail parity pack (G-Soft items not yet covered, high frequency first)
+- [ ] R1 Counter and billing: customer history on the bill (total spend, net of returns, by product and
+      category, last visits); sale and return lines in one bill grid (exchange in one document, original
+      bill linked); approval memo, order, advance and token picked from the bill header; size-wise stock
+      of the scanned design and item photo beside the grid; split tenders with tender-wise day-end;
+      duplicate submit protection.
+- [ ] R2 Product identity and receiving: supplier and alternate barcodes (aliases that never rewrite old
+      documents), optional serial or unique-piece IDs; inward challan with size-wise entry, mark-up and
+      mark-down % to MRP, last five purchase rates, LR and transport; partial receipts with shortage,
+      damage and quality hold; inward return against the challan; minimum and maximum stock levels with
+      reorder point.
+- [ ] R3 Stock counts and losses: count sheets by location, brand or design, blind counts, mobile
+      scanning, count variance approval; damage and loss with reason codes, evidence and approval
+      limits; physical verification any time; stock audit report.
+- [ ] R4 Stock and sales reports: daily and monthly sales and stock registers; colour-size matrix
+      report (stock or sales) with thumbnails; stock ageing with graph; moving, slow and non-moving;
+      dead stock tracer; stock ratio (cover, sell-through, size availability); month and year
+      comparisons; sales against purchase comparison; vendor analysis (price, lead time promised and
+      actual, fill rate, returns, defects); sales profit by item, design, brand and party; pending and
+      order backlog reports; hourly and time-of-day sales.
+- [ ] R5 Accounting report parity: cash flow statement grouped like the balance sheet; previous-year
+      and compare-to-last-year columns on trial balance, trading account, profit and loss and balance
+      sheet; opening trial balance; % of total; group-wise, with-account and main-account views;
+      vertical view; ledger with previous year, book, month and date-wise views and pending
+      transactions; bill-wise outstanding that opens the invoice's items; TCS report.
+- [ ] R6 Chain stores: branch-wise distribution of new stock (allocation by expected demand, ratio or
+      fixed), branch transfer and godown challans with in-transit stock and receipt reconciliation,
+      packing slips, branch-wise sales and stock reports, head office and branch comparison, branch
+      price and offer allocation with start and end time.
+- [ ] R7 Loyalty and membership: membership IDs with assignment rules, card and cardless members,
+      point slabs by bill amount, point validity days, minimum points to use, value per point, filters
+      by department, brand or product, exclusions (discounted bills, auto-discounted items, outstanding
+      bills), point reversal on returns, birthday and anniversary reminders, loyalty report.
+- [ ] R8 Salesman pack: yearly and monthly targets; commission by item, barcode or article, MRP range,
+      brand, margin and stock-ageing band; helper attribution and helper commission without double
+      counting; reversal on returns; salesman-wise sales with chart; helper attendance.
+- [ ] R9 Service desk extras: repair intake with diagnosis, estimate approval, spares used, warranty or
+      chargeable; customer ledger and outstanding for tailoring and repair customers (deposits as
+      liabilities, never revenue early); sales order repairing; order cancel with reasons; inquiry log.
+- [ ] R10 Shop-in-shop extras: scheduled stock and sales emails to the consignee; reports by date,
+      discount, branch, brand, item and salesperson; invoicing across our branches; discrepancy owner
+      and settlement due date.
+- [ ] R11 Utilities: cheque, envelope and parcel label printing; merge duplicate accounts, items,
+      designs, colours and barcodes by alias (history kept); bulk rate and MRP updates with a valuation
+      preview and approval; article-wise discount and commission; courier and parcel entry; data lock by
+      process as well as period; user activity report with KPI tiles (active users, sessions, hours,
+      vouchers created and altered).
+- [ ] R12 Payroll extras: performance appraisal, employee rating and review history; travel claims
+      linked to expense claims; absence and late notifications.
+- [ ] R13 Communication centre: one service for SMS, email, WhatsApp and push with templates per
+      language, trigger events, consent and opt-out, retries without duplicates, delivery status and cost.
+      Events: bill to customer and owner, outstanding reminder, appointment and token, trial and
+      delivery, repair and alteration status, order updates, month-wise and time-wise sales to the owner,
+      scheduled summaries, backup status, credit-day exceptions, absent employee, payroll, OTP login,
+      promotional campaigns with consent.
+- [ ] R14 Mobile parity (Flutter app): role home screens (cashier, manager, warehouse, buyer,
+      accountant, owner); stock audit by scan; counter slip and token; salesman, sales, stock and
+      outstanding reports; customer profile and feedback; image capture into the catalogue; cash and bank
+      entry and reports; offline status per action.
+- [ ] R15 Business intelligence home: KPI tiles and the charts listed under UI direction, sales ageing
+      buckets, chart type switch, drill to records.
 
-## Phase E: channels, CRM and analytics
-- [ ] E1 Marketplace settlement import (Myntra, Ajio, Amazon, Flipkart CSV mappings), per-order
-      matching, TCS 0.5% and TDS 0.1% receivable, returns versus RTO, suspense register.
-- [ ] E2 Shopify and WooCommerce connectors (demo adapters until keys are set).
-- [ ] E3 Retail CRM: mobile-keyed profile, size preference, birthday and anniversary automation,
-      RFM segments, feedback.
-- [ ] E4 Apparel analytics: style, colour, size, season, broker dimensions; sell-through, size curve,
-      ageing and dead stock, GMROI, weeks of supply, ATV and UPT, best and worst sellers, salesman
-      performance, branch comparison.
-- [ ] E5 Open-to-buy, end-of-season markdown runs, pre-book allocation; traceability per lot.
+## Phase O: one order and inventory truth (v3 section 3)
+- [ ] O1 Availability service: physical on hand, available to sell, available to promise by date,
+      reserved, in transit, quality hold, damaged and returned awaiting inspection, expected inbound with
+      ETA; reservations with expiry, renewal and release; atomic reservation so two checkouts never
+      promise the same piece; balances explainable from movements and reconciled against cached totals.
+- [ ] O2 Order lifecycle: one timeline per order (quotation or cart to payment, allocation, dispatch,
+      delivery, return and ledger), holds for credit, payment failure, stock or compliance, backorders,
+      partial shipments, substitutions with customer approval, cancellations that release stock and
+      reverse money exactly once, idempotent order requests.
+- [ ] O3 Fulfilment sourcing: ship from warehouse or store, click and collect, reserve in store, ship to
+      store, split fulfilment, rule-based sourcing (distance, promised date, cost, store workload,
+      margin, stock protection), store safety stock and channel buffers.
+- [ ] O4 Returns engine: return against the original line across stores and channels; eligibility by
+      product, days, condition, promotion and sale type; inspection outcomes (restock, quarantine,
+      repair, rework, return to vendor, salvage, scrap); refund, exchange, store credit and partial
+      refund; correct reversal of discounts, tax, points, commission and payment fees; abuse patterns
+      flagged for review, never accused.
 
-## Conventions
-- Rules live in `packages/domain` (TypeScript) with a Dart port in `apps/varchasv/lib/domain` and
-  cases in `spec/fixtures` whenever the offline app needs them.
-- Every new string goes into all 12 catalogues (`npm run i18n:check`).
-- Services that need a paid account (SMS, card terminal, marketplaces, Shopify) ship as working demo
-  adapters that switch to the real API when a key is set.
-- No em dashes in UI text or docs.
+## Phase W: warehouse execution and logistics (v3 section 5)
+- [ ] W1 Locations: zones, racks, shelves and bins with capacity; stock at company, site, warehouse,
+      bin, style, colour, size, lot, condition and reservation (dimensions configurable per business).
+- [ ] W2 Inbound: receiving against PO with discrepancy capture and quality inspection; put-away rules
+      (product class, velocity, size, lot); cross-dock and direct-to-store.
+- [ ] W3 Outbound: directed picking (single, batch, cluster, wave), pick verification by barcode or
+      RFID, packing station with carton contents, weight and dimensions, shipping label, dispatch audit,
+      bale and carton IDs, manifest checks; replenishment of pick faces from reserve.
+- [ ] W4 Counting: cycle counts by value, velocity, risk or ABC class, blind counts.
+- [ ] W5 Carriers: courier adapters behind one shipment interface (demo until keys are set), rate
+      shopping by serviceability, cost and SLA, tracking events to shared states, failed delivery, RTO
+      and claims, freight bills matched to shipments and contracted rates, reverse-logistics cost.
+
+## Phase C: apparel production depth (v3 section 6)
+- [ ] C1 Fabric and trims: roll ID, dye lot, shade group, width, GSM, grade, supplier, receiving
+      inspection; metres and kg with per-lot conversion; grey and finished stores; remnants; shade
+      continuity (one dye lot per lay or order); trim and accessory lots.
+- [ ] C2 Job work depth: process routes, challan from one job worker to the next, partial receipts with
+      conversion and loss tolerance, shortage debit note, 11 and 35 month alerts with a deemed-supply
+      proposal, rate cards, karigar pending view, 194C on job charges, MRP counting stock with job
+      workers, job-worker mode (bill processing only), barcode and QR issue and receipt, unfinished job
+      issue and receipt, material balance by lot reconciled.
+- [ ] C3 Product engineering: versioned tech packs, BOMs, size specifications, grading and construction
+      notes; sample requests, fit comments and approvals; approved substitutions with cost impact;
+      standard operations with work centre, skill and standard time; consumption standards by size;
+      marker efficiency planned against actual.
+- [ ] C4 Cut to pack: size-wise BOM lines, cut order (ratio and plies), lay record, QR bundle tickets,
+      scan-based operation completion, WIP by stage and bundle, queue age and bottleneck alerts,
+      rejections and rework, piece-rate wages into payroll without double counting rework.
+- [ ] C5 Planning: production orders pegged to demand, season and delivery date; material and capacity
+      check before release; finite-capacity scheduling by line, machine, skill and shift.
+- [ ] C6 Quality: incoming, in-process and final inspection; defect codes, severity, operation,
+      supplier and lot; rework or scrap decision with cost; sampling plans per product and supplier;
+      supplier and job-worker quality scores; corrective actions with owner, due date and evidence.
+- [ ] C7 Actual costing: cost per production order and per style and size (material at the valuation
+      method, normal and abnormal waste, rework, labour, piece rate, job work, dyeing, freight, approved
+      overhead), WIP value by stage, standard against actual (usage, rate, time, yield), cost per good,
+      rejected and reworked unit, finished stock linked to its cost build-up and the ledger.
+- [ ] C8 Dispatch: transporter, LR number and date, bale or carton packing list, delivery memo,
+      deductions ledger.
+
+## Phase D: finance, compliance and reconciliation (v3 section 7)
+- [ ] D1 Reconciliation workbench: one engine with match rules, tolerances, one-to-many and many-to-one
+      matching, exception queue, evidence, owner, ageing, reason codes, approved write-off and full
+      history (a mismatch is never deleted). Sources: bank, payment gateways, marketplaces, GST portal,
+      stock value against ledger, payroll against bank and postings, supplier and customer statements,
+      POS tenders and cash drawer, job-worker material and invoices, consignment. Existing bank, gateway,
+      approval and consignment matching move onto it.
+- [ ] D2 Close management: daily POS close with cash variance sign-off; month-end checklist by entity and
+      owner (missing documents, unposted batches, unreconciled control accounts, aged suspense,
+      negative stock); cut-off checks (goods in transit, received not invoiced, dispatched not billed);
+      saved report snapshots with filters, timestamp and version; restatements shown separately.
+- [ ] D3 Vendor TDS (section 393 with legacy codes), 194Q per-seller tracker, TCS, MSME (Udyam, 15 and
+      45 day ageing, disallowance report), withholding certificates.
+- [ ] D4 GST workspace: filing calendar, GSTR-2B and IMS reconciliation (2B JSON import), GSTR-2A
+      comparison, Rule 37 and 37A lists, blocked and ineligible credit, e-invoice 30-day alert, GSTR-9
+      and 9C summaries, GSTR-4 for composition taxpayers, slab exception report; each return a versioned
+      workflow with approval, submission reference and filed copy; nothing marked filed without proof.
+- [ ] D5 Working capital: credit exposure across pending orders, overdue bills and unapplied receipts;
+      cash-flow forecast from payables, receivables, payroll, purchases and loans; supplier due-date
+      calendar; post-dated cheques; bank stock statement (drawing power).
+- [ ] D6 Stock finance: stock ageing with NRV write-down, controlled revaluation entries, cost centres
+      per store, channel and GSTIN.
+- [ ] D7 Profitability waterfall: gross sales, discounts and loyalty-funded offers, returns, production
+      cost, job work and wastage, freight, commission and channel fees, contribution margin, allocated
+      overhead, operating profit; by SKU, size, style, order, customer, store and channel; each number
+      marked direct, estimated or allocated.
+- [ ] D8 Scenario modelling: hiring, new store or factory, price and discount, supplier price, credit
+      terms, loans and capex, demand and stock scenarios with assumptions and ranges.
+- [ ] D9 Exports: shipping bill and BRC, RoSCTL and RoDTEP scrip ledger with dated rates, inverted duty
+      refund working.
+- [ ] D10 Internal controls: segregation of duties, approval thresholds by type, amount and entity,
+      related-party flags, journal anomaly checks, periodic access reviews, step-up confirmation for
+      high-risk actions, sensitive field masking and export permissions.
+
+## Phase M: merchandising, buying and replenishment (v3 section 4)
+- [ ] M1 Collection lifecycle: season calendar with drop, launch, core, carryover, markdown and
+      discontinue states; style master adds composition, care, size chart, landed cost and target margin;
+      change history that never rewrites old documents; sample and launch readiness checklist.
+- [ ] M2 Assortment and size curves: size-curve profiles by category, region, channel and store cluster;
+      assortment plans (width, depth, colour spread, size availability).
+- [ ] M3 Open-to-buy: budget by season, category, brand, store cluster and month; opening stock,
+      planned receipts, sales, markdowns and closing target; commitments with payment dates; supplier
+      capacity, MOQ, case packs, lead time and reliability; approval when over budget or over-covered.
+- [ ] M4 Promotion and price policy engine: rules by company, channel, store, segment, brand, category,
+      product and variant; stacking and priority; time windows, caps and budgets; minimum margin and
+      price floors with override approval; simulation on past bills before launch; trade schemes on
+      wholesale invoices; lift and incremental margin after the campaign.
+- [ ] M5 Replenishment and allocation: transfer against purchase against markdown compared on the same
+      assumptions; considers stockout-adjusted sales, sell-through, cover, size gaps, lead time, MOQ,
+      on-order, reservations and budget; every suggestion shows its calculation and constraint, and
+      overrides record a reason.
+- [ ] M6 End of season: markdown runs, pre-book allocation, EOSS planning.
+
+## Phase N: network, channels and platform (v3 sections 8, 9, 11, 15)
+- [ ] N1 Integration framework: versioned API with scoped API keys and rate limits; signed webhooks with
+      event IDs, retries and replay protection; transactional outbox; idempotency keys; dead-letter queue
+      and manual replay; integration health page per business and provider; import preview with field
+      mapping, validation, duplicate detection and row errors.
+- [ ] N2 Operations: background-job dashboard and queue lag alerts, structured logs with correlation
+      IDs, error reporting with redaction, feature flags and staged rollout, usage and storage per
+      business.
+- [ ] N3 Marketplaces: settlement import (Myntra, Ajio, Amazon, Flipkart mappings), per-order matching,
+      TCS 0.5% and TDS 0.1% receivable, returns against RTO, suspense register, on the D1 engine.
+- [ ] N4 Web stores: Shopify and WooCommerce connectors through one channel layer (catalogue, price,
+      stock, orders, cancellations, returns, settlements), per-channel buffers, re-sync tools.
+- [ ] N5 Customer 360 and clienteling: one customer identity with duplicate detection and merge;
+      purchases, returns, alterations, repairs, appointments and preferences; size and fit profile with
+      consent; value on net contribution; RFM segments; wishlists, back-in-stock and new-collection
+      alerts; follow-ups after fittings and repairs; customer quotes and holds with expiry; feedback.
+- [ ] N6 Wholesale buyer portal: party catalogue and prices, colour-size matrix ordering, ratio packs,
+      pre-booking, available-to-promise, draft order to approval, credit check, dispatch tracking,
+      reorder, invoices and statements.
+- [ ] N7 Supplier and job-worker workspace: RFQs and quote comparison, POs and delivery schedules, ASN,
+      shortage and damage notices, invoice matching, job-work quantities, material balance, stage,
+      rejections and billing, performance; each party sees only its own records.
+- [ ] N8 Franchise and multi-brand: central or local authority for prices, purchases, expenses and
+      hiring; store opening and closing playbook with opening-stock allocation; royalty and revenue-share
+      formulas with effective dates; regional assortment and offers; branch P&L, shrinkage, cash variance,
+      staff productivity and audit scorecard; group reports across entities with separate books.
+- [ ] N9 SaaS layer: plans and subscription billing (Razorpay, demo until keys are set), usage limits,
+      custom fields and forms, multi-company consolidation, sandbox copies, white-label for partners,
+      audited support access (break-glass).
+- [ ] N10 Workflow builder and control tower: a prioritised work queue replacing passive tiles (orders at
+      risk, stock mismatches, size gaps, aged stock, bottlenecks, late supply, unmatched transactions,
+      overdue receivables, margin erosion, failed integrations, pending approvals), each with severity,
+      evidence, next step, owner, due date and escalation; workflow rules (trigger, condition, action,
+      approver, SLA) with versions, dry-run and loop protection.
+
+## Phase I: intelligence after data quality (v3 section 10)
+- [ ] I1 Demand forecast by style, colour, size, store and channel: seasonal baselines and
+      intermittent-demand models compared by backtest; ranges, drivers, history depth and freshness shown.
+- [ ] I2 Size-curve and replenishment recommendations from stockout-adjusted demand.
+- [ ] I3 Markdown scenarios with expected sell-through, revenue and margin ranges.
+- [ ] I4 Production scheduling optimisation where data supports it; bottleneck and lateness risk.
+- [ ] I5 Anomaly flags: stock adjustments, repeated returns, consumption and wastage, discount
+      overrides, supplier price jumps, yields and defects, journal patterns; leads for review only.
+- [ ] I6 Supplier reliability and material yield risk scores.
+- [ ] I7 Governance: beat a simple baseline before rollout, evaluation by category, store and size,
+      model version and data window recorded, drift and error monitoring with rollback, decision cards
+      (what, evidence, assumptions, upside and downside, data freshness, approver, outcome), accepted,
+      rejected and overridden recommendations kept.
+
+## Phase T: traceability and sustainability (v3 section 14)
+- [ ] T1 Material provenance: fibre composition and recycled content, certificates with scope, issuer,
+      expiry and verification, supplier documents.
+- [ ] T2 Genealogy report: finished SKU to batch, bundle, roll, dye lot, supplier and quality records;
+      gaps and expired certificates as exceptions.
+- [ ] T3 Circularity records: cutting utilisation, waste by reason and destination, repair, resale,
+      recycling; water, energy and chemicals only with a reliable measurement source.
+- [ ] T4 Product QR page with approved, versioned information and export evidence packs per market
+      (requirements configurable; obligations confirmed with specialists).
+
+## Phase U: interface redesign
+- [ ] U1 Transaction launcher and home rail (UI direction above), keyboard map and command search.
+- [ ] U2 Document screens rebuilt to the single-screen pattern (sales bill, inward challan, purchase,
+      challans, job work) with context panels.
+- [ ] U3 Report shell: filter row, totals footer, export and email, compare to last year, chart switch,
+      saved views; applied to every report.
+- [ ] U4 Scorecard on the product itself: median checkout time, scan-to-stock accuracy, sync failures,
+      duplicate transaction count, cashier errors.
+
+## Scorecard (track once the matching phase lands)
+Inventory: record accuracy, stockout rate, aged stock value, sell-through. Buying: forecast error by style
+and size, supplier on-time in-full, excess buy. Fulfilment: on-time in-full, cycle time, cancellations for
+stock. POS: median checkout time, sync failures, duplicates. Production: first-pass yield, WIP age,
+material variance, cost per good unit. Finance: reconciliation exception age, close duration, unexplained
+suspense. Customer: repeat purchase, return rate, net contribution per segment. Integrations: success rate,
+retry backlog, duplicate events, time to recover. Models: lift over baseline, bias, override rate.
+Security: cross-tenant test pass rate, restore success, access reviews done.
+
+## Order of work
+B7, B8, then S1 to S7, then R1 to R15, O, W, C, D, M, N, I, T. Phase U can start once R is done, or earlier
+if the user asks. A step from a later phase can move up when a customer needs it (for example D4 GST
+reconciliation or N3 marketplaces).
