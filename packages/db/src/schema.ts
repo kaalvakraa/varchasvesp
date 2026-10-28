@@ -421,6 +421,15 @@ export const items = pgTable("items", {
   index("items_company_barcode").on(t.companyId, t.barcode),
 ]);
 
+/** Other units an item is bought or sold in (a dozen = 12 pieces); stock is always kept in the item's own unit. */
+export const itemUnits = pgTable("item_units", {
+  id: id(),
+  tenantId: tenantId(),
+  itemId: uuid("item_id").notNull().references(() => items.id, { onDelete: "cascade" }),
+  uomId: uuid("uom_id").notNull().references(() => uoms.id),
+  factor: numeric("factor", { precision: 18, scale: 4 }).notNull(),
+}, (t) => [uniqueIndex("item_units_item_uom").on(t.itemId, t.uomId)]);
+
 /** The pieces in a set: selling or buying one set moves these quantities of each piece. */
 export const itemPackLines = pgTable("item_pack_lines", {
   id: id(),
@@ -1854,7 +1863,7 @@ export const savedReports = pgTable("saved_reports", {
 export const TENANT_TABLES = [
   "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
   "account_groups", "accounts", "vouchers", "voucher_lines", "gl_entries",
-  "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "stock_ledger", "stock_journals", "stock_journal_lines",
+  "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "item_units", "stock_ledger", "stock_journals", "stock_journal_lines",
   "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",
   "sales_orders", "sales_order_lines", "delivery_notes", "delivery_note_lines", "sales_invoices", "sales_invoice_lines",

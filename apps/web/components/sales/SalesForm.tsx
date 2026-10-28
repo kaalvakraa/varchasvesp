@@ -13,6 +13,8 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export interface SalesDraftLine {
   itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
+  /** Entered in another unit (a dozen = 12): quantity and rate are converted to the item's own unit. */
+  per?: { code: string; factor: string };
   deliveryLineId?: string; orderLineId?: string; warehouseId?: string; locked?: boolean;
 }
 interface Line extends SalesDraftLine { key: number }
@@ -55,6 +57,9 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const sorted = useMemo(() => [...items].filter((i) => !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale))), [items, locale]);
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const placeOfSupply = exportSale ? "96" : pos || customer?.stateCode || homeState;
+  const eff = (l: Line) => (l.per && QTY.test(l.qty) && QTY.test(l.rate)
+    ? { qty: dec(l.qty).times(l.per.factor).toString(), rate: dec(l.rate).div(l.per.factor).toDecimalPlaces(4).toString() }
+    : { qty: l.qty, rate: l.rate });
   // The rate shown is the one the server will use: the line's own if changed, else the item's, which for
   // apparel and footwear depends on the price per piece after discount.
   const gstOf = (l: Line) => {
@@ -62,12 +67,12 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     const it = byId.get(l.itemId);
     if (!it) return "0";
     if (!QTY.test(l.qty) || !Number(l.qty) || !QTY.test(l.rate) || (l.discount && !QTY.test(l.discount))) return it.gstRate;
-    return lineGstRate(it, { qty: l.qty, rate: l.rate, discount: l.discount || "0" }, date);
+    return lineGstRate(it, { ...eff(l), discount: l.discount || "0" }, date);
   };
   const valid = lines.filter((l) => l.itemId && QTY.test(l.qty) && Number(l.qty) > 0 && QTY.test(l.rate) && (!l.discount || QTY.test(l.discount)));
   const tax = useMemo(() => {
     try {
-      return computeInvoiceTax(valid.map((l) => ({ qty: l.qty, rate: l.rate, discount: l.discount || "0", gstRate: gstOf(l) })), { supplierState: homeState, placeOfSupply, sez, lut: (exportSale || sez) && lut });
+      return computeInvoiceTax(valid.map((l) => ({ ...eff(l), discount: l.discount || "0", gstRate: gstOf(l) })), { supplierState: homeState, placeOfSupply, sez, lut: (exportSale || sez) && lut });
     } catch {
       return null;
     }
@@ -80,7 +85,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     setError(null);
     const supply = { ...(pos && !exportSale ? { placeOfSupply: pos } : {}), ...(exportSale ? { export: true } : {}), ...(sez ? { sez: true } : {}), ...((exportSale || sez) && lut ? { lut: true } : {}) };
     const payloadLines = valid.map((l) => ({
-      itemId: l.itemId, qty: l.qty, rate: l.rate, ...(l.gstRate ? { gstRate: String(Number(l.gstRate)) } : {}), ...(l.discount ? { discount: l.discount } : {}),
+      itemId: l.itemId, ...eff(l), ...(l.gstRate ? { gstRate: String(Number(l.gstRate)) } : {}), ...(l.discount ? { discount: l.discount } : {}),
       ...(mode === "invoice" && l.deliveryLineId ? { deliveryLineId: l.deliveryLineId } : {}),
       ...(mode === "invoice" && l.orderLineId && !l.deliveryLineId ? { orderLineId: l.orderLineId } : {}),
       ...(mode === "invoice" && !l.deliveryLineId && l.warehouseId ? { warehouseId: l.warehouseId } : {}),
@@ -163,12 +168,18 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                   <tr key={l.key} className="border-b border-border align-top">
                     <td className="py-2 pr-3">
                       <Select value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`}
-                        onChange={(e) => { const it = byId.get(e.target.value) as (ItemOption & { saleRate?: string }) | undefined; update(l.key, { itemId: e.target.value, rate: l.rate || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""), gstRate: undefined }); }}>
+                        onChange={(e) => { const it = byId.get(e.target.value) as (ItemOption & { saleRate?: string }) | undefined; update(l.key, { itemId: e.target.value, rate: l.rate || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""), gstRate: undefined, per: undefined }); }}>
                         <option value="">{t("purchase.chooseItem")}</option>
                         {sorted.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)}{it.kind === "goods" ? ` (${Number(it.stockQty).toLocaleString("en-IN")} ${it.uom})` : ""}</option>)}
                       </Select>
                     </td>
-                    <td className="py-2 pr-3"><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} aria-invalid={!!l.qty && !QTY.test(l.qty)} />{item ? <span className="block pt-0.5 text-right text-xs text-muted">{item.uom}</span> : null}</td>
+                    <td className="py-2 pr-3"><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} aria-invalid={!!l.qty && !QTY.test(l.qty)} />{item?.units?.length ? (
+                      <select value={l.per?.code ?? ""} onChange={(e) => { const u = item.units!.find((x) => x.code === e.target.value); update(l.key, { per: u ? { code: u.code, factor: u.factor } : undefined }); }}
+                        className="mt-0.5 block w-full bg-transparent text-right text-xs text-muted" aria-label={t("items.uom")}>
+                        <option value="">{item.uom}</option>
+                        {item.units.map((u) => <option key={u.code} value={u.code}>{u.code} ({Number(u.factor)} {item.uom})</option>)}
+                      </select>
+                    ) : item ? <span className="block pt-0.5 text-right text-xs text-muted">{item.uom}</span> : null}</td>
                     <td className="py-2 pr-3"><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.rate")} /></td>
                     <td className="py-2 pr-3"><Input value={l.discount ?? ""} onChange={(e) => update(l.key, { discount: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.discount")} /></td>
                     <td className="py-2 pr-3">

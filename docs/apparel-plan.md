@@ -18,7 +18,9 @@ Status key: [ ] to do, [~] in progress, [x] done.
       and in-store EAN-13), grid entry on sales, purchase, stock and POS screens; colour-size stock grid.
 - [x] A3 Sets and ratio packs: a pack item made of SKUs in a ratio, billed as one line, stock moved
       as pieces; slab test per piece or per set (setting).
-- [ ] A4 Alternate units: buy in dozens or boxes, sell in pieces (item units with factors).
+- [x] A4 Alternate units: buy in dozens or boxes, sell in pieces. Item units with factors (per item or
+      for every variant of a style); sales and purchase lines pick the unit and convert quantity and
+      rate to the base unit, so stock, GST slabs and valuation always work in pieces.
 - [ ] A5 Documents: proforma invoice (no GST effect, advance request); delivery challan reason types
       (Rule 55) with triplicate print; approval memo (sale on approval) converting to invoice or return,
       with an ageing alert.

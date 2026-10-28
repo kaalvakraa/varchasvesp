@@ -7,7 +7,7 @@ import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
-import { cancelStockJournal, ensureInventory, itemLedger, postStockJournal, stockPositions, stockSummary } from "../services/inventory.js";
+import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, stockPositions, stockSummary } from "../services/inventory.js";
 import { parsePatch } from "../lib/patch.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -39,6 +39,8 @@ const ItemBody = z.object({
   recipeOnSale: z.boolean().default(false),
   leadTimeDays: z.number().int().min(0).max(365).default(0),
 });
+
+const UnitsBody = z.object({ units: z.array(z.object({ uomId: z.uuid(), factor: z.union([z.string().regex(/^\d+(\.\d{1,4})?$/), z.number().positive()]).transform(String) })).max(10) });
 
 export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
@@ -94,11 +96,19 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
         .innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
         .where(eq(tables.items.companyId, company.id)).orderBy(asc(tables.items.name));
       const positions = await stockPositions(tx, company, "9999-12-31");
-      return rows.map(({ item, uom }) => {
-        const ps = positions.filter((p) => p.itemId === item.id);
-        return { ...item, uom, stockQty: ps.reduce((s, p) => s + Number(p.qty), 0).toFixed(4) };
-      });
+      const units = await itemUnitsFor(tx, rows.map((r) => r.item.id));
+      const stock = new Map<string, number>();
+      for (const p of positions) stock.set(p.itemId, (stock.get(p.itemId) ?? 0) + Number(p.qty));
+      return rows.map(({ item, uom }) => ({ ...item, uom, units: units.get(item.id) ?? [], stockQty: (stock.get(item.id) ?? 0).toFixed(4) }));
     });
+  });
+
+  /** Other units an item is bought or sold in; replaces the whole list. */
+  app.put("/items/:id/units", { preHandler: can("inventory.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { units } = UnitsBody.parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => setItemUnits(tx, auth.tenantId, [id], units));
   });
 
   app.get("/items/:id", { preHandler: can("inventory.view") }, async (req) => {

@@ -709,7 +709,10 @@
       "invalid_sac": "A SAC code has 6 digits starting with 99.",
       "item_name_taken": "An item with this name already exists.",
       "sku_taken": "Another item already uses this code.",
-      "unknown_uom": "Choose a unit."
+      "unknown_uom": "Choose a unit.",
+      "same_as_base_unit": "This is already the item's own unit.",
+      "duplicate_unit": "Each unit can be added once.",
+      "invalid_factor": "Enter how many base units it holds, more than 0."
     },
     "recipeOnSale": "Sold from its recipe (dish / made to order)",
     "recipeOnSaleHint": "Selling it uses up the ingredients in its BOM instead of its own stock.",
@@ -724,7 +727,11 @@
     "slab": {
       "apparel": "5% up to ₹2,500 a piece after discount, 18% above (from 22 Sep 2025)",
       "footwear": "5% up to ₹2,500 a pair after discount, 18% above (from 22 Sep 2025)"
-    }
+    },
+    "otherUnits": "Other units",
+    "unitFactor": "How many in the base unit",
+    "ofBaseUnit": "of the base unit",
+    "addUnit": "Add a unit"
   },
   "styles": {
     "title": "Styles",

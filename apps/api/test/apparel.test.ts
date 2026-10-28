@@ -147,3 +147,14 @@ describe("styles with colour and size variants", () => {
     expect(s.variants.every((v: { gstSlab: string | null; gstRate: string }) => v.gstSlab === null && v.gstRate === "12.00")).toBe(true);
   });
 });
+
+describe("other units", () => {
+  it("buys in dozens and keeps stock in pieces", async () => {
+    const setup = await get("/inventory/setup");
+    const doz = setup.uoms.find((u: { code: string }) => u.code === "DOZ").id;
+    expect((await put(`/items/${id.belt}/units`, { units: [{ uomId: doz, factor: "12" }] })).body).toEqual([{ uomId: doz, code: "DOZ", factor: "12.0000" }]);
+    const listed = (await get("/items")).find((i: { id: string }) => i.id === id.belt);
+    expect(listed.units).toEqual([{ uomId: doz, code: "DOZ", factor: "12.0000" }]);
+    expect((await put(`/items/${id.belt}/units`, { units: [{ uomId: listed.uomId, factor: "2" }] })).body.error).toBe("same_as_base_unit");
+  });
+});

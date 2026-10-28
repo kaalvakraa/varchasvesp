@@ -82,6 +82,7 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
   const router = useRouter();
   const [kind, setKind] = useState<"goods" | "service">(item?.kind ?? "goods");
   const [slab, setSlab] = useState<string>(item?.gstSlab ?? "");
+  const [units, setUnits] = useState<{ uomId: string; factor: string }[]>(item?.units?.map((u) => ({ uomId: u.uomId, factor: String(Number(u.factor)) })) ?? []);
   const [error, setError] = useState<string | null>(null);
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
@@ -98,8 +99,9 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
     };
     setError(null);
     try {
-      if (item) await api(`/items/${item.id}`, { method: "PATCH", body });
-      else await api("/items", { body });
+      const saved = item ? await api<{ id: string }>(`/items/${item.id}`, { method: "PATCH", body }) : await api<{ id: string }>("/items", { body });
+      const keep = units.filter((u) => u.uomId && Number(u.factor) > 0);
+      if (kind === "goods" && (keep.length || item?.units?.length)) await api(`/items/${item?.id ?? saved.id}/units`, { method: "PUT", body: { units: keep } });
       onDone();
       router.refresh();
     } catch (err) {
@@ -158,6 +160,25 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
           </>
         ) : null}
         <Field label={<>{t("accounts.nameHi")} <span className="font-normal text-muted">({t("common.optional")})</span></>} htmlFor="it-hi"><Input id="it-hi" name="nameHi" defaultValue={item?.nameHi ?? ""} lang="hi" /></Field>
+        {kind === "goods" ? (
+          <div className="flex flex-col gap-2 md:col-span-2 xl:col-span-4">
+            <span className="text-[0.8125rem] font-medium">{t("items.otherUnits")} <span className="font-normal text-muted">({t("common.optional")})</span></span>
+            {units.map((u, i) => (
+              <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-muted">1</span>
+                <Select value={u.uomId} onChange={(e) => setUnits((l) => l.map((x, j) => (j === i ? { ...x, uomId: e.target.value } : x)))} className="w-28" aria-label={t("items.uom")}>
+                  <option value="" />
+                  {uoms.map((o) => <option key={o.id} value={o.id}>{o.code}</option>)}
+                </Select>
+                <span className="text-muted">=</span>
+                <Input value={u.factor} onChange={(e) => setUnits((l) => l.map((x, j) => (j === i ? { ...x, factor: e.target.value } : x)))} inputMode="decimal" className="num w-24" aria-label={t("items.unitFactor")} />
+                <span className="text-muted">{t("items.ofBaseUnit")}</span>
+                <Button type="button" variant="ghost" className="h-8 px-2" onClick={() => setUnits((l) => l.filter((_, j) => j !== i))}>{t("common.remove")}</Button>
+              </div>
+            ))}
+            <div><Button type="button" variant="ghost" className="-ml-3 h-8" onClick={() => setUnits((l) => [...l, { uomId: "", factor: "" }])}><Plus className="size-4" aria-hidden />{t("items.addUnit")}</Button></div>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-4 md:col-span-2 xl:col-span-4">
           {kind === "goods" ? (
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="trackBatches" defaultChecked={item?.trackBatches} className="size-4 accent-[var(--primary)]" />{t("items.trackBatches")}</label>

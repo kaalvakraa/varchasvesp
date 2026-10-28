@@ -300,3 +300,31 @@ export async function explodePacks<M extends { itemId: string; qtyIn?: string | 
     }));
   });
 }
+
+// ---- alternate units ----------------------------------------------------------------------------
+
+/** Each item's other units ({ uomId, code, factor }), for the items given. */
+export async function itemUnitsFor(tx: Tx, itemIds: string[]) {
+  const out = new Map<string, { uomId: string; code: string; factor: string }[]>();
+  if (!itemIds.length) return out;
+  const rows = await tx.select({ itemId: tables.itemUnits.itemId, uomId: tables.itemUnits.uomId, code: tables.uoms.code, factor: tables.itemUnits.factor })
+    .from(tables.itemUnits).innerJoin(tables.uoms, eq(tables.uoms.id, tables.itemUnits.uomId)).where(inArray(tables.itemUnits.itemId, itemIds));
+  for (const r of rows) out.set(r.itemId, [...(out.get(r.itemId) ?? []), { uomId: r.uomId, code: r.code, factor: r.factor }]);
+  return out;
+}
+
+/** Replaces the other units of the items given (a dozen = 12 of the item's own unit). */
+export async function setItemUnits(tx: Tx, tenantId: string, itemIds: string[], units: { uomId: string; factor: string }[]) {
+  const items = await tx.select({ id: tables.items.id, uomId: tables.items.uomId, companyId: tables.items.companyId }).from(tables.items).where(inArray(tables.items.id, itemIds));
+  if (items.length !== itemIds.length) throw notFound();
+  const uoms = await tx.select({ id: tables.uoms.id }).from(tables.uoms).where(and(eq(tables.uoms.companyId, items[0]!.companyId), inArray(tables.uoms.id, units.map((u) => u.uomId).concat(["00000000-0000-0000-0000-000000000000"]))));
+  if (uoms.length !== new Set(units.map((u) => u.uomId)).size) throw badRequest("unknown_uom");
+  for (const u of units) {
+    if (!dec(u.factor).gt(0)) throw badRequest("invalid_factor");
+    if (items.some((i) => i.uomId === u.uomId)) throw badRequest("same_as_base_unit");
+  }
+  if (new Set(units.map((u) => u.uomId)).size !== units.length) throw badRequest("duplicate_unit");
+  await tx.delete(tables.itemUnits).where(inArray(tables.itemUnits.itemId, itemIds));
+  if (units.length) await tx.insert(tables.itemUnits).values(itemIds.flatMap((itemId) => units.map((u) => ({ tenantId, itemId, uomId: u.uomId, factor: u.factor }))));
+  return (await itemUnitsFor(tx, itemIds)).get(itemIds[0]!) ?? [];
+}

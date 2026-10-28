@@ -5,6 +5,7 @@ import { withTenant, type Db } from "@varchasv/db";
 import { badRequest } from "../lib/errors.js";
 import { parsePatch } from "../lib/patch.js";
 import { can, requireTenant } from "../plugins/auth.js";
+import { setItemUnits } from "../services/inventory.js";
 import { addVariants, createPack, createStyle, getStyle, listColors, listScales, listStyles, saveColor, saveScale, updateStyle } from "../services/styles.js";
 
 const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
@@ -63,6 +64,15 @@ export async function styleRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/styles/:id/variants", { preHandler: can("inventory.create") }, async (req, reply) =>
     reply.code(201).send(await run(req, (tx, a) => addVariants(tx, a, IdParam.parse(req.params).id, Variants.parse(req.body)))));
+  /** Other units for every single-piece variant of a style (buy in dozens, sell in pieces). */
+  app.put("/styles/:id/units", { preHandler: can("inventory.edit") }, async (req) => {
+    const body = z.object({ units: z.array(z.object({ uomId: z.uuid(), factor: Rate })).max(10) }).parse(req.body);
+    return run(req, async (tx, a) => {
+      const style = await getStyle(tx, IdParam.parse(req.params).id);
+      if (!style.variants.length) return [];
+      return setItemUnits(tx, a.tenantId, style.variants.map((v) => v.id), body.units);
+    });
+  });
   app.post("/styles/:id/packs", { preHandler: can("inventory.create") }, async (req, reply) => {
     const body = z.object({
       colorId: z.uuid(), ratio: z.record(z.string(), z.number().int().min(0).max(100)), fit: z.string().max(20).nullish(),
