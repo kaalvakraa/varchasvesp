@@ -3,7 +3,8 @@
 Sources, all of which are in scope ("add all"):
 - `E:\AnvishaMain\reports\Apparel ERP module requirements.md` (research, 27 Oct 2026).
 - The G-Retail Extreme / G-Soft Extreme feature list and screenshots (29 Oct 2026), checked item by item
-  against the code.
+  against the code, and a hands-on survey of the running app the same day
+  (`E:\AnvishaMain\reports\GRetail gap list.md`), which added R16 to R25.
 - `additional_erp_features_roadmap.md` (v2) and `additional_erp_features_roadmap_v3.md` (Advanced ERP
   Product Blueprint), both 29 Oct 2026.
 
@@ -291,6 +292,50 @@ item links to the exact record).
       customers paid; sales ageing first in first out. Still to do: hourly sales (needs bill times from
       devices), chart type switch, drill to records.
 
+GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMain\reports\GRetail gap list.md`):
+- [ ] R16 Wholesale billing extras: delivery order between sales order and challan, with the difference
+      against the bill; bill lines pulled from job receipts, stock inward and goods returns; cash discount,
+      special discount and discount at payment as separate bill lines; carton count, packing slip,
+      covering letter and state transit forms on the invoice; bill lines imported from Excel; item photos
+      sent with the bill on WhatsApp; a rate basis switch per bill (wholesale rate or MRP); sample issue
+      and sample receipt with pending samples; GST JV for tax-only adjustments.
+- [ ] R17 Item attributes and small masters: up to ten configurable attributes per business (fabric,
+      sleeves, neck, gender, type, material and so on), each a master usable on purchase lines, labels,
+      filters, promotions and reports; masters for process, order type, remarks, sales return reasons,
+      region and lead source; default quantity and barcode short code on the item; item tax by purchase
+      rate band as well as sale rate; margin bands (purchase mark-up and mark-down, two sale mark-down
+      levels) that fill MRP and rates on receipt; min and max stock per branch edited in a grid.
+- [ ] R18 Label printing extras: print from any source document by voucher or barcode range, skip used
+      labels on a part sheet, copies per label, item photo on the label, box label reprint, one label for
+      many barcodes; re-labelling that changes item, design, colour, size or sub category of existing
+      barcodes with the old values kept on a rate update voucher.
+- [ ] R19 Fine-grained permissions: rights per document type (add, edit, delete, print, re-print, export,
+      listing) on top of module rights; special rights (change date, future date, change sale rate,
+      import, delete a line, sell below purchase rate, change bill mode, change salesman, see agent
+      commission); rights on dashboard widgets and mobile screens; a role limited to chosen account
+      groups; audit columns (added and edited by, when, which device) on every listing. Enforced on the
+      server.
+- [ ] R20 Promotion rules: per branch with time of day and days of the week, include and exclude lists on
+      any attribute (R17), manual priority, and flags: confirm before applying, apply on items already
+      discounted, apply when editing a bill, allow with gift vouchers, allow returns, allow with customer
+      discount, inclusive of tax; salesman commission basis per promotion. Feeds M4.
+- [ ] R21 Workspace: lock screen, chat between users of a business, personal notes and schedules on the
+      home screen, current working date setting for back-dated entry within the period lock.
+- [ ] R22 Stock count and year-end utilities: import a handheld scanner text file into a count, reset a
+      count, carry balances into the new financial year with a check report, re-post ledger and stock
+      from documents, export many vouchers to PDF at once.
+- [ ] R23 Payroll extras from GRetail: employee KYC update with document expiry, stipend and stipend
+      payment, advance salary (upad) and loan requests with approval, week off and week-off cancel per
+      employee, attendance device link.
+- [ ] R24 Report extras: per-report saved layouts with column chooser (visible, sum, order) and grouping;
+      a filter panel on every attribute; WhatsApp and email of any report as PDF or Excel; stock zooming
+      from a summary to the movements (fresh or defective); fast, slow and non-moving analysis with
+      editable bands; barcode scan, repack, discount and sales order register reports; cash book, bank
+      book, group and month summary, cash and bank expense; an RCM register.
+- [ ] R25 Dashboards: daily sales with a cash and bank tile, top N picker and sales ageing up to over five
+      years; a CFO view (revenue, cost of goods sold, expenses and profit after tax against last year with
+      growth, monthly gross margin %, EBITDA, profit before and after tax); amounts in rupees or lakhs.
+
 ## Phase O: one order and inventory truth (v3 section 3)
 - [ ] O1 Availability service: physical on hand, available to sell, available to promise by date,
       reserved, in transit, quality hold, damaged and returned awaiting inspection, expected inbound with
@@ -482,6 +527,7 @@ retry backlog, duplicate events, time to recover. Models: lift over baseline, bi
 Security: cross-tenant test pass rate, restore success, access reviews done.
 
 ## Order of work
-B7, B8, then S1 to S7, then R1 to R15, O, W, C, D, M, N, I, T. Phase U can start once R is done, or earlier
+B7, B8, then S1 to S7, then R1 to R25, O, W, C, D, M, N, I, T. R19 (permissions) goes first among the
+new R steps because later screens need its rights. Phase U can start once R is done, or earlier
 if the user asks. A step from a later phase can move up when a customer needs it (for example D4 GST
 reconciliation or N3 marketplaces).
