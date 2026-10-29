@@ -280,7 +280,8 @@
       "topDebtors": "વસૂલવાની સૌથી મોટી રકમો",
       "alerts": "ધ્યાન આપવાની જરૂર",
       "noAlerts": "બધું બરાબર છે.",
-      "ask": "સહાયકને પૂછો"
+      "ask": "સહાયકને પૂછો",
+      "yesterday": "ગઈકાલે {amount}"
     },
     "position": "નાણાંની સ્થિતિ",
     "accounts": "{count, plural, one {{count} ખાતું} other {{count} ખાતાં}}"

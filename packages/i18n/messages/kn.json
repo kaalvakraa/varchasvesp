@@ -280,7 +280,8 @@
       "topDebtors": "ವಸೂಲಿ ಮಾಡಬೇಕಾದ ದೊಡ್ಡ ಮೊತ್ತಗಳು",
       "alerts": "ಗಮನ ಬೇಕಾದವು",
       "noAlerts": "ಎಲ್ಲವೂ ಸರಿಯಾಗಿದೆ.",
-      "ask": "ಸಹಾಯಕನನ್ನು ಕೇಳಿ"
+      "ask": "ಸಹಾಯಕನನ್ನು ಕೇಳಿ",
+      "yesterday": "ನಿನ್ನೆ {amount}"
     },
     "position": "ಹಣದ ಸ್ಥಿತಿ",
     "accounts": "{count, plural, one {{count} ಖಾತೆ} other {{count} ಖಾತೆಗಳು}}"

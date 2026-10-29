@@ -280,7 +280,8 @@
       "topDebtors": "আদায় কৰিবলগীয়া ডাঙৰ পৰিমাণ",
       "alerts": "মনোযোগৰ প্ৰয়োজন",
       "noAlerts": "সকলো ঠিক আছে।",
-      "ask": "সহায়কক সোধক"
+      "ask": "সহায়কক সোধক",
+      "yesterday": "কালি {amount}"
     },
     "position": "টকাৰ অৱস্থা",
     "accounts": "{count, plural, one {{count}টা একাউণ্ট} other {{count}টা একাউণ্ট}}"

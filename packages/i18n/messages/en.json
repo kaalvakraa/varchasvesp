@@ -280,7 +280,8 @@
       "topDebtors": "Largest amounts to collect",
       "alerts": "Needs attention",
       "noAlerts": "All clear.",
-      "ask": "Ask the assistant"
+      "ask": "Ask the assistant",
+      "yesterday": "Yesterday {amount}"
     },
     "position": "Money position",
     "accounts": "{count, plural, one {{count} account} other {{count} accounts}}"

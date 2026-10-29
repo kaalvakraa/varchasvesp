@@ -280,7 +280,8 @@
       "topDebtors": "வசூலிக்க வேண்டிய பெரிய தொகைகள்",
       "alerts": "கவனிக்க வேண்டியவை",
       "noAlerts": "எல்லாம் சரி.",
-      "ask": "உதவியாளரிடம் கேளுங்கள்"
+      "ask": "உதவியாளரிடம் கேளுங்கள்",
+      "yesterday": "நேற்று {amount}"
     },
     "position": "பண நிலை",
     "accounts": "{count, plural, one {{count} கணக்கு} other {{count} கணக்குகள்}}"

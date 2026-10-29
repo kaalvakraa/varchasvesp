@@ -280,7 +280,8 @@
       "topDebtors": "వసూలు చేయాల్సిన పెద్ద మొత్తాలు",
       "alerts": "దృష్టి పెట్టాల్సినవి",
       "noAlerts": "అంతా బాగుంది.",
-      "ask": "సహాయకుడిని అడగండి"
+      "ask": "సహాయకుడిని అడగండి",
+      "yesterday": "నిన్న {amount}"
     },
     "position": "డబ్బు స్థితి",
     "accounts": "{count, plural, one {{count} ఖాతా} other {{count} ఖాతాలు}}"

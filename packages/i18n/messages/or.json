@@ -280,7 +280,8 @@
       "topDebtors": "ଆଦାୟ କରିବାକୁ ଥିବା ବଡ଼ ରାଶି",
       "alerts": "ଧ୍ୟାନ ଦରକାର",
       "noAlerts": "ସବୁ ଠିକ୍ ଅଛି।",
-      "ask": "ସହାୟକଙ୍କୁ ପଚାରନ୍ତୁ"
+      "ask": "ସହାୟକଙ୍କୁ ପଚାରନ୍ତୁ",
+      "yesterday": "ଗତକାଲି {amount}"
     },
     "position": "ଟଙ୍କାର ସ୍ଥିତି",
     "accounts": "{count, plural, one {{count}ଟି ଖାତା} other {{count}ଟି ଖାତା}}"

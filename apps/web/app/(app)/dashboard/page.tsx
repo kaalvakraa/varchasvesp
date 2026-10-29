@@ -57,6 +57,10 @@ function SalesChart({ days, label, formatDay }: { days: { date: string; amount: 
   );
 }
 
+export async function generateMetadata() {
+  return { title: (await getTranslations("nav"))("dashboard") };
+}
+
 export default async function Dashboard() {
   const t = await getTranslations();
   const format = await getFormatter();
@@ -82,6 +86,14 @@ export default async function Dashboard() {
   const secondary = [
     ...(d.stock ? [{ label: t("dashboard.k.stockValue"), value: d.stock.value, note: d.stock.belowReorder ? t("dashboard.k.lowStock", { count: d.stock.belowReorder }) : null, href: "/inventory/stock" }] : []),
     ...(d.crm ? [{ label: t("dashboard.k.pipeline"), value: d.crm.pipeline, note: t("dashboard.k.weighted", { amount: rupees(d.crm.weighted), count: d.crm.openLeads }), href: "/crm/leads" }] : []),
+  ];
+  const tiles: { label: string; value: string; note: string | null; href: string; alarm?: boolean }[] = [
+    ...(d.sales ? [
+      { label: t("dashboard.k.salesToday"), value: d.sales.today, note: t("dashboard.k.yesterday", { amount: rupees(d.sales.yesterday) }), href: "/reports/sales-register" },
+      { label: t("dashboard.k.salesMonth"), value: d.sales.mtd, note: t("dashboard.k.vsLastMonth", { amount: rupees(d.sales.lastMonthToDate) }), href: "/reports/sales-register" },
+    ] : []),
+    ...statement.map((s) => ({ label: s.label, value: s.value, note: s.note, href: s.href, alarm: "alarm" in s ? !!s.alarm : false })),
+    ...secondary,
   ];
   const waiting = [
     ...(d.approvals.claims ? [{ label: t("dashboard.k.claims"), n: d.approvals.claims, href: "/expenses?status=submitted" }] : []),
@@ -131,7 +143,7 @@ export default async function Dashboard() {
         }
       />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         {setup.some((s) => !s.done) ? (
           <section className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-accent/40 bg-accent-soft px-5 py-3.5">
             <h2 className="font-semibold">{t("dashboard.setupTitle")}</h2>
@@ -148,25 +160,21 @@ export default async function Dashboard() {
           </section>
         ) : null}
 
-        {statement.length ? (
-          <section aria-label={t("dashboard.position")} className="grid overflow-hidden rounded-xl border border-border bg-surface sm:grid-cols-2 xl:grid-cols-4">
-            {statement.map((s, i) => (
-              <Link
-                key={s.label}
-                href={s.href}
-                className={`group flex flex-col gap-1 px-6 py-5 hover:bg-surface-2/60 ${i > 0 ? "border-t border-rule sm:border-t-0" : ""} ${i % 2 === 1 ? "sm:border-l sm:border-rule" : ""} ${i >= 2 ? "sm:border-t xl:border-t-0" : ""} ${i > 0 ? "xl:border-l xl:border-rule" : ""}`}
-              >
-                <span className="text-sm text-muted group-hover:text-text">{s.label}</span>
-                <Amount value={s.value} className="text-[1.75rem] leading-tight font-semibold tracking-tight [font-variation-settings:'wdth'_104]" />
-                <span className={`text-[0.8125rem] ${"alarm" in s && s.alarm ? "text-danger" : "text-muted"}`}>{s.note ?? " "}</span>
+        {tiles.length ? (
+          <section aria-label={t("dashboard.position")} className="grid grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] gap-2.5">
+            {tiles.map((s) => (
+              <Link key={s.label} href={s.href} className="group flex flex-col gap-1 rounded-lg border border-border bg-surface px-3.5 py-3 hover:border-primary/50">
+                <span className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase group-hover:text-text">{s.label}</span>
+                <Amount value={s.value} className="text-[1.5rem] leading-tight font-bold tracking-tight" />
+                <span className={`truncate text-[0.8571rem] ${s.alarm ? "font-semibold text-danger" : "text-muted"}`}>{s.note ?? " "}</span>
               </Link>
             ))}
           </section>
         ) : null}
 
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           {d.sales ? (
-            <section className="rounded-xl border border-border bg-surface p-5">
+            <section className="rounded-lg border border-border bg-surface p-4">
               <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
                   <h2 className="text-[0.9375rem] font-semibold">{t("dashboard.k.salesTrend")}</h2>
@@ -181,7 +189,7 @@ export default async function Dashboard() {
             </section>
           ) : null}
 
-          <section className="flex flex-col rounded-xl border border-border bg-surface p-5">
+          <section className="flex flex-col rounded-lg border border-border bg-surface p-4">
             <h2 className="mb-3 text-[0.9375rem] font-semibold">{t("dashboard.k.alerts")}</h2>
             {alerts.length ? (
               <ul className="flex flex-col text-sm">
@@ -213,22 +221,8 @@ export default async function Dashboard() {
         </div>
 
         {lists.length ? (
-          <div className="grid overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-2 xl:grid-cols-3 [&>*]:border-rule max-md:[&>*+*]:border-t md:[&>*:nth-child(even)]:border-l xl:[&>*:nth-child(even)]:border-l-0 xl:[&>*+*]:border-l">
+          <div className="grid overflow-hidden rounded-lg border border-border bg-surface md:grid-cols-2 xl:grid-cols-3 [&>*]:border-rule max-md:[&>*+*]:border-t md:[&>*:nth-child(even)]:border-l xl:[&>*:nth-child(even)]:border-l-0 xl:[&>*+*]:border-l">
             {lists}
-          </div>
-        ) : null}
-
-        {secondary.length ? (
-          <div className="grid gap-6 sm:grid-cols-2">
-            {secondary.map((s) => (
-              <Link key={s.label} href={s.href} className="flex items-baseline justify-between gap-4 rounded-xl border border-border bg-surface px-5 py-4 hover:border-primary/35">
-                <span className="flex flex-col">
-                  <span className="text-sm text-muted">{s.label}</span>
-                  {s.note ? <span className="text-[0.8125rem] text-muted">{s.note}</span> : null}
-                </span>
-                <Amount value={s.value} className="text-xl font-semibold" />
-              </Link>
-            ))}
           </div>
         ) : null}
 

@@ -280,7 +280,8 @@
       "topDebtors": "सबसे बड़ी वसूली",
       "alerts": "ध्यान दें",
       "noAlerts": "सब ठीक है।",
-      "ask": "सहायक से पूछें"
+      "ask": "सहायक से पूछें",
+      "yesterday": "कल {amount}"
     },
     "position": "पैसे की स्थिति",
     "accounts": "{count, plural, one {{count} खाता} other {{count} खाते}}"

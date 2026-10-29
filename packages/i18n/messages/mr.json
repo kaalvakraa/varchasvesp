@@ -280,7 +280,8 @@
       "topDebtors": "सर्वात मोठी वसुली",
       "alerts": "लक्ष द्या",
       "noAlerts": "सर्व ठीक आहे.",
-      "ask": "सहाय्यकाला विचारा"
+      "ask": "सहाय्यकाला विचारा",
+      "yesterday": "काल {amount}"
     },
     "position": "पैशांची स्थिती",
     "accounts": "{count, plural, one {{count} खाते} other {{count} खाती}}"

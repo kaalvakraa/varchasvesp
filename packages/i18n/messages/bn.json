@@ -280,7 +280,8 @@
       "topDebtors": "আদায়ের সবচেয়ে বড় অঙ্ক",
       "alerts": "নজর দিন",
       "noAlerts": "সব ঠিক আছে।",
-      "ask": "সহকারীকে জিজ্ঞাসা করুন"
+      "ask": "সহকারীকে জিজ্ঞাসা করুন",
+      "yesterday": "গতকাল {amount}"
     },
     "position": "টাকার অবস্থা",
     "accounts": "{count, plural, one {{count}টি অ্যাকাউন্ট} other {{count}টি অ্যাকাউন্ট}}"

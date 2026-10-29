@@ -280,7 +280,8 @@
       "topDebtors": "ਵਸੂਲਣ ਵਾਲੀਆਂ ਸਭ ਤੋਂ ਵੱਡੀਆਂ ਰਕਮਾਂ",
       "alerts": "ਧਿਆਨ ਦੀ ਲੋੜ",
       "noAlerts": "ਸਭ ਠੀਕ ਹੈ।",
-      "ask": "ਸਹਾਇਕ ਨੂੰ ਪੁੱਛੋ"
+      "ask": "ਸਹਾਇਕ ਨੂੰ ਪੁੱਛੋ",
+      "yesterday": "ਕੱਲ੍ਹ {amount}"
     },
     "position": "ਪੈਸੇ ਦੀ ਸਥਿਤੀ",
     "accounts": "{count, plural, one {{count} ਖਾਤਾ} other {{count} ਖਾਤੇ}}"
