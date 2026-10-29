@@ -648,6 +648,9 @@ class AppLocalizationsKn extends AppLocalizations {
   String get navLabels => 'ಬಾರ್‌ಕೋಡ್ ಲೇಬಲ್‌ಗಳು';
 
   @override
+  String get navMessageLog => 'ವಾಟ್ಸಾಪ್ ಲಾಗ್';
+
+  @override
   String dashboardGreeting(String name) {
     return 'ನಮಸ್ಕಾರ, $name';
   }
@@ -4165,6 +4168,210 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get labelsPrintLabels => 'ಲೇಬಲ್ ಮುದ್ರಿಸಿ';
+
+  @override
+  String get shareSendWhatsApp => 'ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ';
+
+  @override
+  String get shareSend => 'ಕಳುಹಿಸಿ';
+
+  @override
+  String get shareMobile => 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ';
+
+  @override
+  String shareSentTo(String to) {
+    return '$to ಗೆ ವಾಟ್ಸಾಪ್ ಕಳುಹಿಸಲಾಗಿದೆ';
+  }
+
+  @override
+  String get shareAgain => 'ಮತ್ತೆ ಕಳುಹಿಸಿ';
+
+  @override
+  String get shareFailed => 'ಕಳುಹಿಸಲಾಗಿಲ್ಲ. ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get shareAutoFailed =>
+      'ಬಿಲ್ ತಾನಾಗಿ ವಾಟ್ಸಾಪ್‌ಗೆ ಹೋಗಲಿಲ್ಲ. ಮತ್ತೆ ಕಳುಹಿಸಿ.';
+
+  @override
+  String get shareRemind => 'ನೆನಪಿಸಿ';
+
+  @override
+  String get shareRemindAll => 'ಬಾಕಿ ಇರುವ ಎಲ್ಲರಿಗೂ ನೆನಪಿಸಿ';
+
+  @override
+  String get shareRemindAllConfirm =>
+      'ಬಾಕಿ ಬಿಲ್ ಇರುವ ಪ್ರತಿ ಗ್ರಾಹಕರಿಗೂ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಪಾವತಿ ಜ್ಞಾಪನೆ ಕಳುಹಿಸಬೇಕೇ?';
+
+  @override
+  String get shareReminded => 'ಜ್ಞಾಪನೆ ಕಳುಹಿಸಲಾಗಿದೆ';
+
+  @override
+  String shareRemindedAll(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ಜ್ಞಾಪನೆಗಳನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ',
+      zero: 'ಯಾವ ಜ್ಞಾಪನೆಯೂ ಕಳುಹಿಸಿಲ್ಲ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareNoPhone(String names) {
+    return 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಇಲ್ಲ, ಕರೆ ಮಾಡಿ: $names';
+  }
+
+  @override
+  String get shareLogTitle => 'ವಾಟ್ಸಾಪ್ ಲಾಗ್';
+
+  @override
+  String get shareLogSubtitle =>
+      'ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಿದ ಎಲ್ಲ ಬಿಲ್, ಇನ್‌ವಾಯ್ಸ್, ಜ್ಞಾಪನೆ ಮತ್ತು ಸಂದೇಶಗಳು, ಹೊಸವು ಮೊದಲು.';
+
+  @override
+  String get shareFilterAll => 'ಎಲ್ಲ';
+
+  @override
+  String get shareFilterSent => 'ಕಳುಹಿಸಿದವು';
+
+  @override
+  String get shareFilterFailed => 'ವಿಫಲ';
+
+  @override
+  String get shareThisMonth => 'ಎಣಿಕೆ ಈ ತಿಂಗಳದ್ದು';
+
+  @override
+  String get shareWhen => 'ಯಾವಾಗ';
+
+  @override
+  String get shareToCol => 'ಯಾರಿಗೆ';
+
+  @override
+  String get shareKind => 'ಬಗೆ';
+
+  @override
+  String get shareMessage => 'ಸಂದೇಶ';
+
+  @override
+  String get shareStatus => 'ಸ್ಥಿತಿ';
+
+  @override
+  String shareBy(String name) {
+    return 'ಕಳುಹಿಸಿದವರು $name';
+  }
+
+  @override
+  String get shareNone =>
+      'ಇನ್ನೂ ಸಂದೇಶಗಳಿಲ್ಲ. ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುವ ಬಿಲ್, ಇನ್‌ವಾಯ್ಸ್ ಮತ್ತು ಜ್ಞಾಪನೆಗಳು ಇಲ್ಲಿ ಕಾಣುತ್ತವೆ.';
+
+  @override
+  String get shareKindsBillShare => 'ಕೌಂಟರ್ ಬಿಲ್';
+
+  @override
+  String get shareKindsInvoiceShare => 'ಇನ್‌ವಾಯ್ಸ್';
+
+  @override
+  String get shareKindsPaymentReminderLink => 'ಪಾವತಿ ಜ್ಞಾಪನೆ';
+
+  @override
+  String get shareKindsPaymentReminder => 'ಪಾವತಿ ಜ್ಞಾಪನೆ';
+
+  @override
+  String get shareKindsOrderConfirmation => 'ಆರ್ಡರ್ ದೃಢೀಕರಣ';
+
+  @override
+  String get shareKindsFollowUp => 'ಫಾಲೋ-ಅಪ್';
+
+  @override
+  String get shareExpiredTitle => 'ಈ ಲಿಂಕ್ ಈಗ ಸಕ್ರಿಯವಾಗಿಲ್ಲ';
+
+  @override
+  String get shareExpired =>
+      'ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ. ಅಂಗಡಿಗೆ ಮತ್ತೆ ಕಳುಹಿಸಲು ಹೇಳಿ.';
+
+  @override
+  String get shareStatement => 'ಖಾತೆ ವಿವರಣೆ';
+
+  @override
+  String shareStatementFor(String name) {
+    return '$name ಅವರ ಖಾತೆ ವಿವರಣೆ';
+  }
+
+  @override
+  String shareAsOf(String date) {
+    return '$date ರಂತೆ';
+  }
+
+  @override
+  String get shareBalance => 'ಬಾಕಿ ಮೊತ್ತ';
+
+  @override
+  String shareOverdue(String amount) {
+    return '₹$amount ಅವಧಿ ಮೀರಿದೆ';
+  }
+
+  @override
+  String get shareBill => 'ಬಿಲ್';
+
+  @override
+  String get shareDate => 'ದಿನಾಂಕ';
+
+  @override
+  String get shareDue => 'ಪಾವತಿ ದಿನಾಂಕ';
+
+  @override
+  String get shareLate => 'ತಡ';
+
+  @override
+  String get shareAmount => 'ಮೊತ್ತ';
+
+  @override
+  String shareDays(num n) {
+    return '$n ದಿನ';
+  }
+
+  @override
+  String get shareNotDue => 'ಇನ್ನೂ ಬಾಕಿ ಇಲ್ಲ';
+
+  @override
+  String get shareNothingOpen => 'ಏನೂ ಬಾಕಿ ಇಲ್ಲ. ಧನ್ಯವಾದ.';
+
+  @override
+  String shareAdvance(String amount) {
+    return 'ಕಳೆದು, ಮುಂಗಡ: ₹$amount';
+  }
+
+  @override
+  String get sharePayTo => 'ಇಲ್ಲಿ ಪಾವತಿಸಿ';
+
+  @override
+  String get shareStatementNote =>
+      'ನೀವು ಈಗಾಗಲೇ ಪಾವತಿಸಿದ್ದರೆ ಈ ವಿವರಣೆಯನ್ನು ನಿರ್ಲಕ್ಷಿಸಿ ಅಥವಾ ಪಾವತಿ ವಿವರ ನಮಗೆ ಕಳುಹಿಸಿ.';
+
+  @override
+  String get shareErrorsInvalidPhone => '10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.';
+
+  @override
+  String get shareErrorsNothingOutstanding => 'ಯಾವುದೇ ಬಾಕಿ ಇಲ್ಲ.';
+
+  @override
+  String get shareErrorsSendFailed =>
+      'ವಾಟ್ಸಾಪ್ ಸಂದೇಶ ಸ್ವೀಕರಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get shareErrorsOutside24hWindow =>
+      'ಈ ಗ್ರಾಹಕರು 24 ಗಂಟೆಗಳಲ್ಲಿ ಸಂದೇಶ ಕಳುಹಿಸಿಲ್ಲ, ಆದ್ದರಿಂದ ಅನುಮೋದಿತ ಟೆಂಪ್ಲೇಟ್ ಬೇಕು. ಸಂದೇಶ ಟೆಂಪ್ಲೇಟ್‌ಗಳಲ್ಲಿ ಅದರ ಅನುಮೋದಿತ ಹೆಸರು ಸೇರಿಸಿ.';
+
+  @override
+  String get shareErrorsBillVoid => 'ಈ ಬಿಲ್ ರದ್ದಾಗಿದೆ.';
+
+  @override
+  String get shareErrorsInvoiceCancelled => 'ಈ ಇನ್‌ವಾಯ್ಸ್ ರದ್ದಾಗಿದೆ.';
+
+  @override
+  String get shareErrorsUnknownTemplate =>
+      'ಸಂದೇಶ ಟೆಂಪ್ಲೇಟ್ ಆರ್ಕೈವ್ ಆಗಿದೆ. ಸಂದೇಶ ಟೆಂಪ್ಲೇಟ್‌ಗಳಲ್ಲಿ ಅದನ್ನು ಮರಳಿ ತನ್ನಿ.';
 
   @override
   String get stockTitle => 'ದಾಸ್ತಾನು ಸಾರಾಂಶ';
@@ -8019,6 +8226,10 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get posCounterErrorsHeldBillGone =>
       'ಆ ಹಿಡಿದ ಬಿಲ್ ಈಗಾಗಲೇ ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ.';
+
+  @override
+  String get posCounterAutoSendBill =>
+      'ಗ್ರಾಹಕರು ಮೊಬೈಲ್ ನೀಡಿದರೆ ಬಿಲ್ ಅನ್ನು ತಾನಾಗಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ';
 
   @override
   String get bankingAccountsTitle => 'ಬ್ಯಾಂಕುಗಳು';

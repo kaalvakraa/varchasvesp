@@ -6,6 +6,7 @@ import { isValidStateCode, businessDate } from "@varchasv/domain";
 import { forbidden, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
+import { invoicePrintData } from "../services/sharing.js";
 import {
   CHALLAN_REASONS, approvalInvoiceBy, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
   createQuotation, createSalesInvoice, createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, pendingApprovals, returnDeliveryGoods, setQuotationStatus,
@@ -70,14 +71,14 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const withLines = (tenantId: string, header: unknown, id: string, lineTable: unknown, fk: string) =>
     withTenant(db, tenantId, async (tx) => {
       const h = header as Header;
-      const [doc] = await tx.select({ doc: h, customerName: tables.accounts.name, customerGstin: tables.accounts.gstin }).from(h)
+      const [doc] = await tx.select({ doc: h, customerName: tables.accounts.name, customerGstin: tables.accounts.gstin, customerPhone: tables.accounts.phone }).from(h)
         .innerJoin(tables.accounts, eq(tables.accounts.id, h.customerId)).where(eq(h.id, id));
       if (!doc) throw notFound();
       const lt = lineTable as typeof tables.salesInvoiceLines & Record<string, typeof tables.salesInvoiceLines.invoiceId>;
       const lines = await tx.select({ line: lt, itemName: tables.items.name, itemNameHi: tables.items.nameHi, hsn: tables.items.hsn, uom: tables.uoms.code, kind: tables.items.kind })
         .from(lt).innerJoin(tables.items, eq(tables.items.id, lt.itemId)).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
         .where(eq(lt[fk]!, id)).orderBy(asc(lt.lineNo));
-      return { ...doc.doc, customerName: (doc.doc as { customerName?: string }).customerName ?? doc.customerName, supplierGstin: doc.customerGstin, lines: lines.map((l) => ({ ...l.line, itemName: l.itemName, itemNameHi: l.itemNameHi, hsn: l.hsn, uom: l.uom, kind: l.kind })) };
+      return { ...doc.doc, customerName: (doc.doc as { customerName?: string }).customerName ?? doc.customerName, supplierGstin: doc.customerGstin, customerPhone: doc.customerPhone, lines: lines.map((l) => ({ ...l.line, itemName: l.itemName, itemNameHi: l.itemNameHi, hsn: l.hsn, uom: l.uom, kind: l.kind })) };
     });
   app.get("/quotations/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.quotations, IdParam.parse(req.params).id, tables.quotationLines, "quotationId"));
   app.get("/sales-orders/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesOrders, IdParam.parse(req.params).id, tables.salesOrderLines, "orderId"));
@@ -122,14 +123,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/sales-invoices/:id/print", { preHandler: can("sales.view") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = IdParam.parse(req.params);
-    const inv = await withLines(auth.tenantId, tables.salesInvoices, id, tables.salesInvoiceLines, "invoiceId");
-    return withTenant(db, auth.tenantId, async (tx) => {
-      const i = inv as unknown as typeof tables.salesInvoices.$inferSelect;
-      const company = await resolveCompany(tx, i.companyId);
-      const [branch] = await tx.select().from(tables.branches).where(eq(tables.branches.id, i.branchId));
-      const [settings] = await tx.select().from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
-      return { invoice: inv, company: { name: company.name, legalName: company.legalName, pan: company.pan }, branch, settings: settings ?? { bilingualPrint: true, printLanguage: "hi", invoiceTerms: null, bankDetails: null } };
-    });
+    return withTenant(db, auth.tenantId, (tx) => invoicePrintData(tx, id));
   });
 
   /** A quotation for printing: the customer's current name, GSTIN and address stand in for an invoice's copies. */

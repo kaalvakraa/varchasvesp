@@ -271,7 +271,12 @@ item links to the exact record).
       vouchers created and altered).
 - [ ] R12 Payroll extras: performance appraisal, employee rating and review history; travel claims
       linked to expense claims; absence and late notifications.
-- [ ] R13 Communication centre: one service for SMS, email, WhatsApp and push with templates per
+- [~] R13 Communication centre. Done (30 Oct 2026, demo-first): WhatsApp for counter bills (sent by
+      itself when the customer gives a mobile, a POS setting) and tax invoices, each with a link that opens
+      the bill or invoice without signing in for 90 days; payment reminders to one customer or everyone
+      overdue, with a link to their statement of open bills and the bank details, listing customers with no
+      mobile to call instead; a WhatsApp log of everything sent. Still to do: one service for SMS, email,
+      WhatsApp and push with templates per
       language, trigger events, consent and opt-out, retries without duplicates, delivery status and cost.
       Events: bill to customer and owner, outstanding reminder, appointment and token, trial and
       delivery, repair and alteration status, order updates, month-wise and time-wise sales to the owner,

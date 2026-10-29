@@ -217,7 +217,8 @@
     "salesRegister": "Sales register",
     "colourSize": "Colour-size report",
     "stockAgeing": "Stock ageing",
-    "labels": "Barcode labels"
+    "labels": "Barcode labels",
+    "messageLog": "WhatsApp log"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -1448,6 +1449,71 @@
     "nothingToPrint": "Nothing to print. Choose the labels in Inventory, then press Print.",
     "forBill": "Print labels for these goods",
     "printLabels": "Print labels"
+  },
+  "share": {
+    "sendWhatsApp": "Send on WhatsApp",
+    "send": "Send",
+    "mobile": "Mobile number",
+    "sentTo": "Sent on WhatsApp to {to}",
+    "again": "Send again",
+    "failed": "Not sent. Check the number and try again.",
+    "autoFailed": "The bill could not go on WhatsApp by itself. Send it again.",
+    "remind": "Remind",
+    "remindAll": "Remind everyone overdue",
+    "remindAllConfirm": "Send a payment reminder on WhatsApp to every customer with overdue bills?",
+    "reminded": "Reminder sent",
+    "remindedAll": "{n, plural, =0 {No reminders sent} one {{n} reminder sent} other {{n} reminders sent}}",
+    "noPhone": "No mobile number, call them: {names}",
+    "logTitle": "WhatsApp log",
+    "logSubtitle": "Every bill, invoice, reminder and message sent to customers, newest first.",
+    "filter": {
+      "all": "All",
+      "sent": "Sent",
+      "failed": "Failed"
+    },
+    "thisMonth": "Counts are for this month",
+    "when": "When",
+    "toCol": "To",
+    "kind": "Type",
+    "message": "Message",
+    "status": "Status",
+    "by": "by {name}",
+    "none": "No messages yet. Bills, invoices and reminders you send on WhatsApp will show here.",
+    "kinds": {
+      "bill_share": "Counter bill",
+      "invoice_share": "Invoice",
+      "payment_reminder_link": "Payment reminder",
+      "payment_reminder": "Payment reminder",
+      "order_confirmation": "Order confirmation",
+      "follow_up": "Follow-up"
+    },
+    "expiredTitle": "This link is no longer active",
+    "expired": "The link has expired. Ask the shop to send it again.",
+    "statement": "Statement",
+    "statementFor": "Statement for {name}",
+    "asOf": "As on {date}",
+    "balance": "Balance due",
+    "overdue": "₹{amount} overdue",
+    "bill": "Bill",
+    "date": "Date",
+    "due": "Due on",
+    "late": "Late by",
+    "amount": "Amount",
+    "days": "{n, plural, one {{n} day} other {{n} days}}",
+    "notDue": "Not due",
+    "nothingOpen": "Nothing is due. Thank you.",
+    "advance": "Less advance paid: ₹{amount}",
+    "payTo": "Pay to",
+    "statementNote": "If you have already paid, please ignore this statement or share the payment details with us.",
+    "errors": {
+      "invalid_phone": "Enter a 10-digit mobile number.",
+      "nothing_outstanding": "Nothing is outstanding.",
+      "send_failed": "WhatsApp did not accept the message. Try again.",
+      "outside_24h_window": "This customer has not messaged in 24 hours, so WhatsApp needs an approved template. Add its approved name under Message templates.",
+      "bill_void": "This bill was cancelled.",
+      "invoice_cancelled": "This invoice was cancelled.",
+      "unknown_template": "The message template was archived. Restore it under Message templates."
+    }
   },
   "stock": {
     "title": "Stock summary",
@@ -2835,7 +2901,8 @@
         "salesman_required": "Choose the salesman for every line.",
         "unknown_salesman": "That salesman is not on the staff list.",
         "held_bill_gone": "That held bill was already picked up."
-      }
+      },
+      "autoSendBill": "Send the bill on WhatsApp by itself when the customer gives a mobile"
     }
   },
   "banking": {

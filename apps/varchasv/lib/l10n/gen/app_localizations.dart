@@ -1342,6 +1342,12 @@ abstract class AppLocalizations {
   /// **'Barcode labels'**
   String get navLabels;
 
+  /// No description provided for @navMessageLog.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp log'**
+  String get navMessageLog;
+
   /// No description provided for @dashboardGreeting.
   ///
   /// In en, this message translates to:
@@ -7677,6 +7683,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Print labels'**
   String get labelsPrintLabels;
+
+  /// No description provided for @shareSendWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send on WhatsApp'**
+  String get shareSendWhatsApp;
+
+  /// No description provided for @shareSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get shareSend;
+
+  /// No description provided for @shareMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get shareMobile;
+
+  /// No description provided for @shareSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent on WhatsApp to {to}'**
+  String shareSentTo(String to);
+
+  /// No description provided for @shareAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get shareAgain;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Check the number and try again.'**
+  String get shareFailed;
+
+  /// No description provided for @shareAutoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The bill could not go on WhatsApp by itself. Send it again.'**
+  String get shareAutoFailed;
+
+  /// No description provided for @shareRemind.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind'**
+  String get shareRemind;
+
+  /// No description provided for @shareRemindAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind everyone overdue'**
+  String get shareRemindAll;
+
+  /// No description provided for @shareRemindAllConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a payment reminder on WhatsApp to every customer with overdue bills?'**
+  String get shareRemindAllConfirm;
+
+  /// No description provided for @shareReminded.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder sent'**
+  String get shareReminded;
+
+  /// No description provided for @shareRemindedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0 {No reminders sent} one {{n} reminder sent} other {{n} reminders sent}}'**
+  String shareRemindedAll(num n);
+
+  /// No description provided for @shareNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'No mobile number, call them: {names}'**
+  String shareNoPhone(String names);
+
+  /// No description provided for @shareLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp log'**
+  String get shareLogTitle;
+
+  /// No description provided for @shareLogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every bill, invoice, reminder and message sent to customers, newest first.'**
+  String get shareLogSubtitle;
+
+  /// No description provided for @shareFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get shareFilterAll;
+
+  /// No description provided for @shareFilterSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get shareFilterSent;
+
+  /// No description provided for @shareFilterFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get shareFilterFailed;
+
+  /// No description provided for @shareThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts are for this month'**
+  String get shareThisMonth;
+
+  /// No description provided for @shareWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get shareWhen;
+
+  /// No description provided for @shareToCol.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get shareToCol;
+
+  /// No description provided for @shareKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get shareKind;
+
+  /// No description provided for @shareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get shareMessage;
+
+  /// No description provided for @shareStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get shareStatus;
+
+  /// No description provided for @shareBy.
+  ///
+  /// In en, this message translates to:
+  /// **'by {name}'**
+  String shareBy(String name);
+
+  /// No description provided for @shareNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet. Bills, invoices and reminders you send on WhatsApp will show here.'**
+  String get shareNone;
+
+  /// No description provided for @shareKindsBillShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter bill'**
+  String get shareKindsBillShare;
+
+  /// No description provided for @shareKindsInvoiceShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get shareKindsInvoiceShare;
+
+  /// No description provided for @shareKindsPaymentReminderLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reminder'**
+  String get shareKindsPaymentReminderLink;
+
+  /// No description provided for @shareKindsPaymentReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reminder'**
+  String get shareKindsPaymentReminder;
+
+  /// No description provided for @shareKindsOrderConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Order confirmation'**
+  String get shareKindsOrderConfirmation;
+
+  /// No description provided for @shareKindsFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up'**
+  String get shareKindsFollowUp;
+
+  /// No description provided for @shareExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is no longer active'**
+  String get shareExpiredTitle;
+
+  /// No description provided for @shareExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The link has expired. Ask the shop to send it again.'**
+  String get shareExpired;
+
+  /// No description provided for @shareStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get shareStatement;
+
+  /// No description provided for @shareStatementFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement for {name}'**
+  String shareStatementFor(String name);
+
+  /// No description provided for @shareAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'As on {date}'**
+  String shareAsOf(String date);
+
+  /// No description provided for @shareBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance due'**
+  String get shareBalance;
+
+  /// No description provided for @shareOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'₹{amount} overdue'**
+  String shareOverdue(String amount);
+
+  /// No description provided for @shareBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get shareBill;
+
+  /// No description provided for @shareDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get shareDate;
+
+  /// No description provided for @shareDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due on'**
+  String get shareDue;
+
+  /// No description provided for @shareLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late by'**
+  String get shareLate;
+
+  /// No description provided for @shareAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get shareAmount;
+
+  /// No description provided for @shareDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one {{n} day} other {{n} days}}'**
+  String shareDays(num n);
+
+  /// No description provided for @shareNotDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Not due'**
+  String get shareNotDue;
+
+  /// No description provided for @shareNothingOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is due. Thank you.'**
+  String get shareNothingOpen;
+
+  /// No description provided for @shareAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Less advance paid: ₹{amount}'**
+  String shareAdvance(String amount);
+
+  /// No description provided for @sharePayTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay to'**
+  String get sharePayTo;
+
+  /// No description provided for @shareStatementNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If you have already paid, please ignore this statement or share the payment details with us.'**
+  String get shareStatementNote;
+
+  /// No description provided for @shareErrorsInvalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit mobile number.'**
+  String get shareErrorsInvalidPhone;
+
+  /// No description provided for @shareErrorsNothingOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is outstanding.'**
+  String get shareErrorsNothingOutstanding;
+
+  /// No description provided for @shareErrorsSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp did not accept the message. Try again.'**
+  String get shareErrorsSendFailed;
+
+  /// No description provided for @shareErrorsOutside24hWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer has not messaged in 24 hours, so WhatsApp needs an approved template. Add its approved name under Message templates.'**
+  String get shareErrorsOutside24hWindow;
+
+  /// No description provided for @shareErrorsBillVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill was cancelled.'**
+  String get shareErrorsBillVoid;
+
+  /// No description provided for @shareErrorsInvoiceCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice was cancelled.'**
+  String get shareErrorsInvoiceCancelled;
+
+  /// No description provided for @shareErrorsUnknownTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'The message template was archived. Restore it under Message templates.'**
+  String get shareErrorsUnknownTemplate;
 
   /// No description provided for @stockTitle.
   ///
@@ -14715,6 +15063,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That held bill was already picked up.'**
   String get posCounterErrorsHeldBillGone;
+
+  /// No description provided for @posCounterAutoSendBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the bill on WhatsApp by itself when the customer gives a mobile'**
+  String get posCounterAutoSendBill;
 
   /// No description provided for @bankingAccountsTitle.
   ///

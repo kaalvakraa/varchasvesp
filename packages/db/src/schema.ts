@@ -1402,6 +1402,8 @@ export const posSettings = pgTable("pos_settings", {
   maxBillDiscountPct: numeric("max_bill_discount_pct", { precision: 5, scale: 2 }),
   /** Every line must name the salesman who sold it (for commission and targets). */
   requireSalesman: boolean("require_salesman").notNull().default(false),
+  /** Send the bill on WhatsApp by itself when the customer's mobile is on it. */
+  autoSendBill: boolean("auto_send_bill").notNull().default(false),
 });
 
 /** A billing counter. A terminal bound to a device numbers its own bills (it may be offline). */
@@ -1590,6 +1592,22 @@ export const styleImages = pgTable("style_images", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [index("style_images_style").on(t.styleId, t.color)]);
+
+/**
+ * A document opened from a link without signing in (a counter bill, an invoice or a customer's statement
+ * sent on WhatsApp). Only the token's hash is kept; the link stops working when it expires.
+ */
+export const sharedDocuments = pgTable("shared_documents", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 12 }).notNull(), // pos_bill | invoice | statement
+  docId: uuid("doc_id").notNull(),
+  tokenHash: char("token_hash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("shared_documents_token").on(t.tokenHash), index("shared_documents_doc").on(t.docId)]);
 
 /**
  * A pick of styles and colours for a party (or anyone), to send as a catalogue: printed, exported, or
@@ -2291,7 +2309,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
+  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "shared_documents", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

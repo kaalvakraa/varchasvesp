@@ -167,10 +167,10 @@ try {
   await account("broker", { name: "Ramesh Textile Brokers", groupId: group("sundry_creditors"), stateCode: "27", isAgent: true, commissionPct: "2" });
   const wholesaleList = (await post("/price-lists", { name: "Wholesale", discountPct: "10" })).id;
   const customers = [
-    { key: "mfh", name: "Mumbai Fashion House", gstin: "27AABCU9603R1ZN", city: "Mumbai", pincode: "400002", creditDays: 30, creditLimit: "600000", priceListId: wholesaleList },
-    { key: "surat", name: "Surat Saree Kendra", gstin: "24AAACS1234F1ZY", city: "Surat", pincode: "395003", creditDays: 45, creditLimit: "400000", priceListId: wholesaleList },
-    { key: "blr", name: "Bengaluru Trends", gstin: "29AAGCB7383J1Z4", city: "Bengaluru", pincode: "560009", creditDays: 45, creditLimit: "500000" },
-    { key: "kolhapur", name: "Kolhapur Kapda Bazaar", stateCode: "27", city: "Kolhapur", pincode: "416002", creditDays: 30, creditLimit: "150000", creditControl: "block", agentId: acc.broker, interestRate: "18" },
+    { key: "mfh", name: "Mumbai Fashion House", phone: "9820012345", gstin: "27AABCU9603R1ZN", city: "Mumbai", pincode: "400002", creditDays: 30, creditLimit: "600000", priceListId: wholesaleList },
+    { key: "surat", name: "Surat Saree Kendra", phone: "9824012345", gstin: "24AAACS1234F1ZY", city: "Surat", pincode: "395003", creditDays: 45, creditLimit: "400000", priceListId: wholesaleList },
+    { key: "blr", name: "Bengaluru Trends", phone: "9845012345", gstin: "29AAGCB7383J1Z4", city: "Bengaluru", pincode: "560009", creditDays: 45, creditLimit: "500000" },
+    { key: "kolhapur", name: "Kolhapur Kapda Bazaar", phone: "9850012345", stateCode: "27", city: "Kolhapur", pincode: "416002", creditDays: 30, creditLimit: "150000", creditControl: "block", agentId: acc.broker, interestRate: "18" },
     { key: "nashik", name: "Nashik Readymade Stores", stateCode: "27", city: "Nashik", pincode: "422001", creditDays: 21, agentId: acc.broker },
     { key: "school", name: "St. Mary's High School", stateCode: "27", city: "Thane", pincode: "400601", creditDays: 15 },
     // Before the counter software, the showroom's takings were entered as one bill a month.
@@ -459,7 +459,9 @@ try {
   await post("/stock-journals", { kind: "transfer", date: "2026-09-30", lines: all.map((x) => ({ itemId: x.id, warehouseId: main, toWarehouseId: showroom, qty: "8" })) });
   await put("/pos/settings", { pricesIncludeTax: true, loyaltyEnabled: true, loyaltyPointsPer100: 1, loyaltyPointValue: "1", loyaltyMaxRedeemPct: "10", referralPoints: 50, receiptFooter: "Exchange within 15 days with the bill. No exchange on altered garments.",
     // Cashiers may give up to 10% on a line and 5% on a bill; more needs the owner or an admin with a reason.
-    allowRateChange: false, maxLineDiscountPct: "10", maxBillDiscountPct: "5" });
+    allowRateChange: false, maxLineDiscountPct: "10", maxBillDiscountPct: "5",
+    // A customer who gives a mobile gets the bill on WhatsApp as soon as it is paid.
+    autoSendBill: true });
   await post("/schemes", { name: "Diwali 15% on Anvi", kind: "percent", pct: "15", startsOn: "2026-10-01", endsOn: "2026-11-15", scope: { brands: ["Anvi"] } });
   await post("/schemes", { name: "Shirts: buy 2 get 1 free", kind: "buy_get", buy: 2, get: 1, pct: "100", scope: { categories: ["Shirts"] } });
   await post("/schemes", { name: "Shirt and trouser combo 1799", kind: "combo", comboPrice: "1799", comboItems: [{ itemId: v(shirts, "White", "L").id, qty: 1 }, { itemId: v(trousers, "Black", "34").id, qty: 1 }] });
@@ -643,6 +645,17 @@ try {
     const lead = await post("/crm/leads", l);
     await post("/crm/activities", { leadId: lead.id, kind: n % 2 ? "meeting" : "call", subject: n % 2 ? "Show the festive collection at the showroom" : "Call back with the wholesale price list", dueAt: new Date(Date.UTC(2026, 9, 3 + n * 2, 5, 30)).toISOString() });
   }
+
+  // ---- WhatsApp: invoices and payment reminders, each with a link to open it -----------------------------
+  step("WhatsApp: an invoice and payment reminders");
+  const gst = await get("/gst/settings");
+  await put("/gst/settings", { einvoiceEnabled: gst.einvoiceEnabled, ewayBillThreshold: gst.ewayBillThreshold, bilingualPrint: gst.bilingualPrint, printLanguage: gst.printLanguage,
+    invoiceTerms: gst.invoiceTerms ?? "Goods once sold will be taken back only within 7 days with the bill.",
+    bankDetails: "HDFC Bank, Bhiwandi branch\nA/c 50200012345678, IFSC HDFC0001234\nUPI shreeganesh@hdfcbank" });
+  const latest = (await get("/sales-invoices") as { id: string; customerId: string; status: string }[]).find((i) => i.customerId === acc.mfh && i.status === "posted");
+  if (latest) await post(`/sales-invoices/${latest.id}/send`, {});
+  // Nashik has no mobile on file, so it is listed to be called instead.
+  await post("/reminders/payments", { overdueOnly: true });
 
   // ---- team: one login per role ------------------------------------------------------------------------
   step("team members, one per role");

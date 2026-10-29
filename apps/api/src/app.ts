@@ -34,6 +34,7 @@ import { alterationRoutes } from "./routes/alterations.js";
 import { tailoringRoutes } from "./routes/tailoring.js";
 import { consignmentRoutes } from "./routes/consignment.js";
 import { catalogueRoutes } from "./routes/catalogue.js";
+import { sharingRoutes } from "./routes/sharing.js";
 import { styleRoutes } from "./routes/styles.js";
 import { syncRoutes } from "./routes/sync.js";
 import { teamRoutes } from "./routes/team.js";
@@ -118,6 +119,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(tailoringRoutes, { db });
   await app.register(consignmentRoutes, { db });
   await app.register(catalogueRoutes, { db });
+  await app.register(sharingRoutes, { db });
   await app.register(purchasingRoutes, { db });
   await app.register(salesRoutes, { db });
   await app.register(gstRoutes, { db });

@@ -2,7 +2,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { DateFilter } from "../DateFilter";
 import { Card, PageHeader } from "../ui";
 import { rupees, todayIso } from "@/lib/format";
-import { serverApi } from "@/lib/server-api";
+import { serverApi, type Me } from "@/lib/server-api";
+import { RemindButton } from "../sharing/RemindButton";
 
 interface Row {
   partyId: string; name: string; phone: string | null; balance: string; advance: string;
@@ -17,7 +18,8 @@ export async function Outstanding({ kind, asOf }: { kind: "receivables" | "payab
   const date = asOf ?? todayIso();
   const t = await getTranslations();
   const format = await getFormatter();
-  const data = await serverApi<{ rows: Row[]; total: string }>(`/reports/${kind}?asOf=${date}`);
+  const [data, me] = await Promise.all([serverApi<{ rows: Row[]; total: string }>(`/reports/${kind}?asOf=${date}`), serverApi<Me>("/auth/me")]);
+  const canRemind = kind === "receivables" && me.permissions.includes("crm.create");
   const totals = Object.fromEntries(BUCKETS.map((b) => [b, data.rows.reduce((s, r) => s + Number(r.buckets[b]), 0)]));
   const cell = (v: string | number, danger = false, key?: string) => (
     <td key={key} className={`num px-4 py-2.5 text-right ${danger && Number(v) > 0 ? "text-danger" : ""}`}>{Number(v) ? rupees(String(v)) : ""}</td>
@@ -25,7 +27,7 @@ export async function Outstanding({ kind, asOf }: { kind: "receivables" | "payab
 
   return (
     <>
-      <PageHeader title={t(`outstanding.${kind}Title`)} subtitle={t(`outstanding.${kind}Subtitle`)} actions={<DateFilter asOf={date} />} />
+      <PageHeader title={t(`outstanding.${kind}Title`)} subtitle={t(`outstanding.${kind}Subtitle`)} actions={<div className="flex flex-wrap items-start gap-3">{canRemind && data.rows.length ? <RemindButton asOf={date} /> : null}<DateFilter asOf={date} /></div>} />
       <Card className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">
@@ -54,7 +56,10 @@ export async function Outstanding({ kind, asOf }: { kind: "receivables" | "payab
                         {Number(r.advance) ? <li>{t("outstanding.advance")}: {rupees(r.advance)}</li> : null}
                       </ul>
                     </details>
-                    {r.phone ? <span className="block text-xs text-muted">{r.phone}</span> : null}
+                    <span className="mt-0.5 flex items-center gap-3 text-xs text-muted">
+                      {r.phone ? <span>{r.phone}</span> : null}
+                      {canRemind && r.phone && Number(r.balance) > 0 ? <RemindButton accountId={r.partyId} asOf={date} compact /> : null}
+                    </span>
                   </td>
                   {BUCKETS.map((b) => cell(r.buckets[b], b !== "notDue", b))}
                   <td className="num px-4 py-2.5 text-right font-semibold">{rupees(r.balance)}</td>

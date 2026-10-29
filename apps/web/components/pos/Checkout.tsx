@@ -21,11 +21,11 @@ export interface PosSettings {
   loyaltyEnabled: boolean; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
   /** Switched-on store schemes, resolved to item ids (the server applies the same ones). */
   schemes?: Scheme[];
-  allowRateChange?: boolean; maxLineDiscountPct?: string | null; maxBillDiscountPct?: string | null; requireSalesman?: boolean;
+  allowRateChange?: boolean; maxLineDiscountPct?: string | null; maxBillDiscountPct?: string | null; requireSalesman?: boolean; autoSendBill?: boolean;
 }
 /** A cart line: the item, quantity, and optionally a changed rate, a line discount and who sold it. */
 export interface CartLine { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined }
-export interface Bill { id: string; number: string; total: string; change: string; loyaltyEarned: number }
+export interface Bill { id: string; number: string; total: string; change: string; loyaltyEarned: number; customerPhone?: string | null; autoSent?: string | null }
 export type Salesman = { id: string; code: string; name: string };
 type Customer = { id: string; name: string; nameHi: string | null };
 type History = { name: string | null; points: number; visits: number; spent: string; returned: string; lastVisit: string | null; top: { name: string; qty: string }[]; recent: { id: string; number: string; date: string; total: string }[] };

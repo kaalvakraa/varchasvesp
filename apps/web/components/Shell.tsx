@@ -29,6 +29,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: "/crm/leads", key: "leads", icon: Contact, permission: "crm.view" },
       { href: "/crm/activities", key: "followUps", icon: PhoneCall, permission: "crm.view" },
+      { href: "/crm/messages", key: "messageLog", icon: Send, permission: "crm.view" },
     ],
   },
   {

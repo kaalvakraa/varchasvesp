@@ -168,6 +168,8 @@ follows the real rules and says on screen that it is simulated.
 | Type a customer's mobile (F6) who bought before | Visits, spend, last visit and usual buys show; the name fills in. |
 | Give 15% off a line or 8% off the bill | Over the 10% and 5% limits: an owner or admin must type a reason (kept on the bill); a cashier cannot. |
 | F8, F9 or F10 then Ctrl+Enter | The whole amount goes to cash, UPI or card and the bill is finished. |
+| Bill with a customer's mobile | The bill goes on WhatsApp by itself ("Sent on WhatsApp to XXXXXX..."). Without a mobile, "Send on WhatsApp" asks for one. |
+| Open the link in that message (from *CRM → WhatsApp log*) in a private window | The receipt opens without signing in. A made-up link says it is no longer active. |
 | Close the session | Expected and counted cash, with the difference (cash refunds come off). |
 
 ### Accounting and GST
@@ -207,6 +209,9 @@ follows the real rules and says on screen that it is simulated.
 | Complete a due follow-up | The dashboard's "follow-up late" warning disappears. |
 | *Reports → Builder*: build, save and schedule a report | It runs, exports CSV, and the scheduled email arrives (or is logged). |
 | Ask the assistant "Who owes me the most?" | It answers from your data. It never posts anything itself. |
+| Open a posted invoice and press "Send on WhatsApp" | It goes to the customer's mobile with a link to view and print the invoice. |
+| *Reports → Receivables*: "Remind everyone overdue", or "Remind" on one customer | Each customer with overdue bills gets a reminder with a link to their statement (open bills, days late, bank details). Nashik Readymade Stores has no mobile and is listed to call. |
+| *CRM → WhatsApp log* | Every bill, invoice and reminder sent, with who sent it; "Failed" shows any that did not go. Messages are recorded but not delivered until WhatsApp Business is connected. |
 
 ### Offline app (Windows/Android)
 

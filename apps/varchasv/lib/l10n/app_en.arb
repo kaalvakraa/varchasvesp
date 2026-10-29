@@ -246,6 +246,7 @@
   "navColourSize": "Colour-size report",
   "navStockAgeing": "Stock ageing",
   "navLabels": "Barcode labels",
+  "navMessageLog": "WhatsApp log",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -1931,6 +1932,126 @@
   "labelsNothingToPrint": "Nothing to print. Choose the labels in Inventory, then press Print.",
   "labelsForBill": "Print labels for these goods",
   "labelsPrintLabels": "Print labels",
+  "shareSendWhatsApp": "Send on WhatsApp",
+  "shareSend": "Send",
+  "shareMobile": "Mobile number",
+  "shareSentTo": "Sent on WhatsApp to {to}",
+  "@shareSentTo": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "shareAgain": "Send again",
+  "shareFailed": "Not sent. Check the number and try again.",
+  "shareAutoFailed": "The bill could not go on WhatsApp by itself. Send it again.",
+  "shareRemind": "Remind",
+  "shareRemindAll": "Remind everyone overdue",
+  "shareRemindAllConfirm": "Send a payment reminder on WhatsApp to every customer with overdue bills?",
+  "shareReminded": "Reminder sent",
+  "shareRemindedAll": "{n, plural, =0 {No reminders sent} one {{n} reminder sent} other {{n} reminders sent}}",
+  "@shareRemindedAll": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "shareNoPhone": "No mobile number, call them: {names}",
+  "@shareNoPhone": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shareLogTitle": "WhatsApp log",
+  "shareLogSubtitle": "Every bill, invoice, reminder and message sent to customers, newest first.",
+  "shareFilterAll": "All",
+  "shareFilterSent": "Sent",
+  "shareFilterFailed": "Failed",
+  "shareThisMonth": "Counts are for this month",
+  "shareWhen": "When",
+  "shareToCol": "To",
+  "shareKind": "Type",
+  "shareMessage": "Message",
+  "shareStatus": "Status",
+  "shareBy": "by {name}",
+  "@shareBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareNone": "No messages yet. Bills, invoices and reminders you send on WhatsApp will show here.",
+  "shareKindsBillShare": "Counter bill",
+  "shareKindsInvoiceShare": "Invoice",
+  "shareKindsPaymentReminderLink": "Payment reminder",
+  "shareKindsPaymentReminder": "Payment reminder",
+  "shareKindsOrderConfirmation": "Order confirmation",
+  "shareKindsFollowUp": "Follow-up",
+  "shareExpiredTitle": "This link is no longer active",
+  "shareExpired": "The link has expired. Ask the shop to send it again.",
+  "shareStatement": "Statement",
+  "shareStatementFor": "Statement for {name}",
+  "@shareStatementFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareAsOf": "As on {date}",
+  "@shareAsOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareBalance": "Balance due",
+  "shareOverdue": "₹{amount} overdue",
+  "@shareOverdue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shareBill": "Bill",
+  "shareDate": "Date",
+  "shareDue": "Due on",
+  "shareLate": "Late by",
+  "shareAmount": "Amount",
+  "shareDays": "{n, plural, one {{n} day} other {{n} days}}",
+  "@shareDays": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "shareNotDue": "Not due",
+  "shareNothingOpen": "Nothing is due. Thank you.",
+  "shareAdvance": "Less advance paid: ₹{amount}",
+  "@shareAdvance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sharePayTo": "Pay to",
+  "shareStatementNote": "If you have already paid, please ignore this statement or share the payment details with us.",
+  "shareErrorsInvalidPhone": "Enter a 10-digit mobile number.",
+  "shareErrorsNothingOutstanding": "Nothing is outstanding.",
+  "shareErrorsSendFailed": "WhatsApp did not accept the message. Try again.",
+  "shareErrorsOutside24hWindow": "This customer has not messaged in 24 hours, so WhatsApp needs an approved template. Add its approved name under Message templates.",
+  "shareErrorsBillVoid": "This bill was cancelled.",
+  "shareErrorsInvoiceCancelled": "This invoice was cancelled.",
+  "shareErrorsUnknownTemplate": "The message template was archived. Restore it under Message templates.",
   "stockTitle": "Stock summary",
   "stockSubtitle": "Quantity and value of every item. Valued by {method}.",
   "@stockSubtitle": {
@@ -3541,6 +3662,7 @@
   "posCounterErrorsSalesmanRequired": "Choose the salesman for every line.",
   "posCounterErrorsUnknownSalesman": "That salesman is not on the staff list.",
   "posCounterErrorsHeldBillGone": "That held bill was already picked up.",
+  "posCounterAutoSendBill": "Send the bill on WhatsApp by itself when the customer gives a mobile",
   "bankingAccountsTitle": "Banks",
   "bankingAccountsSubtitle": "Match your bank statements with the books.",
   "bankingAccountsBookBalance": "As per books",

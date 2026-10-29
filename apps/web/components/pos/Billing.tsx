@@ -8,6 +8,7 @@ import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees } from "@/lib/format";
 import { fileUrl } from "@/lib/images";
+import { SendWhatsApp } from "../sharing/SendWhatsApp";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { addToCart, CartTable, Checkout, ItemSearch, POS_NS, type Bill, type CartLine, type PosItem, type PosSettings, type Salesman } from "./Checkout";
 
@@ -146,8 +147,9 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
           <p className="text-xl font-semibold">{t("pos.billing.done", { number: done.number })}</p>
           <p className="num text-3xl font-semibold">{rupees(done.total)}</p>
           {Number(done.change) > 0 ? <p className="text-lg text-success">{t("pos.billing.change")}: <span className="num">{rupees(done.change)}</span></p> : null}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-start justify-center gap-3">
             <a href={`/print/receipt/${done.id}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium hover:bg-surface-2"><Printer className="size-4" aria-hidden />{t("pos.billing.print")}</a>
+            <SendWhatsApp endpoint={`/pos/bills/${done.id}/send`} phone={done.customerPhone} sent={done.autoSent} />
             <Button onClick={() => { setDone(null); setCart([]); setLast(null); }} autoFocus>{t("pos.billing.newBill")}</Button>
           </div>
         </Card>

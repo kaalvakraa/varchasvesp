@@ -647,6 +647,9 @@ class AppLocalizationsOr extends AppLocalizations {
   String get navLabels => 'ବାରକୋଡ ଲେବେଲ';
 
   @override
+  String get navMessageLog => 'ହ୍ୱାଟସଆପ ଲଗ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'ନମସ୍କାର, $name';
   }
@@ -4156,6 +4159,209 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get labelsPrintLabels => 'ଲେବେଲ ଛାପନ୍ତୁ';
+
+  @override
+  String get shareSendWhatsApp => 'ହ୍ୱାଟସଆପରେ ପଠାନ୍ତୁ';
+
+  @override
+  String get shareSend => 'ପଠାନ୍ତୁ';
+
+  @override
+  String get shareMobile => 'ମୋବାଇଲ ନମ୍ବର';
+
+  @override
+  String shareSentTo(String to) {
+    return '$to କୁ ହ୍ୱାଟସଆପ ପଠାଗଲା';
+  }
+
+  @override
+  String get shareAgain => 'ପୁଣି ପଠାନ୍ତୁ';
+
+  @override
+  String get shareFailed => 'ପଠାଯାଇନି। ନମ୍ବର ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।';
+
+  @override
+  String get shareAutoFailed => 'ବିଲ ନିଜେ ହ୍ୱାଟସଆପକୁ ଗଲା ନାହିଁ। ପୁଣି ପଠାନ୍ତୁ।';
+
+  @override
+  String get shareRemind => 'ମନେ ପକାନ୍ତୁ';
+
+  @override
+  String get shareRemindAll => 'ସମସ୍ତ ବକେୟାଦାରଙ୍କୁ ମନେ ପକାନ୍ତୁ';
+
+  @override
+  String get shareRemindAllConfirm =>
+      'ବକେୟା ବିଲ ଥିବା ପ୍ରତ୍ୟେକ ଗ୍ରାହକଙ୍କୁ ହ୍ୱାଟସଆପରେ ଦେୟ ସ୍ମାରକ ପଠାଇବେ?';
+
+  @override
+  String get shareReminded => 'ସ୍ମାରକ ପଠାଗଲା';
+
+  @override
+  String shareRemindedAll(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ସ୍ମାରକ ପଠାଗଲା',
+      zero: 'କୌଣସି ସ୍ମାରକ ପଠାଯାଇନି',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareNoPhone(String names) {
+    return 'ମୋବାଇଲ ନମ୍ବର ନାହିଁ, ଫୋନ କରନ୍ତୁ: $names';
+  }
+
+  @override
+  String get shareLogTitle => 'ହ୍ୱାଟସଆପ ଲଗ';
+
+  @override
+  String get shareLogSubtitle =>
+      'ଗ୍ରାହକଙ୍କୁ ପଠାଯାଇଥିବା ସମସ୍ତ ବିଲ, ଇନଭଏସ, ସ୍ମାରକ ଓ ବାର୍ତ୍ତା, ନୂଆ ଆଗରେ।';
+
+  @override
+  String get shareFilterAll => 'ସବୁ';
+
+  @override
+  String get shareFilterSent => 'ପଠାଯାଇଛି';
+
+  @override
+  String get shareFilterFailed => 'ବିଫଳ';
+
+  @override
+  String get shareThisMonth => 'ଗଣନା ଏହି ମାସର';
+
+  @override
+  String get shareWhen => 'କେବେ';
+
+  @override
+  String get shareToCol => 'କାହାକୁ';
+
+  @override
+  String get shareKind => 'ପ୍ରକାର';
+
+  @override
+  String get shareMessage => 'ବାର୍ତ୍ତା';
+
+  @override
+  String get shareStatus => 'ସ୍ଥିତି';
+
+  @override
+  String shareBy(String name) {
+    return '$name ପଠାଇଲେ';
+  }
+
+  @override
+  String get shareNone =>
+      'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବାର୍ତ୍ତା ନାହିଁ। ହ୍ୱାଟସଆପରେ ପଠାଯାଇଥିବା ବିଲ, ଇନଭଏସ ଓ ସ୍ମାରକ ଏଠାରେ ଦେଖାଯିବ।';
+
+  @override
+  String get shareKindsBillShare => 'କାଉଣ୍ଟର ବିଲ';
+
+  @override
+  String get shareKindsInvoiceShare => 'ଇନଭଏସ';
+
+  @override
+  String get shareKindsPaymentReminderLink => 'ଦେୟ ସ୍ମାରକ';
+
+  @override
+  String get shareKindsPaymentReminder => 'ଦେୟ ସ୍ମାରକ';
+
+  @override
+  String get shareKindsOrderConfirmation => 'ଅର୍ଡର ନିଶ୍ଚିତକରଣ';
+
+  @override
+  String get shareKindsFollowUp => 'ଫଲୋ-ଅପ';
+
+  @override
+  String get shareExpiredTitle => 'ଏହି ଲିଙ୍କ ଆଉ ସକ୍ରିୟ ନାହିଁ';
+
+  @override
+  String get shareExpired =>
+      'ଲିଙ୍କର ଅବଧି ସରିଯାଇଛି। ଦୋକାନକୁ ପୁଣି ପଠାଇବାକୁ କୁହନ୍ତୁ।';
+
+  @override
+  String get shareStatement => 'ହିସାବ ବିବରଣୀ';
+
+  @override
+  String shareStatementFor(String name) {
+    return '$nameଙ୍କ ହିସାବ ବିବରଣୀ';
+  }
+
+  @override
+  String shareAsOf(String date) {
+    return '$date ସୁଦ୍ଧା';
+  }
+
+  @override
+  String get shareBalance => 'ବକେୟା ରାଶି';
+
+  @override
+  String shareOverdue(String amount) {
+    return '₹$amount ଅବଧି ପାର';
+  }
+
+  @override
+  String get shareBill => 'ବିଲ';
+
+  @override
+  String get shareDate => 'ତାରିଖ';
+
+  @override
+  String get shareDue => 'ଦେୟ ତାରିଖ';
+
+  @override
+  String get shareLate => 'ବିଳମ୍ବ';
+
+  @override
+  String get shareAmount => 'ରାଶି';
+
+  @override
+  String shareDays(num n) {
+    return '$n ଦିନ';
+  }
+
+  @override
+  String get shareNotDue => 'ଏଯାଏଁ ଦେୟ ନୁହେଁ';
+
+  @override
+  String get shareNothingOpen => 'କିଛି ବକେୟା ନାହିଁ। ଧନ୍ୟବାଦ।';
+
+  @override
+  String shareAdvance(String amount) {
+    return 'ବାଦ, ଅଗ୍ରିମ ଦିଆଯାଇଛି: ₹$amount';
+  }
+
+  @override
+  String get sharePayTo => 'ଏଠାରେ ଦେୟ ଦିଅନ୍ତୁ';
+
+  @override
+  String get shareStatementNote =>
+      'ଆପଣ ପୂର୍ବରୁ ଦେୟ ଦେଇସାରିଥିଲେ ଏହି ବିବରଣୀକୁ ଅଣଦେଖା କରନ୍ତୁ କିମ୍ବା ଦେୟର ବିବରଣୀ ଆମକୁ ପଠାନ୍ତୁ।';
+
+  @override
+  String get shareErrorsInvalidPhone => '10 ଅଙ୍କର ମୋବାଇଲ ନମ୍ବର ଦିଅନ୍ତୁ।';
+
+  @override
+  String get shareErrorsNothingOutstanding => 'କିଛି ବକେୟା ନାହିଁ।';
+
+  @override
+  String get shareErrorsSendFailed =>
+      'ହ୍ୱାଟସଆପ ବାର୍ତ୍ତା ଗ୍ରହଣ କଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।';
+
+  @override
+  String get shareErrorsOutside24hWindow =>
+      'ଏହି ଗ୍ରାହକ 24 ଘଣ୍ଟାରେ ବାର୍ତ୍ତା ପଠାଇନାହାନ୍ତି, ତେଣୁ ଅନୁମୋଦିତ ଟେମ୍ପଲେଟ ଦରକାର। ବାର୍ତ୍ତା ଟେମ୍ପଲେଟରେ ଏହାର ଅନୁମୋଦିତ ନାମ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get shareErrorsBillVoid => 'ଏହି ବିଲ ବାତିଲ ହୋଇଛି।';
+
+  @override
+  String get shareErrorsInvoiceCancelled => 'ଏହି ଇନଭଏସ ବାତିଲ ହୋଇଛି।';
+
+  @override
+  String get shareErrorsUnknownTemplate =>
+      'ବାର୍ତ୍ତା ଟେମ୍ପଲେଟ ଆର୍କାଇଭ ହୋଇଛି। ବାର୍ତ୍ତା ଟେମ୍ପଲେଟରେ ଏହାକୁ ଫେରାଇ ଆଣନ୍ତୁ।';
 
   @override
   String get stockTitle => 'ଷ୍ଟକ୍ ସାରାଂଶ';
@@ -8007,6 +8213,10 @@ class AppLocalizationsOr extends AppLocalizations {
   @override
   String get posCounterErrorsHeldBillGone =>
       'ସେହି ରଖାଯାଇଥିବା ବିଲ ପୂର୍ବରୁ ନିଆଯାଇଛି।';
+
+  @override
+  String get posCounterAutoSendBill =>
+      'ଗ୍ରାହକ ମୋବାଇଲ ଦେଲେ ବିଲ ନିଜେ ନିଜେ ହ୍ୱାଟସଆପରେ ପଠାନ୍ତୁ';
 
   @override
   String get bankingAccountsTitle => 'ବ୍ୟାଙ୍କ';

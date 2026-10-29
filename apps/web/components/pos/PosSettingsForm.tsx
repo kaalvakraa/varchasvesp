@@ -34,6 +34,7 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
           loyaltyEnabled: loyalty, ...(loyalty ? { loyaltyPointsPer100: Number(s("loyaltyPointsPer100") || 1), loyaltyPointValue: s("loyaltyPointValue") || "1", loyaltyMaxRedeemPct: s("loyaltyMaxRedeemPct") || "20", referralPoints: Number(s("referralPoints") || 0) } : {}),
           receiptFooter: s("receiptFooter") || null,
           allowRateChange: f.get("allowRateChange") === "on", requireSalesman: f.get("requireSalesman") === "on",
+          autoSendBill: f.get("autoSendBill") === "on",
           maxLineDiscountPct: s("maxLineDiscountPct") || null, maxBillDiscountPct: s("maxBillDiscountPct") || null,
         },
       });
@@ -65,6 +66,7 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
           <span className="text-sm font-medium">{t("pos.counter.controls")}</span>
           {check("allowRateChange", t("pos.counter.allowRateChange"), settings.allowRateChange ?? false)}
           {check("requireSalesman", t("pos.counter.requireSalesman"), settings.requireSalesman ?? false)}
+          {check("autoSendBill", t("pos.counter.autoSendBill"), settings.autoSendBill ?? false)}
         </div>
         <Field label={t("pos.counter.maxLineDiscount")} htmlFor="ps-mld" hint={t("pos.counter.limitHint")}><Input id="ps-mld" name="maxLineDiscountPct" defaultValue={settings.maxLineDiscountPct === null || settings.maxLineDiscountPct === undefined ? "" : Number(settings.maxLineDiscountPct)} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
         <Field label={t("pos.counter.maxBillDiscount")} htmlFor="ps-mbd" hint={t("pos.counter.limitHint")}><Input id="ps-mbd" name="maxBillDiscountPct" defaultValue={settings.maxBillDiscountPct === null || settings.maxBillDiscountPct === undefined ? "" : Number(settings.maxBillDiscountPct)} inputMode="decimal" className="num" disabled={!canEdit} /></Field>

@@ -7,9 +7,10 @@ import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { CreditNoteForm } from "@/components/sales/CreditNoteForm";
 import { EinvoicePanel, type EinvoiceState } from "@/components/sales/EinvoicePanel";
 import { InvoiceWarnings } from "@/components/sales/InvoiceWarnings";
+import { SendWhatsApp } from "@/components/sharing/SendWhatsApp";
 import { serverApi, type Me } from "@/lib/server-api";
 
-type Invoice = Doc & EinvoiceState & { voucherId: string | null; dueOn: string | null; placeOfSupply: string; lines: (Doc["lines"][number] & { kind: string })[] };
+type Invoice = Doc & EinvoiceState & { voucherId: string | null; dueOn: string | null; customerPhone: string | null; placeOfSupply: string; lines: (Doc["lines"][number] & { kind: string })[] };
 
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ w?: string }> }) {
   const { id } = await params;
@@ -29,6 +30,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         <Link href={`/print/invoice/${inv.id}`} target="_blank" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-2">
           <Printer className="size-4" aria-hidden />{t("sales.invoices.print")}
         </Link>
+        {posted && me.permissions.includes("sales.create") ? <SendWhatsApp endpoint={`/sales-invoices/${inv.id}/send`} phone={inv.customerPhone} /> : null}
         {inv.voucherId ? <Link href={`/accounts/vouchers/${inv.voucherId}`} className="text-sm text-primary hover:underline">{t("nav.vouchers")} →</Link> : null}
       </div>
       <EinvoicePanel invoice={inv} canSubmit={me.permissions.includes("gst.submit")} canCancel={me.permissions.includes("gst.cancel")} hasGoods={inv.lines.some((l) => l.kind === "goods")} />

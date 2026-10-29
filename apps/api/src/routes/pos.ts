@@ -9,6 +9,8 @@ import {
   counterSalesmen, customerHistory, holdBill, listHeld, resumeHeld,
 } from "../services/pos.js";
 import { resolveCompany } from "../services/accounting.js";
+import { autoSendsBill, sendBill } from "../services/sharing.js";
+import { env } from "../env.js";
 import { listSchemes, resolvedSchemes, saveScheme } from "../services/schemes.js";
 import { SCHEME_KINDS, businessDate } from "@varchasv/domain";
 
@@ -18,6 +20,7 @@ const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), 
 const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100)]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
+const SendTo = z.object({ phone: Phone.optional() });
 export const Payment = z.object({ mode: z.enum(["cash", "upi", "card", "credit"]), amount: Money, reference: z.string().trim().max(40).optional() });
 export const BillFields = z.object({
   billDiscount: Money.optional(), redeemPoints: z.number().int().min(0).optional(),
@@ -67,6 +70,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
       loyaltyEnabled: z.boolean().optional(), loyaltyPointsPer100: z.number().int().min(0).max(100).optional(), loyaltyPointValue: Money.optional(),
       loyaltyMaxRedeemPct: Pct.optional(), referralPoints: z.number().int().min(0).max(100000).optional(), receiptFooter: z.string().max(300).nullable().optional(),
       allowRateChange: z.boolean().optional(), maxLineDiscountPct: Pct.nullable().optional(), maxBillDiscountPct: Pct.nullable().optional(), requireSalesman: z.boolean().optional(),
+      autoSendBill: z.boolean().optional(),
     }).parse(req.body);
     return run(req, (tx, a) => savePosSettings(tx, a, body));
   });
@@ -114,7 +118,16 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
     // Only someone who may approve sales can let a rate change or an over-limit discount through.
     const canOverride = requireTenant(req).permissions.has("sales.approve");
     const r = await run(req, (tx, a) => createBill(tx, a, { ...body, canOverride }));
-    return reply.code(201).send({ ...r.bill, warnings: r.warnings });
+    // The bill is saved whatever happens here: a failed send shows in the message log and can be retried.
+    let autoSent: string | null = null;
+    if (!r.replayed) {
+      autoSent = await run(req, async (tx, a) => ((await autoSendsBill(tx, r.bill.id)) ? (await sendBill(tx, a, r.bill.id, env.WEB_ORIGIN)).status : null)).catch(() => "failed");
+    }
+    return reply.code(201).send({ ...r.bill, warnings: r.warnings, autoSent });
+  });
+  app.post("/pos/bills/:id/send", { preHandler: can("sales.create") }, async (req, reply) => {
+    const { phone } = SendTo.parse(req.body ?? {});
+    return reply.code(201).send(await run(req, (tx, a) => sendBill(tx, a, IdParam.parse(req.params).id, env.WEB_ORIGIN, phone)));
   });
   app.post("/pos/bills/:id/void", { preHandler: can("sales.cancel") }, async (req) => {
     const { reason } = z.object({ reason: z.string().trim().min(3).max(300) }).parse(req.body);

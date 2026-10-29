@@ -647,6 +647,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navLabels => 'Barcode labels';
 
   @override
+  String get navMessageLog => 'WhatsApp log';
+
+  @override
   String dashboardGreeting(String name) {
     return 'Namaste, $name';
   }
@@ -4172,6 +4175,217 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelsPrintLabels => 'Print labels';
+
+  @override
+  String get shareSendWhatsApp => 'Send on WhatsApp';
+
+  @override
+  String get shareSend => 'Send';
+
+  @override
+  String get shareMobile => 'Mobile number';
+
+  @override
+  String shareSentTo(String to) {
+    return 'Sent on WhatsApp to $to';
+  }
+
+  @override
+  String get shareAgain => 'Send again';
+
+  @override
+  String get shareFailed => 'Not sent. Check the number and try again.';
+
+  @override
+  String get shareAutoFailed =>
+      'The bill could not go on WhatsApp by itself. Send it again.';
+
+  @override
+  String get shareRemind => 'Remind';
+
+  @override
+  String get shareRemindAll => 'Remind everyone overdue';
+
+  @override
+  String get shareRemindAllConfirm =>
+      'Send a payment reminder on WhatsApp to every customer with overdue bills?';
+
+  @override
+  String get shareReminded => 'Reminder sent';
+
+  @override
+  String shareRemindedAll(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n reminders sent',
+      one: '$n reminder sent',
+      zero: 'No reminders sent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareNoPhone(String names) {
+    return 'No mobile number, call them: $names';
+  }
+
+  @override
+  String get shareLogTitle => 'WhatsApp log';
+
+  @override
+  String get shareLogSubtitle =>
+      'Every bill, invoice, reminder and message sent to customers, newest first.';
+
+  @override
+  String get shareFilterAll => 'All';
+
+  @override
+  String get shareFilterSent => 'Sent';
+
+  @override
+  String get shareFilterFailed => 'Failed';
+
+  @override
+  String get shareThisMonth => 'Counts are for this month';
+
+  @override
+  String get shareWhen => 'When';
+
+  @override
+  String get shareToCol => 'To';
+
+  @override
+  String get shareKind => 'Type';
+
+  @override
+  String get shareMessage => 'Message';
+
+  @override
+  String get shareStatus => 'Status';
+
+  @override
+  String shareBy(String name) {
+    return 'by $name';
+  }
+
+  @override
+  String get shareNone =>
+      'No messages yet. Bills, invoices and reminders you send on WhatsApp will show here.';
+
+  @override
+  String get shareKindsBillShare => 'Counter bill';
+
+  @override
+  String get shareKindsInvoiceShare => 'Invoice';
+
+  @override
+  String get shareKindsPaymentReminderLink => 'Payment reminder';
+
+  @override
+  String get shareKindsPaymentReminder => 'Payment reminder';
+
+  @override
+  String get shareKindsOrderConfirmation => 'Order confirmation';
+
+  @override
+  String get shareKindsFollowUp => 'Follow-up';
+
+  @override
+  String get shareExpiredTitle => 'This link is no longer active';
+
+  @override
+  String get shareExpired =>
+      'The link has expired. Ask the shop to send it again.';
+
+  @override
+  String get shareStatement => 'Statement';
+
+  @override
+  String shareStatementFor(String name) {
+    return 'Statement for $name';
+  }
+
+  @override
+  String shareAsOf(String date) {
+    return 'As on $date';
+  }
+
+  @override
+  String get shareBalance => 'Balance due';
+
+  @override
+  String shareOverdue(String amount) {
+    return '₹$amount overdue';
+  }
+
+  @override
+  String get shareBill => 'Bill';
+
+  @override
+  String get shareDate => 'Date';
+
+  @override
+  String get shareDue => 'Due on';
+
+  @override
+  String get shareLate => 'Late by';
+
+  @override
+  String get shareAmount => 'Amount';
+
+  @override
+  String shareDays(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '$n day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareNotDue => 'Not due';
+
+  @override
+  String get shareNothingOpen => 'Nothing is due. Thank you.';
+
+  @override
+  String shareAdvance(String amount) {
+    return 'Less advance paid: ₹$amount';
+  }
+
+  @override
+  String get sharePayTo => 'Pay to';
+
+  @override
+  String get shareStatementNote =>
+      'If you have already paid, please ignore this statement or share the payment details with us.';
+
+  @override
+  String get shareErrorsInvalidPhone => 'Enter a 10-digit mobile number.';
+
+  @override
+  String get shareErrorsNothingOutstanding => 'Nothing is outstanding.';
+
+  @override
+  String get shareErrorsSendFailed =>
+      'WhatsApp did not accept the message. Try again.';
+
+  @override
+  String get shareErrorsOutside24hWindow =>
+      'This customer has not messaged in 24 hours, so WhatsApp needs an approved template. Add its approved name under Message templates.';
+
+  @override
+  String get shareErrorsBillVoid => 'This bill was cancelled.';
+
+  @override
+  String get shareErrorsInvoiceCancelled => 'This invoice was cancelled.';
+
+  @override
+  String get shareErrorsUnknownTemplate =>
+      'The message template was archived. Restore it under Message templates.';
 
   @override
   String get stockTitle => 'Stock summary';
@@ -8063,6 +8277,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get posCounterErrorsHeldBillGone =>
       'That held bill was already picked up.';
+
+  @override
+  String get posCounterAutoSendBill =>
+      'Send the bill on WhatsApp by itself when the customer gives a mobile';
 
   @override
   String get bankingAccountsTitle => 'Banks';

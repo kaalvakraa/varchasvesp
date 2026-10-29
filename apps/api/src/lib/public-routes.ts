@@ -18,4 +18,6 @@ export const PUBLIC_ROUTES = new Set([
   // A shared catalogue: read-only, by an unguessable token that expires (services/catalogue.ts).
   "GET /public/catalogue/:token",
   "GET /public/catalogue/:token/files/:fileId",
+  // A bill, invoice or statement sent on WhatsApp: read-only, by an unguessable token that expires (services/sharing.ts).
+  "GET /public/documents/:token",
 ]);

@@ -178,13 +178,18 @@ export async function listActivities(tx: Tx, q: { leadId?: string | undefined; a
 
 const DEFAULT_TEMPLATES = [
   { name: "payment_reminder", body: "Dear {{1}}, ₹{{2}} is outstanding on your account with {{3}}. Please arrange payment at the earliest. Thank you." },
-  { name: "order_confirmation", body: "Dear {{1}}, thank you for your order {{2}}. We will deliver it by {{3}}. — {{4}}" },
+  { name: "order_confirmation", body: "Dear {{1}}, thank you for your order {{2}}. We will deliver it by {{3}}. {{4}}" },
   { name: "follow_up", body: "Hello {{1}}, thank you for your interest in {{2}}. May we call you to discuss your requirement?" },
+  { name: "bill_share", body: "Dear {{1}}, thank you for shopping at {{2}}. Your bill {{3}} for ₹{{4}} is here: {{5}}" },
+  { name: "invoice_share", body: "Dear {{1}}, invoice {{2}} dated {{3}} for ₹{{4}} from {{5}}. View or download it here: {{6}}" },
+  { name: "payment_reminder_link", body: "Dear {{1}}, ₹{{2}} is outstanding on your account with {{3}}, of which ₹{{4}} is overdue. Thank you. Your statement: {{5}}" },
 ];
 
+/** Adds any default template the business does not have yet (one it edited is left as it is). */
 async function ensureTemplates(tx: Tx, tenantId: string, companyId: string) {
-  const [any] = await tx.select({ id: tables.messageTemplates.id }).from(tables.messageTemplates).where(eq(tables.messageTemplates.companyId, companyId)).limit(1);
-  if (!any) await tx.insert(tables.messageTemplates).values(DEFAULT_TEMPLATES.map((t) => ({ tenantId, companyId, ...t }))).onConflictDoNothing();
+  const have = new Set((await tx.select({ name: tables.messageTemplates.name }).from(tables.messageTemplates).where(eq(tables.messageTemplates.companyId, companyId))).map((r) => r.name));
+  const missing = DEFAULT_TEMPLATES.filter((t) => !have.has(t.name));
+  if (missing.length) await tx.insert(tables.messageTemplates).values(missing.map((t) => ({ tenantId, companyId, ...t }))).onConflictDoNothing();
 }
 
 export async function listTemplates(tx: Tx) {

@@ -36,7 +36,7 @@ export async function posSettings(tx: Tx, companyId: string) {
   return s ?? {
     companyId, pricesIncludeTax: true, loyaltyEnabled: false,
     loyaltyPointsPer100: 1, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", referralPoints: 0, receiptFooter: null,
-    allowRateChange: true, maxLineDiscountPct: null as string | null, maxBillDiscountPct: null as string | null, requireSalesman: false,
+    allowRateChange: true, maxLineDiscountPct: null as string | null, maxBillDiscountPct: null as string | null, requireSalesman: false, autoSendBill: false,
   };
 }
 

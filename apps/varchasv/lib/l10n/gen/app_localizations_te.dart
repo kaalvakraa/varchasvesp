@@ -647,6 +647,9 @@ class AppLocalizationsTe extends AppLocalizations {
   String get navLabels => 'బార్‌కోడ్ లేబుల్స్';
 
   @override
+  String get navMessageLog => 'వాట్సాప్ లాగ్';
+
+  @override
   String dashboardGreeting(String name) {
     return 'నమస్తే, $name';
   }
@@ -4163,6 +4166,210 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get labelsPrintLabels => 'లేబుల్స్ ముద్రించండి';
+
+  @override
+  String get shareSendWhatsApp => 'వాట్సాప్‌లో పంపండి';
+
+  @override
+  String get shareSend => 'పంపండి';
+
+  @override
+  String get shareMobile => 'మొబైల్ నంబర్';
+
+  @override
+  String shareSentTo(String to) {
+    return '$to కు వాట్సాప్ పంపబడింది';
+  }
+
+  @override
+  String get shareAgain => 'మళ్లీ పంపండి';
+
+  @override
+  String get shareFailed => 'పంపలేదు. నంబర్ చూసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get shareAutoFailed =>
+      'బిల్లు ఆటోమేటిక్‌గా వాట్సాప్‌కు వెళ్లలేదు. మళ్లీ పంపండి.';
+
+  @override
+  String get shareRemind => 'గుర్తు చేయండి';
+
+  @override
+  String get shareRemindAll => 'బకాయిదారులందరికీ గుర్తు చేయండి';
+
+  @override
+  String get shareRemindAllConfirm =>
+      'బకాయి బిల్లులున్న ప్రతి కస్టమర్‌కు వాట్సాప్‌లో చెల్లింపు రిమైండర్ పంపాలా?';
+
+  @override
+  String get shareReminded => 'రిమైండర్ పంపబడింది';
+
+  @override
+  String shareRemindedAll(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n రిమైండర్లు పంపబడ్డాయి',
+      zero: 'రిమైండర్లు ఏవీ పంపలేదు',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareNoPhone(String names) {
+    return 'మొబైల్ నంబర్ లేదు, ఫోన్ చేయండి: $names';
+  }
+
+  @override
+  String get shareLogTitle => 'వాట్సాప్ లాగ్';
+
+  @override
+  String get shareLogSubtitle =>
+      'కస్టమర్లకు పంపిన అన్ని బిల్లులు, ఇన్వాయిస్‌లు, రిమైండర్లు, సందేశాలు, కొత్తవి ముందు.';
+
+  @override
+  String get shareFilterAll => 'అన్నీ';
+
+  @override
+  String get shareFilterSent => 'పంపినవి';
+
+  @override
+  String get shareFilterFailed => 'విఫలం';
+
+  @override
+  String get shareThisMonth => 'లెక్క ఈ నెలకు';
+
+  @override
+  String get shareWhen => 'ఎప్పుడు';
+
+  @override
+  String get shareToCol => 'ఎవరికి';
+
+  @override
+  String get shareKind => 'రకం';
+
+  @override
+  String get shareMessage => 'సందేశం';
+
+  @override
+  String get shareStatus => 'స్థితి';
+
+  @override
+  String shareBy(String name) {
+    return 'పంపినవారు $name';
+  }
+
+  @override
+  String get shareNone =>
+      'ఇంకా సందేశాలు లేవు. వాట్సాప్‌లో పంపే బిల్లులు, ఇన్వాయిస్‌లు, రిమైండర్లు ఇక్కడ కనిపిస్తాయి.';
+
+  @override
+  String get shareKindsBillShare => 'కౌంటర్ బిల్లు';
+
+  @override
+  String get shareKindsInvoiceShare => 'ఇన్వాయిస్';
+
+  @override
+  String get shareKindsPaymentReminderLink => 'చెల్లింపు రిమైండర్';
+
+  @override
+  String get shareKindsPaymentReminder => 'చెల్లింపు రిమైండర్';
+
+  @override
+  String get shareKindsOrderConfirmation => 'ఆర్డర్ నిర్ధారణ';
+
+  @override
+  String get shareKindsFollowUp => 'ఫాలో-అప్';
+
+  @override
+  String get shareExpiredTitle => 'ఈ లింక్ ఇప్పుడు పనిచేయదు';
+
+  @override
+  String get shareExpired =>
+      'లింక్ గడువు ముగిసింది. షాప్‌ని మళ్లీ పంపమని అడగండి.';
+
+  @override
+  String get shareStatement => 'ఖాతా స్టేట్‌మెంట్';
+
+  @override
+  String shareStatementFor(String name) {
+    return '$name ఖాతా స్టేట్‌మెంట్';
+  }
+
+  @override
+  String shareAsOf(String date) {
+    return '$date నాటికి';
+  }
+
+  @override
+  String get shareBalance => 'చెల్లించాల్సినది';
+
+  @override
+  String shareOverdue(String amount) {
+    return '₹$amount గడువు దాటింది';
+  }
+
+  @override
+  String get shareBill => 'బిల్లు';
+
+  @override
+  String get shareDate => 'తేదీ';
+
+  @override
+  String get shareDue => 'చెల్లింపు తేదీ';
+
+  @override
+  String get shareLate => 'ఆలస్యం';
+
+  @override
+  String get shareAmount => 'మొత్తం';
+
+  @override
+  String shareDays(num n) {
+    return '$n రోజులు';
+  }
+
+  @override
+  String get shareNotDue => 'ఇంకా గడువు రాలేదు';
+
+  @override
+  String get shareNothingOpen => 'ఏమీ బకాయి లేదు. ధన్యవాదాలు.';
+
+  @override
+  String shareAdvance(String amount) {
+    return 'తీసివేత, అడ్వాన్స్: ₹$amount';
+  }
+
+  @override
+  String get sharePayTo => 'ఇక్కడ చెల్లించండి';
+
+  @override
+  String get shareStatementNote =>
+      'మీరు ఇప్పటికే చెల్లించి ఉంటే ఈ స్టేట్‌మెంట్‌ను పట్టించుకోకండి లేదా చెల్లింపు వివరాలు మాకు పంపండి.';
+
+  @override
+  String get shareErrorsInvalidPhone => '10 అంకెల మొబైల్ నంబర్ ఇవ్వండి.';
+
+  @override
+  String get shareErrorsNothingOutstanding => 'బకాయి ఏమీ లేదు.';
+
+  @override
+  String get shareErrorsSendFailed =>
+      'వాట్సాప్ సందేశాన్ని స్వీకరించలేదు. మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get shareErrorsOutside24hWindow =>
+      'ఈ కస్టమర్ 24 గంటల్లో సందేశం పంపలేదు, కాబట్టి ఆమోదించిన టెంప్లేట్ కావాలి. సందేశ టెంప్లేట్లలో దాని ఆమోదిత పేరు ఇవ్వండి.';
+
+  @override
+  String get shareErrorsBillVoid => 'ఈ బిల్లు రద్దయింది.';
+
+  @override
+  String get shareErrorsInvoiceCancelled => 'ఈ ఇన్వాయిస్ రద్దయింది.';
+
+  @override
+  String get shareErrorsUnknownTemplate =>
+      'సందేశ టెంప్లేట్ ఆర్కైవ్ అయింది. సందేశ టెంప్లేట్లలో దాన్ని తిరిగి తెండి.';
 
   @override
   String get stockTitle => 'స్టాక్ సారాంశం';
@@ -8030,6 +8237,10 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get posCounterErrorsHeldBillGone =>
       'ఆ హోల్డ్ బిల్లు ఇప్పటికే తీసుకున్నారు.';
+
+  @override
+  String get posCounterAutoSendBill =>
+      'కస్టమర్ మొబైల్ ఇస్తే బిల్లును ఆటోమేటిక్‌గా వాట్సాప్‌లో పంపండి';
 
   @override
   String get bankingAccountsTitle => 'బ్యాంకులు';
