@@ -700,6 +700,18 @@ abstract class AppLocalizations {
   /// **'{type} voucher'**
   String shellNewVoucher(String type);
 
+  /// No description provided for @shellFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold the menu'**
+  String get shellFold;
+
+  /// No description provided for @shellUnfold.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu'**
+  String get shellUnfold;
+
   /// No description provided for @accountTitle.
   ///
   /// In en, this message translates to:
@@ -1366,6 +1378,102 @@ abstract class AppLocalizations {
   /// **'Stock counts'**
   String get navStockCounts;
 
+  /// No description provided for @navWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get navWorkspace;
+
+  /// No description provided for @navSalesPos.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales and counter'**
+  String get navSalesPos;
+
+  /// No description provided for @navPromotions.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers and pricing'**
+  String get navPromotions;
+
+  /// No description provided for @navFinance.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts and banking'**
+  String get navFinance;
+
+  /// No description provided for @navOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses, projects and assets'**
+  String get navOperations;
+
+  /// No description provided for @navMasters.
+  ///
+  /// In en, this message translates to:
+  /// **'Masters'**
+  String get navMasters;
+
+  /// No description provided for @navReportsHub.
+  ///
+  /// In en, this message translates to:
+  /// **'All reports'**
+  String get navReportsHub;
+
+  /// No description provided for @navMastersHub.
+  ///
+  /// In en, this message translates to:
+  /// **'All masters'**
+  String get navMastersHub;
+
+  /// No description provided for @navSizesColours.
+  ///
+  /// In en, this message translates to:
+  /// **'Sizes and colours'**
+  String get navSizesColours;
+
+  /// No description provided for @navBandWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get navBandWorkspace;
+
+  /// No description provided for @navBandCommerce.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling'**
+  String get navBandCommerce;
+
+  /// No description provided for @navBandSupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Buying and stock'**
+  String get navBandSupply;
+
+  /// No description provided for @navBandProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Making and running'**
+  String get navBandProduction;
+
+  /// No description provided for @navBandMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money and people'**
+  String get navBandMoney;
+
+  /// No description provided for @navBandInsight.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get navBandInsight;
+
+  /// No description provided for @navBandAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Set-up'**
+  String get navBandAdmin;
+
   /// No description provided for @dashboardGreeting.
   ///
   /// In en, this message translates to:
@@ -1581,6 +1689,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask the assistant'**
   String get dashboardKAsk;
+
+  /// No description provided for @dashboardKYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday {amount}'**
+  String dashboardKYesterday(String amount);
 
   /// No description provided for @dashboardPosition.
   ///
@@ -5806,6 +5920,12 @@ abstract class AppLocalizations {
   /// **'Include fabric and trims'**
   String get ownerReportsWithMaterials;
 
+  /// No description provided for @ownerReportsAvgBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Average bill'**
+  String get ownerReportsAvgBill;
+
   /// No description provided for @fyTitle.
   ///
   /// In en, this message translates to:
@@ -6801,6 +6921,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a code for the colour.'**
   String get stylesErrorsColorCodeRequired;
+
+  /// No description provided for @stylesSummaryTaxonomy.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get stylesSummaryTaxonomy;
+
+  /// No description provided for @stylesSummaryCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Design no.'**
+  String get stylesSummaryCode;
+
+  /// No description provided for @stylesSummaryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get stylesSummaryName;
+
+  /// No description provided for @stylesSummaryBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand'**
+  String get stylesSummaryBrand;
+
+  /// No description provided for @stylesSummaryCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get stylesSummaryCategory;
+
+  /// No description provided for @stylesSummarySeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Season'**
+  String get stylesSummarySeason;
+
+  /// No description provided for @stylesSummaryCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get stylesSummaryCollection;
+
+  /// No description provided for @stylesSummarySizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sizes'**
+  String get stylesSummarySizes;
+
+  /// No description provided for @stylesSummaryColours.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get stylesSummaryColours;
+
+  /// No description provided for @stylesSummaryPricing.
+  ///
+  /// In en, this message translates to:
+  /// **'Price and cost'**
+  String get stylesSummaryPricing;
+
+  /// No description provided for @stylesSummaryMarkup.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark-up {pct}%'**
+  String stylesSummaryMarkup(String pct);
+
+  /// No description provided for @stylesSummaryCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase rate'**
+  String get stylesSummaryCost;
+
+  /// No description provided for @stylesSummarySaleRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale rate'**
+  String get stylesSummarySaleRate;
+
+  /// No description provided for @stylesSummaryRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String stylesSummaryRange(String from, String to);
+
+  /// No description provided for @stylesSummaryPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces in stock'**
+  String get stylesSummaryPieces;
+
+  /// No description provided for @stylesSummarySkus.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour and size pieces'**
+  String get stylesSummarySkus;
+
+  /// No description provided for @stylesSummaryValueAtCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock at cost'**
+  String get stylesSummaryValueAtCost;
+
+  /// No description provided for @stylesSummaryMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get stylesSummaryMedia;
+
+  /// No description provided for @stylesSummaryPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} on file'**
+  String stylesSummaryPhotos(String n);
+
+  /// No description provided for @stylesSummaryNoPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos yet.'**
+  String get stylesSummaryNoPhotos;
+
+  /// No description provided for @stylesSummaryManagePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add or change photos'**
+  String get stylesSummaryManagePhotos;
 
   /// No description provided for @catalogueTitle.
   ///
@@ -8266,6 +8512,1500 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get launcherGroupsSettings;
 
+  /// No description provided for @launcherLaunchpad.
+  ///
+  /// In en, this message translates to:
+  /// **'Launchpad'**
+  String get launcherLaunchpad;
+
+  /// No description provided for @launcherPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} pinned'**
+  String launcherPinned(String n);
+
+  /// No description provided for @launcherRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently opened'**
+  String get launcherRecent;
+
+  /// No description provided for @launcherMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s money'**
+  String get launcherMoney;
+
+  /// No description provided for @launcherVsYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% on yesterday'**
+  String launcherVsYesterday(String pct);
+
+  /// No description provided for @launcherCounterBills.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one {{n} counter bill} other {{n} counter bills}}'**
+  String launcherCounterBills(num n);
+
+  /// No description provided for @launcherCashToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash at the counters'**
+  String get launcherCashToday;
+
+  /// No description provided for @launcherUpiToday.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI at the counters'**
+  String get launcherUpiToday;
+
+  /// No description provided for @launcherCardToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Card at the counters'**
+  String get launcherCardToday;
+
+  /// No description provided for @launcherOverdueToCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue to collect'**
+  String get launcherOverdueToCollect;
+
+  /// No description provided for @launcherAllTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get launcherAllTab;
+
+  /// No description provided for @launcherGridView.
+  ///
+  /// In en, this message translates to:
+  /// **'Tiles'**
+  String get launcherGridView;
+
+  /// No description provided for @launcherListView.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get launcherListView;
+
+  /// No description provided for @launcherOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get launcherOpen;
+
+  /// No description provided for @launcherCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} screens and entries you can open'**
+  String launcherCount(String n);
+
+  /// No description provided for @menuHMasters.
+  ///
+  /// In en, this message translates to:
+  /// **'Masters'**
+  String get menuHMasters;
+
+  /// No description provided for @menuHTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get menuHTransaction;
+
+  /// No description provided for @menuHReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get menuHReports;
+
+  /// No description provided for @menuHAccountReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Reports'**
+  String get menuHAccountReports;
+
+  /// No description provided for @menuHPayroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Payroll'**
+  String get menuHPayroll;
+
+  /// No description provided for @menuHUtility.
+  ///
+  /// In en, this message translates to:
+  /// **'Utility'**
+  String get menuHUtility;
+
+  /// No description provided for @menuHChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get menuHChat;
+
+  /// No description provided for @menuHExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get menuHExit;
+
+  /// No description provided for @menuSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get menuSoon;
+
+  /// No description provided for @menuNotBuilt.
+  ///
+  /// In en, this message translates to:
+  /// **'Not built yet; on the build list.'**
+  String get menuNotBuilt;
+
+  /// No description provided for @menuFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get menuFilter;
+
+  /// No description provided for @menuHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get menuHome;
+
+  /// No description provided for @menuOpenScreens.
+  ///
+  /// In en, this message translates to:
+  /// **'Open screens'**
+  String get menuOpenScreens;
+
+  /// No description provided for @menuGAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get menuGAccount;
+
+  /// No description provided for @menuGStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get menuGStock;
+
+  /// No description provided for @menuGParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameters'**
+  String get menuGParameters;
+
+  /// No description provided for @menuGPromotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Promotion Master'**
+  String get menuGPromotion;
+
+  /// No description provided for @menuGSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Transaction'**
+  String get menuGSales;
+
+  /// No description provided for @menuGAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting Transaction'**
+  String get menuGAccounting;
+
+  /// No description provided for @menuGPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Transaction'**
+  String get menuGPurchase;
+
+  /// No description provided for @menuGJobwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobwork Transaction'**
+  String get menuGJobwork;
+
+  /// No description provided for @menuGOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Transaction'**
+  String get menuGOther;
+
+  /// No description provided for @menuGSalesReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Reports'**
+  String get menuGSalesReports;
+
+  /// No description provided for @menuGStockReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Reports'**
+  String get menuGStockReports;
+
+  /// No description provided for @menuGCustomReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Reports and Checks'**
+  String get menuGCustomReports;
+
+  /// No description provided for @menuGAccountReportsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Reports Group'**
+  String get menuGAccountReportsGroup;
+
+  /// No description provided for @menuGFinalReportGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Final Report Group'**
+  String get menuGFinalReportGroup;
+
+  /// No description provided for @menuGMasterGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Master Group'**
+  String get menuGMasterGroup;
+
+  /// No description provided for @menuGPayrollTransactionGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Payroll Transaction Group'**
+  String get menuGPayrollTransactionGroup;
+
+  /// No description provided for @menuGReportGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Group'**
+  String get menuGReportGroup;
+
+  /// No description provided for @menuGUtilityGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Utility Group'**
+  String get menuGUtilityGroup;
+
+  /// No description provided for @menuGBarcodeGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode Group'**
+  String get menuGBarcodeGroup;
+
+  /// No description provided for @menuGExtraUtility.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra Utility'**
+  String get menuGExtraUtility;
+
+  /// No description provided for @menuGUserManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'User Management'**
+  String get menuGUserManagement;
+
+  /// No description provided for @menuGSoftwareUtility.
+  ///
+  /// In en, this message translates to:
+  /// **'Software Utility'**
+  String get menuGSoftwareUtility;
+
+  /// No description provided for @menuGChatGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat and Customers'**
+  String get menuGChatGroup;
+
+  /// No description provided for @menuIAccountMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Master'**
+  String get menuIAccountMaster;
+
+  /// No description provided for @menuIBankMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank Master'**
+  String get menuIBankMaster;
+
+  /// No description provided for @menuIOpeningBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Balance'**
+  String get menuIOpeningBalance;
+
+  /// No description provided for @menuIBalanceSheetGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance Sheet Group'**
+  String get menuIBalanceSheetGroup;
+
+  /// No description provided for @menuIAccountGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Group'**
+  String get menuIAccountGroup;
+
+  /// No description provided for @menuIAccountCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Category'**
+  String get menuIAccountCategory;
+
+  /// No description provided for @menuIRegionMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Region Master'**
+  String get menuIRegionMaster;
+
+  /// No description provided for @menuICustomerSubCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer Sub Category'**
+  String get menuICustomerSubCategory;
+
+  /// No description provided for @menuIRemarksMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Remarks Master'**
+  String get menuIRemarksMaster;
+
+  /// No description provided for @menuICompanyMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Company Master'**
+  String get menuICompanyMaster;
+
+  /// No description provided for @menuICountryMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Country Master'**
+  String get menuICountryMaster;
+
+  /// No description provided for @menuIDepartmentMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Department Master'**
+  String get menuIDepartmentMaster;
+
+  /// No description provided for @menuIManufactureCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Manufacture Company'**
+  String get menuIManufactureCompany;
+
+  /// No description provided for @menuIBrandMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand Master'**
+  String get menuIBrandMaster;
+
+  /// No description provided for @menuIProductMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Product Master'**
+  String get menuIProductMaster;
+
+  /// No description provided for @menuIStyleMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Style Master'**
+  String get menuIStyleMaster;
+
+  /// No description provided for @menuIItemGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Item Group'**
+  String get menuIItemGroup;
+
+  /// No description provided for @menuIItemMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Item Master'**
+  String get menuIItemMaster;
+
+  /// No description provided for @menuIDesignMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Design Master'**
+  String get menuIDesignMaster;
+
+  /// No description provided for @menuIColorMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Color Master'**
+  String get menuIColorMaster;
+
+  /// No description provided for @menuISizeGroupMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Size Group Master'**
+  String get menuISizeGroupMaster;
+
+  /// No description provided for @menuISizeMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Size Master'**
+  String get menuISizeMaster;
+
+  /// No description provided for @menuIFabric.
+  ///
+  /// In en, this message translates to:
+  /// **'Fabric'**
+  String get menuIFabric;
+
+  /// No description provided for @menuISleeves.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeves'**
+  String get menuISleeves;
+
+  /// No description provided for @menuINeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get menuINeck;
+
+  /// No description provided for @menuIFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit'**
+  String get menuIFit;
+
+  /// No description provided for @menuISeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Season'**
+  String get menuISeason;
+
+  /// No description provided for @menuIStyleAttr.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get menuIStyleAttr;
+
+  /// No description provided for @menuIGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get menuIGender;
+
+  /// No description provided for @menuITypeMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Type Master'**
+  String get menuITypeMaster;
+
+  /// No description provided for @menuISubCategory9.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub Category 9'**
+  String get menuISubCategory9;
+
+  /// No description provided for @menuISubCategory10.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub Category 10'**
+  String get menuISubCategory10;
+
+  /// No description provided for @menuIMaterialMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Material Master'**
+  String get menuIMaterialMaster;
+
+  /// No description provided for @menuIFixedBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed Barcode'**
+  String get menuIFixedBarcode;
+
+  /// No description provided for @menuIMinMaxStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Min Max Stock Define'**
+  String get menuIMinMaxStock;
+
+  /// No description provided for @menuIOpeningStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Stock'**
+  String get menuIOpeningStock;
+
+  /// No description provided for @menuISeasonMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Season Master'**
+  String get menuISeasonMaster;
+
+  /// No description provided for @menuIProcessMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Process Master'**
+  String get menuIProcessMaster;
+
+  /// No description provided for @menuIOrderType.
+  ///
+  /// In en, this message translates to:
+  /// **'Order Type'**
+  String get menuIOrderType;
+
+  /// No description provided for @menuIWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'Godowns and Stores'**
+  String get menuIWarehouses;
+
+  /// No description provided for @menuIDayBookMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'DayBook Master'**
+  String get menuIDayBookMaster;
+
+  /// No description provided for @menuILedgerParameter.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger Parameter'**
+  String get menuILedgerParameter;
+
+  /// No description provided for @menuISalesmanMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesman Master'**
+  String get menuISalesmanMaster;
+
+  /// No description provided for @menuITaxMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax Master'**
+  String get menuITaxMaster;
+
+  /// No description provided for @menuITdsMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'TDS Master'**
+  String get menuITdsMaster;
+
+  /// No description provided for @menuITcsTaxMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'TCS Tax Master'**
+  String get menuITcsTaxMaster;
+
+  /// No description provided for @menuIFinanceYearMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance Year Master'**
+  String get menuIFinanceYearMaster;
+
+  /// No description provided for @menuIHsnCodeMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'HSN Code Master'**
+  String get menuIHsnCodeMaster;
+
+  /// No description provided for @menuISalesReturnReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Return Reason'**
+  String get menuISalesReturnReason;
+
+  /// No description provided for @menuISalesmanCommTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesman Comm Target'**
+  String get menuISalesmanCommTarget;
+
+  /// No description provided for @menuIItemDiscountSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Item Discount SetUp'**
+  String get menuIItemDiscountSetup;
+
+  /// No description provided for @menuIPromoMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Promo Master'**
+  String get menuIPromoMaster;
+
+  /// No description provided for @menuISisSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'SIS Setup'**
+  String get menuISisSetup;
+
+  /// No description provided for @menuIItemCommissionSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Item Commission SetUp'**
+  String get menuIItemCommissionSetup;
+
+  /// No description provided for @menuISourceMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Source Master'**
+  String get menuISourceMaster;
+
+  /// No description provided for @menuISalesOrderWh.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Order (Wh)'**
+  String get menuISalesOrderWh;
+
+  /// No description provided for @menuIWhSalesOrderCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'WhSales Order Cancel'**
+  String get menuIWhSalesOrderCancel;
+
+  /// No description provided for @menuIDeliveryOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Order (D.O)'**
+  String get menuIDeliveryOrder;
+
+  /// No description provided for @menuIDeliveryChallan.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Challan'**
+  String get menuIDeliveryChallan;
+
+  /// No description provided for @menuISalesBillWh.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Bill (Wh)'**
+  String get menuISalesBillWh;
+
+  /// No description provided for @menuIDeliveryChallanReturnWh.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Challan Return (Wh)'**
+  String get menuIDeliveryChallanReturnWh;
+
+  /// No description provided for @menuICreditNoteWh.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit Note (Wh)'**
+  String get menuICreditNoteWh;
+
+  /// No description provided for @menuIAdvanceReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance Receipt'**
+  String get menuIAdvanceReceipt;
+
+  /// No description provided for @menuICashPayRec.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Pay/Rec'**
+  String get menuICashPayRec;
+
+  /// No description provided for @menuIBankPayRec.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank Pay/Rec'**
+  String get menuIBankPayRec;
+
+  /// No description provided for @menuIBillWiseReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill Wise Receipt'**
+  String get menuIBillWiseReceipt;
+
+  /// No description provided for @menuICardReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Card Receipt'**
+  String get menuICardReceipt;
+
+  /// No description provided for @menuIJournalVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal Voucher'**
+  String get menuIJournalVoucher;
+
+  /// No description provided for @menuIContraVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Contra Voucher'**
+  String get menuIContraVoucher;
+
+  /// No description provided for @menuIPurchaseOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Order'**
+  String get menuIPurchaseOrder;
+
+  /// No description provided for @menuIInwardChallan.
+  ///
+  /// In en, this message translates to:
+  /// **'Inward Challan'**
+  String get menuIInwardChallan;
+
+  /// No description provided for @menuIPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get menuIPurchase;
+
+  /// No description provided for @menuIGoodsReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods Return'**
+  String get menuIGoodsReturn;
+
+  /// No description provided for @menuIDebitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit Note'**
+  String get menuIDebitNote;
+
+  /// No description provided for @menuIGstJv.
+  ///
+  /// In en, this message translates to:
+  /// **'GST JV'**
+  String get menuIGstJv;
+
+  /// No description provided for @menuIJobIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Job Issue'**
+  String get menuIJobIssue;
+
+  /// No description provided for @menuIJobReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Job Receipt'**
+  String get menuIJobReceipt;
+
+  /// No description provided for @menuIJobWorkIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'JobWork Issue'**
+  String get menuIJobWorkIssue;
+
+  /// No description provided for @menuIJobWorkReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'JobWork Receipt'**
+  String get menuIJobWorkReceipt;
+
+  /// No description provided for @menuIStockAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Adjustment'**
+  String get menuIStockAdjustment;
+
+  /// No description provided for @menuISampleIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample Issue'**
+  String get menuISampleIssue;
+
+  /// No description provided for @menuISampleReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample Receive'**
+  String get menuISampleReceive;
+
+  /// No description provided for @menuIQuotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation'**
+  String get menuIQuotation;
+
+  /// No description provided for @menuILrTransportEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'LR/Transport Entry'**
+  String get menuILrTransportEntry;
+
+  /// No description provided for @menuIEWayBill.
+  ///
+  /// In en, this message translates to:
+  /// **'E-Way Bill'**
+  String get menuIEWayBill;
+
+  /// No description provided for @menuIRePackingBox.
+  ///
+  /// In en, this message translates to:
+  /// **'RePacking Box'**
+  String get menuIRePackingBox;
+
+  /// No description provided for @menuIReOpenBox.
+  ///
+  /// In en, this message translates to:
+  /// **'ReOpen Box'**
+  String get menuIReOpenBox;
+
+  /// No description provided for @menuILedgerReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger Report'**
+  String get menuILedgerReport;
+
+  /// No description provided for @menuICashBookReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Book Report'**
+  String get menuICashBookReport;
+
+  /// No description provided for @menuIBankReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank Report'**
+  String get menuIBankReport;
+
+  /// No description provided for @menuIBankReconciliation.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank Reconciliation'**
+  String get menuIBankReconciliation;
+
+  /// No description provided for @menuIGroupMonthSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Group/Month Summary'**
+  String get menuIGroupMonthSummary;
+
+  /// No description provided for @menuICashBankExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Bank Expense'**
+  String get menuICashBankExpense;
+
+  /// No description provided for @menuICashFlowReportGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Flow Report Group'**
+  String get menuICashFlowReportGroup;
+
+  /// No description provided for @menuIBillToBillAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill To Bill Adjustment'**
+  String get menuIBillToBillAdjustment;
+
+  /// No description provided for @menuIMsmeReport.
+  ///
+  /// In en, this message translates to:
+  /// **'MSME Report'**
+  String get menuIMsmeReport;
+
+  /// No description provided for @menuIOutstandingPayable.
+  ///
+  /// In en, this message translates to:
+  /// **'OutStanding Payable'**
+  String get menuIOutstandingPayable;
+
+  /// No description provided for @menuIOutstandingReceivable.
+  ///
+  /// In en, this message translates to:
+  /// **'OutStanding Receivable'**
+  String get menuIOutstandingReceivable;
+
+  /// No description provided for @menuIDebtorsList.
+  ///
+  /// In en, this message translates to:
+  /// **'Debtors List'**
+  String get menuIDebtorsList;
+
+  /// No description provided for @menuICreditorList.
+  ///
+  /// In en, this message translates to:
+  /// **'Creditor List'**
+  String get menuICreditorList;
+
+  /// No description provided for @menuIInterestReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest Report'**
+  String get menuIInterestReport;
+
+  /// No description provided for @menuIDepreciationAssetReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Depreciation Asset Report'**
+  String get menuIDepreciationAssetReport;
+
+  /// No description provided for @menuIJournalVoucherReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal Voucher Report'**
+  String get menuIJournalVoucherReport;
+
+  /// No description provided for @menuIGstReport.
+  ///
+  /// In en, this message translates to:
+  /// **'GST Report'**
+  String get menuIGstReport;
+
+  /// No description provided for @menuITdsReport.
+  ///
+  /// In en, this message translates to:
+  /// **'TDS Report'**
+  String get menuITdsReport;
+
+  /// No description provided for @menuITdsForm26q.
+  ///
+  /// In en, this message translates to:
+  /// **'TDS Form26Q'**
+  String get menuITdsForm26q;
+
+  /// No description provided for @menuIFinalReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Final Report'**
+  String get menuIFinalReport;
+
+  /// No description provided for @menuIRcmRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'RCM Register'**
+  String get menuIRcmRegister;
+
+  /// No description provided for @menuITcsReport.
+  ///
+  /// In en, this message translates to:
+  /// **'TCS Report'**
+  String get menuITcsReport;
+
+  /// No description provided for @menuIEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee'**
+  String get menuIEmployee;
+
+  /// No description provided for @menuIEmployeeKyc.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee KYC Update'**
+  String get menuIEmployeeKyc;
+
+  /// No description provided for @menuISalaryDeduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary Deduction'**
+  String get menuISalaryDeduction;
+
+  /// No description provided for @menuIWeekOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Week Off'**
+  String get menuIWeekOff;
+
+  /// No description provided for @menuIWeekOffCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Week Off Cancel'**
+  String get menuIWeekOffCancel;
+
+  /// No description provided for @menuIHolidays.
+  ///
+  /// In en, this message translates to:
+  /// **'Holidays'**
+  String get menuIHolidays;
+
+  /// No description provided for @menuIDesignation.
+  ///
+  /// In en, this message translates to:
+  /// **'Designation'**
+  String get menuIDesignation;
+
+  /// No description provided for @menuIDepartment.
+  ///
+  /// In en, this message translates to:
+  /// **'Department'**
+  String get menuIDepartment;
+
+  /// No description provided for @menuIShiftMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift Master'**
+  String get menuIShiftMaster;
+
+  /// No description provided for @menuIDailyAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Attendance'**
+  String get menuIDailyAttendance;
+
+  /// No description provided for @menuILeaveApplication.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Application'**
+  String get menuILeaveApplication;
+
+  /// No description provided for @menuIAdvanceSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance Salary (Upad)'**
+  String get menuIAdvanceSalary;
+
+  /// No description provided for @menuILoanIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan Issue'**
+  String get menuILoanIssue;
+
+  /// No description provided for @menuILoanReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan Receipt'**
+  String get menuILoanReceipt;
+
+  /// No description provided for @menuIMonthlySalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Salary'**
+  String get menuIMonthlySalary;
+
+  /// No description provided for @menuIStipend.
+  ///
+  /// In en, this message translates to:
+  /// **'Stipend'**
+  String get menuIStipend;
+
+  /// No description provided for @menuISalaryPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary Payment'**
+  String get menuISalaryPayment;
+
+  /// No description provided for @menuIStipendPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Stipend Payment'**
+  String get menuIStipendPayment;
+
+  /// No description provided for @menuIIncentive.
+  ///
+  /// In en, this message translates to:
+  /// **'Incentive'**
+  String get menuIIncentive;
+
+  /// No description provided for @menuIOtherDeduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Deduction'**
+  String get menuIOtherDeduction;
+
+  /// No description provided for @menuIAdvanceLoanRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance And Loan Request'**
+  String get menuIAdvanceLoanRequest;
+
+  /// No description provided for @menuIMonthlyAttendanceRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Attendance Register'**
+  String get menuIMonthlyAttendanceRegister;
+
+  /// No description provided for @menuIDayWiseAttendanceRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Day Wise Attendance Register'**
+  String get menuIDayWiseAttendanceRegister;
+
+  /// No description provided for @menuISalarySlipRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'SalarySlip Register Report'**
+  String get menuISalarySlipRegister;
+
+  /// No description provided for @menuIPtReport.
+  ///
+  /// In en, this message translates to:
+  /// **'PT Report'**
+  String get menuIPtReport;
+
+  /// No description provided for @menuILeaveReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Report'**
+  String get menuILeaveReport;
+
+  /// No description provided for @menuIMenuLogSessionReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu Log Session Report'**
+  String get menuIMenuLogSessionReport;
+
+  /// No description provided for @menuIPayrollParameter.
+  ///
+  /// In en, this message translates to:
+  /// **'PayRoll Parameter'**
+  String get menuIPayrollParameter;
+
+  /// No description provided for @menuIDeviceSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Device Settings'**
+  String get menuIDeviceSettings;
+
+  /// No description provided for @menuIBarcodePrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode Print'**
+  String get menuIBarcodePrint;
+
+  /// No description provided for @menuIBarcodeSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode Search'**
+  String get menuIBarcodeSearch;
+
+  /// No description provided for @menuIBarcodeDesignImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode/Design Image'**
+  String get menuIBarcodeDesignImage;
+
+  /// No description provided for @menuIRateUpdation.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate Updation'**
+  String get menuIRateUpdation;
+
+  /// No description provided for @menuIImageCatalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Image Catalogue'**
+  String get menuIImageCatalogue;
+
+  /// No description provided for @menuISalesDiscountMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Discount Master'**
+  String get menuISalesDiscountMaster;
+
+  /// No description provided for @menuISalesDiscountDesignWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Discount Design Wise'**
+  String get menuISalesDiscountDesignWise;
+
+  /// No description provided for @menuISalesmanCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesman Commission'**
+  String get menuISalesmanCommission;
+
+  /// No description provided for @menuIDayClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Day Close'**
+  String get menuIDayClose;
+
+  /// No description provided for @menuISms.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get menuISms;
+
+  /// No description provided for @menuIEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get menuIEmail;
+
+  /// No description provided for @menuIBulkMessenger.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk Messenger'**
+  String get menuIBulkMessenger;
+
+  /// No description provided for @menuILogHistoryReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Log History Report'**
+  String get menuILogHistoryReport;
+
+  /// No description provided for @menuIOutstandingAdj.
+  ///
+  /// In en, this message translates to:
+  /// **'Out Standing Adj'**
+  String get menuIOutstandingAdj;
+
+  /// No description provided for @menuIResetPhysicalStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Physical Stock'**
+  String get menuIResetPhysicalStock;
+
+  /// No description provided for @menuIPhysicalStockVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical Stock Verification'**
+  String get menuIPhysicalStockVerification;
+
+  /// No description provided for @menuIMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get menuIMerge;
+
+  /// No description provided for @menuISalesStockLedgerDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Stock Ledger Diff'**
+  String get menuISalesStockLedgerDiff;
+
+  /// No description provided for @menuINoteReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Note Report'**
+  String get menuINoteReport;
+
+  /// No description provided for @menuIEInvoiceUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'E-Invoice Upload'**
+  String get menuIEInvoiceUpload;
+
+  /// No description provided for @menuIEWayBillUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'E-WayBill Upload'**
+  String get menuIEWayBillUpload;
+
+  /// No description provided for @menuIAutoOutstandingReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Outstanding Reminder'**
+  String get menuIAutoOutstandingReminder;
+
+  /// No description provided for @menuIUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get menuIUsers;
+
+  /// No description provided for @menuIUserGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'User Group'**
+  String get menuIUserGroup;
+
+  /// No description provided for @menuICurrentDateSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Date Setting'**
+  String get menuICurrentDateSetting;
+
+  /// No description provided for @menuIDataLockTillDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Lock Till Date'**
+  String get menuIDataLockTillDate;
+
+  /// No description provided for @menuIMyDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'My Devices'**
+  String get menuIMyDevices;
+
+  /// No description provided for @menuILedgerStockPosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger And Stock Posting'**
+  String get menuILedgerStockPosting;
+
+  /// No description provided for @menuIReportType.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Type'**
+  String get menuIReportType;
+
+  /// No description provided for @menuIUserParameter.
+  ///
+  /// In en, this message translates to:
+  /// **'User Parameter'**
+  String get menuIUserParameter;
+
+  /// No description provided for @menuIBalanceTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance Transfer'**
+  String get menuIBalanceTransfer;
+
+  /// No description provided for @menuIDatabaseBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Database Backup'**
+  String get menuIDatabaseBackup;
+
+  /// No description provided for @menuISoftwareUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Software Update'**
+  String get menuISoftwareUpdate;
+
+  /// No description provided for @menuIDbUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'DB Updates'**
+  String get menuIDbUpdates;
+
+  /// No description provided for @menuIScheduleBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule Backup'**
+  String get menuIScheduleBackup;
+
+  /// No description provided for @menuIExportVouchersPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Vouchers to PDF'**
+  String get menuIExportVouchersPdf;
+
+  /// No description provided for @hubReportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get hubReportsTitle;
+
+  /// No description provided for @hubReportsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every report in one place, grouped by the question it answers.'**
+  String get hubReportsSubtitle;
+
+  /// No description provided for @hubMastersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Masters'**
+  String get hubMastersTitle;
+
+  /// No description provided for @hubMastersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The records every bill and voucher draws on: what you sell, who you deal with, prices and rules, stores and counters.'**
+  String get hubMastersSubtitle;
+
+  /// No description provided for @hubGroupsMerchandise.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchandise'**
+  String get hubGroupsMerchandise;
+
+  /// No description provided for @hubGroupsParties.
+  ///
+  /// In en, this message translates to:
+  /// **'Parties and people'**
+  String get hubGroupsParties;
+
+  /// No description provided for @hubGroupsCommercial.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices, offers and tax'**
+  String get hubGroupsCommercial;
+
+  /// No description provided for @hubGroupsOperational.
+  ///
+  /// In en, this message translates to:
+  /// **'Stores, counters and rules'**
+  String get hubGroupsOperational;
+
+  /// No description provided for @hubGroupsSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get hubGroupsSales;
+
+  /// No description provided for @hubGroupsStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get hubGroupsStock;
+
+  /// No description provided for @hubGroupsAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Account reports'**
+  String get hubGroupsAccounts;
+
+  /// No description provided for @hubGroupsTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax and statutory'**
+  String get hubGroupsTax;
+
+  /// No description provided for @hubGroupsAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks and audit'**
+  String get hubGroupsAudit;
+
+  /// No description provided for @hubGroupsCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own reports'**
+  String get hubGroupsCustom;
+
+  /// No description provided for @hubAboutMerchandise.
+  ///
+  /// In en, this message translates to:
+  /// **'Designs, sizes, colours and photos'**
+  String get hubAboutMerchandise;
+
+  /// No description provided for @hubAboutParties.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers, suppliers and every ledger; staff'**
+  String get hubAboutParties;
+
+  /// No description provided for @hubAboutCommercial.
+  ///
+  /// In en, this message translates to:
+  /// **'What things sell for and the GST that applies'**
+  String get hubAboutCommercial;
+
+  /// No description provided for @hubAboutOperational.
+  ///
+  /// In en, this message translates to:
+  /// **'Where stock sits and how counters and numbers behave'**
+  String get hubAboutOperational;
+
+  /// No description provided for @hubAboutSales.
+  ///
+  /// In en, this message translates to:
+  /// **'What sold, where and to whom'**
+  String get hubAboutSales;
+
+  /// No description provided for @hubAboutStock.
+  ///
+  /// In en, this message translates to:
+  /// **'What is on the shelves and how long it has sat'**
+  String get hubAboutStock;
+
+  /// No description provided for @hubAboutAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Who owes what, profit and the books'**
+  String get hubAboutAccounts;
+
+  /// No description provided for @hubAboutTax.
+  ///
+  /// In en, this message translates to:
+  /// **'GST returns, payroll statutory and tax depreciation'**
+  String get hubAboutTax;
+
+  /// No description provided for @hubAboutAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exceptions to look at and who changed what'**
+  String get hubAboutAudit;
+
+  /// No description provided for @hubAboutCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Build, save and schedule your own'**
+  String get hubAboutCustom;
+
   /// No description provided for @exchangeOpen.
   ///
   /// In en, this message translates to:
@@ -8475,6 +10215,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Print labels for these pieces'**
   String get inwardPrintLabels;
+
+  /// No description provided for @inwardDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Challan'**
+  String get inwardDocument;
+
+  /// No description provided for @inwardState.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get inwardState;
+
+  /// No description provided for @inwardTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get inwardTransport;
+
+  /// No description provided for @inwardSizeCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces by size'**
+  String get inwardSizeCurve;
+
+  /// No description provided for @inwardTotalQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces'**
+  String get inwardTotalQty;
+
+  /// No description provided for @inwardAtCost.
+  ///
+  /// In en, this message translates to:
+  /// **'At cost'**
+  String get inwardAtCost;
+
+  /// No description provided for @inwardAvgMarkup.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark-up'**
+  String get inwardAvgMarkup;
 
   /// No description provided for @countsTitle.
   ///
@@ -15807,6 +17589,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send the bill on WhatsApp by itself when the customer gives a mobile'**
   String get posCounterAutoSendBill;
+
+  /// No description provided for @posCounterBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse items'**
+  String get posCounterBrowse;
+
+  /// No description provided for @posCounterItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get posCounterItem;
+
+  /// No description provided for @posCounterPiecesInBill.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} pieces on the bill'**
+  String posCounterPiecesInBill(String n);
+
+  /// No description provided for @posCounterGrossAtRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross at rate {v}'**
+  String posCounterGrossAtRate(String v);
+
+  /// No description provided for @posCounterOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount and offers'**
+  String get posCounterOffers;
+
+  /// No description provided for @posCounterBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill breakdown'**
+  String get posCounterBreakdown;
+
+  /// No description provided for @posCounterInclGst.
+  ///
+  /// In en, this message translates to:
+  /// **'including GST'**
+  String get posCounterInclGst;
+
+  /// No description provided for @posCounterBillItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill items'**
+  String get posCounterBillItems;
+
+  /// No description provided for @posCounterScanToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a barcode or search to start a bill. Press F4 to pick up a held bill.'**
+  String get posCounterScanToStart;
 
   /// No description provided for @bankingAccountsTitle.
   ///

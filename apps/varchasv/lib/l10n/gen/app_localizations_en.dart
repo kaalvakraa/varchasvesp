@@ -324,6 +324,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shellFold => 'Fold the menu';
+
+  @override
+  String get shellUnfold => 'Open the menu';
+
+  @override
   String get accountTitle => 'My account';
 
   @override
@@ -659,6 +665,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navStockCounts => 'Stock counts';
 
   @override
+  String get navWorkspace => 'Workspace';
+
+  @override
+  String get navSalesPos => 'Sales and counter';
+
+  @override
+  String get navPromotions => 'Offers and pricing';
+
+  @override
+  String get navFinance => 'Accounts and banking';
+
+  @override
+  String get navOperations => 'Expenses, projects and assets';
+
+  @override
+  String get navMasters => 'Masters';
+
+  @override
+  String get navReportsHub => 'All reports';
+
+  @override
+  String get navMastersHub => 'All masters';
+
+  @override
+  String get navSizesColours => 'Sizes and colours';
+
+  @override
+  String get navBandWorkspace => 'Workspace';
+
+  @override
+  String get navBandCommerce => 'Selling';
+
+  @override
+  String get navBandSupply => 'Buying and stock';
+
+  @override
+  String get navBandProduction => 'Making and running';
+
+  @override
+  String get navBandMoney => 'Money and people';
+
+  @override
+  String get navBandInsight => 'Reports';
+
+  @override
+  String get navBandAdmin => 'Set-up';
+
+  @override
   String dashboardGreeting(String name) {
     return 'Namaste, $name';
   }
@@ -790,6 +844,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboardKAsk => 'Ask the assistant';
+
+  @override
+  String dashboardKYesterday(String amount) {
+    return 'Yesterday $amount';
+  }
 
   @override
   String get dashboardPosition => 'Money position';
@@ -3093,6 +3152,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownerReportsWithMaterials => 'Include fabric and trims';
 
   @override
+  String get ownerReportsAvgBill => 'Average bill';
+
+  @override
   String get fyTitle => 'Financial years';
 
   @override
@@ -3683,6 +3745,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stylesErrorsColorCodeRequired => 'Enter a code for the colour.';
+
+  @override
+  String get stylesSummaryTaxonomy => 'Design';
+
+  @override
+  String get stylesSummaryCode => 'Design no.';
+
+  @override
+  String get stylesSummaryName => 'Name';
+
+  @override
+  String get stylesSummaryBrand => 'Brand';
+
+  @override
+  String get stylesSummaryCategory => 'Category';
+
+  @override
+  String get stylesSummarySeason => 'Season';
+
+  @override
+  String get stylesSummaryCollection => 'Collection';
+
+  @override
+  String get stylesSummarySizes => 'Sizes';
+
+  @override
+  String get stylesSummaryColours => 'Colours';
+
+  @override
+  String get stylesSummaryPricing => 'Price and cost';
+
+  @override
+  String stylesSummaryMarkup(String pct) {
+    return 'Mark-up $pct%';
+  }
+
+  @override
+  String get stylesSummaryCost => 'Purchase rate';
+
+  @override
+  String get stylesSummarySaleRate => 'Sale rate';
+
+  @override
+  String stylesSummaryRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get stylesSummaryPieces => 'Pieces in stock';
+
+  @override
+  String get stylesSummarySkus => 'Colour and size pieces';
+
+  @override
+  String get stylesSummaryValueAtCost => 'Stock at cost';
+
+  @override
+  String get stylesSummaryMedia => 'Photos';
+
+  @override
+  String stylesSummaryPhotos(String n) {
+    return '$n on file';
+  }
+
+  @override
+  String get stylesSummaryNoPhotos => 'No photos yet.';
+
+  @override
+  String get stylesSummaryManagePhotos => 'Add or change photos';
 
   @override
   String get catalogueTitle => 'Image catalogue';
@@ -4513,6 +4644,772 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launcherGroupsSettings => 'Settings';
 
   @override
+  String get launcherLaunchpad => 'Launchpad';
+
+  @override
+  String launcherPinned(String n) {
+    return '$n pinned';
+  }
+
+  @override
+  String get launcherRecent => 'Recently opened';
+
+  @override
+  String get launcherMoney => 'Today\'s money';
+
+  @override
+  String launcherVsYesterday(String pct) {
+    return '$pct% on yesterday';
+  }
+
+  @override
+  String launcherCounterBills(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n counter bills',
+      one: '$n counter bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get launcherCashToday => 'Cash at the counters';
+
+  @override
+  String get launcherUpiToday => 'UPI at the counters';
+
+  @override
+  String get launcherCardToday => 'Card at the counters';
+
+  @override
+  String get launcherOverdueToCollect => 'Overdue to collect';
+
+  @override
+  String get launcherAllTab => 'Everything';
+
+  @override
+  String get launcherGridView => 'Tiles';
+
+  @override
+  String get launcherListView => 'List';
+
+  @override
+  String get launcherOpen => 'Open';
+
+  @override
+  String launcherCount(String n) {
+    return '$n screens and entries you can open';
+  }
+
+  @override
+  String get menuHMasters => 'Masters';
+
+  @override
+  String get menuHTransaction => 'Transaction';
+
+  @override
+  String get menuHReports => 'Reports';
+
+  @override
+  String get menuHAccountReports => 'Account Reports';
+
+  @override
+  String get menuHPayroll => 'Payroll';
+
+  @override
+  String get menuHUtility => 'Utility';
+
+  @override
+  String get menuHChat => 'Chat';
+
+  @override
+  String get menuHExit => 'Exit';
+
+  @override
+  String get menuSoon => 'Soon';
+
+  @override
+  String get menuNotBuilt => 'Not built yet; on the build list.';
+
+  @override
+  String get menuFilter => 'Filter';
+
+  @override
+  String get menuHome => 'Home';
+
+  @override
+  String get menuOpenScreens => 'Open screens';
+
+  @override
+  String get menuGAccount => 'Account';
+
+  @override
+  String get menuGStock => 'Stock';
+
+  @override
+  String get menuGParameters => 'Parameters';
+
+  @override
+  String get menuGPromotion => 'Promotion Master';
+
+  @override
+  String get menuGSales => 'Sales Transaction';
+
+  @override
+  String get menuGAccounting => 'Accounting Transaction';
+
+  @override
+  String get menuGPurchase => 'Purchase Transaction';
+
+  @override
+  String get menuGJobwork => 'Jobwork Transaction';
+
+  @override
+  String get menuGOther => 'Other Transaction';
+
+  @override
+  String get menuGSalesReports => 'Sales Reports';
+
+  @override
+  String get menuGStockReports => 'Stock Reports';
+
+  @override
+  String get menuGCustomReports => 'Custom Reports and Checks';
+
+  @override
+  String get menuGAccountReportsGroup => 'Account Reports Group';
+
+  @override
+  String get menuGFinalReportGroup => 'Final Report Group';
+
+  @override
+  String get menuGMasterGroup => 'Master Group';
+
+  @override
+  String get menuGPayrollTransactionGroup => 'Payroll Transaction Group';
+
+  @override
+  String get menuGReportGroup => 'Report Group';
+
+  @override
+  String get menuGUtilityGroup => 'Utility Group';
+
+  @override
+  String get menuGBarcodeGroup => 'Barcode Group';
+
+  @override
+  String get menuGExtraUtility => 'Extra Utility';
+
+  @override
+  String get menuGUserManagement => 'User Management';
+
+  @override
+  String get menuGSoftwareUtility => 'Software Utility';
+
+  @override
+  String get menuGChatGroup => 'Chat and Customers';
+
+  @override
+  String get menuIAccountMaster => 'Account Master';
+
+  @override
+  String get menuIBankMaster => 'Bank Master';
+
+  @override
+  String get menuIOpeningBalance => 'Opening Balance';
+
+  @override
+  String get menuIBalanceSheetGroup => 'Balance Sheet Group';
+
+  @override
+  String get menuIAccountGroup => 'Account Group';
+
+  @override
+  String get menuIAccountCategory => 'Account Category';
+
+  @override
+  String get menuIRegionMaster => 'Region Master';
+
+  @override
+  String get menuICustomerSubCategory => 'Customer Sub Category';
+
+  @override
+  String get menuIRemarksMaster => 'Remarks Master';
+
+  @override
+  String get menuICompanyMaster => 'Company Master';
+
+  @override
+  String get menuICountryMaster => 'Country Master';
+
+  @override
+  String get menuIDepartmentMaster => 'Department Master';
+
+  @override
+  String get menuIManufactureCompany => 'Manufacture Company';
+
+  @override
+  String get menuIBrandMaster => 'Brand Master';
+
+  @override
+  String get menuIProductMaster => 'Product Master';
+
+  @override
+  String get menuIStyleMaster => 'Style Master';
+
+  @override
+  String get menuIItemGroup => 'Item Group';
+
+  @override
+  String get menuIItemMaster => 'Item Master';
+
+  @override
+  String get menuIDesignMaster => 'Design Master';
+
+  @override
+  String get menuIColorMaster => 'Color Master';
+
+  @override
+  String get menuISizeGroupMaster => 'Size Group Master';
+
+  @override
+  String get menuISizeMaster => 'Size Master';
+
+  @override
+  String get menuIFabric => 'Fabric';
+
+  @override
+  String get menuISleeves => 'Sleeves';
+
+  @override
+  String get menuINeck => 'Neck';
+
+  @override
+  String get menuIFit => 'Fit';
+
+  @override
+  String get menuISeason => 'Season';
+
+  @override
+  String get menuIStyleAttr => 'Style';
+
+  @override
+  String get menuIGender => 'Gender';
+
+  @override
+  String get menuITypeMaster => 'Type Master';
+
+  @override
+  String get menuISubCategory9 => 'Sub Category 9';
+
+  @override
+  String get menuISubCategory10 => 'Sub Category 10';
+
+  @override
+  String get menuIMaterialMaster => 'Material Master';
+
+  @override
+  String get menuIFixedBarcode => 'Fixed Barcode';
+
+  @override
+  String get menuIMinMaxStock => 'Min Max Stock Define';
+
+  @override
+  String get menuIOpeningStock => 'Opening Stock';
+
+  @override
+  String get menuISeasonMaster => 'Season Master';
+
+  @override
+  String get menuIProcessMaster => 'Process Master';
+
+  @override
+  String get menuIOrderType => 'Order Type';
+
+  @override
+  String get menuIWarehouses => 'Godowns and Stores';
+
+  @override
+  String get menuIDayBookMaster => 'DayBook Master';
+
+  @override
+  String get menuILedgerParameter => 'Ledger Parameter';
+
+  @override
+  String get menuISalesmanMaster => 'Salesman Master';
+
+  @override
+  String get menuITaxMaster => 'Tax Master';
+
+  @override
+  String get menuITdsMaster => 'TDS Master';
+
+  @override
+  String get menuITcsTaxMaster => 'TCS Tax Master';
+
+  @override
+  String get menuIFinanceYearMaster => 'Finance Year Master';
+
+  @override
+  String get menuIHsnCodeMaster => 'HSN Code Master';
+
+  @override
+  String get menuISalesReturnReason => 'Sales Return Reason';
+
+  @override
+  String get menuISalesmanCommTarget => 'Salesman Comm Target';
+
+  @override
+  String get menuIItemDiscountSetup => 'Item Discount SetUp';
+
+  @override
+  String get menuIPromoMaster => 'Promo Master';
+
+  @override
+  String get menuISisSetup => 'SIS Setup';
+
+  @override
+  String get menuIItemCommissionSetup => 'Item Commission SetUp';
+
+  @override
+  String get menuISourceMaster => 'Source Master';
+
+  @override
+  String get menuISalesOrderWh => 'Sales Order (Wh)';
+
+  @override
+  String get menuIWhSalesOrderCancel => 'WhSales Order Cancel';
+
+  @override
+  String get menuIDeliveryOrder => 'Delivery Order (D.O)';
+
+  @override
+  String get menuIDeliveryChallan => 'Delivery Challan';
+
+  @override
+  String get menuISalesBillWh => 'Sales Bill (Wh)';
+
+  @override
+  String get menuIDeliveryChallanReturnWh => 'Delivery Challan Return (Wh)';
+
+  @override
+  String get menuICreditNoteWh => 'Credit Note (Wh)';
+
+  @override
+  String get menuIAdvanceReceipt => 'Advance Receipt';
+
+  @override
+  String get menuICashPayRec => 'Cash Pay/Rec';
+
+  @override
+  String get menuIBankPayRec => 'Bank Pay/Rec';
+
+  @override
+  String get menuIBillWiseReceipt => 'Bill Wise Receipt';
+
+  @override
+  String get menuICardReceipt => 'Card Receipt';
+
+  @override
+  String get menuIJournalVoucher => 'Journal Voucher';
+
+  @override
+  String get menuIContraVoucher => 'Contra Voucher';
+
+  @override
+  String get menuIPurchaseOrder => 'Purchase Order';
+
+  @override
+  String get menuIInwardChallan => 'Inward Challan';
+
+  @override
+  String get menuIPurchase => 'Purchase';
+
+  @override
+  String get menuIGoodsReturn => 'Goods Return';
+
+  @override
+  String get menuIDebitNote => 'Debit Note';
+
+  @override
+  String get menuIGstJv => 'GST JV';
+
+  @override
+  String get menuIJobIssue => 'Job Issue';
+
+  @override
+  String get menuIJobReceipt => 'Job Receipt';
+
+  @override
+  String get menuIJobWorkIssue => 'JobWork Issue';
+
+  @override
+  String get menuIJobWorkReceipt => 'JobWork Receipt';
+
+  @override
+  String get menuIStockAdjustment => 'Stock Adjustment';
+
+  @override
+  String get menuISampleIssue => 'Sample Issue';
+
+  @override
+  String get menuISampleReceive => 'Sample Receive';
+
+  @override
+  String get menuIQuotation => 'Quotation';
+
+  @override
+  String get menuILrTransportEntry => 'LR/Transport Entry';
+
+  @override
+  String get menuIEWayBill => 'E-Way Bill';
+
+  @override
+  String get menuIRePackingBox => 'RePacking Box';
+
+  @override
+  String get menuIReOpenBox => 'ReOpen Box';
+
+  @override
+  String get menuILedgerReport => 'Ledger Report';
+
+  @override
+  String get menuICashBookReport => 'Cash Book Report';
+
+  @override
+  String get menuIBankReport => 'Bank Report';
+
+  @override
+  String get menuIBankReconciliation => 'Bank Reconciliation';
+
+  @override
+  String get menuIGroupMonthSummary => 'Group/Month Summary';
+
+  @override
+  String get menuICashBankExpense => 'Cash Bank Expense';
+
+  @override
+  String get menuICashFlowReportGroup => 'Cash Flow Report Group';
+
+  @override
+  String get menuIBillToBillAdjustment => 'Bill To Bill Adjustment';
+
+  @override
+  String get menuIMsmeReport => 'MSME Report';
+
+  @override
+  String get menuIOutstandingPayable => 'OutStanding Payable';
+
+  @override
+  String get menuIOutstandingReceivable => 'OutStanding Receivable';
+
+  @override
+  String get menuIDebtorsList => 'Debtors List';
+
+  @override
+  String get menuICreditorList => 'Creditor List';
+
+  @override
+  String get menuIInterestReport => 'Interest Report';
+
+  @override
+  String get menuIDepreciationAssetReport => 'Depreciation Asset Report';
+
+  @override
+  String get menuIJournalVoucherReport => 'Journal Voucher Report';
+
+  @override
+  String get menuIGstReport => 'GST Report';
+
+  @override
+  String get menuITdsReport => 'TDS Report';
+
+  @override
+  String get menuITdsForm26q => 'TDS Form26Q';
+
+  @override
+  String get menuIFinalReport => 'Final Report';
+
+  @override
+  String get menuIRcmRegister => 'RCM Register';
+
+  @override
+  String get menuITcsReport => 'TCS Report';
+
+  @override
+  String get menuIEmployee => 'Employee';
+
+  @override
+  String get menuIEmployeeKyc => 'Employee KYC Update';
+
+  @override
+  String get menuISalaryDeduction => 'Salary Deduction';
+
+  @override
+  String get menuIWeekOff => 'Week Off';
+
+  @override
+  String get menuIWeekOffCancel => 'Week Off Cancel';
+
+  @override
+  String get menuIHolidays => 'Holidays';
+
+  @override
+  String get menuIDesignation => 'Designation';
+
+  @override
+  String get menuIDepartment => 'Department';
+
+  @override
+  String get menuIShiftMaster => 'Shift Master';
+
+  @override
+  String get menuIDailyAttendance => 'Daily Attendance';
+
+  @override
+  String get menuILeaveApplication => 'Leave Application';
+
+  @override
+  String get menuIAdvanceSalary => 'Advance Salary (Upad)';
+
+  @override
+  String get menuILoanIssue => 'Loan Issue';
+
+  @override
+  String get menuILoanReceipt => 'Loan Receipt';
+
+  @override
+  String get menuIMonthlySalary => 'Monthly Salary';
+
+  @override
+  String get menuIStipend => 'Stipend';
+
+  @override
+  String get menuISalaryPayment => 'Salary Payment';
+
+  @override
+  String get menuIStipendPayment => 'Stipend Payment';
+
+  @override
+  String get menuIIncentive => 'Incentive';
+
+  @override
+  String get menuIOtherDeduction => 'Other Deduction';
+
+  @override
+  String get menuIAdvanceLoanRequest => 'Advance And Loan Request';
+
+  @override
+  String get menuIMonthlyAttendanceRegister => 'Monthly Attendance Register';
+
+  @override
+  String get menuIDayWiseAttendanceRegister => 'Day Wise Attendance Register';
+
+  @override
+  String get menuISalarySlipRegister => 'SalarySlip Register Report';
+
+  @override
+  String get menuIPtReport => 'PT Report';
+
+  @override
+  String get menuILeaveReport => 'Leave Report';
+
+  @override
+  String get menuIMenuLogSessionReport => 'Menu Log Session Report';
+
+  @override
+  String get menuIPayrollParameter => 'PayRoll Parameter';
+
+  @override
+  String get menuIDeviceSettings => 'Device Settings';
+
+  @override
+  String get menuIBarcodePrint => 'Barcode Print';
+
+  @override
+  String get menuIBarcodeSearch => 'Barcode Search';
+
+  @override
+  String get menuIBarcodeDesignImage => 'Barcode/Design Image';
+
+  @override
+  String get menuIRateUpdation => 'Rate Updation';
+
+  @override
+  String get menuIImageCatalogue => 'Image Catalogue';
+
+  @override
+  String get menuISalesDiscountMaster => 'Sales Discount Master';
+
+  @override
+  String get menuISalesDiscountDesignWise => 'Sales Discount Design Wise';
+
+  @override
+  String get menuISalesmanCommission => 'Salesman Commission';
+
+  @override
+  String get menuIDayClose => 'Day Close';
+
+  @override
+  String get menuISms => 'SMS';
+
+  @override
+  String get menuIEmail => 'Email';
+
+  @override
+  String get menuIBulkMessenger => 'Bulk Messenger';
+
+  @override
+  String get menuILogHistoryReport => 'Log History Report';
+
+  @override
+  String get menuIOutstandingAdj => 'Out Standing Adj';
+
+  @override
+  String get menuIResetPhysicalStock => 'Reset Physical Stock';
+
+  @override
+  String get menuIPhysicalStockVerification => 'Physical Stock Verification';
+
+  @override
+  String get menuIMerge => 'Merge';
+
+  @override
+  String get menuISalesStockLedgerDiff => 'Sales Stock Ledger Diff';
+
+  @override
+  String get menuINoteReport => 'Note Report';
+
+  @override
+  String get menuIEInvoiceUpload => 'E-Invoice Upload';
+
+  @override
+  String get menuIEWayBillUpload => 'E-WayBill Upload';
+
+  @override
+  String get menuIAutoOutstandingReminder => 'Auto Outstanding Reminder';
+
+  @override
+  String get menuIUsers => 'Users';
+
+  @override
+  String get menuIUserGroup => 'User Group';
+
+  @override
+  String get menuICurrentDateSetting => 'Current Date Setting';
+
+  @override
+  String get menuIDataLockTillDate => 'Data Lock Till Date';
+
+  @override
+  String get menuIMyDevices => 'My Devices';
+
+  @override
+  String get menuILedgerStockPosting => 'Ledger And Stock Posting';
+
+  @override
+  String get menuIReportType => 'Report Type';
+
+  @override
+  String get menuIUserParameter => 'User Parameter';
+
+  @override
+  String get menuIBalanceTransfer => 'Balance Transfer';
+
+  @override
+  String get menuIDatabaseBackup => 'Database Backup';
+
+  @override
+  String get menuISoftwareUpdate => 'Software Update';
+
+  @override
+  String get menuIDbUpdates => 'DB Updates';
+
+  @override
+  String get menuIScheduleBackup => 'Schedule Backup';
+
+  @override
+  String get menuIExportVouchersPdf => 'Export Vouchers to PDF';
+
+  @override
+  String get hubReportsTitle => 'Reports';
+
+  @override
+  String get hubReportsSubtitle =>
+      'Every report in one place, grouped by the question it answers.';
+
+  @override
+  String get hubMastersTitle => 'Masters';
+
+  @override
+  String get hubMastersSubtitle =>
+      'The records every bill and voucher draws on: what you sell, who you deal with, prices and rules, stores and counters.';
+
+  @override
+  String get hubGroupsMerchandise => 'Merchandise';
+
+  @override
+  String get hubGroupsParties => 'Parties and people';
+
+  @override
+  String get hubGroupsCommercial => 'Prices, offers and tax';
+
+  @override
+  String get hubGroupsOperational => 'Stores, counters and rules';
+
+  @override
+  String get hubGroupsSales => 'Sales';
+
+  @override
+  String get hubGroupsStock => 'Stock';
+
+  @override
+  String get hubGroupsAccounts => 'Account reports';
+
+  @override
+  String get hubGroupsTax => 'Tax and statutory';
+
+  @override
+  String get hubGroupsAudit => 'Checks and audit';
+
+  @override
+  String get hubGroupsCustom => 'Your own reports';
+
+  @override
+  String get hubAboutMerchandise => 'Designs, sizes, colours and photos';
+
+  @override
+  String get hubAboutParties => 'Customers, suppliers and every ledger; staff';
+
+  @override
+  String get hubAboutCommercial =>
+      'What things sell for and the GST that applies';
+
+  @override
+  String get hubAboutOperational =>
+      'Where stock sits and how counters and numbers behave';
+
+  @override
+  String get hubAboutSales => 'What sold, where and to whom';
+
+  @override
+  String get hubAboutStock => 'What is on the shelves and how long it has sat';
+
+  @override
+  String get hubAboutAccounts => 'Who owes what, profit and the books';
+
+  @override
+  String get hubAboutTax =>
+      'GST returns, payroll statutory and tax depreciation';
+
+  @override
+  String get hubAboutAudit => 'Exceptions to look at and who changed what';
+
+  @override
+  String get hubAboutCustom => 'Build, save and schedule your own';
+
+  @override
   String get exchangeOpen => 'Return or exchange';
 
   @override
@@ -4638,6 +5535,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inwardPrintLabels => 'Print labels for these pieces';
+
+  @override
+  String get inwardDocument => 'Challan';
+
+  @override
+  String get inwardState => 'State';
+
+  @override
+  String get inwardTransport => 'Transport';
+
+  @override
+  String get inwardSizeCurve => 'Pieces by size';
+
+  @override
+  String get inwardTotalQty => 'Pieces';
+
+  @override
+  String get inwardAtCost => 'At cost';
+
+  @override
+  String get inwardAvgMarkup => 'Mark-up';
 
   @override
   String get countsTitle => 'Stock counts';
@@ -8691,6 +9609,38 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get posCounterAutoSendBill =>
       'Send the bill on WhatsApp by itself when the customer gives a mobile';
+
+  @override
+  String get posCounterBrowse => 'Browse items';
+
+  @override
+  String get posCounterItem => 'Item';
+
+  @override
+  String posCounterPiecesInBill(String n) {
+    return '$n pieces on the bill';
+  }
+
+  @override
+  String posCounterGrossAtRate(String v) {
+    return 'Gross at rate $v';
+  }
+
+  @override
+  String get posCounterOffers => 'Discount and offers';
+
+  @override
+  String get posCounterBreakdown => 'Bill breakdown';
+
+  @override
+  String get posCounterInclGst => 'including GST';
+
+  @override
+  String get posCounterBillItems => 'Bill items';
+
+  @override
+  String get posCounterScanToStart =>
+      'Scan a barcode or search to start a bill. Press F4 to pick up a held bill.';
 
   @override
   String get bankingAccountsTitle => 'Banks';

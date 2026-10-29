@@ -323,6 +323,12 @@ class AppLocalizationsBn extends AppLocalizations {
   }
 
   @override
+  String get shellFold => 'মেনু ছোট করুন';
+
+  @override
+  String get shellUnfold => 'মেনু খুলুন';
+
+  @override
   String get accountTitle => 'আমার অ্যাকাউন্ট';
 
   @override
@@ -658,6 +664,54 @@ class AppLocalizationsBn extends AppLocalizations {
   String get navStockCounts => 'স্টক গণনা';
 
   @override
+  String get navWorkspace => 'কর্মক্ষেত্র';
+
+  @override
+  String get navSalesPos => 'বিক্রি ও কাউন্টার';
+
+  @override
+  String get navPromotions => 'অফার ও দাম';
+
+  @override
+  String get navFinance => 'হিসাব ও ব্যাংকিং';
+
+  @override
+  String get navOperations => 'খরচ, প্রকল্প ও সম্পদ';
+
+  @override
+  String get navMasters => 'মাস্টার';
+
+  @override
+  String get navReportsHub => 'সব রিপোর্ট';
+
+  @override
+  String get navMastersHub => 'সব মাস্টার';
+
+  @override
+  String get navSizesColours => 'সাইজ ও রং';
+
+  @override
+  String get navBandWorkspace => 'কর্মক্ষেত্র';
+
+  @override
+  String get navBandCommerce => 'বিক্রি';
+
+  @override
+  String get navBandSupply => 'ক্রয় ও স্টক';
+
+  @override
+  String get navBandProduction => 'উৎপাদন ও পরিচালনা';
+
+  @override
+  String get navBandMoney => 'অর্থ ও মানুষ';
+
+  @override
+  String get navBandInsight => 'রিপোর্ট';
+
+  @override
+  String get navBandAdmin => 'সেটআপ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'নমস্কার, $name';
   }
@@ -789,6 +843,11 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get dashboardKAsk => 'সহকারীকে জিজ্ঞাসা করুন';
+
+  @override
+  String dashboardKYesterday(String amount) {
+    return 'গতকাল $amount';
+  }
 
   @override
   String get dashboardPosition => 'টাকার অবস্থা';
@@ -3067,6 +3126,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get ownerReportsWithMaterials => 'কাপড় ও ট্রিম সহ';
 
   @override
+  String get ownerReportsAvgBill => 'গড় বিল';
+
+  @override
   String get fyTitle => 'আর্থিক বছর';
 
   @override
@@ -3650,6 +3712,75 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get stylesErrorsColorCodeRequired => 'রঙের কোড লিখুন।';
+
+  @override
+  String get stylesSummaryTaxonomy => 'ডিজাইন';
+
+  @override
+  String get stylesSummaryCode => 'ডিজাইন নং';
+
+  @override
+  String get stylesSummaryName => 'নাম';
+
+  @override
+  String get stylesSummaryBrand => 'ব্র্যান্ড';
+
+  @override
+  String get stylesSummaryCategory => 'শ্রেণি';
+
+  @override
+  String get stylesSummarySeason => 'মরসুম';
+
+  @override
+  String get stylesSummaryCollection => 'কালেকশন';
+
+  @override
+  String get stylesSummarySizes => 'সাইজ';
+
+  @override
+  String get stylesSummaryColours => 'রং';
+
+  @override
+  String get stylesSummaryPricing => 'দাম ও খরচ';
+
+  @override
+  String stylesSummaryMarkup(String pct) {
+    return 'মার্ক-আপ $pct%';
+  }
+
+  @override
+  String get stylesSummaryCost => 'ক্রয় দর';
+
+  @override
+  String get stylesSummarySaleRate => 'বিক্রয় দর';
+
+  @override
+  String stylesSummaryRange(String from, String to) {
+    return '$from থেকে $to';
+  }
+
+  @override
+  String get stylesSummaryPieces => 'স্টকে পিস';
+
+  @override
+  String get stylesSummarySkus => 'রং ও সাইজের আইটেম';
+
+  @override
+  String get stylesSummaryValueAtCost => 'খরচে স্টক';
+
+  @override
+  String get stylesSummaryMedia => 'ছবি';
+
+  @override
+  String stylesSummaryPhotos(String n) {
+    return '$nটি আছে';
+  }
+
+  @override
+  String get stylesSummaryNoPhotos => 'এখনও কোনো ছবি নেই।';
+
+  @override
+  String get stylesSummaryManagePhotos => 'ছবি যোগ বা বদল করুন';
 
   @override
   String get catalogueTitle => 'ছবির ক্যাটালগ';
@@ -4470,6 +4601,764 @@ class AppLocalizationsBn extends AppLocalizations {
   String get launcherGroupsSettings => 'সেটিং';
 
   @override
+  String get launcherLaunchpad => 'লঞ্চপ্যাড';
+
+  @override
+  String launcherPinned(String n) {
+    return '$nটি পিন করা';
+  }
+
+  @override
+  String get launcherRecent => 'সম্প্রতি খোলা';
+
+  @override
+  String get launcherMoney => 'আজকের টাকা';
+
+  @override
+  String launcherVsYesterday(String pct) {
+    return 'গতকালের তুলনায় $pct%';
+  }
+
+  @override
+  String launcherCounterBills(num n) {
+    return '$nটি কাউন্টার বিল';
+  }
+
+  @override
+  String get launcherCashToday => 'কাউন্টারে নগদ';
+
+  @override
+  String get launcherUpiToday => 'কাউন্টারে UPI';
+
+  @override
+  String get launcherCardToday => 'কাউন্টারে কার্ড';
+
+  @override
+  String get launcherOverdueToCollect => 'মেয়াদোত্তীর্ণ আদায়';
+
+  @override
+  String get launcherAllTab => 'সবকিছু';
+
+  @override
+  String get launcherGridView => 'টাইল';
+
+  @override
+  String get launcherListView => 'তালিকা';
+
+  @override
+  String get launcherOpen => 'খুলুন';
+
+  @override
+  String launcherCount(String n) {
+    return '$nটি স্ক্রিন ও এন্ট্রি যা আপনি খুলতে পারেন';
+  }
+
+  @override
+  String get menuHMasters => 'মাস্টার';
+
+  @override
+  String get menuHTransaction => 'লেনদেন';
+
+  @override
+  String get menuHReports => 'রিপোর্ট';
+
+  @override
+  String get menuHAccountReports => 'হিসাব রিপোর্ট';
+
+  @override
+  String get menuHPayroll => 'বেতন';
+
+  @override
+  String get menuHUtility => 'ইউটিলিটি';
+
+  @override
+  String get menuHChat => 'চ্যাট';
+
+  @override
+  String get menuHExit => 'প্রস্থান';
+
+  @override
+  String get menuSoon => 'শীঘ্রই';
+
+  @override
+  String get menuNotBuilt => 'এখনও তৈরি হয়নি; তালিকায় আছে।';
+
+  @override
+  String get menuFilter => 'ফিল্টার';
+
+  @override
+  String get menuHome => 'হোম';
+
+  @override
+  String get menuOpenScreens => 'খোলা স্ক্রিন';
+
+  @override
+  String get menuGAccount => 'হিসাব';
+
+  @override
+  String get menuGStock => 'স্টক';
+
+  @override
+  String get menuGParameters => 'প্যারামিটার';
+
+  @override
+  String get menuGPromotion => 'প্রোমোশন মাস্টার';
+
+  @override
+  String get menuGSales => 'বিক্রয় লেনদেন';
+
+  @override
+  String get menuGAccounting => 'হিসাব লেনদেন';
+
+  @override
+  String get menuGPurchase => 'ক্রয় লেনদেন';
+
+  @override
+  String get menuGJobwork => 'জবওয়ার্ক লেনদেন';
+
+  @override
+  String get menuGOther => 'অন্যান্য লেনদেন';
+
+  @override
+  String get menuGSalesReports => 'বিক্রয় রিপোর্ট';
+
+  @override
+  String get menuGStockReports => 'স্টক রিপোর্ট';
+
+  @override
+  String get menuGCustomReports => 'নিজস্ব রিপোর্ট ও যাচাই';
+
+  @override
+  String get menuGAccountReportsGroup => 'হিসাব রিপোর্ট গ্রুপ';
+
+  @override
+  String get menuGFinalReportGroup => 'চূড়ান্ত রিপোর্ট গ্রুপ';
+
+  @override
+  String get menuGMasterGroup => 'মাস্টার গ্রুপ';
+
+  @override
+  String get menuGPayrollTransactionGroup => 'বেতন লেনদেন গ্রুপ';
+
+  @override
+  String get menuGReportGroup => 'রিপোর্ট গ্রুপ';
+
+  @override
+  String get menuGUtilityGroup => 'ইউটিলিটি গ্রুপ';
+
+  @override
+  String get menuGBarcodeGroup => 'বারকোড গ্রুপ';
+
+  @override
+  String get menuGExtraUtility => 'অতিরিক্ত ইউটিলিটি';
+
+  @override
+  String get menuGUserManagement => 'ব্যবহারকারী ব্যবস্থাপনা';
+
+  @override
+  String get menuGSoftwareUtility => 'সফটওয়্যার ইউটিলিটি';
+
+  @override
+  String get menuGChatGroup => 'চ্যাট ও গ্রাহক';
+
+  @override
+  String get menuIAccountMaster => 'খাতা মাস্টার';
+
+  @override
+  String get menuIBankMaster => 'ব্যাংক মাস্টার';
+
+  @override
+  String get menuIOpeningBalance => 'প্রারম্ভিক জের';
+
+  @override
+  String get menuIBalanceSheetGroup => 'ব্যালেন্স শিট গ্রুপ';
+
+  @override
+  String get menuIAccountGroup => 'খাতা গ্রুপ';
+
+  @override
+  String get menuIAccountCategory => 'খাতা শ্রেণি';
+
+  @override
+  String get menuIRegionMaster => 'অঞ্চল মাস্টার';
+
+  @override
+  String get menuICustomerSubCategory => 'গ্রাহক উপ-শ্রেণি';
+
+  @override
+  String get menuIRemarksMaster => 'মন্তব্য মাস্টার';
+
+  @override
+  String get menuICompanyMaster => 'কোম্পানি মাস্টার';
+
+  @override
+  String get menuICountryMaster => 'দেশ মাস্টার';
+
+  @override
+  String get menuIDepartmentMaster => 'বিভাগ মাস্টার';
+
+  @override
+  String get menuIManufactureCompany => 'প্রস্তুতকারক কোম্পানি';
+
+  @override
+  String get menuIBrandMaster => 'ব্র্যান্ড মাস্টার';
+
+  @override
+  String get menuIProductMaster => 'পণ্য মাস্টার';
+
+  @override
+  String get menuIStyleMaster => 'স্টাইল মাস্টার';
+
+  @override
+  String get menuIItemGroup => 'আইটেম গ্রুপ';
+
+  @override
+  String get menuIItemMaster => 'আইটেম মাস্টার';
+
+  @override
+  String get menuIDesignMaster => 'ডিজাইন মাস্টার';
+
+  @override
+  String get menuIColorMaster => 'রং মাস্টার';
+
+  @override
+  String get menuISizeGroupMaster => 'সাইজ গ্রুপ মাস্টার';
+
+  @override
+  String get menuISizeMaster => 'সাইজ মাস্টার';
+
+  @override
+  String get menuIFabric => 'কাপড়';
+
+  @override
+  String get menuISleeves => 'হাতা';
+
+  @override
+  String get menuINeck => 'গলা';
+
+  @override
+  String get menuIFit => 'ফিট';
+
+  @override
+  String get menuISeason => 'মরসুম';
+
+  @override
+  String get menuIStyleAttr => 'স্টাইল';
+
+  @override
+  String get menuIGender => 'লিঙ্গ';
+
+  @override
+  String get menuITypeMaster => 'ধরন মাস্টার';
+
+  @override
+  String get menuISubCategory9 => 'উপ-শ্রেণি 9';
+
+  @override
+  String get menuISubCategory10 => 'উপ-শ্রেণি 10';
+
+  @override
+  String get menuIMaterialMaster => 'উপাদান মাস্টার';
+
+  @override
+  String get menuIFixedBarcode => 'স্থির বারকোড';
+
+  @override
+  String get menuIMinMaxStock => 'ন্যূনতম সর্বোচ্চ স্টক';
+
+  @override
+  String get menuIOpeningStock => 'প্রারম্ভিক স্টক';
+
+  @override
+  String get menuISeasonMaster => 'মরসুম মাস্টার';
+
+  @override
+  String get menuIProcessMaster => 'প্রক্রিয়া মাস্টার';
+
+  @override
+  String get menuIOrderType => 'অর্ডারের ধরন';
+
+  @override
+  String get menuIWarehouses => 'গুদাম ও স্টোর';
+
+  @override
+  String get menuIDayBookMaster => 'ডেবুক মাস্টার';
+
+  @override
+  String get menuILedgerParameter => 'খাতা প্যারামিটার';
+
+  @override
+  String get menuISalesmanMaster => 'বিক্রয়কর্মী মাস্টার';
+
+  @override
+  String get menuITaxMaster => 'কর মাস্টার';
+
+  @override
+  String get menuITdsMaster => 'TDS মাস্টার';
+
+  @override
+  String get menuITcsTaxMaster => 'TCS কর মাস্টার';
+
+  @override
+  String get menuIFinanceYearMaster => 'অর্থবর্ষ মাস্টার';
+
+  @override
+  String get menuIHsnCodeMaster => 'HSN কোড মাস্টার';
+
+  @override
+  String get menuISalesReturnReason => 'বিক্রয় ফেরতের কারণ';
+
+  @override
+  String get menuISalesmanCommTarget => 'বিক্রয়কর্মী কমিশন লক্ষ্য';
+
+  @override
+  String get menuIItemDiscountSetup => 'আইটেম ছাড় সেটআপ';
+
+  @override
+  String get menuIPromoMaster => 'প্রোমো মাস্টার';
+
+  @override
+  String get menuISisSetup => 'SIS সেটআপ';
+
+  @override
+  String get menuIItemCommissionSetup => 'আইটেম কমিশন সেটআপ';
+
+  @override
+  String get menuISourceMaster => 'উৎস মাস্টার';
+
+  @override
+  String get menuISalesOrderWh => 'বিক্রয় অর্ডার (পাইকারি)';
+
+  @override
+  String get menuIWhSalesOrderCancel => 'পাইকারি অর্ডার বাতিল';
+
+  @override
+  String get menuIDeliveryOrder => 'ডেলিভারি অর্ডার (D.O)';
+
+  @override
+  String get menuIDeliveryChallan => 'ডেলিভারি চালান';
+
+  @override
+  String get menuISalesBillWh => 'বিক্রয় বিল (পাইকারি)';
+
+  @override
+  String get menuIDeliveryChallanReturnWh => 'ডেলিভারি চালান ফেরত (পাইকারি)';
+
+  @override
+  String get menuICreditNoteWh => 'ক্রেডিট নোট (পাইকারি)';
+
+  @override
+  String get menuIAdvanceReceipt => 'অগ্রিম রসিদ';
+
+  @override
+  String get menuICashPayRec => 'নগদ প্রদান/প্রাপ্তি';
+
+  @override
+  String get menuIBankPayRec => 'ব্যাংক প্রদান/প্রাপ্তি';
+
+  @override
+  String get menuIBillWiseReceipt => 'বিল অনুযায়ী রসিদ';
+
+  @override
+  String get menuICardReceipt => 'কার্ড রসিদ';
+
+  @override
+  String get menuIJournalVoucher => 'জার্নাল ভাউচার';
+
+  @override
+  String get menuIContraVoucher => 'কনট্রা ভাউচার';
+
+  @override
+  String get menuIPurchaseOrder => 'ক্রয় অর্ডার';
+
+  @override
+  String get menuIInwardChallan => 'ইনওয়ার্ড চালান';
+
+  @override
+  String get menuIPurchase => 'ক্রয়';
+
+  @override
+  String get menuIGoodsReturn => 'মাল ফেরত';
+
+  @override
+  String get menuIDebitNote => 'ডেবিট নোট';
+
+  @override
+  String get menuIGstJv => 'GST JV';
+
+  @override
+  String get menuIJobIssue => 'জব ইস্যু';
+
+  @override
+  String get menuIJobReceipt => 'জব রসিদ';
+
+  @override
+  String get menuIJobWorkIssue => 'জবওয়ার্ক ইস্যু';
+
+  @override
+  String get menuIJobWorkReceipt => 'জবওয়ার্ক রসিদ';
+
+  @override
+  String get menuIStockAdjustment => 'স্টক সমন্বয়';
+
+  @override
+  String get menuISampleIssue => 'নমুনা ইস্যু';
+
+  @override
+  String get menuISampleReceive => 'নমুনা প্রাপ্তি';
+
+  @override
+  String get menuIQuotation => 'কোটেশন';
+
+  @override
+  String get menuILrTransportEntry => 'LR/পরিবহন এন্ট্রি';
+
+  @override
+  String get menuIEWayBill => 'ই-ওয়ে বিল';
+
+  @override
+  String get menuIRePackingBox => 'রিপ্যাকিং বাক্স';
+
+  @override
+  String get menuIReOpenBox => 'বাক্স আবার খুলুন';
+
+  @override
+  String get menuILedgerReport => 'খতিয়ান রিপোর্ট';
+
+  @override
+  String get menuICashBookReport => 'নগদ খাতা রিপোর্ট';
+
+  @override
+  String get menuIBankReport => 'ব্যাংক রিপোর্ট';
+
+  @override
+  String get menuIBankReconciliation => 'ব্যাংক মিলকরণ';
+
+  @override
+  String get menuIGroupMonthSummary => 'গ্রুপ/মাস সারাংশ';
+
+  @override
+  String get menuICashBankExpense => 'নগদ ব্যাংক খরচ';
+
+  @override
+  String get menuICashFlowReportGroup => 'নগদ প্রবাহ রিপোর্ট';
+
+  @override
+  String get menuIBillToBillAdjustment => 'বিল থেকে বিল সমন্বয়';
+
+  @override
+  String get menuIMsmeReport => 'MSME রিপোর্ট';
+
+  @override
+  String get menuIOutstandingPayable => 'বকেয়া প্রদেয়';
+
+  @override
+  String get menuIOutstandingReceivable => 'বকেয়া প্রাপ্য';
+
+  @override
+  String get menuIDebtorsList => 'দেনাদার তালিকা';
+
+  @override
+  String get menuICreditorList => 'পাওনাদার তালিকা';
+
+  @override
+  String get menuIInterestReport => 'সুদ রিপোর্ট';
+
+  @override
+  String get menuIDepreciationAssetReport => 'অবচয় সম্পদ রিপোর্ট';
+
+  @override
+  String get menuIJournalVoucherReport => 'জার্নাল ভাউচার রিপোর্ট';
+
+  @override
+  String get menuIGstReport => 'GST রিপোর্ট';
+
+  @override
+  String get menuITdsReport => 'TDS রিপোর্ট';
+
+  @override
+  String get menuITdsForm26q => 'TDS ফর্ম 26Q';
+
+  @override
+  String get menuIFinalReport => 'চূড়ান্ত রিপোর্ট';
+
+  @override
+  String get menuIRcmRegister => 'RCM রেজিস্টার';
+
+  @override
+  String get menuITcsReport => 'TCS রিপোর্ট';
+
+  @override
+  String get menuIEmployee => 'কর্মী';
+
+  @override
+  String get menuIEmployeeKyc => 'কর্মী KYC আপডেট';
+
+  @override
+  String get menuISalaryDeduction => 'বেতন কর্তন';
+
+  @override
+  String get menuIWeekOff => 'সাপ্তাহিক ছুটি';
+
+  @override
+  String get menuIWeekOffCancel => 'সাপ্তাহিক ছুটি বাতিল';
+
+  @override
+  String get menuIHolidays => 'ছুটির দিন';
+
+  @override
+  String get menuIDesignation => 'পদবি';
+
+  @override
+  String get menuIDepartment => 'বিভাগ';
+
+  @override
+  String get menuIShiftMaster => 'শিফট মাস্টার';
+
+  @override
+  String get menuIDailyAttendance => 'দৈনিক উপস্থিতি';
+
+  @override
+  String get menuILeaveApplication => 'ছুটির আবেদন';
+
+  @override
+  String get menuIAdvanceSalary => 'অগ্রিম বেতন (উপাড়)';
+
+  @override
+  String get menuILoanIssue => 'ঋণ প্রদান';
+
+  @override
+  String get menuILoanReceipt => 'ঋণ আদায়';
+
+  @override
+  String get menuIMonthlySalary => 'মাসিক বেতন';
+
+  @override
+  String get menuIStipend => 'বৃত্তি';
+
+  @override
+  String get menuISalaryPayment => 'বেতন প্রদান';
+
+  @override
+  String get menuIStipendPayment => 'বৃত্তি প্রদান';
+
+  @override
+  String get menuIIncentive => 'প্রণোদনা';
+
+  @override
+  String get menuIOtherDeduction => 'অন্যান্য কর্তন';
+
+  @override
+  String get menuIAdvanceLoanRequest => 'অগ্রিম ও ঋণ অনুরোধ';
+
+  @override
+  String get menuIMonthlyAttendanceRegister => 'মাসিক উপস্থিতি রেজিস্টার';
+
+  @override
+  String get menuIDayWiseAttendanceRegister => 'দিনভিত্তিক উপস্থিতি রেজিস্টার';
+
+  @override
+  String get menuISalarySlipRegister => 'বেতন স্লিপ রেজিস্টার';
+
+  @override
+  String get menuIPtReport => 'PT রিপোর্ট';
+
+  @override
+  String get menuILeaveReport => 'ছুটির রিপোর্ট';
+
+  @override
+  String get menuIMenuLogSessionReport => 'মেনু লগ সেশন রিপোর্ট';
+
+  @override
+  String get menuIPayrollParameter => 'বেতন প্যারামিটার';
+
+  @override
+  String get menuIDeviceSettings => 'ডিভাইস সেটিং';
+
+  @override
+  String get menuIBarcodePrint => 'বারকোড প্রিন্ট';
+
+  @override
+  String get menuIBarcodeSearch => 'বারকোড অনুসন্ধান';
+
+  @override
+  String get menuIBarcodeDesignImage => 'বারকোড/ডিজাইন ছবি';
+
+  @override
+  String get menuIRateUpdation => 'দর হালনাগাদ';
+
+  @override
+  String get menuIImageCatalogue => 'ছবি ক্যাটালগ';
+
+  @override
+  String get menuISalesDiscountMaster => 'বিক্রয় ছাড় মাস্টার';
+
+  @override
+  String get menuISalesDiscountDesignWise => 'ডিজাইন অনুযায়ী বিক্রয় ছাড়';
+
+  @override
+  String get menuISalesmanCommission => 'বিক্রয়কর্মী কমিশন';
+
+  @override
+  String get menuIDayClose => 'দিন বন্ধ';
+
+  @override
+  String get menuISms => 'SMS';
+
+  @override
+  String get menuIEmail => 'ইমেল';
+
+  @override
+  String get menuIBulkMessenger => 'বাল্ক মেসেঞ্জার';
+
+  @override
+  String get menuILogHistoryReport => 'লগ ইতিহাস রিপোর্ট';
+
+  @override
+  String get menuIOutstandingAdj => 'বকেয়া সমন্বয়';
+
+  @override
+  String get menuIResetPhysicalStock => 'প্রকৃত স্টক রিসেট';
+
+  @override
+  String get menuIPhysicalStockVerification => 'প্রকৃত স্টক যাচাই';
+
+  @override
+  String get menuIMerge => 'একত্রীকরণ';
+
+  @override
+  String get menuISalesStockLedgerDiff => 'বিক্রয় স্টক খতিয়ান পার্থক্য';
+
+  @override
+  String get menuINoteReport => 'নোট রিপোর্ট';
+
+  @override
+  String get menuIEInvoiceUpload => 'ই-ইনভয়েস আপলোড';
+
+  @override
+  String get menuIEWayBillUpload => 'ই-ওয়ে বিল আপলোড';
+
+  @override
+  String get menuIAutoOutstandingReminder => 'স্বয়ংক্রিয় বকেয়া রিমাইন্ডার';
+
+  @override
+  String get menuIUsers => 'ব্যবহারকারী';
+
+  @override
+  String get menuIUserGroup => 'ব্যবহারকারী গ্রুপ';
+
+  @override
+  String get menuICurrentDateSetting => 'বর্তমান তারিখ সেটিং';
+
+  @override
+  String get menuIDataLockTillDate => 'তারিখ পর্যন্ত ডেটা লক';
+
+  @override
+  String get menuIMyDevices => 'আমার ডিভাইস';
+
+  @override
+  String get menuILedgerStockPosting => 'খতিয়ান ও স্টক পোস্টিং';
+
+  @override
+  String get menuIReportType => 'রিপোর্টের ধরন';
+
+  @override
+  String get menuIUserParameter => 'ব্যবহারকারী প্যারামিটার';
+
+  @override
+  String get menuIBalanceTransfer => 'জের স্থানান্তর';
+
+  @override
+  String get menuIDatabaseBackup => 'ডেটাবেস ব্যাকআপ';
+
+  @override
+  String get menuISoftwareUpdate => 'সফটওয়্যার আপডেট';
+
+  @override
+  String get menuIDbUpdates => 'DB আপডেট';
+
+  @override
+  String get menuIScheduleBackup => 'ব্যাকআপ সময়সূচি';
+
+  @override
+  String get menuIExportVouchersPdf => 'ভাউচার PDF-এ রপ্তানি';
+
+  @override
+  String get hubReportsTitle => 'রিপোর্ট';
+
+  @override
+  String get hubReportsSubtitle =>
+      'প্রতিটি রিপোর্ট এক জায়গায়, কোন প্রশ্নের উত্তর দেয় সেই অনুযায়ী।';
+
+  @override
+  String get hubMastersTitle => 'মাস্টার';
+
+  @override
+  String get hubMastersSubtitle =>
+      'যে রেকর্ডের উপর প্রতিটি বিল ও ভাউচার নির্ভর করে: কী বিক্রি করেন, কার সঙ্গে লেনদেন, দাম ও নিয়ম, স্টোর ও কাউন্টার।';
+
+  @override
+  String get hubGroupsMerchandise => 'পণ্য';
+
+  @override
+  String get hubGroupsParties => 'পার্টি ও মানুষ';
+
+  @override
+  String get hubGroupsCommercial => 'দাম, অফার ও কর';
+
+  @override
+  String get hubGroupsOperational => 'স্টোর, কাউন্টার ও নিয়ম';
+
+  @override
+  String get hubGroupsSales => 'বিক্রি';
+
+  @override
+  String get hubGroupsStock => 'স্টক';
+
+  @override
+  String get hubGroupsAccounts => 'হিসাব রিপোর্ট';
+
+  @override
+  String get hubGroupsTax => 'কর ও বিধিবদ্ধ';
+
+  @override
+  String get hubGroupsAudit => 'যাচাই ও অডিট';
+
+  @override
+  String get hubGroupsCustom => 'আপনার নিজের রিপোর্ট';
+
+  @override
+  String get hubAboutMerchandise => 'ডিজাইন, সাইজ, রং ও ছবি';
+
+  @override
+  String get hubAboutParties => 'গ্রাহক, সরবরাহকারী ও সব খাতা; কর্মী';
+
+  @override
+  String get hubAboutCommercial => 'জিনিস কত দামে বিক্রি হয় ও কোন GST লাগে';
+
+  @override
+  String get hubAboutOperational =>
+      'স্টক কোথায় থাকে এবং কাউন্টার ও নম্বর কীভাবে চলে';
+
+  @override
+  String get hubAboutSales => 'কী বিক্রি হলো, কোথায়, কাকে';
+
+  @override
+  String get hubAboutStock => 'তাকে কী আছে ও কতদিন পড়ে আছে';
+
+  @override
+  String get hubAboutAccounts => 'কার কত পাওনা, লাভ ও খাতা';
+
+  @override
+  String get hubAboutTax => 'GST রিটার্ন, বেতন বিধিবদ্ধ ও কর অবচয়';
+
+  @override
+  String get hubAboutAudit => 'দেখার মতো ব্যতিক্রম ও কে কী বদলেছে';
+
+  @override
+  String get hubAboutCustom => 'নিজের রিপোর্ট বানান, সংরক্ষণ ও সময় ঠিক করুন';
+
+  @override
   String get exchangeOpen => 'ফেরত বা বদল';
 
   @override
@@ -4589,6 +5478,27 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get inwardPrintLabels => 'এই পিসগুলোর লেবেল ছাপুন';
+
+  @override
+  String get inwardDocument => 'চালান';
+
+  @override
+  String get inwardState => 'রাজ্য';
+
+  @override
+  String get inwardTransport => 'পরিবহন';
+
+  @override
+  String get inwardSizeCurve => 'সাইজ অনুযায়ী পিস';
+
+  @override
+  String get inwardTotalQty => 'পিস';
+
+  @override
+  String get inwardAtCost => 'খরচে';
+
+  @override
+  String get inwardAvgMarkup => 'মার্ক-আপ';
 
   @override
   String get countsTitle => 'স্টক গণনা';
@@ -8581,6 +9491,38 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get posCounterAutoSendBill =>
       'গ্রাহক মোবাইল দিলে বিল নিজে থেকেই হোয়াটসঅ্যাপে পাঠান';
+
+  @override
+  String get posCounterBrowse => 'আইটেম দেখুন';
+
+  @override
+  String get posCounterItem => 'আইটেম';
+
+  @override
+  String posCounterPiecesInBill(String n) {
+    return 'বিলে $n পিস';
+  }
+
+  @override
+  String posCounterGrossAtRate(String v) {
+    return 'দরে মোট $v';
+  }
+
+  @override
+  String get posCounterOffers => 'ছাড় ও অফার';
+
+  @override
+  String get posCounterBreakdown => 'বিলের বিবরণ';
+
+  @override
+  String get posCounterInclGst => 'GST সহ';
+
+  @override
+  String get posCounterBillItems => 'বিলের আইটেম';
+
+  @override
+  String get posCounterScanToStart =>
+      'বিল শুরু করতে বারকোড স্ক্যান করুন বা খুঁজুন। হোল্ড বিল নিতে F4 চাপুন।';
 
   @override
   String get bankingAccountsTitle => 'ব্যাংক';

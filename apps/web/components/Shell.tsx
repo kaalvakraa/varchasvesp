@@ -5,12 +5,15 @@ import { ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Menu, Plus, Search, S
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { BusinessSwitcher } from "./BusinessSwitcher";
 import { GoTo, type GoToItem } from "./GoTo";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { MenuBar } from "./MenuBar";
+import { TabStrip } from "./TabStrip";
 import { noteVisit } from "./launcher/recent";
+import { MENU_LINKS } from "@/lib/menu";
 import { ALL_HREFS, BANDS, CREATE, SECTIONS, SECTION_ICONS, type NavItem } from "@/lib/nav";
 
 /** Indian financial year (April to March) for a date, e.g. "2026-27". */
@@ -94,6 +97,9 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   const creatable = CREATE.filter(allowed);
 
   const goToItems = useMemo<GoToItem[]>(() => [
+    ...MENU_LINKS.filter((x) => allowed(x) && !ALL_HREFS.includes(x.href!) && !CREATE.some((c) => c.href === x.href)).map((x) => ({
+      href: x.href!, label: t(x.label), group: t(`menu.h.${x.heading}`), icon: x.icon,
+    })),
     ...creatable.map((c) => ({ href: c.href, label: c.label(t), group: t("shell.entries"), icon: c.icon, key: c.key })),
     ...SECTIONS.flatMap((s) => s.items.filter((i) => allowed(i) && !i.phase).map((i) => ({
       href: i.href, label: t(`nav.${i.key}`), group: t(`nav.${s.title}`), icon: i.icon,
@@ -244,8 +250,13 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
         </button>
       </header>
 
-      <div className={clsx("lg:grid", folded ? "lg:grid-cols-[56px_minmax(0,1fr)]" : "lg:grid-cols-[236px_minmax(0,1fr)]")}>
-        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] border-r border-border bg-surface lg:block print:hidden">{sidebar(false)}</aside>
+      {/* The menu bar (G-Retail's headings) and the open screens as tabs, both held under the top bar. */}
+      <div className="sticky top-14 z-20 print:hidden">
+        <MenuBar permissions={permissions} onExit={logout} right={<><ThemeSwitch /><LanguageSwitch signedIn /></>} />
+        <Suspense fallback={null}><TabStrip /></Suspense>
+      </div>
+
+      <div>
 
         {drawer ? (
           <div className="fixed inset-0 z-40 lg:hidden">

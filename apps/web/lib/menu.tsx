@@ -1,0 +1,198 @@
+"use client";
+
+import {
+  ArrowDownToLine, ArrowLeftRight, Banknote, BarChart3, Barcode, BookOpen, Boxes, Briefcase, Building2, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
+  CalendarRange, CalendarX, ClipboardCheck, ClipboardList, Coins, Contact, CreditCard, Database, DatabaseBackup, Download, Factory, FileBadge, FileCheck2, FileClock,
+  FileSpreadsheet, FileText, Filter, FolderKanban, Gift, Globe, Hammer, HandCoins, Handshake, Hash, Hourglass, IdCard, Images, IndianRupee, Landmark, Layers, LayoutDashboard,
+  LayoutGrid, ListChecks, ListTree, Lock, Mail, MapPin, Merge, MessageSquareText, MessagesSquare, Monitor, NotebookPen, Package, PackageCheck, PackageOpen, Palette,
+  Percent, PhoneCall, Plane, Printer, Receipt, ReceiptText, RefreshCcw, Repeat, RotateCcw, Ruler, Scale, ScanBarcode, ScanSearch, Scissors, ScrollText, Send, Settings2,
+  Shirt, ShieldAlert, ShoppingCart, Smartphone, Sparkles, Store, Table2, Tag, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog,
+  UserPlus, Users, Wallet, Warehouse,
+} from "lucide-react";
+
+type Icon = typeof Package;
+/**
+ * One menu entry. `href` opens an existing screen; without it the entry is on the build list and shows
+ * greyed with "Soon". `label` is a translation key (nav.* where our name already matches, menu.i.* for
+ * the rest).
+ */
+export interface MenuItem { label: string; icon: Icon; href?: string; permission?: string; key?: string }
+export interface MenuGroup { key: string; items: MenuItem[] }
+export interface MenuHeading { key: string; letter: string; tone: string; groups: MenuGroup[] }
+
+const i = (label: string, icon: Icon, href?: string, permission?: string, key?: string): MenuItem => ({ label, icon, ...(href ? { href } : {}), ...(permission ? { permission } : {}), ...(key ? { key } : {}) });
+const m = (k: string) => `menu.i.${k}`;
+
+/** The menu bar, heading by heading, group by group, in the order the user's G-Retail shows them. */
+export const MENU: MenuHeading[] = [
+  {
+    key: "masters", letter: "M", tone: "#16a34a",
+    groups: [
+      { key: "account", items: [
+        i(m("accountMaster"), Contact, "/accounts/chart", "accounts.view"), i(m("bankMaster"), Landmark, "/banking", "banking.view"),
+        i(m("openingBalance"), Scale, "/accounts/chart", "accounts.view"), i(m("balanceSheetGroup"), ListTree, "/accounts/chart", "accounts.view"),
+        i(m("accountGroup"), Users, "/accounts/chart", "accounts.view"), i(m("accountCategory"), Layers), i(m("regionMaster"), MapPin),
+        i(m("customerSubCategory"), Layers), i(m("remarksMaster"), NotebookPen), i(m("companyMaster"), Building2, "/settings/company", "company.view"),
+        i(m("countryMaster"), Globe), i("nav.priceLists", Tags, "/sales/price-lists", "sales.view"), i("nav.assetRegister", Monitor, "/assets", "assets.view"),
+        i("nav.expenseCategories", Tag, "/settings/expenses", "expenses.view"),
+      ] },
+      { key: "stock", items: [
+        i(m("departmentMaster"), Building2), i(m("manufactureCompany"), Factory), i(m("brandMaster"), Tag), i(m("productMaster"), Package),
+        i(m("styleMaster"), Shirt, "/inventory/styles", "inventory.view"), i(m("itemGroup"), Boxes), i(m("itemMaster"), Package, "/inventory/items", "inventory.view"),
+        i(m("designMaster"), Scissors, "/inventory/styles", "inventory.view"), i(m("colorMaster"), Palette, "/inventory/styles/setup", "inventory.view"),
+        i(m("sizeGroupMaster"), Ruler, "/inventory/styles/setup", "inventory.view"), i(m("sizeMaster"), Ruler, "/inventory/styles/setup", "inventory.view"),
+        i(m("fabric"), Layers), i(m("sleeves"), Shirt), i(m("neck"), Shirt), i(m("fit"), Ruler), i(m("season"), CalendarRange), i(m("styleAttr"), Shirt), i(m("gender"), Users),
+        i(m("typeMaster"), Tag), i(m("subCategory9"), Tag), i(m("subCategory10"), Tag), i(m("materialMaster"), Layers), i(m("fixedBarcode"), Barcode),
+        i(m("minMaxStock"), TrendingUp), i(m("openingStock"), PackageOpen, "/inventory/journals/new", "inventory.create"), i(m("seasonMaster"), CalendarDays),
+        i(m("processMaster"), Hammer), i(m("orderType"), ClipboardList), i("nav.boms", Layers, "/manufacturing/boms", "inventory.view"),
+        i(m("warehouses"), Warehouse, "/settings/inventory", "inventory.view"),
+      ] },
+      { key: "parameters", items: [
+        i(m("dayBookMaster"), BookOpen, "/settings/number-series", "settings.view"), i(m("ledgerParameter"), Settings2), i(m("salesmanMaster"), UserCog, "/hr/employees", "hr.view"),
+        i(m("taxMaster"), Percent, "/settings/gst", "gst.view"), i(m("tdsMaster"), FileText), i(m("tcsTaxMaster"), FileText),
+        i(m("financeYearMaster"), CalendarRange, "/settings/financial-years", "company.view"), i(m("hsnCodeMaster"), Hash), i(m("salesReturnReason"), Undo2),
+        i("nav.posSettings", Store, "/settings/pos", "sales.view"), i("nav.messageTemplates", MessageSquareText, "/crm/templates", "crm.view"),
+      ] },
+      { key: "promotion", items: [
+        i(m("salesmanCommTarget"), Target, "/sales/targets", "sales.view"), i(m("itemDiscountSetup"), TicketPercent, "/pos/schemes", "sales.view"),
+        i(m("promoMaster"), Gift, "/pos/vouchers", "sales.view"), i(m("sisSetup"), Briefcase, "/sales/consignment", "sales.view"),
+        i(m("itemCommissionSetup"), Handshake, "/sales/commission", "sales.view"), i(m("sourceMaster"), Send),
+      ] },
+    ],
+  },
+  {
+    key: "transaction", letter: "T", tone: "#ea580c",
+    groups: [
+      { key: "sales", items: [
+        i(m("salesOrderWh"), ClipboardList, "/sales/orders", "sales.view"), i(m("whSalesOrderCancel"), CalendarX, "/sales/orders", "sales.view"),
+        i(m("deliveryOrder"), Truck), i(m("deliveryChallan"), Truck, "/sales/deliveries", "sales.view"), i(m("salesBillWh"), Receipt, "/sales/invoices", "sales.view", "F8"),
+        i(m("deliveryChallanReturnWh"), Undo2, "/sales/deliveries", "sales.view"), i(m("creditNoteWh"), Undo2, "/sales/credit-notes", "sales.view"),
+        i(m("advanceReceipt"), ArrowDownToLine, "/accounts/vouchers/new?type=receipt", "accounts.create"), i("nav.posBilling", Store, "/pos/billing", "sales.create"),
+        i("nav.posBills", ScrollText, "/pos/bills", "sales.view"), i("nav.posReturns", RotateCcw, "/pos/returns", "sales.view"),
+        i("nav.proformas", FileBadge, "/sales/proformas", "sales.view"), i("nav.approvals", Hourglass, "/sales/approvals", "sales.view"),
+        i("nav.alterations", Scissors, "/pos/alterations", "sales.view"), i("nav.tailoring", Ruler, "/pos/tailoring", "sales.view"),
+      ] },
+      { key: "accounting", items: [
+        i(m("cashPayRec"), Banknote, "/accounts/vouchers/new?type=receipt", "accounts.create", "F6"), i(m("bankPayRec"), Landmark, "/accounts/vouchers/new?type=payment", "accounts.create", "F5"),
+        i(m("billWiseReceipt"), ReceiptText), i(m("cardReceipt"), CreditCard, "/banking/settlements", "banking.view"),
+        i(m("journalVoucher"), NotebookPen, "/accounts/vouchers/new?type=journal", "accounts.create", "F7"), i(m("contraVoucher"), Repeat, "/accounts/vouchers/new?type=contra", "accounts.create", "F4"),
+        i("nav.vouchers", BookOpen, "/accounts/vouchers", "accounts.view"), i("nav.expenseClaims", ReceiptText, "/expenses", "expenses.view"),
+      ] },
+      { key: "purchase", items: [
+        i(m("purchaseOrder"), ClipboardList, "/purchase/orders", "purchase.view"), i(m("inwardChallan"), PackageCheck, "/purchase/receipts", "purchase.view"),
+        i(m("purchase"), ShoppingCart, "/purchase/bills", "purchase.view", "F9"), i(m("goodsReturn"), Undo2, "/purchase/returns", "purchase.view"),
+        i(m("debitNote"), FileText, "/purchase/returns", "purchase.view"), i(m("gstJv"), FileSpreadsheet),
+      ] },
+      { key: "jobwork", items: [
+        i(m("jobIssue"), Send, "/manufacturing/job-work", "inventory.view"), i(m("jobReceipt"), PackageCheck, "/manufacturing/job-work", "inventory.view"),
+        i(m("jobWorkIssue"), Send, "/manufacturing/job-work", "inventory.view"), i(m("jobWorkReceipt"), PackageCheck, "/manufacturing/job-work", "inventory.view"),
+        i("nav.production", Factory, "/manufacturing/orders", "inventory.view"), i("nav.mrp", CalendarClock, "/manufacturing/mrp", "inventory.view"),
+      ] },
+      { key: "other", items: [
+        i(m("stockAdjustment"), ArrowLeftRight, "/inventory/journals", "inventory.view"), i(m("sampleIssue"), Package), i(m("sampleReceive"), PackageCheck),
+        i(m("quotation"), FileText, "/sales/quotations", "sales.view"), i(m("lrTransportEntry"), Truck), i(m("eWayBill"), Truck, "/sales/invoices", "sales.view"),
+        i(m("rePackingBox"), Boxes), i(m("reOpenBox"), PackageOpen), i("nav.stockCounts", ScanBarcode, "/inventory/counts", "inventory.view"),
+        i("nav.projectList", FolderKanban, "/projects", "projects.view"), i("nav.timesheets", Timer, "/projects/timesheets", "projects.view"),
+      ] },
+    ],
+  },
+  {
+    key: "reports", letter: "R", tone: "#c026d3",
+    groups: [
+      { key: "salesReports", items: [
+        i("nav.salesRegister", ReceiptText, "/reports/sales-register", "reports.view"), i("nav.colourSize", Shirt, "/reports/colour-size", "reports.view"),
+        i("nav.insights", BarChart3, "/insights", "reports.view"), i("nav.dashboard", LayoutDashboard, "/dashboard"),
+      ] },
+      { key: "stockReports", items: [
+        i("nav.stock", Warehouse, "/inventory/stock", "inventory.view"), i("nav.stockAgeing", Hourglass, "/reports/stock-ageing", "reports.view"),
+        i("nav.catalogue", Images, "/inventory/catalogue", "inventory.view"),
+      ] },
+      { key: "customReports", items: [
+        i("nav.reportsHub", LayoutGrid, "/reports", "reports.view"), i("nav.reportBuilder", Table2, "/reports/builder"), i("nav.savedReports", CalendarClock, "/reports/saved", "reports.view"),
+        i("nav.checks", ShieldAlert, "/reports/checks", "reports.view"),
+      ] },
+    ],
+  },
+  {
+    key: "accountReports", letter: "E", tone: "#dc2626",
+    groups: [
+      { key: "accountReportsGroup", items: [
+        i(m("ledgerReport"), BookOpen, "/accounts/chart", "accounts.view"), i(m("cashBookReport"), Wallet), i(m("bankReport"), Landmark, "/banking", "banking.view"),
+        i(m("bankReconciliation"), RefreshCcw, "/banking", "banking.view"), i(m("groupMonthSummary"), CalendarDays), i(m("cashBankExpense"), Coins),
+        i(m("cashFlowReportGroup"), TrendingUp), i(m("billToBillAdjustment"), ListChecks), i(m("msmeReport"), FileText),
+        i("nav.trialBalance", Scale, "/reports/trial-balance", "reports.view"),
+      ] },
+      { key: "finalReportGroup", items: [
+        i(m("outstandingPayable"), Wallet, "/reports/payables", "reports.view"), i(m("outstandingReceivable"), HandCoins, "/reports/receivables", "reports.view"),
+        i(m("debtorsList"), Users, "/reports/receivables", "reports.view"), i(m("creditorList"), Users, "/reports/payables", "reports.view"),
+        i(m("interestReport"), Percent, "/reports/interest", "reports.view"), i(m("depreciationAssetReport"), TrendingDown, "/assets/depreciation", "assets.view"),
+        i(m("journalVoucherReport"), NotebookPen, "/accounts/vouchers", "accounts.view"), i(m("gstReport"), Landmark, "/gst/returns", "gst.view"),
+        i(m("tdsReport"), FileText), i(m("tdsForm26q"), FileText), i(m("finalReport"), TrendingUp, "/reports/profit-loss", "reports.view"),
+        i("nav.balanceSheet", BarChart3, "/reports/balance-sheet", "reports.view"), i(m("rcmRegister"), FileCheck2), i(m("tcsReport"), FileText),
+        i("nav.itDepreciation", Percent, "/assets/income-tax", "assets.view"),
+      ] },
+    ],
+  },
+  {
+    key: "payroll", letter: "Y", tone: "#2878d0",
+    groups: [
+      { key: "masterGroup", items: [
+        i(m("employee"), Users, "/hr/employees", "hr.view"), i(m("employeeKyc"), IdCard), i(m("salaryDeduction"), IndianRupee), i(m("weekOff"), CalendarOff),
+        i(m("weekOffCancel"), CalendarX), i(m("holidays"), Plane, "/hr/attendance", "hr.view"), i(m("designation"), IdCard), i(m("department"), Building2),
+        i(m("shiftMaster"), Timer, "/hr/attendance", "hr.view"),
+      ] },
+      { key: "payrollTransactionGroup", items: [
+        i(m("dailyAttendance"), CalendarCheck, "/hr/attendance", "hr.view"), i(m("leaveApplication"), Plane, "/hr/leave", "hr.view"),
+        i(m("advanceSalary"), Wallet, "/hr/employees", "hr.view"), i(m("loanIssue"), HandCoins, "/hr/employees", "hr.view"), i(m("loanReceipt"), ArrowDownToLine),
+        i(m("monthlySalary"), IndianRupee, "/hr/payroll", "payroll.view"), i(m("stipend"), Coins), i(m("salaryPayment"), Banknote, "/hr/payroll", "payroll.view"),
+        i(m("stipendPayment"), Banknote), i(m("incentive"), Target), i(m("otherDeduction"), IndianRupee), i(m("advanceLoanRequest"), UserPlus),
+      ] },
+      { key: "reportGroup", items: [
+        i(m("monthlyAttendanceRegister"), CalendarDays, "/hr/attendance", "hr.view"), i(m("dayWiseAttendanceRegister"), CalendarCheck, "/hr/attendance", "hr.view"),
+        i(m("salarySlipRegister"), ReceiptText, "/hr/payroll", "payroll.view"), i(m("ptReport"), FileText, "/hr/statutory", "payroll.view"),
+        i(m("leaveReport"), Plane, "/hr/leave", "hr.view"), i(m("menuLogSessionReport"), FileClock),
+      ] },
+      { key: "utilityGroup", items: [
+        i(m("payrollParameter"), Settings2, "/settings/payroll", "payroll.view"), i(m("deviceSettings"), Smartphone, "/hr/attendance", "hr.view"),
+      ] },
+    ],
+  },
+  {
+    key: "utility", letter: "U", tone: "#7c3aed",
+    groups: [
+      { key: "barcodeGroup", items: [
+        i(m("barcodePrint"), Printer, "/inventory/labels", "inventory.view"), i(m("barcodeSearch"), ScanSearch), i(m("barcodeDesignImage"), Images, "/inventory/catalogue", "inventory.view"),
+        i(m("rateUpdation"), RefreshCcw), i(m("imageCatalogue"), Images, "/inventory/catalogue", "inventory.view"), i(m("salesDiscountMaster"), TicketPercent, "/pos/schemes", "sales.view"),
+        i(m("salesDiscountDesignWise"), TicketPercent, "/pos/schemes", "sales.view"), i(m("salesmanCommission"), Handshake, "/sales/commission", "sales.view"),
+        i(m("dayClose"), CalendarX, "/pos/billing", "sales.create"),
+      ] },
+      { key: "extraUtility", items: [
+        i(m("sms"), MessagesSquare), i(m("email"), Mail), i(m("bulkMessenger"), Send, "/crm/messages", "crm.view"), i(m("logHistoryReport"), FileClock, "/settings/audit-log", "settings.view"),
+        i(m("outstandingAdj"), Scale), i(m("resetPhysicalStock"), RotateCcw), i(m("physicalStockVerification"), ClipboardCheck, "/inventory/counts", "inventory.view"),
+        i(m("merge"), Merge), i(m("salesStockLedgerDiff"), Filter), i(m("noteReport"), NotebookPen), i(m("eInvoiceUpload"), Upload, "/sales/invoices", "sales.view"),
+        i(m("eWayBillUpload"), Upload, "/sales/invoices", "sales.view"), i(m("autoOutstandingReminder"), CalendarClock, "/reports/receivables", "reports.view"),
+      ] },
+      { key: "userManagement", items: [
+        i(m("users"), Users, "/settings/team", "users.view"), i(m("userGroup"), UserCog, "/settings/team", "users.view"), i(m("currentDateSetting"), CalendarDays),
+        i(m("dataLockTillDate"), Lock, "/settings/financial-years", "company.view"), i(m("myDevices"), Smartphone),
+      ] },
+      { key: "softwareUtility", items: [
+        i(m("ledgerStockPosting"), Database), i(m("reportType"), FileSpreadsheet), i(m("userParameter"), Settings2, "/account"), i(m("balanceTransfer"), ArrowLeftRight),
+        i(m("databaseBackup"), DatabaseBackup), i(m("softwareUpdate"), Download), i(m("dbUpdates"), Database), i(m("scheduleBackup"), CalendarClock),
+        i(m("exportVouchersPdf"), FileText), i("nav.import", Upload, "/settings/import", "accounts.create"), i("nav.allActions", LayoutGrid, "/launcher"),
+      ] },
+    ],
+  },
+  {
+    key: "chat", letter: "Q", tone: "#9333ea",
+    groups: [
+      { key: "chatGroup", items: [
+        i("nav.assistant", Sparkles, "/assistant"), i("nav.messageLog", MessagesSquare, "/crm/messages", "crm.view"), i("nav.leads", Contact, "/crm/leads", "crm.view"),
+        i("nav.followUps", PhoneCall, "/crm/activities", "crm.view"),
+      ] },
+    ],
+  },
+];
+
+/** Every entry that opens a screen, with its heading and group (search, tabs and the menu share it). */
+export const MENU_LINKS = MENU.flatMap((h) => h.groups.flatMap((g) => g.items.filter((x) => x.href).map((x) => ({ ...x, heading: h.key, group: g.key }))));
