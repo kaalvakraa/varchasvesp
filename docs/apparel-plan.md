@@ -195,12 +195,10 @@ item links to the exact record).
       visits, spend net of returns, last visit and usual buys when their mobile is entered.
       Barcode and price labels (EAN-13 drawn in the browser) on a 50x25 roll, a 2-across 38x25 roll, A4
       sheets of 65 or 50x75 hang tags, from a search, a whole design or a purchase bill, with chosen fields.
-      Still to do: hold and resume bills (several open at once), salesman per bill or per line,
-      rate and discount lock by role with override reason, Enter-to-finish keyboard flow with the
-      function-key bar, footfall count per store and hour, appointments and tokens (fitting, trial,
-      tailoring, alteration and repair desks with wait, no-show and reschedule), counter slips, barcode
-      and price label printing (templates, multi-select), SMS adapter (demo until a provider key is
-      set), card terminal adapter (demo), RFID file import for stock counts with duplicate-read filtering.
+      Still to do: footfall count per store and hour, appointments and tokens (fitting, trial,
+      tailoring, alteration and repair desks with wait, no-show and reschedule), counter slips, SMS
+      adapter (demo until a provider key is set), card terminal adapter (demo), RFID file import for
+      stock counts with duplicate-read filtering.
 
 ## Phase S: prove the foundation (v3 stage 0; before more features)
 - [ ] S1 Canonical IDs and states: written lifecycle states for item and variant, order, payment, return,
@@ -236,8 +234,8 @@ item links to the exact record).
       limits; physical verification any time; stock audit report.
 - [~] R4 Stock and sales reports. Done (30 Oct 2026, demo-first): colour-size matrix of stock or sales
       with photos (hover to enlarge), stock ageing first in first out with dead stock, sales register with
-      payment split and totals, all exportable to Excel. Still to do: daily and monthly sales and stock registers; colour-size matrix
-      report (stock or sales) with thumbnails; stock ageing with graph; moving, slow and non-moving;
+      payment split and totals, all exportable to Excel. Still to do: daily and monthly sales and stock registers; a graph on stock
+      ageing; moving, slow and non-moving;
       dead stock tracer; stock ratio (cover, sell-through, size availability); month and year
       comparisons; sales against purchase comparison; vendor analysis (price, lead time promised and
       actual, fill rate, returns, defects); sales profit by item, design, brand and party; pending and
