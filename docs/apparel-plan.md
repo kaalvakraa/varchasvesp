@@ -345,6 +345,24 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
 - [ ] R25 Dashboards: daily sales with a cash and bank tile, top N picker and sales ageing up to over five
       years; a CFO view (revenue, cost of goods sold, expenses and profit after tax against last year with
       growth, monthly gross margin %, EBITDA, profit before and after tax); amounts in rupees or lakhs.
+- [ ] R26 Menu masters (Soon tiles under Masters, 29 Oct 2026): account category, region, country,
+      customer sub-category, remarks; department, manufacture company, brand, product, item group, fabric,
+      sleeves, neck, fit, season, style attribute, gender, type, sub-categories 9 and 10, material,
+      process, order type (feed R17 attributes); fixed barcode, min and max stock, season master; ledger
+      parameters, TDS and TCS masters, HSN code master, sales return reasons, customer source.
+- [ ] R27 Menu transactions (Soon tiles under Transaction): delivery order, bill-wise receipt, GST
+      journal voucher, sample issue and receive, LR and transport entry, repacking a box and reopening a
+      box.
+- [ ] R28 Menu account and payroll reports (Soon tiles; extends R23 and R24): cash book, group and month
+      summary, cash and bank expense, cash flow, bill-to-bill adjustment, MSME report, TDS report and Form
+      26Q, RCM register, TCS report; employee KYC, salary deductions, week off and cancel, designation,
+      department, loan receipt, stipend and stipend payment, incentive, other deductions, advance and loan
+      requests, menu log session report.
+- [ ] R29 Menu utilities (Soon tiles under Utility; extends R21 and R22): barcode search, rate updation,
+      SMS and email sending, outstanding adjustment, reset physical stock, merge masters, sales and stock
+      ledger difference, note report, current working date, my devices, ledger and stock re-posting, report
+      types, balance transfer to the new year, database backup and scheduled backup, software and database
+      updates, export vouchers to PDF.
 
 ## Phase O: one order and inventory truth (v3 section 3)
 - [ ] O1 Availability service: physical on hand, available to sell, available to promise by date,
