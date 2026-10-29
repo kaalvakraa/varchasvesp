@@ -1116,7 +1116,8 @@
     "errors": {
       "invalid_period": "शुरुआत की तारीख़ अंत के बाद है।"
     },
-    "withMaterials": "कपड़ा और ट्रिम भी"
+    "withMaterials": "कपड़ा और ट्रिम भी",
+    "avgBill": "औसत बिल"
   },
   "fy": {
     "title": "वित्त वर्ष",

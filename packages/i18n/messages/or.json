@@ -1116,7 +1116,8 @@
     "errors": {
       "invalid_period": "ଆରମ୍ଭ ତାରିଖ ଶେଷ ପରେ।"
     },
-    "withMaterials": "କପଡ଼ା ଓ ଟ୍ରିମ ସହ"
+    "withMaterials": "କପଡ଼ା ଓ ଟ୍ରିମ ସହ",
+    "avgBill": "ହାରାହାରି ବିଲ"
   },
   "fy": {
     "title": "ଆର୍ଥିକ ବର୍ଷ",

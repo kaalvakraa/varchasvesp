@@ -1,3 +1,4 @@
+import { BookOpen } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { DateFilter } from "@/components/DateFilter";
@@ -25,7 +26,7 @@ export default async function LedgerPage({ params, searchParams }: { params: Pro
 
   return (
     <>
-      <PageHeader title={t("reports.ledgerTitle", { account: localName(l.account, locale) })} actions={<DateFilter from={from} to={to} />} />
+      <PageHeader icon={BookOpen} print title={t("reports.ledgerTitle", { account: localName(l.account, locale) })} actions={<DateFilter from={from} to={to} />} />
       <Card className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">

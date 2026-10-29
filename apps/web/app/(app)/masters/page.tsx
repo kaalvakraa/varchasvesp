@@ -1,3 +1,4 @@
+import { Library } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Hub } from "@/components/launcher/Hub";
 import { PageHeader } from "@/components/ui";
@@ -13,7 +14,7 @@ export default async function MastersHubPage() {
   const me = await serverApi<Me>("/auth/me");
   return (
     <>
-      <PageHeader title={t("mastersTitle")} subtitle={t("mastersSubtitle")} />
+      <PageHeader icon={Library} title={t("mastersTitle")} subtitle={t("mastersSubtitle")} />
       <Hub permissions={me.permissions} groups={[
         { key: "merchandise", hrefs: ["/inventory/styles", "/inventory/items", "/inventory/styles/setup", "/inventory/catalogue"] },
         { key: "parties", hrefs: ["/accounts/chart", "/hr/employees"] },

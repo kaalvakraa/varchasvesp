@@ -1,3 +1,4 @@
+import { Table2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ReportBuilder, type DatasetInfo, type SavedReport } from "@/components/reports/Builder";
 import { PageHeader } from "@/components/ui";
@@ -14,7 +15,7 @@ export default async function BuilderPage({ searchParams }: { searchParams: Prom
   const report = saved.find((r) => r.id === id);
   return (
     <>
-      <PageHeader title={report?.name ?? t("reports.builder.title")} subtitle={t("reports.builder.subtitle")} />
+      <PageHeader icon={Table2} title={report?.name ?? t("reports.builder.title")} subtitle={t("reports.builder.subtitle")} />
       <ReportBuilder key={report?.id ?? "new"} datasets={datasets} {...(report ? { saved: report } : {})} />
     </>
   );

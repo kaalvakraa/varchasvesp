@@ -1,3 +1,4 @@
+import { ReceiptText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { businessDate } from "@varchasv/domain";
 import { DateFilter } from "@/components/DateFilter";
@@ -19,7 +20,7 @@ export default async function SalesRegisterPage({ searchParams }: { searchParams
   const data = await serverApi<Register>(`/reports/sales-register?from=${from}&to=${to}`);
   return (
     <>
-      <PageHeader title={t("registerTitle")} subtitle={t("registerSubtitle")} actions={<DateFilter from={from} to={to} />} />
+      <PageHeader icon={ReceiptText} print title={t("registerTitle")} subtitle={t("registerSubtitle")} actions={<DateFilter from={from} to={to} />} />
       <SalesRegister key={`${from}:${to}`} data={data} />
     </>
   );

@@ -1116,7 +1116,8 @@
     "errors": {
       "invalid_period": "ਸ਼ੁਰੂਆਤੀ ਮਿਤੀ ਅੰਤ ਤੋਂ ਬਾਅਦ ਹੈ।"
     },
-    "withMaterials": "ਕੱਪੜਾ ਅਤੇ ਟ੍ਰਿਮ ਸਮੇਤ"
+    "withMaterials": "ਕੱਪੜਾ ਅਤੇ ਟ੍ਰਿਮ ਸਮੇਤ",
+    "avgBill": "ਔਸਤ ਬਿੱਲ"
   },
   "fy": {
     "title": "ਵਿੱਤੀ ਸਾਲ",

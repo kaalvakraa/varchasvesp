@@ -1116,7 +1116,8 @@
     "errors": {
       "invalid_period": "আৰম্ভণিৰ তাৰিখ শেষৰ পিছত।"
     },
-    "withMaterials": "কাপোৰ আৰু ট্ৰিমসহ"
+    "withMaterials": "কাপোৰ আৰু ট্ৰিমসহ",
+    "avgBill": "গড় বিল"
   },
   "fy": {
     "title": "বিত্তীয় বৰ্ষ",

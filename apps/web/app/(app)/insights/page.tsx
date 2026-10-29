@@ -1,3 +1,4 @@
+import { BarChart3 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { businessDate } from "@varchasv/domain";
 import { Insights, type InsightsData } from "@/components/insights/Insights";
@@ -18,7 +19,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const data = await serverApi<InsightsData>(`/analytics/insights?from=${from}&to=${to}`);
   return (
     <>
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <PageHeader icon={BarChart3} print title={t("title")} subtitle={t("subtitle")} />
       <Insights key={`${from}:${to}`} data={data} today={today} />
     </>
   );

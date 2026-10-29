@@ -1,3 +1,4 @@
+import { Percent } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { DateFilter } from "@/components/DateFilter";
@@ -25,7 +26,7 @@ export default async function InterestPage({ searchParams }: { searchParams: Pro
   const d = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
   return (
     <>
-      <PageHeader title={t("interest.title")} subtitle={t("interest.subtitle")} actions={<DateFilter asOf={date} {...(ok ? { extra: { rate: rate! } } : {})} />} />
+      <PageHeader icon={Percent} print title={t("interest.title")} subtitle={t("interest.subtitle")} actions={<DateFilter asOf={date} {...(ok ? { extra: { rate: rate! } } : {})} />} />
       <p className="mb-4 text-sm text-muted">
         {ok ? t("interest.usingRate", { rate }) : t("interest.partyRates")}{" "}
         {ok ? <Link href={`/reports/interest?asOf=${date}`} className="text-primary hover:underline">{t("interest.partyRatesOnly")}</Link>

@@ -1,3 +1,4 @@
+import { BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DateFilter } from "@/components/DateFilter";
@@ -60,7 +61,7 @@ export default async function BalanceSheetPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title={t("nav.balanceSheet")} actions={<DateFilter asOf={asOf} />} />
+      <PageHeader icon={BarChart3} print title={t("nav.balanceSheet")} actions={<DateFilter asOf={asOf} />} />
       <div className="grid gap-6 xl:grid-cols-2">
         {side(t("reports.liabilities"), bs.liabilities, bs.totalLiabilities, (
           <tr className="bg-surface-2/60">

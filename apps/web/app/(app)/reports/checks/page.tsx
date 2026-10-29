@@ -1,4 +1,4 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Button, Card, Input, PageHeader } from "@/components/ui";
@@ -22,7 +22,7 @@ export default async function ChecksPage({ searchParams }: { searchParams: Promi
   const r = await serverApi<{ rows: Row[] }>(`/analytics/checks?from=${from}&to=${to}`);
   return (
     <>
-      <PageHeader title={t("checks.title")} subtitle={t("checks.subtitle")}
+      <PageHeader icon={ShieldAlert} print title={t("checks.title")} subtitle={t("checks.subtitle")}
         actions={(
           <form className="flex items-end gap-3">
             <Input type="date" name="from" defaultValue={from} aria-label={t("common.from")} className="w-44" />

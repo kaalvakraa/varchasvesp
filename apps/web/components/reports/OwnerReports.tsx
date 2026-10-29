@@ -239,8 +239,21 @@ export function SalesRegister({ data }: { data: Register }) {
     [t("date"), t("number"), t("kind"), t("party"), ...COLS.map((c) => t(`cols.${c}`))],
     ...rows.map((r) => [r.date, r.number, t(`kinds.${r.kind}`), r.party, ...COLS.map((c) => r[c])]),
   ]);
+  const bills = data.totals.count;
+  const kpis: [string, string][] = [
+    [t("cols.total"), rupees(data.totals.total)], [t("cols.pieces"), n(data.totals.pieces)], [t("cols.discount"), rupees(data.totals.discount)],
+    [t("cols.tax"), rupees(data.totals.tax)], [t("avgBill"), bills ? rupees((Number(data.totals.total) / bills).toFixed(2)) : "·"],
+  ];
   return (
     <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">
+        {kpis.map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-border bg-surface px-3.5 py-3">
+            <p className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase">{label}</p>
+            <p className="num mt-0.5 text-[1.4rem] font-bold tracking-tight">{value}</p>
+          </div>
+        ))}
+      </div>
       <Card className="flex flex-wrap items-end gap-3">
         <div className="relative">
           <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted" aria-hidden />

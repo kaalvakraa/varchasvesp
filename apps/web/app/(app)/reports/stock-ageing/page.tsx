@@ -1,3 +1,4 @@
+import { Hourglass } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { businessDate } from "@varchasv/domain";
 import { StockAgeing, type Ageing } from "@/components/reports/OwnerReports";
@@ -16,7 +17,7 @@ export default async function StockAgeingPage({ searchParams }: { searchParams: 
   const data = await serverApi<Ageing>(`/reports/stock-ageing?asOf=${asOf}&deadDays=${deadDays}${sp.all === "1" ? "&all=1" : ""}`);
   return (
     <>
-      <PageHeader title={t("ageingTitle")} subtitle={t("ageingSubtitle")} />
+      <PageHeader icon={Hourglass} print title={t("ageingTitle")} subtitle={t("ageingSubtitle")} />
       <StockAgeing key={`${asOf}:${deadDays}:${sp.all}`} data={data} params={{ asOf, deadDays, dead: sp.dead, all: sp.all }} />
     </>
   );

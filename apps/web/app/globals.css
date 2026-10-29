@@ -212,6 +212,10 @@ kbd {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "zero" 1, "cv05" 1;
 }
+/* An amount never breaks across lines (the rupee sign stays with its figure). */
+.num {
+  white-space: nowrap;
+}
 
 /* Data tables: quiet heads on a tint, single-pixel row rules. */
 table thead tr {

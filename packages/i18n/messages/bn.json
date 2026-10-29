@@ -1116,7 +1116,8 @@
     "errors": {
       "invalid_period": "শুরুর তারিখ শেষের পরে।"
     },
-    "withMaterials": "কাপড় ও ট্রিম সহ"
+    "withMaterials": "কাপড় ও ট্রিম সহ",
+    "avgBill": "গড় বিল"
   },
   "fy": {
     "title": "আর্থিক বছর",

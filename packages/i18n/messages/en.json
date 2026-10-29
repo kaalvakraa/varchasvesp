@@ -1116,7 +1116,8 @@
     "errors": {
       "invalid_period": "The start date is after the end date."
     },
-    "withMaterials": "Include fabric and trims"
+    "withMaterials": "Include fabric and trims",
+    "avgBill": "Average bill"
   },
   "fy": {
     "title": "Financial years",

@@ -1,3 +1,4 @@
+import { FileChartColumn } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Hub } from "@/components/launcher/Hub";
 import { PageHeader } from "@/components/ui";
@@ -13,7 +14,7 @@ export default async function ReportsHubPage() {
   const me = await serverApi<Me>("/auth/me");
   return (
     <>
-      <PageHeader title={t("reportsTitle")} subtitle={t("reportsSubtitle")} />
+      <PageHeader icon={FileChartColumn} title={t("reportsTitle")} subtitle={t("reportsSubtitle")} />
       <Hub permissions={me.permissions} groups={[
         { key: "sales", hrefs: ["/reports/sales-register", "/reports/colour-size", "/insights", "/pos/bills"] },
         { key: "stock", hrefs: ["/inventory/stock", "/reports/stock-ageing", "/inventory/counts"] },

@@ -1,3 +1,4 @@
+import { HandCoins, Wallet } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { DateFilter } from "../DateFilter";
 import { Card, PageHeader } from "../ui";
@@ -27,7 +28,7 @@ export async function Outstanding({ kind, asOf }: { kind: "receivables" | "payab
 
   return (
     <>
-      <PageHeader title={t(`outstanding.${kind}Title`)} subtitle={t(`outstanding.${kind}Subtitle`)} actions={<div className="flex flex-wrap items-start gap-3">{canRemind && data.rows.length ? <RemindButton asOf={date} /> : null}<DateFilter asOf={date} /></div>} />
+      <PageHeader icon={kind === "receivables" ? HandCoins : Wallet} print title={t(`outstanding.${kind}Title`)} subtitle={t(`outstanding.${kind}Subtitle`)} actions={<div className="flex flex-wrap items-start gap-3">{canRemind && data.rows.length ? <RemindButton asOf={date} /> : null}<DateFilter asOf={date} /></div>} />
       <Card className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">

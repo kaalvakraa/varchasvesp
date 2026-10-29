@@ -1,3 +1,4 @@
+import { Landmark } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { DownloadJson } from "@/components/gst/DownloadJson";
 import { FileReturn, PortalConnection, type Filing, type PortalStatus } from "@/components/gst/Filing";
@@ -73,7 +74,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title={t("returns.title")} subtitle={t("returns.subtitle")}
+      <PageHeader icon={Landmark} title={t("returns.title")} subtitle={t("returns.subtitle")}
         actions={(
           <form className="flex items-end gap-3">
             <label className="flex flex-col gap-1 text-sm"><span className="text-muted">{t("returns.period")}</span>

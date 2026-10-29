@@ -1,4 +1,4 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Warehouse } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatIndian } from "@varchasv/domain";
@@ -34,7 +34,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title={t("stock.title")} subtitle={t("stock.subtitle", { method })} />
+      <PageHeader icon={Warehouse} print title={t("stock.title")} subtitle={t("stock.subtitle", { method })} />
       {reorder.length ? (
         <Card id="reorder" className="mb-6 scroll-mt-6 border-accent/40 bg-accent-soft">
           <h2 className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4 text-accent" aria-hidden />{t("stock.reorderTitle")}</h2>

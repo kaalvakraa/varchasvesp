@@ -1,5 +1,6 @@
 import clsx, { type ClassValue } from "clsx";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ComponentType, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from "react";
+import { PrintButton } from "./sales/PrintButton";
 import { twMerge } from "tailwind-merge";
 
 /** Later classes win over earlier ones (so `className="w-44"` overrides the default `w-full`). */
@@ -53,14 +54,23 @@ export function Card({ className, children, id }: { className?: string; children
   return <section id={id} className={cn("rounded-lg border border-border bg-surface p-4", className)}>{children}</section>;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+/**
+ * A page's title line. Reports pass an icon (a navy tile beside the title, as the design shows) and
+ * `print` for a Print button; filters and buttons hide on paper.
+ */
+export function PageHeader({ title, subtitle, actions, icon: Icon, print = false }: {
+  title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; icon?: ComponentType<{ className?: string }>; print?: boolean;
+}) {
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0">
-        <h1 className="text-[1.4286rem] leading-tight font-semibold text-text">{title}</h1>
-        {subtitle ? <p className="mt-1 max-w-[80ch] text-[0.9286rem] text-muted">{subtitle}</p> : null}
+      <div className="flex min-w-0 items-center gap-3">
+        {Icon ? <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-navy text-white print:hidden"><Icon className="size-[1.35rem]" aria-hidden /></span> : null}
+        <div className="min-w-0">
+          <h1 className="text-[1.4286rem] leading-tight font-semibold text-text">{title}</h1>
+          {subtitle ? <p className="mt-1 max-w-[80ch] text-[0.9286rem] text-muted">{subtitle}</p> : null}
+        </div>
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions || print ? <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}{print ? <PrintButton /> : null}</div> : null}
     </header>
   );
 }

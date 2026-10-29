@@ -1116,7 +1116,8 @@
     "errors": {
       "invalid_period": "શરૂઆતની તારીખ અંત પછી છે."
     },
-    "withMaterials": "કાપડ અને ટ્રિમ સાથે"
+    "withMaterials": "કાપડ અને ટ્રિમ સાથે",
+    "avgBill": "સરેરાશ બિલ"
   },
   "fy": {
     "title": "નાણાકીય વર્ષો",

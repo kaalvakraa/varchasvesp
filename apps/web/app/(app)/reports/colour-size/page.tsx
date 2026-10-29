@@ -1,3 +1,4 @@
+import { Shirt } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { businessDate } from "@varchasv/domain";
 import { ColourSize, type Matrix } from "@/components/reports/OwnerReports";
@@ -20,7 +21,7 @@ export default async function ColourSizePage({ searchParams }: { searchParams: P
   const [data, setup] = await Promise.all([serverApi<Matrix>(`/reports/colour-size?${query.toString()}`), inventorySetup()]);
   return (
     <>
-      <PageHeader title={t("colourSizeTitle")} subtitle={t("colourSizeSubtitle")} />
+      <PageHeader icon={Shirt} print title={t("colourSizeTitle")} subtitle={t("colourSizeSubtitle")} />
       <ColourSize data={data} params={params} stores={setup.warehouses.filter((w) => !w.archived).map(({ id, name }) => ({ id, name }))} />
     </>
   );

@@ -1,3 +1,4 @@
+import { TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DateFilter } from "@/components/DateFilter";
@@ -91,7 +92,7 @@ export default async function ProfitLossPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title={t("nav.profitLoss")} actions={
+      <PageHeader icon={TrendingUp} print title={t("nav.profitLoss")} actions={
         <div className="flex flex-wrap items-end gap-3">
           <DateFilter from={from} to={to} extra={compare ? { compare: "1" } : undefined} />
           <Link href={toggle} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link>

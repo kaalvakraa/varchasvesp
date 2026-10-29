@@ -5,7 +5,8 @@ export const localName = (o: { name: string; nameHi?: string | null }, locale: s
 
 export const rupees = (v: string | number) => {
   const d = dec(v);
-  return d.isNegative() ? `−₹ ${formatIndian(d.abs())}` : `₹ ${formatIndian(d)}`;
+  // A no-break space keeps the rupee sign with its figure wherever the amount lands.
+  return d.isNegative() ? `−₹ ${formatIndian(d.abs())}` : `₹ ${formatIndian(d)}`;
 };
 
 /** A signed balance as "12,300.00 Dr" / "4,000.00 Cr" (positive = debit). */

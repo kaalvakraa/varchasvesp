@@ -1,3 +1,4 @@
+import { Scale } from "lucide-react";
 import Link from "next/link";
 import { dec } from "@varchasv/domain";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -32,7 +33,7 @@ export default async function TrialBalancePage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title={t("nav.trialBalance")} actions={<DateFilter asOf={asOf} />} />
+      <PageHeader icon={Scale} print title={t("nav.trialBalance")} actions={<DateFilter asOf={asOf} />} />
       <Card className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-sm">

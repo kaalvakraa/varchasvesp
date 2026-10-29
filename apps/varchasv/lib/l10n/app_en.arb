@@ -370,6 +370,14 @@
   "dashboardKAlerts": "Needs attention",
   "dashboardKNoAlerts": "All clear.",
   "dashboardKAsk": "Ask the assistant",
+  "dashboardKYesterday": "Yesterday {amount}",
+  "@dashboardKYesterday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "dashboardPosition": "Money position",
   "dashboardAccounts": "{count, plural, one {{count} account} other {{count} accounts}}",
   "@dashboardAccounts": {
@@ -1415,6 +1423,7 @@
   "ownerReportsChange": "Change",
   "ownerReportsErrorsInvalidPeriod": "The start date is after the end date.",
   "ownerReportsWithMaterials": "Include fabric and trims",
+  "ownerReportsAvgBill": "Average bill",
   "fyTitle": "Financial years",
   "fySubtitle": "Lock a period once its books are final: for example after filing GST returns. Nobody can post or cancel entries on or before the lock date.",
   "fyYear": "Year",
@@ -1675,6 +1684,51 @@
   "stylesErrorsColorTaken": "Another colour already has this name or code.",
   "stylesErrorsSizesRequired": "Enter at least one size.",
   "stylesErrorsColorCodeRequired": "Enter a code for the colour.",
+  "stylesSummaryTaxonomy": "Design",
+  "stylesSummaryCode": "Design no.",
+  "stylesSummaryName": "Name",
+  "stylesSummaryBrand": "Brand",
+  "stylesSummaryCategory": "Category",
+  "stylesSummarySeason": "Season",
+  "stylesSummaryCollection": "Collection",
+  "stylesSummarySizes": "Sizes",
+  "stylesSummaryColours": "Colours",
+  "stylesSummaryPricing": "Price and cost",
+  "stylesSummaryMarkup": "Mark-up {pct}%",
+  "@stylesSummaryMarkup": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "stylesSummaryCost": "Purchase rate",
+  "stylesSummarySaleRate": "Sale rate",
+  "stylesSummaryRange": "{from} to {to}",
+  "@stylesSummaryRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "stylesSummaryPieces": "Pieces in stock",
+  "stylesSummarySkus": "Colour and size pieces",
+  "stylesSummaryValueAtCost": "Stock at cost",
+  "stylesSummaryMedia": "Photos",
+  "stylesSummaryPhotos": "{n} on file",
+  "@stylesSummaryPhotos": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "stylesSummaryNoPhotos": "No photos yet.",
+  "stylesSummaryManagePhotos": "Add or change photos",
   "catalogueTitle": "Image catalogue",
   "catalogueSubtitle": "Every design and colour with its photo, rate, stock and sales. Pick designs for a party, then print, export or share them.",
   "catalogueAllColours": "All colours",
@@ -2124,6 +2178,49 @@
   "launcherGroupsProjects": "Projects",
   "launcherGroupsHome": "Home",
   "launcherGroupsSettings": "Settings",
+  "launcherLaunchpad": "Launchpad",
+  "launcherPinned": "{n} pinned",
+  "@launcherPinned": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherRecent": "Recently opened",
+  "launcherMoney": "Today's money",
+  "launcherVsYesterday": "{pct}% on yesterday",
+  "@launcherVsYesterday": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherCounterBills": "{n, plural, one {{n} counter bill} other {{n} counter bills}}",
+  "@launcherCounterBills": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "launcherCashToday": "Cash at the counters",
+  "launcherUpiToday": "UPI at the counters",
+  "launcherCardToday": "Card at the counters",
+  "launcherOverdueToCollect": "Overdue to collect",
+  "launcherAllTab": "Everything",
+  "launcherGridView": "Tiles",
+  "launcherListView": "List",
+  "launcherOpen": "Open",
+  "launcherCount": "{n} screens and entries you can open",
+  "@launcherCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "hubReportsTitle": "Reports",
   "hubReportsSubtitle": "Every report in one place, grouped by the question it answers.",
   "hubMastersTitle": "Masters",
@@ -2251,6 +2348,13 @@
   "inwardDate": "Date",
   "inwardNeverBought": "Not bought before.",
   "inwardPrintLabels": "Print labels for these pieces",
+  "inwardDocument": "Challan",
+  "inwardState": "State",
+  "inwardTransport": "Transport",
+  "inwardSizeCurve": "Pieces by size",
+  "inwardTotalQty": "Pieces",
+  "inwardAtCost": "At cost",
+  "inwardAvgMarkup": "Mark-up",
   "countsTitle": "Stock counts",
   "countsSubtitle": "Count a store by scanning barcodes. An approver sees the differences and their value, and approving puts the books right.",
   "countsWholeStore": "Whole store",
@@ -3917,6 +4021,29 @@
   "posCounterErrorsUnknownSalesman": "That salesman is not on the staff list.",
   "posCounterErrorsHeldBillGone": "That held bill was already picked up.",
   "posCounterAutoSendBill": "Send the bill on WhatsApp by itself when the customer gives a mobile",
+  "posCounterBrowse": "Browse items",
+  "posCounterItem": "Item",
+  "posCounterPiecesInBill": "{n} pieces on the bill",
+  "@posCounterPiecesInBill": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "posCounterGrossAtRate": "Gross at rate {v}",
+  "@posCounterGrossAtRate": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "posCounterOffers": "Discount and offers",
+  "posCounterBreakdown": "Bill breakdown",
+  "posCounterInclGst": "including GST",
+  "posCounterBillItems": "Bill items",
+  "posCounterScanToStart": "Scan a barcode or search to start a bill. Press F4 to pick up a held bill.",
   "bankingAccountsTitle": "Banks",
   "bankingAccountsSubtitle": "Match your bank statements with the books.",
   "bankingAccountsBookBalance": "As per books",
