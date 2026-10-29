@@ -73,6 +73,8 @@ export const memberships = pgTable("memberships", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   roleId: uuid("role_id").notNull().references(() => roles.id),
   status: varchar("status", { length: 20 }).notNull().default("active"),
+  /** The user's "My Menu" in this business: screen links in the order they chose (null: the default set). */
+  menu: jsonb("menu").$type<string[]>(),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("memberships_tenant_user").on(t.tenantId, t.userId)]);
 
@@ -530,6 +532,43 @@ export const stockJournalLines = pgTable("stock_journal_lines", {
   expiry: date("expiry"),
 });
 
+/**
+ * A physical stock count of one store: what the books expected when counting started, what was counted
+ * (by scanning or typing), and, once approved, the stock journal that put the books right.
+ */
+export const stockCounts = pgTable("stock_counts", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  name: varchar("name", { length: 80 }).notNull(),
+  /** Which goods: a brand, a category or a design (all goods in the store when empty). */
+  scope: jsonb("scope").$type<{ brand?: string; category?: string; styleId?: string }>().notNull().default({}),
+  /** Counters do not see what the books expect. */
+  blind: boolean("blind").notNull().default(true),
+  status: varchar("status", { length: 10 }).notNull().default("counting"), // counting | submitted | approved | cancelled
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  submittedBy: uuid("submitted_by").references(() => users.id, { onDelete: "set null" }),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+  reason: text("reason"),
+  journalId: uuid("journal_id").references(() => stockJournals.id),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("stock_counts_number").on(t.companyId, t.number)]);
+
+export const stockCountLines = pgTable("stock_count_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  countId: uuid("count_id").notNull().references(() => stockCounts.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  expected: qtyCol("expected").notNull().default("0"),
+  counted: qtyCol("counted").notNull().default("0"),
+  /** Cost per piece when counting started, to value the difference. */
+  rate: numeric("rate", { precision: 18, scale: 4 }).notNull().default("0"),
+}, (t) => [uniqueIndex("stock_count_lines_item").on(t.countId, t.itemId)]);
+
 // ---- Purchasing ---------------------------------------------------------------------------------
 
 /** Tax columns shared by purchase documents and their lines. */
@@ -591,6 +630,10 @@ export const goodsReceipts = pgTable("goods_receipts", {
   number: varchar("number", { length: 16 }).notNull(),
   date: date("date").notNull(),
   supplierChallan: varchar("supplier_challan", { length: 40 }),
+  /** How the goods came: the transporter and their lorry receipt. */
+  transporter: varchar("transporter", { length: 80 }),
+  lrNumber: varchar("lr_number", { length: 30 }),
+  lrDate: date("lr_date"),
   status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | billed | cancelled
   narration: text("narration"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -606,6 +649,8 @@ export const goodsReceiptLines = pgTable("goods_receipt_lines", {
   orderLineId: uuid("order_line_id").references(() => purchaseOrderLines.id),
   qty: qtyCol("qty").notNull(),
   rate: numeric("rate", { precision: 18, scale: 4 }).notNull(),
+  /** The MRP set for the item on this receipt (the item's MRP is updated to it). */
+  mrp: moneyCol("mrp"),
   batchNo: varchar("batch_no", { length: 40 }),
   expiry: date("expiry"),
   billedQty: qtyCol("billed_qty").notNull().default("0"),
@@ -1275,7 +1320,7 @@ export const workCentres = pgTable("work_centres", {
   archived: boolean("archived").notNull().default(false),
 }, (t) => [uniqueIndex("work_centres_name").on(t.companyId, t.name)]);
 
-/** Bills of materials (recipes), versioned per item; one version is the default. */
+/** Bills of materials, versioned per item; one version is the default. */
 export const boms = pgTable("boms", {
   id: id(),
   tenantId: tenantId(),
@@ -1788,6 +1833,8 @@ export const posBills = pgTable("pos_bills", {
   mismatch: jsonb("mismatch").$type<Record<string, unknown>>(),
   /** Rate changes and discounts over the counter limits, with who allowed them and why. */
   overrides: jsonb("overrides").$type<{ kind: "rate" | "line_discount" | "bill_discount"; lineNo?: number; reason: string }[]>().notNull().default([]),
+  /** An exchange: the return (pos_returns) taken on this same bill, whose credit paid for it. */
+  returnId: uuid("return_id"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("pos_bills_number").on(t.companyId, t.number), index("pos_bills_date").on(t.companyId, t.date)]);
@@ -2309,7 +2356,7 @@ export const TENANT_TABLES = [
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",
   "work_centres", "boms", "bom_lines", "bom_operations", "production_orders", "production_entries", "job_work_challans",
-  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "shared_documents", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
+  "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "shared_documents", "stock_counts", "stock_count_lines", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines",

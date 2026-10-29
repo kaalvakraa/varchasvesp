@@ -44,7 +44,7 @@ export default function SignupPage() {
           stateCode, gstin: gstin.trim() || undefined, industry: f.get("industry"), locale,
         },
       });
-      router.replace("/dashboard");
+      router.replace("/my-menu");
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError && err.issues) {

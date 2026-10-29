@@ -106,6 +106,8 @@ follows the real rules and says on screen that it is simulated.
 | *Forgot password?* on the sign-in page, then use the emailed link | You set a new password and are signed out everywhere. The link works only once and expires after an hour. |
 | Click your name at the bottom of the sidebar → change password | Your other browsers and devices are signed out. This one stays signed in. |
 | Sign up a second business with the same email (*business switcher → new business*) | Both businesses appear in the switcher. Their data never mixes. |
+| Sign in | You land on *My Menu*: big tiles for daily work, and a rail with today's sales, money to collect and to pay, and alerts. |
+| *All actions* (grid button beside Go to): type "count", star a tile | Only matching tiles show. The starred tile appears on My Menu; *Edit tiles* moves or removes it, and *Back to the default tiles* resets. |
 
 ### Sales
 
@@ -137,6 +139,10 @@ follows the real rules and says on screen that it is simulated.
 | Receive the rest of the open Arvind Fabrics purchase order | The order closes. Receiving more than was ordered is refused. |
 | Bill it | The supplier's balance goes up. Entering the same supplier invoice number twice is refused. |
 | Return part of a bill | A debit note, and stock goes out. |
+| *Purchase → Inward challans → New*: enter transporter and LR, add a design by size, set mark-up 150% | MRPs fill in, rounded to end in 9; mark-up and margin % show per line; the side panel shows the item's last purchases (GRN UTW-212 from Ulhasnagar Trouser Works). |
+| Save it, then *Print labels for these pieces* | One label per piece, with the new MRP. |
+| *Inventory → Stock counts*: count the shirt rack, scan barcodes (or type 5*barcode), finish counting | A counter on a blind count sees only what they counted. The owner sees the books, the differences and their value. |
+| Approve with a reason | A stock adjustment is posted for the differences. "Shirt rack" in the demo is approved; "Kurta wall" is still being counted. |
 | *Inventory → Stock summary* | Quantities and values agree with the purchases, sales and production you made. |
 | Transfer shirts to the Dadar showroom | The stock moves. Total value is unchanged. |
 | *Inventory → Styles*: open KT-201 | The colour by size stock grid; add a new colour and only the missing variants are created. |
@@ -170,6 +176,7 @@ follows the real rules and says on screen that it is simulated.
 | F8, F9 or F10 then Ctrl+Enter | The whole amount goes to cash, UPI or card and the bill is finished. |
 | Bill with a customer's mobile | The bill goes on WhatsApp by itself ("Sent on WhatsApp to XXXXXX..."). Without a mobile, "Send on WhatsApp" asks for one. |
 | Open the link in that message (from *CRM → WhatsApp log*) in a private window | The receipt opens without signing in. A made-up link says it is no longer active. |
+| F5 on the counter: find an old bill, take a piece back, bill a new piece | The credit pays first; you pay the difference. Credit beyond the new bill stays as store credit with a code. The receipt shows the returned piece. |
 | Close the session | Expected and counted cash, with the difference (cash refunds come off). |
 
 ### Accounting and GST

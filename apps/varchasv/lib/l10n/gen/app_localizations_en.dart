@@ -443,7 +443,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navPurchaseOrders => 'Purchase orders';
 
   @override
-  String get navGoodsReceipts => 'Goods receipts';
+  String get navGoodsReceipts => 'Inward challans';
 
   @override
   String get navPurchaseBills => 'Purchase bills';
@@ -503,7 +503,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navManufacturing => 'Manufacturing';
 
   @override
-  String get navBoms => 'BOMs & recipes';
+  String get navBoms => 'Bills of materials';
 
   @override
   String get navProduction => 'Production orders';
@@ -524,7 +524,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navPosBills => 'Bills';
 
   @override
-  String get navPosSettings => 'POS & restaurant';
+  String get navPosSettings => 'Counter settings';
 
   @override
   String get navBanking => 'Banking';
@@ -648,6 +648,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navMessageLog => 'WhatsApp log';
+
+  @override
+  String get navMyMenu => 'My Menu';
+
+  @override
+  String get navAllActions => 'All actions';
+
+  @override
+  String get navStockCounts => 'Stock counts';
 
   @override
   String dashboardGreeting(String name) {
@@ -1219,9 +1228,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roadmapPayroll => 'HR & payroll';
-
-  @override
-  String get roadmapManufacturing => 'Recipes, BOM, manufacturing & POS';
 
   @override
   String get switcherTitle => 'Your businesses';
@@ -4388,6 +4394,426 @@ class AppLocalizationsEn extends AppLocalizations {
       'The message template was archived. Restore it under Message templates.';
 
   @override
+  String get launcherTitle => 'All actions';
+
+  @override
+  String get launcherSubtitle =>
+      'Every entry, screen and report in one place. The star pins a tile to My Menu.';
+
+  @override
+  String get launcherFilter => 'Type to find an action';
+
+  @override
+  String get launcherPin => 'Add to My Menu';
+
+  @override
+  String get launcherUnpin => 'Remove from My Menu';
+
+  @override
+  String get launcherSaveFailed => 'Could not save My Menu. Try again.';
+
+  @override
+  String get launcherNoMatch => 'Nothing matches that.';
+
+  @override
+  String get launcherDone => 'Done';
+
+  @override
+  String get launcherEdit => 'Edit tiles';
+
+  @override
+  String get launcherAddTiles => 'Add tiles';
+
+  @override
+  String get launcherReset => 'Back to the default tiles';
+
+  @override
+  String get launcherMoveLeft => 'Move earlier';
+
+  @override
+  String get launcherMoveRight => 'Move later';
+
+  @override
+  String get launcherEmpty => 'No tiles yet. Add some from All actions.';
+
+  @override
+  String get launcherMyMenu => 'My Menu';
+
+  @override
+  String launcherMyMenuSubtitle(String name) {
+    return 'Hello $name. Your own tiles; change them with Edit tiles.';
+  }
+
+  @override
+  String get launcherWaiting => 'Waiting for you';
+
+  @override
+  String get launcherSalesToday => 'Sales today';
+
+  @override
+  String get launcherToCollect => 'To collect';
+
+  @override
+  String get launcherToPay => 'To pay';
+
+  @override
+  String launcherOverdue(String amount) {
+    return '$amount overdue';
+  }
+
+  @override
+  String get launcherFullDashboard => 'Full dashboard';
+
+  @override
+  String get launcherGroupsEntries => 'New entry';
+
+  @override
+  String get launcherGroupsPos => 'Showroom counter';
+
+  @override
+  String get launcherGroupsSales => 'Sales';
+
+  @override
+  String get launcherGroupsPurchase => 'Purchase';
+
+  @override
+  String get launcherGroupsInventory => 'Stock';
+
+  @override
+  String get launcherGroupsManufacturing => 'Production and job work';
+
+  @override
+  String get launcherGroupsAccounts => 'Accounts and GST';
+
+  @override
+  String get launcherGroupsBanking => 'Banking';
+
+  @override
+  String get launcherGroupsReports => 'Reports';
+
+  @override
+  String get launcherGroupsCrm => 'Customers and WhatsApp';
+
+  @override
+  String get launcherGroupsHr => 'Staff and payroll';
+
+  @override
+  String get launcherGroupsExpenses => 'Expenses';
+
+  @override
+  String get launcherGroupsAssets => 'Fixed assets';
+
+  @override
+  String get launcherGroupsProjects => 'Projects';
+
+  @override
+  String get launcherGroupsHome => 'Home';
+
+  @override
+  String get launcherGroupsSettings => 'Settings';
+
+  @override
+  String get exchangeOpen => 'Return or exchange';
+
+  @override
+  String get exchangeTitle => 'Goods coming back on this bill';
+
+  @override
+  String exchangeTaking(num pieces, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pieces,
+      locale: localeName,
+      other: '$pieces pieces',
+      one: '$pieces piece',
+    );
+    return '$_temp0 back from $number';
+  }
+
+  @override
+  String get exchangeCredit => 'Credit';
+
+  @override
+  String get exchangeAdd => 'Take back on this bill';
+
+  @override
+  String exchangeCreditUsed(String number) {
+    return 'Return against $number';
+  }
+
+  @override
+  String exchangeCreditLeft(String amount) {
+    return '$amount of credit is left; it stays as store credit.';
+  }
+
+  @override
+  String exchangeDone(String number, String amount) {
+    return 'Return $number took $amount off this bill.';
+  }
+
+  @override
+  String exchangeLeftCode(String amount) {
+    return 'Store credit of $amount left, code:';
+  }
+
+  @override
+  String exchangeReceiptReturned(String number) {
+    return 'Returned (bill $number)';
+  }
+
+  @override
+  String exchangeReceiptCredit(String amount, String code) {
+    return 'Store credit $amount, code $code';
+  }
+
+  @override
+  String get inwardTransporter => 'Transporter';
+
+  @override
+  String get inwardLrNumber => 'LR no.';
+
+  @override
+  String get inwardLrDate => 'LR date';
+
+  @override
+  String get inwardMarkup => 'Mark-up %';
+
+  @override
+  String get inwardMarkupHint => 'Fills MRP from cost';
+
+  @override
+  String get inwardRounding => 'Round MRP to';
+
+  @override
+  String get inwardRound1 => 'nearest rupee';
+
+  @override
+  String get inwardRound9 => 'ends in 9 (1,299)';
+
+  @override
+  String get inwardRound10 => 'next 10';
+
+  @override
+  String get inwardRound50 => 'next 50';
+
+  @override
+  String get inwardCost => 'Cost';
+
+  @override
+  String get inwardMrp => 'MRP';
+
+  @override
+  String get inwardMarkupCol => 'Mark-up';
+
+  @override
+  String get inwardMarkupTitle => 'MRP over cost, as % of cost';
+
+  @override
+  String get inwardMarginCol => 'Margin';
+
+  @override
+  String get inwardMarginTitle => 'Mark-down from MRP to cost, as % of MRP';
+
+  @override
+  String inwardTotals(String pieces, String value) {
+    return '$pieces pieces, cost $value';
+  }
+
+  @override
+  String get inwardLastPurchases => 'Last purchases';
+
+  @override
+  String get inwardPickLine => 'Pick a line to see what this item cost before.';
+
+  @override
+  String get inwardCurrentMrp => 'MRP now';
+
+  @override
+  String get inwardInStock => 'In stock';
+
+  @override
+  String get inwardDate => 'Date';
+
+  @override
+  String get inwardNeverBought => 'Not bought before.';
+
+  @override
+  String get inwardPrintLabels => 'Print labels for these pieces';
+
+  @override
+  String get countsTitle => 'Stock counts';
+
+  @override
+  String get countsSubtitle =>
+      'Count a store by scanning barcodes. An approver sees the differences and their value, and approving puts the books right.';
+
+  @override
+  String get countsWholeStore => 'Whole store';
+
+  @override
+  String get countsWhat => 'What to count';
+
+  @override
+  String get countsByAll => 'All goods in the store';
+
+  @override
+  String get countsByBrand => 'One brand';
+
+  @override
+  String get countsByCategory => 'One category';
+
+  @override
+  String get countsByStyleId => 'One design';
+
+  @override
+  String get countsName => 'Name';
+
+  @override
+  String get countsNamePlaceholder => 'e.g. Kurta wall';
+
+  @override
+  String get countsBlind =>
+      'Blind count (counters do not see the book figures)';
+
+  @override
+  String get countsBlindShort => 'blind count';
+
+  @override
+  String get countsStart => 'Start counting';
+
+  @override
+  String get countsScanHere => 'Scan a barcode';
+
+  @override
+  String get countsAdd => 'Add';
+
+  @override
+  String get countsScanHint =>
+      'Each scan adds one piece. Type 5*barcode for five, or type the count in the table below.';
+
+  @override
+  String get countsOutOfScope => 'not in this count, added';
+
+  @override
+  String get countsStatusCounting => 'Counting';
+
+  @override
+  String get countsStatusSubmitted => 'Waiting for approval';
+
+  @override
+  String get countsStatusApproved => 'Approved, books adjusted';
+
+  @override
+  String get countsStatusCancelled => 'Cancelled';
+
+  @override
+  String get countsJournal => 'See the stock adjustment';
+
+  @override
+  String get countsPiecesCounted => 'Pieces counted';
+
+  @override
+  String get countsItemsCounted => 'Items counted';
+
+  @override
+  String get countsInBooks => 'In the books';
+
+  @override
+  String get countsShort => 'Short (value)';
+
+  @override
+  String get countsExcess => 'Extra (value)';
+
+  @override
+  String get countsNet => 'Net difference';
+
+  @override
+  String get countsBlindNote =>
+      'Blind count: the book figures show after you submit.';
+
+  @override
+  String get countsSubmit => 'Finish counting';
+
+  @override
+  String get countsReason => 'Reason for the differences';
+
+  @override
+  String countsApproveAdjust(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n items',
+      one: '$n item',
+    );
+    return 'Approve and adjust $_temp0';
+  }
+
+  @override
+  String get countsApproveNone => 'Approve (no differences)';
+
+  @override
+  String get countsRecount => 'Send back to count again';
+
+  @override
+  String get countsWaitingApproval =>
+      'An owner or admin approves the differences.';
+
+  @override
+  String get countsCancelConfirm =>
+      'Cancel this count? Nothing in the books changes.';
+
+  @override
+  String get countsCancel => 'Cancel count';
+
+  @override
+  String get countsOnlyDiff => 'Show only items that differ';
+
+  @override
+  String get countsItem => 'Item';
+
+  @override
+  String get countsCounted => 'Counted';
+
+  @override
+  String get countsDiff => 'Difference';
+
+  @override
+  String get countsValue => 'Value';
+
+  @override
+  String get countsNoDiff => 'Nothing differs from the books.';
+
+  @override
+  String get countsNumber => 'Count';
+
+  @override
+  String get countsStarted => 'Started';
+
+  @override
+  String get countsState => 'Stage';
+
+  @override
+  String get countsNone => 'No counts yet.';
+
+  @override
+  String get countsErrorsCountClosed =>
+      'This count is no longer open for counting.';
+
+  @override
+  String get countsErrorsCountNotSubmitted => 'Finish counting first.';
+
+  @override
+  String get countsErrorsReasonRequired => 'Give a reason for the differences.';
+
+  @override
+  String get countsErrorsUnknownBarcode => 'No item has this barcode.';
+
+  @override
+  String get countsErrorsNothingToCount => 'No goods match that choice.';
+
+  @override
+  String get countsErrorsUnknownWarehouse => 'Choose a store.';
+
+  @override
   String get stockTitle => 'Stock summary';
 
   @override
@@ -4623,14 +5049,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purchaseOrdersClose => 'Close order';
 
   @override
-  String get purchaseReceiptsTitle => 'Goods receipts';
+  String get purchaseReceiptsTitle => 'Inward challans';
 
   @override
   String get purchaseReceiptsSubtitle =>
       'Goods that arrived (GRN). Stock goes up on receipt; the bill comes later.';
 
   @override
-  String get purchaseReceiptsNew => 'New goods receipt';
+  String get purchaseReceiptsNew => 'New inward challan';
 
   @override
   String get purchaseReceiptsChallan => 'Supplier challan no.';
@@ -7303,7 +7729,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mfgBomsTitle => 'BOMs & recipes';
+  String get mfgBomsTitle => 'Bills of materials';
 
   @override
   String get mfgBomsSubtitle =>
@@ -7657,9 +8083,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose a supplier for the items to buy.';
 
   @override
-  String get mfgErrorsRecipeMissing => 'A recipe item has no BOM.';
-
-  @override
   String get mfgErrorsUnknownJobWorker =>
       'Choose a supplier or customer as the job worker.';
 
@@ -7849,11 +8272,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get posBillsNone => 'No bills on this day.';
 
   @override
-  String get posSettingsTitle => 'POS & restaurant';
+  String get posSettingsTitle => 'Counter settings';
 
   @override
   String get posSettingsSubtitle =>
-      'Pricing, service charge, loyalty, counters and tables.';
+      'Pricing, loyalty points, discount limits and counters.';
 
   @override
   String get posSettingsPricesIncludeTax => 'Prices include GST';
@@ -7893,12 +8316,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get posSettingsAddTerminal => 'Add counter';
-
-  @override
-  String get posSettingsArea => 'Area';
-
-  @override
-  String get posSettingsSeats => 'Seats';
 
   @override
   String get posSettingsSave => 'Save';
@@ -7964,17 +8381,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get posErrorsVoidSameDayOnly => 'Only today\'s bills can be voided.';
 
   @override
-  String get posErrorsTableOccupied => 'That table already has an order.';
-
-  @override
   String get posErrorsOrderNotOpen => 'That order is closed.';
-
-  @override
-  String get posErrorsKotServed => 'A served ticket can\'t be cancelled.';
-
-  @override
-  String get posErrorsOrderHasServedItems =>
-      'Items have been served; bill the order instead.';
 
   @override
   String get posErrorsBillNumberTaken => 'That bill number is already used.';
@@ -8253,6 +8660,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get posCounterKeysPay => 'finish bill';
+
+  @override
+  String get posCounterKeysExchange => 'return or exchange';
 
   @override
   String get posCounterErrorsRateLocked =>

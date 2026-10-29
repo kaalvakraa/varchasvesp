@@ -9,6 +9,7 @@ import { errorText } from "@/lib/error-text";
 import { rupees } from "@/lib/format";
 import { fileUrl } from "@/lib/images";
 import { SendWhatsApp } from "../sharing/SendWhatsApp";
+import { ExchangePanel, type Exchange } from "./Exchange";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { addToCart, CartTable, Checkout, ItemSearch, POS_NS, type Bill, type CartLine, type PosItem, type PosSettings, type Salesman } from "./Checkout";
 
@@ -123,8 +124,9 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
   const [salesman, setSalesman] = useState("");
   const [last, setLast] = useState<string | null>(null);
   const [resumed, setResumed] = useState<{ phone?: string; name?: string } | null>(null);
+  const [exchange, setExchange] = useState<Exchange | null>(null);
   const add = (id: string) => { setCart((c) => addToCart(c, id, salesman || undefined)); setLast(id); };
-  const reset = () => { setCart([]); setLast(null); setResumed(null); setRound((r) => r + 1); };
+  const reset = () => { setCart([]); setLast(null); setResumed(null); setExchange(null); setRound((r) => r + 1); };
 
   if (!usable.length) return <Alert>{t("pos.billing.chooseTerminal")} → <a href="/settings/pos" className="underline">{t("pos.settings.title")}</a></Alert>;
   const header = (
@@ -147,6 +149,10 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
           <p className="text-xl font-semibold">{t("pos.billing.done", { number: done.number })}</p>
           <p className="num text-3xl font-semibold">{rupees(done.total)}</p>
           {Number(done.change) > 0 ? <p className="text-lg text-success">{t("pos.billing.change")}: <span className="num">{rupees(done.change)}</span></p> : null}
+          {done.exchange ? <p className="text-sm text-muted">{t("exchange.done", { number: done.exchange.number, amount: rupees(done.exchange.used) })}</p> : null}
+          {done.exchange?.voucherCode && Number(done.exchange.left) > 0 ? (
+            <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm">{t("exchange.leftCode", { amount: rupees(done.exchange.left) })} <span className="font-mono text-base font-semibold">{done.exchange.voucherCode}</span></p>
+          ) : null}
           <div className="flex flex-wrap items-start justify-center gap-3">
             <a href={`/print/receipt/${done.id}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium hover:bg-surface-2"><Printer className="size-4" aria-hidden />{t("pos.billing.print")}</a>
             <SendWhatsApp endpoint={`/pos/bills/${done.id}/send`} phone={done.customerPhone} sent={done.autoSent} />
@@ -174,15 +180,16 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
               <HeldBills terminalId={terminal.id} cart={cart}
                 onResume={(h) => { reset(); setCart(h.lines); setResumed({ ...(h.customerPhone ? { phone: h.customerPhone } : {}), ...(h.customerName ? { name: h.customerName } : {}) }); }}
                 onHeld={reset} />
+              <ExchangePanel value={exchange} onChange={setExchange} />
               <CartTable lines={cart} items={items} onChange={setCart} salesmen={salesmen} rateEditable={!!settings.allowRateChange || canOverride} />
               {cart.length ? (
                 <Checkout key={round} lines={cart} items={items} settings={settings} customers={customers} voucherCode={round === 0 ? voucher : undefined} canOverride={canOverride}
-                  initialPhone={resumed?.phone} initialName={resumed?.name}
+                  initialPhone={resumed?.phone} initialName={resumed?.name} exchange={exchange}
                   submit={(body) => api<Bill>("/pos/bills", { body: {
                     ...body, terminalId: terminal.id, ...(salesman ? { salesmanId: salesman } : {}),
                     lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.price ? { price: l.price } : {}), ...(l.discount ? { discount: l.discount } : {}), ...(l.salesmanId ? { salesmanId: l.salesmanId } : {}) })),
                   } })}
-                  onDone={(b) => { setDone(b); setRound(round + 1); setResumed(null); }} />
+                  onDone={(b) => { setDone(b); setRound(round + 1); setResumed(null); setExchange(null); }} />
               ) : null}
             </Card>
           </div>
@@ -321,7 +328,7 @@ function SizeStock({ item, warehouseId, onAdd }: { item: PosItem; warehouseId: s
 /** The keyboard map, always visible under the counter. */
 function KeyBar() {
   const t = useTranslations();
-  const keys: [string, string][] = [["F2", "search"], ["F3", "hold"], ["F4", "held"], ["F6", "customer"], ["F7", "discount"], ["F8", "cash"], ["F9", "upi"], ["F10", "card"], ["Ctrl+Enter", "pay"]];
+  const keys: [string, string][] = [["F2", "search"], ["F3", "hold"], ["F4", "held"], ["F5", "exchange"], ["F6", "customer"], ["F7", "discount"], ["F8", "cash"], ["F9", "upi"], ["F10", "card"], ["Ctrl+Enter", "pay"]];
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-border bg-surface px-4 py-2 text-xs text-muted">
       {keys.map(([k, v]) => <span key={k}><kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-text">{k}</kbd> {t(`pos.counter.keys.${v}`)}</span>)}

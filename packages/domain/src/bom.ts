@@ -1,7 +1,7 @@
 import { D, dec, money, type Dec, type DecimalInput } from "./money.js";
 
 /**
- * Bills of materials (recipes): what goes into `outputQty` of an item, with a wastage allowance per
+ * Bills of materials: what goes into `outputQty` of an item, with a wastage allowance per
  * line. A component that has its own BOM is a sub-assembly and is exploded to its own materials
  * when planning multi-level; a cycle (A needs B needs A) is an error.
  */

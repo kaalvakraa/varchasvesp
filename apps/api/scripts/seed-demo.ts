@@ -311,7 +311,16 @@ try {
 
   const po = await post("/purchase-orders", { supplierId: acc.arvind, date: "2026-09-24", lines: [{ itemId: it.poplin, qty: "2000", rate: "116" }, { itemId: it.rayon, qty: "1000", rate: "91" }] });
   const poLines = (await get(`/purchase-orders/${po.id}`)).lines;
-  await post("/goods-receipts", { supplierId: acc.arvind, orderId: po.id, date: "2026-09-30", lines: [{ itemId: it.poplin, qty: "1200", orderLineId: poLines[0].id }] });
+  await post("/goods-receipts", {
+    supplierId: acc.arvind, orderId: po.id, date: "2026-09-30", supplierChallan: "AF/2627/0418", transporter: "VRL Logistics", lrNumber: "VRL 4471203", lrDate: "2026-09-27",
+    lines: [{ itemId: it.poplin, qty: "1200", orderLineId: poLines[0].id }],
+  });
+  // Trousers bought in from a stitching unit when the floor was full: an inward challan by size with a new MRP.
+  await account("trouserUnit", { name: "Ulhasnagar Trouser Works", groupId: group("sundry_creditors"), stateCode: "27", phone: "9822033445" });
+  await post("/goods-receipts", {
+    supplierId: acc.trouserUnit, date: "2026-10-08", supplierChallan: "UTW-212", transporter: "Shree Maruti Courier", lrNumber: "SMC 88120", lrDate: "2026-10-07",
+    lines: ["32", "34", "36"].map((size) => ({ itemId: v(trousers, "Grey", size).id, qty: size === "34" ? "12" : "8", rate: "560", mrp: "1549" })),
+  });
   await post("/purchase-orders", { supplierId: acc.weaving, date: "2026-10-02", lines: [{ itemId: it.twill, qty: "800", rate: "162" }] });
 
   // ---- staff (salesman needed before sales) ------------------------------------------------------------
@@ -498,8 +507,38 @@ try {
     terminalId: terminal, lines: [{ itemId: other.id, qty: "1" }], giftVouchers: [{ code: swap.voucherCode, amount: Math.min(credit, Number(exchange.total)).toFixed(2) }],
     payments: Number(due) > 0 ? [{ mode: "cash", amount: due }] : [],
   });
+  // An exchange on one bill: a kurta comes back for size and its credit pays for a trouser.
+  const sold2 = await get(`/pos/bills/lookup?number=${encodeURIComponent(counterSales[2]!)}`);
+  const back = sold2.lines[0];
+  const { returnCredit } = await import("@varchasv/domain");
+  const backCredit = Number(returnCredit([{ line: back, qty: "1" }]).refund);
+  const swapTo = v(trousers, "Navy", "34");
+  const swapBill = posBill([{ qty: "1", price: swapTo.saleRate, gstRate: "5", discount: applySchemes([{ itemId: swapTo.id, qty: "1", price: swapTo.saleRate }], offers, today).discounts[0], gstSlab: "apparel" }], { inclusive: true, date: today });
+  const swapDue = Math.max(0, Number(swapBill.total) - backCredit).toFixed(2);
+  await post("/pos/bills", {
+    terminalId: terminal, salesmanId: floorStaff[1], lines: [{ itemId: swapTo.id, qty: "1" }],
+    exchange: { billId: sold2.id, lines: [{ lineId: back.id, qty: "1", reason: "size", grade: "A" }] },
+    payments: Number(swapDue) > 0 ? [{ mode: "upi", amount: swapDue, reference: "5521" }] : [],
+  });
   // A customer still trying trousers: the bill waits on hold for testers to pick up (F4 on the counter).
   await post("/pos/held", { terminalId: terminal, label: "Gentleman in the trial room", lines: [{ itemId: v(trousers, "Black", "34").id, qty: "1", salesmanId: emp[6] }, { itemId: v(shirts, "White", "L").id, qty: "1", salesmanId: emp[6] }] });
+
+  // Stock counts at the showroom: the shirt rack counted by scanning and approved, the kurta wall still being counted.
+  const pieces = (await get("/items") as { id: string; barcode: string | null }[]);
+  const barcode = (id: string) => pieces.find((x) => x.id === id)!.barcode!;
+  const shirtCount = await post("/stock-counts", { warehouseId: showroom, name: "Shirt rack", scope: { category: "Shirts" }, blind: true });
+  const shirtLines = (await get(`/stock-counts/${shirtCount.id}`)).lines as { itemId: string; expected: string }[];
+  for (const [n, l] of shirtLines.entries()) {
+    const have = Math.max(0, Math.round(Number(l.expected)));
+    // Two pieces missing on one size; everything else as the books say.
+    const counted = n === 3 ? Math.max(0, have - 2) : have;
+    if (counted > 0) await post(`/stock-counts/${shirtCount.id}/scan`, { code: barcode(l.itemId), qty: String(counted) });
+  }
+  await post(`/stock-counts/${shirtCount.id}/scan`, { code: barcode(v(kurtas, "Maroon", "L").id) }); // a kurta found on the shirt rack
+  await post(`/stock-counts/${shirtCount.id}/submit`, {});
+  await post(`/stock-counts/${shirtCount.id}/approve`, { reason: "Two shirts missing after the Sunday rush; one kurta was on the wrong rack" });
+  const kurtaCount = await post("/stock-counts", { warehouseId: showroom, name: "Kurta wall", scope: { category: "Kurtas" }, blind: true });
+  for (const k of kurtas.slice(0, 4)) await post(`/stock-counts/${kurtaCount.id}/scan`, { code: barcode(k.id), qty: "3" });
 
   // ---- alterations ----------------------------------------------------------------------------------------
   step("alteration desk: karigars, rates and slips");

@@ -443,7 +443,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get navPurchaseOrders => 'కొనుగోలు ఆర్డర్లు';
 
   @override
-  String get navGoodsReceipts => 'సరుకు స్వీకరణ';
+  String get navGoodsReceipts => 'ఇన్‌వర్డ్ చలాన్';
 
   @override
   String get navPurchaseBills => 'కొనుగోలు బిల్లులు';
@@ -503,7 +503,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get navManufacturing => 'తయారీ';
 
   @override
-  String get navBoms => 'బీఓఎం & రెసిపీలు';
+  String get navBoms => 'మెటీరియల్ జాబితా (BOM)';
 
   @override
   String get navProduction => 'ఉత్పత్తి ఆర్డర్లు';
@@ -524,7 +524,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get navPosBills => 'బిల్లులు';
 
   @override
-  String get navPosSettings => 'పీఓఎస్ & రెస్టారెంట్';
+  String get navPosSettings => 'కౌంటర్ సెట్టింగ్‌లు';
 
   @override
   String get navBanking => 'బ్యాంకింగ్';
@@ -648,6 +648,15 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get navMessageLog => 'వాట్సాప్ లాగ్';
+
+  @override
+  String get navMyMenu => 'నా మెనూ';
+
+  @override
+  String get navAllActions => 'అన్ని పనులు';
+
+  @override
+  String get navStockCounts => 'స్టాక్ లెక్కింపు';
 
   @override
   String dashboardGreeting(String name) {
@@ -1218,9 +1227,6 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get roadmapPayroll => 'హెచ్‌ఆర్ & జీతాలు';
-
-  @override
-  String get roadmapManufacturing => 'రెసిపీలు, బీఓఎం, తయారీ & పీఓఎస్';
 
   @override
   String get switcherTitle => 'మీ వ్యాపారాలు';
@@ -4372,6 +4378,413 @@ class AppLocalizationsTe extends AppLocalizations {
       'సందేశ టెంప్లేట్ ఆర్కైవ్ అయింది. సందేశ టెంప్లేట్లలో దాన్ని తిరిగి తెండి.';
 
   @override
+  String get launcherTitle => 'అన్ని పనులు';
+
+  @override
+  String get launcherSubtitle =>
+      'ప్రతి ఎంట్రీ, స్క్రీన్, రిపోర్ట్ ఒకే చోట. నక్షత్రం నొక్కి టైల్‌ను నా మెనూలో చేర్చండి.';
+
+  @override
+  String get launcherFilter => 'పని వెతకడానికి టైప్ చేయండి';
+
+  @override
+  String get launcherPin => 'నా మెనూలో చేర్చండి';
+
+  @override
+  String get launcherUnpin => 'నా మెనూ నుండి తీసేయండి';
+
+  @override
+  String get launcherSaveFailed => 'నా మెనూ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get launcherNoMatch => 'దీనికి సరిపడేది ఏదీ లేదు.';
+
+  @override
+  String get launcherDone => 'అయిపోయింది';
+
+  @override
+  String get launcherEdit => 'టైల్స్ మార్చండి';
+
+  @override
+  String get launcherAddTiles => 'టైల్స్ చేర్చండి';
+
+  @override
+  String get launcherReset => 'మొదటి టైల్స్‌కు తిరిగి వెళ్ళండి';
+
+  @override
+  String get launcherMoveLeft => 'ముందుకు జరపండి';
+
+  @override
+  String get launcherMoveRight => 'వెనక్కి జరపండి';
+
+  @override
+  String get launcherEmpty => 'ఇంకా టైల్స్ లేవు. అన్ని పనుల నుండి చేర్చండి.';
+
+  @override
+  String get launcherMyMenu => 'నా మెనూ';
+
+  @override
+  String launcherMyMenuSubtitle(String name) {
+    return 'నమస్తే $name. మీ సొంత టైల్స్; టైల్స్ మార్చండితో మార్చండి.';
+  }
+
+  @override
+  String get launcherWaiting => 'మీ కోసం వేచి ఉన్నవి';
+
+  @override
+  String get launcherSalesToday => 'నేటి అమ్మకాలు';
+
+  @override
+  String get launcherToCollect => 'వసూలు చేయాల్సినది';
+
+  @override
+  String get launcherToPay => 'చెల్లించాల్సినది';
+
+  @override
+  String launcherOverdue(String amount) {
+    return '$amount గడువు దాటింది';
+  }
+
+  @override
+  String get launcherFullDashboard => 'పూర్తి డ్యాష్‌బోర్డ్';
+
+  @override
+  String get launcherGroupsEntries => 'కొత్త ఎంట్రీ';
+
+  @override
+  String get launcherGroupsPos => 'షోరూమ్ కౌంటర్';
+
+  @override
+  String get launcherGroupsSales => 'అమ్మకాలు';
+
+  @override
+  String get launcherGroupsPurchase => 'కొనుగోలు';
+
+  @override
+  String get launcherGroupsInventory => 'స్టాక్';
+
+  @override
+  String get launcherGroupsManufacturing => 'ఉత్పత్తి, జాబ్ వర్క్';
+
+  @override
+  String get launcherGroupsAccounts => 'ఖాతాలు, GST';
+
+  @override
+  String get launcherGroupsBanking => 'బ్యాంకింగ్';
+
+  @override
+  String get launcherGroupsReports => 'రిపోర్టులు';
+
+  @override
+  String get launcherGroupsCrm => 'కస్టమర్లు, వాట్సాప్';
+
+  @override
+  String get launcherGroupsHr => 'సిబ్బంది, జీతాలు';
+
+  @override
+  String get launcherGroupsExpenses => 'ఖర్చులు';
+
+  @override
+  String get launcherGroupsAssets => 'స్థిర ఆస్తులు';
+
+  @override
+  String get launcherGroupsProjects => 'ప్రాజెక్టులు';
+
+  @override
+  String get launcherGroupsHome => 'హోమ్';
+
+  @override
+  String get launcherGroupsSettings => 'సెట్టింగ్‌లు';
+
+  @override
+  String get exchangeOpen => 'వాపసు లేదా మార్పు';
+
+  @override
+  String get exchangeTitle => 'ఈ బిల్లుపై వాపసు వచ్చే సరుకు';
+
+  @override
+  String exchangeTaking(num pieces, String number) {
+    return '$number నుండి $pieces పీసులు వాపసు';
+  }
+
+  @override
+  String get exchangeCredit => 'క్రెడిట్';
+
+  @override
+  String get exchangeAdd => 'ఈ బిల్లుపై వాపసు తీసుకోండి';
+
+  @override
+  String exchangeCreditUsed(String number) {
+    return '$number పై వాపసు';
+  }
+
+  @override
+  String exchangeCreditLeft(String amount) {
+    return '$amount క్రెడిట్ మిగిలింది; అది స్టోర్ క్రెడిట్‌గా ఉంటుంది.';
+  }
+
+  @override
+  String exchangeDone(String number, String amount) {
+    return 'వాపసు $number ఈ బిల్లు నుండి $amount తగ్గించింది.';
+  }
+
+  @override
+  String exchangeLeftCode(String amount) {
+    return '$amount స్టోర్ క్రెడిట్ మిగిలింది, కోడ్:';
+  }
+
+  @override
+  String exchangeReceiptReturned(String number) {
+    return 'వాపసు (బిల్లు $number)';
+  }
+
+  @override
+  String exchangeReceiptCredit(String amount, String code) {
+    return 'స్టోర్ క్రెడిట్ $amount, కోడ్ $code';
+  }
+
+  @override
+  String get inwardTransporter => 'ట్రాన్స్‌పోర్టర్';
+
+  @override
+  String get inwardLrNumber => 'LR నంబర్';
+
+  @override
+  String get inwardLrDate => 'LR తేదీ';
+
+  @override
+  String get inwardMarkup => 'మార్క్-అప్ %';
+
+  @override
+  String get inwardMarkupHint => 'ఖర్చు నుండి MRP నింపుతుంది';
+
+  @override
+  String get inwardRounding => 'MRP రౌండ్ చేయండి';
+
+  @override
+  String get inwardRound1 => 'దగ్గరి రూపాయి';
+
+  @override
+  String get inwardRound9 => '9 తో ముగుస్తుంది (1,299)';
+
+  @override
+  String get inwardRound10 => 'తదుపరి 10';
+
+  @override
+  String get inwardRound50 => 'తదుపరి 50';
+
+  @override
+  String get inwardCost => 'ఖర్చు';
+
+  @override
+  String get inwardMrp => 'MRP';
+
+  @override
+  String get inwardMarkupCol => 'మార్క్-అప్';
+
+  @override
+  String get inwardMarkupTitle => 'ఖర్చుపై MRP, ఖర్చులో %';
+
+  @override
+  String get inwardMarginCol => 'మార్జిన్';
+
+  @override
+  String get inwardMarginTitle => 'MRP నుండి ఖర్చు వరకు తగ్గింపు, MRPలో %';
+
+  @override
+  String inwardTotals(String pieces, String value) {
+    return '$pieces పీసులు, ఖర్చు $value';
+  }
+
+  @override
+  String get inwardLastPurchases => 'గత కొనుగోళ్లు';
+
+  @override
+  String get inwardPickLine => 'ముందు ఖర్చు చూడడానికి ఒక లైన్ ఎంచుకోండి.';
+
+  @override
+  String get inwardCurrentMrp => 'ప్రస్తుత MRP';
+
+  @override
+  String get inwardInStock => 'స్టాక్‌లో';
+
+  @override
+  String get inwardDate => 'తేదీ';
+
+  @override
+  String get inwardNeverBought => 'ఇంతకు ముందు కొనలేదు.';
+
+  @override
+  String get inwardPrintLabels => 'ఈ పీసులకు లేబుల్స్ ముద్రించండి';
+
+  @override
+  String get countsTitle => 'స్టాక్ లెక్కింపు';
+
+  @override
+  String get countsSubtitle =>
+      'బార్‌కోడ్‌లు స్కాన్ చేసి స్టోర్ లెక్కించండి. ఆమోదించేవారు తేడాలు, వాటి విలువ చూస్తారు; ఆమోదంతో ఖాతాలు సరిపోతాయి.';
+
+  @override
+  String get countsWholeStore => 'మొత్తం స్టోర్';
+
+  @override
+  String get countsWhat => 'ఏమి లెక్కించాలి';
+
+  @override
+  String get countsByAll => 'స్టోర్‌లోని అన్ని సరుకులు';
+
+  @override
+  String get countsByBrand => 'ఒక బ్రాండ్';
+
+  @override
+  String get countsByCategory => 'ఒక వర్గం';
+
+  @override
+  String get countsByStyleId => 'ఒక డిజైన్';
+
+  @override
+  String get countsName => 'పేరు';
+
+  @override
+  String get countsNamePlaceholder => 'ఉదా. కుర్తా గోడ';
+
+  @override
+  String get countsBlind =>
+      'బ్లైండ్ లెక్కింపు (లెక్కించేవారు ఖాతా అంకెలు చూడరు)';
+
+  @override
+  String get countsBlindShort => 'బ్లైండ్ లెక్కింపు';
+
+  @override
+  String get countsStart => 'లెక్కింపు ప్రారంభించండి';
+
+  @override
+  String get countsScanHere => 'బార్‌కోడ్ స్కాన్ చేయండి';
+
+  @override
+  String get countsAdd => 'చేర్చు';
+
+  @override
+  String get countsScanHint =>
+      'ప్రతి స్కాన్ ఒక పీసు చేరుస్తుంది. ఐదుకు 5*బార్‌కోడ్ టైప్ చేయండి, లేదా క్రింది పట్టికలో సంఖ్య రాయండి.';
+
+  @override
+  String get countsOutOfScope => 'ఈ లెక్కింపులో లేదు, చేర్చబడింది';
+
+  @override
+  String get countsStatusCounting => 'లెక్కిస్తున్నారు';
+
+  @override
+  String get countsStatusSubmitted => 'ఆమోదం కోసం వేచి ఉంది';
+
+  @override
+  String get countsStatusApproved => 'ఆమోదించబడింది, ఖాతాలు సరిచేయబడ్డాయి';
+
+  @override
+  String get countsStatusCancelled => 'రద్దు';
+
+  @override
+  String get countsJournal => 'స్టాక్ సర్దుబాటు చూడండి';
+
+  @override
+  String get countsPiecesCounted => 'లెక్కించిన పీసులు';
+
+  @override
+  String get countsItemsCounted => 'లెక్కించిన వస్తువులు';
+
+  @override
+  String get countsInBooks => 'ఖాతాలో';
+
+  @override
+  String get countsShort => 'తక్కువ (విలువ)';
+
+  @override
+  String get countsExcess => 'ఎక్కువ (విలువ)';
+
+  @override
+  String get countsNet => 'నికర తేడా';
+
+  @override
+  String get countsBlindNote =>
+      'బ్లైండ్ లెక్కింపు: సమర్పించిన తర్వాత ఖాతా అంకెలు కనిపిస్తాయి.';
+
+  @override
+  String get countsSubmit => 'లెక్కింపు ముగించండి';
+
+  @override
+  String get countsReason => 'తేడాలకు కారణం';
+
+  @override
+  String countsApproveAdjust(num n) {
+    return 'ఆమోదించి $n వస్తువులు సరిచేయండి';
+  }
+
+  @override
+  String get countsApproveNone => 'ఆమోదించండి (తేడాలు లేవు)';
+
+  @override
+  String get countsRecount => 'మళ్లీ లెక్కించడానికి వెనక్కి పంపండి';
+
+  @override
+  String get countsWaitingApproval =>
+      'యజమాని లేదా అడ్మిన్ తేడాలను ఆమోదిస్తారు.';
+
+  @override
+  String get countsCancelConfirm =>
+      'ఈ లెక్కింపు రద్దు చేయాలా? ఖాతాల్లో ఏమీ మారదు.';
+
+  @override
+  String get countsCancel => 'లెక్కింపు రద్దు చేయండి';
+
+  @override
+  String get countsOnlyDiff => 'తేడా ఉన్న వస్తువులు మాత్రమే చూపించండి';
+
+  @override
+  String get countsItem => 'వస్తువు';
+
+  @override
+  String get countsCounted => 'లెక్కించింది';
+
+  @override
+  String get countsDiff => 'తేడా';
+
+  @override
+  String get countsValue => 'విలువ';
+
+  @override
+  String get countsNoDiff => 'ఖాతాల నుండి ఏదీ తేడా లేదు.';
+
+  @override
+  String get countsNumber => 'లెక్కింపు';
+
+  @override
+  String get countsStarted => 'ప్రారంభం';
+
+  @override
+  String get countsState => 'స్థితి';
+
+  @override
+  String get countsNone => 'ఇంకా లెక్కింపులు లేవు.';
+
+  @override
+  String get countsErrorsCountClosed => 'ఈ లెక్కింపు ఇక తెరిచి లేదు.';
+
+  @override
+  String get countsErrorsCountNotSubmitted => 'ముందు లెక్కింపు ముగించండి.';
+
+  @override
+  String get countsErrorsReasonRequired => 'తేడాలకు కారణం ఇవ్వండి.';
+
+  @override
+  String get countsErrorsUnknownBarcode => 'ఈ బార్‌కోడ్‌తో వస్తువు లేదు.';
+
+  @override
+  String get countsErrorsNothingToCount => 'ఆ ఎంపికకు సరిపడే సరుకు లేదు.';
+
+  @override
+  String get countsErrorsUnknownWarehouse => 'స్టోర్ ఎంచుకోండి.';
+
+  @override
   String get stockTitle => 'స్టాక్ సారాంశం';
 
   @override
@@ -4608,14 +5021,14 @@ class AppLocalizationsTe extends AppLocalizations {
   String get purchaseOrdersClose => 'ఆర్డర్ మూసివేయండి';
 
   @override
-  String get purchaseReceiptsTitle => 'సరుకు స్వీకరణ';
+  String get purchaseReceiptsTitle => 'ఇన్‌వర్డ్ చలాన్';
 
   @override
   String get purchaseReceiptsSubtitle =>
       'వచ్చిన సరుకు (GRN). స్వీకరణతో స్టాక్ పెరుగుతుంది; బిల్లు తర్వాత వస్తుంది.';
 
   @override
-  String get purchaseReceiptsNew => 'కొత్త సరుకు స్వీకరణ';
+  String get purchaseReceiptsNew => 'కొత్త ఇన్‌వర్డ్ చలాన్';
 
   @override
   String get purchaseReceiptsChallan => 'సరఫరాదారు చలాన్ నం.';
@@ -7263,7 +7676,7 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get mfgBomsTitle => 'బీఓఎంలు & రెసిపీలు';
+  String get mfgBomsTitle => 'మెటీరియల్ జాబితా (BOM)';
 
   @override
   String get mfgBomsSubtitle =>
@@ -7618,9 +8031,6 @@ class AppLocalizationsTe extends AppLocalizations {
       'కొనాల్సిన వస్తువులకు సరఫరాదారుని ఎంచుకోండి.';
 
   @override
-  String get mfgErrorsRecipeMissing => 'ఒక రెసిపీ వస్తువుకు బీఓఎం లేదు.';
-
-  @override
   String get mfgErrorsUnknownJobWorker =>
       'జాబ్ వర్కర్‌గా సరఫరాదారు లేదా కస్టమర్‌ను ఎంచుకోండి.';
 
@@ -7811,11 +8221,11 @@ class AppLocalizationsTe extends AppLocalizations {
   String get posBillsNone => 'ఈ రోజు బిల్లులు లేవు.';
 
   @override
-  String get posSettingsTitle => 'పీఓఎస్ & రెస్టారెంట్';
+  String get posSettingsTitle => 'కౌంటర్ సెట్టింగ్‌లు';
 
   @override
   String get posSettingsSubtitle =>
-      'ధరలు, సర్వీస్ ఛార్జ్, లాయల్టీ, కౌంటర్లు, టేబుళ్లు.';
+      'ధర, లాయల్టీ పాయింట్లు, డిస్కౌంట్ పరిమితి, కౌంటర్లు.';
 
   @override
   String get posSettingsPricesIncludeTax => 'ధరల్లో జీఎస్టీ కలిసి ఉంది';
@@ -7856,12 +8266,6 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get posSettingsAddTerminal => 'కౌంటర్ జోడించండి';
-
-  @override
-  String get posSettingsArea => 'ప్రాంతం';
-
-  @override
-  String get posSettingsSeats => 'సీట్లు';
 
   @override
   String get posSettingsSave => 'సేవ్ చేయండి';
@@ -7928,17 +8332,7 @@ class AppLocalizationsTe extends AppLocalizations {
       'ఈరోజు బిల్లులను మాత్రమే రద్దు చేయగలరు.';
 
   @override
-  String get posErrorsTableOccupied => 'ఆ టేబుల్‌కు ఇప్పటికే ఆర్డర్ ఉంది.';
-
-  @override
   String get posErrorsOrderNotOpen => 'ఆ ఆర్డర్ ముగిసింది.';
-
-  @override
-  String get posErrorsKotServed => 'వడ్డించిన టికెట్‌ను రద్దు చేయలేరు.';
-
-  @override
-  String get posErrorsOrderHasServedItems =>
-      'వస్తువులు వడ్డించబడ్డాయి; బదులుగా ఆర్డర్‌కు బిల్లు చేయండి.';
 
   @override
   String get posErrorsBillNumberTaken => 'ఆ బిల్లు నంబర్ ఇప్పటికే వాడబడింది.';
@@ -8213,6 +8607,9 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get posCounterKeysPay => 'బిల్ పూర్తి';
+
+  @override
+  String get posCounterKeysExchange => 'వాపసు లేదా మార్పు';
 
   @override
   String get posCounterErrorsRateLocked =>

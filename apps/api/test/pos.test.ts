@@ -40,14 +40,14 @@ describe("counter billing", () => {
     expect((await post("/pos/sessions", { terminalId: id.t1 })).body.error).toBe("session_already_open");
   });
 
-  it("bills at menu prices with GST inside, gives change, earns points and uses the recipe", async () => {
+  it("bills at MRP with GST inside, gives change and earns points", async () => {
     const r = await post("/pos/bills", {
       terminalId: id.t1, customerPhone: "9876543210", customerName: "Asha",
       lines: [{ itemId: id.dosa, qty: "2" }, { itemId: id.coke, qty: "1" }], payments: [{ mode: "cash", amount: "300" }],
     });
     expect(r.status).toBe(201);
     first = r.body.id;
-    // Dosa 220 → 209.52 + 5.24 + 5.24; cola 40 → 33.90 + 3.05 + 3.05
+    // Handkerchiefs 220 → 209.52 + 5.24 + 5.24; cola 40 → 33.90 + 3.05 + 3.05
     expect(r.body).toMatchObject({ number: `T1/${fy.short}/00001`, taxable: "243.42", cgst: "8.29", sgst: "8.29", total: "260.00", change: "40.00", loyaltyEarned: 4 });
     expect(await stock(id.coke)).toBe("23.0000");
     expect(await stock(id.dosa)).toBe("8.0000");

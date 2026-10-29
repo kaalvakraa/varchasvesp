@@ -937,7 +937,7 @@ abstract class AppLocalizations {
   /// No description provided for @navGoodsReceipts.
   ///
   /// In en, this message translates to:
-  /// **'Goods receipts'**
+  /// **'Inward challans'**
   String get navGoodsReceipts;
 
   /// No description provided for @navPurchaseBills.
@@ -1057,7 +1057,7 @@ abstract class AppLocalizations {
   /// No description provided for @navBoms.
   ///
   /// In en, this message translates to:
-  /// **'BOMs & recipes'**
+  /// **'Bills of materials'**
   String get navBoms;
 
   /// No description provided for @navProduction.
@@ -1099,7 +1099,7 @@ abstract class AppLocalizations {
   /// No description provided for @navPosSettings.
   ///
   /// In en, this message translates to:
-  /// **'POS & restaurant'**
+  /// **'Counter settings'**
   String get navPosSettings;
 
   /// No description provided for @navBanking.
@@ -1347,6 +1347,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'WhatsApp log'**
   String get navMessageLog;
+
+  /// No description provided for @navMyMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'My Menu'**
+  String get navMyMenu;
+
+  /// No description provided for @navAllActions.
+  ///
+  /// In en, this message translates to:
+  /// **'All actions'**
+  String get navAllActions;
+
+  /// No description provided for @navStockCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock counts'**
+  String get navStockCounts;
 
   /// No description provided for @dashboardGreeting.
   ///
@@ -2379,12 +2397,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HR & payroll'**
   String get roadmapPayroll;
-
-  /// No description provided for @roadmapManufacturing.
-  ///
-  /// In en, this message translates to:
-  /// **'Recipes, BOM, manufacturing & POS'**
-  String get roadmapManufacturing;
 
   /// No description provided for @switcherTitle.
   ///
@@ -8026,6 +8038,762 @@ abstract class AppLocalizations {
   /// **'The message template was archived. Restore it under Message templates.'**
   String get shareErrorsUnknownTemplate;
 
+  /// No description provided for @launcherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All actions'**
+  String get launcherTitle;
+
+  /// No description provided for @launcherSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every entry, screen and report in one place. The star pins a tile to My Menu.'**
+  String get launcherSubtitle;
+
+  /// No description provided for @launcherFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to find an action'**
+  String get launcherFilter;
+
+  /// No description provided for @launcherPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to My Menu'**
+  String get launcherPin;
+
+  /// No description provided for @launcherUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from My Menu'**
+  String get launcherUnpin;
+
+  /// No description provided for @launcherSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save My Menu. Try again.'**
+  String get launcherSaveFailed;
+
+  /// No description provided for @launcherNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches that.'**
+  String get launcherNoMatch;
+
+  /// No description provided for @launcherDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get launcherDone;
+
+  /// No description provided for @launcherEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tiles'**
+  String get launcherEdit;
+
+  /// No description provided for @launcherAddTiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tiles'**
+  String get launcherAddTiles;
+
+  /// No description provided for @launcherReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the default tiles'**
+  String get launcherReset;
+
+  /// No description provided for @launcherMoveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Move earlier'**
+  String get launcherMoveLeft;
+
+  /// No description provided for @launcherMoveRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Move later'**
+  String get launcherMoveRight;
+
+  /// No description provided for @launcherEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tiles yet. Add some from All actions.'**
+  String get launcherEmpty;
+
+  /// No description provided for @launcherMyMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'My Menu'**
+  String get launcherMyMenu;
+
+  /// No description provided for @launcherMyMenuSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello {name}. Your own tiles; change them with Edit tiles.'**
+  String launcherMyMenuSubtitle(String name);
+
+  /// No description provided for @launcherWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get launcherWaiting;
+
+  /// No description provided for @launcherSalesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales today'**
+  String get launcherSalesToday;
+
+  /// No description provided for @launcherToCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'To collect'**
+  String get launcherToCollect;
+
+  /// No description provided for @launcherToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get launcherToPay;
+
+  /// No description provided for @launcherOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} overdue'**
+  String launcherOverdue(String amount);
+
+  /// No description provided for @launcherFullDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Full dashboard'**
+  String get launcherFullDashboard;
+
+  /// No description provided for @launcherGroupsEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'New entry'**
+  String get launcherGroupsEntries;
+
+  /// No description provided for @launcherGroupsPos.
+  ///
+  /// In en, this message translates to:
+  /// **'Showroom counter'**
+  String get launcherGroupsPos;
+
+  /// No description provided for @launcherGroupsSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get launcherGroupsSales;
+
+  /// No description provided for @launcherGroupsPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get launcherGroupsPurchase;
+
+  /// No description provided for @launcherGroupsInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get launcherGroupsInventory;
+
+  /// No description provided for @launcherGroupsManufacturing.
+  ///
+  /// In en, this message translates to:
+  /// **'Production and job work'**
+  String get launcherGroupsManufacturing;
+
+  /// No description provided for @launcherGroupsAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts and GST'**
+  String get launcherGroupsAccounts;
+
+  /// No description provided for @launcherGroupsBanking.
+  ///
+  /// In en, this message translates to:
+  /// **'Banking'**
+  String get launcherGroupsBanking;
+
+  /// No description provided for @launcherGroupsReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get launcherGroupsReports;
+
+  /// No description provided for @launcherGroupsCrm.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers and WhatsApp'**
+  String get launcherGroupsCrm;
+
+  /// No description provided for @launcherGroupsHr.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff and payroll'**
+  String get launcherGroupsHr;
+
+  /// No description provided for @launcherGroupsExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get launcherGroupsExpenses;
+
+  /// No description provided for @launcherGroupsAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed assets'**
+  String get launcherGroupsAssets;
+
+  /// No description provided for @launcherGroupsProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get launcherGroupsProjects;
+
+  /// No description provided for @launcherGroupsHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get launcherGroupsHome;
+
+  /// No description provided for @launcherGroupsSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get launcherGroupsSettings;
+
+  /// No description provided for @exchangeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Return or exchange'**
+  String get exchangeOpen;
+
+  /// No description provided for @exchangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods coming back on this bill'**
+  String get exchangeTitle;
+
+  /// No description provided for @exchangeTaking.
+  ///
+  /// In en, this message translates to:
+  /// **'{pieces, plural, one {{pieces} piece} other {{pieces} pieces}} back from {number}'**
+  String exchangeTaking(num pieces, String number);
+
+  /// No description provided for @exchangeCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit'**
+  String get exchangeCredit;
+
+  /// No description provided for @exchangeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back on this bill'**
+  String get exchangeAdd;
+
+  /// No description provided for @exchangeCreditUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Return against {number}'**
+  String exchangeCreditUsed(String number);
+
+  /// No description provided for @exchangeCreditLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of credit is left; it stays as store credit.'**
+  String exchangeCreditLeft(String amount);
+
+  /// No description provided for @exchangeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Return {number} took {amount} off this bill.'**
+  String exchangeDone(String number, String amount);
+
+  /// No description provided for @exchangeLeftCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Store credit of {amount} left, code:'**
+  String exchangeLeftCode(String amount);
+
+  /// No description provided for @exchangeReceiptReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned (bill {number})'**
+  String exchangeReceiptReturned(String number);
+
+  /// No description provided for @exchangeReceiptCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Store credit {amount}, code {code}'**
+  String exchangeReceiptCredit(String amount, String code);
+
+  /// No description provided for @inwardTransporter.
+  ///
+  /// In en, this message translates to:
+  /// **'Transporter'**
+  String get inwardTransporter;
+
+  /// No description provided for @inwardLrNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'LR no.'**
+  String get inwardLrNumber;
+
+  /// No description provided for @inwardLrDate.
+  ///
+  /// In en, this message translates to:
+  /// **'LR date'**
+  String get inwardLrDate;
+
+  /// No description provided for @inwardMarkup.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark-up %'**
+  String get inwardMarkup;
+
+  /// No description provided for @inwardMarkupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fills MRP from cost'**
+  String get inwardMarkupHint;
+
+  /// No description provided for @inwardRounding.
+  ///
+  /// In en, this message translates to:
+  /// **'Round MRP to'**
+  String get inwardRounding;
+
+  /// No description provided for @inwardRound1.
+  ///
+  /// In en, this message translates to:
+  /// **'nearest rupee'**
+  String get inwardRound1;
+
+  /// No description provided for @inwardRound9.
+  ///
+  /// In en, this message translates to:
+  /// **'ends in 9 (1,299)'**
+  String get inwardRound9;
+
+  /// No description provided for @inwardRound10.
+  ///
+  /// In en, this message translates to:
+  /// **'next 10'**
+  String get inwardRound10;
+
+  /// No description provided for @inwardRound50.
+  ///
+  /// In en, this message translates to:
+  /// **'next 50'**
+  String get inwardRound50;
+
+  /// No description provided for @inwardCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get inwardCost;
+
+  /// No description provided for @inwardMrp.
+  ///
+  /// In en, this message translates to:
+  /// **'MRP'**
+  String get inwardMrp;
+
+  /// No description provided for @inwardMarkupCol.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark-up'**
+  String get inwardMarkupCol;
+
+  /// No description provided for @inwardMarkupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MRP over cost, as % of cost'**
+  String get inwardMarkupTitle;
+
+  /// No description provided for @inwardMarginCol.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get inwardMarginCol;
+
+  /// No description provided for @inwardMarginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark-down from MRP to cost, as % of MRP'**
+  String get inwardMarginTitle;
+
+  /// No description provided for @inwardTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'{pieces} pieces, cost {value}'**
+  String inwardTotals(String pieces, String value);
+
+  /// No description provided for @inwardLastPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Last purchases'**
+  String get inwardLastPurchases;
+
+  /// No description provided for @inwardPickLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a line to see what this item cost before.'**
+  String get inwardPickLine;
+
+  /// No description provided for @inwardCurrentMrp.
+  ///
+  /// In en, this message translates to:
+  /// **'MRP now'**
+  String get inwardCurrentMrp;
+
+  /// No description provided for @inwardInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get inwardInStock;
+
+  /// No description provided for @inwardDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get inwardDate;
+
+  /// No description provided for @inwardNeverBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Not bought before.'**
+  String get inwardNeverBought;
+
+  /// No description provided for @inwardPrintLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Print labels for these pieces'**
+  String get inwardPrintLabels;
+
+  /// No description provided for @countsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock counts'**
+  String get countsTitle;
+
+  /// No description provided for @countsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count a store by scanning barcodes. An approver sees the differences and their value, and approving puts the books right.'**
+  String get countsSubtitle;
+
+  /// No description provided for @countsWholeStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole store'**
+  String get countsWholeStore;
+
+  /// No description provided for @countsWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What to count'**
+  String get countsWhat;
+
+  /// No description provided for @countsByAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All goods in the store'**
+  String get countsByAll;
+
+  /// No description provided for @countsByBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'One brand'**
+  String get countsByBrand;
+
+  /// No description provided for @countsByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'One category'**
+  String get countsByCategory;
+
+  /// No description provided for @countsByStyleId.
+  ///
+  /// In en, this message translates to:
+  /// **'One design'**
+  String get countsByStyleId;
+
+  /// No description provided for @countsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get countsName;
+
+  /// No description provided for @countsNamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Kurta wall'**
+  String get countsNamePlaceholder;
+
+  /// No description provided for @countsBlind.
+  ///
+  /// In en, this message translates to:
+  /// **'Blind count (counters do not see the book figures)'**
+  String get countsBlind;
+
+  /// No description provided for @countsBlindShort.
+  ///
+  /// In en, this message translates to:
+  /// **'blind count'**
+  String get countsBlindShort;
+
+  /// No description provided for @countsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start counting'**
+  String get countsStart;
+
+  /// No description provided for @countsScanHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a barcode'**
+  String get countsScanHere;
+
+  /// No description provided for @countsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get countsAdd;
+
+  /// No description provided for @countsScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each scan adds one piece. Type 5*barcode for five, or type the count in the table below.'**
+  String get countsScanHint;
+
+  /// No description provided for @countsOutOfScope.
+  ///
+  /// In en, this message translates to:
+  /// **'not in this count, added'**
+  String get countsOutOfScope;
+
+  /// No description provided for @countsStatusCounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting'**
+  String get countsStatusCounting;
+
+  /// No description provided for @countsStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval'**
+  String get countsStatusSubmitted;
+
+  /// No description provided for @countsStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved, books adjusted'**
+  String get countsStatusApproved;
+
+  /// No description provided for @countsStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get countsStatusCancelled;
+
+  /// No description provided for @countsJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'See the stock adjustment'**
+  String get countsJournal;
+
+  /// No description provided for @countsPiecesCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces counted'**
+  String get countsPiecesCounted;
+
+  /// No description provided for @countsItemsCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Items counted'**
+  String get countsItemsCounted;
+
+  /// No description provided for @countsInBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'In the books'**
+  String get countsInBooks;
+
+  /// No description provided for @countsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short (value)'**
+  String get countsShort;
+
+  /// No description provided for @countsExcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra (value)'**
+  String get countsExcess;
+
+  /// No description provided for @countsNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net difference'**
+  String get countsNet;
+
+  /// No description provided for @countsBlindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Blind count: the book figures show after you submit.'**
+  String get countsBlindNote;
+
+  /// No description provided for @countsSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish counting'**
+  String get countsSubmit;
+
+  /// No description provided for @countsReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the differences'**
+  String get countsReason;
+
+  /// No description provided for @countsApproveAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve and adjust {n, plural, one {{n} item} other {{n} items}}'**
+  String countsApproveAdjust(num n);
+
+  /// No description provided for @countsApproveNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve (no differences)'**
+  String get countsApproveNone;
+
+  /// No description provided for @countsRecount.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back to count again'**
+  String get countsRecount;
+
+  /// No description provided for @countsWaitingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'An owner or admin approves the differences.'**
+  String get countsWaitingApproval;
+
+  /// No description provided for @countsCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this count? Nothing in the books changes.'**
+  String get countsCancelConfirm;
+
+  /// No description provided for @countsCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel count'**
+  String get countsCancel;
+
+  /// No description provided for @countsOnlyDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only items that differ'**
+  String get countsOnlyDiff;
+
+  /// No description provided for @countsItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get countsItem;
+
+  /// No description provided for @countsCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get countsCounted;
+
+  /// No description provided for @countsDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get countsDiff;
+
+  /// No description provided for @countsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get countsValue;
+
+  /// No description provided for @countsNoDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing differs from the books.'**
+  String get countsNoDiff;
+
+  /// No description provided for @countsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get countsNumber;
+
+  /// No description provided for @countsStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started'**
+  String get countsStarted;
+
+  /// No description provided for @countsState.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage'**
+  String get countsState;
+
+  /// No description provided for @countsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No counts yet.'**
+  String get countsNone;
+
+  /// No description provided for @countsErrorsCountClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This count is no longer open for counting.'**
+  String get countsErrorsCountClosed;
+
+  /// No description provided for @countsErrorsCountNotSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish counting first.'**
+  String get countsErrorsCountNotSubmitted;
+
+  /// No description provided for @countsErrorsReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a reason for the differences.'**
+  String get countsErrorsReasonRequired;
+
+  /// No description provided for @countsErrorsUnknownBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'No item has this barcode.'**
+  String get countsErrorsUnknownBarcode;
+
+  /// No description provided for @countsErrorsNothingToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'No goods match that choice.'**
+  String get countsErrorsNothingToCount;
+
+  /// No description provided for @countsErrorsUnknownWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a store.'**
+  String get countsErrorsUnknownWarehouse;
+
   /// No description provided for @stockTitle.
   ///
   /// In en, this message translates to:
@@ -8473,7 +9241,7 @@ abstract class AppLocalizations {
   /// No description provided for @purchaseReceiptsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Goods receipts'**
+  /// **'Inward challans'**
   String get purchaseReceiptsTitle;
 
   /// No description provided for @purchaseReceiptsSubtitle.
@@ -8485,7 +9253,7 @@ abstract class AppLocalizations {
   /// No description provided for @purchaseReceiptsNew.
   ///
   /// In en, this message translates to:
-  /// **'New goods receipt'**
+  /// **'New inward challan'**
   String get purchaseReceiptsNew;
 
   /// No description provided for @purchaseReceiptsChallan.
@@ -13279,7 +14047,7 @@ abstract class AppLocalizations {
   /// No description provided for @mfgBomsTitle.
   ///
   /// In en, this message translates to:
-  /// **'BOMs & recipes'**
+  /// **'Bills of materials'**
   String get mfgBomsTitle;
 
   /// No description provided for @mfgBomsSubtitle.
@@ -13948,12 +14716,6 @@ abstract class AppLocalizations {
   /// **'Choose a supplier for the items to buy.'**
   String get mfgErrorsSupplierRequired;
 
-  /// No description provided for @mfgErrorsRecipeMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'A recipe item has no BOM.'**
-  String get mfgErrorsRecipeMissing;
-
   /// No description provided for @mfgErrorsUnknownJobWorker.
   ///
   /// In en, this message translates to:
@@ -14317,13 +15079,13 @@ abstract class AppLocalizations {
   /// No description provided for @posSettingsTitle.
   ///
   /// In en, this message translates to:
-  /// **'POS & restaurant'**
+  /// **'Counter settings'**
   String get posSettingsTitle;
 
   /// No description provided for @posSettingsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Pricing, service charge, loyalty, counters and tables.'**
+  /// **'Pricing, loyalty points, discount limits and counters.'**
   String get posSettingsSubtitle;
 
   /// No description provided for @posSettingsPricesIncludeTax.
@@ -14403,18 +15165,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add counter'**
   String get posSettingsAddTerminal;
-
-  /// No description provided for @posSettingsArea.
-  ///
-  /// In en, this message translates to:
-  /// **'Area'**
-  String get posSettingsArea;
-
-  /// No description provided for @posSettingsSeats.
-  ///
-  /// In en, this message translates to:
-  /// **'Seats'**
-  String get posSettingsSeats;
 
   /// No description provided for @posSettingsSave.
   ///
@@ -14524,29 +15274,11 @@ abstract class AppLocalizations {
   /// **'Only today\'s bills can be voided.'**
   String get posErrorsVoidSameDayOnly;
 
-  /// No description provided for @posErrorsTableOccupied.
-  ///
-  /// In en, this message translates to:
-  /// **'That table already has an order.'**
-  String get posErrorsTableOccupied;
-
   /// No description provided for @posErrorsOrderNotOpen.
   ///
   /// In en, this message translates to:
   /// **'That order is closed.'**
   String get posErrorsOrderNotOpen;
-
-  /// No description provided for @posErrorsKotServed.
-  ///
-  /// In en, this message translates to:
-  /// **'A served ticket can\'t be cancelled.'**
-  String get posErrorsKotServed;
-
-  /// No description provided for @posErrorsOrderHasServedItems.
-  ///
-  /// In en, this message translates to:
-  /// **'Items have been served; bill the order instead.'**
-  String get posErrorsOrderHasServedItems;
 
   /// No description provided for @posErrorsBillNumberTaken.
   ///
@@ -15027,6 +15759,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'finish bill'**
   String get posCounterKeysPay;
+
+  /// No description provided for @posCounterKeysExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'return or exchange'**
+  String get posCounterKeysExchange;
 
   /// No description provided for @posCounterErrorsRateLocked.
   ///

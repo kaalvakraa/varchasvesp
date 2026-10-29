@@ -114,7 +114,10 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.get("/pos/bills/:id", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => getBill(tx, IdParam.parse(req.params).id)));
   app.post("/pos/bills", { preHandler: can("sales.create") }, async (req, reply) => {
-    const body = BillFields.extend({ terminalId: z.uuid(), lines: z.array(BillLine).min(1).max(300) }).parse(req.body);
+    const body = BillFields.extend({
+      terminalId: z.uuid(), lines: z.array(BillLine).min(1).max(300),
+      exchange: z.object({ billId: z.uuid(), lines: z.array(z.object({ lineId: z.uuid(), qty: Qty, reason: z.enum(RETURN_REASONS), grade: z.enum(RETURN_GRADES) })).min(1).max(100) }).optional(),
+    }).parse(req.body);
     // Only someone who may approve sales can let a rate change or an over-limit discount through.
     const canOverride = requireTenant(req).permissions.has("sales.approve");
     const r = await run(req, (tx, a) => createBill(tx, a, { ...body, canOverride }));
@@ -123,7 +126,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
     if (!r.replayed) {
       autoSent = await run(req, async (tx, a) => ((await autoSendsBill(tx, r.bill.id)) ? (await sendBill(tx, a, r.bill.id, env.WEB_ORIGIN)).status : null)).catch(() => "failed");
     }
-    return reply.code(201).send({ ...r.bill, warnings: r.warnings, autoSent });
+    return reply.code(201).send({ ...r.bill, warnings: r.warnings, autoSent, exchange: r.exchange ?? null });
   });
   app.post("/pos/bills/:id/send", { preHandler: can("sales.create") }, async (req, reply) => {
     const { phone } = SendTo.parse(req.body ?? {});

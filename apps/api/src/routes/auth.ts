@@ -11,6 +11,7 @@ import { conflict, forbidden, HttpError, unauthorized } from "../lib/errors.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import type { Mailer } from "../lib/mailer.js";
 import { SESSION_COOKIE, createSession, hashToken } from "../lib/session.js";
+import { requireTenant } from "../plugins/auth.js";
 import { signup } from "../services/onboarding.js";
 
 const Locale = z.string().refine((l) => READY_LOCALES.includes(l), "unsupported_locale");
@@ -96,6 +97,20 @@ export async function authRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
       permissions: [...req.auth.permissions].sort(),
       tenants,
     };
+  });
+
+  // "My Menu": the screens this user pinned in this business, in their order (null: the app's default set).
+  app.get("/me/menu", async (req) => {
+    const auth = requireTenant(req);
+    const [m] = await withTenant(db, auth.tenantId, (tx) => tx.select({ menu: tables.memberships.menu }).from(tables.memberships).where(eq(tables.memberships.userId, auth.user.id)));
+    return { items: m?.menu ?? null };
+  });
+  app.put("/me/menu", async (req) => {
+    const auth = requireTenant(req);
+    const { items } = z.object({ items: z.array(z.string().regex(/^\/[a-z0-9/?=&_-]{1,119}$/, "invalid_link")).max(48).nullable() }).parse(req.body);
+    const menu = items ? [...new Set(items)] : null;
+    await withTenant(db, auth.tenantId, (tx) => tx.update(tables.memberships).set({ menu }).where(eq(tables.memberships.userId, auth.user.id)));
+    return { items: menu };
   });
 
   app.post("/auth/switch", async (req) => {

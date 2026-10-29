@@ -165,7 +165,9 @@ export async function setOrderStatus(tx: Tx, actor: Actor, orderId: string, stat
 export interface ReceiptInput {
   companyId?: string | undefined; supplierId: string; orderId?: string | undefined; warehouseId?: string | undefined;
   date: string; supplierChallan?: string | undefined; narration?: string | undefined;
-  lines: { itemId: string; qty: string; rate?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined }[];
+  transporter?: string | undefined; lrNumber?: string | undefined; lrDate?: string | undefined;
+  /** mrp: the printed price for the piece; the item's MRP is set to it (labels print it). */
+  lines: { itemId: string; qty: string; rate?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined }[];
 }
 
 export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInput) {
@@ -198,12 +200,24 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.receipt);
   const [receipt] = await tx.insert(tables.goodsReceipts).values({
     tenantId: actor.tenantId, companyId: company.id, supplierId: supplier.id, orderId: input.orderId ?? null, warehouseId, number, date: input.date,
-    supplierChallan: input.supplierChallan ?? null, narration: input.narration ?? null, createdBy: actor.userId,
+    supplierChallan: input.supplierChallan ?? null, narration: input.narration ?? null,
+    transporter: input.transporter?.trim() || null, lrNumber: input.lrNumber?.trim() || null, lrDate: input.lrDate ?? null, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.goodsReceiptLines).values(prepared.map((l, i) => ({
     tenantId: actor.tenantId, receiptId: receipt!.id, lineNo: i + 1, itemId: l.itemId, orderLineId: l.orderLineId ?? null,
-    qty: q4(l.qty), rate: l.rate, batchNo: l.batchNo ?? null, expiry: l.expiry ?? null,
+    qty: q4(l.qty), rate: l.rate, mrp: l.mrp ? money(l.mrp) : null, batchNo: l.batchNo ?? null, expiry: l.expiry ?? null,
   })));
+  // New MRPs go onto the items (old documents keep what they printed); each change is in the audit log.
+  const mrps = new Map(prepared.filter((l) => l.mrp).map((l) => [l.itemId, money(l.mrp!)]));
+  if (mrps.size) {
+    const current = await tx.select({ id: tables.items.id, mrp: tables.items.mrp, companyId: tables.items.companyId }).from(tables.items).where(inArray(tables.items.id, [...mrps.keys()]));
+    for (const it of current) {
+      const mrp = mrps.get(it.id)!;
+      if (it.companyId !== company.id || (it.mrp !== null && dec(it.mrp).eq(mrp))) continue;
+      await tx.update(tables.items).set({ mrp }).where(eq(tables.items.id, it.id));
+      await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "item", entityId: it.id, before: { mrp: it.mrp }, after: { mrp, receipt: number }, ip: actor.ip });
+    }
+  }
   const { warnings } = await postMoves(tx, company, "grn", receipt!.id, prepared.map((l) => ({
     itemId: l.itemId, warehouseId, date: input.date, qtyIn: q4(l.qty), rate: l.rate, batchNo: l.batchNo, expiry: l.expiry,
   })));
@@ -213,6 +227,24 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
   if (input.orderId) await refreshOrderStatus(tx, input.orderId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "goods_receipt", entityId: receipt!.id, after: { number, supplier: supplier.name, lines: prepared.length }, ip: actor.ip });
   return { receipt: receipt!, warnings };
+}
+
+/**
+ * The last few times an item was bought: date, supplier, document, net cost per piece and the MRP set
+ * then. Inward challans show it beside the line being entered.
+ */
+export async function purchaseHistory(tx: Tx, itemId: string, limit = 5) {
+  const rows = await tx.execute<{ date: string; supplier: string; number: string; qty: string; rate: string; mrp: string | null }>(sql`
+    select * from (
+      select r.date::text as date, a.name as supplier, r.number, l.qty::text as qty, l.rate::text as rate, l.mrp::text as mrp, r.created_at
+      from goods_receipt_lines l join goods_receipts r on r.id = l.receipt_id join accounts a on a.id = r.supplier_id
+      where l.item_id = ${itemId} and r.status <> 'cancelled'
+      union all
+      select b.date::text, a.name, b.number, l.qty::text, round(l.taxable / nullif(l.qty, 0), 4)::text, null, b.created_at
+      from purchase_bill_lines l join purchase_bills b on b.id = l.bill_id join accounts a on a.id = b.supplier_id
+      where l.item_id = ${itemId} and l.receipt_line_id is null and b.status <> 'cancelled'
+    ) x order by date desc, created_at desc limit ${limit}`);
+  return [...rows].map(({ date, supplier, number, qty, rate, mrp }) => ({ date, supplier, number, qty, rate: dec(rate).toFixed(2), mrp }));
 }
 
 export async function cancelGoodsReceipt(tx: Tx, actor: Actor, id: string, reason: string) {

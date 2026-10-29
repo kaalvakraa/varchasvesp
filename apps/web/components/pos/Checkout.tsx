@@ -7,6 +7,7 @@ import { applySchemes, loyaltyRedeemable, posBill, promoDiscounts, settlePayment
 import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
+import type { Exchange } from "./Exchange";
 import { Alert, Button, Field, Input, Select } from "../ui";
 
 export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "sales.errors", "items.errors"];
@@ -25,7 +26,10 @@ export interface PosSettings {
 }
 /** A cart line: the item, quantity, and optionally a changed rate, a line discount and who sold it. */
 export interface CartLine { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined }
-export interface Bill { id: string; number: string; total: string; change: string; loyaltyEarned: number; customerPhone?: string | null; autoSent?: string | null }
+export interface Bill {
+  id: string; number: string; total: string; change: string; loyaltyEarned: number; customerPhone?: string | null; autoSent?: string | null;
+  exchange?: { number: string; credit: string; used: string; left: string; voucherCode: string | null } | null;
+}
 export type Salesman = { id: string; code: string; name: string };
 type Customer = { id: string; name: string; nameHi: string | null };
 type History = { name: string | null; points: number; visits: number; spent: string; returned: string; lastVisit: string | null; top: { name: string; qty: string }[]; recent: { id: string; number: string; date: string; total: string }[] };
@@ -140,10 +144,12 @@ export function limitsBroken(lines: CartLine[], items: PosItem[], billDiscount: 
  * domain function the server uses, then sends the bill; the server's figures are the ones kept.
  * Keys: F6 customer, F7 discount, F8 cash, F9 UPI, F10 card (the full amount), Ctrl+Enter or Enter in an amount pays.
  */
-export function Checkout({ lines, items, settings, customers, submit, onDone, voucherCode: initialVoucher, canOverride = false, initialPhone, initialName }: {
+export function Checkout({ lines, items, settings, customers, submit, onDone, voucherCode: initialVoucher, canOverride = false, initialPhone, initialName, exchange = null }: {
   lines: CartLine[]; items: PosItem[]; settings: PosSettings; customers: Customer[]; voucherCode?: string | undefined;
   submit: (body: Record<string, unknown>) => Promise<Bill>; onDone: (b: Bill) => void; canOverride?: boolean;
   initialPhone?: string | undefined; initialName?: string | undefined;
+  /** Goods coming back on this bill: their credit pays first. */
+  exchange?: Exchange | null;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -200,11 +206,13 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   const needsReason = broken.length > 0;
   const total = calc.bill?.total ?? "0";
   const vTotal = vouchers.reduce((s, v) => s + Number(v.amount), 0);
-  const toPay = Math.max(0, Number(total) - vTotal);
+  // The exchange credit pays first (as the server applies it); credit beyond the bill stays as store credit.
+  const exUsed = exchange ? Math.min(Number(exchange.credit), Number(total)) : 0;
+  const toPay = Math.max(0, Number(total) - exUsed - vTotal);
   const paid = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
   let settle: { change: string } | null = null;
   try {
-    if (vTotal > Number(total)) throw new Error("voucher_more_than_bill");
+    if (vTotal + exUsed > Number(total) + 0.001) throw new Error("voucher_more_than_bill");
     settle = settlePayments(toPay.toFixed(2), payments.filter((p) => Number(p.amount) > 0).map((p) => ({ mode: p.mode, amount: p.amount })));
   } catch { settle = null; }
   const canPay = !busy && !!calc.bill && !!settle && (!needsReason || (canOverride && reason.trim().length >= 3));
@@ -232,7 +240,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
     try {
       const v = await api<{ code: string; balance: string; status: string; expiresOn: string }>(`/gift-vouchers/${encodeURIComponent(code)}`);
       if (v.status !== "active" || v.expiresOn < todayIso()) { setPromoError(promoText("voucher_not_usable")); return; }
-      const amount = Math.min(Number(v.balance), Math.max(0, Number(total) - vTotal));
+      const amount = Math.min(Number(v.balance), Math.max(0, Number(total) - exUsed - vTotal));
       if (amount <= 0) return;
       setVouchers([...vouchers, { code: v.code, balance: v.balance, amount: amount.toFixed(2) }]);
       setVoucherCode("");
@@ -266,6 +274,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
         ...(coupon ? { couponCode: coupon.code } : {}), ...(card ? { cardNumber: card.number } : {}),
         ...(vouchers.length ? { giftVouchers: vouchers.map((v) => ({ code: v.code, amount: v.amount })) } : {}),
         ...(referredBy.length === 10 && balance === null ? { referredBy } : {}),
+        ...(exchange ? { exchange: { billId: exchange.billId, lines: exchange.lines.map((l) => ({ lineId: l.lineId, qty: l.qty, reason: l.reason, grade: l.grade })) } } : {}),
         ...(needsReason && reason.trim() ? { overrideReason: reason.trim() } : {}),
       };
       onDone(await submit(body));
@@ -340,6 +349,8 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
           {Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon) > 0.004 ? row(t("pos.billing.discount"), `− ${rupees(Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon))}`) : null}
           {Number(b.roundOff) ? row(t("pos.billing.roundOff"), b.roundOff) : null}
           {row(t("pos.billing.total"), rupees(b.total), true)}
+          {exchange ? row(t("exchange.creditUsed", { number: exchange.number }), `− ${rupees(exUsed)}`) : null}
+          {exchange && Number(exchange.credit) > exUsed + 0.004 ? <p className="text-xs text-amber-600">{t("exchange.creditLeft", { amount: rupees(Number(exchange.credit) - exUsed) })}</p> : null}
           {vouchers.map((v) => (
             <div key={v.code} className="flex items-center justify-between text-sm text-muted">
               <span>{t("pos.promo.voucher", { code: v.code })}</span>
@@ -348,7 +359,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
               </span>
             </div>
           ))}
-          {vTotal > 0 ? row(t("pos.promo.toPay"), rupees(toPay), true) : null}
+          {vTotal + exUsed > 0 ? row(t("pos.promo.toPay"), rupees(toPay), true) : null}
         </div>
       ) : calc.err && lines.length ? <Alert>{t.has(`pos.errors.${calc.err}`) ? t(`pos.errors.${calc.err}`) : t("auth.errors.generic")}</Alert> : null}
       {needsReason ? (

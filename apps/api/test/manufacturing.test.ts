@@ -48,7 +48,7 @@ describe("BOMs", () => {
     expect(b.cost.lines.find((l: { itemId: string }) => l.itemId === id.cream)).toMatchObject({ rate: "110.2500" });
   });
 
-  it("refuses a recipe that would loop", async () => {
+  it("refuses a bill of materials that would loop", async () => {
     const r = await post("/boms", { itemId: id.cream, outputQty: "1", lines: [{ itemId: id.cake, qty: "1" }] });
     expect(r.body.error).toBe("bom_cycle");
     expect((await post("/boms", { itemId: id.cake, outputQty: "1", lines: [{ itemId: id.cake, qty: "1" }] })).body.error).toBe("bom_cycle");

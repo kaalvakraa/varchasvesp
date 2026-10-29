@@ -6,7 +6,7 @@ import { can, requireTenant } from "../plugins/auth.js";
 import { notFound } from "../lib/errors.js";
 import { resolveCompany } from "../services/accounting.js";
 import {
-  cancelGoodsReceipt, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder,
+  cancelGoodsReceipt, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
   createPurchaseReturn, setOrderStatus,
 } from "../services/purchasing.js";
 
@@ -64,6 +64,10 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     withLines(requireTenant(req).tenantId, tables.purchaseOrders as never, IdParam.parse(req.params).id, tables.purchaseOrderLines as never, "orderId"));
   app.get("/goods-receipts/:id", { preHandler: can("purchase.view") }, async (req) =>
     withLines(requireTenant(req).tenantId, tables.goodsReceipts as never, IdParam.parse(req.params).id, tables.goodsReceiptLines as never, "receiptId"));
+  app.get("/items/:id/purchase-history", { preHandler: can("purchase.view") }, async (req) => {
+    const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(20).default(5) }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => purchaseHistory(tx, IdParam.parse(req.params).id, limit));
+  });
   app.get("/purchase-bills/:id", { preHandler: can("purchase.view") }, async (req) =>
     withLines(requireTenant(req).tenantId, tables.purchaseBills, IdParam.parse(req.params).id, tables.purchaseBillLines, "billId"));
   app.get("/purchase-returns/:id", { preHandler: can("purchase.view") }, async (req) =>
@@ -97,7 +101,11 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     const body = z.object({
       companyId: z.uuid().optional(), supplierId: z.uuid(), orderId: z.uuid().optional(), warehouseId: z.uuid().optional(), date: IsoDate,
       supplierChallan: z.string().max(40).optional(), narration: z.string().max(300).optional(),
-      lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, rate: Rate.optional(), orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional() })).min(1).max(300),
+      transporter: z.string().max(80).optional(), lrNumber: z.string().max(30).optional(), lrDate: IsoDate.optional(),
+      lines: z.array(z.object({
+        itemId: z.uuid(), qty: Qty, rate: Rate.optional(), mrp: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
+        orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
+      })).min(1).max(300),
     }).parse(req.body);
     const r = await withTenant(db, auth.tenantId, (tx) => createGoodsReceipt(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.receipt, warnings: r.warnings });

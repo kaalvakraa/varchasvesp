@@ -10,7 +10,7 @@ export async function generateMetadata() {
 
 type Item = { id: string; name: string; sku: string | null; barcode: string | null; mrp: string | null; saleRate: string; color: string | null; size: string | null; styleId: string | null; kind: string; archived: boolean; isPack: boolean; stockQty: string };
 
-export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ bill?: string; style?: string }> }) {
+export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ bill?: string; receipt?: string; style?: string }> }) {
   const sp = await searchParams;
   const t = await getTranslations("labels");
   const [items, styles, companies] = await Promise.all([
@@ -24,8 +24,9 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
   // Labels for a purchase bill's goods (one per piece received) or one of each piece of a design.
   let initial: LabelItem[] = [];
   const uuid = /^[0-9a-f-]{36}$/;
-  if (sp.bill && uuid.test(sp.bill)) {
-    const bill = await serverApi<{ lines: { itemId: string; qty: string }[] }>(`/purchase-bills/${sp.bill}`);
+  const fromDoc = sp.bill && uuid.test(sp.bill) ? `/purchase-bills/${sp.bill}` : sp.receipt && uuid.test(sp.receipt) ? `/goods-receipts/${sp.receipt}` : null;
+  if (fromDoc) {
+    const bill = await serverApi<{ lines: { itemId: string; qty: string }[] }>(fromDoc);
     initial = bill.lines.flatMap((l) => {
       const it = sellable.find((x) => x.itemId === l.itemId);
       return it ? [{ ...it, qty: Math.floor(Number(l.qty)) }] : [];

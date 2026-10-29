@@ -10,6 +10,8 @@ export interface Receipt {
   loyaltyEarned: number; loyaltyRedeemed: number; loyaltyBalance: number | null;
   lines: { id: string; name: string; hsn: string | null; qty: string; price: string; total: string }[];
   terminal: { code: string; name: string } | null; footer: string | null;
+  promos?: { vouchers?: { code: string; amount: string }[] };
+  exchange?: { number: string; against: string | null; total: string; lines: { name: string; qty: string; total: string }[]; creditCode: string | null; creditLeft: string } | null;
   company: { name: string }; branch: { gstin: string | null; address: { line1?: string; line2?: string; city?: string; pincode?: string } | null; stateCode: string } | null;
 }
 
@@ -43,12 +45,23 @@ export async function ReceiptView({ r }: { r: Receipt }) {
           <div className="flex justify-between pl-2"><span>{Number(l.qty)} × {m(l.price)}</span><span className="tabular-nums">{m(l.total)}</span></div>
         </div>
       ))}
+      {r.exchange ? (
+        <>
+          {line}
+          <div className="font-bold">{t("exchange.receiptReturned", { number: r.exchange.against ?? "" })}</div>
+          {r.exchange.lines.map((l, i) => (
+            <div key={i} className="flex justify-between pl-2"><span>{l.name} × {Number(l.qty)}</span><span className="tabular-nums">-{m(l.total)}</span></div>
+          ))}
+        </>
+      ) : null}
       {line}
       {Number(r.discount) ? row(t("pos.billing.discount"), `-${m(r.discount)}`) : null}
       {Number(r.roundOff) ? row(t("pos.billing.roundOff"), r.roundOff) : null}
       {row(t("pos.billing.total"), `₹ ${m(r.total)}`, true)}
+      {r.promos?.vouchers?.map((v) => <div key={v.code}>{row(t("pos.promo.voucher", { code: v.code }), m(v.amount))}</div>)}
       {r.payments.map((p, i) => <div key={i}>{row(`${t(`pos.billing.modes.${p.mode}`)}${p.reference ? ` ${p.reference}` : ""}`, m(p.amount))}</div>)}
       {Number(r.change) ? row(t("pos.billing.change"), m(r.change)) : null}
+      {r.exchange?.creditCode ? <div className="mt-1">{t("exchange.receiptCredit", { amount: m(r.exchange.creditLeft), code: r.exchange.creditCode })}</div> : null}
       {r.branch?.gstin && r.taxByRate.length ? (
         <>
           {line}

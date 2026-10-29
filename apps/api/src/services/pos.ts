@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  businessDate,   applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, settlePayments, type Dec, type LoyaltyRule, type PosPayment,
+  businessDate,   applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, returnCredit, settlePayments, type Dec, type LoyaltyRule, type PosPayment,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -170,14 +170,16 @@ export interface BillInput {
   schemes?: { schemeId: string; name: string; discount: string }[] | undefined;
   /** Online counters only: a coupon code, a discount card, gift vouchers paying part of the bill, and who referred a new member. */
   couponCode?: string | undefined; cardNumber?: string | undefined; giftVouchers?: { code: string; amount: string }[] | undefined; referredBy?: string | undefined;
+  /** Online counters only: goods brought back on this same bill. Their credit pays for the new lines first; any left stays as store credit. */
+  exchange?: { billId: string; lines: ReturnInput["lines"] } | undefined;
   /** Offline devices: the number the device printed, and its totals to check against. */
   number?: string | undefined; deviceTotal?: string | undefined; deviceId?: string | undefined;
 }
 
 /**
  * A retail bill: tax taken out of (or added to) the prices, bill discount and loyalty points as a price
- * reduction, optional service charge, payment check, then one sales voucher per bill
- * (Dr cash / UPI / card / customer; Cr Sales and output GST) and the goods (or a dish's ingredients)
+ * reduction, payment check, then one sales voucher per bill
+ * (Dr cash / UPI / card / customer; Cr Sales and output GST) and the goods
  * leaving the terminal's warehouse. Points are earned on what was paid.
  */
 export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
@@ -288,9 +290,17 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   let bill;
   try { bill = posBill(priced, { ...opts, billDiscount: money(dec(opts.billDiscount).plus(redeemValue)) }); } catch (e) { posError(e); }
   const b = bill!;
+  // An exchange: the goods come back as a credit note whose store credit pays for this bill first.
+  let exchange: Awaited<ReturnType<typeof createPosReturn>> | null = null;
+  if (input.exchange) {
+    if (t.deviceId) throw badRequest("online_only");
+    exchange = await createPosReturn(tx, actor, { billId: input.exchange.billId, terminalId: t.id, lines: input.exchange.lines, refundMode: "voucher" });
+  }
+  const exchangeUsed = exchange ? money(dec(exchange.total).lt(b.total) ? exchange.total : b.total) : "0.00";
+  const vouchersIn = [...(exchange && dec(exchangeUsed).gt(0) ? [{ code: exchange.voucherCode!, amount: exchangeUsed }] : []), ...(input.giftVouchers ?? [])];
   // Gift vouchers pay first; the rest is settled in cash, UPI, card or on account.
   if (input.giftVouchers?.length && t.deviceId) throw badRequest("online_only");
-  const gvs = input.giftVouchers?.length ? await takeGiftVouchers(tx, company.id, input.giftVouchers, date) : [];
+  const gvs = vouchersIn.length ? await takeGiftVouchers(tx, company.id, vouchersIn, date) : [];
   const gvTotal = gvs.reduce((s, g) => s.plus(g.amount), dec(0));
   if (gvTotal.gt(b.total)) throw badRequest("voucher_more_than_bill");
   if (gvs.length) promos.vouchers = gvs.map((g) => ({ id: g.row.id, code: g.row.code, amount: g.amount }));
@@ -339,7 +349,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     pricesIncludeTax: settings.pricesIncludeTax, taxable: b.taxable, cgst: b.cgst, sgst: b.sgst, cess: b.cess, discount: b.discount,
     roundOff: b.roundOff, total: b.total, payments: input.payments.map((p) => ({ mode: p.mode, amount: money(p.amount), ...(p.reference ? { reference: p.reference } : {}) })),
     change: pay!.change, taxByRate: b.taxByRate, schemes: schemesApplied, promos, loyaltyEarned: earned, loyaltyRedeemed: redeem, voucherId: voucher.id,
-    source: t.deviceId ? "device" : "web", mismatch, overrides, createdBy: actor.userId,
+    source: t.deviceId ? "device" : "web", mismatch, overrides, returnId: exchange?.id ?? null, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, billId: row!.id, lineNo: i + 1, itemId: l.it.id, name: l.it.name, hsn: l.it.hsn, qty: dec(l.qty).toFixed(4), price: money(l.price),
@@ -355,7 +365,10 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
       .where(eq(tables.loyaltyMembers.id, member.id));
   }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "pos_bill", entityId: row!.id, after: { number, total: b.total, ...(mismatch ? { mismatch } : {}), ...(overrides.length ? { overrides } : {}) }, ip: actor.ip });
-  return { bill: row!, warnings: warnings.map((w) => ({ code: "negative_stock", detail: w.itemId })), replayed: false };
+  return {
+    bill: row!, warnings: warnings.map((w) => ({ code: "negative_stock", detail: w.itemId })), replayed: false,
+    exchange: exchange ? { returnId: exchange.id, number: exchange.number, credit: exchange.total, used: exchangeUsed, left: money(dec(exchange.total).minus(exchangeUsed)), voucherCode: exchange.voucherCode } : null,
+  };
 }
 
 /** Voiding a bill (same day, before its shift is closed): reverses the voucher, stock and points. */
@@ -397,11 +410,19 @@ export async function getBill(tx: Tx, id: string) {
   const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
   const [terminal] = await tx.select().from(tables.posTerminals).where(eq(tables.posTerminals.id, b.terminalId));
   const settings = await posSettings(tx, company.id);
+  const [ret] = b.returnId ? await tx.select().from(tables.posReturns).where(eq(tables.posReturns.id, b.returnId)) : [];
+  const [credit] = ret?.giftVoucherId ? await tx.select({ code: tables.giftVouchers.code, balance: tables.giftVouchers.balance }).from(tables.giftVouchers).where(eq(tables.giftVouchers.id, ret.giftVoucherId)) : [];
+  const [original] = ret ? await tx.select({ number: tables.posBills.number }).from(tables.posBills).where(eq(tables.posBills.id, ret.billId)) : [];
   const member = b.customerPhone ? (await tx.select().from(tables.loyaltyMembers).where(and(eq(tables.loyaltyMembers.companyId, company.id), eq(tables.loyaltyMembers.phone, b.customerPhone))))[0] : undefined;
   return {
     ...b, lines, terminal: terminal ? { code: terminal.code, name: terminal.name } : null, footer: settings.receiptFooter,
     company: { name: company.legalName ?? company.name }, branch: branch ? { gstin: branch.gstin, address: branch.address, stateCode: branch.stateCode } : null,
     loyaltyBalance: member?.points ?? null,
+    exchange: ret ? {
+      number: ret.number, against: original?.number ?? null, total: ret.total,
+      lines: ret.lines.map((l) => ({ name: l.name, qty: l.qty, total: l.total, reason: l.reason })),
+      creditCode: credit && dec(credit.balance).gt(0) ? credit.code : null, creditLeft: credit?.balance ?? "0.00",
+    } : null,
   };
 }
 
@@ -483,26 +504,21 @@ export async function createPosReturn(tx: Tx, actor: Actor, input: ReturnInput) 
   if (!back.length) throw badRequest("no_lines");
   if (new Set(back.map((l) => l.lineId)).size !== back.length) throw badRequest("duplicate_line");
   const its = await tx.select().from(tables.items).where(inArray(tables.items.id, [...new Set(billLines.map((l) => l.itemId))]));
-  const lines = back.map((r) => {
+  const picked = back.map((r) => {
     const l = billLines.find((x) => x.id === r.lineId);
     if (!l) throw badRequest("unknown_bill_line");
     if (dec(r.qty).gt(dec(l.qty).minus(l.returnedQty))) throw badRequest("over_return");
-    // The returned share of what the line was charged (its discounts and the bill's spread into it).
-    const share = dec(r.qty).div(l.qty);
-    const part = (v: string) => money(dec(v).times(share));
-    const taxable = part(l.taxable), cgst = part(l.cgst), sgst = part(l.sgst), cess = part(l.cess);
-    return {
-      line: l, item: its.find((i) => i.id === l.itemId)!, grade: r.grade,
-      row: {
-        billLineId: l.id, itemId: l.itemId, name: l.name, hsn: l.hsn, qty: dec(r.qty).toFixed(4), gstRate: l.gstRate, reason: r.reason, grade: r.grade,
-        taxable, cgst, sgst, cess, total: money(dec(taxable).plus(cgst).plus(sgst).plus(cess)),
-      },
-    };
+    return { r, l };
   });
-  const sum = (k: "taxable" | "cgst" | "sgst" | "cess" | "total") => lines.reduce((s, l) => s.plus(l.row[k]), dec(0));
-  const total = sum("total");
-  const refund = total.toDecimalPlaces(0);
-  const roundOff = refund.minus(total);
+  // The returned share of what each line was charged (its discounts and the bill's spread into it).
+  const credit = returnCredit(picked.map(({ r, l }) => ({ line: l, qty: r.qty })));
+  const lines = picked.map(({ r, l }, i) => ({
+    line: l, item: its.find((x) => x.id === l.itemId)!, grade: r.grade,
+    row: { billLineId: l.id, itemId: l.itemId, name: l.name, hsn: l.hsn, qty: dec(r.qty).toFixed(4), gstRate: l.gstRate, reason: r.reason, grade: r.grade, ...credit.parts[i]! },
+  }));
+  const sum = (k: "taxable" | "cgst" | "sgst" | "cess") => dec(credit[k]);
+  const refund = dec(credit.refund);
+  const roundOff = dec(credit.roundOff);
 
   const number = await documentNumber(tx, actor, company, date, returnSeries(t));
   const acc = await accounts(tx, company);

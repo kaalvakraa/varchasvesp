@@ -2,7 +2,7 @@ import { D, dec, money, round2, type Dec, type DecimalInput } from "./money.js";
 import { isGstSlab, slabRate, slabRateInclusive } from "./slab.js";
 
 /**
- * Point-of-sale bill for a walk-in (B2C, same state) sale. Shop and menu prices usually include GST,
+ * Point-of-sale bill for a walk-in (B2C, same state) sale. Shop prices (MRP) usually include GST,
  * so the tax is taken out of the price and the customer pays exactly the printed price; exclusive
  * pricing adds tax on top. A bill discount (or loyalty points redeemed) is a price reduction, spread
  * over the lines by value before tax.
@@ -138,4 +138,28 @@ export function promoDiscounts(bill: DecimalInput, card?: { pct: DecimalInput } 
     if (couponOff.gt(left)) couponOff = left;
   }
   return { card: money(cardOff), coupon: money(couponOff) };
+}
+
+/** A bill line as charged, for working out what part of it is worth when it comes back. */
+export interface ChargedLine { qty: DecimalInput; taxable: DecimalInput; cgst: DecimalInput; sgst: DecimalInput; cess: DecimalInput }
+
+/**
+ * Goods back against a bill: each line's share of what it was charged (its discounts and the bill's
+ * spread into it), and the refund to the nearest rupee. The counter screen and the server use this one
+ * rule, so an exchange shows the same credit the server gives.
+ */
+export function returnCredit(lines: { line: ChargedLine; qty: DecimalInput }[]) {
+  const parts = lines.map(({ line, qty }) => {
+    const share = dec(qty).div(line.qty);
+    const part = (v: DecimalInput) => money(dec(v).times(share));
+    const taxable = part(line.taxable), cgst = part(line.cgst), sgst = part(line.sgst), cess = part(line.cess);
+    return { taxable, cgst, sgst, cess, total: money(dec(taxable).plus(cgst).plus(sgst).plus(cess)) };
+  });
+  const sum = (k: "taxable" | "cgst" | "sgst" | "cess" | "total") => parts.reduce((s, p) => s.plus(p[k]), dec(0));
+  const total = sum("total");
+  const refund = total.toDecimalPlaces(0);
+  return {
+    parts, taxable: money(sum("taxable")), cgst: money(sum("cgst")), sgst: money(sum("sgst")), cess: money(sum("cess")),
+    refund: money(refund), roundOff: money(refund.minus(total)),
+  };
 }

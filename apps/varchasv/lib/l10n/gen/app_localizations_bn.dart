@@ -442,7 +442,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get navPurchaseOrders => 'ক্রয় অর্ডার';
 
   @override
-  String get navGoodsReceipts => 'মাল প্রাপ্তি';
+  String get navGoodsReceipts => 'ইনওয়ার্ড চালান';
 
   @override
   String get navPurchaseBills => 'ক্রয় বিল';
@@ -502,7 +502,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get navManufacturing => 'উৎপাদন';
 
   @override
-  String get navBoms => 'বিওএম ও রেসিপি';
+  String get navBoms => 'উপকরণ তালিকা (BOM)';
 
   @override
   String get navProduction => 'উৎপাদন অর্ডার';
@@ -523,7 +523,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get navPosBills => 'বিল';
 
   @override
-  String get navPosSettings => 'পিওএস ও রেস্তোরাঁ';
+  String get navPosSettings => 'কাউন্টার সেটিং';
 
   @override
   String get navBanking => 'ব্যাংকিং';
@@ -647,6 +647,15 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get navMessageLog => 'হোয়াটসঅ্যাপ লগ';
+
+  @override
+  String get navMyMenu => 'আমার মেনু';
+
+  @override
+  String get navAllActions => 'সব কাজ';
+
+  @override
+  String get navStockCounts => 'স্টক গণনা';
 
   @override
   String dashboardGreeting(String name) {
@@ -1214,9 +1223,6 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get roadmapPayroll => 'এইচআর ও বেতন';
-
-  @override
-  String get roadmapManufacturing => 'রেসিপি, বিওএম, উৎপাদন ও পিওএস';
 
   @override
   String get switcherTitle => 'আপনার ব্যবসা';
@@ -4345,6 +4351,413 @@ class AppLocalizationsBn extends AppLocalizations {
       'মেসেজ টেমপ্লেট আর্কাইভ হয়েছে। মেসেজ টেমপ্লেটে তা ফিরিয়ে আনুন।';
 
   @override
+  String get launcherTitle => 'সব কাজ';
+
+  @override
+  String get launcherSubtitle =>
+      'প্রতিটি এন্ট্রি, স্ক্রিন ও রিপোর্ট এক জায়গায়। তারা চেপে টাইল আমার মেনুতে যোগ করুন।';
+
+  @override
+  String get launcherFilter => 'কাজ খুঁজতে লিখুন';
+
+  @override
+  String get launcherPin => 'আমার মেনুতে যোগ করুন';
+
+  @override
+  String get launcherUnpin => 'আমার মেনু থেকে সরান';
+
+  @override
+  String get launcherSaveFailed => 'আমার মেনু সংরক্ষণ হয়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get launcherNoMatch => 'এর সঙ্গে কিছু মেলে না।';
+
+  @override
+  String get launcherDone => 'হয়ে গেছে';
+
+  @override
+  String get launcherEdit => 'টাইল বদলান';
+
+  @override
+  String get launcherAddTiles => 'টাইল যোগ করুন';
+
+  @override
+  String get launcherReset => 'আগের টাইলে ফিরুন';
+
+  @override
+  String get launcherMoveLeft => 'আগে সরান';
+
+  @override
+  String get launcherMoveRight => 'পরে সরান';
+
+  @override
+  String get launcherEmpty => 'এখনও কোনো টাইল নেই। সব কাজ থেকে যোগ করুন।';
+
+  @override
+  String get launcherMyMenu => 'আমার মেনু';
+
+  @override
+  String launcherMyMenuSubtitle(String name) {
+    return 'নমস্কার $name। আপনার নিজের টাইল; টাইল বদলান দিয়ে বদলান।';
+  }
+
+  @override
+  String get launcherWaiting => 'আপনার অপেক্ষায়';
+
+  @override
+  String get launcherSalesToday => 'আজকের বিক্রি';
+
+  @override
+  String get launcherToCollect => 'আদায় করতে হবে';
+
+  @override
+  String get launcherToPay => 'দিতে হবে';
+
+  @override
+  String launcherOverdue(String amount) {
+    return '$amount মেয়াদোত্তীর্ণ';
+  }
+
+  @override
+  String get launcherFullDashboard => 'পুরো ড্যাশবোর্ড';
+
+  @override
+  String get launcherGroupsEntries => 'নতুন এন্ট্রি';
+
+  @override
+  String get launcherGroupsPos => 'শোরুম কাউন্টার';
+
+  @override
+  String get launcherGroupsSales => 'বিক্রি';
+
+  @override
+  String get launcherGroupsPurchase => 'ক্রয়';
+
+  @override
+  String get launcherGroupsInventory => 'স্টক';
+
+  @override
+  String get launcherGroupsManufacturing => 'উৎপাদন ও জব ওয়ার্ক';
+
+  @override
+  String get launcherGroupsAccounts => 'হিসাব ও GST';
+
+  @override
+  String get launcherGroupsBanking => 'ব্যাংকিং';
+
+  @override
+  String get launcherGroupsReports => 'রিপোর্ট';
+
+  @override
+  String get launcherGroupsCrm => 'গ্রাহক ও হোয়াটসঅ্যাপ';
+
+  @override
+  String get launcherGroupsHr => 'কর্মী ও বেতন';
+
+  @override
+  String get launcherGroupsExpenses => 'খরচ';
+
+  @override
+  String get launcherGroupsAssets => 'স্থায়ী সম্পদ';
+
+  @override
+  String get launcherGroupsProjects => 'প্রকল্প';
+
+  @override
+  String get launcherGroupsHome => 'হোম';
+
+  @override
+  String get launcherGroupsSettings => 'সেটিং';
+
+  @override
+  String get exchangeOpen => 'ফেরত বা বদল';
+
+  @override
+  String get exchangeTitle => 'এই বিলে ফেরত আসা মাল';
+
+  @override
+  String exchangeTaking(num pieces, String number) {
+    return '$number থেকে $pieces পিস ফেরত';
+  }
+
+  @override
+  String get exchangeCredit => 'ক্রেডিট';
+
+  @override
+  String get exchangeAdd => 'এই বিলে ফেরত নিন';
+
+  @override
+  String exchangeCreditUsed(String number) {
+    return '$number-এর বিপরীতে ফেরত';
+  }
+
+  @override
+  String exchangeCreditLeft(String amount) {
+    return '$amount ক্রেডিট বাকি; এটি স্টোর ক্রেডিট থাকবে।';
+  }
+
+  @override
+  String exchangeDone(String number, String amount) {
+    return 'ফেরত $number এই বিল থেকে $amount কমিয়েছে।';
+  }
+
+  @override
+  String exchangeLeftCode(String amount) {
+    return '$amount স্টোর ক্রেডিট বাকি, কোড:';
+  }
+
+  @override
+  String exchangeReceiptReturned(String number) {
+    return 'ফেরত (বিল $number)';
+  }
+
+  @override
+  String exchangeReceiptCredit(String amount, String code) {
+    return 'স্টোর ক্রেডিট $amount, কোড $code';
+  }
+
+  @override
+  String get inwardTransporter => 'ট্রান্সপোর্টার';
+
+  @override
+  String get inwardLrNumber => 'LR নম্বর';
+
+  @override
+  String get inwardLrDate => 'LR তারিখ';
+
+  @override
+  String get inwardMarkup => 'মার্ক-আপ %';
+
+  @override
+  String get inwardMarkupHint => 'খরচ থেকে MRP বসায়';
+
+  @override
+  String get inwardRounding => 'MRP গোল করুন';
+
+  @override
+  String get inwardRound1 => 'নিকটতম টাকা';
+
+  @override
+  String get inwardRound9 => 'শেষে 9 (1,299)';
+
+  @override
+  String get inwardRound10 => 'পরের 10';
+
+  @override
+  String get inwardRound50 => 'পরের 50';
+
+  @override
+  String get inwardCost => 'খরচ';
+
+  @override
+  String get inwardMrp => 'MRP';
+
+  @override
+  String get inwardMarkupCol => 'মার্ক-আপ';
+
+  @override
+  String get inwardMarkupTitle => 'খরচের উপর MRP, খরচের %';
+
+  @override
+  String get inwardMarginCol => 'মার্জিন';
+
+  @override
+  String get inwardMarginTitle => 'MRP থেকে খরচ পর্যন্ত কম, MRP-র %';
+
+  @override
+  String inwardTotals(String pieces, String value) {
+    return '$pieces পিস, খরচ $value';
+  }
+
+  @override
+  String get inwardLastPurchases => 'শেষ ক্রয়';
+
+  @override
+  String get inwardPickLine => 'আগের খরচ দেখতে একটি লাইন বাছুন।';
+
+  @override
+  String get inwardCurrentMrp => 'বর্তমান MRP';
+
+  @override
+  String get inwardInStock => 'স্টকে';
+
+  @override
+  String get inwardDate => 'তারিখ';
+
+  @override
+  String get inwardNeverBought => 'আগে কেনা হয়নি।';
+
+  @override
+  String get inwardPrintLabels => 'এই পিসগুলোর লেবেল ছাপুন';
+
+  @override
+  String get countsTitle => 'স্টক গণনা';
+
+  @override
+  String get countsSubtitle =>
+      'বারকোড স্ক্যান করে স্টোর গুনুন। অনুমোদনকারী পার্থক্য ও তার মূল্য দেখেন, অনুমোদনে খাতা ঠিক হয়।';
+
+  @override
+  String get countsWholeStore => 'পুরো স্টোর';
+
+  @override
+  String get countsWhat => 'কী গুনবেন';
+
+  @override
+  String get countsByAll => 'স্টোরের সব মাল';
+
+  @override
+  String get countsByBrand => 'একটি ব্র্যান্ড';
+
+  @override
+  String get countsByCategory => 'একটি শ্রেণি';
+
+  @override
+  String get countsByStyleId => 'একটি ডিজাইন';
+
+  @override
+  String get countsName => 'নাম';
+
+  @override
+  String get countsNamePlaceholder => 'যেমন কুর্তার দেয়াল';
+
+  @override
+  String get countsBlind => 'ব্লাইন্ড গণনা (গণনাকারী খাতার সংখ্যা দেখেন না)';
+
+  @override
+  String get countsBlindShort => 'ব্লাইন্ড গণনা';
+
+  @override
+  String get countsStart => 'গণনা শুরু করুন';
+
+  @override
+  String get countsScanHere => 'বারকোড স্ক্যান করুন';
+
+  @override
+  String get countsAdd => 'যোগ করুন';
+
+  @override
+  String get countsScanHint =>
+      'প্রতিটি স্ক্যানে একটি পিস যোগ হয়। পাঁচটির জন্য 5*বারকোড লিখুন, বা নিচের তালিকায় সংখ্যা লিখুন।';
+
+  @override
+  String get countsOutOfScope => 'এই গণনায় ছিল না, যোগ হলো';
+
+  @override
+  String get countsStatusCounting => 'গণনা চলছে';
+
+  @override
+  String get countsStatusSubmitted => 'অনুমোদনের অপেক্ষায়';
+
+  @override
+  String get countsStatusApproved => 'অনুমোদিত, খাতা ঠিক করা হয়েছে';
+
+  @override
+  String get countsStatusCancelled => 'বাতিল';
+
+  @override
+  String get countsJournal => 'স্টক সমন্বয় দেখুন';
+
+  @override
+  String get countsPiecesCounted => 'গোনা পিস';
+
+  @override
+  String get countsItemsCounted => 'গোনা আইটেম';
+
+  @override
+  String get countsInBooks => 'খাতায়';
+
+  @override
+  String get countsShort => 'কম (মূল্য)';
+
+  @override
+  String get countsExcess => 'বেশি (মূল্য)';
+
+  @override
+  String get countsNet => 'নিট পার্থক্য';
+
+  @override
+  String get countsBlindNote =>
+      'ব্লাইন্ড গণনা: জমা দেওয়ার পর খাতার সংখ্যা দেখা যাবে।';
+
+  @override
+  String get countsSubmit => 'গণনা শেষ করুন';
+
+  @override
+  String get countsReason => 'পার্থক্যের কারণ';
+
+  @override
+  String countsApproveAdjust(num n) {
+    return 'অনুমোদন করুন ও $nটি আইটেম ঠিক করুন';
+  }
+
+  @override
+  String get countsApproveNone => 'অনুমোদন করুন (কোনো পার্থক্য নেই)';
+
+  @override
+  String get countsRecount => 'আবার গুনতে ফেরত পাঠান';
+
+  @override
+  String get countsWaitingApproval =>
+      'মালিক বা অ্যাডমিন পার্থক্য অনুমোদন করেন।';
+
+  @override
+  String get countsCancelConfirm =>
+      'এই গণনা বাতিল করবেন? খাতায় কিছু বদলাবে না।';
+
+  @override
+  String get countsCancel => 'গণনা বাতিল করুন';
+
+  @override
+  String get countsOnlyDiff => 'শুধু পার্থক্য থাকা আইটেম দেখান';
+
+  @override
+  String get countsItem => 'আইটেম';
+
+  @override
+  String get countsCounted => 'গোনা';
+
+  @override
+  String get countsDiff => 'পার্থক্য';
+
+  @override
+  String get countsValue => 'মূল্য';
+
+  @override
+  String get countsNoDiff => 'খাতা থেকে কিছু আলাদা নয়।';
+
+  @override
+  String get countsNumber => 'গণনা';
+
+  @override
+  String get countsStarted => 'শুরু';
+
+  @override
+  String get countsState => 'অবস্থা';
+
+  @override
+  String get countsNone => 'এখনও কোনো গণনা নেই।';
+
+  @override
+  String get countsErrorsCountClosed => 'এই গণনা আর খোলা নেই।';
+
+  @override
+  String get countsErrorsCountNotSubmitted => 'আগে গণনা শেষ করুন।';
+
+  @override
+  String get countsErrorsReasonRequired => 'পার্থক্যের কারণ লিখুন।';
+
+  @override
+  String get countsErrorsUnknownBarcode => 'এই বারকোডের কোনো আইটেম নেই।';
+
+  @override
+  String get countsErrorsNothingToCount =>
+      'সেই বাছাইয়ের সঙ্গে কোনো মাল মেলে না।';
+
+  @override
+  String get countsErrorsUnknownWarehouse => 'স্টোর বাছুন।';
+
+  @override
   String get stockTitle => 'স্টক সারাংশ';
 
   @override
@@ -4577,14 +4990,14 @@ class AppLocalizationsBn extends AppLocalizations {
   String get purchaseOrdersClose => 'অর্ডার বন্ধ করুন';
 
   @override
-  String get purchaseReceiptsTitle => 'মাল প্রাপ্তি';
+  String get purchaseReceiptsTitle => 'ইনওয়ার্ড চালান';
 
   @override
   String get purchaseReceiptsSubtitle =>
       'আসা মাল (GRN)। প্রাপ্তিতে স্টক বাড়ে; বিল পরে আসে।';
 
   @override
-  String get purchaseReceiptsNew => 'নতুন মাল প্রাপ্তি';
+  String get purchaseReceiptsNew => 'নতুন ইনওয়ার্ড চালান';
 
   @override
   String get purchaseReceiptsChallan => 'সরবরাহকারীর চালান নং';
@@ -7214,7 +7627,7 @@ class AppLocalizationsBn extends AppLocalizations {
   }
 
   @override
-  String get mfgBomsTitle => 'বিওএম ও রেসিপি';
+  String get mfgBomsTitle => 'উপকরণ তালিকা (BOM)';
 
   @override
   String get mfgBomsSubtitle =>
@@ -7566,9 +7979,6 @@ class AppLocalizationsBn extends AppLocalizations {
       'কেনার পণ্যের জন্য সরবরাহকারী বেছে নিন।';
 
   @override
-  String get mfgErrorsRecipeMissing => 'একটি রেসিপি পণ্যের বিওএম নেই।';
-
-  @override
   String get mfgErrorsUnknownJobWorker =>
       'জব ওয়ার্কার হিসেবে সরবরাহকারী বা গ্রাহক বেছে নিন।';
 
@@ -7759,11 +8169,11 @@ class AppLocalizationsBn extends AppLocalizations {
   String get posBillsNone => 'এই দিনে কোনো বিল নেই।';
 
   @override
-  String get posSettingsTitle => 'পিওএস ও রেস্তোরাঁ';
+  String get posSettingsTitle => 'কাউন্টার সেটিং';
 
   @override
   String get posSettingsSubtitle =>
-      'দাম, সার্ভিস চার্জ, লয়্যালটি, কাউন্টার ও টেবিল।';
+      'দাম, লয়্যালটি পয়েন্ট, ছাড়ের সীমা ও কাউন্টার।';
 
   @override
   String get posSettingsPricesIncludeTax => 'দামে জিএসটি অন্তর্ভুক্ত';
@@ -7804,12 +8214,6 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get posSettingsAddTerminal => 'কাউন্টার যোগ করুন';
-
-  @override
-  String get posSettingsArea => 'এলাকা';
-
-  @override
-  String get posSettingsSeats => 'আসন';
 
   @override
   String get posSettingsSave => 'সংরক্ষণ করুন';
@@ -7872,17 +8276,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get posErrorsVoidSameDayOnly => 'শুধু আজকের বিল বাতিল করা যায়।';
 
   @override
-  String get posErrorsTableOccupied => 'সেই টেবিলে আগে থেকেই অর্ডার আছে।';
-
-  @override
   String get posErrorsOrderNotOpen => 'সেই অর্ডার বন্ধ।';
-
-  @override
-  String get posErrorsKotServed => 'পরিবেশিত টিকিট বাতিল করা যায় না।';
-
-  @override
-  String get posErrorsOrderHasServedItems =>
-      'পদ পরিবেশিত হয়েছে; এর বদলে অর্ডারের বিল করুন।';
 
   @override
   String get posErrorsBillNumberTaken => 'সেই বিল নম্বর আগেই ব্যবহৃত।';
@@ -8156,6 +8550,9 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get posCounterKeysPay => 'বিল শেষ';
+
+  @override
+  String get posCounterKeysExchange => 'ফেরত বা বদল';
 
   @override
   String get posCounterErrorsRateLocked =>

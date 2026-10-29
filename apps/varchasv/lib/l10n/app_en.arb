@@ -178,7 +178,7 @@
   "navStockJournals": "Stock journals",
   "navReorder": "Reorder",
   "navPurchaseOrders": "Purchase orders",
-  "navGoodsReceipts": "Goods receipts",
+  "navGoodsReceipts": "Inward challans",
   "navPurchaseBills": "Purchase bills",
   "navPurchaseReturns": "Purchase returns",
   "navSalesOrders": "Sales orders",
@@ -198,14 +198,14 @@
   "navPayrollSettings": "Payroll",
   "navStatutory": "Statutory & TDS",
   "navManufacturing": "Manufacturing",
-  "navBoms": "BOMs & recipes",
+  "navBoms": "Bills of materials",
   "navProduction": "Production orders",
   "navMrp": "Material planning",
   "navJobWork": "Job work",
   "navPos": "Point of sale",
   "navPosBilling": "Billing",
   "navPosBills": "Bills",
-  "navPosSettings": "POS & restaurant",
+  "navPosSettings": "Counter settings",
   "navBanking": "Banking",
   "navBankAccounts": "Bank reconciliation",
   "navBankRules": "Bank rules",
@@ -247,6 +247,9 @@
   "navStockAgeing": "Stock ageing",
   "navLabels": "Barcode labels",
   "navMessageLog": "WhatsApp log",
+  "navMyMenu": "My Menu",
+  "navAllActions": "All actions",
+  "navStockCounts": "Stock counts",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -530,7 +533,6 @@
   "roadmapSales": "Sales, e-invoice & e-way bill",
   "roadmapOffline": "Offline app for Windows, Mac, Linux, Android & iOS",
   "roadmapPayroll": "HR & payroll",
-  "roadmapManufacturing": "Recipes, BOM, manufacturing & POS",
   "switcherTitle": "Your businesses",
   "switcherAddBusiness": "Add a business",
   "switcherCreate": "Create business",
@@ -2052,6 +2054,221 @@
   "shareErrorsBillVoid": "This bill was cancelled.",
   "shareErrorsInvoiceCancelled": "This invoice was cancelled.",
   "shareErrorsUnknownTemplate": "The message template was archived. Restore it under Message templates.",
+  "launcherTitle": "All actions",
+  "launcherSubtitle": "Every entry, screen and report in one place. The star pins a tile to My Menu.",
+  "launcherFilter": "Type to find an action",
+  "launcherPin": "Add to My Menu",
+  "launcherUnpin": "Remove from My Menu",
+  "launcherSaveFailed": "Could not save My Menu. Try again.",
+  "launcherNoMatch": "Nothing matches that.",
+  "launcherDone": "Done",
+  "launcherEdit": "Edit tiles",
+  "launcherAddTiles": "Add tiles",
+  "launcherReset": "Back to the default tiles",
+  "launcherMoveLeft": "Move earlier",
+  "launcherMoveRight": "Move later",
+  "launcherEmpty": "No tiles yet. Add some from All actions.",
+  "launcherMyMenu": "My Menu",
+  "launcherMyMenuSubtitle": "Hello {name}. Your own tiles; change them with Edit tiles.",
+  "@launcherMyMenuSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherWaiting": "Waiting for you",
+  "launcherSalesToday": "Sales today",
+  "launcherToCollect": "To collect",
+  "launcherToPay": "To pay",
+  "launcherOverdue": "{amount} overdue",
+  "@launcherOverdue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherFullDashboard": "Full dashboard",
+  "launcherGroupsEntries": "New entry",
+  "launcherGroupsPos": "Showroom counter",
+  "launcherGroupsSales": "Sales",
+  "launcherGroupsPurchase": "Purchase",
+  "launcherGroupsInventory": "Stock",
+  "launcherGroupsManufacturing": "Production and job work",
+  "launcherGroupsAccounts": "Accounts and GST",
+  "launcherGroupsBanking": "Banking",
+  "launcherGroupsReports": "Reports",
+  "launcherGroupsCrm": "Customers and WhatsApp",
+  "launcherGroupsHr": "Staff and payroll",
+  "launcherGroupsExpenses": "Expenses",
+  "launcherGroupsAssets": "Fixed assets",
+  "launcherGroupsProjects": "Projects",
+  "launcherGroupsHome": "Home",
+  "launcherGroupsSettings": "Settings",
+  "exchangeOpen": "Return or exchange",
+  "exchangeTitle": "Goods coming back on this bill",
+  "exchangeTaking": "{pieces, plural, one {{pieces} piece} other {{pieces} pieces}} back from {number}",
+  "@exchangeTaking": {
+    "placeholders": {
+      "pieces": {
+        "type": "num"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeCredit": "Credit",
+  "exchangeAdd": "Take back on this bill",
+  "exchangeCreditUsed": "Return against {number}",
+  "@exchangeCreditUsed": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeCreditLeft": "{amount} of credit is left; it stays as store credit.",
+  "@exchangeCreditLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeDone": "Return {number} took {amount} off this bill.",
+  "@exchangeDone": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeLeftCode": "Store credit of {amount} left, code:",
+  "@exchangeLeftCode": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeReceiptReturned": "Returned (bill {number})",
+  "@exchangeReceiptReturned": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeReceiptCredit": "Store credit {amount}, code {code}",
+  "@exchangeReceiptCredit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "inwardTransporter": "Transporter",
+  "inwardLrNumber": "LR no.",
+  "inwardLrDate": "LR date",
+  "inwardMarkup": "Mark-up %",
+  "inwardMarkupHint": "Fills MRP from cost",
+  "inwardRounding": "Round MRP to",
+  "inwardRound1": "nearest rupee",
+  "inwardRound9": "ends in 9 (1,299)",
+  "inwardRound10": "next 10",
+  "inwardRound50": "next 50",
+  "inwardCost": "Cost",
+  "inwardMrp": "MRP",
+  "inwardMarkupCol": "Mark-up",
+  "inwardMarkupTitle": "MRP over cost, as % of cost",
+  "inwardMarginCol": "Margin",
+  "inwardMarginTitle": "Mark-down from MRP to cost, as % of MRP",
+  "inwardTotals": "{pieces} pieces, cost {value}",
+  "@inwardTotals": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "inwardLastPurchases": "Last purchases",
+  "inwardPickLine": "Pick a line to see what this item cost before.",
+  "inwardCurrentMrp": "MRP now",
+  "inwardInStock": "In stock",
+  "inwardDate": "Date",
+  "inwardNeverBought": "Not bought before.",
+  "inwardPrintLabels": "Print labels for these pieces",
+  "countsTitle": "Stock counts",
+  "countsSubtitle": "Count a store by scanning barcodes. An approver sees the differences and their value, and approving puts the books right.",
+  "countsWholeStore": "Whole store",
+  "countsWhat": "What to count",
+  "countsByAll": "All goods in the store",
+  "countsByBrand": "One brand",
+  "countsByCategory": "One category",
+  "countsByStyleId": "One design",
+  "countsName": "Name",
+  "countsNamePlaceholder": "e.g. Kurta wall",
+  "countsBlind": "Blind count (counters do not see the book figures)",
+  "countsBlindShort": "blind count",
+  "countsStart": "Start counting",
+  "countsScanHere": "Scan a barcode",
+  "countsAdd": "Add",
+  "countsScanHint": "Each scan adds one piece. Type 5*barcode for five, or type the count in the table below.",
+  "countsOutOfScope": "not in this count, added",
+  "countsStatusCounting": "Counting",
+  "countsStatusSubmitted": "Waiting for approval",
+  "countsStatusApproved": "Approved, books adjusted",
+  "countsStatusCancelled": "Cancelled",
+  "countsJournal": "See the stock adjustment",
+  "countsPiecesCounted": "Pieces counted",
+  "countsItemsCounted": "Items counted",
+  "countsInBooks": "In the books",
+  "countsShort": "Short (value)",
+  "countsExcess": "Extra (value)",
+  "countsNet": "Net difference",
+  "countsBlindNote": "Blind count: the book figures show after you submit.",
+  "countsSubmit": "Finish counting",
+  "countsReason": "Reason for the differences",
+  "countsApproveAdjust": "Approve and adjust {n, plural, one {{n} item} other {{n} items}}",
+  "@countsApproveAdjust": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "countsApproveNone": "Approve (no differences)",
+  "countsRecount": "Send back to count again",
+  "countsWaitingApproval": "An owner or admin approves the differences.",
+  "countsCancelConfirm": "Cancel this count? Nothing in the books changes.",
+  "countsCancel": "Cancel count",
+  "countsOnlyDiff": "Show only items that differ",
+  "countsItem": "Item",
+  "countsCounted": "Counted",
+  "countsDiff": "Difference",
+  "countsValue": "Value",
+  "countsNoDiff": "Nothing differs from the books.",
+  "countsNumber": "Count",
+  "countsStarted": "Started",
+  "countsState": "Stage",
+  "countsNone": "No counts yet.",
+  "countsErrorsCountClosed": "This count is no longer open for counting.",
+  "countsErrorsCountNotSubmitted": "Finish counting first.",
+  "countsErrorsReasonRequired": "Give a reason for the differences.",
+  "countsErrorsUnknownBarcode": "No item has this barcode.",
+  "countsErrorsNothingToCount": "No goods match that choice.",
+  "countsErrorsUnknownWarehouse": "Choose a store.",
   "stockTitle": "Stock summary",
   "stockSubtitle": "Quantity and value of every item. Valued by {method}.",
   "@stockSubtitle": {
@@ -2140,9 +2357,9 @@
   "purchaseOrdersReceive": "Receive goods",
   "purchaseOrdersBill": "Record bill",
   "purchaseOrdersClose": "Close order",
-  "purchaseReceiptsTitle": "Goods receipts",
+  "purchaseReceiptsTitle": "Inward challans",
   "purchaseReceiptsSubtitle": "Goods that arrived (GRN). Stock goes up on receipt; the bill comes later.",
-  "purchaseReceiptsNew": "New goods receipt",
+  "purchaseReceiptsNew": "New inward challan",
   "purchaseReceiptsChallan": "Supplier challan no.",
   "purchaseReceiptsBill": "Record bill",
   "purchaseReceiptsFromOrder": "Against order {number}",
@@ -3232,7 +3449,7 @@
       }
     }
   },
-  "mfgBomsTitle": "BOMs & recipes",
+  "mfgBomsTitle": "Bills of materials",
   "mfgBomsSubtitle": "What goes into each item you make, with wastage, work-centre time and overheads.",
   "mfgBomsNew": "New BOM",
   "mfgBomsItem": "Item made",
@@ -3358,7 +3575,6 @@
   "mfgErrorsOrderNotPlanned": "Only a planned order can be released.",
   "mfgErrorsOrderNotReleased": "Release the order first.",
   "mfgErrorsSupplierRequired": "Choose a supplier for the items to buy.",
-  "mfgErrorsRecipeMissing": "A recipe item has no BOM.",
   "mfgErrorsUnknownJobWorker": "Choose a supplier or customer as the job worker.",
   "mfgErrorsUnknownChallan": "Choose a sent challan.",
   "mfgErrorsChallanCancelled": "That challan is cancelled.",
@@ -3443,8 +3659,8 @@
   "posBillsTopItems": "Best sellers",
   "posBillsMismatch": "Device total differed",
   "posBillsNone": "No bills on this day.",
-  "posSettingsTitle": "POS & restaurant",
-  "posSettingsSubtitle": "Pricing, service charge, loyalty, counters and tables.",
+  "posSettingsTitle": "Counter settings",
+  "posSettingsSubtitle": "Pricing, loyalty points, discount limits and counters.",
   "posSettingsPricesIncludeTax": "Prices include GST",
   "posSettingsLoyalty": "Loyalty points",
   "posSettingsLoyaltyEnabled": "Give loyalty points",
@@ -3458,8 +3674,6 @@
   "posSettingsDevice": "Offline device",
   "posSettingsNoDevice": "None (web billing)",
   "posSettingsAddTerminal": "Add counter",
-  "posSettingsArea": "Area",
-  "posSettingsSeats": "Seats",
   "posSettingsSave": "Save",
   "posReceiptTaxInvoice": "Tax invoice",
   "posReceiptBillOfSupply": "Cash memo",
@@ -3488,10 +3702,7 @@
   "posErrorsCustomerRequiredForCredit": "Choose a customer for an on-account sale.",
   "posErrorsDiscountExceedsAmount": "The discount is more than the bill.",
   "posErrorsVoidSameDayOnly": "Only today's bills can be voided.",
-  "posErrorsTableOccupied": "That table already has an order.",
   "posErrorsOrderNotOpen": "That order is closed.",
-  "posErrorsKotServed": "A served ticket can't be cancelled.",
-  "posErrorsOrderHasServedItems": "Items have been served; bill the order instead.",
   "posErrorsBillNumberTaken": "That bill number is already used.",
   "posErrorsInvalidPhone": "Enter a 10-digit mobile number.",
   "posErrorsNoLines": "Add at least one item.",
@@ -3656,6 +3867,7 @@
   "posCounterKeysUpi": "all UPI",
   "posCounterKeysCard": "all card",
   "posCounterKeysPay": "finish bill",
+  "posCounterKeysExchange": "return or exchange",
   "posCounterErrorsRateLocked": "The rate is locked. A manager can allow it with a reason.",
   "posCounterErrorsDiscountOverLimit": "A line discount is over the counter limit. A manager can allow it with a reason.",
   "posCounterErrorsBillDiscountOverLimit": "The bill discount is over the counter limit. A manager can allow it with a reason.",

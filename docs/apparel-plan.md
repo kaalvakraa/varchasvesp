@@ -220,17 +220,27 @@ item links to the exact record).
       device enrolment, remote revoke and local data protection; sync status and conflict queue visible.
 
 ## Phase R: retail parity pack (G-Soft items not yet covered, high frequency first)
-- [ ] R1 Counter and billing: customer history on the bill (total spend, net of returns, by product and
+- [~] R1 Counter and billing. Done (30 Oct 2026, demo-first): an exchange on one bill (F5): the old bill's
+      lines come back as a credit note inside the new bill, the credit pays first, any credit left stays as
+      store credit with a code, and the receipt prints the returned pieces; customer history and the
+      scanned design's size-wise stock beside the bill were done in B8. Still to do: customer history on the bill (total spend, net of returns, by product and
       category, last visits); sale and return lines in one bill grid (exchange in one document, original
       bill linked); approval memo, order, advance and token picked from the bill header; size-wise stock
       of the scanned design and item photo beside the grid; split tenders with tender-wise day-end;
       duplicate submit protection.
-- [ ] R2 Product identity and receiving: supplier and alternate barcodes (aliases that never rewrite old
+- [~] R2 Product identity and receiving. Done (30 Oct 2026, demo-first): the goods receipt is now the
+      inward challan: transporter, LR number and date, size-grid entry, mark-up % to MRP with shop rounding
+      (ends in 9, next 10 or 50, nearest rupee), margin % per line, the item's photo, MRP, stock and last
+      five purchase rates beside the line; the MRP set goes onto the item (audited) and labels print from the
+      challan. Still to do: supplier and alternate barcodes (aliases that never rewrite old
       documents), optional serial or unique-piece IDs; inward challan with size-wise entry, mark-up and
       mark-down % to MRP, last five purchase rates, LR and transport; partial receipts with shortage,
       damage and quality hold; inward return against the challan; minimum and maximum stock levels with
       reorder point.
-- [ ] R3 Stock counts and losses: count sheets by location, brand or design, blind counts, mobile
+- [~] R3 Stock counts and losses. Done (30 Oct 2026, demo-first): counts of a store, a brand, a category or
+      a design; scanning (one piece per scan, or 5*barcode) or typed counts; blind counts that hide the
+      books from counters; submit, recount or approve; approval by someone with inventory approval, with a
+      reason, posts one stock adjustment at the cost when counting began. Still to do: count sheets by location, brand or design, blind counts, mobile
       scanning, count variance approval; damage and loss with reason codes, evidence and approval
       limits; physical verification any time; stock audit report.
 - [~] R4 Stock and sales reports. Done (30 Oct 2026, demo-first): colour-size matrix of stock or sales
@@ -508,8 +518,12 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       (requirements configurable; obligations confirmed with specialists).
 
 ## Phase U: interface redesign
-- [ ] U1 Transaction launcher, "My Menu" favourites grid per user, and home rail (UI direction above),
-      keyboard map and command search.
+- [~] U1 Transaction launcher, "My Menu" favourites grid per user, and home rail (UI direction above),
+      keyboard map and command search. Done (30 Oct 2026, demo-first): All actions launcher (every entry,
+      screen and report as coloured icon tiles in groups, a filter box, a star to pin), My Menu as the home
+      after sign-in (big square tiles kept per user and business, edit, reorder, reset) with a rail of today's
+      sales, money to collect and pay, and alerts. Also: leftover bakery wording (recipes, restaurant,
+      tables, kitchen tickets) removed from the screens.
 - [ ] U2 Document screens rebuilt to the single-screen pattern (sales bill, inward challan, purchase,
       challans, job work) with context panels.
 - [ ] U3 Report shell: filter row, totals footer, export and email, compare to last year, chart switch,
