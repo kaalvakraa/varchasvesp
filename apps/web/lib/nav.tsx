@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Grid2x2Plus, LayoutGrid, ScanBarcode, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ClipboardList, Contact, CreditCard, Factory, FileBadge, Handshake, FileCheck2, FileClock, FileText, Filter, FolderKanban, Gift, HandCoins, Hash, Hourglass, Images, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Ruler, Scale, Scissors, ScrollText, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, Wallet, Warehouse,
+  Briefcase, FileChartColumn, Library, Palette, Grid2x2Plus, LayoutGrid, ScanBarcode, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ClipboardList, Contact, CreditCard, Factory, FileBadge, Handshake, FileCheck2, FileClock, FileText, Filter, FolderKanban, Gift, HandCoins, Hash, Hourglass, Images, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Ruler, Scale, Scissors, ScrollText, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, Wallet, Warehouse,
 } from "lucide-react";
 import type { useTranslations } from "next-intl";
 
@@ -13,8 +13,19 @@ export interface NavItem {
   permission?: string;
 }
 
-export const SECTIONS: { title?: string; items: NavItem[] }[] = [
-  { items: [{ href: "/my-menu", key: "myMenu", icon: LayoutGrid }, { href: "/launcher", key: "allActions", icon: Grid2x2Plus }, { href: "/dashboard", key: "dashboard", icon: LayoutDashboard }, { href: "/insights", key: "insights", icon: BarChart3, permission: "reports.view" }, { href: "/assistant", key: "assistant", icon: Sparkles }] },
+/**
+ * The whole menu: 13 sections in the order a garment business works. Each screen appears once; the
+ * Reports and Masters hubs group screens that also live in their working section.
+ */
+export const SECTIONS: { title: string; items: NavItem[] }[] = [
+  {
+    title: "workspace",
+    items: [
+      { href: "/my-menu", key: "myMenu", icon: LayoutGrid }, { href: "/launcher", key: "allActions", icon: Grid2x2Plus },
+      { href: "/dashboard", key: "dashboard", icon: LayoutDashboard }, { href: "/insights", key: "insights", icon: BarChart3, permission: "reports.view" },
+      { href: "/assistant", key: "assistant", icon: Sparkles },
+    ],
+  },
   {
     title: "crm",
     items: [
@@ -24,16 +35,28 @@ export const SECTIONS: { title?: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: "sales",
+    title: "salesPos",
     items: [
-      { href: "/sales/invoices", key: "salesInvoices", icon: Receipt, permission: "sales.view" },
+      { href: "/pos/billing", key: "posBilling", icon: Store, permission: "sales.create" },
+      { href: "/pos/bills", key: "posBills", icon: ScrollText, permission: "sales.view" },
+      { href: "/pos/returns", key: "posReturns", icon: Undo2, permission: "sales.view" },
+      { href: "/pos/alterations", key: "alterations", icon: Scissors, permission: "sales.view" },
+      { href: "/pos/tailoring", key: "tailoring", icon: Ruler, permission: "sales.view" },
       { href: "/sales/quotations", key: "quotations", icon: FileText, permission: "sales.view" },
       { href: "/sales/proformas", key: "proformas", icon: FileBadge, permission: "sales.view" },
       { href: "/sales/orders", key: "salesOrders", icon: ClipboardList, permission: "sales.view" },
       { href: "/sales/deliveries", key: "deliveryNotes", icon: Truck, permission: "sales.view" },
       { href: "/sales/approvals", key: "approvals", icon: Hourglass, permission: "sales.view" },
-      { href: "/sales/consignment", key: "consignment", icon: Store, permission: "sales.view" },
+      { href: "/sales/consignment", key: "consignment", icon: Briefcase, permission: "sales.view" },
+      { href: "/sales/invoices", key: "salesInvoices", icon: Receipt, permission: "sales.view" },
       { href: "/sales/credit-notes", key: "creditNotes", icon: Undo2, permission: "sales.view" },
+    ],
+  },
+  {
+    title: "promotions",
+    items: [
+      { href: "/pos/schemes", key: "schemes", icon: TicketPercent, permission: "sales.view" },
+      { href: "/pos/vouchers", key: "vouchers", icon: Gift, permission: "sales.view" },
       { href: "/sales/price-lists", key: "priceLists", icon: Tags, permission: "sales.view" },
       { href: "/sales/commission", key: "agents", icon: Handshake, permission: "sales.view" },
       { href: "/sales/targets", key: "targets", icon: Target, permission: "sales.view" },
@@ -53,9 +76,9 @@ export const SECTIONS: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: "/inventory/stock", key: "stock", icon: Warehouse, permission: "inventory.view" },
       { href: "/inventory/styles", key: "styles", icon: Shirt, permission: "inventory.view" },
+      { href: "/inventory/items", key: "items", icon: Package, permission: "inventory.view" },
       { href: "/inventory/catalogue", key: "catalogue", icon: Images, permission: "inventory.view" },
       { href: "/inventory/labels", key: "labels", icon: Tags, permission: "inventory.view" },
-      { href: "/inventory/items", key: "items", icon: Package, permission: "inventory.view" },
       { href: "/inventory/journals", key: "stockJournals", icon: ArrowLeftRight, permission: "inventory.view" },
       { href: "/inventory/counts", key: "stockCounts", icon: ScanBarcode, permission: "inventory.view" },
     ],
@@ -70,55 +93,41 @@ export const SECTIONS: { title?: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: "pos",
+    title: "finance",
     items: [
-      { href: "/pos/billing", key: "posBilling", icon: Store, permission: "sales.create" },
-      { href: "/pos/bills", key: "posBills", icon: ScrollText, permission: "sales.view" },
-      { href: "/pos/returns", key: "posReturns", icon: Undo2, permission: "sales.view" },
-      { href: "/pos/alterations", key: "alterations", icon: Scissors, permission: "sales.view" },
-      { href: "/pos/tailoring", key: "tailoring", icon: Ruler, permission: "sales.view" },
-      { href: "/pos/schemes", key: "schemes", icon: TicketPercent, permission: "sales.view" },
-      { href: "/pos/vouchers", key: "vouchers", icon: Gift, permission: "sales.view" },
-    ],
-  },
-  {
-    title: "banking",
-    items: [
+      { href: "/accounts/vouchers", key: "vouchers", icon: BookOpen, permission: "accounts.view" },
+      { href: "/accounts/chart", key: "chart", icon: ListTree, permission: "accounts.view" },
+      { href: "/gst/returns", key: "gstReturns", icon: Landmark, permission: "gst.view" },
       { href: "/banking", key: "bankAccounts", icon: Banknote, permission: "banking.view" },
       { href: "/banking/settlements", key: "settlements", icon: CreditCard, permission: "banking.view" },
       { href: "/banking/rules", key: "bankRules", icon: Filter, permission: "banking.view" },
     ],
   },
   {
-    title: "assets",
+    title: "operations",
     items: [
+      { href: "/expenses", key: "expenseClaims", icon: ReceiptText, permission: "expenses.view" },
+      { href: "/projects", key: "projectList", icon: FolderKanban, permission: "projects.view" },
+      { href: "/projects/timesheets", key: "timesheets", icon: Timer, permission: "projects.view" },
       { href: "/assets", key: "assetRegister", icon: Monitor, permission: "assets.view" },
       { href: "/assets/depreciation", key: "depreciation", icon: TrendingDown, permission: "assets.view" },
       { href: "/assets/income-tax", key: "itDepreciation", icon: Percent, permission: "assets.view" },
     ],
   },
   {
-    title: "expenses",
-    items: [{ href: "/expenses", key: "expenseClaims", icon: ReceiptText, permission: "expenses.view" }],
-  },
-  {
-    title: "projects",
+    title: "hr",
     items: [
-      { href: "/projects", key: "projectList", icon: FolderKanban, permission: "projects.view" },
-      { href: "/projects/timesheets", key: "timesheets", icon: Timer, permission: "projects.view" },
-    ],
-  },
-  {
-    title: "accounts",
-    items: [
-      { href: "/accounts/vouchers", key: "vouchers", icon: BookOpen, permission: "accounts.view" },
-      { href: "/accounts/chart", key: "chart", icon: ListTree, permission: "accounts.view" },
-      { href: "/gst/returns", key: "gstReturns", icon: Landmark, permission: "gst.view" },
+      { href: "/hr/employees", key: "employees", icon: Users, permission: "hr.view" },
+      { href: "/hr/attendance", key: "attendance", icon: CalendarCheck, permission: "hr.view" },
+      { href: "/hr/leave", key: "leave", icon: Plane, permission: "hr.view" },
+      { href: "/hr/payroll", key: "payroll", icon: IndianRupee, permission: "payroll.view" },
+      { href: "/hr/statutory", key: "statutory", icon: Landmark, permission: "payroll.view" },
     ],
   },
   {
     title: "reports",
     items: [
+      { href: "/reports", key: "reportsHub", icon: FileChartColumn, permission: "reports.view" },
       { href: "/reports/sales-register", key: "salesRegister", icon: ReceiptText, permission: "reports.view" },
       { href: "/reports/colour-size", key: "colourSize", icon: Shirt, permission: "reports.view" },
       { href: "/reports/stock-ageing", key: "stockAgeing", icon: Hourglass, permission: "reports.view" },
@@ -134,13 +143,10 @@ export const SECTIONS: { title?: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: "hr",
+    title: "masters",
     items: [
-      { href: "/hr/employees", key: "employees", icon: Users, permission: "hr.view" },
-      { href: "/hr/attendance", key: "attendance", icon: CalendarCheck, permission: "hr.view" },
-      { href: "/hr/leave", key: "leave", icon: Plane, permission: "hr.view" },
-      { href: "/hr/payroll", key: "payroll", icon: IndianRupee, permission: "payroll.view" },
-      { href: "/hr/statutory", key: "statutory", icon: Landmark, permission: "payroll.view" },
+      { href: "/masters", key: "mastersHub", icon: Library, permission: "inventory.view" },
+      { href: "/inventory/styles/setup", key: "sizesColours", icon: Palette, permission: "inventory.view" },
     ],
   },
   {
@@ -174,3 +180,20 @@ export const CREATE: { href: string; key?: string; label: (t: ReturnType<typeof 
   { href: "/accounts/vouchers/new?type=contra", key: "F4", label: (t) => t("shell.newVoucher", { type: t("vouchers.types.contra") }), icon: Repeat, permission: "accounts.create" },
   { href: "/accounts/vouchers/new?type=journal", key: "F7", label: (t) => t("shell.newVoucher", { type: t("vouchers.types.journal") }), icon: NotebookPen, permission: "accounts.create" },
 ];
+
+/** The sidebar's bands: sections grouped the way a garment business thinks about its work. */
+export const BANDS: { key: string; sections: string[] }[] = [
+  { key: "workspace", sections: ["workspace"] },
+  { key: "commerce", sections: ["crm", "salesPos", "promotions"] },
+  { key: "supply", sections: ["purchase", "inventory"] },
+  { key: "production", sections: ["manufacturing", "operations"] },
+  { key: "money", sections: ["finance", "hr"] },
+  { key: "insight", sections: ["reports"] },
+  { key: "admin", sections: ["masters", "settings"] },
+];
+
+/** Each section's icon, shown beside its name and alone when the sidebar is folded. */
+export const SECTION_ICONS: Record<string, typeof Plus> = {
+  workspace: LayoutGrid, crm: Contact, salesPos: Store, promotions: TicketPercent, purchase: ShoppingCart, inventory: Warehouse,
+  manufacturing: Factory, operations: FolderKanban, finance: Landmark, hr: Users, reports: FileChartColumn, masters: Library, settings: Settings2,
+};

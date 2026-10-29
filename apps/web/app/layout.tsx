@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import {
-  Anek_Bangla, Anek_Devanagari, Anek_Gujarati, Anek_Gurmukhi, Anek_Kannada, Anek_Latin, Anek_Malayalam, Anek_Odia, Anek_Tamil, Anek_Telugu,
+  Anek_Bangla, Anek_Devanagari, Anek_Gujarati, Anek_Gurmukhi, Anek_Kannada, Anek_Malayalam, Anek_Odia, Anek_Tamil, Anek_Telugu, Inter,
 } from "next/font/google";
 import { cookies } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import "./globals.css";
 
-// Anek (Ek Type) is one design drawn for Latin and each Indian script, so every language reads as the
-// same product. Variable width and weight. Latin and Devanagari (which also carries ₹) load up front;
-// the other scripts load only when a page shows them.
-const latin = Anek_Latin({ subsets: ["latin"], variable: "--font-anek-latin", axes: ["wdth"] });
+// Inter sets Latin with tabular figures and a slashed zero for amounts and codes. Anek (Ek Type) carries
+// each Indian script; Devanagari (which also carries ₹) loads up front, the others only when a page shows them.
+const latin = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const devanagari = Anek_Devanagari({ subsets: ["devanagari"], variable: "--font-anek-devanagari", axes: ["wdth"] });
 const gujarati = Anek_Gujarati({ subsets: ["gujarati"], variable: "--font-anek-gujarati", axes: ["wdth"], preload: false });
 const bengali = Anek_Bangla({ subsets: ["bengali"], variable: "--font-anek-bangla", axes: ["wdth"], preload: false });

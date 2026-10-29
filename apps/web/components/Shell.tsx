@@ -1,27 +1,25 @@
 "use client";
 
 import clsx from "clsx";
-import {
-  ChevronDown, Grid2x2Plus, LogOut, Menu, Plus, Search, X,
-} from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Menu, Plus, Search, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { intlLocale } from "@varchasv/i18n/locales";
 import { BusinessSwitcher } from "./BusinessSwitcher";
 import { GoTo, type GoToItem } from "./GoTo";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
-import { ALL_HREFS, CREATE, SECTIONS, type NavItem } from "@/lib/nav";
+import { ALL_HREFS, BANDS, CREATE, SECTIONS, SECTION_ICONS, type NavItem } from "@/lib/nav";
 
-/** Indian financial year (April–March) for a date, e.g. "2026-27". */
+/** Indian financial year (April to March) for a date, e.g. "2026-27". */
 const fiscalYear = (d: Date) => {
   const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
   return `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
 };
 
 const OPEN_KEY = "varchasv.nav.open";
+const FOLD_KEY = "varchasv.nav.folded";
 
 export interface ShellProps {
   userName: string;
@@ -31,31 +29,39 @@ export interface ShellProps {
   children: React.ReactNode;
 }
 
+/**
+ * The application frame: a navy top bar across the full width (business, year, search, New, assistant,
+ * user) and below it a light sidebar of 13 sections in bands. Only the current section and the ones the
+ * user opened stay open; the sidebar folds to section icons.
+ */
 export function Shell({ userName, tenantId, tenants, permissions, children }: ShellProps) {
   const t = useTranslations();
-  const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const [drawer, setDrawer] = useState(false);
   const [goTo, setGoTo] = useState(false);
   const [creating, setCreating] = useState(false);
   const [openSections, setOpenSections] = useState<string[]>([]);
+  const [folded, setFolded] = useState(false);
   const [today, setToday] = useState<Date | null>(null);
   const createRef = useRef<HTMLDivElement>(null);
   const allowed = (i: { permission?: string }) => !i.permission || permissions.includes(i.permission);
-  const business = tenants.find((x) => x.tenantId === tenantId)?.name ?? "";
 
-  // Groups the user opened stay open between visits; the current page's group is always open.
-  // The date is read on the client so it is the user's own day.
+  // Open sections and the folded state are remembered; the date is read on the client so it is the user's own day.
   useEffect(() => {
     setToday(new Date());
-    try { setOpenSections(JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]")); } catch { /* storage unavailable */ }
+    try {
+      setOpenSections(JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]"));
+      setFolded(localStorage.getItem(FOLD_KEY) === "1");
+    } catch { /* storage unavailable */ }
   }, []);
+  const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } };
   const toggle = (title: string) => setOpenSections((prev) => {
     const next = prev.includes(title) ? prev.filter((x) => x !== title) : [...prev, title];
-    try { localStorage.setItem(OPEN_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    remember(OPEN_KEY, JSON.stringify(next));
     return next;
   });
+  const fold = (v: boolean) => { setFolded(v); remember(FOLD_KEY, v ? "1" : "0"); };
 
   useEffect(() => {
     if (!creating) return;
@@ -65,6 +71,16 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [creating]);
+  // F2 opens search too (the design's omni-search key), outside text fields.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+      if (e.key === "F2" && !typing && !e.defaultPrevented) { e.preventDefault(); setGoTo(true); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const isActive = (href: string) => matches(href) && !ALL_HREFS.some((h) => h.length > href.length && h.startsWith(`${href}/`) && matches(h));
@@ -73,7 +89,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   const goToItems = useMemo<GoToItem[]>(() => [
     ...creatable.map((c) => ({ href: c.href, label: c.label(t), group: t("shell.entries"), icon: c.icon, key: c.key })),
     ...SECTIONS.flatMap((s) => s.items.filter((i) => allowed(i) && !i.phase).map((i) => ({
-      href: i.href, label: t(`nav.${i.key}`), group: s.title ? t(`nav.${s.title}`) : t("shell.screens"), icon: i.icon,
+      href: i.href, label: t(`nav.${i.key}`), group: t(`nav.${s.title}`), icon: i.icon,
     }))),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [permissions, t]);
@@ -93,135 +109,153 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           onClick={() => setDrawer(false)}
           aria-current={active ? "page" : undefined}
           className={clsx(
-            "flex items-center gap-2.5 rounded-md px-2.5 py-[0.3125rem] text-[0.875rem]",
-            active ? "bg-primary-soft font-medium text-primary" : "text-muted hover:bg-primary-soft hover:text-text",
+            "flex items-center gap-2.5 rounded-md py-[0.3rem] pr-2 pl-2.5 text-[0.9286rem]",
+            active ? "bg-navy font-medium text-on-navy" : "text-text/85 hover:bg-surface-2 hover:text-text",
           )}
         >
-          <item.icon className={clsx("size-4 shrink-0", active ? "opacity-100" : "opacity-70")} aria-hidden />
+          <item.icon className={clsx("size-4 shrink-0", active ? "" : "text-muted")} aria-hidden />
           <span className="truncate">{t(`nav.${item.key}`)}</span>
         </Link>
       </li>
     );
   };
 
-  const sidebar = (
-    <nav aria-label={t("shell.menu")} className="flex h-full flex-col gap-4 px-3 pt-4 pb-3">
-      <div className="flex items-center gap-2.5 px-1.5">
-        <span aria-hidden className="grid size-8 place-items-center rounded-md bg-khata text-[1.05rem] font-semibold text-white">व</span>
-        <span className="wordmark text-[1.0625rem] font-semibold tracking-tight">{t("brand.name")}</span>
-      </div>
-      <BusinessSwitcher current={tenantId} tenants={tenants} />
-      <div className="-mx-1 flex flex-1 flex-col gap-1 overflow-y-auto px-1">
-        {SECTIONS.map((section, i) => {
-          const items = section.items.filter(allowed);
-          if (!items.length) return null;
-          if (!section.title) return <ul key={i} className="mb-1 flex flex-col gap-px">{items.map(link)}</ul>;
-          const title = section.title;
-          const here = items.some((it) => isActive(it.href));
-          const open = here || openSections.includes(title);
-          return (
-            <div key={i}>
-              <button
-                type="button"
-                onClick={() => toggle(title)}
-                aria-expanded={open}
-                className={clsx("flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[0.8125rem] font-medium hover:text-text", here ? "text-text" : "text-muted")}
-              >
-                {t(`nav.${title}`)}
-                <ChevronDown className={clsx("size-3.5 opacity-60 transition-transform", open ? "" : "-rotate-90")} aria-hidden />
-              </button>
-              {open ? <ul className="mb-1.5 flex flex-col gap-px">{items.map(link)}</ul> : null}
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex flex-col gap-2.5 border-t border-border pt-3">
-        <div className="flex items-center justify-between">
-          <ThemeSwitch />
-          <LanguageSwitch signedIn />
+  const sections = Object.fromEntries(SECTIONS.map((s) => [s.title, s.items.filter(allowed)]));
+
+  const sidebar = (inDrawer: boolean) => {
+    const narrow = folded && !inDrawer;
+    return (
+      <nav aria-label={t("shell.menu")} className="flex h-full flex-col">
+        <div className={clsx("flex-1 overflow-y-auto py-3", narrow ? "px-2" : "px-2.5")}>
+          {BANDS.map((band) => {
+            const visible = band.sections.filter((s) => sections[s]?.length);
+            if (!visible.length) return null;
+            return (
+              <div key={band.key} className="mb-3">
+                {narrow ? <div className="mx-2 mb-2 border-t border-border first:hidden" /> : (
+                  <p className="mb-1 px-2.5 text-[0.7857rem] font-semibold tracking-[0.06em] text-faint uppercase">{t(`nav.band.${band.key}`)}</p>
+                )}
+                {visible.map((title) => {
+                  const items = sections[title]!;
+                  const Icon = SECTION_ICONS[title]!;
+                  const here = items.some((it) => isActive(it.href));
+                  if (narrow) {
+                    return (
+                      <button key={title} type="button" title={t(`nav.${title}`)} onClick={() => { fold(false); if (!openSections.includes(title)) toggle(title); }}
+                        className={clsx("mb-0.5 grid size-10 place-items-center rounded-md", here ? "bg-navy text-on-navy" : "text-muted hover:bg-surface-2 hover:text-text")}>
+                        <Icon className="size-[1.15rem]" aria-hidden /><span className="sr-only">{t(`nav.${title}`)}</span>
+                      </button>
+                    );
+                  }
+                  // The workspace is always open: it is where the day starts.
+                  if (title === "workspace") return <ul key={title} className="flex flex-col gap-px">{items.map(link)}</ul>;
+                  const open = here || openSections.includes(title);
+                  return (
+                    <div key={title}>
+                      <button type="button" onClick={() => toggle(title)} aria-expanded={open}
+                        className={clsx("flex w-full items-center gap-2.5 rounded-md py-[0.35rem] pr-2 pl-2.5 text-left text-[0.9286rem] hover:bg-surface-2", here ? "font-semibold text-text" : "text-text/85")}>
+                        <Icon className={clsx("size-4 shrink-0", here ? "text-navy dark:text-primary" : "text-muted")} aria-hidden />
+                        <span className="flex-1 truncate">{t(`nav.${title}`)}</span>
+                        <ChevronDown className={clsx("size-3.5 text-faint transition-transform", open ? "" : "-rotate-90")} aria-hidden />
+                      </button>
+                      {open ? <ul className="mt-px mb-1.5 ml-[1.15rem] flex flex-col gap-px border-l border-border pl-1.5">{items.map(link)}</ul> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
         </div>
-        <div className="flex items-center gap-2 px-1">
-          <Link href="/account" title={t("account.title")} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-1 hover:text-primary">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-semibold">{userName.charAt(0).toUpperCase()}</span>
-            <span className="flex-1 truncate text-sm">{userName}</span>
-          </Link>
-          <button onClick={logout} title={t("auth.logout")} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-text">
-            <LogOut className="size-4" aria-hidden />
-            <span className="sr-only">{t("auth.logout")}</span>
-          </button>
+        <div className={clsx("flex items-center gap-2 border-t border-border py-2.5", narrow ? "flex-col px-2" : "justify-between px-3")}>
+          {narrow ? null : <><ThemeSwitch /><LanguageSwitch signedIn /></>}
+          {inDrawer ? null : (
+            <button type="button" onClick={() => fold(!folded)} title={folded ? t("shell.unfold") : t("shell.fold")}
+              className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-text">
+              {folded ? <ChevronsRight className="size-4" aria-hidden /> : <ChevronsLeft className="size-4" aria-hidden />}
+              <span className="sr-only">{folded ? t("shell.unfold") : t("shell.fold")}</span>
+            </button>
+          )}
         </div>
-      </div>
-    </nav>
-  );
+      </nav>
+    );
+  };
+
+  const shellButton = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.9286rem] text-white/90 hover:bg-white/10 hover:text-white";
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
-      <aside className="cover margin-rule sticky top-0 hidden h-dvh lg:block print:hidden">{sidebar}</aside>
-
-      {drawer ? (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-[rgb(10_13_27/0.5)]" onClick={() => setDrawer(false)} />
-          <aside className="cover margin-rule absolute inset-y-0 left-0 w-72 max-w-[85vw]">
-            <button onClick={() => setDrawer(false)} className="absolute top-4 right-3 z-10 rounded-md p-1.5 text-muted hover:bg-surface-2" aria-label={t("common.close")}>
-              <X className="size-5" />
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-navy px-3 text-white sm:gap-3 sm:px-4 print:hidden">
+        <button onClick={() => setDrawer(true)} className="rounded-md p-1.5 hover:bg-white/10 lg:hidden" aria-label={t("shell.menu")}>
+          <Menu className="size-5" />
+        </button>
+        <Link href="/my-menu" className="flex shrink-0 items-center gap-2.5 pr-1">
+          <span aria-hidden className="grid size-8 place-items-center rounded-md bg-white/12 text-[1rem] font-bold ring-1 ring-white/20">V</span>
+          <span className="hidden leading-tight sm:block">
+            <span className="block text-[0.9286rem] font-bold">{t("brand.full")}</span>
+          </span>
+        </Link>
+        <div className="hidden h-7 w-px bg-white/15 md:block" />
+        <div className="hidden w-56 md:block"><BusinessSwitcher current={tenantId} tenants={tenants} tone="shell" /></div>
+        {today ? <span className="hidden shrink-0 rounded-md bg-white/10 px-2 py-1 text-[0.8571rem] font-medium xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
+        <button type="button" onClick={() => setGoTo(true)}
+          className="ml-auto flex h-9 min-w-0 items-center gap-2.5 rounded-md bg-white px-2.5 text-[0.9286rem] text-[#64748b] ring-1 ring-white/30 hover:ring-white/60 sm:w-80 lg:ml-2 lg:w-[26rem]">
+          <Search className="size-4 shrink-0" aria-hidden />
+          <span className="sr-only truncate sm:not-sr-only sm:flex-1 sm:text-left">{t("shell.goTo")}</span>
+          <span className="hidden shrink-0 gap-1 sm:flex"><kbd className="!border-[#cbd5e1] !bg-[#f1f5f9] !text-[#475569]">Ctrl K</kbd><kbd className="!border-[#cbd5e1] !bg-[#f1f5f9] !text-[#475569]">F2</kbd></span>
+        </button>
+        <div className="flex-1 max-lg:hidden" />
+        {creatable.length ? (
+          <div ref={createRef} className="relative shrink-0">
+            <button type="button" onClick={() => setCreating((c) => !c)} aria-expanded={creating} aria-haspopup="menu"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#2878d0] px-3 text-[0.9286rem] font-semibold text-white hover:bg-[#1f66b5]">
+              <Plus className="size-4" aria-hidden /><span>{t("shell.create")}</span>
             </button>
-            {sidebar}
-          </aside>
-        </div>
-      ) : null}
+            {creating ? (
+              <ul role="menu" className="absolute right-0 top-full z-40 mt-1.5 w-72 rounded-lg border border-border-strong bg-surface p-1 text-text shadow-card motion-safe:animate-[rise_120ms_ease-out]">
+                {creatable.map((c) => (
+                  <li key={c.href} role="none">
+                    <Link role="menuitem" href={c.href} onClick={() => setCreating(false)} className="flex items-center gap-3 rounded-md px-2.5 py-2 text-[0.9286rem] hover:bg-surface-2">
+                      <c.icon className="size-4 text-muted" aria-hidden />
+                      <span className="flex-1">{c.label(t)}</span>
+                      {c.key ? <kbd>{c.key}</kbd> : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+        <Link href="/assistant" className={clsx(shellButton, "max-sm:hidden")} title={t("nav.assistant")}>
+          <Sparkles className="size-4" aria-hidden /><span className="hidden xl:inline">{t("nav.assistant")}</span>
+        </Link>
+        <Link href="/account" title={t("account.title")} className={clsx(shellButton, "pl-1.5")}>
+          <span className="grid size-7 place-items-center rounded-full bg-white/15 text-[0.8571rem] font-bold">{userName.charAt(0).toUpperCase()}</span>
+          <span className="hidden max-w-36 truncate lg:inline">{userName}</span>
+        </Link>
+        <button onClick={logout} title={t("auth.logout")} className={clsx(shellButton, "px-2")}>
+          <LogOut className="size-4" aria-hidden /><span className="sr-only">{t("auth.logout")}</span>
+        </button>
+      </header>
 
-      <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-bg/90 px-4 backdrop-blur sm:px-8 print:hidden">
-          <button onClick={() => setDrawer(true)} className="-ml-1.5 rounded-md p-1.5 hover:bg-surface-2 lg:hidden" aria-label={t("shell.menu")}>
-            <Menu className="size-5" />
-          </button>
-          <span className="min-w-0 truncate font-semibold lg:hidden">{business}</span>
-          <button
-            type="button"
-            onClick={() => setGoTo(true)}
-            className="ml-auto flex h-9 shrink-0 items-center gap-2.5 rounded-lg border border-border bg-surface px-2.5 text-sm text-muted hover:border-primary/40 hover:text-text sm:w-72 sm:px-3 lg:ml-0 lg:w-80"
-          >
-            <Search className="size-4 shrink-0" aria-hidden />
-            <span className="sr-only sm:not-sr-only sm:flex-1 sm:text-left">{t("shell.goTo")}</span>
-            <kbd className="hidden rounded border border-border px-1.5 text-xs sm:inline">Ctrl K</kbd>
-          </button>
-          <Link href="/launcher" title={t("nav.allActions")} className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted hover:border-primary/40 hover:text-text">
-            <Grid2x2Plus className="size-4" aria-hidden /><span className="sr-only">{t("nav.allActions")}</span>
-          </Link>
-          {today ? (
-            <div className="ml-auto hidden items-center gap-2 text-sm md:flex">
-              <span>{new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", day: "numeric", month: "short" }).format(today)}</span>
-              <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs text-muted">{t("shell.fy", { years: fiscalYear(today) })}</span>
-            </div>
-          ) : <div className="ml-auto hidden md:block" />}
-          {creatable.length ? (
-            <div ref={createRef} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setCreating((c) => !c)}
-                aria-expanded={creating}
-                aria-haspopup="menu"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-on-primary hover:bg-primary-hover sm:px-3.5"
-              >
-                <Plus className="size-4" aria-hidden /><span>{t("shell.create")}</span>
-              </button>
-              {creating ? (
-                <ul role="menu" className="absolute right-0 top-full z-40 mt-1.5 w-64 rounded-xl border border-border bg-surface p-1.5 shadow-card motion-safe:animate-[rise_120ms_ease-out]">
-                  {creatable.map((c) => (
-                    <li key={c.href} role="none">
-                      <Link role="menuitem" href={c.href} onClick={() => setCreating(false)} className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm hover:bg-surface-2">
-                        <c.icon className="size-4 text-muted" aria-hidden />
-                        <span className="flex-1">{c.label(t)}</span>
-                        {c.key ? <kbd className="rounded border border-border px-1.5 text-xs text-muted">{c.key}</kbd> : null}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : null}
-        </header>
-        <main className="mx-auto w-full max-w-[1360px] px-4 py-7 sm:px-8 sm:py-9">{children}</main>
+      <div className={clsx("lg:grid", folded ? "lg:grid-cols-[56px_minmax(0,1fr)]" : "lg:grid-cols-[236px_minmax(0,1fr)]")}>
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] border-r border-border bg-surface lg:block print:hidden">{sidebar(false)}</aside>
+
+        {drawer ? (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <div className="absolute inset-0 bg-[rgb(11_22_38/0.5)]" onClick={() => setDrawer(false)} />
+            <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-surface">
+              <div className="flex items-center gap-2 border-b border-border p-3">
+                <div className="min-w-0 flex-1"><BusinessSwitcher current={tenantId} tenants={tenants} /></div>
+                <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-muted hover:bg-surface-2" aria-label={t("common.close")}>
+                  <X className="size-5" />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1">{sidebar(true)}</div>
+            </aside>
+          </div>
+        ) : null}
+
+        <main className="mx-auto w-full max-w-[1440px] min-w-0 px-4 py-5 sm:px-6 lg:py-6">{children}</main>
       </div>
       <GoTo items={goToItems} open={goTo} onOpenChange={setGoTo} />
     </div>

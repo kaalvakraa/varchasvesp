@@ -104,7 +104,9 @@
     "screens": "Screens",
     "menu": "Menu",
     "fy": "FY {years}",
-    "newVoucher": "{type} voucher"
+    "newVoucher": "{type} voucher",
+    "fold": "Fold the menu",
+    "unfold": "Open the menu"
   },
   "account": {
     "title": "My account",
@@ -221,7 +223,25 @@
     "messageLog": "WhatsApp log",
     "myMenu": "My Menu",
     "allActions": "All actions",
-    "stockCounts": "Stock counts"
+    "stockCounts": "Stock counts",
+    "workspace": "Workspace",
+    "salesPos": "Sales and counter",
+    "promotions": "Offers and pricing",
+    "finance": "Accounts and banking",
+    "operations": "Expenses, projects and assets",
+    "masters": "Masters",
+    "reportsHub": "All reports",
+    "mastersHub": "All masters",
+    "sizesColours": "Sizes and colours",
+    "band": {
+      "workspace": "Workspace",
+      "commerce": "Selling",
+      "supply": "Buying and stock",
+      "production": "Making and running",
+      "money": "Money and people",
+      "insight": "Reports",
+      "admin": "Set-up"
+    }
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -1557,6 +1577,36 @@
       "projects": "Projects",
       "home": "Home",
       "settings": "Settings"
+    }
+  },
+  "hub": {
+    "reportsTitle": "Reports",
+    "reportsSubtitle": "Every report in one place, grouped by the question it answers.",
+    "mastersTitle": "Masters",
+    "mastersSubtitle": "The records every bill and voucher draws on: what you sell, who you deal with, prices and rules, stores and counters.",
+    "groups": {
+      "merchandise": "Merchandise",
+      "parties": "Parties and people",
+      "commercial": "Prices, offers and tax",
+      "operational": "Stores, counters and rules",
+      "sales": "Sales",
+      "stock": "Stock",
+      "accounts": "Account reports",
+      "tax": "Tax and statutory",
+      "audit": "Checks and audit",
+      "custom": "Your own reports"
+    },
+    "about": {
+      "merchandise": "Designs, sizes, colours and photos",
+      "parties": "Customers, suppliers and every ledger; staff",
+      "commercial": "What things sell for and the GST that applies",
+      "operational": "Where stock sits and how counters and numbers behave",
+      "sales": "What sold, where and to whom",
+      "stock": "What is on the shelves and how long it has sat",
+      "accounts": "Who owes what, profit and the books",
+      "tax": "GST returns, payroll statutory and tax depreciation",
+      "audit": "Exceptions to look at and who changed what",
+      "custom": "Build, save and schedule your own"
     }
   },
   "exchange": {

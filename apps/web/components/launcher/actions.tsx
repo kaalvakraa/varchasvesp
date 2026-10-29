@@ -15,25 +15,24 @@ export interface Action {
 }
 
 /** Launcher groups in the order a shop works, each with its own colour (G-Retail's transaction menu). */
-export const GROUPS = ["entries", "pos", "sales", "purchase", "inventory", "manufacturing", "accounts", "banking", "reports", "crm", "hr", "expenses", "assets", "projects", "home", "settings"] as const;
+export const GROUPS = ["entries", "workspace", "salesPos", "promotions", "crm", "purchase", "inventory", "manufacturing", "finance", "reports", "hr", "operations", "masters", "settings"] as const;
 
+/** One colour per section, carried by its tiles everywhere (launcher, My Menu, hubs). */
 export const TONES: Record<string, string> = {
-  entries: "from-indigo-500 to-violet-500",
-  pos: "from-rose-500 to-orange-400",
-  sales: "from-emerald-500 to-teal-400",
-  purchase: "from-sky-500 to-cyan-400",
-  inventory: "from-amber-500 to-yellow-400",
-  manufacturing: "from-stone-500 to-amber-600",
-  accounts: "from-blue-600 to-indigo-400",
-  banking: "from-cyan-600 to-sky-400",
-  reports: "from-fuchsia-500 to-pink-400",
-  crm: "from-green-600 to-lime-400",
-  hr: "from-orange-500 to-red-400",
-  expenses: "from-teal-600 to-emerald-400",
-  assets: "from-slate-500 to-slate-400",
-  projects: "from-purple-500 to-fuchsia-400",
-  home: "from-indigo-600 to-sky-500",
-  settings: "from-zinc-500 to-zinc-400",
+  entries: "bg-[#2878d0]",
+  workspace: "bg-[#173b63]",
+  salesPos: "bg-[#e0525c]",
+  promotions: "bg-[#c2410c]",
+  crm: "bg-[#16a34a]",
+  purchase: "bg-[#0284c7]",
+  inventory: "bg-[#d97706]",
+  manufacturing: "bg-[#78716c]",
+  finance: "bg-[#1d4ed8]",
+  reports: "bg-[#9333ea]",
+  hr: "bg-[#db2777]",
+  operations: "bg-[#0d9488]",
+  masters: "bg-[#475569]",
+  settings: "bg-[#64748b]",
 };
 
 /** A new user's My Menu: what a textile shop does every day, kept to what their role allows. */
@@ -51,10 +50,10 @@ export function useActions(permissions: string[]): Action[] {
       href: c.href, label: c.label(t), group: t("launcher.groups.entries"), groupKey: "entries", icon: c.icon, shortcut: c.key,
     }));
     for (const s of SECTIONS) {
-      const key = s.title ?? "home";
+      const key = s.title;
       for (const i of s.items) {
         if (!allowed(i.permission) || i.phase || i.href === "/launcher") continue;
-        out.push({ href: i.href, label: t(`nav.${i.key}`), group: t(`launcher.groups.${key}`), groupKey: key, icon: i.icon });
+        out.push({ href: i.href, label: t(`nav.${i.key}`), group: t(`nav.${key}`), groupKey: key, icon: i.icon });
       }
     }
     return out.sort((a, b) => GROUPS.indexOf(a.groupKey as never) - GROUPS.indexOf(b.groupKey as never));
@@ -67,7 +66,7 @@ export function TileIcon({ action, size = "lg" }: { action: Action; size?: "sm" 
   const box = size === "lg" ? "size-14 rounded-2xl sm:size-16" : "size-9 rounded-xl";
   const glyph = size === "lg" ? "size-7 sm:size-8" : "size-5";
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center bg-gradient-to-br text-white shadow-sm ${TONES[action.groupKey] ?? TONES.home} ${box}`}>
+    <span className={`inline-flex shrink-0 items-center justify-center text-white ${TONES[action.groupKey] ?? TONES.workspace} ${box}`}>
       <action.icon className={glyph} aria-hidden />
     </span>
   );

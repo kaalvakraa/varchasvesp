@@ -1,82 +1,114 @@
 @import "tailwindcss";
 
-/* "Khata": the Indian account book, modernised. Ink on cool paper, one red margin rule, numbers first.
-   Light is the default; dark applies with the OS setting unless the user picked light, or whenever the
-   user picked dark. Components use only these tokens, never raw colours. */
+/* "Garment Retail ERP Engine": a navy shell around flat white work surfaces, clear blue for whatever can be
+   pressed, teal for what is posted and verified. Separation by 1px rules, not shadows; keycaps on every
+   action. Light is the default; dark applies with the OS setting unless the user picked light, or whenever
+   the user picked dark. Components use only these tokens, never raw colours. */
 :root {
-  --bg: #f3f5f8;          /* paper */
-  --surface: #ffffff;     /* the page you write on */
-  --surface-2: #eaedf2;   /* ruled / pressed */
-  --border: #d9dee7;
-  --rule: #e6e9ef;        /* ledger ruling inside tables */
-  --text: #161c3a;        /* ink */
-  --muted: #5b6382;
-  --primary: #1c2554;     /* indigo ink: actions */
-  --primary-hover: #2a3570;
+  --bg: #f5f7fa;          /* canvas */
+  --surface: #ffffff;     /* work surface */
+  --surface-2: #f1f5f9;   /* row hover, pressed, inactive */
+  --surface-3: #f8fafc;   /* table heads, totals */
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --rule: #f1f5f9;        /* rows inside tables */
+  --text: #172b4d;
+  --muted: #64748b;
+  --faint: #94a3b8;
+  --primary: #2878d0;     /* interactive blue */
+  --primary-hover: #1f66b5;
   --on-primary: #ffffff;
-  --primary-soft: #e4e7f3;
-  --khata: #b4232c;       /* the red margin rule and the brand */
-  --accent: #b97f00;      /* haldi: needs attention (dark enough to read as text) */
-  --accent-soft: #fbf0d6;
-  --success: #1e7a4c;
-  --success-soft: #e2f1e8;
-  --danger: #b4232c;
-  --danger-soft: #f9e3e4;
+  --primary-soft: #e8f1fb;
+  --navy: #173b63;        /* shell, active navigation, strong headers */
+  --navy-deep: #0f2742;
+  --on-navy: #ffffff;
+  --khata: #173b63;       /* brand mark */
+  --teal: #0d9488;        /* posted, verified, synced */
+  --teal-soft: #ccfbf1;
+  --accent: #b45309;      /* warning */
+  --accent-soft: #fef3c7;
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
   --on-danger: #ffffff;
-  --ring: #3f51b5;
-  --shadow: 0 1px 2px rgb(22 28 58 / 0.06), 0 8px 24px -12px rgb(22 28 58 / 0.18);
+  --ring: #2878d0;
+  --kbd-bg: #f1f5f9;
+  --kbd-border: #cbd5e1;
+  --kbd-text: #475569;
+  --shadow: 0 4px 12px rgb(15 23 42 / 0.08);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e1222;
-    --surface: #151a2e;
-    --surface-2: #1d2340;
-    --border: #2b3254;
-    --rule: #232a47;
-    --text: #e8eaf4;
-    --muted: #9ba2c2;
-    --primary: #c7cdfa;
-    --primary-hover: #dde1ff;
-    --on-primary: #10142a;
-    --primary-soft: #252c52;
-    --khata: #e5555c;
-    --accent: #f0b73c;
-    --accent-soft: #3a2f12;
-    --success: #5ccb92;
-    --success-soft: #16301f;
-    --danger: #f07a7f;
-    --danger-soft: #3a1b1e;
-    --on-danger: #10142a;
-    --ring: #9aa6ff;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(0 0 0 / 0.7);
+    --bg: #0b1626;
+    --surface: #10203a;
+    --surface-2: #162a47;
+    --surface-3: #132540;
+    --border: #22385a;
+    --border-strong: #2e4870;
+    --rule: #1a2e4d;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --faint: #64748b;
+    --primary: #5da2fd;
+    --primary-hover: #86b9ff;
+    --on-primary: #0b1626;
+    --primary-soft: #16335a;
+    --navy: #0f2742;
+    --navy-deep: #081628;
+    --khata: #5da2fd;
+    --teal: #44b5a8;
+    --teal-soft: #0f3a37;
+    --accent: #f5b544;
+    --accent-soft: #3a2c0f;
+    --success: #4ade80;
+    --success-soft: #12301f;
+    --danger: #f87171;
+    --danger-soft: #3b1a1d;
+    --on-danger: #0b1626;
+    --ring: #5da2fd;
+    --kbd-bg: #162a47;
+    --kbd-border: #2e4870;
+    --kbd-text: #cbd5e1;
+    --shadow: 0 4px 16px rgb(0 0 0 / 0.45);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #0e1222;
-  --surface: #151a2e;
-  --surface-2: #1d2340;
-  --border: #2b3254;
-  --rule: #232a47;
-  --text: #e8eaf4;
-  --muted: #9ba2c2;
-  --primary: #c7cdfa;
-  --primary-hover: #dde1ff;
-  --on-primary: #10142a;
-  --primary-soft: #252c52;
-  --khata: #e5555c;
-  --accent: #f0b73c;
-  --accent-soft: #3a2f12;
-  --success: #5ccb92;
-  --success-soft: #16301f;
-  --danger: #f07a7f;
-  --danger-soft: #3a1b1e;
-  --on-danger: #10142a;
-  --ring: #9aa6ff;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(0 0 0 / 0.7);
+  --bg: #0b1626;
+  --surface: #10203a;
+  --surface-2: #162a47;
+  --surface-3: #132540;
+  --border: #22385a;
+  --border-strong: #2e4870;
+  --rule: #1a2e4d;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --faint: #64748b;
+  --primary: #5da2fd;
+  --primary-hover: #86b9ff;
+  --on-primary: #0b1626;
+  --primary-soft: #16335a;
+  --navy: #0f2742;
+  --navy-deep: #081628;
+  --khata: #5da2fd;
+  --teal: #44b5a8;
+  --teal-soft: #0f3a37;
+  --accent: #f5b544;
+  --accent-soft: #3a2c0f;
+  --success: #4ade80;
+  --success-soft: #12301f;
+  --danger: #f87171;
+  --danger-soft: #3b1a1d;
+  --on-danger: #0b1626;
+  --ring: #5da2fd;
+  --kbd-bg: #162a47;
+  --kbd-border: #2e4870;
+  --kbd-text: #cbd5e1;
+  --shadow: 0 4px 16px rgb(0 0 0 / 0.45);
   color-scheme: dark;
 }
 
@@ -84,15 +116,23 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-rule: var(--rule);
   --color-text: var(--text);
   --color-muted: var(--muted);
+  --color-faint: var(--faint);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-primary-soft: var(--primary-soft);
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-on-navy: var(--on-navy);
   --color-khata: var(--khata);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
@@ -102,92 +142,117 @@
   --color-on-danger: var(--on-danger);
   --color-ring: var(--ring);
   --shadow-card: var(--shadow);
-  /* Anek: one design across Latin and every Indian script we print in. */
-  --font-sans: var(--font-anek-latin), var(--font-anek-devanagari), var(--font-anek-gujarati), var(--font-anek-bangla), var(--font-anek-tamil),
+  /* Compact corners: 4px for controls and badges, 6px for cards and dialogs. */
+  --radius-sm: 0.1875rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.5rem;
+  /* Inter for Latin; Anek carries every Indian script we print in (Inter has none). */
+  --font-sans: var(--font-inter), var(--font-anek-devanagari), var(--font-anek-gujarati), var(--font-anek-bangla), var(--font-anek-tamil),
     var(--font-anek-telugu), var(--font-anek-kannada), var(--font-anek-malayalam), var(--font-anek-gurmukhi), var(--font-anek-odia),
     ui-sans-serif, system-ui, sans-serif;
 }
 
-/* The book's cloth cover: the navigation is always ink, in both themes. Components inside read the same
-   token names, so switchers and menus there take the cover's colours without special cases. */
-.cover {
-  --cover: #161d45;
-  --surface: #1e2655;
-  --surface-2: #262f66;
-  --border: #323c78;
-  --text: #eceefa;
-  --muted: #a3a9cf;
-  --primary: #ffffff;
-  --primary-soft: rgb(255 255 255 / 0.09);
-  --primary-hover: #ffffff;
-  --on-primary: #161d45;
-  --ring: #aab4ff;
-  background: var(--cover);
-  color: var(--text);
-  color-scheme: dark;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+/* Dense by default: the whole interface is set from a 14px root on a desk screen, 15px on phones so
+   fields stay readable and do not zoom. */
+html {
+  font-size: 15px;
 }
-:root[data-theme="dark"] .cover {
-  --cover: #0a0d1b;
-  --surface: #141a33;
-  --surface-2: #1b2244;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .cover {
-    --cover: #0a0d1b;
-    --surface: #141a33;
-    --surface-2: #1b2244;
+@media (min-width: 1024px) {
+  html {
+    font-size: 14px;
   }
 }
 
-/* The ledger's red margin: a double rule between the cover and the page. */
+/* The navy shell (top bar, sign-in panel). Components inside read the same token names. */
+.cover {
+  --surface: rgb(255 255 255 / 0.08);
+  --surface-2: rgb(255 255 255 / 0.12);
+  --border: rgb(255 255 255 / 0.16);
+  --text: #ffffff;
+  --muted: #a8c8f8;
+  --primary: #ffffff;
+  --primary-soft: rgb(255 255 255 / 0.1);
+  --primary-hover: #ffffff;
+  --on-primary: #173b63;
+  --ring: #a8c8f8;
+  --kbd-bg: rgb(255 255 255 / 0.1);
+  --kbd-border: rgb(255 255 255 / 0.22);
+  --kbd-text: #d3e3ff;
+  background: var(--navy);
+  color: var(--text);
+  color-scheme: dark;
+}
+
 .margin-rule {
-  border-right: 3px double var(--khata);
+  border-right: 1px solid var(--navy-deep);
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  font-size: 0.9375rem;
-  line-height: 1.5;
+  font-size: 0.9286rem;
+  line-height: 1.45;
+  font-feature-settings: "cv05" 1;
 }
 
 h1,
 h2,
 h3 {
   text-wrap: balance;
-}
-
-/* Page titles run a little wide; the type is the ornament. */
-h1 {
-  font-variation-settings: "wdth" 112;
   letter-spacing: -0.01em;
 }
 
-/* Money and quantities: aligned digits wherever they appear. */
+/* Money, quantities and codes: aligned digits and a slashed zero wherever they appear. */
 .num,
 td,
-th {
+th,
+kbd {
   font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 1, "cv05" 1;
 }
 
-/* Ledger ruling for data tables: hairline rows and quiet, slightly condensed headings, so a whole
-   voucher fits without sideways scrolling. */
-table th {
-  font-variation-settings: "wdth" 94;
-  font-weight: 500;
-  color: var(--muted);
+/* Data tables: quiet heads on a tint, single-pixel row rules. */
+table thead tr {
+  background: var(--surface-3);
 }
-table td {
-  font-variation-settings: "wdth" 96;
+table th {
+  font-weight: 600;
+  font-size: 0.8125em;
+  color: var(--muted);
+  letter-spacing: 0.01em;
 }
 tbody tr {
   border-color: var(--rule);
 }
+tbody tr:hover {
+  background: color-mix(in oklab, var(--surface-2) 70%, transparent);
+}
+
+/* Keycaps: the function key belongs on the button it presses. */
+kbd {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--kbd-border);
+  background: var(--kbd-bg);
+  color: var(--kbd-text);
+  border-radius: 3px;
+  padding: 0 0.3em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  font-family: inherit;
+}
 
 ::selection {
-  background: color-mix(in oklab, var(--ring) 28%, transparent);
+  background: color-mix(in oklab, var(--ring) 26%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -204,7 +269,7 @@ tbody tr {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -212,7 +277,6 @@ tbody tr {
   }
 }
 
-/* The wordmark runs wide, like the page titles. */
 .wordmark {
-  font-variation-settings: "wdth" 115;
+  letter-spacing: -0.01em;
 }

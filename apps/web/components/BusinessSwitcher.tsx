@@ -8,7 +8,7 @@ import { GST_STATES, devanagari } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { Alert, Button, Field, Input, Select } from "./ui";
 
-export function BusinessSwitcher({ current, tenants }: { current: string | null; tenants: { tenantId: string; name: string; role: string }[] }) {
+export function BusinessSwitcher({ current, tenants, tone = "plain" }: { current: string | null; tenants: { tenantId: string; name: string; role: string }[]; tone?: "plain" | "shell" }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -52,12 +52,12 @@ export function BusinessSwitcher({ current, tenants }: { current: string | null;
   const name = tenants.find((x) => x.tenantId === current)?.name ?? "-";
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm hover:bg-surface-2">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={tone === "shell" ? "flex h-9 w-full items-center gap-2 rounded-md bg-white/10 px-2.5 text-left text-[0.9286rem] text-white ring-1 ring-white/15 hover:bg-white/15" : "flex w-full items-center gap-2 rounded-md border border-border px-3 py-2 text-left text-sm hover:bg-surface-2"}>
         <span className="flex-1 truncate font-medium">{name}</span>
-        <ChevronsUpDown className="size-4 text-muted" aria-hidden />
+        <ChevronsUpDown className={tone === "shell" ? "size-4 text-white/70" : "size-4 text-muted"} aria-hidden />
       </button>
       {open ? (
-        <div className="absolute inset-x-0 top-full z-40 mt-1 rounded-lg border border-border bg-surface p-1 shadow-lg">
+        <div className="absolute left-0 top-full z-40 mt-1 w-72 max-w-[90vw] rounded-lg border border-border-strong bg-surface p-1 text-text shadow-card">
           <p className="px-2 py-1 text-xs font-medium text-muted">{t("switcher.title")}</p>
           <ul>
             {tenants.map((x) => (

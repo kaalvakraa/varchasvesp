@@ -9,10 +9,10 @@ export function Button({ variant = "primary", className, ...props }: ButtonHTMLA
   return (
     <button
       className={cn(
-        "inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-[background-color,transform] active:translate-y-px",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-55",
+        "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-[0.9286rem] font-semibold whitespace-nowrap transition-colors",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
         variant === "primary" && "bg-primary text-on-primary hover:bg-primary-hover",
-        variant === "outline" && "border border-border bg-surface text-text hover:border-primary/35 hover:bg-surface-2",
+        variant === "outline" && "border border-border bg-surface text-text hover:bg-surface-3 hover:border-border-strong",
         variant === "ghost" && "text-muted hover:bg-surface-2 hover:text-text",
         variant === "danger" && "bg-danger text-on-danger hover:opacity-90",
         className,
@@ -23,7 +23,7 @@ export function Button({ variant = "primary", className, ...props }: ButtonHTMLA
 }
 
 const fieldClass =
-  "h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text shadow-[inset_0_1px_0_rgb(0_0_0/0.02)] placeholder:text-muted/70 hover:border-primary/30 focus:border-ring focus:outline-3 focus:outline-ring/20 disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger";
+  "h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[0.9286rem] text-text placeholder:text-faint hover:border-border-strong focus:border-ring focus:shadow-[inset_0_0_0_1px_var(--ring)] focus:outline-none disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
   return <input className={cn(fieldClass, className)} {...props} />;
@@ -37,26 +37,28 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   );
 }
 
+/** A form field: the label sits small and quiet above its control, per the design system. */
 export function Field({ label, hint, error, children, htmlFor }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-[0.8125rem] font-medium text-text">{label}</label>
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={htmlFor} className="text-[0.8571rem] font-medium text-muted">{label}</label>
       {children}
       {error ? <p className="text-xs text-danger">{error}</p> : hint ? <p className="text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }
 
+/** A flat work surface: white, a single-pixel border, 6px corners, no shadow. */
 export function Card({ className, children, id }: { className?: string; children: ReactNode; id?: string }) {
-  return <section id={id} className={cn("rounded-xl border border-border bg-surface p-5 shadow-[0_1px_0_rgb(22_28_58/0.03)]", className)}>{children}</section>;
+  return <section id={id} className={cn("rounded-lg border border-border bg-surface p-4", className)}>{children}</section>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">{title}</h1>
-        {subtitle ? <p className="mt-1.5 max-w-[68ch] text-[0.9375rem] text-muted">{subtitle}</p> : null}
+        <h1 className="text-[1.4286rem] leading-tight font-semibold text-text">{title}</h1>
+        {subtitle ? <p className="mt-1 max-w-[80ch] text-[0.9286rem] text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
@@ -64,5 +66,21 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
 }
 
 export function Alert({ children }: { children: ReactNode }) {
-  return <div role="alert" className="rounded-lg border border-danger/25 bg-danger-soft px-3 py-2 text-sm text-danger">{children}</div>;
+  return <div role="alert" className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-sm text-danger">{children}</div>;
+}
+
+/** A status tag: square-ish corners so compound labels keep their width. */
+export function Badge({ tone = "neutral", children, className }: { tone?: "neutral" | "success" | "warning" | "danger" | "info" | "teal"; children: ReactNode; className?: string }) {
+  return (
+    <span className={cn(
+      "inline-flex items-center gap-1 rounded-[3px] border px-1.5 py-px text-xs font-semibold whitespace-nowrap",
+      tone === "neutral" && "border-border bg-surface-2 text-muted",
+      tone === "success" && "border-success/30 bg-success-soft text-success",
+      tone === "warning" && "border-accent/30 bg-accent-soft text-accent",
+      tone === "danger" && "border-danger/30 bg-danger-soft text-danger",
+      tone === "info" && "border-primary/30 bg-primary-soft text-primary",
+      tone === "teal" && "border-teal/30 bg-teal-soft text-teal",
+      className,
+    )}>{children}</span>
+  );
 }
