@@ -89,28 +89,50 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
 
   const pieces = lines.reduce((s, l) => s + (Number(l.qty) || 0), 0);
   const value = lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0);
+  const supplier = suppliers.find((x) => x.id === supplierId);
+  // Mark-up over cost across the lines that carry an MRP, weighted by pieces.
+  const marked = lines.filter((l) => Number(l.mrp) > 0 && Number(l.rate) > 0 && Number(l.qty) > 0);
+  const avgMarkup = marked.length ? (marked.reduce((s, l) => s + Number(l.qty) * Number(l.mrp), 0) / marked.reduce((s, l) => s + Number(l.qty) * Number(l.rate), 0) - 1) * 100 : null;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
-      <Card>
-        {initial ? <p className="mb-4 text-sm text-muted">{t("purchase.receipts.fromOrder", { number: initial.orderNumber })}</p> : null}
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <form onSubmit={submit} className="flex flex-col gap-3 pb-20">
+      {initial ? <p className="text-sm text-muted">{t("purchase.receipts.fromOrder", { number: initial.orderNumber })}</p> : null}
+      <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-[1fr_1.2fr_1fr_0.9fr]">
+        <Card className="grid content-start gap-3 p-3 sm:grid-cols-2">
+          <h2 className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase sm:col-span-2">{t("inward.document")}</h2>
+          <Field label={t("common.date")} htmlFor="r-date"><Input id="r-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
+          <Field label={t("purchase.receipts.challan")} htmlFor="r-ch"><Input id="r-ch" value={challan} onChange={(e) => setChallan(e.target.value)} maxLength={40} /></Field>
+          <div className="sm:col-span-2">
+            <Field label={t("stock.warehouse")} htmlFor="r-wh">
+              <Select id="r-wh" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
+                {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              </Select>
+            </Field>
+          </div>
+        </Card>
+        <Card className="flex flex-col gap-3 bg-primary-soft/40 p-3">
+          <h2 className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase">{t("purchase.supplier")}</h2>
           <Field label={t("purchase.supplier")} htmlFor="r-sup">
             <Select id="r-sup" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} required disabled={!!initial}>
               <option value="">{t("purchase.chooseSupplier")}</option>
               {suppliers.map((s) => <option key={s.id} value={s.id}>{localName(s, locale)}</option>)}
             </Select>
           </Field>
-          <Field label={t("stock.warehouse")} htmlFor="r-wh">
-            <Select id="r-wh" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
-              {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-            </Select>
-          </Field>
-          <Field label={t("common.date")} htmlFor="r-date"><Input id="r-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
-          <Field label={t("purchase.receipts.challan")} htmlFor="r-ch"><Input id="r-ch" value={challan} onChange={(e) => setChallan(e.target.value)} maxLength={40} /></Field>
-          <Field label={t("inward.transporter")} htmlFor="r-tr"><Input id="r-tr" value={transporter} onChange={(e) => setTransporter(e.target.value)} maxLength={80} /></Field>
+          {supplier ? (
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[0.8571rem]">
+              <dt className="text-muted">GSTIN</dt><dd className="num font-semibold">{supplier.gstin ?? "-"}</dd>
+              <dt className="text-muted">{t("inward.state")}</dt><dd className="font-semibold">{supplier.stateCode ?? "-"}</dd>
+            </dl>
+          ) : null}
+        </Card>
+        <Card className="grid content-start gap-3 p-3 sm:grid-cols-2">
+          <h2 className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase sm:col-span-2">{t("inward.transport")}</h2>
+          <div className="sm:col-span-2"><Field label={t("inward.transporter")} htmlFor="r-tr"><Input id="r-tr" value={transporter} onChange={(e) => setTransporter(e.target.value)} maxLength={80} /></Field></div>
           <Field label={t("inward.lrNumber")} htmlFor="r-lr"><Input id="r-lr" value={lrNumber} onChange={(e) => setLrNumber(e.target.value)} maxLength={30} /></Field>
           <Field label={t("inward.lrDate")} htmlFor="r-lrd"><Input id="r-lrd" type="date" value={lrDate} onChange={(e) => setLrDate(e.target.value)} /></Field>
+        </Card>
+        <Card className="flex flex-col gap-3 p-3">
+          <h2 className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase">{t("inward.mrp")}</h2>
           <div className="grid grid-cols-2 gap-2">
             <Field label={t("inward.markup")} htmlFor="r-mu" hint={t("inward.markupHint")}>
               <Input id="r-mu" value={markup} onChange={(e) => applyMarkup(e.target.value.replace(/[^\d.]/g, ""), rounding)} inputMode="decimal" className="num" placeholder="100" />
@@ -121,10 +143,14 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
               </Select>
             </Field>
           </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_300px]">
+      <div className="grid items-start gap-3 xl:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-3 xl:sticky xl:top-[4.5rem] xl:order-first">
+          <LastPurchases item={items.find((x) => x.id === focus)} />
+          <SizeCurve lines={lines} items={items} />
+        </div>
         <Card>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-sm">
@@ -182,14 +208,19 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
               <StyleGridPicker kind="purchase" onAdd={(add) => setLines((ls) => [...ls.filter((x) => x.itemId), ...add.map((a) => withMrp(blank(a)))])} />
             </div>
           ) : null}
-          <p className="mt-3 text-right text-sm text-muted">{t("inward.totals", { pieces: pieces.toLocaleString("en-IN"), value: rupees(value.toFixed(2)) })}</p>
         </Card>
-        <LastPurchases item={items.find((x) => x.id === focus)} />
-      </div>
+              </div>
       {error ? <Alert>{error}</Alert> : null}
-      <div className="flex gap-3">
-        <Button type="submit" disabled={busy || !supplierId}>{t("purchase.receipts.new")}</Button>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border-strong bg-surface/95 px-4 py-2.5 backdrop-blur lg:left-[236px]">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2">
+          <span className="text-[0.8571rem] text-muted">{t("inward.totalQty")}<b className="num ml-1.5 text-[1.05rem] text-text">{pieces.toLocaleString("en-IN")}</b></span>
+          <span className="text-[0.8571rem] text-muted">{t("inward.atCost")}<b className="num ml-1.5 text-[1.05rem] text-text">{rupees(value.toFixed(2))}</b></span>
+          {avgMarkup !== null ? <span className="text-[0.8571rem] text-muted">{t("inward.avgMarkup")}<b className="num ml-1.5 text-[1.05rem] text-text">{Math.round(avgMarkup)}%</b></span> : null}
+          <div className="ml-auto flex gap-2">
+            <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
+            <Button type="submit" disabled={busy || !supplierId} className="bg-navy hover:bg-navy-deep">{t("purchase.receipts.new")}</Button>
+          </div>
+        </div>
       </div>
     </form>
   );
@@ -241,6 +272,32 @@ function LastPurchases({ item }: { item: ItemOption | undefined }) {
           ) : <p className="text-sm text-muted">{t("neverBought")}</p>}
         </>
       )}
+    </Card>
+  );
+}
+
+/** Pieces on this challan by size, so a short size run shows before it is saved. */
+function SizeCurve({ lines, items }: { lines: Line[]; items: ItemOption[] }) {
+  const t = useTranslations("inward");
+  const bySize = new Map<string, number>();
+  for (const l of lines) {
+    const size = items.find((x) => x.id === l.itemId)?.size;
+    if (size && Number(l.qty) > 0) bySize.set(size, (bySize.get(size) ?? 0) + Number(l.qty));
+  }
+  if (!bySize.size) return null;
+  const max = Math.max(...bySize.values());
+  return (
+    <Card className="p-3">
+      <h2 className="mb-2 text-[0.8571rem] font-semibold tracking-wide text-muted uppercase">{t("sizeCurve")}</h2>
+      <div className="flex items-end gap-1.5">
+        {[...bySize.entries()].map(([size, n]) => (
+          <div key={size} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+            <span className="num text-[0.8571rem] font-semibold">{n}</span>
+            <span className="w-full rounded-t-[3px] bg-primary" style={{ height: `${Math.max(6, (n / max) * 56)}px` }} />
+            <span className="truncate text-[0.7857rem] text-muted">{size}</span>
+          </div>
+        ))}
+      </div>
     </Card>
   );
 }

@@ -1663,7 +1663,14 @@
     "inStock": "ষ্টকত",
     "date": "তাৰিখ",
     "neverBought": "আগতে কিনা হোৱা নাই।",
-    "printLabels": "এই সামগ্ৰীবোৰৰ লেবেল ছপাওক"
+    "printLabels": "এই সামগ্ৰীবোৰৰ লেবেল ছপাওক",
+    "document": "চালান",
+    "state": "ৰাজ্য",
+    "transport": "পৰিবহন",
+    "sizeCurve": "আকাৰ অনুসৰি সংখ্যা",
+    "totalQty": "সংখ্যা",
+    "atCost": "খৰচত",
+    "avgMarkup": "মাৰ্ক-আপ"
   },
   "counts": {
     "title": "ষ্টক গণনা",

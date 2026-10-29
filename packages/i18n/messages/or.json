@@ -1663,7 +1663,14 @@
     "inStock": "ଷ୍ଟକରେ",
     "date": "ତାରିଖ",
     "neverBought": "ପୂର୍ବରୁ କିଣାଯାଇନି।",
-    "printLabels": "ଏହି ଖଣ୍ଡଗୁଡିକର ଲେବେଲ ଛାପନ୍ତୁ"
+    "printLabels": "ଏହି ଖଣ୍ଡଗୁଡିକର ଲେବେଲ ଛାପନ୍ତୁ",
+    "document": "ଚାଲାଣ",
+    "state": "ରାଜ୍ୟ",
+    "transport": "ପରିବହନ",
+    "sizeCurve": "ସାଇଜ ଅନୁଯାୟୀ ଖଣ୍ଡ",
+    "totalQty": "ଖଣ୍ଡ",
+    "atCost": "ଖର୍ଚ୍ଚରେ",
+    "avgMarkup": "ମାର୍କ-ଅପ"
   },
   "counts": {
     "title": "ଷ୍ଟକ ଗଣନା",

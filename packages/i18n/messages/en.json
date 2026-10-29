@@ -1663,7 +1663,14 @@
     "inStock": "In stock",
     "date": "Date",
     "neverBought": "Not bought before.",
-    "printLabels": "Print labels for these pieces"
+    "printLabels": "Print labels for these pieces",
+    "document": "Challan",
+    "state": "State",
+    "transport": "Transport",
+    "sizeCurve": "Pieces by size",
+    "totalQty": "Pieces",
+    "atCost": "At cost",
+    "avgMarkup": "Mark-up"
   },
   "counts": {
     "title": "Stock counts",

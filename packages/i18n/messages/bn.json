@@ -1663,7 +1663,14 @@
     "inStock": "স্টকে",
     "date": "তারিখ",
     "neverBought": "আগে কেনা হয়নি।",
-    "printLabels": "এই পিসগুলোর লেবেল ছাপুন"
+    "printLabels": "এই পিসগুলোর লেবেল ছাপুন",
+    "document": "চালান",
+    "state": "রাজ্য",
+    "transport": "পরিবহন",
+    "sizeCurve": "সাইজ অনুযায়ী পিস",
+    "totalQty": "পিস",
+    "atCost": "খরচে",
+    "avgMarkup": "মার্ক-আপ"
   },
   "counts": {
     "title": "স্টক গণনা",

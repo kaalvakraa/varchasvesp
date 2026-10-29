@@ -1663,7 +1663,14 @@
     "inStock": "स्टॉक में",
     "date": "तारीख",
     "neverBought": "पहले नहीं खरीदा।",
-    "printLabels": "इन पीस के लेबल छापें"
+    "printLabels": "इन पीस के लेबल छापें",
+    "document": "चालान",
+    "state": "राज्य",
+    "transport": "ढुलाई",
+    "sizeCurve": "साइज़ के हिसाब से पीस",
+    "totalQty": "पीस",
+    "atCost": "लागत पर",
+    "avgMarkup": "मार्क-अप"
   },
   "counts": {
     "title": "स्टॉक गिनती",

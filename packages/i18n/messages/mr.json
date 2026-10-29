@@ -1663,7 +1663,14 @@
     "inStock": "स्टॉकमध्ये",
     "date": "तारीख",
     "neverBought": "आधी खरेदी केले नाही.",
-    "printLabels": "या नगांचे लेबल छापा"
+    "printLabels": "या नगांचे लेबल छापा",
+    "document": "चलन",
+    "state": "राज्य",
+    "transport": "वाहतूक",
+    "sizeCurve": "साइजनुसार नग",
+    "totalQty": "नग",
+    "atCost": "खर्चाने",
+    "avgMarkup": "मार्क-अप"
   },
   "counts": {
     "title": "स्टॉक मोजणी",

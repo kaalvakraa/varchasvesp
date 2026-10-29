@@ -1663,7 +1663,14 @@
     "inStock": "ਸਟਾਕ ਵਿੱਚ",
     "date": "ਤਾਰੀਖ",
     "neverBought": "ਪਹਿਲਾਂ ਨਹੀਂ ਖਰੀਦਿਆ।",
-    "printLabels": "ਇਨ੍ਹਾਂ ਪੀਸਾਂ ਦੇ ਲੇਬਲ ਛਾਪੋ"
+    "printLabels": "ਇਨ੍ਹਾਂ ਪੀਸਾਂ ਦੇ ਲੇਬਲ ਛਾਪੋ",
+    "document": "ਚਲਾਨ",
+    "state": "ਰਾਜ",
+    "transport": "ਢੋਆ-ਢੁਆਈ",
+    "sizeCurve": "ਸਾਈਜ਼ ਮੁਤਾਬਕ ਪੀਸ",
+    "totalQty": "ਪੀਸ",
+    "atCost": "ਲਾਗਤ ਤੇ",
+    "avgMarkup": "ਮਾਰਕ-ਅੱਪ"
   },
   "counts": {
     "title": "ਸਟਾਕ ਗਿਣਤੀ",

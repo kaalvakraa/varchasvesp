@@ -1663,7 +1663,14 @@
     "inStock": "સ્ટૉકમાં",
     "date": "તારીખ",
     "neverBought": "પહેલાં ખરીદ્યું નથી.",
-    "printLabels": "આ નંગના લેબલ છાપો"
+    "printLabels": "આ નંગના લેબલ છાપો",
+    "document": "ચલણ",
+    "state": "રાજ્ય",
+    "transport": "પરિવહન",
+    "sizeCurve": "સાઇઝ મુજબ નંગ",
+    "totalQty": "નંગ",
+    "atCost": "ખર્ચે",
+    "avgMarkup": "માર્ક-અપ"
   },
   "counts": {
     "title": "સ્ટૉક ગણતરી",
