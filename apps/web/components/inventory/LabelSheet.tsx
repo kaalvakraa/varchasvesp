@@ -56,7 +56,10 @@ export function Label({ item, job }: { item: LabelItem; job: Pick<LabelJob, "tem
       {item.barcode ? <Bars code={item.barcode} height={barH} /> : <div className="font-mono" style={{ fontSize: "2.4mm" }}>{item.sku ?? ""}</div>}
       <div style={{ lineHeight: 1.1 }}>
         {f.mrp && item.mrp ? <div className="flex items-baseline justify-between"><span style={{ fontSize: tag ? "2.6mm" : "2mm" }}>MRP (incl. of all taxes)</span><b style={{ fontSize: tag ? "4.2mm" : "3mm" }}>{money(item.mrp)}</b></div> : null}
-        {f.price && (!item.mrp || Number(item.price) !== Number(item.mrp)) ? <div className="text-right font-bold" style={{ fontSize: tag ? "4mm" : "2.8mm" }}>{money(item.price)}</div> : null}
+        {/* The shop's own lower price, named so it is not mistaken for a second MRP. */}
+        {f.price && (!item.mrp || Number(item.price) !== Number(item.mrp)) ? (
+          <div className="flex items-baseline justify-between"><span style={{ fontSize: tag ? "2.6mm" : "2mm" }}>{item.mrp ? "Our price" : "Price"}</span><b style={{ fontSize: tag ? "4mm" : "2.8mm" }}>{money(item.price)}</b></div>
+        ) : null}
         {f.extra && job.extraText ? <div className="truncate" style={{ fontSize: "1.9mm" }}>{job.extraText}</div> : null}
       </div>
     </div>

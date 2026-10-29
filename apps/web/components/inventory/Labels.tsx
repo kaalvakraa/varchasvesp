@@ -20,7 +20,7 @@ export function Labels({ items, styles, business, initial }: {
   const [q, setQ] = useState("");
   const [style, setStyle] = useState("");
   const [template, setTemplate] = useState<TemplateKey>("roll38x25x2");
-  const [fields, setFields] = useState<LabelFields>({ business: true, name: true, design: true, colourSize: true, mrp: true, price: true, extra: false });
+  const [fields, setFields] = useState<LabelFields>({ business: true, name: true, design: true, colourSize: true, mrp: true, price: false, extra: false });
   const [extraText, setExtraText] = useState("");
   useEffect(() => {
     try {
