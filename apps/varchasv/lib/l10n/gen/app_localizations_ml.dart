@@ -645,6 +645,9 @@ class AppLocalizationsMl extends AppLocalizations {
   String get navStockAgeing => 'സ്റ്റോക്ക് പഴക്കം';
 
   @override
+  String get navLabels => 'ബാർകോഡ് ലേബലുകൾ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'നമസ്കാരം, $name';
   }
@@ -4074,6 +4077,119 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get catalogueErrorsSendFailed =>
       'WhatsApp സന്ദേശം സ്വീകരിച്ചില്ല. പിന്നീട് ശ്രമിക്കുക.';
+
+  @override
+  String get labelsTitle => 'ബാർകോഡ്, വില ലേബലുകൾ';
+
+  @override
+  String get labelsSubtitle =>
+      'ലേബൽ റോൾ, A4 ഷീറ്റ്, ഹാംഗ് ടാഗ് എന്നിവയിൽ ബാർകോഡ്, MRP, സൈസ് സഹിതം അച്ചടിക്കുക.';
+
+  @override
+  String get labelsSearch =>
+      'ബാർകോഡ് സ്കാൻ ചെയ്യുക അല്ലെങ്കിൽ പേര് ടൈപ്പ് ചെയ്യുക';
+
+  @override
+  String get labelsWholeDesign => 'മുഴുവൻ ഡിസൈൻ';
+
+  @override
+  String get labelsAddOneEach => 'ഓരോ സൈസിനും ഒന്ന്';
+
+  @override
+  String get labelsAddStock => 'സ്റ്റോക്കിലെ ഓരോ പീസിനും ഒന്ന്';
+
+  @override
+  String get labelsItem => 'ഇനം';
+
+  @override
+  String get labelsBarcode => 'ബാർകോഡ്';
+
+  @override
+  String get labelsMrp => 'MRP';
+
+  @override
+  String get labelsPrice => 'വില';
+
+  @override
+  String get labelsLabels => 'ലേബലുകൾ';
+
+  @override
+  String get labelsNoBarcode => 'ഇല്ല';
+
+  @override
+  String get labelsRemove => 'നീക്കുക';
+
+  @override
+  String get labelsEmpty =>
+      'ലേബലുകൾ ചേർക്കാൻ ഇനങ്ങൾ സ്കാൻ ചെയ്യുക അല്ലെങ്കിൽ തിരയുക, അല്ലെങ്കിൽ ഡിസൈൻ തിരഞ്ഞെടുക്കുക.';
+
+  @override
+  String get labelsStock => 'ലേബൽ തരം';
+
+  @override
+  String get labelsTemplatesRoll50x25 => 'റോൾ, 50 x 25 mm, ഒരു നിര';
+
+  @override
+  String get labelsTemplatesRoll38x25x2 => 'റോൾ, 38 x 25 mm, രണ്ട് നിര';
+
+  @override
+  String get labelsTemplatesA4x65 => 'A4 ഷീറ്റ്, 65 ലേബലുകൾ (38.1 x 21.2 mm)';
+
+  @override
+  String get labelsTemplatesTag50x75 => 'ഹാംഗ് ടാഗ്, 50 x 75 mm';
+
+  @override
+  String get labelsFieldsBusiness => 'ബിസിനസ് പേര്';
+
+  @override
+  String get labelsFieldsName => 'ഇനത്തിന്റെ പേര്';
+
+  @override
+  String get labelsFieldsDesign => 'ഡിസൈൻ നമ്പർ';
+
+  @override
+  String get labelsFieldsColourSize => 'നിറവും സൈസും';
+
+  @override
+  String get labelsFieldsMrp => 'MRP';
+
+  @override
+  String get labelsFieldsPrice => 'വിൽപ്പന വില';
+
+  @override
+  String get labelsFieldsExtra => 'അധിക വരി';
+
+  @override
+  String get labelsExtraText => 'അധിക വരിയുടെ വാചകം';
+
+  @override
+  String get labelsExtraHint =>
+      'ഉദാ. നിർമ്മാണ മാസം അല്ലെങ്കിൽ നിർമ്മാതാവിന്റെ വിലാസം.';
+
+  @override
+  String get labelsPreview => 'യഥാർത്ഥ വലുപ്പത്തിൽ പ്രിവ്യൂ';
+
+  @override
+  String get labelsPreviewEmpty => 'ലേബൽ കാണാൻ ഒരു ഇനം ചേർക്കുക.';
+
+  @override
+  String labelsPrint(String n) {
+    return '$n ലേബലുകൾ അച്ചടിക്കുക';
+  }
+
+  @override
+  String get labelsPrintHint =>
+      'പ്രിന്റ് വിൻഡോ ലേബൽ വലുപ്പത്തിൽ തുറക്കും; ലേബൽ പ്രിന്റർ തിരഞ്ഞെടുത്ത് മാർജിൻ ഇല്ല എന്ന് വയ്ക്കുക.';
+
+  @override
+  String get labelsNothingToPrint =>
+      'അച്ചടിക്കാൻ ഒന്നുമില്ല. ഇൻവെന്ററിയിൽ ലേബലുകൾ തിരഞ്ഞെടുത്ത് പ്രിന്റ് അമർത്തുക.';
+
+  @override
+  String get labelsForBill => 'ഈ ചരക്കിന് ലേബലുകൾ അച്ചടിക്കുക';
+
+  @override
+  String get labelsPrintLabels => 'ലേബലുകൾ അച്ചടിക്കുക';
 
   @override
   String get stockTitle => 'സ്റ്റോക്ക് സംഗ്രഹം';

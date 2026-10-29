@@ -245,6 +245,7 @@
   "navSalesRegister": "Sales register",
   "navColourSize": "Colour-size report",
   "navStockAgeing": "Stock ageing",
+  "navLabels": "Barcode labels",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -1888,6 +1889,48 @@
   "catalogueErrorsShareLinkStale": "That link is no longer live. Make a new link first.",
   "catalogueErrorsInvalidPhone": "Enter a 10-digit Indian mobile number.",
   "catalogueErrorsSendFailed": "WhatsApp did not accept the message. Try again later.",
+  "labelsTitle": "Barcode and price labels",
+  "labelsSubtitle": "Print tags with the barcode, MRP and size on label rolls, A4 sheets or hang tags.",
+  "labelsSearch": "Scan a barcode or type a name",
+  "labelsWholeDesign": "A whole design",
+  "labelsAddOneEach": "One of each size",
+  "labelsAddStock": "One per piece in stock",
+  "labelsItem": "Item",
+  "labelsBarcode": "Barcode",
+  "labelsMrp": "MRP",
+  "labelsPrice": "Price",
+  "labelsLabels": "Labels",
+  "labelsNoBarcode": "none",
+  "labelsRemove": "Remove",
+  "labelsEmpty": "Scan or search items, or pick a design, to add labels.",
+  "labelsStock": "Label stock",
+  "labelsTemplatesRoll50x25": "Roll, 50 x 25 mm, one across",
+  "labelsTemplatesRoll38x25x2": "Roll, 38 x 25 mm, two across",
+  "labelsTemplatesA4x65": "A4 sheet, 65 labels (38.1 x 21.2 mm)",
+  "labelsTemplatesTag50x75": "Hang tag, 50 x 75 mm",
+  "labelsFieldsBusiness": "Business name",
+  "labelsFieldsName": "Item name",
+  "labelsFieldsDesign": "Design no.",
+  "labelsFieldsColourSize": "Colour and size",
+  "labelsFieldsMrp": "MRP",
+  "labelsFieldsPrice": "Selling price",
+  "labelsFieldsExtra": "Extra line",
+  "labelsExtraText": "Extra line text",
+  "labelsExtraHint": "For example the month of manufacture or the maker's address.",
+  "labelsPreview": "Preview at actual size",
+  "labelsPreviewEmpty": "Add an item to see a label.",
+  "labelsPrint": "Print {n} labels",
+  "@labelsPrint": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "labelsPrintHint": "The print window opens at the label size; choose the label printer and set margins to none.",
+  "labelsNothingToPrint": "Nothing to print. Choose the labels in Inventory, then press Print.",
+  "labelsForBill": "Print labels for these goods",
+  "labelsPrintLabels": "Print labels",
   "stockTitle": "Stock summary",
   "stockSubtitle": "Quantity and value of every item. Valued by {method}.",
   "@stockSubtitle": {

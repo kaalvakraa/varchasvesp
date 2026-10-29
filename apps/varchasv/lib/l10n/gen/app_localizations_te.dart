@@ -644,6 +644,9 @@ class AppLocalizationsTe extends AppLocalizations {
   String get navStockAgeing => 'స్టాక్ వయసు';
 
   @override
+  String get navLabels => 'బార్‌కోడ్ లేబుల్స్';
+
+  @override
   String dashboardGreeting(String name) {
     return 'నమస్తే, $name';
   }
@@ -4049,6 +4052,117 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get catalogueErrorsSendFailed =>
       'WhatsApp సందేశాన్ని అంగీకరించలేదు. తర్వాత ప్రయత్నించండి.';
+
+  @override
+  String get labelsTitle => 'బార్‌కోడ్, ధర లేబుల్స్';
+
+  @override
+  String get labelsSubtitle =>
+      'లేబుల్ రోల్, A4 షీట్ లేదా హ్యాంగ్ ట్యాగ్‌పై బార్‌కోడ్, MRP, సైజుతో ముద్రించండి.';
+
+  @override
+  String get labelsSearch => 'బార్‌కోడ్ స్కాన్ చేయండి లేదా పేరు టైప్ చేయండి';
+
+  @override
+  String get labelsWholeDesign => 'మొత్తం డిజైన్';
+
+  @override
+  String get labelsAddOneEach => 'ప్రతి సైజుకు ఒకటి';
+
+  @override
+  String get labelsAddStock => 'స్టాక్‌లో ప్రతి ముక్కకు ఒకటి';
+
+  @override
+  String get labelsItem => 'వస్తువు';
+
+  @override
+  String get labelsBarcode => 'బార్‌కోడ్';
+
+  @override
+  String get labelsMrp => 'MRP';
+
+  @override
+  String get labelsPrice => 'ధర';
+
+  @override
+  String get labelsLabels => 'లేబుల్స్';
+
+  @override
+  String get labelsNoBarcode => 'లేదు';
+
+  @override
+  String get labelsRemove => 'తొలగించండి';
+
+  @override
+  String get labelsEmpty =>
+      'లేబుల్స్ జోడించడానికి వస్తువులను స్కాన్ చేయండి లేదా వెతకండి, లేదా డిజైన్ ఎంచుకోండి.';
+
+  @override
+  String get labelsStock => 'లేబుల్ రకం';
+
+  @override
+  String get labelsTemplatesRoll50x25 => 'రోల్, 50 x 25 mm, ఒక వరుస';
+
+  @override
+  String get labelsTemplatesRoll38x25x2 => 'రోల్, 38 x 25 mm, రెండు వరుసలు';
+
+  @override
+  String get labelsTemplatesA4x65 => 'A4 షీట్, 65 లేబుల్స్ (38.1 x 21.2 mm)';
+
+  @override
+  String get labelsTemplatesTag50x75 => 'హ్యాంగ్ ట్యాగ్, 50 x 75 mm';
+
+  @override
+  String get labelsFieldsBusiness => 'వ్యాపారం పేరు';
+
+  @override
+  String get labelsFieldsName => 'వస్తువు పేరు';
+
+  @override
+  String get labelsFieldsDesign => 'డిజైన్ నం.';
+
+  @override
+  String get labelsFieldsColourSize => 'రంగు, సైజు';
+
+  @override
+  String get labelsFieldsMrp => 'MRP';
+
+  @override
+  String get labelsFieldsPrice => 'అమ్మకం ధర';
+
+  @override
+  String get labelsFieldsExtra => 'అదనపు లైన్';
+
+  @override
+  String get labelsExtraText => 'అదనపు లైన్ పాఠ్యం';
+
+  @override
+  String get labelsExtraHint => 'ఉదా. తయారీ నెల లేదా తయారీదారు చిరునామా.';
+
+  @override
+  String get labelsPreview => 'అసలు పరిమాణంలో ప్రివ్యూ';
+
+  @override
+  String get labelsPreviewEmpty => 'లేబుల్ చూడటానికి వస్తువు జోడించండి.';
+
+  @override
+  String labelsPrint(String n) {
+    return '$n లేబుల్స్ ముద్రించండి';
+  }
+
+  @override
+  String get labelsPrintHint =>
+      'ప్రింట్ విండో లేబుల్ పరిమాణంలో తెరుచుకుంటుంది; లేబుల్ ప్రింటర్ ఎంచుకుని మార్జిన్లు ఏదీ లేదుగా ఉంచండి.';
+
+  @override
+  String get labelsNothingToPrint =>
+      'ముద్రించడానికి ఏమీ లేదు. ఇన్వెంటరీలో లేబుల్స్ ఎంచుకుని ప్రింట్ నొక్కండి.';
+
+  @override
+  String get labelsForBill => 'ఈ సరుకుకు లేబుల్స్ ముద్రించండి';
+
+  @override
+  String get labelsPrintLabels => 'లేబుల్స్ ముద్రించండి';
 
   @override
   String get stockTitle => 'స్టాక్ సారాంశం';

@@ -644,6 +644,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navStockAgeing => 'Stock ageing';
 
   @override
+  String get navLabels => 'Barcode labels';
+
+  @override
   String dashboardGreeting(String name) {
     return 'Namaste, $name';
   }
@@ -4057,6 +4060,118 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get catalogueErrorsSendFailed =>
       'WhatsApp did not accept the message. Try again later.';
+
+  @override
+  String get labelsTitle => 'Barcode and price labels';
+
+  @override
+  String get labelsSubtitle =>
+      'Print tags with the barcode, MRP and size on label rolls, A4 sheets or hang tags.';
+
+  @override
+  String get labelsSearch => 'Scan a barcode or type a name';
+
+  @override
+  String get labelsWholeDesign => 'A whole design';
+
+  @override
+  String get labelsAddOneEach => 'One of each size';
+
+  @override
+  String get labelsAddStock => 'One per piece in stock';
+
+  @override
+  String get labelsItem => 'Item';
+
+  @override
+  String get labelsBarcode => 'Barcode';
+
+  @override
+  String get labelsMrp => 'MRP';
+
+  @override
+  String get labelsPrice => 'Price';
+
+  @override
+  String get labelsLabels => 'Labels';
+
+  @override
+  String get labelsNoBarcode => 'none';
+
+  @override
+  String get labelsRemove => 'Remove';
+
+  @override
+  String get labelsEmpty =>
+      'Scan or search items, or pick a design, to add labels.';
+
+  @override
+  String get labelsStock => 'Label stock';
+
+  @override
+  String get labelsTemplatesRoll50x25 => 'Roll, 50 x 25 mm, one across';
+
+  @override
+  String get labelsTemplatesRoll38x25x2 => 'Roll, 38 x 25 mm, two across';
+
+  @override
+  String get labelsTemplatesA4x65 => 'A4 sheet, 65 labels (38.1 x 21.2 mm)';
+
+  @override
+  String get labelsTemplatesTag50x75 => 'Hang tag, 50 x 75 mm';
+
+  @override
+  String get labelsFieldsBusiness => 'Business name';
+
+  @override
+  String get labelsFieldsName => 'Item name';
+
+  @override
+  String get labelsFieldsDesign => 'Design no.';
+
+  @override
+  String get labelsFieldsColourSize => 'Colour and size';
+
+  @override
+  String get labelsFieldsMrp => 'MRP';
+
+  @override
+  String get labelsFieldsPrice => 'Selling price';
+
+  @override
+  String get labelsFieldsExtra => 'Extra line';
+
+  @override
+  String get labelsExtraText => 'Extra line text';
+
+  @override
+  String get labelsExtraHint =>
+      'For example the month of manufacture or the maker\'s address.';
+
+  @override
+  String get labelsPreview => 'Preview at actual size';
+
+  @override
+  String get labelsPreviewEmpty => 'Add an item to see a label.';
+
+  @override
+  String labelsPrint(String n) {
+    return 'Print $n labels';
+  }
+
+  @override
+  String get labelsPrintHint =>
+      'The print window opens at the label size; choose the label printer and set margins to none.';
+
+  @override
+  String get labelsNothingToPrint =>
+      'Nothing to print. Choose the labels in Inventory, then press Print.';
+
+  @override
+  String get labelsForBill => 'Print labels for these goods';
+
+  @override
+  String get labelsPrintLabels => 'Print labels';
 
   @override
   String get stockTitle => 'Stock summary';

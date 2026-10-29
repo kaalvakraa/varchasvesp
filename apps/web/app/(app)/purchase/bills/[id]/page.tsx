@@ -17,7 +17,10 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
   return (
     <DocDetail doc={bill} kind="bills" back="/purchase/bills" extraColumns={["returnedQty"]}
       subtitle={`${t("purchase.bills.invoiceNo")} ${bill.supplierInvoiceNo}${bill.reverseCharge ? " · RCM" : ""}`}>
-      {bill.voucherId ? <p className="mt-3 text-sm"><Link href={`/accounts/vouchers/${bill.voucherId}`} className="text-primary hover:underline">{t("nav.vouchers")} →</Link></p> : null}
+      <p className="mt-3 flex flex-wrap gap-4 text-sm">
+        {bill.voucherId ? <Link href={`/accounts/vouchers/${bill.voucherId}`} className="text-primary hover:underline">{t("nav.vouchers")} →</Link> : null}
+        {posted ? <Link href={`/inventory/labels?bill=${bill.id}`} className="text-primary hover:underline">{t("labels.forBill")} →</Link> : null}
+      </p>
       {posted && returnable.length && me.permissions.includes("purchase.create") ? (
         <ReturnForm billId={bill.id} lines={returnable.map((l) => ({ id: l.id, itemName: l.itemName, itemNameHi: l.itemNameHi, max: dec(l.qty).minus(l.returnedQty ?? "0").toString() }))} />
       ) : null}

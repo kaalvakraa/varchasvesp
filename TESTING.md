@@ -125,6 +125,7 @@ follows the real rules and says on screen that it is simulated.
 | *Reports → Stock ageing* | Garments by how long they have been in stock (oldest sold first) and dead stock with no sale for 90 days; tick to include fabric and trims. |
 | *Reports → Sales register* for last month | Every invoice, counter bill and return with pieces, discount, GST and the cash, UPI, card and on-account split, totalled. |
 | *Reports → Profit & loss*, Compare to last year | A column for the same period last year and the change. |
+| *Inventory → Barcode labels*, or Print labels on a style or a purchase bill | Pick the label stock and fields; the preview is actual size; Print opens the sheets at label size with a scannable EAN-13. |
 | *Business insights*: press Last financial year, then This financial year | Sales, margin, pieces and bills change with arrows against the year before; best designs, salesmen and customers rank; sales ageing shows how old the pieces were when they sold. |
 | *Sales → Consignment*: open Phoenix Mall Department Store | Sent, taken back, sold and with them per item; the May kurtas show red with a bill-by date six months after they went out. |
 | Enter a count lower than "With them" and bill the shortage | An invoice for the short pieces at the agreed rate, from the stock at their store. Taking back more than they hold is refused. |

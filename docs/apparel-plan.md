@@ -56,6 +56,11 @@ What to take from the G-Retail screens:
   Purchase, Goods return, Debit note, GST JV; Stock outward, Packing slip, Stock inward, Stock
   distribution, Godown challan, Branch transfer; Alteration issue and receipt, Delivery memo, Job issue,
   Unfinished job issue and receipt, Job receipt). A filter box searches the tiles.
+- **"My Menu", each user's favourites.** A grid of large square tiles (about six a row), each with its
+  name at the top left and a big, colourful illustrated icon at the bottom right; the user picks any
+  mix of masters, transactions and reports (sales, purchase, barcode print, inward challan, outstanding
+  payable, customer history, footfall, min-max stock, sales analysis, ledger, item master with its
+  shortcut key, and so on) and it opens as the home screen.
 - **A home rail of things waiting:** today's summary, pending vouchers (credit notes not yet used,
   inward challans not yet billed, alterations pending, branch stock not yet received), outstanding
   payable and receivable, reminders (birthdays and anniversaries, last backup, SMS balance).
@@ -188,6 +193,8 @@ item links to the exact record).
       reason (kept on the bill), function keys F2 to F10 and Ctrl+Enter with a key bar, the scanned design's
       photo and stock by colour and size beside the bill (a click adds that piece), and the customer's
       visits, spend net of returns, last visit and usual buys when their mobile is entered.
+      Barcode and price labels (EAN-13 drawn in the browser) on a 50x25 roll, a 2-across 38x25 roll, A4
+      sheets of 65 or 50x75 hang tags, from a search, a whole design or a purchase bill, with chosen fields.
       Still to do: hold and resume bills (several open at once), salesman per bill or per line,
       rate and discount lock by role with override reason, Enter-to-finish keyboard flow with the
       function-key bar, footfall count per store and hour, appointments and tokens (fitting, trial,
@@ -453,7 +460,8 @@ item links to the exact record).
       (requirements configurable; obligations confirmed with specialists).
 
 ## Phase U: interface redesign
-- [ ] U1 Transaction launcher and home rail (UI direction above), keyboard map and command search.
+- [ ] U1 Transaction launcher, "My Menu" favourites grid per user, and home rail (UI direction above),
+      keyboard map and command search.
 - [ ] U2 Document screens rebuilt to the single-screen pattern (sales bill, inward challan, purchase,
       challans, job work) with context panels.
 - [ ] U3 Report shell: filter row, totals footer, export and email, compare to last year, chart switch,

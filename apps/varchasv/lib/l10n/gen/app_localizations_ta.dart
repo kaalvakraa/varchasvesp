@@ -647,6 +647,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get navStockAgeing => 'இருப்பு வயது';
 
   @override
+  String get navLabels => 'பார்கோடு லேபிள்கள்';
+
+  @override
   String dashboardGreeting(String name) {
     return 'வணக்கம், $name';
   }
@@ -4093,6 +4096,118 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get catalogueErrorsSendFailed =>
       'WhatsApp செய்தியை ஏற்கவில்லை. பின்னர் முயலுங்கள்.';
+
+  @override
+  String get labelsTitle => 'பார்கோடு, விலை லேபிள்கள்';
+
+  @override
+  String get labelsSubtitle =>
+      'லேபிள் ரோல், A4 தாள் அல்லது தொங்கு டேக்கில் பார்கோடு, MRP, அளவுடன் அச்சிடுங்கள்.';
+
+  @override
+  String get labelsSearch => 'பார்கோடை ஸ்கேன் செய்யவும் அல்லது பெயரை இடவும்';
+
+  @override
+  String get labelsWholeDesign => 'முழு டிசைன்';
+
+  @override
+  String get labelsAddOneEach => 'ஒவ்வொரு அளவிலும் ஒன்று';
+
+  @override
+  String get labelsAddStock => 'இருப்பில் ஒவ்வொரு துண்டுக்கும் ஒன்று';
+
+  @override
+  String get labelsItem => 'பொருள்';
+
+  @override
+  String get labelsBarcode => 'பார்கோடு';
+
+  @override
+  String get labelsMrp => 'MRP';
+
+  @override
+  String get labelsPrice => 'விலை';
+
+  @override
+  String get labelsLabels => 'லேபிள்கள்';
+
+  @override
+  String get labelsNoBarcode => 'இல்லை';
+
+  @override
+  String get labelsRemove => 'நீக்கு';
+
+  @override
+  String get labelsEmpty =>
+      'லேபிள்களைச் சேர்க்க பொருட்களை ஸ்கேன் செய்யவும் அல்லது தேடவும், அல்லது டிசைனைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get labelsStock => 'லேபிள் வகை';
+
+  @override
+  String get labelsTemplatesRoll50x25 => 'ரோல், 50 x 25 mm, ஒரு வரிசை';
+
+  @override
+  String get labelsTemplatesRoll38x25x2 => 'ரோல், 38 x 25 mm, இரு வரிசை';
+
+  @override
+  String get labelsTemplatesA4x65 => 'A4 தாள், 65 லேபிள்கள் (38.1 x 21.2 mm)';
+
+  @override
+  String get labelsTemplatesTag50x75 => 'தொங்கு டேக், 50 x 75 mm';
+
+  @override
+  String get labelsFieldsBusiness => 'வணிகப் பெயர்';
+
+  @override
+  String get labelsFieldsName => 'பொருளின் பெயர்';
+
+  @override
+  String get labelsFieldsDesign => 'டிசைன் எண்';
+
+  @override
+  String get labelsFieldsColourSize => 'நிறம், அளவு';
+
+  @override
+  String get labelsFieldsMrp => 'MRP';
+
+  @override
+  String get labelsFieldsPrice => 'விற்பனை விலை';
+
+  @override
+  String get labelsFieldsExtra => 'கூடுதல் வரி';
+
+  @override
+  String get labelsExtraText => 'கூடுதல் வரி உரை';
+
+  @override
+  String get labelsExtraHint =>
+      'எ.கா. தயாரித்த மாதம் அல்லது தயாரிப்பாளர் முகவரி.';
+
+  @override
+  String get labelsPreview => 'உண்மையான அளவில் முன்னோட்டம்';
+
+  @override
+  String get labelsPreviewEmpty => 'லேபிளைப் பார்க்க ஒரு பொருளைச் சேர்க்கவும்.';
+
+  @override
+  String labelsPrint(String n) {
+    return '$n லேபிள்களை அச்சிடு';
+  }
+
+  @override
+  String get labelsPrintHint =>
+      'அச்சு சாளரம் லேபிள் அளவில் திறக்கும்; லேபிள் அச்சுப்பொறியைத் தேர்ந்து ஓரங்களை இல்லை என வையுங்கள்.';
+
+  @override
+  String get labelsNothingToPrint =>
+      'அச்சிட எதுவும் இல்லை. சரக்கில் லேபிள்களைத் தேர்ந்து அச்சு அழுத்துங்கள்.';
+
+  @override
+  String get labelsForBill => 'இந்தச் சரக்குக்கு லேபிள்கள் அச்சிடு';
+
+  @override
+  String get labelsPrintLabels => 'லேபிள்கள் அச்சிடு';
 
   @override
   String get stockTitle => 'சரக்குச் சுருக்கம்';

@@ -644,6 +644,9 @@ class AppLocalizationsOr extends AppLocalizations {
   String get navStockAgeing => 'ଷ୍ଟକ ବୟସ';
 
   @override
+  String get navLabels => 'ବାରକୋଡ ଲେବେଲ';
+
+  @override
   String dashboardGreeting(String name) {
     return 'ନମସ୍କାର, $name';
   }
@@ -4042,6 +4045,117 @@ class AppLocalizationsOr extends AppLocalizations {
   @override
   String get catalogueErrorsSendFailed =>
       'WhatsApp ବାର୍ତ୍ତା ଗ୍ରହଣ କଲା ନାହିଁ। ପରେ ଚେଷ୍ଟା କରନ୍ତୁ।';
+
+  @override
+  String get labelsTitle => 'ବାରକୋଡ ଓ ଦର ଲେବେଲ';
+
+  @override
+  String get labelsSubtitle =>
+      'ଲେବେଲ ରୋଲ, A4 ସିଟ କିମ୍ବା ହ୍ୟାଙ୍ଗ ଟ୍ୟାଗରେ ବାରକୋଡ, MRP ଓ ସାଇଜ ସହ ଛାପନ୍ତୁ।';
+
+  @override
+  String get labelsSearch => 'ବାରକୋଡ ସ୍କାନ କରନ୍ତୁ କିମ୍ବା ନାମ ଲେଖନ୍ତୁ';
+
+  @override
+  String get labelsWholeDesign => 'ପୂରା ଡିଜାଇନ';
+
+  @override
+  String get labelsAddOneEach => 'ପ୍ରତି ସାଇଜର ଗୋଟିଏ';
+
+  @override
+  String get labelsAddStock => 'ଷ୍ଟକର ପ୍ରତି ପିସ ପାଇଁ ଗୋଟିଏ';
+
+  @override
+  String get labelsItem => 'ସାମଗ୍ରୀ';
+
+  @override
+  String get labelsBarcode => 'ବାରକୋଡ';
+
+  @override
+  String get labelsMrp => 'MRP';
+
+  @override
+  String get labelsPrice => 'ଦର';
+
+  @override
+  String get labelsLabels => 'ଲେବେଲ';
+
+  @override
+  String get labelsNoBarcode => 'ନାହିଁ';
+
+  @override
+  String get labelsRemove => 'ହଟାନ୍ତୁ';
+
+  @override
+  String get labelsEmpty =>
+      'ଲେବେଲ ଯୋଡ଼ିବାକୁ ସାମଗ୍ରୀ ସ୍କାନ କିମ୍ବା ଖୋଜନ୍ତୁ, କିମ୍ବା ଡିଜାଇନ ବାଛନ୍ତୁ।';
+
+  @override
+  String get labelsStock => 'ଲେବେଲ ପ୍ରକାର';
+
+  @override
+  String get labelsTemplatesRoll50x25 => 'ରୋଲ, 50 x 25 mm, ଗୋଟିଏ ଧାଡ଼ି';
+
+  @override
+  String get labelsTemplatesRoll38x25x2 => 'ରୋଲ, 38 x 25 mm, ଦୁଇ ଧାଡ଼ି';
+
+  @override
+  String get labelsTemplatesA4x65 => 'A4 ସିଟ, 65 ଲେବେଲ (38.1 x 21.2 mm)';
+
+  @override
+  String get labelsTemplatesTag50x75 => 'ହ୍ୟାଙ୍ଗ ଟ୍ୟାଗ, 50 x 75 mm';
+
+  @override
+  String get labelsFieldsBusiness => 'ବ୍ୟବସାୟ ନାମ';
+
+  @override
+  String get labelsFieldsName => 'ସାମଗ୍ରୀ ନାମ';
+
+  @override
+  String get labelsFieldsDesign => 'ଡିଜାଇନ ନଂ';
+
+  @override
+  String get labelsFieldsColourSize => 'ରଙ୍ଗ ଓ ସାଇଜ';
+
+  @override
+  String get labelsFieldsMrp => 'MRP';
+
+  @override
+  String get labelsFieldsPrice => 'ବିକ୍ରି ଦର';
+
+  @override
+  String get labelsFieldsExtra => 'ଅତିରିକ୍ତ ଧାଡ଼ି';
+
+  @override
+  String get labelsExtraText => 'ଅତିରିକ୍ତ ଧାଡ଼ିର ଲେଖା';
+
+  @override
+  String get labelsExtraHint => 'ଯେପରି ପ୍ରସ୍ତୁତ ମାସ କିମ୍ବା ନିର୍ମାତାଙ୍କ ଠିକଣା।';
+
+  @override
+  String get labelsPreview => 'ପ୍ରକୃତ ଆକାରରେ ପୂର୍ବାବଲୋକନ';
+
+  @override
+  String get labelsPreviewEmpty => 'ଲେବେଲ ଦେଖିବାକୁ ସାମଗ୍ରୀ ଯୋଡ଼ନ୍ତୁ।';
+
+  @override
+  String labelsPrint(String n) {
+    return '$nଟି ଲେବେଲ ଛାପନ୍ତୁ';
+  }
+
+  @override
+  String get labelsPrintHint =>
+      'ପ୍ରିଣ୍ଟ ୱିଣ୍ଡୋ ଲେବେଲ ଆକାରରେ ଖୋଲେ; ଲେବେଲ ପ୍ରିଣ୍ଟର ବାଛନ୍ତୁ ଓ ମାର୍ଜିନ ଶୂନ୍ୟ ରଖନ୍ତୁ।';
+
+  @override
+  String get labelsNothingToPrint =>
+      'ଛାପିବାକୁ କିଛି ନାହିଁ। ଇନଭେଣ୍ଟରୀରେ ଲେବେଲ ବାଛନ୍ତୁ, ତାପରେ ପ୍ରିଣ୍ଟ ଦବାନ୍ତୁ।';
+
+  @override
+  String get labelsForBill => 'ଏହି ମାଲର ଲେବେଲ ଛାପନ୍ତୁ';
+
+  @override
+  String get labelsPrintLabels => 'ଲେବେଲ ଛାପନ୍ତୁ';
 
   @override
   String get stockTitle => 'ଷ୍ଟକ୍ ସାରାଂଶ';

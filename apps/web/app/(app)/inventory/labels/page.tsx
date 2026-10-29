@@ -1,0 +1,42 @@
+import { getTranslations } from "next-intl/server";
+import { Labels, type Sellable } from "@/components/inventory/Labels";
+import type { LabelItem } from "@/components/inventory/LabelSheet";
+import { PageHeader } from "@/components/ui";
+import { serverApi } from "@/lib/server-api";
+
+export async function generateMetadata() {
+  return { title: (await getTranslations("labels"))("title") };
+}
+
+type Item = { id: string; name: string; sku: string | null; barcode: string | null; mrp: string | null; saleRate: string; color: string | null; size: string | null; styleId: string | null; kind: string; archived: boolean; isPack: boolean; stockQty: string };
+
+export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ bill?: string; style?: string }> }) {
+  const sp = await searchParams;
+  const t = await getTranslations("labels");
+  const [items, styles, companies] = await Promise.all([
+    serverApi<Item[]>("/items"), serverApi<{ id: string; code: string; name: string; archived: boolean }[]>("/styles"), serverApi<{ name: string }[]>("/companies"),
+  ]);
+  const code = new Map(styles.map((s) => [s.id, s.code]));
+  const sellable: Sellable[] = items.filter((i) => i.kind === "goods" && !i.archived).map((i) => ({
+    itemId: i.id, name: i.name, design: i.styleId ? code.get(i.styleId) ?? null : null, color: i.color, size: i.size, barcode: i.barcode, sku: i.sku,
+    mrp: i.mrp, price: i.saleRate, stock: Math.max(0, Math.floor(Number(i.stockQty))),
+  }));
+  // Labels for a purchase bill's goods (one per piece received) or one of each piece of a design.
+  let initial: LabelItem[] = [];
+  const uuid = /^[0-9a-f-]{36}$/;
+  if (sp.bill && uuid.test(sp.bill)) {
+    const bill = await serverApi<{ lines: { itemId: string; qty: string }[] }>(`/purchase-bills/${sp.bill}`);
+    initial = bill.lines.flatMap((l) => {
+      const it = sellable.find((x) => x.itemId === l.itemId);
+      return it ? [{ ...it, qty: Math.floor(Number(l.qty)) }] : [];
+    });
+  } else if (sp.style && uuid.test(sp.style)) {
+    initial = sellable.filter((x) => x.design === code.get(sp.style!)).map((x) => ({ ...x, qty: 1 }));
+  }
+  return (
+    <>
+      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <Labels items={sellable} styles={styles.filter((s) => !s.archived).map(({ id, code: c, name }) => ({ id, code: c, name }))} business={companies[0]?.name ?? ""} initial={initial} />
+    </>
+  );
+}

@@ -62,6 +62,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: "/inventory/stock", key: "stock", icon: Warehouse, permission: "inventory.view" },
       { href: "/inventory/styles", key: "styles", icon: Shirt, permission: "inventory.view" },
       { href: "/inventory/catalogue", key: "catalogue", icon: Images, permission: "inventory.view" },
+      { href: "/inventory/labels", key: "labels", icon: Tags, permission: "inventory.view" },
       { href: "/inventory/items", key: "items", icon: Package, permission: "inventory.view" },
       { href: "/inventory/journals", key: "stockJournals", icon: ArrowLeftRight, permission: "inventory.view" },
     ],

@@ -1336,6 +1336,12 @@ abstract class AppLocalizations {
   /// **'Stock ageing'**
   String get navStockAgeing;
 
+  /// No description provided for @navLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode labels'**
+  String get navLabels;
+
   /// No description provided for @dashboardGreeting.
   ///
   /// In en, this message translates to:
@@ -7461,6 +7467,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'WhatsApp did not accept the message. Try again later.'**
   String get catalogueErrorsSendFailed;
+
+  /// No description provided for @labelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode and price labels'**
+  String get labelsTitle;
+
+  /// No description provided for @labelsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Print tags with the barcode, MRP and size on label rolls, A4 sheets or hang tags.'**
+  String get labelsSubtitle;
+
+  /// No description provided for @labelsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a barcode or type a name'**
+  String get labelsSearch;
+
+  /// No description provided for @labelsWholeDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole design'**
+  String get labelsWholeDesign;
+
+  /// No description provided for @labelsAddOneEach.
+  ///
+  /// In en, this message translates to:
+  /// **'One of each size'**
+  String get labelsAddOneEach;
+
+  /// No description provided for @labelsAddStock.
+  ///
+  /// In en, this message translates to:
+  /// **'One per piece in stock'**
+  String get labelsAddStock;
+
+  /// No description provided for @labelsItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get labelsItem;
+
+  /// No description provided for @labelsBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get labelsBarcode;
+
+  /// No description provided for @labelsMrp.
+  ///
+  /// In en, this message translates to:
+  /// **'MRP'**
+  String get labelsMrp;
+
+  /// No description provided for @labelsPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get labelsPrice;
+
+  /// No description provided for @labelsLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Labels'**
+  String get labelsLabels;
+
+  /// No description provided for @labelsNoBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get labelsNoBarcode;
+
+  /// No description provided for @labelsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get labelsRemove;
+
+  /// No description provided for @labelsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or search items, or pick a design, to add labels.'**
+  String get labelsEmpty;
+
+  /// No description provided for @labelsStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Label stock'**
+  String get labelsStock;
+
+  /// No description provided for @labelsTemplatesRoll50x25.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll, 50 x 25 mm, one across'**
+  String get labelsTemplatesRoll50x25;
+
+  /// No description provided for @labelsTemplatesRoll38x25x2.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll, 38 x 25 mm, two across'**
+  String get labelsTemplatesRoll38x25x2;
+
+  /// No description provided for @labelsTemplatesA4x65.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 sheet, 65 labels (38.1 x 21.2 mm)'**
+  String get labelsTemplatesA4x65;
+
+  /// No description provided for @labelsTemplatesTag50x75.
+  ///
+  /// In en, this message translates to:
+  /// **'Hang tag, 50 x 75 mm'**
+  String get labelsTemplatesTag50x75;
+
+  /// No description provided for @labelsFieldsBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business name'**
+  String get labelsFieldsBusiness;
+
+  /// No description provided for @labelsFieldsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Item name'**
+  String get labelsFieldsName;
+
+  /// No description provided for @labelsFieldsDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design no.'**
+  String get labelsFieldsDesign;
+
+  /// No description provided for @labelsFieldsColourSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour and size'**
+  String get labelsFieldsColourSize;
+
+  /// No description provided for @labelsFieldsMrp.
+  ///
+  /// In en, this message translates to:
+  /// **'MRP'**
+  String get labelsFieldsMrp;
+
+  /// No description provided for @labelsFieldsPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling price'**
+  String get labelsFieldsPrice;
+
+  /// No description provided for @labelsFieldsExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra line'**
+  String get labelsFieldsExtra;
+
+  /// No description provided for @labelsExtraText.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra line text'**
+  String get labelsExtraText;
+
+  /// No description provided for @labelsExtraHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example the month of manufacture or the maker\'s address.'**
+  String get labelsExtraHint;
+
+  /// No description provided for @labelsPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview at actual size'**
+  String get labelsPreview;
+
+  /// No description provided for @labelsPreviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item to see a label.'**
+  String get labelsPreviewEmpty;
+
+  /// No description provided for @labelsPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print {n} labels'**
+  String labelsPrint(String n);
+
+  /// No description provided for @labelsPrintHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The print window opens at the label size; choose the label printer and set margins to none.'**
+  String get labelsPrintHint;
+
+  /// No description provided for @labelsNothingToPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to print. Choose the labels in Inventory, then press Print.'**
+  String get labelsNothingToPrint;
+
+  /// No description provided for @labelsForBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Print labels for these goods'**
+  String get labelsForBill;
+
+  /// No description provided for @labelsPrintLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Print labels'**
+  String get labelsPrintLabels;
 
   /// No description provided for @stockTitle.
   ///
