@@ -12,7 +12,7 @@ export const TEMPLATES = {
 export type TemplateKey = keyof typeof TEMPLATES;
 
 export interface LabelItem { itemId: string; name: string; design: string | null; color: string | null; size: string | null; barcode: string | null; sku: string | null; mrp: string | null; price: string; qty: number }
-export interface LabelFields { business: boolean; name: boolean; design: boolean; colourSize: boolean; mrp: boolean; price: boolean; extra: boolean }
+export interface LabelFields { business: boolean; name: boolean; design: boolean; colourSize: boolean; mrp: boolean; extra: boolean }
 export interface LabelJob { template: TemplateKey; fields: LabelFields; extraText: string; business: string; items: LabelItem[] }
 
 const money = (v: string | null) => (v === null ? "" : `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
@@ -56,10 +56,6 @@ export function Label({ item, job }: { item: LabelItem; job: Pick<LabelJob, "tem
       {item.barcode ? <Bars code={item.barcode} height={barH} /> : <div className="font-mono" style={{ fontSize: "2.4mm" }}>{item.sku ?? ""}</div>}
       <div style={{ lineHeight: 1.1 }}>
         {f.mrp && item.mrp ? <div className="flex items-baseline justify-between"><span style={{ fontSize: tag ? "2.6mm" : "2mm" }}>MRP (incl. of all taxes)</span><b style={{ fontSize: tag ? "4.2mm" : "3mm" }}>{money(item.mrp)}</b></div> : null}
-        {/* The shop's own lower price, named so it is not mistaken for a second MRP. */}
-        {f.price && (!item.mrp || Number(item.price) !== Number(item.mrp)) ? (
-          <div className="flex items-baseline justify-between"><span style={{ fontSize: tag ? "2.6mm" : "2mm" }}>{item.mrp ? "Our price" : "Price"}</span><b style={{ fontSize: tag ? "4mm" : "2.8mm" }}>{money(item.price)}</b></div>
-        ) : null}
         {f.extra && job.extraText ? <div className="truncate" style={{ fontSize: "1.9mm" }}>{job.extraText}</div> : null}
       </div>
     </div>

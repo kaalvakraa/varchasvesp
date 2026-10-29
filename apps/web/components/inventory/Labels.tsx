@@ -20,7 +20,7 @@ export function Labels({ items, styles, business, initial }: {
   const [q, setQ] = useState("");
   const [style, setStyle] = useState("");
   const [template, setTemplate] = useState<TemplateKey>("roll38x25x2");
-  const [fields, setFields] = useState<LabelFields>({ business: true, name: true, design: true, colourSize: true, mrp: true, price: false, extra: false });
+  const [fields, setFields] = useState<LabelFields>({ business: true, name: true, design: true, colourSize: true, mrp: true, extra: false });
   const [extraText, setExtraText] = useState("");
   useEffect(() => {
     try {
@@ -79,7 +79,7 @@ export function Labels({ items, styles, business, initial }: {
             <thead className="text-left text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">{t("item")}</th><th className="px-3 py-2 font-medium">{t("barcode")}</th>
-                <th className="px-3 py-2 text-right font-medium">{t("mrp")}</th><th className="px-3 py-2 text-right font-medium">{t("price")}</th>
+                <th className="px-3 py-2 text-right font-medium">{t("mrp")}</th>
                 <th className="w-24 px-3 py-2 font-medium">{t("labels")}</th><th className="w-10" />
               </tr>
             </thead>
@@ -89,12 +89,11 @@ export function Labels({ items, styles, business, initial }: {
                   <td className="px-4 py-1.5">{l.name}</td>
                   <td className="px-3 py-1.5 font-mono text-xs">{l.barcode ?? <span className="text-muted">{t("noBarcode")}</span>}</td>
                   <td className="num px-3 py-1.5 text-right">{l.mrp ? rupees(l.mrp) : "-"}</td>
-                  <td className="num px-3 py-1.5 text-right">{rupees(l.price)}</td>
                   <td className="px-3 py-1.5"><Input value={String(l.qty)} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, qty: Number(e.target.value.replace(/\D/g, "") || 0) } : x)))} inputMode="numeric" className="num h-8" aria-label={t("labels")} /></td>
                   <td className="px-2"><button type="button" onClick={() => setLines(lines.filter((_, j) => j !== i))} className="rounded p-1 text-muted hover:text-danger" title={t("remove")}><Trash2 className="size-4" aria-hidden /></button></td>
                 </tr>
               ))}
-              {!lines.length ? <tr><td colSpan={6} className="px-4 py-8 text-center text-muted">{t("empty")}</td></tr> : null}
+              {!lines.length ? <tr><td colSpan={5} className="px-4 py-8 text-center text-muted">{t("empty")}</td></tr> : null}
             </tbody>
           </table>
         </Card>
@@ -106,7 +105,7 @@ export function Labels({ items, styles, business, initial }: {
           </Select>
         </Field>
         <div className="grid grid-cols-2 gap-2 text-sm">
-          {(["business", "name", "design", "colourSize", "mrp", "price", "extra"] as const).map((k) => (
+          {(["business", "name", "design", "colourSize", "mrp", "extra"] as const).map((k) => (
             <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={fields[k]} onChange={() => toggle(k)} className="accent-[var(--color-primary)]" />{t(`fields.${k}`)}</label>
           ))}
         </div>
