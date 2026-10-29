@@ -3108,7 +3108,16 @@
         "unknown_salesman": "That salesman is not on the staff list.",
         "held_bill_gone": "That held bill was already picked up."
       },
-      "autoSendBill": "Send the bill on WhatsApp by itself when the customer gives a mobile"
+      "autoSendBill": "Send the bill on WhatsApp by itself when the customer gives a mobile",
+      "browse": "Browse items",
+      "item": "Item",
+      "piecesInBill": "{n} pieces on the bill",
+      "grossAtRate": "Gross at rate {v}",
+      "offers": "Discount and offers",
+      "breakdown": "Bill breakdown",
+      "inclGst": "including GST",
+      "billItems": "Bill items",
+      "scanToStart": "Scan a barcode or search to start a bill. Press F4 to pick up a held bill."
     }
   },
   "banking": {

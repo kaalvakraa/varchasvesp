@@ -130,7 +130,7 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
 
   if (!usable.length) return <Alert>{t("pos.billing.chooseTerminal")} → <a href="/settings/pos" className="underline">{t("pos.settings.title")}</a></Alert>;
   const header = (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2">
       <TerminalPicker usable={usable} value={terminal?.id ?? ""} onChange={(v) => { choose(v); setCart([]); setDone(null); }} />
       {terminal?.openSession && !terminal.deviceId ? <ShiftBar key={`${terminal.id}-${round}`} terminal={terminal} /> : null}
     </div>
@@ -161,27 +161,34 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
         </Card>
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-[1fr_460px]">
-            <div className="flex min-w-0 flex-col gap-4">
-              <Card>
-                <ItemSearch items={sellable} onAdd={add}>
-                  {lastItem?.styleId ? <SizeStock item={lastItem} warehouseId={terminal.warehouseId} onAdd={add} /> : null}
-                </ItemSearch>
+          <KeyBar />
+          <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
+            <div className="flex min-w-0 flex-col gap-3">
+              <Card className="p-3">
+                <ItemSearch items={sellable} onAdd={add} />
               </Card>
+              <Card className="p-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+                  <h2 className="flex items-center gap-2 text-[1rem] font-semibold">
+                    {t("pos.counter.billItems")}
+                    {cart.length ? <span className="rounded-[3px] bg-navy px-1.5 text-[0.7857rem] font-bold text-white">{cart.length}</span> : null}
+                  </h2>
+                  <Select value={salesman} onChange={(e) => { const v = e.target.value; setSalesman(v); setCart((c) => c.map((l) => (l.salesmanId || !v ? l : { ...l, salesmanId: v }))); }} className="h-8 w-48 text-[0.8571rem]" aria-label={t("pos.counter.billSalesman")}>
+                    <option value="">{t("pos.counter.billSalesman")}</option>
+                    {salesmen.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </Select>
+                </div>
+                <CartTable lines={cart} items={items} onChange={setCart} salesmen={salesmen} rateEditable={!!settings.allowRateChange || canOverride} />
+                <div className="flex flex-col gap-2 border-t border-border bg-surface-3 px-3 py-2.5">
+                  <HeldBills terminalId={terminal.id} cart={cart}
+                    onResume={(h) => { reset(); setCart(h.lines); setResumed({ ...(h.customerPhone ? { phone: h.customerPhone } : {}), ...(h.customerName ? { name: h.customerName } : {}) }); }}
+                    onHeld={reset} />
+                  <ExchangePanel value={exchange} onChange={setExchange} />
+                </div>
+              </Card>
+              {lastItem?.styleId ? <SizeStock item={lastItem} warehouseId={terminal.warehouseId} onAdd={add} /> : null}
             </div>
-            <Card className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">{t("pos.billing.cart")}</h2>
-                <Select value={salesman} onChange={(e) => { const v = e.target.value; setSalesman(v); setCart((c) => c.map((l) => (l.salesmanId || !v ? l : { ...l, salesmanId: v }))); }} className="h-8 w-44 text-xs" aria-label={t("pos.counter.billSalesman")}>
-                  <option value="">{t("pos.counter.billSalesman")}</option>
-                  {salesmen.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </Select>
-              </div>
-              <HeldBills terminalId={terminal.id} cart={cart}
-                onResume={(h) => { reset(); setCart(h.lines); setResumed({ ...(h.customerPhone ? { phone: h.customerPhone } : {}), ...(h.customerName ? { name: h.customerName } : {}) }); }}
-                onHeld={reset} />
-              <ExchangePanel value={exchange} onChange={setExchange} />
-              <CartTable lines={cart} items={items} onChange={setCart} salesmen={salesmen} rateEditable={!!settings.allowRateChange || canOverride} />
+            <div className="flex flex-col gap-3 xl:sticky xl:top-[4.5rem]">
               {cart.length ? (
                 <Checkout key={round} lines={cart} items={items} settings={settings} customers={customers} voucherCode={round === 0 ? voucher : undefined} canOverride={canOverride}
                   initialPhone={resumed?.phone} initialName={resumed?.name} exchange={exchange}
@@ -190,10 +197,17 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
                     lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.price ? { price: l.price } : {}), ...(l.discount ? { discount: l.discount } : {}), ...(l.salesmanId ? { salesmanId: l.salesmanId } : {}) })),
                   } })}
                   onDone={(b) => { setDone(b); setRound(round + 1); setResumed(null); setExchange(null); }} />
-              ) : null}
-            </Card>
+              ) : (
+                <Card className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between rounded-md bg-navy px-3 py-2.5 text-white">
+                    <span className="text-[0.8571rem] font-semibold">{t("pos.billing.total")}</span>
+                    <span className="num text-[1.6rem] font-bold">{rupees("0")}</span>
+                  </div>
+                  <p className="text-[0.9286rem] text-muted">{t("pos.counter.scanToStart")}</p>
+                </Card>
+              )}
+            </div>
           </div>
-          <KeyBar />
         </>
       )}
     </div>
@@ -293,7 +307,7 @@ function SizeStock({ item, warehouseId, onAdd }: { item: PosItem; warehouseId: s
   }, [item.styleId, item.color, warehouseId]);
   if (!grid) return null;
   return (
-    <div className="flex gap-4 rounded-lg border border-border bg-surface-2 p-3">
+    <div className="flex gap-4 rounded-lg border border-border bg-surface p-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {photo ? <img src={fileUrl(photo)} alt={`${grid.name} ${item.color ?? ""}`} className="h-36 w-28 shrink-0 rounded-md object-cover" /> : null}
       <div className="min-w-0 flex-1 overflow-x-auto">
@@ -330,8 +344,8 @@ function KeyBar() {
   const t = useTranslations();
   const keys: [string, string][] = [["F2", "search"], ["F3", "hold"], ["F4", "held"], ["F5", "exchange"], ["F6", "customer"], ["F7", "discount"], ["F8", "cash"], ["F9", "upi"], ["F10", "card"], ["Ctrl+Enter", "pay"]];
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-border bg-surface px-4 py-2 text-xs text-muted">
-      {keys.map(([k, v]) => <span key={k}><kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-text">{k}</kbd> {t(`pos.counter.keys.${v}`)}</span>)}
+    <div className="flex flex-wrap gap-x-1.5 gap-y-1.5 rounded-lg border border-border bg-surface px-2 py-1.5 text-[0.8571rem]">
+      {keys.map(([k, v]) => <span key={k} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-3 px-2 py-1"><kbd>{k}</kbd><span className="text-text">{t(`pos.counter.keys.${v}`)}</span></span>)}
     </div>
   );
 }
