@@ -1305,6 +1305,29 @@
       "color_taken": "এই নাম বা কোডৰ ৰং ইতিমধ্যে আছে।",
       "sizes_required": "অন্ততঃ এটা আকাৰ লিখক।",
       "color_code_required": "ৰঙৰ কোড লিখক।"
+    },
+    "summary": {
+      "taxonomy": "ডিজাইন",
+      "code": "ডিজাইন নং",
+      "name": "নাম",
+      "brand": "ব্ৰেণ্ড",
+      "category": "শ্ৰেণী",
+      "season": "বতৰ",
+      "collection": "সংগ্ৰহ",
+      "sizes": "আকাৰ",
+      "colours": "ৰং",
+      "pricing": "দাম আৰু খৰচ",
+      "markup": "মাৰ্ক-আপ {pct}%",
+      "cost": "ক্ৰয় দৰ",
+      "saleRate": "বিক্ৰী দৰ",
+      "range": "{from}ৰ পৰা {to}",
+      "pieces": "ষ্টকত সংখ্যা",
+      "skus": "ৰং আৰু আকাৰৰ বস্তু",
+      "valueAtCost": "খৰচত ষ্টক",
+      "media": "ফটো",
+      "photos": "{n}খন আছে",
+      "noPhotos": "এতিয়াও ফটো নাই।",
+      "managePhotos": "ফটো যোগ বা সলনি কৰক"
     }
   },
   "catalogue": {

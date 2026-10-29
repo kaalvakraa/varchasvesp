@@ -1305,6 +1305,29 @@
       "color_taken": "এই নাম বা কোডে একটি রং আগে থেকেই আছে।",
       "sizes_required": "অন্তত একটি সাইজ লিখুন।",
       "color_code_required": "রঙের কোড লিখুন।"
+    },
+    "summary": {
+      "taxonomy": "ডিজাইন",
+      "code": "ডিজাইন নং",
+      "name": "নাম",
+      "brand": "ব্র্যান্ড",
+      "category": "শ্রেণি",
+      "season": "মরসুম",
+      "collection": "কালেকশন",
+      "sizes": "সাইজ",
+      "colours": "রং",
+      "pricing": "দাম ও খরচ",
+      "markup": "মার্ক-আপ {pct}%",
+      "cost": "ক্রয় দর",
+      "saleRate": "বিক্রয় দর",
+      "range": "{from} থেকে {to}",
+      "pieces": "স্টকে পিস",
+      "skus": "রং ও সাইজের আইটেম",
+      "valueAtCost": "খরচে স্টক",
+      "media": "ছবি",
+      "photos": "{n}টি আছে",
+      "noPhotos": "এখনও কোনো ছবি নেই।",
+      "managePhotos": "ছবি যোগ বা বদল করুন"
     }
   },
   "catalogue": {

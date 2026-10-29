@@ -1305,6 +1305,29 @@
       "color_taken": "ଏହି ନାମ ବା କୋଡ୍‌ର ରଙ୍ଗ ପୂର୍ବରୁ ଅଛି।",
       "sizes_required": "ଅତି କମରେ ଗୋଟିଏ ସାଇଜ ଲେଖନ୍ତୁ।",
       "color_code_required": "ରଙ୍ଗ ପାଇଁ କୋଡ୍ ଲେଖନ୍ତୁ।"
+    },
+    "summary": {
+      "taxonomy": "ଡିଜାଇନ",
+      "code": "ଡିଜାଇନ ନଂ",
+      "name": "ନାମ",
+      "brand": "ବ୍ରାଣ୍ଡ",
+      "category": "ଶ୍ରେଣୀ",
+      "season": "ଋତୁ",
+      "collection": "ସଂଗ୍ରହ",
+      "sizes": "ସାଇଜ",
+      "colours": "ରଙ୍ଗ",
+      "pricing": "ଦର ଓ ଖର୍ଚ୍ଚ",
+      "markup": "ମାର୍କ-ଅପ {pct}%",
+      "cost": "କ୍ରୟ ଦର",
+      "saleRate": "ବିକ୍ରି ଦର",
+      "range": "{from}ରୁ {to}",
+      "pieces": "ଷ୍ଟକରେ ଖଣ୍ଡ",
+      "skus": "ରଙ୍ଗ ଓ ସାଇଜ ଆଇଟମ",
+      "valueAtCost": "ଖର୍ଚ୍ଚରେ ଷ୍ଟକ",
+      "media": "ଫଟୋ",
+      "photos": "{n}ଟି ଅଛି",
+      "noPhotos": "ଏଯାଏଁ ଫଟୋ ନାହିଁ।",
+      "managePhotos": "ଫଟୋ ଯୋଡନ୍ତୁ ବା ବଦଳାନ୍ତୁ"
     }
   },
   "catalogue": {

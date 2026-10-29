@@ -1305,6 +1305,29 @@
       "color_taken": "ਇਸ ਨਾਮ ਜਾਂ ਕੋਡ ਦਾ ਰੰਗ ਪਹਿਲਾਂ ਹੀ ਹੈ।",
       "sizes_required": "ਘੱਟੋ-ਘੱਟ ਇੱਕ ਸਾਈਜ਼ ਲਿਖੋ।",
       "color_code_required": "ਰੰਗ ਦਾ ਕੋਡ ਲਿਖੋ।"
+    },
+    "summary": {
+      "taxonomy": "ਡਿਜ਼ਾਈਨ",
+      "code": "ਡਿਜ਼ਾਈਨ ਨੰ.",
+      "name": "ਨਾਮ",
+      "brand": "ਬ੍ਰਾਂਡ",
+      "category": "ਸ਼੍ਰੇਣੀ",
+      "season": "ਸੀਜ਼ਨ",
+      "collection": "ਕਲੈਕਸ਼ਨ",
+      "sizes": "ਸਾਈਜ਼",
+      "colours": "ਰੰਗ",
+      "pricing": "ਕੀਮਤ ਅਤੇ ਲਾਗਤ",
+      "markup": "ਮਾਰਕ-ਅੱਪ {pct}%",
+      "cost": "ਖਰੀਦ ਦਰ",
+      "saleRate": "ਵਿਕਰੀ ਦਰ",
+      "range": "{from} ਤੋਂ {to}",
+      "pieces": "ਸਟਾਕ ਵਿੱਚ ਪੀਸ",
+      "skus": "ਰੰਗ ਅਤੇ ਸਾਈਜ਼ ਆਈਟਮਾਂ",
+      "valueAtCost": "ਲਾਗਤ ਤੇ ਸਟਾਕ",
+      "media": "ਫੋਟੋਆਂ",
+      "photos": "{n} ਮੌਜੂਦ",
+      "noPhotos": "ਅਜੇ ਕੋਈ ਫੋਟੋ ਨਹੀਂ।",
+      "managePhotos": "ਫੋਟੋ ਜੋੜੋ ਜਾਂ ਬਦਲੋ"
     }
   },
   "catalogue": {

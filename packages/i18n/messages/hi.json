@@ -1305,6 +1305,29 @@
       "color_taken": "इस नाम या कोड का रंग पहले से है।",
       "sizes_required": "कम से कम एक साइज़ लिखें।",
       "color_code_required": "रंग का कोड लिखें।"
+    },
+    "summary": {
+      "taxonomy": "डिज़ाइन",
+      "code": "डिज़ाइन नं.",
+      "name": "नाम",
+      "brand": "ब्रांड",
+      "category": "श्रेणी",
+      "season": "सीज़न",
+      "collection": "कलेक्शन",
+      "sizes": "साइज़",
+      "colours": "रंग",
+      "pricing": "दाम और लागत",
+      "markup": "मार्क-अप {pct}%",
+      "cost": "खरीद दर",
+      "saleRate": "बिक्री दर",
+      "range": "{from} से {to}",
+      "pieces": "स्टॉक में पीस",
+      "skus": "रंग और साइज़ के आइटम",
+      "valueAtCost": "लागत पर स्टॉक",
+      "media": "फ़ोटो",
+      "photos": "{n} रखी हैं",
+      "noPhotos": "अभी कोई फ़ोटो नहीं।",
+      "managePhotos": "फ़ोटो जोड़ें या बदलें"
     }
   },
   "catalogue": {

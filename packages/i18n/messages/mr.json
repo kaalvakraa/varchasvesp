@@ -1305,6 +1305,29 @@
       "color_taken": "या नावाचा किंवा कोडचा रंग आधीच आहे.",
       "sizes_required": "किमान एक साइज लिहा.",
       "color_code_required": "रंगाचा कोड लिहा."
+    },
+    "summary": {
+      "taxonomy": "डिझाइन",
+      "code": "डिझाइन क्र.",
+      "name": "नाव",
+      "brand": "ब्रँड",
+      "category": "श्रेणी",
+      "season": "हंगाम",
+      "collection": "कलेक्शन",
+      "sizes": "साइज",
+      "colours": "रंग",
+      "pricing": "किंमत आणि खर्च",
+      "markup": "मार्क-अप {pct}%",
+      "cost": "खरेदी दर",
+      "saleRate": "विक्री दर",
+      "range": "{from} ते {to}",
+      "pieces": "स्टॉकमधील नग",
+      "skus": "रंग आणि साइजच्या वस्तू",
+      "valueAtCost": "खर्चाने स्टॉक",
+      "media": "फोटो",
+      "photos": "{n} जतन",
+      "noPhotos": "अजून फोटो नाहीत.",
+      "managePhotos": "फोटो जोडा किंवा बदला"
     }
   },
   "catalogue": {

@@ -1305,6 +1305,29 @@
       "color_taken": "આ નામ અથવા કોડનો રંગ પહેલેથી છે.",
       "sizes_required": "ઓછામાં ઓછી એક સાઇઝ લખો.",
       "color_code_required": "રંગનો કોડ લખો."
+    },
+    "summary": {
+      "taxonomy": "ડિઝાઇન",
+      "code": "ડિઝાઇન નં.",
+      "name": "નામ",
+      "brand": "બ્રાન્ડ",
+      "category": "શ્રેણી",
+      "season": "સીઝન",
+      "collection": "કલેક્શન",
+      "sizes": "સાઇઝ",
+      "colours": "રંગ",
+      "pricing": "ભાવ અને ખર્ચ",
+      "markup": "માર્ક-અપ {pct}%",
+      "cost": "ખરીદ દર",
+      "saleRate": "વેચાણ દર",
+      "range": "{from} થી {to}",
+      "pieces": "સ્ટૉકમાં નંગ",
+      "skus": "રંગ અને સાઇઝની વસ્તુઓ",
+      "valueAtCost": "ખર્ચે સ્ટૉક",
+      "media": "ફોટો",
+      "photos": "{n} સાચવેલ",
+      "noPhotos": "હજુ કોઈ ફોટો નથી.",
+      "managePhotos": "ફોટો ઉમેરો અથવા બદલો"
     }
   },
   "catalogue": {

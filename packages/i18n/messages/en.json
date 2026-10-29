@@ -1305,6 +1305,29 @@
       "color_taken": "Another colour already has this name or code.",
       "sizes_required": "Enter at least one size.",
       "color_code_required": "Enter a code for the colour."
+    },
+    "summary": {
+      "taxonomy": "Design",
+      "code": "Design no.",
+      "name": "Name",
+      "brand": "Brand",
+      "category": "Category",
+      "season": "Season",
+      "collection": "Collection",
+      "sizes": "Sizes",
+      "colours": "Colours",
+      "pricing": "Price and cost",
+      "markup": "Mark-up {pct}%",
+      "cost": "Purchase rate",
+      "saleRate": "Sale rate",
+      "range": "{from} to {to}",
+      "pieces": "Pieces in stock",
+      "skus": "Colour and size pieces",
+      "valueAtCost": "Stock at cost",
+      "media": "Photos",
+      "photos": "{n} on file",
+      "noPhotos": "No photos yet.",
+      "managePhotos": "Add or change photos"
     }
   },
   "catalogue": {

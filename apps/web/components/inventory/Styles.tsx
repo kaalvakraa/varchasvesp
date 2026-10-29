@@ -236,18 +236,77 @@ export function StyleView({ style, colors, scales, warehouses, warehouseId, canE
   // The first photo of a colour (or of the whole style) beside its row in the grid.
   const photo = (color: string) => images.find((i) => i.color === color) ?? images.find((i) => i.color === null);
 
+  const live = style.variants.filter((v) => !v.archived);
+  const rates = live.map((v) => Number(v.saleRate)).filter((n) => n > 0);
+  const costAt = style.variants.reduce((s2, v) => s2 + Math.max(0, Number(v.stockQty)) * Number(v.purchaseRate || style.purchaseRate || 0), 0);
+  const minRate = rates.length ? Math.min(...rates) : 0;
+  const maxRate = rates.length ? Math.max(...rates) : 0;
+  const markup = Number(style.purchaseRate) > 0 && minRate > 0 ? (minRate / Number(style.purchaseRate) - 1) * 100 : null;
+  const fact = (label: string, value: React.ReactNode) => (
+    <div className="min-w-0"><dt className="text-[0.8571rem] text-muted">{label}</dt><dd className="truncate rounded-[3px] bg-surface-3 px-1.5 py-1 font-semibold">{value || "-"}</dd></div>
+  );
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-[1.3fr_1.2fr_1fr]">
+        <Card className="p-3">
+          <h2 className="mb-2.5 flex items-center justify-between gap-2 text-[0.8571rem] font-semibold tracking-wide text-muted uppercase">
+            {t("styles.summary.taxonomy")}
+            {style.hsn ? <span className="rounded-[3px] border border-border bg-surface-3 px-1.5 text-[0.7857rem] text-text normal-case">HSN {style.hsn} · {Number(style.gstRate)}%</span> : null}
+          </h2>
+          <dl className="grid grid-cols-2 gap-2 text-[0.9286rem] sm:grid-cols-3">
+            {fact(t("styles.summary.code"), <span className="num">{style.code}</span>)}
+            <div className="col-span-1 sm:col-span-2">{fact(t("styles.summary.name"), style.name)}</div>
+            {fact(t("styles.summary.brand"), style.brand)}
+            {fact(t("styles.summary.category"), style.category)}
+            {fact(t("styles.summary.season"), style.season)}
+            {fact(t("styles.summary.collection"), style.collection)}
+            {fact(t("styles.summary.sizes"), style.sizes.join(", "))}
+            {fact(t("styles.summary.colours"), String(style.colors.length))}
+          </dl>
+        </Card>
+        <Card className="p-3">
+          <h2 className="mb-2.5 flex items-center justify-between gap-2 text-[0.8571rem] font-semibold tracking-wide text-muted uppercase">
+            {t("styles.summary.pricing")}
+            {markup !== null ? <span className="rounded-[3px] bg-teal-soft px-1.5 text-[0.7857rem] font-bold text-teal normal-case">{t("styles.summary.markup", { pct: Math.round(markup) })}</span> : null}
+          </h2>
+          <dl className="grid grid-cols-2 gap-2 text-[0.9286rem]">
+            {fact(t("styles.summary.cost"), <span className="num">{rupees(style.purchaseRate)}</span>)}
+            {fact(t("styles.summary.saleRate"), <span className="num">{minRate === maxRate ? rupees(String(minRate)) : t("styles.summary.range", { from: rupees(String(minRate)), to: rupees(String(maxRate)) })}</span>)}
+            {fact(t("styles.summary.pieces"), <span className="num">{total.toLocaleString("en-IN")}</span>)}
+            {fact(t("styles.summary.skus"), <span className="num">{live.length}</span>)}
+          </dl>
+          <div className="mt-2.5 flex items-baseline justify-between rounded-md bg-primary-soft px-3 py-2">
+            <span className="text-[0.8571rem] font-semibold text-muted">{t("styles.summary.valueAtCost")}</span>
+            <span className="num text-[1.4rem] font-bold">{rupees(costAt.toFixed(2))}</span>
+          </div>
+        </Card>
+        <Card className="p-3">
+          <h2 className="mb-2.5 flex items-center justify-between gap-2 text-[0.8571rem] font-semibold tracking-wide text-muted uppercase">
+            {t("styles.summary.media")}<span className="text-[0.7857rem] normal-case">{t("styles.summary.photos", { n: images.length })}</span>
+          </h2>
+          {images.length ? (
+            <div className="grid grid-cols-2 gap-2">
+              {images.slice(0, 2).map((i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={i.id} src={fileUrl(i.thumbFileId)} alt={i.color ?? style.name} className="aspect-[4/5] max-h-44 w-full rounded-md border border-border object-cover" />
+              ))}
+            </div>
+          ) : <p className="text-[0.9286rem] text-muted">{t("styles.summary.noPhotos")}</p>}
+          <a href="#photos" className="mt-2 inline-block text-[0.9286rem] font-semibold text-primary hover:underline">{t("styles.summary.managePhotos")}</a>
+        </Card>
+      </div>
+
       <Card className="p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
-          <h2 className="font-semibold">{t("styles.stockGrid")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+          <h2 className="flex items-center gap-2 font-semibold">{t("styles.stockGrid")}<span className="rounded-[3px] bg-navy px-1.5 text-[0.7857rem] font-bold text-white">{live.length}</span></h2>
           <Select value={warehouseId ?? ""} onChange={(e) => router.push(`/inventory/styles/${style.id}${e.target.value ? `?warehouseId=${e.target.value}` : ""}`)} className="w-56" aria-label={t("stock.warehouse")}>
             <option value="">{t("styles.allWarehouses")}</option>
             {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </Select>
         </div>
-        <div className="overflow-x-auto px-5 py-4">
-          <table className="text-sm">
+        <div className="overflow-x-auto px-3 py-3">
+          <table className="text-[0.9286rem]">
             <thead>
               <tr>
                 <th className="py-2 pr-6 text-left">{t("styles.color")}</th>
@@ -266,7 +325,16 @@ export function StyleView({ style, colors, scales, warehouses, warehouseId, canE
                   {style.sizes.map((s) => {
                     const v = cell(r.color, r.fit, s);
                     const n = v ? Number(v.stockQty) : null;
-                    return <td key={s} className={clsx("num px-2 py-2 text-right", n === null || n === 0 ? "text-muted" : n < 0 ? "text-danger" : "")} title={v ? `${v.sku ?? ""} ${v.barcode ?? ""}` : undefined}>{n === null ? "·" : n.toLocaleString("en-IN")}</td>;
+                    return (
+                      <td key={s} className="px-1 py-1.5 align-top" title={v ? `${v.sku ?? ""} ${v.barcode ?? ""}` : undefined}>
+                        {v ? (
+                          <Link href={`/inventory/items/${v.id}`} className={clsx("block min-w-[5.5rem] rounded-md border px-2 py-1 hover:border-primary", n! <= 0 ? "border-danger/30 bg-danger-soft" : "border-border bg-surface")}>
+                            <span className="num block truncate text-[0.7143rem] text-muted">{v.barcode ?? v.sku ?? ""}</span>
+                            <span className={clsx("num block text-right text-[1.05rem] font-bold", n! < 0 ? "text-danger" : n === 0 ? "text-danger" : "")}>{n!.toLocaleString("en-IN")}</span>
+                          </Link>
+                        ) : <span className="block text-center text-muted">·</span>}
+                      </td>
+                    );
                   })}
                   <td className="num px-2 py-2 text-right font-medium">{rowTotal(r.color, r.fit).toLocaleString("en-IN")}</td>
                 </tr>
@@ -281,6 +349,7 @@ export function StyleView({ style, colors, scales, warehouses, warehouseId, canE
         </div>
       </Card>
 
+      <div id="photos" className="scroll-mt-20" />
       <StylePhotos styleId={style.id} colors={style.colors} images={images} canEdit={canEdit} />
 
       <div className="grid gap-6 xl:grid-cols-2">
