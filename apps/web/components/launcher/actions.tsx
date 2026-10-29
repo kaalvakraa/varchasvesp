@@ -20,7 +20,7 @@ export const GROUPS = ["entries", "workspace", "salesPos", "promotions", "crm", 
 /** One colour per section, carried by its tiles everywhere (launcher, My Menu, hubs). */
 export const TONES: Record<string, string> = {
   entries: "bg-[#2878d0]",
-  workspace: "bg-[#173b63]",
+  workspace: "bg-[#3b5b8c]",
   salesPos: "bg-[#e0525c]",
   promotions: "bg-[#c2410c]",
   crm: "bg-[#16a34a]",

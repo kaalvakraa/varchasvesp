@@ -524,10 +524,22 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       after sign-in (big square tiles kept per user and business, edit, reorder, reset) with a rail of today's
       sales, money to collect and pay, and alerts. Also: leftover bakery wording (recipes, restaurant,
       tables, kitchen tickets) removed from the screens.
-- [ ] U2 Document screens rebuilt to the single-screen pattern (sales bill, inward challan, purchase,
-      challans, job work) with context panels.
-- [ ] U3 Report shell: filter row, totals footer, export and email, compare to last year, chart switch,
-      saved views; applied to every report.
+      Restyled (29 Oct 2026) to the user's Stitch designs: design system (navy shell, clear blue actions,
+      teal for posted, flat 1px surfaces, 4px and 6px corners, Inter with tabular figures, keycaps,
+      dense 14px root, dark set kept); full-width navy top bar with search on Ctrl K and F2; sidebar of
+      13 sections in bands that folds to icons; Reports and Masters hubs; My Menu launchpad cards with a
+      recently opened strip and today's money by tender; All actions with tabs by area, numbered groups,
+      cards or list. Still to do: notification bell and branch picker once those features exist.
+- [~] U2 Document screens rebuilt to the single-screen pattern (sales bill, inward challan, purchase,
+      challans, job work) with context panels. Done (29 Oct 2026): counter billing (key strip, scan line,
+      dense bill grid, customer, offers, CGST and SGST breakdown, navy total, tender keys); inward challan
+      (challan, supplier, transport and MRP blocks, item panel with last purchases and size curve, fixed
+      totals bar); style page (design, price and cost, photos, barcode and stock matrix); dashboard figure
+      strip. Still to do: sales invoice, purchase bill, challans and job work in the same pattern.
+- [~] U3 Report shell: filter row, totals footer, export and email, compare to last year, chart switch,
+      saved views; applied to every report. Done: icon header with filters and Print on every report,
+      figure cards on the sales register, amounts that never wrap. Still to do: filter row under headers,
+      email, chart switch and saved views.
 - [ ] U4 Scorecard on the product itself: median checkout time, scan-to-stock accuracy, sync failures,
       duplicate transaction count, cashier errors.
 
