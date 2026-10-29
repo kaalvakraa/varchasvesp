@@ -1577,7 +1577,22 @@
       "projects": "પ્રોજેક્ટ",
       "home": "હોમ",
       "settings": "સેટિંગ"
-    }
+    },
+    "launchpad": "લૉન્ચપૅડ",
+    "pinned": "{n} પિન કરેલા",
+    "recent": "તાજેતરમાં ખોલેલા",
+    "money": "આજના પૈસા",
+    "vsYesterday": "ગઈકાલથી {pct}%",
+    "counterBills": "{n} કાઉન્ટર બિલ",
+    "cashToday": "કાઉન્ટર પર રોકડ",
+    "upiToday": "કાઉન્ટર પર UPI",
+    "cardToday": "કાઉન્ટર પર કાર્ડ",
+    "overdueToCollect": "મુદત વીતેલી વસૂલી",
+    "allTab": "બધું",
+    "gridView": "ટાઇલ",
+    "listView": "યાદી",
+    "open": "ખોલો",
+    "count": "{n} સ્ક્રીન અને એન્ટ્રી જે તમે ખોલી શકો"
   },
   "hub": {
     "reportsTitle": "રિપોર્ટ",

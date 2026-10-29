@@ -1577,7 +1577,22 @@
       "projects": "প্রকল্প",
       "home": "হোম",
       "settings": "সেটিং"
-    }
+    },
+    "launchpad": "লঞ্চপ্যাড",
+    "pinned": "{n}টি পিন করা",
+    "recent": "সম্প্রতি খোলা",
+    "money": "আজকের টাকা",
+    "vsYesterday": "গতকালের তুলনায় {pct}%",
+    "counterBills": "{n}টি কাউন্টার বিল",
+    "cashToday": "কাউন্টারে নগদ",
+    "upiToday": "কাউন্টারে UPI",
+    "cardToday": "কাউন্টারে কার্ড",
+    "overdueToCollect": "মেয়াদোত্তীর্ণ আদায়",
+    "allTab": "সবকিছু",
+    "gridView": "টাইল",
+    "listView": "তালিকা",
+    "open": "খুলুন",
+    "count": "{n}টি স্ক্রিন ও এন্ট্রি যা আপনি খুলতে পারেন"
   },
   "hub": {
     "reportsTitle": "রিপোর্ট",

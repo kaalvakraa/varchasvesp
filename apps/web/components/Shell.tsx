@@ -10,6 +10,7 @@ import { BusinessSwitcher } from "./BusinessSwitcher";
 import { GoTo, type GoToItem } from "./GoTo";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { noteVisit } from "./launcher/recent";
 import { ALL_HREFS, BANDS, CREATE, SECTIONS, SECTION_ICONS, type NavItem } from "@/lib/nav";
 
 /** Indian financial year (April to March) for a date, e.g. "2026-27". */
@@ -81,6 +82,12 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // Remember the page for My Menu's "recently opened", once its title is set.
+  useEffect(() => {
+    const id = setTimeout(() => noteVisit(pathname, document.title.replace(/ · Varchasv.*$/, "").trim()), 600);
+    return () => clearTimeout(id);
+  }, [pathname]);
 
   const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const isActive = (href: string) => matches(href) && !ALL_HREFS.some((h) => h.length > href.length && h.startsWith(`${href}/`) && matches(h));

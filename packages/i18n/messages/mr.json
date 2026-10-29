@@ -1577,7 +1577,22 @@
       "projects": "प्रकल्प",
       "home": "होम",
       "settings": "सेटिंग"
-    }
+    },
+    "launchpad": "लॉन्चपॅड",
+    "pinned": "{n} पिन केलेले",
+    "recent": "अलीकडे उघडलेले",
+    "money": "आजचे पैसे",
+    "vsYesterday": "कालपेक्षा {pct}%",
+    "counterBills": "{n} काउंटर बिले",
+    "cashToday": "काउंटरवरील रोख",
+    "upiToday": "काउंटरवरील UPI",
+    "cardToday": "काउंटरवरील कार्ड",
+    "overdueToCollect": "थकीत वसुली",
+    "allTab": "सर्व काही",
+    "gridView": "टाइल",
+    "listView": "यादी",
+    "open": "उघडा",
+    "count": "{n} स्क्रीन आणि नोंदी ज्या तुम्ही उघडू शकता"
   },
   "hub": {
     "reportsTitle": "अहवाल",

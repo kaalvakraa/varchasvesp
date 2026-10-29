@@ -1577,7 +1577,22 @@
       "projects": "ପ୍ରକଳ୍ପ",
       "home": "ହୋମ",
       "settings": "ସେଟିଂ"
-    }
+    },
+    "launchpad": "ଲଞ୍ଚପ୍ୟାଡ",
+    "pinned": "{n} ପିନ କରାଯାଇଛି",
+    "recent": "ସମ୍ପ୍ରତି ଖୋଲାଯାଇଥିବା",
+    "money": "ଆଜିର ଟଙ୍କା",
+    "vsYesterday": "ଗତକାଲିଠାରୁ {pct}%",
+    "counterBills": "{n} କାଉଣ୍ଟର ବିଲ",
+    "cashToday": "କାଉଣ୍ଟରରେ ନଗଦ",
+    "upiToday": "କାଉଣ୍ଟରରେ UPI",
+    "cardToday": "କାଉଣ୍ଟରରେ କାର୍ଡ",
+    "overdueToCollect": "ଅବଧି ପାର ଆଦାୟ",
+    "allTab": "ସବୁକିଛି",
+    "gridView": "ଟାଇଲ",
+    "listView": "ତାଲିକା",
+    "open": "ଖୋଲନ୍ତୁ",
+    "count": "{n}ଟି ସ୍କ୍ରିନ ଓ ଏଣ୍ଟ୍ରି ଯାହା ଆପଣ ଖୋଲିପାରିବେ"
   },
   "hub": {
     "reportsTitle": "ରିପୋର୍ଟ",

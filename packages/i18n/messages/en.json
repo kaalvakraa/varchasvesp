@@ -1577,7 +1577,22 @@
       "projects": "Projects",
       "home": "Home",
       "settings": "Settings"
-    }
+    },
+    "launchpad": "Launchpad",
+    "pinned": "{n} pinned",
+    "recent": "Recently opened",
+    "money": "Today's money",
+    "vsYesterday": "{pct}% on yesterday",
+    "counterBills": "{n, plural, one {{n} counter bill} other {{n} counter bills}}",
+    "cashToday": "Cash at the counters",
+    "upiToday": "UPI at the counters",
+    "cardToday": "Card at the counters",
+    "overdueToCollect": "Overdue to collect",
+    "allTab": "Everything",
+    "gridView": "Tiles",
+    "listView": "List",
+    "open": "Open",
+    "count": "{n} screens and entries you can open"
   },
   "hub": {
     "reportsTitle": "Reports",

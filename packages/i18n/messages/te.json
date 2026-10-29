@@ -1577,7 +1577,22 @@
       "projects": "ప్రాజెక్టులు",
       "home": "హోమ్",
       "settings": "సెట్టింగ్‌లు"
-    }
+    },
+    "launchpad": "లాంచ్‌ప్యాడ్",
+    "pinned": "{n} పిన్ చేసినవి",
+    "recent": "ఇటీవల తెరిచినవి",
+    "money": "నేటి డబ్బు",
+    "vsYesterday": "నిన్నటితో {pct}%",
+    "counterBills": "{n} కౌంటర్ బిల్లులు",
+    "cashToday": "కౌంటర్లలో నగదు",
+    "upiToday": "కౌంటర్లలో UPI",
+    "cardToday": "కౌంటర్లలో కార్డ్",
+    "overdueToCollect": "గడువు దాటిన వసూలు",
+    "allTab": "అన్నీ",
+    "gridView": "టైల్స్",
+    "listView": "జాబితా",
+    "open": "తెరవండి",
+    "count": "మీరు తెరవగల {n} స్క్రీన్లు, ఎంట్రీలు"
   },
   "hub": {
     "reportsTitle": "రిపోర్టులు",

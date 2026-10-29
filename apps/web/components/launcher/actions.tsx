@@ -63,8 +63,8 @@ export function useActions(permissions: string[]): Action[] {
 
 /** The big square icon of a tile, in its group's colour. */
 export function TileIcon({ action, size = "lg" }: { action: Action; size?: "sm" | "lg" }) {
-  const box = size === "lg" ? "size-14 rounded-2xl sm:size-16" : "size-9 rounded-xl";
-  const glyph = size === "lg" ? "size-7 sm:size-8" : "size-5";
+  const box = size === "lg" ? "size-11 rounded-lg" : "size-9 rounded-md";
+  const glyph = size === "lg" ? "size-[1.4rem]" : "size-5";
   return (
     <span className={`inline-flex shrink-0 items-center justify-center text-white ${TONES[action.groupKey] ?? TONES.workspace} ${box}`}>
       <action.icon className={glyph} aria-hidden />

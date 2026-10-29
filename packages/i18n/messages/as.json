@@ -1577,7 +1577,22 @@
       "projects": "প্ৰকল্প",
       "home": "হোম",
       "settings": "ছেটিং"
-    }
+    },
+    "launchpad": "লঞ্চপেড",
+    "pinned": "{n}টা পিন কৰা",
+    "recent": "শেহতীয়াকৈ খোলা",
+    "money": "আজিৰ ধন",
+    "vsYesterday": "কালিৰ তুলনাত {pct}%",
+    "counterBills": "{n}খন কাউণ্টাৰ বিল",
+    "cashToday": "কাউণ্টাৰত নগদ",
+    "upiToday": "কাউণ্টাৰত UPI",
+    "cardToday": "কাউণ্টাৰত কাৰ্ড",
+    "overdueToCollect": "ম্যাদ উকলা আদায়",
+    "allTab": "সকলো",
+    "gridView": "টাইল",
+    "listView": "তালিকা",
+    "open": "খোলক",
+    "count": "{n}টা স্ক্ৰীন আৰু এণ্ট্ৰি যি আপুনি খুলিব পাৰে"
   },
   "hub": {
     "reportsTitle": "ৰিপৰ্ট",
