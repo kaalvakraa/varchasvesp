@@ -345,7 +345,10 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
 - [ ] R25 Dashboards: daily sales with a cash and bank tile, top N picker and sales ageing up to over five
       years; a CFO view (revenue, cost of goods sold, expenses and profit after tax against last year with
       growth, monthly gross margin %, EBITDA, profit before and after tax); amounts in rupees or lakhs.
-- [ ] R26 Menu masters (Soon tiles under Masters, 29 Oct 2026): account category, region, country,
+- [~] R26 Menu masters (Soon tiles under Masters, 29 Oct 2026). Done 30 Oct 2026: 26 simple lists on one
+      screen (/masters/lists/<kind>, kinds in domain LOOKUP_KINDS), brand, category and season suggested on
+      the style form. Left: fixed barcode, min and max stock, ledger parameters, TDS, TCS and HSN masters.
+      Original scope: account category, region, country,
       customer sub-category, remarks; department, manufacture company, brand, product, item group, fabric,
       sleeves, neck, fit, season, style attribute, gender, type, sub-categories 9 and 10, material,
       process, order type (feed R17 attributes); fixed barcode, min and max stock, season master; ledger

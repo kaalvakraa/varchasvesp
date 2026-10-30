@@ -5361,6 +5361,65 @@ class AppLocalizationsTa extends AppLocalizations {
   String get menuIExportVouchersPdf => 'வவுச்சர்களை PDF ஆக ஏற்றுமதி';
 
   @override
+  String get listsSubtitle =>
+      'இந்த வணிகத்தின் சொந்தப் பட்டியல். பதிவை நீக்குவதற்குப் பதிலாகக் காப்பகப்படுத்துங்கள்; பழைய ஆவணங்களில் அதன் மதிப்பு நிலைக்கும்.';
+
+  @override
+  String get listsName => 'பெயர்';
+
+  @override
+  String get listsCode => 'குறியீடு';
+
+  @override
+  String get listsNote => 'குறிப்பு';
+
+  @override
+  String get listsNewEntry => 'புதிய பதிவு';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'காப்பகப்படுத்தியவற்றைக் காட்டு ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n பதிவுகள்',
+      one: '$n பதிவு',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'காப்பகப்படுத்து';
+
+  @override
+  String get listsRestore => 'மீட்டெடு';
+
+  @override
+  String get listsNoMatch => 'தேடலுக்குப் பொருந்தும் பதிவு இல்லை.';
+
+  @override
+  String get listsEmpty =>
+      'இந்தப் பட்டியலில் இன்னும் எதுவும் இல்லை. முதல் பதிவை மேல் வரியில் எழுதுங்கள்.';
+
+  @override
+  String get listsEmptyReadOnly => 'இந்தப் பட்டியலில் இன்னும் எதுவும் இல்லை.';
+
+  @override
+  String get listsOtherLists => 'பட்டியல்கள்';
+
+  @override
+  String get listsErrorsLookupTaken =>
+      'இந்தப் பட்டியலில் இந்தப் பெயரில் ஏற்கனவே பதிவு உள்ளது.';
+
+  @override
+  String get listsErrorsEndBeforeStart =>
+      'முடிவுத் தேதி தொடக்கத் தேதிக்கு முன் உள்ளது.';
+
+  @override
   String get hubReportsTitle => 'அறிக்கைகள்';
 
   @override

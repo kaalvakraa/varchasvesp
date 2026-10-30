@@ -5292,6 +5292,64 @@ class AppLocalizationsGu extends AppLocalizations {
   String get menuIExportVouchersPdf => 'વાઉચર PDF માં કાઢો';
 
   @override
+  String get listsSubtitle =>
+      'આ વ્યવસાયની પોતાની યાદી. એન્ટ્રી કાઢવાને બદલે આર્કાઇવ કરો, જેથી જૂના દસ્તાવેજોમાં તેનું મૂલ્ય રહે.';
+
+  @override
+  String get listsName => 'નામ';
+
+  @override
+  String get listsCode => 'કોડ';
+
+  @override
+  String get listsNote => 'નોંધ';
+
+  @override
+  String get listsNewEntry => 'નવી એન્ટ્રી';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'આર્કાઇવ કરેલી બતાવો ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n એન્ટ્રી',
+      one: '$n એન્ટ્રી',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'આર્કાઇવ કરો';
+
+  @override
+  String get listsRestore => 'પાછી લાવો';
+
+  @override
+  String get listsNoMatch => 'શોધ સાથે કોઈ એન્ટ્રી મેળ ખાતી નથી.';
+
+  @override
+  String get listsEmpty =>
+      'આ યાદીમાં હજી કંઈ નથી. પહેલી એન્ટ્રી ઉપરની લાઇનમાં લખો.';
+
+  @override
+  String get listsEmptyReadOnly => 'આ યાદીમાં હજી કંઈ નથી.';
+
+  @override
+  String get listsOtherLists => 'યાદીઓ';
+
+  @override
+  String get listsErrorsLookupTaken => 'આ યાદીમાં આ નામની એન્ટ્રી પહેલેથી છે.';
+
+  @override
+  String get listsErrorsEndBeforeStart =>
+      'અંતિમ તારીખ શરૂઆતની તારીખ પહેલાંની છે.';
+
+  @override
   String get hubReportsTitle => 'રિપોર્ટ';
 
   @override

@@ -11,6 +11,7 @@ import { ApiError, api } from "@/lib/client-api";
 import { rupees } from "@/lib/format";
 import { fileUrl } from "@/lib/images";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { LookupOptions } from "../masters/LookupOptions";
 import { StylePhotos, type StyleImage } from "./StylePhotos";
 
 export interface Scale { id: string; name: string; sizes: string[]; archived: boolean }
@@ -168,9 +169,9 @@ function StyleForm({ scales, colors, uoms, onDone }: { scales: Scale[]; colors: 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Field label={t("styles.code")} htmlFor="st-code" hint={t("styles.codeHint")}><Input id="st-code" name="code" required maxLength={30} autoFocus className="font-mono" /></Field>
           <Field label={t("styles.name")} htmlFor="st-name"><Input id="st-name" name="name" required maxLength={120} /></Field>
-          <Field label={t("styles.brand")} htmlFor="st-brand"><Input id="st-brand" name="brand" maxLength={60} /></Field>
-          <Field label={t("styles.category")} htmlFor="st-cat"><Input id="st-cat" name="category" maxLength={60} /></Field>
-          <Field label={t("styles.season")} htmlFor="st-season"><Input id="st-season" name="season" maxLength={40} placeholder={t("styles.seasonExample")} /></Field>
+          <Field label={t("styles.brand")} htmlFor="st-brand"><Input id="st-brand" name="brand" maxLength={60} list="lk-brand" /><LookupOptions id="lk-brand" kind="brandMaster" /></Field>
+          <Field label={t("styles.category")} htmlFor="st-cat"><Input id="st-cat" name="category" maxLength={60} list="lk-cat" /><LookupOptions id="lk-cat" kind="itemGroup" /></Field>
+          <Field label={t("styles.season")} htmlFor="st-season"><Input id="st-season" name="season" maxLength={40} placeholder={t("styles.seasonExample")} list="lk-season" /><LookupOptions id="lk-season" kind="season" /></Field>
           <Field label={t("styles.collection")} htmlFor="st-coll"><Input id="st-coll" name="collection" maxLength={60} /></Field>
           <Field label={t("items.hsn")} htmlFor="st-hsn"><Input id="st-hsn" name="hsn" inputMode="numeric" maxLength={8} className="font-mono" /></Field>
           <Field label={t("items.gstSlab")} htmlFor="st-slab" hint={slab ? t(`items.slab.${slab}`) : undefined}>
@@ -428,9 +429,9 @@ function StyleEdit({ style }: { style: StyleDetail }) {
       <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
         {error ? <div className="sm:col-span-2"><Alert>{error}</Alert></div> : null}
         <Field label={t("styles.name")} htmlFor="se-name"><Input id="se-name" name="name" defaultValue={style.name} required /></Field>
-        <Field label={t("styles.brand")} htmlFor="se-brand"><Input id="se-brand" name="brand" defaultValue={style.brand ?? ""} /></Field>
-        <Field label={t("styles.season")} htmlFor="se-season"><Input id="se-season" name="season" defaultValue={style.season ?? ""} /></Field>
-        <Field label={t("styles.category")} htmlFor="se-cat"><Input id="se-cat" name="category" defaultValue={style.category ?? ""} /></Field>
+        <Field label={t("styles.brand")} htmlFor="se-brand"><Input id="se-brand" name="brand" defaultValue={style.brand ?? ""} list="lke-brand" /><LookupOptions id="lke-brand" kind="brandMaster" /></Field>
+        <Field label={t("styles.season")} htmlFor="se-season"><Input id="se-season" name="season" defaultValue={style.season ?? ""} list="lke-season" /><LookupOptions id="lke-season" kind="season" /></Field>
+        <Field label={t("styles.category")} htmlFor="se-cat"><Input id="se-cat" name="category" defaultValue={style.category ?? ""} list="lke-cat" /><LookupOptions id="lke-cat" kind="itemGroup" /></Field>
         <Field label={t("items.purchaseRate")} htmlFor="se-pr"><Input id="se-pr" name="purchaseRate" defaultValue={Number(style.purchaseRate) || ""} inputMode="decimal" className="num" /></Field>
         <Field label={t("items.saleRate")} htmlFor="se-sr"><Input id="se-sr" name="saleRate" defaultValue={Number(style.saleRate) || ""} inputMode="decimal" className="num" /></Field>
         <Field label={t("items.mrp")} htmlFor="se-mrp"><Input id="se-mrp" name="mrp" defaultValue={style.mrp ? Number(style.mrp) : ""} inputMode="decimal" className="num" /></Field>

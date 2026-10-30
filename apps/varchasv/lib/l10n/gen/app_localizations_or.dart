@@ -5304,6 +5304,64 @@ class AppLocalizationsOr extends AppLocalizations {
   String get menuIExportVouchersPdf => 'ଭାଉଚର PDF କୁ ରପ୍ତାନି';
 
   @override
+  String get listsSubtitle =>
+      'ଏହି ବ୍ୟବସାୟର ନିଜସ୍ୱ ତାଲିକା। ଏଣ୍ଟ୍ରି ଡିଲିଟ୍ ବଦଳରେ ଆର୍କାଇଭ୍ କରନ୍ତୁ, ଯାହାଦ୍ୱାରା ପୁରୁଣା ଦଲିଲରେ ଏହାର ମୂଲ୍ୟ ରହିବ।';
+
+  @override
+  String get listsName => 'ନାମ';
+
+  @override
+  String get listsCode => 'କୋଡ୍';
+
+  @override
+  String get listsNote => 'ଟିପ୍ପଣୀ';
+
+  @override
+  String get listsNewEntry => 'ନୂଆ ଏଣ୍ଟ୍ରି';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'ଆର୍କାଇଭ୍ ହୋଇଥିବା ଦେଖାନ୍ତୁ ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nଟି ଏଣ୍ଟ୍ରି',
+      one: '$nଟି ଏଣ୍ଟ୍ରି',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'ଆର୍କାଇଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get listsRestore => 'ଫେରାଇ ଆଣନ୍ତୁ';
+
+  @override
+  String get listsNoMatch => 'ଖୋଜ ସହ କୌଣସି ଏଣ୍ଟ୍ରି ମେଳ ଖାଉନାହିଁ।';
+
+  @override
+  String get listsEmpty =>
+      'ଏହି ତାଲିକାରେ ଏଯାଏଁ କିଛି ନାହିଁ। ପ୍ରଥମ ଏଣ୍ଟ୍ରି ଉପର ଧାଡ଼ିରେ ଲେଖନ୍ତୁ।';
+
+  @override
+  String get listsEmptyReadOnly => 'ଏହି ତାଲିକାରେ ଏଯାଏଁ କିଛି ନାହିଁ।';
+
+  @override
+  String get listsOtherLists => 'ତାଲିକା';
+
+  @override
+  String get listsErrorsLookupTaken =>
+      'ଏହି ତାଲିକାରେ ଏହି ନାମର ଏଣ୍ଟ୍ରି ପୂର୍ବରୁ ଅଛି।';
+
+  @override
+  String get listsErrorsEndBeforeStart => 'ଶେଷ ତାରିଖ ଆରମ୍ଭ ତାରିଖ ପୂର୍ବରୁ ଅଛି।';
+
+  @override
   String get hubReportsTitle => 'ରିପୋର୍ଟ';
 
   @override

@@ -5341,6 +5341,65 @@ class AppLocalizationsMl extends AppLocalizations {
   String get menuIExportVouchersPdf => 'വൗച്ചറുകൾ PDF ആയി';
 
   @override
+  String get listsSubtitle =>
+      'ഈ ബിസിനസിന്റെ സ്വന്തം പട്ടിക. എൻട്രി മായ്ക്കുന്നതിന് പകരം ആർക്കൈവ് ചെയ്യുക, പഴയ രേഖകളിൽ അതിന്റെ മൂല്യം നിലനിൽക്കും.';
+
+  @override
+  String get listsName => 'പേര്';
+
+  @override
+  String get listsCode => 'കോഡ്';
+
+  @override
+  String get listsNote => 'കുറിപ്പ്';
+
+  @override
+  String get listsNewEntry => 'പുതിയ എൻട്രി';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'ആർക്കൈവ് ചെയ്തവ കാണിക്കുക ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n എൻട്രികൾ',
+      one: '$n എൻട്രി',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'ആർക്കൈവ് ചെയ്യുക';
+
+  @override
+  String get listsRestore => 'പുനഃസ്ഥാപിക്കുക';
+
+  @override
+  String get listsNoMatch => 'തിരയലിന് ചേരുന്ന എൻട്രി ഇല്ല.';
+
+  @override
+  String get listsEmpty =>
+      'ഈ പട്ടികയിൽ ഇതുവരെ ഒന്നുമില്ല. ആദ്യ എൻട്രി മുകളിലെ വരിയിൽ എഴുതുക.';
+
+  @override
+  String get listsEmptyReadOnly => 'ഈ പട്ടികയിൽ ഇതുവരെ ഒന്നുമില്ല.';
+
+  @override
+  String get listsOtherLists => 'പട്ടികകൾ';
+
+  @override
+  String get listsErrorsLookupTaken =>
+      'ഈ പട്ടികയിൽ ഈ പേരിൽ ഒരു എൻട്രി ഇതിനകം ഉണ്ട്.';
+
+  @override
+  String get listsErrorsEndBeforeStart =>
+      'അവസാന തീയതി ആരംഭ തീയതിക്ക് മുമ്പാണ്.';
+
+  @override
   String get hubReportsTitle => 'റിപ്പോർട്ടുകൾ';
 
   @override

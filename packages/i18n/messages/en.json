@@ -1837,6 +1837,25 @@
       "exportVouchersPdf": "Export Vouchers to PDF"
     }
   },
+  "lists": {
+    "subtitle": "A list kept for this business. Archive an entry instead of deleting it, so old documents keep their value.",
+    "name": "Name",
+    "code": "Code",
+    "note": "Note",
+    "newEntry": "New entry",
+    "showArchived": "Show archived ({n})",
+    "entries": "{n, plural, one {{n} entry} other {{n} entries}}",
+    "archive": "Archive",
+    "restore": "Restore",
+    "noMatch": "No entries match the search.",
+    "empty": "Nothing in this list yet. Type the first entry on the top line.",
+    "emptyReadOnly": "Nothing in this list yet.",
+    "otherLists": "Lists",
+    "errors": {
+      "lookup_taken": "This list already has an entry with that name.",
+      "end_before_start": "The end date is before the start date."
+    }
+  },
   "hub": {
     "reportsTitle": "Reports",
     "reportsSubtitle": "Every report in one place, grouped by the question it answers.",

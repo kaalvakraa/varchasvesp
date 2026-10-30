@@ -361,6 +361,26 @@ export const colors = pgTable("colors", {
 }, (t) => [uniqueIndex("colors_company_name").on(t.companyId, sql`lower(${t.name})`), uniqueIndex("colors_company_code").on(t.companyId, t.code)]);
 
 /**
+ * Small named lists a business keeps for itself: brand, fabric, region, return reasons and the rest of
+ * LOOKUP_KINDS in the domain package. One table, one row per entry, the kind says which list.
+ */
+export const lookups = pgTable("lookups", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 24 }).notNull(),
+  name: text("name").notNull(),
+  /** Optional short code (printed on labels, used in SKUs). */
+  code: varchar("code", { length: 12 }),
+  note: text("note"),
+  /** Dated kinds only (a season runs from and to). */
+  startsOn: date("starts_on"),
+  endsOn: date("ends_on"),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("lookups_company_kind_name").on(t.companyId, t.kind, sql`lower(${t.name})`), index("lookups_company_kind").on(t.companyId, t.kind)]);
+
+/**
  * A design (style) sold in colours and sizes. Each colour-size (and fit) combination is an ordinary item
  * with its own SKU and barcode, so stock, documents, POS and sync work on it unchanged; the style groups
  * them for grid entry, catalogues and reports, and carries the shared master data.

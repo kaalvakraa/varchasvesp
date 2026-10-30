@@ -5296,6 +5296,64 @@ class AppLocalizationsMr extends AppLocalizations {
   String get menuIExportVouchersPdf => 'व्हाउचर PDF मध्ये काढा';
 
   @override
+  String get listsSubtitle =>
+      'या व्यवसायाची स्वतःची यादी. नोंद हटवण्याऐवजी संग्रहित करा, म्हणजे जुन्या दस्तऐवजांत तिचे मूल्य टिकून राहील.';
+
+  @override
+  String get listsName => 'नाव';
+
+  @override
+  String get listsCode => 'कोड';
+
+  @override
+  String get listsNote => 'टीप';
+
+  @override
+  String get listsNewEntry => 'नवीन नोंद';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'संग्रहित दाखवा ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n नोंदी',
+      one: '$n नोंद',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'संग्रहित करा';
+
+  @override
+  String get listsRestore => 'परत आणा';
+
+  @override
+  String get listsNoMatch => 'शोधाशी जुळणारी नोंद नाही.';
+
+  @override
+  String get listsEmpty =>
+      'या यादीत अजून काही नाही. पहिली नोंद वरच्या ओळीत लिहा.';
+
+  @override
+  String get listsEmptyReadOnly => 'या यादीत अजून काही नाही.';
+
+  @override
+  String get listsOtherLists => 'याद्या';
+
+  @override
+  String get listsErrorsLookupTaken => 'या यादीत या नावाची नोंद आधीच आहे.';
+
+  @override
+  String get listsErrorsEndBeforeStart =>
+      'शेवटची तारीख सुरुवातीच्या तारखेपूर्वी आहे.';
+
+  @override
   String get hubReportsTitle => 'अहवाल';
 
   @override

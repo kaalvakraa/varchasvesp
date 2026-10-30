@@ -5290,6 +5290,64 @@ class AppLocalizationsAs extends AppLocalizations {
   String get menuIExportVouchersPdf => 'ভাউচাৰ PDF লৈ ৰপ্তানি';
 
   @override
+  String get listsSubtitle =>
+      'এই ব্যৱসায়ৰ নিজা তালিকা। প্ৰৱিষ্টি মচাৰ সলনি আৰ্কাইভ কৰক, যাতে পুৰণি নথিত ইয়াৰ মান থাকি যায়।';
+
+  @override
+  String get listsName => 'নাম';
+
+  @override
+  String get listsCode => 'ক\'ড';
+
+  @override
+  String get listsNote => 'টোকা';
+
+  @override
+  String get listsNewEntry => 'নতুন প্ৰৱিষ্টি';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'আৰ্কাইভ কৰা দেখুৱাওক ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nটা প্ৰৱিষ্টি',
+      one: '$nটা প্ৰৱিষ্টি',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'আৰ্কাইভ কৰক';
+
+  @override
+  String get listsRestore => 'ঘূৰাই আনক';
+
+  @override
+  String get listsNoMatch => 'সন্ধানৰ সৈতে কোনো প্ৰৱিষ্টি মিল নাখায়।';
+
+  @override
+  String get listsEmpty =>
+      'এই তালিকাত এতিয়ালৈ একো নাই। প্ৰথম প্ৰৱিষ্টি ওপৰৰ শাৰীত লিখক।';
+
+  @override
+  String get listsEmptyReadOnly => 'এই তালিকাত এতিয়ালৈ একো নাই।';
+
+  @override
+  String get listsOtherLists => 'তালিকা';
+
+  @override
+  String get listsErrorsLookupTaken =>
+      'এই তালিকাত এই নামৰ প্ৰৱিষ্টি আগৰে পৰা আছে।';
+
+  @override
+  String get listsErrorsEndBeforeStart => 'শেষৰ তাৰিখ আৰম্ভণিৰ তাৰিখৰ আগত।';
+
+  @override
   String get hubReportsTitle => 'ৰিপৰ্ট';
 
   @override

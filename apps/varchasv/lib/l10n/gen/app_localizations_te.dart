@@ -5311,6 +5311,65 @@ class AppLocalizationsTe extends AppLocalizations {
   String get menuIExportVouchersPdf => 'వోచర్లను PDF కి ఎగుమతి';
 
   @override
+  String get listsSubtitle =>
+      'ఈ వ్యాపారం సొంత జాబితా. ఎంట్రీని తొలగించే బదులు ఆర్కైవ్ చేయండి, పాత పత్రాల్లో దాని విలువ నిలుస్తుంది.';
+
+  @override
+  String get listsName => 'పేరు';
+
+  @override
+  String get listsCode => 'కోడ్';
+
+  @override
+  String get listsNote => 'గమనిక';
+
+  @override
+  String get listsNewEntry => 'కొత్త ఎంట్రీ';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'ఆర్కైవ్ చేసినవి చూపు ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ఎంట్రీలు',
+      one: '$n ఎంట్రీ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'ఆర్కైవ్ చేయి';
+
+  @override
+  String get listsRestore => 'పునరుద్ధరించు';
+
+  @override
+  String get listsNoMatch => 'శోధనకు సరిపోయే ఎంట్రీ లేదు.';
+
+  @override
+  String get listsEmpty =>
+      'ఈ జాబితాలో ఇంకా ఏమీ లేదు. మొదటి ఎంట్రీని పై వరుసలో రాయండి.';
+
+  @override
+  String get listsEmptyReadOnly => 'ఈ జాబితాలో ఇంకా ఏమీ లేదు.';
+
+  @override
+  String get listsOtherLists => 'జాబితాలు';
+
+  @override
+  String get listsErrorsLookupTaken =>
+      'ఈ జాబితాలో ఈ పేరుతో ఎంట్రీ ఇప్పటికే ఉంది.';
+
+  @override
+  String get listsErrorsEndBeforeStart =>
+      'ముగింపు తేదీ ప్రారంభ తేదీ కంటే ముందుంది.';
+
+  @override
   String get hubReportsTitle => 'రిపోర్టులు';
 
   @override

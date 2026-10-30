@@ -5333,6 +5333,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuIExportVouchersPdf => 'Export Vouchers to PDF';
 
   @override
+  String get listsSubtitle =>
+      'A list kept for this business. Archive an entry instead of deleting it, so old documents keep their value.';
+
+  @override
+  String get listsName => 'Name';
+
+  @override
+  String get listsCode => 'Code';
+
+  @override
+  String get listsNote => 'Note';
+
+  @override
+  String get listsNewEntry => 'New entry';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'Show archived ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n entries',
+      one: '$n entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'Archive';
+
+  @override
+  String get listsRestore => 'Restore';
+
+  @override
+  String get listsNoMatch => 'No entries match the search.';
+
+  @override
+  String get listsEmpty =>
+      'Nothing in this list yet. Type the first entry on the top line.';
+
+  @override
+  String get listsEmptyReadOnly => 'Nothing in this list yet.';
+
+  @override
+  String get listsOtherLists => 'Lists';
+
+  @override
+  String get listsErrorsLookupTaken =>
+      'This list already has an entry with that name.';
+
+  @override
+  String get listsErrorsEndBeforeStart =>
+      'The end date is before the start date.';
+
+  @override
   String get hubReportsTitle => 'Reports';
 
   @override

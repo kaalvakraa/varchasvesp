@@ -9862,6 +9862,96 @@ abstract class AppLocalizations {
   /// **'Export Vouchers to PDF'**
   String get menuIExportVouchersPdf;
 
+  /// No description provided for @listsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A list kept for this business. Archive an entry instead of deleting it, so old documents keep their value.'**
+  String get listsSubtitle;
+
+  /// No description provided for @listsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get listsName;
+
+  /// No description provided for @listsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get listsCode;
+
+  /// No description provided for @listsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get listsNote;
+
+  /// No description provided for @listsNewEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'New entry'**
+  String get listsNewEntry;
+
+  /// No description provided for @listsShowArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Show archived ({n})'**
+  String listsShowArchived(String n);
+
+  /// No description provided for @listsEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one {{n} entry} other {{n} entries}}'**
+  String listsEntries(num n);
+
+  /// No description provided for @listsArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get listsArchive;
+
+  /// No description provided for @listsRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get listsRestore;
+
+  /// No description provided for @listsNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries match the search.'**
+  String get listsNoMatch;
+
+  /// No description provided for @listsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this list yet. Type the first entry on the top line.'**
+  String get listsEmpty;
+
+  /// No description provided for @listsEmptyReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this list yet.'**
+  String get listsEmptyReadOnly;
+
+  /// No description provided for @listsOtherLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists'**
+  String get listsOtherLists;
+
+  /// No description provided for @listsErrorsLookupTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This list already has an entry with that name.'**
+  String get listsErrorsLookupTaken;
+
+  /// No description provided for @listsErrorsEndBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end date is before the start date.'**
+  String get listsErrorsEndBeforeStart;
+
   /// No description provided for @hubReportsTitle.
   ///
   /// In en, this message translates to:

@@ -5299,6 +5299,64 @@ class AppLocalizationsHi extends AppLocalizations {
   String get menuIExportVouchersPdf => 'वाउचर PDF में निकालें';
 
   @override
+  String get listsSubtitle =>
+      'इस व्यवसाय की अपनी सूची। प्रविष्टि हटाने के बजाय संग्रहित करें, ताकि पुराने दस्तावेज़ों में उसका मान बना रहे।';
+
+  @override
+  String get listsName => 'नाम';
+
+  @override
+  String get listsCode => 'कोड';
+
+  @override
+  String get listsNote => 'टिप्पणी';
+
+  @override
+  String get listsNewEntry => 'नई प्रविष्टि';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'संग्रहित दिखाएँ ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n प्रविष्टियाँ',
+      one: '$n प्रविष्टि',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'संग्रहित करें';
+
+  @override
+  String get listsRestore => 'वापस लाएँ';
+
+  @override
+  String get listsNoMatch => 'खोज से कोई प्रविष्टि मेल नहीं खाती।';
+
+  @override
+  String get listsEmpty =>
+      'इस सूची में अभी कुछ नहीं है। पहली प्रविष्टि ऊपर की पंक्ति में लिखें।';
+
+  @override
+  String get listsEmptyReadOnly => 'इस सूची में अभी कुछ नहीं है।';
+
+  @override
+  String get listsOtherLists => 'सूचियाँ';
+
+  @override
+  String get listsErrorsLookupTaken =>
+      'इस सूची में इस नाम की प्रविष्टि पहले से है।';
+
+  @override
+  String get listsErrorsEndBeforeStart => 'समाप्ति तिथि आरंभ तिथि से पहले है।';
+
+  @override
   String get hubReportsTitle => 'रिपोर्ट';
 
   @override

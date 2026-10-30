@@ -2431,6 +2431,35 @@
   "menuIDbUpdates": "DB Updates",
   "menuIScheduleBackup": "Schedule Backup",
   "menuIExportVouchersPdf": "Export Vouchers to PDF",
+  "listsSubtitle": "A list kept for this business. Archive an entry instead of deleting it, so old documents keep their value.",
+  "listsName": "Name",
+  "listsCode": "Code",
+  "listsNote": "Note",
+  "listsNewEntry": "New entry",
+  "listsShowArchived": "Show archived ({n})",
+  "@listsShowArchived": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "listsEntries": "{n, plural, one {{n} entry} other {{n} entries}}",
+  "@listsEntries": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "listsArchive": "Archive",
+  "listsRestore": "Restore",
+  "listsNoMatch": "No entries match the search.",
+  "listsEmpty": "Nothing in this list yet. Type the first entry on the top line.",
+  "listsEmptyReadOnly": "Nothing in this list yet.",
+  "listsOtherLists": "Lists",
+  "listsErrorsLookupTaken": "This list already has an entry with that name.",
+  "listsErrorsEndBeforeStart": "The end date is before the start date.",
   "hubReportsTitle": "Reports",
   "hubReportsSubtitle": "Every report in one place, grouped by the question it answers.",
   "hubMastersTitle": "Masters",

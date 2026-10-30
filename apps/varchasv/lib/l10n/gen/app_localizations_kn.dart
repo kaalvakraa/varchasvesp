@@ -5313,6 +5313,65 @@ class AppLocalizationsKn extends AppLocalizations {
   String get menuIExportVouchersPdf => 'ವೋಚರ್ PDF ಗೆ ರಫ್ತು';
 
   @override
+  String get listsSubtitle =>
+      'ಈ ವ್ಯವಹಾರದ ಸ್ವಂತ ಪಟ್ಟಿ. ನಮೂದನ್ನು ಅಳಿಸುವ ಬದಲು ಆರ್ಕೈವ್ ಮಾಡಿ, ಹಳೆಯ ದಾಖಲೆಗಳಲ್ಲಿ ಅದರ ಮೌಲ್ಯ ಉಳಿಯುತ್ತದೆ.';
+
+  @override
+  String get listsName => 'ಹೆಸರು';
+
+  @override
+  String get listsCode => 'ಕೋಡ್';
+
+  @override
+  String get listsNote => 'ಟಿಪ್ಪಣಿ';
+
+  @override
+  String get listsNewEntry => 'ಹೊಸ ನಮೂದು';
+
+  @override
+  String listsShowArchived(String n) {
+    return 'ಆರ್ಕೈವ್ ಮಾಡಿದವನ್ನು ತೋರಿಸು ($n)';
+  }
+
+  @override
+  String listsEntries(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ನಮೂದುಗಳು',
+      one: '$n ನಮೂದು',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsArchive => 'ಆರ್ಕೈವ್ ಮಾಡಿ';
+
+  @override
+  String get listsRestore => 'ಮರುಸ್ಥಾಪಿಸಿ';
+
+  @override
+  String get listsNoMatch => 'ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ನಮೂದು ಇಲ್ಲ.';
+
+  @override
+  String get listsEmpty =>
+      'ಈ ಪಟ್ಟಿಯಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ. ಮೊದಲ ನಮೂದನ್ನು ಮೇಲಿನ ಸಾಲಿನಲ್ಲಿ ಬರೆಯಿರಿ.';
+
+  @override
+  String get listsEmptyReadOnly => 'ಈ ಪಟ್ಟಿಯಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.';
+
+  @override
+  String get listsOtherLists => 'ಪಟ್ಟಿಗಳು';
+
+  @override
+  String get listsErrorsLookupTaken =>
+      'ಈ ಪಟ್ಟಿಯಲ್ಲಿ ಈ ಹೆಸರಿನ ನಮೂದು ಈಗಾಗಲೇ ಇದೆ.';
+
+  @override
+  String get listsErrorsEndBeforeStart =>
+      'ಮುಕ್ತಾಯ ದಿನಾಂಕ ಆರಂಭದ ದಿನಾಂಕಕ್ಕಿಂತ ಮೊದಲಿದೆ.';
+
+  @override
   String get hubReportsTitle => 'ವರದಿಗಳು';
 
   @override
