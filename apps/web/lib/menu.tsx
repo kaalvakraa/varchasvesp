@@ -4,7 +4,7 @@ import {
   FileSpreadsheet, FileText, Filter, FolderKanban, Gift, Globe, Hammer, HandCoins, Handshake, Hash, Hourglass, IdCard, Images, IndianRupee, Landmark, Layers, LayoutDashboard,
   LayoutGrid, ListChecks, ListTree, Lock, Mail, MapPin, Merge, MessageSquareText, MessagesSquare, Monitor, NotebookPen, Package, PackageCheck, PackageOpen, Palette,
   Percent, PhoneCall, Plane, Printer, Receipt, ReceiptText, RefreshCcw, Repeat, RotateCcw, Ruler, Scale, ScanBarcode, ScanSearch, Scissors, ScrollText, Send, Settings2,
-  Shirt, ShieldAlert, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Store, Table2, Tag, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog,
+  Shirt, ShieldAlert, ShieldCheck, Wrench, ShoppingCart, Smartphone, Sparkles, Store, Table2, Tag, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog,
   UserPlus, Users, Wallet, Warehouse, Gauge, Rabbit,
 } from "lucide-react";
 
@@ -87,7 +87,7 @@ export const MENU: MenuHeading[] = [
         i("nav.production", Factory, "/manufacturing/orders", "inventory.view"), i("nav.mrp", CalendarClock, "/manufacturing/mrp", "inventory.view"),
       ] },
       { key: "other", items: [
-        i(m("stockAdjustment"), ArrowLeftRight, "/inventory/journals", "inventory.view"), i(m("stockTransfer"), Truck, "/inventory/transfers", "inventory.view"), i(m("sampleIssue"), Package, "/sales/deliveries/new?reason=sample", "sales.create"), i(m("sampleReceive"), PackageCheck, "/sales/samples", "sales.view"),
+        i(m("stockAdjustment"), ArrowLeftRight, "/inventory/journals", "inventory.view"), i(m("stockTransfer"), Truck, "/inventory/transfers", "inventory.view"), i(m("sampleIssue"), Package, "/sales/deliveries/new?reason=sample", "sales.create"), i(m("sampleReceive"), PackageCheck, "/sales/samples", "sales.view"), i(m("serviceDesk"), Wrench, "/sales/repairs", "sales.view"),
         i(m("quotation"), FileText, "/sales/quotations", "sales.view"), i(m("lrTransportEntry"), Truck, "/sales/lr", "sales.view"), i(m("eWayBill"), Truck, "/sales/invoices", "sales.view"),
         i(m("rePackingBox"), Boxes), i(m("reOpenBox"), PackageOpen), i("nav.stockCounts", ScanBarcode, "/inventory/counts", "inventory.view"),
         i("nav.projectList", FolderKanban, "/projects", "projects.view"), i("nav.timesheets", Timer, "/projects/timesheets", "projects.view"),

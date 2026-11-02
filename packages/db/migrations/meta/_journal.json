@@ -505,6 +505,13 @@
       "when": 1793657859337,
       "tag": "0071_approve_bank_change_right",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1793662821963,
+      "tag": "0072_repair_jobs",
+      "breakpoints": true
     }
   ]
 }

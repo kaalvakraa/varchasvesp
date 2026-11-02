@@ -298,7 +298,10 @@ item links to the exact record).
       attendance, chart. Original scope: yearly and monthly targets; commission by item, barcode or article, MRP range,
       brand, margin and stock-ageing band; helper attribution and helper commission without double
       counting; reversal on returns; salesman-wise sales with chart; helper attendance.
-- [ ] R9 Service desk extras: repair intake with diagnosis, estimate approval, spares used, warranty or
+- [~] R9 Service desk. Done 3 Nov 2026 (English only): repairs from intake to hand-back (/sales/repairs): diagnosis, estimate, approval,
+      warranty (no estimate, no charge), spares used, deposit and charge tracked, decline or cancel with a reason, open and overdue list,
+      a written lifecycle. Left: posting deposits as liabilities and the charge as service income, customer ledger for repair and tailoring
+      customers, sales order repairing, inquiry log. Original scope: Service desk extras: repair intake with diagnosis, estimate approval, spares used, warranty or
       chargeable; customer ledger and outstanding for tailoring and repair customers (deposits as
       liabilities, never revenue early); sales order repairing; order cancel with reasons; inquiry log.
 - [ ] R10 Shop-in-shop extras: scheduled stock and sales emails to the consignee; reports by date,

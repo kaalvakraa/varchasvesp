@@ -13,6 +13,7 @@ export const LIFECYCLES = {
   loanRequest: { pending: ["approved", "rejected"], approved: [], rejected: [] },
   changeRequest: { pending: ["approved", "rejected"], approved: [], rejected: [] },
   stipendPayment: { posted: ["cancelled"], cancelled: [] },
+  repairJob: { received: ["estimated", "in_repair", "declined", "cancelled"], estimated: ["approved", "declined", "cancelled"], approved: ["in_repair", "cancelled"], in_repair: ["ready", "cancelled"], ready: ["delivered", "cancelled"], delivered: [], declined: [], cancelled: [] },
   employeeLoan: { active: ["closed", "cancelled"], closed: ["active"], cancelled: [] },
 } as const satisfies Record<string, Machine>;
 

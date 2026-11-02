@@ -1336,6 +1336,34 @@ export const changeRequests = pgTable("change_requests", {
   createdAt: createdAt(),
 }, (t) => [index("change_requests_status").on(t.tenantId, t.status, t.createdAt)]);
 
+/**
+ * A repair taken in at the service desk: what is wrong, what it will cost, whether the customer agreed, the spares used and
+ * whether it is under warranty. The deposit and charge are tracked here; they are not posted to the books by this record.
+ */
+export const repairJobs = pgTable("repair_jobs", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 16 }).notNull(),
+  receivedOn: date("received_on").notNull(),
+  customerName: varchar("customer_name", { length: 80 }).notNull(),
+  customerPhone: varchar("customer_phone", { length: 10 }),
+  itemDescription: text("item_description").notNull(),
+  complaint: text("complaint"),
+  diagnosis: text("diagnosis"),
+  warranty: boolean("warranty").notNull().default(false),
+  estimate: moneyCol("estimate"),
+  deposit: moneyCol("deposit").notNull().default("0"),
+  spares: jsonb("spares").$type<{ name: string; qty: string; cost: string }[]>().notNull().default(sql`'[]'::jsonb`),
+  finalCharge: moneyCol("final_charge"),
+  status: varchar("status", { length: 12 }).notNull().default("received"), // received | estimated | approved | in_repair | ready | delivered | declined | cancelled
+  promisedOn: date("promised_on"),
+  deliveredOn: date("delivered_on"),
+  reason: text("reason"), // why declined or cancelled
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("repair_jobs_number").on(t.companyId, t.number), index("repair_jobs_status").on(t.companyId, t.status)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

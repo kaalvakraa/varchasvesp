@@ -1905,7 +1905,8 @@
       "commissionRules": "Commission Rules",
       "chat": "Chat",
       "approvals": "Approvals",
-      "yearEndCheck": "Year-End Check"
+      "yearEndCheck": "Year-End Check",
+      "serviceDesk": "Service Desk"
     }
   },
   "lists": {
@@ -5037,6 +5038,56 @@
       "deliveryOrdersOpen": "Delivery orders still open",
       "transfersInTransit": "Stock transfers in transit",
       "purchaseOrdersOpen": "Purchase orders still open"
+    }
+  },
+  "repairs": {
+    "title": "Service desk",
+    "subtitle": "Repairs from intake to hand-back: diagnosis, estimate, approval, the bench and delivery. Deposits and charges are tracked here and are not posted to the books.",
+    "search": "Customer, phone, item or number",
+    "statusLabel": "Status",
+    "all": "All",
+    "find": "Find",
+    "new": "Take in a repair",
+    "customer": "Customer",
+    "phone": "Phone",
+    "item": "Item",
+    "complaint": "What is wrong",
+    "deposit": "Deposit",
+    "promised": "Promised by",
+    "warranty": "Under warranty (no charge)",
+    "takeIn": "Take in",
+    "status": {
+      "received": "Received",
+      "estimated": "Estimate given",
+      "approved": "Approved",
+      "in_repair": "On the bench",
+      "ready": "Ready",
+      "delivered": "Delivered",
+      "declined": "Declined",
+      "cancelled": "Cancelled"
+    },
+    "underWarranty": "Warranty",
+    "promisedOn": "promised {date}",
+    "diagnosis": "Diagnosis",
+    "estimate": "Estimate",
+    "charge": "Charge",
+    "giveEstimate": "Give estimate",
+    "amount": "Amount",
+    "reason": "Reason",
+    "decline": "Customer declined",
+    "approve": "Customer approved",
+    "start": "Start repair",
+    "markReady": "Mark ready",
+    "deliver": "Hand over",
+    "cancelJob": "Cancel job",
+    "empty": "No repairs yet.",
+    "errors": {
+      "repair_cannot_move": "That step is not allowed from where this repair is now.",
+      "warranty_needs_no_estimate": "A warranty repair needs no estimate. Start the repair.",
+      "invalid_phone": "Enter a 10-digit mobile number.",
+      "invalid_amount": "Enter a valid amount.",
+      "invalid_spare": "Each spare needs a quantity above zero and a cost.",
+      "delivered_before_received": "The hand-over date is before the date it came in."
     }
   }
 }
