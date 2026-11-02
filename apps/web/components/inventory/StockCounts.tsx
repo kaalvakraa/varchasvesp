@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportScans } from "./ImportScans";
 import { CheckCircle2, RotateCcw, ScanBarcode, Send, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -130,6 +131,7 @@ export function CountScreen({ count, canApprove, canEdit }: { count: CountView; 
               <Button type="submit" className="h-11">{t("counts.add")}</Button>
             </form>
             <p className="text-xs text-muted">{t("counts.scanHint")}</p>
+            {canEdit ? <ImportScans countId={count.id} /> : null}
             {error ? <Alert>{error}</Alert> : null}
             <ul className="flex flex-col gap-1 text-sm">
               {scans.map((s) => (

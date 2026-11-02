@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { approveCount, cancelCount, countScopes, getCount, listCounts, reopenCount, scan, setCounted, startCount, submitCount } from "../services/stockcount.js";
+import { approveCount, cancelCount, countScopes, getCount, listCounts, reopenCount, scan, importScanFile, setCounted, startCount, submitCount } from "../services/stockcount.js";
 
 const IdParam = z.object({ id: z.uuid() });
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative()]).transform(String);
@@ -28,6 +28,11 @@ export async function stockCountRoutes(app: FastifyInstance, { db }: { db: Db })
   app.post("/stock-counts/:id/scan", { preHandler: can("inventory.create") }, async (req) => {
     const body = z.object({ code: z.string().trim().min(1).max(40), qty: Qty.optional(), set: z.boolean().optional() }).parse(req.body);
     return run(req, (tx) => scan(tx, IdParam.parse(req.params).id, body));
+  });
+  // A handheld scanner's text file, one scan or "code,qty" per line.
+  app.post("/stock-counts/:id/import-scans", { preHandler: can("inventory.create"), bodyLimit: 3 * 1024 * 1024 }, async (req) => {
+    const body = z.object({ text: z.string().max(2_000_000), mode: z.enum(["add", "replace"]).default("add") }).parse(req.body);
+    return run(req, (tx) => importScanFile(tx, IdParam.parse(req.params).id, body.text, body.mode));
   });
   app.put("/stock-counts/:id/lines", { preHandler: can("inventory.create") }, async (req) => {
     const { lines } = z.object({ lines: z.array(z.object({ itemId: z.uuid(), counted: Qty })).min(1).max(2000) }).parse(req.body);

@@ -192,3 +192,49 @@ export async function countScopes(tx: Tx) {
   const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort();
   return { brands: uniq(styles.map((s) => s.brand)), categories: uniq(styles.map((s) => s.category)), styles: styles.map(({ id, code, name }) => ({ id, code, name })) };
 }
+
+export interface ScanImport {
+  /** Lines read, distinct codes, pieces counted, and the codes that were not an item. */
+  lines: number; codes: number; pieces: string; matched: number; extra: number; unknown: { code: string; line: number }[]; skipped: { line: number; text: string }[];
+}
+
+/**
+ * A handheld scanner's text file: one scan per line ("8901234567890") or a code and a quantity ("8901234567890,3"; comma,
+ * semicolon, tab or space between). Repeated codes add up. "add" puts the file's quantities on top of what is counted;
+ * "replace" sets the counted quantity of each code in the file and leaves other items alone. Codes that are not an item are
+ * listed, not guessed at.
+ */
+export async function importScanFile(tx: Tx, id: string, text: string, mode: "add" | "replace") {
+  const totals = new Map<string, { qty: ReturnType<typeof dec>; firstLine: number }>();
+  const skipped: ScanImport["skipped"] = [];
+  const rows = text.replace(/^﻿/, "").split(/\r?\n/);
+  let lines = 0;
+  rows.forEach((raw, n) => {
+    const row = raw.trim();
+    if (!row) return;
+    lines += 1;
+    const [code, q, ...rest] = row.split(/[,;\t ]+/);
+    const qty = q === undefined ? dec(1) : /^\d+(\.\d{1,4})?$/.test(q) ? dec(q) : null;
+    if (!code || code.length > 40 || qty === null || rest.length || qty.isZero()) { skipped.push({ line: n + 1, text: row.slice(0, 60) }); return; }
+    const t = totals.get(code);
+    if (t) t.qty = t.qty.plus(qty);
+    else totals.set(code, { qty, firstLine: n + 1 });
+  });
+  if (totals.size > 5000) throw badRequest("too_many_codes");
+  let pieces = dec(0);
+  let matched = 0;
+  let extra = 0;
+  const unknown: ScanImport["unknown"] = [];
+  for (const [code, t] of totals) {
+    try {
+      const r = await scan(tx, id, { code, qty: t.qty.toString(), set: mode === "replace" });
+      matched += 1;
+      pieces = pieces.plus(t.qty);
+      if (r.extra) extra += 1;
+    } catch (e) {
+      if ((e as { code?: string }).code === "unknown_barcode") unknown.push({ code, line: t.firstLine });
+      else throw e;
+    }
+  }
+  return { lines, codes: totals.size, pieces: pieces.toString(), matched, extra, unknown: unknown.slice(0, 100), skipped: skipped.slice(0, 100) } satisfies ScanImport;
+}

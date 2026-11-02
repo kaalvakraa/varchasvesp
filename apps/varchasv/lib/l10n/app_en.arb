@@ -2837,6 +2837,56 @@
   "countsErrorsUnknownBarcode": "No item has this barcode.",
   "countsErrorsNothingToCount": "No goods match that choice.",
   "countsErrorsUnknownWarehouse": "Choose a store.",
+  "countsErrorsTooManyCodes": "The file has more than 5,000 different barcodes. Split it and import in parts.",
+  "countsImportTitle": "Import a scanner file",
+  "countsImportHelp": "A text file from a handheld scanner: one barcode per line, or a barcode and a quantity (\"8901234567890,3\"). Repeated barcodes add up.",
+  "countsImportMode": "What to do with the numbers",
+  "countsImportAdd": "Add to what is already counted",
+  "countsImportReplace": "Replace the count for these barcodes",
+  "countsImportChoose": "Choose file",
+  "countsImportReading": "Reading...",
+  "countsImportTooBig": "That file is too large (over 2 MB).",
+  "countsImportDone": "{matched, plural, one {{matched} item counted} other {{matched} items counted}}, {pieces} pieces",
+  "@countsImportDone": {
+    "placeholders": {
+      "matched": {
+        "type": "num"
+      },
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "countsImportExtra": "{n, plural, one {{n} item was not on this count's list and was added.} other {{n} items were not on this count's list and were added.}}",
+  "@countsImportExtra": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "countsImportUnknown": "{n, plural, one {{n} code is not an item: {list}} other {{n} codes are not items: {list}}}",
+  "@countsImportUnknown": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "countsImportSkipped": "{n, plural, one {{n} line could not be read (line {list})} other {{n} lines could not be read (lines {list})}}",
+  "@countsImportSkipped": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
   "stockTitle": "Stock summary",
   "stockSubtitle": "Quantity and value of every item. Valued by {method}.",
   "@stockSubtitle": {

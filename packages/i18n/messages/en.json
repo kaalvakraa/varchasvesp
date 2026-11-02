@@ -2132,7 +2132,22 @@
       "reason_required": "Give a reason for the differences.",
       "unknown_barcode": "No item has this barcode.",
       "nothing_to_count": "No goods match that choice.",
-      "unknown_warehouse": "Choose a store."
+      "unknown_warehouse": "Choose a store.",
+      "too_many_codes": "The file has more than 5,000 different barcodes. Split it and import in parts."
+    },
+    "import": {
+      "title": "Import a scanner file",
+      "help": "A text file from a handheld scanner: one barcode per line, or a barcode and a quantity (\"8901234567890,3\"). Repeated barcodes add up.",
+      "mode": "What to do with the numbers",
+      "add": "Add to what is already counted",
+      "replace": "Replace the count for these barcodes",
+      "choose": "Choose file",
+      "reading": "Reading...",
+      "tooBig": "That file is too large (over 2 MB).",
+      "done": "{matched, plural, one {{matched} item counted} other {{matched} items counted}}, {pieces} pieces",
+      "extra": "{n, plural, one {{n} item was not on this count's list and was added.} other {{n} items were not on this count's list and were added.}}",
+      "unknown": "{n, plural, one {{n} code is not an item: {list}} other {{n} codes are not items: {list}}}",
+      "skipped": "{n, plural, one {{n} line could not be read (line {list})} other {{n} lines could not be read (lines {list})}}"
     }
   },
   "stock": {
