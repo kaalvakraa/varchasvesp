@@ -285,3 +285,48 @@ export async function decideLoanRequest(tx: Tx, actor: Actor, id: string, input:
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "loan_request", entityId: id, after: { decision: input.decision, loanId }, ip: actor.ip });
   return row!;
 }
+
+// ---- stipend --------------------------------------------------------------------------------------
+
+export interface StipendInput { period: string; amount: string; date: string; accountId: string; remarks?: string | undefined }
+
+/** Pays a trainee's stipend for a month: Dr Stipend, Cr the bank or cash. One payment per employee per month. */
+export async function payStipend(tx: Tx, actor: Actor, employeeId: string, input: StipendInput) {
+  const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, employeeId));
+  if (!e) throw notFound();
+  if (e.status !== "active") throw conflict("employee_not_active");
+  if (!dec(input.amount).gt(0)) throw badRequest("invalid_amount");
+  periodBounds(input.period);
+  const [dup] = await tx.select({ id: tables.stipendPayments.id }).from(tables.stipendPayments)
+    .where(and(eq(tables.stipendPayments.employeeId, employeeId), eq(tables.stipendPayments.period, input.period), eq(tables.stipendPayments.status, "posted")));
+  if (dup) throw conflict("stipend_already_paid");
+  await ensureHr(tx, actor.tenantId, e.companyId);
+  const acc = await accountIds(tx, e.companyId);
+  const { voucher } = await postVoucher(tx, actor, {
+    companyId: e.companyId, type: "payment", date: input.date, narration: `Stipend for ${input.period} to ${e.name} (${e.code})`,
+    lines: [{ accountId: acc.stipend!, debit: money(input.amount) }, { accountId: input.accountId, credit: money(input.amount) }],
+  });
+  const [row] = await tx.insert(tables.stipendPayments).values({
+    tenantId: actor.tenantId, employeeId, period: input.period, amount: money(input.amount), date: input.date, paidFromAccountId: input.accountId,
+    voucherId: voucher.id, remarks: input.remarks ?? null, createdBy: actor.userId,
+  }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "stipend_payment", entityId: row!.id, after: { employee: e.code, period: input.period, amount: row!.amount }, ip: actor.ip });
+  return row!;
+}
+
+export async function cancelStipend(tx: Tx, actor: Actor, id: string, reason: string) {
+  const [s] = await tx.select().from(tables.stipendPayments).where(eq(tables.stipendPayments.id, id)).for("update");
+  if (!s) throw notFound();
+  if (s.status === "cancelled") throw conflict("already_cancelled");
+  if (s.voucherId) await cancelVoucher(tx, actor, s.voucherId, reason);
+  await tx.update(tables.stipendPayments).set({ status: "cancelled" }).where(eq(tables.stipendPayments.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "stipend_payment", entityId: id, after: { reason }, ip: actor.ip });
+}
+
+export async function listStipends(tx: Tx, q: { period?: string | undefined; employeeId?: string | undefined }) {
+  const rows = await tx.select({ s: tables.stipendPayments, employeeName: tables.employees.name, employeeCode: tables.employees.code })
+    .from(tables.stipendPayments).innerJoin(tables.employees, eq(tables.employees.id, tables.stipendPayments.employeeId))
+    .where(and(q.period ? eq(tables.stipendPayments.period, q.period) : undefined, q.employeeId ? eq(tables.stipendPayments.employeeId, q.employeeId) : undefined))
+    .orderBy(desc(tables.stipendPayments.period), desc(tables.stipendPayments.createdAt)).limit(300);
+  return rows.map((r) => ({ ...r.s, employeeName: r.employeeName, employeeCode: r.employeeCode }));
+}

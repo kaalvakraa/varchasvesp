@@ -435,6 +435,13 @@
       "when": 1793623984339,
       "tag": "0061_loan_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1793624337929,
+      "tag": "0062_stipend_payments",
+      "breakpoints": true
     }
   ]
 }

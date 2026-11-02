@@ -84,6 +84,7 @@ export const ACCOUNT_TEMPLATE: readonly AccountTemplate[] = [
   { key: "esi_payable", name: "ESI Payable", nameHi: "देय ईएसआई", group: "current_liabilities" },
   { key: "lwf_payable", name: "LWF Payable", nameHi: "देय श्रम कल्याण निधि", group: "current_liabilities" },
   { key: "pt_payable", name: "Professional Tax Payable", nameHi: "देय व्यवसाय कर", group: "duties_taxes" },
+  { key: "stipend", name: "Stipend", nameHi: "वृत्तिका", group: "indirect_expenses" },
   { key: "salary_advances", name: "Salary Advances", nameHi: "वेतन अग्रिम", group: "loans_advances_asset" },
   { key: "upi_clearing", name: "UPI Receipts (to bank)", nameHi: "यूपीआई प्राप्तियाँ (बैंक में आनी हैं)", group: "current_assets" },
   { key: "card_clearing", name: "Card Receipts (to bank)", nameHi: "कार्ड प्राप्तियाँ (बैंक में आनी हैं)", group: "current_assets" },

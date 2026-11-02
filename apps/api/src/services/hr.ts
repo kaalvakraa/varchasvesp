@@ -10,7 +10,7 @@ export interface Actor { tenantId: string; userId: string; ip?: string | undefin
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
 
 export const PAYROLL_ACCOUNTS = [
-  "salaries", "employer_contributions", "gratuity_leave", "salary_payable", "pf_payable", "esi_payable", "lwf_payable", "pt_payable", "tds_payable", "salary_advances",
+  "salaries", "employer_contributions", "gratuity_leave", "salary_payable", "pf_payable", "esi_payable", "lwf_payable", "pt_payable", "tds_payable", "salary_advances", "stipend",
 ];
 
 const DEFAULT_LEAVE_TYPES = [

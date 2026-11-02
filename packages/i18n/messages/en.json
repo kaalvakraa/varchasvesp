@@ -2075,6 +2075,25 @@
       "payment_details_required": "Choose the account and the date to pay it from."
     }
   },
+  "stipends": {
+    "title": "Stipend",
+    "subtitle": "Pay a trainee or apprentice a monthly stipend. One payment per person per month, with no PF or ESI.",
+    "month": "Month",
+    "show": "Show",
+    "employee": "Employee",
+    "chooseEmployee": "Choose an employee",
+    "amount": "Amount",
+    "paidFrom": "Pay from",
+    "remarks": "Remarks",
+    "pay": "Pay stipend",
+    "cancel": "Cancel",
+    "cancelled": "Cancelled",
+    "total": "Paid this month",
+    "empty": "No stipend paid for this month.",
+    "errors": {
+      "stipend_already_paid": "A stipend has already been paid to this person for that month. Cancel it first to pay again."
+    }
+  },
   "books": {
     "title": "Account books",
     "subtitle": "Cash and bank movements, a group month by month, what was spent from cash and bank, and where the money came from and went.",

@@ -365,8 +365,8 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
 - [~] R23 Payroll extras from GRetail. Done 2 Nov 2026: employee documents and KYC with expiry (card on the employee
       page, /hr/documents expiring list, home-page alert, numbers masked), loan receipts, advance and loan requests
       with approval (/hr/loan-requests: request on an employee's behalf, someone with the payroll approve right
-      approves, which pays it out as an ordinary loan, or rejects with a note). Left: stipend and stipend
-      payment, week off and cancel per employee (needs the payroll engine and its Dart copy), attendance device link.
+      approves, which pays it out as an ordinary loan, or rejects with a note). Stipend (/hr/stipends: one payment per person per month, Dr Stipend
+      Cr cash or bank, cancel reverses it). Left: week off and cancel per employee (needs the payroll engine and its Dart copy), attendance device link.
       Original scope:
       employee KYC update with document expiry, stipend and stipend
       payment, advance salary (upad) and loan requests with approval, week off and week-off cancel per

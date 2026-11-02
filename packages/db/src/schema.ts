@@ -1200,6 +1200,22 @@ export const employeeLoans = pgTable("employee_loans", {
   createdAt: createdAt(),
 });
 
+/** A stipend paid to a trainee or apprentice for a month: a plain payment with no PF, ESI or payslip. */
+export const stipendPayments = pgTable("stipend_payments", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id),
+  period: char("period", { length: 7 }).notNull(), // the month it is for, YYYY-MM
+  amount: moneyCol("amount").notNull(),
+  date: date("date").notNull(),
+  paidFromAccountId: uuid("paid_from_account_id").notNull().references(() => accounts.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  status: varchar("status", { length: 10 }).notNull().default("posted"), // posted | cancelled
+  remarks: text("remarks"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("stipend_payments_period").on(t.tenantId, t.period)]);
+
 /**
  * A request for an advance or loan, waiting for someone with the approve right. Approving pays it out through the
  * ordinary loan (so the voucher and recovery schedule are the same); rejecting only records why.

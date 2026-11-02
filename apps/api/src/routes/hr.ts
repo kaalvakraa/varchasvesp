@@ -13,7 +13,7 @@ import {
   updatePayrollSettings,
 } from "../services/payroll.js";
 import { resolveCompany } from "../services/accounting.js";
-import { cancelLoan, cancelLoanReceipt, createLoan, decideLoanRequest, deleteEmployeeDocument, expiringDocuments, listEmployeeDocuments, saveEmployeeDocument, importPunches, listLoanReceipts, listLoanRequests, listLoans, listShifts, receiveLoan, requestLoan, saveShift } from "../services/hr-ops.js";
+import { cancelLoan, cancelLoanReceipt, cancelStipend, createLoan, decideLoanRequest, deleteEmployeeDocument, expiringDocuments, listEmployeeDocuments, saveEmployeeDocument, importPunches, listLoanReceipts, listLoanRequests, listLoans, listShifts, listStipends, payStipend, receiveLoan, requestLoan, saveShift } from "../services/hr-ops.js";
 import {
   STATUTORY_KINDS, cancelStatutoryPayment, emailPayslips, form16, form24q, form24qCsv, recordStatutoryPayment, salaryRegister, statutoryDues,
 } from "../services/statutory.js";
@@ -197,6 +197,20 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
       kind: z.enum(["advance", "loan"]), date: IsoDate, amount: Money, instalment: Money, startPeriod: Period.optional(), accountId: z.uuid(), remarks: Opt(200),
     }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => createLoan(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  // ---- stipend ---------------------------------------------------------------------------------
+  app.get("/stipends", { preHandler: can("payroll.view") }, async (req) => {
+    const q = z.object({ period: Period.optional(), employeeId: z.uuid().optional() }).parse(req.query);
+    return run(req, (tx) => listStipends(tx, q));
+  });
+  app.post("/employees/:id/stipends", { preHandler: can("payroll.create") }, async (req, reply) => {
+    const body = z.object({ period: Period, amount: Money, date: IsoDate, accountId: z.uuid(), remarks: Opt(200) }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => payStipend(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  app.post("/stipends/:id/cancel", { preHandler: can("payroll.cancel") }, async (req) => {
+    const { reason } = z.object({ reason: z.string().trim().min(3).max(200) }).parse(req.body);
+    await run(req, (tx, a) => cancelStipend(tx, a, IdParam.parse(req.params).id, reason));
+    return { ok: true };
   });
   // ---- advance and loan requests -----------------------------------------------------------------
   app.get("/loan-requests", { preHandler: can("payroll.view") }, async (req) => {
