@@ -379,6 +379,13 @@
       "when": 1793613589048,
       "tag": "0053_special_rights",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1793613905913,
+      "tag": "0054_style_attributes",
+      "breakpoints": true
     }
   ]
 }

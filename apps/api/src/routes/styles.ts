@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { GST_SLABS, checkHsn } from "@varchasv/domain";
+import { GST_SLABS, STYLE_ATTRIBUTES, checkHsn } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { badRequest } from "../lib/errors.js";
 import { parsePatch } from "../lib/patch.js";
@@ -18,6 +18,8 @@ const StyleBody = z.object({
   gstRate: z.union([z.string(), z.number()]).transform(String).optional(), gstSlab: z.enum(GST_SLABS).nullish(),
   uomId: z.uuid(), purchaseRate: Rate.optional(), saleRate: Rate.optional(), mrp: Rate.nullish(),
   sizeScaleId: z.uuid().nullish(), fits: z.array(z.string().trim().min(1).max(20)).max(10).nullish(), imageFileId: z.uuid().nullish(),
+  // Descriptive values from the attribute lists; an empty value clears one.
+  attributes: z.partialRecord(z.enum(STYLE_ATTRIBUTES), z.string().trim().max(60)).optional().transform((a) => a && Object.fromEntries(Object.entries(a).filter(([, v]) => v))),
 });
 const Variants = z.object({
   colorIds: z.array(z.uuid()).min(1).max(60), sizes: z.array(z.string().trim().min(1).max(20)).min(1).max(40),
@@ -45,7 +47,11 @@ export async function styleRoutes(app: FastifyInstance, { db }: { db: Db }) {
 
   // ---- styles ---------------------------------------------------------------------------------------
   app.get("/styles", { preHandler: can("inventory.view") }, async (req) => {
-    const q = z.object({ search: z.string().max(60).optional(), season: z.string().max(40).optional(), brand: z.string().max(60).optional(), category: z.string().max(60).optional() }).parse(req.query);
+    const q = z.object({
+      search: z.string().max(60).optional(), season: z.string().max(40).optional(), brand: z.string().max(60).optional(), category: z.string().max(60).optional(),
+      // "fabric:Cotton": styles whose attribute has that value.
+      attr: z.string().max(80).regex(/^[A-Za-z0-9]+:.+$/).refine((v) => (STYLE_ATTRIBUTES as readonly string[]).includes(v.split(":")[0]!), "invalid_attribute").optional(),
+    }).parse(req.query);
     return run(req, (tx) => listStyles(tx, q));
   });
   app.get("/styles/:id", { preHandler: can("inventory.view") }, async (req) => {

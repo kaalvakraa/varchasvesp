@@ -22,3 +22,10 @@ export const LOOKUP_KIND_NAMES = Object.keys(LOOKUP_KINDS) as LookupKind[];
 export const DATED_LOOKUPS: readonly LookupKind[] = ["seasonMaster"];
 
 export const isLookupKind = (k: string): k is LookupKind => k in LOOKUP_KINDS;
+
+/**
+ * The ten attributes a style can carry (each is one of the lists above): fabric, sleeves, neck, fit, style,
+ * gender, type, two spare sub-categories and material. A style stores one value of each at most.
+ */
+export const STYLE_ATTRIBUTES = ["fabric", "sleeves", "neck", "fit", "styleAttr", "gender", "typeMaster", "subCategory9", "subCategory10", "materialMaster"] as const satisfies readonly LookupKind[];
+export type StyleAttribute = (typeof STYLE_ATTRIBUTES)[number];

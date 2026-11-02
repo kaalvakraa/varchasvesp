@@ -1366,7 +1366,8 @@
       "photos": "{n} on file",
       "noPhotos": "No photos yet.",
       "managePhotos": "Add or change photos"
-    }
+    },
+    "attributes": "Describe the style (from your lists)"
   },
   "catalogue": {
     "title": "Image catalogue",

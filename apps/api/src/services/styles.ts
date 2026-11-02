@@ -105,6 +105,7 @@ export interface StyleInput {
   season?: string | null | undefined; collection?: string | null | undefined; hsn?: string | null | undefined;
   gstRate?: string | undefined; gstSlab?: string | null | undefined; uomId: string; purchaseRate?: string | undefined; saleRate?: string | undefined;
   mrp?: string | null | undefined; sizeScaleId?: string | null | undefined; fits?: string[] | null | undefined; imageFileId?: string | null | undefined;
+  attributes?: Record<string, string> | undefined;
 }
 
 export interface VariantSpec {
@@ -192,7 +193,8 @@ export async function updateStyle(tx: Tx, actor: Actor, id: string, input: Parti
   return row!;
 }
 
-export async function listStyles(tx: Tx, q: { search?: string | undefined; season?: string | undefined; brand?: string | undefined; category?: string | undefined }) {
+export async function listStyles(tx: Tx, q: { search?: string | undefined; season?: string | undefined; brand?: string | undefined; category?: string | undefined; attr?: string | undefined }) {
+  const [attrKind, ...attrRest] = q.attr?.split(":") ?? [];
   const company = await resolveCompany(tx);
   const like = q.search ? `%${q.search.trim()}%` : null;
   const styles = await tx.select().from(tables.styles).where(and(
@@ -201,6 +203,7 @@ export async function listStyles(tx: Tx, q: { search?: string | undefined; seaso
     q.season ? eq(tables.styles.season, q.season) : undefined,
     q.brand ? eq(tables.styles.brand, q.brand) : undefined,
     q.category ? eq(tables.styles.category, q.category) : undefined,
+    attrKind ? sql`${tables.styles.attributes} ->> ${attrKind} = ${attrRest.join(":")}` : undefined,
   )).orderBy(asc(tables.styles.code)).limit(500);
   if (!styles.length) return [];
   const variants = await tx.select({ id: tables.items.id, styleId: tables.items.styleId, color: tables.items.color, isPack: tables.items.isPack })

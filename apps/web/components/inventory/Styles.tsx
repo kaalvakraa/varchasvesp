@@ -12,6 +12,7 @@ import { rupees } from "@/lib/format";
 import { fileUrl } from "@/lib/images";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { LookupOptions } from "../masters/LookupOptions";
+import { StyleAttributes, readAttributes } from "./StyleAttributes";
 import { StylePhotos, type StyleImage } from "./StylePhotos";
 
 export interface Scale { id: string; name: string; sizes: string[]; archived: boolean }
@@ -26,7 +27,7 @@ export interface Variant {
 }
 export interface StyleDetail extends Omit<StyleRow, "variants" | "colors" | "stockQty"> {
   nameHi: string | null; hsn: string | null; gstRate: string; gstSlab: string | null; uomId: string; purchaseRate: string; sizeScaleId: string | null;
-  sizes: string[]; colors: string[]; fits: (string | null)[]; variants: Variant[];
+  sizes: string[]; colors: string[]; fits: (string | null)[]; variants: Variant[]; attributes: Record<string, string>;
   packs: { id: string; name: string; color: string; size: string; saleRate: string; slabPieces: number; barcode: string | null; lines: { itemId: string; qty: string }[] }[];
 }
 type Uom = { id: string; code: string; name: string };
@@ -149,7 +150,7 @@ function StyleForm({ scales, colors, uoms, onDone }: { scales: Scale[]; colors: 
           code: s("code"), name: s("name"), brand: s("brand") || null, category: s("category") || null, season: s("season") || null, collection: s("collection") || null,
           hsn: s("hsn") || null, gstSlab: slab || null, gstRate: slab ? "5" : s("gstRate"), uomId: s("uomId"),
           purchaseRate: s("purchaseRate") || "0", saleRate: s("saleRate") || "0", mrp: s("mrp") || null, sizeScaleId: scaleId || null,
-          fits: s("fits") ? s("fits").split(",").map((x) => x.trim()).filter(Boolean) : null,
+          fits: s("fits") ? s("fits").split(",").map((x) => x.trim()).filter(Boolean) : null, attributes: readAttributes(f),
           colorIds, sizes: (scale?.sizes ?? sizes).filter((x) => sizes.includes(x)),
         },
       });
@@ -173,6 +174,7 @@ function StyleForm({ scales, colors, uoms, onDone }: { scales: Scale[]; colors: 
           <Field label={t("styles.category")} htmlFor="st-cat"><Input id="st-cat" name="category" maxLength={60} list="lk-cat" /><LookupOptions id="lk-cat" kind="itemGroup" /></Field>
           <Field label={t("styles.season")} htmlFor="st-season"><Input id="st-season" name="season" maxLength={40} placeholder={t("styles.seasonExample")} list="lk-season" /><LookupOptions id="lk-season" kind="season" /></Field>
           <Field label={t("styles.collection")} htmlFor="st-coll"><Input id="st-coll" name="collection" maxLength={60} /></Field>
+          <StyleAttributes prefix="st-attr" />
           <Field label={t("items.hsn")} htmlFor="st-hsn"><Input id="st-hsn" name="hsn" inputMode="numeric" maxLength={8} className="font-mono" /></Field>
           <Field label={t("items.gstSlab")} htmlFor="st-slab" hint={slab ? t(`items.slab.${slab}`) : undefined}>
             <Select id="st-slab" value={slab} onChange={(e) => setSlab(e.target.value)}>
@@ -416,7 +418,7 @@ function StyleEdit({ style }: { style: StyleDetail }) {
         body: {
           name: s("name"), brand: s("brand") || null, season: s("season") || null, category: s("category") || null,
           purchaseRate: s("purchaseRate") || "0", saleRate: s("saleRate") || "0", mrp: s("mrp") || null,
-          applyPrices: f.get("applyPrices") === "on", archived: f.get("archived") === "on",
+          applyPrices: f.get("applyPrices") === "on", archived: f.get("archived") === "on", attributes: readAttributes(f),
         },
       });
       setMsg(t("common.saved"));
@@ -432,6 +434,7 @@ function StyleEdit({ style }: { style: StyleDetail }) {
         <Field label={t("styles.brand")} htmlFor="se-brand"><Input id="se-brand" name="brand" defaultValue={style.brand ?? ""} list="lke-brand" /><LookupOptions id="lke-brand" kind="brandMaster" /></Field>
         <Field label={t("styles.season")} htmlFor="se-season"><Input id="se-season" name="season" defaultValue={style.season ?? ""} list="lke-season" /><LookupOptions id="lke-season" kind="season" /></Field>
         <Field label={t("styles.category")} htmlFor="se-cat"><Input id="se-cat" name="category" defaultValue={style.category ?? ""} list="lke-cat" /><LookupOptions id="lke-cat" kind="itemGroup" /></Field>
+        <StyleAttributes prefix="se-attr" values={style.attributes} />
         <Field label={t("items.purchaseRate")} htmlFor="se-pr"><Input id="se-pr" name="purchaseRate" defaultValue={Number(style.purchaseRate) || ""} inputMode="decimal" className="num" /></Field>
         <Field label={t("items.saleRate")} htmlFor="se-sr"><Input id="se-sr" name="saleRate" defaultValue={Number(style.saleRate) || ""} inputMode="decimal" className="num" /></Field>
         <Field label={t("items.mrp")} htmlFor="se-mrp"><Input id="se-mrp" name="mrp" defaultValue={style.mrp ? Number(style.mrp) : ""} inputMode="decimal" className="num" /></Field>

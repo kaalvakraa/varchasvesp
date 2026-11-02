@@ -423,6 +423,8 @@ export const styles = pgTable("styles", {
   sizeScaleId: uuid("size_scale_id").references(() => sizeScales.id),
   /** Optional third dimension (slim, regular; short, long). */
   fits: text("fits").array(),
+  /** Up to ten descriptive values (fabric, sleeves, neck, fit, style, gender, type, material...), by list name. */
+  attributes: jsonb("attributes").$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
   imageFileId: uuid("image_file_id"),
   archived: boolean("archived").notNull().default(false),
   createdAt: createdAt(),

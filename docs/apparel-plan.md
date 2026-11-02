@@ -319,7 +319,12 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       covering letter and state transit forms on the invoice; bill lines imported from Excel; item photos
       sent with the bill on WhatsApp; a rate basis switch per bill (wholesale rate or MRP); sample issue
       and sample receipt with pending samples; GST JV for tax-only adjustments.
-- [ ] R17 Item attributes and small masters: up to ten configurable attributes per business (fabric,
+- [~] R17 Item attributes and small masters. Done 2 Nov 2026: the small masters (R26 lists) and ten style
+      attributes (fabric, sleeves, neck, fit, style, gender, type, two spare sub-categories, material) chosen
+      from them on the style form, saved on the style and filterable through the API (attr=fabric:Cotton);
+      min and max stock per warehouse in a grid. Left: attributes on purchase lines, labels, promotions and
+      reports; default quantity and barcode short code on the item; item tax by purchase rate band; margin
+      bands that fill MRP and rates on receipt. Original scope: up to ten configurable attributes per business (fabric,
       sleeves, neck, gender, type, material and so on), each a master usable on purchase lines, labels,
       filters, promotions and reports; masters for process, order type, remarks, sales return reasons,
       region and lead source; default quantity and barcode short code on the item; item tax by purchase
