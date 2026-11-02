@@ -4,7 +4,7 @@ import { Check, Copy, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
-import { ACTIONS, MODULES } from "@varchasv/domain";
+import { ACTIONS, MODULES, SPECIAL_RIGHTS } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
@@ -219,6 +219,21 @@ function RoleEditor({ role, grantable, onSave, onCancel }: { role: Role | null; 
           </tbody>
         </table>
       </div>
+      <fieldset className="mt-5">
+        <legend className="font-medium">{t("team.special.title")}</legend>
+        <p className="mt-0.5 mb-2 max-w-[70ch] text-[0.9286rem] text-muted">{t("team.special.help")}</p>
+        <div className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+          {SPECIAL_RIGHTS.map((r) => {
+            const p = `special.${r}`;
+            return (
+              <label key={r} className="flex items-center gap-2 text-[0.9286rem]">
+                <input type="checkbox" checked={perms.has(p)} disabled={!grantable.includes(p)} onChange={() => toggle(p)} className="size-4 accent-[var(--primary)]" />
+                {t(`team.special.${r}`)}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
       <div className="mt-4 flex gap-3">
         <Button type="submit">{t("common.save")}</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>

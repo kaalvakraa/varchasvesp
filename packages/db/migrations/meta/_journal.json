@@ -372,6 +372,13 @@
       "when": 1793611709031,
       "tag": "0052_audit_seal_batch",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1793613589048,
+      "tag": "0053_special_rights",
+      "breakpoints": true
     }
   ]
 }

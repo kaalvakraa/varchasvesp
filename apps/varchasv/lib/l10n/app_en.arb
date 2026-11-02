@@ -90,6 +90,9 @@
   "authErrorsInvalidOrExpiredLink": "This link has expired or was already used. Ask for a new one.",
   "authErrorsWrongPassword": "Your current password is wrong.",
   "authErrorsPasswordsDiffer": "The two passwords don't match.",
+  "authErrorsNeedsChangeDate": "You are not allowed to back-date a document. Use today's date, or ask the owner for the right.",
+  "authErrorsNeedsFutureDate": "You are not allowed to future-date a document. Use today's date, or ask the owner for the right.",
+  "authErrorsNeedsSellBelowCost": "A line is priced below its cost. You are not allowed to sell below cost; raise the rate or ask the owner.",
   "authForgotLink": "Forgot password?",
   "authForgotTitle": "Reset your password",
   "authForgotSubtitle": "Enter your account email and we'll send you a link to choose a new password.",
@@ -663,6 +666,13 @@
   "teamErrorsSystemRole": "Built-in roles can't be changed.",
   "teamErrorsRoleInUse": "Move members off this role before deleting it.",
   "teamErrorsUnknownRole": "That role no longer exists.",
+  "teamSpecialTitle": "Special rights",
+  "teamSpecialHelp": "Single powers beyond the grid above. Someone can enter bills without being allowed to back-date them or sell below cost.",
+  "teamSpecialChangeDate": "Back-date documents",
+  "teamSpecialFutureDate": "Future-date documents",
+  "teamSpecialSellBelowCost": "Sell below cost",
+  "teamSpecialSeeAgentCommission": "See agent commission",
+  "teamSpecialImportData": "Import data",
   "inviteTitle": "Join {business}",
   "@inviteTitle": {
     "placeholders": {

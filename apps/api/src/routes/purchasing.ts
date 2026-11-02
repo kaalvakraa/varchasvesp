@@ -1,3 +1,4 @@
+import { assertDateRight } from "../lib/rights.js";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -107,6 +108,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
         orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
       })).min(1).max(300),
     }).parse(req.body);
+    assertDateRight(auth, body.date);
     const r = await withTenant(db, auth.tenantId, (tx) => createGoodsReceipt(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.receipt, warnings: r.warnings });
   });
@@ -130,6 +132,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
         batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
       })).min(1).max(300),
     }).parse(req.body);
+    assertDateRight(auth, body.date);
     const r = await withTenant(db, auth.tenantId, (tx) => createPurchaseBill(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.bill, warnings: r.warnings });
   });

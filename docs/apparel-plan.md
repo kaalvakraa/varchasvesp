@@ -329,12 +329,15 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       labels on a part sheet, copies per label, item photo on the label, box label reprint, one label for
       many barcodes; re-labelling that changes item, design, colour, size or sub category of existing
       barcodes with the old values kept on a rate update voucher.
-- [ ] R19 Fine-grained permissions: rights per document type (add, edit, delete, print, re-print, export,
-      listing) on top of module rights; special rights (change date, future date, change sale rate,
-      import, delete a line, sell below purchase rate, change bill mode, change salesman, see agent
-      commission); rights on dashboard widgets and mobile screens; a role limited to chosen account
-      groups; audit columns (added and edited by, when, which device) on every listing. Enforced on the
-      server.
+- [~] R19 Fine-grained permissions. Done 2 Nov 2026: special rights as permissions (special.changeDate,
+      futureDate, sellBelowCost, seeAgentCommission, importData), ticked per role in the role editor and
+      enforced on the server (back or future dating of invoices, bills, receipts, vouchers and credit notes;
+      selling a line below its purchase rate; the agent commission report; the three imports). Existing roles
+      kept every ability through a migration; new system roles start stricter. Left of the original scope:
+      rights per document type (print, re-print, listing) on top of module rights; special rights to
+      change the sale rate, delete a line, change the bill mode and change the salesman; rights on
+      dashboard widgets and mobile screens; a role limited to chosen account groups; audit columns (added
+      and edited by, when, which device) on every listing. Enforced on the server.
 - [ ] R20 Promotion rules: per branch with time of day and days of the week, include and exclude lists on
       any attribute (R17), manual priority, and flags: confirm before applying, apply on items already
       discounted, apply when editing a bill, allow with gift vouchers, allow returns, allow with customer

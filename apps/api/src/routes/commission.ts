@@ -39,7 +39,7 @@ export async function commissionRoutes(app: FastifyInstance, { db }: { db: Db })
     });
   });
 
-  app.get("/reports/agent-commission", { preHandler: can("sales.view") }, async (req) => {
+  app.get("/reports/agent-commission", { preHandler: can("special.seeAgentCommission") }, async (req) => {
     const auth = requireTenant(req);
     const q = z.object({ asOf: IsoDate.optional(), agentId: z.uuid().optional(), companyId: z.uuid().optional() }).parse(req.query);
     return withTenant(db, auth.tenantId, (tx) => agentCommission(tx, q.companyId, q.asOf ?? today(), q.agentId));

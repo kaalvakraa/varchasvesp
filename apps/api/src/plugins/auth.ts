@@ -31,6 +31,15 @@ export function can(permission: Permission): Guard {
   return Object.assign(guard, { permissions: [permission] });
 }
 
+/** Allowed only if the user has every one of the permissions. */
+export function canAll(...permissions: Permission[]): Guard {
+  const guard = async (req: FastifyRequest, _reply: FastifyReply) => {
+    const auth = requireTenant(req);
+    if (!permissions.every((p) => auth.permissions.has(p))) throw forbidden("missing_permission");
+  };
+  return Object.assign(guard, { permissions });
+}
+
 /** Allowed if the user has any one of the permissions. */
 export function canAny(...permissions: Permission[]): Guard {
   const guard = async (req: FastifyRequest, _reply: FastifyReply) => {

@@ -1,3 +1,5 @@
+import { assertNotBelowCost } from "../lib/rights.js";
+import { assertDateRight } from "../lib/rights.js";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -218,8 +220,9 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
       })).min(1).max(300),
       ...Override, ...People,
     }).parse(req.body);
+    assertDateRight(auth, body.date);
     mayOverride(auth, body);
-    const r = await withTenant(db, auth.tenantId, (tx) => createSalesInvoice(tx, actor(auth, req.ip), body));
+    const r = await withTenant(db, auth.tenantId, async (tx) => { await assertNotBelowCost(tx, auth, body.lines); return createSalesInvoice(tx, actor(auth, req.ip), body); });
     return reply.code(201).send({ ...r.invoice, warnings: r.warnings });
   });
   app.post("/sales-invoices/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {
@@ -235,6 +238,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
       invoiceId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), goodsReturned: z.boolean().default(true), warehouseId: z.uuid().optional(),
       lines: z.array(z.object({ invoiceLineId: z.uuid(), qty: Qty, rate: Rate.optional() })).min(1).max(300),
     }).parse(req.body);
+    assertDateRight(auth, body.date);
     const r = await withTenant(db, auth.tenantId, (tx) => createCreditNote(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.creditNote, warnings: r.warnings });
   });

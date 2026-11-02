@@ -80,7 +80,10 @@
       "generic": "Something went wrong. Please try again.",
       "invalid_or_expired_link": "This link has expired or was already used. Ask for a new one.",
       "wrong_password": "Your current password is wrong.",
-      "passwords_differ": "The two passwords don't match."
+      "passwords_differ": "The two passwords don't match.",
+      "needs_change_date": "You are not allowed to back-date a document. Use today's date, or ask the owner for the right.",
+      "needs_future_date": "You are not allowed to future-date a document. Use today's date, or ask the owner for the right.",
+      "needs_sell_below_cost": "A line is priced below its cost. You are not allowed to sell below cost; raise the rate or ask the owner."
     },
     "forgotLink": "Forgot password?",
     "forgotTitle": "Reset your password",
@@ -542,6 +545,15 @@
       "system_role": "Built-in roles can't be changed.",
       "role_in_use": "Move members off this role before deleting it.",
       "unknown_role": "That role no longer exists."
+    },
+    "special": {
+      "title": "Special rights",
+      "help": "Single powers beyond the grid above. Someone can enter bills without being allowed to back-date them or sell below cost.",
+      "changeDate": "Back-date documents",
+      "futureDate": "Future-date documents",
+      "sellBelowCost": "Sell below cost",
+      "seeAgentCommission": "See agent commission",
+      "importData": "Import data"
     }
   },
   "invite": {

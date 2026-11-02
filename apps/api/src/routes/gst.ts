@@ -4,7 +4,7 @@ import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { READY_LOCALES } from "@varchasv/i18n/locales";
 import { audit } from "../lib/audit.js";
-import { can, requireTenant } from "../plugins/auth.js";
+import { can, canAll, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { connectPortal, disconnectPortal, fileReturn, listFilings, portalStatus, requestFilingOtp, requestPortalOtp, uploadReturn } from "../services/filing.js";
 import { importItems, importParties, importTally } from "../services/importer.js";
@@ -126,7 +126,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
 
   // ---- import -------------------------------------------------------------------------------
 
-  app.post("/import/parties", { preHandler: can("accounts.create"), bodyLimit: 10 * 1024 * 1024 }, async (req) => {
+  app.post("/import/parties", { preHandler: canAll("accounts.create", "special.importData"), bodyLimit: 10 * 1024 * 1024 }, async (req) => {
     const auth = requireTenant(req);
     const body = z.object({
       dryRun: z.boolean().default(true),
@@ -138,7 +138,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, auth.tenantId, (tx) => importParties(tx, actor(auth, req.ip), body.rows, body.dryRun));
   });
 
-  app.post("/import/items", { preHandler: can("inventory.create"), bodyLimit: 10 * 1024 * 1024 }, async (req) => {
+  app.post("/import/items", { preHandler: canAll("inventory.create", "special.importData"), bodyLimit: 10 * 1024 * 1024 }, async (req) => {
     const auth = requireTenant(req);
     const body = z.object({
       dryRun: z.boolean().default(true),
@@ -150,7 +150,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, auth.tenantId, (tx) => importItems(tx, actor(auth, req.ip), body.rows, body.dryRun));
   });
 
-  app.post("/import/tally", { preHandler: can("accounts.create"), bodyLimit: 30 * 1024 * 1024 }, async (req) => {
+  app.post("/import/tally", { preHandler: canAll("accounts.create", "special.importData"), bodyLimit: 30 * 1024 * 1024 }, async (req) => {
     const auth = requireTenant(req);
     const body = z.object({ dryRun: z.boolean().default(true), xml: z.string().min(20) }).parse(req.body);
     return withTenant(db, auth.tenantId, (tx) => importTally(tx, actor(auth, req.ip), body.xml, body.dryRun));

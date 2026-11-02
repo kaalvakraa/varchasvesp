@@ -1,3 +1,4 @@
+import { assertDateRight } from "../lib/rights.js";
 import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -204,6 +205,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
         accountId: z.uuid(), debit: Amount.optional(), credit: Amount.optional(), narration: z.string().max(200).optional(),
       })).min(2).max(200),
     }).parse(req.body);
+    assertDateRight(auth, body.date);
     const result = await withTenant(db, auth.tenantId, (tx) => postVoucher(tx, actor(auth, req.ip), body));
     return reply.code(result.replayed ? 200 : 201).send(result.voucher);
   });
