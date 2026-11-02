@@ -52,8 +52,8 @@ describe("HR on offline devices", () => {
     expect(r.body.attendanceWindow.employeeIds).toEqual([id.emp]);
   });
 
-  // Change delivery waits for other open transactions (the sync horizon), and the other test files share this database, so this can be late.
-  it("takes attendance and leave marked offline, once", { retry: 2 }, async () => {
+  // Change delivery waits for other open transactions (the sync horizon), and the other test files share this database, so this can be late: wait up to a minute rather than retry, because a retry would replay the pushed changes.
+  it("takes attendance and leave marked offline, once", { timeout: 60_000 }, async () => {
     const leaveId = crypto.randomUUID();
     const ops = [
       { opId: crypto.randomUUID(), kind: "attendance.mark", payload: { employeeId: id.emp, date: thisMonth, status: "absent" } },
@@ -68,7 +68,7 @@ describe("HR on offline devices", () => {
     expect(pulled.leaveRequests).toEqual([expect.objectContaining({ id: leaveId, status: "pending", days: "1.0" })]);
   });
 
-  it("a day set back to present on the web reaches the device as a removal", async () => {
+  it("a day set back to present on the web reaches the device as a removal", { timeout: 60_000 }, async () => {
     await web("PUT", "/attendance", { entries: [{ employeeId: id.emp, date: thisMonth, status: "present" }] });
     const b = await pullUntil((x) => ((x.attendanceWindow as unknown as { employeeIds: string[] })?.employeeIds ?? []).includes(id.emp));
     expect(b.attendance).toEqual([]); // the device clears this employee's recent days and has none to add back
