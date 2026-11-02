@@ -1834,7 +1834,8 @@
       "softwareUpdate": "Software Update",
       "dbUpdates": "DB Updates",
       "scheduleBackup": "Schedule Backup",
-      "exportVouchersPdf": "Export Vouchers to PDF"
+      "exportVouchersPdf": "Export Vouchers to PDF",
+      "employeeDepartment": "Department"
     }
   },
   "lists": {

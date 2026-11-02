@@ -1834,7 +1834,8 @@
       "softwareUpdate": "ಸಾಫ್ಟ್‌ವೇರ್ ನವೀಕರಣ",
       "dbUpdates": "DB ನವೀಕರಣಗಳು",
       "scheduleBackup": "ಬ್ಯಾಕಪ್ ವೇಳಾಪಟ್ಟಿ",
-      "exportVouchersPdf": "ವೋಚರ್ PDF ಗೆ ರಫ್ತು"
+      "exportVouchersPdf": "ವೋಚರ್ PDF ಗೆ ರಫ್ತು",
+      "employeeDepartment": "ವಿಭಾಗ"
     }
   },
   "lists": {

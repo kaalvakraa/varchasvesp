@@ -2431,6 +2431,7 @@
   "menuIDbUpdates": "DB Updates",
   "menuIScheduleBackup": "Schedule Backup",
   "menuIExportVouchersPdf": "Export Vouchers to PDF",
+  "menuIEmployeeDepartment": "Department",
   "listsSubtitle": "A list kept for this business. Archive an entry instead of deleting it, so old documents keep their value.",
   "listsName": "Name",
   "listsCode": "Code",

@@ -1834,7 +1834,8 @@
       "softwareUpdate": "ସଫ୍ଟୱେର ଅପଡେଟ",
       "dbUpdates": "DB ଅପଡେଟ",
       "scheduleBackup": "ବ୍ୟାକଅପ ସମୟସୂଚୀ",
-      "exportVouchersPdf": "ଭାଉଚର PDF କୁ ରପ୍ତାନି"
+      "exportVouchersPdf": "ଭାଉଚର PDF କୁ ରପ୍ତାନି",
+      "employeeDepartment": "ବିଭାଗ"
     }
   },
   "lists": {

@@ -1624,6 +1624,7 @@
   "menuIDbUpdates": "DB ನವೀಕರಣಗಳು",
   "menuIScheduleBackup": "ಬ್ಯಾಕಪ್ ವೇಳಾಪಟ್ಟಿ",
   "menuIExportVouchersPdf": "ವೋಚರ್ PDF ಗೆ ರಫ್ತು",
+  "menuIEmployeeDepartment": "ವಿಭಾಗ",
   "listsSubtitle": "ಈ ವ್ಯವಹಾರದ ಸ್ವಂತ ಪಟ್ಟಿ. ನಮೂದನ್ನು ಅಳಿಸುವ ಬದಲು ಆರ್ಕೈವ್ ಮಾಡಿ, ಹಳೆಯ ದಾಖಲೆಗಳಲ್ಲಿ ಅದರ ಮೌಲ್ಯ ಉಳಿಯುತ್ತದೆ.",
   "listsName": "ಹೆಸರು",
   "listsCode": "ಕೋಡ್",

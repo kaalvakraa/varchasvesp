@@ -1624,6 +1624,7 @@
   "menuIDbUpdates": "DB আপডেট",
   "menuIScheduleBackup": "ব্যাকআপ সময়সূচি",
   "menuIExportVouchersPdf": "ভাউচার PDF-এ রপ্তানি",
+  "menuIEmployeeDepartment": "বিভাগ",
   "listsSubtitle": "এই ব্যবসার নিজস্ব তালিকা। এন্ট্রি মুছে না দিয়ে আর্কাইভ করুন, যাতে পুরনো নথিতে তার মান থেকে যায়।",
   "listsName": "নাম",
   "listsCode": "কোড",

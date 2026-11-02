@@ -136,7 +136,7 @@ export const MENU: MenuHeading[] = [
     groups: [
       { key: "masterGroup", items: [
         i(m("employee"), Users, "/hr/employees", "hr.view"), i(m("employeeKyc"), IdCard), i(m("salaryDeduction"), IndianRupee), i(m("weekOff"), CalendarOff),
-        i(m("weekOffCancel"), CalendarX), i(m("holidays"), Plane, "/hr/attendance", "hr.view"), i(m("designation"), IdCard), i(m("department"), Building2),
+        i(m("weekOffCancel"), CalendarX), i(m("holidays"), Plane, "/hr/attendance", "hr.view"), i(m("designation"), IdCard, "/masters/lists/designation", "hr.view"), i(m("employeeDepartment"), Building2, "/masters/lists/employeeDepartment", "hr.view"),
         i(m("shiftMaster"), Timer, "/hr/attendance", "hr.view"),
       ] },
       { key: "payrollTransactionGroup", items: [

@@ -52,4 +52,10 @@ describe("small masters (brand, fabric, season...)", () => {
     const mine = (await get(c, "/lookups/fabric"))[0];
     expect((await t.call(other, "PATCH", `/lookups/fabric/${mine.id}`, { name: "Hijacked" })).status).toBe(404);
   });
+
+  it("keeps staff lists under the HR module", async () => {
+    expect((await t.call(c, "POST", "/lookups/designation", { name: "Cutting Master" })).status).toBe(201);
+    expect((await t.call(c, "POST", "/lookups/employeeDepartment", { name: "Stitching" })).status).toBe(201);
+    expect(await get(c, "/lookups")).toMatchObject({ designation: 1, employeeDepartment: 1 });
+  });
 });

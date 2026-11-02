@@ -1834,7 +1834,8 @@
       "softwareUpdate": "సాఫ్ట్‌వేర్ నవీకరణ",
       "dbUpdates": "DB నవీకరణలు",
       "scheduleBackup": "బ్యాకప్ షెడ్యూల్",
-      "exportVouchersPdf": "వోచర్లను PDF కి ఎగుమతి"
+      "exportVouchersPdf": "వోచర్లను PDF కి ఎగుమతి",
+      "employeeDepartment": "విభాగం"
     }
   },
   "lists": {

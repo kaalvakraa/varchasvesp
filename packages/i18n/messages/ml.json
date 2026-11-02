@@ -1834,7 +1834,8 @@
       "softwareUpdate": "സോഫ്റ്റ്‌വെയർ അപ്ഡേറ്റ്",
       "dbUpdates": "DB അപ്ഡേറ്റുകൾ",
       "scheduleBackup": "ബാക്കപ്പ് ഷെഡ്യൂൾ",
-      "exportVouchersPdf": "വൗച്ചറുകൾ PDF ആയി"
+      "exportVouchersPdf": "വൗച്ചറുകൾ PDF ആയി",
+      "employeeDepartment": "വകുപ്പ്"
     }
   },
   "lists": {

@@ -23,24 +23,24 @@ export async function lookupRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return auth;
   };
 
-  app.get("/lookups", { preHandler: canAny("sales.view", "inventory.view") }, async (req) => {
+  app.get("/lookups", { preHandler: canAny("sales.view", "inventory.view", "hr.view") }, async (req) => {
     const auth = requireTenant(req);
     return withTenant(db, auth.tenantId, (tx) => lookupCounts(tx));
   });
-  app.get("/lookups/:kind", { preHandler: canAny("sales.view", "inventory.view") }, async (req) => {
+  app.get("/lookups/:kind", { preHandler: canAny("sales.view", "inventory.view", "hr.view") }, async (req) => {
     const { kind } = Kind.parse(req.params);
     const { all } = z.object({ all: z.enum(["1", "0"]).optional() }).parse(req.query);
     const auth = need(req, kind, "view");
     return withTenant(db, auth.tenantId, (tx) => listLookups(tx, kind as keyof typeof LOOKUP_KINDS, all === "1"));
   });
-  app.post("/lookups/:kind", { preHandler: canAny("sales.create", "inventory.create") }, async (req, reply) => {
+  app.post("/lookups/:kind", { preHandler: canAny("sales.create", "inventory.create", "hr.create") }, async (req, reply) => {
     const { kind } = Kind.parse(req.params);
     const auth = need(req, kind, "create");
     const body = Body.parse(req.body);
     const row = await withTenant(db, auth.tenantId, (tx) => saveLookup(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, kind as keyof typeof LOOKUP_KINDS, body));
     return reply.code(201).send(row);
   });
-  app.patch("/lookups/:kind/:id", { preHandler: canAny("sales.edit", "inventory.edit") }, async (req) => {
+  app.patch("/lookups/:kind/:id", { preHandler: canAny("sales.edit", "inventory.edit", "hr.edit") }, async (req) => {
     const { kind, id } = KindId.parse(req.params);
     const auth = need(req, kind, "edit");
     const body = Body.partial().extend({ name: Body.shape.name }).parse(req.body);

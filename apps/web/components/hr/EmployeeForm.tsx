@@ -1,5 +1,6 @@
 "use client";
 
+import { LookupOptions } from "../masters/LookupOptions";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -85,8 +86,8 @@ export function EmployeeForm({ employee, homeState, shifts = [] }: { employee?: 
         <div className={grid}>
           <Field label={t("hr.code")} htmlFor="e-code" hint={e ? undefined : t("hr.codeHint")}><Input id="e-code" name="code" defaultValue={e?.code ?? ""} maxLength={20} className="font-mono uppercase" /></Field>
           <Field label={t("hr.joinedOn")} htmlFor="e-join"><Input id="e-join" name="joinedOn" type="date" defaultValue={e?.joinedOn} required /></Field>
-          <Field label={t("hr.designation")} htmlFor="e-desig"><Input id="e-desig" name="designation" defaultValue={e?.designation ?? ""} maxLength={60} /></Field>
-          <Field label={t("hr.department")} htmlFor="e-dept"><Input id="e-dept" name="department" defaultValue={e?.department ?? ""} maxLength={60} /></Field>
+          <Field label={t("hr.designation")} htmlFor="e-desig"><Input id="e-desig" name="designation" defaultValue={e?.designation ?? ""} maxLength={60} list="lk-desig" /><LookupOptions id="lk-desig" kind="designation" /></Field>
+          <Field label={t("hr.department")} htmlFor="e-dept"><Input id="e-dept" name="department" defaultValue={e?.department ?? ""} maxLength={60} list="lk-dept" /><LookupOptions id="lk-dept" kind="employeeDepartment" /></Field>
           <Field label={t("hr.workState")} htmlFor="e-state" hint={t("hr.workStateHint")}>
             <Select id="e-state" name="workState" defaultValue={e?.workState ?? homeState}>
               {GST_STATES.filter((s) => s.code !== "96" && s.code !== "97").map((s) => <option key={s.code} value={s.code}>{devanagari(locale) ? s.nameHi : s.name}</option>)}

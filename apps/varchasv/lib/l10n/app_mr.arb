@@ -1624,6 +1624,7 @@
   "menuIDbUpdates": "DB अपडेट",
   "menuIScheduleBackup": "बॅकअप वेळ ठरवा",
   "menuIExportVouchersPdf": "व्हाउचर PDF मध्ये काढा",
+  "menuIEmployeeDepartment": "विभाग",
   "listsSubtitle": "या व्यवसायाची स्वतःची यादी. नोंद हटवण्याऐवजी संग्रहित करा, म्हणजे जुन्या दस्तऐवजांत तिचे मूल्य टिकून राहील.",
   "listsName": "नाव",
   "listsCode": "कोड",

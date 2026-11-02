@@ -1834,7 +1834,8 @@
       "softwareUpdate": "மென்பொருள் புதுப்பிப்பு",
       "dbUpdates": "DB புதுப்பிப்புகள்",
       "scheduleBackup": "காப்பு அட்டவணை",
-      "exportVouchersPdf": "வவுச்சர்களை PDF ஆக ஏற்றுமதி"
+      "exportVouchersPdf": "வவுச்சர்களை PDF ஆக ஏற்றுமதி",
+      "employeeDepartment": "துறை"
     }
   },
   "lists": {

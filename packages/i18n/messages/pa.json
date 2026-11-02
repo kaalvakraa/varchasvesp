@@ -1834,7 +1834,8 @@
       "softwareUpdate": "ਸਾਫਟਵੇਅਰ ਅੱਪਡੇਟ",
       "dbUpdates": "DB ਅੱਪਡੇਟ",
       "scheduleBackup": "ਬੈਕਅੱਪ ਸਮਾਂ-ਸੂਚੀ",
-      "exportVouchersPdf": "ਵਾਊਚਰ PDF ਵਿੱਚ ਕੱਢੋ"
+      "exportVouchersPdf": "ਵਾਊਚਰ PDF ਵਿੱਚ ਕੱਢੋ",
+      "employeeDepartment": "ਵਿਭਾਗ"
     }
   },
   "lists": {

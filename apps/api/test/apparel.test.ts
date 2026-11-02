@@ -390,8 +390,9 @@ describe("gift vouchers, coupons, discount cards and referrals", () => {
   });
 
   it("writes back what is left on expired vouchers", async () => {
-    const [v] = (await post("/gift-vouchers", { value: "500", count: 1, expiresOn: "2026-11-01", paidBy: "upi" })).body as { code: string }[];
-    const r = await post("/gift-vouchers/expire", { asOf: "2026-11-02" });
+    const from = (days: number) => businessDate(new Date(Date.now() + days * 86_400_000));
+    const [v] = (await post("/gift-vouchers", { value: "500", count: 1, expiresOn: from(1), paidBy: "upi" })).body as { code: string }[];
+    const r = await post("/gift-vouchers/expire", { asOf: from(2) });
     expect(r.body).toEqual({ expired: 1, amount: "500.00" });
     expect((await get(`/gift-vouchers/${v!.code}`)).status).toBe("expired");
   });

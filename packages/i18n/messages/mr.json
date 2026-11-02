@@ -1834,7 +1834,8 @@
       "softwareUpdate": "सॉफ्टवेअर अपडेट",
       "dbUpdates": "DB अपडेट",
       "scheduleBackup": "बॅकअप वेळ ठरवा",
-      "exportVouchersPdf": "व्हाउचर PDF मध्ये काढा"
+      "exportVouchersPdf": "व्हाउचर PDF मध्ये काढा",
+      "employeeDepartment": "विभाग"
     }
   },
   "lists": {

@@ -1624,6 +1624,7 @@
   "menuIDbUpdates": "DB അപ്ഡേറ്റുകൾ",
   "menuIScheduleBackup": "ബാക്കപ്പ് ഷെഡ്യൂൾ",
   "menuIExportVouchersPdf": "വൗച്ചറുകൾ PDF ആയി",
+  "menuIEmployeeDepartment": "വകുപ്പ്",
   "listsSubtitle": "ഈ ബിസിനസിന്റെ സ്വന്തം പട്ടിക. എൻട്രി മായ്ക്കുന്നതിന് പകരം ആർക്കൈവ് ചെയ്യുക, പഴയ രേഖകളിൽ അതിന്റെ മൂല്യം നിലനിൽക്കും.",
   "listsName": "പേര്",
   "listsCode": "കോഡ്",

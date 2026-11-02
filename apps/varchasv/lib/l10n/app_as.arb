@@ -1624,6 +1624,7 @@
   "menuIDbUpdates": "DB আপডেট",
   "menuIScheduleBackup": "বেকআপ সময়সূচী",
   "menuIExportVouchersPdf": "ভাউচাৰ PDF লৈ ৰপ্তানি",
+  "menuIEmployeeDepartment": "বিভাগ",
   "listsSubtitle": "এই ব্যৱসায়ৰ নিজা তালিকা। প্ৰৱিষ্টি মচাৰ সলনি আৰ্কাইভ কৰক, যাতে পুৰণি নথিত ইয়াৰ মান থাকি যায়।",
   "listsName": "নাম",
   "listsCode": "ক'ড",

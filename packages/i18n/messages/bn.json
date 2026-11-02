@@ -1834,7 +1834,8 @@
       "softwareUpdate": "সফটওয়্যার আপডেট",
       "dbUpdates": "DB আপডেট",
       "scheduleBackup": "ব্যাকআপ সময়সূচি",
-      "exportVouchersPdf": "ভাউচার PDF-এ রপ্তানি"
+      "exportVouchersPdf": "ভাউচার PDF-এ রপ্তানি",
+      "employeeDepartment": "বিভাগ"
     }
   },
   "lists": {

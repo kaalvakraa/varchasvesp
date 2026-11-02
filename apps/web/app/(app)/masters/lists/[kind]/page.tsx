@@ -21,11 +21,11 @@ export default async function LookupPage({ params }: Props) {
   const [rows, counts, me] = await Promise.all([
     serverApi<LookupRow[]>(`/lookups/${kind}?all=1`), serverApi<Record<string, number>>("/lookups"), serverApi<Me>("/auth/me"),
   ]);
-  const masters = MENU.find((h) => h.key === "masters");
-  const rail = (masters?.groups ?? [])
+  const groups = MENU.flatMap((h) => h.groups);
+  const rail = groups
     .map((g) => ({ key: g.key, lists: g.items.map((x) => x.label.replace("menu.i.", "")).filter((k) => isLookupKind(k) && me.permissions.includes(`${LOOKUP_KINDS[k as keyof typeof LOOKUP_KINDS]}.view`)) }))
     .filter((g) => g.lists.length);
-  const icon = masters?.groups.flatMap((g) => g.items).find((x) => x.label === `menu.i.${kind}`)?.icon;
+  const icon = groups.flatMap((g) => g.items).find((x) => x.label === `menu.i.${kind}`)?.icon;
   const module = LOOKUP_KINDS[kind];
   return (
     <>

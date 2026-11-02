@@ -1624,6 +1624,7 @@
   "menuIDbUpdates": "DB અપડેટ",
   "menuIScheduleBackup": "બૅકઅપ સમય નક્કી",
   "menuIExportVouchersPdf": "વાઉચર PDF માં કાઢો",
+  "menuIEmployeeDepartment": "વિભાગ",
   "listsSubtitle": "આ વ્યવસાયની પોતાની યાદી. એન્ટ્રી કાઢવાને બદલે આર્કાઇવ કરો, જેથી જૂના દસ્તાવેજોમાં તેનું મૂલ્ય રહે.",
   "listsName": "નામ",
   "listsCode": "કોડ",

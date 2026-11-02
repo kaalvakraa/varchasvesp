@@ -12,6 +12,7 @@ export const LOOKUP_KINDS = {
   fabric: "inventory", sleeves: "inventory", neck: "inventory", fit: "inventory", season: "inventory", styleAttr: "inventory",
   gender: "inventory", typeMaster: "inventory", subCategory9: "inventory", subCategory10: "inventory", materialMaster: "inventory",
   processMaster: "inventory", seasonMaster: "inventory",
+  designation: "hr", employeeDepartment: "hr",
 } as const satisfies Record<string, Module>;
 
 export type LookupKind = keyof typeof LOOKUP_KINDS;
