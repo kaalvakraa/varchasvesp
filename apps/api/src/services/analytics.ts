@@ -1,3 +1,4 @@
+import { recentSensitiveCount } from "./sensitive.js";
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
 import { STAGE_PROBABILITY, dec, fiscalYearOf, money, type LeadStage } from "@varchasv/domain";
@@ -168,6 +169,10 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
       from delivery_notes n where n.company_id = ${company.id} and n.reason = 'approval' and n.status = 'posted' and n.date < ${addDays(today, -30)}::date`);
     if (ap!.due) out.push({ key: "approvalInvoiceDue", level: "danger", params: { count: ap!.due }, href: "/sales/approvals" });
     else if (ap!.n) out.push({ key: "approvalsOut", level: "warning", params: { count: ap!.n }, href: "/sales/approvals" });
+  }
+  if (can("settings.view")) {
+    const n = await recentSensitiveCount(tx);
+    if (n) out.push({ key: "sensitiveChanges", level: "info", params: { count: n }, href: "/settings/sensitive-changes" });
   }
   if (can("banking.view")) {
     const [b] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from bank_lines where company_id = ${company.id} and status = 'unmatched' and date < ${addDays(today, -7)}::date`);

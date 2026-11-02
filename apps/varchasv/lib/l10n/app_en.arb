@@ -2469,6 +2469,7 @@
   "menuIScheduleBackup": "Schedule Backup",
   "menuIExportVouchersPdf": "Export Vouchers to PDF",
   "menuIEmployeeDepartment": "Department",
+  "menuISensitiveChanges": "Sensitive changes",
   "listsSubtitle": "A list kept for this business. Archive an entry instead of deleting it, so old documents keep their value.",
   "listsName": "Name",
   "listsCode": "Code",
@@ -5122,6 +5123,14 @@
       }
     }
   },
+  "alertsSensitiveChanges": "{count, plural, one {{count} sensitive change} other {{count} sensitive changes}} in the last 7 days (bank details, credit terms, tax settings or permissions)",
+  "@alertsSensitiveChanges": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "checksTitle": "Checks",
   "checksSubtitle": "Entries worth a second look before your CA sees them: cash limits under the Income-tax Act, possible duplicate bills, sales below cost, stock below zero.",
   "checksNone": "Nothing unusual found.",
@@ -5662,5 +5671,18 @@
   "integrityGiftVoucherLiabilityTitle": "Gift voucher liability matches unspent vouchers",
   "integrityGiftVoucherLiabilityHelp": "The ledger account for gift vouchers equals the balance left on vouchers still active.",
   "integrityNegativeStockTitle": "No stock below zero",
-  "integrityNegativeStockHelp": "Items sold or issued beyond what the books show in stock. It can be a real timing gap; record the missing receipt to fix it."
+  "integrityNegativeStockHelp": "Items sold or issued beyond what the books show in stock. It can be a real timing gap; record the missing receipt to fix it.",
+  "sensitiveTitle": "Sensitive changes",
+  "sensitiveSubtitle": "Changes that can move money or open a door: bank details, credit terms, tax settings, who may do what, period locks and payroll settings. Newest first.",
+  "sensitiveKindBank": "Bank details",
+  "sensitiveKindCredit": "Credit terms",
+  "sensitiveKindTax": "Tax and company settings",
+  "sensitiveKindPermissions": "Who may do what",
+  "sensitiveKindPeriod": "Period locks and numbering",
+  "sensitiveKindPayroll": "Payroll settings",
+  "sensitiveKindOverride": "Credit override",
+  "sensitiveKindDevice": "Devices",
+  "sensitiveAll": "All kinds",
+  "sensitiveNone": "No sensitive changes in this period.",
+  "sensitiveShow": "Show"
 }

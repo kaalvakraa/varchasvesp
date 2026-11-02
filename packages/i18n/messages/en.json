@@ -1859,7 +1859,8 @@
       "dbUpdates": "DB Updates",
       "scheduleBackup": "Schedule Backup",
       "exportVouchersPdf": "Export Vouchers to PDF",
-      "employeeDepartment": "Department"
+      "employeeDepartment": "Department",
+      "sensitiveChanges": "Sensitive changes"
     }
   },
   "lists": {
@@ -4017,7 +4018,8 @@
     "followUpsLate": "{count, plural, one {{count} follow-up is} other {{count} follow-ups are}} late",
     "negativeCash": "{name} shows a negative balance ({amount}): an entry is missing or wrong",
     "approvalInvoiceDue": "{count, plural, one {{count} approval memo is} other {{count} approval memos are}} near the six-month invoicing limit",
-    "approvalsOut": "{count, plural, one {{count} approval memo has} other {{count} approval memos have}} had goods out for over 30 days"
+    "approvalsOut": "{count, plural, one {{count} approval memo has} other {{count} approval memos have}} had goods out for over 30 days",
+    "sensitiveChanges": "{count, plural, one {{count} sensitive change} other {{count} sensitive changes}} in the last 7 days (bank details, credit terms, tax settings or permissions)"
   },
   "checks": {
     "title": "Checks",
@@ -4398,5 +4400,22 @@
       "title": "No stock below zero",
       "help": "Items sold or issued beyond what the books show in stock. It can be a real timing gap; record the missing receipt to fix it."
     }
+  },
+  "sensitive": {
+    "title": "Sensitive changes",
+    "subtitle": "Changes that can move money or open a door: bank details, credit terms, tax settings, who may do what, period locks and payroll settings. Newest first.",
+    "kind": {
+      "bank": "Bank details",
+      "credit": "Credit terms",
+      "tax": "Tax and company settings",
+      "permissions": "Who may do what",
+      "period": "Period locks and numbering",
+      "payroll": "Payroll settings",
+      "override": "Credit override",
+      "device": "Devices"
+    },
+    "all": "All kinds",
+    "none": "No sensitive changes in this period.",
+    "show": "Show"
   }
 }

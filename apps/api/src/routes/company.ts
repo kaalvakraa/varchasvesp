@@ -2,13 +2,14 @@ import { and, asc, desc, eq, lt } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
-import { checkSeriesPattern, fiscalYearFor, formatDocumentNumber, isValidStateCode, validateGstin } from "@varchasv/domain";
+import { businessDate, checkSeriesPattern, fiscalYearFor, formatDocumentNumber, isValidStateCode, validateGstin } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { parsePatch } from "../lib/patch.js";
 import { verifyAudit } from "../services/auditchain.js";
 import { businessExport } from "../services/export.js";
+import { SENSITIVE_KINDS, sensitiveChanges } from "../services/sensitive.js";
 
 const Pan = z.string().trim().toUpperCase().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, "invalid_pan");
 const Address = z.object({
@@ -172,5 +173,15 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
       return result;
     });
     return reply.header("content-type", "application/zip").header("content-disposition", `attachment; filename="${out.filename}"`).send(out.data);
+  });
+
+  // Changes that can move money or open a door: bank details, credit terms, tax settings, permissions, period locks.
+  app.get("/audit-log/sensitive", { preHandler: can("settings.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+    const q = z.object({ from: day.optional(), to: day.optional(), kind: z.enum(SENSITIVE_KINDS).optional() }).parse(req.query);
+    const to = q.to ?? businessDate();
+    const from = q.from ?? new Date(Date.parse(`${to}T00:00:00Z`) - 30 * 86_400_000).toISOString().slice(0, 10);
+    return withTenant(db, auth.tenantId, (tx) => sensitiveChanges(tx, from, to, q.kind));
   });
 }

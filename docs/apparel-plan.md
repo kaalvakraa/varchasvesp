@@ -221,9 +221,11 @@ item links to the exact record).
       seal), a Check button on the audit trail walks the chain and names the first broken entry (edited,
       missing or out of order). Left: correlation IDs on requests, reasons captured on overrides, and an
       outside copy of the latest hash (a deleted last entry cannot be seen by the chain alone).
-- [ ] S6 Sensitive-change controls: alerts when bank details, credit limits, tax settings or
-      permissions change; maker-checker approval for supplier and employee bank details; configuration
-      versioning with effective dates and history.
+- [~] S6 Sensitive-change controls. Done 2 Nov 2026: a Sensitive changes page (/settings/sensitive-changes)
+      from the audit trail, filtered by kind (bank details, credit terms, tax and company settings, who may
+      do what, period locks and numbering, payroll settings, credit override, devices), account numbers
+      masked, and a home-page alert for changes in the last 7 days. Left: maker-checker approval for supplier
+      and employee bank details; configuration versioning with effective dates and history.
 - [ ] S7 Offline declared per action: each offline-app action marked allowed, read-only or online-only;
       device enrolment, remote revoke and local data protection; sync status and conflict queue visible.
 
