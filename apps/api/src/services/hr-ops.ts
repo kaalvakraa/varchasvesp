@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
@@ -177,4 +177,57 @@ export async function cancelLoanReceipt(tx: Tx, actor: Actor, receiptId: string,
 
 export async function listLoanReceipts(tx: Tx, loanId: string) {
   return tx.select().from(tables.loanReceipts).where(eq(tables.loanReceipts.loanId, loanId)).orderBy(desc(tables.loanReceipts.date), desc(tables.loanReceipts.createdAt));
+}
+
+// ---- employee documents (KYC) ------------------------------------------------------------------------------
+
+export interface EmployeeDocumentInput {
+  kind: string; number?: string | null | undefined; issuedOn?: string | null | undefined; expiresOn?: string | null | undefined; note?: string | null | undefined;
+}
+
+/** Shows only the last four characters of a document number: enough to recognise it, not to misuse it. */
+const maskNumber = (n: string | null) => (n ? (n.length > 4 ? `${"*".repeat(Math.min(n.length - 4, 8))}${n.slice(-4)}` : n) : null);
+const present = (d: typeof tables.employeeDocuments.$inferSelect) => ({ ...d, number: maskNumber(d.number) });
+
+export async function listEmployeeDocuments(tx: Tx, employeeId: string) {
+  const rows = await tx.select().from(tables.employeeDocuments).where(eq(tables.employeeDocuments.employeeId, employeeId)).orderBy(asc(tables.employeeDocuments.kind), asc(tables.employeeDocuments.expiresOn));
+  return rows.map(present);
+}
+
+export async function saveEmployeeDocument(tx: Tx, actor: Actor, employeeId: string, input: EmployeeDocumentInput, id?: string) {
+  const [e] = await tx.select({ id: tables.employees.id }).from(tables.employees).where(eq(tables.employees.id, employeeId));
+  if (!e) throw notFound();
+  if (input.issuedOn && input.expiresOn && input.expiresOn < input.issuedOn) throw badRequest("expiry_before_issue");
+  const values = {
+    kind: input.kind,
+    // A number left blank on an edit keeps the one on file.
+    ...(input.number ? { number: input.number.trim() } : id ? {} : { number: null }),
+    ...(input.issuedOn !== undefined ? { issuedOn: input.issuedOn || null } : {}),
+    ...(input.expiresOn !== undefined ? { expiresOn: input.expiresOn || null } : {}),
+    ...(input.note !== undefined ? { note: input.note || null } : {}),
+  };
+  const d = tables.employeeDocuments;
+  const [row] = id
+    ? await tx.update(d).set(values).where(and(eq(d.id, id), eq(d.employeeId, employeeId))).returning()
+    : await tx.insert(d).values({ ...values, tenantId: actor.tenantId, employeeId, createdBy: actor.userId }).returning();
+  if (!row) throw notFound();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: id ? "update" : "create", entity: "employee_document", entityId: row.id, after: { kind: row.kind, expiresOn: row.expiresOn }, ip: actor.ip });
+  return present(row);
+}
+
+export async function deleteEmployeeDocument(tx: Tx, actor: Actor, employeeId: string, id: string) {
+  const d = tables.employeeDocuments;
+  const [row] = await tx.delete(d).where(and(eq(d.id, id), eq(d.employeeId, employeeId))).returning();
+  if (!row) throw notFound();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "delete", entity: "employee_document", entityId: id, before: { kind: row.kind }, ip: actor.ip });
+}
+
+/** Documents of working employees that have lapsed or lapse within the days given, soonest first. */
+export async function expiringDocuments(tx: Tx, today: string, withinDays: number) {
+  const until = new Date(Date.parse(`${today}T00:00:00Z`) + withinDays * 86_400_000).toISOString().slice(0, 10);
+  const d = tables.employeeDocuments;
+  const rows = await tx.select({ doc: d, name: tables.employees.name, code: tables.employees.code, employeeId: tables.employees.id })
+    .from(d).innerJoin(tables.employees, eq(tables.employees.id, d.employeeId))
+    .where(and(eq(tables.employees.status, "active"), lte(d.expiresOn, until))).orderBy(asc(d.expiresOn));
+  return rows.map((r) => ({ ...present(r.doc), employeeId: r.employeeId, employee: r.name, code: r.code, daysLeft: Math.round((Date.parse(`${r.doc.expiresOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000) }));
 }

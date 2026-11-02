@@ -48,3 +48,7 @@ export function hasPermission(granted: Iterable<string>, needed: Permission): bo
   for (const p of granted) if (p === needed) return true;
   return false;
 }
+
+/** The identity and compliance documents kept for an employee, with an optional expiry (licence, passport, medical fitness). */
+export const EMPLOYEE_DOCUMENT_KINDS = ["aadhaar", "pan", "passport", "drivingLicence", "voterId", "bankProof", "policeVerification", "medicalFitness", "contract", "other"] as const;
+export type EmployeeDocumentKind = (typeof EMPLOYEE_DOCUMENT_KINDS)[number];

@@ -2903,7 +2903,8 @@
       "unknown_employee": "Choose an employee.",
       "loan_not_active": "This loan is already fully paid back or cancelled.",
       "over_recovery": "The amount is more than what is still owed on this loan.",
-      "receipt_before_loan": "The repayment date is before the date the loan was given."
+      "receipt_before_loan": "The repayment date is before the date the loan was given.",
+      "expiry_before_issue": "The expiry date is before the issue date."
     },
     "loans": {
       "title": "Advances and loans",
@@ -2962,6 +2963,40 @@
       "worked": "Worked",
       "status": "Result",
       "late": "late"
+    },
+    "documents": {
+      "title": "Documents and KYC",
+      "help": "Identity and compliance documents. Only the last four characters of a number are shown. Add an expiry to be reminded before it lapses.",
+      "none": "No documents on file yet.",
+      "expires": "Expires {date}",
+      "noExpiry": "No expiry",
+      "expired": "Expired",
+      "daysLeft": "{n, plural, one {{n} day left} other {{n} days left}}",
+      "remove": "Remove",
+      "kind": "Document",
+      "number": "Number",
+      "issuedOn": "Issued on",
+      "expiresOnLabel": "Expires on",
+      "add": "Add document",
+      "kinds": {
+        "aadhaar": "Aadhaar",
+        "pan": "PAN",
+        "passport": "Passport",
+        "drivingLicence": "Driving licence",
+        "voterId": "Voter ID",
+        "bankProof": "Bank proof",
+        "policeVerification": "Police verification",
+        "medicalFitness": "Medical fitness",
+        "contract": "Contract",
+        "other": "Other"
+      },
+      "expiringTitle": "Documents expiring",
+      "expiringSubtitle": "Documents of working employees that have lapsed or will lapse soon, soonest first.",
+      "within": "Expiring within",
+      "windowDays": "{n, plural, one {{n} day} other {{n} days}}",
+      "show": "Show",
+      "employee": "Employee",
+      "noneExpiring": "Nothing expires in this window."
     }
   },
   "payroll": {
@@ -4050,7 +4085,8 @@
     "negativeCash": "{name} shows a negative balance ({amount}): an entry is missing or wrong",
     "approvalInvoiceDue": "{count, plural, one {{count} approval memo is} other {{count} approval memos are}} near the six-month invoicing limit",
     "approvalsOut": "{count, plural, one {{count} approval memo has} other {{count} approval memos have}} had goods out for over 30 days",
-    "sensitiveChanges": "{count, plural, one {{count} sensitive change} other {{count} sensitive changes}} in the last 7 days (bank details, credit terms, tax settings or permissions)"
+    "sensitiveChanges": "{count, plural, one {{count} sensitive change} other {{count} sensitive changes}} in the last 7 days (bank details, credit terms, tax settings or permissions)",
+    "kycExpiring": "{count, plural, one {{count} employee document has} other {{count} employee documents have}} lapsed or lapse within 30 days"
   },
   "checks": {
     "title": "Checks",

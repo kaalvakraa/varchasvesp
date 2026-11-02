@@ -2903,7 +2903,8 @@
       "unknown_employee": "କର୍ମଚାରୀ ଚୟନ କରନ୍ତୁ।",
       "loan_not_active": "ଏହି ଋଣ ସମ୍ପୂର୍ଣ୍ଣ ଶୁଝାଯାଇଛି ବା ବାତିଲ।",
       "over_recovery": "ଏହି ଟଙ୍କା ଋଣରେ ବାକି ଟଙ୍କାଠାରୁ ଅଧିକ।",
-      "receipt_before_loan": "ଶୁଝାଣ ତାରିଖ ଋଣ ଦେବା ତାରିଖ ପୂର୍ବରୁ।"
+      "receipt_before_loan": "ଶୁଝାଣ ତାରିଖ ଋଣ ଦେବା ତାରିଖ ପୂର୍ବରୁ।",
+      "expiry_before_issue": "ଶେଷ ତାରିଖ ଜାରି ତାରିଖ ପୂର୍ବରୁ।"
     },
     "loans": {
       "title": "ଅଗ୍ରିମ ଓ ଋଣ",
@@ -2962,6 +2963,40 @@
       "worked": "କାମ କଲେ",
       "status": "ଫଳାଫଳ",
       "late": "ବିଳମ୍ବ"
+    },
+    "documents": {
+      "title": "ଦଲିଲ ଓ କେୱାଇସି",
+      "help": "ପରିଚୟ ଓ ଅନୁପାଳନ ଦଲିଲ। ନମ୍ବରର କେବଳ ଶେଷ ଚାରି ଅକ୍ଷର ଦେଖାଯାଏ। ମିଆଦ ଶେଷ ପୂର୍ବରୁ ମନେ ପକାଇବା ପାଇଁ ମିଆଦ ଯୋଡ଼ନ୍ତୁ।",
+      "none": "ଏଯାଏଁ କୌଣସି ଦଲିଲ ନାହିଁ।",
+      "expires": "{date} ରେ ଶେଷ",
+      "noExpiry": "ମିଆଦ ନାହିଁ",
+      "expired": "ଶେଷ ହୋଇଛି",
+      "daysLeft": "{n, plural, one {{n} ଦିନ ବାକି} other {{n} ଦିନ ବାକି}}",
+      "remove": "ହଟାନ୍ତୁ",
+      "kind": "ଦଲିଲ",
+      "number": "ନମ୍ବର",
+      "issuedOn": "ଜାରି ତାରିଖ",
+      "expiresOnLabel": "ଶେଷ ତାରିଖ",
+      "add": "ଦଲିଲ ଯୋଡ଼ନ୍ତୁ",
+      "kinds": {
+        "aadhaar": "ଆଧାର",
+        "pan": "ପାନ୍",
+        "passport": "ପାସପୋର୍ଟ",
+        "drivingLicence": "ଡ୍ରାଇଭିଂ ଲାଇସେନ୍ସ",
+        "voterId": "ଭୋଟର ପରିଚୟ ପତ୍ର",
+        "bankProof": "ବ୍ୟାଙ୍କ ପ୍ରମାଣ",
+        "policeVerification": "ପୋଲିସ୍ ଯାଞ୍ଚ",
+        "medicalFitness": "ଡାକ୍ତରୀ ଫିଟନେସ୍",
+        "contract": "ଚୁକ୍ତି",
+        "other": "ଅନ୍ୟ"
+      },
+      "expiringTitle": "ମିଆଦ ଶେଷ ହେଉଥିବା ଦଲିଲ",
+      "expiringSubtitle": "କାମ କରୁଥିବା କର୍ମଚାରୀଙ୍କ ଯେଉଁ ଦଲିଲ ଶେଷ ହୋଇଛି ବା ଶୀଘ୍ର ହେବ, ସବୁଠାରୁ ଆଗ ଉପରେ।",
+      "within": "ଏହି ଭିତରେ ଶେଷ",
+      "windowDays": "{n, plural, one {{n} ଦିନ} other {{n} ଦିନ}}",
+      "show": "ଦେଖାନ୍ତୁ",
+      "employee": "କର୍ମଚାରୀ",
+      "noneExpiring": "ଏହି ସମୟରେ କିଛି ଶେଷ ହେଉନାହିଁ।"
     }
   },
   "payroll": {
@@ -4050,7 +4085,8 @@
     "negativeCash": "{name}ରେ ଋଣାତ୍ମକ ବାକି ({amount}): କୌଣସି ଏଣ୍ଟ୍ରି ଛାଡ଼ିଯାଇଛି ବା ଭୁଲ",
     "approvalInvoiceDue": "{count}ଟି ଅନୁମୋଦନ ମେମୋ ଛଅ ମାସର ଇନଭଏସ ସୀମା ପାଖରେ",
     "approvalsOut": "{count}ଟି ଅନୁମୋଦନ ମେମୋର ମାଲ 30 ଦିନରୁ ଅଧିକ ବାହାରେ",
-    "sensitiveChanges": "ଗତ 7 ଦିନରେ {count, plural, one {{count}ଟି ସମ୍ବେଦନଶୀଳ ପରିବର୍ତ୍ତନ} other {{count}ଟି ସମ୍ବେଦନଶୀଳ ପରିବର୍ତ୍ତନ}} (ବ୍ୟାଙ୍କ ବିବରଣୀ, ଧାରର ସର୍ତ୍ତ, କର ସେଟିଂ ବା ଅଧିକାର)"
+    "sensitiveChanges": "ଗତ 7 ଦିନରେ {count, plural, one {{count}ଟି ସମ୍ବେଦନଶୀଳ ପରିବର୍ତ୍ତନ} other {{count}ଟି ସମ୍ବେଦନଶୀଳ ପରିବର୍ତ୍ତନ}} (ବ୍ୟାଙ୍କ ବିବରଣୀ, ଧାରର ସର୍ତ୍ତ, କର ସେଟିଂ ବା ଅଧିକାର)",
+    "kycExpiring": "{count, plural, one {{count}ଟି କର୍ମଚାରୀ ଦଲିଲ} other {{count}ଟି କର୍ମଚାରୀ ଦଲିଲ}} ଶେଷ ହୋଇଛି ବା 30 ଦିନରେ ହେବ"
   },
   "checks": {
     "title": "ଯାଞ୍ଚ",

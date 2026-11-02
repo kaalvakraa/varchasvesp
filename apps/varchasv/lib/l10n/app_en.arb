@@ -3715,6 +3715,7 @@
   "hrErrorsLoanNotActive": "This loan is already fully paid back or cancelled.",
   "hrErrorsOverRecovery": "The amount is more than what is still owed on this loan.",
   "hrErrorsReceiptBeforeLoan": "The repayment date is before the date the loan was given.",
+  "hrErrorsExpiryBeforeIssue": "The expiry date is before the issue date.",
   "hrLoansTitle": "Advances and loans",
   "hrLoansNew": "Give an advance or loan",
   "hrLoansKind": "Type",
@@ -3777,6 +3778,57 @@
   "hrPunchesWorked": "Worked",
   "hrPunchesStatus": "Result",
   "hrPunchesLate": "late",
+  "hrDocumentsTitle": "Documents and KYC",
+  "hrDocumentsHelp": "Identity and compliance documents. Only the last four characters of a number are shown. Add an expiry to be reminded before it lapses.",
+  "hrDocumentsNone": "No documents on file yet.",
+  "hrDocumentsExpires": "Expires {date}",
+  "@hrDocumentsExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "hrDocumentsNoExpiry": "No expiry",
+  "hrDocumentsExpired": "Expired",
+  "hrDocumentsDaysLeft": "{n, plural, one {{n} day left} other {{n} days left}}",
+  "@hrDocumentsDaysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "hrDocumentsRemove": "Remove",
+  "hrDocumentsKind": "Document",
+  "hrDocumentsNumber": "Number",
+  "hrDocumentsIssuedOn": "Issued on",
+  "hrDocumentsExpiresOnLabel": "Expires on",
+  "hrDocumentsAdd": "Add document",
+  "hrDocumentsKindsAadhaar": "Aadhaar",
+  "hrDocumentsKindsPan": "PAN",
+  "hrDocumentsKindsPassport": "Passport",
+  "hrDocumentsKindsDrivingLicence": "Driving licence",
+  "hrDocumentsKindsVoterId": "Voter ID",
+  "hrDocumentsKindsBankProof": "Bank proof",
+  "hrDocumentsKindsPoliceVerification": "Police verification",
+  "hrDocumentsKindsMedicalFitness": "Medical fitness",
+  "hrDocumentsKindsContract": "Contract",
+  "hrDocumentsKindsOther": "Other",
+  "hrDocumentsExpiringTitle": "Documents expiring",
+  "hrDocumentsExpiringSubtitle": "Documents of working employees that have lapsed or will lapse soon, soonest first.",
+  "hrDocumentsWithin": "Expiring within",
+  "hrDocumentsWindowDays": "{n, plural, one {{n} day} other {{n} days}}",
+  "@hrDocumentsWindowDays": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "hrDocumentsShow": "Show",
+  "hrDocumentsEmployee": "Employee",
+  "hrDocumentsNoneExpiring": "Nothing expires in this window.",
   "payrollTitle": "Payroll",
   "payrollSubtitle": "Monthly salary with PF, ESI, professional tax and TDS worked out, posted to your books.",
   "payrollRun": "Run payroll",
@@ -5162,6 +5214,14 @@
   },
   "alertsSensitiveChanges": "{count, plural, one {{count} sensitive change} other {{count} sensitive changes}} in the last 7 days (bank details, credit terms, tax settings or permissions)",
   "@alertsSensitiveChanges": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "alertsKycExpiring": "{count, plural, one {{count} employee document has} other {{count} employee documents have}} lapsed or lapse within 30 days",
+  "@alertsKycExpiring": {
     "placeholders": {
       "count": {
         "type": "num"

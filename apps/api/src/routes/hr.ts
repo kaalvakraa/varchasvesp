@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
-import { isValidStateCode } from "@varchasv/domain";
+import { EMPLOYEE_DOCUMENT_KINDS, businessDate, isValidStateCode } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
   addHoliday, cancelLeave, createEmployee, decideLeave, getEmployee, leaveBalances, listEmployees, listHolidays, listLeaveRequests, listLeaveTypes,
@@ -13,7 +13,7 @@ import {
   updatePayrollSettings,
 } from "../services/payroll.js";
 import { resolveCompany } from "../services/accounting.js";
-import { cancelLoan, cancelLoanReceipt, createLoan, importPunches, listLoanReceipts, listLoans, listShifts, receiveLoan, saveShift } from "../services/hr-ops.js";
+import { cancelLoan, cancelLoanReceipt, createLoan, deleteEmployeeDocument, expiringDocuments, listEmployeeDocuments, saveEmployeeDocument, importPunches, listLoanReceipts, listLoans, listShifts, receiveLoan, saveShift } from "../services/hr-ops.js";
 import {
   STATUTORY_KINDS, cancelStatutoryPayment, emailPayslips, form16, form24q, form24qCsv, recordStatutoryPayment, salaryRegister, statutoryDues,
 } from "../services/statutory.js";
@@ -197,6 +197,26 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
       kind: z.enum(["advance", "loan"]), date: IsoDate, amount: Money, instalment: Money, startPeriod: Period.optional(), accountId: z.uuid(), remarks: Opt(200),
     }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => createLoan(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  // ---- employee documents (KYC) ------------------------------------------------------------------
+  const DocBody = z.object({ kind: z.enum(EMPLOYEE_DOCUMENT_KINDS), number: z.string().trim().max(40).nullish(), issuedOn: IsoDate.nullish(), expiresOn: IsoDate.nullish(), note: z.string().trim().max(200).nullish() });
+  app.get("/employees/:id/documents", { preHandler: can("hr.view") }, async (req) => run(req, (tx) => listEmployeeDocuments(tx, IdParam.parse(req.params).id)));
+  app.post("/employees/:id/documents", { preHandler: can("hr.edit") }, async (req, reply) => {
+    const body = DocBody.parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => saveEmployeeDocument(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  app.patch("/employees/:id/documents/:docId", { preHandler: can("hr.edit") }, async (req) => {
+    const { id, docId } = z.object({ id: z.uuid(), docId: z.uuid() }).parse(req.params);
+    return run(req, (tx, a) => saveEmployeeDocument(tx, a, id, DocBody.parse(req.body), docId));
+  });
+  app.delete("/employees/:id/documents/:docId", { preHandler: can("hr.edit") }, async (req) => {
+    const { id, docId } = z.object({ id: z.uuid(), docId: z.uuid() }).parse(req.params);
+    await run(req, (tx, a) => deleteEmployeeDocument(tx, a, id, docId));
+    return { ok: true };
+  });
+  app.get("/hr/documents/expiring", { preHandler: can("hr.view") }, async (req) => {
+    const { days } = z.object({ days: z.coerce.number().int().min(0).max(730).default(60) }).parse(req.query);
+    return run(req, (tx) => expiringDocuments(tx, businessDate(), days));
   });
   // Money an employee pays back by cash or bank, instead of through salary.
   app.get("/loans/:id/receipts", { preHandler: can("payroll.view") }, async (req) => run(req, (tx) => listLoanReceipts(tx, IdParam.parse(req.params).id)));

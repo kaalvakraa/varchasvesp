@@ -1,3 +1,4 @@
+import { expiringDocuments } from "./hr-ops.js";
 import { recentSensitiveCount } from "./sensitive.js";
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
@@ -169,6 +170,10 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
       from delivery_notes n where n.company_id = ${company.id} and n.reason = 'approval' and n.status = 'posted' and n.date < ${addDays(today, -30)}::date`);
     if (ap!.due) out.push({ key: "approvalInvoiceDue", level: "danger", params: { count: ap!.due }, href: "/sales/approvals" });
     else if (ap!.n) out.push({ key: "approvalsOut", level: "warning", params: { count: ap!.n }, href: "/sales/approvals" });
+  }
+  if (can("hr.view")) {
+    const lapsing = await expiringDocuments(tx, today, 30);
+    if (lapsing.length) out.push({ key: "kycExpiring", level: lapsing.some((d) => d.daysLeft < 0) ? "danger" : "warning", params: { count: lapsing.length }, href: "/hr/documents" });
   }
   if (can("settings.view")) {
     const n = await recentSensitiveCount(tx);

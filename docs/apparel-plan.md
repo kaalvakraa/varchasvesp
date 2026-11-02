@@ -352,7 +352,11 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
 - [ ] R22 Stock count and year-end utilities: import a handheld scanner text file into a count, reset a
       count, carry balances into the new financial year with a check report, re-post ledger and stock
       from documents, export many vouchers to PDF at once.
-- [ ] R23 Payroll extras from GRetail: employee KYC update with document expiry, stipend and stipend
+- [~] R23 Payroll extras from GRetail. Done 2 Nov 2026: employee documents and KYC with expiry (card on the employee
+      page, /hr/documents expiring list, home-page alert, numbers masked), loan receipts. Left: stipend and
+      stipend payment, advance and loan requests with approval, week off and cancel, attendance device link.
+      Original scope:
+      employee KYC update with document expiry, stipend and stipend
       payment, advance salary (upad) and loan requests with approval, week off and week-off cancel per
       employee, attendance device link.
 - [ ] R24 Report extras: per-report saved layouts with column chooser (visible, sum, order) and grouping;
@@ -385,7 +389,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       box.
 - [~] R28 Menu account and payroll reports (Soon tiles; extends R23 and R24). Done 2 Nov 2026: cash book,
       bank book, group by month, cash and bank expense, cash flow, RCM register, bill-to-bill adjustment
-      (/reports/books); designation and department lists (HR); loan receipt (an employee repays a loan or advance in cash or by bank, reversible). Left: MSME report, TDS report and Form 26Q, TCS report; employee KYC, salary deductions, week off and cancel, stipend and stipend payment, incentive, other deductions, advance and loan
+      (/reports/books); designation and department lists (HR); loan receipt (an employee repays a loan or advance in cash or by bank, reversible). Left: MSME report, TDS report and Form 26Q, TCS report; salary deductions, week off and cancel, stipend and stipend payment, incentive, other deductions, advance and loan
       requests, menu log session report.
 - [ ] R29 Menu utilities (Soon tiles under Utility; extends R21 and R22): barcode search, rate updation,
       SMS and email sending, outstanding adjustment, reset physical stock, merge masters, sales and stock

@@ -1168,6 +1168,21 @@ export const employeeLoans = pgTable("employee_loans", {
   createdAt: createdAt(),
 });
 
+/** An identity or compliance document kept for an employee (KYC): what it is, its number, and when it lapses. */
+export const employeeDocuments = pgTable("employee_documents", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 20 }).notNull(),
+  number: text("number"),
+  issuedOn: date("issued_on"),
+  expiresOn: date("expires_on"),
+  fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
+  note: text("note"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("employee_documents_employee").on(t.employeeId), index("employee_documents_expiry").on(t.tenantId, t.expiresOn)]);
+
 /** An employee paying back part of a loan or advance in cash or by bank, outside payroll recovery. */
 export const loanReceipts = pgTable("loan_receipts", {
   id: id(),
