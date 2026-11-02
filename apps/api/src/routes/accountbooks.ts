@@ -3,6 +3,7 @@ import { z } from "zod";
 import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
+import { cfoView } from "../services/cfo.js";
 import { integrityChecks } from "../services/integrity.js";
 import { billAdjustments, cashBankExpense, cashBook, cashFlow, groupMonthSummary, rcmRegister } from "../services/accountbooks.js";
 
@@ -48,5 +49,10 @@ export async function accountBookRoutes(app: FastifyInstance, { db }: { db: Db }
   app.get("/reports/integrity", { preHandler: can("reports.view") }, async (req) => {
     const { asOf } = z.object({ asOf: IsoDate.optional() }).parse(req.query);
     return run(req, (tx) => integrityChecks(tx, asOf));
+  });
+  // The owner's view: revenue to net profit against last year, and the margin month by month.
+  app.get("/reports/cfo", { preHandler: can("reports.view") }, async (req) => {
+    const { from, to } = Range.parse(req.query);
+    return run(req, (tx) => cfoView(tx, from, to));
   });
 }

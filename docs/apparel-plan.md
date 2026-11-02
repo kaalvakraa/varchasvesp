@@ -360,7 +360,11 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       from a summary to the movements (fresh or defective); fast, slow and non-moving analysis with
       editable bands; barcode scan, repack, discount and sales order register reports; cash book, bank
       book, group and month summary, cash and bank expense; an RCM register.
-- [ ] R25 Dashboards: daily sales with a cash and bank tile, top N picker and sales ageing up to over five
+- [~] R25 Dashboards. Done 2 Nov 2026: Owner's view (/reports/cfo): revenue, cost of goods, gross profit and margin,
+      operating expenses, other income, depreciation, EBITDA and net profit against the same period last year with
+      growth, and gross margin by month. Left: daily sales with a cash and bank tile, top N picker, sales ageing,
+      amounts in lakhs, interest and tax lines (no such accounts in the standard chart). Original scope:
+      daily sales with a cash and bank tile, top N picker and sales ageing up to over five
       years; a CFO view (revenue, cost of goods sold, expenses and profit after tax against last year with
       growth, monthly gross margin %, EBITDA, profit before and after tax); amounts in rupees or lakhs.
 - [~] R26 Menu masters (Soon tiles under Masters, 29 Oct 2026). Done 30 Oct 2026: 26 simple lists on one

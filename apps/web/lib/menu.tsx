@@ -5,7 +5,7 @@ import {
   LayoutGrid, ListChecks, ListTree, Lock, Mail, MapPin, Merge, MessageSquareText, MessagesSquare, Monitor, NotebookPen, Package, PackageCheck, PackageOpen, Palette,
   Percent, PhoneCall, Plane, Printer, Receipt, ReceiptText, RefreshCcw, Repeat, RotateCcw, Ruler, Scale, ScanBarcode, ScanSearch, Scissors, ScrollText, Send, Settings2,
   Shirt, ShieldAlert, ShoppingCart, Smartphone, Sparkles, Store, Table2, Tag, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog,
-  UserPlus, Users, Wallet, Warehouse,
+  UserPlus, Users, Wallet, Warehouse, Gauge,
 } from "lucide-react";
 
 type Icon = typeof Package;
@@ -99,7 +99,7 @@ export const MENU: MenuHeading[] = [
     groups: [
       { key: "salesReports", items: [
         i("nav.salesRegister", ReceiptText, "/reports/sales-register", "reports.view"), i("nav.colourSize", Shirt, "/reports/colour-size", "reports.view"),
-        i("nav.insights", BarChart3, "/insights", "reports.view"), i("nav.dashboard", LayoutDashboard, "/dashboard"),
+        i("nav.insights", BarChart3, "/insights", "reports.view"), i("nav.cfoView", Gauge, "/reports/cfo", "reports.view"), i("nav.dashboard", LayoutDashboard, "/dashboard"),
       ] },
       { key: "stockReports", items: [
         i("nav.stock", Warehouse, "/inventory/stock", "inventory.view"), i("nav.stockAgeing", Hourglass, "/reports/stock-ageing", "reports.view"),

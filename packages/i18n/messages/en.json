@@ -245,7 +245,8 @@
       "insight": "Reports",
       "admin": "Set-up"
     },
-    "integrity": "Integrity check"
+    "integrity": "Integrity check",
+    "cfoView": "Owner's view"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -4430,5 +4431,22 @@
     "all": "All kinds",
     "none": "No sensitive changes in this period.",
     "show": "Show"
+  },
+  "cfo": {
+    "title": "Owner's view",
+    "subtitle": "From sales to profit for the period, against the same period last year. Profit before and after tax are the same here unless your books record income tax.",
+    "thisPeriod": "This period",
+    "lastYear": "Same period last year",
+    "growth": "Growth",
+    "revenue": "Revenue",
+    "costOfGoods": "Cost of goods sold",
+    "grossProfit": "Gross profit",
+    "grossMargin": "Gross margin",
+    "operatingExpenses": "Operating expenses",
+    "otherIncome": "Other income",
+    "depreciation": "Depreciation",
+    "ebitda": "EBITDA (profit before depreciation)",
+    "netProfit": "Net profit",
+    "monthly": "Gross margin by month"
   }
 }

@@ -272,6 +272,7 @@
   "navBandInsight": "Reports",
   "navBandAdmin": "Set-up",
   "navIntegrity": "Integrity check",
+  "navCfoView": "Owner's view",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -5695,5 +5696,20 @@
   "sensitiveKindDevice": "Devices",
   "sensitiveAll": "All kinds",
   "sensitiveNone": "No sensitive changes in this period.",
-  "sensitiveShow": "Show"
+  "sensitiveShow": "Show",
+  "cfoTitle": "Owner's view",
+  "cfoSubtitle": "From sales to profit for the period, against the same period last year. Profit before and after tax are the same here unless your books record income tax.",
+  "cfoThisPeriod": "This period",
+  "cfoLastYear": "Same period last year",
+  "cfoGrowth": "Growth",
+  "cfoRevenue": "Revenue",
+  "cfoCostOfGoods": "Cost of goods sold",
+  "cfoGrossProfit": "Gross profit",
+  "cfoGrossMargin": "Gross margin",
+  "cfoOperatingExpenses": "Operating expenses",
+  "cfoOtherIncome": "Other income",
+  "cfoDepreciation": "Depreciation",
+  "cfoEbitda": "EBITDA (profit before depreciation)",
+  "cfoNetProfit": "Net profit",
+  "cfoMonthly": "Gross margin by month"
 }
