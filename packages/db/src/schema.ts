@@ -848,6 +848,36 @@ export const salesOrderLines = pgTable("sales_order_lines", {
 });
 
 /**
+ * A delivery order: the instruction to dispatch, between the sales order and the challan. It moves no stock
+ * and posts nothing; challans are made against its lines, and the bill is compared with what was ordered to go.
+ */
+export const deliveryOrders = pgTable("delivery_orders", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  orderId: uuid("order_id").references(() => salesOrders.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  deliverBy: date("deliver_by"),
+  transporter: varchar("transporter", { length: 80 }),
+  status: varchar("status", { length: 10 }).notNull().default("open"), // open | closed | cancelled
+  narration: text("narration"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("delivery_orders_number").on(t.companyId, t.number)]);
+
+export const deliveryOrderLines = pgTable("delivery_order_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  deliveryOrderId: uuid("delivery_order_id").notNull().references(() => deliveryOrders.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  orderLineId: uuid("order_line_id").references(() => salesOrderLines.id),
+  qty: qtyCol("qty").notNull(),
+});
+
+/**
  * Delivery challans (Rule 55): goods move without a tax invoice. The reason says why: a supply whose
  * invoice follows, sale on approval (invoice within six months, s. 31(7), or the goods come back),
  * job work, a movement that is not a supply, a supply in lots, an exhibition, or another reason.
@@ -881,6 +911,8 @@ export const deliveryNoteLines = pgTable("delivery_note_lines", {
   lineNo: integer("line_no").notNull(),
   itemId: uuid("item_id").notNull().references(() => items.id),
   orderLineId: uuid("order_line_id").references(() => salesOrderLines.id),
+  /** The delivery order line this challan line dispatches. */
+  deliveryOrderLineId: uuid("delivery_order_line_id").references(() => deliveryOrderLines.id),
   qty: qtyCol("qty").notNull(),
   batchNo: varchar("batch_no", { length: 40 }),
   invoicedQty: qtyCol("invoiced_qty").notNull().default("0"),
@@ -2482,7 +2514,7 @@ export const TENANT_TABLES = [
   "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "item_units", "price_lists", "price_list_items", "stock_ledger", "stock_journals", "stock_journal_lines",
   "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",
-  "sales_orders", "sales_order_lines", "delivery_notes", "delivery_note_lines", "delivery_returns", "sales_invoices", "sales_invoice_lines",
+  "sales_orders", "sales_order_lines", "delivery_orders", "delivery_order_lines", "delivery_notes", "delivery_note_lines", "delivery_returns", "sales_invoices", "sales_invoice_lines",
   "credit_notes", "credit_note_lines", "brokerage_bills", "sales_targets", "gst_settings", "quotations", "quotation_lines", "gst_filings", "gst_sessions",
   "employees", "salary_structures", "tax_declarations", "holidays", "leave_types", "leave_openings", "leave_requests", "attendance",
   "payroll_settings", "payroll_runs", "payslips", "settlements", "shifts", "employee_loans", "statutory_payments",

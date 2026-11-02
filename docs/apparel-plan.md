@@ -315,7 +315,9 @@ item links to the exact record).
 GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMain\reports\GRetail gap list.md`):
 - [~] R16 Wholesale billing extras. Done 2 Nov 2026: GST JV (/accounts/gst-jv): a journal that moves only GST, built
       from the tax heads: pay tax out of credit (only credits the law allows), reverse or claim input credit,
-      raise or cut tax payable; shows credit and tax payable now. Left: the rest. Original scope: delivery order between sales order and challan, with the difference
+      raise or cut tax payable; shows credit and tax payable now. Delivery order (/sales/delivery-orders): the dispatch
+      instruction between order and challan (from a sales order or alone); challans are made against its lines,
+      cannot exceed what it says to send, and the screen shows ordered, sent, billed and not yet billed. Left: the rest. Original scope: delivery order between sales order and challan, with the difference
       against the bill; bill lines pulled from job receipts, stock inward and goods returns; cash discount,
       special discount and discount at payment as separate bill lines; carton count, packing slip,
       covering letter and state transit forms on the invoice; bill lines imported from Excel; item photos

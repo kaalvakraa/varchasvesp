@@ -196,7 +196,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       companyId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), warehouseId: z.uuid().optional(), date: IsoDate, narration: z.string().max(300).optional(),
       reason: z.enum(CHALLAN_REASONS).optional(), transporter: z.string().trim().max(80).optional(), vehicleNo: z.string().trim().toUpperCase().max(16).optional(),
-      lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), rate: Rate.optional() })).min(1).max(300), ...Override,
+      lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, orderLineId: z.uuid().optional(), deliveryOrderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), rate: Rate.optional() })).min(1).max(300), ...Override,
     }).parse(req.body);
     mayOverride(auth, body);
     const r = await withTenant(db, auth.tenantId, (tx) => createDeliveryNote(tx, actor(auth, req.ip), body));

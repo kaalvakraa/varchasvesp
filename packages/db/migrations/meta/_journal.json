@@ -421,6 +421,13 @@
       "when": 1793617772372,
       "tag": "0059_user_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1793623344611,
+      "tag": "0060_delivery_orders",
+      "breakpoints": true
     }
   ]
 }

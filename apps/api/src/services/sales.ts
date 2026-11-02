@@ -7,6 +7,7 @@ import { GspError, gsp, type EwbCancelReason, type EwbExtendReason, type EwbVehi
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { checkDeliveryOrderLines } from "./deliveryorders.js";
 import { assertGstr1Open } from "./filing.js";
 import { saleMoves } from "./manufacturing.js";
 import { outstanding } from "./returns.js";
@@ -307,7 +308,7 @@ const TAXED_REASONS: readonly ChallanReason[] = ["supply", "approval", "lots"];
 export interface DeliveryInput {
   companyId?: string | undefined; customerId: string; orderId?: string | undefined; warehouseId?: string | undefined; date: string; narration?: string | undefined;
   reason?: ChallanReason | undefined; transporter?: string | undefined; vehicleNo?: string | undefined; overrideCredit?: boolean | undefined;
-  lines: { itemId: string; qty: string; orderLineId?: string | undefined; batchNo?: string | undefined; rate?: string | undefined }[];
+  lines: { itemId: string; qty: string; orderLineId?: string | undefined; deliveryOrderLineId?: string | undefined; batchNo?: string | undefined; rate?: string | undefined }[];
 }
 
 /** A challan is done when every line is invoiced or back: "invoiced" if anything was billed, else "closed". */
@@ -338,6 +339,7 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     if (ol && ol.itemId !== l.itemId) throw badRequest("order_line_item_mismatch");
     if (ol && dec(l.qty).gt(dec(ol.qty).minus(ol.deliveredQty))) throw badRequest("over_delivery");
   }
+  await checkDeliveryOrderLines(tx, customer.id, input.lines);
   // Rule 55: the challan carries the value (the order's rate, else the item's sale rate) and, for a supply, the tax.
   const reason = input.reason ?? "supply";
   const taxed = TAXED_REASONS.includes(reason);
@@ -358,7 +360,7 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     ...taxFields(tax), total: tax.grandTotal, narration: input.narration ?? null, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.deliveryNoteLines).values(input.lines.map((l, i) => ({
-    tenantId: actor.tenantId, noteId: note!.id, lineNo: i + 1, itemId: l.itemId, orderLineId: l.orderLineId ?? null, qty: q4(l.qty), batchNo: l.batchNo ?? null,
+    tenantId: actor.tenantId, noteId: note!.id, lineNo: i + 1, itemId: l.itemId, orderLineId: l.orderLineId ?? null, deliveryOrderLineId: l.deliveryOrderLineId ?? null, qty: q4(l.qty), batchNo: l.batchNo ?? null,
     rate: q4(priced[i]!.rate), gstRate: taxed ? priced[i]!.gstRate : null, taxable: tax.lines[i]!.taxableValue,
   })));
   const { warnings } = await postMoves(tx, company, "delivery_note", note!.id, input.lines.map((l) => ({ itemId: l.itemId, warehouseId, date: input.date, qtyOut: q4(l.qty), batchNo: l.batchNo })));

@@ -1997,6 +1997,52 @@
       "invalid_amount": "Enter a valid amount."
     }
   },
+  "deliveryOrders": {
+    "title": "Delivery orders",
+    "subtitle": "Tell the warehouse what to send. No stock moves until a challan is made against the order.",
+    "new": "New delivery order",
+    "date": "Date",
+    "number": "Number",
+    "customer": "Customer",
+    "statusLabel": "Status",
+    "pieces": "Pieces",
+    "sent": "Sent",
+    "billed": "Billed",
+    "empty": "No delivery orders yet.",
+    "status": {
+      "open": "Open",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "deliverBy": "Deliver by",
+    "transporter": "Transporter",
+    "item": "Item",
+    "qty": "Quantity",
+    "chooseItem": "Choose an item",
+    "removeLine": "Remove this line",
+    "save": "Save delivery order",
+    "fromOrder": "Against sales order {number}",
+    "fromDeliveryOrder": "Against delivery order {number}",
+    "fromOrderButton": "Delivery order",
+    "ordered": "Ordered",
+    "toSend": "Still to send",
+    "notBilled": "Not yet billed",
+    "challans": "Challans made",
+    "noChallans": "No challan made yet.",
+    "makeChallan": "Make challan",
+    "close": "Close order",
+    "cancel": "Cancel order",
+    "deliverByOn": "deliver by {date}",
+    "errors": {
+      "over_delivery": "That is more than the sales order still has to deliver.",
+      "over_dispatch": "That is more than this delivery order still has to send.",
+      "delivery_order_not_open": "This delivery order is closed or cancelled.",
+      "delivery_order_has_dispatch": "Goods have already gone out against this order, so it cannot be cancelled. Close it instead.",
+      "delivery_order_customer_mismatch": "This delivery order is for a different customer.",
+      "delivery_order_item_mismatch": "That item is not on the delivery order.",
+      "unknown_delivery_order_line": "That delivery order line was not found."
+    }
+  },
   "books": {
     "title": "Account books",
     "subtitle": "Cash and bank movements, a group month by month, what was spent from cash and bank, and where the money came from and went.",

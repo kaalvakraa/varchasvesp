@@ -18,6 +18,7 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
       {open ? (
         <div className="mt-4 flex flex-wrap gap-3">
           {me.permissions.includes("sales.create") ? <Link href={`/sales/deliveries/new?orderId=${doc.id}`} className={`${btn} bg-primary text-on-primary hover:bg-primary-hover`}>{t("sales.orders.deliver")}</Link> : null}
+          {me.permissions.includes("sales.create") ? <Link href={`/sales/delivery-orders/new?orderId=${doc.id}`} className={`${btn} border border-border bg-surface hover:bg-surface-2`}>{t("deliveryOrders.fromOrderButton")}</Link> : null}
           {me.permissions.includes("sales.create") ? <Link href={`/sales/invoices/new?orderId=${doc.id}`} className={`${btn} border border-border bg-surface hover:bg-surface-2`}>{t("sales.orders.invoice")}</Link> : null}
           {me.permissions.includes("sales.edit") ? <CloseOrder id={doc.id} path="/sales-orders" label={t("sales.orders.close")} /> : null}
         </div>

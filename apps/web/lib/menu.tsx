@@ -63,7 +63,7 @@ export const MENU: MenuHeading[] = [
     groups: [
       { key: "sales", items: [
         i(m("salesOrderWh"), ClipboardList, "/sales/orders", "sales.view"), i(m("whSalesOrderCancel"), CalendarX, "/sales/orders", "sales.view"),
-        i(m("deliveryOrder"), Truck), i(m("deliveryChallan"), Truck, "/sales/deliveries", "sales.view"), i(m("salesBillWh"), Receipt, "/sales/invoices", "sales.view", "F8"),
+        i(m("deliveryOrder"), Truck, "/sales/delivery-orders", "sales.view"), i(m("deliveryChallan"), Truck, "/sales/deliveries", "sales.view"), i(m("salesBillWh"), Receipt, "/sales/invoices", "sales.view", "F8"),
         i(m("deliveryChallanReturnWh"), Undo2, "/sales/deliveries", "sales.view"), i(m("creditNoteWh"), Undo2, "/sales/credit-notes", "sales.view"),
         i(m("advanceReceipt"), ArrowDownToLine, "/accounts/vouchers/new?type=receipt", "accounts.create"), i("nav.posBilling", Store, "/pos/billing", "sales.create"),
         i("nav.posBills", ScrollText, "/pos/bills", "sales.view"), i("nav.posReturns", RotateCcw, "/pos/returns", "sales.view"),

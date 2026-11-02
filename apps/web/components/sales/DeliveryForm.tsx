@@ -9,7 +9,7 @@ import { localName, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
-export interface DeliveryDraftLine { itemId: string; qty: string; orderLineId?: string; maxQty?: string }
+export interface DeliveryDraftLine { itemId: string; qty: string; orderLineId?: string; deliveryOrderLineId?: string; maxQty?: string }
 interface Line extends DeliveryDraftLine { key: number; batchNo: string; rate?: string }
 let nextKey = 1;
 
@@ -22,7 +22,7 @@ const RATE = /^\d+(\.\d{1,4})?$/;
  */
 export function DeliveryForm({ customers, items, warehouses, initial, reason: initialReason }: {
   customers: CustomerOption[]; items: ItemOption[]; warehouses: WarehouseOption[];
-  initial?: { customerId: string; orderId: string; orderNumber: string; lines: DeliveryDraftLine[] };
+  initial?: { customerId: string; orderId?: string; orderNumber: string; fromDeliveryOrder?: boolean; lines: DeliveryDraftLine[] };
   reason?: string | undefined;
 }) {
   const t = useTranslations();
@@ -49,7 +49,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
         body: {
           customerId, orderId: initial?.orderId, warehouseId, date, reason, transporter: transporter || undefined, vehicleNo: vehicleNo || undefined,
           lines: lines.filter((l) => l.itemId && Number(l.qty) > 0).map((l) => ({
-            itemId: l.itemId, qty: l.qty, ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}), ...(l.batchNo ? { batchNo: l.batchNo } : {}), ...(l.rate && RATE.test(l.rate) ? { rate: l.rate } : {}),
+            itemId: l.itemId, qty: l.qty, ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}), ...(l.deliveryOrderLineId ? { deliveryOrderLineId: l.deliveryOrderLineId } : {}), ...(l.batchNo ? { batchNo: l.batchNo } : {}), ...(l.rate && RATE.test(l.rate) ? { rate: l.rate } : {}),
           })),
         },
       });
@@ -66,7 +66,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
       <Card>
-        {initial ? <p className="mb-4 text-sm text-muted">{t("sales.deliveries.fromOrder", { number: initial.orderNumber })}</p> : null}
+        {initial ? <p className="mb-4 text-sm text-muted">{t(initial.fromDeliveryOrder ? "deliveryOrders.fromDeliveryOrder" : "sales.deliveries.fromOrder", { number: initial.orderNumber })}</p> : null}
         <div className="grid gap-4 md:grid-cols-3">
           <Field label={t("sales.customer")} htmlFor="d-cust">
             <Select id="d-cust" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required disabled={!!initial}>
