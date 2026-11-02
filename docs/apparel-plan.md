@@ -307,7 +307,9 @@ item links to the exact record).
 - [ ] R10 Shop-in-shop extras: scheduled stock and sales emails to the consignee; reports by date,
       discount, branch, brand, item and salesperson; invoicing across our branches; discrepancy owner
       and settlement due date.
-- [ ] R11 Utilities: cheque, envelope and parcel label printing; merge duplicate accounts, items,
+- [~] R11 Utilities. Done 3 Nov 2026 (English only): user activity report with KPI tiles (/reports/user-activity: active users, sign-ins,
+      documents made, changes, cancellations, vouchers made) from the audit trail. Left: label printing, merge by alias, bulk rate
+      updates with approval (the rate change itself is done under R29), courier entry, data lock by process. Original scope: Utilities: cheque, envelope and parcel label printing; merge duplicate accounts, items,
       designs, colours and barcodes by alias (history kept); bulk rate and MRP updates with a valuation
       preview and approval; article-wise discount and commission; courier and parcel entry; data lock by
       process as well as period; user activity report with KPI tiles (active users, sessions, hours,

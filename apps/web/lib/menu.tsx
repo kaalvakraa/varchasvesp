@@ -1,5 +1,5 @@
 import {
-  ArrowDownToLine, ArrowLeftRight, Banknote, BarChart3, Barcode, BookOpen, Boxes, Briefcase, Building2, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
+  Activity, ArrowDownToLine, ArrowLeftRight, Banknote, BarChart3, Barcode, BookOpen, Boxes, Briefcase, Building2, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
   CalendarRange, CalendarX, ClipboardCheck, ClipboardList, Coins, Contact, CreditCard, Database, DatabaseBackup, Download, Factory, FileBadge, FileCheck2, FileClock,
   FileSpreadsheet, FileText, Filter, FolderKanban, Gift, Globe, Hammer, HandCoins, Handshake, Hash, Hourglass, IdCard, Images, IndianRupee, Landmark, Layers, LayoutDashboard,
   LayoutGrid, ListChecks, ListTree, Lock, Mail, MapPin, Merge, MessageSquareText, MessagesSquare, Monitor, NotebookPen, Package, PackageCheck, PackageOpen, Palette,
@@ -171,7 +171,7 @@ export const MENU: MenuHeading[] = [
         i(m("eWayBillUpload"), Upload, "/sales/invoices", "sales.view"), i(m("autoOutstandingReminder"), CalendarClock, "/reports/receivables", "reports.view"),
       ] },
       { key: "userManagement", items: [
-        i(m("users"), Users, "/settings/team", "users.view"), i(m("userGroup"), UserCog, "/settings/team", "users.view"), i(m("currentDateSetting"), CalendarDays), i(m("sensitiveChanges"), ShieldAlert, "/settings/sensitive-changes", "settings.view"), i(m("approvals"), ShieldCheck, "/settings/approvals", "settings.view"),
+        i(m("users"), Users, "/settings/team", "users.view"), i(m("userGroup"), UserCog, "/settings/team", "users.view"), i(m("currentDateSetting"), CalendarDays), i(m("sensitiveChanges"), ShieldAlert, "/settings/sensitive-changes", "settings.view"), i(m("approvals"), ShieldCheck, "/settings/approvals", "settings.view"), i(m("userActivity"), Activity, "/reports/user-activity", "settings.view"),
         i(m("dataLockTillDate"), Lock, "/settings/financial-years", "company.view"), i(m("myDevices"), Smartphone),
       ] },
       { key: "softwareUtility", items: [

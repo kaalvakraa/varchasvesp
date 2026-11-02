@@ -1906,7 +1906,8 @@
       "chat": "Chat",
       "approvals": "Approvals",
       "yearEndCheck": "Year-End Check",
-      "serviceDesk": "Service Desk"
+      "serviceDesk": "Service Desk",
+      "userActivity": "User Activity"
     }
   },
   "lists": {
@@ -5089,5 +5090,20 @@
       "invalid_spare": "Each spare needs a quantity above zero and a cost.",
       "delivered_before_received": "The hand-over date is before the date it came in."
     }
+  },
+  "userActivity": {
+    "title": "User activity",
+    "subtitle": "Who signed in and what they made, changed and cancelled, from the audit trail.",
+    "activeUsers": "Active users",
+    "signIns": "Sign-ins",
+    "created": "Documents made",
+    "changes": "Changes",
+    "cancellations": "Cancellations",
+    "vouchers": "Vouchers made",
+    "person": "Person",
+    "daysActive": "Days active",
+    "vouchersMadeCancelled": "Vouchers made / cancelled",
+    "lastSeen": "Last seen",
+    "none": "Nobody was active in this period."
   }
 }

@@ -113,6 +113,7 @@ menu.i.chat
 menu.i.commissionRules
 menu.i.loyaltyMembers
 menu.i.serviceDesk
+menu.i.userActivity
 menu.i.yearEndCheck
 repairs.all
 repairs.amount
@@ -179,6 +180,19 @@ reviews.strengths
 reviews.strengthsLabel
 reviews.title
 team.special.approveBankChange
+userActivity.activeUsers
+userActivity.cancellations
+userActivity.changes
+userActivity.created
+userActivity.daysActive
+userActivity.lastSeen
+userActivity.none
+userActivity.person
+userActivity.signIns
+userActivity.subtitle
+userActivity.title
+userActivity.vouchers
+userActivity.vouchersMadeCancelled
 yearEnd.check
 yearEnd.failing
 yearEnd.integrity
