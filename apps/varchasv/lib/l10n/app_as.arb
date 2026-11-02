@@ -3893,5 +3893,15 @@
   "hsnShowArchived": "আৰ্কাইভ কৰা দেখুৱাওক",
   "hsnEmpty": "এতিয়ালৈ কোনো ক'ড নাই। ওপৰত যোগ কৰক, বা মানক কাপোৰৰ ক'ড যোগ কৰক।",
   "hsnErrorsHsnTaken": "এই ক'ড তালিকাত আগতে আছে।",
-  "hsnErrorsInvalidHsn": "এইচএছএন ক'ডত ৪, ৬ বা ৮ অংক থাকে (এছএচি ক'ডত ৬)।"
+  "hsnErrorsInvalidHsn": "এইচএছএন ক'ডত ৪, ৬ বা ৮ অংক থাকে (এছএচি ক'ডত ৬)।",
+  "notesTitle": "মোৰ টোকা",
+  "notesPrivate": "এইবোৰ কেৱল আপুনিয়েই চাব পাৰে।",
+  "notesNone": "একো টোকা নাই। তলত এটা সোঁৱৰণী লিখক।",
+  "notesPlaceholder": "টোকা বা সোঁৱৰণী লিখক",
+  "notesRemindOn": "এইদিনা সোঁৱৰাই দিয়ক",
+  "notesAdd": "যোগ কৰক",
+  "notesToday": "আজি",
+  "notesOverdue": "{date} তাৰিখে আছিল",
+  "notesMarkDone": "সম্পূৰ্ণ: {note}",
+  "notesRemove": "টোকা মচক"
 }

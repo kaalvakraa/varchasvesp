@@ -414,6 +414,13 @@
       "when": 1793616980710,
       "tag": "0058_hsn_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1793617772372,
+      "tag": "0059_user_notes",
+      "breakpoints": true
     }
   ]
 }

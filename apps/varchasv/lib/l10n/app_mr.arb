@@ -3893,5 +3893,15 @@
   "hsnShowArchived": "संग्रहित दाखवा",
   "hsnEmpty": "अजून कोड नाहीत. वर जोडा, किंवा मानक कपड्यांचे कोड जोडा.",
   "hsnErrorsHsnTaken": "हा कोड यादीत आधीच आहे.",
-  "hsnErrorsInvalidHsn": "एचएसएन कोडमध्ये 4, 6 किंवा 8 अंक असतात (एसएसी कोडमध्ये 6)."
+  "hsnErrorsInvalidHsn": "एचएसएन कोडमध्ये 4, 6 किंवा 8 अंक असतात (एसएसी कोडमध्ये 6).",
+  "notesTitle": "माझ्या नोंदी",
+  "notesPrivate": "हे फक्त तुम्हीच पाहू शकता.",
+  "notesNone": "काही नोंदवलेले नाही. खाली आठवण लिहा.",
+  "notesPlaceholder": "नोंद किंवा आठवण लिहा",
+  "notesRemindOn": "मला या दिवशी आठवण करा",
+  "notesAdd": "जोडा",
+  "notesToday": "आज",
+  "notesOverdue": "{date} रोजी होते",
+  "notesMarkDone": "पूर्ण झाले: {note}",
+  "notesRemove": "नोंद हटवा"
 }

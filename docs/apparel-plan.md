@@ -347,7 +347,9 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       any attribute (R17), manual priority, and flags: confirm before applying, apply on items already
       discounted, apply when editing a bill, allow with gift vouchers, allow returns, allow with customer
       discount, inclusive of tax; salesman commission basis per promotion. Feeds M4.
-- [ ] R21 Workspace: lock screen, chat between users of a business, personal notes and schedules on the
+- [~] R21 Workspace. Done 2 Nov 2026: private notes and reminders with an optional date on the home screen (/notes,
+      only the writer sees them). Left: lock screen, chat between users, current working date. Original scope:
+      lock screen, chat between users of a business, personal notes and schedules on the
       home screen, current working date setting for back-dated entry within the period lock.
 - [ ] R22 Stock count and year-end utilities: import a handheld scanner text file into a count, reset a
       count, carry balances into the new financial year with a check report, re-post ledger and stock

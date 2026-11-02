@@ -3893,5 +3893,15 @@
   "hsnShowArchived": "ਆਰਕਾਈਵ ਕੀਤੇ ਵਿਖਾਓ",
   "hsnEmpty": "ਅਜੇ ਕੋਈ ਕੋਡ ਨਹੀਂ। ਉੱਪਰ ਜੋੜੋ, ਜਾਂ ਮਿਆਰੀ ਕੱਪੜਿਆਂ ਦੇ ਕੋਡ ਜੋੜੋ।",
   "hsnErrorsHsnTaken": "ਇਹ ਕੋਡ ਸੂਚੀ ਵਿੱਚ ਪਹਿਲਾਂ ਹੀ ਹੈ।",
-  "hsnErrorsInvalidHsn": "ਐਚਐਸਐਨ ਕੋਡ ਵਿੱਚ 4, 6 ਜਾਂ 8 ਅੰਕ ਹੁੰਦੇ ਹਨ (ਐਸਏਸੀ ਵਿੱਚ 6)।"
+  "hsnErrorsInvalidHsn": "ਐਚਐਸਐਨ ਕੋਡ ਵਿੱਚ 4, 6 ਜਾਂ 8 ਅੰਕ ਹੁੰਦੇ ਹਨ (ਐਸਏਸੀ ਵਿੱਚ 6)।",
+  "notesTitle": "ਮੇਰੇ ਨੋਟ",
+  "notesPrivate": "ਇਹ ਸਿਰਫ਼ ਤੁਸੀਂ ਹੀ ਦੇਖ ਸਕਦੇ ਹੋ।",
+  "notesNone": "ਕੁਝ ਦਰਜ ਨਹੀਂ। ਹੇਠਾਂ ਯਾਦ ਦਿਵਾਉਣ ਵਾਲੀ ਗੱਲ ਲਿਖੋ।",
+  "notesPlaceholder": "ਨੋਟ ਜਾਂ ਯਾਦ ਲਿਖੋ",
+  "notesRemindOn": "ਮੈਨੂੰ ਇਸ ਦਿਨ ਯਾਦ ਕਰਾਓ",
+  "notesAdd": "ਜੋੜੋ",
+  "notesToday": "ਅੱਜ",
+  "notesOverdue": "{date} ਨੂੰ ਸੀ",
+  "notesMarkDone": "ਹੋ ਗਿਆ: {note}",
+  "notesRemove": "ਨੋਟ ਮਿਟਾਓ"
 }

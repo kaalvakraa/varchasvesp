@@ -3893,5 +3893,15 @@
   "hsnShowArchived": "આર્કાઇવ કરેલા બતાવો",
   "hsnEmpty": "હજી કોઈ કોડ નથી. ઉપર ઉમેરો, અથવા માનક કપડાંના કોડ ઉમેરો.",
   "hsnErrorsHsnTaken": "આ કોડ યાદીમાં પહેલેથી છે.",
-  "hsnErrorsInvalidHsn": "એચએસએન કોડમાં 4, 6 કે 8 અંક હોય છે (એસએસી કોડમાં 6)."
+  "hsnErrorsInvalidHsn": "એચએસએન કોડમાં 4, 6 કે 8 અંક હોય છે (એસએસી કોડમાં 6).",
+  "notesTitle": "મારી નોંધો",
+  "notesPrivate": "આ ફક્ત તમે જ જોઈ શકો છો.",
+  "notesNone": "કંઈ નોંધ્યું નથી. નીચે યાદ લખો.",
+  "notesPlaceholder": "નોંધ કે યાદ લખો",
+  "notesRemindOn": "મને આ દિવસે યાદ કરાવો",
+  "notesAdd": "ઉમેરો",
+  "notesToday": "આજે",
+  "notesOverdue": "{date} ના રોજ હતું",
+  "notesMarkDone": "પૂર્ણ: {note}",
+  "notesRemove": "નોંધ કાઢી નાખો"
 }

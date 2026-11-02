@@ -5856,5 +5856,29 @@
   "hsnShowArchived": "Show archived",
   "hsnEmpty": "No codes yet. Add one above, or add the standard apparel codes.",
   "hsnErrorsHsnTaken": "This code is already in the list.",
-  "hsnErrorsInvalidHsn": "An HSN code has 4, 6 or 8 digits (a SAC code 6)."
+  "hsnErrorsInvalidHsn": "An HSN code has 4, 6 or 8 digits (a SAC code 6).",
+  "notesTitle": "My notes",
+  "notesPrivate": "Only you can see these.",
+  "notesNone": "Nothing noted. Write a reminder below.",
+  "notesPlaceholder": "Write a note or reminder",
+  "notesRemindOn": "Remind me on",
+  "notesAdd": "Add",
+  "notesToday": "Today",
+  "notesOverdue": "Was due {date}",
+  "@notesOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notesMarkDone": "Mark done: {note}",
+  "@notesMarkDone": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "notesRemove": "Delete note"
 }

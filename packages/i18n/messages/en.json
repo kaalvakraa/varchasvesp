@@ -4550,5 +4550,17 @@
       "hsn_taken": "This code is already in the list.",
       "invalid_hsn": "An HSN code has 4, 6 or 8 digits (a SAC code 6)."
     }
+  },
+  "notes": {
+    "title": "My notes",
+    "private": "Only you can see these.",
+    "none": "Nothing noted. Write a reminder below.",
+    "placeholder": "Write a note or reminder",
+    "remindOn": "Remind me on",
+    "add": "Add",
+    "today": "Today",
+    "overdue": "Was due {date}",
+    "markDone": "Mark done: {note}",
+    "remove": "Delete note"
   }
 }

@@ -3893,5 +3893,15 @@
   "hsnShowArchived": "ଆର୍କାଇଭ୍ ହୋଇଥିବା ଦେଖାନ୍ତୁ",
   "hsnEmpty": "ଏଯାଏଁ କୋଡ୍ ନାହିଁ। ଉପରେ ଯୋଡ଼ନ୍ତୁ, ବା ମାନକ ପୋଷାକ କୋଡ୍ ଯୋଡ଼ନ୍ତୁ।",
   "hsnErrorsHsnTaken": "ଏହି କୋଡ୍ ତାଲିକାରେ ପୂର୍ବରୁ ଅଛି।",
-  "hsnErrorsInvalidHsn": "ଏଚଏସଏନ୍ କୋଡ୍‌ରେ 4, 6 ବା 8 ଅଙ୍କ ଥାଏ (ଏସଏସିରେ 6)।"
+  "hsnErrorsInvalidHsn": "ଏଚଏସଏନ୍ କୋଡ୍‌ରେ 4, 6 ବା 8 ଅଙ୍କ ଥାଏ (ଏସଏସିରେ 6)।",
+  "notesTitle": "ମୋ ଟିପ୍ପଣୀ",
+  "notesPrivate": "ଏଗୁଡ଼ିକ କେବଳ ଆପଣ ଦେଖିପାରିବେ।",
+  "notesNone": "କିଛି ଲେଖା ନାହିଁ। ତଳେ ମନେ ପକାଇବା କଥା ଲେଖନ୍ତୁ।",
+  "notesPlaceholder": "ଟିପ୍ପଣୀ ବା ମନେ ପକାଇବା କଥା ଲେଖନ୍ତୁ",
+  "notesRemindOn": "ମୋତେ ଏହି ଦିନ ମନେ ପକାନ୍ତୁ",
+  "notesAdd": "ଯୋଡ଼ନ୍ତୁ",
+  "notesToday": "ଆଜି",
+  "notesOverdue": "{date} ରେ ଥିଲା",
+  "notesMarkDone": "ସରିଲା: {note}",
+  "notesRemove": "ଟିପ୍ପଣୀ ଡିଲିଟ୍ କରନ୍ତୁ"
 }

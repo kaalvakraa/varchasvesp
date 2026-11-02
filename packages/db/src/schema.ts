@@ -1168,6 +1168,17 @@ export const employeeLoans = pgTable("employee_loans", {
   createdAt: createdAt(),
 });
 
+/** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
+export const userNotes = pgTable("user_notes", {
+  id: id(),
+  tenantId: tenantId(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  dueOn: date("due_on"),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("user_notes_user").on(t.tenantId, t.userId, t.doneAt)]);
+
 /** HSN and SAC codes the business uses, with a plain description and, if it wants one, a default tax rate. */
 export const hsnCodes = pgTable("hsn_codes", {
   id: id(),

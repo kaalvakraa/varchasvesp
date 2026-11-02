@@ -2,6 +2,7 @@ import { AlertTriangle, Banknote, BellRing, CheckCircle2, CreditCard, Info, QrCo
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { MyMenu } from "@/components/launcher/MyMenu";
+import { MyNotes, type Note } from "@/components/launcher/MyNotes";
 import { PageHeader } from "@/components/ui";
 import { rupees, todayIso } from "@/lib/format";
 import { serverApi, type Me } from "@/lib/server-api";
@@ -23,9 +24,10 @@ export default async function MyMenuPage() {
   const today = todayIso();
   const me = await serverApi<Me>("/auth/me");
   const canSales = me.permissions.includes("sales.view");
-  const [menu, d, counter] = await Promise.all([
+  const [menu, d, counter, notes] = await Promise.all([
     serverApi<{ items: string[] | null }>("/me/menu"), serverApi<Dashboard>(`/analytics/dashboard?date=${today}`),
     canSales ? serverApi<Counter>(`/pos/summary?date=${today}`).catch(() => null) : Promise.resolve(null),
+    serverApi<Note[]>("/notes").catch(() => [] as Note[]),
   ]);
   const order = { danger: 0, warning: 1, info: 2 };
   const alerts = [...d.alerts].sort((a, b) => order[a.level] - order[b.level]).slice(0, 6);
@@ -93,6 +95,7 @@ export default async function MyMenuPage() {
             ) : <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4" aria-hidden />{t("dashboard.k.noAlerts")}</p>}
             <Link href="/dashboard" className="mt-3 inline-block text-[0.9286rem] font-medium text-primary hover:underline">{t("launcher.fullDashboard")}</Link>
           </section>
+          <MyNotes notes={notes} />
         </aside>
       </div>
     </>

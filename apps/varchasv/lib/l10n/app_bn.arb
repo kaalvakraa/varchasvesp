@@ -3893,5 +3893,15 @@
   "hsnShowArchived": "আর্কাইভ করা দেখান",
   "hsnEmpty": "এখনও কোনো কোড নেই। উপরে যোগ করুন, বা প্রচলিত পোশাকের কোড যোগ করুন।",
   "hsnErrorsHsnTaken": "এই কোড তালিকায় আগেই আছে।",
-  "hsnErrorsInvalidHsn": "এইচএসএন কোডে ৪, ৬ বা ৮ অঙ্ক থাকে (এসএসি কোডে ৬)।"
+  "hsnErrorsInvalidHsn": "এইচএসএন কোডে ৪, ৬ বা ৮ অঙ্ক থাকে (এসএসি কোডে ৬)।",
+  "notesTitle": "আমার নোট",
+  "notesPrivate": "এগুলো শুধু আপনিই দেখতে পান।",
+  "notesNone": "কিছু লেখা নেই। নিচে একটি মনে করার কথা লিখুন।",
+  "notesPlaceholder": "নোট বা মনে করার কথা লিখুন",
+  "notesRemindOn": "এই দিনে মনে করান",
+  "notesAdd": "যোগ করুন",
+  "notesToday": "আজ",
+  "notesOverdue": "{date} তারিখে ছিল",
+  "notesMarkDone": "সম্পন্ন: {note}",
+  "notesRemove": "নোট মুছুন"
 }
