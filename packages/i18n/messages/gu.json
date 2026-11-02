@@ -1904,7 +1904,8 @@
       "loyaltyMembers": "Loyalty Members",
       "commissionRules": "Commission Rules",
       "chat": "Chat",
-      "approvals": "Approvals"
+      "approvals": "Approvals",
+      "yearEndCheck": "Year-End Check"
     }
   },
   "lists": {
@@ -5012,6 +5013,30 @@
     "errors": {
       "cannot_approve_own_change": "You asked for this change, so someone else has to decide it.",
       "request_already_decided": "This request has already been decided."
+    }
+  },
+  "yearEnd": {
+    "title": "Year-end check",
+    "subtitle": "What to settle before a financial year is closed and locked. Nothing here changes your books.",
+    "year": "Financial year",
+    "check": "Check",
+    "ready": "Ready to close",
+    "notReady": "Not ready yet",
+    "netProfit": "Net profit",
+    "integrity": "The books' own checks",
+    "ok": "All pass",
+    "failing": "{n} failing",
+    "none": "None",
+    "open": "Open",
+    "lockHelp": "When this is clear, lock the year in Settings, Financial years, so nothing can be back-dated into it.",
+    "items": {
+      "stockCounts": "Stock counts not approved",
+      "payrollRuns": "Payroll runs still in draft",
+      "challansNotBilled": "Challans sent but not billed",
+      "salesOrdersOpen": "Sales orders still open",
+      "deliveryOrdersOpen": "Delivery orders still open",
+      "transfersInTransit": "Stock transfers in transit",
+      "purchaseOrdersOpen": "Purchase orders still open"
     }
   }
 }

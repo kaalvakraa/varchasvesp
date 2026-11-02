@@ -175,7 +175,7 @@ export const MENU: MenuHeading[] = [
         i(m("dataLockTillDate"), Lock, "/settings/financial-years", "company.view"), i(m("myDevices"), Smartphone),
       ] },
       { key: "softwareUtility", items: [
-        i(m("ledgerStockPosting"), Database), i(m("reportType"), FileSpreadsheet), i(m("userParameter"), Settings2, "/account"), i(m("balanceTransfer"), ArrowLeftRight),
+        i(m("ledgerStockPosting"), Database), i(m("reportType"), FileSpreadsheet), i(m("userParameter"), Settings2, "/account"), i(m("balanceTransfer"), ArrowLeftRight, "/reports/year-end", "reports.view"), i(m("yearEndCheck"), CalendarCheck, "/reports/year-end", "reports.view"),
         i(m("databaseBackup"), DatabaseBackup, "/settings/backup", "company.export"), i(m("softwareUpdate"), Download), i(m("dbUpdates"), Database), i(m("scheduleBackup"), CalendarClock),
         i(m("exportVouchersPdf"), FileText), i("nav.import", Upload, "/settings/import", "accounts.create"), i("nav.allActions", LayoutGrid, "/launcher"),
       ] },
