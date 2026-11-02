@@ -299,7 +299,7 @@ export async function setSalesOrderStatus(tx: Tx, actor: Actor, id: string, stat
 
 // ---- delivery challans ------------------------------------------------------------------------------
 
-export const CHALLAN_REASONS = ["supply", "approval", "job_work", "not_supply", "lots", "exhibition", "other"] as const;
+export const CHALLAN_REASONS = ["supply", "approval", "job_work", "not_supply", "lots", "exhibition", "sample", "other"] as const;
 export type ChallanReason = (typeof CHALLAN_REASONS)[number];
 /** Reasons where the goods go to the consignee as a supply, so the challan shows the tax as well as the value. */
 const TAXED_REASONS: readonly ChallanReason[] = ["supply", "approval", "lots"];
@@ -455,6 +455,25 @@ export async function pendingApprovals(tx: Tx, companyId: string, today: string)
       daysOut: Math.round((Date.parse(today) - Date.parse(r.date)) / 86_400_000), invoiceBy, daysLeft: Math.round((Date.parse(invoiceBy) - Date.parse(today)) / 86_400_000),
     };
   });
+}
+
+/**
+ * Samples sent to a party that have not come back: pieces still out, their value at the rate shown on the
+ * challan, and how long they have been out. Samples are not a sale, so there is no invoice date to chase.
+ */
+export async function pendingSamples(tx: Tx, companyId: string, today: string) {
+  const rows = await tx.execute<{ id: string; number: string; date: string; customer_id: string; customer_name: string; pieces: string; value: string }>(sql`
+    select n.id, n.number, n.date::text as date, n.customer_id, a.name as customer_name,
+      sum(l.qty - l.invoiced_qty - l.returned_qty)::text as pieces,
+      sum((l.qty - l.invoiced_qty - l.returned_qty) * coalesce(l.rate, 0))::numeric(18,2)::text as value
+    from delivery_notes n join delivery_note_lines l on l.note_id = n.id join accounts a on a.id = n.customer_id
+    where n.company_id = ${companyId} and n.reason = 'sample' and n.status = 'posted'
+    group by n.id, a.name having sum(l.qty - l.invoiced_qty - l.returned_qty) > 0
+    order by n.date`);
+  return [...rows].map((r) => ({
+    id: r.id, number: r.number, date: r.date, customerId: r.customer_id, customerName: r.customer_name, pieces: r.pieces, value: r.value,
+    daysOut: Math.round((Date.parse(today) - Date.parse(r.date)) / 86_400_000),
+  }));
 }
 
 // ---- invoices ---------------------------------------------------------------------------------------

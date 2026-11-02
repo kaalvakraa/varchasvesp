@@ -3075,6 +3075,7 @@
   "salesDeliveriesReasonsLots": "Supply in lots",
   "salesDeliveriesReasonsExhibition": "Exhibition or fair",
   "salesDeliveriesReasonsOther": "Other",
+  "salesDeliveriesReasonsSample": "Samples",
   "salesDeliveriesReasonHintsSupply": "Goods sold; the tax invoice follows.",
   "salesDeliveriesReasonHintsApproval": "The customer keeps what sells. Invoice within six months or take the goods back.",
   "salesDeliveriesReasonHintsJobWork": "Sent for processing; the goods come back.",
@@ -3082,6 +3083,7 @@
   "salesDeliveriesReasonHintsLots": "One supply sent in several lots.",
   "salesDeliveriesReasonHintsExhibition": "Shown at an exhibition; unsold goods come back.",
   "salesDeliveriesReasonHintsOther": "Any other movement of goods.",
+  "salesDeliveriesReasonHintsSample": "Sent to show or try; not a sale, so no tax is shown. Unkept pieces come back on a return.",
   "salesInvoicesTitle": "Sales invoices",
   "salesInvoicesSubtitle": "Tax invoices. Each one posts to sales, output GST and the customer's account.",
   "salesInvoicesNew": "New invoice",
@@ -3227,6 +3229,21 @@
   },
   "salesApprovalsEmpty": "No goods out on approval.",
   "salesOverrideCredit": "Override and save",
+  "salesSamplesTitle": "Samples out",
+  "salesSamplesSubtitle": "Samples sent to parties and not yet back. They are not a sale and carry no tax. Take back what is not kept.",
+  "salesSamplesSummary": "{count, plural, one {{count} challan} other {{count} challans}} with {pieces} pieces still out",
+  "@salesSamplesSummary": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "salesSamplesNew": "New sample challan",
+  "salesSamplesEmpty": "No samples are out.",
   "einvoiceTitle": "e-Invoice",
   "einvoiceStatusNotRequired": "Not required",
   "einvoiceStatusPending": "IRN pending",

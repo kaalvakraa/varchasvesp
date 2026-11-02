@@ -13,7 +13,7 @@ export interface DeliveryDraftLine { itemId: string; qty: string; orderLineId?: 
 interface Line extends DeliveryDraftLine { key: number; batchNo: string; rate?: string }
 let nextKey = 1;
 
-export const CHALLAN_REASONS = ["supply", "approval", "job_work", "not_supply", "lots", "exhibition", "other"] as const;
+export const CHALLAN_REASONS = ["supply", "approval", "job_work", "not_supply", "lots", "exhibition", "sample", "other"] as const;
 const RATE = /^\d+(\.\d{1,4})?$/;
 
 /**

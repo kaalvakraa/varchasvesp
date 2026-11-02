@@ -2343,7 +2343,8 @@
         "not_supply": "Not a supply (own use, repair)",
         "lots": "Supply in lots",
         "exhibition": "Exhibition or fair",
-        "other": "Other"
+        "other": "Other",
+        "sample": "Samples"
       },
       "reasonHints": {
         "supply": "Goods sold; the tax invoice follows.",
@@ -2352,7 +2353,8 @@
         "not_supply": "Goods move without a sale, so no tax is shown.",
         "lots": "One supply sent in several lots.",
         "exhibition": "Shown at an exhibition; unsold goods come back.",
-        "other": "Any other movement of goods."
+        "other": "Any other movement of goods.",
+        "sample": "Sent to show or try; not a sale, so no tax is shown. Unkept pieces come back on a return."
       }
     },
     "invoices": {
@@ -2444,7 +2446,14 @@
       "daysLeft": "{days, plural, one {{days} day left} other {{days} days left}}",
       "empty": "No goods out on approval."
     },
-    "overrideCredit": "Override and save"
+    "overrideCredit": "Override and save",
+    "samples": {
+      "title": "Samples out",
+      "subtitle": "Samples sent to parties and not yet back. They are not a sale and carry no tax. Take back what is not kept.",
+      "summary": "{count, plural, one {{count} challan} other {{count} challans}} with {pieces} pieces still out",
+      "new": "New sample challan",
+      "empty": "No samples are out."
+    }
   },
   "einvoice": {
     "title": "e-Invoice",

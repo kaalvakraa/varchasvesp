@@ -10,7 +10,7 @@ import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { invoicePrintData } from "../services/sharing.js";
 import {
-  CHALLAN_REASONS, approvalInvoiceBy, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
+  CHALLAN_REASONS, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
   createQuotation, createSalesInvoice, createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, pendingApprovals, returnDeliveryGoods, setQuotationStatus,
   setSalesOrderStatus, updateEwayBillVehicle,
 } from "../services/sales.js";
@@ -96,6 +96,12 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     const q = z.object({ companyId: z.uuid().optional(), today: IsoDate.optional() }).parse(req.query);
     return withTenant(db, auth.tenantId, async (tx) => pendingApprovals(tx, (await resolveCompany(tx, q.companyId)).id, q.today ?? businessDate()));
+  });
+  /** Samples sent out and not yet back, oldest first. */
+  app.get("/samples/pending", { preHandler: can("sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ companyId: z.uuid().optional(), today: IsoDate.optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => pendingSamples(tx, (await resolveCompany(tx, q.companyId)).id, q.today ?? businessDate()));
   });
   /** A challan for printing in triplicate: company, branch and the consignee's current details. */
   app.get("/delivery-notes/:id/print", { preHandler: can("sales.view") }, async (req) => {
