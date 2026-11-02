@@ -1,4 +1,3 @@
-import { verifyAudit } from "../services/auditchain.js";
 import { and, asc, desc, eq, lt } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -8,6 +7,8 @@ import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { parsePatch } from "../lib/patch.js";
+import { verifyAudit } from "../services/auditchain.js";
+import { businessExport } from "../services/export.js";
 
 const Pan = z.string().trim().toUpperCase().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, "invalid_pan");
 const Address = z.object({
@@ -159,5 +160,17 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/audit-log/verify", { preHandler: can("settings.view") }, async (req) => {
     const auth = requireTenant(req);
     return withTenant(db, auth.tenantId, (tx) => verifyAudit(tx, auth.tenantId));
+  });
+
+  // The whole business as a ZIP of CSV and JSON files: the owner's own copy of their data.
+  app.get("/export/business.zip", { preHandler: can("company.export") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const out = await withTenant(db, auth.tenantId, async (tx) => {
+      const [t] = await tx.select({ name: tables.tenants.name }).from(tables.tenants).where(eq(tables.tenants.id, auth.tenantId));
+      const result = await businessExport(tx, t?.name ?? "Business");
+      await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "export", entity: "business", after: { tables: result.tables, rows: result.rows }, ip: req.ip });
+      return result;
+    });
+    return reply.header("content-type", "application/zip").header("content-disposition", `attachment; filename="${out.filename}"`).send(out.data);
   });
 }

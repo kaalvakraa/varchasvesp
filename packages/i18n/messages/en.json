@@ -453,6 +453,19 @@
     },
     "verifyFailed": "The check could not run. Try again."
   },
+  "backup": {
+    "title": "Backup and export",
+    "subtitle": "Your data is yours. Download all of it, any time, in files you can open without Varchasv.",
+    "download": "Download everything (ZIP)",
+    "what": "What you get",
+    "item1": "Every table as a CSV file for Excel and as a JSON file with exact values.",
+    "item2": "Every document you uploaded, as it was.",
+    "item3": "A README that explains each table, and a list of checksums so you can show later that nothing changed.",
+    "leftOut": "Passwords, login tokens and tax-portal sessions are left out.",
+    "keep": "Keep the file somewhere safe. It holds your customers, suppliers, prices and books.",
+    "slow": "A large business can take a minute to prepare.",
+    "auditLink": "Check that your audit trail is untouched"
+  },
   "roadmap": {
     "accounts": "Accounting & GST filing",
     "inventory": "Inventory & purchasing",

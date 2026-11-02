@@ -176,7 +176,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "softwareUtility", items: [
         i(m("ledgerStockPosting"), Database), i(m("reportType"), FileSpreadsheet), i(m("userParameter"), Settings2, "/account"), i(m("balanceTransfer"), ArrowLeftRight),
-        i(m("databaseBackup"), DatabaseBackup), i(m("softwareUpdate"), Download), i(m("dbUpdates"), Database), i(m("scheduleBackup"), CalendarClock),
+        i(m("databaseBackup"), DatabaseBackup, "/settings/backup", "company.export"), i(m("softwareUpdate"), Download), i(m("dbUpdates"), Database), i(m("scheduleBackup"), CalendarClock),
         i(m("exportVouchersPdf"), FileText), i("nav.import", Upload, "/settings/import", "accounts.create"), i("nav.allActions", LayoutGrid, "/launcher"),
       ] },
     ],
