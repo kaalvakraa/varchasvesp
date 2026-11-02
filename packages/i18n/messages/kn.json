@@ -455,9 +455,14 @@
     "reason": {
       "gap": "ಒಂದು ನಮೂದು ಕಾಣೆಯಾಗಿದೆ",
       "link": "ಕ್ರಮ ಮುರಿದಿದೆ",
-      "content": "ನಮೂದು ಬದಲಾಗಿದೆ"
+      "content": "ನಮೂದು ಬದಲಾಗಿದೆ",
+      "anchor": "the saved copy no longer matches: an entry at or after it was removed or changed"
     },
-    "verifyFailed": "ಪರಿಶೀಲನೆ ನಡೆಯಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+    "verifyFailed": "ಪರಿಶೀಲನೆ ನಡೆಯಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "savedAnchor": "Saved copy to check (optional)",
+    "showAnchor": "Show latest hash to keep",
+    "anchorHelp": "Copy this line and keep it outside the system (a note, an email to yourself). Later, paste it in the box above and check: it proves nothing at or before this point was deleted.",
+    "anchorNone": "The audit trail has no entries yet."
   },
   "backup": {
     "title": "ಬ್ಯಾಕಪ್ ಮತ್ತು ರಫ್ತು",

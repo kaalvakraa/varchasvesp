@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { requestContext } from "./lib/requestcontext.js";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -77,7 +79,10 @@ export interface RouteInfo {
 }
 
 export async function buildApp({ db, logger = true, rateLimits = true, mailer }: AppOptions) {
-  const app = Fastify({ logger, trustProxy: true });
+  // Every request gets an id: the caller's x-request-id when it is a sensible token, else a new one. It is returned in
+  // the response, written in the log, and stored on each audit entry the request makes.
+  const app = Fastify({ logger, trustProxy: true, genReqId: (req) => { const h = req.headers["x-request-id"]; return typeof h === "string" && /^[\w.-]{8,64}$/.test(h) ? h : randomUUID(); } });
+  app.addHook("onRequest", (req, reply, done) => { reply.header("x-request-id", req.id); requestContext.run({ requestId: req.id }, done); });
   const mail = mailer ?? new LogMailer((m) => app.log.info(m));
   const routes: RouteInfo[] = [];
   app.decorate("routeTable", routes);

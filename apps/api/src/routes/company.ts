@@ -7,7 +7,7 @@ import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { parsePatch } from "../lib/patch.js";
-import { verifyAudit } from "../services/auditchain.js";
+import { auditAnchor, verifyAudit } from "../services/auditchain.js";
 import { businessExport } from "../services/export.js";
 import { SENSITIVE_KINDS, sensitiveChanges } from "../services/sensitive.js";
 
@@ -160,7 +160,13 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
   // Seals new entries into the hash chain, then checks the whole chain. Anyone who can see the log may run it.
   app.post("/audit-log/verify", { preHandler: can("settings.view") }, async (req) => {
     const auth = requireTenant(req);
-    return withTenant(db, auth.tenantId, (tx) => verifyAudit(tx, auth.tenantId));
+    const body = z.object({ anchor: z.object({ seq: z.number().int().positive(), hash: z.string().regex(/^[0-9a-f]{64}$/) }).optional() }).parse(req.body ?? {});
+    return withTenant(db, auth.tenantId, (tx) => verifyAudit(tx, auth.tenantId, body.anchor));
+  });
+  // The latest hash, to keep outside the system (printed, emailed to yourself): a deleted last entry cannot be seen by the chain alone.
+  app.get("/audit-log/anchor", { preHandler: can("settings.view") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, (tx) => auditAnchor(tx, auth.tenantId));
   });
 
   // The whole business as a ZIP of CSV and JSON files: the owner's own copy of their data.

@@ -455,9 +455,14 @@
     "reason": {
       "gap": "ਇੱਕ ਐਂਟਰੀ ਗਾਇਬ ਹੈ",
       "link": "ਕ੍ਰਮ ਟੁੱਟਿਆ ਹੈ",
-      "content": "ਐਂਟਰੀ ਬਦਲੀ ਗਈ ਹੈ"
+      "content": "ਐਂਟਰੀ ਬਦਲੀ ਗਈ ਹੈ",
+      "anchor": "the saved copy no longer matches: an entry at or after it was removed or changed"
     },
-    "verifyFailed": "ਜਾਂਚ ਨਹੀਂ ਹੋ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+    "verifyFailed": "ਜਾਂਚ ਨਹੀਂ ਹੋ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "savedAnchor": "Saved copy to check (optional)",
+    "showAnchor": "Show latest hash to keep",
+    "anchorHelp": "Copy this line and keep it outside the system (a note, an email to yourself). Later, paste it in the box above and check: it proves nothing at or before this point was deleted.",
+    "anchorNone": "The audit trail has no entries yet."
   },
   "backup": {
     "title": "ਬੈਕਅੱਪ ਅਤੇ ਐਕਸਪੋਰਟ",

@@ -53,11 +53,11 @@ export interface AuditCheck {
   /** Entries in the chain, and entries written since the last sealing (sealed on this check, so always 0 after it). */
   checked: number;
   sealedNow: number;
-  broken?: { seq: number; id: string; reason: "gap" | "link" | "content" };
+  broken?: { seq: number; id: string; reason: "gap" | "link" | "content" | "anchor" };
 }
 
 /** Seal what is new, then walk the whole chain and recompute every hash. */
-export async function verifyAudit(tx: Tx, tenantId: string): Promise<AuditCheck> {
+export async function verifyAudit(tx: Tx, tenantId: string, anchor?: { seq: number; hash: string }): Promise<AuditCheck> {
   const sealedNow = await sealAudit(tx, tenantId);
   let expectedSeq = 1;
   let prev = GENESIS;
@@ -77,7 +77,22 @@ export async function verifyAudit(tx: Tx, tenantId: string): Promise<AuditCheck>
     }
     from = Number(rows[rows.length - 1]!.chain_seq);
   }
+  // A saved copy of an earlier latest hash: the chain must still hold it at that position. A deleted tail would not break
+  // the chain itself, but it removes the entry the copy points at.
+  if (anchor && (anchor.seq > checked || (await entryHashAt(tx, anchor.seq)) !== anchor.hash)) return { ok: false, checked, sealedNow, broken: { seq: anchor.seq, id: "", reason: "anchor" } };
   return { ok: true, checked, sealedNow };
+}
+
+async function entryHashAt(tx: Tx, seq: number) {
+  const [r] = await tx.execute<{ hash: string }>(sql`select hash from audit_log where audit_log.chain_seq = ${seq}`);
+  return r?.hash ?? null;
+}
+
+/** The newest entry's position and hash: a value to keep somewhere the business owns, outside the database. */
+export async function auditAnchor(tx: Tx, tenantId: string) {
+  await sealAudit(tx, tenantId);
+  const [r] = await tx.execute<{ seq: string; hash: string; at: string }>(sql`select chain_seq::text as seq, hash, at::text as at from audit_log where audit_log.chain_seq is not null order by audit_log.chain_seq desc limit 1`);
+  return r ? { seq: Number(r.seq), hash: r.hash, at: r.at } : null;
 }
 
 /**

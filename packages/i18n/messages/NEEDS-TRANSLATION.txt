@@ -1,3 +1,8 @@
+audit.anchorHelp
+audit.anchorNone
+audit.reason.anchor
+audit.savedAnchor
+audit.showAnchor
 chat.errors.cannot_message_self
 chat.errors.empty_message
 chat.message

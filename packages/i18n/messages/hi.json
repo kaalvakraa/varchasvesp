@@ -455,9 +455,14 @@
     "reason": {
       "gap": "एक प्रविष्टि गायब है",
       "link": "क्रम टूटा हुआ है",
-      "content": "प्रविष्टि बदली गई है"
+      "content": "प्रविष्टि बदली गई है",
+      "anchor": "the saved copy no longer matches: an entry at or after it was removed or changed"
     },
-    "verifyFailed": "जाँच नहीं हो सकी। फिर कोशिश करें।"
+    "verifyFailed": "जाँच नहीं हो सकी। फिर कोशिश करें।",
+    "savedAnchor": "Saved copy to check (optional)",
+    "showAnchor": "Show latest hash to keep",
+    "anchorHelp": "Copy this line and keep it outside the system (a note, an email to yourself). Later, paste it in the box above and check: it proves nothing at or before this point was deleted.",
+    "anchorNone": "The audit trail has no entries yet."
   },
   "backup": {
     "title": "बैकअप और एक्सपोर्ट",

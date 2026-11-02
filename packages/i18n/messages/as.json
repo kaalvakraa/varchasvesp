@@ -455,9 +455,14 @@
     "reason": {
       "gap": "এটা প্ৰৱিষ্টি নাই",
       "link": "ক্ৰম ভাঙিছে",
-      "content": "প্ৰৱিষ্টি সলনি হৈছে"
+      "content": "প্ৰৱিষ্টি সলনি হৈছে",
+      "anchor": "the saved copy no longer matches: an entry at or after it was removed or changed"
     },
-    "verifyFailed": "পৰীক্ষা কৰিব নোৱাৰিলে। আকৌ চেষ্টা কৰক।"
+    "verifyFailed": "পৰীক্ষা কৰিব নোৱাৰিলে। আকৌ চেষ্টা কৰক।",
+    "savedAnchor": "Saved copy to check (optional)",
+    "showAnchor": "Show latest hash to keep",
+    "anchorHelp": "Copy this line and keep it outside the system (a note, an email to yourself). Later, paste it in the box above and check: it proves nothing at or before this point was deleted.",
+    "anchorNone": "The audit trail has no entries yet."
   },
   "backup": {
     "title": "বেকআপ আৰু এক্সপৰ্ট",

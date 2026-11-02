@@ -1,4 +1,5 @@
 import { tables, type Tx } from "@varchasv/db";
+import { requestContext } from "./requestcontext.js";
 
 export interface AuditEntry {
   tenantId: string;
@@ -22,6 +23,7 @@ export async function audit(tx: Tx, e: AuditEntry) {
     before: e.before ?? null,
     after: e.after ?? null,
     ip: e.ip ?? null,
+    requestId: requestContext.getStore()?.requestId ?? null,
   });
 }
 

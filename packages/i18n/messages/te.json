@@ -455,9 +455,14 @@
     "reason": {
       "gap": "ఒక ఎంట్రీ లేదు",
       "link": "క్రమం విరిగింది",
-      "content": "ఎంట్రీ మార్చబడింది"
+      "content": "ఎంట్రీ మార్చబడింది",
+      "anchor": "the saved copy no longer matches: an entry at or after it was removed or changed"
     },
-    "verifyFailed": "తనిఖీ చేయలేకపోయింది. మళ్లీ ప్రయత్నించండి."
+    "verifyFailed": "తనిఖీ చేయలేకపోయింది. మళ్లీ ప్రయత్నించండి.",
+    "savedAnchor": "Saved copy to check (optional)",
+    "showAnchor": "Show latest hash to keep",
+    "anchorHelp": "Copy this line and keep it outside the system (a note, an email to yourself). Later, paste it in the box above and check: it proves nothing at or before this point was deleted.",
+    "anchorNone": "The audit trail has no entries yet."
   },
   "backup": {
     "title": "బ్యాకప్ మరియు ఎగుమతి",

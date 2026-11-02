@@ -222,8 +222,9 @@ item links to the exact record).
 - [~] S5 Tamper-evident audit. Done 2 Nov 2026: entries are sealed into a per-business hash chain (batch
       sealing by the scheduler or on demand; the app role cannot update the log, only a narrow function can
       seal), a Check button on the audit trail walks the chain and names the first broken entry (edited,
-      missing or out of order). Left: correlation IDs on requests, reasons captured on overrides, and an
-      outside copy of the latest hash (a deleted last entry cannot be seen by the chain alone).
+      missing or out of order). Request IDs (3 Nov 2026): every response carries x-request-id, kept on each audit entry the request makes. An outside copy
+      of the latest hash (Show latest hash, paste it back to check): a deleted last entry is caught. Left: reasons captured on
+      overrides.
 - [~] S6 Sensitive-change controls. Done 2 Nov 2026: a Sensitive changes page (/settings/sensitive-changes)
       from the audit trail, filtered by kind (bank details, credit terms, tax and company settings, who may
       do what, period locks and numbering, payroll settings, credit override, devices), account numbers

@@ -159,6 +159,8 @@ export const auditLog = pgTable("audit_log", {
   before: jsonb("before"),
   after: jsonb("after"),
   ip: inet("ip"),
+  /** The request that made the change (also sent back as the x-request-id header and written in the server log). */
+  requestId: varchar("request_id", { length: 64 }),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   /** Tamper evidence: sealing chains each entry to the one before it (see services/auditchain.ts). */
   chainSeq: bigint("chain_seq", { mode: "number" }),

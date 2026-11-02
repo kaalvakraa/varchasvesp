@@ -455,9 +455,14 @@
     "reason": {
       "gap": "ஒரு பதிவு காணவில்லை",
       "link": "வரிசை உடைந்துள்ளது",
-      "content": "பதிவு மாற்றப்பட்டுள்ளது"
+      "content": "பதிவு மாற்றப்பட்டுள்ளது",
+      "anchor": "the saved copy no longer matches: an entry at or after it was removed or changed"
     },
-    "verifyFailed": "சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்."
+    "verifyFailed": "சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.",
+    "savedAnchor": "Saved copy to check (optional)",
+    "showAnchor": "Show latest hash to keep",
+    "anchorHelp": "Copy this line and keep it outside the system (a note, an email to yourself). Later, paste it in the box above and check: it proves nothing at or before this point was deleted.",
+    "anchorNone": "The audit trail has no entries yet."
   },
   "backup": {
     "title": "காப்புப்பிரதி மற்றும் ஏற்றுமதி",

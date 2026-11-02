@@ -455,9 +455,14 @@
     "reason": {
       "gap": "ഒരു എൻട്രി കാണുന്നില്ല",
       "link": "ക്രമം തെറ്റിയിരിക്കുന്നു",
-      "content": "എൻട്രി മാറ്റിയിരിക്കുന്നു"
+      "content": "എൻട്രി മാറ്റിയിരിക്കുന്നു",
+      "anchor": "the saved copy no longer matches: an entry at or after it was removed or changed"
     },
-    "verifyFailed": "പരിശോധന നടത്താനായില്ല. വീണ്ടും ശ്രമിക്കുക."
+    "verifyFailed": "പരിശോധന നടത്താനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+    "savedAnchor": "Saved copy to check (optional)",
+    "showAnchor": "Show latest hash to keep",
+    "anchorHelp": "Copy this line and keep it outside the system (a note, an email to yourself). Later, paste it in the box above and check: it proves nothing at or before this point was deleted.",
+    "anchorNone": "The audit trail has no entries yet."
   },
   "backup": {
     "title": "ബാക്കപ്പും എക്സ്പോർട്ടും",
