@@ -554,6 +554,31 @@
   "auditActionsLogin": "signed in",
   "auditActionsDelete": "deleted",
   "auditActionsCancel": "cancelled",
+  "auditVerify": "Check the audit trail",
+  "auditVerifying": "Checking...",
+  "auditVerifyOk": "{n, plural, one {All {n} entry is intact. Nothing has been changed or removed.} other {All {n} entries are intact. Nothing has been changed or removed.}}",
+  "@auditVerifyOk": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "auditVerifyBroken": "Entry number {seq} does not match the entries before it ({reason}). The audit trail has been altered or damaged. Keep a copy and contact support.",
+  "@auditVerifyBroken": {
+    "placeholders": {
+      "seq": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "auditReasonGap": "an entry is missing",
+  "auditReasonLink": "the order was broken",
+  "auditReasonContent": "the entry was edited",
+  "auditVerifyFailed": "The check could not run. Try again.",
   "roadmapAccounts": "Accounting & GST filing",
   "roadmapInventory": "Inventory & purchasing",
   "roadmapSales": "Sales, e-invoice & e-way bill",

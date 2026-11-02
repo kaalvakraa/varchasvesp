@@ -441,7 +441,17 @@
       "login": "signed in",
       "delete": "deleted",
       "cancel": "cancelled"
-    }
+    },
+    "verify": "Check the audit trail",
+    "verifying": "Checking...",
+    "verifyOk": "{n, plural, one {All {n} entry is intact. Nothing has been changed or removed.} other {All {n} entries are intact. Nothing has been changed or removed.}}",
+    "verifyBroken": "Entry number {seq} does not match the entries before it ({reason}). The audit trail has been altered or damaged. Keep a copy and contact support.",
+    "reason": {
+      "gap": "an entry is missing",
+      "link": "the order was broken",
+      "content": "the entry was edited"
+    },
+    "verifyFailed": "The check could not run. Try again."
   },
   "roadmap": {
     "accounts": "Accounting & GST filing",

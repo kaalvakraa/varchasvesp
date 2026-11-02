@@ -1,3 +1,4 @@
+import { verifyAudit } from "../services/auditchain.js";
 import { and, asc, desc, eq, lt } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -152,5 +153,11 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
         .limit(q.limit);
       return rows.map((r) => ({ ...r.log, userName: r.userName }));
     });
+  });
+
+  // Seals new entries into the hash chain, then checks the whole chain. Anyone who can see the log may run it.
+  app.post("/audit-log/verify", { preHandler: can("settings.view") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, (tx) => verifyAudit(tx, auth.tenantId));
   });
 }

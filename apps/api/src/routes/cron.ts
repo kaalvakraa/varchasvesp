@@ -3,6 +3,7 @@ import type { Db } from "@varchasv/db";
 import { env } from "../env.js";
 import { unauthorized } from "../lib/errors.js";
 import type { Mailer } from "../lib/mailer.js";
+import { sealAllTenants } from "../services/auditchain.js";
 import { runDueReports } from "../services/reportbuilder.js";
 
 /**
@@ -13,5 +14,9 @@ export async function cronRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
   app.get("/cron/reports", async (req) => {
     if (!env.CRON_SECRET || req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) throw unauthorized();
     return { sent: await runDueReports(db, mailer) };
+  });
+  app.get("/cron/audit-seal", async (req) => {
+    if (!env.CRON_SECRET || req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) throw unauthorized();
+    return { sealed: await sealAllTenants(db) };
   });
 }

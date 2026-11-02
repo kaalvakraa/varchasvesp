@@ -211,8 +211,11 @@ item links to the exact record).
       and scheduled emails; branch and warehouse scope on permissions.
 - [ ] S4 Backups the business owns: per-business export (all data, documented formats, CSV and JSON),
       scheduled encrypted backups with a restore drill and failure alerts, restore to a test copy.
-- [ ] S5 Tamper-evident audit: each audit entry chained to the previous one by hash, with a verify
-      button; correlation IDs on requests; reasons captured on overrides.
+- [~] S5 Tamper-evident audit. Done 2 Nov 2026: entries are sealed into a per-business hash chain (batch
+      sealing by the scheduler or on demand; the app role cannot update the log, only a narrow function can
+      seal), a Check button on the audit trail walks the chain and names the first broken entry (edited,
+      missing or out of order). Left: correlation IDs on requests, reasons captured on overrides, and an
+      outside copy of the latest hash (a deleted last entry cannot be seen by the chain alone).
 - [ ] S6 Sensitive-change controls: alerts when bank details, credit limits, tax settings or
       permissions change; maker-checker approval for supplier and employee bank details; configuration
       versioning with effective dates and history.

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  type AnyPgColumn, bigserial, boolean, char, customType, date, index, inet, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar,
+  type AnyPgColumn, bigint, bigserial, boolean, char, customType, date, index, inet, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
@@ -160,7 +160,11 @@ export const auditLog = pgTable("audit_log", {
   after: jsonb("after"),
   ip: inet("ip"),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index("audit_log_tenant_at").on(t.tenantId, t.at)]);
+  /** Tamper evidence: sealing chains each entry to the one before it (see services/auditchain.ts). */
+  chainSeq: bigint("chain_seq", { mode: "number" }),
+  prevHash: char("prev_hash", { length: 64 }),
+  hash: char("hash", { length: 64 }),
+}, (t) => [index("audit_log_tenant_at").on(t.tenantId, t.at), index("audit_log_tenant_chain").on(t.tenantId, t.chainSeq)]);
 
 /**
  * Invitations to join a tenant. The raw token is only in the invite link; we store its hash.

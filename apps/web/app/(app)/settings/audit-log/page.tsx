@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { VerifyAudit } from "@/components/settings/VerifyAudit";
 import { Card, PageHeader } from "@/components/ui";
 import { serverApi } from "@/lib/server-api";
 
@@ -15,6 +16,7 @@ export default async function AuditLogPage() {
   return (
     <>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <VerifyAudit />
       <Card>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
