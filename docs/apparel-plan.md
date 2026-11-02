@@ -410,7 +410,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       requests, menu log session report.
 - [~] R29 Menu utilities. Done 3 Nov 2026: rate updation (/inventory/rate-update): by brand, category, season, style or
       everything; percent, amount or set rate; rounding; preview then apply; a sale rate cannot pass the MRP.
-      Left: the rest. Original scope (Soon tiles under Utility; extends R21 and R22): barcode search, rate updation,
+      Barcode search (/inventory/barcode-search). Left: the rest. Original scope (Soon tiles under Utility; extends R21 and R22): barcode search, rate updation,
       SMS and email sending, outstanding adjustment, reset physical stock, merge masters, sales and stock
       ledger difference, note report, current working date, my devices, ledger and stock re-posting, report
       types, balance transfer to the new year, database backup and scheduled backup, software and database

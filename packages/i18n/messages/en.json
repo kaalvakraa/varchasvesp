@@ -2145,6 +2145,18 @@
       "too_many_items": "That is more than 5,000 items. Narrow it down."
     }
   },
+  "barcodeSearch": {
+    "title": "Barcode search",
+    "subtitle": "Scan or type a barcode, SKU or part of a name to see the item, its rates and stock.",
+    "scan": "Barcode, SKU or name",
+    "find": "Find",
+    "item": "Item",
+    "barcode": "Barcode",
+    "saleRate": "Sale rate",
+    "mrp": "MRP",
+    "stock": "In stock",
+    "none": "No item matches."
+  },
   "books": {
     "title": "Account books",
     "subtitle": "Cash and bank movements, a group month by month, what was spent from cash and bank, and where the money came from and went.",
