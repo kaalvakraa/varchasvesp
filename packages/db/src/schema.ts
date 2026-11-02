@@ -1200,6 +1200,27 @@ export const employeeLoans = pgTable("employee_loans", {
   createdAt: createdAt(),
 });
 
+/**
+ * A request for an advance or loan, waiting for someone with the approve right. Approving pays it out through the
+ * ordinary loan (so the voucher and recovery schedule are the same); rejecting only records why.
+ */
+export const loanRequests = pgTable("loan_requests", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id),
+  kind: varchar("kind", { length: 8 }).notNull(), // advance | loan
+  amount: moneyCol("amount").notNull(),
+  instalment: moneyCol("instalment").notNull(),
+  reason: text("reason"),
+  status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | approved | rejected
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  loanId: uuid("loan_id").references(() => employeeLoans.id),
+  createdAt: createdAt(),
+}, (t) => [index("loan_requests_status").on(t.tenantId, t.status, t.createdAt)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

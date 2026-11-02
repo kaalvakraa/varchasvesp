@@ -13,7 +13,7 @@ import {
   updatePayrollSettings,
 } from "../services/payroll.js";
 import { resolveCompany } from "../services/accounting.js";
-import { cancelLoan, cancelLoanReceipt, createLoan, deleteEmployeeDocument, expiringDocuments, listEmployeeDocuments, saveEmployeeDocument, importPunches, listLoanReceipts, listLoans, listShifts, receiveLoan, saveShift } from "../services/hr-ops.js";
+import { cancelLoan, cancelLoanReceipt, createLoan, decideLoanRequest, deleteEmployeeDocument, expiringDocuments, listEmployeeDocuments, saveEmployeeDocument, importPunches, listLoanReceipts, listLoanRequests, listLoans, listShifts, receiveLoan, requestLoan, saveShift } from "../services/hr-ops.js";
 import {
   STATUTORY_KINDS, cancelStatutoryPayment, emailPayslips, form16, form24q, form24qCsv, recordStatutoryPayment, salaryRegister, statutoryDues,
 } from "../services/statutory.js";
@@ -197,6 +197,21 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
       kind: z.enum(["advance", "loan"]), date: IsoDate, amount: Money, instalment: Money, startPeriod: Period.optional(), accountId: z.uuid(), remarks: Opt(200),
     }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => createLoan(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  // ---- advance and loan requests -----------------------------------------------------------------
+  app.get("/loan-requests", { preHandler: can("payroll.view") }, async (req) => {
+    const q = z.object({ status: z.enum(["pending", "approved", "rejected"]).optional(), employeeId: z.uuid().optional() }).parse(req.query);
+    return run(req, (tx) => listLoanRequests(tx, q));
+  });
+  app.post("/employees/:id/loan-requests", { preHandler: can("payroll.create") }, async (req, reply) => {
+    const body = z.object({ kind: z.enum(["advance", "loan"]), amount: Money, instalment: Money, reason: Opt(200) }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => requestLoan(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  app.post("/loan-requests/:id/decide", { preHandler: can("payroll.approve") }, async (req) => {
+    const body = z.object({
+      decision: z.enum(["approve", "reject"]), note: Opt(200), date: IsoDate.optional(), accountId: z.uuid().optional(), amount: Money.optional(), instalment: Money.optional(), startPeriod: Period.optional(),
+    }).parse(req.body);
+    return run(req, (tx, a) => decideLoanRequest(tx, a, IdParam.parse(req.params).id, body));
   });
   // ---- employee documents (KYC) ------------------------------------------------------------------
   const DocBody = z.object({ kind: z.enum(EMPLOYEE_DOCUMENT_KINDS), number: z.string().trim().max(40).nullish(), issuedOn: IsoDate.nullish(), expiresOn: IsoDate.nullish(), note: z.string().trim().max(200).nullish() });

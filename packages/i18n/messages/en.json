@@ -2043,6 +2043,38 @@
       "unknown_delivery_order_line": "That delivery order line was not found."
     }
   },
+  "loanRequests": {
+    "title": "Advance and loan requests",
+    "subtitle": "Ask for an advance or loan on an employee's behalf. Nothing is paid until someone with approval rights approves it.",
+    "employee": "Employee",
+    "chooseEmployee": "Choose an employee",
+    "kind": "Type",
+    "kinds": {
+      "advance": "Salary advance",
+      "loan": "Loan"
+    },
+    "amount": "Amount",
+    "instalment": "Recovery per month",
+    "reason": "Reason",
+    "send": "Send request",
+    "waiting": "Waiting for a decision",
+    "nonePending": "No requests waiting.",
+    "history": "Decided",
+    "perMonth": "{amount} a month",
+    "decide": "Decide",
+    "paidFrom": "Pay from",
+    "note": "Note",
+    "approve": "Approve and pay",
+    "reject": "Reject",
+    "status": {
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "request_already_decided": "This request has already been decided.",
+      "payment_details_required": "Choose the account and the date to pay it from."
+    }
+  },
   "books": {
     "title": "Account books",
     "subtitle": "Cash and bank movements, a group month by month, what was spent from cash and bank, and where the money came from and went.",

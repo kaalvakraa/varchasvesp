@@ -231,3 +231,57 @@ export async function expiringDocuments(tx: Tx, today: string, withinDays: numbe
     .where(and(eq(tables.employees.status, "active"), lte(d.expiresOn, until))).orderBy(asc(d.expiresOn));
   return rows.map((r) => ({ ...present(r.doc), employeeId: r.employeeId, employee: r.name, code: r.code, daysLeft: Math.round((Date.parse(`${r.doc.expiresOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000) }));
 }
+
+// ---- advance and loan requests --------------------------------------------------------------------
+
+export interface LoanRequestInput { kind: "advance" | "loan"; amount: string; instalment: string; reason?: string | undefined }
+
+/** An employee asks for an advance or loan; nothing is paid until someone approves it. */
+export async function requestLoan(tx: Tx, actor: Actor, employeeId: string, input: LoanRequestInput) {
+  const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, employeeId));
+  if (!e) throw notFound();
+  if (e.status !== "active") throw conflict("employee_not_active");
+  if (!dec(input.amount).gt(0)) throw badRequest("invalid_amount");
+  if (!dec(input.instalment).gt(0) || dec(input.instalment).gt(input.amount)) throw badRequest("invalid_instalment");
+  const [row] = await tx.insert(tables.loanRequests).values({
+    tenantId: actor.tenantId, employeeId, kind: input.kind, amount: money(input.amount), instalment: money(input.instalment), reason: input.reason ?? null, requestedBy: actor.userId,
+  }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "loan_request", entityId: row!.id, after: { employee: e.code, kind: input.kind, amount: row!.amount }, ip: actor.ip });
+  return row!;
+}
+
+export async function listLoanRequests(tx: Tx, q: { status?: string | undefined; employeeId?: string | undefined }) {
+  return tx.select({
+    request: tables.loanRequests, employeeName: tables.employees.name, employeeCode: tables.employees.code,
+  }).from(tables.loanRequests).innerJoin(tables.employees, eq(tables.employees.id, tables.loanRequests.employeeId))
+    .where(and(q.status ? eq(tables.loanRequests.status, q.status) : undefined, q.employeeId ? eq(tables.loanRequests.employeeId, q.employeeId) : undefined))
+    .orderBy(asc(tables.loanRequests.status), desc(tables.loanRequests.createdAt)).limit(300)
+    .then((rows) => rows.map((r) => ({ ...r.request, employeeName: r.employeeName, employeeCode: r.employeeCode })));
+}
+
+export interface LoanDecisionInput {
+  decision: "approve" | "reject"; note?: string | undefined;
+  /** To approve: when and from which account it is paid, and optionally a different amount or instalment than asked. */
+  date?: string | undefined; accountId?: string | undefined; amount?: string | undefined; instalment?: string | undefined; startPeriod?: string | undefined;
+}
+
+/** Approve (paying it out as an ordinary loan) or reject a pending request. */
+export async function decideLoanRequest(tx: Tx, actor: Actor, id: string, input: LoanDecisionInput) {
+  const [r] = await tx.select().from(tables.loanRequests).where(eq(tables.loanRequests.id, id)).for("update");
+  if (!r) throw notFound();
+  if (r.status !== "pending") throw conflict("request_already_decided");
+  let loanId: string | null = null;
+  if (input.decision === "approve") {
+    if (!input.date || !input.accountId) throw badRequest("payment_details_required");
+    const loan = await createLoan(tx, actor, r.employeeId, {
+      kind: r.kind as "advance" | "loan", date: input.date, amount: input.amount ?? r.amount, instalment: input.instalment ?? r.instalment,
+      startPeriod: input.startPeriod, accountId: input.accountId, remarks: r.reason ?? undefined,
+    });
+    loanId = loan.id;
+  }
+  const [row] = await tx.update(tables.loanRequests).set({
+    status: input.decision === "approve" ? "approved" : "rejected", decidedBy: actor.userId, decidedAt: new Date(), decisionNote: input.note ?? null, loanId,
+  }).where(eq(tables.loanRequests.id, id)).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "loan_request", entityId: id, after: { decision: input.decision, loanId }, ip: actor.ip });
+  return row!;
+}

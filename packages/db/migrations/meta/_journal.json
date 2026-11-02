@@ -428,6 +428,13 @@
       "when": 1793623344611,
       "tag": "0060_delivery_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1793623984339,
+      "tag": "0061_loan_requests",
+      "breakpoints": true
     }
   ]
 }
