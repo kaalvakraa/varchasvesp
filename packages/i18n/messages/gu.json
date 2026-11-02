@@ -1878,7 +1878,8 @@
       "sensitiveChanges": "સંવેદનશીલ ફેરફારો",
       "transporterMaster": "ટ્રાન્સપોર્ટર માસ્ટર",
       "stockTransfer": "સ્ટોક ટ્રાન્સફર",
-      "loyaltyMembers": "Loyalty Members"
+      "loyaltyMembers": "Loyalty Members",
+      "commissionRules": "Commission Rules"
     }
   },
   "lists": {
@@ -2228,6 +2229,48 @@
     "empty": "No members yet.",
     "errors": {
       "invalid_phone": "That phone number is not valid."
+    }
+  },
+  "commissionRules": {
+    "title": "Salesman commission rules",
+    "subtitle": "Commission by item, brand, category or MRP range. For each sale the most specific matching rule decides the percentage.",
+    "name": "Rule name",
+    "appliesTo": "Applies to",
+    "kinds": {
+      "all": "Everything",
+      "brand": "Brand",
+      "category": "Category",
+      "item": "One item",
+      "mrp_range": "MRP range"
+    },
+    "matchName": "Name",
+    "item": "Item",
+    "chooseItem": "Choose an item",
+    "mrpFrom": "MRP from",
+    "mrpTo": "MRP up to",
+    "noLimit": "no limit",
+    "rate": "Commission %",
+    "add": "Add rule",
+    "rules": "Rules",
+    "noRules": "No rules yet. Sales earn no commission until you add one.",
+    "switchOff": "Switch off",
+    "switchOn": "Switch on",
+    "remove": "Remove rule",
+    "month": "Month",
+    "show": "Show",
+    "salesman": "Salesman",
+    "sales": "Sales (net of returns)",
+    "notCovered": "Not covered by a rule",
+    "commission": "Commission",
+    "total": "Total commission",
+    "noSales": "No sales with a salesman this month.",
+    "errors": {
+      "invalid_rate": "Enter a percentage from 0 to 100.",
+      "match_required": "Enter the brand or category name.",
+      "item_required": "Choose an item.",
+      "range_required": "Enter at least one end of the MRP range.",
+      "range_reversed": "The MRP range starts above where it ends.",
+      "unknown_item": "That item was not found."
     }
   },
   "books": {

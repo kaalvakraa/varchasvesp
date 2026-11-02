@@ -45,6 +45,7 @@ import { deliveryOrderRoutes } from "./routes/deliveryorders.js";
 import { rateUpdateRoutes } from "./routes/rateupdate.js";
 import { transferRoutes } from "./routes/transfers.js";
 import { loyaltyRoutes } from "./routes/loyalty.js";
+import { salesmanCommissionRoutes } from "./routes/salesmancomm.js";
 import { lrRoutes } from "./routes/lr.js";
 import { hsnRoutes } from "./routes/hsn.js";
 import { noteRoutes } from "./routes/notes.js";
@@ -133,6 +134,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(rateUpdateRoutes, { db });
   await app.register(transferRoutes, { db });
   await app.register(loyaltyRoutes, { db });
+  await app.register(salesmanCommissionRoutes, { db });
   await app.register(lrRoutes, { db });
   await app.register(hsnRoutes, { db });
   await app.register(noteRoutes, { db });

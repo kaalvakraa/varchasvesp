@@ -1271,6 +1271,25 @@ export const stockTransferLines = pgTable("stock_transfer_lines", {
   shortQty: qtyCol("short_qty").notNull().default("0"),
 });
 
+/**
+ * Commission a salesman earns on what they sell, by what it is: one item, a brand, a category, an MRP range or
+ * everything. For each sale line the most specific rule that matches decides the percentage.
+ */
+export const salesmanCommissionRules = pgTable("salesman_commission_rules", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 60 }).notNull(),
+  kind: varchar("kind", { length: 10 }).notNull(), // all | brand | category | item | mrp_range
+  match: text("match"), // the brand or category name
+  itemId: uuid("item_id").references(() => items.id),
+  mrpFrom: numeric("mrp_from", { precision: 12, scale: 2 }),
+  mrpTo: numeric("mrp_to", { precision: 12, scale: 2 }),
+  ratePct: numeric("rate_pct", { precision: 5, scale: 2 }).notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

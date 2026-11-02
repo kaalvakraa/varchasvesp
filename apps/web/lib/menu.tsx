@@ -52,7 +52,7 @@ export const MENU: MenuHeading[] = [
         i("nav.posSettings", Store, "/settings/pos", "sales.view"), i("nav.messageTemplates", MessageSquareText, "/crm/templates", "crm.view"),
       ] },
       { key: "promotion", items: [
-        i(m("salesmanCommTarget"), Target, "/sales/targets", "sales.view"), i(m("itemDiscountSetup"), TicketPercent, "/pos/schemes", "sales.view"),
+        i(m("salesmanCommTarget"), Target, "/sales/targets", "sales.view"), i(m("commissionRules"), Percent, "/sales/commission-rules", "payroll.view"), i(m("itemDiscountSetup"), TicketPercent, "/pos/schemes", "sales.view"),
         i(m("promoMaster"), Gift, "/pos/vouchers", "sales.view"), i(m("sisSetup"), Briefcase, "/sales/consignment", "sales.view"),
         i(m("itemCommissionSetup"), Handshake, "/sales/commission", "sales.view"), i(m("sourceMaster"), Send, "/masters/lists/sourceMaster", "sales.view"),
       ] },

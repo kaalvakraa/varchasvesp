@@ -280,7 +280,10 @@ item links to the exact record).
       point slabs by bill amount, point validity days, minimum points to use, value per point, filters
       by department, brand or product, exclusions (discounted bills, auto-discounted items, outstanding
       bills), point reversal on returns, birthday and anniversary reminders, loyalty report.
-- [ ] R8 Salesman pack: yearly and monthly targets; commission by item, barcode or article, MRP range,
+- [~] R8 Salesman pack. Done 3 Nov 2026 (English only): commission rules by item, brand, category, MRP range or everything
+      (/sales/commission-rules), the most specific rule wins, monthly commission per salesman net of returns and credit
+      notes, uncovered sales shown. Left: margin and stock-ageing bands, helper attribution and helper commission, helper
+      attendance, chart. Original scope: yearly and monthly targets; commission by item, barcode or article, MRP range,
       brand, margin and stock-ageing band; helper attribution and helper commission without double
       counting; reversal on returns; salesman-wise sales with chart; helper attendance.
 - [ ] R9 Service desk extras: repair intake with diagnosis, estimate approval, spares used, warranty or
