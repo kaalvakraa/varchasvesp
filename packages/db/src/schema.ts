@@ -2396,6 +2396,32 @@ export const savedReports = pgTable("saved_reports", {
   createdAt: createdAt(),
 }, (t) => [index("saved_reports_due").on(t.nextRunAt)]);
 
+/**
+ * Goods sent through a transporter: the LR (lorry receipt) number, what was sent, freight and whether it has
+ * reached the customer. One row per consignment; an invoice may be sent in several.
+ */
+export const lrEntries = pgTable("lr_entries", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  transporter: text("transporter").notNull(),
+  lrNumber: varchar("lr_number", { length: 30 }).notNull(),
+  invoiceId: uuid("invoice_id").references(() => salesInvoices.id),
+  customerId: uuid("customer_id").references(() => accounts.id),
+  destination: text("destination"),
+  packages: integer("packages").notNull().default(1),
+  weightKg: numeric("weight_kg", { precision: 12, scale: 3 }),
+  freight: moneyCol("freight").notNull().default("0"),
+  /** paid: we paid the freight; to_pay: the customer pays the transporter on delivery. */
+  freightBy: varchar("freight_by", { length: 7 }).notNull().default("paid"),
+  status: varchar("status", { length: 10 }).notNull().default("booked"), // booked | in_transit | delivered
+  deliveredOn: date("delivered_on"),
+  note: text("note"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("lr_entries_transporter_lr").on(t.companyId, sql`lower(${t.transporter})`, t.lrNumber), index("lr_entries_company_date").on(t.companyId, t.date)]);
+
 export const TENANT_TABLES = [
   "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
   "account_groups", "accounts", "vouchers", "voucher_lines", "gl_entries",

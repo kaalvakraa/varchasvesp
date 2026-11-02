@@ -29,7 +29,7 @@ export const MENU: MenuHeading[] = [
       { key: "account", items: [
         i(m("accountMaster"), Contact, "/accounts/chart", "accounts.view"), i(m("bankMaster"), Landmark, "/banking", "banking.view"),
         i(m("openingBalance"), Scale, "/accounts/chart", "accounts.view"), i(m("balanceSheetGroup"), ListTree, "/accounts/chart", "accounts.view"),
-        i(m("accountGroup"), Users, "/accounts/chart", "accounts.view"), i(m("accountCategory"), Layers, "/masters/lists/accountCategory", "sales.view"), i(m("regionMaster"), MapPin, "/masters/lists/regionMaster", "sales.view"),
+        i(m("accountGroup"), Users, "/accounts/chart", "accounts.view"), i(m("accountCategory"), Layers, "/masters/lists/accountCategory", "sales.view"), i(m("transporterMaster"), Truck, "/masters/lists/transporterMaster", "sales.view"), i(m("regionMaster"), MapPin, "/masters/lists/regionMaster", "sales.view"),
         i(m("customerSubCategory"), Layers, "/masters/lists/customerSubCategory", "sales.view"), i(m("remarksMaster"), NotebookPen, "/masters/lists/remarksMaster", "sales.view"), i(m("companyMaster"), Building2, "/settings/company", "company.view"),
         i(m("countryMaster"), Globe, "/masters/lists/countryMaster", "sales.view"), i("nav.priceLists", Tags, "/sales/price-lists", "sales.view"), i("nav.assetRegister", Monitor, "/assets", "assets.view"),
         i("nav.expenseCategories", Tag, "/settings/expenses", "expenses.view"),
@@ -88,7 +88,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "other", items: [
         i(m("stockAdjustment"), ArrowLeftRight, "/inventory/journals", "inventory.view"), i(m("sampleIssue"), Package), i(m("sampleReceive"), PackageCheck),
-        i(m("quotation"), FileText, "/sales/quotations", "sales.view"), i(m("lrTransportEntry"), Truck), i(m("eWayBill"), Truck, "/sales/invoices", "sales.view"),
+        i(m("quotation"), FileText, "/sales/quotations", "sales.view"), i(m("lrTransportEntry"), Truck, "/sales/lr", "sales.view"), i(m("eWayBill"), Truck, "/sales/invoices", "sales.view"),
         i(m("rePackingBox"), Boxes), i(m("reOpenBox"), PackageOpen), i("nav.stockCounts", ScanBarcode, "/inventory/counts", "inventory.view"),
         i("nav.projectList", FolderKanban, "/projects", "projects.view"), i("nav.timesheets", Timer, "/projects/timesheets", "projects.view"),
       ] },

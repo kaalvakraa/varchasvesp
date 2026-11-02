@@ -1874,7 +1874,8 @@
       "scheduleBackup": "ব্যাকআপ সময়সূচি",
       "exportVouchersPdf": "ভাউচার PDF-এ রপ্তানি",
       "employeeDepartment": "বিভাগ",
-      "sensitiveChanges": "সংবেদনশীল পরিবর্তন"
+      "sensitiveChanges": "সংবেদনশীল পরিবর্তন",
+      "transporterMaster": "ট্রান্সপোর্টার মাস্টার"
     }
   },
   "lists": {
@@ -4448,5 +4449,36 @@
     "ebitda": "EBITDA (অবচয়ের আগের মুনাফা)",
     "netProfit": "নিট মুনাফা",
     "monthly": "মাসওয়ারি মোট মার্জিন"
+  },
+  "lr": {
+    "title": "এলআর ও পরিবহন এন্ট্রি",
+    "subtitle": "ট্রান্সপোর্টারের মাধ্যমে পাঠানো পণ্য: এলআর নম্বর, বিল, ভাড়া, আর গ্রাহকের কাছে পৌঁছেছে কিনা।",
+    "transporter": "ট্রান্সপোর্টার",
+    "lrNumber": "এলআর নম্বর",
+    "invoice": "বিল",
+    "noInvoice": "বিল নেই",
+    "destination": "গন্তব্য",
+    "packages": "প্যাকেজ",
+    "weight": "ওজন (কেজি)",
+    "freight": "ভাড়া",
+    "freightBy": "ভাড়া কে দেবে",
+    "paid": "আমরা দিয়েছি",
+    "toPay": "গ্রাহক দেবেন",
+    "add": "পাঠানো পণ্য যোগ করুন",
+    "status": "অবস্থা",
+    "allStatuses": "সব অবস্থা",
+    "statuses": {
+      "booked": "বুক করা হয়েছে",
+      "in_transit": "পথে",
+      "delivered": "পৌঁছেছে"
+    },
+    "deliveredOn": "{date} তারিখে পৌঁছেছে",
+    "daysOut": "{n, plural, one {পাঠানোর {n} দিন} other {পাঠানোর {n} দিন}}",
+    "empty": "এখনও কোনো পণ্য পাঠানো হয়নি। উপরে প্রথমটি যোগ করুন।",
+    "errors": {
+      "lr_taken": "এই ট্রান্সপোর্টারের এই এলআর নম্বর আগেই আছে।",
+      "unknown_invoice": "সেই বিল পাওয়া যায়নি।",
+      "delivered_before_sent": "পৌঁছানোর তারিখ পাঠানোর তারিখের আগে।"
+    }
   }
 }

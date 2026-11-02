@@ -1874,7 +1874,8 @@
       "scheduleBackup": "બૅકઅપ સમય નક્કી",
       "exportVouchersPdf": "વાઉચર PDF માં કાઢો",
       "employeeDepartment": "વિભાગ",
-      "sensitiveChanges": "સંવેદનશીલ ફેરફારો"
+      "sensitiveChanges": "સંવેદનશીલ ફેરફારો",
+      "transporterMaster": "ટ્રાન્સપોર્ટર માસ્ટર"
     }
   },
   "lists": {
@@ -4448,5 +4449,36 @@
     "ebitda": "EBITDA (ઘસારા પહેલાંનો નફો)",
     "netProfit": "ચોખ્ખો નફો",
     "monthly": "મહિના મુજબ કુલ માર્જિન"
+  },
+  "lr": {
+    "title": "એલઆર અને પરિવહન એન્ટ્રી",
+    "subtitle": "ટ્રાન્સપોર્ટર મારફતે મોકલેલો માલ: એલઆર નંબર, બિલ, ભાડું, અને ગ્રાહક સુધી પહોંચ્યો કે નહીં.",
+    "transporter": "ટ્રાન્સપોર્ટર",
+    "lrNumber": "એલઆર નંબર",
+    "invoice": "બિલ",
+    "noInvoice": "બિલ નથી",
+    "destination": "ગંતવ્ય",
+    "packages": "પેકેજ",
+    "weight": "વજન (કિગ્રા)",
+    "freight": "ભાડું",
+    "freightBy": "ભાડું કોણ ચૂકવશે",
+    "paid": "અમે ચૂકવ્યું",
+    "toPay": "ગ્રાહક ચૂકવશે",
+    "add": "મોકલેલો માલ નોંધો",
+    "status": "સ્થિતિ",
+    "allStatuses": "બધી સ્થિતિ",
+    "statuses": {
+      "booked": "બુક કર્યું",
+      "in_transit": "રસ્તામાં",
+      "delivered": "પહોંચ્યો"
+    },
+    "deliveredOn": "{date} ના રોજ પહોંચ્યો",
+    "daysOut": "{n, plural, one {મોકલ્યાને {n} દિવસ} other {મોકલ્યાને {n} દિવસ}}",
+    "empty": "હજી કોઈ માલ મોકલ્યો નથી. ઉપર પહેલો નોંધો.",
+    "errors": {
+      "lr_taken": "આ ટ્રાન્સપોર્ટરનો આ એલઆર નંબર પહેલેથી નોંધાયેલો છે.",
+      "unknown_invoice": "તે બિલ મળ્યું નથી.",
+      "delivered_before_sent": "પહોંચવાની તારીખ મોકલવાની તારીખ પહેલાંની છે."
+    }
   }
 }

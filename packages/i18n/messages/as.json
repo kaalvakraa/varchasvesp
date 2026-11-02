@@ -1874,7 +1874,8 @@
       "scheduleBackup": "বেকআপ সময়সূচী",
       "exportVouchersPdf": "ভাউচাৰ PDF লৈ ৰপ্তানি",
       "employeeDepartment": "বিভাগ",
-      "sensitiveChanges": "সংবেদনশীল পৰিৱৰ্তন"
+      "sensitiveChanges": "সংবেদনশীল পৰিৱৰ্তন",
+      "transporterMaster": "ট্ৰান্সপৰ্টাৰ মাষ্টাৰ"
     }
   },
   "lists": {
@@ -4448,5 +4449,36 @@
     "ebitda": "EBITDA (অৱচয়ৰ আগৰ লাভ)",
     "netProfit": "নিট লাভ",
     "monthly": "মাহ অনুসৰি মুঠ মাৰ্জিন"
+  },
+  "lr": {
+    "title": "এলআৰ আৰু পৰিবহন প্ৰৱিষ্টি",
+    "subtitle": "ট্ৰান্সপৰ্টাৰৰ জৰিয়তে পঠোৱা সামগ্ৰী: এলআৰ নম্বৰ, বিল, ভাড়া, আৰু গ্ৰাহকৰ ওচৰ পাইছে নে নাই।",
+    "transporter": "ট্ৰান্সপৰ্টাৰ",
+    "lrNumber": "এলআৰ নম্বৰ",
+    "invoice": "বিল",
+    "noInvoice": "বিল নাই",
+    "destination": "গন্তব্য",
+    "packages": "পেকেজ",
+    "weight": "ওজন (কেজি)",
+    "freight": "ভাড়া",
+    "freightBy": "ভাড়া কোনে দিব",
+    "paid": "আমি দিছো",
+    "toPay": "গ্ৰাহকে দিব",
+    "add": "পঠোৱা সামগ্ৰী যোগ কৰক",
+    "status": "অৱস্থা",
+    "allStatuses": "সকলো অৱস্থা",
+    "statuses": {
+      "booked": "বুক কৰা হৈছে",
+      "in_transit": "পথত",
+      "delivered": "পাইছে"
+    },
+    "deliveredOn": "{date} তাৰিখে পাইছে",
+    "daysOut": "{n, plural, one {পঠোৱাৰ {n} দিন} other {পঠোৱাৰ {n} দিন}}",
+    "empty": "এতিয়ালৈ কোনো সামগ্ৰী পঠোৱা হোৱা নাই। ওপৰত প্ৰথমটো যোগ কৰক।",
+    "errors": {
+      "lr_taken": "এই ট্ৰান্সপৰ্টাৰৰ এই এলআৰ নম্বৰ আগতে আছে।",
+      "unknown_invoice": "সেই বিল পোৱা নগ’ল।",
+      "delivered_before_sent": "পোৱাৰ তাৰিখ পঠোৱাৰ তাৰিখৰ আগত।"
+    }
   }
 }

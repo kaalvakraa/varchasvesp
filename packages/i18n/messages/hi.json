@@ -1874,7 +1874,8 @@
       "scheduleBackup": "बैकअप समय तय करें",
       "exportVouchersPdf": "वाउचर PDF में निकालें",
       "employeeDepartment": "विभाग",
-      "sensitiveChanges": "संवेदनशील बदलाव"
+      "sensitiveChanges": "संवेदनशील बदलाव",
+      "transporterMaster": "ट्रांसपोर्टर मास्टर"
     }
   },
   "lists": {
@@ -4448,5 +4449,36 @@
     "ebitda": "EBITDA (मूल्यह्रास से पहले का मुनाफ़ा)",
     "netProfit": "शुद्ध लाभ",
     "monthly": "महीनेवार सकल मार्जिन"
+  },
+  "lr": {
+    "title": "एलआर और परिवहन प्रविष्टि",
+    "subtitle": "ट्रांसपोर्टर से भेजा गया माल: एलआर नंबर, बिल, भाड़ा, और ग्राहक तक पहुँचा या नहीं।",
+    "transporter": "ट्रांसपोर्टर",
+    "lrNumber": "एलआर नंबर",
+    "invoice": "बिल",
+    "noInvoice": "कोई बिल नहीं",
+    "destination": "गंतव्य",
+    "packages": "पैकेट",
+    "weight": "वज़न (किग्रा)",
+    "freight": "भाड़ा",
+    "freightBy": "भाड़ा कौन देगा",
+    "paid": "हमने चुकाया",
+    "toPay": "ग्राहक देगा",
+    "add": "माल भेजना दर्ज करें",
+    "status": "स्थिति",
+    "allStatuses": "सभी स्थितियाँ",
+    "statuses": {
+      "booked": "बुक किया",
+      "in_transit": "रास्ते में",
+      "delivered": "पहुँच गया"
+    },
+    "deliveredOn": "{date} को पहुँचा",
+    "daysOut": "{n, plural, one {भेजे हुए {n} दिन} other {भेजे हुए {n} दिन}}",
+    "empty": "अभी कोई माल नहीं भेजा गया। ऊपर पहला दर्ज करें।",
+    "errors": {
+      "lr_taken": "इस ट्रांसपोर्टर के पास यह एलआर नंबर पहले से दर्ज है।",
+      "unknown_invoice": "वह बिल नहीं मिला।",
+      "delivered_before_sent": "पहुँचने की तारीख भेजने की तारीख से पहले है।"
+    }
   }
 }

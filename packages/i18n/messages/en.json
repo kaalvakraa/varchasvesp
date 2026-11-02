@@ -1874,7 +1874,8 @@
       "scheduleBackup": "Schedule Backup",
       "exportVouchersPdf": "Export Vouchers to PDF",
       "employeeDepartment": "Department",
-      "sensitiveChanges": "Sensitive changes"
+      "sensitiveChanges": "Sensitive changes",
+      "transporterMaster": "Transporter Master"
     }
   },
   "lists": {
@@ -4448,5 +4449,36 @@
     "ebitda": "EBITDA (profit before depreciation)",
     "netProfit": "Net profit",
     "monthly": "Gross margin by month"
+  },
+  "lr": {
+    "title": "LR and transport entry",
+    "subtitle": "Goods sent through a transporter: the LR number, the invoice, freight, and whether it has reached the customer.",
+    "transporter": "Transporter",
+    "lrNumber": "LR number",
+    "invoice": "Invoice",
+    "noInvoice": "No invoice",
+    "destination": "Destination",
+    "packages": "Packages",
+    "weight": "Weight (kg)",
+    "freight": "Freight",
+    "freightBy": "Who pays the freight",
+    "paid": "Paid by us",
+    "toPay": "To pay by customer",
+    "add": "Add consignment",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "statuses": {
+      "booked": "Booked",
+      "in_transit": "In transit",
+      "delivered": "Delivered"
+    },
+    "deliveredOn": "Delivered on {date}",
+    "daysOut": "{n, plural, one {{n} day since it was sent} other {{n} days since it was sent}}",
+    "empty": "No consignments yet. Add the first one above.",
+    "errors": {
+      "lr_taken": "This transporter already has an entry with that LR number.",
+      "unknown_invoice": "That invoice was not found.",
+      "delivered_before_sent": "The delivery date is before the date it was sent."
+    }
   }
 }

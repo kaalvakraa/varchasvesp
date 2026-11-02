@@ -1874,7 +1874,8 @@
       "scheduleBackup": "ਬੈਕਅੱਪ ਸਮਾਂ-ਸੂਚੀ",
       "exportVouchersPdf": "ਵਾਊਚਰ PDF ਵਿੱਚ ਕੱਢੋ",
       "employeeDepartment": "ਵਿਭਾਗ",
-      "sensitiveChanges": "ਸੰਵੇਦਨਸ਼ੀਲ ਬਦਲਾਅ"
+      "sensitiveChanges": "ਸੰਵੇਦਨਸ਼ੀਲ ਬਦਲਾਅ",
+      "transporterMaster": "ਟ੍ਰਾਂਸਪੋਰਟਰ ਮਾਸਟਰ"
     }
   },
   "lists": {
@@ -4448,5 +4449,36 @@
     "ebitda": "EBITDA (ਘਿਸਾਈ ਤੋਂ ਪਹਿਲਾਂ ਦਾ ਮੁਨਾਫ਼ਾ)",
     "netProfit": "ਸ਼ੁੱਧ ਮੁਨਾਫ਼ਾ",
     "monthly": "ਮਹੀਨੇ ਮੁਤਾਬਕ ਕੁੱਲ ਮਾਰਜਿਨ"
+  },
+  "lr": {
+    "title": "ਐਲਆਰ ਅਤੇ ਢੋਆ-ਢੁਆਈ ਐਂਟਰੀ",
+    "subtitle": "ਟ੍ਰਾਂਸਪੋਰਟਰ ਰਾਹੀਂ ਭੇਜਿਆ ਮਾਲ: ਐਲਆਰ ਨੰਬਰ, ਬਿੱਲ, ਭਾੜਾ, ਅਤੇ ਗਾਹਕ ਤੱਕ ਪਹੁੰਚਿਆ ਜਾਂ ਨਹੀਂ।",
+    "transporter": "ਟ੍ਰਾਂਸਪੋਰਟਰ",
+    "lrNumber": "ਐਲਆਰ ਨੰਬਰ",
+    "invoice": "ਬਿੱਲ",
+    "noInvoice": "ਬਿੱਲ ਨਹੀਂ",
+    "destination": "ਮੰਜ਼ਿਲ",
+    "packages": "ਪੈਕੇਜ",
+    "weight": "ਭਾਰ (ਕਿਲੋ)",
+    "freight": "ਭਾੜਾ",
+    "freightBy": "ਭਾੜਾ ਕੌਣ ਦੇਵੇਗਾ",
+    "paid": "ਅਸੀਂ ਦਿੱਤਾ",
+    "toPay": "ਗਾਹਕ ਦੇਵੇਗਾ",
+    "add": "ਭੇਜਿਆ ਮਾਲ ਜੋੜੋ",
+    "status": "ਸਥਿਤੀ",
+    "allStatuses": "ਸਾਰੀਆਂ ਸਥਿਤੀਆਂ",
+    "statuses": {
+      "booked": "ਬੁੱਕ ਕੀਤਾ",
+      "in_transit": "ਰਸਤੇ ਵਿੱਚ",
+      "delivered": "ਪਹੁੰਚ ਗਿਆ"
+    },
+    "deliveredOn": "{date} ਨੂੰ ਪਹੁੰਚਿਆ",
+    "daysOut": "{n, plural, one {ਭੇਜੇ ਨੂੰ {n} ਦਿਨ} other {ਭੇਜੇ ਨੂੰ {n} ਦਿਨ}}",
+    "empty": "ਅਜੇ ਕੋਈ ਮਾਲ ਨਹੀਂ ਭੇਜਿਆ। ਉੱਪਰ ਪਹਿਲਾ ਜੋੜੋ।",
+    "errors": {
+      "lr_taken": "ਇਸ ਟ੍ਰਾਂਸਪੋਰਟਰ ਦਾ ਇਹ ਐਲਆਰ ਨੰਬਰ ਪਹਿਲਾਂ ਹੀ ਦਰਜ ਹੈ।",
+      "unknown_invoice": "ਉਹ ਬਿੱਲ ਨਹੀਂ ਮਿਲਿਆ।",
+      "delivered_before_sent": "ਪਹੁੰਚਣ ਦੀ ਤਾਰੀਖ ਭੇਜਣ ਦੀ ਤਾਰੀਖ ਤੋਂ ਪਹਿਲਾਂ ਹੈ।"
+    }
   }
 }

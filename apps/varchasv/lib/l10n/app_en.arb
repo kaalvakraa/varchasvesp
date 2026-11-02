@@ -2482,6 +2482,7 @@
   "menuIExportVouchersPdf": "Export Vouchers to PDF",
   "menuIEmployeeDepartment": "Department",
   "menuISensitiveChanges": "Sensitive changes",
+  "menuITransporterMaster": "Transporter Master",
   "listsSubtitle": "A list kept for this business. Archive an entry instead of deleting it, so old documents keep their value.",
   "listsName": "Name",
   "listsCode": "Code",
@@ -5711,5 +5712,44 @@
   "cfoDepreciation": "Depreciation",
   "cfoEbitda": "EBITDA (profit before depreciation)",
   "cfoNetProfit": "Net profit",
-  "cfoMonthly": "Gross margin by month"
+  "cfoMonthly": "Gross margin by month",
+  "lrTitle": "LR and transport entry",
+  "lrSubtitle": "Goods sent through a transporter: the LR number, the invoice, freight, and whether it has reached the customer.",
+  "lrTransporter": "Transporter",
+  "lrLrNumber": "LR number",
+  "lrInvoice": "Invoice",
+  "lrNoInvoice": "No invoice",
+  "lrDestination": "Destination",
+  "lrPackages": "Packages",
+  "lrWeight": "Weight (kg)",
+  "lrFreight": "Freight",
+  "lrFreightBy": "Who pays the freight",
+  "lrPaid": "Paid by us",
+  "lrToPay": "To pay by customer",
+  "lrAdd": "Add consignment",
+  "lrStatus": "Status",
+  "lrAllStatuses": "All statuses",
+  "lrStatusesBooked": "Booked",
+  "lrStatusesInTransit": "In transit",
+  "lrStatusesDelivered": "Delivered",
+  "lrDeliveredOn": "Delivered on {date}",
+  "@lrDeliveredOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lrDaysOut": "{n, plural, one {{n} day since it was sent} other {{n} days since it was sent}}",
+  "@lrDaysOut": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "lrEmpty": "No consignments yet. Add the first one above.",
+  "lrErrorsLrTaken": "This transporter already has an entry with that LR number.",
+  "lrErrorsUnknownInvoice": "That invoice was not found.",
+  "lrErrorsDeliveredBeforeSent": "The delivery date is before the date it was sent."
 }
