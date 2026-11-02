@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { SalaryRevision, SettleForm, TaxDeclarationForm } from "@/components/hr/EmployeeActions";
 import { EmployeeDocuments, type EmployeeDocument } from "@/components/hr/EmployeeDocuments";
+import { EmployeeReviews, type Review } from "@/components/hr/EmployeeReviews";
 import { EmployeeForm, type EmployeeData } from "@/components/hr/EmployeeForm";
 import { Loans, type Loan } from "@/components/hr/Loans";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -28,7 +29,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
   const fy = fyOf(todayIso());
   const [e, me, home] = await Promise.all([serverApi<Employee>(`/employees/${id}`), serverApi<Me>("/auth/me"), homeState()]);
   const can = (p: string) => me.permissions.includes(p);
-  const [balances, slips, decl, loans, shifts, accounts, documents] = await Promise.all([
+  const [balances, slips, decl, loans, shifts, accounts, documents, reviewData] = await Promise.all([
     serverApi<Balances>(`/employees/${id}/leave-balances?fy=${fy}`),
     can("payroll.view") ? serverApi<Slip[]>(`/employees/${id}/payslips`) : Promise.resolve([] as Slip[]),
     can("payroll.view") ? serverApi<Record<string, string>>(`/employees/${id}/tax-declaration?fy=${fy}`) : Promise.resolve({}),
@@ -36,6 +37,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
     serverApi<{ id: string; name: string; startTime: string; endTime: string }[]>("/shifts"),
     can("payroll.create") ? cashBankAccounts() : Promise.resolve([]),
     serverApi<EmployeeDocument[]>(`/employees/${id}/documents`),
+    serverApi<{ average: string | null; reviews: Review[] }>(`/employees/${id}/reviews`),
   ]);
   const current = e.structures[0];
   const month = (p: string) => format.dateTime(new Date(`${p}-01T00:00:00`), { month: "long", year: "numeric" });
@@ -102,6 +104,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
         ) : null}
 
         <EmployeeDocuments employeeId={e.id} documents={documents} canEdit={can("hr.edit")} />
+        <EmployeeReviews employeeId={e.id} average={reviewData.average} reviews={reviewData.reviews} canEdit={can("hr.edit")} />
         {can("payroll.view") ? <Loans employeeId={e.id} loans={loans} accounts={accounts} canCreate={can("payroll.create") && e.status === "active"} canCancel={can("payroll.cancel")} /> : null}
 
         {slips.length ? (

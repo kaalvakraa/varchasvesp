@@ -1290,6 +1290,20 @@ export const salesmanCommissionRules = pgTable("salesman_commission_rules", {
   createdAt: createdAt(),
 });
 
+/** A performance review of an employee for a period: a rating from 1 to 5 with what went well and what to improve. */
+export const employeeReviews = pgTable("employee_reviews", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  period: varchar("period", { length: 20 }).notNull(), // free text such as 2026-H1 or FY 2026-27
+  reviewedOn: date("reviewed_on").notNull(),
+  rating: integer("rating").notNull(),
+  strengths: text("strengths"),
+  improvements: text("improvements"),
+  reviewerId: uuid("reviewer_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("employee_reviews_employee").on(t.tenantId, t.employeeId, t.reviewedOn)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

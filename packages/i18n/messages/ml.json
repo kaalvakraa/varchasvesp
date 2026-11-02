@@ -2273,6 +2273,32 @@
       "unknown_item": "That item was not found."
     }
   },
+  "reviews": {
+    "title": "Performance reviews",
+    "average": "average {n} of 5",
+    "add": "Add review",
+    "period": "Period",
+    "date": "Reviewed on",
+    "rating": "Rating",
+    "scale": {
+      "1": "Needs improvement",
+      "2": "Below expectations",
+      "3": "Meets expectations",
+      "4": "Good",
+      "5": "Outstanding"
+    },
+    "strengths": "What went well",
+    "improvements": "What to improve",
+    "strengthsLabel": "Went well",
+    "improvementsLabel": "To improve",
+    "save": "Save review",
+    "remove": "Delete review",
+    "none": "No reviews yet.",
+    "outOf": "{n} out of 5",
+    "errors": {
+      "invalid_rating": "Choose a rating from 1 to 5."
+    }
+  },
   "books": {
     "title": "അക്കൗണ്ട് പുസ്തകങ്ങൾ",
     "subtitle": "പണവും ബാങ്കും സംബന്ധിച്ച ഇടപാടുകൾ, ഒരു ഗ്രൂപ്പിന്റെ മാസംതോറുമുള്ള നില, പണത്തിൽ നിന്നും ബാങ്കിൽ നിന്നുമുള്ള ചെലവ്, പണം എവിടെ നിന്ന് വന്ന് എവിടേക്ക് പോയി.",

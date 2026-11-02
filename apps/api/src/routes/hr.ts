@@ -13,7 +13,7 @@ import {
   updatePayrollSettings,
 } from "../services/payroll.js";
 import { resolveCompany } from "../services/accounting.js";
-import { cancelLoan, cancelLoanReceipt, cancelStipend, createLoan, decideLoanRequest, deleteEmployeeDocument, expiringDocuments, listEmployeeDocuments, saveEmployeeDocument, importPunches, listLoanReceipts, listLoanRequests, listLoans, listShifts, listStipends, payStipend, receiveLoan, requestLoan, saveShift } from "../services/hr-ops.js";
+import { addReview, cancelLoan, cancelLoanReceipt, cancelStipend, createLoan, decideLoanRequest, deleteEmployeeDocument, deleteReview, expiringDocuments, listEmployeeDocuments, saveEmployeeDocument, importPunches, listLoanReceipts, listLoanRequests, listLoans, listReviews, listShifts, listStipends, payStipend, receiveLoan, requestLoan, saveShift } from "../services/hr-ops.js";
 import {
   STATUTORY_KINDS, cancelStatutoryPayment, emailPayslips, form16, form24q, form24qCsv, recordStatutoryPayment, salaryRegister, statutoryDues,
 } from "../services/statutory.js";
@@ -197,6 +197,17 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
       kind: z.enum(["advance", "loan"]), date: IsoDate, amount: Money, instalment: Money, startPeriod: Period.optional(), accountId: z.uuid(), remarks: Opt(200),
     }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => createLoan(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  // ---- performance reviews -------------------------------------------------------------------
+  app.get("/employees/:id/reviews", { preHandler: can("hr.view") }, async (req) => run(req, (tx) => listReviews(tx, IdParam.parse(req.params).id)));
+  app.post("/employees/:id/reviews", { preHandler: can("hr.edit") }, async (req, reply) => {
+    const body = z.object({ period: z.string().trim().min(1).max(20), reviewedOn: IsoDate, rating: z.number().int().min(1).max(5), strengths: Opt(500), improvements: Opt(500) }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => addReview(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  app.delete("/employees/:id/reviews/:reviewId", { preHandler: can("hr.edit") }, async (req) => {
+    const { id, reviewId } = z.object({ id: z.uuid(), reviewId: z.uuid() }).parse(req.params);
+    await run(req, (tx, a) => deleteReview(tx, a, id, reviewId));
+    return { ok: true };
   });
   // ---- stipend ---------------------------------------------------------------------------------
   app.get("/stipends", { preHandler: can("payroll.view") }, async (req) => {

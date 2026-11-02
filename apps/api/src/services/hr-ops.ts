@@ -330,3 +330,32 @@ export async function listStipends(tx: Tx, q: { period?: string | undefined; emp
     .orderBy(desc(tables.stipendPayments.period), desc(tables.stipendPayments.createdAt)).limit(300);
   return rows.map((r) => ({ ...r.s, employeeName: r.employeeName, employeeCode: r.employeeCode }));
 }
+
+// ---- performance reviews --------------------------------------------------------------------------
+
+export interface ReviewInput { period: string; reviewedOn: string; rating: number; strengths?: string | undefined; improvements?: string | undefined }
+
+export async function addReview(tx: Tx, actor: Actor, employeeId: string, input: ReviewInput) {
+  const [e] = await tx.select({ code: tables.employees.code }).from(tables.employees).where(eq(tables.employees.id, employeeId));
+  if (!e) throw notFound();
+  if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) throw badRequest("invalid_rating");
+  const [row] = await tx.insert(tables.employeeReviews).values({
+    tenantId: actor.tenantId, employeeId, period: input.period, reviewedOn: input.reviewedOn, rating: input.rating,
+    strengths: input.strengths ?? null, improvements: input.improvements ?? null, reviewerId: actor.userId,
+  }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "employee_review", entityId: row!.id, after: { employee: e.code, period: input.period, rating: input.rating }, ip: actor.ip });
+  return row!;
+}
+
+/** Newest first, with the average rating across all of them. */
+export async function listReviews(tx: Tx, employeeId: string) {
+  const rows = await tx.select().from(tables.employeeReviews).where(eq(tables.employeeReviews.employeeId, employeeId)).orderBy(desc(tables.employeeReviews.reviewedOn), desc(tables.employeeReviews.createdAt));
+  const average = rows.length ? (rows.reduce((s, r) => s + r.rating, 0) / rows.length).toFixed(1) : null;
+  return { average, reviews: rows };
+}
+
+export async function deleteReview(tx: Tx, actor: Actor, employeeId: string, id: string) {
+  const gone = await tx.delete(tables.employeeReviews).where(and(eq(tables.employeeReviews.id, id), eq(tables.employeeReviews.employeeId, employeeId))).returning({ id: tables.employeeReviews.id });
+  if (!gone.length) throw notFound();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "delete", entity: "employee_review", entityId: id, ip: actor.ip });
+}

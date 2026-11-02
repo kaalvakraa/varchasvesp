@@ -2273,6 +2273,32 @@
       "unknown_item": "That item was not found."
     }
   },
+  "reviews": {
+    "title": "Performance reviews",
+    "average": "average {n} of 5",
+    "add": "Add review",
+    "period": "Period",
+    "date": "Reviewed on",
+    "rating": "Rating",
+    "scale": {
+      "1": "Needs improvement",
+      "2": "Below expectations",
+      "3": "Meets expectations",
+      "4": "Good",
+      "5": "Outstanding"
+    },
+    "strengths": "What went well",
+    "improvements": "What to improve",
+    "strengthsLabel": "Went well",
+    "improvementsLabel": "To improve",
+    "save": "Save review",
+    "remove": "Delete review",
+    "none": "No reviews yet.",
+    "outOf": "{n} out of 5",
+    "errors": {
+      "invalid_rating": "Choose a rating from 1 to 5."
+    }
+  },
   "books": {
     "title": "ಖಾತೆ ಪುಸ್ತಕಗಳು",
     "subtitle": "ನಗದು ಮತ್ತು ಬ್ಯಾಂಕ್ ವಹಿವಾಟು, ಒಂದು ಗುಂಪಿನ ತಿಂಗಳವಾರು ಸ್ಥಿತಿ, ನಗದು ಮತ್ತು ಬ್ಯಾಂಕ್‌ನಿಂದ ಮಾಡಿದ ಖರ್ಚು, ಹಣ ಎಲ್ಲಿಂದ ಬಂದು ಎಲ್ಲಿಗೆ ಹೋಯಿತು.",
