@@ -169,6 +169,7 @@ export function CountScreen({ count, canApprove, canEdit }: { count: CountView; 
             </>
           ) : <p className="text-xs text-muted">{t("counts.blindNote")}</p>}
           {counting && canEdit ? <Button onClick={() => act("submit")} disabled={busy} className="mt-2"><Send className="size-4" aria-hidden />{t("counts.submit")}</Button> : null}
+          {counting && canEdit ? <Button variant="outline" onClick={() => { if (window.confirm(t("counts.resetConfirm"))) void act("reset"); }} disabled={busy} className="mt-2"><RotateCcw className="size-4" aria-hidden />{t("counts.reset")}</Button> : null}
           {count.status === "submitted" && canApprove ? (
             <div className="mt-2 flex flex-col gap-2">
               {count.totals.differences ? <Field label={t("counts.reason")} htmlFor="sc-reason"><Input id="sc-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></Field> : null}

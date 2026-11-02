@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n}টা সামগ্ৰী এই গণনাৰ তালিকাত নাছিল, যোগ কৰা হ’ল।} other {{n}টা সামগ্ৰী এই গণনাৰ তালিকাত নাছিল, যোগ কৰা হ’ল।}}",
       "unknown": "{n, plural, one {{n}টা ক'ড সামগ্ৰী নহয়: {list}} other {{n}টা ক'ড সামগ্ৰী নহয়: {list}}}",
       "skipped": "{n, plural, one {{n}টা শাৰী পঢ়িব নোৱাৰিলে (শাৰী {list})} other {{n}টা শাৰী পঢ়িব নোৱাৰিলে (শাৰী {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "মজুতৰ সাৰাংশ",

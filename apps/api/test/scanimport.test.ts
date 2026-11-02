@@ -50,9 +50,18 @@ describe("scanner file import into a count", () => {
     expect(await counted("b")).toBe(6);
   });
 
+  it("resets every line to zero while counting", async () => {
+    expect(await counted("a")).toBe(1);
+    const r = await post(`/stock-counts/${id.count}/reset`, {});
+    expect(r.body).toEqual({ lines: 3 });
+    expect(await counted("a")).toBe(0);
+    expect(await counted("b")).toBe(0);
+  });
+
   it("refuses a closed count and keeps businesses apart", async () => {
     await post(`/stock-counts/${id.count}/submit`, {});
     expect((await importFile(`${barcode.a}`)).body.error).toBe("count_closed");
+    expect((await post(`/stock-counts/${id.count}/reset`, {})).body.error).toBe("count_closed");
     const other = (await t.signup("scanfile-other")).cookie;
     expect((await t.call(other, "POST", `/stock-counts/${id.count}/import-scans`, { text: barcode.a })).status).toBe(404);
   });

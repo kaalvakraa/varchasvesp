@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { approveCount, cancelCount, countScopes, getCount, listCounts, reopenCount, scan, importScanFile, setCounted, startCount, submitCount } from "../services/stockcount.js";
+import { approveCount, cancelCount, countScopes, getCount, listCounts, reopenCount, resetCount, scan, importScanFile, setCounted, startCount, submitCount } from "../services/stockcount.js";
 
 const IdParam = z.object({ id: z.uuid() });
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative()]).transform(String);
@@ -39,6 +39,7 @@ export async function stockCountRoutes(app: FastifyInstance, { db }: { db: Db })
     await run(req, (tx) => setCounted(tx, IdParam.parse(req.params).id, lines));
     return { ok: true };
   });
+  app.post("/stock-counts/:id/reset", { preHandler: can("inventory.create") }, async (req) => run(req, (tx, a) => resetCount(tx, a, IdParam.parse(req.params).id)));
   app.post("/stock-counts/:id/submit", { preHandler: can("inventory.create") }, async (req) => {
     await run(req, (tx, a) => submitCount(tx, a, IdParam.parse(req.params).id));
     return { ok: true };

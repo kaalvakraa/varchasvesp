@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n} माल इस गिनती की सूची में नहीं था, जोड़ा गया।} other {{n} माल इस गिनती की सूची में नहीं थे, जोड़े गए।}}",
       "unknown": "{n, plural, one {{n} कोड कोई माल नहीं है: {list}} other {{n} कोड कोई माल नहीं हैं: {list}}}",
       "skipped": "{n, plural, one {{n} पंक्ति पढ़ी न जा सकी (पंक्ति {list})} other {{n} पंक्तियाँ पढ़ी न जा सकीं (पंक्तियाँ {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "स्टॉक सारांश",

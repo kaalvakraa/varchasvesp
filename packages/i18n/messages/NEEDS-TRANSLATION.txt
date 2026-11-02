@@ -44,6 +44,8 @@ commissionRules.switchOff
 commissionRules.switchOn
 commissionRules.title
 commissionRules.total
+counts.reset
+counts.resetConfirm
 loyalty.anniversary
 loyalty.birthday
 loyalty.edit

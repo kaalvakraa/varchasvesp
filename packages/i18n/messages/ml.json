@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n} ഇനം ഈ എണ്ണൽ പട്ടികയിൽ ഇല്ലായിരുന്നു, ചേർത്തു.} other {{n} ഇനങ്ങൾ ഈ എണ്ണൽ പട്ടികയിൽ ഇല്ലായിരുന്നു, ചേർത്തു.}}",
       "unknown": "{n, plural, one {{n} കോഡ് ഇനമല്ല: {list}} other {{n} കോഡുകൾ ഇനങ്ങളല്ല: {list}}}",
       "skipped": "{n, plural, one {{n} വരി വായിക്കാനായില്ല (വരി {list})} other {{n} വരികൾ വായിക്കാനായില്ല (വരികൾ {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "സ്റ്റോക്ക് സംഗ്രഹം",

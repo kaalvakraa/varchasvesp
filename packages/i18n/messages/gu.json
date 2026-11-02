@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n} માલ આ ગણતરીની યાદીમાં નહોતો, ઉમેર્યો.} other {{n} માલ આ ગણતરીની યાદીમાં નહોતા, ઉમેર્યા.}}",
       "unknown": "{n, plural, one {{n} કોડ માલ નથી: {list}} other {{n} કોડ માલ નથી: {list}}}",
       "skipped": "{n, plural, one {{n} લાઇન વાંચી શકાઈ નહીં (લાઇન {list})} other {{n} લાઇન વાંચી શકાઈ નહીં (લાઇન {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "સ્ટોક સારાંશ",

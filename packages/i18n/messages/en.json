@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n} item was not on this count's list and was added.} other {{n} items were not on this count's list and were added.}}",
       "unknown": "{n, plural, one {{n} code is not an item: {list}} other {{n} codes are not items: {list}}}",
       "skipped": "{n, plural, one {{n} line could not be read (line {list})} other {{n} lines could not be read (lines {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "Stock summary",

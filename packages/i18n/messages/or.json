@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n}ଟି ସାମଗ୍ରୀ ଏହି ଗଣନା ତାଲିକାରେ ନ ଥିଲା, ଯୋଡ଼ାଗଲା।} other {{n}ଟି ସାମଗ୍ରୀ ଏହି ଗଣନା ତାଲିକାରେ ନ ଥିଲା, ଯୋଡ଼ାଗଲା।}}",
       "unknown": "{n, plural, one {{n}ଟି କୋଡ୍ ସାମଗ୍ରୀ ନୁହେଁ: {list}} other {{n}ଟି କୋଡ୍ ସାମଗ୍ରୀ ନୁହେଁ: {list}}}",
       "skipped": "{n, plural, one {{n}ଟି ଧାଡ଼ି ପଢ଼ାଯାଇପାରିଲା ନାହିଁ (ଧାଡ଼ି {list})} other {{n}ଟି ଧାଡ଼ି ପଢ଼ାଯାଇପାରିଲା ନାହିଁ (ଧାଡ଼ି {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "ଷ୍ଟକ୍ ସାରାଂଶ",

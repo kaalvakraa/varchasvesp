@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n} వస్తువు ఈ లెక్క జాబితాలో లేదు, జోడించబడింది.} other {{n} వస్తువులు ఈ లెక్క జాబితాలో లేవు, జోడించబడ్డాయి.}}",
       "unknown": "{n, plural, one {{n} కోడ్ వస్తువు కాదు: {list}} other {{n} కోడ్‌లు వస్తువులు కావు: {list}}}",
       "skipped": "{n, plural, one {{n} వరుసను చదవలేకపోయింది (వరుస {list})} other {{n} వరుసలను చదవలేకపోయింది (వరుసలు {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "స్టాక్ సారాంశం",

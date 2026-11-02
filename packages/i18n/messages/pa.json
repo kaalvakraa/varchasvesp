@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n} ਮਾਲ ਇਸ ਗਿਣਤੀ ਦੀ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਸੀ, ਜੋੜਿਆ ਗਿਆ।} other {{n} ਮਾਲ ਇਸ ਗਿਣਤੀ ਦੀ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਸਨ, ਜੋੜੇ ਗਏ।}}",
       "unknown": "{n, plural, one {{n} ਕੋਡ ਮਾਲ ਨਹੀਂ ਹੈ: {list}} other {{n} ਕੋਡ ਮਾਲ ਨਹੀਂ ਹਨ: {list}}}",
       "skipped": "{n, plural, one {{n} ਲਾਈਨ ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ (ਲਾਈਨ {list})} other {{n} ਲਾਈਨਾਂ ਪੜ੍ਹੀਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ (ਲਾਈਨਾਂ {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "ਸਟਾਕ ਸਾਰ",

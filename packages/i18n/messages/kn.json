@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n} ವಸ್ತು ಈ ಎಣಿಕೆ ಪಟ್ಟಿಯಲ್ಲಿ ಇರಲಿಲ್ಲ, ಸೇರಿಸಲಾಗಿದೆ.} other {{n} ವಸ್ತುಗಳು ಈ ಎಣಿಕೆ ಪಟ್ಟಿಯಲ್ಲಿ ಇರಲಿಲ್ಲ, ಸೇರಿಸಲಾಗಿದೆ.}}",
       "unknown": "{n, plural, one {{n} ಕೋಡ್ ವಸ್ತುವಲ್ಲ: {list}} other {{n} ಕೋಡ್‌ಗಳು ವಸ್ತುಗಳಲ್ಲ: {list}}}",
       "skipped": "{n, plural, one {{n} ಸಾಲು ಓದಲಾಗಲಿಲ್ಲ (ಸಾಲು {list})} other {{n} ಸಾಲುಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ (ಸಾಲುಗಳು {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "ದಾಸ್ತಾನು ಸಾರಾಂಶ",

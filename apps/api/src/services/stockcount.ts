@@ -143,6 +143,15 @@ export async function submitCount(tx: Tx, actor: Actor, id: string) {
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "stock_count", entityId: id, after: { status: "submitted" }, ip: actor.ip });
 }
 
+/** Starts the count over: every line goes back to zero. Only while counting; the lines themselves stay. */
+export async function resetCount(tx: Tx, actor: Actor, id: string) {
+  const c = await loadCount(tx, id, true);
+  if (c.status !== "counting") throw conflict("count_closed");
+  const done = await tx.update(tables.stockCountLines).set({ counted: "0.0000" }).where(eq(tables.stockCountLines.countId, id)).returning({ id: tables.stockCountLines.id });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "stock_count", entityId: id, after: { reset: done.length }, ip: actor.ip });
+  return { lines: done.length };
+}
+
 /** Back to counting (a recount of the shelves that looked wrong). */
 export async function reopenCount(tx: Tx, actor: Actor, id: string) {
   const c = await loadCount(tx, id, true);

@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n}টি পণ্য এই গণনার তালিকায় ছিল না, যোগ করা হয়েছে।} other {{n}টি পণ্য এই গণনার তালিকায় ছিল না, যোগ করা হয়েছে।}}",
       "unknown": "{n, plural, one {{n}টি কোড কোনো পণ্য নয়: {list}} other {{n}টি কোড কোনো পণ্য নয়: {list}}}",
       "skipped": "{n, plural, one {{n}টি লাইন পড়া যায়নি (লাইন {list})} other {{n}টি লাইন পড়া যায়নি (লাইন {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "স্টক সারাংশ",

@@ -368,7 +368,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       home screen, current working date setting for back-dated entry within the period lock.
 - [~] R22 Stock count and year-end utilities. Done 2 Nov 2026: import a handheld scanner text file into a count (one scan or
       "code,qty" per line, repeats add up, add or replace, unknown codes and unreadable lines reported).
-      Left: reset a count, year-end carry-forward with a check report, re-post ledger and stock from documents, export
+      Reset a count back to zero while counting (3 Nov 2026). Left: year-end carry-forward with a check report, re-post ledger and stock from documents, export
       many vouchers to PDF. Original scope:
       import a handheld scanner text file into a count, reset a
       count, carry balances into the new financial year with a check report, re-post ledger and stock

@@ -2508,7 +2508,9 @@
       "extra": "{n, plural, one {{n} பொருள் இந்த எண்ணிக்கைப் பட்டியலில் இல்லை, சேர்க்கப்பட்டது.} other {{n} பொருட்கள் இந்த எண்ணிக்கைப் பட்டியலில் இல்லை, சேர்க்கப்பட்டன.}}",
       "unknown": "{n, plural, one {{n} குறியீடு பொருள் அல்ல: {list}} other {{n} குறியீடுகள் பொருட்கள் அல்ல: {list}}}",
       "skipped": "{n, plural, one {{n} வரியைப் படிக்க முடியவில்லை (வரி {list})} other {{n} வரிகளைப் படிக்க முடியவில்லை (வரிகள் {list})}}"
-    }
+    },
+    "reset": "Reset count",
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
   },
   "stock": {
     "title": "சரக்குச் சுருக்கம்",
