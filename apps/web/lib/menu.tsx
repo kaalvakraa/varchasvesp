@@ -115,9 +115,9 @@ export const MENU: MenuHeading[] = [
     key: "accountReports", letter: "E", tone: "#dc2626",
     groups: [
       { key: "accountReportsGroup", items: [
-        i(m("ledgerReport"), BookOpen, "/accounts/chart", "accounts.view"), i(m("cashBookReport"), Wallet), i(m("bankReport"), Landmark, "/banking", "banking.view"),
-        i(m("bankReconciliation"), RefreshCcw, "/banking", "banking.view"), i(m("groupMonthSummary"), CalendarDays), i(m("cashBankExpense"), Coins),
-        i(m("cashFlowReportGroup"), TrendingUp), i(m("billToBillAdjustment"), ListChecks), i(m("msmeReport"), FileText),
+        i(m("ledgerReport"), BookOpen, "/accounts/chart", "accounts.view"), i(m("cashBookReport"), Wallet, "/reports/books?view=cash", "reports.view"), i(m("bankReport"), Landmark, "/reports/books?view=bank", "reports.view"),
+        i(m("bankReconciliation"), RefreshCcw, "/banking", "banking.view"), i(m("groupMonthSummary"), CalendarDays, "/reports/books?view=group", "reports.view"), i(m("cashBankExpense"), Coins, "/reports/books?view=expense", "reports.view"),
+        i(m("cashFlowReportGroup"), TrendingUp, "/reports/books?view=flow", "reports.view"), i(m("billToBillAdjustment"), ListChecks), i(m("msmeReport"), FileText),
         i("nav.trialBalance", Scale, "/reports/trial-balance", "reports.view"),
       ] },
       { key: "finalReportGroup", items: [

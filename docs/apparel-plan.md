@@ -360,7 +360,8 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       Left: delivery order, GST
       journal voucher, sample issue and receive, LR and transport entry, repacking a box and reopening a
       box.
-- [ ] R28 Menu account and payroll reports (Soon tiles; extends R23 and R24): cash book, group and month
+- [~] R28 Menu account and payroll reports (Soon tiles; extends R23 and R24). Done 2 Nov 2026: cash book,
+      bank book, group by month, cash and bank expense, cash flow (/reports/books). Left: cash book, group and month
       summary, cash and bank expense, cash flow, bill-to-bill adjustment, MSME report, TDS report and Form
       26Q, RCM register, TCS report; employee KYC, salary deductions, week off and cancel, designation,
       department, loan receipt, stipend and stipend payment, incentive, other deductions, advance and loan
