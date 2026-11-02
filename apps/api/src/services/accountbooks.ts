@@ -133,3 +133,38 @@ export async function cashFlow(tx: Tx, from: string, to: string) {
   const sum = (k: "moneyIn" | "moneyOut") => money(list.reduce((s, r) => s.plus(r[k]), dec(0)));
   return { from, to, rows: list, moneyIn: sum("moneyIn"), moneyOut: sum("moneyOut"), net: money(list.reduce((s, r) => s.plus(r.net), dec(0))) };
 }
+
+/** Purchases on which GST is paid by us (reverse charge): the register that feeds the GSTR-3B RCM section. */
+export async function rcmRegister(tx: Tx, from: string, to: string) {
+  const company = await resolveCompany(tx);
+  const rows = await tx.execute<{ id: string; number: string; date: string; supplier: string; gstin: string | null; invoice_no: string; invoice_date: string; taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; total: string }>(sql`
+    select b.id, b.number, b.date, a.name as supplier, a.gstin, b.supplier_invoice_no as invoice_no, b.supplier_invoice_date as invoice_date,
+           b.taxable, b.cgst, b.sgst, b.utgst, b.igst, b.cess, b.total
+    from purchase_bills b join accounts a on a.id = b.supplier_id
+    where b.company_id = ${company.id} and b.reverse_charge and b.status = 'posted' and b.date between ${from}::date and ${to}::date
+    order by b.date, b.number`);
+  const list = [...rows].map((r) => ({
+    id: r.id, number: r.number, date: String(r.date), supplier: r.supplier, gstin: r.gstin, invoiceNo: r.invoice_no, invoiceDate: String(r.invoice_date),
+    taxable: money(r.taxable), cgst: money(r.cgst), sgst: money(dec(r.sgst).plus(r.utgst)), igst: money(r.igst), cess: money(r.cess), total: money(r.total),
+  }));
+  const sum = (k: "taxable" | "cgst" | "sgst" | "igst" | "cess") => money(list.reduce((s, r) => s.plus(r[k]), dec(0)));
+  return { from, to, rows: list, totals: { taxable: sum("taxable"), cgst: sum("cgst"), sgst: sum("sgst"), igst: sum("igst"), cess: sum("cess") } };
+}
+
+/** Which bills each bill-wise receipt or payment settled, newest first. */
+export async function billAdjustments(tx: Tx, from: string, to: string) {
+  const company = await resolveCompany(tx);
+  const rows = await tx.execute<{ id: string; rv_number: string; rv_date: string; rv_type: string; bill_number: string; bill_date: string; party: string; amount: string }>(sql`
+    select al.id, rv.number as rv_number, rv.date as rv_date, rv.type as rv_type, bv.number as bill_number, bv.date as bill_date,
+           a.name as party, al.amount
+    from bill_allocations al
+    join vouchers rv on rv.id = al.voucher_id and rv.status = 'posted'
+    join vouchers bv on bv.id = al.bill_voucher_id
+    left join sales_invoices si on si.voucher_id = bv.id
+    left join purchase_bills pb on pb.voucher_id = bv.id
+    left join accounts a on a.id = coalesce(si.customer_id, pb.supplier_id)
+    where al.company_id = ${company.id} and rv.date between ${from}::date and ${to}::date
+    order by rv.date desc, rv.number desc, bv.date`);
+  const list = [...rows].map((r) => ({ id: r.id, voucher: r.rv_number, date: String(r.rv_date), kind: r.rv_type, bill: r.bill_number, billDate: String(r.bill_date), party: r.party, amount: money(r.amount) }));
+  return { from, to, rows: list, total: money(list.reduce((s, r) => s.plus(r.amount), dec(0))) };
+}

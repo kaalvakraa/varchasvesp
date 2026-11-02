@@ -7,13 +7,15 @@ import { Button, Field, Input, PageHeader, Select } from "@/components/ui";
 import { fyStart, rupees, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
 
-const VIEWS = ["cash", "bank", "group", "expense", "flow"] as const;
+const VIEWS = ["cash", "bank", "group", "expense", "flow", "rcm", "adjust"] as const;
 type View = (typeof VIEWS)[number];
 type Props = { searchParams: Promise<{ view?: string; from?: string; to?: string; group?: string }> };
 
 interface Book { opening: string; receipts: string; payments: string; closing: string; accounts: { id: string; name: string; opening: string; receipts: string; payments: string; closing: string }[]; days: { date: string; receipts: string; payments: string; closing: string }[] }
 interface GroupMonth { group: string; opening: string; accounts: number; months: { month: string; debit: string; credit: string; closing: string }[] }
 interface Expense { rows: { accountId: string; name: string; group: string; amount: string; vouchers: number }[]; total: string }
+interface Rcm { rows: { id: string; number: string; date: string; supplier: string; gstin: string | null; invoiceNo: string; taxable: string; cgst: string; sgst: string; igst: string; cess: string }[]; totals: { taxable: string; cgst: string; sgst: string; igst: string; cess: string } }
+interface Adjust { rows: { id: string; voucher: string; date: string; bill: string; billDate: string; party: string; amount: string }[]; total: string }
 interface Flow { rows: { group: string; moneyIn: string; moneyOut: string; net: string }[]; moneyIn: string; moneyOut: string; net: string }
 
 export async function generateMetadata({ searchParams }: Props) {
@@ -42,6 +44,8 @@ export default async function BooksPage({ searchParams }: Props) {
   const book = view === "cash" || view === "bank" ? await serverApi<Book>(`/reports/cash-book?kind=${view}&${q}`) : null;
   const gm = view === "group" && groupId ? await serverApi<GroupMonth>(`/reports/group-month?groupId=${groupId}&${q}`) : null;
   const ex = view === "expense" ? await serverApi<Expense>(`/reports/cash-bank-expense?${q}`) : null;
+  const rcm = view === "rcm" ? await serverApi<Rcm>(`/reports/rcm-register?${q}`) : null;
+  const adj = view === "adjust" ? await serverApi<Adjust>(`/reports/bill-adjustments?${q}`) : null;
   const flow = view === "flow" ? await serverApi<Flow>(`/reports/cash-flow?${q}`) : null;
 
   return (
@@ -109,6 +113,30 @@ export default async function BooksPage({ searchParams }: Props) {
               <tbody>
                 {ex.rows.map((r) => <tr key={r.accountId} className="border-b border-rule"><td className="px-3 py-1.5 font-medium">{r.name}</td><td className="px-3 py-1.5 text-muted">{r.group}</td><td className={num}>{r.vouchers}</td><td className={num}>{rupees(r.amount)}</td></tr>)}
                 <tr className="bg-surface-2 font-semibold"><td className="px-3 py-1.5" colSpan={3}>{t("total")}</td><td className={num}>{rupees(ex.total)}</td></tr>
+              </tbody>
+            </table>
+          ) : <p className="px-3 py-6 text-center text-muted">{t("empty")}</p>
+        ) : null}
+
+        {rcm ? (
+          rcm.rows.length ? (
+            <table className="w-full text-[0.9286rem]">
+              <thead><tr className="border-b border-border bg-surface-2 text-left"><th className={th}>{tc("date")}</th><th className={th}>{t("supplier")}</th><th className={th}>{t("invoice")}</th><th className={clsx(th, "text-right")}>{t("taxable")}</th><th className={clsx(th, "text-right")}>{t("cgst")}</th><th className={clsx(th, "text-right")}>{t("sgst")}</th><th className={clsx(th, "text-right")}>{t("igst")}</th><th className={clsx(th, "text-right")}>{t("cess")}</th></tr></thead>
+              <tbody>
+                {rcm.rows.map((r) => <tr key={r.id} className="border-b border-rule"><td className="px-3 py-1.5">{day(r.date)}</td><td className="px-3 py-1.5"><span className="font-medium">{r.supplier}</span>{r.gstin ? <span className="ml-2 font-mono text-xs text-muted">{r.gstin}</span> : null}</td><td className="px-3 py-1.5 font-mono text-xs">{r.invoiceNo}</td><td className={num}>{rupees(r.taxable)}</td><td className={num}>{rupees(r.cgst)}</td><td className={num}>{rupees(r.sgst)}</td><td className={num}>{rupees(r.igst)}</td><td className={num}>{rupees(r.cess)}</td></tr>)}
+                <tr className="bg-surface-2 font-semibold"><td className="px-3 py-1.5" colSpan={3}>{t("total")}</td><td className={num}>{rupees(rcm.totals.taxable)}</td><td className={num}>{rupees(rcm.totals.cgst)}</td><td className={num}>{rupees(rcm.totals.sgst)}</td><td className={num}>{rupees(rcm.totals.igst)}</td><td className={num}>{rupees(rcm.totals.cess)}</td></tr>
+              </tbody>
+            </table>
+          ) : <p className="px-3 py-6 text-center text-muted">{t("empty")}</p>
+        ) : null}
+
+        {adj ? (
+          adj.rows.length ? (
+            <table className="w-full text-[0.9286rem]">
+              <thead><tr className="border-b border-border bg-surface-2 text-left"><th className={th}>{tc("date")}</th><th className={th}>{t("voucher")}</th><th className={th}>{t("party")}</th><th className={th}>{t("bill")}</th><th className={clsx(th, "text-right")}>{t("amount")}</th></tr></thead>
+              <tbody>
+                {adj.rows.map((r) => <tr key={r.id} className="border-b border-rule"><td className="px-3 py-1.5">{day(r.date)}</td><td className="px-3 py-1.5 font-mono text-xs">{r.voucher}</td><td className="px-3 py-1.5 font-medium">{r.party}</td><td className="px-3 py-1.5"><span className="font-mono text-xs">{r.bill}</span> <span className="text-muted">({day(r.billDate)})</span></td><td className={num}>{rupees(r.amount)}</td></tr>)}
+                <tr className="bg-surface-2 font-semibold"><td className="px-3 py-1.5" colSpan={4}>{t("total")}</td><td className={num}>{rupees(adj.total)}</td></tr>
               </tbody>
             </table>
           ) : <p className="px-3 py-6 text-center text-muted">{t("empty")}</p>

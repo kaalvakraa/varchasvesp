@@ -117,7 +117,7 @@ export const MENU: MenuHeading[] = [
       { key: "accountReportsGroup", items: [
         i(m("ledgerReport"), BookOpen, "/accounts/chart", "accounts.view"), i(m("cashBookReport"), Wallet, "/reports/books?view=cash", "reports.view"), i(m("bankReport"), Landmark, "/reports/books?view=bank", "reports.view"),
         i(m("bankReconciliation"), RefreshCcw, "/banking", "banking.view"), i(m("groupMonthSummary"), CalendarDays, "/reports/books?view=group", "reports.view"), i(m("cashBankExpense"), Coins, "/reports/books?view=expense", "reports.view"),
-        i(m("cashFlowReportGroup"), TrendingUp, "/reports/books?view=flow", "reports.view"), i(m("billToBillAdjustment"), ListChecks), i(m("msmeReport"), FileText),
+        i(m("cashFlowReportGroup"), TrendingUp, "/reports/books?view=flow", "reports.view"), i(m("billToBillAdjustment"), ListChecks, "/reports/books?view=adjust", "reports.view"), i(m("msmeReport"), FileText),
         i("nav.trialBalance", Scale, "/reports/trial-balance", "reports.view"),
       ] },
       { key: "finalReportGroup", items: [
@@ -126,7 +126,7 @@ export const MENU: MenuHeading[] = [
         i(m("interestReport"), Percent, "/reports/interest", "reports.view"), i(m("depreciationAssetReport"), TrendingDown, "/assets/depreciation", "assets.view"),
         i(m("journalVoucherReport"), NotebookPen, "/accounts/vouchers", "accounts.view"), i(m("gstReport"), Landmark, "/gst/returns", "gst.view"),
         i(m("tdsReport"), FileText), i(m("tdsForm26q"), FileText), i(m("finalReport"), TrendingUp, "/reports/profit-loss", "reports.view"),
-        i("nav.balanceSheet", BarChart3, "/reports/balance-sheet", "reports.view"), i(m("rcmRegister"), FileCheck2), i(m("tcsReport"), FileText),
+        i("nav.balanceSheet", BarChart3, "/reports/balance-sheet", "reports.view"), i(m("rcmRegister"), FileCheck2, "/reports/books?view=rcm", "reports.view"), i(m("tcsReport"), FileText),
         i("nav.itDepreciation", Percent, "/assets/income-tax", "assets.view"),
       ] },
     ],

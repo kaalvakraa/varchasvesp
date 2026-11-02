@@ -3,7 +3,7 @@ import { z } from "zod";
 import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { cashBankExpense, cashBook, cashFlow, groupMonthSummary } from "../services/accountbooks.js";
+import { billAdjustments, cashBankExpense, cashBook, cashFlow, groupMonthSummary, rcmRegister } from "../services/accountbooks.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 /** The financial year (April to March) the date falls in, starting day. */
@@ -34,5 +34,13 @@ export async function accountBookRoutes(app: FastifyInstance, { db }: { db: Db }
   app.get("/reports/cash-flow", { preHandler: can("reports.view") }, async (req) => {
     const { from, to } = Range.parse(req.query);
     return run(req, (tx) => cashFlow(tx, from, to));
+  });
+  app.get("/reports/rcm-register", { preHandler: can("reports.view") }, async (req) => {
+    const { from, to } = Range.parse(req.query);
+    return run(req, (tx) => rcmRegister(tx, from, to));
+  });
+  app.get("/reports/bill-adjustments", { preHandler: can("reports.view") }, async (req) => {
+    const { from, to } = Range.parse(req.query);
+    return run(req, (tx) => billAdjustments(tx, from, to));
   });
 }

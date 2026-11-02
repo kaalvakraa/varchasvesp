@@ -63,3 +63,26 @@ describe("bill-wise receipt", () => {
     expect(r.body.bills ?? []).toEqual([]);
   });
 });
+
+describe("reports from bill-wise settlement and reverse charge", () => {
+  it("lists which bills each receipt settled", async () => {
+    const r = await get("/reports/bill-adjustments?from=2026-09-01&to=2026-09-30");
+    expect(r.rows.map((x: { amount: string; party: string }) => [x.party, x.amount])).toEqual([["Bill Wise Shop", "1000.00"], ["Bill Wise Shop", "2100.00"]]);
+    expect(r.total).toBe("3100.00");
+  });
+
+  it("lists purchases made under reverse charge, and only those", async () => {
+    const groups: { id: string; key: string }[] = await get("/accounts/groups");
+    const supplier = (await post("/accounts", { name: "Cartage Supplier", groupId: groups.find((g) => g.key === "sundry_creditors")!.id, stateCode: "27" })).body.id;
+    const bill = (reverseCharge: boolean, no: string) => post("/purchase-bills", {
+      supplierId: supplier, date: "2026-09-12", supplierInvoiceNo: no, supplierInvoiceDate: "2026-09-10", reverseCharge,
+      lines: [{ itemId: id.rice, qty: "10", rate: "500" }],
+    });
+    expect((await bill(true, "CS/1")).status).toBe(201);
+    expect((await bill(false, "CS/2")).status).toBe(201);
+    const r = await get("/reports/rcm-register?from=2026-09-01&to=2026-09-30");
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0]).toMatchObject({ supplier: "Cartage Supplier", invoiceNo: "CS/1", taxable: "5000.00" });
+    expect(Number(r.totals.cgst) + Number(r.totals.sgst) + Number(r.totals.igst)).toBeGreaterThan(0);
+  });
+});

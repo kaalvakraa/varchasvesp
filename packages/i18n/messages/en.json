@@ -1939,7 +1939,20 @@
     "net": "Net",
     "total": "Total",
     "empty": "Nothing in this period.",
-    "noAccounts": "No accounts in this group yet."
+    "noAccounts": "No accounts in this group yet.",
+    "rcm": "RCM register",
+    "adjust": "Bill to bill adjustment",
+    "voucher": "Voucher",
+    "bill": "Bill settled",
+    "party": "Party",
+    "amount": "Amount",
+    "supplier": "Supplier",
+    "invoice": "Supplier invoice",
+    "taxable": "Taxable",
+    "cgst": "CGST",
+    "sgst": "SGST / UTGST",
+    "igst": "IGST",
+    "cess": "Cess"
   },
   "hub": {
     "reportsTitle": "Reports",
