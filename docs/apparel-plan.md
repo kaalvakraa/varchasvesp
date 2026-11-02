@@ -202,7 +202,10 @@ item links to the exact record).
       stock counts with duplicate-read filtering.
 
 ## Phase S: prove the foundation (v3 stage 0; before more features)
-- [ ] S1 Canonical IDs and states: written lifecycle states for item and variant, order, payment, return,
+- [~] S1 Canonical IDs and states. Done 3 Nov 2026: the written lifecycles of nine kinds of document (domain lifecycle.ts) and a test
+      that drives real flows (sales order, delivery order and challan, stock transfer, stock count, loan request, stipend) and checks
+      every state is declared and every move allowed. Left: item and variant, payment, return, production order and posting
+      states, change request and employee loan flows in the test. Original scope: Canonical IDs and states: written lifecycle states for item and variant, order, payment, return,
       stock movement, production order and posting; a test per state change and reversal.
 - [~] S2 Integrity checks. Done 2 Nov 2026: Integrity page (/reports/integrity) with ten checks: vouchers
       balance, trial balance, invoices and bills against the ledger, posted documents have vouchers, cancelled
