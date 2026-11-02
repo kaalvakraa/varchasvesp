@@ -11,6 +11,7 @@ import { ApiError, api } from "@/lib/client-api";
 import { rupees } from "@/lib/format";
 import { fileUrl } from "@/lib/images";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { HsnOptions } from "../masters/HsnOptions";
 import { LookupOptions } from "../masters/LookupOptions";
 import { StyleAttributes, readAttributes } from "./StyleAttributes";
 import { StylePhotos, type StyleImage } from "./StylePhotos";
@@ -175,7 +176,7 @@ function StyleForm({ scales, colors, uoms, onDone }: { scales: Scale[]; colors: 
           <Field label={t("styles.season")} htmlFor="st-season"><Input id="st-season" name="season" maxLength={40} placeholder={t("styles.seasonExample")} list="lk-season" /><LookupOptions id="lk-season" kind="season" /></Field>
           <Field label={t("styles.collection")} htmlFor="st-coll"><Input id="st-coll" name="collection" maxLength={60} /></Field>
           <StyleAttributes prefix="st-attr" />
-          <Field label={t("items.hsn")} htmlFor="st-hsn"><Input id="st-hsn" name="hsn" inputMode="numeric" maxLength={8} className="font-mono" /></Field>
+          <Field label={t("items.hsn")} htmlFor="st-hsn"><Input id="st-hsn" name="hsn" inputMode="numeric" maxLength={8} className="font-mono" list="st-hsn-list" /><HsnOptions id="st-hsn-list" /></Field>
           <Field label={t("items.gstSlab")} htmlFor="st-slab" hint={slab ? t(`items.slab.${slab}`) : undefined}>
             <Select id="st-slab" value={slab} onChange={(e) => setSlab(e.target.value)}>
               <option value="apparel">{t("items.slabApparel")}</option>

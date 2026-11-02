@@ -407,6 +407,13 @@
       "when": 1793616095270,
       "tag": "0057_employee_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1793616980710,
+      "tag": "0058_hsn_codes",
+      "breakpoints": true
     }
   ]
 }

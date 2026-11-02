@@ -5835,5 +5835,26 @@
   "lrEmpty": "No consignments yet. Add the first one above.",
   "lrErrorsLrTaken": "This transporter already has an entry with that LR number.",
   "lrErrorsUnknownInvoice": "That invoice was not found.",
-  "lrErrorsDeliveredBeforeSent": "The delivery date is before the date it was sent."
+  "lrErrorsDeliveredBeforeSent": "The delivery date is before the date it was sent.",
+  "hsnTitle": "HSN and SAC codes",
+  "hsnSubtitle": "The codes your business uses, with plain descriptions. Item and style forms suggest from this list. A rate here is only a convenience: apparel and footwear are taxed by price slab.",
+  "hsnCode": "Code",
+  "hsnDescription": "Description",
+  "hsnKind": "Type",
+  "hsnGoods": "Goods (HSN)",
+  "hsnService": "Service (SAC)",
+  "hsnRate": "Rate",
+  "hsnAddStandard": "Add standard apparel codes",
+  "hsnStandardAdded": "{n, plural, one {Added {n} code. Codes you already had were left alone.} other {Added {n} codes. Codes you already had were left alone.}}",
+  "@hsnStandardAdded": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "hsnShowArchived": "Show archived",
+  "hsnEmpty": "No codes yet. Add one above, or add the standard apparel codes.",
+  "hsnErrorsHsnTaken": "This code is already in the list.",
+  "hsnErrorsInvalidHsn": "An HSN code has 4, 6 or 8 digits (a SAC code 6)."
 }

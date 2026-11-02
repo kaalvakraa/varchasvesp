@@ -1,5 +1,6 @@
 "use client";
 
+import { HsnOptions } from "../masters/HsnOptions";
 import { Pencil, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -121,7 +122,7 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
             <option value="service">{t("items.service")}</option>
           </Select>
         </Field>
-        <Field label={t("items.hsn")} htmlFor="it-hsn"><Input id="it-hsn" name="hsn" defaultValue={item?.hsn ?? ""} inputMode="numeric" maxLength={8} className="font-mono" /></Field>
+        <Field label={t("items.hsn")} htmlFor="it-hsn"><Input id="it-hsn" name="hsn" defaultValue={item?.hsn ?? ""} inputMode="numeric" maxLength={8} className="font-mono" list="it-hsn-list" /><HsnOptions id="it-hsn-list" /></Field>
         {kind === "goods" ? (
           <Field label={t("items.gstSlab")} htmlFor="it-slab" hint={slab ? t(`items.slab.${slab}`) : undefined}>
             <Select id="it-slab" value={slab} onChange={(e) => setSlab(e.target.value)}>

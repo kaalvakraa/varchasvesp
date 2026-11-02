@@ -374,8 +374,9 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
 - [~] R26 Menu masters (Soon tiles under Masters, 29 Oct 2026). Done 30 Oct 2026: 26 simple lists on one
       screen (/masters/lists/<kind>, kinds in domain LOOKUP_KINDS), brand, category and season suggested on
       the style form. Min and max stock per warehouse as an editable grid with a below-minimum flag and
-      quantity to order (/inventory/stock-limits, 2 Nov 2026). Left: fixed barcode, ledger parameters, TDS,
-      TCS and HSN masters.
+      quantity to order (/inventory/stock-limits, 2 Nov 2026). HSN and SAC code master (/masters/hsn, 63 standard apparel, fabric,
+      footwear and service codes to add, suggested on the item and style forms). Left: fixed barcode, ledger
+      parameters, TDS and TCS masters.
       Original scope: account category, region, country,
       customer sub-category, remarks; department, manufacture company, brand, product, item group, fabric,
       sleeves, neck, fit, season, style attribute, gender, type, sub-categories 9 and 10, material,

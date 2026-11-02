@@ -4532,5 +4532,23 @@
       "unknown_invoice": "That invoice was not found.",
       "delivered_before_sent": "The delivery date is before the date it was sent."
     }
+  },
+  "hsn": {
+    "title": "HSN and SAC codes",
+    "subtitle": "The codes your business uses, with plain descriptions. Item and style forms suggest from this list. A rate here is only a convenience: apparel and footwear are taxed by price slab.",
+    "code": "Code",
+    "description": "Description",
+    "kind": "Type",
+    "goods": "Goods (HSN)",
+    "service": "Service (SAC)",
+    "rate": "Rate",
+    "addStandard": "Add standard apparel codes",
+    "standardAdded": "{n, plural, one {Added {n} code. Codes you already had were left alone.} other {Added {n} codes. Codes you already had were left alone.}}",
+    "showArchived": "Show archived",
+    "empty": "No codes yet. Add one above, or add the standard apparel codes.",
+    "errors": {
+      "hsn_taken": "This code is already in the list.",
+      "invalid_hsn": "An HSN code has 4, 6 or 8 digits (a SAC code 6)."
+    }
   }
 }

@@ -1168,6 +1168,20 @@ export const employeeLoans = pgTable("employee_loans", {
   createdAt: createdAt(),
 });
 
+/** HSN and SAC codes the business uses, with a plain description and, if it wants one, a default tax rate. */
+export const hsnCodes = pgTable("hsn_codes", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 8 }).notNull(),
+  description: text("description").notNull(),
+  kind: varchar("kind", { length: 7 }).notNull().default("goods"), // goods | service
+  /** Optional: apparel and footwear are taxed by price slab, so this is only a convenience. */
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("hsn_codes_company_code").on(t.companyId, t.code)]);
+
 /** An identity or compliance document kept for an employee (KYC): what it is, its number, and when it lapses. */
 export const employeeDocuments = pgTable("employee_documents", {
   id: id(),
