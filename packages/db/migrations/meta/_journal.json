@@ -393,6 +393,13 @@
       "when": 1793615068260,
       "tag": "0055_lr_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1793615812579,
+      "tag": "0056_loan_receipts",
+      "breakpoints": true
     }
   ]
 }

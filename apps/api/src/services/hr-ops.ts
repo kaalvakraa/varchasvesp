@@ -130,3 +130,51 @@ export async function importPunches(tx: Tx, actor: Actor, rows: PunchRow[], dryR
   if (!dryRun && imported) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "import", entity: "attendance", entityId: null, after: { rows: imported }, ip: actor.ip });
   return { results, imported };
 }
+
+export interface LoanReceiptInput { date: string; amount: string; accountId: string }
+
+/**
+ * An employee pays back part of a loan or advance by cash or bank, instead of through salary. The ledger takes the
+ * money into the cash or bank account and clears the same amount from salary advances; the loan's recovered figure
+ * goes up and the loan closes when nothing is left.
+ */
+export async function receiveLoan(tx: Tx, actor: Actor, loanId: string, input: LoanReceiptInput) {
+  const [l] = await tx.select().from(tables.employeeLoans).where(eq(tables.employeeLoans.id, loanId)).for("update");
+  if (!l) throw notFound();
+  if (l.status !== "active") throw conflict("loan_not_active");
+  const amount = dec(input.amount);
+  if (!amount.gt(0)) throw badRequest("invalid_amount");
+  const left = dec(l.amount).minus(l.recovered);
+  if (amount.gt(left)) throw badRequest("over_recovery");
+  if (input.date < l.date) throw badRequest("receipt_before_loan");
+  const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, l.employeeId));
+  const acc = await accountIds(tx, e!.companyId);
+  const { voucher } = await postVoucher(tx, actor, {
+    companyId: e!.companyId, type: "receipt", date: input.date, narration: `${l.kind === "loan" ? "Loan" : "Salary advance"} repaid by ${e!.name} (${e!.code})`,
+    lines: [{ accountId: input.accountId, debit: money(amount) }, { accountId: acc.salary_advances!, credit: money(amount) }],
+  });
+  const [row] = await tx.insert(tables.loanReceipts).values({
+    tenantId: actor.tenantId, loanId, date: input.date, amount: money(amount), accountId: input.accountId, voucherId: voucher.id, createdBy: actor.userId,
+  }).returning();
+  const recovered = dec(l.recovered).plus(amount);
+  await tx.update(tables.employeeLoans).set({ recovered: money(recovered), status: recovered.gte(l.amount) ? "closed" : "active" }).where(eq(tables.employeeLoans.id, loanId));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "loan_receipt", entityId: row!.id, after: { employee: e!.code, amount: money(amount) }, ip: actor.ip });
+  return { receipt: row!, voucher, recovered: money(recovered), left: money(left.minus(amount)) };
+}
+
+/** Takes a loan receipt back: the voucher is cancelled and the loan owes the money again. */
+export async function cancelLoanReceipt(tx: Tx, actor: Actor, receiptId: string, reason: string) {
+  const [r] = await tx.select().from(tables.loanReceipts).where(eq(tables.loanReceipts.id, receiptId)).for("update");
+  if (!r) throw notFound();
+  if (r.status === "cancelled") throw conflict("already_cancelled");
+  const [l] = await tx.select().from(tables.employeeLoans).where(eq(tables.employeeLoans.id, r.loanId)).for("update");
+  if (r.voucherId) await cancelVoucher(tx, actor, r.voucherId, reason);
+  const recovered = dec(l!.recovered).minus(r.amount);
+  await tx.update(tables.employeeLoans).set({ recovered: money(recovered), status: l!.status === "closed" ? "active" : l!.status }).where(eq(tables.employeeLoans.id, l!.id));
+  await tx.update(tables.loanReceipts).set({ status: "cancelled" }).where(eq(tables.loanReceipts.id, receiptId));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "loan_receipt", entityId: receiptId, after: { reason }, ip: actor.ip });
+}
+
+export async function listLoanReceipts(tx: Tx, loanId: string) {
+  return tx.select().from(tables.loanReceipts).where(eq(tables.loanReceipts.loanId, loanId)).orderBy(desc(tables.loanReceipts.date), desc(tables.loanReceipts.createdAt));
+}

@@ -13,7 +13,7 @@ import {
   updatePayrollSettings,
 } from "../services/payroll.js";
 import { resolveCompany } from "../services/accounting.js";
-import { cancelLoan, createLoan, importPunches, listLoans, listShifts, saveShift } from "../services/hr-ops.js";
+import { cancelLoan, cancelLoanReceipt, createLoan, importPunches, listLoanReceipts, listLoans, listShifts, receiveLoan, saveShift } from "../services/hr-ops.js";
 import {
   STATUTORY_KINDS, cancelStatutoryPayment, emailPayslips, form16, form24q, form24qCsv, recordStatutoryPayment, salaryRegister, statutoryDues,
 } from "../services/statutory.js";
@@ -197,6 +197,17 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
       kind: z.enum(["advance", "loan"]), date: IsoDate, amount: Money, instalment: Money, startPeriod: Period.optional(), accountId: z.uuid(), remarks: Opt(200),
     }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => createLoan(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  // Money an employee pays back by cash or bank, instead of through salary.
+  app.get("/loans/:id/receipts", { preHandler: can("payroll.view") }, async (req) => run(req, (tx) => listLoanReceipts(tx, IdParam.parse(req.params).id)));
+  app.post("/loans/:id/receipts", { preHandler: can("payroll.create") }, async (req, reply) => {
+    const body = z.object({ date: IsoDate, amount: Money, accountId: z.uuid() }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => receiveLoan(tx, a, IdParam.parse(req.params).id, body)));
+  });
+  app.post("/loan-receipts/:id/cancel", { preHandler: can("payroll.cancel") }, async (req) => {
+    const { reason } = z.object({ reason: z.string().trim().min(3).max(300) }).parse(req.body);
+    await run(req, (tx, a) => cancelLoanReceipt(tx, a, IdParam.parse(req.params).id, reason));
+    return { ok: true };
   });
   app.post("/loans/:id/cancel", { preHandler: can("payroll.cancel") }, async (req) => {
     const { reason } = z.object({ reason: z.string().trim().min(3).max(300) }).parse(req.body);

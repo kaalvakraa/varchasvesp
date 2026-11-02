@@ -1168,6 +1168,20 @@ export const employeeLoans = pgTable("employee_loans", {
   createdAt: createdAt(),
 });
 
+/** An employee paying back part of a loan or advance in cash or by bank, outside payroll recovery. */
+export const loanReceipts = pgTable("loan_receipts", {
+  id: id(),
+  tenantId: tenantId(),
+  loanId: uuid("loan_id").notNull().references(() => employeeLoans.id),
+  date: date("date").notNull(),
+  amount: moneyCol("amount").notNull(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  status: varchar("status", { length: 10 }).notNull().default("posted"), // posted | cancelled
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("loan_receipts_loan").on(t.loanId)]);
+
 /** PF, ESI, PT, LWF and TDS paid to the government (challans), cleared against the month's dues. */
 export const statutoryPayments = pgTable("statutory_payments", {
   id: id(),

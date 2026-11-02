@@ -385,7 +385,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       box.
 - [~] R28 Menu account and payroll reports (Soon tiles; extends R23 and R24). Done 2 Nov 2026: cash book,
       bank book, group by month, cash and bank expense, cash flow, RCM register, bill-to-bill adjustment
-      (/reports/books); designation and department lists (HR). Left: MSME report, TDS report and Form 26Q, TCS report; employee KYC, salary deductions, week off and cancel, loan receipt, stipend and stipend payment, incentive, other deductions, advance and loan
+      (/reports/books); designation and department lists (HR); loan receipt (an employee repays a loan or advance in cash or by bank, reversible). Left: MSME report, TDS report and Form 26Q, TCS report; employee KYC, salary deductions, week off and cancel, stipend and stipend payment, incentive, other deductions, advance and loan
       requests, menu log session report.
 - [ ] R29 Menu utilities (Soon tiles under Utility; extends R21 and R22): barcode search, rate updation,
       SMS and email sending, outstanding adjustment, reset physical stock, merge masters, sales and stock

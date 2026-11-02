@@ -2900,7 +2900,10 @@
       "invalid_phone": "Enter a 10-digit mobile number.",
       "to_before_from": "“To” can't be before “From”.",
       "unknown_leave_type": "Choose a leave type.",
-      "unknown_employee": "Choose an employee."
+      "unknown_employee": "Choose an employee.",
+      "loan_not_active": "This loan is already fully paid back or cancelled.",
+      "over_recovery": "The amount is more than what is still owed on this loan.",
+      "receipt_before_loan": "The repayment date is before the date the loan was given."
     },
     "loans": {
       "title": "Advances and loans",
@@ -2925,7 +2928,11 @@
       },
       "none": "No advances or loans.",
       "create": "Pay out",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "receive": "Receive repayment",
+      "receiveAmount": "Amount received",
+      "receivedInto": "Received into",
+      "receiveSave": "Save repayment"
     },
     "shifts": {
       "title": "Shifts",

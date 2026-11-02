@@ -141,7 +141,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "payrollTransactionGroup", items: [
         i(m("dailyAttendance"), CalendarCheck, "/hr/attendance", "hr.view"), i(m("leaveApplication"), Plane, "/hr/leave", "hr.view"),
-        i(m("advanceSalary"), Wallet, "/hr/employees", "hr.view"), i(m("loanIssue"), HandCoins, "/hr/employees", "hr.view"), i(m("loanReceipt"), ArrowDownToLine),
+        i(m("advanceSalary"), Wallet, "/hr/employees", "hr.view"), i(m("loanIssue"), HandCoins, "/hr/employees", "hr.view"), i(m("loanReceipt"), ArrowDownToLine, "/hr/employees", "payroll.create"),
         i(m("monthlySalary"), IndianRupee, "/hr/payroll", "payroll.view"), i(m("stipend"), Coins), i(m("salaryPayment"), Banknote, "/hr/payroll", "payroll.view"),
         i(m("stipendPayment"), Banknote), i(m("incentive"), Target), i(m("otherDeduction"), IndianRupee), i(m("advanceLoanRequest"), UserPlus),
       ] },
