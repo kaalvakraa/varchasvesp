@@ -163,6 +163,9 @@ try {
   const acc: Record<string, string> = {};
   const account = async (key: string, body: object) => (acc[key] = (await post("/accounts", body)).id);
   await account("hdfc", { name: "HDFC Bank Current A/c", groupId: group("bank_accounts"), openingBalance: "850000" });
+  // The money in the bank came from the owner, so the opening books balance (the Integrity page checks this).
+  const capital = ((await get("/accounts")) as { id: string; key: string | null }[]).find((x) => x.key === "owners_capital");
+  if (capital) await call("PATCH", `/accounts/${capital.id}`, { openingBalance: "-850000" });
   // A broker who brings in the up-country retailers, paid 2% on what they pay.
   await account("broker", { name: "Ramesh Textile Brokers", groupId: group("sundry_creditors"), stateCode: "27", isAgent: true, commissionPct: "2" });
   const wholesaleList = (await post("/price-lists", { name: "Wholesale", discountPct: "10" })).id;

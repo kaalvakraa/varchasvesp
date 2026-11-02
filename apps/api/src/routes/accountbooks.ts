@@ -3,6 +3,7 @@ import { z } from "zod";
 import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
+import { integrityChecks } from "../services/integrity.js";
 import { billAdjustments, cashBankExpense, cashBook, cashFlow, groupMonthSummary, rcmRegister } from "../services/accountbooks.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -42,5 +43,10 @@ export async function accountBookRoutes(app: FastifyInstance, { db }: { db: Db }
   app.get("/reports/bill-adjustments", { preHandler: can("reports.view") }, async (req) => {
     const { from, to } = Range.parse(req.query);
     return run(req, (tx) => billAdjustments(tx, from, to));
+  });
+  // Do the books agree with themselves? Lists every difference with the records behind it.
+  app.get("/reports/integrity", { preHandler: can("reports.view") }, async (req) => {
+    const { asOf } = z.object({ asOf: IsoDate.optional() }).parse(req.query);
+    return run(req, (tx) => integrityChecks(tx, asOf));
   });
 }

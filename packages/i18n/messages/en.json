@@ -241,7 +241,8 @@
       "money": "Money and people",
       "insight": "Reports",
       "admin": "Set-up"
-    }
+    },
+    "integrity": "Integrity check"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -4346,5 +4347,56 @@
     "dueOn": "due {date}",
     "none": "No overdue bills to charge interest on.",
     "gstNote": "Interest charged for late payment is part of the value of the supply (CGST Act s. 15(2)(d)); bill it with GST at the rate of the goods."
+  },
+  "integrity": {
+    "title": "Integrity check",
+    "subtitle": "Do your books agree with themselves? Each check compares two things that must match and lists any difference with the records behind it.",
+    "allGood": "All checks pass. Your books agree with themselves.",
+    "problems": "{n, plural, one {{n} check needs attention} other {{n} checks need attention}}",
+    "pass": "Passes",
+    "fail": "Difference",
+    "warn": "Look at this",
+    "records": "Records",
+    "firstTwenty": "Showing the first 20.",
+    "vouchersBalance": {
+      "title": "Every voucher balances",
+      "help": "Debits equal credits in each voucher. A voucher that does not is listed."
+    },
+    "trialBalance": {
+      "title": "Trial balance balances",
+      "help": "Opening balances plus every posted entry add up to zero. A difference usually means an opening balance was entered without its other side, such as the owner's capital."
+    },
+    "invoicesMatchLedger": {
+      "title": "Sales invoices match the ledger",
+      "help": "Each posted invoice put its total into the customer's account."
+    },
+    "billsMatchLedger": {
+      "title": "Purchase bills match the ledger",
+      "help": "Each posted bill, except those under reverse charge, put its total into the supplier's account."
+    },
+    "documentsPosted": {
+      "title": "Posted documents have their ledger entries",
+      "help": "A posted invoice or bill with no voucher behind it is listed."
+    },
+    "cancelledReversed": {
+      "title": "Cancelled vouchers net to zero",
+      "help": "Cancelling a voucher must reverse every account it touched."
+    },
+    "receivablesMatch": {
+      "title": "Money owed by customers matches the ledger",
+      "help": "The outstanding list adds up to the customers' ledger balances."
+    },
+    "payablesMatch": {
+      "title": "Money owed to suppliers matches the ledger",
+      "help": "The outstanding list adds up to the suppliers' ledger balances."
+    },
+    "giftVoucherLiability": {
+      "title": "Gift voucher liability matches unspent vouchers",
+      "help": "The ledger account for gift vouchers equals the balance left on vouchers still active."
+    },
+    "negativeStock": {
+      "title": "No stock below zero",
+      "help": "Items sold or issued beyond what the books show in stock. It can be a real timing gap; record the missing receipt to fix it."
+    }
   }
 }

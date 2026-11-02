@@ -107,7 +107,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "customReports", items: [
         i("nav.reportsHub", LayoutGrid, "/reports", "reports.view"), i("nav.reportBuilder", Table2, "/reports/builder"), i("nav.savedReports", CalendarClock, "/reports/saved", "reports.view"),
-        i("nav.checks", ShieldAlert, "/reports/checks", "reports.view"),
+        i("nav.checks", ShieldAlert, "/reports/checks", "reports.view"), i("nav.integrity", ScanSearch, "/reports/integrity", "reports.view"),
       ] },
     ],
   },

@@ -204,9 +204,12 @@ item links to the exact record).
 ## Phase S: prove the foundation (v3 stage 0; before more features)
 - [ ] S1 Canonical IDs and states: written lifecycle states for item and variant, order, payment, return,
       stock movement, production order and posting; a test per state change and reversal.
-- [ ] S2 Integrity checks: sub-ledgers against the general ledger (stock value, receivables, payables,
-      payroll payable, GST payable, gift-voucher liability, consignment stores); invariant tests that no
-      flow double-posts; an Integrity page listing any difference with the records behind it.
+- [~] S2 Integrity checks. Done 2 Nov 2026: Integrity page (/reports/integrity) with ten checks: vouchers
+      balance, trial balance, invoices and bills against the ledger, posted documents have vouchers, cancelled
+      vouchers net to zero, receivables, payables, gift-voucher liability, negative stock; each lists the records
+      behind a difference. The demo seed now books the owner's capital so openings balance. Left: stock value,
+      payroll payable, GST payable and consignment stores against the ledger; invariant tests that no flow
+      double-posts.
 - [ ] S3 Tenant safety: cross-tenant tests across API routes, background jobs, files, reports, exports
       and scheduled emails; branch and warehouse scope on permissions.
 - [~] S4 Backups the business owns. Done 2 Nov 2026: per-business export (/settings/backup, GET

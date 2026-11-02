@@ -268,6 +268,7 @@
   "navBandMoney": "Money and people",
   "navBandInsight": "Reports",
   "navBandAdmin": "Set-up",
+  "navIntegrity": "Integrity check",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -5625,5 +5626,41 @@
     }
   },
   "interestNone": "No overdue bills to charge interest on.",
-  "interestGstNote": "Interest charged for late payment is part of the value of the supply (CGST Act s. 15(2)(d)); bill it with GST at the rate of the goods."
+  "interestGstNote": "Interest charged for late payment is part of the value of the supply (CGST Act s. 15(2)(d)); bill it with GST at the rate of the goods.",
+  "integrityTitle": "Integrity check",
+  "integritySubtitle": "Do your books agree with themselves? Each check compares two things that must match and lists any difference with the records behind it.",
+  "integrityAllGood": "All checks pass. Your books agree with themselves.",
+  "integrityProblems": "{n, plural, one {{n} check needs attention} other {{n} checks need attention}}",
+  "@integrityProblems": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "integrityPass": "Passes",
+  "integrityFail": "Difference",
+  "integrityWarn": "Look at this",
+  "integrityRecords": "Records",
+  "integrityFirstTwenty": "Showing the first 20.",
+  "integrityVouchersBalanceTitle": "Every voucher balances",
+  "integrityVouchersBalanceHelp": "Debits equal credits in each voucher. A voucher that does not is listed.",
+  "integrityTrialBalanceTitle": "Trial balance balances",
+  "integrityTrialBalanceHelp": "Opening balances plus every posted entry add up to zero. A difference usually means an opening balance was entered without its other side, such as the owner's capital.",
+  "integrityInvoicesMatchLedgerTitle": "Sales invoices match the ledger",
+  "integrityInvoicesMatchLedgerHelp": "Each posted invoice put its total into the customer's account.",
+  "integrityBillsMatchLedgerTitle": "Purchase bills match the ledger",
+  "integrityBillsMatchLedgerHelp": "Each posted bill, except those under reverse charge, put its total into the supplier's account.",
+  "integrityDocumentsPostedTitle": "Posted documents have their ledger entries",
+  "integrityDocumentsPostedHelp": "A posted invoice or bill with no voucher behind it is listed.",
+  "integrityCancelledReversedTitle": "Cancelled vouchers net to zero",
+  "integrityCancelledReversedHelp": "Cancelling a voucher must reverse every account it touched.",
+  "integrityReceivablesMatchTitle": "Money owed by customers matches the ledger",
+  "integrityReceivablesMatchHelp": "The outstanding list adds up to the customers' ledger balances.",
+  "integrityPayablesMatchTitle": "Money owed to suppliers matches the ledger",
+  "integrityPayablesMatchHelp": "The outstanding list adds up to the suppliers' ledger balances.",
+  "integrityGiftVoucherLiabilityTitle": "Gift voucher liability matches unspent vouchers",
+  "integrityGiftVoucherLiabilityHelp": "The ledger account for gift vouchers equals the balance left on vouchers still active.",
+  "integrityNegativeStockTitle": "No stock below zero",
+  "integrityNegativeStockHelp": "Items sold or issued beyond what the books show in stock. It can be a real timing gap; record the missing receipt to fix it."
 }
