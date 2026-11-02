@@ -232,7 +232,9 @@ item links to the exact record).
       English only): a switch, changes by people without the approve right are held, someone with the right who did not ask
       approves or rejects, masked numbers, audit shows approver and requester. Left: the same for employee bank details;
       configuration versioning with effective dates and history.
-- [ ] S7 Offline declared per action: each offline-app action marked allowed, read-only or online-only;
+- [~] S7 Offline declared per action. Done 3 Nov 2026: every action is declared allowed, read only or online only in the domain
+      package (offline.ts), served at /sync/offline-rules, and a test keeps it equal to what the sync endpoint accepts. Left: the
+      Flutter app reading it, device enrolment and remote revoke, a sync status and conflict queue screen. Original scope: Offline declared per action: each offline-app action marked allowed, read-only or online-only;
       device enrolment, remote revoke and local data protection; sync status and conflict queue visible.
 
 ## Phase R: retail parity pack (G-Soft items not yet covered, high frequency first)
