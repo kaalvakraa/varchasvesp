@@ -455,6 +455,18 @@ export const items = pgTable("items", {
   index("items_company_barcode").on(t.companyId, t.barcode),
 ]);
 
+/** Minimum and maximum stock an item should hold in one warehouse (a branch's shelf), for the reorder view. */
+export const stockLimits = pgTable("stock_limits", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id, { onDelete: "cascade" }),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "cascade" }),
+  minQty: qtyCol("min_qty").notNull().default("0"),
+  maxQty: qtyCol("max_qty").notNull().default("0"),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("stock_limits_item_warehouse").on(t.itemId, t.warehouseId), index("stock_limits_warehouse").on(t.warehouseId)]);
+
 /** Other units an item is bought or sold in (a dozen = 12 pieces); stock is always kept in the item's own unit. */
 export const itemUnits = pgTable("item_units", {
   id: id(),

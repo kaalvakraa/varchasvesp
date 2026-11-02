@@ -1856,6 +1856,25 @@
       "end_before_start": "The end date is before the start date."
     }
   },
+  "limits": {
+    "title": "Minimum and maximum stock",
+    "subtitle": "Set how little and how much of each item a warehouse should hold. Items under their minimum are flagged so you know what to order.",
+    "warehouse": "Warehouse",
+    "onlyBelow": "Only below minimum ({n})",
+    "saved": "{n, plural, one {Saved {n} row} other {Saved {n} rows}}",
+    "saveN": "Save {n} changed",
+    "item": "Item",
+    "inStock": "In stock",
+    "min": "Minimum",
+    "max": "Maximum",
+    "toOrder": "To order",
+    "below": "Below minimum",
+    "noMatch": "No items match.",
+    "empty": "No items yet. Add items or styles first, then set their limits here.",
+    "errors": {
+      "max_below_min": "The maximum cannot be less than the minimum."
+    }
+  },
   "hub": {
     "reportsTitle": "Reports",
     "reportsSubtitle": "Every report in one place, grouped by the question it answers.",

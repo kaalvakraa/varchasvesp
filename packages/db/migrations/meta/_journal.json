@@ -344,6 +344,13 @@
       "when": 1793316201660,
       "tag": "0048_lookups",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1793609853250,
+      "tag": "0049_stock_limits",
+      "breakpoints": true
     }
   ]
 }

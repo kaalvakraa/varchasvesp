@@ -2460,6 +2460,42 @@
   "listsOtherLists": "Lists",
   "listsErrorsLookupTaken": "This list already has an entry with that name.",
   "listsErrorsEndBeforeStart": "The end date is before the start date.",
+  "limitsTitle": "Minimum and maximum stock",
+  "limitsSubtitle": "Set how little and how much of each item a warehouse should hold. Items under their minimum are flagged so you know what to order.",
+  "limitsWarehouse": "Warehouse",
+  "limitsOnlyBelow": "Only below minimum ({n})",
+  "@limitsOnlyBelow": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "limitsSaved": "{n, plural, one {Saved {n} row} other {Saved {n} rows}}",
+  "@limitsSaved": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "limitsSaveN": "Save {n} changed",
+  "@limitsSaveN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "limitsItem": "Item",
+  "limitsInStock": "In stock",
+  "limitsMin": "Minimum",
+  "limitsMax": "Maximum",
+  "limitsToOrder": "To order",
+  "limitsBelow": "Below minimum",
+  "limitsNoMatch": "No items match.",
+  "limitsEmpty": "No items yet. Add items or styles first, then set their limits here.",
+  "limitsErrorsMaxBelowMin": "The maximum cannot be less than the minimum.",
   "hubReportsTitle": "Reports",
   "hubReportsSubtitle": "Every report in one place, grouped by the question it answers.",
   "hubMastersTitle": "Masters",
