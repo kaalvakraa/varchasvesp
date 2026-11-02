@@ -1876,7 +1876,8 @@
       "exportVouchersPdf": "વાઉચર PDF માં કાઢો",
       "employeeDepartment": "વિભાગ",
       "sensitiveChanges": "સંવેદનશીલ ફેરફારો",
-      "transporterMaster": "ટ્રાન્સપોર્ટર માસ્ટર"
+      "transporterMaster": "ટ્રાન્સપોર્ટર માસ્ટર",
+      "stockTransfer": "સ્ટોક ટ્રાન્સફર"
     }
   },
   "lists": {
@@ -2156,6 +2157,47 @@
     "mrp": "એમઆરપી",
     "stock": "સ્ટોકમાં",
     "none": "કોઈ વસ્તુ મળી નથી."
+  },
+  "transfers": {
+    "title": "સ્ટોક ટ્રાન્સફર",
+    "subtitle": "ગોડાઉન વચ્ચે મોકલેલો સ્ટોક. તે હવે સ્રોતમાંથી નીકળે છે અને સામેની બાજુ ગણી ન લે ત્યાં સુધી રસ્તામાં દેખાય છે.",
+    "new": "નવું ટ્રાન્સફર",
+    "date": "તારીખ",
+    "number": "ક્રમાંક",
+    "from": "થી",
+    "to": "સુધી",
+    "statusLabel": "સ્થિતિ",
+    "sent": "મોકલ્યું",
+    "received": "મળ્યું",
+    "short": "ઓછું",
+    "empty": "હજી કોઈ ટ્રાન્સફર નથી.",
+    "status": {
+      "in_transit": "રસ્તામાં",
+      "received": "મળ્યું",
+      "cancelled": "પાછું બોલાવ્યું"
+    },
+    "chooseWarehouse": "ગોડાઉન પસંદ કરો",
+    "transporter": "ટ્રાન્સપોર્ટર",
+    "vehicle": "ગાડી નંબર",
+    "item": "વસ્તુ",
+    "qty": "જથ્થો",
+    "chooseItem": "વસ્તુ પસંદ કરો",
+    "removeLine": "આ હરોળ કાઢો",
+    "send": "સ્ટોક મોકલો",
+    "receive": "સ્ટોક સ્વીકારો",
+    "callBack": "પાછું બોલાવો",
+    "receivedOnLabel": "મળ્યાની તારીખ",
+    "receivedOn": "{date} ના રોજ મળ્યું",
+    "shortNote": "{n} નંગ ઓછા છે. ઘટ નોંધાય છે અને સ્ટોકમાંથી જાય છે.",
+    "errors": {
+      "transfer_not_in_transit": "આ ટ્રાન્સફર મળી ગયું છે અથવા પાછું બોલાવાયું છે.",
+      "transfer_already_received": "તે મળી ગયું છે, તેથી પાછું બોલાવી શકાતું નથી.",
+      "received_more_than_sent": "મોકલેલા કરતાં વધુ મળ્યું દર્શાવ્યું છે.",
+      "received_before_sent": "મળ્યાની તારીખ મોકલ્યાની તારીખ પહેલાંની છે.",
+      "receipt_line_missing": "દરેક હરોળનો મળેલો જથ્થો લખો.",
+      "item_twice": "એક વસ્તુ યાદીમાં બે વાર છે.",
+      "unknown_warehouse": "બે સામાન્ય ગોડાઉન પસંદ કરો."
+    }
   },
   "books": {
     "title": "ખાતાવહી",

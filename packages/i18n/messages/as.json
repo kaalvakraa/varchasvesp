@@ -1876,7 +1876,8 @@
       "exportVouchersPdf": "ভাউচাৰ PDF লৈ ৰপ্তানি",
       "employeeDepartment": "বিভাগ",
       "sensitiveChanges": "সংবেদনশীল পৰিৱৰ্তন",
-      "transporterMaster": "ট্ৰান্সপৰ্টাৰ মাষ্টাৰ"
+      "transporterMaster": "ট্ৰান্সপৰ্টাৰ মাষ্টাৰ",
+      "stockTransfer": "ষ্টক ট্ৰান্সফাৰ"
     }
   },
   "lists": {
@@ -2156,6 +2157,47 @@
     "mrp": "এমআৰপি",
     "stock": "ষ্টকত",
     "none": "কোনো সামগ্ৰী মিল খোৱা নাই।"
+  },
+  "transfers": {
+    "title": "ষ্টক ট্ৰান্সফাৰ",
+    "subtitle": "গুদামৰ মাজত পঠোৱা ষ্টক। ই এতিয়া উৎসৰ পৰা ওলায় আৰু আনটো পক্ষই গণি নোলোৱালৈকে বাটত দেখা যায়।",
+    "new": "নতুন ট্ৰান্সফাৰ",
+    "date": "তাৰিখ",
+    "number": "ক্ৰমিক নং",
+    "from": "ৰ পৰা",
+    "to": "লৈ",
+    "statusLabel": "অৱস্থা",
+    "sent": "পঠোৱা",
+    "received": "লোৱা",
+    "short": "কম",
+    "empty": "এতিয়াও কোনো ট্ৰান্সফাৰ নাই।",
+    "status": {
+      "in_transit": "বাটত",
+      "received": "লোৱা হ'ল",
+      "cancelled": "উভতাই অনা হ'ল"
+    },
+    "chooseWarehouse": "গুদাম বাছনি কৰক",
+    "transporter": "ট্ৰান্সপৰ্টাৰ",
+    "vehicle": "গাড়ীৰ নম্বৰ",
+    "item": "সামগ্ৰী",
+    "qty": "পৰিমাণ",
+    "chooseItem": "সামগ্ৰী বাছনি কৰক",
+    "removeLine": "এই শাৰী আতৰাওক",
+    "send": "ষ্টক পঠাওক",
+    "receive": "ষ্টক গ্ৰহণ কৰক",
+    "callBack": "উভতাই আনক",
+    "receivedOnLabel": "পোৱাৰ তাৰিখ",
+    "receivedOn": "{date} ত লোৱা",
+    "shortNote": "{n} পিচ কম। ঘাটি নথিভুক্ত হয় আৰু ষ্টকৰ পৰা যায়।",
+    "errors": {
+      "transfer_not_in_transit": "এই ট্ৰান্সফাৰ আগতেই লোৱা বা উভতাই অনা হৈছে।",
+      "transfer_already_received": "ই লোৱা হৈছে, গতিকে উভতাই অনিব নোৱাৰি।",
+      "received_more_than_sent": "পঠোৱাতকৈ বেছি লোৱা দেখুওৱা হৈছে।",
+      "received_before_sent": "পোৱাৰ তাৰিখ পঠোৱাৰ তাৰিখৰ আগত।",
+      "receipt_line_missing": "প্ৰতিটো শাৰীৰ লোৱা পৰিমাণ লিখক।",
+      "item_twice": "এটা সামগ্ৰী তালিকাত দুবাৰ আছে।",
+      "unknown_warehouse": "দুটা সাধাৰণ গুদাম বাছনি কৰক।"
+    }
   },
   "books": {
     "title": "হিচাপৰ বহী",

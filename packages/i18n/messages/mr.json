@@ -1876,7 +1876,8 @@
       "exportVouchersPdf": "व्हाउचर PDF मध्ये काढा",
       "employeeDepartment": "विभाग",
       "sensitiveChanges": "संवेदनशील बदल",
-      "transporterMaster": "ट्रान्सपोर्टर मास्टर"
+      "transporterMaster": "ट्रान्सपोर्टर मास्टर",
+      "stockTransfer": "स्टॉक ट्रान्सफर"
     }
   },
   "lists": {
@@ -2156,6 +2157,47 @@
     "mrp": "एमआरपी",
     "stock": "साठ्यात",
     "none": "कोणतीही वस्तू सापडली नाही."
+  },
+  "transfers": {
+    "title": "स्टॉक ट्रान्सफर",
+    "subtitle": "गोदामांदरम्यान पाठवलेला साठा. तो आता स्रोतातून निघतो आणि पलीकडे मोजून घेईपर्यंत वाटेत दिसतो.",
+    "new": "नवा ट्रान्सफर",
+    "date": "तारीख",
+    "number": "क्रमांक",
+    "from": "कडून",
+    "to": "कडे",
+    "statusLabel": "स्थिती",
+    "sent": "पाठवले",
+    "received": "मिळाले",
+    "short": "कमी",
+    "empty": "अजून ट्रान्सफर नाहीत.",
+    "status": {
+      "in_transit": "वाटेत",
+      "received": "मिळाले",
+      "cancelled": "परत बोलावले"
+    },
+    "chooseWarehouse": "गोदाम निवडा",
+    "transporter": "ट्रान्सपोर्टर",
+    "vehicle": "गाडी क्रमांक",
+    "item": "वस्तू",
+    "qty": "प्रमाण",
+    "chooseItem": "वस्तू निवडा",
+    "removeLine": "ही ओळ काढा",
+    "send": "साठा पाठवा",
+    "receive": "साठा स्वीकारा",
+    "callBack": "परत बोलवा",
+    "receivedOnLabel": "मिळाल्याची तारीख",
+    "receivedOn": "{date} रोजी मिळाले",
+    "shortNote": "{n} नग कमी आहेत. कमतरता नोंदली जाते आणि साठ्यातून जाते.",
+    "errors": {
+      "transfer_not_in_transit": "हा ट्रान्सफर आधीच मिळाला आहे किंवा परत बोलावला आहे.",
+      "transfer_already_received": "हा मिळाला आहे, म्हणून परत बोलावता येत नाही.",
+      "received_more_than_sent": "पाठवलेल्यापेक्षा जास्त मिळाले आहे.",
+      "received_before_sent": "मिळाल्याची तारीख पाठवल्याच्या तारखेआधी आहे.",
+      "receipt_line_missing": "प्रत्येक ओळीसाठी मिळालेले प्रमाण लिहा.",
+      "item_twice": "एक वस्तू यादीत दोनदा आहे.",
+      "unknown_warehouse": "दोन सामान्य गोदामे निवडा."
+    }
   },
   "books": {
     "title": "खाते वही",

@@ -1876,7 +1876,8 @@
       "exportVouchersPdf": "ਵਾਊਚਰ PDF ਵਿੱਚ ਕੱਢੋ",
       "employeeDepartment": "ਵਿਭਾਗ",
       "sensitiveChanges": "ਸੰਵੇਦਨਸ਼ੀਲ ਬਦਲਾਅ",
-      "transporterMaster": "ਟ੍ਰਾਂਸਪੋਰਟਰ ਮਾਸਟਰ"
+      "transporterMaster": "ਟ੍ਰਾਂਸਪੋਰਟਰ ਮਾਸਟਰ",
+      "stockTransfer": "ਸਟਾਕ ਟ੍ਰਾਂਸਫਰ"
     }
   },
   "lists": {
@@ -2156,6 +2157,47 @@
     "mrp": "ਐਮਆਰਪੀ",
     "stock": "ਸਟਾਕ ਵਿੱਚ",
     "none": "ਕੋਈ ਵਸਤੂ ਨਹੀਂ ਮਿਲੀ।"
+  },
+  "transfers": {
+    "title": "ਸਟਾਕ ਟ੍ਰਾਂਸਫਰ",
+    "subtitle": "ਗੋਦਾਮਾਂ ਵਿਚਕਾਰ ਭੇਜਿਆ ਸਟਾਕ। ਇਹ ਹੁਣ ਸਰੋਤ ਤੋਂ ਨਿਕਲਦਾ ਹੈ ਅਤੇ ਦੂਜੇ ਪਾਸੇ ਗਿਣਤੀ ਹੋਣ ਤੱਕ ਰਸਤੇ ਵਿੱਚ ਦਿਖਦਾ ਹੈ।",
+    "new": "ਨਵਾਂ ਟ੍ਰਾਂਸਫਰ",
+    "date": "ਮਿਤੀ",
+    "number": "ਨੰਬਰ",
+    "from": "ਤੋਂ",
+    "to": "ਨੂੰ",
+    "statusLabel": "ਸਥਿਤੀ",
+    "sent": "ਭੇਜਿਆ",
+    "received": "ਮਿਲਿਆ",
+    "short": "ਘੱਟ",
+    "empty": "ਹਾਲੇ ਕੋਈ ਟ੍ਰਾਂਸਫਰ ਨਹੀਂ।",
+    "status": {
+      "in_transit": "ਰਸਤੇ ਵਿੱਚ",
+      "received": "ਮਿਲ ਗਿਆ",
+      "cancelled": "ਵਾਪਸ ਬੁਲਾਇਆ"
+    },
+    "chooseWarehouse": "ਗੋਦਾਮ ਚੁਣੋ",
+    "transporter": "ਟ੍ਰਾਂਸਪੋਰਟਰ",
+    "vehicle": "ਗੱਡੀ ਨੰਬਰ",
+    "item": "ਵਸਤੂ",
+    "qty": "ਮਾਤਰਾ",
+    "chooseItem": "ਵਸਤੂ ਚੁਣੋ",
+    "removeLine": "ਇਹ ਕਤਾਰ ਹਟਾਓ",
+    "send": "ਸਟਾਕ ਭੇਜੋ",
+    "receive": "ਸਟਾਕ ਪ੍ਰਾਪਤ ਕਰੋ",
+    "callBack": "ਵਾਪਸ ਬੁਲਾਓ",
+    "receivedOnLabel": "ਮਿਲਣ ਦੀ ਮਿਤੀ",
+    "receivedOn": "{date} ਨੂੰ ਮਿਲਿਆ",
+    "shortNote": "{n} ਨਗ ਘੱਟ ਹਨ। ਘਾਟ ਦਰਜ ਹੁੰਦੀ ਹੈ ਅਤੇ ਸਟਾਕ ਵਿੱਚੋਂ ਨਿਕਲ ਜਾਂਦੀ ਹੈ।",
+    "errors": {
+      "transfer_not_in_transit": "ਇਹ ਟ੍ਰਾਂਸਫਰ ਪਹਿਲਾਂ ਹੀ ਮਿਲ ਚੁੱਕਾ ਜਾਂ ਵਾਪਸ ਬੁਲਾਇਆ ਜਾ ਚੁੱਕਾ ਹੈ।",
+      "transfer_already_received": "ਇਹ ਮਿਲ ਚੁੱਕਾ ਹੈ, ਇਸ ਲਈ ਵਾਪਸ ਨਹੀਂ ਬੁਲਾਇਆ ਜਾ ਸਕਦਾ।",
+      "received_more_than_sent": "ਭੇਜੇ ਨਾਲੋਂ ਵੱਧ ਮਿਲਿਆ ਦਰਜ ਹੈ।",
+      "received_before_sent": "ਮਿਲਣ ਦੀ ਮਿਤੀ ਭੇਜਣ ਦੀ ਮਿਤੀ ਤੋਂ ਪਹਿਲਾਂ ਹੈ।",
+      "receipt_line_missing": "ਹਰ ਕਤਾਰ ਦੀ ਮਿਲੀ ਮਾਤਰਾ ਲਿਖੋ।",
+      "item_twice": "ਇੱਕ ਵਸਤੂ ਸੂਚੀ ਵਿੱਚ ਦੋ ਵਾਰ ਹੈ।",
+      "unknown_warehouse": "ਦੋ ਆਮ ਗੋਦਾਮ ਚੁਣੋ।"
+    }
   },
   "books": {
     "title": "ਖਾਤਾ ਬਹੀਆਂ",

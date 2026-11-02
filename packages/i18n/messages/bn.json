@@ -1876,7 +1876,8 @@
       "exportVouchersPdf": "ভাউচার PDF-এ রপ্তানি",
       "employeeDepartment": "বিভাগ",
       "sensitiveChanges": "সংবেদনশীল পরিবর্তন",
-      "transporterMaster": "ট্রান্সপোর্টার মাস্টার"
+      "transporterMaster": "ট্রান্সপোর্টার মাস্টার",
+      "stockTransfer": "স্টক ট্রান্সফার"
     }
   },
   "lists": {
@@ -2156,6 +2157,47 @@
     "mrp": "এমআরপি",
     "stock": "স্টকে",
     "none": "কোনো পণ্য মেলেনি।"
+  },
+  "transfers": {
+    "title": "স্টক ট্রান্সফার",
+    "subtitle": "গুদামের মধ্যে পাঠানো স্টক। এটি এখন উৎস থেকে বেরোয় এবং অন্য দিক গুনে না নেওয়া পর্যন্ত পথে দেখায়।",
+    "new": "নতুন ট্রান্সফার",
+    "date": "তারিখ",
+    "number": "ক্রমিক নং",
+    "from": "থেকে",
+    "to": "প্রতি",
+    "statusLabel": "অবস্থা",
+    "sent": "পাঠানো",
+    "received": "প্রাপ্ত",
+    "short": "কম",
+    "empty": "এখনও কোনো ট্রান্সফার নেই।",
+    "status": {
+      "in_transit": "পথে",
+      "received": "প্রাপ্ত",
+      "cancelled": "ফেরত নেওয়া"
+    },
+    "chooseWarehouse": "গুদাম বাছুন",
+    "transporter": "ট্রান্সপোর্টার",
+    "vehicle": "গাড়ির নম্বর",
+    "item": "পণ্য",
+    "qty": "পরিমাণ",
+    "chooseItem": "পণ্য বাছুন",
+    "removeLine": "এই সারি সরান",
+    "send": "স্টক পাঠান",
+    "receive": "স্টক গ্রহণ করুন",
+    "callBack": "ফেরত নিন",
+    "receivedOnLabel": "প্রাপ্তির তারিখ",
+    "receivedOn": "{date} তারিখে প্রাপ্ত",
+    "shortNote": "{n} পিস কম। ঘাটতি নথিভুক্ত হয় এবং স্টক থেকে বাদ যায়।",
+    "errors": {
+      "transfer_not_in_transit": "এই ট্রান্সফার ইতিমধ্যে গ্রহণ বা ফেরত নেওয়া হয়েছে।",
+      "transfer_already_received": "এটি গ্রহণ করা হয়েছে, তাই ফেরত নেওয়া যাবে না।",
+      "received_more_than_sent": "পাঠানোর চেয়ে বেশি গ্রহণ দেখানো হয়েছে।",
+      "received_before_sent": "গ্রহণের তারিখ পাঠানোর তারিখের আগে।",
+      "receipt_line_missing": "প্রতিটি সারির প্রাপ্ত পরিমাণ লিখুন।",
+      "item_twice": "একটি পণ্য তালিকায় দুবার আছে।",
+      "unknown_warehouse": "দুটি সাধারণ গুদাম বাছুন।"
+    }
   },
   "books": {
     "title": "হিসাবের বই",

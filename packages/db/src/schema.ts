@@ -350,6 +350,8 @@ export const warehouses = pgTable("warehouses", {
   jobWorkerId: uuid("job_worker_id"),
   /** Stock on consignment with a customer (sale or return, or our counter in their store): still ours. */
   consigneeId: uuid("consignee_id"),
+  /** The company's one "In transit" warehouse: stock sent between stores and not yet received. */
+  inTransit: boolean("in_transit").notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("warehouses_company_name").on(t.companyId, sql`lower(${t.name})`)]);
 
@@ -1236,6 +1238,38 @@ export const loanRequests = pgTable("loan_requests", {
   loanId: uuid("loan_id").references(() => employeeLoans.id),
   createdAt: createdAt(),
 }, (t) => [index("loan_requests_status").on(t.tenantId, t.status, t.createdAt)]);
+
+/**
+ * Stock sent from one warehouse to another that is not there yet. Dispatch moves it into the In transit warehouse;
+ * receiving moves what arrived into the destination and writes off any shortage, so nothing goes missing silently.
+ */
+export const stockTransfers = pgTable("stock_transfers", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 16 }).notNull(),
+  date: date("date").notNull(),
+  fromWarehouseId: uuid("from_warehouse_id").notNull().references(() => warehouses.id),
+  toWarehouseId: uuid("to_warehouse_id").notNull().references(() => warehouses.id),
+  transporter: varchar("transporter", { length: 80 }),
+  vehicleNo: varchar("vehicle_no", { length: 16 }),
+  status: varchar("status", { length: 12 }).notNull().default("in_transit"), // in_transit | received | cancelled
+  receivedOn: date("received_on"),
+  narration: text("narration"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("stock_transfers_number").on(t.companyId, t.number)]);
+
+export const stockTransferLines = pgTable("stock_transfer_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  transferId: uuid("transfer_id").notNull().references(() => stockTransfers.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  qty: qtyCol("qty").notNull(),
+  receivedQty: qtyCol("received_qty").notNull().default("0"),
+  shortQty: qtyCol("short_qty").notNull().default("0"),
+});
 
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {

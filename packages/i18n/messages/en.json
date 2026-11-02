@@ -1876,7 +1876,8 @@
       "exportVouchersPdf": "Export Vouchers to PDF",
       "employeeDepartment": "Department",
       "sensitiveChanges": "Sensitive changes",
-      "transporterMaster": "Transporter Master"
+      "transporterMaster": "Transporter Master",
+      "stockTransfer": "Stock Transfer"
     }
   },
   "lists": {
@@ -2156,6 +2157,47 @@
     "mrp": "MRP",
     "stock": "In stock",
     "none": "No item matches."
+  },
+  "transfers": {
+    "title": "Stock transfer",
+    "subtitle": "Stock sent between warehouses. It leaves the source now and shows as in transit until the other side counts it in.",
+    "new": "New transfer",
+    "date": "Date",
+    "number": "Number",
+    "from": "From",
+    "to": "To",
+    "statusLabel": "Status",
+    "sent": "Sent",
+    "received": "Received",
+    "short": "Short",
+    "empty": "No transfers yet.",
+    "status": {
+      "in_transit": "In transit",
+      "received": "Received",
+      "cancelled": "Called back"
+    },
+    "chooseWarehouse": "Choose a warehouse",
+    "transporter": "Transporter",
+    "vehicle": "Vehicle number",
+    "item": "Item",
+    "qty": "Quantity",
+    "chooseItem": "Choose an item",
+    "removeLine": "Remove this line",
+    "send": "Send stock",
+    "receive": "Receive stock",
+    "callBack": "Call back",
+    "receivedOnLabel": "Received on",
+    "receivedOn": "Received on {date}",
+    "shortNote": "{n} pieces short. The shortage is recorded and leaves the stock.",
+    "errors": {
+      "transfer_not_in_transit": "This transfer has already been received or called back.",
+      "transfer_already_received": "It has been received, so it cannot be called back.",
+      "received_more_than_sent": "More was received than was sent.",
+      "received_before_sent": "The receiving date is before the sending date.",
+      "receipt_line_missing": "Enter the received quantity for every line.",
+      "item_twice": "An item is on the list twice.",
+      "unknown_warehouse": "Choose two ordinary warehouses."
+    }
   },
   "books": {
     "title": "Account books",

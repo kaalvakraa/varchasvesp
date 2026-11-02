@@ -1876,7 +1876,8 @@
       "exportVouchersPdf": "वाउचर PDF में निकालें",
       "employeeDepartment": "विभाग",
       "sensitiveChanges": "संवेदनशील बदलाव",
-      "transporterMaster": "ट्रांसपोर्टर मास्टर"
+      "transporterMaster": "ट्रांसपोर्टर मास्टर",
+      "stockTransfer": "स्टॉक ट्रांसफर"
     }
   },
   "lists": {
@@ -2156,6 +2157,47 @@
     "mrp": "एमआरपी",
     "stock": "स्टॉक में",
     "none": "कोई वस्तु नहीं मिली।"
+  },
+  "transfers": {
+    "title": "स्टॉक ट्रांसफर",
+    "subtitle": "गोदामों के बीच भेजा गया स्टॉक। यह अभी स्रोत से निकलता है और दूसरी ओर गिनती होने तक रास्ते में दिखता है।",
+    "new": "नया ट्रांसफर",
+    "date": "तारीख",
+    "number": "क्रमांक",
+    "from": "से",
+    "to": "को",
+    "statusLabel": "स्थिति",
+    "sent": "भेजा",
+    "received": "प्राप्त",
+    "short": "कम",
+    "empty": "अभी कोई ट्रांसफर नहीं।",
+    "status": {
+      "in_transit": "रास्ते में",
+      "received": "प्राप्त",
+      "cancelled": "वापस बुलाया"
+    },
+    "chooseWarehouse": "गोदाम चुनें",
+    "transporter": "ट्रांसपोर्टर",
+    "vehicle": "गाड़ी नंबर",
+    "item": "वस्तु",
+    "qty": "मात्रा",
+    "chooseItem": "वस्तु चुनें",
+    "removeLine": "यह पंक्ति हटाएँ",
+    "send": "स्टॉक भेजें",
+    "receive": "स्टॉक प्राप्त करें",
+    "callBack": "वापस बुलाएँ",
+    "receivedOnLabel": "प्राप्ति की तारीख",
+    "receivedOn": "{date} को प्राप्त",
+    "shortNote": "{n} नग कम हैं। कमी दर्ज होती है और स्टॉक से निकल जाती है।",
+    "errors": {
+      "transfer_not_in_transit": "यह ट्रांसफर प्राप्त हो चुका है या वापस बुलाया जा चुका है।",
+      "transfer_already_received": "यह प्राप्त हो चुका है, इसलिए वापस नहीं बुलाया जा सकता।",
+      "received_more_than_sent": "भेजे गए से ज़्यादा प्राप्त दर्ज है।",
+      "received_before_sent": "प्राप्ति की तारीख भेजने की तारीख से पहले है।",
+      "receipt_line_missing": "हर पंक्ति की प्राप्त मात्रा लिखें।",
+      "item_twice": "एक वस्तु सूची में दो बार है।",
+      "unknown_warehouse": "दो सामान्य गोदाम चुनें।"
+    }
   },
   "books": {
     "title": "खाता बही",

@@ -266,7 +266,10 @@ item links to the exact record).
       account and balance sheet; opening trial balance; % of total; group-wise, with-account and main-account views;
       vertical view; ledger with previous year, book, month and date-wise views and pending
       transactions; bill-wise outstanding that opens the invoice's items; TCS report.
-- [ ] R6 Chain stores: branch-wise distribution of new stock (allocation by expected demand, ratio or
+- [~] R6 Chain stores. Done 3 Nov 2026: stock transfer with an in-transit stage (/inventory/transfers): dispatch moves stock into an
+      In transit warehouse, the other side receives the counted quantity, a shortage is recorded and leaves stock,
+      an unreceived transfer can be called back. Left: allocation by demand, packing slips, branch comparison,
+      branch price and offer allocation. Original scope: branch-wise distribution of new stock (allocation by expected demand, ratio or
       fixed), branch transfer and godown challans with in-transit stock and receipt reconciliation,
       packing slips, branch-wise sales and stock reports, head office and branch comparison, branch
       price and offer allocation with start and end time.
