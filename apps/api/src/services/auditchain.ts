@@ -80,10 +80,17 @@ export async function verifyAudit(tx: Tx, tenantId: string): Promise<AuditCheck>
   return { ok: true, checked, sealedNow };
 }
 
-/** Seal every business that has new entries (the scheduler calls this). */
-export async function sealAllTenants(db: Db) {
+/**
+ * Seal businesses that have new entries (the scheduler calls this once a minute). A pass stops after its time budget,
+ * so a backlog is worked through over several passes and never holds the database busy for long.
+ */
+export async function sealAllTenants(db: Db, budgetMs = 3000) {
+  const started = Date.now();
   const tenants = await db.execute<{ tenant_id: string }>(sql`select tenant_id from tenants_with_unsealed_audit()`);
   let sealed = 0;
-  for (const { tenant_id: tenantId } of tenants) sealed += await withTenant(db, tenantId, (tx) => sealAudit(tx, tenantId));
+  for (const { tenant_id: tenantId } of tenants) {
+    if (Date.now() - started > budgetMs) break;
+    sealed += await withTenant(db, tenantId, (tx) => sealAudit(tx, tenantId));
+  }
   return sealed;
 }
