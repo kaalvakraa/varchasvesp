@@ -1,3 +1,13 @@
+chat.errors.cannot_message_self
+chat.errors.empty_message
+chat.message
+chat.noMessages
+chat.nobody
+chat.pick
+chat.send
+chat.subtitle
+chat.title
+chat.unread
 commissionRules.add
 commissionRules.appliesTo
 commissionRules.chooseItem
@@ -58,6 +68,7 @@ loyalty.thisMonth
 loyalty.title
 loyalty.today
 loyalty.wishSoon
+menu.i.chat
 menu.i.commissionRules
 menu.i.loyaltyMembers
 reviews.add

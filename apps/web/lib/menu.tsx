@@ -185,7 +185,7 @@ export const MENU: MenuHeading[] = [
     key: "chat", letter: "Q", tone: "#9333ea",
     groups: [
       { key: "chatGroup", items: [
-        i("nav.assistant", Sparkles, "/assistant"), i("nav.messageLog", MessagesSquare, "/crm/messages", "crm.view"), i("nav.leads", Contact, "/crm/leads", "crm.view"),
+        i("nav.assistant", Sparkles, "/assistant"), i(m("chat"), MessagesSquare, "/chat"), i("nav.messageLog", MessagesSquare, "/crm/messages", "crm.view"), i("nav.leads", Contact, "/crm/leads", "crm.view"),
         i("nav.followUps", PhoneCall, "/crm/activities", "crm.view"),
       ] },
     ],

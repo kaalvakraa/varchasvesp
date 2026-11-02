@@ -1879,7 +1879,8 @@
       "transporterMaster": "Transporter Master",
       "stockTransfer": "Stock Transfer",
       "loyaltyMembers": "Loyalty Members",
-      "commissionRules": "Commission Rules"
+      "commissionRules": "Commission Rules",
+      "chat": "Chat"
     }
   },
   "lists": {
@@ -2297,6 +2298,20 @@
     "outOf": "{n} out of 5",
     "errors": {
       "invalid_rating": "Choose a rating from 1 to 5."
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "subtitle": "Messages with the other people in this business. Only you and the other person can read a conversation.",
+    "pick": "Choose a person to start a conversation.",
+    "nobody": "No one else is in this business yet.",
+    "noMessages": "No messages yet. Say hello.",
+    "message": "Type a message",
+    "send": "Send",
+    "unread": "{n} unread",
+    "errors": {
+      "empty_message": "Type a message first.",
+      "cannot_message_self": "You cannot message yourself."
     }
   },
   "books": {

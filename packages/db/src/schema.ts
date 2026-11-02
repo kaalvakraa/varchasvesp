@@ -1304,6 +1304,17 @@ export const employeeReviews = pgTable("employee_reviews", {
   createdAt: createdAt(),
 }, (t) => [index("employee_reviews_employee").on(t.tenantId, t.employeeId, t.reviewedOn)]);
 
+/** A message between two people in the same business. Only the two of them can read it. */
+export const chatMessages = pgTable("chat_messages", {
+  id: id(),
+  tenantId: tenantId(),
+  fromUserId: uuid("from_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  toUserId: uuid("to_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: createdAt(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+}, (t) => [index("chat_messages_pair").on(t.tenantId, t.fromUserId, t.toUserId, t.createdAt), index("chat_messages_unread").on(t.tenantId, t.toUserId, t.readAt)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),
