@@ -477,6 +477,13 @@
       "when": 1793655280451,
       "tag": "0067_chat_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1793656882932,
+      "tag": "0068_stock_ledger_revoke",
+      "breakpoints": true
     }
   ]
 }

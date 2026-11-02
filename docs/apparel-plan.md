@@ -210,7 +210,10 @@ item links to the exact record).
       behind a difference. The demo seed now books the owner's capital so openings balance. Left: stock value,
       payroll payable, GST payable and consignment stores against the ledger; invariant tests that no flow
       double-posts.
-- [ ] S3 Tenant safety: cross-tenant tests across API routes, background jobs, files, reports, exports
+- [~] S3 Tenant safety. Done 3 Nov 2026: a database test that every table with a tenant_id has row level security and a tenant
+      policy, and that the application role holds no update or delete on the ledgers (found and revoked a stray one on the
+      stock ledger, migration 0068). Left: branch and warehouse scope on permissions, cross-tenant tests for jobs, files,
+      exports and scheduled emails. Original scope: cross-tenant tests across API routes, background jobs, files, reports, exports
       and scheduled emails; branch and warehouse scope on permissions.
 - [~] S4 Backups the business owns. Done 2 Nov 2026: per-business export (/settings/backup, GET
       /export/business.zip): every table as CSV and JSON, uploaded files, README and a manifest of checksums;
