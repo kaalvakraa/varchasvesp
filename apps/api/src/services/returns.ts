@@ -295,8 +295,8 @@ export async function outstanding(tx: Tx, companyId: string | undefined, kind: "
     where a.company_id = ${company.id} and (g.key = ${groupKey} or p.key = ${groupKey})${partyId ? sql` and a.id = ${partyId}` : sql``}`);
   if (!parties.length) return { asOf, kind, rows: [], total: money(0) };
   const ids = sql.join([...parties].map((p) => sql`${p.id}::uuid`), sql`, `);
-  const entries = await tx.execute<{ account_id: string; date: string; amount: string; number: string; due_on: string | null }>(sql`
-    select e.account_id, e.date, (e.debit - e.credit) as amount, v.number,
+  const entries = await tx.execute<{ account_id: string; date: string; amount: string; number: string; due_on: string | null; voucher_id: string }>(sql`
+    select e.account_id, e.date, (e.debit - e.credit) as amount, v.number, v.id as voucher_id,
            coalesce(si.due_on, pb.due_on) as due_on
     from gl_entries e
     join vouchers v on v.id = e.voucher_id and v.status = 'posted'
@@ -304,6 +304,15 @@ export async function outstanding(tx: Tx, companyId: string | undefined, kind: "
     left join purchase_bills pb on pb.voucher_id = v.id
     where e.account_id in (${ids}) and not e.is_reversal and e.date <= ${asOf}::date
     order by e.date, e.id`);
+  // Receipts and payments that name the bills they pay (bill-wise), by the voucher that made them.
+  const allocRows = await tx.select({ voucherId: tables.billAllocations.voucherId, billVoucherId: tables.billAllocations.billVoucherId, amount: tables.billAllocations.amount })
+    .from(tables.billAllocations).where(eq(tables.billAllocations.companyId, company.id));
+  const allocs = new Map<string, { billVoucherId: string; amount: string }[]>();
+  for (const a of allocRows) {
+    const list = allocs.get(a.voucherId);
+    if (list) list.push(a);
+    else allocs.set(a.voucherId, [a]);
+  }
   const byParty = new Map<string, typeof entries[number][]>();
   for (const e of entries) {
     const list = byParty.get(e.account_id);
@@ -314,18 +323,27 @@ export async function outstanding(tx: Tx, companyId: string | undefined, kind: "
   const rows = [];
   for (const p of parties) {
     // Open items: bills (in the party's normal direction) queue up; settlements eat the oldest first.
-    const open: { number: string; date: string; dueOn: string; amount: Dec }[] = [];
+    const open: { number: string; date: string; dueOn: string; amount: Dec; voucherId: string | null }[] = [];
     let unapplied = dec(0);
-    const push = (number: string, date: string, dueOn: string, amt: Dec) => {
+    const push = (number: string, date: string, dueOn: string, amt: Dec, voucherId: string | null = null) => {
       if (amt.gt(0)) {
         if (unapplied.gt(0)) {
           const used = unapplied.lt(amt) ? unapplied : amt;
           unapplied = unapplied.minus(used);
           amt = amt.minus(used);
         }
-        if (amt.gt(0)) open.push({ number, date, dueOn, amount: amt });
+        if (amt.gt(0)) open.push({ number, date, dueOn, amount: amt, voucherId });
       } else {
         let credit = amt.neg();
+        // Bill-wise first: the bills this voucher names take their share, the rest settles oldest first.
+        for (const a of (voucherId ? allocs.get(voucherId) : undefined) ?? []) {
+          const bill = open.find((o) => o.voucherId === a.billVoucherId);
+          if (!bill) continue;
+          const used = [dec(a.amount), bill.amount, credit].reduce((m, x) => (x.lt(m) ? x : m));
+          bill.amount = bill.amount.minus(used);
+          credit = credit.minus(used);
+          if (bill.amount.isZero()) open.splice(open.indexOf(bill), 1);
+        }
         while (credit.gt(0) && open.length) {
           const first = open[0]!;
           const used = first.amount.lt(credit) ? first.amount : credit;
@@ -337,7 +355,7 @@ export async function outstanding(tx: Tx, companyId: string | undefined, kind: "
       }
     };
     push("Opening", company.booksBeginOn, company.booksBeginOn, dec(p.opening).times(sign));
-    for (const e of byParty.get(p.id) ?? []) push(e.number, String(e.date), String(e.due_on ?? e.date), dec(e.amount).times(sign));
+    for (const e of byParty.get(p.id) ?? []) push(e.number, String(e.date), String(e.due_on ?? e.date), dec(e.amount).times(sign), e.voucher_id);
     const balance = open.reduce((s, o) => s.plus(o.amount), dec(0)).minus(unapplied);
     if (balance.isZero()) continue;
     const buckets = { notDue: dec(0), d0_30: dec(0), d31_60: dec(0), d61_90: dec(0), d91_180: dec(0), d180plus: dec(0) };
@@ -349,7 +367,7 @@ export async function outstanding(tx: Tx, companyId: string | undefined, kind: "
     rows.push({
       partyId: p.id, name: p.name, phone: p.phone, balance: money(balance), advance: money(unapplied),
       buckets: Object.fromEntries(Object.entries(buckets).map(([k, v]) => [k, money(v)])),
-      openItems: open.map((o) => ({ number: o.number, date: o.date, dueOn: o.dueOn, amount: money(o.amount), daysOverdue: Math.max(0, day(asOf) - day(o.dueOn)) })),
+      openItems: open.map((o) => ({ voucherId: o.voucherId, number: o.number, date: o.date, dueOn: o.dueOn, amount: money(o.amount), daysOverdue: Math.max(0, day(asOf) - day(o.dueOn)) })),
     });
   }
   rows.sort((a, b) => Number(b.balance) - Number(a.balance));

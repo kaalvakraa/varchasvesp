@@ -2496,6 +2496,60 @@
   "limitsNoMatch": "No items match.",
   "limitsEmpty": "No items yet. Add items or styles first, then set their limits here.",
   "limitsErrorsMaxBelowMin": "The maximum cannot be less than the minimum.",
+  "billReceiptTitleReceivable": "Bill wise receipt",
+  "billReceiptTitlePayable": "Bill wise payment",
+  "billReceiptSubtitleReceivable": "Record money received and choose the bills it pays. Anything left over stays on account and clears the oldest bills.",
+  "billReceiptSubtitlePayable": "Record a payment to a supplier and choose the bills it pays. Anything left over stays on account and clears the oldest bills.",
+  "billReceiptTabReceipt": "Receipt",
+  "billReceiptTabPayment": "Payment",
+  "billReceiptCustomer": "Customer",
+  "billReceiptSupplier": "Supplier",
+  "billReceiptChoose": "Choose a party",
+  "billReceiptAccount": "Cash or bank account",
+  "billReceiptAmountReceived": "Amount received",
+  "billReceiptAmountPaid": "Amount paid",
+  "billReceiptReference": "Reference (cheque, UPI id)",
+  "billReceiptOpenBills": "Open bills",
+  "billReceiptAdvance": "Already on account: {amount}",
+  "@billReceiptAdvance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "billReceiptFillOldest": "Fill oldest first",
+  "billReceiptClear": "Clear",
+  "billReceiptBill": "Bill",
+  "billReceiptDueOn": "Due",
+  "billReceiptPending": "Pending",
+  "billReceiptPayNow": "Pay now",
+  "billReceiptLate": "{n, plural, one {{n} day late} other {{n} days late}}",
+  "@billReceiptLate": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "billReceiptNoBills": "No open bills for this party.",
+  "billReceiptOnBills": "On bills",
+  "billReceiptOnAccount": "On account",
+  "billReceiptSaveReceipt": "Save receipt",
+  "billReceiptSavePayment": "Save payment",
+  "billReceiptSaved": "Saved as {number}",
+  "@billReceiptSaved": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "billReceiptErrorsOverAllocated": "The bills add up to more than the amount.",
+  "billReceiptErrorsBillNotOpen": "One of the bills is no longer open. Reload and try again.",
+  "billReceiptErrorsOverBill": "An amount is more than the bill still owes.",
+  "billReceiptErrorsAmountRequired": "Enter the amount.",
+  "billReceiptErrorsBillTwice": "The same bill is listed twice.",
   "hubReportsTitle": "Reports",
   "hubReportsSubtitle": "Every report in one place, grouped by the question it answers.",
   "hubMastersTitle": "Masters",

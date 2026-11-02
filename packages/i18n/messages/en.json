@@ -1875,6 +1875,43 @@
       "max_below_min": "The maximum cannot be less than the minimum."
     }
   },
+  "billReceipt": {
+    "titleReceivable": "Bill wise receipt",
+    "titlePayable": "Bill wise payment",
+    "subtitleReceivable": "Record money received and choose the bills it pays. Anything left over stays on account and clears the oldest bills.",
+    "subtitlePayable": "Record a payment to a supplier and choose the bills it pays. Anything left over stays on account and clears the oldest bills.",
+    "tabReceipt": "Receipt",
+    "tabPayment": "Payment",
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "choose": "Choose a party",
+    "account": "Cash or bank account",
+    "amountReceived": "Amount received",
+    "amountPaid": "Amount paid",
+    "reference": "Reference (cheque, UPI id)",
+    "openBills": "Open bills",
+    "advance": "Already on account: {amount}",
+    "fillOldest": "Fill oldest first",
+    "clear": "Clear",
+    "bill": "Bill",
+    "dueOn": "Due",
+    "pending": "Pending",
+    "payNow": "Pay now",
+    "late": "{n, plural, one {{n} day late} other {{n} days late}}",
+    "noBills": "No open bills for this party.",
+    "onBills": "On bills",
+    "onAccount": "On account",
+    "saveReceipt": "Save receipt",
+    "savePayment": "Save payment",
+    "saved": "Saved as {number}",
+    "errors": {
+      "over_allocated": "The bills add up to more than the amount.",
+      "bill_not_open": "One of the bills is no longer open. Reload and try again.",
+      "over_bill": "An amount is more than the bill still owes.",
+      "amount_required": "Enter the amount.",
+      "bill_twice": "The same bill is listed twice."
+    }
+  },
   "hub": {
     "reportsTitle": "Reports",
     "reportsSubtitle": "Every report in one place, grouped by the question it answers.",

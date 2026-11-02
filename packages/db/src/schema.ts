@@ -286,6 +286,19 @@ export const voucherLines = pgTable("voucher_lines", {
 }, (t) => [index("voucher_lines_voucher_idx").on(t.voucherId)]);
 
 /**
+ * Bill-wise settlement: a receipt (or payment) voucher says which bills of the party it pays and how much of
+ * each. Whatever part of a voucher is not allocated here still settles the oldest bills first.
+ */
+export const billAllocations = pgTable("bill_allocations", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  voucherId: uuid("voucher_id").notNull().references(() => vouchers.id, { onDelete: "cascade" }),
+  billVoucherId: uuid("bill_voucher_id").notNull().references(() => vouchers.id),
+  amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
+}, (t) => [index("bill_allocations_voucher").on(t.voucherId), index("bill_allocations_bill").on(t.billVoucherId)]);
+
+/**
  * The general ledger. Append-only: posting inserts rows, cancelling inserts reversing rows.
  * Reports read only this table (plus opening balances), never voucher lines.
  */

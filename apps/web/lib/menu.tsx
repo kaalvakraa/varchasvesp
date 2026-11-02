@@ -72,7 +72,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "accounting", items: [
         i(m("cashPayRec"), Banknote, "/accounts/vouchers/new?type=receipt", "accounts.create", "F6"), i(m("bankPayRec"), Landmark, "/accounts/vouchers/new?type=payment", "accounts.create", "F5"),
-        i(m("billWiseReceipt"), ReceiptText), i(m("cardReceipt"), CreditCard, "/banking/settlements", "banking.view"),
+        i(m("billWiseReceipt"), ReceiptText, "/accounts/bill-receipt", "accounts.create"), i(m("cardReceipt"), CreditCard, "/banking/settlements", "banking.view"),
         i(m("journalVoucher"), NotebookPen, "/accounts/vouchers/new?type=journal", "accounts.create", "F7"), i(m("contraVoucher"), Repeat, "/accounts/vouchers/new?type=contra", "accounts.create", "F4"),
         i("nav.vouchers", BookOpen, "/accounts/vouchers", "accounts.view"), i("nav.expenseClaims", ReceiptText, "/expenses", "expenses.view"),
       ] },

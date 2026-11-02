@@ -351,6 +351,13 @@
       "when": 1793609853250,
       "tag": "0049_stock_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1793610419584,
+      "tag": "0050_bill_allocations",
+      "breakpoints": true
     }
   ]
 }

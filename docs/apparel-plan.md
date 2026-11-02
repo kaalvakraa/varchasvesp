@@ -355,7 +355,9 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       sleeves, neck, fit, season, style attribute, gender, type, sub-categories 9 and 10, material,
       process, order type (feed R17 attributes); fixed barcode, min and max stock, season master; ledger
       parameters, TDS and TCS masters, HSN code master, sales return reasons, customer source.
-- [ ] R27 Menu transactions (Soon tiles under Transaction): delivery order, bill-wise receipt, GST
+- [~] R27 Menu transactions (Soon tiles under Transaction). Done 2 Nov 2026: bill-wise receipt and payment
+      (/accounts/bill-receipt; allocations table, outstanding honours named bills before oldest-first).
+      Left: delivery order, GST
       journal voucher, sample issue and receive, LR and transport entry, repacking a box and reopening a
       box.
 - [ ] R28 Menu account and payroll reports (Soon tiles; extends R23 and R24): cash book, group and month
