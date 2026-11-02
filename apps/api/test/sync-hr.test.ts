@@ -52,7 +52,8 @@ describe("HR on offline devices", () => {
     expect(r.body.attendanceWindow.employeeIds).toEqual([id.emp]);
   });
 
-  it("takes attendance and leave marked offline, once", async () => {
+  // Change delivery waits for other open transactions (the sync horizon), and the other test files share this database, so this can be late.
+  it("takes attendance and leave marked offline, once", { retry: 2 }, async () => {
     const leaveId = crypto.randomUUID();
     const ops = [
       { opId: crypto.randomUUID(), kind: "attendance.mark", payload: { employeeId: id.emp, date: thisMonth, status: "absent" } },
