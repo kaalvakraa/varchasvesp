@@ -16,7 +16,7 @@ export type Action = (typeof ACTIONS)[number];
  * Special rights: single powers that sit outside the module and action grid, because a person can be allowed
  * to enter bills yet not to back-date them, or to sell below cost. They are granted per role like any permission.
  */
-export const SPECIAL_RIGHTS = ["changeDate", "futureDate", "sellBelowCost", "seeAgentCommission", "importData"] as const;
+export const SPECIAL_RIGHTS = ["changeDate", "futureDate", "sellBelowCost", "seeAgentCommission", "importData", "approveBankChange"] as const;
 export type SpecialRight = (typeof SPECIAL_RIGHTS)[number];
 export type SpecialPermission = `special.${SpecialRight}`;
 export const SPECIAL_PERMISSIONS: SpecialPermission[] = SPECIAL_RIGHTS.map((r) => `special.${r}` as SpecialPermission);

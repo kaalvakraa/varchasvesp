@@ -1,3 +1,21 @@
+approvals.approve
+approvals.askedBy
+approvals.bankHelp
+approvals.bankSwitch
+approvals.errors.cannot_approve_own_change
+approvals.errors.request_already_decided
+approvals.history
+approvals.none
+approvals.nonePending
+approvals.note
+approvals.ownRequest
+approvals.reject
+approvals.status.approved
+approvals.status.rejected
+approvals.subtitle
+approvals.title
+approvals.to
+approvals.waiting
 audit.anchorHelp
 audit.anchorNone
 audit.reason.anchor
@@ -75,6 +93,7 @@ loyalty.thisMonth
 loyalty.title
 loyalty.today
 loyalty.wishSoon
+menu.i.approvals
 menu.i.chat
 menu.i.commissionRules
 menu.i.loyaltyMembers
@@ -98,3 +117,4 @@ reviews.scale.5
 reviews.strengths
 reviews.strengthsLabel
 reviews.title
+team.special.approveBankChange

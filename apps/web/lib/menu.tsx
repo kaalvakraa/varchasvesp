@@ -4,7 +4,7 @@ import {
   FileSpreadsheet, FileText, Filter, FolderKanban, Gift, Globe, Hammer, HandCoins, Handshake, Hash, Hourglass, IdCard, Images, IndianRupee, Landmark, Layers, LayoutDashboard,
   LayoutGrid, ListChecks, ListTree, Lock, Mail, MapPin, Merge, MessageSquareText, MessagesSquare, Monitor, NotebookPen, Package, PackageCheck, PackageOpen, Palette,
   Percent, PhoneCall, Plane, Printer, Receipt, ReceiptText, RefreshCcw, Repeat, RotateCcw, Ruler, Scale, ScanBarcode, ScanSearch, Scissors, ScrollText, Send, Settings2,
-  Shirt, ShieldAlert, ShoppingCart, Smartphone, Sparkles, Store, Table2, Tag, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog,
+  Shirt, ShieldAlert, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Store, Table2, Tag, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog,
   UserPlus, Users, Wallet, Warehouse, Gauge, Rabbit,
 } from "lucide-react";
 
@@ -171,7 +171,7 @@ export const MENU: MenuHeading[] = [
         i(m("eWayBillUpload"), Upload, "/sales/invoices", "sales.view"), i(m("autoOutstandingReminder"), CalendarClock, "/reports/receivables", "reports.view"),
       ] },
       { key: "userManagement", items: [
-        i(m("users"), Users, "/settings/team", "users.view"), i(m("userGroup"), UserCog, "/settings/team", "users.view"), i(m("currentDateSetting"), CalendarDays), i(m("sensitiveChanges"), ShieldAlert, "/settings/sensitive-changes", "settings.view"),
+        i(m("users"), Users, "/settings/team", "users.view"), i(m("userGroup"), UserCog, "/settings/team", "users.view"), i(m("currentDateSetting"), CalendarDays), i(m("sensitiveChanges"), ShieldAlert, "/settings/sensitive-changes", "settings.view"), i(m("approvals"), ShieldCheck, "/settings/approvals", "settings.view"),
         i(m("dataLockTillDate"), Lock, "/settings/financial-years", "company.view"), i(m("myDevices"), Smartphone),
       ] },
       { key: "softwareUtility", items: [

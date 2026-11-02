@@ -560,7 +560,8 @@
       "futureDate": "દસ્તાવેજોમાં આગળની તારીખ નાખવી",
       "sellBelowCost": "ખરીદ કિંમતથી ઓછા ભાવે વેચવું",
       "seeAgentCommission": "એજન્ટ કમિશન જોવું",
-      "importData": "ડેટા આયાત કરવો"
+      "importData": "ડેટા આયાત કરવો",
+      "approveBankChange": "Approve bank detail changes"
     }
   },
   "invite": {
@@ -1885,7 +1886,8 @@
       "stockTransfer": "સ્ટોક ટ્રાન્સફર",
       "loyaltyMembers": "Loyalty Members",
       "commissionRules": "Commission Rules",
-      "chat": "Chat"
+      "chat": "Chat",
+      "approvals": "Approvals"
     }
   },
   "lists": {
@@ -4970,5 +4972,29 @@
     "never": "ક્યારેય નહીં",
     "empty": "બતાવવા માટે કોઈ સ્ટોક નથી.",
     "firstRows": "પહેલા 500 માલ બતાવ્યા છે."
+  },
+  "approvals": {
+    "title": "Approvals",
+    "subtitle": "Changes that wait for a second person before they take effect.",
+    "bankSwitch": "Ask for approval when a party's bank details change",
+    "bankHelp": "A change made by someone without the approval right is held. A person who has the right, and did not make the change, approves or rejects it. The rest of the edit saves straight away.",
+    "waiting": "Waiting for a decision",
+    "nonePending": "Nothing is waiting.",
+    "history": "Decided",
+    "none": "none",
+    "to": "to",
+    "askedBy": "asked by {name}",
+    "ownRequest": "You asked for this change, so someone else has to decide it.",
+    "note": "Note",
+    "approve": "Approve",
+    "reject": "Reject",
+    "status": {
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "cannot_approve_own_change": "You asked for this change, so someone else has to decide it.",
+      "request_already_decided": "This request has already been decided."
+    }
   }
 }

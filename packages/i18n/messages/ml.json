@@ -560,7 +560,8 @@
       "futureDate": "രേഖകൾക്ക് ഭാവി തീയതി ഇടൽ",
       "sellBelowCost": "വാങ്ങൽ വിലയിൽ താഴെ വിൽക്കൽ",
       "seeAgentCommission": "ഏജന്റ് കമ്മീഷൻ കാണൽ",
-      "importData": "ഡാറ്റ ഇറക്കുമതി"
+      "importData": "ഡാറ്റ ഇറക്കുമതി",
+      "approveBankChange": "Approve bank detail changes"
     }
   },
   "invite": {
@@ -1885,7 +1886,8 @@
       "stockTransfer": "സ്റ്റോക്ക് കൈമാറ്റം",
       "loyaltyMembers": "Loyalty Members",
       "commissionRules": "Commission Rules",
-      "chat": "Chat"
+      "chat": "Chat",
+      "approvals": "Approvals"
     }
   },
   "lists": {
@@ -4970,5 +4972,29 @@
     "never": "ഒരിക്കലുമില്ല",
     "empty": "കാണിക്കാൻ സ്റ്റോക്ക് ഇല്ല.",
     "firstRows": "ആദ്യത്തെ 500 ഇനങ്ങൾ കാണിക്കുന്നു."
+  },
+  "approvals": {
+    "title": "Approvals",
+    "subtitle": "Changes that wait for a second person before they take effect.",
+    "bankSwitch": "Ask for approval when a party's bank details change",
+    "bankHelp": "A change made by someone without the approval right is held. A person who has the right, and did not make the change, approves or rejects it. The rest of the edit saves straight away.",
+    "waiting": "Waiting for a decision",
+    "nonePending": "Nothing is waiting.",
+    "history": "Decided",
+    "none": "none",
+    "to": "to",
+    "askedBy": "asked by {name}",
+    "ownRequest": "You asked for this change, so someone else has to decide it.",
+    "note": "Note",
+    "approve": "Approve",
+    "reject": "Reject",
+    "status": {
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "cannot_approve_own_change": "You asked for this change, so someone else has to decide it.",
+      "request_already_decided": "This request has already been decided."
+    }
   }
 }

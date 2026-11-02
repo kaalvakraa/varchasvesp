@@ -491,6 +491,20 @@
       "when": 1793657048017,
       "tag": "0069_audit_request_id",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1793657855157,
+      "tag": "0070_change_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1793657859337,
+      "tag": "0071_approve_bank_change_right",
+      "breakpoints": true
     }
   ]
 }

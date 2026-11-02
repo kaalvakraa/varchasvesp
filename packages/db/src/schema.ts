@@ -88,6 +88,8 @@ export const companies = pgTable("companies", {
   booksBeginOn: date("books_begin_on").notNull(),
   /** Stock valuation method: moving average (Tally's default) or FIFO. */
   valuationMethod: varchar("valuation_method", { length: 8 }).notNull().default("average"),
+  /** When on, a change to a party's bank details waits for someone with the approve-bank-change right who is not the one who asked. */
+  bankChangeApproval: boolean("bank_change_approval").notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index("companies_tenant_idx").on(t.tenantId)]);
@@ -1316,6 +1318,23 @@ export const chatMessages = pgTable("chat_messages", {
   createdAt: createdAt(),
   readAt: timestamp("read_at", { withTimezone: true }),
 }, (t) => [index("chat_messages_pair").on(t.tenantId, t.fromUserId, t.toUserId, t.createdAt), index("chat_messages_unread").on(t.tenantId, t.toUserId, t.readAt)]);
+
+/** A change waiting for a second person to approve (today: a party's bank details). Applied only on approval. */
+export const changeRequests = pgTable("change_requests", {
+  id: id(),
+  tenantId: tenantId(),
+  kind: varchar("kind", { length: 20 }).notNull(), // account_bank
+  entityId: uuid("entity_id").notNull(),
+  entityName: text("entity_name").notNull(),
+  before: jsonb("before"),
+  after: jsonb("after"),
+  status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | approved | rejected
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  createdAt: createdAt(),
+}, (t) => [index("change_requests_status").on(t.tenantId, t.status, t.createdAt)]);
 
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {

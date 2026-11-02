@@ -49,6 +49,7 @@ import { transferRoutes } from "./routes/transfers.js";
 import { loyaltyRoutes } from "./routes/loyalty.js";
 import { salesmanCommissionRoutes } from "./routes/salesmancomm.js";
 import { chatRoutes } from "./routes/chat.js";
+import { changeRoutes } from "./routes/changes.js";
 import { lrRoutes } from "./routes/lr.js";
 import { hsnRoutes } from "./routes/hsn.js";
 import { noteRoutes } from "./routes/notes.js";
@@ -142,6 +143,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(loyaltyRoutes, { db });
   await app.register(salesmanCommissionRoutes, { db });
   await app.register(chatRoutes, { db });
+  await app.register(changeRoutes, { db });
   await app.register(lrRoutes, { db });
   await app.register(hsnRoutes, { db });
   await app.register(noteRoutes, { db });

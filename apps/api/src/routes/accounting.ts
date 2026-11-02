@@ -1,4 +1,5 @@
 import { assertDateRight } from "../lib/rights.js";
+import { holdsBankChange, requestBankChange } from "../services/changes.js";
 import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -139,12 +140,18 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       }
       await checkSalesPeople(tx, current.companyId, body);
       if (body.agentId && body.agentId === id) throw badRequest("not_an_agent");
-      const patch = { ...body, ...party };
+      const patch: Record<string, unknown> = { ...body, ...party };
+      // Bank details can be held for a second person's approval; the rest of the change goes through now.
+      let held: { id: string } | null = null;
+      if ("bank" in patch && !auth.permissions.has("special.approveBankChange") && (await holdsBankChange(tx, current.bank, patch.bank))) {
+        held = await requestBankChange(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, { id, name: current.name, bank: current.bank }, patch.bank);
+        delete patch.bank;
+      }
       const d = diff(current as Record<string, unknown>, patch);
-      if (!d.changed) return current;
+      if (!d.changed) return held ? { ...current, pendingApproval: held.id } : current;
       const [updated] = await tx.update(tables.accounts).set({ ...patch, updatedAt: new Date() }).where(eq(tables.accounts.id, id)).returning();
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "account", entityId: id, ...d, ip: req.ip });
-      return updated;
+      return held ? { ...updated, pendingApproval: held.id } : updated;
     });
   });
 

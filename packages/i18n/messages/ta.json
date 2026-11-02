@@ -560,7 +560,8 @@
       "futureDate": "ஆவணங்களுக்கு முன்தேதி இடுதல்",
       "sellBelowCost": "செலவுக்குக் கீழே விற்பனை",
       "seeAgentCommission": "முகவர் கமிஷனைப் பார்த்தல்",
-      "importData": "தரவை இறக்குமதி செய்தல்"
+      "importData": "தரவை இறக்குமதி செய்தல்",
+      "approveBankChange": "Approve bank detail changes"
     }
   },
   "invite": {
@@ -1885,7 +1886,8 @@
       "stockTransfer": "சரக்கு மாற்றம்",
       "loyaltyMembers": "Loyalty Members",
       "commissionRules": "Commission Rules",
-      "chat": "Chat"
+      "chat": "Chat",
+      "approvals": "Approvals"
     }
   },
   "lists": {
@@ -4970,5 +4972,29 @@
     "never": "இதுவரை இல்லை",
     "empty": "காட்ட இருப்பு இல்லை.",
     "firstRows": "முதல் 500 பொருட்கள் காட்டப்பட்டுள்ளன."
+  },
+  "approvals": {
+    "title": "Approvals",
+    "subtitle": "Changes that wait for a second person before they take effect.",
+    "bankSwitch": "Ask for approval when a party's bank details change",
+    "bankHelp": "A change made by someone without the approval right is held. A person who has the right, and did not make the change, approves or rejects it. The rest of the edit saves straight away.",
+    "waiting": "Waiting for a decision",
+    "nonePending": "Nothing is waiting.",
+    "history": "Decided",
+    "none": "none",
+    "to": "to",
+    "askedBy": "asked by {name}",
+    "ownRequest": "You asked for this change, so someone else has to decide it.",
+    "note": "Note",
+    "approve": "Approve",
+    "reject": "Reject",
+    "status": {
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "cannot_approve_own_change": "You asked for this change, so someone else has to decide it.",
+      "request_already_decided": "This request has already been decided."
+    }
   }
 }
