@@ -1,6 +1,7 @@
 import { DatabaseBackup, Download } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { EncryptedBackup } from "@/components/settings/EncryptedBackup";
 import { Card, PageHeader } from "@/components/ui";
 import { serverApi, type Me } from "@/lib/server-api";
 
@@ -35,6 +36,7 @@ export default async function BackupPage() {
             <span className="text-[0.8571rem] text-muted">{t("slow")}</span>
           </div>
         ) : null}
+        {canExport ? <EncryptedBackup /> : null}
         <p className="border-t border-border pt-3 text-[0.9286rem]"><Link href="/settings/audit-log" className="font-semibold text-primary hover:underline">{t("auditLink")}</Link></p>
       </Card>
     </>

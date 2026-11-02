@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
 import { businessDate, toCsv } from "@varchasv/domain";
-import { zip, type ZipFile } from "../lib/zip.js";
+import { unzip, zip, type ZipFile } from "../lib/zip.js";
 
 /** Tables that only hold login or integration secrets, and columns that are secrets wherever they appear. */
 const SKIP_TABLES = new Set(["gst_sessions", "invitations", "sessions", "password_resets"]);
@@ -79,4 +79,31 @@ export async function businessExport(tx: Tx, businessName: string, now = new Dat
   });
 
   return { filename: `varchasv-export-${businessDate(now)}.zip`, data: zip(files, now), tables: summary.length, rows: total };
+}
+
+export interface BackupCheck { ok: boolean; business: string; madeOn: string; tables: number; rows: number; files: number; problems: string[] }
+
+/**
+ * The restore drill: open a backup with its passphrase and check it is whole, without touching the database. Every file the
+ * manifest lists must be present with the checksum it was written with, and nothing may be in the archive that is not listed.
+ */
+export function verifyBackup(archive: Buffer): BackupCheck {
+  const files = unzip(archive);
+  const byName = new Map(files.map((f) => [f.name, f.data]));
+  const manifestFile = byName.get("manifest.json");
+  if (!manifestFile) return { ok: false, business: "", madeOn: "", tables: 0, rows: 0, files: files.length, problems: ["manifest.json is missing"] };
+  const m = JSON.parse(manifestFile.toString("utf8")) as { business: string; madeOn: string; tables: { table: string; rows: number }[]; files: { name: string; bytes: number; sha256: string }[] };
+  const problems: string[] = [];
+  for (const f of m.files) {
+    const data = byName.get(f.name);
+    if (!data) problems.push(`${f.name} is missing`);
+    else if (data.length !== f.bytes || sha(data) !== f.sha256) problems.push(`${f.name} does not match its checksum`);
+  }
+  const listed = new Set(m.files.map((f) => f.name));
+  for (const f of files) if (f.name !== "manifest.json" && !listed.has(f.name)) problems.push(`${f.name} is not in the manifest`);
+  for (const t of m.tables) {
+    const json = byName.get(`json/${t.table}.json`);
+    if (json && (JSON.parse(json.toString("utf8")) as unknown[]).length !== t.rows) problems.push(`json/${t.table}.json has a different number of rows than the manifest`);
+  }
+  return { ok: problems.length === 0, business: m.business, madeOn: m.madeOn, tables: m.tables.length, rows: m.tables.reduce((s, t) => s + t.rows, 0), files: m.files.length, problems: problems.slice(0, 20) };
 }

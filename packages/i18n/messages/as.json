@@ -475,7 +475,24 @@
     "leftOut": "পাছৱৰ্ড, লগইন টোকেন আৰু কৰ-পৰ্টেলৰ ছেশ্বন বাদ দিয়া হৈছে।",
     "keep": "ফাইলটো নিৰাপদ ঠাইত ৰাখক। ইয়াত আপোনাৰ গ্ৰাহক, যোগানকাৰী, দাম আৰু হিচাপ আছে।",
     "slow": "ডাঙৰ ব্যৱসায়ৰ ক্ষেত্ৰত তৈয়াৰ হ’বলৈ এক মিনিট লাগিব পাৰে।",
-    "auditLink": "আপোনাৰ অডিট ট্ৰেইল অক্ষত নেকি পৰীক্ষা কৰক"
+    "auditLink": "আপোনাৰ অডিট ট্ৰেইল অক্ষত নেকি পৰীক্ষা কৰক",
+    "encTitle": "Locked backup for off-site storage",
+    "encHelp": "The same data, locked with a passphrase, so the file is safe to keep in email, a drive or a pen drive. Without the passphrase nobody can open it, including us.",
+    "passphrase": "Passphrase (at least 12 characters)",
+    "encDownload": "Download locked backup",
+    "encWarning": "Write the passphrase down somewhere safe. If it is lost, the backup cannot be opened.",
+    "encFailed": "The backup could not be made. Check the passphrase and try again.",
+    "drillTitle": "Check a saved backup (restore drill)",
+    "drillHelp": "Choose a locked backup and enter its passphrase. We open it and check every file against its checksum. Nothing in your business changes.",
+    "drillChoose": "Choose backup file",
+    "checking": "Checking...",
+    "drillOk": "This backup is whole: {business}, made on {date}, {tables} tables and {rows} rows, every file matches its checksum.",
+    "drillBad": "This backup has problems:",
+    "errors": {
+      "wrong_passphrase": "That passphrase does not open this file, or the file is damaged.",
+      "not_a_backup": "That is not a Varchasv locked backup.",
+      "damaged_backup": "That file is damaged and cannot be read."
+    }
   },
   "roadmap": {
     "accounts": "হিচাপ আৰু জিএছটি দাখিল",

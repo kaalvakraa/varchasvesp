@@ -475,7 +475,24 @@
     "leftOut": "கடவுச்சொற்கள், உள்நுழைவு டோக்கன்கள், வரி-போர்ட்டல் அமர்வுகள் சேர்க்கப்படவில்லை.",
     "keep": "கோப்பைப் பாதுகாப்பான இடத்தில் வையுங்கள். அதில் உங்கள் வாடிக்கையாளர்கள், சப்ளையர்கள், விலைகள், கணக்குகள் உள்ளன.",
     "slow": "பெரிய வணிகத்திற்கு தயாராக ஒரு நிமிடம் ஆகலாம்.",
-    "auditLink": "உங்கள் தணிக்கைத் தடம் மாறாமல் உள்ளதா எனச் சரிபாருங்கள்"
+    "auditLink": "உங்கள் தணிக்கைத் தடம் மாறாமல் உள்ளதா எனச் சரிபாருங்கள்",
+    "encTitle": "Locked backup for off-site storage",
+    "encHelp": "The same data, locked with a passphrase, so the file is safe to keep in email, a drive or a pen drive. Without the passphrase nobody can open it, including us.",
+    "passphrase": "Passphrase (at least 12 characters)",
+    "encDownload": "Download locked backup",
+    "encWarning": "Write the passphrase down somewhere safe. If it is lost, the backup cannot be opened.",
+    "encFailed": "The backup could not be made. Check the passphrase and try again.",
+    "drillTitle": "Check a saved backup (restore drill)",
+    "drillHelp": "Choose a locked backup and enter its passphrase. We open it and check every file against its checksum. Nothing in your business changes.",
+    "drillChoose": "Choose backup file",
+    "checking": "Checking...",
+    "drillOk": "This backup is whole: {business}, made on {date}, {tables} tables and {rows} rows, every file matches its checksum.",
+    "drillBad": "This backup has problems:",
+    "errors": {
+      "wrong_passphrase": "That passphrase does not open this file, or the file is damaged.",
+      "not_a_backup": "That is not a Varchasv locked backup.",
+      "damaged_backup": "That file is damaged and cannot be read."
+    }
   },
   "roadmap": {
     "accounts": "கணக்கியல் & ஜிஎஸ்டி தாக்கல்",
