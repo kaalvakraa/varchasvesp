@@ -159,6 +159,10 @@ repairs.takeIn
 repairs.title
 repairs.underWarranty
 repairs.warranty
+reports.change
+reports.cr
+reports.dr
+reports.lastYear
 reviews.add
 reviews.average
 reviews.date

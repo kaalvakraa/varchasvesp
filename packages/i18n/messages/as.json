@@ -1096,7 +1096,11 @@
       "invalid_weekday": "সপ্তাহৰ দিন বাছনি কৰক।",
       "invalid_day": "1ৰ পৰা 28ৰ ভিতৰৰ তাৰিখ বাছনি কৰক।",
       "unknown_filter": "সেই ফিল্টাৰ ইয়াত উপলব্ধ নহয়।"
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "ৰং আৰু আকাৰ প্ৰতিবেদন",

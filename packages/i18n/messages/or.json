@@ -1096,7 +1096,11 @@
       "invalid_weekday": "ସପ୍ତାହର ଦିନ ଚୟନ କରନ୍ତୁ।",
       "invalid_day": "1ରୁ 28 ମଧ୍ୟରେ ତାରିଖ ଚୟନ କରନ୍ତୁ।",
       "unknown_filter": "ସେହି ଫିଲ୍ଟର ଏଠାରେ ଉପଲବ୍ଧ ନାହିଁ।"
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "ରଙ୍ଗ ଓ ସାଇଜ ରିପୋର୍ଟ",

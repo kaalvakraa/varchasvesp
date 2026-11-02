@@ -1096,7 +1096,11 @@
       "invalid_weekday": "Choose a day of the week.",
       "invalid_day": "Choose a day from 1 to 28.",
       "unknown_filter": "That filter isn't available here."
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "Colour and size report",

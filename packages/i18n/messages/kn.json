@@ -1096,7 +1096,11 @@
       "invalid_weekday": "ವಾರದ ದಿನ ಆಯ್ಕೆಮಾಡಿ.",
       "invalid_day": "1ರಿಂದ 28ರೊಳಗಿನ ದಿನಾಂಕ ಆಯ್ಕೆಮಾಡಿ.",
       "unknown_filter": "ಆ ಫಿಲ್ಟರ್ ಇಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ."
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "ಬಣ್ಣ ಮತ್ತು ಗಾತ್ರ ವರದಿ",

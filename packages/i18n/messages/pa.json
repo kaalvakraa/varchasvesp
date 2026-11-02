@@ -1096,7 +1096,11 @@
       "invalid_weekday": "ਹਫ਼ਤੇ ਦਾ ਦਿਨ ਚੁਣੋ।",
       "invalid_day": "1 ਤੋਂ 28 ਵਿਚਕਾਰ ਮਿਤੀ ਚੁਣੋ।",
       "unknown_filter": "ਉਹ ਫ਼ਿਲਟਰ ਇੱਥੇ ਉਪਲਬਧ ਨਹੀਂ।"
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "ਰੰਗ ਅਤੇ ਸਾਈਜ਼ ਰਿਪੋਰਟ",

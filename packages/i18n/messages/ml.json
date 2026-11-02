@@ -1096,7 +1096,11 @@
       "invalid_weekday": "ആഴ്ചയിലെ ദിവസം തിരഞ്ഞെടുക്കുക.",
       "invalid_day": "1 മുതൽ 28 വരെയുള്ള തീയതി തിരഞ്ഞെടുക്കുക.",
       "unknown_filter": "ആ ഫിൽറ്റർ ഇവിടെ ലഭ്യമല്ല."
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "നിറവും സൈസും റിപ്പോർട്ട്",

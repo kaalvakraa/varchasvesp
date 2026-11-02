@@ -1096,7 +1096,11 @@
       "invalid_weekday": "आठवड्याचा दिवस निवडा.",
       "invalid_day": "1 ते 28 मधील तारीख निवडा.",
       "unknown_filter": "हा फिल्टर येथे उपलब्ध नाही."
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "रंग आणि साइज अहवाल",

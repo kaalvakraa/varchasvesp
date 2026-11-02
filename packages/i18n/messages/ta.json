@@ -1096,7 +1096,11 @@
       "invalid_weekday": "வாரத்தின் நாளைத் தேர்ந்தெடுக்கவும்.",
       "invalid_day": "1 முதல் 28 வரை ஒரு தேதியைத் தேர்ந்தெடுக்கவும்.",
       "unknown_filter": "அந்த வடிகட்டி இங்கு கிடைக்காது."
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "நிறம், அளவு அறிக்கை",

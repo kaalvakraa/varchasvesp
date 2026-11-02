@@ -1096,7 +1096,11 @@
       "invalid_weekday": "সপ্তাহের দিন বেছে নিন।",
       "invalid_day": "1 থেকে 28-এর মধ্যে তারিখ বেছে নিন।",
       "unknown_filter": "এখানে সেই ফিল্টার চলে না।"
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "রং ও সাইজ রিপোর্ট",

@@ -273,8 +273,8 @@ item links to the exact record).
       comparisons; sales against purchase comparison; vendor analysis (price, lead time promised and
       actual, fill rate, returns, defects); sales profit by item, design, brand and party; pending and
       order backlog reports; hourly and time-of-day sales.
-- [~] R5 Accounting report parity. Done: compare to last year on profit and loss. Still to do: cash flow
-      statement grouped like the balance sheet; compare-to-last-year columns on trial balance, trading
+- [~] R5 Accounting report parity. Done: compare to last year on profit and loss. Compare to last year on the trial balance (3 Nov 2026). Still to do: cash flow
+      statement grouped like the balance sheet; compare-to-last-year columns on trading
       account and balance sheet; opening trial balance; % of total; group-wise, with-account and main-account views;
       vertical view; ledger with previous year, book, month and date-wise views and pending
       transactions; bill-wise outstanding that opens the invoice's items; TCS report.

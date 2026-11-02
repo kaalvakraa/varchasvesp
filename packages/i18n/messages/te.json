@@ -1096,7 +1096,11 @@
       "invalid_weekday": "వారంలో రోజును ఎంచుకోండి.",
       "invalid_day": "1 నుండి 28 మధ్య తేదీ ఎంచుకోండి.",
       "unknown_filter": "ఆ ఫిల్టర్ ఇక్కడ అందుబాటులో లేదు."
-    }
+    },
+    "lastYear": "Same day last year",
+    "change": "Change",
+    "dr": "Dr",
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "రంగు, సైజు నివేదిక",
