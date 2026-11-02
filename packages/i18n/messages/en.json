@@ -2094,6 +2094,57 @@
       "stipend_already_paid": "A stipend has already been paid to this person for that month. Cancel it first to pay again."
     }
   },
+  "rateUpdate": {
+    "title": "Rate updation",
+    "subtitle": "Change sale rate, MRP or purchase rate for a group of items at once. Preview first; nothing changes until you apply.",
+    "who": "Which items",
+    "how": "What to change",
+    "any": "Any",
+    "brand": "Brand",
+    "category": "Category",
+    "season": "Season",
+    "style": "Style",
+    "everything": "Every item (no brand, category, season or style chosen)",
+    "field": "Rate",
+    "fields": {
+      "saleRate": "Sale rate",
+      "mrp": "MRP",
+      "purchaseRate": "Purchase rate"
+    },
+    "mode": "Change by",
+    "modes": {
+      "percent": "Percent",
+      "amount": "Amount",
+      "set": "Set to a rate"
+    },
+    "value": {
+      "percent": "Percent (use minus for a markdown)",
+      "amount": "Rupees (use minus to reduce)",
+      "set": "New rate"
+    },
+    "round": "Round to",
+    "rounds": {
+      "1": "Nearest rupee",
+      "5": "Nearest 5",
+      "10": "Nearest 10",
+      "none": "No rounding",
+      "ends9": "Next price ending in 9"
+    },
+    "preview": "Preview",
+    "apply": "Apply change",
+    "summary": "{matched} items match, {changed} would change.",
+    "applied": "Done: {n} items changed.",
+    "aboveMrp": "{n} would go above the MRP, so this cannot be applied.",
+    "item": "Item",
+    "was": "Was",
+    "now": "Now",
+    "errors": {
+      "scope_required": "Choose a brand, category, season or style, or tick every item.",
+      "invalid_value": "Enter a valid value.",
+      "above_mrp": "Some sale rates would go above the MRP. Raise the MRP first or use a smaller change.",
+      "too_many_items": "That is more than 5,000 items. Narrow it down."
+    }
+  },
   "books": {
     "title": "Account books",
     "subtitle": "Cash and bank movements, a group month by month, what was spent from cash and bank, and where the money came from and went.",

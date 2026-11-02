@@ -160,7 +160,7 @@ export const MENU: MenuHeading[] = [
     groups: [
       { key: "barcodeGroup", items: [
         i(m("barcodePrint"), Printer, "/inventory/labels", "inventory.view"), i(m("barcodeSearch"), ScanSearch), i(m("barcodeDesignImage"), Images, "/inventory/catalogue", "inventory.view"),
-        i(m("rateUpdation"), RefreshCcw), i(m("imageCatalogue"), Images, "/inventory/catalogue", "inventory.view"), i(m("salesDiscountMaster"), TicketPercent, "/pos/schemes", "sales.view"),
+        i(m("rateUpdation"), RefreshCcw, "/inventory/rate-update", "inventory.edit"), i(m("imageCatalogue"), Images, "/inventory/catalogue", "inventory.view"), i(m("salesDiscountMaster"), TicketPercent, "/pos/schemes", "sales.view"),
         i(m("salesDiscountDesignWise"), TicketPercent, "/pos/schemes", "sales.view"), i(m("salesmanCommission"), Handshake, "/sales/commission", "sales.view"),
         i(m("dayClose"), CalendarX, "/pos/billing", "sales.create"),
       ] },

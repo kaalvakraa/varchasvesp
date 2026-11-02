@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, money } from "@varchasv/domain";
+import { businessDate, dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -10,7 +10,7 @@ interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 export interface CountScope { brand?: string | undefined; category?: string | undefined; styleId?: string | undefined }
 
 const SERIES = { docType: "stock_count", name: "Stock counts", pattern: "SC/{FY}/{SEQ:4}" };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessDate();
 
 /** Goods in scope: all goods, or those of one brand, category or design. */
 async function goodsInScope(tx: Tx, companyId: string, scope: CountScope) {

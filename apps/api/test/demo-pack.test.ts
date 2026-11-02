@@ -1,3 +1,4 @@
+import { businessDate } from "@varchasv/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "./helpers.js";
 
@@ -8,7 +9,7 @@ const id: Record<string, string> = {};
 const get = async (url: string) => (await t.call(c, "GET", url)).body;
 const post = (url: string, body: unknown) => t.call(c, "POST", url, body);
 const put = (url: string, body: unknown) => t.call(c, "PUT", url, body);
-const today = new Date().toISOString().slice(0, 10);
+const today = businessDate();
 const stock = async (itemId: string) => ((await get(`/reports/stock-summary?asOf=${today}`)).rows as { itemId: string; qty: string }[]).find((r) => r.itemId === itemId)?.qty;
 
 beforeAll(async () => {

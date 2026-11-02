@@ -408,7 +408,9 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       bank book, group by month, cash and bank expense, cash flow, RCM register, bill-to-bill adjustment
       (/reports/books); designation and department lists (HR); loan receipt (an employee repays a loan or advance in cash or by bank, reversible). Left: MSME report, TDS report and Form 26Q, TCS report; salary deductions, week off and cancel, stipend and stipend payment, incentive, other deductions, advance and loan
       requests, menu log session report.
-- [ ] R29 Menu utilities (Soon tiles under Utility; extends R21 and R22): barcode search, rate updation,
+- [~] R29 Menu utilities. Done 3 Nov 2026: rate updation (/inventory/rate-update): by brand, category, season, style or
+      everything; percent, amount or set rate; rounding; preview then apply; a sale rate cannot pass the MRP.
+      Left: the rest. Original scope (Soon tiles under Utility; extends R21 and R22): barcode search, rate updation,
       SMS and email sending, outstanding adjustment, reset physical stock, merge masters, sales and stock
       ledger difference, note report, current working date, my devices, ledger and stock re-posting, report
       types, balance transfer to the new year, database backup and scheduled backup, software and database
