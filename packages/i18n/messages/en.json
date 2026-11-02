@@ -246,7 +246,8 @@
       "admin": "Set-up"
     },
     "integrity": "Integrity check",
-    "cfoView": "Owner's view"
+    "cfoView": "Owner's view",
+    "stockMovement": "Fast and slow movers"
   },
   "dashboard": {
     "greeting": "Namaste, {name}",
@@ -4562,5 +4563,30 @@
     "overdue": "Was due {date}",
     "markDone": "Mark done: {note}",
     "remove": "Delete note"
+  },
+  "movement": {
+    "title": "Fast and slow movers",
+    "subtitle": "What sold in the last {days} days. Fast means {fastMin} or more pieces; slow means some sold, fewer than that; non-moving means none. Non-moving stock is listed first.",
+    "window": "Look back",
+    "windowDays": "{n, plural, one {{n} day} other {{n} days}}",
+    "fastFrom": "Fast from (pieces)",
+    "includeFabric": "Include fabric and trims",
+    "class": {
+      "fast": "Fast",
+      "slow": "Slow",
+      "none": "Non-moving"
+    },
+    "items": "{n, plural, one {{n} item} other {{n} items}}",
+    "piecesInStock": "{n} pieces in stock",
+    "item": "Item",
+    "status": "Movement",
+    "sold": "Sold in {days} days",
+    "inStock": "In stock",
+    "stockValue": "Stock value",
+    "lastSold": "Last sold",
+    "daysAgo": "{n, plural, one {{n} day ago} other {{n} days ago}}",
+    "never": "Never",
+    "empty": "No stock to show.",
+    "firstRows": "Showing the first 500 items."
   }
 }

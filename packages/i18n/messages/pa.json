@@ -246,7 +246,8 @@
       "admin": "ਸੈੱਟਅੱਪ"
     },
     "integrity": "ਇਕਸਾਰਤਾ ਜਾਂਚ",
-    "cfoView": "ਮਾਲਕ ਦਾ ਨਜ਼ਰੀਆ"
+    "cfoView": "ਮਾਲਕ ਦਾ ਨਜ਼ਰੀਆ",
+    "stockMovement": "ਤੇਜ਼ ਅਤੇ ਹੌਲੀ ਵਿਕਣ ਵਾਲਾ ਮਾਲ"
   },
   "dashboard": {
     "greeting": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ, {name}",
@@ -4562,5 +4563,30 @@
     "overdue": "{date} ਨੂੰ ਸੀ",
     "markDone": "ਹੋ ਗਿਆ: {note}",
     "remove": "ਨੋਟ ਮਿਟਾਓ"
+  },
+  "movement": {
+    "title": "ਤੇਜ਼ ਅਤੇ ਹੌਲੀ ਵਿਕਣ ਵਾਲਾ ਮਾਲ",
+    "subtitle": "ਪਿਛਲੇ {days} ਦਿਨਾਂ ਵਿੱਚ ਕੀ ਵਿਕਿਆ। ਤੇਜ਼ ਮਤਲਬ {fastMin} ਜਾਂ ਵੱਧ ਨਗ; ਹੌਲੀ ਮਤਲਬ ਕੁਝ ਵਿਕਿਆ ਪਰ ਇਸ ਤੋਂ ਘੱਟ; ਖੜ੍ਹਾ ਮਤਲਬ ਕੁਝ ਨਹੀਂ। ਖੜ੍ਹਾ ਮਾਲ ਪਹਿਲਾਂ।",
+    "window": "ਪਿੱਛੇ ਵੇਖੋ",
+    "windowDays": "{n, plural, one {{n} ਦਿਨ} other {{n} ਦਿਨ}}",
+    "fastFrom": "ਤੇਜ਼ ਦੀ ਹੱਦ (ਨਗ)",
+    "includeFabric": "ਕੱਪੜਾ ਅਤੇ ਟ੍ਰਿਮ ਵੀ ਸ਼ਾਮਲ ਕਰੋ",
+    "class": {
+      "fast": "ਤੇਜ਼",
+      "slow": "ਹੌਲੀ",
+      "none": "ਖੜ੍ਹਾ"
+    },
+    "items": "{n, plural, one {{n} ਮਾਲ} other {{n} ਮਾਲ}}",
+    "piecesInStock": "ਸਟਾਕ ਵਿੱਚ {n} ਨਗ",
+    "item": "ਮਾਲ",
+    "status": "ਗਤੀ",
+    "sold": "{days} ਦਿਨਾਂ ਵਿੱਚ ਵਿਕਿਆ",
+    "inStock": "ਸਟਾਕ ਵਿੱਚ",
+    "stockValue": "ਸਟਾਕ ਮੁੱਲ",
+    "lastSold": "ਆਖ਼ਰੀ ਵਿਕਰੀ",
+    "daysAgo": "{n, plural, one {{n} ਦਿਨ ਪਹਿਲਾਂ} other {{n} ਦਿਨ ਪਹਿਲਾਂ}}",
+    "never": "ਕਦੇ ਨਹੀਂ",
+    "empty": "ਦਿਖਾਉਣ ਲਈ ਕੋਈ ਸਟਾਕ ਨਹੀਂ।",
+    "firstRows": "ਪਹਿਲੇ 500 ਮਾਲ ਦਿਖਾਏ ਗਏ ਹਨ।"
   }
 }

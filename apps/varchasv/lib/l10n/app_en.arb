@@ -273,6 +273,7 @@
   "navBandAdmin": "Set-up",
   "navIntegrity": "Integrity check",
   "navCfoView": "Owner's view",
+  "navStockMovement": "Fast and slow movers",
   "dashboardGreeting": "Namaste, {name}",
   "@dashboardGreeting": {
     "placeholders": {
@@ -5880,5 +5881,71 @@
       }
     }
   },
-  "notesRemove": "Delete note"
+  "notesRemove": "Delete note",
+  "movementTitle": "Fast and slow movers",
+  "movementSubtitle": "What sold in the last {days} days. Fast means {fastMin} or more pieces; slow means some sold, fewer than that; non-moving means none. Non-moving stock is listed first.",
+  "@movementSubtitle": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "fastMin": {
+        "type": "String"
+      }
+    }
+  },
+  "movementWindow": "Look back",
+  "movementWindowDays": "{n, plural, one {{n} day} other {{n} days}}",
+  "@movementWindowDays": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "movementFastFrom": "Fast from (pieces)",
+  "movementIncludeFabric": "Include fabric and trims",
+  "movementClassFast": "Fast",
+  "movementClassSlow": "Slow",
+  "movementClassNone": "Non-moving",
+  "movementItems": "{n, plural, one {{n} item} other {{n} items}}",
+  "@movementItems": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "movementPiecesInStock": "{n} pieces in stock",
+  "@movementPiecesInStock": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "movementItem": "Item",
+  "movementStatus": "Movement",
+  "movementSold": "Sold in {days} days",
+  "@movementSold": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "movementInStock": "In stock",
+  "movementStockValue": "Stock value",
+  "movementLastSold": "Last sold",
+  "movementDaysAgo": "{n, plural, one {{n} day ago} other {{n} days ago}}",
+  "@movementDaysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "movementNever": "Never",
+  "movementEmpty": "No stock to show.",
+  "movementFirstRows": "Showing the first 500 items."
 }

@@ -246,7 +246,8 @@
       "admin": "সেটআপ"
     },
     "integrity": "সামঞ্জস্য যাচাই",
-    "cfoView": "মালিকের দৃষ্টি"
+    "cfoView": "মালিকের দৃষ্টি",
+    "stockMovement": "দ্রুত ও ধীরে বিক্রি হওয়া পণ্য"
   },
   "dashboard": {
     "greeting": "নমস্কার, {name}",
@@ -4562,5 +4563,30 @@
     "overdue": "{date} তারিখে ছিল",
     "markDone": "সম্পন্ন: {note}",
     "remove": "নোট মুছুন"
+  },
+  "movement": {
+    "title": "দ্রুত ও ধীরে বিক্রি হওয়া পণ্য",
+    "subtitle": "গত {days} দিনে কী বিক্রি হয়েছে। দ্রুত মানে {fastMin} বা বেশি পিস; ধীর মানে কিছু বিক্রি কিন্তু এর কম; অচল মানে কিছুই নয়। অচল পণ্য আগে।",
+    "window": "পিছনে দেখুন",
+    "windowDays": "{n, plural, one {{n} দিন} other {{n} দিন}}",
+    "fastFrom": "দ্রুতের সীমা (পিস)",
+    "includeFabric": "কাপড় ও ট্রিম অন্তর্ভুক্ত করুন",
+    "class": {
+      "fast": "দ্রুত",
+      "slow": "ধীর",
+      "none": "অচল"
+    },
+    "items": "{n, plural, one {{n}টি পণ্য} other {{n}টি পণ্য}}",
+    "piecesInStock": "স্টকে {n} পিস",
+    "item": "পণ্য",
+    "status": "গতি",
+    "sold": "{days} দিনে বিক্রি",
+    "inStock": "স্টকে",
+    "stockValue": "স্টকের মূল্য",
+    "lastSold": "শেষ বিক্রি",
+    "daysAgo": "{n, plural, one {{n} দিন আগে} other {{n} দিন আগে}}",
+    "never": "কখনও না",
+    "empty": "দেখানোর মতো স্টক নেই।",
+    "firstRows": "প্রথম ৫০০টি পণ্য দেখানো হয়েছে।"
   }
 }

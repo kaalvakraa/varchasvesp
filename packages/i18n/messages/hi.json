@@ -246,7 +246,8 @@
       "admin": "सेटअप"
     },
     "integrity": "अखंडता जाँच",
-    "cfoView": "मालिक का नज़रिया"
+    "cfoView": "मालिक का नज़रिया",
+    "stockMovement": "तेज़ और धीमे बिकने वाला माल"
   },
   "dashboard": {
     "greeting": "नमस्ते, {name}",
@@ -4562,5 +4563,30 @@
     "overdue": "{date} को देय था",
     "markDone": "पूरा हुआ: {note}",
     "remove": "नोट हटाएँ"
+  },
+  "movement": {
+    "title": "तेज़ और धीमे बिकने वाला माल",
+    "subtitle": "पिछले {days} दिनों में क्या बिका। तेज़ यानी {fastMin} या ज़्यादा नग; धीमा यानी कुछ बिका पर इससे कम; ठहरा हुआ यानी कुछ नहीं। ठहरा हुआ माल सबसे पहले।",
+    "window": "पीछे देखें",
+    "windowDays": "{n, plural, one {{n} दिन} other {{n} दिन}}",
+    "fastFrom": "तेज़ की सीमा (नग)",
+    "includeFabric": "कपड़ा और ट्रिम्स भी शामिल करें",
+    "class": {
+      "fast": "तेज़",
+      "slow": "धीमा",
+      "none": "ठहरा हुआ"
+    },
+    "items": "{n, plural, one {{n} माल} other {{n} माल}}",
+    "piecesInStock": "स्टॉक में {n} नग",
+    "item": "माल",
+    "status": "गति",
+    "sold": "{days} दिनों में बिका",
+    "inStock": "स्टॉक में",
+    "stockValue": "स्टॉक मूल्य",
+    "lastSold": "आखिरी बिक्री",
+    "daysAgo": "{n, plural, one {{n} दिन पहले} other {{n} दिन पहले}}",
+    "never": "कभी नहीं",
+    "empty": "दिखाने के लिए कोई स्टॉक नहीं।",
+    "firstRows": "पहले 500 माल दिखाए गए हैं।"
   }
 }

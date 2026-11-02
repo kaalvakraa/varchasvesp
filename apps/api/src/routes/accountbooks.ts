@@ -4,6 +4,7 @@ import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { cfoView } from "../services/cfo.js";
+import { stockMovement } from "../services/stockmovement.js";
 import { integrityChecks } from "../services/integrity.js";
 import { billAdjustments, cashBankExpense, cashBook, cashFlow, groupMonthSummary, rcmRegister } from "../services/accountbooks.js";
 
@@ -54,5 +55,12 @@ export async function accountBookRoutes(app: FastifyInstance, { db }: { db: Db }
   app.get("/reports/cfo", { preHandler: can("reports.view") }, async (req) => {
     const { from, to } = Range.parse(req.query);
     return run(req, (tx) => cfoView(tx, from, to));
+  });
+  // Which stock sells and which sits: fast, slow and non-moving, with bands the user sets.
+  app.get("/reports/stock-movement", { preHandler: can("reports.view") }, async (req) => {
+    const q = z.object({
+      asOf: IsoDate.optional(), days: z.coerce.number().int().min(7).max(730).default(90), fastMin: z.coerce.number().min(1).max(100000).default(10), all: z.enum(["1", "0"]).optional(),
+    }).parse(req.query);
+    return run(req, (tx) => stockMovement(tx, q.asOf ?? businessDate(), { days: q.days, fastMin: q.fastMin }, q.all === "1"));
   });
 }
