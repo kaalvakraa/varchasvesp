@@ -13,11 +13,23 @@ export async function generateMetadata() {
   return { title: (await getTranslations("nav"))("balanceSheet") };
 }
 
-export default async function BalanceSheetPage({ searchParams }: { searchParams: Promise<{ asOf?: string }> }) {
-  const asOf = (await searchParams).asOf ?? todayIso();
+const lastYear = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCFullYear(d.getUTCFullYear() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
+export default async function BalanceSheetPage({ searchParams }: { searchParams: Promise<{ asOf?: string; compare?: string }> }) {
+  const sp = await searchParams;
+  const asOf = sp.asOf ?? todayIso();
+  const compare = sp.compare === "1";
   const t = await getTranslations();
   const locale = await getLocale();
-  const bs = await serverApi<BS>(`/reports/balance-sheet?asOf=${asOf}`);
+  const [bs, before] = await Promise.all([serverApi<BS>(`/reports/balance-sheet?asOf=${asOf}`), compare ? serverApi<BS>(`/reports/balance-sheet?asOf=${lastYear(asOf)}`) : Promise.resolve(null)]);
+  const was = new Map([...(before?.assets ?? []), ...(before?.liabilities ?? [])].map((l) => [l.accountId, Number(l.amount)]));
+  const wasGroup = new Map<string, number>();
+  for (const l of [...(before?.assets ?? []), ...(before?.liabilities ?? [])]) wasGroup.set(l.groupName, (wasGroup.get(l.groupName) ?? 0) + Number(l.amount));
+  const prev = (v: number | undefined) => (compare ? <td className="num px-5 py-1.5 text-right text-xs text-muted">{v === undefined ? "-" : rupees(v.toFixed(2))}</td> : null);
 
   const grouped = (lines: Line[]) => {
     const m = new Map<string, { nameHi: string | null; lines: Line[]; total: number }>();
@@ -39,11 +51,13 @@ export default async function BalanceSheetPage({ searchParams }: { searchParams:
             <tr key={group} className="bg-surface-2/60">
               <td className="px-5 py-2 font-medium">{localName({ name: group, nameHi: g.nameHi }, locale)}</td>
               <td className="num px-5 py-2 text-right font-medium">{rupees(g.total.toFixed(2))}</td>
+              {prev(wasGroup.get(group))}
             </tr>,
             ...g.lines.map((l) => (
               <tr key={l.accountId} className="border-b border-border text-muted">
                 <td className="py-1.5 pr-5 pl-9">{localName(l, locale)}</td>
                 <td className="num px-5 py-1.5 text-right">{rupees(l.amount)}</td>
+                {prev(was.get(l.accountId))}
               </tr>
             )),
           ])}
@@ -61,7 +75,7 @@ export default async function BalanceSheetPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader icon={BarChart3} print title={t("nav.balanceSheet")} actions={<DateFilter asOf={asOf} />} />
+      <PageHeader icon={BarChart3} print title={t("nav.balanceSheet")} actions={<div className="flex flex-wrap items-center gap-2"><DateFilter asOf={asOf} extra={compare ? { compare: "1" } : undefined} /><Link href={`/reports/balance-sheet?asOf=${asOf}${compare ? "" : "&compare=1"}`} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link></div>} />
       <div className="grid gap-6 xl:grid-cols-2">
         {side(t("reports.liabilities"), bs.liabilities, bs.totalLiabilities, (
           <tr className="bg-surface-2/60">
