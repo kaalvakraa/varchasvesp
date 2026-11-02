@@ -50,8 +50,12 @@ describe("delivery order", () => {
   });
 
   it("shows the difference against the bill once part is invoiced", async () => {
-    const note = (await doc()).challans[0];
-    const lineId = (await get(`/delivery-notes/${note.id}`)).lines[0].id;
+    // Both challans carry the same date, so pick the one that sent five pieces rather than relying on list order.
+    let lineId = "";
+    for (const note of (await doc()).challans as { id: string }[]) {
+      const line = (await get(`/delivery-notes/${note.id}`)).lines[0];
+      if (Number(line.qty) === 5) lineId = line.id;
+    }
     const inv = await post("/sales-invoices", { customerId: id.shop, date: "2026-10-06", lines: [{ itemId: id.shirt, qty: "5", rate: "500", deliveryLineId: lineId }] });
     expect(inv.status).toBe(201);
     expect((await doc()).lines[0]).toMatchObject({ billed: "5.0000", difference: "3.0000" });
