@@ -17,7 +17,7 @@ export async function testApp() {
   /** JSON request as a signed-in user (cookie string from signup/login). */
   const call = async (cookie: string, method: string, url: string, payload?: unknown) => {
     const res = await app.inject({ method, url, headers: cookie ? { cookie } : {}, payload } as Inject);
-    return { status: res.statusCode, body: res.body ? res.json() : undefined, cookie: sessionCookie(res.cookies) };
+    return { status: res.statusCode, body: res.body ? (/json/.test(String(res.headers["content-type"] ?? "")) ? res.json() : res.body) : undefined, cookie: sessionCookie(res.cookies) };
   };
   const sessionCookie = (cookies: { name: string; value: string }[]) => {
     const c = cookies.find((x) => x.name === "vsid");
