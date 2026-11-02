@@ -449,6 +449,13 @@
       "when": 1793653703150,
       "tag": "0063_stock_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1793654187972,
+      "tag": "0064_loyalty_dates",
+      "breakpoints": true
     }
   ]
 }

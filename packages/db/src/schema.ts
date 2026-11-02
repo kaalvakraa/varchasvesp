@@ -1891,6 +1891,8 @@ export const loyaltyMembers = pgTable("loyalty_members", {
   points: integer("points").notNull().default(0),
   lifetimePoints: integer("lifetime_points").notNull().default(0),
   referredBy: varchar("referred_by", { length: 10 }),
+  birthday: date("birthday"),
+  anniversary: date("anniversary"),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("loyalty_members_phone").on(t.companyId, t.phone)]);
 

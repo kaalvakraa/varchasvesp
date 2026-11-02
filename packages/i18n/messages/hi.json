@@ -1877,7 +1877,8 @@
       "employeeDepartment": "विभाग",
       "sensitiveChanges": "संवेदनशील बदलाव",
       "transporterMaster": "ट्रांसपोर्टर मास्टर",
-      "stockTransfer": "स्टॉक ट्रांसफर"
+      "stockTransfer": "स्टॉक ट्रांसफर",
+      "loyaltyMembers": "Loyalty Members"
     }
   },
   "lists": {
@@ -2197,6 +2198,36 @@
       "receipt_line_missing": "हर पंक्ति की प्राप्त मात्रा लिखें।",
       "item_twice": "एक वस्तु सूची में दो बार है।",
       "unknown_warehouse": "दो सामान्य गोदाम चुनें।"
+    }
+  },
+  "loyalty": {
+    "title": "Loyalty members",
+    "subtitle": "The points the shop owes, who to wish this fortnight, and each member's birthday and anniversary.",
+    "notEnabled": "Loyalty points are switched off in the counter settings. Members listed here were earned while it was on.",
+    "members": "Members",
+    "pointsHeld": "Points held",
+    "owed": "Owed to members",
+    "thisMonth": "Earned / redeemed this month",
+    "wishSoon": "To wish in the next 14 days",
+    "noneSoon": "No birthdays or anniversaries in the next 14 days.",
+    "today": "today",
+    "inDays": "in {n} days",
+    "kinds": {
+      "birthday": "Birthday",
+      "anniversary": "Anniversary"
+    },
+    "search": "Name or phone",
+    "find": "Find",
+    "member": "Member",
+    "points": "Points",
+    "lifetime": "Lifetime points",
+    "birthday": "Birthday",
+    "anniversary": "Anniversary",
+    "name": "Name",
+    "edit": "Edit",
+    "empty": "No members yet.",
+    "errors": {
+      "invalid_phone": "That phone number is not valid."
     }
   },
   "books": {

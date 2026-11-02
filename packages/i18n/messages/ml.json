@@ -1877,7 +1877,8 @@
       "employeeDepartment": "വകുപ്പ്",
       "sensitiveChanges": "സെൻസിറ്റീവ് മാറ്റങ്ങൾ",
       "transporterMaster": "ട്രാൻസ്പോർട്ടർ മാസ്റ്റർ",
-      "stockTransfer": "സ്റ്റോക്ക് കൈമാറ്റം"
+      "stockTransfer": "സ്റ്റോക്ക് കൈമാറ്റം",
+      "loyaltyMembers": "Loyalty Members"
     }
   },
   "lists": {
@@ -2197,6 +2198,36 @@
       "receipt_line_missing": "ഓരോ വരിയുടെയും ലഭിച്ച അളവ് നൽകുക.",
       "item_twice": "ഒരു ഇനം പട്ടികയിൽ രണ്ടുതവണയുണ്ട്.",
       "unknown_warehouse": "രണ്ട് സാധാരണ ഗോഡൗണുകൾ തിരഞ്ഞെടുക്കുക."
+    }
+  },
+  "loyalty": {
+    "title": "Loyalty members",
+    "subtitle": "The points the shop owes, who to wish this fortnight, and each member's birthday and anniversary.",
+    "notEnabled": "Loyalty points are switched off in the counter settings. Members listed here were earned while it was on.",
+    "members": "Members",
+    "pointsHeld": "Points held",
+    "owed": "Owed to members",
+    "thisMonth": "Earned / redeemed this month",
+    "wishSoon": "To wish in the next 14 days",
+    "noneSoon": "No birthdays or anniversaries in the next 14 days.",
+    "today": "today",
+    "inDays": "in {n} days",
+    "kinds": {
+      "birthday": "Birthday",
+      "anniversary": "Anniversary"
+    },
+    "search": "Name or phone",
+    "find": "Find",
+    "member": "Member",
+    "points": "Points",
+    "lifetime": "Lifetime points",
+    "birthday": "Birthday",
+    "anniversary": "Anniversary",
+    "name": "Name",
+    "edit": "Edit",
+    "empty": "No members yet.",
+    "errors": {
+      "invalid_phone": "That phone number is not valid."
     }
   },
   "books": {
