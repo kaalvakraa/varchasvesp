@@ -24,7 +24,7 @@ export async function newVoucherCode(tx: Tx, companyId: string) {
   }
 }
 
-async function keyed(tx: Tx, company: Company, keys: string[]) {
+export async function keyed(tx: Tx, company: Company, keys: string[]) {
   await ensureTemplateAccounts(tx, company.tenantId, company.id, keys);
   const rows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
     .where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.key, keys)));

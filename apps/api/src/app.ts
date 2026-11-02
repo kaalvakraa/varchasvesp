@@ -40,6 +40,7 @@ import { styleRoutes } from "./routes/styles.js";
 import { lookupRoutes } from "./routes/lookups.js";
 import { stockLimitRoutes } from "./routes/stocklimits.js";
 import { billReceiptRoutes } from "./routes/billreceipts.js";
+import { gstJvRoutes } from "./routes/gstjv.js";
 import { lrRoutes } from "./routes/lr.js";
 import { hsnRoutes } from "./routes/hsn.js";
 import { noteRoutes } from "./routes/notes.js";
@@ -123,6 +124,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(lookupRoutes, { db });
   await app.register(stockLimitRoutes, { db });
   await app.register(billReceiptRoutes, { db });
+  await app.register(gstJvRoutes, { db });
   await app.register(lrRoutes, { db });
   await app.register(hsnRoutes, { db });
   await app.register(noteRoutes, { db });

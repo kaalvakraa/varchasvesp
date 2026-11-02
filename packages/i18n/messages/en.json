@@ -1954,6 +1954,49 @@
       "bill_twice": "The same bill is listed twice."
     }
   },
+  "gstjv": {
+    "title": "GST journal voucher",
+    "subtitle": "Adjust GST on its own: pay tax out of credit, reverse or claim credit, or raise or cut tax payable. No goods or party bill is involved.",
+    "tax": "Tax",
+    "creditAvailable": "Credit available",
+    "liabilityOwed": "Tax payable",
+    "head": {
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "cess": "Cess"
+    },
+    "kind": "What you are adjusting",
+    "kinds": {
+      "setoff": "Pay tax out of credit",
+      "itc_reverse": "Reverse input credit",
+      "itc_claim": "Claim input credit",
+      "liability_add": "Add to tax payable",
+      "liability_cut": "Reduce tax payable"
+    },
+    "help": {
+      "setoff": "Uses input credit to pay output tax. IGST credit pays IGST, CGST and SGST; CGST and SGST credit pay their own tax and IGST.",
+      "itc_reverse": "Takes credit back out of the input tax accounts, for example blocked credit or credit on lost goods. The other side goes to the account you choose.",
+      "itc_claim": "Adds credit to the input tax accounts, for example credit missed in an earlier month. The other side comes from the account you choose.",
+      "liability_add": "Adds to tax payable, for example tax on reverse charge or a demand. The other side is charged to the account you choose.",
+      "liability_cut": "Reduces tax payable, for example a tax-only credit note. The other side goes to the account you choose."
+    },
+    "pay": "Tax to pay",
+    "using": "Credit to use",
+    "amount": "Amount",
+    "addRow": "Add a row",
+    "removeRow": "Remove this row",
+    "counter": "Other side of the entry",
+    "chooseCounter": "Choose an account",
+    "post": "Post voucher",
+    "posted": "Posted {number}",
+    "errors": {
+      "setoff_not_allowed": "That credit cannot pay that tax.",
+      "amount_required": "Enter an amount.",
+      "counter_account_required": "Choose the account for the other side of the entry.",
+      "invalid_amount": "Enter a valid amount."
+    }
+  },
   "books": {
     "title": "Account books",
     "subtitle": "Cash and bank movements, a group month by month, what was spent from cash and bank, and where the money came from and went.",

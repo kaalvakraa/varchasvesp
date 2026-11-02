@@ -79,7 +79,7 @@ export const MENU: MenuHeading[] = [
       { key: "purchase", items: [
         i(m("purchaseOrder"), ClipboardList, "/purchase/orders", "purchase.view"), i(m("inwardChallan"), PackageCheck, "/purchase/receipts", "purchase.view"),
         i(m("purchase"), ShoppingCart, "/purchase/bills", "purchase.view", "F9"), i(m("goodsReturn"), Undo2, "/purchase/returns", "purchase.view"),
-        i(m("debitNote"), FileText, "/purchase/returns", "purchase.view"), i(m("gstJv"), FileSpreadsheet),
+        i(m("debitNote"), FileText, "/purchase/returns", "purchase.view"), i(m("gstJv"), FileSpreadsheet, "/accounts/gst-jv", "accounts.create"),
       ] },
       { key: "jobwork", items: [
         i(m("jobIssue"), Send, "/manufacturing/job-work", "inventory.view"), i(m("jobReceipt"), PackageCheck, "/manufacturing/job-work", "inventory.view"),
