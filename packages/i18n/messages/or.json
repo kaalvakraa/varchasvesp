@@ -1935,7 +1935,8 @@
       "userActivity": "User Activity",
       "dailySales": "Daily Sales",
       "discountRegister": "Discount Register",
-      "salesOrderRegister": "Sales Order Register"
+      "salesOrderRegister": "Sales Order Register",
+      "attendanceAlerts": "Absent and Late"
     }
   },
   "lists": {
@@ -4524,7 +4525,8 @@
     "approvalInvoiceDue": "{count}ଟି ଅନୁମୋଦନ ମେମୋ ଛଅ ମାସର ଇନଭଏସ ସୀମା ପାଖରେ",
     "approvalsOut": "{count}ଟି ଅନୁମୋଦନ ମେମୋର ମାଲ 30 ଦିନରୁ ଅଧିକ ବାହାରେ",
     "sensitiveChanges": "ଗତ 7 ଦିନରେ {count, plural, one {{count}ଟି ସମ୍ବେଦନଶୀଳ ପରିବର୍ତ୍ତନ} other {{count}ଟି ସମ୍ବେଦନଶୀଳ ପରିବର୍ତ୍ତନ}} (ବ୍ୟାଙ୍କ ବିବରଣୀ, ଧାରର ସର୍ତ୍ତ, କର ସେଟିଂ ବା ଅଧିକାର)",
-    "kycExpiring": "{count, plural, one {{count}ଟି କର୍ମଚାରୀ ଦଲିଲ} other {{count}ଟି କର୍ମଚାରୀ ଦଲିଲ}} ଶେଷ ହୋଇଛି ବା 30 ଦିନରେ ହେବ"
+    "kycExpiring": "{count, plural, one {{count}ଟି କର୍ମଚାରୀ ଦଲିଲ} other {{count}ଟି କର୍ମଚାରୀ ଦଲିଲ}} ଶେଷ ହୋଇଛି ବା 30 ଦିନରେ ହେବ",
+    "attendanceToday": "Attendance today: {absent} absent, {late} came in late"
   },
   "checks": {
     "title": "ଯାଞ୍ଚ",
@@ -5212,5 +5214,21 @@
     "value": "Value",
     "lateBadge": "Late",
     "none": "No sales orders are waiting."
+  },
+  "attendanceAlerts": {
+    "title": "Absent and late",
+    "subtitle": "Who was marked absent or came in late on a day. A day with no entry counts as present.",
+    "day": "Day",
+    "show": "Show",
+    "notWorking": "This day is a weekly off or a holiday, so nobody is flagged.",
+    "staff": "Staff",
+    "absent": "Absent",
+    "late": "Late",
+    "kinds": {
+      "absent": "Absent",
+      "late": "Late"
+    },
+    "cameAt": "came at {time}",
+    "none": "Nobody was absent or late."
   }
 }

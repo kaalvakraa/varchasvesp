@@ -143,7 +143,7 @@ export const MENU: MenuHeading[] = [
         i(m("dailyAttendance"), CalendarCheck, "/hr/attendance", "hr.view"), i(m("leaveApplication"), Plane, "/hr/leave", "hr.view"),
         i(m("advanceSalary"), Wallet, "/hr/employees", "hr.view"), i(m("loanIssue"), HandCoins, "/hr/employees", "hr.view"), i(m("loanReceipt"), ArrowDownToLine, "/hr/employees", "payroll.create"),
         i(m("monthlySalary"), IndianRupee, "/hr/payroll", "payroll.view"), i(m("stipend"), Coins), i(m("salaryPayment"), Banknote, "/hr/payroll", "payroll.view"),
-        i(m("stipendPayment"), Banknote, "/hr/stipends", "payroll.view"), i(m("incentive"), Target), i(m("otherDeduction"), IndianRupee), i(m("advanceLoanRequest"), UserPlus, "/hr/loan-requests", "payroll.view"),
+        i(m("stipendPayment"), Banknote, "/hr/stipends", "payroll.view"), i(m("attendanceAlerts"), CalendarX, "/hr/attendance-alerts", "hr.view"), i(m("incentive"), Target), i(m("otherDeduction"), IndianRupee), i(m("advanceLoanRequest"), UserPlus, "/hr/loan-requests", "payroll.view"),
       ] },
       { key: "reportGroup", items: [
         i(m("monthlyAttendanceRegister"), CalendarDays, "/hr/attendance", "hr.view"), i(m("dayWiseAttendanceRegister"), CalendarCheck, "/hr/attendance", "hr.view"),

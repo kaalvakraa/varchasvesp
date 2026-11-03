@@ -5,6 +5,7 @@ accounts.msme.small
 accounts.msmeClass
 accounts.notMsme
 accounts.udyam
+alerts.attendanceToday
 approvals.approve
 approvals.askedBy
 approvals.bankHelp
@@ -23,6 +24,18 @@ approvals.subtitle
 approvals.title
 approvals.to
 approvals.waiting
+attendanceAlerts.absent
+attendanceAlerts.cameAt
+attendanceAlerts.day
+attendanceAlerts.kinds.absent
+attendanceAlerts.kinds.late
+attendanceAlerts.late
+attendanceAlerts.none
+attendanceAlerts.notWorking
+attendanceAlerts.show
+attendanceAlerts.staff
+attendanceAlerts.subtitle
+attendanceAlerts.title
 audit.anchorHelp
 audit.anchorNone
 audit.reason.anchor
@@ -160,6 +173,7 @@ loyalty.title
 loyalty.today
 loyalty.wishSoon
 menu.i.approvals
+menu.i.attendanceAlerts
 menu.i.chat
 menu.i.commissionRules
 menu.i.dailySales

@@ -1935,7 +1935,8 @@
       "userActivity": "User Activity",
       "dailySales": "Daily Sales",
       "discountRegister": "Discount Register",
-      "salesOrderRegister": "Sales Order Register"
+      "salesOrderRegister": "Sales Order Register",
+      "attendanceAlerts": "Absent and Late"
     }
   },
   "lists": {
@@ -4524,7 +4525,8 @@
     "approvalInvoiceDue": "{count} ஒப்புதல் மெமோக்கள் ஆறு மாத இன்வாய்ஸ் வரம்பை நெருங்குகின்றன",
     "approvalsOut": "{count} ஒப்புதல் மெமோக்களின் சரக்கு 30 நாட்களுக்கு மேல் வெளியே உள்ளது",
     "sensitiveChanges": "கடந்த 7 நாட்களில் {count, plural, one {{count} முக்கிய மாற்றம்} other {{count} முக்கிய மாற்றங்கள்}} (வங்கி விவரங்கள், கடன் விதிமுறைகள், வரி அமைப்புகள் அல்லது உரிமைகள்)",
-    "kycExpiring": "{count, plural, one {{count} ஊழியர் ஆவணம்} other {{count} ஊழியர் ஆவணங்கள்}} காலாவதியாகிவிட்டன அல்லது 30 நாட்களில் ஆகும்"
+    "kycExpiring": "{count, plural, one {{count} ஊழியர் ஆவணம்} other {{count} ஊழியர் ஆவணங்கள்}} காலாவதியாகிவிட்டன அல்லது 30 நாட்களில் ஆகும்",
+    "attendanceToday": "Attendance today: {absent} absent, {late} came in late"
   },
   "checks": {
     "title": "சோதனைகள்",
@@ -5212,5 +5214,21 @@
     "value": "Value",
     "lateBadge": "Late",
     "none": "No sales orders are waiting."
+  },
+  "attendanceAlerts": {
+    "title": "Absent and late",
+    "subtitle": "Who was marked absent or came in late on a day. A day with no entry counts as present.",
+    "day": "Day",
+    "show": "Show",
+    "notWorking": "This day is a weekly off or a holiday, so nobody is flagged.",
+    "staff": "Staff",
+    "absent": "Absent",
+    "late": "Late",
+    "kinds": {
+      "absent": "Absent",
+      "late": "Late"
+    },
+    "cameAt": "came at {time}",
+    "none": "Nobody was absent or late."
   }
 }

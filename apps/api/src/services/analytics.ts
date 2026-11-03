@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
 import { STAGE_PROBABILITY, dec, fiscalYearOf, money, type LeadStage } from "@varchasv/domain";
 import { profitAndLoss, resolveCompany } from "./accounting.js";
+import { attendanceAlerts } from "./attendancealerts.js";
 import { stockSummary } from "./inventory.js";
 import { outstanding } from "./returns.js";
 
@@ -174,6 +175,11 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
   if (can("hr.view")) {
     const lapsing = await expiringDocuments(tx, today, 30);
     if (lapsing.length) out.push({ key: "kycExpiring", level: lapsing.some((d) => d.daysLeft < 0) ? "danger" : "warning", params: { count: lapsing.length }, href: "/hr/documents" });
+  }
+  if (can("hr.view")) {
+    const att = await attendanceAlerts(tx, today);
+    const n = att.absent + att.late;
+    if (n) out.push({ key: "attendanceToday", level: att.absent ? "warning" : "info", params: { absent: att.absent, late: att.late }, href: "/hr/attendance-alerts" });
   }
   if (can("settings.view")) {
     const n = await recentSensitiveCount(tx);

@@ -1935,7 +1935,8 @@
       "userActivity": "User Activity",
       "dailySales": "Daily Sales",
       "discountRegister": "Discount Register",
-      "salesOrderRegister": "Sales Order Register"
+      "salesOrderRegister": "Sales Order Register",
+      "attendanceAlerts": "Absent and Late"
     }
   },
   "lists": {
@@ -4524,7 +4525,8 @@
     "approvalInvoiceDue": "{count} അംഗീകാര മെമോകൾ ആറു മാസത്തെ ഇൻവോയ്സ് പരിധിക്ക് അടുത്താണ്",
     "approvalsOut": "{count} അംഗീകാര മെമോകളുടെ ചരക്ക് 30 ദിവസത്തിലേറെയായി പുറത്താണ്",
     "sensitiveChanges": "കഴിഞ്ഞ 7 ദിവസത്തിൽ {count, plural, one {{count} സെൻസിറ്റീവ് മാറ്റം} other {{count} സെൻസിറ്റീവ് മാറ്റങ്ങൾ}} (ബാങ്ക് വിവരങ്ങൾ, ക്രെഡിറ്റ് വ്യവസ്ഥകൾ, നികുതി ക്രമീകരണങ്ങൾ അല്ലെങ്കിൽ അനുമതികൾ)",
-    "kycExpiring": "{count, plural, one {{count} ജീവനക്കാരന്റെ രേഖ} other {{count} ജീവനക്കാരുടെ രേഖകൾ}} കാലഹരണപ്പെട്ടു അല്ലെങ്കിൽ 30 ദിവസത്തിനുള്ളിൽ ആകും"
+    "kycExpiring": "{count, plural, one {{count} ജീവനക്കാരന്റെ രേഖ} other {{count} ജീവനക്കാരുടെ രേഖകൾ}} കാലഹരണപ്പെട്ടു അല്ലെങ്കിൽ 30 ദിവസത്തിനുള്ളിൽ ആകും",
+    "attendanceToday": "Attendance today: {absent} absent, {late} came in late"
   },
   "checks": {
     "title": "പരിശോധനകൾ",
@@ -5212,5 +5214,21 @@
     "value": "Value",
     "lateBadge": "Late",
     "none": "No sales orders are waiting."
+  },
+  "attendanceAlerts": {
+    "title": "Absent and late",
+    "subtitle": "Who was marked absent or came in late on a day. A day with no entry counts as present.",
+    "day": "Day",
+    "show": "Show",
+    "notWorking": "This day is a weekly off or a holiday, so nobody is flagged.",
+    "staff": "Staff",
+    "absent": "Absent",
+    "late": "Late",
+    "kinds": {
+      "absent": "Absent",
+      "late": "Late"
+    },
+    "cameAt": "came at {time}",
+    "none": "Nobody was absent or late."
   }
 }

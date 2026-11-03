@@ -1935,7 +1935,8 @@
       "userActivity": "User Activity",
       "dailySales": "Daily Sales",
       "discountRegister": "Discount Register",
-      "salesOrderRegister": "Sales Order Register"
+      "salesOrderRegister": "Sales Order Register",
+      "attendanceAlerts": "Absent and Late"
     }
   },
   "lists": {
@@ -4524,7 +4525,8 @@
     "approvalInvoiceDue": "{count} ఆమోద మెమోలు ఆరు నెలల ఇన్‌వాయిస్ పరిమితికి దగ్గరగా ఉన్నాయి",
     "approvalsOut": "{count} ఆమోద మెమోల సరుకు 30 రోజులకు పైగా బయట ఉంది",
     "sensitiveChanges": "గత 7 రోజుల్లో {count, plural, one {{count} సున్నితమైన మార్పు} other {{count} సున్నితమైన మార్పులు}} (బ్యాంకు వివరాలు, క్రెడిట్ నిబంధనలు, పన్ను సెట్టింగ్‌లు లేదా హక్కులు)",
-    "kycExpiring": "{count, plural, one {{count} ఉద్యోగి పత్రం} other {{count} ఉద్యోగి పత్రాలు}} ముగిసాయి లేదా 30 రోజుల్లో ముగుస్తాయి"
+    "kycExpiring": "{count, plural, one {{count} ఉద్యోగి పత్రం} other {{count} ఉద్యోగి పత్రాలు}} ముగిసాయి లేదా 30 రోజుల్లో ముగుస్తాయి",
+    "attendanceToday": "Attendance today: {absent} absent, {late} came in late"
   },
   "checks": {
     "title": "తనిఖీలు",
@@ -5212,5 +5214,21 @@
     "value": "Value",
     "lateBadge": "Late",
     "none": "No sales orders are waiting."
+  },
+  "attendanceAlerts": {
+    "title": "Absent and late",
+    "subtitle": "Who was marked absent or came in late on a day. A day with no entry counts as present.",
+    "day": "Day",
+    "show": "Show",
+    "notWorking": "This day is a weekly off or a holiday, so nobody is flagged.",
+    "staff": "Staff",
+    "absent": "Absent",
+    "late": "Late",
+    "kinds": {
+      "absent": "Absent",
+      "late": "Late"
+    },
+    "cameAt": "came at {time}",
+    "none": "Nobody was absent or late."
   }
 }

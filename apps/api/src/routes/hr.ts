@@ -13,6 +13,7 @@ import {
   updatePayrollSettings,
 } from "../services/payroll.js";
 import { resolveCompany } from "../services/accounting.js";
+import { attendanceAlerts } from "../services/attendancealerts.js";
 import { addReview, cancelLoan, cancelLoanReceipt, cancelStipend, createLoan, decideLoanRequest, deleteEmployeeDocument, deleteReview, expiringDocuments, listEmployeeDocuments, saveEmployeeDocument, importPunches, listLoanReceipts, listLoanRequests, listLoans, listReviews, listShifts, listStipends, payStipend, receiveLoan, requestLoan, saveShift } from "../services/hr-ops.js";
 import {
   STATUTORY_KINDS, cancelStatutoryPayment, emailPayslips, form16, form24q, form24qCsv, recordStatutoryPayment, salaryRegister, statutoryDues,
@@ -208,6 +209,11 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
     const { id, reviewId } = z.object({ id: z.uuid(), reviewId: z.uuid() }).parse(req.params);
     await run(req, (tx, a) => deleteReview(tx, a, id, reviewId));
     return { ok: true };
+  });
+  // ---- attendance alerts -------------------------------------------------------------------
+  app.get("/hr/attendance-alerts", { preHandler: can("hr.view") }, async (req) => {
+    const q = z.object({ date: IsoDate.optional() }).parse(req.query);
+    return run(req, (tx) => attendanceAlerts(tx, q.date ?? businessDate()));
   });
   // ---- stipend ---------------------------------------------------------------------------------
   app.get("/stipends", { preHandler: can("payroll.view") }, async (req) => {
