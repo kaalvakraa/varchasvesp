@@ -59,9 +59,9 @@ class Pos {
   }
 
   /// The bill's figures before saving (for the screen), with any store schemes taken off the lines.
-  Map<String, dynamic> preview(List<CartItem> cart, PosSettingsData s, {String billDiscount = '0', String? date, List<Scheme> schemes = const []}) {
+  Map<String, dynamic> preview(List<CartItem> cart, PosSettingsData s, {String billDiscount = '0', String? date, String? time, List<Scheme> schemes = const []}) {
     final day = date ?? _today();
-    final offers = applySchemes([for (final c in cart) SchemeLine(itemId: c.item.id, qty: c.qty, price: c.item.saleRate)], schemes, day);
+    final offers = applySchemes([for (final c in cart) SchemeLine(itemId: c.item.id, qty: c.qty, price: c.item.saleRate)], schemes, day, time ?? _now());
     final bill = posBill(
       [
         for (final (i, c) in cart.indexed)
@@ -71,6 +71,12 @@ class Pos {
       PosOptions(inclusive: s.pricesIncludeTax, billDiscount: billDiscount.isEmpty ? '0' : billDiscount, date: day),
     );
     return {...bill, 'schemes': offers.applied, 'schemeDiscounts': offers.discounts};
+  }
+
+  /// The device clock as HH:MM, for offers that run between certain hours.
+  static String _now() {
+    final at = DateTime.now();
+    return '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
   }
 
   static String _today() {
@@ -95,7 +101,7 @@ class Pos {
     final Map<String, dynamic> bill;
     final Map<String, String> paid;
     try {
-      bill = preview(cart, s, billDiscount: billDiscount, date: date, schemes: offers);
+      bill = preview(cart, s, billDiscount: billDiscount, date: date, time: '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}', schemes: offers);
       paid = settlePayments(bill['total'], payments);
     } on PosError catch (e) {
       throw BooksException(e.code);

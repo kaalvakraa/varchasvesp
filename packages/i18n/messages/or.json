@@ -4850,8 +4850,30 @@
       "unknown_item": "ଆପଣଙ୍କ ତାଲିକାରୁ ସାମଗ୍ରୀ ବାଛନ୍ତୁ।",
       "unknown_style": "ଆପଣଙ୍କ ତାଲିକାରୁ ଷ୍ଟାଇଲ ବାଛନ୍ତୁ।",
       "slabs": "ସ୍ଲାବ ଏହିପରି ଲେଖନ୍ତୁ: 3:10, 5:20।",
-      "number": "ଟଙ୍କା ଓ ପ୍ରତିଶତ ସଂଖ୍ୟା ହେବା ଆବଶ୍ୟକ।"
-    }
+      "number": "ଟଙ୍କା ଓ ପ୍ରତିଶତ ସଂଖ୍ୟା ହେବା ଆବଶ୍ୟକ।",
+      "hours_need_both": "Enter both the start and the end of the offer hours, or leave both empty.",
+      "hours_empty": "The offer hours start and end at the same time. Change one of them.",
+      "invalid_weekday": "Pick days of the week only."
+    },
+    "hoursFrom": "Offer hours from",
+    "hoursTo": "Offer hours until",
+    "hoursHint": "Leave both empty for the whole day. Hours are India time; a late-night window such as 22:00 to 02:00 is fine.",
+    "days": "Days of the week",
+    "daysHint": "Tick none to run on every day.",
+    "branches": "Branches",
+    "branchesHint": "Tick none to run in every branch.",
+    "day": {
+      "d0": "Sun",
+      "d1": "Mon",
+      "d2": "Tue",
+      "d3": "Wed",
+      "d4": "Thu",
+      "d5": "Fri",
+      "d6": "Sat"
+    },
+    "onDays": "On {days}",
+    "between": "{from} to {to}",
+    "atBranches": "{n} branch(es)"
   },
   "interest": {
     "title": "ବକେୟା ଉପରେ ସୁଧ",

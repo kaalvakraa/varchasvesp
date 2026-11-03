@@ -27,6 +27,13 @@ export interface Scheme {
   kind: SchemeKind;
   startsOn?: string | null;
   endsOn?: string | null;
+  /** Days of the week it runs on, 0 Sunday to 6 Saturday; none or null means every day. */
+  weekdays?: number[] | null;
+  /** Hours it runs between, "HH:MM" (from inclusive, to exclusive; from later than to runs overnight). Both or neither. */
+  fromTime?: string | null;
+  toTime?: string | null;
+  /** Branches it runs at, for the screen to filter by; the offer maths ignores it. */
+  branchIds?: string[] | null;
   itemIds: string[] | null;
   pct?: string | null;
   amount?: string | null;
@@ -48,7 +55,21 @@ export interface SchemeResult {
 
 interface Candidate { total: Dec; perLine: Map<number, Dec>; uses: number[] }
 
-export const schemeActive = (s: Pick<Scheme, "startsOn" | "endsOn">, date: string) => (!s.startsOn || s.startsOn <= date) && (!s.endsOn || date <= s.endsOn);
+const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+/**
+ * Is the scheme running on this date, and at this time of day? Dates, days of the week and hours must all allow it. A scheme with hours
+ * needs the time of the bill: with no time given it is not applied, rather than guessed at.
+ */
+export const schemeActive = (s: Pick<Scheme, "startsOn" | "endsOn" | "weekdays" | "fromTime" | "toTime">, date: string, time?: string) => {
+  if ((s.startsOn && s.startsOn > date) || (s.endsOn && date > s.endsOn)) return false;
+  if (s.weekdays?.length && !s.weekdays.includes(weekdayOf(date))) return false;
+  if (s.fromTime && s.toTime) {
+    if (!time) return false;
+    return s.fromTime <= s.toTime ? time >= s.fromTime && time < s.toTime : time >= s.fromTime || time < s.toTime;
+  }
+  return true;
+};
 
 /** Splits an amount over lines in proportion to their value; the last line takes what rounding leaves. */
 function spread(total: Dec, idx: number[], value: (i: number) => Dec): Map<number, Dec> {
@@ -158,9 +179,9 @@ function run(lines: SchemeLine[], order: Scheme[], start: number[]): Run {
   return { total, discounts, applied };
 }
 
-export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: string): SchemeResult {
+export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: string, time?: string): SchemeResult {
   const start = lines.map((_, i) => i).filter((i) => dec(lines[i]!.discount ?? 0).isZero() && dec(lines[i]!.qty).gt(0));
-  const touching = schemes.filter((s) => schemeActive(s, date) && evaluate(s, lines, start));
+  const touching = schemes.filter((s) => schemeActive(s, date, time) && evaluate(s, lines, start));
   let best: Run;
   if (touching.length <= 6) {
     best = run(lines, [], start);

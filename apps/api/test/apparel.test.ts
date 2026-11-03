@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "./helpers.js";
-import { businessDate } from "@varchasv/domain";
+import { businessDate, businessTime } from "@varchasv/domain";
 
 let t: Awaited<ReturnType<typeof testApp>>;
 let c: string;
@@ -360,6 +360,48 @@ describe("store schemes at the counter", () => {
     const combo = await post("/schemes", { name: "Hamper", kind: "combo", comboPrice: "1000", comboItems: [{ itemId: id.belt, qty: 1 }, { itemId: id.kurta, qty: 1 }], scope: { brands: ["x"] } });
     expect(combo.body.scope).toEqual({}); // a combo names its own items
     await put(`/schemes/${combo.body.id}`, { name: "Hamper", kind: "combo", comboPrice: "1000", comboItems: [{ itemId: id.belt, qty: 1 }, { itemId: id.kurta, qty: 1 }], active: false });
+  });
+
+  it("runs only on its days, in its hours and in its branches", async () => {
+    const today = new Date(`${businessDate()}T00:00:00Z`).getUTCDay();
+    const other = [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== today);
+    const base = { kind: "percent", pct: "10", scope: { itemIds: [id.belt] } };
+    expect((await post("/schemes", { ...base, name: "Half hours", fromTime: "10:00" })).body.error).toBe("hours_need_both");
+    expect((await post("/schemes", { ...base, name: "Zero hours", fromTime: "10:00", toTime: "10:00" })).body.error).toBe("hours_empty");
+    expect((await post("/schemes", { ...base, name: "Bad day", weekdays: [7] })).status).toBe(400);
+    const priced = async () => (await bill([{ itemId: id.belt, qty: "1" }])).body.schemes.length;
+
+    const onOther = await post("/schemes", { ...base, name: "Other days", weekdays: other });
+    expect(onOther.body.weekdays).toEqual(other);
+    expect(await priced()).toBe(0);
+    await put(`/schemes/${onOther.body.id}`, { ...base, name: "Other days", weekdays: [today] });
+    expect(await priced()).toBe(1);
+
+    // A window around now (it may cross midnight) applies; one that is hours away does not.
+    const at = (plus: number) => { const m = (Number(businessTime().slice(0, 2)) * 60 + Number(businessTime().slice(3)) + plus + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+    await put(`/schemes/${onOther.body.id}`, { ...base, name: "Other days", weekdays: null, fromTime: at(-120), toTime: at(120) });
+    expect(await priced()).toBe(1);
+    await put(`/schemes/${onOther.body.id}`, { ...base, name: "Other days", weekdays: null, fromTime: at(180), toTime: at(240) });
+    expect(await priced()).toBe(0);
+
+    // Branch: a counter in a branch gets that branch's schemes and the all-branch ones, not another branch's.
+    const branch = (await get("/companies"))[0].branches[0].id;
+    const wh = (await post("/warehouses", { name: "Branch store", branchId: branch })).body.id;
+    await post("/stock-journals", { kind: "opening", lines: [{ itemId: id.belt, warehouseId: wh, qty: "10", rate: "500" }] });
+    const bt = (await post("/pos/terminals", { name: "Branch counter", warehouseId: wh })).body.id;
+    await post("/pos/sessions", { terminalId: bt, openingCash: "0" });
+    expect((await get("/pos/terminals")).find((x: { id: string }) => x.id === bt).branchId).toBe(branch);
+    const there = async () => (await post("/pos/bills", { terminalId: bt, lines: [{ itemId: id.belt, qty: "1" }], payments: [{ mode: "cash", amount: "10000" }] })).body.schemes.length;
+    const scheme = { ...base, name: "Other days", fromTime: null, toTime: null, weekdays: null };
+    await put(`/schemes/${onOther.body.id}`, { ...scheme, branchIds: ["00000000-0000-4000-8000-000000000000"] });
+    expect(await there()).toBe(0);
+    await put(`/schemes/${onOther.body.id}`, { ...scheme, branchIds: [branch] });
+    expect(await there()).toBe(1);
+    // The default store is tied to no branch, so a branch-only scheme is not offered there.
+    expect(await priced()).toBe(0);
+    await put(`/schemes/${onOther.body.id}`, { ...scheme, branchIds: null });
+    expect(await priced()).toBe(1);
+    await put(`/schemes/${onOther.body.id}`, { ...base, name: "Other days", active: false });
   });
 });
 

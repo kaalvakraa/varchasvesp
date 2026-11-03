@@ -2134,6 +2134,12 @@ export const schemes = pgTable("schemes", {
   kind: varchar("kind", { length: 12 }).notNull(), // percent | amount_off | qty_slab | value_slab | buy_get | combo
   startsOn: date("starts_on"),
   endsOn: date("ends_on"),
+  /** Days of the week it runs on (0 Sunday to 6 Saturday) and the hours it runs between; empty or null: every day, all day. */
+  weekdays: jsonb("weekdays").$type<number[]>(),
+  fromTime: char("from_time", { length: 5 }),
+  toTime: char("to_time", { length: 5 }),
+  /** Branches it runs at (by the counter's warehouse); empty or null: every branch. */
+  branchIds: jsonb("branch_ids").$type<string[]>(),
   active: boolean("active").notNull().default(true),
   scope: jsonb("scope").$type<{ itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[] }>().notNull().default({}),
   pct: numeric("pct", { precision: 5, scale: 2 }),

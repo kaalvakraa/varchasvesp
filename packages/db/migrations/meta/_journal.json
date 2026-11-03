@@ -547,6 +547,13 @@
       "when": 1793669599830,
       "tag": "0077_device_serial_any_state",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1793670038465,
+      "tag": "0078_scheme_days_hours_branches",
+      "breakpoints": true
     }
   ]
 }

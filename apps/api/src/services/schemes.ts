@@ -14,12 +14,22 @@ export interface SchemeInput {
   scope?: SchemeScope | undefined; pct?: string | null | undefined; amount?: string | null | undefined; minValue?: string | null | undefined;
   buy?: number | null | undefined; get?: number | null | undefined; slabs?: { from: string; pct: string }[] | null | undefined;
   comboPrice?: string | null | undefined; comboItems?: { itemId: string; qty: number }[] | null | undefined;
+  weekdays?: number[] | null | undefined; fromTime?: string | null | undefined; toTime?: string | null | undefined; branchIds?: string[] | null | undefined;
+}
+
+/** The branch a counter belongs to, by its warehouse (none when the warehouse is not tied to a branch). */
+export async function branchOfWarehouse(tx: Tx, warehouseId: string): Promise<string | null> {
+  const [w] = await tx.select({ branchId: tables.warehouses.branchId }).from(tables.warehouses).where(eq(tables.warehouses.id, warehouseId));
+  return w?.branchId ?? null;
 }
 
 /** What each kind needs; anything else it carries is dropped. */
 function normalise(input: SchemeInput) {
   const k = input.kind;
   if (input.startsOn && input.endsOn && input.endsOn < input.startsOn) throw badRequest("ends_before_start");
+  if (!!input.fromTime !== !!input.toTime) throw badRequest("hours_need_both");
+  if (input.fromTime && input.fromTime === input.toTime) throw badRequest("hours_empty");
+  if (input.weekdays?.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) throw badRequest("invalid_weekday");
   const need = (ok: boolean) => { if (!ok) throw badRequest("scheme_incomplete"); };
   const pct = input.pct ? dec(input.pct) : null;
   if (k === "percent") need(!!pct && pct.gt(0) && pct.lte(100));
@@ -36,6 +46,9 @@ function normalise(input: SchemeInput) {
   };
   return {
     name: input.name.trim(), kind: k, startsOn: input.startsOn ?? null, endsOn: input.endsOn ?? null, scope,
+    // Every day and all day are stored as nothing, so an offer with no limits looks the same however it was entered.
+    weekdays: input.weekdays?.length && new Set(input.weekdays).size < 7 ? [...new Set(input.weekdays)].sort() : null,
+    fromTime: input.fromTime || null, toTime: input.toTime || null, branchIds: input.branchIds?.length ? [...new Set(input.branchIds)] : null,
     pct: k === "percent" || k === "buy_get" ? (pct ? pct.toFixed(2) : k === "buy_get" ? "100.00" : null) : null,
     amount: k === "amount_off" ? money(input.amount!) : null,
     minValue: (k === "percent" || k === "amount_off") && input.minValue && dec(input.minValue).gt(0) ? money(input.minValue) : null,
@@ -85,8 +98,10 @@ export async function listSchemes(tx: Tx, companyId?: string) {
  * Switched-on schemes with their scope turned into item ids, for the counter (web and devices).
  * Brands and categories come from the item's style and match ignoring case.
  */
-export async function resolvedSchemes(tx: Tx, companyId: string): Promise<Scheme[]> {
-  const rows = await tx.select().from(tables.schemes).where(and(eq(tables.schemes.companyId, companyId), eq(tables.schemes.active, true)));
+export async function resolvedSchemes(tx: Tx, companyId: string, branchId?: string | null): Promise<Scheme[]> {
+  // With a branch given (null for a counter tied to none), a scheme limited to other branches is left out; with none given every scheme comes back and carries its branch list for the screen to filter.
+  const rows = (await tx.select().from(tables.schemes).where(and(eq(tables.schemes.companyId, companyId), eq(tables.schemes.active, true))))
+    .filter((r) => branchId === undefined || !r.branchIds?.length || (!!branchId && r.branchIds.includes(branchId)));
   if (!rows.length) return [];
   const needsItems = rows.some((r) => r.scope.styleIds?.length || r.scope.brands?.length || r.scope.categories?.length);
   const items = needsItems
@@ -109,7 +124,7 @@ export async function resolvedSchemes(tx: Tx, companyId: string): Promise<Scheme
       itemIds = [...set];
     }
     return {
-      id: r.id, name: r.name, kind: r.kind as SchemeKind, startsOn: r.startsOn, endsOn: r.endsOn, itemIds,
+      id: r.id, name: r.name, kind: r.kind as SchemeKind, startsOn: r.startsOn, endsOn: r.endsOn, weekdays: r.weekdays, fromTime: r.fromTime, toTime: r.toTime, branchIds: r.branchIds, itemIds,
       pct: r.pct, amount: r.amount, minValue: r.minValue, buy: r.buy, get: r.get, slabs: r.slabs, comboPrice: r.comboPrice, comboItems: r.comboItems,
     };
   });

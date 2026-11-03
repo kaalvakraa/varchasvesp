@@ -13,10 +13,12 @@ export default async function SchemesPage() {
   const [schemes, its, me] = await Promise.all([serverApi<SchemeRow[]>("/schemes"), items(), serverApi<Me>("/auth/me")]);
   // Styles need inventory access; without it a scheme can still pick brands, categories and items.
   const styles = me.permissions.includes("inventory.view") ? await serverApi<{ id: string; code: string; name: string }[]>("/styles") : [];
+  // Branch names need company access; without it the branch choice is simply not offered.
+  const branches = me.permissions.includes("company.view") ? ((await serverApi<{ branches: { id: string; name: string }[] }[]>("/companies"))[0]?.branches ?? []).map((b) => ({ id: b.id, name: b.name })) : [];
   return (
     <>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      <Schemes schemes={schemes} items={its} styles={styles} canEdit={me.permissions.includes("sales.edit")} />
+      <Schemes schemes={schemes} items={its} styles={styles} branches={branches} canEdit={me.permissions.includes("sales.edit")} />
     </>
   );
 }

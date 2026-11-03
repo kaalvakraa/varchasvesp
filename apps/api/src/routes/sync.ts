@@ -9,7 +9,7 @@ import { can, requireTenant, type TenantAuth } from "../plugins/auth.js";
 import { DEVICE_SERIES, cancelVoucher, ensureChart, postVoucher, resolveCompany } from "../services/accounting.js";
 import { markAttendance, requestLeave } from "../services/hr.js";
 import { createBill, posSettings } from "../services/pos.js";
-import { resolvedSchemes } from "../services/schemes.js";
+import { branchOfWarehouse, resolvedSchemes } from "../services/schemes.js";
 import { createClaim, listCategories } from "../services/expenses.js";
 import { createSalesOrder } from "../services/sales.js";
 
@@ -250,7 +250,7 @@ async function loadPos(tx: Tx, ids: Map<string, string[]> | null, deviceId: stri
     order by terminal_id, number desc`) : [];
   const settings = terminals.length ? await posSettings(tx, terminals[0]!.companyId) : null;
   // Schemes go out whole on every pull (a handful of rows), already turned into item ids.
-  const posSchemes = terminals.length ? await resolvedSchemes(tx, terminals[0]!.companyId) : null;
+  const posSchemes = terminals.length ? await resolvedSchemes(tx, terminals[0]!.companyId, await branchOfWarehouse(tx, terminals[0]!.warehouseId)) : null;
   return { items, posTerminals: terminals.map((t) => ({ ...t, lastNumber: lastNumbers.find((l) => l.terminal_id === t.id)?.number ?? null })), posSettings: settings, posSchemes };
 }
 

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  businessDate,   applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, returnCredit, settlePayments, type Dec, type LoyaltyRule, type PosPayment,
+  businessDate, businessTime,   applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, returnCredit, settlePayments, type Dec, type LoyaltyRule, type PosPayment,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -9,7 +9,7 @@ import { assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForD
 import { assertGstr1Open } from "./filing.js";
 import { currentRate, documentNumber, ensureInventory, explodePacks, postMoves, reverseMoves, type Move } from "./inventory.js";
 import { saleMoves } from "./manufacturing.js";
-import { resolvedSchemes } from "./schemes.js";
+import { branchOfWarehouse, resolvedSchemes } from "./schemes.js";
 import { couponRule, newVoucherCode, recordRedemptions, takeGiftVouchers, undoPromos, usableCard, usableCoupon } from "./vouchers.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -52,12 +52,12 @@ export async function savePosSettings(tx: Tx, actor: Actor, input: Partial<Omit<
 
 export async function listTerminals(tx: Tx, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
-  const rows = await tx.select({ t: tables.posTerminals, warehouse: tables.warehouses.name, device: tables.devices.name }).from(tables.posTerminals)
+  const rows = await tx.select({ t: tables.posTerminals, warehouse: tables.warehouses.name, branchId: tables.warehouses.branchId, device: tables.devices.name }).from(tables.posTerminals)
     .innerJoin(tables.warehouses, eq(tables.warehouses.id, tables.posTerminals.warehouseId))
     .leftJoin(tables.devices, eq(tables.devices.id, tables.posTerminals.deviceId))
     .where(eq(tables.posTerminals.companyId, company.id)).orderBy(asc(tables.posTerminals.code));
   const open = rows.length ? await tx.select().from(tables.posSessions).where(and(inArray(tables.posSessions.terminalId, rows.map((r) => r.t.id)), eq(tables.posSessions.status, "open"))) : [];
-  return rows.map((r) => ({ ...r.t, warehouse: r.warehouse, device: r.device, openSession: open.find((s) => s.terminalId === r.t.id) ?? null }));
+  return rows.map((r) => ({ ...r.t, warehouse: r.warehouse, branchId: r.branchId, device: r.device, openSession: open.find((s) => s.terminalId === r.t.id) ?? null }));
 }
 
 export async function saveTerminal(tx: Tx, actor: Actor, input: { name: string; warehouseId?: string | undefined; deviceId?: string | null | undefined; archived?: boolean | undefined }, id?: string) {
@@ -239,7 +239,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   if (settings.requireSalesman && !t.deviceId && salesmen.some((x) => !x)) throw badRequest("salesman_required");
 
   // Store schemes on the lines without a discount of their own.
-  const offers = applySchemes(lines.map((l) => ({ itemId: l.it.id, qty: l.qty, price: l.price, discount: l.discount })), await resolvedSchemes(tx, company.id), date);
+  const offers = applySchemes(lines.map((l) => ({ itemId: l.it.id, qty: l.qty, price: l.price, discount: l.discount })), await resolvedSchemes(tx, company.id, await branchOfWarehouse(tx, t.warehouseId)), date, t.deviceId ? undefined : businessTime());
   lines.forEach((l, i) => { if (dec(offers.discounts[i]!).gt(0)) l.discount = offers.discounts[i]!; });
   const schemesApplied = [...(input.schemes ?? []).map((s) => ({ schemeId: s.schemeId, name: s.name, discount: money(s.discount) })), ...offers.applied];
   const opts = { inclusive: settings.pricesIncludeTax, billDiscount: input.billDiscount ?? "0", date };

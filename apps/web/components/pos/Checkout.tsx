@@ -3,7 +3,7 @@
 import { Banknote, ChevronDown, CreditCard, LayoutGrid, Lock, Plus, QrCode, ScanLine, Trash2, User } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { applySchemes, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
+import { applySchemes, businessTime, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
@@ -225,7 +225,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
 
   const billed = lines.filter((l) => Number(l.qty) > 0).map((l) => ({ l, it: items.find((i) => i.id === l.itemId)! })).filter((x) => x.it);
   // Same as the server: schemes only on lines without a discount of their own.
-  const offers = applySchemes(billed.map(({ l, it }) => ({ itemId: it.id, qty: l.qty, price: l.price ?? it.saleRate, discount: l.discount ?? "0" })), settings.schemes ?? [], todayIso());
+  const offers = applySchemes(billed.map(({ l, it }) => ({ itemId: it.id, qty: l.qty, price: l.price ?? it.saleRate, discount: l.discount ?? "0" })), settings.schemes ?? [], todayIso(), businessTime());
   const priced = billed.map(({ l, it }, i) => ({
     qty: l.qty, price: l.price ?? it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces,
     discount: Number(offers.discounts[i]) > 0 ? offers.discounts[i] : (l.discount ?? "0"),

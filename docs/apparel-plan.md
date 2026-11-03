@@ -378,7 +378,11 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       change the sale rate, delete a line, change the bill mode and change the salesman; rights on
       dashboard widgets and mobile screens; a role limited to chosen account groups; audit columns (added
       and edited by, when, which device) on every listing. Enforced on the server.
-- [ ] R20 Promotion rules: per branch with time of day and days of the week, include and exclude lists on
+- [~] R20 Promotion rules. Done 3 Nov 2026: schemes run on chosen days of the week, within hours (overnight windows work) and in chosen
+      branches; the same rules in TypeScript and Dart with 13 shared fixture cases; the till, the server bill and the device sync all honour them
+      (device bills skip hours rules because the server cannot know their time). Left: include and exclude lists on any attribute (R17), manual priority, and flags: confirm before applying, apply on items already
+      discounted, apply when editing a bill, allow with gift vouchers, allow returns, allow with customer
+      discount, inclusive of tax; salesman commission basis per promotion. Feeds M4. Original wording: per branch with time of day and days of the week, include and exclude lists on
       any attribute (R17), manual priority, and flags: confirm before applying, apply on items already
       discounted, apply when editing a bill, allow with gift vouchers, allow returns, allow with customer
       discount, inclusive of tax; salesman commission basis per promotion. Feeds M4.

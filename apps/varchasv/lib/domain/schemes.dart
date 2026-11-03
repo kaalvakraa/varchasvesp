@@ -11,7 +11,7 @@ import 'money.dart';
 
 class Scheme {
   const Scheme({
-    required this.id, required this.name, required this.kind, this.startsOn, this.endsOn, this.itemIds,
+    required this.id, required this.name, required this.kind, this.startsOn, this.endsOn, this.weekdays, this.fromTime, this.toTime, this.itemIds,
     this.pct, this.amount, this.minValue, this.buy, this.get, this.slabs = const [], this.comboPrice, this.comboItems = const [],
   });
   final String id;
@@ -19,6 +19,13 @@ class Scheme {
   final String kind;
   final String? startsOn;
   final String? endsOn;
+
+  /// Days of the week it runs on, 0 Sunday to 6 Saturday; none means every day.
+  final List<int>? weekdays;
+
+  /// Hours it runs between ("HH:MM"; from inclusive, to exclusive, from later than to runs overnight).
+  final String? fromTime;
+  final String? toTime;
   final List<String>? itemIds;
   final String? pct;
   final String? amount;
@@ -32,6 +39,7 @@ class Scheme {
   factory Scheme.fromJson(Map<String, dynamic> j) => Scheme(
         id: j['id'] as String, name: j['name'] as String, kind: j['kind'] as String,
         startsOn: j['startsOn'] as String?, endsOn: j['endsOn'] as String?,
+        weekdays: (j['weekdays'] as List?)?.cast<int>(), fromTime: j['fromTime'] as String?, toTime: j['toTime'] as String?,
         itemIds: (j['itemIds'] as List?)?.cast<String>(),
         pct: j['pct']?.toString(), amount: j['amount']?.toString(), minValue: j['minValue']?.toString(),
         buy: j['buy'] as int?, get: j['get'] as int?,
@@ -40,7 +48,22 @@ class Scheme {
         comboItems: [for (final c in (j['comboItems'] as List? ?? const [])) (itemId: (c as Map)['itemId'] as String, qty: c['qty'] as int)],
       );
 
-  bool activeOn(String date) => (startsOn == null || startsOn!.compareTo(date) <= 0) && (endsOn == null || date.compareTo(endsOn!) <= 0);
+  /// Is the scheme running on this date and at this time of day? A scheme with hours needs the time of the bill:
+  /// with none given it is not applied, rather than guessed at (same rule as schemeActive in the TypeScript domain).
+  bool activeOn(String date, [String? time]) {
+    if ((startsOn != null && startsOn!.compareTo(date) > 0) || (endsOn != null && date.compareTo(endsOn!) > 0)) return false;
+    if (weekdays != null && weekdays!.isNotEmpty) {
+      final d = DateTime.parse('${date}T00:00:00Z').weekday % 7; // Dart: Monday 1 to Sunday 7; here Sunday 0
+      if (!weekdays!.contains(d)) return false;
+    }
+    if (fromTime != null && toTime != null) {
+      if (time == null || time.isEmpty) return false;
+      return fromTime!.compareTo(toTime!) <= 0
+          ? time.compareTo(fromTime!) >= 0 && time.compareTo(toTime!) < 0
+          : time.compareTo(fromTime!) >= 0 || time.compareTo(toTime!) < 0;
+    }
+    return true;
+  }
 }
 
 class SchemeLine {
@@ -186,9 +209,9 @@ _Run _run(List<SchemeLine> lines, List<Scheme> order, List<int> start) {
 }
 
 /// Discount per line (money strings, in order) and the schemes applied.
-({List<String> discounts, List<Map<String, String>> applied}) applySchemes(List<SchemeLine> lines, List<Scheme> schemes, String date) {
+({List<String> discounts, List<Map<String, String>> applied}) applySchemes(List<SchemeLine> lines, List<Scheme> schemes, String date, [String? time]) {
   final start = [for (var i = 0; i < lines.length; i++) if (dec(lines[i].discount) == zero && dec(lines[i].qty) > zero) i];
-  final touching = schemes.where((s) => s.activeOn(date) && _evaluate(s, lines, start) != null).toList();
+  final touching = schemes.where((s) => s.activeOn(date, time) && _evaluate(s, lines, start) != null).toList();
   late _Run best;
   if (touching.length <= 6) {
     best = _run(lines, const [], start);

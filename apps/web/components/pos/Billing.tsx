@@ -14,7 +14,7 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { addToCart, CartTable, Checkout, ItemSearch, POS_NS, type Bill, type CartLine, type PosItem, type PosSettings, type Salesman } from "./Checkout";
 
 export interface Terminal {
-  id: string; code: string; name: string; warehouseId: string; warehouse: string; deviceId: string | null; device: string | null; archived: boolean;
+  id: string; code: string; name: string; warehouseId: string; warehouse: string; branchId?: string | null; deviceId: string | null; device: string | null; archived: boolean;
   openSession: { id: string; openingCash: string; openedAt: string } | null;
 }
 type Totals = { bills: string; total: string; cash: string; upi: string; card: string; credit: string };
@@ -190,7 +190,7 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
             </div>
             <div className="flex flex-col gap-3 xl:sticky xl:top-[4.5rem]">
               {cart.length ? (
-                <Checkout key={round} lines={cart} items={items} settings={settings} customers={customers} voucherCode={round === 0 ? voucher : undefined} canOverride={canOverride}
+                <Checkout key={round} lines={cart} items={items} settings={{ ...settings, schemes: (settings.schemes ?? []).filter((s) => !s.branchIds?.length || (terminal.branchId ? s.branchIds.includes(terminal.branchId) : true)) }} customers={customers} voucherCode={round === 0 ? voucher : undefined} canOverride={canOverride}
                   initialPhone={resumed?.phone} initialName={resumed?.name} exchange={exchange}
                   submit={(body) => api<Bill>("/pos/bills", { body: {
                     ...body, terminalId: terminal.id, ...(salesman ? { salesmanId: salesman } : {}),

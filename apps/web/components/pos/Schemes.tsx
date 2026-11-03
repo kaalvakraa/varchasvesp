@@ -13,11 +13,13 @@ const KINDS: Kind[] = ["percent", "amount_off", "qty_slab", "value_slab", "buy_g
 
 export interface SchemeRow {
   id: string; name: string; kind: Kind; startsOn: string | null; endsOn: string | null; active: boolean;
+  weekdays?: number[] | null; fromTime?: string | null; toTime?: string | null; branchIds?: string[] | null;
   scope: { itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[] };
   pct: string | null; amount: string | null; minValue: string | null; buy: number | null; get: number | null;
   slabs: { from: string; pct: string }[] | null; comboPrice: string | null; comboItems: { itemId: string; qty: number }[] | null;
 }
 interface ItemChoice { id: string; name: string; nameHi: string | null; archived: boolean }
+interface BranchChoice { id: string; name: string }
 interface StyleChoice { id: string; code: string; name: string }
 
 const SLABS = /^\s*\d+(\.\d{1,2})?\s*:\s*\d{1,3}(\.\d{1,2})?\s*(,\s*\d+(\.\d{1,2})?\s*:\s*\d{1,3}(\.\d{1,2})?\s*)*$/;
@@ -25,7 +27,7 @@ const AMOUNT = /^\d+(\.\d{1,2})?$/;
 const list = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
 
 /** Store schemes: what each offer gives, on which items, and when. */
-export function Schemes({ schemes, items, styles, canEdit }: { schemes: SchemeRow[]; items: ItemChoice[]; styles: StyleChoice[]; canEdit: boolean }) {
+export function Schemes({ schemes, items, styles, branches = [], canEdit }: { schemes: SchemeRow[]; items: ItemChoice[]; styles: StyleChoice[]; branches?: BranchChoice[]; canEdit: boolean }) {
   const t = useTranslations();
   const format = useFormatter();
   const [editing, setEditing] = useState<SchemeRow | "new" | null>(null);
@@ -52,7 +54,7 @@ export function Schemes({ schemes, items, styles, canEdit }: { schemes: SchemeRo
   return (
     <div className="flex flex-col gap-4">
       {canEdit && !editing ? <div><Button onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("schemes.new")}</Button></div> : null}
-      {editing ? <SchemeForm key={editing === "new" ? "new" : editing.id} scheme={editing === "new" ? null : editing} items={items} styles={styles} onDone={() => setEditing(null)} /> : null}
+      {editing ? <SchemeForm key={editing === "new" ? "new" : editing.id} scheme={editing === "new" ? null : editing} items={items} styles={styles} branches={branches} onDone={() => setEditing(null)} /> : null}
       <Card className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
@@ -73,6 +75,9 @@ export function Schemes({ schemes, items, styles, canEdit }: { schemes: SchemeRo
                   <td className="px-5 py-2.5 text-muted">{scopeText(s)}</td>
                   <td className="px-5 py-2.5 whitespace-nowrap text-muted">
                     {s.startsOn || s.endsOn ? t("schemes.range", { from: s.startsOn ? d(s.startsOn) : t("schemes.now"), to: s.endsOn ? d(s.endsOn) : t("schemes.noEnd") }) : t("schemes.always")}
+                    {s.weekdays?.length ? <div>{t("schemes.onDays", { days: [1, 2, 3, 4, 5, 6, 0].filter((x) => s.weekdays!.includes(x)).map((x) => t(`schemes.day.d${x}`)).join(", ") })}</div> : null}
+                    {s.fromTime && s.toTime ? <div>{t("schemes.between", { from: s.fromTime, to: s.toTime })}</div> : null}
+                    {s.branchIds?.length ? <div>{t("schemes.atBranches", { n: s.branchIds.length })}</div> : null}
                   </td>
                   <td className="px-3 py-2.5 text-right">
                     {canEdit ? (
@@ -93,13 +98,15 @@ export function Schemes({ schemes, items, styles, canEdit }: { schemes: SchemeRo
   );
 }
 
-function SchemeForm({ scheme, items, styles, onDone }: { scheme: SchemeRow | null; items: ItemChoice[]; styles: StyleChoice[]; onDone: () => void }) {
+function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: SchemeRow | null; items: ItemChoice[]; styles: StyleChoice[]; branches: BranchChoice[]; onDone: () => void }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
   const [kind, setKind] = useState<Kind>(scheme?.kind ?? "percent");
   const [itemIds, setItemIds] = useState<string[]>(scheme?.scope.itemIds ?? []);
   const [styleIds, setStyleIds] = useState<string[]>(scheme?.scope.styleIds ?? []);
+  const [weekdays, setWeekdays] = useState<number[]>(scheme?.weekdays ?? []);
+  const [branchIds, setBranchIds] = useState<string[]>(scheme?.branchIds ?? []);
   const [combo, setCombo] = useState<{ itemId: string; qty: string }[]>((scheme?.comboItems ?? []).map((c) => ({ itemId: c.itemId, qty: String(c.qty) })));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,6 +122,7 @@ function SchemeForm({ scheme, items, styles, onDone }: { scheme: SchemeRow | nul
     for (const k of ["pct", "amount", "minValue", "comboPrice"]) if (s(k) && !AMOUNT.test(s(k))) { setError(t("schemes.errors.number")); return; }
     const body = {
       name: s("name"), kind, startsOn: s("startsOn") || null, endsOn: s("endsOn") || null, active: f.get("active") === "on",
+      weekdays: weekdays.length && weekdays.length < 7 ? weekdays : null, fromTime: s("fromTime") || null, toTime: s("toTime") || null, branchIds: branchIds.length ? branchIds : null,
       scope: kind === "combo" ? {} : { itemIds, styleIds, brands: list(s("brands")), categories: list(s("categories")) },
       pct: s("pct") || null, amount: s("amount") || null, minValue: s("minValue") || null,
       buy: s("buy") ? Number(s("buy")) : null, get: s("get") ? Number(s("get")) : null,
@@ -159,6 +167,28 @@ function SchemeForm({ scheme, items, styles, onDone }: { scheme: SchemeRow | nul
         </Field>
         <Field label={t("schemes.startsOn")} htmlFor="sc-from"><Input id="sc-from" name="startsOn" type="date" defaultValue={scheme?.startsOn ?? ""} /></Field>
         <Field label={t("schemes.endsOn")} htmlFor="sc-to"><Input id="sc-to" name="endsOn" type="date" defaultValue={scheme?.endsOn ?? ""} /></Field>
+        <Field label={t("schemes.hoursFrom")} htmlFor="sc-hf" hint={t("schemes.hoursHint")}><Input id="sc-hf" name="fromTime" type="time" defaultValue={scheme?.fromTime ?? ""} /></Field>
+        <Field label={t("schemes.hoursTo")} htmlFor="sc-ht"><Input id="sc-ht" name="toTime" type="time" defaultValue={scheme?.toTime ?? ""} /></Field>
+        <fieldset className="sm:col-span-2">
+          <legend className="mb-1 text-sm font-medium">{t("schemes.days")}</legend>
+          <div className="flex flex-wrap gap-3">
+            {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+              <label key={d} className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={weekdays.includes(d)} onChange={(e) => setWeekdays(e.target.checked ? [...weekdays, d] : weekdays.filter((x) => x !== d))} />{t(`schemes.day.d${d}`)}</label>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-muted">{t("schemes.daysHint")}</p>
+        </fieldset>
+        {branches.length > 1 ? (
+          <fieldset className="sm:col-span-2">
+            <legend className="mb-1 text-sm font-medium">{t("schemes.branches")}</legend>
+            <div className="flex flex-wrap gap-3">
+              {branches.map((b) => (
+                <label key={b.id} className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={branchIds.includes(b.id)} onChange={(e) => setBranchIds(e.target.checked ? [...branchIds, b.id] : branchIds.filter((x) => x !== b.id))} />{b.name}</label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-muted">{t("schemes.branchesHint")}</p>
+          </fieldset>
+        ) : null}
 
         {kind === "percent" || kind === "buy_get" ? (
           <Field label={kind === "buy_get" ? t("schemes.offPct") : t("schemes.pct")} htmlFor="sc-pct" hint={kind === "buy_get" ? t("schemes.offPctHint") : undefined}>

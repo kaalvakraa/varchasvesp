@@ -617,6 +617,456 @@
           }
         ]
       }
+    },
+    {
+      "name": "weekday offer runs on its day (Saturday)",
+      "date": "2026-11-07",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "w1",
+          "name": "Saturday sale",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "weekdays": [
+            6
+          ]
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "w1",
+            "name": "Saturday sale",
+            "discount": "100.00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "weekday offer does not run on another day (Wednesday)",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "w1",
+          "name": "Saturday sale",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "weekdays": [
+            6
+          ]
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "0.00"
+        ],
+        "applied": []
+      }
+    },
+    {
+      "name": "offer with hours runs inside them",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "h1",
+          "name": "Happy hour",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "fromTime": "17:00",
+          "toTime": "21:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "h1",
+            "name": "Happy hour",
+            "discount": "100.00"
+          }
+        ]
+      },
+      "time": "18:30"
+    },
+    {
+      "name": "offer with hours starts at its start and ends before its end",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "h1",
+          "name": "Happy hour",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "fromTime": "17:00",
+          "toTime": "21:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "h1",
+            "name": "Happy hour",
+            "discount": "100.00"
+          }
+        ]
+      },
+      "time": "17:00"
+    },
+    {
+      "name": "offer with hours does not run at its end time",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "h1",
+          "name": "Happy hour",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "fromTime": "17:00",
+          "toTime": "21:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "0.00"
+        ],
+        "applied": []
+      },
+      "time": "21:00"
+    },
+    {
+      "name": "offer with hours does not run outside them",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "h1",
+          "name": "Happy hour",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "fromTime": "17:00",
+          "toTime": "21:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "0.00"
+        ],
+        "applied": []
+      },
+      "time": "14:00"
+    },
+    {
+      "name": "offer with hours is not applied when the time is not known",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "h1",
+          "name": "Happy hour",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "fromTime": "17:00",
+          "toTime": "21:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "0.00"
+        ],
+        "applied": []
+      }
+    },
+    {
+      "name": "overnight offer runs before midnight",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "n1",
+          "name": "Night owl",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "fromTime": "22:00",
+          "toTime": "02:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "n1",
+            "name": "Night owl",
+            "discount": "100.00"
+          }
+        ]
+      },
+      "time": "23:15"
+    },
+    {
+      "name": "overnight offer runs after midnight",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "n1",
+          "name": "Night owl",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "fromTime": "22:00",
+          "toTime": "02:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "n1",
+            "name": "Night owl",
+            "discount": "100.00"
+          }
+        ]
+      },
+      "time": "01:00"
+    },
+    {
+      "name": "overnight offer does not run in the day",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "n1",
+          "name": "Night owl",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "fromTime": "22:00",
+          "toTime": "02:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "0.00"
+        ],
+        "applied": []
+      },
+      "time": "03:00"
+    },
+    {
+      "name": "days and hours must both allow it: right day, right hour",
+      "date": "2026-11-08",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "b1",
+          "name": "Weekend evenings",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "weekdays": [
+            0,
+            6
+          ],
+          "fromTime": "17:00",
+          "toTime": "21:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "b1",
+            "name": "Weekend evenings",
+            "discount": "100.00"
+          }
+        ]
+      },
+      "time": "19:00"
+    },
+    {
+      "name": "days and hours must both allow it: right day, wrong hour",
+      "date": "2026-11-08",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "b1",
+          "name": "Weekend evenings",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "weekdays": [
+            0,
+            6
+          ],
+          "fromTime": "17:00",
+          "toTime": "21:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "0.00"
+        ],
+        "applied": []
+      },
+      "time": "12:00"
+    },
+    {
+      "name": "days and hours must both allow it: wrong day, right hour",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "b1",
+          "name": "Weekend evenings",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "weekdays": [
+            0,
+            6
+          ],
+          "fromTime": "17:00",
+          "toTime": "21:00"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "0.00"
+        ],
+        "applied": []
+      },
+      "time": "19:00"
     }
   ]
 }
