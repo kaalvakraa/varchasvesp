@@ -1983,6 +1983,7 @@
       "employeeDepartment": "విభాగం",
       "sensitiveChanges": "సున్నితమైన మార్పులు",
       "datedChanges": "Dated Changes",
+      "stockLosses": "Stock Losses",
       "transporterMaster": "ట్రాన్స్‌పోర్టర్ మాస్టర్",
       "stockTransfer": "స్టాక్ బదిలీ",
       "loyaltyMembers": "Loyalty Members",
@@ -5631,5 +5632,52 @@
     "closing": "Cash and bank at the end",
     "difference": "Not explained by the three parts",
     "note": "Worked from the books by the indirect method: profit, adjusted for depreciation, stock and the movement in debtors, creditors and other balances. Bank overdrafts count as loans."
+  },
+  "losses": {
+    "title": "Stock losses and damage",
+    "subtitle": "Write off stock that is damaged, lost, stolen or expired, with the reason and a photo. A big loss waits for a second person to approve it.",
+    "writtenOff": "Written off this year",
+    "waiting": "Waiting for approval",
+    "limit": "Approval needed above",
+    "item": "Item",
+    "store": "Store",
+    "qty": "Pieces",
+    "reason": "Reason",
+    "note": "What happened",
+    "photo": "Photo or paper",
+    "record": "Record loss",
+    "limitLabel": "Approval limit (value at cost)",
+    "limitHint": "A loss above this waits for someone else with the approve right. Whoever has that right can write off any amount.",
+    "saveLimit": "Save limit",
+    "byReason": "By reason",
+    "list": "Losses",
+    "none": "No losses recorded.",
+    "viewPhoto": "View photo",
+    "approve": "Approve",
+    "reject": "Reject",
+    "rejectNote": "Why is it being rejected?",
+    "ownRequest": "You recorded this. Someone else must approve it.",
+    "reasons": {
+      "damaged": "Damaged",
+      "lost": "Lost",
+      "theft": "Theft",
+      "expired": "Expired",
+      "sample": "Sample or gift",
+      "other": "Other"
+    },
+    "status": {
+      "pending": "Waiting",
+      "approved": "Written off",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "invalid_reason": "Pick a reason from the list.",
+      "unknown_item": "Pick an item that is kept in stock.",
+      "unknown_warehouse": "Pick a store.",
+      "unknown_file": "The photo could not be found. Add it again.",
+      "loss_already_decided": "This loss has already been decided.",
+      "cannot_approve_own_loss": "You recorded this loss, so someone else must approve it.",
+      "photo_too_big": "The photo is too large. Use one under 6 MB."
+    }
   }
 }

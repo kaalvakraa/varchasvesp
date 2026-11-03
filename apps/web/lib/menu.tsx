@@ -1,5 +1,5 @@
 import {
-  Activity, Fingerprint, ArrowDownToLine, ArrowLeftRight, Banknote, BarChart3, Barcode, BookOpen, Boxes, Briefcase, Building2, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
+  Activity, PackageX, Fingerprint, ArrowDownToLine, ArrowLeftRight, Banknote, BarChart3, Barcode, BookOpen, Boxes, Briefcase, Building2, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
   CalendarRange, CalendarX, ClipboardCheck, ClipboardList, Coins, Contact, CreditCard, Database, DatabaseBackup, Download, Factory, FileBadge, FileCheck2, FileClock,
   FileSpreadsheet, FileText, Filter, FolderKanban, Gift, Globe, Hammer, HandCoins, Handshake, Hash, Hourglass, IdCard, Images, IndianRupee, Landmark, Layers, LayoutDashboard,
   LayoutGrid, ListChecks, ListTree, Lock, Mail, MapPin, Merge, MessageSquareText, MessagesSquare, Monitor, NotebookPen, Package, PackageCheck, PackageOpen, Palette,
@@ -166,7 +166,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "extraUtility", items: [
         i(m("sms"), MessagesSquare), i(m("email"), Mail), i(m("bulkMessenger"), Send, "/crm/messages", "crm.view"), i(m("logHistoryReport"), FileClock, "/settings/audit-log", "settings.view"),
-        i(m("outstandingAdj"), Scale), i(m("resetPhysicalStock"), RotateCcw), i(m("physicalStockVerification"), ClipboardCheck, "/inventory/counts", "inventory.view"),
+        i(m("outstandingAdj"), Scale), i(m("resetPhysicalStock"), RotateCcw), i(m("stockLosses"), PackageX, "/inventory/losses", "inventory.view"), i(m("physicalStockVerification"), ClipboardCheck, "/inventory/counts", "inventory.view"),
         i(m("merge"), Merge, "/masters/merge", "accounts.edit"), i(m("salesStockLedgerDiff"), Filter), i(m("noteReport"), NotebookPen), i(m("eInvoiceUpload"), Upload, "/sales/invoices", "sales.view"),
         i(m("eWayBillUpload"), Upload, "/sales/invoices", "sales.view"), i(m("autoOutstandingReminder"), CalendarClock, "/reports/receivables", "reports.view"),
       ] },

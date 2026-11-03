@@ -90,6 +90,8 @@ export const companies = pgTable("companies", {
   valuationMethod: varchar("valuation_method", { length: 8 }).notNull().default("average"),
   /** When on, a change to a party's bank details waits for someone with the approve-bank-change right who is not the one who asked. */
   bankChangeApproval: boolean("bank_change_approval").notNull().default(false),
+  /** A stock loss or damage above this value (at cost) waits for someone with the inventory approve right. */
+  lossApprovalLimit: numeric("loss_approval_limit", { precision: 18, scale: 2 }).notNull().default("2000"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index("companies_tenant_idx").on(t.tenantId)]);
@@ -1553,6 +1555,30 @@ export const itemBarcodes = pgTable("item_barcodes", {
   supplierId: uuid("supplier_id").references(() => accounts.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("item_barcodes_code").on(t.companyId, t.code), index("item_barcodes_item").on(t.itemId)]);
+
+/** Stock written off as damaged, lost, stolen or expired: what, how much, why, the photo or paper that shows it, and who approved it. */
+export const stockLosses = pgTable("stock_losses", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 24 }).notNull(),
+  date: date("date").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  qty: numeric("qty", { precision: 18, scale: 4 }).notNull(),
+  /** Value at cost when it was recorded. */
+  value: moneyCol("value").notNull(),
+  reason: varchar("reason", { length: 12 }).notNull(), // damaged | lost | theft | expired | sample | other
+  note: varchar("note", { length: 300 }),
+  fileId: uuid("file_id"),
+  status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | approved | rejected
+  journalId: uuid("journal_id").references(() => stockJournals.id),
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: varchar("decision_note", { length: 200 }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("stock_losses_number").on(t.companyId, t.number), index("stock_losses_status").on(t.tenantId, t.status)]);
 
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {

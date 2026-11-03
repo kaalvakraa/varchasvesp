@@ -256,8 +256,7 @@ item links to the exact record).
       a design; scanning (one piece per scan, or 5*barcode) or typed counts; blind counts that hide the
       books from counters; submit, recount or approve; approval by someone with inventory approval, with a
       reason, posts one stock adjustment at the cost when counting began. Still to do: count sheets by location, brand or design, blind counts, mobile
-      scanning, count variance approval; damage and loss with reason codes, evidence and approval
-      limits; physical verification any time; stock audit report.
+      scanning, count variance approval; physical verification any time; stock audit report. Damage and loss done 3 Nov 2026 (/inventory/losses, English only): reason codes, a photo or paper as evidence, writing off at cost through a stock journal, an approval limit above which a second person with the approve right must decide, and a by-reason report. Left of the original scope: count sheets by location, blind counts, mobile scanning; damage and loss
 - [~] R4 Stock and sales reports. Done (30 Oct 2026, demo-first): colour-size matrix of stock or sales
       with photos (hover to enlarge), stock ageing first in first out with dead stock, sales register with
       payment split and totals, all exportable to Excel. Still to do: daily and monthly sales and stock registers; a graph on stock
