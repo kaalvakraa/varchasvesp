@@ -364,7 +364,9 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       region and lead source; default quantity and barcode short code on the item; item tax by purchase
       rate band as well as sale rate; margin bands (purchase mark-up and mark-down, two sale mark-down
       levels) that fill MRP and rates on receipt; min and max stock per branch edited in a grid.
-- [ ] R18 Label printing extras: print from any source document by voucher or barcode range, skip used
+- [~] R18 Label printing extras. Done 3 Nov 2026 (English only): copies per label, labels already used on a part sheet (blank places left), and labels from a sales invoice,
+      challan or stock journal as well as a purchase bill, receipt or design (?invoice= ?delivery= ?journal=). Left: item photo on the label, box label reprint,
+      one label for many barcodes, re-labelling with a rate update voucher. Original scope: Label printing extras: print from any source document by voucher or barcode range, skip used
       labels on a part sheet, copies per label, item photo on the label, box label reprint, one label for
       many barcodes; re-labelling that changes item, design, colour, size or sub category of existing
       barcodes with the old values kept on a rate update voucher.

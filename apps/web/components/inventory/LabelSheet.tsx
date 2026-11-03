@@ -13,7 +13,13 @@ export type TemplateKey = keyof typeof TEMPLATES;
 
 export interface LabelItem { itemId: string; name: string; design: string | null; color: string | null; size: string | null; barcode: string | null; sku: string | null; mrp: string | null; price: string; qty: number }
 export interface LabelFields { business: boolean; name: boolean; design: boolean; colourSize: boolean; mrp: boolean; extra: boolean }
-export interface LabelJob { template: TemplateKey; fields: LabelFields; extraText: string; business: string; items: LabelItem[] }
+export interface LabelJob {
+  template: TemplateKey; fields: LabelFields; extraText: string; business: string; items: LabelItem[];
+  /** Labels already used on the first sheet (a part sheet): that many places are left blank. */
+  skip?: number;
+  /** Copies printed of every label. */
+  copies?: number;
+}
 
 const money = (v: string | null) => (v === null ? "" : `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
 
@@ -65,9 +71,12 @@ export function Label({ item, job }: { item: LabelItem; job: Pick<LabelJob, "tem
 /** Every label of a job laid out for its stock: one page per row on a roll, sheets of 65 on A4. */
 export function LabelPages({ job }: { job: LabelJob }) {
   const t = TEMPLATES[job.template];
-  const labels = job.items.flatMap((i) => Array.from({ length: Math.max(0, Math.min(500, Math.floor(i.qty))) }, () => i));
+  const copies = Math.max(1, Math.min(20, Math.floor(job.copies ?? 1)));
+  const real: (LabelItem | null)[] = job.items.flatMap((i) => Array.from({ length: Math.max(0, Math.min(500, Math.floor(i.qty))) * copies }, () => i));
   const perPage = "rows" in t ? t.cols * t.rows : t.cols;
-  const pages: LabelItem[][] = [];
+  // Places already used on a part sheet stay blank so the labels line up with the ones left on the sheet.
+  const labels: (LabelItem | null)[] = [...Array.from({ length: perPage > 1 ? Math.max(0, Math.min(perPage - 1, Math.floor(job.skip ?? 0))) : 0 }, () => null), ...real];
+  const pages: (LabelItem | null)[][] = [];
   for (let i = 0; i < labels.length; i += perPage) pages.push(labels.slice(i, i + perPage));
   const gapX = "gapX" in t ? t.gapX : 0;
   return (
@@ -79,7 +88,7 @@ export function LabelPages({ job }: { job: LabelJob }) {
           padding: `${"marginY" in t ? t.marginY : 0}mm ${"marginX" in t ? t.marginX : 0}mm`,
           display: "grid", gridTemplateColumns: `repeat(${t.cols}, ${t.w}mm)`, columnGap: `${gapX}mm`, alignContent: "start",
         }}>
-          {p.map((item, k) => <Label key={k} item={item} job={job} />)}
+          {p.map((item, k) => (item ? <Label key={k} item={item} job={job} /> : <div key={k} style={{ width: `${t.w}mm`, height: `${t.h}mm` }} />))}
         </div>
       ))}
     </>

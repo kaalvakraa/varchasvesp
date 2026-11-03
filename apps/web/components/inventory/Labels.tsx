@@ -22,6 +22,8 @@ export function Labels({ items, styles, business, initial }: {
   const [template, setTemplate] = useState<TemplateKey>("roll38x25x2");
   const [fields, setFields] = useState<LabelFields>({ business: true, name: true, design: true, colourSize: true, mrp: true, extra: false });
   const [extraText, setExtraText] = useState("");
+  const [skip, setSkip] = useState("0");
+  const [copies, setCopies] = useState("1");
   useEffect(() => {
     try {
       const p = JSON.parse(localStorage.getItem(PREFS) ?? "null") as Pick<LabelJob, "template" | "fields" | "extraText"> | null;
@@ -36,8 +38,8 @@ export function Labels({ items, styles, business, initial }: {
   });
   const s = q.trim().toLowerCase();
   const matches = s ? items.filter((i) => i.barcode === s || (i.sku ?? "").toLowerCase() === s || i.name.toLowerCase().includes(s)).slice(0, 8) : [];
-  const total = lines.reduce((n, l) => n + Math.max(0, Math.floor(l.qty)), 0);
-  const job: LabelJob = { template, fields, extraText, business, items: lines };
+  const total = lines.reduce((n, l) => n + Math.max(0, Math.floor(l.qty)), 0) * Math.max(1, Number(copies) || 1);
+  const job: LabelJob = { template, fields, extraText, business, items: lines, skip: Number(skip) || 0, copies: Number(copies) || 1 };
   const print = () => {
     try {
       localStorage.setItem(JOB, JSON.stringify(job));
@@ -108,6 +110,10 @@ export function Labels({ items, styles, business, initial }: {
           {(["business", "name", "design", "colourSize", "mrp", "extra"] as const).map((k) => (
             <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={fields[k]} onChange={() => toggle(k)} className="accent-[var(--color-primary)]" />{t(`fields.${k}`)}</label>
           ))}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t("copies")} htmlFor="lb-copies"><Input id="lb-copies" inputMode="numeric" value={copies} onChange={(e) => setCopies(e.target.value.replace(/\D/g, "").slice(0, 2))} className="num" /></Field>
+          <Field label={t("skipUsed")} htmlFor="lb-skip" hint={t("skipHint")}><Input id="lb-skip" inputMode="numeric" value={skip} onChange={(e) => setSkip(e.target.value.replace(/\D/g, "").slice(0, 3))} className="num" /></Field>
         </div>
         {fields.extra ? <Field label={t("extraText")} htmlFor="lb-extra" hint={t("extraHint")}><Input id="lb-extra" value={extraText} onChange={(e) => setExtraText(e.target.value)} maxLength={60} /></Field> : null}
         <div className="flex flex-col items-center gap-2 rounded-lg bg-surface-2 p-4">

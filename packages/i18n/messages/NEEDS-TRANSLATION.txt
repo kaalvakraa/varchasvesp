@@ -132,6 +132,9 @@ discountRegister.number
 discountRegister.onGross
 discountRegister.subtitle
 discountRegister.title
+labels.copies
+labels.skipHint
+labels.skipUsed
 loyalty.anniversary
 loyalty.birthday
 loyalty.edit

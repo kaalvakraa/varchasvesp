@@ -1579,7 +1579,10 @@
     "printHint": "প্ৰিণ্ট উইণ্ড' লেবেলৰ আকাৰত খোল খায়; লেবেল প্ৰিণ্টাৰ বাছক আৰু মাৰ্জিন শূন্য ৰাখক।",
     "nothingToPrint": "ছপাবলৈ একো নাই। ইনভেণ্টৰীত লেবেল বাছক, তাৰ পিছত প্ৰিণ্ট টিপক।",
     "forBill": "এই মালৰ লেবেল ছপাওক",
-    "printLabels": "লেবেল ছপাওক"
+    "printLabels": "লেবেল ছপাওক",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "হোৱাটছএপত পঠাওক",

@@ -1579,7 +1579,10 @@
     "printHint": "ପ୍ରିଣ୍ଟ ୱିଣ୍ଡୋ ଲେବେଲ ଆକାରରେ ଖୋଲେ; ଲେବେଲ ପ୍ରିଣ୍ଟର ବାଛନ୍ତୁ ଓ ମାର୍ଜିନ ଶୂନ୍ୟ ରଖନ୍ତୁ।",
     "nothingToPrint": "ଛାପିବାକୁ କିଛି ନାହିଁ। ଇନଭେଣ୍ଟରୀରେ ଲେବେଲ ବାଛନ୍ତୁ, ତାପରେ ପ୍ରିଣ୍ଟ ଦବାନ୍ତୁ।",
     "forBill": "ଏହି ମାଲର ଲେବେଲ ଛାପନ୍ତୁ",
-    "printLabels": "ଲେବେଲ ଛାପନ୍ତୁ"
+    "printLabels": "ଲେବେଲ ଛାପନ୍ତୁ",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "ହ୍ୱାଟସଆପରେ ପଠାନ୍ତୁ",

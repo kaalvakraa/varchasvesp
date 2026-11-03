@@ -1579,7 +1579,10 @@
     "printHint": "அச்சு சாளரம் லேபிள் அளவில் திறக்கும்; லேபிள் அச்சுப்பொறியைத் தேர்ந்து ஓரங்களை இல்லை என வையுங்கள்.",
     "nothingToPrint": "அச்சிட எதுவும் இல்லை. சரக்கில் லேபிள்களைத் தேர்ந்து அச்சு அழுத்துங்கள்.",
     "forBill": "இந்தச் சரக்குக்கு லேபிள்கள் அச்சிடு",
-    "printLabels": "லேபிள்கள் அச்சிடு"
+    "printLabels": "லேபிள்கள் அச்சிடு",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "வாட்ஸ்அப்பில் அனுப்பு",

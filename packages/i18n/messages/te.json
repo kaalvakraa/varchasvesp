@@ -1579,7 +1579,10 @@
     "printHint": "ప్రింట్ విండో లేబుల్ పరిమాణంలో తెరుచుకుంటుంది; లేబుల్ ప్రింటర్ ఎంచుకుని మార్జిన్లు ఏదీ లేదుగా ఉంచండి.",
     "nothingToPrint": "ముద్రించడానికి ఏమీ లేదు. ఇన్వెంటరీలో లేబుల్స్ ఎంచుకుని ప్రింట్ నొక్కండి.",
     "forBill": "ఈ సరుకుకు లేబుల్స్ ముద్రించండి",
-    "printLabels": "లేబుల్స్ ముద్రించండి"
+    "printLabels": "లేబుల్స్ ముద్రించండి",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "వాట్సాప్‌లో పంపండి",

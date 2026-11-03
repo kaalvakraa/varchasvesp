@@ -1579,7 +1579,10 @@
     "printHint": "প্রিন্ট উইন্ডো লেবেলের মাপে খোলে; লেবেল প্রিন্টার বাছুন ও মার্জিন শূন্য রাখুন।",
     "nothingToPrint": "ছাপার কিছু নেই। ইনভেন্টরিতে লেবেল বাছুন, তারপর প্রিন্ট চাপুন।",
     "forBill": "এই মালের লেবেল ছাপুন",
-    "printLabels": "লেবেল ছাপুন"
+    "printLabels": "লেবেল ছাপুন",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "হোয়াটসঅ্যাপে পাঠান",

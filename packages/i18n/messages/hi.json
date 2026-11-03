@@ -1579,7 +1579,10 @@
     "printHint": "प्रिंट विंडो लेबल के आकार में खुलती है; लेबल प्रिंटर चुनें और मार्जिन शून्य रखें।",
     "nothingToPrint": "छापने को कुछ नहीं। इन्वेंटरी में लेबल चुनें, फिर प्रिंट दबाएँ।",
     "forBill": "इस माल के लेबल छापें",
-    "printLabels": "लेबल छापें"
+    "printLabels": "लेबल छापें",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "व्हाट्सऐप पर भेजें",

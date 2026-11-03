@@ -10,7 +10,7 @@ export async function generateMetadata() {
 
 type Item = { id: string; name: string; sku: string | null; barcode: string | null; mrp: string | null; saleRate: string; color: string | null; size: string | null; styleId: string | null; kind: string; archived: boolean; isPack: boolean; stockQty: string };
 
-export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ bill?: string; receipt?: string; style?: string }> }) {
+export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ bill?: string; receipt?: string; style?: string; invoice?: string; delivery?: string; journal?: string }> }) {
   const sp = await searchParams;
   const t = await getTranslations("labels");
   const [items, styles, companies] = await Promise.all([
@@ -24,12 +24,13 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
   // Labels for a purchase bill's goods (one per piece received) or one of each piece of a design.
   let initial: LabelItem[] = [];
   const uuid = /^[0-9a-f-]{36}$/;
-  const fromDoc = sp.bill && uuid.test(sp.bill) ? `/purchase-bills/${sp.bill}` : sp.receipt && uuid.test(sp.receipt) ? `/goods-receipts/${sp.receipt}` : null;
+  const fromDoc = sp.bill && uuid.test(sp.bill) ? `/purchase-bills/${sp.bill}` : sp.receipt && uuid.test(sp.receipt) ? `/goods-receipts/${sp.receipt}`
+    : sp.invoice && uuid.test(sp.invoice) ? `/sales-invoices/${sp.invoice}` : sp.delivery && uuid.test(sp.delivery) ? `/delivery-notes/${sp.delivery}` : sp.journal && uuid.test(sp.journal) ? `/stock-journals/${sp.journal}` : null;
   if (fromDoc) {
-    const bill = await serverApi<{ lines: { itemId: string; qty: string }[] }>(fromDoc);
+    const bill = await serverApi<{ lines: { itemId: string; qty?: string; qtyIn?: string }[] }>(fromDoc);
     initial = bill.lines.flatMap((l) => {
       const it = sellable.find((x) => x.itemId === l.itemId);
-      return it ? [{ ...it, qty: Math.floor(Number(l.qty)) }] : [];
+      return it ? [{ ...it, qty: Math.floor(Number(l.qty ?? l.qtyIn ?? 0)) }] : [];
     });
   } else if (sp.style && uuid.test(sp.style)) {
     initial = sellable.filter((x) => x.design === code.get(sp.style!)).map((x) => ({ ...x, qty: 1 }));

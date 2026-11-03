@@ -1579,7 +1579,10 @@
     "printHint": "പ്രിന്റ് വിൻഡോ ലേബൽ വലുപ്പത്തിൽ തുറക്കും; ലേബൽ പ്രിന്റർ തിരഞ്ഞെടുത്ത് മാർജിൻ ഇല്ല എന്ന് വയ്ക്കുക.",
     "nothingToPrint": "അച്ചടിക്കാൻ ഒന്നുമില്ല. ഇൻവെന്ററിയിൽ ലേബലുകൾ തിരഞ്ഞെടുത്ത് പ്രിന്റ് അമർത്തുക.",
     "forBill": "ഈ ചരക്കിന് ലേബലുകൾ അച്ചടിക്കുക",
-    "printLabels": "ലേബലുകൾ അച്ചടിക്കുക"
+    "printLabels": "ലേബലുകൾ അച്ചടിക്കുക",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "വാട്സ്ആപ്പിൽ അയയ്ക്കുക",

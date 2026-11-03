@@ -1579,7 +1579,10 @@
     "printHint": "ਪ੍ਰਿੰਟ ਵਿੰਡੋ ਲੇਬਲ ਦੇ ਆਕਾਰ ਵਿੱਚ ਖੁੱਲ੍ਹਦੀ ਹੈ; ਲੇਬਲ ਪ੍ਰਿੰਟਰ ਚੁਣੋ ਅਤੇ ਹਾਸ਼ੀਏ ਜ਼ੀਰੋ ਰੱਖੋ।",
     "nothingToPrint": "ਛਾਪਣ ਲਈ ਕੁਝ ਨਹੀਂ। ਇਨਵੈਂਟਰੀ ਵਿੱਚ ਲੇਬਲ ਚੁਣੋ, ਫਿਰ ਪ੍ਰਿੰਟ ਦਬਾਓ।",
     "forBill": "ਇਸ ਮਾਲ ਦੇ ਲੇਬਲ ਛਾਪੋ",
-    "printLabels": "ਲੇਬਲ ਛਾਪੋ"
+    "printLabels": "ਲੇਬਲ ਛਾਪੋ",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "ਵਟਸਐਪ ਤੇ ਭੇਜੋ",

@@ -1579,7 +1579,10 @@
     "printHint": "પ્રિન્ટ વિન્ડો લેબલના કદમાં ખૂલે છે; લેબલ પ્રિન્ટર પસંદ કરો અને માર્જિન શૂન્ય રાખો.",
     "nothingToPrint": "છાપવા માટે કંઈ નથી. ઇન્વેન્ટરીમાં લેબલ પસંદ કરો, પછી પ્રિન્ટ દબાવો.",
     "forBill": "આ માલના લેબલ છાપો",
-    "printLabels": "લેબલ છાપો"
+    "printLabels": "લેબલ છાપો",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "વૉટ્સએપ પર મોકલો",

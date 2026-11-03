@@ -1579,7 +1579,10 @@
     "printHint": "The print window opens at the label size; choose the label printer and set margins to none.",
     "nothingToPrint": "Nothing to print. Choose the labels in Inventory, then press Print.",
     "forBill": "Print labels for these goods",
-    "printLabels": "Print labels"
+    "printLabels": "Print labels",
+    "copies": "Copies of each label",
+    "skipUsed": "Labels already used on the first sheet",
+    "skipHint": "Leaves that many places blank on a part-used sheet."
   },
   "share": {
     "sendWhatsApp": "Send on WhatsApp",
