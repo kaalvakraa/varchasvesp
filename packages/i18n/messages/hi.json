@@ -1988,6 +1988,8 @@
       "stockLosses": "Stock Losses",
       "monthEndClose": "Month-End Close",
       "gstWorkspace": "GST Workspace",
+      "workingCapital": "Working Capital",
+      "stockFinance": "Stock Finance",
       "transporterMaster": "ट्रांसपोर्टर मास्टर",
       "stockTransfer": "स्टॉक ट्रांसफर",
       "loyaltyMembers": "Loyalty Members",
@@ -5865,6 +5867,150 @@
       "period_required": "The file does not say which period it is for.",
       "no_statement": "No statement has been loaded for that period.",
       "not_json": "The file could not be read. Download the JSON file from the portal again."
+    }
+  },
+  "workcap": {
+    "title": "Working capital",
+    "subtitle": "What customers could owe you, when suppliers must be paid, cheques still to clear, where cash is heading, and the statement a bank asks for.",
+    "tabs": {
+      "exposure": "Credit exposure",
+      "suppliers": "Supplier due dates",
+      "cheques": "Post-dated cheques",
+      "forecast": "Cash forecast",
+      "power": "Bank statement"
+    },
+    "customer": "Customer",
+    "party": "Party",
+    "none": "Nothing to show.",
+    "exposure": {
+      "help": "Bills owed, less receipts not yet set against a bill, plus orders accepted but not yet invoiced, against each customer's credit limit.",
+      "owed": "Owed",
+      "overdue": "Overdue",
+      "receipts": "Unapplied receipts",
+      "orders": "Orders open",
+      "total": "Exposure",
+      "limit": "Limit",
+      "over": "over by {amount}"
+    },
+    "suppliers": {
+      "help": "What is owed to suppliers, by the week it falls due.",
+      "overdue": "Overdue",
+      "later": "Later",
+      "late": "Pay first"
+    },
+    "cheques": {
+      "direction": "Cheque",
+      "received": "Received",
+      "issued": "Issued",
+      "bank": "Bank account",
+      "no": "Cheque no.",
+      "date": "Cheque date",
+      "amount": "Amount",
+      "add": "Record cheque",
+      "status": {
+        "pending": "Waiting",
+        "cleared": "Cleared",
+        "bounced": "Bounced",
+        "cancelled": "Cancelled"
+      },
+      "mark": {
+        "cleared": "Cleared",
+        "bounced": "Bounced",
+        "cancelled": "Cancel"
+      }
+    },
+    "forecast": {
+      "overdue": "Overdue share that will come in (%)",
+      "overdueHint": "Not all overdue money arrives. 50 is a cautious start.",
+      "opening": "Cash and bank now",
+      "short": "Cash runs short in week {week}: {amount}",
+      "ok": "Cash stays positive",
+      "week": "Week of",
+      "in": "Collections",
+      "out": "Supplier payments",
+      "cheques": "Cheques",
+      "payroll": "Payroll",
+      "closing": "Cash at end"
+    },
+    "power": {
+      "margin": "Bank margin (%)",
+      "sanctioned": "Sanctioned limit",
+      "stock": "Stock at cost",
+      "receivablesUnder90": "Receivables under 90 days",
+      "creditors": "Less: creditors",
+      "base": "Base for drawing power",
+      "drawingPower": "Drawing power",
+      "allowed": "Allowed (within the limit)",
+      "drawn": "Drawn from the bank",
+      "available": "Available",
+      "overdrawn": "The account is drawn above what is allowed.",
+      "note": "Receivables over 90 days ({over}) are left out, as banks usually do. Check the margin and the exclusions with your bank."
+    },
+    "errors": {
+      "cheque_already_recorded": "That cheque number is already recorded for this party.",
+      "cheque_not_pending": "This cheque has already been settled.",
+      "unknown_account": "Pick a party and a bank account from the list."
+    }
+  },
+  "stockfin": {
+    "title": "Stock finance",
+    "subtitle": "Slow stock that may be worth less than it cost, the provision it needs with a second person's approval, and stock and sales by store, GSTIN and channel.",
+    "tabs": {
+      "review": "Slow stock review",
+      "proposals": "Provision proposals",
+      "centres": "Stores and channels"
+    },
+    "item": "Item",
+    "qty": "Pieces",
+    "cost": "Cost",
+    "bands": {
+      "d91_180": "91 to 180 days (%)",
+      "d181_365": "181 to 365 days (%)",
+      "y1_2": "1 to 2 years (%)",
+      "y2plus": "Over 2 years (%)"
+    },
+    "review": {
+      "help": "Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.",
+      "sellingCost": "Selling cost (%)",
+      "propose": "Propose this provision",
+      "stock": "Stock at cost",
+      "required": "Provision needed",
+      "age": "By age",
+      "nrv": "Below selling price",
+      "writedown": "Write-down",
+      "none": "Nothing needs a provision on these settings."
+    },
+    "proposals": {
+      "required": "Needed",
+      "held": "Held",
+      "change": "Entry",
+      "approve": "Approve and post",
+      "reject": "Reject",
+      "own": "You proposed this. Someone else must approve it.",
+      "none": "No proposals yet."
+    },
+    "status": {
+      "pending": "Waiting",
+      "approved": "Posted",
+      "rejected": "Rejected"
+    },
+    "centres": {
+      "stores": "Stock by store",
+      "sales": "Sales this year by channel",
+      "gstin": "By GSTIN",
+      "bills": "{n} bills",
+      "stock": "Stock",
+      "salesLabel": "Sales"
+    },
+    "channels": {
+      "counterWeb": "Counter (web)",
+      "counterDevice": "Counter (device)",
+      "wholesale": "Wholesale invoices"
+    },
+    "errors": {
+      "invalid_percent": "Percentages must be between 0 and 100.",
+      "writedown_already_decided": "This proposal was already decided.",
+      "cannot_approve_own_writedown": "You proposed this, so someone else must approve it."
     }
   }
 }

@@ -1703,6 +1703,28 @@ export const postDatedCheques = pgTable("post_dated_cheques", {
   createdAt: createdAt(),
 }, (t) => [index("pdc_status_date").on(t.companyId, t.status, t.chequeDate)]);
 
+/** A proposed provision against slow or overvalued stock: how it was worked out, per item, and who agreed it. Approving posts the change in the provision. */
+export const stockWritedowns = pgTable("stock_writedowns", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 24 }).notNull(),
+  asOf: date("as_of").notNull(),
+  basis: jsonb("basis").$type<{ bands: Record<string, number>; sellingCostPct: string }>().notNull(),
+  lines: jsonb("lines").$type<{ itemId: string; name: string; qty: string; cost: string; nrv: string; ageProvision: string; nrvShortfall: string; writedown: string }[]>().notNull(),
+  /** The provision the stock needs in total, the provision already held, and the entry that closes the gap (negative releases some). */
+  required: moneyCol("required").notNull(),
+  held: moneyCol("held").notNull(),
+  change: moneyCol("change").notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | approved | rejected
+  note: varchar("note", { length: 200 }),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("stock_writedowns_number").on(t.companyId, t.number)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

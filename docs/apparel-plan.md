@@ -516,10 +516,10 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       comparison, Rule 37 and 37A lists, blocked and ineligible credit, e-invoice 30-day alert, GSTR-9
       and 9C summaries, GSTR-4 for composition taxpayers, slab exception report; each return a versioned
       workflow with approval, submission reference and filed copy; nothing marked filed without proof.
-- [ ] D5 Working capital: credit exposure across pending orders, overdue bills and unapplied receipts;
+- [~] D5 Done 3 Nov 2026 (/accounts/working-capital, English only): credit exposure per customer (bills owed, less unapplied receipts, plus open orders, against the limit); a supplier due-date calendar by week; a post-dated cheque register where a cleared cheque posts the receipt or payment and a bounced one posts nothing; an 8-week cash forecast from bills due, cheques and monthly payroll with an owner-chosen share of overdue money, showing the lowest point; a bank stock statement with drawing power from stock and receivables under 90 days. Left: loans and capex in the forecast, per-bank formats of the statement. Original wording: Working capital: credit exposure across pending orders, overdue bills and unapplied receipts;
       cash-flow forecast from payables, receivables, payroll, purchases and loans; supplier due-date
       calendar; post-dated cheques; bank stock statement (drawing power).
-- [ ] D6 Stock finance: stock ageing with NRV write-down, controlled revaluation entries, cost centres
+- [~] D6 Done 3 Nov 2026 (/inventory/stock-finance, English only): a slow-stock review taking the larger of an age provision (owner-set percentages by age band) and the shortfall against net realisable value; a provision proposal that a second person approves, posting only the change in the provision (or releasing some) as a journal; and cost centres: stock by store, sales by channel (counter on web, counter on a device, wholesale) and totals by GSTIN. Left: per-branch expense allocation to centres. Original wording: Stock finance: stock ageing with NRV write-down, controlled revaluation entries, cost centres
       per store, channel and GSTIN.
 - [ ] D7 Profitability waterfall: gross sales, discounts and loyalty-funded offers, returns, production
       cost, job work and wastage, freight, commission and channel fees, contribution margin, allocated
