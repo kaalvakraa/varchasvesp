@@ -51,6 +51,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const [validUntil, setValidUntil] = useState(plusDays(todayIso(), 15));
   const [narration, setNarration] = useState("");
   const [cartons, setCartons] = useState("");
+  const [basis, setBasis] = useState<"wholesale" | "mrp">("wholesale");
   const [advanceDue, setAdvanceDue] = useState("");
   const quoteLike = mode === "quotation" || mode === "proforma";
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines?.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map((l) => ({ ...l, key: nextKey++ })));
@@ -205,6 +206,22 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
               </Field>
             </>
           ) : null}
+          <Field label={t("sales.rateBasis")} htmlFor="s-basis">
+            <Select id="s-basis" value={basis} onChange={(e) => {
+              const next = e.target.value as "wholesale" | "mrp";
+              setBasis(next);
+              // Re-price the lines already on the bill: the item's MRP, or back to its list or sale rate.
+              setLines((ls) => ls.map((l) => {
+                const it = byId.get(l.itemId) as (ItemOption & { saleRate?: string }) | undefined;
+                if (!it) return l;
+                const wholesale = listRates[l.itemId] || (it.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : "");
+                return { ...l, rate: next === "mrp" && it.mrp ? String(Number(it.mrp)) : wholesale };
+              }));
+            }}>
+              <option value="wholesale">{t("sales.basisWholesale")}</option>
+              <option value="mrp">{t("sales.basisMrp")}</option>
+            </Select>
+          </Field>
           {mode === "invoice" ? <Field label={t("sales.cartons")} htmlFor="s-cartons"><Input id="s-cartons" inputMode="numeric" value={cartons} onChange={(e) => setCartons(e.target.value.replace(/\D/g, "").slice(0, 6))} className="num w-28 text-right" /></Field> : null}
           <div className="md:col-span-2 xl:col-span-3"><Field label={t("common.narration")} htmlFor="s-narr"><Input id="s-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field></div>
           <div className="flex flex-wrap items-end gap-4 pb-2 text-sm">
@@ -236,7 +253,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                   <tr key={l.key} className="border-b border-border align-top">
                     <td className="py-2 pr-3">
                       <Select value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`}
-                        onChange={(e) => { const it = byId.get(e.target.value) as (ItemOption & { saleRate?: string }) | undefined; update(l.key, { itemId: e.target.value, rate: l.rate || listRates[e.target.value] || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""), gstRate: undefined, per: undefined }); }}>
+                        onChange={(e) => { const it = byId.get(e.target.value) as (ItemOption & { saleRate?: string }) | undefined; update(l.key, { itemId: e.target.value, rate: l.rate || (basis === "mrp" && it?.mrp ? String(Number(it.mrp)) : "") || listRates[e.target.value] || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""), gstRate: undefined, per: undefined }); }}>
                         <option value="">{t("purchase.chooseItem")}</option>
                         {sorted.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)}{it.kind === "goods" ? ` (${Number(it.stockQty).toLocaleString("en-IN")} ${it.uom})` : ""}</option>)}
                       </Select>

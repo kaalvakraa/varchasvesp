@@ -343,7 +343,7 @@ item links to the exact record).
       devices), chart type switch, drill to records.
 
 GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMain\reports\GRetail gap list.md`):
-- [~] R16 Wholesale billing extras. Cartons or bales on the invoice and its print (3 Nov 2026, English only). Done 2 Nov 2026: GST JV (/accounts/gst-jv): a journal that moves only GST, built
+- [~] R16 Wholesale billing extras. Cartons or bales on the invoice and its print, and a rate basis switch (wholesale rate or MRP) per bill that re-prices the lines (3 Nov 2026, English only). Done 2 Nov 2026: GST JV (/accounts/gst-jv): a journal that moves only GST, built
       from the tax heads: pay tax out of credit (only credits the law allows), reverse or claim input credit,
       raise or cut tax payable; shows credit and tax payable now. Delivery order (/sales/delivery-orders): the dispatch
       instruction between order and challan (from a sales order or alone); challans are made against its lines,

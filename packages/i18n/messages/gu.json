@@ -2887,7 +2887,10 @@
       "new": "નવું સેમ્પલ ચલણ",
       "empty": "કોઈ સેમ્પલ બહાર નથી."
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "ઈ-ઇન્વૉઇસ",

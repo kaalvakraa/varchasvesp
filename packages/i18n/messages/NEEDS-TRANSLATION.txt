@@ -268,7 +268,10 @@ reviews.scale.5
 reviews.strengths
 reviews.strengthsLabel
 reviews.title
+sales.basisMrp
+sales.basisWholesale
 sales.cartons
+sales.rateBasis
 team.special.approveBankChange
 userActivity.activeUsers
 userActivity.cancellations

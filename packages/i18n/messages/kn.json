@@ -2887,7 +2887,10 @@
       "new": "ಹೊಸ ಸ್ಯಾಂಪಲ್ ಚಲನ್",
       "empty": "ಯಾವ ಸ್ಯಾಂಪಲ್‌ಗಳೂ ಹೊರಗಿಲ್ಲ."
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "ಇ-ಇನ್‌ವಾಯ್ಸ್",

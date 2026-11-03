@@ -2887,7 +2887,10 @@
       "new": "নতুন নমুনা চালান",
       "empty": "কোনো নমুনা বাহিৰত নাই।"
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "ই-চালান",

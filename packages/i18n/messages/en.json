@@ -2887,7 +2887,10 @@
       "new": "New sample challan",
       "empty": "No samples are out."
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "e-Invoice",

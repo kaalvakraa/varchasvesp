@@ -2887,7 +2887,10 @@
       "new": "புதிய மாதிரி சலான்",
       "empty": "மாதிரிகள் எதுவும் வெளியே இல்லை."
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "இ-இன்வாய்ஸ்",

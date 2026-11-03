@@ -2887,7 +2887,10 @@
       "new": "নতুন স্যাম্পল চালান",
       "empty": "কোনো স্যাম্পল বাইরে নেই।"
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "ই-ইনভয়েস",

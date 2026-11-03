@@ -2887,7 +2887,10 @@
       "new": "नवीन सॅम्पल चलन",
       "empty": "कोणतेही सॅम्पल बाहेर नाही."
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "ई-इनव्हॉइस",

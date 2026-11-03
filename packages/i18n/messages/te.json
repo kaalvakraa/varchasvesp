@@ -2887,7 +2887,10 @@
       "new": "కొత్త శాంపిల్ చలానా",
       "empty": "ఏ శాంపిల్ బయట లేదు."
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "ఇ-ఇన్‌వాయిస్",

@@ -2887,7 +2887,10 @@
       "new": "ନୂଆ ନମୁନା ଚାଲାନ",
       "empty": "କୌଣସି ନମୁନା ବାହାରେ ନାହିଁ।"
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "ଇ-ଇନଭଏସ୍",

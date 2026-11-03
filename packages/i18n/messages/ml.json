@@ -2887,7 +2887,10 @@
       "new": "പുതിയ സാമ്പിൾ ചലാൻ",
       "empty": "സാമ്പിളുകളൊന്നും പുറത്തില്ല."
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "ഇ-ഇൻവോയ്സ്",

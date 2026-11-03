@@ -2887,7 +2887,10 @@
       "new": "नया सैंपल चालान",
       "empty": "कोई सैंपल बाहर नहीं है।"
     },
-    "cartons": "Cartons or bales"
+    "cartons": "Cartons or bales",
+    "rateBasis": "Rate basis",
+    "basisWholesale": "Wholesale rate",
+    "basisMrp": "MRP"
   },
   "einvoice": {
     "title": "ई-इनवॉइस",
