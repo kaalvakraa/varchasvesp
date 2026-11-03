@@ -285,6 +285,11 @@ reviews.title
 sales.basisMrp
 sales.basisWholesale
 sales.cartons
+sales.importBad
+sales.importDone
+sales.importLines
+sales.importTooBig
+sales.importUnknown
 sales.rateBasis
 team.special.approveBankChange
 userActivity.activeUsers

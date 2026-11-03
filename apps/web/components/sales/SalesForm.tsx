@@ -9,6 +9,7 @@ import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
 import { StyleGridPicker } from "../inventory/StyleGridPicker";
+import { ImportLinesButton } from "./ImportLinesButton";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export interface SalesDraftLine {
@@ -297,6 +298,11 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
         </div>
         <div className="-ml-3 flex flex-wrap items-start gap-1">
           <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "", rate: "" }])} className="mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
+          <ImportLinesButton items={items} onAdd={(add) => setLines((ls) => [...ls.filter((x) => x.itemId), ...add.map((a) => {
+            const it = byId.get(a.itemId);
+            const rate = a.rate ?? ((basis === "mrp" && it?.mrp ? String(Number(it.mrp)) : "") || listRates[a.itemId] || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""));
+            return { key: nextKey++, itemId: a.itemId, qty: a.qty, rate };
+          })])} />
           <StyleGridPicker kind="sale" onAdd={(add) => setLines((ls) => [...ls.filter((x) => x.itemId), ...add.map((a) => ({ ...a, key: nextKey++ }))])} />
         </div>
 

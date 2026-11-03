@@ -7,7 +7,7 @@ export interface ItemOption {
   gstSlab?: string | null; slabPieces?: number;
   units?: { uomId: string; code: string; factor: string }[];
   purchaseRate: string; saleRate?: string; uom: string; trackBatches: boolean; archived: boolean; stockQty: string;
-  mrp?: string | null; styleId?: string | null; size?: string | null; color?: string | null;
+  mrp?: string | null; styleId?: string | null; size?: string | null; color?: string | null; barcode?: string | null; sku?: string | null;
 }
 export interface SupplierOption { id: string; name: string; nameHi: string | null; gstin: string | null; stateCode: string | null }
 export interface WarehouseOption { id: string; name: string; isDefault: boolean; archived: boolean }

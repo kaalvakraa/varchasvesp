@@ -2891,7 +2891,12 @@
     "cartons": "Cartons or bales",
     "rateBasis": "Rate basis",
     "basisWholesale": "Wholesale rate",
-    "basisMrp": "MRP"
+    "basisMrp": "MRP",
+    "importLines": "Import lines from a file",
+    "importTooBig": "That file is too large (over 1 MB).",
+    "importDone": "{n, plural, one {{n} item added} other {{n} items added}} from the file.",
+    "importUnknown": "{n, plural, one {{n} code is not an item: {list}.} other {{n} codes are not items: {list}.}}",
+    "importBad": "{n, plural, one {{n} line could not be read (line {list}).} other {{n} lines could not be read (lines {list}).}}"
   },
   "einvoice": {
     "title": "ଇ-ଇନଭଏସ୍",
