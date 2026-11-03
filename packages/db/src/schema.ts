@@ -1816,6 +1816,37 @@ export const postDatedCheques = pgTable("post_dated_cheques", {
   createdAt: createdAt(),
 }, (t) => [index("pdc_status_date").on(t.companyId, t.status, t.chequeDate)]);
 
+/** A known future outflow or inflow outside the bills: a loan instalment, a capital purchase, a drawdown. The cash forecast counts these on their dates. */
+export const cashCommitments = pgTable("cash_commitments", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 8 }).notNull(), // loan | capex | other
+  direction: varchar("direction", { length: 3 }).notNull().default("out"), // out | in
+  name: varchar("name", { length: 80 }).notNull(),
+  amount: moneyCol("amount").notNull(),
+  firstDate: date("first_date").notNull(),
+  repeat: varchar("repeat", { length: 8 }).notNull().default("once"), // once | monthly
+  until: date("until"),
+  note: varchar("note", { length: 200 }),
+  active: boolean("active").notNull().default(true),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("cash_commitments_company").on(t.companyId, t.active)]);
+
+/** How an expense account is spread over the stores: by sales, by stock, equally, or by percentages typed in. */
+export const expenseAllocationRules = pgTable("expense_allocation_rules", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  basis: varchar("basis", { length: 8 }).notNull(), // sales | stock | equal | fixed
+  /** For a fixed basis: { warehouseId: percent }. */
+  shares: jsonb("shares").$type<Record<string, string>>(),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("expense_alloc_account").on(t.companyId, t.accountId)]);
+
 /** A proposed provision against slow or overvalued stock: how it was worked out, per item, and who agreed it. Approving posts the change in the provision. */
 export const stockWritedowns = pgTable("stock_writedowns", {
   id: id(),
@@ -3447,7 +3478,7 @@ export const TENANT_TABLES = [
   "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "shared_documents", "stock_counts", "stock_count_lines", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
-  "expense_categories", "expense_claims", "expense_lines",
+  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules",
   "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
   "crm_leads", "crm_activities", "message_templates", "messages", "saved_reports",
 ] as const;

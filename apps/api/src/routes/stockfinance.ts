@@ -4,6 +4,7 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { requireStepUp } from "../lib/stepup.js";
 import { can, requireTenant } from "../plugins/auth.js";
+import { removeAllocationRule, setAllocationRule, storeResults } from "../services/expensealloc.js";
 import { DEFAULT_BANDS, costCentres, decideWritedown, listWritedowns, proposeWritedown, reviewStock } from "../services/stockfinance.js";
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -35,5 +36,20 @@ export async function stockFinanceRoutes(app: FastifyInstance, { db }: { db: Db 
   app.get("/finance/cost-centres", { preHandler: can("reports.view") }, async (req) => {
     const q = z.object({ asOf: Day.default(businessDate()), from: Day, to: Day }).parse(req.query);
     return run(req, (tx) => costCentres(tx, q.asOf, q.from, q.to));
+  });
+  app.get("/finance/store-results", { preHandler: can("reports.view") }, async (req) => {
+    const q = z.object({ from: Day, to: Day }).parse(req.query);
+    return run(req, (tx) => storeResults(tx, q.from, q.to));
+  });
+  app.put("/finance/allocation-rules/:accountId", { preHandler: can("accounts.create") }, async (req) => {
+    const { accountId } = z.object({ accountId: z.uuid() }).parse(req.params);
+    const body = z.object({ basis: z.enum(["sales", "stock", "equal", "fixed"]), shares: z.record(z.uuid(), z.string().regex(/^\d{1,3}(\.\d{1,2})?$/)).optional() }).parse(req.body);
+    await run(req, (tx, a) => setAllocationRule(tx, a, { accountId, ...body }));
+    return { ok: true };
+  });
+  app.delete("/finance/allocation-rules/:accountId", { preHandler: can("accounts.create") }, async (req) => {
+    const { accountId } = z.object({ accountId: z.uuid() }).parse(req.params);
+    await run(req, (tx, a) => removeAllocationRule(tx, a, accountId));
+    return { ok: true };
   });
 }

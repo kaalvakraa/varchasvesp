@@ -11,10 +11,11 @@ interface Option { id: string; name: string }
 interface Exposure { totalExposure: string; overLimit: number; rows: { partyId: string; name: string; owed: string; overdue: string; unappliedReceipts: string; pendingOrders: string; exposure: string; limit: string | null; headroom: string | null; over: boolean }[] }
 interface Calendar { total: string; buckets: { label: string; from: string | null; to: string | null; total: string; bills: { supplier: string; number: string; dueOn: string; amount: string }[] }[] }
 interface Cheque { id: string; direction: string; party: string; chequeNo: string; chequeDate: string; amount: string; status: string; drawnOn: string | null }
-interface Forecast { openingCash: string; shortfall: boolean; lowest: { week: number; balance: string }; weeks: { week: number; from: string; to: string; collections: string; payments: string; cheques: string; payroll: string; net: string; closing: string }[] }
+interface Forecast { openingCash: string; shortfall: boolean; lowest: { week: number; balance: string }; weeks: { week: number; from: string; to: string; collections: string; payments: string; cheques: string; payroll: string; commitments: string; net: string; closing: string }[] }
+interface Commitment { id: string; kind: string; direction: string; name: string; amount: string; firstDate: string; repeat: string; until: string | null; active: boolean }
 interface Power { stock: string; receivablesUnder90: string; receivablesOver90: string; creditors: string; base: string; drawingPower: string; allowed: string; drawn: string; available: string; overDrawn: boolean }
 
-const TABS = ["exposure", "suppliers", "cheques", "forecast", "power"] as const;
+const TABS = ["exposure", "suppliers", "cheques", "forecast", "commitments", "power"] as const;
 type Tab = (typeof TABS)[number];
 const NS = ["workcap.errors", "hr.errors"];
 
@@ -30,12 +31,14 @@ export function WorkingCapital({ banks, parties, canEdit }: { banks: Option[]; p
   const [cheques, setCheques] = useState<Cheque[]>([]);
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [power, setPower] = useState<Power | null>(null);
+  const [commitments, setCommitments] = useState<Commitment[]>([]);
+  const [c, setC] = useState({ kind: "loan", direction: "out", name: "", amount: "", firstDate: "", repeat: "monthly", until: "" });
   const [pct, setPct] = useState("50");
   const [margin, setMargin] = useState("25");
   const [sanctioned, setSanctioned] = useState("0");
   const [f, setF] = useState({ direction: "received", partyId: "", bankAccountId: "", chequeNo: "", chequeDate: "", amount: "" });
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
-  useEffect(() => { setF((x) => ({ ...x, chequeDate: todayIso() })); }, []);
+  useEffect(() => { setF((x) => ({ ...x, chequeDate: todayIso() })); setC((x) => ({ ...x, firstDate: todayIso() })); }, []);
 
   const fail = useCallback((err: unknown) => setError(errorText(t, err, NS)), [t]);
   const load = useCallback(() => {
@@ -44,6 +47,7 @@ export function WorkingCapital({ banks, parties, canEdit }: { banks: Option[]; p
     if (tab === "suppliers") api<Calendar>("/finance/supplier-calendar").then(setCalendar).catch(fail);
     if (tab === "cheques") api<Cheque[]>("/finance/cheques").then(setCheques).catch(fail);
     if (tab === "forecast") api<Forecast>(`/finance/cash-forecast?weeks=8&overduePct=${pct}`).then(setForecast).catch(fail);
+    if (tab === "commitments") api<Commitment[]>("/finance/commitments").then(setCommitments).catch(fail);
     if (tab === "power") api<Power>(`/finance/drawing-power?margin=${margin}&sanctioned=${sanctioned}`).then(setPower).catch(fail);
   }, [tab, pct, margin, sanctioned, fail]);
   useEffect(() => { load(); }, [load]);
@@ -117,12 +121,41 @@ export function WorkingCapital({ banks, parties, canEdit }: { banks: Option[]; p
             {forecast.shortfall ? <Badge tone="danger">{t("workcap.forecast.short", { week: forecast.lowest.week, amount: money(forecast.lowest.balance) })}</Badge> : <Badge tone="success">{t("workcap.forecast.ok")}</Badge>}
           </div>
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted"><tr className="border-b border-rule"><th className="px-4 py-1.5 font-medium">{t("workcap.forecast.week")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.in")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.out")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.cheques")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.payroll")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.closing")}</th></tr></thead>
+            <thead className="text-left text-xs text-muted"><tr className="border-b border-rule"><th className="px-4 py-1.5 font-medium">{t("workcap.forecast.week")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.in")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.out")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.cheques")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.payroll")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.commitments")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.forecast.closing")}</th></tr></thead>
             <tbody>{forecast.weeks.map((w) => (
-              <tr key={w.week} className="border-b border-rule last:border-0"><td className="px-4 py-1.5 whitespace-nowrap">{w.from}</td><td className="num px-4 py-1.5 text-right">{money(w.collections)}</td><td className="num px-4 py-1.5 text-right">{money(w.payments)}</td><td className="num px-4 py-1.5 text-right">{money(w.cheques)}</td><td className="num px-4 py-1.5 text-right">{money(w.payroll)}</td><td className={`num px-4 py-1.5 text-right font-medium ${Number(w.closing) < 0 ? "text-danger" : ""}`}>{money(w.closing)}</td></tr>
+              <tr key={w.week} className="border-b border-rule last:border-0"><td className="px-4 py-1.5 whitespace-nowrap">{w.from}</td><td className="num px-4 py-1.5 text-right">{money(w.collections)}</td><td className="num px-4 py-1.5 text-right">{money(w.payments)}</td><td className="num px-4 py-1.5 text-right">{money(w.cheques)}</td><td className="num px-4 py-1.5 text-right">{money(w.payroll)}</td><td className="num px-4 py-1.5 text-right">{money(w.commitments)}</td><td className={`num px-4 py-1.5 text-right font-medium ${Number(w.closing) < 0 ? "text-danger" : ""}`}>{money(w.closing)}</td></tr>
             ))}</tbody>
           </table>
         </Card>
+      ) : null}
+
+      {tab === "commitments" ? (
+        <>
+          {canEdit ? (
+            <Card className="p-4">
+              <p className="mb-3 text-sm text-muted">{t("workcap.commit.help")}</p>
+              <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void act(async () => { await api("/finance/commitments", { body: { kind: c.kind, direction: c.direction, name: c.name, amount: c.amount, firstDate: c.firstDate, repeat: c.repeat, ...(c.until ? { until: c.until } : {}) } }); setC((x) => ({ ...x, name: "", amount: "", until: "" })); }); }}>
+                <Field label={t("workcap.commit.kind")}><Select value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value })}><option value="loan">{t("workcap.commit.loan")}</option><option value="capex">{t("workcap.commit.capex")}</option><option value="other">{t("workcap.commit.other")}</option></Select></Field>
+                <Field label={t("workcap.commit.direction")}><Select value={c.direction} onChange={(e) => setC({ ...c, direction: e.target.value })}><option value="out">{t("workcap.commit.out")}</option><option value="in">{t("workcap.commit.in")}</option></Select></Field>
+                <Field label={t("workcap.commit.name")}><Input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} minLength={2} maxLength={80} required /></Field>
+                <Field label={t("workcap.commit.amount")}><Input value={c.amount} onChange={(e) => setC({ ...c, amount: e.target.value })} inputMode="decimal" className="num" required /></Field>
+                <Field label={t("workcap.commit.first")}><Input type="date" value={c.firstDate} onChange={(e) => setC({ ...c, firstDate: e.target.value })} required /></Field>
+                <Field label={t("workcap.commit.repeat")}><Select value={c.repeat} onChange={(e) => setC({ ...c, repeat: e.target.value })}><option value="once">{t("workcap.commit.once")}</option><option value="monthly">{t("workcap.commit.monthly")}</option></Select></Field>
+                {c.repeat === "monthly" ? <Field label={t("workcap.commit.until")}><Input type="date" value={c.until} onChange={(e) => setC({ ...c, until: e.target.value })} /></Field> : null}
+                <div className="sm:col-span-3"><Button type="submit" disabled={busy}>{t("workcap.commit.add")}</Button></div>
+              </form>
+            </Card>
+          ) : null}
+          <Card className="p-0">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-muted"><tr className="border-b border-rule"><th className="px-4 py-1.5 font-medium">{t("workcap.commit.name")}</th><th className="px-4 py-1.5 font-medium">{t("workcap.commit.kind")}</th><th className="px-4 py-1.5 font-medium">{t("workcap.commit.first")}</th><th className="px-4 py-1.5 font-medium">{t("workcap.commit.repeat")}</th><th className="px-4 py-1.5 text-right font-medium">{t("workcap.commit.amount")}</th><th className="px-4 py-1.5" /></tr></thead>
+              <tbody>{commitments.filter((x) => x.active).map((x) => (
+                <tr key={x.id} className="border-b border-rule last:border-0"><td className="px-4 py-1.5">{x.name}</td><td className="px-4 py-1.5">{t(`workcap.commit.${x.kind}`)}{x.direction === "in" ? ` (${t("workcap.commit.in")})` : ""}</td><td className="px-4 py-1.5">{x.firstDate}</td><td className="px-4 py-1.5">{t(`workcap.commit.${x.repeat}`)}{x.until ? ` ${x.until}` : ""}</td><td className="num px-4 py-1.5 text-right">{money(x.amount)}</td><td className="px-4 py-1.5 text-right">{canEdit ? <Button variant="ghost" disabled={busy} onClick={() => act(() => api(`/finance/commitments/${x.id}/stop`, { body: {} }))}>{t("workcap.commit.stop")}</Button> : null}</td></tr>
+              ))}</tbody>
+            </table>
+            {commitments.some((x) => x.active) ? null : <p className="px-4 py-3 text-sm text-muted">{t("workcap.commit.none")}</p>}
+          </Card>
+        </>
       ) : null}
 
       {tab === "power" && power ? (

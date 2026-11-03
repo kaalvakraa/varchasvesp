@@ -2069,7 +2069,8 @@
       "processLocks": "Lock by document kind",
       "resetStock": "Reset physical stock",
       "stockPostingCheck": "Stock posting check",
-      "slabCheck": "GST slab exceptions"
+      "slabCheck": "GST slab exceptions",
+      "storeResults": "Store results"
     }
   },
   "lists": {
@@ -6044,7 +6045,8 @@
       "suppliers": "Supplier due dates",
       "cheques": "Post-dated cheques",
       "forecast": "Cash forecast",
-      "power": "Bank statement"
+      "power": "Bank statement",
+      "commitments": "Loans and purchases"
     },
     "customer": "Customer",
     "party": "Party",
@@ -6097,7 +6099,8 @@
       "out": "Supplier payments",
       "cheques": "Cheques",
       "payroll": "Payroll",
-      "closing": "Cash at end"
+      "closing": "Cash at end",
+      "commitments": "Loans and purchases"
     },
     "power": {
       "margin": "Bank margin (%)",
@@ -6116,7 +6119,29 @@
     "errors": {
       "cheque_already_recorded": "That cheque number is already recorded for this party.",
       "cheque_not_pending": "This cheque has already been settled.",
-      "unknown_account": "Pick a party and a bank account from the list."
+      "unknown_account": "Pick a party and a bank account from the list.",
+      "until_needs_repeat": "An end date only applies to a monthly commitment.",
+      "until_before_start": "The end date is before the first date."
+    },
+    "commit": {
+      "help": "Loan instalments, capital purchases and other known amounts that are not bills. The cash forecast counts them on their dates.",
+      "kind": "Type",
+      "loan": "Loan instalment",
+      "capex": "Capital purchase",
+      "other": "Other",
+      "direction": "Direction",
+      "out": "Money going out",
+      "in": "Money coming in",
+      "name": "Name",
+      "amount": "Amount",
+      "first": "First date",
+      "repeat": "Repeats",
+      "once": "Once",
+      "monthly": "Every month",
+      "until": "Until",
+      "add": "Add",
+      "stop": "Stop",
+      "none": "Nothing added yet."
     }
   },
   "stockfin": {
@@ -7082,5 +7107,34 @@
     "charged": "Charged",
     "expected": "Should be",
     "difference": "Tax over or under"
+  },
+  "storeResults": {
+    "title": "Store results",
+    "subtitle": "Each store with its sales, gross margin and share of the expenses.",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "store": "Store",
+    "sales": "Sales",
+    "margin": "Gross margin",
+    "expenses": "Expenses",
+    "result": "Result",
+    "unallocated": "Expenses with no rule, left out: {total}",
+    "rules": "How each expense is spread",
+    "noRules": "No rules yet. Pick an expense and how to spread it.",
+    "account": "Expense",
+    "spreadBy": "Spread by",
+    "save": "Save rule",
+    "remove": "Remove",
+    "basis": {
+      "sales": "Sales",
+      "stock": "Stock value",
+      "equal": "Equal shares",
+      "fixed": "Percentages you type"
+    },
+    "errors": {
+      "not_an_expense_account": "Only expense accounts can be spread.",
+      "shares_must_total_100": "The percentages must add up to 100."
+    }
   }
 }

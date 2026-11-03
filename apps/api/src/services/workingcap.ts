@@ -102,6 +102,49 @@ export async function settleCheque(tx: Tx, actor: Actor, id: string, outcome: "c
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "post_dated_cheque", entityId: id, after: { outcome, chequeNo: c.chequeNo }, ip: actor.ip });
 }
 
+// ---- loans and capital purchases ---------------------------------------------------------------------------
+
+/** The dates a commitment falls due inside a window: its first date, then the same day each month until its end date if it repeats. */
+export function commitmentDates(c: { firstDate: string; repeat: string; until: string | null }, from: string, to: string): string[] {
+  const out: string[] = [];
+  const [y, m, d] = c.firstDate.split("-").map(Number) as [number, number, number];
+  for (let i = 0; i < 600; i++) {
+    if (i > 0 && c.repeat !== "monthly") break;
+    const total = (m - 1) + i;
+    const yy = y + Math.floor(total / 12), mm = (total % 12) + 1;
+    const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+    const date = `${yy}-${String(mm).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+    if (date > to) break;
+    if (c.until && date > c.until) break;
+    if (date >= from) out.push(date);
+  }
+  return out;
+}
+
+export interface CommitmentInput { kind: "loan" | "capex" | "other"; direction: "out" | "in"; name: string; amount: string; firstDate: string; repeat: "once" | "monthly"; until?: string | null | undefined; note?: string | null | undefined }
+
+export async function addCommitment(tx: Tx, actor: Actor, input: CommitmentInput) {
+  const company = await resolveCompany(tx);
+  if (!dec(input.amount).gt(0)) throw badRequest("invalid_amount");
+  if (input.repeat === "once" && input.until) throw badRequest("until_needs_repeat");
+  if (input.until && input.until < input.firstDate) throw badRequest("until_before_start");
+  const [row] = await tx.insert(tables.cashCommitments).values({ tenantId: actor.tenantId, companyId: company.id, ...input, until: input.until ?? null, note: input.note ?? null, createdBy: actor.userId }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "cash_commitment", entityId: row!.id, after: { name: input.name, amount: input.amount }, ip: actor.ip });
+  return row!;
+}
+
+export async function listCommitments(tx: Tx) {
+  const company = await resolveCompany(tx);
+  return tx.select().from(tables.cashCommitments).where(eq(tables.cashCommitments.companyId, company.id)).orderBy(asc(tables.cashCommitments.firstDate));
+}
+
+export async function stopCommitment(tx: Tx, actor: Actor, id: string) {
+  const [c] = await tx.select().from(tables.cashCommitments).where(eq(tables.cashCommitments.id, id));
+  if (!c) throw notFound();
+  await tx.update(tables.cashCommitments).set({ active: false }).where(eq(tables.cashCommitments.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "cash_commitment", entityId: id, after: { active: false }, ip: actor.ip });
+}
+
 // ---- cash forecast ----------------------------------------------------------------------------------------------
 
 /**
@@ -120,7 +163,7 @@ export async function cashForecast(tx: Tx, asOf = businessDate(), weeks = 8, col
   const cheques = await tx.select().from(tables.postDatedCheques).where(and(eq(tables.postDatedCheques.companyId, company.id), eq(tables.postDatedCheques.status, "pending")));
   const [lastRun] = await tx.select({ net: tables.payrollRuns.netPay }).from(tables.payrollRuns).where(and(eq(tables.payrollRuns.companyId, company.id), sql`${tables.payrollRuns.status} in ('finalized', 'paid')`)).orderBy(sql`${tables.payrollRuns.period} desc`).limit(1);
 
-  const slots = Array.from({ length: weeks }, (_, w) => ({ from: addDays(asOf, w * 7), to: addDays(asOf, w * 7 + 6), collections: dec(0), payments: dec(0), cheques: dec(0), payroll: dec(0) }));
+  const slots = Array.from({ length: weeks }, (_, w) => ({ from: addDays(asOf, w * 7), to: addDays(asOf, w * 7 + 6), collections: dec(0), payments: dec(0), cheques: dec(0), payroll: dec(0), commitments: dec(0) }));
   const slotOf = (date: string) => (date < asOf ? 0 : Math.floor((day(date) - day(asOf)) / 7));
   const pct = dec(collectOverduePct).div(100);
   for (const p of rec.rows) for (const o of p.openItems) {
@@ -138,6 +181,14 @@ export async function cashForecast(tx: Tx, asOf = businessDate(), weeks = 8, col
     if (k >= weeks) continue;
     slots[k]!.cheques = slots[k]!.cheques.plus(c.direction === "received" ? c.amount : dec(c.amount).neg());
   }
+  const commits = await tx.select().from(tables.cashCommitments).where(and(eq(tables.cashCommitments.companyId, company.id), eq(tables.cashCommitments.active, true)));
+  for (const c of commits) {
+    for (const date of commitmentDates(c, asOf, addDays(asOf, weeks * 7 - 1))) {
+      const k = slotOf(date);
+      if (k >= weeks) continue;
+      slots[k]!.commitments = slots[k]!.commitments.plus(c.direction === "in" ? c.amount : dec(c.amount).neg());
+    }
+  }
   if (lastRun && dec(lastRun.net).gt(0)) {
     for (let w = 0; w < weeks; w++) {
       // Salary is paid early in the month: count it in the week that holds the 1st.
@@ -147,10 +198,10 @@ export async function cashForecast(tx: Tx, asOf = businessDate(), weeks = 8, col
   let running = opening;
   let lowest = { week: 0, balance: opening };
   const out = slots.map((s, i) => {
-    const net = s.collections.minus(s.payments).plus(s.cheques).plus(s.payroll);
+    const net = s.collections.minus(s.payments).plus(s.cheques).plus(s.payroll).plus(s.commitments);
     running = running.plus(net);
     if (running.lt(lowest.balance)) lowest = { week: i + 1, balance: running };
-    return { week: i + 1, from: s.from, to: s.to, collections: money(s.collections), payments: money(s.payments), cheques: money(s.cheques), payroll: money(s.payroll), net: money(net), closing: money(running) };
+    return { week: i + 1, from: s.from, to: s.to, collections: money(s.collections), payments: money(s.payments), cheques: money(s.cheques), payroll: money(s.payroll), commitments: money(s.commitments), net: money(net), closing: money(running) };
   });
   return { asOf, openingCash: money(opening), collectOverduePct, weeks: out, lowest: { week: lowest.week, balance: money(lowest.balance) }, shortfall: lowest.balance.lt(0) };
 }

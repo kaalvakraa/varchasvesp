@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { addCheque, cashForecast, creditExposure, drawingPower, listCheques, settleCheque, supplierDueCalendar } from "../services/workingcap.js";
+import { addCheque, addCommitment, cashForecast, listCommitments, stopCommitment, creditExposure, drawingPower, listCheques, settleCheque, supplierDueCalendar } from "../services/workingcap.js";
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Money = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount");
@@ -19,6 +19,19 @@ export async function workingCapRoutes(app: FastifyInstance, { db }: { db: Db })
   app.get("/finance/cash-forecast", { preHandler: can("reports.view") }, async (req) => {
     const q = z.object({ weeks: z.coerce.number().int().min(2).max(26).default(8), overduePct: z.coerce.number().min(0).max(100).default(50) }).parse(req.query);
     return run(req, (tx) => cashForecast(tx, undefined, q.weeks, q.overduePct));
+  });
+  app.get("/finance/commitments", { preHandler: can("reports.view") }, async (req) => run(req, (tx) => listCommitments(tx)));
+  app.post("/finance/commitments", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const body = z.object({
+      kind: z.enum(["loan", "capex", "other"]), direction: z.enum(["out", "in"]).default("out"), name: z.string().trim().min(2).max(80), amount: Money,
+      firstDate: Day, repeat: z.enum(["once", "monthly"]).default("once"), until: Day.nullish(), note: z.string().trim().max(200).nullish(),
+    }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => addCommitment(tx, a, body)));
+  });
+  app.post("/finance/commitments/:id/stop", { preHandler: can("accounts.create") }, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    await run(req, (tx, a) => stopCommitment(tx, a, id));
+    return { ok: true };
   });
   app.get("/finance/drawing-power", { preHandler: can("reports.view") }, async (req) => {
     const q = z.object({ margin: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/).default("25"), sanctioned: Money.default("0") }).parse(req.query);
