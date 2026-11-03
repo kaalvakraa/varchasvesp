@@ -493,7 +493,9 @@
     "errors": {
       "wrong_passphrase": "That passphrase does not open this file, or the file is damaged.",
       "not_a_backup": "That is not a Varchasv locked backup.",
-      "damaged_backup": "That file is damaged and cannot be read."
+      "damaged_backup": "That file is damaged and cannot be read.",
+      "backup_damaged": "This backup is damaged or incomplete, so it was not restored.",
+      "step_up_required": "Confirm your password to continue."
     },
     "schedule": {
       "title": "Scheduled backups",
@@ -534,7 +536,13 @@
         "too_large_to_email": "The copy is too large to email. Download it by hand from this page.",
         "smtp_down": "The email could not be sent. Check the mail settings."
       }
-    }
+    },
+    "restoreTitle": "Restore into a test business",
+    "restoreHelp": "Rebuilds a saved backup as a new, separate business so you can look at your data as it was. It uses the passphrase above, asks for your password again, and never touches your real books. Messages, scheduled reports and backups are not carried into the copy.",
+    "restoreChoose": "Choose a backup and restore",
+    "restoring": "Restoring",
+    "restoreOk": "Restored as {name}: {tables} tables, {rows} rows, and the ledger totals match. Switch to it from the business list to look around.",
+    "restoreBad": "The copy did not match the backup:"
   },
   "roadmap": {
     "accounts": "கணக்கியல் & ஜிஎஸ்டி தாக்கல்",
@@ -5263,6 +5271,21 @@
       "deliveryOrdersOpen": "Delivery orders still open",
       "transfersInTransit": "Stock transfers in transit",
       "purchaseOrdersOpen": "Purchase orders still open"
+    },
+    "carryTitle": "What carries into the next year",
+    "carryHelp": "Balances carry forward on their own: next year opens with these. Check that assets and liabilities agree and that the open bills are the ones you expect.",
+    "carry": {
+      "assets": "Assets",
+      "liabilities": "Liabilities and capital",
+      "stock": "Closing stock",
+      "profit": "Profit carried",
+      "total": "Total",
+      "balanced": "Assets and liabilities agree",
+      "gap": "They differ by {amount}",
+      "profitYear": "Profit this year",
+      "profitEarlier": "Carried from earlier years",
+      "openReceivable": "Customers owing ({n})",
+      "openPayable": "Owed to suppliers ({n})"
     }
   },
   "repairs": {
@@ -6752,5 +6775,21 @@
     "total": "Total",
     "packedBy": "Packed by",
     "receivedBy": "Received by"
+  },
+  "chequePrint": {
+    "help": "Fills a cheque leaf for {bank}. Put the leaf in the printer face up as you would a letter and print one copy on plain paper first to check the fit.",
+    "adjust": "To move everything, add dx and dy in millimetres to the address (for example ?dx=2&dy=-3). Add crossed=1 for an A/C Payee crossing.",
+    "link": "Print cheque"
+  },
+  "envelopePrint": {
+    "help": "Prints the address on a standard 220 by 110 mm envelope. Feed the envelope in landscape.",
+    "phone": "Phone"
+  },
+  "parcelLabels": {
+    "help": "{n} labels, one for each carton.",
+    "to": "To",
+    "from": "From",
+    "carton": "Carton {i} of {n}",
+    "link": "Parcel labels"
   }
 }

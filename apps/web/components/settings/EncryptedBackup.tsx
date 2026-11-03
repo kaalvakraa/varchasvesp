@@ -17,6 +17,7 @@ export function EncryptedBackup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Check | null>(null);
+  const [copy, setCopy] = useState<{ tenantId: string; name: string; tables: number; rows: number; problems: string[]; books: { matches: boolean } } | null>(null);
 
   async function download(e: React.FormEvent) {
     e.preventDefault();
@@ -48,6 +49,19 @@ export function EncryptedBackup() {
     } catch (err) { setError(errorText(t, err, ["backup.errors"])); } finally { setBusy(false); }
   }
 
+  async function restoreTest(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    setCopy(null);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      setCopy(await api<NonNullable<typeof copy>>("/export/restore-test", { body: { passphrase: drillPass, dataBase64: btoa(bin) } }));
+    } catch (err) { setError(errorText(t, err, ["backup.errors"])); } finally { setBusy(false); }
+  }
+
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-4">
       <form onSubmit={download} method="post" className="flex flex-col gap-2">
@@ -70,6 +84,16 @@ export function EncryptedBackup() {
           </label>
         </div>
       </div>
+      <div className="flex flex-col gap-2">
+        <h2 className="font-semibold">{t("backup.restoreTitle")}</h2>
+        <p className="text-[0.9286rem] text-muted">{t("backup.restoreHelp")}</p>
+        <label className="inline-flex h-9 w-fit cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-4 text-[0.9286rem] font-semibold text-primary hover:bg-primary-soft">
+          <Upload className="size-4" aria-hidden />{busy ? t("backup.restoring") : t("backup.restoreChoose")}
+          <input type="file" accept=".vbk" className="sr-only" disabled={busy || !drillPass} onChange={(e) => { void restoreTest(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      </div>
+      {copy && copy.problems.length === 0 ? <div role="status" className="rounded-md border border-success/30 bg-success-soft px-3 py-2 text-[0.9286rem] text-success">{t("backup.restoreOk", { name: copy.name, tables: copy.tables, rows: copy.rows })}</div> : null}
+      {copy && copy.problems.length ? <Alert>{t("backup.restoreBad")} {copy.problems.join("; ")}</Alert> : null}
       {error ? <Alert>{error}</Alert> : null}
       {result?.ok ? <div role="status" className="rounded-md border border-success/30 bg-success-soft px-3 py-2 text-[0.9286rem] text-success">{t("backup.drillOk", { business: result.business, date: result.madeOn, tables: result.tables, rows: result.rows.toLocaleString("en-IN") })}</div> : null}
       {result && !result.ok ? <Alert>{t("backup.drillBad")} {result.problems.join("; ")}</Alert> : null}

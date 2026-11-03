@@ -207,19 +207,23 @@ item links to the exact record).
       every state is declared and every move allowed. Left: item and variant, payment, return, production order and posting
       states, change request and employee loan flows in the test. Original scope: Canonical IDs and states: written lifecycle states for item and variant, order, payment, return,
       stock movement, production order and posting; a test per state change and reversal.
+      Update 3 Nov 2026: written lifecycles added for sales invoice, purchase bill, counter bill, voucher, goods receipt, production order, item variant and payment, with a test that drives invoice, bill, counter bill, voucher and receipt through posted and cancelled. Left: item and variant, production order and posting states are written but only the first five are driven in the test.
 - [~] S2 Integrity checks. Done 2 Nov 2026: Integrity page (/reports/integrity) with ten checks: vouchers
       balance, trial balance, invoices and bills against the ledger, posted documents have vouchers, cancelled
       vouchers net to zero, receivables, payables, gift-voucher liability, negative stock; each lists the records
       behind a difference. The demo seed now books the owner's capital so openings balance. Two more checks (3 Nov 2026): GST on each posted invoice against the output tax accounts, and each finalised or paid payroll run against Salary payable. Left: stock value (the books do not post stock to the ledger, so there is nothing to compare) and consignment stores against the ledger; invariant tests that no flow double-posts.
+      Update 3 Nov 2026: invariant tests that no flow posts twice (cancelling an invoice, bill or counter bill a second time is refused; the same counter bill sent twice makes one bill, one voucher and one stock movement; every voucher balances; no document owns two live vouchers; a cancelled document reverses exactly once). Left: consignment stores against the ledger.
 - [~] S3 Tenant safety. Done 3 Nov 2026: a database test that every table with a tenant_id has row level security and a tenant
       policy, and that the application role holds no update or delete on the ledgers (found and revoked a stray one on the
       stock ledger, migration 0068). Left: branch and warehouse scope on permissions, cross-tenant tests for jobs, files,
       exports and scheduled emails. Original scope: cross-tenant tests across API routes, background jobs, files, reports, exports
       and scheduled emails; branch and warehouse scope on permissions.
+      Update 3 Nov 2026: cross-tenant tests for files, business exports, scenarios, messages, saved and scheduled reports, and the background senders (messages and reports work one business at a time). Left: branch and warehouse scope on permissions.
 - [~] S4 Backups the business owns. Done 2 Nov 2026: per-business export (/settings/backup, GET
       /export/business.zip): every table as CSV and JSON, uploaded files, README and a manifest of checksums;
       secrets left out; audited. Locked backup (3 Nov 2026, English only): the export encrypted with a passphrase (AES-256-GCM) for off-site storage, and a restore drill that
       opens a saved backup and checks every file against its checksum without touching the business. Scheduled backups done 3 Nov 2026 (English only): daily or weekly at an India hour, the locked copy emailed to up to five addresses with the passphrase kept sealed on the server, a Back up now button, a history of runs with size and checksum, failure emails, a home alert when a failure or two missed cycles is on record, and a /cron/backups route for hosts without a long-running process. The restore check now also confirms the copy's ledger balances. Left: a true restore into a separate test business (needs every id remapped).
+      Update 3 Nov 2026: a true restore (POST /export/restore-test, Settings, backup page): the locked backup is opened with its passphrase, the person confirms their password, and every table is rebuilt as a new separate business with new ids and references changed to match, in the order references allow, then checked row by row and by ledger totals against the backup; the person becomes owner of the copy. Messages, scheduled reports and changes, backups, devices, punches and the audit log are not carried so the copy cannot act on its own. Nothing left on this step.
 - [~] S5 Tamper-evident audit. Done 2 Nov 2026: entries are sealed into a per-business hash chain (batch
       sealing by the scheduler or on demand; the app role cannot update the log, only a narrow function can
       seal), a Check button on the audit trail walks the chain and names the first broken entry (edited,
@@ -244,6 +248,7 @@ item links to the exact record).
       bill linked); approval memo, order, advance and token picked from the bill header; size-wise stock
       of the scanned design and item photo beside the grid; split tenders with tender-wise day-end;
       duplicate submit protection.
+      Update 3 Nov 2026: duplicate submit protection (the counter sends one id per bill; pressing pay twice or retrying after a lost reply returns the same bill, one voucher, one stock movement). Customer history and split tenders (up to six payments, tender mix in the sales report) were already done. Left: approval memo, order, advance and token picked from the bill header; sale and return lines in one grid beyond the exchange.
 - [~] R2 Product identity and receiving. Done (30 Oct 2026, demo-first): the goods receipt is now the
       inward challan: transporter, LR number and date, size-grid entry, mark-up % to MRP with shop rounding
       (ends in 9, next 10 or 50, nearest rupee), margin % per line, the item's photo, MRP, stock and last
@@ -252,11 +257,13 @@ item links to the exact record).
       mark-down % to MRP, last five purchase rates, LR and transport; partial receipts with shortage,
       damage and quality hold; inward return against the challan; minimum and maximum stock levels with
       reorder point.
+      Update 3 Nov 2026 (/purchase/receiving): the inward challan records what the challan said, what came short or damaged and what goes on quality hold (a Quality hold warehouse, not for sale); held goods are passed (into stock, billable) or rejected (back to the supplier, order open again) by someone with the approve right; accepted goods can be sent back before they are billed; a supplier claims report values short, damaged and returned goods by supplier. Min and max stock levels with reorder were already done. Left: optional serial or unique-piece IDs.
 - [~] R3 Stock counts and losses. Done (30 Oct 2026, demo-first): counts of a store, a brand, a category or
       a design; scanning (one piece per scan, or 5*barcode) or typed counts; blind counts that hide the
       books from counters; submit, recount or approve; approval by someone with inventory approval, with a
       reason, posts one stock adjustment at the cost when counting began. Still to do: count sheets by location, brand or design, blind counts, mobile
       scanning, count variance approval; physical verification any time; stock audit report. Damage and loss done 3 Nov 2026 (/inventory/losses, English only): reason codes, a photo or paper as evidence, writing off at cost through a stock journal, an approval limit above which a second person with the approve right must decide, and a by-reason report. Left of the original scope: count sheets by location, blind counts, mobile scanning; damage and loss
+      Update 3 Nov 2026: spot checks (a count of chosen items that records the difference and does not adjust stock), counts by season or a list of items, a printable count sheet (/print/count-sheet/<id>, books hidden on a blind count), and a stock audit report (/inventory/counts/audit: accuracy of the books per count, short and excess value, items short in more than one count). Left: counts by location (needs bins, phase W).
 - [~] R4 Stock and sales reports. Done (30 Oct 2026, demo-first): colour-size matrix of stock or sales
       with photos (hover to enlarge), stock ageing first in first out with dead stock, sales register with
       payment split and totals, all exportable to Excel. Still to do: daily and monthly sales and stock registers; a graph on stock
@@ -265,6 +272,7 @@ item links to the exact record).
       comparisons; sales against purchase comparison; vendor analysis (price, lead time promised and
       actual, fill rate, returns, defects); sales profit by item, design, brand and party; pending and
       order backlog reports; hourly and time-of-day sales.
+      Update 3 Nov 2026 (/reports/registers): sales, purchase and stock registers by day or month; this year against last by month; sales against purchases; profit by design, item, brand, category or customer; stock ratios by design (days of cover, share sold, sizes in stock); vendor analysis (rate per piece, promised and actual lead time, order filled, late orders, returns); purchase order backlog with days late. Stock ageing, fast and slow movers and hourly sales were done earlier. Left: a graph on stock ageing.
 - [~] R5 Accounting report parity. Done: compare to last year on profit and loss. Compare to last year on the trial balance (3 Nov 2026). Cash flow statement done 3 Nov 2026 (/reports/cash-flow-statement, English only: operating, investing and financing by the indirect method, adding up to the change in cash and bank, any gap shown). Still to do: cash flow grouped like the balance sheet
       statement grouped like the balance sheet; compare-to-last-year column on the balance sheet (3 Nov 2026) and on the trading
       account; opening trial balance; % of total; group-wise, with-account and main-account views;
@@ -277,18 +285,21 @@ item links to the exact record).
       fixed), branch transfer and godown challans with in-transit stock and receipt reconciliation,
       packing slips, branch-wise sales and stock reports, head office and branch comparison, branch
       price and offer allocation with start and end time.
+      Update 3 Nov 2026 (/inventory/distribution): stores compared side by side (sales and share, pieces, bills, average bill, stock, value and days of cover), new stock shared between stores by recent demand, a ratio or fixed pieces and sent as transfers, and a transfer packing slip (/print/transfer-slip/<id>). Branch-wise offers were done under R20. Left: branch price lists.
 - [~] R7 Loyalty and membership. Done 3 Nov 2026 (English only): /pos/loyalty with members and search, birthday and anniversary per member,
       who to wish in the next 14 days, points held and what the shop owes, earned and redeemed this month. Point slabs by bill amount and a minimum to redeem done 3 Nov 2026 (TypeScript and Dart with shared fixtures; set on the POS settings page). Left: the other earning and
       redeeming rules (validity days, exclusions), which the offline app shares and needs the same change for. Original scope: membership IDs with assignment rules, card and cardless members,
       point slabs by bill amount, point validity days, minimum points to use, value per point, filters
       by department, brand or product, exclusions (discounted bills, auto-discounted items, outstanding
       bills), point reversal on returns, birthday and anniversary reminders, loyalty report.
+      Update 3 Nov 2026: points validity (set in days; each bill's points are a lot that lapses on its own date, spent soonest-lapsing first, taken off at the next bill and not redeemable once lapsed, with points expiring in 30 days on the loyalty report) and earning exclusions (no points on a discounted bill, on discounted items, or on listed brands and categories). Counter bills only; the offline app takes its points from the server at sync.
 - [~] R8 Salesman pack. Done 3 Nov 2026 (English only): commission rules by item, brand, category, MRP range or everything
       (/sales/commission-rules), the most specific rule wins, monthly commission per salesman net of returns and credit
       notes, uncovered sales shown. Left: margin and stock-ageing bands, helper attribution and helper commission, helper
       attendance, chart. Original scope: yearly and monthly targets; commission by item, barcode or article, MRP range,
       brand, margin and stock-ageing band; helper attribution and helper commission without double
       counting; reversal on returns; salesman-wise sales with chart; helper attendance.
+      Update 3 Nov 2026: commission by margin earned and by stock age bands, helper on a bill with the helper's share of the commission (setting) taken from the salesman's so the total never exceeds the rule, helper days worked from attendance, a sales bar chart, and a yearly targets view (/sales/targets). Targets now count counter bills as well as invoices. Reversal on returns was already done.
 - [~] R9 Service desk. Done 3 Nov 2026 (English only): repairs from intake to hand-back (/sales/repairs): diagnosis, estimate, approval,
       warranty (no estimate, no charge), spares used, deposit and charge tracked, decline or cancel with a reason, open and overdue list,
       a written lifecycle. Money in the books done 3 Nov 2026: a deposit is held as a liability (Repair deposits), delivery books the charge as Repair and service income, uses the deposit and takes or refunds the difference, a declined or cancelled job returns the deposit; GST on the charge is not yet added. Left: customer ledger for repair and tailoring
@@ -307,6 +318,7 @@ item links to the exact record).
       preview and approval; article-wise discount and commission; courier and parcel entry; data lock by
       process as well as period; user activity report with KPI tiles (active users, sessions, hours,
       vouchers created and altered).
+      Update 3 Nov 2026: cheque printing from a payment voucher (/print/cheque/<id>, with date boxes, amount in words, A/C Payee crossing and a shift in millimetres to fit the leaf), envelope printing from a party (/print/envelope/<id>) and parcel labels, one per carton (/print/parcel-labels/<id>). Left: bulk rate updates with approval, courier entry, data lock by process.
 - [~] R12 Payroll extras. Done 3 Nov 2026 (English only): performance reviews on the employee page (period, 1 to 5 rating,
       what went well, what to improve, history and average). Absent and late (/hr/attendance-alerts, with a home-page alert, 3 Nov 2026, English only). Attendance machines (/hr/attendance-devices, 3 Nov 2026): a fingerprint, face or card machine that speaks the ZKTeco ADMS cloud protocol (also eSSL, BioMax, Realtime) pushes punches to /iclock/cdata; the serial number registers it to a business, each punch is kept as sent, matched to the employee by saved punch number or code digits, and the day worked out from first and last punch against the shift (a hand-marked day or leave is never overwritten). Left: travel claims linked to expense claims. Original scope: performance appraisal, employee rating and review history; travel claims
       linked to expense claims; absence and late notifications.
@@ -321,6 +333,7 @@ item links to the exact record).
       delivery, repair and alteration status, order updates, month-wise and time-wise sales to the owner,
       scheduled summaries, backup status, credit-day exceptions, absent employee, payroll, OTP login,
       promotional campaigns with consent.
+      Update 3 Nov 2026 (/crm/communications): one service for WhatsApp, SMS, email and app notifications: wording per event, channel and language with English as the fallback, 16 events, consent (marketing only to those who agreed; a STOP reply opts out of everything but sign-in codes), an outbox with retries (up to a setting, waits growing), a dedupe key so one event never sends twice, delivery receipts, cost per channel and a report, owner contacts for owner events, campaigns to consenting customers, and a scheduler. SMS and app notifications use demo senders until a gateway is set; WhatsApp uses the existing messenger. Left: wiring each existing flow (bill, repair, payroll and so on) to raise its event, and provider webhooks.
 - [~] R14 Mobile parity (Flutter app). Done 3 Nov 2026: the app shows only the sections the signed-in person's rights allow (counter, books, people, field, figures) and opens on the one their role works in (a cashier on the counter, HR on people, an accountant on the figures), the rights are fetched on connect and refreshed on every sync and kept for offline starts, with a test per role; offline status per action is listed on the sync screen. Left: stock audit by scan, counter slip and token, the reports, customer profile, image capture, cash and bank entry. Original scope: role home screens (cashier, manager, warehouse, buyer,
       accountant, owner); stock audit by scan; counter slip and token; salesman, sales, stock and
       outstanding reports; customer profile and feedback; image capture into the catalogue; cash and bank
@@ -376,6 +389,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       any attribute (R17), manual priority, and flags: confirm before applying, apply on items already
       discounted, apply when editing a bill, allow with gift vouchers, allow returns, allow with customer
       discount, inclusive of tax; salesman commission basis per promotion. Feeds M4.
+      Update 3 Nov 2026: include and exclude lists on brand, category, style, item and any style attribute (fabric and the rest), and the counter flags: ask the cashier first, allow with gift vouchers, allow with a discount card or coupon, allow returns. Left: apply on items already discounted, apply when editing a bill, inclusive of tax, salesman commission basis per promotion.
 - [~] R21 Workspace. Done 2 Nov 2026: private notes and reminders with an optional date on the home screen (/notes,
       only the writer sees them). Chat between users of a business (/chat: people with unread counts, private conversations, refreshes every 5 s; 3 Nov 2026, English only). Lock screen (a button in the top bar, Ctrl+Alt+L, and after 15 minutes idle; the password is checked by the server; 3 Nov 2026). Left: current working date. Original scope:
       lock screen, chat between users of a business, personal notes and schedules on the
@@ -386,6 +400,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       import a handheld scanner text file into a count, reset a
       count, carry balances into the new financial year with a check report, re-post ledger and stock
       from documents, export many vouchers to PDF at once.
+      Update 3 Nov 2026: carry-forward check (/reports/carry-forward, shown on the year-end page): the balances that become next year's openings, the stock carried, the year's profit and what it adds to the profit carried, open bills by side, and whether assets and liabilities agree. Left: re-post ledger and stock from documents.
 - [~] R23 Payroll extras from GRetail. Done 2 Nov 2026: employee documents and KYC with expiry (card on the employee
       page, /hr/documents expiring list, home-page alert, numbers masked), loan receipts, advance and loan requests
       with approval (/hr/loan-requests: request on an employee's behalf, someone with the payroll approve right

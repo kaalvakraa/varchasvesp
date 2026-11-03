@@ -65,6 +65,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
         <p className="mt-2 text-xs text-muted">{amountInWords(v.total, wordsLang(locale))}</p>
         {v.narration ? <p className="mt-4 text-sm"><span className="text-muted">{t("common.narration")}:</span> {v.narration}</p> : null}
       </Card>
+      {v.type === "payment" && !cancelled ? <p className="mt-3 text-sm"><Link href={`/print/cheque/${v.id}?crossed=1`} target="_blank" className="text-primary hover:underline">{t("chequePrint.link")}</Link></p> : null}
       {!cancelled && me.permissions.includes("accounts.cancel") ? <CancelVoucher id={v.id} /> : null}
     </>
   );

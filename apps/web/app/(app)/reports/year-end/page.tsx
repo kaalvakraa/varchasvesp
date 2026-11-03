@@ -9,6 +9,11 @@ interface Result {
   fy: string; from: string; to: string; netProfit: string; ready: boolean; integrityOk: boolean;
   integrityFailing: { key: string; severity: string; difference: string | null; count: number }[]; pending: { key: string; count: number }[];
 }
+interface Carry {
+  assets: { group: string; total: string; accounts: { name: string; amount: string }[] }[]; liabilities: { group: string; total: string; accounts: { name: string; amount: string }[] }[];
+  closingStock: string; profitThisYear: string; profitCarriedFromEarlier: string; profitCarriedForward: string; totalAssets: string; totalLiabilities: string; difference: string; balanced: boolean;
+  openBills: { receivable: { parties: number; total: string }; payable: { parties: number; total: string } };
+}
 type Props = { searchParams: Promise<{ fy?: string }> };
 const LINKS: Record<string, string> = {
   stockCounts: "/inventory/counts", payrollRuns: "/hr/payroll", challansNotBilled: "/sales/deliveries", salesOrdersOpen: "/sales/orders",
@@ -27,7 +32,7 @@ export default async function YearEndPage({ searchParams }: Props) {
   const fy = options.find((o) => o === q) ?? options[1]!;
   const t = await getTranslations("yearEnd");
   const format = await getFormatter();
-  const r = await serverApi<Result>(`/reports/year-end?fy=${fy}`);
+  const [r, carry] = await Promise.all([serverApi<Result>(`/reports/year-end?fy=${fy}`), serverApi<Carry>(`/reports/carry-forward?fy=${fy}`)]);
   const day = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
   return (
     <>
@@ -60,6 +65,29 @@ export default async function YearEndPage({ searchParams }: Props) {
             ))}
           </tbody>
         </table>
+      </Card>
+      <Card className="mt-4 p-0">
+        <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">{t("carryTitle")}</h2>
+        <p className="px-4 py-2 text-sm text-muted">{t("carryHelp")}</p>
+        <div className="grid gap-4 p-4 pt-0 md:grid-cols-2">
+          {[["assets", carry.assets, carry.totalAssets], ["liabilities", carry.liabilities, carry.totalLiabilities]].map(([k, groups, total]) => (
+            <div key={k as string}>
+              <h3 className="mb-1 text-sm font-medium">{t(`carry.${k as string}`)}</h3>
+              <table className="w-full text-sm"><tbody>
+                {(groups as Carry["assets"]).map((g) => <tr key={g.group} className="border-b border-rule"><td className="py-1">{g.group}</td><td className="num py-1 text-right">{rupees(g.total)}</td></tr>)}
+                {k === "assets" ? <tr className="border-b border-rule"><td className="py-1">{t("carry.stock")}</td><td className="num py-1 text-right">{rupees(carry.closingStock)}</td></tr> : <tr className="border-b border-rule"><td className="py-1">{t("carry.profit")}</td><td className="num py-1 text-right">{rupees(carry.profitCarriedForward)}</td></tr>}
+                <tr className="font-medium"><td className="py-1">{t("carry.total")}</td><td className="num py-1 text-right">{rupees(total as string)}</td></tr>
+              </tbody></table>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-rule px-4 py-3 text-sm">
+          <Badge tone={carry.balanced ? "success" : "danger"}>{carry.balanced ? t("carry.balanced") : t("carry.gap", { amount: rupees(carry.difference) })}</Badge>
+          <span>{t("carry.profitYear")}: <span className="num font-medium">{rupees(carry.profitThisYear)}</span></span>
+          <span>{t("carry.profitEarlier")}: <span className="num font-medium">{rupees(carry.profitCarriedFromEarlier)}</span></span>
+          <span>{t("carry.openReceivable", { n: carry.openBills.receivable.parties })}: <span className="num font-medium">{rupees(carry.openBills.receivable.total)}</span></span>
+          <span>{t("carry.openPayable", { n: carry.openBills.payable.parties })}: <span className="num font-medium">{rupees(carry.openBills.payable.total)}</span></span>
+        </div>
       </Card>
       <p className="mt-3 text-xs text-muted">{t("lockHelp")}</p>
     </>

@@ -10,6 +10,8 @@ import { parsePatch } from "../lib/patch.js";
 import { auditAnchor, verifyAudit } from "../services/auditchain.js";
 import { encryptBackup, decryptBackup } from "../lib/backupcrypt.js";
 import { businessExport, verifyBackup } from "../services/export.js";
+import { requireStepUp } from "../lib/stepup.js";
+import { restoreAsTestBusiness } from "../services/restore.js";
 import { SENSITIVE_KINDS, sensitiveChanges } from "../services/sensitive.js";
 
 const Pan = z.string().trim().toUpperCase().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, "invalid_pan");
@@ -202,6 +204,18 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
     try { check = verifyBackup((decryptBackup(Buffer.from(body.dataBase64, "base64"), body.passphrase))); } catch (err) { throw badRequest((err as Error).message === "not_a_backup" || (err as Error).message === "wrong_passphrase" ? (err as Error).message : "damaged_backup"); }
     await withTenant(db, auth.tenantId, (tx) => audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "verify", entity: "business_backup", after: { ok: check.ok, rows: check.rows }, ip: req.ip }));
     return check;
+  });
+
+  // A real restore drill: the backup becomes a new, separate business to look at, checked against the backup row by row. The original is never touched.
+  app.post("/export/restore-test", { preHandler: can("company.export"), bodyLimit: 100 * 1024 * 1024 }, async (req) => {
+    const body = z.object({ passphrase: z.string().min(1).max(200), dataBase64: z.string().min(1) }).parse(req.body);
+    const auth = requireTenant(req);
+    await requireStepUp(db, req);
+    let archive: Buffer;
+    try { archive = decryptBackup(Buffer.from(body.dataBase64, "base64"), body.passphrase); } catch (err) { throw badRequest((err as Error).message === "not_a_backup" || (err as Error).message === "wrong_passphrase" ? (err as Error).message : "not_a_backup"); }
+    const report = await restoreAsTestBusiness(db, auth.user.id, archive);
+    await withTenant(db, auth.tenantId, (tx) => audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "restore_test", after: { copy: report.tenantId, problems: report.problems.length }, ip: req.ip }));
+    return report;
   });
 
   // Changes that can move money or open a door: bank details, credit terms, tax settings, permissions, period locks.

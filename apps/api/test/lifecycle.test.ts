@@ -95,4 +95,27 @@ describe("written lifecycles", () => {
     const state = async () => ((await get("/stipends")) as { id: string; status: string }[]).find((r) => r.id === s)!.status;
     expect(await trace("stipendPayment", state, [() => post(`/stipends/${s}/cancel`, { reason: "Paid twice" })])).toEqual(["posted", "cancelled"]);
   });
+
+  it("sales invoice, purchase bill, counter bill and voucher: posted, then cancelled or voided, never deleted", async () => {
+    const groups: { id: string; key: string }[] = await get("/accounts/groups");
+    const sup = (await post("/accounts", { name: "Life Supplier", groupId: groups.find((g) => g.key === "sundry_creditors")!.id, stateCode: "27" })).body.id as string;
+    const inv = (await post("/sales-invoices", { customerId: id.cust, date: "2026-10-07", lines: [{ itemId: id.shirt, qty: "1", rate: "500" }] })).body.id as string;
+    expect(await trace("salesInvoice", async () => ((await get(`/sales-invoices/${inv}`)).status as string), [() => post(`/sales-invoices/${inv}/cancel`, { reason: "Wrong party" })])).toEqual(["posted", "cancelled"]);
+    const bill = (await post("/purchase-bills", { supplierId: sup, date: "2026-10-07", supplierInvoiceNo: "LC/1", supplierInvoiceDate: "2026-10-07", lines: [{ itemId: id.shirt, qty: "1", rate: "300" }] })).body.id as string;
+    expect(await trace("purchaseBill", async () => ((await get(`/purchase-bills/${bill}`)).status as string), [() => post(`/purchase-bills/${bill}/cancel`, { reason: "Wrong supplier" })])).toEqual(["posted", "cancelled"]);
+    const v = (await post("/vouchers", { type: "journal", date: "2026-10-07", lines: [{ accountId: id.cash, debit: "100" }, { accountId: id.cust, credit: "100" }] })).body.id as string;
+    expect(await trace("voucher", async () => ((await get(`/vouchers/${v}`)).status as string), [() => post(`/vouchers/${v}/cancel`, { reason: "Typing error" })])).toEqual(["posted", "cancelled"]);
+    const term = (await post("/pos/terminals", { name: "Life counter" })).body.id as string;
+    await post("/pos/sessions", { terminalId: term, openingCash: "0" });
+    const pos = (await post("/pos/bills", { terminalId: term, lines: [{ itemId: id.shirt, qty: "1" }], payments: [{ mode: "cash", amount: "500" }] })).body.id as string;
+    const posState = async () => ((await get("/pos/bills?date=" + new Date().toISOString().slice(0, 10))) as { id: string; status: string }[]).find((b) => b.id === pos)!.status;
+    expect(await trace("posBill", posState, [() => post(`/pos/bills/${pos}/void`, { reason: "Customer left" })])).toEqual(["paid", "void"]);
+  });
+
+  it("goods receipt: posted, then cancelled", async () => {
+    const groups: { id: string; key: string }[] = await get("/accounts/groups");
+    const sup = (await post("/accounts", { name: "Life Mill", groupId: groups.find((g) => g.key === "sundry_creditors")!.id, stateCode: "27" })).body.id as string;
+    const grn = (await post("/goods-receipts", { supplierId: sup, date: "2026-10-08", lines: [{ itemId: id.shirt, qty: "2", rate: "300" }] })).body.id as string;
+    expect(await trace("goodsReceipt", async () => ((await get(`/goods-receipts/${grn}`)).status as string), [() => post(`/goods-receipts/${grn}/cancel`, { reason: "Entered twice" })])).toEqual(["posted", "cancelled"]);
+  });
 });

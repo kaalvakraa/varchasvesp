@@ -54,3 +54,19 @@ describe("year-end check", () => {
     expect(o.pending.every((p: { count: number }) => p.count === 0)).toBe(true);
   });
 });
+
+describe("carry-forward check", () => {
+  it("lists what becomes opening balances next year, with the year's profit and open bills", async () => {
+    await post("/sales-invoices", { customerId: id.cust, date: "2026-10-05", lines: [{ itemId: id.shirt, qty: "10", rate: "500" }] });
+    const r = await get("/reports/carry-forward?fy=2026-27");
+    expect(r).toMatchObject({ fy: "2026-27", from: "2026-04-01", to: "2027-03-31" });
+    // This business has opening stock but no capital entered, so the sheet shows the gap rather than hiding it.
+    expect(r.balanced).toBe(Math.abs(Number(r.totalAssets) - Number(r.totalLiabilities)) < 0.01);
+    expect(Number(r.difference)).toBeCloseTo(Number(r.totalAssets) - Number(r.totalLiabilities), 1);
+    expect(r.assets.some((g: { group: string }) => g.group.length > 0)).toBe(true);
+    expect(r.openBills.receivable).toMatchObject({ parties: 1 });
+    expect(Number(r.openBills.receivable.total)).toBeGreaterThan(0);
+    expect(Number(r.profitCarriedForward)).toBeCloseTo(Number(r.profitThisYear) + Number(r.profitCarriedFromEarlier), 1);
+    expect((await t.call(c, "GET", "/reports/carry-forward?fy=2026-99")).status).toBe(400);
+  });
+});
