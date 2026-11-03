@@ -1992,6 +1992,7 @@
       "stockFinance": "Stock Finance",
       "profitability": "Profitability",
       "internalControls": "Internal Controls",
+      "reconciliation": "Reconciliation",
       "transporterMaster": "ట్రాన్స్‌పోర్టర్ మాస్టర్",
       "stockTransfer": "స్టాక్ బదిలీ",
       "loyaltyMembers": "Loyalty Members",
@@ -6123,6 +6124,94 @@
       "review_closed": "This review is already complete.",
       "review_incomplete": "Decide on every person first.",
       "note_required": "Write a note of at least 3 characters."
+    }
+  },
+  "recon": {
+    "title": "Reconciliation",
+    "subtitle": "Check a customer's or supplier's statement against your ledger. Matching is done by rules; what does not match becomes an exception with a reason, an owner and a history.",
+    "help": "Paste the lines of their statement, one per line: date (YYYY-MM-DD), reference, amount, description. An amount is positive when it adds to what is owed (to you for a customer, by you for a supplier) and negative when it reduces it.",
+    "kind": "Statement from a",
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "party": "Name",
+    "from": "From",
+    "to": "To",
+    "paste": "Their statement",
+    "pasteHint": "Commas or tabs between the columns. Lines that do not start with a date are skipped.",
+    "start": "Match",
+    "rows": "{n} lines read",
+    "runs": "Reconciliations",
+    "none": "No reconciliation yet.",
+    "open": "Open",
+    "closed": "Closed",
+    "openStatus": "In progress",
+    "exceptionsCount": "{n} to look at",
+    "back": "Back to the list",
+    "close": "Close the reconciliation",
+    "oursTotal": "Your ledger",
+    "theirsTotal": "Their statement",
+    "difference": "Difference",
+    "ageing": "Exceptions by age (30 / 60 / 90 / over)",
+    "exceptions": "Exceptions ({n})",
+    "noExceptions": "Everything is matched or written off.",
+    "matchPicked": "Match the ticked ones",
+    "requestWriteoff": "Ask to write off the ticked ones",
+    "reasonPrompt": "Reason code (timing, missing_document, wrong_amount, duplicate, disputed, bank_charge, other)",
+    "writeoffNote": "Why is this being written off?",
+    "side": {
+      "ours": "Yours",
+      "theirs": "Theirs"
+    },
+    "age": "{n} days old",
+    "reason": "Reason",
+    "owner": "Owner",
+    "reasons": {
+      "timing": "Timing",
+      "missing_document": "Missing document",
+      "wrong_amount": "Wrong amount",
+      "duplicate": "Duplicate",
+      "disputed": "Disputed",
+      "bank_charge": "Bank charge",
+      "other": "Other"
+    },
+    "writeoffs": "Write-offs",
+    "wstatus": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "ownRequest": "You asked for this. Someone else must approve.",
+    "approve": "Approve and post",
+    "reject": "Reject",
+    "matched": "Matched",
+    "unmatch": "Undo",
+    "rules": {
+      "reference": "Same reference",
+      "amount_date": "Same amount and date",
+      "one_to_many": "One against several",
+      "many_to_one": "Several against one",
+      "manual": "By hand"
+    },
+    "history": "History",
+    "events": {
+      "started": "Started",
+      "matched": "Matched by hand",
+      "unmatched": "Match undone",
+      "annotated": "Exception updated",
+      "writeoff_requested": "Write-off asked",
+      "writeoff_approved": "Write-off approved",
+      "writeoff_rejected": "Write-off rejected",
+      "closed": "Closed"
+    },
+    "errors": {
+      "items_not_open": "Some of those records are already matched or written off.",
+      "need_both_sides": "Tick at least one of yours and one of theirs.",
+      "invalid_reason": "Pick a reason from the list.",
+      "run_closed": "This reconciliation is closed.",
+      "exceptions_need_owner": "Every exception needs a reason and an owner before closing.",
+      "cannot_approve_own_writeoff": "You asked for this write-off, so someone else must approve it.",
+      "writeoff_already_decided": "This write-off was already decided.",
+      "items_changed": "Those records changed since the request."
     }
   }
 }

@@ -108,6 +108,7 @@ export const ACCOUNT_TEMPLATE: readonly AccountTemplate[] = [
   { key: "alteration_labour", name: "Alteration & Tailoring Labour", nameHi: "ऑल्टरेशन और सिलाई मज़दूरी", group: "direct_expenses" },
   { key: "stock_writedown", name: "Stock Write-down", nameHi: "स्टॉक मूल्य में कटौती", group: "indirect_expenses" },
   { key: "stock_provision", name: "Provision for Stock Write-down", nameHi: "स्टॉक कटौती का प्रावधान", group: "current_assets" },
+  { key: "recon_differences", name: "Reconciliation Differences", nameHi: "मिलान अंतर", group: "indirect_expenses" },
   { key: "repair_deposits", name: "Repair Deposits", nameHi: "रिपेयर जमा", group: "current_liabilities" },
   { key: "repair_income", name: "Repair & Service Income", nameHi: "रिपेयर और सेवा आय", group: "indirect_income" },
   { key: "gift_vouchers", name: "Gift Vouchers Outstanding", nameHi: "बकाया गिफ्ट वाउचर", group: "current_liabilities" },

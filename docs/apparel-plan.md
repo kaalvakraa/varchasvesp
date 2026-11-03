@@ -500,7 +500,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       deductions ledger.
 
 ## Phase D: finance, compliance and reconciliation (v3 section 7)
-- [ ] D1 Reconciliation workbench: one engine with match rules, tolerances, one-to-many and many-to-one
+- [~] D1 Done 3 Nov 2026 (/accounts/reconciliation, English only): one matching engine in the domain package (reference and amount, then amount and nearby date, then one against several in either direction, with a tolerance, used once each) and a workbench for customer and supplier statements: paste their statement, see what matched and why, match or undo by hand, and work the exceptions with a reason code, an owner, a note and ageing; a write-off needs a second person and books the difference to a Reconciliation differences account so the ledger agrees with the statement; a run closes only when every exception has a reason and owner or is written off; every step is kept in a history that is never edited. Left: moving bank, gateway, marketplace, GST portal, payroll-to-bank, POS tenders, job-worker and consignment matching onto this engine (each has its own screen today), evidence upload on the screen. Original wording: Reconciliation workbench: one engine with match rules, tolerances, one-to-many and many-to-one
       matching, exception queue, evidence, owner, ageing, reason codes, approved write-off and full
       history (a mismatch is never deleted). Sources: bank, payment gateways, marketplaces, GST portal,
       stock value against ledger, payroll against bank and postings, supplier and customer statements,

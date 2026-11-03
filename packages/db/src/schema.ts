@@ -1740,6 +1740,144 @@ export const accessReviews = pgTable("access_reviews", {
   members: jsonb("members").$type<{ userId: string; name: string; email: string; role: string; decision: "keep" | "change" | "remove" | null; note: string | null }[]>().notNull(),
 });
 
+/** A reconciliation of our records against someone else's (a customer's or supplier's statement), over a period. */
+export const reconRuns = pgTable("recon_runs", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 20 }).notNull(), // customer_statement | supplier_statement
+  partyId: uuid("party_id").references(() => accounts.id),
+  fromDate: date("from_date").notNull(),
+  toDate: date("to_date").notNull(),
+  rules: jsonb("rules").$type<{ tolerance: string; dateWindowDays: number; maxGroup: number }>().notNull(),
+  /** The closing balance on their statement, when they gave one, to compare with ours. */
+  theirClosing: moneyCol("their_closing"),
+  status: varchar("status", { length: 8 }).notNull().default("open"), // open | closed
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
+}, (t) => [index("recon_runs_company").on(t.companyId, t.status)]);
+
+/** One record on either side. Amounts are signed the same way on both sides: positive adds to what is owed. */
+export const reconItems = pgTable("recon_items", {
+  id: id(),
+  tenantId: tenantId(),
+  runId: uuid("run_id").notNull().references(() => reconRuns.id, { onDelete: "cascade" }),
+  side: varchar("side", { length: 6 }).notNull(), // ours | theirs
+  ref: varchar("ref", { length: 60 }).notNull().default(""),
+  date: date("date").notNull(),
+  amount: moneyCol("amount").notNull(),
+  description: varchar("description", { length: 160 }),
+  sourceVoucherId: uuid("source_voucher_id"),
+  status: varchar("status", { length: 12 }).notNull().default("unmatched"), // unmatched | matched | written_off
+  groupId: uuid("group_id"),
+  rule: varchar("rule", { length: 14 }),
+  matchedBy: varchar("matched_by", { length: 6 }), // auto | manual
+  reasonCode: varchar("reason_code", { length: 20 }),
+  ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
+  note: varchar("note", { length: 200 }),
+  evidenceFileId: uuid("evidence_file_id"),
+  createdAt: createdAt(),
+}, (t) => [index("recon_items_run").on(t.runId, t.status)]);
+
+/** Everything that happened to a reconciliation, in order. Nothing here is edited or deleted: a mismatch keeps its whole history. */
+export const reconEvents = pgTable("recon_events", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: tenantId(),
+  runId: uuid("run_id").notNull().references(() => reconRuns.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id"),
+  action: varchar("action", { length: 20 }).notNull(),
+  detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
+  by: uuid("by").references(() => users.id, { onDelete: "set null" }),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("recon_events_run").on(t.runId, t.id)]);
+
+/** A request to write off what could not be matched, approved by a second person; approving books the difference. */
+export const reconWriteoffs = pgTable("recon_writeoffs", {
+  id: id(),
+  tenantId: tenantId(),
+  runId: uuid("run_id").notNull().references(() => reconRuns.id, { onDelete: "cascade" }),
+  itemIds: jsonb("item_ids").$type<string[]>().notNull(),
+  /** Ours less theirs across the items; the entry moves our ledger by this much toward theirs. */
+  amount: moneyCol("amount").notNull(),
+  reasonCode: varchar("reason_code", { length: 20 }).notNull(),
+  note: varchar("note", { length: 200 }),
+  status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | approved | rejected
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  createdAt: createdAt(),
+});
+
+/** A what-if the owner saved: the changes with their worst, expected and best values, and the baseline they were worked on. */
+export const scenarios = pgTable("scenarios", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  adjustments: jsonb("adjustments").notNull(),
+  baseline: jsonb("baseline").notNull(),
+  note: varchar("note", { length: 300 }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("scenarios_name").on(t.companyId, sql`lower(${t.name})`)]);
+
+/** A shipment sent abroad: its shipping bill, and whether the money has come back (a bank realisation certificate). */
+export const exportShipments = pgTable("export_shipments", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  invoiceId: uuid("invoice_id").notNull().references(() => salesInvoices.id),
+  shippingBillNo: varchar("shipping_bill_no", { length: 20 }),
+  shippingBillDate: date("shipping_bill_date"),
+  portCode: varchar("port_code", { length: 8 }),
+  fobValue: moneyCol("fob_value"),
+  currency: varchar("currency", { length: 3 }).notNull().default("USD"),
+  brcNo: varchar("brc_no", { length: 30 }),
+  brcDate: date("brc_date"),
+  realisedAmount: moneyCol("realised_amount").notNull().default("0"),
+  note: varchar("note", { length: 200 }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("export_shipments_invoice").on(t.invoiceId)]);
+
+/** A duty-credit scrip issued against exports (RoDTEP or RoSCTL), with its value and validity. */
+export const dutyScrips = pgTable("duty_scrips", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  scheme: varchar("scheme", { length: 8 }).notNull(), // rodtep | rosctl
+  number: varchar("number", { length: 30 }).notNull(),
+  issuedOn: date("issued_on").notNull(),
+  validUntil: date("valid_until"),
+  amount: moneyCol("amount").notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("duty_scrips_number").on(t.companyId, t.scheme, t.number)]);
+
+/** What was used from a scrip, and for what. */
+export const scripUses = pgTable("scrip_uses", {
+  id: id(),
+  tenantId: tenantId(),
+  scripId: uuid("scrip_id").notNull().references(() => dutyScrips.id, { onDelete: "cascade" }),
+  usedOn: date("used_on").notNull(),
+  amount: moneyCol("amount").notNull(),
+  purpose: varchar("purpose", { length: 120 }),
+  createdAt: createdAt(),
+});
+
+/** An incentive rate by tariff heading and dates: the rate on a shipment is the one in force on its shipping bill date. */
+export const incentiveRates = pgTable("incentive_rates", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  scheme: varchar("scheme", { length: 8 }).notNull(),
+  hsnPrefix: varchar("hsn_prefix", { length: 8 }).notNull(),
+  ratePct: numeric("rate_pct", { precision: 6, scale: 3 }).notNull(),
+  effectiveFrom: date("effective_from").notNull(),
+  effectiveTo: date("effective_to"),
+  createdAt: createdAt(),
+}, (t) => [index("incentive_rates_lookup").on(t.companyId, t.scheme, t.hsnPrefix)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),
