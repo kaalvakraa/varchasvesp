@@ -5,6 +5,7 @@ import type { Tx } from "@varchasv/db";
 import { STAGE_PROBABILITY, dec, fiscalYearOf, money, type LeadStage } from "@varchasv/domain";
 import { profitAndLoss, resolveCompany } from "./accounting.js";
 import { attendanceAlerts } from "./attendancealerts.js";
+import { getBackupSettings } from "./backups.js";
 import { stockSummary } from "./inventory.js";
 import { outstanding } from "./returns.js";
 
@@ -180,6 +181,10 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
     const att = await attendanceAlerts(tx, today);
     const n = att.absent + att.late;
     if (n) out.push({ key: "attendanceToday", level: att.absent ? "warning" : "info", params: { absent: att.absent, late: att.late }, href: "/hr/attendance-alerts" });
+  }
+  if (can("company.export")) {
+    const b = await getBackupSettings(tx);
+    if (b.overdue || (b.enabled && b.lastError)) out.push({ key: "backupProblem", level: b.overdue ? "danger" : "warning", params: {}, href: "/settings/backup" });
   }
   if (can("settings.view")) {
     const n = await recentSensitiveCount(tx);

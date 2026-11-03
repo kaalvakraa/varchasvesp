@@ -2,6 +2,7 @@ import { DatabaseBackup, Download } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { EncryptedBackup } from "@/components/settings/EncryptedBackup";
+import { ScheduledBackups, type BackupState } from "@/components/settings/ScheduledBackups";
 import { Card, PageHeader } from "@/components/ui";
 import { serverApi, type Me } from "@/lib/server-api";
 
@@ -14,6 +15,7 @@ export default async function BackupPage() {
   const t = await getTranslations("backup");
   const me = await serverApi<Me>("/auth/me");
   const canExport = me.permissions.includes("company.export");
+  const schedule = canExport ? await serverApi<BackupState>("/backups") : null;
   return (
     <>
       <PageHeader icon={DatabaseBackup} title={t("title")} subtitle={t("subtitle")} />
@@ -37,6 +39,7 @@ export default async function BackupPage() {
           </div>
         ) : null}
         {canExport ? <EncryptedBackup /> : null}
+        {schedule ? <ScheduledBackups state={schedule} /> : null}
         <p className="border-t border-border pt-3 text-[0.9286rem]"><Link href="/settings/audit-log" className="font-semibold text-primary hover:underline">{t("auditLink")}</Link></p>
       </Card>
     </>

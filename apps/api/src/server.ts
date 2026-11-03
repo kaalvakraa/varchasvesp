@@ -1,6 +1,7 @@
 import { env } from "./env.js";
 import { createRuntime } from "./runtime.js";
 import { sealAllTenants } from "./services/auditchain.js";
+import { runDueBackups } from "./services/backups.js";
 import { runDueReports } from "./services/reportbuilder.js";
 
 const { app, db, mailer, close } = await createRuntime();
@@ -13,6 +14,8 @@ const scheduler = setInterval(async () => {
   try {
     const sent = await runDueReports(db, mailer);
     if (sent) app.log.info({ sent }, "scheduled reports sent");
+    const backed = await runDueBackups(db, mailer);
+    if (backed) app.log.info({ backed }, "scheduled backups run");
     const sealed = await sealAllTenants(db);
     if (sealed) app.log.info({ sealed }, "audit entries sealed");
   } catch (err) {

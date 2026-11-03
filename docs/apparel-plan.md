@@ -221,8 +221,7 @@ item links to the exact record).
 - [~] S4 Backups the business owns. Done 2 Nov 2026: per-business export (/settings/backup, GET
       /export/business.zip): every table as CSV and JSON, uploaded files, README and a manifest of checksums;
       secrets left out; audited. Locked backup (3 Nov 2026, English only): the export encrypted with a passphrase (AES-256-GCM) for off-site storage, and a restore drill that
-      opens a saved backup and checks every file against its checksum without touching the business. Left: scheduled backups and failure
-      alerts, restore into a test copy.
+      opens a saved backup and checks every file against its checksum without touching the business. Scheduled backups done 3 Nov 2026 (English only): daily or weekly at an India hour, the locked copy emailed to up to five addresses with the passphrase kept sealed on the server, a Back up now button, a history of runs with size and checksum, failure emails, a home alert when a failure or two missed cycles is on record, and a /cron/backups route for hosts without a long-running process. The restore check now also confirms the copy's ledger balances. Left: a true restore into a separate test business (needs every id remapped).
 - [~] S5 Tamper-evident audit. Done 2 Nov 2026: entries are sealed into a per-business hash chain (batch
       sealing by the scheduler or on demand; the app role cannot update the log, only a narrow function can
       seal), a Check button on the audit trail walks the chain and names the first broken entry (edited,

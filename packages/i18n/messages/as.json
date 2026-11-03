@@ -492,6 +492,46 @@
       "wrong_passphrase": "That passphrase does not open this file, or the file is damaged.",
       "not_a_backup": "That is not a Varchasv locked backup.",
       "damaged_backup": "That file is damaged and cannot be read."
+    },
+    "schedule": {
+      "title": "Scheduled backups",
+      "help": "A locked copy of everything is emailed to the people below on the schedule you choose. Keep the passphrase safe: without it a copy cannot be opened, and it cannot be recovered from here.",
+      "enabled": "Send backups on a schedule",
+      "frequency": "How often",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "hour": "At (India time)",
+      "weekday": "On",
+      "recipients": "Send to (separate with commas)",
+      "passphrase": "Backup passphrase",
+      "passphraseSet": "A passphrase is saved. Type a new one only to change it.",
+      "passphraseHint": "At least 12 characters.",
+      "save": "Save schedule",
+      "saved": "Schedule saved.",
+      "runNow": "Back up now",
+      "running": "Backing up",
+      "ranOk": "Backup sent.",
+      "next": "Next backup: {when}",
+      "lastOk": "Last good copy: {when}",
+      "never": "none yet",
+      "overdue": "No good backup for more than two cycles. Check the failures below or download a copy by hand.",
+      "history": "Recent backups",
+      "ok": "Sent",
+      "failed": "Failed",
+      "manual": "By hand",
+      "scheduled": "Scheduled",
+      "sizeKb": "{n} KB",
+      "sentTo": "to {who}",
+      "none": "No backups yet.",
+      "errors": {
+        "recipients_required": "Add at least one email address to send backups to.",
+        "passphrase_required": "Set a backup passphrase before switching this on.",
+        "passphrase_short": "The passphrase must be at least 12 characters.",
+        "invalid_recipients": "Check the email addresses. Up to 5, separated by commas.",
+        "backup_not_set_up": "Save the schedule, with a passphrase and an address, first.",
+        "too_large_to_email": "The copy is too large to email. Download it by hand from this page.",
+        "smtp_down": "The email could not be sent. Check the mail settings."
+      }
     }
   },
   "roadmap": {
@@ -4556,7 +4596,8 @@
     "approvalsOut": "{count}খন অনুমোদন মেমোৰ মাল 30 দিনতকৈ বেছি বাহিৰত",
     "sensitiveChanges": "যোৱা ৭ দিনত {count, plural, one {{count}টা সংবেদনশীল পৰিৱৰ্তন} other {{count}টা সংবেদনশীল পৰিৱৰ্তন}} (বেংক বিৱৰণ, ধাৰৰ চৰ্ত, কৰ ছেটিং বা অধিকাৰ)",
     "kycExpiring": "{count, plural, one {{count}খন কৰ্মচাৰী নথি} other {{count}খন কৰ্মচাৰী নথি}} মেয়াদ শেষ বা ৩০ দিনৰ ভিতৰত শেষ হ’ব",
-    "attendanceToday": "Attendance today: {absent} absent, {late} came in late"
+    "attendanceToday": "Attendance today: {absent} absent, {late} came in late",
+    "backupProblem": "The scheduled backup is failing or overdue. Open Backup to see why."
   },
   "checks": {
     "title": "পৰীক্ষা",

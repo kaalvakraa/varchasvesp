@@ -1471,6 +1471,41 @@ export const tdsChallans = pgTable("tds_challans", {
   createdAt: createdAt(),
 }, (t) => [index("tds_challans_date").on(t.companyId, t.paidOn)]);
 
+/** The business's own backup schedule: an encrypted copy of everything, emailed to the people named. One row per business. */
+export const backupSettings = pgTable("backup_settings", {
+  tenantId: uuid("tenant_id").primaryKey().references(() => tenants.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").notNull().default(false),
+  frequency: varchar("frequency", { length: 8 }).notNull().default("weekly"), // daily | weekly
+  /** Hour of the day, Indian time. */
+  hour: integer("hour").notNull().default(2),
+  /** Day of the week for weekly backups (0 = Sunday). */
+  weekday: integer("weekday").notNull().default(0),
+  recipients: jsonb("recipients").$type<string[]>().notNull().default([]),
+  /** The passphrase the copy is locked with, sealed with the server key so the schedule can run unattended. */
+  passphraseEnc: text("passphrase_enc"),
+  nextRunAt: timestamp("next_run_at", { withTimezone: true }),
+  lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+  lastError: varchar("last_error", { length: 200 }),
+  updatedAt: updatedAt(),
+});
+
+/** Each backup attempt and how it went. */
+export const backupRuns = pgTable("backup_runs", {
+  id: id(),
+  tenantId: tenantId(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  trigger: varchar("trigger", { length: 8 }).notNull(), // schedule | manual
+  status: varchar("status", { length: 8 }).notNull(), // ok | failed
+  filename: varchar("filename", { length: 80 }),
+  bytes: integer("bytes"),
+  tableCount: integer("table_count"),
+  rowCount: integer("row_count"),
+  sha256: char("sha256", { length: 64 }),
+  sentTo: jsonb("sent_to").$type<string[]>().notNull().default([]),
+  error: varchar("error", { length: 200 }),
+}, (t) => [index("backup_runs_when").on(t.tenantId, t.startedAt)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

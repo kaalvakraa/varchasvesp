@@ -52,6 +52,7 @@ import { chatRoutes } from "./routes/chat.js";
 import { changeRoutes } from "./routes/changes.js";
 import { offlineRoutes } from "./routes/offline.js";
 import { iclockRoutes } from "./routes/iclock.js";
+import { backupRoutes } from "./routes/backups.js";
 import { mergeRoutes } from "./routes/merge.js";
 import { tdsRoutes } from "./routes/tds.js";
 import { yearEndRoutes } from "./routes/yearend.js";
@@ -158,6 +159,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(offlineRoutes);
   await app.register(iclockRoutes, { db });
   await app.register(mergeRoutes, { db });
+  await app.register(backupRoutes, { db, mailer: mail });
   await app.register(tdsRoutes, { db });
   await app.register(yearEndRoutes, { db });
   await app.register(repairRoutes, { db });

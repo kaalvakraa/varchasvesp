@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
-import { businessDate, toCsv } from "@varchasv/domain";
+import { businessDate, dec, toCsv } from "@varchasv/domain";
 import { unzip, zip, type ZipFile } from "../lib/zip.js";
 
 /** Tables that only hold login or integration secrets, and columns that are secrets wherever they appear. */
@@ -81,7 +81,11 @@ export async function businessExport(tx: Tx, businessName: string, now = new Dat
   return { filename: `varchasv-export-${businessDate(now)}.zip`, data: zip(files, now), tables: summary.length, rows: total };
 }
 
-export interface BackupCheck { ok: boolean; business: string; madeOn: string; tables: number; rows: number; files: number; problems: string[] }
+export interface BackupCheck {
+  ok: boolean; business: string; madeOn: string; tables: number; rows: number; files: number; problems: string[];
+  /** Ledger totals found in the copy; null when the copy holds no ledger table. */
+  books: { entries: number; debit: string; credit: string; balanced: boolean } | null;
+}
 
 /**
  * The restore drill: open a backup with its passphrase and check it is whole, without touching the database. Every file the
@@ -91,7 +95,7 @@ export function verifyBackup(archive: Buffer): BackupCheck {
   const files = unzip(archive);
   const byName = new Map(files.map((f) => [f.name, f.data]));
   const manifestFile = byName.get("manifest.json");
-  if (!manifestFile) return { ok: false, business: "", madeOn: "", tables: 0, rows: 0, files: files.length, problems: ["manifest.json is missing"] };
+  if (!manifestFile) return { ok: false, business: "", madeOn: "", tables: 0, rows: 0, files: files.length, problems: ["manifest.json is missing"], books: null };
   const m = JSON.parse(manifestFile.toString("utf8")) as { business: string; madeOn: string; tables: { table: string; rows: number }[]; files: { name: string; bytes: number; sha256: string }[] };
   const problems: string[] = [];
   for (const f of m.files) {
@@ -105,5 +109,15 @@ export function verifyBackup(archive: Buffer): BackupCheck {
     const json = byName.get(`json/${t.table}.json`);
     if (json && (JSON.parse(json.toString("utf8")) as unknown[]).length !== t.rows) problems.push(`json/${t.table}.json has a different number of rows than the manifest`);
   }
-  return { ok: problems.length === 0, business: m.business, madeOn: m.madeOn, tables: m.tables.length, rows: m.tables.reduce((s, t) => s + t.rows, 0), files: m.files.length, problems: problems.slice(0, 20) };
+  // The books in the copy must balance: total debits equal total credits across every ledger entry, the test a restored business has to pass.
+  let books: BackupCheck["books"] = null;
+  const gl = byName.get("json/gl_entries.json");
+  if (gl) {
+    const entries = JSON.parse(gl.toString("utf8")) as { debit: string; credit: string }[];
+    const debit = entries.reduce((t, e) => t.plus(e.debit), dec(0));
+    const credit = entries.reduce((t, e) => t.plus(e.credit), dec(0));
+    books = { entries: entries.length, debit: debit.toFixed(2), credit: credit.toFixed(2), balanced: debit.eq(credit) };
+    if (!books.balanced) problems.push("the ledger entries do not balance (debits and credits differ)");
+  }
+  return { ok: problems.length === 0, business: m.business, madeOn: m.madeOn, tables: m.tables.length, rows: m.tables.reduce((s, t) => s + t.rows, 0), files: m.files.length, problems: problems.slice(0, 20), books };
 }

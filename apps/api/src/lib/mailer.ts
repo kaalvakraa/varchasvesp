@@ -8,7 +8,7 @@ export interface Mail {
   to: string;
   subject: string;
   text: string;
-  attachments?: { filename: string; contentType: string; content: string }[];
+  attachments?: { filename: string; contentType: string; content: string; encoding?: "base64" }[];
 }
 
 export interface Mailer {
@@ -34,7 +34,7 @@ export class SmtpMailer implements Mailer {
   async send(mail: Mail) {
     await this.transport.sendMail({
       from: this.from, to: mail.to, subject: mail.subject, text: mail.text,
-      attachments: mail.attachments?.map((a) => ({ filename: a.filename, contentType: a.contentType, content: a.content })),
+      attachments: mail.attachments?.map((a) => ({ filename: a.filename, contentType: a.contentType, content: a.content, ...(a.encoding ? { encoding: a.encoding } : {}) })),
     });
   }
 }
