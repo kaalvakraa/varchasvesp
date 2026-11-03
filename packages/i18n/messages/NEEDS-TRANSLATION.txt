@@ -954,6 +954,7 @@ items.errors.invalid_short_code
 items.errors.short_code_taken
 items.shortCode
 items.shortCodeHint
+labels.attrsOnLabel
 labels.copies
 labels.fields.photo
 labels.giveBarcodes

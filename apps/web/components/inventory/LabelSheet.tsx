@@ -12,8 +12,8 @@ export const TEMPLATES = {
 } as const;
 export type TemplateKey = keyof typeof TEMPLATES;
 
-export interface LabelItem { itemId: string; name: string; design: string | null; color: string | null; size: string | null; barcode: string | null; sku: string | null; mrp: string | null; price: string; qty: number; photo?: string | null }
-export interface LabelFields { business: boolean; name: boolean; design: boolean; colourSize: boolean; mrp: boolean; extra: boolean; photo?: boolean }
+export interface LabelItem { itemId: string; name: string; design: string | null; color: string | null; size: string | null; barcode: string | null; sku: string | null; mrp: string | null; price: string; qty: number; photo?: string | null; /** The style's attributes (fabric, fit and so on) by name. */ attrs?: Record<string, string> }
+export interface LabelFields { business: boolean; name: boolean; design: boolean; colourSize: boolean; mrp: boolean; extra: boolean; photo?: boolean; /** Names of style attributes to print, in order. */ attrs?: string[] }
 export interface LabelJob {
   template: TemplateKey; fields: LabelFields; extraText: string; business: string; items: LabelItem[];
   /** Labels already used on the first sheet (a part sheet): that many places are left blank. */
@@ -58,6 +58,7 @@ export function Label({ item, job }: { item: LabelItem; job: Pick<LabelJob, "tem
       <div style={{ lineHeight: 1.15, paddingRight: f.photo && item.photo ? (tag ? "21mm" : "11mm") : 0 }}>
         {f.business ? <div className="truncate font-bold" style={{ fontSize: tag ? "3.4mm" : "2.4mm" }}>{job.business}</div> : null}
         {f.name ? <div className="truncate" style={{ fontSize: tag ? "3mm" : "2.3mm" }}>{item.name}</div> : null}
+        {f.attrs?.length && item.attrs ? <div className="truncate" style={{ fontSize: tag ? "2.6mm" : "1.9mm" }}>{f.attrs.map((k) => item.attrs?.[k]).filter(Boolean).join(" · ")}</div> : null}
         <div className="flex justify-between gap-1" style={{ fontSize: tag ? "3mm" : "2.2mm" }}>
           {f.design && item.design ? <span className="truncate">{item.design}</span> : <span />}
           {f.colourSize && cs ? <span className={tag ? "font-bold" : ""} style={tag ? { fontSize: "5mm" } : undefined}>{cs}</span> : null}

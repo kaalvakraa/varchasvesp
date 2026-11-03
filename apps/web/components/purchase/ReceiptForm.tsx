@@ -246,15 +246,19 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
 /** Beside the line being entered: the item's photo, current MRP and the last five purchases. */
 function LastPurchases({ item }: { item: ItemOption | undefined }) {
   const t = useTranslations("inward");
+  const tm = useTranslations();
   const [past, setPast] = useState<Past[] | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [attrs, setAttrs] = useState<[string, string][]>([]);
   useEffect(() => {
     setPast(null);
     setPhoto(null);
+    setAttrs([]);
     if (!item) return;
     let live = true;
     api<Past[]>(`/items/${item.id}/purchase-history`).then((r) => { if (live) setPast(r); }).catch(() => { if (live) setPast([]); });
     if (item.styleId) {
+      api<{ attributes?: Record<string, string> }>(`/styles/${item.styleId}`).then((s) => { if (live) setAttrs(Object.entries(s.attributes ?? {}).filter(([, v]) => v)); }).catch(() => undefined);
       api<{ thumbFileId: string; color: string | null }[]>(`/styles/${item.styleId}/images`)
         .then((imgs) => { if (live) setPhoto(imgs[0]?.thumbFileId ?? null); }).catch(() => undefined);
     }
@@ -271,6 +275,7 @@ function LastPurchases({ item }: { item: ItemOption | undefined }) {
               <p className="font-medium">{item.name}</p>
               <p className="text-muted">{t("currentMrp")}: <span className="num text-text">{item.mrp ? rupees(item.mrp) : "-"}</span></p>
               <p className="text-muted">{t("inStock")}: <span className="num text-text">{Number(item.stockQty).toLocaleString("en-IN")}</span></p>
+              {attrs.length ? <p className="mt-1 flex flex-wrap gap-1">{attrs.map(([k, v]) => <span key={k} className="rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted" title={tm(`menu.i.${k}`)}>{v}</span>)}</p> : null}
             </div>
           </div>
           {past === null ? <p className="text-sm text-muted">…</p> : past.length ? (

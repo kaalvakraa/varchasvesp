@@ -1,6 +1,7 @@
 "use client";
 
 import { Printer, Search, Trash2 } from "lucide-react";
+import { STYLE_ATTRIBUTES } from "@varchasv/domain";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,6 +11,7 @@ import { Button, Card, Field, Input, Select } from "../ui";
 import { Label, TEMPLATES, type LabelFields, type LabelItem, type LabelJob, type TemplateKey } from "./LabelSheet";
 
 export type Sellable = Omit<LabelItem, "qty"> & { stock: number };
+const ATTR_NAMES = STYLE_ATTRIBUTES;
 const JOB = "varchasv.labels.job";
 const PREFS = "varchasv.labels.prefs";
 
@@ -18,6 +20,7 @@ export function Labels({ items, styles, business, initial }: {
   items: Sellable[]; styles: { id: string; code: string; name: string }[]; business: string; initial: LabelItem[];
 }) {
   const t = useTranslations("labels");
+  const tm = useTranslations();
   const [lines, setLines] = useState<LabelItem[]>(initial);
   const [q, setQ] = useState("");
   const [style, setStyle] = useState("");
@@ -27,6 +30,8 @@ export function Labels({ items, styles, business, initial }: {
   const [skip, setSkip] = useState("0");
   const [copies, setCopies] = useState("1");
   const [mode, setMode] = useState<"single" | "sizes">("single");
+  // Only attributes that the items being labelled actually have are offered.
+  const usedAttrs = ATTR_NAMES.filter((k) => lines.some((l) => l.attrs?.[k]));
   const router = useRouter();
   const [made, setMade] = useState<number | null>(null);
   const giveCodes = async () => { try { const r = await api<{ assigned: number }>("/items/barcodes/generate", { body: {} }); setMade(r.assigned); router.refresh(); } catch { setMade(-1); } };
@@ -119,6 +124,16 @@ export function Labels({ items, styles, business, initial }: {
             <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={!!fields[k]} onChange={() => toggle(k)} className="accent-[var(--color-primary)]" />{t(`fields.${k}`)}</label>
           ))}
         </div>
+        {usedAttrs.length ? (
+          <fieldset className="text-sm">
+            <legend className="mb-1 text-muted">{t("attrsOnLabel")}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {usedAttrs.map((k) => (
+                <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={!!fields.attrs?.includes(k)} onChange={() => setFields({ ...fields, attrs: fields.attrs?.includes(k) ? fields.attrs.filter((x) => x !== k) : [...(fields.attrs ?? []), k] })} className="accent-[var(--color-primary)]" />{tm(`menu.i.${k}`)}</label>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("copies")} htmlFor="lb-copies"><Input id="lb-copies" inputMode="numeric" value={copies} onChange={(e) => setCopies(e.target.value.replace(/\D/g, "").slice(0, 2))} className="num" /></Field>
           <Field label={t("skipUsed")} htmlFor="lb-skip" hint={t("skipHint")}><Input id="lb-skip" inputMode="numeric" value={skip} onChange={(e) => setSkip(e.target.value.replace(/\D/g, "").slice(0, 3))} className="num" /></Field>

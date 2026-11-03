@@ -1688,7 +1688,8 @@
     "modeSizes": "One label for each design and colour, listing its sizes",
     "giveBarcodes": "Give barcodes to items that have none",
     "giveBarcodesDone": "{n} items now have a barcode.",
-    "giveBarcodesFailed": "Could not give barcodes."
+    "giveBarcodesFailed": "Could not give barcodes.",
+    "attrsOnLabel": "Print on the label"
   },
   "share": {
     "sendWhatsApp": "ਵਟਸਐਪ ਤੇ ਭੇਜੋ",
