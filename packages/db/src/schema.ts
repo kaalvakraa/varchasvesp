@@ -1433,6 +1433,44 @@ export const weekOffChanges = pgTable("week_off_changes", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("week_off_changes_once").on(t.employeeId, t.date)]);
 
+/** Tax deducted at source on a payment other than salary (Form 26Q): to whom, under which section, on how much. */
+export const tdsDeductions = pgTable("tds_deductions", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  deducteeId: uuid("deductee_id").notNull().references(() => accounts.id),
+  section: varchar("section", { length: 10 }).notNull(),
+  date: date("date").notNull(),
+  /** The payment the tax is worked on, and the part of it that was taxable. */
+  base: moneyCol("base").notNull(),
+  taxableBase: moneyCol("taxable_base").notNull(),
+  rate: numeric("rate", { precision: 5, scale: 2 }).notNull(),
+  tds: moneyCol("tds").notNull(),
+  noPan: boolean("no_pan").notNull().default(false),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  challanId: uuid("challan_id"),
+  note: varchar("note", { length: 200 }),
+  status: varchar("status", { length: 12 }).notNull().default("posted"), // posted | cancelled
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("tds_deductions_date").on(t.companyId, t.date), index("tds_deductions_payee").on(t.deducteeId, t.section)]);
+
+/** Non-salary TDS deposited with the government: the challan the deductions are filed under. */
+export const tdsChallans = pgTable("tds_challans", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  paidOn: date("paid_on").notNull(),
+  amount: moneyCol("amount").notNull(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id),
+  bsrCode: char("bsr_code", { length: 7 }).notNull(),
+  challanSerial: varchar("challan_serial", { length: 8 }).notNull(),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  status: varchar("status", { length: 12 }).notNull().default("posted"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("tds_challans_date").on(t.companyId, t.paidOn)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

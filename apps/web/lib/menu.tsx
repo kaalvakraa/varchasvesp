@@ -47,7 +47,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "parameters", items: [
         i(m("dayBookMaster"), BookOpen, "/settings/number-series", "settings.view"), i(m("ledgerParameter"), Settings2), i(m("salesmanMaster"), UserCog, "/hr/employees", "hr.view"),
-        i(m("taxMaster"), Percent, "/settings/gst", "gst.view"), i(m("tdsMaster"), FileText), i(m("tcsTaxMaster"), FileText),
+        i(m("taxMaster"), Percent, "/settings/gst", "gst.view"), i(m("tdsMaster"), FileText, "/accounts/tds", "accounts.view"), i(m("tcsTaxMaster"), FileText),
         i(m("financeYearMaster"), CalendarRange, "/settings/financial-years", "company.view"), i(m("hsnCodeMaster"), Hash, "/masters/hsn", "inventory.view"), i(m("salesReturnReason"), Undo2, "/masters/lists/salesReturnReason", "sales.view"),
         i("nav.posSettings", Store, "/settings/pos", "sales.view"), i("nav.messageTemplates", MessageSquareText, "/crm/templates", "crm.view"),
       ] },
@@ -125,7 +125,7 @@ export const MENU: MenuHeading[] = [
         i(m("debtorsList"), Users, "/reports/receivables", "reports.view"), i(m("creditorList"), Users, "/reports/payables", "reports.view"),
         i(m("interestReport"), Percent, "/reports/interest", "reports.view"), i(m("depreciationAssetReport"), TrendingDown, "/assets/depreciation", "assets.view"),
         i(m("journalVoucherReport"), NotebookPen, "/accounts/vouchers", "accounts.view"), i(m("gstReport"), Landmark, "/gst/returns", "gst.view"),
-        i(m("tdsReport"), FileText), i(m("tdsForm26q"), FileText), i(m("finalReport"), TrendingUp, "/reports/profit-loss", "reports.view"),
+        i(m("tdsReport"), FileText, "/accounts/tds", "accounts.view"), i(m("tdsForm26q"), FileText, "/accounts/tds", "reports.view"), i(m("finalReport"), TrendingUp, "/reports/profit-loss", "reports.view"),
         i("nav.balanceSheet", BarChart3, "/reports/balance-sheet", "reports.view"), i(m("rcmRegister"), FileCheck2, "/reports/books?view=rcm", "reports.view"), i(m("tcsReport"), FileText),
         i("nav.itDepreciation", Percent, "/assets/income-tax", "assets.view"),
       ] },
