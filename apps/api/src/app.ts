@@ -56,6 +56,7 @@ import { repairRoutes } from "./routes/repairs.js";
 import { userActivityRoutes } from "./routes/useractivity.js";
 import { msmeRoutes } from "./routes/msme.js";
 import { dailySalesRoutes } from "./routes/dailysales.js";
+import { discountRoutes } from "./routes/discounts.js";
 import { lrRoutes } from "./routes/lr.js";
 import { hsnRoutes } from "./routes/hsn.js";
 import { noteRoutes } from "./routes/notes.js";
@@ -156,6 +157,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(userActivityRoutes, { db });
   await app.register(msmeRoutes, { db });
   await app.register(dailySalesRoutes, { db });
+  await app.register(discountRoutes, { db });
   await app.register(lrRoutes, { db });
   await app.register(hsnRoutes, { db });
   await app.register(noteRoutes, { db });

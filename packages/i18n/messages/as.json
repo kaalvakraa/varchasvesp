@@ -1921,7 +1921,8 @@
       "yearEndCheck": "Year-End Check",
       "serviceDesk": "Service Desk",
       "userActivity": "User Activity",
-      "dailySales": "Daily Sales"
+      "dailySales": "Daily Sales",
+      "discountRegister": "Discount Register"
     }
   },
   "lists": {
@@ -5156,5 +5157,25 @@
     "pieces": "Pieces",
     "value": "Value",
     "none": "Nothing was sold on this day."
+  },
+  "discountRegister": {
+    "title": "Discount register",
+    "subtitle": "Every discounted line on invoices and counter bills in the period, and which items are discounted most.",
+    "given": "Discount given",
+    "onGross": "On sales of",
+    "average": "Average discount",
+    "byItem": "Most discounted items",
+    "date": "Date",
+    "number": "Document",
+    "customer": "Customer",
+    "item": "Item",
+    "gross": "Before discount",
+    "discount": "Discount",
+    "channel": {
+      "invoice": "invoice",
+      "counter": "counter"
+    },
+    "none": "No discounts were given in this period.",
+    "firstLines": "Showing the first {n} of {total} lines."
   }
 }
