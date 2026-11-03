@@ -5357,5 +5357,32 @@
       "invalid_serial": "The serial number must be 4 to 40 letters or digits.",
       "serial_in_use": "That serial number is already registered."
     }
+  },
+  "merge": {
+    "title": "Merge duplicates",
+    "subtitle": "Fold a duplicate customer, supplier or item into the one you want to keep. History stays where it was; the balance or stock moves across.",
+    "customers": "Customers",
+    "suppliers": "Suppliers",
+    "items": "Items",
+    "duplicate": "Duplicate (will be closed)",
+    "keep": "Keep this one",
+    "choose": "Choose",
+    "go": "Merge",
+    "confirm": "Merge {from} into {into}? The duplicate is closed to new documents. This cannot be undone.",
+    "partyHelp": "The duplicate's balance moves to the one you keep on a journal voucher, and any details the kept one is missing are copied over.",
+    "itemHelp": "The duplicate's stock moves to the one you keep at its own cost, and its barcode goes across if the kept one has none. Items with batches, sets, or a different unit cannot be merged.",
+    "doneParty": "Merged. Balance moved: {amount}.",
+    "doneItem": "Merged. Stock lines moved: {n}.",
+    "errors": {
+      "merge_same": "Pick two different records.",
+      "already_merged": "That record was already merged into another.",
+      "merge_target_closed": "The record to keep is closed or already merged away. Pick another.",
+      "merge_party_kind": "Both must be customers, or both suppliers.",
+      "merge_other_company": "Both must belong to the same business.",
+      "merge_item_kind": "Both items must be the same kind and use the same unit.",
+      "merge_item_pack": "Sets cannot be merged.",
+      "merge_item_batches": "Items that track batches cannot be merged.",
+      "merge_negative_stock": "The duplicate has negative stock. Correct it first."
+    }
   }
 }

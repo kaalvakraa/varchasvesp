@@ -310,7 +310,7 @@ item links to the exact record).
       discount, branch, brand, item and salesperson; invoicing across our branches; discrepancy owner
       and settlement due date.
 - [~] R11 Utilities. Done 3 Nov 2026 (English only): user activity report with KPI tiles (/reports/user-activity: active users, sign-ins,
-      documents made, changes, cancellations, vouchers made) from the audit trail. Left: label printing, merge by alias, bulk rate
+      documents made, changes, cancellations, vouchers made) from the audit trail. Merge duplicates done 3 Nov 2026 (/masters/merge: a customer or supplier's balance moves to the one kept on a journal voucher and missing details are copied; an item's stock moves at its own cost and its barcode goes across; the duplicate is closed and points at the kept record; history stays put because the books are append-only). Left: label printing, bulk rate
       updates with approval (the rate change itself is done under R29), courier entry, data lock by process. Original scope: Utilities: cheque, envelope and parcel label printing; merge duplicate accounts, items,
       designs, colours and barcodes by alias (history kept); bulk rate and MRP updates with a valuation
       preview and approval; article-wise discount and commission; courier and parcel entry; data lock by

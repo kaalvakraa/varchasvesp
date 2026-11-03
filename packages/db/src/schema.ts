@@ -246,6 +246,8 @@ export const accounts = pgTable("accounts", {
   agentId: uuid("agent_id").references((): AnyPgColumn => accounts.id, { onDelete: "set null" }),
   salesmanId: uuid("salesman_id").references((): AnyPgColumn => employees.id, { onDelete: "set null" }),
   archived: boolean("archived").notNull().default(false),
+  /** Set when this duplicate was merged into another account: kept so old documents still read, closed to new ones. */
+  mergedIntoId: uuid("merged_into_id").references((): AnyPgColumn => accounts.id, { onDelete: "set null" }),
   system: boolean("system").notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -474,6 +476,8 @@ export const items = pgTable("items", {
   /** A set (ratio pack) billed as one unit; stock moves as its pieces (item_pack_lines). */
   isPack: boolean("is_pack").notNull().default(false),
   archived: boolean("archived").notNull().default(false),
+  /** Set when this duplicate was merged into another item. */
+  mergedIntoId: uuid("merged_into_id").references((): AnyPgColumn => items.id, { onDelete: "set null" }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
