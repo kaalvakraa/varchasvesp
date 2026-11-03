@@ -63,7 +63,9 @@ describe("HR on offline devices", () => {
     expect(r.body.results.map((x: { ok: boolean }) => x.ok)).toEqual([true, true]);
     expect((await push([ops[1]])).body.results[0]).toMatchObject({ ok: true, result: { id: leaveId } }); // replay: same request
     expect((await web("GET", `/leave-requests?employeeId=${id.emp}`)).body).toHaveLength(1);
-    const pulled = await pullUntil((b) => (b.attendance ?? []).length > 0 && (b.leaveRequests ?? []).length > 0);
+    // The two changes commit separately, so a pull may bring one and the next the other: collect across pulls.
+    const pulled: Record<string, unknown[]> = { attendance: [], leaveRequests: [] };
+    await pullUntil((b) => { pulled.attendance!.push(...(b.attendance ?? [])); pulled.leaveRequests!.push(...(b.leaveRequests ?? [])); return pulled.attendance!.length > 0 && pulled.leaveRequests!.length > 0; });
     expect(pulled.attendance).toEqual([expect.objectContaining({ employeeId: id.emp, date: thisMonth, status: "absent" })]);
     expect(pulled.leaveRequests).toEqual([expect.objectContaining({ id: leaveId, status: "pending", days: "1.0" })]);
   });
