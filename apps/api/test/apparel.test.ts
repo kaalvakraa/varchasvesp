@@ -211,7 +211,8 @@ describe("wholesale credit, interest and price lists", () => {
     const sale = { customerId: party, date: "2026-10-10", lines: [{ itemId: id.belt, qty: "20", rate: "900" }] };
     expect((await post("/sales-invoices", sale)).body.error).toBe("credit_blocked");
     expect((await post("/sales-orders", sale)).body.error).toBe("credit_blocked");
-    const ok = await post("/sales-invoices", { ...sale, overrideCredit: true });
+    expect((await post("/sales-invoices", { ...sale, overrideCredit: true })).body.error).toBe("override_reason_required");
+    const ok = await post("/sales-invoices", { ...sale, overrideCredit: true, overrideReason: "Owner approved by phone" });
     expect(ok.status).toBe(201);
     expect(ok.body.warnings.map((w: { code: string }) => w.code)).toContain("credit_limit_exceeded");
     // With "warn" the same sale goes through with the warning.

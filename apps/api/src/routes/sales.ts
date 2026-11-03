@@ -25,7 +25,7 @@ const IdParam = z.object({ id: z.uuid() });
 const State = z.string().refine(isValidStateCode, "invalid_state");
 const Supply = z.object({ placeOfSupply: State.optional(), export: z.boolean().optional(), sez: z.boolean().optional(), lut: z.boolean().optional() }).optional();
 /** Letting a sale through a credit block is for owners and admins (sales.approve). */
-const Override = { overrideCredit: z.boolean().optional() };
+const Override = { overrideCredit: z.boolean().optional(), overrideReason: z.string().trim().min(3).max(200).optional() };
 /** Agent (with a commission rate for this document) and salesman; null clears the customer's default. */
 const People = {
   agentId: z.uuid().nullish(), salesmanId: z.uuid().nullish(),

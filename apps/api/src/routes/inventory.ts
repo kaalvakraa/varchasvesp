@@ -7,6 +7,7 @@ import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
+import { ALIAS_KINDS, addAlias, itemByCode, listAliases, removeAlias } from "../services/barcodes.js";
 import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, stockPositions, stockSummary } from "../services/inventory.js";
 import { parsePatch } from "../lib/patch.js";
 
@@ -98,7 +99,39 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
       const units = await itemUnitsFor(tx, rows.map((r) => r.item.id));
       const stock = new Map<string, number>();
       for (const p of positions) stock.set(p.itemId, (stock.get(p.itemId) ?? 0) + Number(p.qty));
-      return rows.map(({ item, uom }) => ({ ...item, uom, units: units.get(item.id) ?? [], stockQty: (stock.get(item.id) ?? 0).toFixed(4) }));
+      const aliasRows = await tx.select({ itemId: tables.itemBarcodes.itemId, code: tables.itemBarcodes.code }).from(tables.itemBarcodes).where(eq(tables.itemBarcodes.companyId, company.id));
+      const aliases = new Map<string, string[]>();
+      for (const a of aliasRows) aliases.set(a.itemId, [...(aliases.get(a.itemId) ?? []), a.code]);
+      return rows.map(({ item, uom }) => ({ ...item, uom, units: units.get(item.id) ?? [], aliases: aliases.get(item.id) ?? [], stockQty: (stock.get(item.id) ?? 0).toFixed(4) }));
+    });
+  });
+
+  /** Other codes an item answers to: a supplier's barcode, an old label, a merged duplicate's code. */
+  app.get("/items/:id/barcodes", { preHandler: can("inventory.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return withTenant(db, auth.tenantId, (tx) => listAliases(tx, id));
+  });
+  app.post("/items/:id/barcodes", { preHandler: can("inventory.edit") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z.object({ code: z.string().trim().min(1).max(40), kind: z.enum(ALIAS_KINDS).default("alternate"), supplierId: z.uuid().nullish() }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => addAlias(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, id, body)));
+  });
+  app.delete("/items/barcodes/:id", { preHandler: can("inventory.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    await withTenant(db, auth.tenantId, (tx) => removeAlias(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, id));
+    return { ok: true };
+  });
+  /** Which item a scanned code belongs to, counting its own barcode, SKU and every alias. */
+  app.get("/items/by-code", { preHandler: can("inventory.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = CompanyQuery.extend({ code: z.string().trim().min(1).max(40) }).parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const itemId = await itemByCode(tx, (await resolveCompany(tx, q.companyId)).id, q.code);
+      if (!itemId) throw notFound("unknown_barcode");
+      return { itemId };
     });
   });
 

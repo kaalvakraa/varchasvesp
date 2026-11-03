@@ -1363,7 +1363,24 @@
     "otherUnits": "ఇతర యూనిట్లు",
     "unitFactor": "మూల యూనిట్‌లో ఎన్ని",
     "ofBaseUnit": "మూల యూనిట్",
-    "addUnit": "యూనిట్ జోడించండి"
+    "addUnit": "యూనిట్ జోడించండి",
+    "codes": {
+      "title": "Other codes",
+      "help": "A supplier's barcode or an old label. Scanning any of these finds this item. Documents already made are not changed.",
+      "code": "Code",
+      "kindLabel": "Kind",
+      "add": "Add code",
+      "kind": {
+        "alternate": "Other code",
+        "supplier": "Supplier's code",
+        "merged": "From a merged duplicate"
+      },
+      "errors": {
+        "code_in_use": "That code already belongs to another item.",
+        "code_already_on_item": "This item already has that code.",
+        "invalid_code": "Use letters, digits and common symbols only, up to 40 characters."
+      }
+    }
   },
   "styles": {
     "title": "స్టైల్స్",
@@ -2453,7 +2470,8 @@
     "cgst": "సిజిఎస్టి",
     "sgst": "ఎస్జిఎస్టి / యుటిజిఎస్టి",
     "igst": "ఐజిఎస్టి",
-    "cess": "సెస్"
+    "cess": "సెస్",
+    "statementLink": "See the cash flow statement: operating, investing and financing"
   },
   "hub": {
     "reportsTitle": "రిపోర్టులు",
@@ -2891,7 +2909,8 @@
       "override_not_allowed": "యజమాని లేదా అడ్మిన్ మాత్రమే క్రెడిట్ బ్లాక్‌ను దాటగలరు.",
       "not_an_agent": "బ్రోకర్ లేదా ఏజెంట్‌గా గుర్తించిన ఖాతాను ఎంచుకోండి.",
       "unknown_salesman": "మీ ఉద్యోగుల నుండి సేల్స్‌మెన్‌ను ఎంచుకోండి.",
-      "unknown_order": "ఆ ఆర్డర్ దొరకలేదు."
+      "unknown_order": "ఆ ఆర్డర్ దొరకలేదు.",
+      "override_reason_required": "Give a reason for letting this sale through the credit block."
     },
     "quotations": {
       "title": "కొటేషన్లు",
@@ -2940,7 +2959,8 @@
     "importTooBig": "That file is too large (over 1 MB).",
     "importDone": "{n, plural, one {{n} item added} other {{n} items added}} from the file.",
     "importUnknown": "{n, plural, one {{n} code is not an item: {list}.} other {{n} codes are not items: {list}.}}",
-    "importBad": "{n, plural, one {{n} line could not be read (line {list}).} other {{n} lines could not be read (lines {list}).}}"
+    "importBad": "{n, plural, one {{n} line could not be read (line {list}).} other {{n} lines could not be read (lines {list}).}}",
+    "overrideReasonPrompt": "Why is this sale being let through the credit block? The reason is kept in the audit trail."
   },
   "einvoice": {
     "title": "ఇ-ఇన్‌వాయిస్",
@@ -5000,6 +5020,16 @@
     "negativeStock": {
       "title": "ఏ నిల్వ సున్నా కంటే తక్కువ లేదు",
       "help": "పుస్తకాల్లో చూపిన నిల్వ కంటే ఎక్కువ అమ్మిన లేదా ఇచ్చిన వస్తువులు. ఇది నిజమైన సమయ అంతరం కావచ్చు; మిగిలిపోయిన రసీదును నమోదు చేయండి."
+    },
+    "checks": {
+      "gstMatchesInvoices": {
+        "title": "GST on invoices matches the tax accounts",
+        "help": "The tax on each posted invoice equals what its voucher credited to the output tax accounts."
+      },
+      "payrollMatchesLedger": {
+        "title": "Payroll matches the ledger",
+        "help": "Each finalised run credited Salary payable with its net pay, and each paid run took the same amount out."
+      }
     }
   },
   "sensitive": {
@@ -5579,5 +5609,19 @@
     "date": "Working date",
     "set": "Use this date",
     "reset": "Back to today"
+  },
+  "cashflow": {
+    "title": "Cash flow",
+    "subtitle": "Where the cash came from and where it went, from profit to the change in cash and bank.",
+    "operating": "Operating activities",
+    "investing": "Investing activities",
+    "financing": "Financing activities",
+    "totalOf": "Net cash from {part}",
+    "none": "Nothing in this period.",
+    "net": "Net change in cash and bank",
+    "opening": "Cash and bank at the start",
+    "closing": "Cash and bank at the end",
+    "difference": "Not explained by the three parts",
+    "note": "Worked from the books by the indirect method: profit, adjusted for depreciation, stock and the movement in debtors, creditors and other balances. Bank overdrafts count as loans."
   }
 }

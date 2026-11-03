@@ -210,9 +210,7 @@ item links to the exact record).
 - [~] S2 Integrity checks. Done 2 Nov 2026: Integrity page (/reports/integrity) with ten checks: vouchers
       balance, trial balance, invoices and bills against the ledger, posted documents have vouchers, cancelled
       vouchers net to zero, receivables, payables, gift-voucher liability, negative stock; each lists the records
-      behind a difference. The demo seed now books the owner's capital so openings balance. Left: stock value,
-      payroll payable, GST payable and consignment stores against the ledger; invariant tests that no flow
-      double-posts.
+      behind a difference. The demo seed now books the owner's capital so openings balance. Two more checks (3 Nov 2026): GST on each posted invoice against the output tax accounts, and each finalised or paid payroll run against Salary payable. Left: stock value (the books do not post stock to the ledger, so there is nothing to compare) and consignment stores against the ledger; invariant tests that no flow double-posts.
 - [~] S3 Tenant safety. Done 3 Nov 2026: a database test that every table with a tenant_id has row level security and a tenant
       policy, and that the application role holds no update or delete on the ledgers (found and revoked a stray one on the
       stock ledger, migration 0068). Left: branch and warehouse scope on permissions, cross-tenant tests for jobs, files,
@@ -226,8 +224,7 @@ item links to the exact record).
       sealing by the scheduler or on demand; the app role cannot update the log, only a narrow function can
       seal), a Check button on the audit trail walks the chain and names the first broken entry (edited,
       missing or out of order). Request IDs (3 Nov 2026): every response carries x-request-id, kept on each audit entry the request makes. An outside copy
-      of the latest hash (Show latest hash, paste it back to check): a deleted last entry is caught. Left: reasons captured on
-      overrides.
+      of the latest hash (Show latest hash, paste it back to check): a deleted last entry is caught. Reasons on overrides (3 Nov 2026): letting a sale through a credit block now needs a reason (3 to 200 characters), kept in the audit entry; counter overrides already did. Nothing left on this step except overrides added later.
 - [~] S6 Sensitive-change controls. Done 2 Nov 2026: a Sensitive changes page (/settings/sensitive-changes)
       from the audit trail, filtered by kind (bank details, credit terms, tax and company settings, who may
       do what, period locks and numbering, payroll settings, credit override, devices), account numbers
@@ -251,8 +248,7 @@ item links to the exact record).
       inward challan: transporter, LR number and date, size-grid entry, mark-up % to MRP with shop rounding
       (ends in 9, next 10 or 50, nearest rupee), margin % per line, the item's photo, MRP, stock and last
       five purchase rates beside the line; the MRP set goes onto the item (audited) and labels print from the
-      challan. Still to do: supplier and alternate barcodes (aliases that never rewrite old
-      documents), optional serial or unique-piece IDs; inward challan with size-wise entry, mark-up and
+      challan. Other barcodes done 3 Nov 2026 (English only): an item answers to supplier or alternate codes (item page, Other codes), scanning finds it at the counter, in labels and in stock counts, a merged duplicate's barcode becomes an alias, and no code can belong to two items; old documents are never rewritten. Still to do: optional serial or unique-piece IDs; inward challan with size-wise entry, mark-up and
       mark-down % to MRP, last five purchase rates, LR and transport; partial receipts with shortage,
       damage and quality hold; inward return against the challan; minimum and maximum stock levels with
       reorder point.
@@ -270,7 +266,7 @@ item links to the exact record).
       comparisons; sales against purchase comparison; vendor analysis (price, lead time promised and
       actual, fill rate, returns, defects); sales profit by item, design, brand and party; pending and
       order backlog reports; hourly and time-of-day sales.
-- [~] R5 Accounting report parity. Done: compare to last year on profit and loss. Compare to last year on the trial balance (3 Nov 2026). Still to do: cash flow
+- [~] R5 Accounting report parity. Done: compare to last year on profit and loss. Compare to last year on the trial balance (3 Nov 2026). Cash flow statement done 3 Nov 2026 (/reports/cash-flow-statement, English only: operating, investing and financing by the indirect method, adding up to the change in cash and bank, any gap shown). Still to do: cash flow grouped like the balance sheet
       statement grouped like the balance sheet; compare-to-last-year column on the balance sheet (3 Nov 2026) and on the trading
       account; opening trial balance; % of total; group-wise, with-account and main-account views;
       vertical view; ledger with previous year, book, month and date-wise views and pending

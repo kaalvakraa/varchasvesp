@@ -15,7 +15,7 @@ export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "
 export interface PosItem {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; archived: boolean; uom: string;
   saleRate: string; gstRate: string; cessRate: string; barcode: string | null; sku: string | null; gstSlab?: string | null; slabPieces?: number;
-  styleId?: string | null; color?: string | null; size?: string | null;
+  styleId?: string | null; color?: string | null; size?: string | null; aliases?: string[];
 }
 export interface PosSettings {
   pricesIncludeTax: boolean;
@@ -46,7 +46,7 @@ export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd
   const ref = useRef<HTMLInputElement>(null);
   const active = items.filter((i) => !i.archived);
   const s = q.trim().toLowerCase();
-  const matches = s ? active.filter((i) => i.name.toLowerCase().includes(s) || (i.nameHi ?? "").includes(s) || i.barcode === s || (i.sku ?? "").toLowerCase() === s) : active;
+  const matches = s ? active.filter((i) => i.name.toLowerCase().includes(s) || (i.nameHi ?? "").includes(s) || i.barcode === s || (i.aliases ?? []).includes(s) || (i.sku ?? "").toLowerCase() === s) : active;
   const add = (id: string) => { onAdd(id); setQ(""); ref.current?.focus(); };
   useEffect(() => { try { setBrowse(localStorage.getItem("varchasv.pos.browse") === "1"); } catch { /* storage unavailable */ } }, []);
   const toggleBrowse = () => setBrowse((b) => { try { localStorage.setItem("varchasv.pos.browse", b ? "0" : "1"); } catch { /* storage unavailable */ } return !b; });
@@ -65,7 +65,7 @@ export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd
             if (e.key === "Escape") { setQ(""); return; }
             if (e.key !== "Enter") return;
             e.preventDefault();
-            const exact = active.find((i) => i.barcode === q.trim() || (i.sku && i.sku.toLowerCase() === s));
+            const exact = active.find((i) => i.barcode === q.trim() || (i.aliases ?? []).includes(q.trim()) || (i.sku && i.sku.toLowerCase() === s));
             const hit = exact ?? matches[0];
             if (hit) add(hit.id);
           }} />

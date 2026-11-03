@@ -1363,7 +1363,24 @@
     "otherUnits": "અન્ય એકમો",
     "unitFactor": "મૂળ એકમમાં કેટલા",
     "ofBaseUnit": "મૂળ એકમ",
-    "addUnit": "એકમ ઉમેરો"
+    "addUnit": "એકમ ઉમેરો",
+    "codes": {
+      "title": "Other codes",
+      "help": "A supplier's barcode or an old label. Scanning any of these finds this item. Documents already made are not changed.",
+      "code": "Code",
+      "kindLabel": "Kind",
+      "add": "Add code",
+      "kind": {
+        "alternate": "Other code",
+        "supplier": "Supplier's code",
+        "merged": "From a merged duplicate"
+      },
+      "errors": {
+        "code_in_use": "That code already belongs to another item.",
+        "code_already_on_item": "This item already has that code.",
+        "invalid_code": "Use letters, digits and common symbols only, up to 40 characters."
+      }
+    }
   },
   "styles": {
     "title": "સ્ટાઇલ",
@@ -2453,7 +2470,8 @@
     "cgst": "સીજીએસટી",
     "sgst": "એસજીએસટી / યુટીજીએસટી",
     "igst": "આઈજીએસટી",
-    "cess": "ઉપકર"
+    "cess": "ઉપકર",
+    "statementLink": "See the cash flow statement: operating, investing and financing"
   },
   "hub": {
     "reportsTitle": "રિપોર્ટ",
@@ -2891,7 +2909,8 @@
       "override_not_allowed": "માત્ર માલિક કે એડમિન ક્રેડિટ બ્લૉક ઓવરરાઇડ કરી શકે.",
       "not_an_agent": "દલાલ કે એજન્ટ તરીકે ચિહ્નિત ખાતું પસંદ કરો.",
       "unknown_salesman": "તમારા કર્મચારીઓમાંથી સેલ્સમેન પસંદ કરો.",
-      "unknown_order": "તે ઓર્ડર મળ્યો નથી."
+      "unknown_order": "તે ઓર્ડર મળ્યો નથી.",
+      "override_reason_required": "Give a reason for letting this sale through the credit block."
     },
     "quotations": {
       "title": "ક્વોટેશન",
@@ -2940,7 +2959,8 @@
     "importTooBig": "That file is too large (over 1 MB).",
     "importDone": "{n, plural, one {{n} item added} other {{n} items added}} from the file.",
     "importUnknown": "{n, plural, one {{n} code is not an item: {list}.} other {{n} codes are not items: {list}.}}",
-    "importBad": "{n, plural, one {{n} line could not be read (line {list}).} other {{n} lines could not be read (lines {list}).}}"
+    "importBad": "{n, plural, one {{n} line could not be read (line {list}).} other {{n} lines could not be read (lines {list}).}}",
+    "overrideReasonPrompt": "Why is this sale being let through the credit block? The reason is kept in the audit trail."
   },
   "einvoice": {
     "title": "ઈ-ઇન્વૉઇસ",
@@ -5000,6 +5020,16 @@
     "negativeStock": {
       "title": "કોઈ સ્ટોક શૂન્યથી નીચે નથી",
       "help": "ખાતામાં દેખાતા સ્ટોક કરતાં વધુ વેચાયેલો કે અપાયેલો માલ. આ સાચો સમયનો તફાવત હોઈ શકે; ખૂટતી પ્રાપ્તિ નોંધો."
+    },
+    "checks": {
+      "gstMatchesInvoices": {
+        "title": "GST on invoices matches the tax accounts",
+        "help": "The tax on each posted invoice equals what its voucher credited to the output tax accounts."
+      },
+      "payrollMatchesLedger": {
+        "title": "Payroll matches the ledger",
+        "help": "Each finalised run credited Salary payable with its net pay, and each paid run took the same amount out."
+      }
     }
   },
   "sensitive": {
@@ -5579,5 +5609,19 @@
     "date": "Working date",
     "set": "Use this date",
     "reset": "Back to today"
+  },
+  "cashflow": {
+    "title": "Cash flow",
+    "subtitle": "Where the cash came from and where it went, from profit to the change in cash and bank.",
+    "operating": "Operating activities",
+    "investing": "Investing activities",
+    "financing": "Financing activities",
+    "totalOf": "Net cash from {part}",
+    "none": "Nothing in this period.",
+    "net": "Net change in cash and bank",
+    "opening": "Cash and bank at the start",
+    "closing": "Cash and bank at the end",
+    "difference": "Not explained by the three parts",
+    "note": "Worked from the books by the indirect method: profit, adjusted for depreciation, stock and the movement in debtors, creditors and other balances. Bank overdrafts count as loans."
   }
 }

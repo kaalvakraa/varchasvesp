@@ -1542,6 +1542,18 @@ export const syncRejections = pgTable("sync_rejections", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("sync_rejections_once").on(t.deviceId, t.opId), index("sync_rejections_open").on(t.tenantId, t.status)]);
 
+/** Another code an item answers to (a supplier's barcode, an old label, a merged duplicate's code). Old documents are never rewritten. */
+export const itemBarcodes = pgTable("item_barcodes", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 40 }).notNull(),
+  kind: varchar("kind", { length: 10 }).notNull().default("alternate"), // supplier | alternate | merged
+  supplierId: uuid("supplier_id").references(() => accounts.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("item_barcodes_code").on(t.companyId, t.code), index("item_barcodes_item").on(t.itemId)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

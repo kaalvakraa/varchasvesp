@@ -5,7 +5,7 @@ import { Pencil, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GST_RATES, formatIndian } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName } from "@/lib/format";
@@ -186,11 +186,50 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
           ) : null}
           {item ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="archived" defaultChecked={item.archived} className="size-4 accent-[var(--primary)]" />{t("common.archived")}</label> : null}
         </div>
+        {item ? <ItemCodes itemId={item.id} /> : null}
         <div className="flex gap-3 md:col-span-2 xl:col-span-4">
           <Button type="submit">{t("common.save")}</Button>
           <Button type="button" variant="ghost" onClick={onDone}>{t("common.cancel")}</Button>
         </div>
       </form>
     </Card>
+  );
+}
+
+interface Alias { id: string; code: string; kind: string; supplier: string | null }
+
+/** Other codes this item answers to (a supplier's barcode, an old label). Scanning any of them finds the item; old documents are untouched. */
+function ItemCodes({ itemId }: { itemId: string }) {
+  const t = useTranslations();
+  const [aliases, setAliases] = useState<Alias[]>([]);
+  const [code, setCode] = useState("");
+  const [kind, setKind] = useState("alternate");
+  const [error, setError] = useState<string | null>(null);
+  const load = () => api<Alias[]>(`/items/${itemId}/barcodes`).then(setAliases).catch(() => setAliases([]));
+  useEffect(() => { void load(); }, [itemId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const add = async () => {
+    setError(null);
+    try { await api(`/items/${itemId}/barcodes`, { body: { code: code.trim(), kind } }); setCode(""); await load(); } catch (err) { setError(err instanceof ApiError ? (t.has(`items.codes.errors.${err.code}`) ? t(`items.codes.errors.${err.code}`) : err.code) : String(err)); }
+  };
+  const remove = async (id: string) => { try { await api(`/items/barcodes/${id}`, { method: "DELETE" }); await load(); } catch { /* shown again on reload */ } };
+  return (
+    <div className="flex flex-col gap-2 md:col-span-2 xl:col-span-4">
+      <span className="text-[0.8125rem] font-medium">{t("items.codes.title")}</span>
+      <p className="text-xs text-muted">{t("items.codes.help")}</p>
+      {aliases.map((a) => (
+        <div key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-mono">{a.code}</span><span className="text-muted">{t(`items.codes.kind.${a.kind}`)}</span>
+          <Button type="button" variant="ghost" className="h-8 px-2" onClick={() => void remove(a.id)}>{t("common.remove")}</Button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <Input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} className="w-48 font-mono" aria-label={t("items.codes.code")} />
+        <Select value={kind} onChange={(e) => setKind(e.target.value)} className="w-40" aria-label={t("items.codes.kindLabel")}>
+          <option value="alternate">{t("items.codes.kind.alternate")}</option><option value="supplier">{t("items.codes.kind.supplier")}</option>
+        </Select>
+        <Button type="button" variant="outline" disabled={!code.trim()} onClick={() => void add()}>{t("items.codes.add")}</Button>
+      </div>
+      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+    </div>
   );
 }

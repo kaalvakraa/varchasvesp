@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { itemByCode } from "./barcodes.js";
 import { tables, type Tx } from "@varchasv/db";
 import { businessDate, dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
@@ -64,8 +65,8 @@ export async function scan(tx: Tx, id: string, input: { code: string; qty?: stri
   const c = await loadCount(tx, id);
   if (c.status !== "counting") throw conflict("count_closed");
   const code = input.code.trim();
-  const [it] = await tx.select({ id: tables.items.id, name: tables.items.name, barcode: tables.items.barcode, kind: tables.items.kind }).from(tables.items)
-    .where(and(eq(tables.items.companyId, c.companyId), sql`(${tables.items.barcode} = ${code} or upper(${tables.items.sku}) = ${code.toUpperCase()})`)).limit(1);
+  const itemId = await itemByCode(tx, c.companyId, code);
+  const [it] = itemId ? await tx.select({ id: tables.items.id, name: tables.items.name, barcode: tables.items.barcode, kind: tables.items.kind }).from(tables.items).where(eq(tables.items.id, itemId)) : [];
   if (!it || it.kind !== "goods") throw badRequest("unknown_barcode");
   const qty = dec(input.qty ?? "1");
   if (qty.lt(0) || (!input.set && qty.isZero())) throw badRequest("qty_must_be_positive");

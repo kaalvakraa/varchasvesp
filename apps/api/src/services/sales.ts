@@ -162,7 +162,7 @@ export type Warning = { code: string; lineNo?: number; detail?: string };
  * a bill overdue longer than allowed, is a warning, or with "block" is refused unless an owner or admin
  * overrides it (the override is recorded in the audit log).
  */
-async function checkCredit(tx: Tx, actor: Actor, customer: Customer, amount: string, date: string, override: boolean | "warn" | undefined, doc: string) {
+async function checkCredit(tx: Tx, actor: Actor, customer: Customer, amount: string, date: string, override: boolean | "warn" | undefined, doc: string, reason?: string | undefined) {
   const warnings: Warning[] = [];
   const reasons: string[] = [];
   if (customer.creditLimit !== null) {
@@ -182,7 +182,8 @@ async function checkCredit(tx: Tx, actor: Actor, customer: Customer, amount: str
   }
   if (reasons.length && customer.creditControl === "block" && override !== "warn") {
     if (!override) throw conflict(warnings[0]!.code === "credit_limit_exceeded" ? "credit_blocked" : "overdue_blocked");
-    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "credit_override", entityId: customer.id, after: { customer: customer.name, doc, amount, reasons }, ip: actor.ip });
+    if (!reason?.trim()) throw badRequest("override_reason_required");
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "credit_override", entityId: customer.id, after: { customer: customer.name, doc, amount, reasons, overrideReason: reason!.trim() }, ip: actor.ip });
   }
   return warnings;
 }
@@ -258,6 +259,7 @@ export interface OrderInput extends SalesPeople {
   id?: string | undefined;
   /** An owner or admin letting a sale through a credit block; "warn" for orders taken offline, which already happened. */
   overrideCredit?: boolean | "warn" | undefined;
+  overrideReason?: string | undefined;
 }
 
 export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) {
@@ -267,7 +269,7 @@ export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) 
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const ctx = salesContext(customer, branch, input.supply);
   const tax = computeInvoiceTax(lines, ctx);
-  const warnings = await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_order");
+  const warnings = await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_order", input.overrideReason);
   const people = await salesPeople(tx, company.id, customer, input);
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.order);
   const [order] = await tx.insert(tables.salesOrders).values({
@@ -307,7 +309,7 @@ const TAXED_REASONS: readonly ChallanReason[] = ["supply", "approval", "lots"];
 
 export interface DeliveryInput {
   companyId?: string | undefined; customerId: string; orderId?: string | undefined; warehouseId?: string | undefined; date: string; narration?: string | undefined;
-  reason?: ChallanReason | undefined; transporter?: string | undefined; vehicleNo?: string | undefined; overrideCredit?: boolean | undefined;
+  reason?: ChallanReason | undefined; transporter?: string | undefined; vehicleNo?: string | undefined; overrideCredit?: boolean | undefined; overrideReason?: string | undefined;
   lines: { itemId: string; qty: string; orderLineId?: string | undefined; deliveryOrderLineId?: string | undefined; batchNo?: string | undefined; rate?: string | undefined }[];
 }
 
@@ -352,7 +354,7 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
   }), input.date);
   const tax = computeInvoiceTax(taxed ? priced : priced.map((l) => ({ ...l, gstRate: "0", cessRate: "0" })), ctx);
   // Goods sent ahead of the invoice are credit given; challans against an order were checked with the order.
-  const creditWarnings = taxed && !input.orderId ? await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "delivery_note") : [];
+  const creditWarnings = taxed && !input.orderId ? await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "delivery_note", input.overrideReason) : [];
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.delivery);
   const [note] = await tx.insert(tables.deliveryNotes).values({
     tenantId: actor.tenantId, companyId: company.id, customerId: customer.id, orderId: input.orderId ?? null, warehouseId, number, date: input.date,
@@ -488,6 +490,7 @@ export interface InvoiceInput extends SalesPeople {
   cartons?: number | undefined;
   /** An owner or admin letting a sale through a credit block; "warn" for goods already with the customer (consignment sold). */
   overrideCredit?: boolean | "warn" | undefined;
+  overrideReason?: string | undefined;
   lines: (PriceLine & { deliveryLineId?: string | undefined; orderLineId?: string | undefined; warehouseId?: string | undefined; batchNo?: string | undefined })[];
 }
 
@@ -533,7 +536,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
 
   // Goods already out on a challan were credit-checked then; the rest of the bill is checked now.
   const fresh = tax.lines.reduce((s, lt, i) => (lines[i]!.deliveryLineId ? s : s.plus(lt.total)), dec(0));
-  if (fresh.gt(0) || !deliveryLineIds.length) warnings.push(...(await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_invoice")));
+  if (fresh.gt(0) || !deliveryLineIds.length) warnings.push(...(await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_invoice", input.overrideReason)));
   const goodsValue = tax.lines.reduce((s, lt, i) => (lines[i]!.item.kind === "goods" ? s.plus(lt.total) : s), dec(0));
   if (goodsValue.gt(settings.ewayBillThreshold)) warnings.push({ code: "eway_bill_required", detail: money(goodsValue) });
 

@@ -34,7 +34,7 @@ describe("integrity checks", () => {
   it("find nothing wrong in books made by the app", async () => {
     const r = await integrity();
     expect(r.ok).toBe(true);
-    expect(r.checks.map((x) => x.key)).toEqual(expect.arrayContaining(["vouchersBalance", "trialBalance", "invoicesMatchLedger", "billsMatchLedger", "documentsPosted", "cancelledReversed", "receivablesMatch", "payablesMatch", "giftVoucherLiability", "negativeStock"]));
+    expect(r.checks.map((x) => x.key)).toEqual(expect.arrayContaining(["vouchersBalance", "trialBalance", "gstMatchesInvoices", "payrollMatchesLedger", "invoicesMatchLedger", "billsMatchLedger", "documentsPosted", "cancelledReversed", "receivablesMatch", "payablesMatch", "giftVoucherLiability", "negativeStock"]));
     expect(r.checks.filter((x) => !x.ok)).toEqual([]);
   });
 

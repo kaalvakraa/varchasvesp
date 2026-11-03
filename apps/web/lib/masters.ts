@@ -5,6 +5,8 @@ import { serverApi } from "./server-api";
 export interface ItemOption {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; hsn: string | null; gstRate: string; cessRate: string;
   gstSlab?: string | null; slabPieces?: number;
+  /** Other codes the item answers to (supplier barcodes, old labels, merged duplicates). */
+  aliases?: string[];
   units?: { uomId: string; code: string; factor: string }[];
   purchaseRate: string; saleRate?: string; uom: string; trackBatches: boolean; archived: boolean; stockQty: string;
   mrp?: string | null; styleId?: string | null; size?: string | null; color?: string | null; barcode?: string | null; sku?: string | null;

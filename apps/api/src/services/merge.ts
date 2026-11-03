@@ -100,11 +100,14 @@ export async function mergeItems(tx: Tx, actor: Actor, sourceId: string, targetI
   }
   const moved: string[] = [];
   const set: Record<string, unknown> = { archived: true, mergedIntoId: targetId };
-  if (source.barcode && !target.barcode) {
+  // The duplicate's codes keep working: its barcode becomes the kept item's barcode if that has none, else an alias; codes it answered to move across.
+  if (source.barcode) {
     await tx.update(tables.items).set({ barcode: null }).where(eq(tables.items.id, sourceId));
-    await tx.update(tables.items).set({ barcode: source.barcode }).where(and(eq(tables.items.id, targetId)));
+    if (!target.barcode) await tx.update(tables.items).set({ barcode: source.barcode }).where(eq(tables.items.id, targetId));
+    else await tx.insert(tables.itemBarcodes).values({ tenantId: actor.tenantId, companyId: source.companyId, itemId: targetId, code: source.barcode, kind: "merged" }).onConflictDoNothing();
     moved.push("barcode");
   }
+  await tx.update(tables.itemBarcodes).set({ itemId: targetId }).where(eq(tables.itemBarcodes.itemId, sourceId));
   await tx.update(tables.items).set(set).where(eq(tables.items.id, sourceId));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "item", entityId: sourceId, after: { mergedInto: target.name, stockMoved: positions.length, moved }, ip: actor.ip });
   return { sourceId, targetId, stockLines: positions.length, journalId, moved };

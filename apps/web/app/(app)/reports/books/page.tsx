@@ -154,6 +154,7 @@ export default async function BooksPage({ searchParams }: Props) {
           ) : <p className="px-3 py-6 text-center text-muted">{t("empty")}</p>
         ) : null}
       </div>
+      {view === "flow" ? <p className="mt-3 text-sm"><Link href={`/reports/cash-flow-statement?from=${from}&to=${to}`} className="font-semibold text-primary hover:underline">{t("statementLink")}</Link></p> : null}
     </>
   );
 }

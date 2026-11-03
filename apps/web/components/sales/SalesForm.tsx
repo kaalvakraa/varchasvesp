@@ -121,6 +121,11 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   }
 
   async function send(overrideCredit: boolean) {
+    let reason = "";
+    if (overrideCredit) {
+      reason = (window.prompt(t("sales.overrideReasonPrompt")) ?? "").trim();
+      if (reason.length < 3) return;
+    }
     setBusy(true);
     setError(null);
     setBlocked(false);
@@ -134,7 +139,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     try {
       const doc = await api<{ id: string; warnings?: { code: string; lineNo?: number; detail?: string }[] }>(ENDPOINT[mode], {
         body: {
-          customerId, date, supply, narration: narration || undefined, lines: payloadLines, ...(overrideCredit ? { overrideCredit: true } : {}),
+          customerId, date, supply, narration: narration || undefined, lines: payloadLines, ...(overrideCredit ? { overrideCredit: true, overrideReason: reason } : {}),
           ...(quoteLike ? { validUntil } : { quotationId: initial?.quotationId }),
           ...(mode === "proforma" ? { kind: "proforma", advanceDue: advanceDue || undefined } : {}),
           ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId, ...(Number(cartons) > 0 ? { cartons: Number(cartons) } : {}) } : {}),

@@ -104,6 +104,29 @@ export async function integrityChecks(tx: Tx, asOf = businessDate()): Promise<{ 
            + coalesce((select -opening_balance from accounts where company_id = ${cid} and key = 'gift_vouchers'), 0) as ledger`);
   checks.push(compare("giftVoucherLiability", gv?.ledger ?? "0", gv?.unspent ?? "0"));
 
+  // GST: the tax on each posted invoice is what the output tax accounts were credited in its voucher.
+  const gst = await tx.execute<{ number: string; tax: string; ledger: string }>(sql`
+    select si.number, (si.cgst + si.sgst + si.utgst + si.igst + si.cess) as tax,
+           coalesce(sum(e.credit - e.debit) filter (where a.key like 'output\_%'), 0) as ledger
+    from sales_invoices si
+    left join gl_entries e on e.voucher_id = si.voucher_id and not e.is_reversal
+    left join accounts a on a.id = e.account_id
+    where si.company_id = ${cid} and si.status = 'posted' and si.voucher_id is not null
+    group by si.id having (si.cgst + si.sgst + si.utgst + si.igst + si.cess) <> coalesce(sum(e.credit - e.debit) filter (where a.key like 'output\_%'), 0)
+    order by si.date desc limit 200`);
+  checks.push(fromRows("gstMatchesInvoices", "error", [...gst].map((r) => ({ ref: r.number, detail: `${money(r.tax)} / ${money(r.ledger)}`, amount: money(dec(r.tax).minus(r.ledger)) }))));
+
+  // Payroll: a finalised run credited Salary payable with its net pay, and a paid run debited it by the same amount.
+  const payroll = await tx.execute<{ period: string; stage: string; net: string; ledger: string }>(sql`
+    select r.period, 'finalised' as stage, r.net_pay as net,
+           coalesce((select sum(e.credit - e.debit) from gl_entries e join accounts a on a.id = e.account_id where e.voucher_id = r.voucher_id and a.key = 'salary_payable' and not e.is_reversal), 0) as ledger
+    from payroll_runs r where r.company_id = ${cid} and r.status in ('finalized', 'paid') and r.voucher_id is not null
+    union all
+    select r.period, 'paid', r.net_pay,
+           coalesce((select sum(e.debit - e.credit) from gl_entries e join accounts a on a.id = e.account_id where e.voucher_id = r.payment_voucher_id and a.key = 'salary_payable' and not e.is_reversal), 0)
+    from payroll_runs r where r.company_id = ${cid} and r.status = 'paid' and r.payment_voucher_id is not null`);
+  checks.push(fromRows("payrollMatchesLedger", "error", [...payroll].filter((r) => !dec(r.net).eq(r.ledger)).map((r) => ({ ref: r.period, detail: `${r.stage}: ${money(r.net)} / ${money(r.ledger)}`, amount: money(dec(r.net).minus(r.ledger)) }))));
+
   const negative = await tx.execute<{ item: string; warehouse: string; qty: string }>(sql`
     select i.name as item, w.name as warehouse, sum(s.qty_in - s.qty_out) as qty
     from stock_ledger s join items i on i.id = s.item_id join warehouses w on w.id = s.warehouse_id

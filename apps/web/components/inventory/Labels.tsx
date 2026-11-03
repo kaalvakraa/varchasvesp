@@ -37,7 +37,7 @@ export function Labels({ items, styles, business, initial }: {
     return [...ls, { ...rest, qty }];
   });
   const s = q.trim().toLowerCase();
-  const matches = s ? items.filter((i) => i.barcode === s || (i.sku ?? "").toLowerCase() === s || i.name.toLowerCase().includes(s)).slice(0, 8) : [];
+  const matches = s ? items.filter((i) => i.barcode === s || ((i as { aliases?: string[] }).aliases ?? []).includes(s) || (i.sku ?? "").toLowerCase() === s || i.name.toLowerCase().includes(s)).slice(0, 8) : [];
   const total = lines.reduce((n, l) => n + Math.max(0, Math.floor(l.qty)), 0) * Math.max(1, Number(copies) || 1);
   const job: LabelJob = { template, fields, extraText, business, items: lines, skip: Number(skip) || 0, copies: Number(copies) || 1 };
   const print = () => {
