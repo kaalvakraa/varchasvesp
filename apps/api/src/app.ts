@@ -57,6 +57,7 @@ import { cashFlowRoutes } from "./routes/cashflow.js";
 import { closeRoutes } from "./routes/close.js";
 import { gstWorkRoutes } from "./routes/gstwork.js";
 import { lossRoutes } from "./routes/losses.js";
+import { controlsRoutes } from "./routes/controls.js";
 import { profitabilityRoutes } from "./routes/profitability.js";
 import { stockFinanceRoutes } from "./routes/stockfinance.js";
 import { workingCapRoutes } from "./routes/workingcap.js";
@@ -171,6 +172,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(workingCapRoutes, { db });
   await app.register(stockFinanceRoutes, { db });
   await app.register(profitabilityRoutes, { db });
+  await app.register(controlsRoutes, { db });
   await app.register(gstWorkRoutes, { db });
   await app.register(cashFlowRoutes, { db });
   await app.register(closeRoutes, { db });

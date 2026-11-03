@@ -1991,6 +1991,7 @@
       "workingCapital": "Working Capital",
       "stockFinance": "Stock Finance",
       "profitability": "Profitability",
+      "internalControls": "Internal Controls",
       "transporterMaster": "ਟ੍ਰਾਂਸਪੋਰਟਰ ਮਾਸਟਰ",
       "stockTransfer": "ਸਟਾਕ ਟ੍ਰਾਂਸਫਰ",
       "loyaltyMembers": "Loyalty Members",
@@ -5781,7 +5782,8 @@
       "cannot_sign_own_shift": "You closed this shift, so someone else must sign off its difference.",
       "already_signed": "This difference was already signed off.",
       "session_open": "Close the shift first.",
-      "no_variance": "This shift has no cash difference."
+      "no_variance": "This shift has no cash difference.",
+      "step_up_required": "Type your password again to do this."
     }
   },
   "tdsCertificate": {
@@ -6051,5 +6053,76 @@
     "note": "Cost of goods uses each item's standard cost. Commission uses the agent's rate on the invoice. Overhead is the period's operating expenses shared by net sales. Not yet counted per sale: {missing}.",
     "pieces": "Pieces",
     "marginPct": "Margin"
+  },
+  "stepUp": {
+    "title": "Confirm it is you",
+    "help": "This action is high risk. Type your password again to go on. It stays open for five minutes.",
+    "confirm": "Confirm"
+  },
+  "controls": {
+    "title": "Internal controls",
+    "subtitle": "Who can both do and approve, journals that look unusual, dealings with related parties, and a regular look at who has access.",
+    "tabs": {
+      "sod": "Conflicting rights",
+      "journals": "Unusual journals",
+      "related": "Related parties",
+      "access": "Access review"
+    },
+    "sod": {
+      "help": "{n} people checked. Each badge is a pair of rights one person holds that lets them do something and approve it themselves. Owners hold most of these by design.",
+      "none": "Nobody holds a conflicting pair.",
+      "pairs": {
+        "books": "Posts and approves entries",
+        "sales": "Sells and approves sales",
+        "stock": "Edits and approves stock",
+        "payroll": "Edits and approves payroll",
+        "expenses": "Claims and approves expenses",
+        "supplierBank": "Buys and approves supplier bank changes",
+        "partyBank": "Edits parties and approves bank changes",
+        "bank": "Handles the bank and posts entries",
+        "access": "Manages users and approves entries"
+      }
+    },
+    "journals": {
+      "help": "{checked} manual journals this year checked, {flagged} flagged.",
+      "none": "No journal looks unusual.",
+      "flags": {
+        "round": "Round sum",
+        "weekend": "Sunday",
+        "backdated": "Entered long after its date",
+        "afterHours": "Entered at night",
+        "cashOrBank": "Touches cash or bank",
+        "duplicate": "Repeated"
+      }
+    },
+    "related": {
+      "mark": "Mark a customer or supplier as a related party",
+      "add": "Mark",
+      "hint": "A director, a relative or a group company. Everything booked against them this year is listed here.",
+      "vouchers": "{n} entries",
+      "debit": "Debit",
+      "credit": "Credit",
+      "remove": "Unmark",
+      "none": "No related party is marked."
+    },
+    "access": {
+      "never": "No access review has been done",
+      "overdue": "Last review {n} days ago",
+      "recent": "Reviewed {n} days ago",
+      "start": "Start a review",
+      "complete": "Complete the review",
+      "open": "Review in progress: decide on each person",
+      "keep": "Keep",
+      "change": "Change role",
+      "remove": "Remove",
+      "notePrompt": "What should change, and why?",
+      "done": "Review done {when} (started by {by}); {n} people to change or remove."
+    },
+    "errors": {
+      "review_open": "A review is already in progress.",
+      "review_closed": "This review is already complete.",
+      "review_incomplete": "Decide on every person first.",
+      "note_required": "Write a note of at least 3 characters."
+    }
   }
 }

@@ -7,6 +7,7 @@ import { isValidStateCode } from "@varchasv/domain";
 import { READY_LOCALES } from "@varchasv/i18n/locales";
 import { env, secureCookies } from "../env.js";
 import { audit } from "../lib/audit.js";
+import { grantStepUp } from "../lib/stepup.js";
 import { conflict, forbidden, HttpError, unauthorized } from "../lib/errors.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import type { Mailer } from "../lib/mailer.js";
@@ -136,6 +137,16 @@ export async function authRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
     const [user] = await db.select({ hash: tables.users.passwordHash }).from(tables.users).where(eq(tables.users.id, req.auth.user.id));
     if (!user || !(await verifyPassword(password, user.hash))) throw new HttpError(400, "wrong_password");
     return { ok: true };
+  });
+
+  /** Confirms the password for a few minutes so high-risk actions (reopening a month, approving a write-down, revoking a device) will go through. */
+  app.post("/auth/step-up", { config: { rateLimit: { max: 10, timeWindow: "5 minutes" } } }, async (req) => {
+    if (!req.auth) throw unauthorized();
+    const { password } = z.object({ password: z.string().min(1).max(200) }).parse(req.body);
+    const [user] = await db.select({ hash: tables.users.passwordHash }).from(tables.users).where(eq(tables.users.id, req.auth.user.id));
+    if (!user || !(await verifyPassword(password, user.hash))) throw new HttpError(400, "wrong_password");
+    const until = await grantStepUp(db, req.auth.sessionHash);
+    return { ok: true, until: until.toISOString() };
   });
 
   /** Change password while signed in; every other session of this user is signed out. */

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
 import { VOUCHER_TYPES, fiscalYearOf, isValidStateCode, money, validateGstin, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
+import { requireStepUp } from "../lib/stepup.js";
 import { badRequest, forbidden, HttpError, notFound } from "../lib/errors.js";
 import { can, requireTenant, type TenantAuth } from "../plugins/auth.js";
 import { DEVICE_SERIES, cancelVoucher, ensureChart, postVoucher, resolveCompany } from "../services/accounting.js";
@@ -379,6 +380,7 @@ export async function syncRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/devices/:id/revoke", { preHandler: can("users.edit") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    await requireStepUp(db, req);
     return withTenant(db, auth.tenantId, async (tx) => {
       const [d] = await tx.update(tables.devices).set({ revokedAt: new Date() }).where(and(eq(tables.devices.id, id), isNull(tables.devices.revokedAt))).returning();
       if (!d) throw notFound();

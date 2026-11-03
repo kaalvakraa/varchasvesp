@@ -54,6 +54,10 @@ describe("month-end close", () => {
 
   it("a reopened month closed again keeps both versions and shows what changed", async () => {
     expect((await t.call(owner, "POST", "/close/reopen", { period: PERIOD, reason: "x" })).status).toBe(400);
+    // Reopening is a high-risk action: it needs the password typed again.
+    expect((await t.call(owner, "POST", "/close/reopen", { period: PERIOD, reason: "Late expense found" })).body.error).toBe("step_up_required");
+    expect((await t.call(owner, "POST", "/auth/step-up", { password: "wrong password here" })).body.error).toBe("wrong_password");
+    expect((await t.call(owner, "POST", "/auth/step-up", { password: "correct horse battery" })).status).toBe(200);
     expect((await t.call(owner, "POST", "/close/reopen", { period: PERIOD, reason: "Late expense found" })).status).toBe(200);
     expect((await checklist()).closed).toMatchObject({ reopened: true });
     // A late expense changes the month's profit.

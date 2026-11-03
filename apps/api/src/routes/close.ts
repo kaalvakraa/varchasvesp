@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
+import { requireStepUp } from "../lib/stepup.js";
 import { closeChecklist, closeMonth, dayClose, getSnapshot, removeSignOff, reopenMonth, signOff, signVariance, snapshotsFor } from "../services/close.js";
 
 const Period = z.string().regex(/^\d{4}-\d{2}$/, "invalid_period");
@@ -34,6 +35,7 @@ export async function closeRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/close/reopen", { preHandler: can("accounts.approve") }, async (req) => {
     const body = z.object({ period: Period, reason: Note }).parse(req.body);
+    await requireStepUp(db, req);
     await run(req, (tx, a) => reopenMonth(tx, a, body.period, body.reason));
     return { ok: true };
   });

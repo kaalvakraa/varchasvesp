@@ -45,6 +45,8 @@ export const sessions = pgTable("sessions", {
   userAgent: text("user_agent"),
   ip: inet("ip"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  /** Set for a few minutes after the person re-typed their password; high-risk actions need it. */
+  stepUpUntil: timestamp("step_up_until", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [index("sessions_user_idx").on(t.userId)]);
 
@@ -248,6 +250,8 @@ export const accounts = pgTable("accounts", {
   agentId: uuid("agent_id").references((): AnyPgColumn => accounts.id, { onDelete: "set null" }),
   salesmanId: uuid("salesman_id").references((): AnyPgColumn => employees.id, { onDelete: "set null" }),
   archived: boolean("archived").notNull().default(false),
+  /** A related party (a director, a relative, a group company): its dealings are listed together for review. */
+  relatedParty: boolean("related_party").notNull().default(false),
   /** Set when this duplicate was merged into another account: kept so old documents still read, closed to new ones. */
   mergedIntoId: uuid("merged_into_id").references((): AnyPgColumn => accounts.id, { onDelete: "set null" }),
   system: boolean("system").notNull().default(false),
@@ -1724,6 +1728,17 @@ export const stockWritedowns = pgTable("stock_writedowns", {
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("stock_writedowns_number").on(t.companyId, t.number)]);
+
+/** A periodic look at who has access: a snapshot of the members and their roles, and a decision on each. */
+export const accessReviews = pgTable("access_reviews", {
+  id: id(),
+  tenantId: tenantId(),
+  startedBy: uuid("started_by").references(() => users.id, { onDelete: "set null" }),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  /** One entry per member when the review began: who, which role, and what was decided (keep, change, remove). */
+  members: jsonb("members").$type<{ userId: string; name: string; email: string; role: string; decision: "keep" | "change" | "remove" | null; note: string | null }[]>().notNull(),
+});
 
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {

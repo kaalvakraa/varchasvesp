@@ -529,7 +529,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       terms, loans and capex, demand and stock scenarios with assumptions and ranges.
 - [ ] D9 Exports: shipping bill and BRC, RoSCTL and RoDTEP scrip ledger with dated rates, inverted duty
       refund working.
-- [ ] D10 Internal controls: segregation of duties, approval thresholds by type, amount and entity,
+- [~] D10 Done 3 Nov 2026 (/settings/controls, English only): a segregation-of-duties report of people holding both halves of nine right pairs; unusual manual journals (round sums, Sundays, entered long after their date, entered at night, touching cash or bank, repeated); related parties marked on accounts with everything booked against them; a periodic access review (a snapshot of members, a decision on each, overdue after 90 days); and step-up confirmation, which asks for the password again before reopening a closed month, approving a stock write-down or revoking a device. Left: approval thresholds by document type and amount that hold a document until approved, and masking and export rights per field. Original wording: Internal controls: segregation of duties, approval thresholds by type, amount and entity,
       related-party flags, journal anomaly checks, periodic access reviews, step-up confirmation for
       high-risk actions, sensitive field masking and export permissions.
 

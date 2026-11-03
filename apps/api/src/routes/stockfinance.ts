@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
+import { requireStepUp } from "../lib/stepup.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { DEFAULT_BANDS, costCentres, decideWritedown, listWritedowns, proposeWritedown, reviewStock } from "../services/stockfinance.js";
 
@@ -28,6 +29,7 @@ export async function stockFinanceRoutes(app: FastifyInstance, { db }: { db: Db 
   app.post("/finance/writedowns/:id/decide", { preHandler: can("inventory.approve") }, async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const body = z.object({ decision: z.enum(["approve", "reject"]), date: Day.optional() }).parse(req.body);
+    if (body.decision === "approve") await requireStepUp(db, req);
     return run(req, (tx, a) => decideWritedown(tx, a, id, body));
   });
   app.get("/finance/cost-centres", { preHandler: can("reports.view") }, async (req) => {

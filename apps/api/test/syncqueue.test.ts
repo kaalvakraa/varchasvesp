@@ -52,6 +52,8 @@ describe("device status and the queue of refused operations", () => {
   });
 
   it("a revoked device is shut out, and shows as revoked", async () => {
+    expect((await owner("POST", `/devices/${deviceId}/revoke`, {})).body.error).toBe("step_up_required");
+    await owner("POST", "/auth/step-up", { password: "correct horse battery" });
     expect((await owner("POST", `/devices/${deviceId}/revoke`, {})).status).toBe(200);
     expect((await app("POST", "/sync/push", { deviceId, ops: [] })).status).toBe(403);
     expect((await app("GET", `/sync/pull?deviceId=${deviceId}`)).status).toBe(403);

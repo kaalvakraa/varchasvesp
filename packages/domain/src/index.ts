@@ -27,3 +27,4 @@ export * from "./offline.js";
 export * from "./lifecycle.js";
 export * from "./lineimport.js";
 export * from "./tds.js";
+export * from "./recon.js";

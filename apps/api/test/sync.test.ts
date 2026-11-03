@@ -165,6 +165,7 @@ describe("incremental pull", () => {
 
 describe("revoked devices", () => {
   it("can no longer push or pull", async () => {
+    await t.call(cookie, "POST", "/auth/step-up", { password: "correct horse battery" });
     await t.call(cookie, "POST", `/devices/${deviceId}/revoke`, {});
     expect((await push([])).status).toBe(403);
     expect((await app("GET", `/sync/pull?deviceId=${deviceId}`)).status).toBe(403);

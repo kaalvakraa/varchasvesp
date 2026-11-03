@@ -40,7 +40,10 @@ describe("stock write-down", () => {
     const p = await t.call(owner, "POST", "/finance/writedowns", { asOf: today });
     expect(p.status).toBe(201);
     expect(p.body).toMatchObject({ status: "pending", required: "3550.00", held: "0.00", change: "3550.00" });
+    await t.call(owner, "POST", "/auth/step-up", { password: "correct horse battery" });
     expect((await t.call(owner, "POST", `/finance/writedowns/${p.body.id}/decide`, { decision: "approve" })).body.error).toBe("cannot_approve_own_writedown");
+    expect((await t.call(admin, "POST", `/finance/writedowns/${p.body.id}/decide`, { decision: "approve" })).body.error).toBe("step_up_required");
+    await t.call(admin, "POST", "/auth/step-up", { password: "ledger-balanced-1" });
     const ok = await t.call(admin, "POST", `/finance/writedowns/${p.body.id}/decide`, { decision: "approve" });
     expect(ok.body).toMatchObject({ status: "approved" });
     expect(ok.body.voucherId).toBeTruthy();
@@ -74,6 +77,7 @@ describe("stock write-down", () => {
   it("keeps businesses apart", async () => {
     const other = (await t.signup("stockfin-other")).cookie;
     expect((await t.call(other, "GET", "/finance/writedowns")).body).toEqual([]);
+    await t.call(other, "POST", "/auth/step-up", { password: "correct horse battery" });
     expect((await t.call(other, "POST", `/finance/writedowns/${"00000000-0000-4000-8000-000000000000"}/decide`, { decision: "approve" })).status).toBe(404);
   });
 });
