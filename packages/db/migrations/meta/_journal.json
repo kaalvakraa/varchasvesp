@@ -743,6 +743,20 @@
       "when": 1793697091948,
       "tag": "0105_travel_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1793710737694,
+      "tag": "0106_inquiries_repair_gst",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1793711087111,
+      "tag": "0107_consignee_statements",
+      "breakpoints": true
     }
   ]
 }

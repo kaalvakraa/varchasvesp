@@ -3,6 +3,8 @@ import { tables, type Tx } from "@varchasv/db";
 import { dec, money, type Dec } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest } from "../lib/errors.js";
+import { withTenant, type Db } from "@varchasv/db";
+import type { Mailer } from "../lib/mailer.js";
 import { resolveCompany } from "./accounting.js";
 import { documentNumber, ensureInventory, postStockJournal, stockSummary } from "./inventory.js";
 import { approvalInvoiceBy, createSalesInvoice } from "./sales.js";
@@ -199,22 +201,88 @@ export async function reconcile(tx: Tx, customerId: string, asOf: string) {
 
 // ---- settlement terms ------------------------------------------------------------------------------
 
-export interface TermsInput { settlementDays: number; discrepancyOwner?: string | null | undefined }
+export interface TermsInput { settlementDays: number; discrepancyOwner?: string | null | undefined; statementFrequency?: "weekly" | "monthly" | null | undefined; statementEmail?: string | null | undefined }
 
 export async function getTerms(tx: Tx, customerId: string) {
   const company = await resolveCompany(tx);
   const customer = await consignee(tx, company.id, customerId);
   const [t] = await tx.select().from(tables.consigneeTerms).where(and(eq(tables.consigneeTerms.companyId, company.id), eq(tables.consigneeTerms.customerId, customer.id)));
-  return { customerId: customer.id, settlementDays: t?.settlementDays ?? 30, discrepancyOwner: t?.discrepancyOwner ?? null };
+  return { customerId: customer.id, settlementDays: t?.settlementDays ?? 30, discrepancyOwner: t?.discrepancyOwner ?? null, statementFrequency: t?.statementFrequency ?? null, statementEmail: t?.statementEmail ?? null, statementLastSent: t?.statementLastSent ?? null };
 }
 
 export async function saveTerms(tx: Tx, actor: Actor, customerId: string, input: TermsInput) {
   const company = await resolveCompany(tx);
   const customer = await consignee(tx, company.id, customerId);
   if (!Number.isInteger(input.settlementDays) || input.settlementDays < 1 || input.settlementDays > 365) throw badRequest("invalid_days");
-  const values = { settlementDays: input.settlementDays, discrepancyOwner: input.discrepancyOwner?.trim() || null, updatedAt: new Date() };
+  if (input.statementFrequency && !input.statementEmail?.trim()) throw badRequest("statement_needs_email");
+  const values = { settlementDays: input.settlementDays, discrepancyOwner: input.discrepancyOwner?.trim() || null, statementFrequency: input.statementFrequency ?? null, statementEmail: input.statementEmail?.trim().toLowerCase() || null, updatedAt: new Date() };
   await tx.insert(tables.consigneeTerms).values({ tenantId: actor.tenantId, companyId: company.id, customerId: customer.id, ...values })
     .onConflictDoUpdate({ target: [tables.consigneeTerms.companyId, tables.consigneeTerms.customerId], set: values });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "consignee_terms", entityId: customer.id, after: { settlementDays: input.settlementDays, owner: values.discrepancyOwner }, ip: actor.ip });
   return getTerms(tx, customerId);
+}
+
+
+// ---- statements by email --------------------------------------------------------------------------------------
+
+/** The statement a consignee receives: what we sent, what they sold and returned, what is still with them, what does not tally, and when settlement is due. */
+export function statementText(r: Awaited<ReturnType<typeof reconcile>>, shop: string, from: string, to: string) {
+  const lines = [
+    `${shop}: stock and sales statement for ${r.name}`, `Period ${from} to ${to}; stock position as on ${r.asOf}.`, "",
+    ...r.rows.map((x) => `${x.name}: sent ${Number(x.sent)}, returned ${Number(x.returned)}, sold ${Number(x.sold)}, with you ${Number(x.held)}${Number(x.difference) !== 0 ? `, DIFFERENCE ${Number(x.difference)}` : ""}`),
+    "", `Sold in total: ${Number(r.totals.sold)} pieces. Still with you: ${Number(r.totals.held)} pieces, worth Rs ${r.totals.value}.`,
+  ];
+  if (r.discrepancies) lines.push(`${r.discrepancies} item${r.discrepancies === 1 ? "" : "s"} do not tally; please check your count${r.terms.discrepancyOwner ? ` (${r.terms.discrepancyOwner} follows up)` : ""}.`);
+  if (r.settlementDue) lines.push(`Settlement is due by ${r.settlementDue}${r.settlementOverdue ? " and is overdue" : ""}.`);
+  return lines.join("\n");
+}
+
+const gapDays = (f: string) => (f === "weekly" ? 7 : 30);
+
+/** Sends the statement to every consignee whose turn has come (a week or a month after the last one), then notes the day. */
+export async function runDueConsigneeStatements(db: Db, mailer: Mailer, now = new Date()) {
+  const today = now.toISOString().slice(0, 10);
+  const tenants = await db.execute<{ tenant_id: string }>(sql`select tenant_id from due_consignee_tenants(${today}::date)`);
+  let sent = 0;
+  for (const { tenant_id } of tenants) {
+    sent += await withTenant(db, tenant_id, async (tx) => {
+      const company = await resolveCompany(tx);
+      const due = await tx.select().from(tables.consigneeTerms).where(and(eq(tables.consigneeTerms.companyId, company.id), isNotNull(tables.consigneeTerms.statementFrequency), isNotNull(tables.consigneeTerms.statementEmail)));
+      let n = 0;
+      for (const t of due) {
+        const gap = gapDays(t.statementFrequency!);
+        if (t.statementLastSent && Date.parse(`${today}T00:00:00Z`) - Date.parse(`${t.statementLastSent}T00:00:00Z`) < gap * 86_400_000) continue;
+        const from = new Date(Date.parse(`${today}T00:00:00Z`) - gap * 86_400_000).toISOString().slice(0, 10);
+        const r = await reconcile(tx, t.customerId, today);
+        await mailer.send({ to: t.statementEmail!, subject: `Stock and sales statement: ${company.legalName ?? company.name}`, text: statementText(r, company.legalName ?? company.name, from, today) });
+        await tx.update(tables.consigneeTerms).set({ statementLastSent: today }).where(eq(tables.consigneeTerms.id, t.id));
+        n++;
+      }
+      return n;
+    });
+  }
+  return sent;
+}
+
+// ---- shop-in-shop sales by date, item, brand, category, consignee or discount ----------------------------------------
+
+export const CONSIGNMENT_DIMS = ["date", "month", "item", "brand", "category", "consignee", "discount"] as const;
+export type ConsignmentDim = (typeof CONSIGNMENT_DIMS)[number];
+
+/** Goods billed from consignment stock in a period, grouped as asked. Discount is how far below MRP the billed rate was, in bands of ten per cent. */
+export async function consignmentSales(tx: Tx, from: string, to: string, by: ConsignmentDim) {
+  if (to < from) throw badRequest("invalid_dates");
+  const company = await resolveCompany(tx);
+  const key = by === "date" ? sql`m.date::text` : by === "month" ? sql`to_char(m.date, 'YYYY-MM')` : by === "item" ? sql`coalesce(i.name, x.name)` : by === "brand" ? sql`coalesce(st.brand, 'No brand')`
+    : by === "category" ? sql`coalesce(st.category, 'No category')` : by === "consignee" ? sql`a.name`
+      : sql`case when coalesce(i.mrp, 0) <= 0 then 'No MRP' when x.rate >= i.mrp then 'No discount' when (i.mrp - x.rate) / i.mrp * 100 < 10 then 'Under 10%' when (i.mrp - x.rate) / i.mrp * 100 < 20 then '10 to 20%' when (i.mrp - x.rate) / i.mrp * 100 < 30 then '20 to 30%' else '30% and over' end`;
+  const rows = [...await tx.execute<{ name: string; pieces: string; value: string; returned: string }>(sql`
+    with x as (select m.id, m.date, m.customer_id, m.kind, (l->>'itemId')::uuid as item_id, l->>'name' as name, (l->>'qty')::numeric as qty, (l->>'rate')::numeric as rate
+      from consignment_moves m, jsonb_array_elements(m.lines) l where m.company_id = ${company.id} and m.kind in ('sale', 'return') and m.date between ${from}::date and ${to}::date)
+    select ${key} as name, coalesce(sum(case when x.kind = 'sale' then x.qty end), 0)::text as pieces, coalesce(sum(case when x.kind = 'sale' then x.qty * x.rate end), 0)::text as value,
+      coalesce(sum(case when x.kind = 'return' then x.qty end), 0)::text as returned
+    from x join consignment_moves m on m.id = x.id join accounts a on a.id = x.customer_id left join items i on i.id = x.item_id left join styles st on st.id = i.style_id
+    group by 1 order by 1`)];
+  const out = rows.map((r) => ({ name: r.name, pieces: dec(r.pieces).toFixed(0), value: money(r.value), returned: dec(r.returned).toFixed(0) }));
+  return { from, to, by, rows: out, totals: { pieces: out.reduce((t, r) => t.plus(r.pieces), dec(0)).toFixed(0), value: money(out.reduce((t, r) => t.plus(r.value), dec(0))), returned: out.reduce((t, r) => t.plus(r.returned), dec(0)).toFixed(0) } };
 }

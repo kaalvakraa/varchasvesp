@@ -1036,7 +1036,8 @@
       "not_a_customer": "ग्राहक खाते निवडा.",
       "duplicate_item": "तीच वस्तू दोनदा आहे.",
       "unknown_item": "एक वस्तू आता अस्तित्वात नाही.",
-      "invalid_days": "Enter a number of days from 1 to 365."
+      "invalid_days": "Enter a number of days from 1 to 365.",
+      "statement_needs_email": "Give an email address for the statement."
     },
     "settlement": "Settlement",
     "dueOn": "due {date}",
@@ -1045,7 +1046,12 @@
     "differences": "{n, plural, one {{n} item differs} other {{n} items differ}}",
     "followedBy": "differences followed up by {name}",
     "days": "Days to settle",
-    "owner": "Follows up differences"
+    "owner": "Follows up differences",
+    "statementFrequency": "Email a statement",
+    "statementNone": "Never",
+    "statementWeekly": "Every week",
+    "statementMonthly": "Every month",
+    "statementEmail": "Send to"
   },
   "reports": {
     "particulars": "तपशील",
@@ -2023,7 +2029,10 @@
       "receivingDesk": "Receiving and inspection",
       "stockAudit": "Stock audit report",
       "branchDistribution": "Branches and share-out",
-      "travelRegister": "Travel claims"
+      "travelRegister": "Travel claims",
+      "inquiryLog": "Inquiry log",
+      "serviceCustomers": "Repair and tailoring customers",
+      "consignmentSales": "Shop-in-shop sales"
     }
   },
   "lists": {
@@ -5347,7 +5356,8 @@
       "invalid_amount": "Enter a valid amount.",
       "invalid_spare": "Each spare needs a quantity above zero and a cost.",
       "delivered_before_received": "The hand-over date is before the date it came in."
-    }
+    },
+    "gstRate": "GST (%)"
   },
   "userActivity": {
     "title": "User activity",
@@ -6814,5 +6824,70 @@
     "days": "{n} days away",
     "total": "Total",
     "claims": "Expense claims"
+  },
+  "inquiries": {
+    "title": "Inquiry log",
+    "subtitle": "Questions asked at the counter that may turn into work, each with a day to follow up.",
+    "name": "Customer",
+    "phone": "Mobile",
+    "kind": "About",
+    "note": "What they asked",
+    "followUp": "Follow up on",
+    "add": "Add inquiry",
+    "status": "Status",
+    "due": "Due",
+    "outcome": "What came of it",
+    "close": "Close",
+    "empty": "No inquiries yet.",
+    "kinds": {
+      "repair": "Repair",
+      "tailoring": "Tailoring",
+      "product": "A product",
+      "order": "An order",
+      "other": "Something else"
+    },
+    "statuses": {
+      "open": "Open",
+      "converted": "Became a job",
+      "closed": "Closed"
+    },
+    "errors": {
+      "follow_up_before_inquiry": "The follow-up day is before the inquiry.",
+      "outcome_required": "Say what came of it before closing.",
+      "inquiry_closed": "This inquiry is already closed."
+    }
+  },
+  "serviceCustomers": {
+    "title": "Repair and tailoring customers",
+    "subtitle": "What each customer paid up front and still sits with you, and what is left to collect on work that is ready.",
+    "held": "Held for them",
+    "due": "To collect",
+    "empty": "No repairs or tailoring orders yet.",
+    "kinds": {
+      "repair": "repair",
+      "tailoring": "tailoring"
+    }
+  },
+  "consignmentSales": {
+    "title": "Shop-in-shop sales",
+    "subtitle": "Goods billed from consignment stock, grouped the way you ask.",
+    "from": "From",
+    "to": "To",
+    "by": "Group by",
+    "show": "Show",
+    "empty": "Nothing billed in this period.",
+    "pieces": "Pieces",
+    "value": "Value",
+    "returned": "Returned",
+    "total": "Total",
+    "dims": {
+      "month": "Month",
+      "date": "Day",
+      "consignee": "Consignee",
+      "brand": "Brand",
+      "category": "Category",
+      "item": "Item",
+      "discount": "Discount below MRP"
+    }
   }
 }

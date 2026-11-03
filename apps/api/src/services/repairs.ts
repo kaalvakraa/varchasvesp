@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { businessDate, canMove, dec, money } from "@varchasv/domain";
+import { businessDate, canMove, dec, findState, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
@@ -13,15 +13,15 @@ export type Spare = { name: string; qty: string; cost: string };
 
 /** The accounts a repair posts to: where money lands (cash unless a bank is named), the deposits held for customers, and the income. */
 async function repairAccounts(tx: Tx, actor: Actor, companyId: string, paidInto?: string | undefined) {
-  await ensureTemplateAccounts(tx, actor.tenantId, companyId, ["cash", "repair_deposits", "repair_income"]);
+  await ensureTemplateAccounts(tx, actor.tenantId, companyId, ["cash", "repair_deposits", "repair_income", "output_cgst", "output_sgst", "output_utgst"]);
   const rows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
-    .where(and(eq(tables.accounts.companyId, companyId), inArray(tables.accounts.key, ["cash", "repair_deposits", "repair_income"])));
+    .where(and(eq(tables.accounts.companyId, companyId), inArray(tables.accounts.key, ["cash", "repair_deposits", "repair_income", "output_cgst", "output_sgst", "output_utgst"])));
   const by = Object.fromEntries(rows.map((r) => [r.key!, r.id])) as Record<string, string>;
   if (paidInto) {
     const [a] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.id, paidInto), eq(tables.accounts.companyId, companyId)));
     if (!a) throw badRequest("unknown_account");
   }
-  return { money: paidInto ?? by.cash!, deposits: by.repair_deposits!, income: by.repair_income! };
+  return { money: paidInto ?? by.cash!, deposits: by.repair_deposits!, income: by.repair_income!, cgst: by.output_cgst!, sgst: by.output_sgst!, utgst: by.output_utgst! };
 }
 
 export interface RepairInput {
@@ -59,7 +59,7 @@ export type RepairAction =
   | { action: "decline"; reason: string }
   | { action: "start"; diagnosis?: string | undefined }
   | { action: "ready"; finalCharge?: string | undefined; spares?: Spare[] | undefined }
-  | { action: "deliver"; date: string; paidInto?: string | undefined }
+  | { action: "deliver"; date: string; paidInto?: string | undefined; gstRate?: string | undefined }
   | { action: "cancel"; reason: string };
 
 const TARGET: Record<RepairAction["action"], string> = { estimate: "estimated", approve: "approved", decline: "declined", start: "in_repair", ready: "ready", deliver: "delivered", cancel: "cancelled" };
@@ -102,7 +102,19 @@ export async function actOnRepair(tx: Tx, actor: Actor, id: string, input: Repai
       const lines: { accountId: string; debit?: string; credit?: string }[] = [];
       if (deposit.gt(0)) lines.push({ accountId: acc.deposits, debit: money(deposit) });
       if (charge.gt(deposit)) lines.push({ accountId: acc.money, debit: money(charge.minus(deposit)) });
-      if (charge.gt(0)) lines.push({ accountId: acc.income, credit: money(charge) });
+      // The charge is what the customer pays. A paid repair carries GST inside it (a warranty repair, with no charge, carries none): the income is the
+      // value before tax and the tax goes to the output tax accounts, half and half.
+      const rate = r.warranty ? dec(0) : dec(input.gstRate ?? r.gstRate ?? 0);
+      if (rate.lt(0) || rate.gt(28)) throw badRequest("invalid_gst_rate");
+      const tax = charge.gt(0) && rate.gt(0) ? dec(money(charge.minus(charge.times(100).div(rate.plus(100))))) : dec(0);
+      if (charge.gt(0)) lines.push({ accountId: acc.income, credit: money(charge.minus(tax)) });
+      if (tax.gt(0)) {
+        const [branch] = await tx.select({ stateCode: tables.branches.stateCode }).from(tables.branches).where(and(eq(tables.branches.companyId, r.companyId), eq(tables.branches.isHeadOffice, true)));
+        const half = dec(money(tax.div(2)));
+        lines.push({ accountId: acc.cgst, credit: money(half) }, { accountId: findState(branch?.stateCode ?? "")?.ut ? acc.utgst : acc.sgst, credit: money(tax.minus(half)) });
+      }
+      set.gstRate = rate.toFixed(2);
+      set.gstAmount = money(tax);
       if (deposit.gt(charge)) lines.push({ accountId: acc.money, credit: money(deposit.minus(charge)) });
       const { voucher } = await postVoucher(tx, actor, { companyId: r.companyId, type: "repair", documentNumber: `${r.number}/S`, date: input.date, narration: `Repair ${r.number} delivered to ${r.customerName}`, lines });
       set.settleVoucherId = voucher.id;
@@ -144,4 +156,84 @@ export async function openRepairs(tx: Tx, today: string) {
     id: r.id, number: r.number, customerName: r.customerName, status: r.status, receivedOn: r.receivedOn, promisedOn: r.promisedOn,
     waitingDays: Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${r.receivedOn}T00:00:00Z`)) / 86_400_000), overdue: !!r.promisedOn && r.promisedOn < today,
   })).sort((a, b) => b.waitingDays - a.waitingDays);
+}
+
+
+// ---- inquiry log --------------------------------------------------------------------------------------------
+
+export const INQUIRY_KINDS = ["repair", "tailoring", "product", "order", "other"] as const;
+
+export async function addInquiry(tx: Tx, actor: Actor, input: { date: string; customerName: string; customerPhone?: string | null | undefined; kind: (typeof INQUIRY_KINDS)[number]; note: string; followUpOn?: string | null | undefined }) {
+  const company = await resolveCompany(tx);
+  if (input.followUpOn && input.followUpOn < input.date) throw badRequest("follow_up_before_inquiry");
+  const [row] = await tx.insert(tables.inquiries).values({
+    tenantId: actor.tenantId, companyId: company.id, date: input.date, customerName: input.customerName.trim(), customerPhone: input.customerPhone ?? null, kind: input.kind,
+    note: input.note.trim(), followUpOn: input.followUpOn ?? null, createdBy: actor.userId,
+  }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "inquiry", entityId: row!.id, after: { kind: input.kind }, ip: actor.ip });
+  return row!;
+}
+
+/** Closes an inquiry with what came of it, or marks it as turned into a repair job. */
+export async function closeInquiry(tx: Tx, actor: Actor, id: string, input: { status: "closed" | "converted"; outcome?: string | undefined; repairId?: string | undefined }) {
+  const [i] = await tx.select().from(tables.inquiries).where(eq(tables.inquiries.id, id)).for("update");
+  if (!i) throw notFound();
+  if (i.status !== "open") throw conflict("inquiry_closed");
+  if (input.status === "closed" && !input.outcome?.trim()) throw badRequest("outcome_required");
+  if (input.repairId) {
+    const [r] = await tx.select({ id: tables.repairJobs.id }).from(tables.repairJobs).where(eq(tables.repairJobs.id, input.repairId));
+    if (!r) throw badRequest("unknown_repair");
+  }
+  const [row] = await tx.update(tables.inquiries).set({ status: input.status, outcome: input.outcome?.trim() || null, repairId: input.repairId ?? null }).where(eq(tables.inquiries.id, id)).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "inquiry", entityId: id, after: { status: input.status }, ip: actor.ip });
+  return row!;
+}
+
+/** Open inquiries first, with the ones whose follow-up day has come at the top. */
+export async function listInquiries(tx: Tx, today: string, status?: string) {
+  const company = await resolveCompany(tx);
+  const rows = await tx.select().from(tables.inquiries).where(and(eq(tables.inquiries.companyId, company.id), status ? eq(tables.inquiries.status, status) : undefined))
+    .orderBy(desc(tables.inquiries.date)).limit(500);
+  const out = rows.map((r) => ({ ...r, due: r.status === "open" && !!r.followUpOn && r.followUpOn <= today }));
+  return out.sort((a, b) => Number(b.due) - Number(a.due) || (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1));
+}
+
+// ---- repair and tailoring customers ---------------------------------------------------------------------------
+
+/**
+ * Each service-desk customer (by phone): repairs and tailoring orders, what they paid up front and still sits with us as a liability, what they were
+ * charged on delivery, and what is still to collect on work that is ready. A deposit or advance is never income until the work is delivered.
+ */
+export async function serviceCustomers(tx: Tx) {
+  const company = await resolveCompany(tx);
+  const repairs = await tx.select().from(tables.repairJobs).where(eq(tables.repairJobs.companyId, company.id));
+  const orders = await tx.select().from(tables.tailoringOrders).where(eq(tables.tailoringOrders.companyId, company.id));
+  const by = new Map<string, { phone: string; name: string; jobs: { kind: "repair" | "tailoring"; number: string; date: string; status: string; amount: string; held: string; due: string }[] }>();
+  const slot = (phone: string | null, name: string) => {
+    const key = phone || `name:${name.toLowerCase()}`;
+    const e = by.get(key) ?? { phone: phone ?? "", name, jobs: [] };
+    by.set(key, e);
+    return e;
+  };
+  for (const r of repairs) {
+    const live = !["delivered", "declined", "cancelled"].includes(r.status);
+    const charge = dec(r.finalCharge ?? r.estimate ?? 0);
+    slot(r.customerPhone, r.customerName).jobs.push({
+      kind: "repair", number: r.number, date: r.receivedOn, status: r.status, amount: money(r.status === "delivered" ? (r.finalCharge ?? 0) : charge),
+      held: money(live ? r.deposit : 0), due: money(r.status === "ready" && !r.warranty ? dec(r.finalCharge ?? 0).minus(r.deposit).gt(0) ? dec(r.finalCharge ?? 0).minus(r.deposit) : 0 : 0),
+    });
+  }
+  for (const o of orders) {
+    const live = o.status !== "delivered" && o.status !== "cancelled";
+    slot(o.customerPhone, o.customerName).jobs.push({
+      kind: "tailoring", number: o.number, date: o.date, status: o.status, amount: money(o.total), held: money(live ? o.advance : 0),
+      due: money(o.status === "ready" ? dec(o.total).minus(o.advance) : 0),
+    });
+  }
+  const rows = [...by.values()].map((e) => ({
+    ...e, jobs: e.jobs.sort((a, b) => b.date.localeCompare(a.date)),
+    held: money(e.jobs.reduce((t, j) => t.plus(j.held), dec(0))), due: money(e.jobs.reduce((t, j) => t.plus(j.due), dec(0))),
+    open: e.jobs.filter((j) => !["delivered", "declined", "cancelled"].includes(j.status)).length,
+  })).sort((a, b) => Number(b.due) + Number(b.held) - (Number(a.due) + Number(a.held)) || a.name.localeCompare(b.name));
+  return { customers: rows, totalHeld: money(rows.reduce((t, r) => t.plus(r.held), dec(0))), totalDue: money(rows.reduce((t, r) => t.plus(r.due), dec(0))) };
 }

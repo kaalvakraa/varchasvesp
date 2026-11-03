@@ -108,7 +108,7 @@ function Detail({ detail, canCreate }: { detail: Reconciliation; canCreate: bool
     <section className="flex flex-col gap-3">
       <h2 className="font-semibold">{t("consignment.reconcileTitle", { name: detail.name })}</h2>
       <p className="text-sm text-muted">{t("consignment.reconcileHint")}</p>
-      <ConsigneeTerms customerId={detail.customerId} settlementDays={detail.terms.settlementDays} owner={detail.terms.discrepancyOwner} due={detail.settlementDue} overdue={detail.settlementOverdue} discrepancies={detail.discrepancies} canEdit={canCreate} />
+      <ConsigneeTerms customerId={detail.customerId} settlementDays={detail.terms.settlementDays} owner={detail.terms.discrepancyOwner} due={detail.settlementDue} overdue={detail.settlementOverdue} discrepancies={detail.discrepancies} canEdit={canCreate} statementFrequency={(detail.terms as { statementFrequency?: "weekly" | "monthly" | null }).statementFrequency ?? null} statementEmail={(detail.terms as { statementEmail?: string | null }).statementEmail ?? null} />
       {error ? <Alert>{error}</Alert> : null}
       <Card className="p-0">
         <div className="overflow-x-auto">

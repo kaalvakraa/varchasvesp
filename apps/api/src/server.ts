@@ -7,6 +7,7 @@ import { runDueReports } from "./services/reportbuilder.js";
 import { demoPush, demoSms } from "./integrations/channels.js";
 import { messenger } from "./integrations/messaging.js";
 import { runDueComms } from "./services/comms.js";
+import { runDueConsigneeStatements } from "./services/consignment.js";
 
 const { app, db, mailer, close } = await createRuntime();
 
@@ -24,6 +25,8 @@ const scheduler = setInterval(async () => {
     if (backed) app.log.info({ backed }, "scheduled backups run");
     const texted = await runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer });
     if (texted) app.log.info({ texted }, "messages sent");
+    const stated = await runDueConsigneeStatements(db, mailer);
+    if (stated) app.log.info({ stated }, "consignee statements sent");
     const sealed = await sealAllTenants(db);
     if (sealed) app.log.info({ sealed }, "audit entries sealed");
   } catch (err) {

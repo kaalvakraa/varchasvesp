@@ -3,7 +3,7 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
-import { billConsignmentSales, getTerms, listConsignees, reconcile, returnConsignment, saveTerms, sendConsignment } from "../services/consignment.js";
+import { CONSIGNMENT_DIMS, billConsignmentSales, consignmentSales, getTerms, listConsignees, reconcile, returnConsignment, saveTerms, sendConsignment } from "../services/consignment.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
@@ -34,8 +34,12 @@ export async function consignmentRoutes(app: FastifyInstance, { db }: { db: Db }
   });
   app.put("/consignees/:customerId/terms", { preHandler: can("sales.edit") }, async (req) => {
     const { customerId } = z.object({ customerId: z.uuid() }).parse(req.params);
-    const body = z.object({ settlementDays: z.number().int().min(1).max(365), discrepancyOwner: z.string().trim().max(80).nullish() }).parse(req.body);
+    const body = z.object({ settlementDays: z.number().int().min(1).max(365), discrepancyOwner: z.string().trim().max(80).nullish(), statementFrequency: z.enum(["weekly", "monthly"]).nullish(), statementEmail: z.email().nullish() }).parse(req.body);
     return run(req, (tx, a) => saveTerms(tx, a, customerId, body));
+  });
+  app.get("/reports/consignment-sales", { preHandler: can("sales.view") }, async (req) => {
+    const q = z.object({ from: IsoDate, to: IsoDate, by: z.enum(CONSIGNMENT_DIMS).default("month") }).parse(req.query);
+    return run(req, (tx) => consignmentSales(tx, q.from, q.to, q.by));
   });
   app.post("/consignment/send", { preHandler: can("sales.create") }, async (req, reply) => {
     const b = Move.parse(req.body);

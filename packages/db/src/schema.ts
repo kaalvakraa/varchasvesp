@@ -1394,6 +1394,9 @@ export const repairJobs = pgTable("repair_jobs", {
   settleVoucherId: uuid("settle_voucher_id").references(() => vouchers.id),
   spares: jsonb("spares").$type<{ name: string; qty: string; cost: string }[]>().notNull().default(sql`'[]'::jsonb`),
   finalCharge: moneyCol("final_charge"),
+  /** GST on the charge (the charge is what the customer pays, tax included): the rate and the tax inside it, fixed when it is delivered. */
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  gstAmount: moneyCol("gst_amount").notNull().default("0"),
   status: varchar("status", { length: 12 }).notNull().default("received"), // received | estimated | approved | in_repair | ready | delivered | declined | cancelled
   promisedOn: date("promised_on"),
   deliveredOn: date("delivered_on"),
@@ -1401,6 +1404,25 @@ export const repairJobs = pgTable("repair_jobs", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("repair_jobs_number").on(t.companyId, t.number), index("repair_jobs_status").on(t.companyId, t.status)]);
+
+/** Walk-in questions that may become work: a price asked, an alteration enquired about, a product looked for. Each has a day to follow up. */
+export const inquiries = pgTable("inquiries", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  customerName: varchar("customer_name", { length: 80 }).notNull(),
+  customerPhone: varchar("customer_phone", { length: 10 }),
+  kind: varchar("kind", { length: 10 }).notNull().default("other"), // repair | tailoring | product | order | other
+  note: text("note").notNull(),
+  followUpOn: date("follow_up_on"),
+  status: varchar("status", { length: 10 }).notNull().default("open"), // open | converted | closed
+  outcome: text("outcome"),
+  repairId: uuid("repair_id").references(() => repairJobs.id, { onDelete: "set null" }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("inquiries_company_status").on(t.companyId, t.status, t.followUpOn)]);
+
 
 /** How a consignee (a shop-in-shop counter or outside store) is settled: how many days after goods go out we expect settlement, and who follows up differences. */
 export const consigneeTerms = pgTable("consignee_terms", {
@@ -1410,6 +1432,10 @@ export const consigneeTerms = pgTable("consignee_terms", {
   customerId: uuid("customer_id").notNull().references(() => accounts.id),
   settlementDays: integer("settlement_days").notNull().default(30),
   discrepancyOwner: varchar("discrepancy_owner", { length: 80 }),
+  /** A stock and sales statement emailed to the consignee on a schedule. */
+  statementFrequency: varchar("statement_frequency", { length: 8 }), // weekly | monthly
+  statementEmail: varchar("statement_email", { length: 120 }),
+  statementLastSent: date("statement_last_sent"),
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex("consignee_terms_customer").on(t.companyId, t.customerId)]);
 

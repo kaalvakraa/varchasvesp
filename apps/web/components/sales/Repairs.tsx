@@ -47,11 +47,12 @@ export function Repairs({ rows, status, q, canCreate, canEdit }: { rows: Repair[
     const ask = (key: string, label: string, ok: () => void) => acting === `${r.id}:${key}` ? (
       <div key={key} className="flex flex-wrap items-end gap-2">
         {key === "estimate" || key === "ready" ? <Field label={t("repairs.amount")} htmlFor={`rp-v-${r.id}`}><Input id={`rp-v-${r.id}`} inputMode="decimal" value={value} onChange={(e) => MONEY.test(e.target.value) && setValue(e.target.value)} className="num w-32 text-right" /></Field> : null}
+        {key === "deliver" ? <Field label={t("repairs.gstRate")} htmlFor={`rp-g-${r.id}`}><Input id={`rp-g-${r.id}`} inputMode="decimal" value={value} onChange={(e) => MONEY.test(e.target.value) && setValue(e.target.value)} className="w-24" /></Field> : null}
         {key === "decline" || key === "cancel" ? <Field label={t("repairs.reason")} htmlFor={`rp-t-${r.id}`}><Input id={`rp-t-${r.id}`} value={text} onChange={(e) => setText(e.target.value)} maxLength={200} className="w-56" /></Field> : null}
         <Button type="button" disabled={busy} onClick={ok}>{label}</Button>
         <Button type="button" variant="ghost" onClick={() => setActing(null)}>{t("common.cancel")}</Button>
       </div>
-    ) : btn(label, () => { setActing(`${r.id}:${key}`); setValue(r.estimate ? String(Number(r.estimate)) : ""); setText(""); }, key === "decline" || key === "cancel" ? "outline" : "primary");
+    ) : btn(label, () => { setActing(`${r.id}:${key}`); setValue(key === "deliver" ? "18" : r.estimate ? String(Number(r.estimate)) : ""); setText(""); }, key === "decline" || key === "cancel" ? "outline" : "primary");
     const out: React.ReactNode[] = [];
     if (r.status === "received") {
       if (r.warranty) out.push(btn(t("repairs.start"), () => send(r, { action: "start" })));
@@ -61,7 +62,7 @@ export function Repairs({ rows, status, q, canCreate, canEdit }: { rows: Repair[
     if (r.status === "estimated") { out.push(btn(t("repairs.approve"), () => send(r, { action: "approve" }))); out.push(ask("decline", t("repairs.decline"), () => send(r, { action: "decline", reason: text }))); }
     if (r.status === "approved") out.push(btn(t("repairs.start"), () => send(r, { action: "start" })));
     if (r.status === "in_repair") out.push(ask("ready", t("repairs.markReady"), () => send(r, { action: "ready", ...(value && !r.warranty ? { finalCharge: value } : {}) })));
-    if (r.status === "ready") out.push(btn(t("repairs.deliver"), () => send(r, { action: "deliver", date: todayIso() })));
+    if (r.status === "ready") out.push(r.warranty ? btn(t("repairs.deliver"), () => send(r, { action: "deliver", date: todayIso() })) : ask("deliver", t("repairs.deliver"), () => send(r, { action: "deliver", date: todayIso(), gstRate: value || "0" })));
     if (!["delivered", "declined", "cancelled"].includes(r.status)) out.push(ask("cancel", t("repairs.cancelJob"), () => send(r, { action: "cancel", reason: text })));
     return out;
   };

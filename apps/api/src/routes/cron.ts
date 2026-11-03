@@ -10,6 +10,7 @@ import { runDueReports } from "../services/reportbuilder.js";
 import { demoPush, demoSms } from "../integrations/channels.js";
 import { messenger } from "../integrations/messaging.js";
 import { runDueComms } from "../services/comms.js";
+import { runDueConsigneeStatements } from "../services/consignment.js";
 
 /**
  * Work a scheduler triggers, for hosts without a long-running process (Vercel Cron sends
@@ -27,6 +28,10 @@ export async function cronRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
   app.get("/cron/comms", async (req) => {
     if (!env.CRON_SECRET || req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) throw unauthorized();
     return { sent: await runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer }) };
+  });
+  app.get("/cron/statements", async (req) => {
+    if (!env.CRON_SECRET || req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) throw unauthorized();
+    return { sent: await runDueConsigneeStatements(db, mailer) };
   });
   app.get("/cron/changes", async (req) => {
     if (!env.CRON_SECRET || req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) throw unauthorized();

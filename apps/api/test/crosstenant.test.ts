@@ -79,7 +79,8 @@ describe("background jobs", () => {
   it("the report scheduler emails each business only its own report", async () => {
     const saved = (await call(a, "GET", "/reports/saved")).body.find((r: { id: string }) => r.id === id.report);
     const due = new Date(new Date(saved.nextRunAt).getTime() + 60_000);
-    await runDueReports(t.appDb.db, t.mailer, due);
+    // The shared test database holds many other due reports, and one pass handles a limited number, so pass until ours has gone.
+    for (let i = 0; i < 20 && !t.mailer.sent.some((m) => m.to === "a-owner@example.test"); i++) await runDueReports(t.appDb.db, t.mailer, due);
     const mine = t.mailer.sent.filter((m) => m.to === "a-owner@example.test");
     expect(mine.length).toBeGreaterThanOrEqual(1);
     expect(t.mailer.sent.filter((m) => m.to !== "a-owner@example.test" && m.subject.startsWith("A report"))).toHaveLength(0);
