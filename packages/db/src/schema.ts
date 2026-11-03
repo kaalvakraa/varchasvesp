@@ -1367,6 +1367,17 @@ export const repairJobs = pgTable("repair_jobs", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("repair_jobs_number").on(t.companyId, t.number), index("repair_jobs_status").on(t.companyId, t.status)]);
 
+/** How a consignee (a shop-in-shop counter or outside store) is settled: how many days after goods go out we expect settlement, and who follows up differences. */
+export const consigneeTerms = pgTable("consignee_terms", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  settlementDays: integer("settlement_days").notNull().default(30),
+  discrepancyOwner: varchar("discrepancy_owner", { length: 80 }),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("consignee_terms_customer").on(t.companyId, t.customerId)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

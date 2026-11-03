@@ -304,7 +304,9 @@ item links to the exact record).
       customers, sales order repairing, inquiry log. Original scope: Service desk extras: repair intake with diagnosis, estimate approval, spares used, warranty or
       chargeable; customer ledger and outstanding for tailoring and repair customers (deposits as
       liabilities, never revenue early); sales order repairing; order cancel with reasons; inquiry log.
-- [ ] R10 Shop-in-shop extras: scheduled stock and sales emails to the consignee; reports by date,
+- [~] R10 Shop-in-shop extras. Done 3 Nov 2026 (English only): settlement terms per consignee (days to settle, who follows up differences), settlement due
+      date from the oldest goods still out, late flag and differing-item count on the consignment screen and list. Left: scheduled emails to the
+      consignee, reports by date, discount, branch, brand, item and salesperson, invoicing across our branches. Original scope: Shop-in-shop extras: scheduled stock and sales emails to the consignee; reports by date,
       discount, branch, brand, item and salesperson; invoicing across our branches; discrepancy owner
       and settlement due date.
 - [~] R11 Utilities. Done 3 Nov 2026 (English only): user activity report with KPI tiles (/reports/user-activity: active users, sign-ins,

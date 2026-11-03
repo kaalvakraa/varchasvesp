@@ -7,11 +7,13 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
+import { ConsigneeTerms } from "./ConsigneeTerms";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export interface Consignee { customerId: string; name: string; pieces: string; value: string; sold: string; ageing: number }
 export interface Reconciliation {
   customerId: string; name: string; asOf: string;
+  terms: { settlementDays: number; discrepancyOwner: string | null }; discrepancies: number; settlementDue: string | null; settlementOverdue: boolean;
   rows: { itemId: string; name: string; sent: string; returned: string; sold: string; held: string; difference: string; value: string; oldestSent: string | null; invoiceBy: string | null; ageDays: number; overdue: boolean }[];
   totals: { held: string; sold: string; value: string };
   moves: { id: string; kind: "send" | "return" | "sale"; number: string; date: string; value: string; pieces: string; invoiceId: string | null }[];
@@ -105,6 +107,7 @@ function Detail({ detail, canCreate }: { detail: Reconciliation; canCreate: bool
     <section className="flex flex-col gap-3">
       <h2 className="font-semibold">{t("consignment.reconcileTitle", { name: detail.name })}</h2>
       <p className="text-sm text-muted">{t("consignment.reconcileHint")}</p>
+      <ConsigneeTerms customerId={detail.customerId} settlementDays={detail.terms.settlementDays} owner={detail.terms.discrepancyOwner} due={detail.settlementDue} overdue={detail.settlementOverdue} discrepancies={detail.discrepancies} canEdit={canCreate} />
       {error ? <Alert>{error}</Alert> : null}
       <Card className="p-0">
         <div className="overflow-x-auto">

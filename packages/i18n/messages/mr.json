@@ -983,8 +983,17 @@
       "more_than_held": "हे त्यांच्याकडील मालापेक्षा जास्त आहे.",
       "not_a_customer": "ग्राहक खाते निवडा.",
       "duplicate_item": "तीच वस्तू दोनदा आहे.",
-      "unknown_item": "एक वस्तू आता अस्तित्वात नाही."
-    }
+      "unknown_item": "एक वस्तू आता अस्तित्वात नाही.",
+      "invalid_days": "Enter a number of days from 1 to 365."
+    },
+    "settlement": "Settlement",
+    "dueOn": "due {date}",
+    "nothingOut": "nothing is out with them",
+    "settlementLate": "Settlement late",
+    "differences": "{n, plural, one {{n} item differs} other {{n} items differ}}",
+    "followedBy": "differences followed up by {name}",
+    "days": "Days to settle",
+    "owner": "Follows up differences"
   },
   "reports": {
     "particulars": "तपशील",

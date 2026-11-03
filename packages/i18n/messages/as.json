@@ -983,8 +983,17 @@
       "more_than_held": "এইটো তেওঁলোকৰ ওচৰত থকা মালতকৈ বেছি।",
       "not_a_customer": "এটা গ্ৰাহক একাউণ্ট বাছক।",
       "duplicate_item": "একেটা সামগ্ৰী দুবাৰ আছে।",
-      "unknown_item": "এটা সামগ্ৰী আৰু নাই।"
-    }
+      "unknown_item": "এটা সামগ্ৰী আৰু নাই।",
+      "invalid_days": "Enter a number of days from 1 to 365."
+    },
+    "settlement": "Settlement",
+    "dueOn": "due {date}",
+    "nothingOut": "nothing is out with them",
+    "settlementLate": "Settlement late",
+    "differences": "{n, plural, one {{n} item differs} other {{n} items differ}}",
+    "followedBy": "differences followed up by {name}",
+    "days": "Days to settle",
+    "owner": "Follows up differences"
   },
   "reports": {
     "particulars": "বিৱৰণ",

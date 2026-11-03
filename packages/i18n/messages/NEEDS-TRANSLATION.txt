@@ -89,6 +89,15 @@ commissionRules.switchOff
 commissionRules.switchOn
 commissionRules.title
 commissionRules.total
+consignment.days
+consignment.differences
+consignment.dueOn
+consignment.errors.invalid_days
+consignment.followedBy
+consignment.nothingOut
+consignment.owner
+consignment.settlement
+consignment.settlementLate
 counts.reset
 counts.resetConfirm
 dailySales.averageBill

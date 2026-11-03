@@ -983,8 +983,17 @@
       "more_than_held": "এটি তাদের কাছে থাকা মালের চেয়ে বেশি।",
       "not_a_customer": "একটি গ্রাহক অ্যাকাউন্ট বাছুন।",
       "duplicate_item": "একই আইটেম দুবার আছে।",
-      "unknown_item": "একটি আইটেম আর নেই।"
-    }
+      "unknown_item": "একটি আইটেম আর নেই।",
+      "invalid_days": "Enter a number of days from 1 to 365."
+    },
+    "settlement": "Settlement",
+    "dueOn": "due {date}",
+    "nothingOut": "nothing is out with them",
+    "settlementLate": "Settlement late",
+    "differences": "{n, plural, one {{n} item differs} other {{n} items differ}}",
+    "followedBy": "differences followed up by {name}",
+    "days": "Days to settle",
+    "owner": "Follows up differences"
   },
   "reports": {
     "particulars": "বিবরণ",

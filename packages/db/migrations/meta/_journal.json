@@ -519,6 +519,13 @@
       "when": 1793664836859,
       "tag": "0073_account_msme",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1793665874010,
+      "tag": "0074_consignee_terms",
+      "breakpoints": true
     }
   ]
 }

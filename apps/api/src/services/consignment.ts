@@ -138,7 +138,7 @@ export async function listConsignees(tx: Tx, asOf: string) {
   const out = [];
   for (const s of stores) {
     const r = await reconcile(tx, s.w.consigneeId!, asOf);
-    out.push({ customerId: s.w.consigneeId!, name: s.name, warehouseId: s.w.id, pieces: r.totals.held, value: r.totals.value, sold: r.totals.sold, ageing: r.rows.filter((x) => x.overdue).length });
+    out.push({ customerId: s.w.consigneeId!, name: s.name, warehouseId: s.w.id, pieces: r.totals.held, value: r.totals.value, sold: r.totals.sold, ageing: r.rows.filter((x) => x.overdue).length, discrepancies: r.discrepancies, owner: r.terms.discrepancyOwner, settlementDue: r.settlementDue, settlementOverdue: r.settlementOverdue });
   }
   return out.sort((a, b) => Number(b.value) - Number(a.value));
 }
@@ -184,9 +184,37 @@ export async function reconcile(tx: Tx, customerId: string, asOf: string) {
     };
   }).sort((a, b) => b.ageDays - a.ageDays);
   const sum = (k: "held" | "sold") => rows.reduce((s, r) => s.plus(r[k]), dec(0)).toString();
+  const terms = await getTerms(tx, customer.id);
+  // Settlement is expected this many days after the oldest goods still out went; past that date it is overdue.
+  const oldestOut = rows.map((r) => r.oldestSent).filter((d): d is string => !!d).sort()[0] ?? null;
+  const settlementDue = oldestOut ? new Date((day(oldestOut) + terms.settlementDays) * 86_400_000).toISOString().slice(0, 10) : null;
   return {
     customerId: customer.id, name: customer.name, asOf, rows,
+    terms, discrepancies: rows.filter((r) => Number(r.difference) !== 0).length, settlementDue, settlementOverdue: !!settlementDue && settlementDue < asOf,
     totals: { held: sum("held"), sold: sum("sold"), value: money(rows.reduce((s, r) => s.plus(r.value), dec(0))) },
     moves: moves.slice().reverse().map((m) => ({ id: m.id, kind: m.kind, number: m.number, date: m.date, value: m.value, pieces: m.lines.reduce((s, l) => s.plus(l.qty), dec(0)).toString(), invoiceId: m.invoiceId })),
   };
+}
+
+
+// ---- settlement terms ------------------------------------------------------------------------------
+
+export interface TermsInput { settlementDays: number; discrepancyOwner?: string | null | undefined }
+
+export async function getTerms(tx: Tx, customerId: string) {
+  const company = await resolveCompany(tx);
+  const customer = await consignee(tx, company.id, customerId);
+  const [t] = await tx.select().from(tables.consigneeTerms).where(and(eq(tables.consigneeTerms.companyId, company.id), eq(tables.consigneeTerms.customerId, customer.id)));
+  return { customerId: customer.id, settlementDays: t?.settlementDays ?? 30, discrepancyOwner: t?.discrepancyOwner ?? null };
+}
+
+export async function saveTerms(tx: Tx, actor: Actor, customerId: string, input: TermsInput) {
+  const company = await resolveCompany(tx);
+  const customer = await consignee(tx, company.id, customerId);
+  if (!Number.isInteger(input.settlementDays) || input.settlementDays < 1 || input.settlementDays > 365) throw badRequest("invalid_days");
+  const values = { settlementDays: input.settlementDays, discrepancyOwner: input.discrepancyOwner?.trim() || null, updatedAt: new Date() };
+  await tx.insert(tables.consigneeTerms).values({ tenantId: actor.tenantId, companyId: company.id, customerId: customer.id, ...values })
+    .onConflictDoUpdate({ target: [tables.consigneeTerms.companyId, tables.consigneeTerms.customerId], set: values });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "consignee_terms", entityId: customer.id, after: { settlementDays: input.settlementDays, owner: values.discrepancyOwner }, ip: actor.ip });
+  return getTerms(tx, customerId);
 }

@@ -983,8 +983,17 @@
       "more_than_held": "આ તેમની પાસેના માલ કરતાં વધુ છે.",
       "not_a_customer": "ગ્રાહક ખાતું પસંદ કરો.",
       "duplicate_item": "એક જ વસ્તુ બે વાર છે.",
-      "unknown_item": "એક વસ્તુ હવે અસ્તિત્વમાં નથી."
-    }
+      "unknown_item": "એક વસ્તુ હવે અસ્તિત્વમાં નથી.",
+      "invalid_days": "Enter a number of days from 1 to 365."
+    },
+    "settlement": "Settlement",
+    "dueOn": "due {date}",
+    "nothingOut": "nothing is out with them",
+    "settlementLate": "Settlement late",
+    "differences": "{n, plural, one {{n} item differs} other {{n} items differ}}",
+    "followedBy": "differences followed up by {name}",
+    "days": "Days to settle",
+    "owner": "Follows up differences"
   },
   "reports": {
     "particulars": "વિગત",
