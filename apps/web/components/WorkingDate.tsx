@@ -5,10 +5,8 @@ import { CalendarClock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { createContext, useContext, useState } from "react";
+import { WORKING_DATE_COOKIE } from "@/lib/working-date";
 import { Button, Field, Input } from "./ui";
-
-/** The cookie that carries a person's working date; the server layout reads it, so server and client agree on first paint. */
-export const WORKING_DATE_COOKIE = "vwd";
 
 interface Value { date: string; today: string; custom: boolean; canSet: boolean }
 const Ctx = createContext<Value | null>(null);

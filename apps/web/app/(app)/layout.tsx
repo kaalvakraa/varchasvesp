@@ -1,8 +1,9 @@
 import { cookies } from "next/headers";
 import { Shell } from "@/components/Shell";
-import { WORKING_DATE_COOKIE, WorkingDateProvider } from "@/components/WorkingDate";
+import { WorkingDateProvider } from "@/components/WorkingDate";
 import { todayIso } from "@/lib/format";
 import { serverApi, type Me } from "@/lib/server-api";
+import { WORKING_DATE_COOKIE } from "@/lib/working-date";
 
 /**
  * The working date a person chose, if they may: an earlier day needs the right to change the date, a later one the right to use a future date.
