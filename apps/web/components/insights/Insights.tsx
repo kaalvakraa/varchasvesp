@@ -60,10 +60,11 @@ function Tile({ label, value, sub, children }: { label: string; value: string; s
 }
 
 /** Columns for one measure over a sequence (days, months, weekdays): one hue, a hover tooltip, the peak labelled. */
-function Columns({ points, label, height = 160 }: { points: { key: string; label: string; amount: number; tip: string }[]; label: string; height?: number }) {
+function Columns({ points, label, height = 160, drill }: { points: { key: string; label: string; amount: number; tip: string }[]; label: string; height?: number; drill?: (key: string) => string }) {
   const t = useTranslations("insights");
   const [hover, setHover] = useState<number | null>(null);
   const [table, setTable] = useState(false);
+  const [kind, setKind] = useState<"bars" | "line">("bars");
   const max = Math.max(...points.map((p) => p.amount), 1);
   const peak = points.findIndex((p) => p.amount === max);
   if (!points.length) return <p className="py-8 text-center text-sm text-muted">{t("noSales")}</p>;
@@ -72,7 +73,11 @@ function Columns({ points, label, height = 160 }: { points: { key: string; label
       <div className="relative flex items-end gap-0.5 border-b border-border" style={{ height }} role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
         {points.map((p, i) => (
           <div key={p.key} className="relative flex h-full flex-1 cursor-default items-end justify-center" onMouseEnter={() => setHover(i)}>
-            <div className={`w-full max-w-6 rounded-t-[4px] ${hover === i ? "bg-primary-hover" : "bg-primary"}`} style={{ height: `${Math.max((p.amount / max) * 100, p.amount > 0 ? 1 : 0)}%` }} />
+            {kind === "bars" ? (drill
+              ? <a href={drill(p.key)} aria-label={`${p.label}: ${p.tip}`} className={`block w-full max-w-6 rounded-t-[4px] ${hover === i ? "bg-primary-hover" : "bg-primary"}`} style={{ height: `${Math.max((p.amount / max) * 100, p.amount > 0 ? 1 : 0)}%` }} />
+              : <div className={`w-full max-w-6 rounded-t-[4px] ${hover === i ? "bg-primary-hover" : "bg-primary"}`} style={{ height: `${Math.max((p.amount / max) * 100, p.amount > 0 ? 1 : 0)}%` }} />) : (
+              <span className="absolute inset-x-0 flex justify-center" style={{ bottom: `${(p.amount / max) * 100}%` }}>{drill ? <a href={drill(p.key)} aria-label={`${p.label}: ${p.tip}`} className={`size-2.5 rounded-full ${hover === i ? "bg-primary-hover" : "bg-primary"}`} /> : <span className={`size-2.5 rounded-full ${hover === i ? "bg-primary-hover" : "bg-primary"}`} />}</span>
+            )}
             {i === peak && hover === null ? <span className="num absolute -top-5 text-xs whitespace-nowrap text-muted">{compactRupees(p.amount)}</span> : null}
             {hover === i ? (
               <span className="num absolute -top-12 z-10 rounded-md border border-border bg-surface px-2 py-1 text-xs whitespace-nowrap shadow-sm">
@@ -83,7 +88,10 @@ function Columns({ points, label, height = 160 }: { points: { key: string; label
         ))}
       </div>
       <div className="flex justify-between text-xs text-muted"><span>{points[0]!.label}</span><span>{points[points.length - 1]!.label}</span></div>
-      <button type="button" onClick={() => setTable(!table)} className="self-start text-xs text-primary hover:underline">{table ? t("hideTable") : t("showTable")}</button>
+      <div className="flex gap-4">
+        <button type="button" onClick={() => setTable(!table)} className="text-xs text-primary hover:underline">{table ? t("hideTable") : t("showTable")}</button>
+        <button type="button" onClick={() => setKind(kind === "bars" ? "line" : "bars")} className="text-xs text-primary hover:underline">{kind === "bars" ? t("asDots") : t("asBars")}</button>
+      </div>
       {table ? (
         <table className="text-sm">
           <tbody>{points.map((p) => <tr key={p.key} className="border-b border-border last:border-0"><td className="py-1 pr-4">{p.label}</td><td className="num py-1 text-right">{rupees(p.amount)}</td></tr>)}</tbody>
@@ -184,7 +192,7 @@ export function Insights({ data, today }: { data: InsightsData; today: string })
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel title={t("trend")} sub={t(data.trend.by === "month" ? "byMonth" : "byDay")} className="xl:col-span-2">
-          <Columns label={t("trend")} points={data.trend.points.map((x) => ({ key: x.period, label: data.trend.by === "month" ? month(x.period) : day(x.period), amount: n(x.amount), tip: rupees(x.amount) }))} />
+          <Columns label={t("trend")} drill={(key) => (data.trend.by === "month" ? `/reports/sales-register?from=${key}-01&to=${key}-${String(new Date(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)), 0)).getUTCDate()).padStart(2, "0")}` : `/reports/sales-register?from=${key}&to=${key}`)} points={data.trend.points.map((x) => ({ key: x.period, label: data.trend.by === "month" ? month(x.period) : day(x.period), amount: n(x.amount), tip: rupees(x.amount) }))} />
         </Panel>
         <Panel title={t("weekday")} sub={t("weekdaySub")}>
           <Columns label={t("weekday")} height={140} points={data.weekday.map((w) => ({ key: String(w.day), label: t(`days.d${w.day}`), amount: n(w.amount), tip: `${rupees(w.amount)} · ${t("piecesCount", { n: w.qty })}` }))} />

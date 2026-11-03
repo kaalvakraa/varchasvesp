@@ -64,6 +64,16 @@ describe("MSME payments report", () => {
     expect(await get("/reports/msme?asOf=bad")).toMatchObject({ error: "validation" });
   });
 
+  it("shows what to add back to profit for tax and the interest running on it, at three times the bank rate", async () => {
+    const r = (await get("/reports/msme?asOf=2026-11-03&bankRate=10")) as { bankRatePct: number; disallowance: string; totalPastLimit: string; totalInterest: string; rows: { bills: { interest: string; ageDays: number; pastLimit: boolean; amount: string }[] }[] };
+    expect(r.bankRatePct).toBe(10);
+    expect(r.disallowance).toBe(r.totalPastLimit);
+    const late = r.rows.flatMap((x) => x.bills).filter((b) => b.pastLimit);
+    const expected = late.reduce((t, b) => t + (Number(b.amount) * 30 / 100 * (b.ageDays - 45)) / 365, 0);
+    expect(Number(r.totalInterest)).toBeCloseTo(expected, 0);
+    expect(Number(r.totalInterest)).toBeGreaterThanOrEqual(0);
+  });
+
   it("keeps businesses apart", async () => {
     const other = (await t.signup("msme-other")).cookie;
     expect((await t.call(other, "GET", "/reports/msme?asOf=2026-11-03")).body.rows).toEqual([]);

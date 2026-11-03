@@ -381,7 +381,9 @@
     },
     "onCost": "मानक खर्चापेक्षा {v} जास्त",
     "hourly": "Busy hours",
-    "hourlySub": "Counter sales by the hour of the day"
+    "hourlySub": "Counter sales by the hour of the day",
+    "asDots": "Show as dots",
+    "asBars": "Show as bars"
   },
   "calc": {
     "from": "पुरवठादाराचे राज्य",
@@ -5443,7 +5445,8 @@
       "small": "Small",
       "medium": "Medium"
     },
-    "none": "No MSME supplier has an unpaid bill. Mark a supplier as micro, small or medium on its account to see it here."
+    "none": "No MSME supplier has an unpaid bill. Mark a supplier as micro, small or medium on its account to see it here.",
+    "disallowance": "Add back {amount} to profit for tax: bills to micro and small suppliers still unpaid past the limit (section 43B(h)). Interest running on them is at least {interest}."
   },
   "dailySales": {
     "title": "Daily sales",

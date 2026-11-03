@@ -813,6 +813,8 @@ inquiries.statuses.converted
 inquiries.statuses.open
 inquiries.subtitle
 inquiries.title
+insights.asBars
+insights.asDots
 insights.hourly
 insights.hourlySub
 integrity.checks.gstMatchesInvoices.help
@@ -982,6 +984,7 @@ msmeReport.class.medium
 msmeReport.class.micro
 msmeReport.class.small
 msmeReport.date
+msmeReport.disallowance
 msmeReport.late
 msmeReport.none
 msmeReport.notUnderRule

@@ -235,6 +235,7 @@ item links to the exact record).
       masked, and a home-page alert for changes in the last 7 days. Maker-checker on a party's bank details (/settings/approvals, 3 Nov 2026,
       English only): a switch, changes by people without the approve right are held, someone with the right who did not ask
       approves or rejects, masked numbers, audit shows approver and requester. Employee bank details (3 Nov 2026): the same switch holds an HR editor's change to an employee's bank name, IFSC or account number for a second person, with the sealed number never shown. Dated changes (/settings/dated-changes, 3 Nov 2026, English only): a GST or cess rate, sale, purchase or MRP rate on an item, and credit limit, credit days or interest on a party, set to start on a future date; the scheduler applies them (or /cron/changes), the previous value is kept, pending ones can be cancelled, and each application is in the audit trail. Left: dating other kinds of setting (tax slabs, number series, role permissions).
+      Update 3 Nov 2026: a role's whole set of permissions and a numbering series' pattern can be dated to start on a future day (through /config/changes; the dated-changes screen still offers only items and parties). Left: tax slabs (they are law, held in the shared package).
 - [~] S7 Offline declared per action. Done 3 Nov 2026: every action is declared allowed, read only or online only in the domain
       package (offline.ts), served at /sync/offline-rules, and a test keeps it equal to what the sync endpoint accepts. Done 3 Nov 2026 (English only): the Flutter app keeps the same table (Dart port checked against spec/fixtures/offline_rules.json), refreshes it from /sync/offline-rules on every sync and loads the saved copy at start, lists it on its sync screen and says so when the server has revoked the device; /settings/devices shows each device with last sync and open refusals and revokes one; the server writes down every operation it refuses (once per device and operation) and /settings/devices lists them to settle with a note, audited. Left: local data protection (an encrypted on-device database) and a conflict screen on the device itself that offers edit-and-resend. Original scope: Offline declared per action: each offline-app action marked allowed, read-only or online-only;
       device enrolment, remote revoke and local data protection; sync status and conflict queue visible.
@@ -278,6 +279,7 @@ item links to the exact record).
       account; opening trial balance; % of total; group-wise, with-account and main-account views;
       vertical view; ledger with previous year, book, month and date-wise views and pending
       transactions; bill-wise outstanding that opens the invoice's items; TCS report.
+      Update 3 Nov 2026: a share-of-sales column on the profit and loss (% of sales toggle). Last-year columns on the balance sheet and the trading account were already done. Left: vertical view, ledger views by previous year, pending transactions.
 - [~] R6 Chain stores. Done 3 Nov 2026: stock transfer with an in-transit stage (/inventory/transfers): dispatch moves stock into an
       In transit warehouse, the other side receives the counted quantity, a shortage is recorded and leaves stock,
       an unreceived transfer can be called back. Left: allocation by demand, packing slips, branch comparison,
@@ -321,6 +323,7 @@ item links to the exact record).
       process as well as period; user activity report with KPI tiles (active users, sessions, hours,
       vouchers created and altered).
       Update 3 Nov 2026: cheque printing from a payment voucher (/print/cheque/<id>, with date boxes, amount in words, A/C Payee crossing and a shift in millimetres to fit the leaf), envelope printing from a party (/print/envelope/<id>) and parcel labels, one per carton (/print/parcel-labels/<id>). Left: bulk rate updates with approval, courier entry, data lock by process.
+      Update 3 Nov 2026: data lock by kind of document (/settings/process-locks: nothing of that kind can be made on or before a date, apart from the period lock), and bulk rate updates that need a second person's approval (/inventory/rate-update: the preview shows the effect on the value of stock in hand; someone without the approve right asks, someone else approves and it applies; nobody approves their own). Courier and parcel entries are the LR entries already built. Left: none of the original list.
 - [~] R12 Payroll extras. Done 3 Nov 2026 (English only): performance reviews on the employee page (period, 1 to 5 rating,
       what went well, what to improve, history and average). Absent and late (/hr/attendance-alerts, with a home-page alert, 3 Nov 2026, English only). Attendance machines (/hr/attendance-devices, 3 Nov 2026): a fingerprint, face or card machine that speaks the ZKTeco ADMS cloud protocol (also eSSL, BioMax, Realtime) pushes punches to /iclock/cdata; the serial number registers it to a business, each punch is kept as sent, matched to the employee by saved punch number or code digits, and the day worked out from first and last punch against the shift (a hand-marked day or leave is never overwritten). Left: travel claims linked to expense claims. Original scope: performance appraisal, employee rating and review history; travel claims
       linked to expense claims; absence and late notifications.
@@ -337,6 +340,7 @@ item links to the exact record).
       scheduled summaries, backup status, credit-day exceptions, absent employee, payroll, OTP login,
       promotional campaigns with consent.
       Update 3 Nov 2026 (/crm/communications): one service for WhatsApp, SMS, email and app notifications: wording per event, channel and language with English as the fallback, 16 events, consent (marketing only to those who agreed; a STOP reply opts out of everything but sign-in codes), an outbox with retries (up to a setting, waits growing), a dedupe key so one event never sends twice, delivery receipts, cost per channel and a report, owner contacts for owner events, campaigns to consenting customers, and a scheduler. SMS and app notifications use demo senders until a gateway is set; WhatsApp uses the existing messenger. Left: wiring each existing flow (bill, repair, payroll and so on) to raise its event, and provider webhooks.
+      Update 3 Nov 2026: a repair that is ready or handed back queues a WhatsApp and SMS message to the customer, once each. Left: the other flows (bill, payroll, daily sales to owner) raising their events, and provider webhooks.
 - [~] R14 Mobile parity (Flutter app). Done 3 Nov 2026: the app shows only the sections the signed-in person's rights allow (counter, books, people, field, figures) and opens on the one their role works in (a cashier on the counter, HR on people, an accountant on the figures), the rights are fetched on connect and refreshed on every sync and kept for offline starts, with a test per role; offline status per action is listed on the sync screen. Left: stock audit by scan, counter slip and token, the reports, customer profile, image capture, cash and bank entry. Original scope: role home screens (cashier, manager, warehouse, buyer,
       accountant, owner); stock audit by scan; counter slip and token; salesman, sales, stock and
       outstanding reports; customer profile and feedback; image capture into the catalogue; cash and bank
@@ -348,6 +352,7 @@ item links to the exact record).
       customers paid; sales ageing first in first out. Hourly sales done 3 Nov 2026 (busy-hours chart on the insights page; device bills now carry the time they were rung up, not the time they synced). Still to do: chart type switch, drill to records.
 
 GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMain\reports\GRetail gap list.md`):
+      Update 3 Nov 2026: the sales trend can be shown as bars or dots, and each day or month on it opens the sales register for that period. Left: drill from the other panels.
 - [~] R16 Wholesale billing extras. Cartons or bales on the invoice and its print, a packing slip (/print/packing-slip/<invoice>: items and quantities, no prices, cartons), a rate basis switch (wholesale rate or MRP) per bill that re-prices the lines, and bill lines imported from a CSV or text file by barcode, SKU or name (3 Nov 2026, English only). Done 2 Nov 2026: GST JV (/accounts/gst-jv): a journal that moves only GST, built
       from the tax heads: pay tax out of credit (only credits the law allows), reverse or claim input credit,
       raise or cut tax payable; shows credit and tax payable now. Delivery order (/sales/delivery-orders): the dispatch
@@ -425,6 +430,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       from a summary to the movements (fresh or defective); fast, slow and non-moving analysis with
       editable bands; barcode scan, repack, discount and sales order register reports; cash book, bank
       book, group and month summary, cash and bank expense; an RCM register.
+      Update 3 Nov 2026: a saved report keeps a column layout (which columns show and in what order, chosen on the builder) and any report can be emailed as a CSV straight away to up to five people. Left: PDF and WhatsApp delivery, a filter panel on every attribute.
 - [~] R25 Dashboards. Done 2 Nov 2026: Owner's view (/reports/cfo): revenue, cost of goods, gross profit and margin,
       operating expenses, other income, depreciation, EBITDA and net profit against the same period last year with
       growth, and gross margin by month. Daily sales (/reports/daily-sales, 3 Nov 2026, English only): sales net of returns, bills, average bill, cash and bank movement from the books, top N picker. Left: sales ageing on it,
@@ -432,6 +438,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       daily sales with a cash and bank tile, top N picker and sales ageing up to over five
       years; a CFO view (revenue, cost of goods sold, expenses and profit after tax against last year with
       growth, monthly gross margin %, EBITDA, profit before and after tax); amounts in rupees or lakhs.
+      Update 3 Nov 2026: daily sales shows how old the goods were when they sold in bands up to over five years, and daily sales and the owner's view can show amounts in lakhs. Left: interest and tax lines (no such accounts in the standard chart).
 - [~] R26 Menu masters (Soon tiles under Masters, 29 Oct 2026). Done 30 Oct 2026: 26 simple lists on one
       screen (/masters/lists/<kind>, kinds in domain LOOKUP_KINDS), brand, category and season suggested on
       the style form. Min and max stock per warehouse as an editable grid with a below-minimum flag and
@@ -443,16 +450,19 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       sleeves, neck, fit, season, style attribute, gender, type, sub-categories 9 and 10, material,
       process, order type (feed R17 attributes); fixed barcode, min and max stock, season master; ledger
       parameters, TDS and TCS masters, HSN code master, sales return reasons, customer source.
+      Update 3 Nov 2026: in-store EAN-13 barcodes can be given to every item that has none (Labels page; a barcode that exists never changes). Left: ledger parameters, TDS and TCS masters as editable lists (the rates live in the shared domain package).
 - [~] R27 Menu transactions (Soon tiles under Transaction). Done 2 Nov 2026: bill-wise receipt and payment
       (/accounts/bill-receipt; allocations table, outstanding honours named bills before oldest-first).
       LR and transport entry (/sales/lr, with a Transporter Master list); sample issue and receipt (a "sample" challan
       reason, untaxed, returns through the usual challan return, pending list at /sales/samples). Left: delivery order, GST
       journal voucher, sample issue and receive, LR and transport entry, repacking a box and reopening a
       box.
+      Update 3 Nov 2026: repacking a box and reopening a box need no screen of their own: a ratio pack moves as its pieces in every document, so packing or unpacking changes no stock. Nothing left on this step.
 - [~] R28 Menu account and payroll reports (Soon tiles; extends R23 and R24). Done 2 Nov 2026: cash book,
       bank book, group by month, cash and bank expense, cash flow, RCM register, bill-to-bill adjustment
       (/reports/books); designation and department lists (HR); loan receipt (an employee repays a loan or advance in cash or by bank, reversible). MSME payments report (/reports/msme, 3 Nov 2026, English only: Udyam number and class on a supplier, bills past 45 days flagged, medium enterprises shown but not under the rule). TDS on non-salary payments done 3 Nov 2026 (/accounts/tds, English only: section master with limits and rates in the shared domain package, deduction with a live preview that counts the year's earlier payments and the no-PAN rate, challan deposit, and the quarterly Form 26Q deductee and challan files for the NSDL utility; agent commission TDS is included). Left: TCS report; salary deductions, week off and cancel, stipend and stipend payment, incentive, other deductions, advance and loan
       requests, menu log session report.
+      Update 3 Nov 2026: other deductions and incentive, overtime and bonus are already typed on each payslip, and sign-ins by person are in the user activity report. Left: TCS report as a salary-style register is not needed (TCS has its own report).
 - [~] R29 Menu utilities. Done 3 Nov 2026: rate updation (/inventory/rate-update): by brand, category, season, style or
       everything; percent, amount or set rate; rounding; preview then apply; a sale rate cannot pass the MRP.
       Barcode search (/inventory/barcode-search). Left: the rest. Original scope (Soon tiles under Utility; extends R21 and R22): barcode search, rate updation,
@@ -462,6 +472,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       updates, export vouchers to PDF.
 
 ## Phase O: one order and inventory truth (v3 section 3)
+      Update 3 Nov 2026: reset physical stock (/inventory/reset-stock, with the password again: one stock adjustment takes a store's goods, or one brand, category or design, to zero) and a stock posting check (/reports/stock-posting-check: every sale should have taken exactly its pieces out of stock). Left: re-posting the ledger from documents.
 - [ ] O1 Availability service: physical on hand, available to sell, available to promise by date,
       reserved, in transit, quality hold, damaged and returned awaiting inspection, expected inbound with
       ETA; reservations with expiry, renewal and release; atomic reservation so two checkouts never
@@ -533,6 +544,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       saved report snapshots with filters, timestamp and version; restatements shown separately.
 - [~] D3 Done 3 Nov 2026 (/accounts/tds, English only): TDS with limits and Form 26Q (see R26), TCS on sales (five sections, collection, deposit, Form 27EQ files), a certificate of tax deducted per payee and quarter (printable Form 16A working copy), and a 194Q tracker of each supplier's purchases against the Rs 50 lakh limit with the tax still to deduct; MSME 45-day flagging was done earlier (R25). Left: the new section 393 numbering with a map from the legacy codes (needs the official table), a disallowance total on the MSME report. Original wording: Vendor TDS (section 393 with legacy codes), 194Q per-seller tracker, TCS, MSME (Udyam, 15 and
       45 day ageing, disallowance report), withholding certificates.
+      Update 3 Nov 2026: the MSME report totals what to add back to profit for tax (bills past 45 days) and the interest running on them at three times the bank rate (simple, so a floor). Left: the new section 393 numbering (needs the official table).
 - [~] D4 Done 3 Nov 2026 (/gst/workspace, English only): a filing calendar (GSTR-1 on the 11th or 13th under the quarterly scheme, GSTR-3B on the 20th or 22nd, GSTR-9 on 31 December) showing filed with its acknowledgement number, uploaded, overdue, due soon; GSTR-2B loaded from the portal's JSON and matched to purchase bills by supplier GSTIN and invoice number, with amount differences, rows not booked, bills booked but not in the statement (credit at risk), credit the statement marks not available, and a noted decision on each exception; an e-invoice reporting-window alert (30 days); Rule 37 list of bills unpaid past 180 days with the credit to reverse. Left: GSTR-2A comparison, Rule 37A, GSTR-9C and GSTR-4 summaries, slab exception report, and an approval workflow around each return. Original wording: GST workspace: filing calendar, GSTR-2B and IMS reconciliation (2B JSON import), GSTR-2A
       comparison, Rule 37 and 37A lists, blocked and ineligible credit, e-invoice 30-day alert, GSTR-9
       and 9C summaries, GSTR-4 for composition taxpayers, slab exception report; each return a versioned

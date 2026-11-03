@@ -7,7 +7,7 @@ import { serverApi } from "@/lib/server-api";
 
 interface Bill { number: string; date: string; amount: string; ageDays: number; dueBy: string; pastLimit: boolean }
 interface Row { partyId: string; name: string; udyam: string | null; msmeClass: string; underRule: boolean; total: string; pastLimit: string; bills: Bill[] }
-interface Result { asOf: string; limitDays: number; rows: Row[]; totalOwed: string; totalPastLimit: string }
+interface Result { asOf: string; limitDays: number; rows: Row[]; totalOwed: string; totalPastLimit: string; disallowance?: string; totalInterest?: string }
 
 export async function generateMetadata() {
   return { title: (await getTranslations("msmeReport"))("title") };
@@ -27,6 +27,7 @@ export default async function MsmeReportPage({ searchParams }: { searchParams: P
         <div className="rounded-md border border-border bg-surface p-3"><div className="text-xs text-muted">{t("owed")}</div><div className="num mt-1 text-[1.5rem] font-semibold">{rupees(r.totalOwed)}</div></div>
         <div className="rounded-md border border-border bg-surface p-3"><div className="text-xs text-muted">{t("pastLimit", { days: r.limitDays })}</div><div className={`num mt-1 text-[1.5rem] font-semibold ${Number(r.totalPastLimit) ? "text-danger" : ""}`}>{rupees(r.totalPastLimit)}</div></div>
       </div>
+      {Number(r.disallowance) ? <p className="mb-4 text-sm">{t("disallowance", { amount: rupees(r.disallowance!), interest: rupees(r.totalInterest ?? "0") })}</p> : null}
       {r.rows.length ? r.rows.map((s) => (
         <Card key={s.partyId} className="mb-4 p-0">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-2">
