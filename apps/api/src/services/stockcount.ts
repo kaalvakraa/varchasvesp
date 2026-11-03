@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { itemByCode } from "./barcodes.js";
 import { tables, type Tx } from "@varchasv/db";
 import { businessDate, dec, money } from "@varchasv/domain";
@@ -8,7 +8,7 @@ import { resolveCompany } from "./accounting.js";
 import { documentNumber, postStockJournal, stockPositions } from "./inventory.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
-export interface CountScope { brand?: string | undefined; category?: string | undefined; styleId?: string | undefined }
+export interface CountScope { brand?: string | undefined; category?: string | undefined; styleId?: string | undefined; season?: string | undefined; itemIds?: string[] | undefined }
 
 const SERIES = { docType: "stock_count", name: "Stock counts", pattern: "SC/{FY}/{SEQ:4}" };
 const today = () => businessDate();
@@ -21,6 +21,8 @@ async function goodsInScope(tx: Tx, companyId: string, scope: CountScope) {
       scope.styleId ? eq(tables.items.styleId, scope.styleId) : undefined,
       scope.brand ? sql`lower(${tables.styles.brand}) = ${scope.brand.toLowerCase()}` : undefined,
       scope.category ? sql`lower(${tables.styles.category}) = ${scope.category.toLowerCase()}` : undefined,
+      scope.season ? sql`lower(${tables.styles.season}) = ${scope.season.toLowerCase()}` : undefined,
+      scope.itemIds?.length ? inArray(tables.items.id, scope.itemIds) : undefined,
     ));
 }
 
@@ -29,18 +31,18 @@ async function goodsInScope(tx: Tx, companyId: string, scope: CountScope) {
  * kept, so the difference is worked out against the moment counting began. Count with the store closed,
  * or one section at a time.
  */
-export async function startCount(tx: Tx, actor: Actor, input: { warehouseId: string; name: string; scope?: CountScope | undefined; blind?: boolean | undefined }) {
+export async function startCount(tx: Tx, actor: Actor, input: { warehouseId: string; name: string; scope?: CountScope | undefined; blind?: boolean | undefined; verifyOnly?: boolean | undefined }) {
   const company = await resolveCompany(tx);
   const [w] = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.id, input.warehouseId));
   if (!w || w.companyId !== company.id) throw badRequest("unknown_warehouse");
-  const scope = Object.fromEntries(Object.entries(input.scope ?? {}).filter(([, v]) => v)) as CountScope;
+  const scope = Object.fromEntries(Object.entries(input.scope ?? {}).filter(([, v]) => (Array.isArray(v) ? v.length : v))) as CountScope;
   const goods = await goodsInScope(tx, company.id, scope);
   if (!goods.length) throw badRequest("nothing_to_count");
   const date = today();
   const positions = await stockPositions(tx, company, date, { warehouseId: w.id, itemIds: goods.map((g) => g.id) });
   const number = await documentNumber(tx, actor, company, date, SERIES);
   const [count] = await tx.insert(tables.stockCounts).values({
-    tenantId: actor.tenantId, companyId: company.id, warehouseId: w.id, number, name: input.name.trim(), scope, blind: input.blind ?? true, createdBy: actor.userId,
+    tenantId: actor.tenantId, companyId: company.id, warehouseId: w.id, number, name: input.name.trim(), scope, blind: input.blind ?? true, verifyOnly: input.verifyOnly ?? false, createdBy: actor.userId,
   }).returning();
   const byItem = new Map(positions.map((p) => [p.itemId, p]));
   for (let i = 0; i < goods.length; i += 500) {
@@ -173,7 +175,8 @@ export async function approveCount(tx: Tx, actor: Actor, id: string, reason?: st
   const diffs = lines.map((l) => ({ l, diff: dec(l.counted).minus(l.expected) })).filter((x) => !x.diff.isZero());
   if (diffs.length && !reason?.trim()) throw badRequest("reason_required");
   let journalId: string | null = null;
-  if (diffs.length) {
+  // A spot check records the difference and leaves the books as they are.
+  if (diffs.length && !c.verifyOnly) {
     const { journal } = await postStockJournal(tx, actor, {
       companyId: c.companyId, kind: "adjustment", date: today(), narration: `Stock count ${c.number}: ${reason!.trim()}`,
       lines: diffs.map(({ l, diff }) => diff.gt(0)
@@ -247,4 +250,41 @@ export async function importScanFile(tx: Tx, id: string, text: string, mode: "ad
     }
   }
   return { lines, codes: totals.size, pieces: pieces.toString(), matched, extra, unknown: unknown.slice(0, 100), skipped: skipped.slice(0, 100) } satisfies ScanImport;
+}
+
+
+/**
+ * How well the books match the shelves over a period: for each approved or submitted count, the pieces and value short and in excess, and how
+ * accurate the books were (share of expected pieces that were right). Items found short in more than one count in the period are listed apart,
+ * since repeated shortage is where theft or a process fault hides.
+ */
+export async function stockAudit(tx: Tx, from: string, to: string) {
+  if (to < from) throw badRequest("invalid_dates");
+  const company = await resolveCompany(tx);
+  const counts = [...await tx.execute<{ id: string; number: string; name: string; status: string; verify_only: boolean; date: string; store: string; expected: string; abs_diff: string; short_qty: string; excess_qty: string; short_value: string; excess_value: string }>(sql`
+    select c.id, c.number, c.name, c.status, c.verify_only, coalesce(c.approved_at, c.submitted_at, c.created_at)::date::text as date, w.name as store,
+      coalesce(sum(l.expected), 0)::text as expected, coalesce(sum(abs(l.counted - l.expected)), 0)::text as abs_diff,
+      coalesce(sum(case when l.counted < l.expected then l.expected - l.counted end), 0)::text as short_qty,
+      coalesce(sum(case when l.counted > l.expected then l.counted - l.expected end), 0)::text as excess_qty,
+      coalesce(sum(case when l.counted < l.expected then (l.expected - l.counted) * l.rate end), 0)::text as short_value,
+      coalesce(sum(case when l.counted > l.expected then (l.counted - l.expected) * l.rate end), 0)::text as excess_value
+    from stock_counts c join stock_count_lines l on l.count_id = c.id join warehouses w on w.id = c.warehouse_id
+    where c.company_id = ${company.id} and c.status in ('submitted', 'approved') and coalesce(c.approved_at, c.submitted_at, c.created_at)::date between ${from}::date and ${to}::date
+    group by c.id, w.name order by date, c.number`)];
+  const repeat = [...await tx.execute<{ name: string; counts: number; short_qty: string; short_value: string }>(sql`
+    select i.name, count(distinct c.id)::int as counts, sum(l.expected - l.counted)::text as short_qty, sum((l.expected - l.counted) * l.rate)::text as short_value
+    from stock_count_lines l join stock_counts c on c.id = l.count_id join items i on i.id = l.item_id
+    where c.company_id = ${company.id} and c.status in ('submitted', 'approved') and coalesce(c.approved_at, c.submitted_at, c.created_at)::date between ${from}::date and ${to}::date and l.counted < l.expected
+    group by i.id, i.name having count(distinct c.id) > 1 order by sum((l.expected - l.counted) * l.rate) desc limit 50`)];
+  const rows = counts.map((c) => ({
+    countId: c.id, number: c.number, name: c.name, store: c.store, date: c.date, status: c.status, spotCheck: c.verify_only,
+    expectedPieces: dec(c.expected).toFixed(0), shortPieces: dec(c.short_qty).toFixed(0), excessPieces: dec(c.excess_qty).toFixed(0),
+    shortValue: money(c.short_value), excessValue: money(c.excess_value), netValue: money(dec(c.excess_value).minus(c.short_value)),
+    accuracyPct: dec(c.expected).gt(0) ? dec(c.expected).minus(c.abs_diff).div(c.expected).times(100).toDecimalPlaces(1).toFixed(1) : null,
+  }));
+  return {
+    from, to, counts: rows,
+    totals: { shortValue: money(rows.reduce((t, r) => t.plus(r.shortValue), dec(0))), excessValue: money(rows.reduce((t, r) => t.plus(r.excessValue), dec(0))), netValue: money(rows.reduce((t, r) => t.plus(r.netValue), dec(0))) },
+    repeatedShortages: repeat.map((r) => ({ item: r.name, counts: r.counts, shortPieces: dec(r.short_qty).toFixed(0), shortValue: money(r.short_value) })),
+  };
 }

@@ -2011,7 +2011,10 @@
       "scenarios": "What-if planning",
       "exports": "Exports",
       "ownerRegisters": "Registers and ratios",
-      "communications": "Communication centre"
+      "communications": "Communication centre",
+      "receivingDesk": "Receiving and inspection",
+      "stockAudit": "Stock audit report",
+      "branchDistribution": "Branches and share-out"
     }
   },
   "lists": {
@@ -2653,7 +2656,9 @@
       "skipped": "{n, plural, one {{n}টা শাৰী পঢ়িব নোৱাৰিলে (শাৰী {list})} other {{n}টা শাৰী পঢ়িব নোৱাৰিলে (শাৰী {list})}}"
     },
     "reset": "Reset count",
-    "resetConfirm": "Set every counted quantity back to zero and start this count again?"
+    "resetConfirm": "Set every counted quantity back to zero and start this count again?",
+    "spotCheck": "Spot check (record the difference, do not adjust stock)",
+    "printSheet": "Print count sheet"
   },
   "stock": {
     "title": "মজুতৰ সাৰাংশ",
@@ -6633,5 +6638,119 @@
       "template_too_long": "An SMS can be up to 480 characters.",
       "unknown_account": "That customer was not found."
     }
+  },
+  "receiving": {
+    "title": "Receiving and inspection",
+    "subtitle": "Goods waiting to be passed, and what suppliers owe for goods that came short, damaged or went back.",
+    "short": "Short",
+    "damaged": "Damaged",
+    "hold": "On hold",
+    "record": "Record goods that came short or damaged, or are held for inspection",
+    "holdTitle": "Goods on quality hold",
+    "holdHelp": "Held goods are in the building but not for sale. Pass what is good (it goes into stock and can be billed) and reject what is not (it goes back to the supplier).",
+    "noHold": "Nothing is waiting for inspection.",
+    "receipt": "Receipt",
+    "item": "Item",
+    "onHold": "On hold",
+    "pass": "Pass",
+    "reject": "Reject",
+    "decide": "Record",
+    "from": "From",
+    "to": "To",
+    "claimsTitle": "Owed by suppliers {total}",
+    "claimsHelp": "Goods that came short, came damaged or went back, valued at the receipt rate.",
+    "noClaims": "No claims in this period.",
+    "shortN": "Short {n}",
+    "damagedN": "Damaged {n}",
+    "returnedN": "Sent back {n}",
+    "errors": {
+      "challan_mismatch": "The challan quantity must equal accepted, short, damaged and held goods together.",
+      "more_than_on_hold": "That is more than is on hold.",
+      "more_than_unbilled": "That is more than has not yet been billed.",
+      "receipt_has_returns": "This receipt has had goods sent back and cannot be cancelled.",
+      "unknown_receipt_line": "That line is not on the receipt.",
+      "qty_must_be_positive": "Enter a quantity above zero."
+    }
+  },
+  "countSheet": {
+    "title": "Count sheet",
+    "spotCheck": "Spot check: stock is not adjusted",
+    "noDesign": "Other items",
+    "item": "Item",
+    "barcode": "Barcode",
+    "colour": "Colour",
+    "size": "Size",
+    "books": "Books",
+    "counted": "Counted",
+    "countedBy": "Counted by",
+    "checkedBy": "Checked by"
+  },
+  "stockAudit": {
+    "title": "Stock audit",
+    "subtitle": "How well the books matched the shelves in each count, and what is found short again and again.",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "empty": "No counts in this period.",
+    "count": "Count",
+    "store": "Store",
+    "short": "Short",
+    "excess": "Excess",
+    "net": "Net",
+    "accuracy": "Books right",
+    "total": "Total",
+    "spotCheck": "spot check",
+    "repeated": "Short in more than one count",
+    "inCounts": "in {n} counts",
+    "shortN": "{n} short"
+  },
+  "distribution": {
+    "title": "Branches and share-out",
+    "subtitle": "Stores side by side, and new stock shared between them by demand, ratio or fixed numbers.",
+    "from": "From",
+    "to": "To",
+    "compare": "Stores compared",
+    "store": "Store",
+    "headOffice": "head office",
+    "sales": "Sales",
+    "share": "Share of sales",
+    "pieces": "Pieces",
+    "bills": "Bills",
+    "avgBill": "Average bill",
+    "stock": "Stock",
+    "stockValue": "Stock value",
+    "cover": "Days of cover",
+    "total": "Total",
+    "empty": "No stores to compare yet.",
+    "shareOut": "Share new stock between stores",
+    "shareOutHelp": "Choose the store the stock is in, the item and how many pieces. Nothing moves until you send it; then each store gets a transfer to receive.",
+    "fromStore": "Stock is in",
+    "item": "Item",
+    "by": "Share by",
+    "byDemand": "What each store sold lately",
+    "byRatio": "A ratio",
+    "byFixed": "Fixed pieces",
+    "daysLooked": "Days of sales to look at",
+    "weight": "share",
+    "piecesEach": "pieces",
+    "propose": "Show the share-out",
+    "dispatch": "Send as transfers",
+    "sent": "Sent. Packing slips:",
+    "errors": {
+      "no_destinations": "There is no other store to send to.",
+      "qty_must_be_whole": "Pieces must be whole numbers above zero.",
+      "no_lines": "Choose an item and the number of pieces."
+    }
+  },
+  "transferSlip": {
+    "title": "Transfer slip",
+    "transporter": "Transporter",
+    "vehicle": "Vehicle",
+    "item": "Item",
+    "sent": "Sent",
+    "received": "Received",
+    "total": "Total",
+    "packedBy": "Packed by",
+    "receivedBy": "Received by"
   }
 }

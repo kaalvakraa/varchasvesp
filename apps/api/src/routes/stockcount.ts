@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { approveCount, cancelCount, countScopes, getCount, listCounts, reopenCount, resetCount, scan, importScanFile, setCounted, startCount, submitCount } from "../services/stockcount.js";
+import { approveCount, cancelCount, countScopes, getCount, listCounts, reopenCount, resetCount, scan, importScanFile, setCounted, startCount, stockAudit, submitCount } from "../services/stockcount.js";
 
 const IdParam = z.object({ id: z.uuid() });
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative()]).transform(String);
@@ -15,11 +15,15 @@ export async function stockCountRoutes(app: FastifyInstance, { db }: { db: Db })
   };
 
   app.get("/stock-counts", { preHandler: can("inventory.view") }, async (req) => run(req, async (tx) => (await listCounts(tx)).map((r) => ({ ...r.c, store: r.store, items: r.items, pieces: r.pieces }))));
+  app.get("/reports/stock-audit", { preHandler: can("inventory.view") }, async (req) => {
+    const q = z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(req.query);
+    return run(req, (tx) => stockAudit(tx, q.from, q.to));
+  });
   app.get("/stock-counts/scopes", { preHandler: can("inventory.view") }, async (req) => run(req, (tx) => countScopes(tx)));
   app.post("/stock-counts", { preHandler: can("inventory.create") }, async (req, reply) => {
     const body = z.object({
-      warehouseId: z.uuid(), name: z.string().trim().min(1).max(80), blind: z.boolean().optional(),
-      scope: z.object({ brand: z.string().trim().max(80).optional(), category: z.string().trim().max(80).optional(), styleId: z.uuid().optional() }).optional(),
+      warehouseId: z.uuid(), name: z.string().trim().min(1).max(80), blind: z.boolean().optional(), verifyOnly: z.boolean().optional(),
+      scope: z.object({ brand: z.string().trim().max(80).optional(), category: z.string().trim().max(80).optional(), styleId: z.uuid().optional(), season: z.string().trim().max(80).optional(), itemIds: z.array(z.uuid()).max(500).optional() }).optional(),
     }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => startCount(tx, a, body)));
   });

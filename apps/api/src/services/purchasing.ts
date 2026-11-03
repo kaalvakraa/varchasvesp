@@ -26,7 +26,7 @@ export interface PriceLine {
   description?: string | undefined;
 }
 
-const q4 = (v: string | number) => dec(v).toDecimalPlaces(4).toFixed(4);
+const q4 = (v: string | number | ReturnType<typeof dec>) => dec(v).toDecimalPlaces(4).toFixed(4);
 
 // ---- shared helpers -----------------------------------------------------------------------------
 
@@ -109,7 +109,7 @@ async function purchaseGlLines(tx: Tx, companyId: string, supplierId: string, ta
 async function defaultWarehouse(tx: Tx, company: Company) {
   await ensureInventory(tx, company.tenantId, company.id);
   const [w] = await tx.select().from(tables.warehouses)
-    .where(and(eq(tables.warehouses.companyId, company.id), eq(tables.warehouses.archived, false)))
+    .where(and(eq(tables.warehouses.companyId, company.id), eq(tables.warehouses.archived, false), eq(tables.warehouses.qualityHold, false)))
     .orderBy(sql`${tables.warehouses.isDefault} desc`, asc(tables.warehouses.createdAt))
     .limit(1);
   return w!.id;
@@ -166,8 +166,8 @@ export interface ReceiptInput {
   companyId?: string | undefined; supplierId: string; orderId?: string | undefined; warehouseId?: string | undefined;
   date: string; supplierChallan?: string | undefined; narration?: string | undefined;
   transporter?: string | undefined; lrNumber?: string | undefined; lrDate?: string | undefined;
-  /** mrp: the printed price for the piece; the item's MRP is set to it (labels print it). */
-  lines: { itemId: string; qty: string; rate?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined }[];
+  /** mrp: the printed price for the piece; the item's MRP is set to it (labels print it). qty is what is accepted into stock; challanQty what the challan said; short, damaged and hold what did not go into stock (hold waits in the Quality hold warehouse for inspection). */
+  lines: { itemId: string; qty: string; rate?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; hold?: string | undefined }[];
 }
 
 export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInput) {
@@ -186,16 +186,21 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
   }
 
   const prepared = input.lines.map((l) => {
-    if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
+    const hold = dec(l.hold ?? 0), short = dec(l.short ?? 0), damaged = dec(l.damaged ?? 0);
+    if (dec(l.qty).lt(0) || hold.lt(0) || short.lt(0) || damaged.lt(0)) throw badRequest("qty_must_be_positive");
+    if (!dec(l.qty).plus(hold).gt(0)) throw badRequest("qty_must_be_positive");
+    const challan = l.challanQty ? dec(l.challanQty) : dec(l.qty).plus(hold).plus(short).plus(damaged);
+    if (!challan.eq(dec(l.qty).plus(hold).plus(short).plus(damaged))) throw badRequest("challan_mismatch");
     const ol = l.orderLineId ? orderLines.find((x) => x.id === l.orderLineId) : undefined;
     if (l.orderLineId && !ol) throw badRequest("unknown_order_line");
     if (ol && ol.itemId !== l.itemId) throw badRequest("order_line_item_mismatch");
-    if (ol && dec(l.qty).gt(dec(ol.qty).minus(ol.receivedQty))) throw badRequest("over_receipt");
+    if (ol && dec(l.qty).plus(hold).gt(dec(ol.qty).minus(ol.receivedQty))) throw badRequest("over_receipt");
     // Cost per unit net of discount (GST is claimed as input credit, so it isn't part of cost).
     const rate = l.rate ?? (ol ? dec(ol.taxable).div(ol.qty).toDecimalPlaces(4).toFixed(4) : undefined);
     if (rate === undefined) throw badRequest("rate_required");
-    return { ...l, rate, ol };
+    return { ...l, rate, ol, holdQty: hold, shortQty: short, damagedQty: damaged, challan };
   });
+  const holdWarehouse = prepared.some((l) => l.holdQty.gt(0)) ? await qualityHoldWarehouse(tx, company) : null;
 
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.receipt);
   const [receipt] = await tx.insert(tables.goodsReceipts).values({
@@ -206,6 +211,7 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
   await tx.insert(tables.goodsReceiptLines).values(prepared.map((l, i) => ({
     tenantId: actor.tenantId, receiptId: receipt!.id, lineNo: i + 1, itemId: l.itemId, orderLineId: l.orderLineId ?? null,
     qty: q4(l.qty), rate: l.rate, mrp: l.mrp ? money(l.mrp) : null, batchNo: l.batchNo ?? null, expiry: l.expiry ?? null,
+    challanQty: q4(l.challan), shortQty: q4(l.shortQty), damagedQty: q4(l.damagedQty), holdQty: q4(l.holdQty),
   })));
   // New MRPs go onto the items (old documents keep what they printed); each change is in the audit log.
   const mrps = new Map(prepared.filter((l) => l.mrp).map((l) => [l.itemId, money(l.mrp!)]));
@@ -218,11 +224,17 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
       await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "item", entityId: it.id, before: { mrp: it.mrp }, after: { mrp, receipt: number }, ip: actor.ip });
     }
   }
-  const { warnings } = await postMoves(tx, company, "grn", receipt!.id, prepared.map((l) => ({
+  const { warnings } = await postMoves(tx, company, "grn", receipt!.id, prepared.filter((l) => dec(l.qty).gt(0)).map((l) => ({
     itemId: l.itemId, warehouseId, date: input.date, qtyIn: q4(l.qty), rate: l.rate, batchNo: l.batchNo, expiry: l.expiry,
   })));
+  if (holdWarehouse) {
+    await postMoves(tx, company, "grn_hold", receipt!.id, prepared.filter((l) => l.holdQty.gt(0)).map((l) => ({
+      itemId: l.itemId, warehouseId: holdWarehouse, date: input.date, qtyIn: q4(l.holdQty), rate: l.rate, batchNo: l.batchNo, expiry: l.expiry,
+    })));
+  }
+  // Goods on hold are in the building, so they count against the order; short and damaged goods do not.
   for (const l of prepared) {
-    if (l.ol) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} + ${q4(l.qty)}` }).where(eq(tables.purchaseOrderLines.id, l.ol.id));
+    if (l.ol) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} + ${q4(dec(l.qty).plus(l.holdQty))}` }).where(eq(tables.purchaseOrderLines.id, l.ol.id));
   }
   if (input.orderId) await refreshOrderStatus(tx, input.orderId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "goods_receipt", entityId: receipt!.id, after: { number, supplier: supplier.name, lines: prepared.length }, ip: actor.ip });
@@ -253,11 +265,13 @@ export async function cancelGoodsReceipt(tx: Tx, actor: Actor, id: string, reaso
   if (r.status === "cancelled") throw conflict("already_cancelled");
   const lines = await tx.select().from(tables.goodsReceiptLines).where(eq(tables.goodsReceiptLines.receiptId, id));
   if (lines.some((l) => dec(l.billedQty).gt(0))) throw conflict("receipt_is_billed");
+  if (lines.some((l) => dec(l.returnedQty).gt(0))) throw conflict("receipt_has_returns");
   const company = await resolveCompany(tx, r.companyId);
   assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, r.date), r.date);
   await reverseMoves(tx, "grn", id);
+  await reverseMoves(tx, "grn_hold", id);
   for (const l of lines) {
-    if (l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${l.qty}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
+    if (l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${l.qty} - ${l.holdQty}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
   }
   await tx.update(tables.goodsReceipts).set({ status: "cancelled" }).where(eq(tables.goodsReceipts.id, id));
   if (r.orderId) await refreshOrderStatus(tx, r.orderId);
@@ -461,4 +475,102 @@ export async function cancelPurchaseReturn(tx: Tx, actor: Actor, id: string, rea
   }
   await tx.update(tables.purchaseReturns).set({ status: "cancelled" }).where(eq(tables.purchaseReturns.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "purchase_return", entityId: id, after: { reason }, ip: actor.ip });
+}
+
+
+// ---- receiving exceptions: quality hold, inward return, supplier claims ------------------------------------------
+
+/** The company's one "Quality hold" warehouse: goods received but not yet passed for sale. Made the first time something is held. */
+async function qualityHoldWarehouse(tx: Tx, company: Company) {
+  const [w] = await tx.select({ id: tables.warehouses.id }).from(tables.warehouses).where(and(eq(tables.warehouses.companyId, company.id), eq(tables.warehouses.qualityHold, true)));
+  if (w) return w.id;
+  const [made] = await tx.insert(tables.warehouses).values({ tenantId: company.tenantId, companyId: company.id, name: "Quality hold", qualityHold: true }).returning({ id: tables.warehouses.id });
+  return made!.id;
+}
+
+/**
+ * Inspection of goods on hold: each line is passed (into stock at the receipt's warehouse, where it becomes billable) or rejected (goes back to the
+ * supplier, so the order is open for it again). What is neither stays on hold.
+ */
+export async function releaseHold(tx: Tx, actor: Actor, receiptId: string, input: { date: string; lines: { lineId: string; accept: string; reject: string }[] }) {
+  const [r] = await tx.select().from(tables.goodsReceipts).where(eq(tables.goodsReceipts.id, receiptId)).for("update");
+  if (!r) throw notFound();
+  if (r.status === "cancelled") throw conflict("already_cancelled");
+  const company = await resolveCompany(tx, r.companyId);
+  assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, input.date), input.date);
+  const lines = await tx.select().from(tables.goodsReceiptLines).where(eq(tables.goodsReceiptLines.receiptId, receiptId)).for("update");
+  const holdWh = await qualityHoldWarehouse(tx, company);
+  const moves: Move[] = [];
+  for (const x of input.lines) {
+    const l = lines.find((y) => y.id === x.lineId);
+    if (!l) throw badRequest("unknown_receipt_line");
+    const accept = dec(x.accept), reject = dec(x.reject);
+    if (accept.lt(0) || reject.lt(0) || !accept.plus(reject).gt(0)) throw badRequest("qty_must_be_positive");
+    if (accept.plus(reject).gt(l.holdQty)) throw badRequest("more_than_on_hold");
+    moves.push({ itemId: l.itemId, warehouseId: holdWh, date: input.date, qtyOut: q4(accept.plus(reject)), rate: l.rate, batchNo: l.batchNo, expiry: l.expiry });
+    if (accept.gt(0)) moves.push({ itemId: l.itemId, warehouseId: r.warehouseId, date: input.date, qtyIn: q4(accept), rate: l.rate, batchNo: l.batchNo, expiry: l.expiry });
+    await tx.update(tables.goodsReceiptLines).set({ holdQty: q4(dec(l.holdQty).minus(accept).minus(reject)), qty: q4(dec(l.qty).plus(accept)), returnedQty: q4(dec(l.returnedQty).plus(reject)) }).where(eq(tables.goodsReceiptLines.id, l.id));
+    if (reject.gt(0) && l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${q4(reject)}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
+  }
+  const { warnings } = await postMoves(tx, company, "grn_hold", receiptId, moves);
+  if (r.orderId) await refreshOrderStatus(tx, r.orderId);
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "goods_receipt", entityId: receiptId, after: { released: input.lines }, ip: actor.ip });
+  return { warnings };
+}
+
+/** Accepted goods sent back to the supplier before they are billed (damage found later, wrong goods): stock leaves, the order is open for them again. */
+export async function returnToSupplier(tx: Tx, actor: Actor, receiptId: string, input: { date: string; reason: string; lines: { lineId: string; qty: string }[] }) {
+  const [r] = await tx.select().from(tables.goodsReceipts).where(eq(tables.goodsReceipts.id, receiptId)).for("update");
+  if (!r) throw notFound();
+  if (r.status === "cancelled") throw conflict("already_cancelled");
+  const company = await resolveCompany(tx, r.companyId);
+  assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, input.date), input.date);
+  const lines = await tx.select().from(tables.goodsReceiptLines).where(eq(tables.goodsReceiptLines.receiptId, receiptId)).for("update");
+  const moves: Move[] = [];
+  for (const x of input.lines) {
+    const l = lines.find((y) => y.id === x.lineId);
+    if (!l) throw badRequest("unknown_receipt_line");
+    const qty = dec(x.qty);
+    if (!qty.gt(0)) throw badRequest("qty_must_be_positive");
+    if (qty.gt(dec(l.qty).minus(l.billedQty))) throw badRequest("more_than_unbilled");
+    moves.push({ itemId: l.itemId, warehouseId: r.warehouseId, date: input.date, qtyOut: q4(qty), rate: l.rate, batchNo: l.batchNo, expiry: l.expiry });
+    await tx.update(tables.goodsReceiptLines).set({ qty: q4(dec(l.qty).minus(qty)), returnedQty: q4(dec(l.returnedQty).plus(qty)) }).where(eq(tables.goodsReceiptLines.id, l.id));
+    if (l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${q4(qty)}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
+  }
+  const { warnings } = await postMoves(tx, company, "grn_return", receiptId, moves);
+  if (r.orderId) await refreshOrderStatus(tx, r.orderId);
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "goods_receipt", entityId: receiptId, after: { returned: input.lines, reason: input.reason }, ip: actor.ip });
+  return { warnings };
+}
+
+/** Goods on hold waiting for inspection, oldest first. */
+export async function holdList(tx: Tx) {
+  const company = await resolveCompany(tx);
+  return [...await tx.execute<{ receipt_id: string; number: string; date: string; supplier: string; line_id: string; item: string; hold: string; rate: string }>(sql`
+    select r.id as receipt_id, r.number, r.date::text, a.name as supplier, l.id as line_id, i.name as item, l.hold_qty::text as hold, l.rate::text as rate
+    from goods_receipt_lines l join goods_receipts r on r.id = l.receipt_id join accounts a on a.id = r.supplier_id join items i on i.id = l.item_id
+    where r.company_id = ${company.id} and r.status <> 'cancelled' and l.hold_qty > 0 order by r.date, r.number`)];
+}
+
+/** What suppliers owe us a credit or replacement for: goods that came short, came damaged or went back, by supplier, valued at the receipt rate. */
+export async function supplierClaims(tx: Tx, from: string, to: string) {
+  if (to < from) throw badRequest("invalid_dates");
+  const company = await resolveCompany(tx);
+  const rows = [...await tx.execute<{ id: string; name: string; number: string; date: string; item: string; short: string; damaged: string; returned: string; value: string }>(sql`
+    select a.id, a.name, r.number, r.date::text, i.name as item, l.short_qty::text as short, l.damaged_qty::text as damaged, l.returned_qty::text as returned,
+      ((l.short_qty + l.damaged_qty + l.returned_qty) * l.rate)::text as value
+    from goods_receipt_lines l join goods_receipts r on r.id = l.receipt_id join accounts a on a.id = r.supplier_id join items i on i.id = l.item_id
+    where r.company_id = ${company.id} and r.status <> 'cancelled' and r.date between ${from}::date and ${to}::date and (l.short_qty + l.damaged_qty + l.returned_qty) > 0
+    order by a.name, r.date, r.number`)];
+  const by = new Map<string, { supplierId: string; supplier: string; value: ReturnType<typeof dec>; lines: typeof rows }>();
+  for (const r of rows) {
+    const e = by.get(r.id) ?? { supplierId: r.id, supplier: r.name, value: dec(0), lines: [] };
+    e.value = e.value.plus(r.value);
+    e.lines.push(r);
+    by.set(r.id, e);
+  }
+  return {
+    from, to, total: money([...by.values()].reduce((t, e) => t.plus(e.value), dec(0))),
+    suppliers: [...by.values()].map((e) => ({ supplierId: e.supplierId, supplier: e.supplier, value: money(e.value), lines: e.lines.map((l) => ({ receipt: l.number, date: l.date, item: l.item, short: dec(l.short).toFixed(0), damaged: dec(l.damaged).toFixed(0), returned: dec(l.returned).toFixed(0), value: money(l.value) })) })),
+  };
 }

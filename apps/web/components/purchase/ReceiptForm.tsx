@@ -13,7 +13,7 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
 export interface ReceiptDraftLine { itemId: string; qty: string; rate: string; orderLineId?: string; maxQty?: string }
-interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean }
+interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean; short: string; damaged: string; hold: string }
 type Rounding = "1" | "9" | "10" | "50";
 type Past = { date: string; supplier: string; number: string; qty: string; rate: string; mrp: string | null };
 let nextKey = 1;
@@ -50,9 +50,10 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
   const [markup, setMarkup] = useState("");
   const [rounding, setRounding] = useState<Rounding>("9");
   const itemMrp = (id: string) => { const m = items.find((x) => x.id === id)?.mrp; return m ? String(Number(m)) : ""; };
-  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false });
+  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false, short: "", damaged: "", hold: "" });
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map(blank));
   const [focus, setFocus] = useState<string>("");
+  const [exceptions, setExceptions] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const goods = items.filter((i) => i.kind === "goods" && !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale)));
@@ -72,8 +73,8 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
         body: {
           supplierId, orderId: initial?.orderId, warehouseId, date, supplierChallan: challan || undefined,
           ...(transporter.trim() ? { transporter: transporter.trim() } : {}), ...(lrNumber.trim() ? { lrNumber: lrNumber.trim() } : {}), ...(lrDate ? { lrDate } : {}),
-          lines: lines.filter((l) => l.itemId && Number(l.qty) > 0).map((l) => ({
-            itemId: l.itemId, qty: l.qty, ...(l.rate ? { rate: l.rate } : {}), ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}),
+          lines: lines.filter((l) => l.itemId && (Number(l.qty) > 0 || Number(l.hold) > 0)).map((l) => ({
+            itemId: l.itemId, qty: l.qty || "0", ...(Number(l.short) > 0 ? { short: l.short } : {}), ...(Number(l.damaged) > 0 ? { damaged: l.damaged } : {}), ...(Number(l.hold) > 0 ? { hold: l.hold } : {}), ...(l.rate ? { rate: l.rate } : {}), ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}),
             ...(Number(l.mrp) > 0 && l.mrp !== itemMrp(l.itemId) ? { mrp: l.mrp } : {}),
             ...(l.batchNo ? { batchNo: l.batchNo } : {}), ...(l.expiry ? { expiry: l.expiry } : {}),
           })),
@@ -164,6 +165,9 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
                   <th className="w-28 py-2 pr-3 text-right font-medium">{t("inward.mrp")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium" title={t("inward.markupTitle")}>{t("inward.markupCol")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium" title={t("inward.marginTitle")}>{t("inward.marginCol")}</th>
+                  {exceptions ? <th className="w-20 py-2 pr-3 text-right font-medium">{t("receiving.short")}</th> : null}
+                  {exceptions ? <th className="w-20 py-2 pr-3 text-right font-medium">{t("receiving.damaged")}</th> : null}
+                  {exceptions ? <th className="w-20 py-2 pr-3 text-right font-medium">{t("receiving.hold")}</th> : null}
                   {batches ? <th className="w-32 py-2 pr-3 font-medium">{t("sj.batch")}</th> : null}
                   {batches ? <th className="w-36 py-2 pr-3 font-medium">{t("sj.expiry")}</th> : null}
                   <th className="w-10" />
@@ -189,6 +193,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
                       <td className="py-2 pr-3"><Input value={l.mrp} onChange={(e) => update(l.key, { mrp: e.target.value.replace(/[^\d.]/g, ""), mrpSet: true })} inputMode="decimal" className="num text-right" aria-label={t("inward.mrp")} /></td>
                       <td className="num py-2 pr-3 text-right text-muted">{rate > 0 && mrp > 0 ? pct((mrp / rate - 1) * 100) : "-"}</td>
                       <td className={`num py-2 pr-3 text-right ${rate > 0 && mrp > 0 && mrp < rate ? "text-danger" : "text-muted"}`}>{rate > 0 && mrp > 0 ? pct((1 - rate / mrp) * 100) : "-"}</td>
+                      {exceptions ? (["short", "damaged", "hold"] as const).map((k) => <td key={k} className="py-2 pr-3"><Input value={l[k]} onChange={(e) => update(l.key, { [k]: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t(`receiving.${k}`)} /></td>) : null}
                       {batches ? <td className="py-2 pr-3"><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td> : null}
                       {batches ? <td className="py-2 pr-3"><Input type="date" value={l.expiry} onChange={(e) => update(l.key, { expiry: e.target.value })} aria-label={t("sj.expiry")} /></td> : null}
                       <td className="py-2 text-right">
@@ -206,6 +211,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
           </div>
           {!initial ? (
             <div className="flex flex-wrap gap-2">
+              <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={exceptions} onChange={(e) => setExceptions(e.target.checked)} />{t("receiving.record")}</label>
               <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, blank({ itemId: "", qty: "", rate: "" })])} className="-ml-3 mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
               <StyleGridPicker kind="purchase" onAdd={(add) => setLines((ls) => [...ls.filter((x) => x.itemId), ...add.map((a) => withMrp(blank(a)))])} />
             </div>

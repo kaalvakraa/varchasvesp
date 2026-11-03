@@ -7,7 +7,7 @@ import { can, requireTenant } from "../plugins/auth.js";
 import { notFound } from "../lib/errors.js";
 import { resolveCompany } from "../services/accounting.js";
 import {
-  cancelGoodsReceipt, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
+  cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
   createPurchaseReturn, setOrderStatus,
 } from "../services/purchasing.js";
 
@@ -106,6 +106,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       lines: z.array(z.object({
         itemId: z.uuid(), qty: Qty, rate: Rate.optional(), mrp: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
         orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
+        challanQty: Qty.optional(), short: z.union([Qty, z.literal("0")]).optional(), damaged: z.union([Qty, z.literal("0")]).optional(), hold: z.union([Qty, z.literal("0")]).optional(),
       })).min(1).max(300),
     }).parse(req.body);
     assertDateRight(auth, body.date);
@@ -113,6 +114,23 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     return reply.code(201).send({ ...r.receipt, warnings: r.warnings });
   });
 
+  app.get("/goods-receipts/holds", { preHandler: can("purchase.view") }, async (req) => withTenant(db, requireTenant(req).tenantId, (tx) => holdList(tx)));
+  app.get("/reports/supplier-claims", { preHandler: can("purchase.view") }, async (req) => {
+    const q = z.object({ from: IsoDate, to: IsoDate }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => supplierClaims(tx, q.from, q.to));
+  });
+  app.post("/goods-receipts/:id/release-hold", { preHandler: can("purchase.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({ date: IsoDate, lines: z.array(z.object({ lineId: z.uuid(), accept: z.string().regex(/^\d+(\.\d{1,4})?$/).default("0"), reject: z.string().regex(/^\d+(\.\d{1,4})?$/).default("0") })).min(1).max(300) }).parse(req.body);
+    assertDateRight(auth, body.date);
+    return withTenant(db, auth.tenantId, (tx) => releaseHold(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body));
+  });
+  app.post("/goods-receipts/:id/return", { preHandler: can("purchase.create") }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({ date: IsoDate, reason: z.string().trim().min(3).max(200), lines: z.array(z.object({ lineId: z.uuid(), qty: Qty })).min(1).max(300) }).parse(req.body);
+    assertDateRight(auth, body.date);
+    return withTenant(db, auth.tenantId, (tx) => returnToSupplier(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body));
+  });
   app.post("/goods-receipts/:id/cancel", { preHandler: can("purchase.cancel") }, async (req) => {
     const auth = requireTenant(req);
     const { reason } = Reason.parse(req.body);

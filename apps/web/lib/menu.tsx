@@ -77,7 +77,7 @@ export const MENU: MenuHeading[] = [
         i("nav.vouchers", BookOpen, "/accounts/vouchers", "accounts.view"), i("nav.expenseClaims", ReceiptText, "/expenses", "expenses.view"),
       ] },
       { key: "purchase", items: [
-        i(m("purchaseOrder"), ClipboardList, "/purchase/orders", "purchase.view"), i(m("inwardChallan"), PackageCheck, "/purchase/receipts", "purchase.view"),
+        i(m("purchaseOrder"), ClipboardList, "/purchase/orders", "purchase.view"), i(m("inwardChallan"), PackageCheck, "/purchase/receipts", "purchase.view"), i(m("receivingDesk"), PackageCheck, "/purchase/receiving", "purchase.view"),
         i(m("purchase"), ShoppingCart, "/purchase/bills", "purchase.view", "F9"), i(m("goodsReturn"), Undo2, "/purchase/returns", "purchase.view"),
         i(m("debitNote"), FileText, "/purchase/returns", "purchase.view"), i(m("gstJv"), FileSpreadsheet, "/accounts/gst-jv", "accounts.create"),
       ] },
@@ -87,9 +87,9 @@ export const MENU: MenuHeading[] = [
         i("nav.production", Factory, "/manufacturing/orders", "inventory.view"), i("nav.mrp", CalendarClock, "/manufacturing/mrp", "inventory.view"),
       ] },
       { key: "other", items: [
-        i(m("stockAdjustment"), ArrowLeftRight, "/inventory/journals", "inventory.view"), i(m("stockTransfer"), Truck, "/inventory/transfers", "inventory.view"), i(m("sampleIssue"), Package, "/sales/deliveries/new?reason=sample", "sales.create"), i(m("sampleReceive"), PackageCheck, "/sales/samples", "sales.view"), i(m("serviceDesk"), Wrench, "/sales/repairs", "sales.view"),
+        i(m("stockAdjustment"), ArrowLeftRight, "/inventory/journals", "inventory.view"), i(m("stockTransfer"), Truck, "/inventory/transfers", "inventory.view"), i(m("branchDistribution"), Truck, "/inventory/distribution", "inventory.view"), i(m("sampleIssue"), Package, "/sales/deliveries/new?reason=sample", "sales.create"), i(m("sampleReceive"), PackageCheck, "/sales/samples", "sales.view"), i(m("serviceDesk"), Wrench, "/sales/repairs", "sales.view"),
         i(m("quotation"), FileText, "/sales/quotations", "sales.view"), i(m("lrTransportEntry"), Truck, "/sales/lr", "sales.view"), i(m("eWayBill"), Truck, "/sales/invoices", "sales.view"),
-        i(m("rePackingBox"), Boxes), i(m("reOpenBox"), PackageOpen), i("nav.stockCounts", ScanBarcode, "/inventory/counts", "inventory.view"),
+        i(m("rePackingBox"), Boxes), i(m("reOpenBox"), PackageOpen), i("nav.stockCounts", ScanBarcode, "/inventory/counts", "inventory.view"), i(m("stockAudit"), ScanBarcode, "/inventory/counts/audit", "inventory.view"),
         i("nav.projectList", FolderKanban, "/projects", "projects.view"), i("nav.timesheets", Timer, "/projects/timesheets", "projects.view"),
       ] },
     ],

@@ -23,6 +23,7 @@ export function StartCount({ warehouses, scopes }: {
   const [by, setBy] = useState<"all" | "brand" | "category" | "styleId">("all");
   const [value, setValue] = useState("");
   const [blind, setBlind] = useState(true);
+  const [spot, setSpot] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const options = by === "brand" ? scopes.brands.map((b) => [b, b]) : by === "category" ? scopes.categories.map((c) => [c, c]) : by === "styleId" ? scopes.styles.map((s) => [s.id, `${s.code} ${s.name}`]) : [];
@@ -33,7 +34,7 @@ export function StartCount({ warehouses, scopes }: {
     setError(null);
     try {
       const label = by === "all" ? t("counts.wholeStore") : options.find(([v]) => v === value)?.[1] ?? value;
-      const r = await api<{ id: string }>("/stock-counts", { body: { warehouseId, name: name.trim() || label, blind, ...(by !== "all" && value ? { scope: { [by]: value } } : {}) } });
+      const r = await api<{ id: string }>("/stock-counts", { body: { warehouseId, name: name.trim() || label, blind, ...(spot ? { verifyOnly: true } : {}), ...(by !== "all" && value ? { scope: { [by]: value } } : {}) } });
       router.push(`/inventory/counts/${r.id}`);
     } catch (err) { setError(errorText(t, err, NS)); setBusy(false); }
   }
@@ -56,6 +57,7 @@ export function StartCount({ warehouses, scopes }: {
           </Field>
         ) : null}
         <Field label={t("counts.name")} htmlFor="sc-name"><Input id="sc-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={t("counts.namePlaceholder")} /></Field>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={spot} onChange={(e) => setSpot(e.target.checked)} className="size-4 accent-[var(--primary)]" />{t("counts.spotCheck")}</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={blind} onChange={(e) => setBlind(e.target.checked)} className="size-4 accent-[var(--primary)]" />{t("counts.blind")}</label>
         <div className="flex items-center gap-3 md:col-span-2 xl:col-span-5">
           <Button type="submit" disabled={busy || !warehouseId}><ScanBarcode className="size-4" aria-hidden />{t("counts.start")}</Button>
@@ -120,6 +122,7 @@ export function CountScreen({ count, canApprove, canEdit }: { count: CountView; 
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-sm"><a href={`/print/count-sheet/${count.id}`} target="_blank" rel="noreferrer" className="text-primary underline">{t("counts.printSheet")}</a></p>
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         {counting ? (
           <Card className="flex flex-col gap-3">

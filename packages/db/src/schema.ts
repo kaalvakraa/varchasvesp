@@ -367,6 +367,8 @@ export const warehouses = pgTable("warehouses", {
   consigneeId: uuid("consignee_id"),
   /** The company's one "In transit" warehouse: stock sent between stores and not yet received. */
   inTransit: boolean("in_transit").notNull().default(false),
+  /** The company's "Quality hold" warehouse: received goods waiting to be inspected, not yet available to sell. */
+  qualityHold: boolean("quality_hold").notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("warehouses_company_name").on(t.companyId, sql`lower(${t.name})`)]);
 
@@ -614,7 +616,9 @@ export const stockCounts = pgTable("stock_counts", {
   number: varchar("number", { length: 16 }).notNull(),
   name: varchar("name", { length: 80 }).notNull(),
   /** Which goods: a brand, a category or a design (all goods in the store when empty). */
-  scope: jsonb("scope").$type<{ brand?: string; category?: string; styleId?: string }>().notNull().default({}),
+  scope: jsonb("scope").$type<{ brand?: string; category?: string; styleId?: string; season?: string; itemIds?: string[] }>().notNull().default({}),
+  /** A spot check: the difference is recorded and reported but stock is not adjusted. */
+  verifyOnly: boolean("verify_only").notNull().default(false),
   /** Counters do not see what the books expect. */
   blind: boolean("blind").notNull().default(true),
   status: varchar("status", { length: 10 }).notNull().default("counting"), // counting | submitted | approved | cancelled
@@ -724,6 +728,12 @@ export const goodsReceiptLines = pgTable("goods_receipt_lines", {
   batchNo: varchar("batch_no", { length: 40 }),
   expiry: date("expiry"),
   billedQty: qtyCol("billed_qty").notNull().default("0"),
+  /** What the supplier's challan said, and what did not make it into stock: short (not sent), damaged (sent broken), on quality hold, or sent back. `qty` is what was accepted into stock. */
+  challanQty: qtyCol("challan_qty"),
+  shortQty: qtyCol("short_qty").notNull().default("0"),
+  damagedQty: qtyCol("damaged_qty").notNull().default("0"),
+  holdQty: qtyCol("hold_qty").notNull().default("0"),
+  returnedQty: qtyCol("returned_qty").notNull().default("0"),
 });
 
 /** Supplier invoices. Posting creates a GL voucher (type "purchase"); lines not received on a GRN also move stock. */
