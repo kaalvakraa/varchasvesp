@@ -500,6 +500,32 @@ export const items = pgTable("items", {
   index("items_company_barcode").on(t.companyId, t.barcode),
 ]);
 
+/** A lock on one kind of document: nothing of that kind can be made or changed on or before this date, whatever the period lock says. */
+export const processLocks = pgTable("process_locks", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  docType: varchar("doc_type", { length: 30 }).notNull(),
+  lockedUpTo: date("locked_up_to").notNull(),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("process_locks_doc").on(t.companyId, t.docType)]);
+
+/** A bulk rate change asked for by one person and applied only when a second person with the right approves it. */
+export const rateUpdateRequests = pgTable("rate_update_requests", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  input: jsonb("input").$type<Record<string, unknown>>().notNull(),
+  summary: jsonb("summary").$type<Record<string, unknown>>().notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | approved | rejected
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decisionNote: text("decision_note"),
+  createdAt: createdAt(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+}, (t) => [index("rate_update_requests_status").on(t.companyId, t.status)]);
+
 /** How many times a document has been printed and who printed it last; the first print and each reprint need different rights. */
 export const docPrints = pgTable("doc_prints", {
   id: id(),
@@ -1626,13 +1652,13 @@ export const backupRuns = pgTable("backup_runs", {
 export const scheduledChanges = pgTable("scheduled_changes", {
   id: id(),
   tenantId: tenantId(),
-  entity: varchar("entity", { length: 10 }).notNull(), // item | account
+  entity: varchar("entity", { length: 16 }).notNull(), // item | account | role | number_series
   entityId: uuid("entity_id").notNull(),
   entityName: text("entity_name").notNull(),
   field: varchar("field", { length: 20 }).notNull(),
-  value: varchar("value", { length: 40 }),
+  value: text("value"),
   /** What the field held when the change was applied, kept as the history. */
-  previous: varchar("previous", { length: 40 }),
+  previous: text("previous"),
   effectiveFrom: date("effective_from").notNull(),
   status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | applied | cancelled | failed
   appliedAt: timestamp("applied_at", { withTimezone: true }),
@@ -3359,6 +3385,8 @@ export interface ReportConfig {
   measures: string[];
   period: { preset: string; from?: string; to?: string };
   filters?: Record<string, string>;
+  /** The columns shown and their order (a column chooser); empty means all of them. */
+  layout?: { columns: string[] };
 }
 
 export const savedReports = pgTable("saved_reports", {

@@ -13,7 +13,7 @@ const NS = ["reports.errors"];
 const PRESETS = ["this_month", "last_month", "this_quarter", "last_quarter", "this_fy", "last_fy", "today", "yesterday", "custom"] as const;
 export interface DatasetInfo { key: string; dims: string[]; measures: string[] }
 export interface SavedReport {
-  id: string; name: string; config: { dataset: string; groupBy: string[]; measures: string[]; period: { preset: string; from?: string; to?: string } };
+  id: string; name: string; config: { dataset: string; groupBy: string[]; measures: string[]; period: { preset: string; from?: string; to?: string }; layout?: { columns: string[] } };
   frequency: "daily" | "weekly" | "monthly" | null; hour: number | null; weekday: number | null; day: number | null; recipients: string[];
 }
 interface Result { from: string; to: string; columns: string[]; rows: string[][]; totals: (string | null)[] }
@@ -37,8 +37,22 @@ export function ReportBuilder({ datasets, saved }: { datasets: DatasetInfo[]; sa
   const [day, setDay] = useState(String(saved?.day ?? 1));
   const [recipients, setRecipients] = useState(saved?.recipients.join(", ") ?? "");
   const [msg, setMsg] = useState<string | null>(null);
+  // The column chooser: which columns show and in what order. Untouched, the report shows every column as built.
+  const [layout, setLayout] = useState<string[] | null>(saved?.config.layout?.columns ?? null);
+  const [mailTo, setMailTo] = useState("");
 
-  const config = () => ({ dataset, groupBy: groupBy.filter((g) => ds?.dims.includes(g)), measures: measures.filter((m) => ds?.measures.includes(m)), period: preset === "custom" ? { preset, from, to } : { preset } });
+  const base = () => ({ dataset, groupBy: groupBy.filter((g) => ds?.dims.includes(g)), measures: measures.filter((m) => ds?.measures.includes(m)), period: preset === "custom" ? { preset, from, to } : { preset } });
+  const allColumns = [...base().groupBy, ...base().measures];
+  // A saved layout keeps only columns that still exist; new columns are added at the end.
+  const shown = layout ? [...layout.filter((c) => allColumns.includes(c))] : allColumns;
+  const hidden = layout ? allColumns.filter((c) => !shown.includes(c)) : [];
+  const config = () => ({ ...base(), ...(layout && shown.length ? { layout: { columns: shown } } : {}) });
+  const move = (c: string, by: -1 | 1) => { const i = shown.indexOf(c); const j = i + by; if (i < 0 || j < 0 || j >= shown.length) return; const next = [...shown]; [next[i], next[j]] = [next[j]!, next[i]!]; setLayout(next); };
+  const toggleCol = (c: string) => setLayout(shown.includes(c) ? (shown.length > 1 ? shown.filter((x) => x !== c) : shown) : [...shown, c]);
+  async function mail() {
+    setError(null); setMsg(null);
+    try { await api("/reports/builder/email", { body: { name: name || dataset, config: config(), to: mailTo.split(/[,\s]+/).map((r) => r.trim()).filter(Boolean) } }); setMsg(t("reports.builder.mailed")); } catch (err) { setError(errorText(t, err, NS)); }
+  }
   const toggle = (list: string[], set: (x: string[]) => void, v: string, max: number) => set(list.includes(v) ? list.filter((x) => x !== v) : list.length < max ? [...list, v] : list);
   const label = (kind: "dims" | "measureNames", k: string) => (t.has(`reports.builder.${kind}.${k}`) ? t(`reports.builder.${kind}.${k}`) : k);
 
@@ -106,9 +120,27 @@ export function ReportBuilder({ datasets, saved }: { datasets: DatasetInfo[]; sa
             </fieldset>
           </div>
         ) : null}
+        {allColumns.length > 1 ? (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium">{t("reports.builder.columnsShown")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {shown.map((c, i) => (
+                <span key={c} className="inline-flex items-center gap-1 rounded-full border border-primary bg-primary-soft px-3 py-1 text-sm text-primary">
+                  <button type="button" aria-label={t("reports.builder.moveLeft")} disabled={i === 0} onClick={() => move(c, -1)} className="disabled:opacity-30">‹</button>
+                  {label(base().groupBy.includes(c) ? "dims" : "measureNames", c)}
+                  <button type="button" aria-label={t("reports.builder.moveRight")} disabled={i === shown.length - 1} onClick={() => move(c, 1)} className="disabled:opacity-30">›</button>
+                  <button type="button" aria-label={t("reports.builder.hideColumn")} disabled={shown.length === 1} onClick={() => { if (!layout) setLayout(allColumns); toggleCol(c); }} className="ml-1 disabled:opacity-30">×</button>
+                </span>
+              ))}
+              {hidden.map((c) => <button key={c} type="button" onClick={() => toggleCol(c)} className="rounded-full border border-border px-3 py-1 text-sm text-muted">+ {label(base().groupBy.includes(c) ? "dims" : "measureNames", c)}</button>)}
+            </div>
+          </fieldset>
+        ) : null}
         <div className="flex flex-wrap gap-3">
           <Button onClick={run} disabled={!measures.length}><Play className="size-4" aria-hidden />{t("reports.builder.run")}</Button>
           <Button variant="outline" onClick={csv} disabled={!measures.length}><Download className="size-4" aria-hidden />{t("reports.builder.csv")}</Button>
+          <Input aria-label={t("reports.builder.mailTo")} placeholder={t("reports.builder.mailTo")} value={mailTo} onChange={(e) => setMailTo(e.target.value)} className="w-64" />
+          <Button variant="outline" onClick={mail} disabled={!measures.length || !mailTo.trim()}>{t("reports.builder.mailNow")}</Button>
         </div>
         {error ? <Alert>{error}</Alert> : null}
       </Card>

@@ -9,7 +9,8 @@ import { ask, assistantTools } from "../services/assistant.js";
 import { readPurchaseBill } from "../services/billreader.js";
 import { insights } from "../services/insights.js";
 import { colourSizeMatrix, salesRegister, stockAgeing } from "../services/ownerreports.js";
-import { DATASETS, deleteReport, describeDatasets, listReports, reportCsv, runReport, saveReport } from "../services/reportbuilder.js";
+import type { Mailer } from "../lib/mailer.js";
+import { DATASETS, deleteReport, emailReport, describeDatasets, listReports, reportCsv, runReport, saveReport } from "../services/reportbuilder.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const IdParam = z.object({ id: z.uuid() });
@@ -21,9 +22,10 @@ const Config = z.object({
   measures: z.array(z.string().max(20)).min(1).max(6),
   period: z.object({ preset: z.enum([...PERIOD_PRESETS, "custom"]), from: IsoDate.optional(), to: IsoDate.optional() }),
   filters: z.record(z.string().max(20), z.uuid()).optional(),
+  layout: z.object({ columns: z.array(z.string().max(20)).max(9) }).optional(),
 });
 
-export async function insightRoutes(app: FastifyInstance, { db }: { db: Db }) {
+export async function insightRoutes(app: FastifyInstance, { db, mailer }: { db: Db; mailer: Mailer }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
   const run = <T>(req: Parameters<typeof requireTenant>[0], fn: (tx: Parameters<Parameters<typeof withTenant>[2]>[0], a: ReturnType<typeof actor>, perms: Set<string>) => Promise<T>) => {
     const auth = requireTenant(req);
@@ -80,6 +82,10 @@ export async function insightRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = Config.extend({ name: z.string().trim().min(1).max(80).default("report") }).parse(req.body);
     const csv = await run(req, async (tx, _a, perms) => reportCsv(body.name, await runReport(tx, perms, body, today())));
     return reply.header("content-type", "text/csv; charset=utf-8").header("content-disposition", `attachment; filename="${body.name.replace(/[^\w-]+/g, "-")}.csv"`).send(`﻿${csv}`);
+  });
+  app.post("/reports/builder/email", { preHandler: can("reports.export") }, async (req) => {
+    const body = z.object({ name: z.string().trim().min(1).max(80).default("report"), config: Config, to: z.array(z.email()).min(1).max(5) }).parse(req.body);
+    return run(req, (tx, _a, perms) => emailReport(tx, perms, mailer, body, today()));
   });
   const Saved = z.object({
     name: z.string().trim().min(2).max(80), config: Config,

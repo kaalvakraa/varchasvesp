@@ -136,11 +136,36 @@ export async function runReport(tx: Tx, perms: Set<string>, config: ReportConfig
   const fmt = (m: string, v: string) => (isCount(m) ? String(Number(v)) : m === "qty" || m === "hours" ? dec(v).toString() : money(v));
   const out = [...rows].map((r) => [...config.groupBy.map((_g, i) => r[`d${i}`] ?? ""), ...config.measures.map((m, i) => fmt(m, r[`m${i}`] ?? "0"))]);
   const totals = config.measures.map((m, i) => (isCount(m) ? null : fmt(m, out.reduce((s, r) => s.plus(r[config.groupBy.length + i] ?? 0), dec(0)).toString())));
-  return { from, to, columns: [...config.groupBy, ...config.measures], rows: out, totals };
+  const all = [...config.groupBy, ...config.measures];
+  // A saved layout picks and orders the columns; totals sit under their measures (a dimension column has none).
+  const chosen = config.layout?.columns?.length ? config.layout.columns : null;
+  if (chosen) {
+    if (new Set(chosen).size !== chosen.length || chosen.some((c) => !all.includes(c))) throw badRequest("invalid_layout");
+    const at = chosen.map((c) => all.indexOf(c));
+    const totalOf = (idx: number) => (idx < config.groupBy.length ? null : totals[idx - config.groupBy.length] ?? null);
+    return { from, to, columns: chosen, rows: out.map((r) => at.map((i) => r[i] ?? "")), totals: at.map(totalOf), dimensions: chosen.filter((c) => config.groupBy.includes(c)).length };
+  }
+  return { from, to, columns: all, rows: out, totals, dimensions: config.groupBy.length };
 }
 
 export function reportCsv(name: string, r: Awaited<ReturnType<typeof runReport>>) {
-  return toCsv([[name, `${r.from} to ${r.to}`], r.columns, ...r.rows, ["Total", ...Array(Math.max(0, r.columns.length - r.totals.length - 1)).fill(""), ...r.totals]]);
+  // The totals row lines up under its columns: a label first, then each column's total (blank where there is none).
+  const cells = r.columns.map((_c, i) => (i < r.dimensions ? "" : r.totals[i - r.dimensions] ?? r.totals[i] ?? ""));
+  return toCsv([[name, `${r.from} to ${r.to}`], r.columns, ...r.rows, ["Total", ...cells.slice(1)]]);
+}
+
+/** Sends a report to up to five addresses now, as a CSV that opens in Excel. */
+export async function emailReport(tx: Tx, perms: Set<string>, mailer: Mailer, input: { name: string; config: ReportConfig; to: string[] }, today: string) {
+  if (!input.to.length || input.to.length > 5) throw badRequest("invalid_recipients");
+  const result = await runReport(tx, perms, input.config, today);
+  const csv = reportCsv(input.name, result);
+  for (const to of input.to) {
+    await mailer.send({
+      to, subject: `${input.name}: ${result.from} to ${result.to}`, text: `${input.name}\n${result.from} to ${result.to}\n${result.rows.length} rows attached.\n\n— Varchasv ERP`,
+      attachments: [{ filename: `${input.name.replace(/[^\w-]+/g, "-")}-${result.to}.csv`, contentType: "text/csv", content: csv }],
+    });
+  }
+  return { sent: input.to.length, rows: result.rows.length };
 }
 
 // ---- saved and scheduled ---------------------------------------------------------------------------------

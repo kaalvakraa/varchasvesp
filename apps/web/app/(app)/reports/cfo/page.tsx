@@ -2,12 +2,12 @@ import clsx from "clsx";
 import { Gauge } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Button, Card, Field, Input, PageHeader } from "@/components/ui";
-import { fyStart, rupees, todayIso } from "@/lib/format";
+import { fyStart, rupeesIn, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
 
 interface Metrics { revenue: string; costOfGoods: string; grossProfit: string; grossMarginPct: string | null; operatingExpenses: string; otherIncome: string; depreciation: string; ebitda: string; netProfit: string }
 interface Cfo { from: string; to: string; previous: { from: string; to: string }; current: Metrics; last: Metrics; growth: Record<string, string | null>; months: { month: string; revenue: string; grossProfit: string; grossMarginPct: string | null }[] }
-type Props = { searchParams: Promise<{ from?: string; to?: string }> };
+type Props = { searchParams: Promise<{ from?: string; to?: string; unit?: string }> };
 
 export async function generateMetadata() {
   return { title: (await getTranslations("cfo"))("title") };
@@ -22,9 +22,12 @@ export default async function CfoPage({ searchParams }: Props) {
   const valid = (d?: string) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined);
   const to = valid(sp.to) ?? todayIso();
   const from = valid(sp.from) ?? fyStart(to);
+  const unit = sp.unit === "lakh" ? "lakh" : "rupees";
+  const rupees = (v: string | number) => rupeesIn(v, unit);
   const t = await getTranslations("cfo");
   const tc = await getTranslations("common");
   const tb = await getTranslations("books");
+  const td = await getTranslations("dailySales");
   const format = await getFormatter();
   const r = await serverApi<Cfo>(`/reports/cfo?from=${from}&to=${to}`);
   const month = (ym: string) => format.dateTime(new Date(`${ym}-01T00:00:00`), { month: "short", year: "numeric" });
@@ -41,6 +44,7 @@ export default async function CfoPage({ searchParams }: Props) {
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
         <Field label={tc("from")} htmlFor="cf-from"><Input id="cf-from" type="date" name="from" defaultValue={from} /></Field>
         <Field label={tc("to")} htmlFor="cf-to"><Input id="cf-to" type="date" name="to" defaultValue={to} /></Field>
+        <Field label={td("unit")} htmlFor="cf-unit"><select id="cf-unit" name="unit" defaultValue={unit} className="h-9 rounded-md border border-border bg-surface px-2 text-sm"><option value="rupees">{td("inRupees")}</option><option value="lakh">{td("inLakhs")}</option></select></Field>
         <Button type="submit" variant="outline">{tb("show")}</Button>
       </form>
       <Card className="mb-4 p-0">

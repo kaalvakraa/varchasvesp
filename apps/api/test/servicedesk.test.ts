@@ -69,3 +69,16 @@ describe("service-desk customers", () => {
     expect(l.jobs).toHaveLength(2);
   });
 });
+
+describe("telling the customer", () => {
+  it("queues a message when a repair is ready and when it is handed back, once each", async () => {
+    const r = await toReady({ customerName: "Notify Me", customerPhone: "9877700011" }, "400");
+    const before = ((await get("/comms/outbox")) as { to: string }[]).filter((m) => m.to === "919877700011").length;
+    expect(before).toBe(2); // ready: WhatsApp and SMS
+    await act(r, { action: "deliver", date: "2026-10-08", gstRate: "0" });
+    const after = ((await get("/comms/outbox")) as { to: string; body: string }[]).filter((m) => m.to === "919877700011");
+    expect(after).toHaveLength(4);
+    expect(after.some((m) => m.body.includes("ready to collect"))).toBe(true);
+    expect(after.some((m) => m.body.includes("delivered"))).toBe(true);
+  });
+});

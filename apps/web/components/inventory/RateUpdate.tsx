@@ -9,13 +9,14 @@ import { rupees } from "@/lib/format";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 interface Row { itemId: string; name: string; old: string; new: string; aboveMrp: boolean }
-interface Result { field: string; matched: number; changed: number; aboveMrp: number; applied: boolean; rows: Row[] }
+interface Result { field: string; matched: number; changed: number; aboveMrp: number; applied: boolean; rows: Row[]; valuation?: { before: string; after: string; change: string } }
+export interface RateRequest { id: string; status: string; summary: { field: string; changed: number; valuation: { change: string } }; input: { scope: Record<string, unknown>; mode: string; value: string }; decisionNote: string | null; createdAt: string }
 const FIELDS = ["saleRate", "mrp", "purchaseRate"] as const;
 const MODES = ["percent", "amount", "set"] as const;
 const ROUNDS = ["none", "1", "5", "10", "ends9"] as const;
 
 /** Pick who is affected and how the rate changes, look at the preview, then apply. */
-export function RateUpdate({ brands, categories, seasons, styles }: { brands: string[]; categories: string[]; seasons: string[]; styles: { id: string; label: string }[] }) {
+export function RateUpdate({ brands, categories, seasons, styles, canApprove = false, requests = [] }: { brands: string[]; categories: string[]; seasons: string[]; styles: { id: string; label: string }[]; canApprove?: boolean; requests?: RateRequest[] }) {
   const t = useTranslations();
   const router = useRouter();
   const [brand, setBrand] = useState("");
@@ -30,10 +31,21 @@ export function RateUpdate({ brands, categories, seasons, styles }: { brands: st
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
 
   const scope = { ...(brand ? { brand } : {}), ...(category ? { category } : {}), ...(season ? { season } : {}), ...(styleId ? { styleId } : {}), ...(all ? { all: true } : {}) };
   const ready = Object.keys(scope).length > 0 && /^-?\d+(\.\d{1,2})?$/.test(value);
 
+  async function ask() {
+    setBusy(true); setError(null); setNote(null);
+    try { await api("/inventory/rate-update/request", { body: { scope, field, mode, value, round } }); setNote(t("rateUpdate.asked")); router.refresh(); } catch (err) { setError(errorText(t, err, ["rateUpdate.errors"])); } finally { setBusy(false); }
+  }
+  async function decide(id: string, decision: "approve" | "reject") {
+    const why = decision === "reject" ? window.prompt(t("rateUpdate.rejectWhy")) : undefined;
+    if (decision === "reject" && !why) return;
+    setBusy(true); setError(null);
+    try { await api(`/inventory/rate-update/requests/${id}/decide`, { body: { decision, ...(why ? { note: why } : {}) } }); router.refresh(); } catch (err) { setError(errorText(t, err, ["rateUpdate.errors"])); } finally { setBusy(false); }
+  }
   async function run(preview: boolean) {
     setBusy(true);
     setError(null);
@@ -79,7 +91,9 @@ export function RateUpdate({ brands, categories, seasons, styles }: { brands: st
         </div>
         <div className="mt-4 flex gap-3">
           <Button type="button" variant="outline" disabled={busy || !ready} onClick={() => run(true)}>{t("rateUpdate.preview")}</Button>
-          <Button type="button" disabled={busy || !ready || !result || result.applied || result.changed === 0 || result.aboveMrp > 0} onClick={() => run(false)}>{t("rateUpdate.apply")}</Button>
+          {canApprove
+            ? <Button type="button" disabled={busy || !ready || !result || result.applied || result.changed === 0 || result.aboveMrp > 0} onClick={() => run(false)}>{t("rateUpdate.apply")}</Button>
+            : <Button type="button" disabled={busy || !ready || !result || result.changed === 0 || result.aboveMrp > 0} onClick={ask}>{t("rateUpdate.askApproval")}</Button>}
         </div>
       </Card>
       {result ? (
@@ -88,6 +102,7 @@ export function RateUpdate({ brands, categories, seasons, styles }: { brands: st
             {result.applied ? t("rateUpdate.applied", { n: result.changed }) : t("rateUpdate.summary", { matched: result.matched, changed: result.changed })}
             {result.aboveMrp ? <span className="ml-3 font-normal text-danger">{t("rateUpdate.aboveMrp", { n: result.aboveMrp })}</span> : null}
           </p>
+          {result.valuation ? <p className="border-b border-border px-4 py-2 text-sm">{t("rateUpdate.valuation", { before: rupees(result.valuation.before), after: rupees(result.valuation.after), change: rupees(result.valuation.change) })}</p> : null}
           <div className="max-h-96 overflow-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-muted"><tr className="border-b border-border"><th className="px-4 py-2 font-medium">{t("rateUpdate.item")}</th><th className="px-4 py-2 text-right font-medium">{t("rateUpdate.was")}</th><th className="px-4 py-2 text-right font-medium">{t("rateUpdate.now")}</th></tr></thead>
@@ -102,6 +117,21 @@ export function RateUpdate({ brands, categories, seasons, styles }: { brands: st
               </tbody>
             </table>
           </div>
+        </Card>
+      ) : null}
+      {note ? <p className="text-sm text-success" role="status">{note}</p> : null}
+      {requests.length ? (
+        <Card className="p-0">
+          <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">{t("rateUpdate.requests")}</h2>
+          <table className="w-full text-sm"><tbody>{requests.map((r) => (
+            <tr key={r.id} className="border-b border-rule last:border-0">
+              <td className="px-4 py-1.5">{t(`rateUpdate.fields.${r.summary.field}`)} {r.input.mode === "percent" ? `${r.input.value}%` : r.input.value}<div className="text-xs text-muted">{JSON.stringify(r.input.scope)}</div></td>
+              <td className="num px-4 py-1.5 text-right">{t("rateUpdate.items", { n: r.summary.changed })}</td>
+              <td className="num px-4 py-1.5 text-right">{rupees(r.summary.valuation.change)}</td>
+              <td className="px-4 py-1.5">{t(`rateUpdate.statuses.${r.status}`)}{r.decisionNote ? <div className="text-xs text-muted">{r.decisionNote}</div> : null}</td>
+              <td className="px-4 py-1.5 text-right">{canApprove && r.status === "pending" ? <span className="flex justify-end gap-2"><Button type="button" disabled={busy} onClick={() => decide(r.id, "approve")}>{t("rateUpdate.approve")}</Button><Button type="button" variant="outline" disabled={busy} onClick={() => decide(r.id, "reject")}>{t("rateUpdate.reject")}</Button></span> : null}</td>
+            </tr>
+          ))}</tbody></table>
         </Card>
       ) : null}
     </div>

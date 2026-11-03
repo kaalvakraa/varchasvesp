@@ -20,18 +20,22 @@ const lastYear = (iso: string) => {
   return d.toISOString().slice(0, 10);
 };
 
-export default async function ProfitLossPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; compare?: string }> }) {
+export default async function ProfitLossPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; compare?: string; pct?: string }> }) {
   const sp = await searchParams;
   const to = sp.to ?? todayIso();
   const from = sp.from ?? fyStart(to);
   const compare = sp.compare === "1";
+  const showPct = sp.pct === "1";
   const t = await getTranslations();
   const locale = await getLocale();
   const [pl, prev] = await Promise.all([
     serverApi<PL>(`/reports/profit-loss?from=${from}&to=${to}`),
     compare ? serverApi<PL>(`/reports/profit-loss?from=${lastYear(from)}&to=${lastYear(to)}`) : Promise.resolve(null),
   ]);
-  const cols = compare ? 4 : 2;
+  const cols = (compare ? 4 : 2) + (showPct ? 1 : 0);
+  // Each line as a share of sales, the way an owner reads margins.
+  const salesTotal = pl.tradingIncome.reduce((sum, l) => sum + Number(l.amount), 0);
+  const pctCell = (v: string, cls = "px-5 py-2") => (showPct ? <td className={`num ${cls} text-right text-xs text-muted`}>{salesTotal ? `${((Number(v) / salesTotal) * 100).toFixed(1)}%` : "-"}</td> : null);
   const change = (now: string, before: string | undefined) => {
     const a = Number(now);
     const b = Number(before ?? 0);
@@ -42,6 +46,7 @@ export default async function ProfitLossPage({ searchParams }: { searchParams: P
   const amountCells = (now: string, before?: string) => (
     <>
       <td className="num px-5 py-2 text-right">{rupees(now)}</td>
+      {pctCell(now)}
       {compare ? <><td className="num px-5 py-2 text-right text-muted">{before === undefined ? "-" : rupees(before)}</td><td className="num px-5 py-2 text-right text-xs">{change(now, before)}</td></> : null}
     </>
   );
@@ -73,6 +78,7 @@ export default async function ProfitLossPage({ searchParams }: { searchParams: P
       <tr className={`border-b border-border ${strong ? "text-base font-semibold" : "font-medium"}`}>
         <td className="px-5 py-3">{label}</td>
         <td className={`num px-5 py-3 text-right ${Number(value) < 0 ? "text-danger" : "text-success"}`}>{rupees(String(Math.abs(Number(value))))}</td>
+        {pctCell(value, "px-5 py-3")}
         {compare ? <><td className="num px-5 py-3 text-right text-muted">{before === undefined ? "-" : rupees(before)}</td><td className="num px-5 py-3 text-right text-xs">{change(value, before)}</td></> : null}
       </tr>
     </tbody>
@@ -88,13 +94,15 @@ export default async function ProfitLossPage({ searchParams }: { searchParams: P
         </tr>
       </tbody>
     ) : null;
-  const toggle = `/reports/profit-loss?from=${from}&to=${to}${compare ? "" : "&compare=1"}`;
+  const toggle = `/reports/profit-loss?from=${from}&to=${to}${compare ? "" : "&compare=1"}${showPct ? "&pct=1" : ""}`;
+  const pctToggle = `/reports/profit-loss?from=${from}&to=${to}${compare ? "&compare=1" : ""}${showPct ? "" : "&pct=1"}`;
 
   return (
     <>
       <PageHeader icon={TrendingUp} print title={t("nav.profitLoss")} actions={
         <div className="flex flex-wrap items-end gap-3">
-          <DateFilter from={from} to={to} extra={compare ? { compare: "1" } : undefined} />
+          <DateFilter from={from} to={to} extra={{ ...(compare ? { compare: "1" } : {}), ...(showPct ? { pct: "1" } : {}) }} />
+          <Link href={pctToggle} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${showPct ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.percentOfSales")}</Link>
           <Link href={toggle} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link>
         </div>
       } />

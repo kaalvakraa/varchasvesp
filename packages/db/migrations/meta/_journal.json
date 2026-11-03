@@ -778,6 +778,27 @@
       "when": 1793712941444,
       "tag": "0110_doc_prints_rights",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1793715048708,
+      "tag": "0111_process_locks",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1793715488360,
+      "tag": "0112_rate_update_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1793717002604,
+      "tag": "0113_scheduled_changes_wider",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,9 @@
 
 import { Printer, Search, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { api } from "@/lib/client-api";
 import { rupees } from "@/lib/format";
 import { Button, Card, Field, Input, Select } from "../ui";
 import { Label, TEMPLATES, type LabelFields, type LabelItem, type LabelJob, type TemplateKey } from "./LabelSheet";
@@ -25,6 +27,9 @@ export function Labels({ items, styles, business, initial }: {
   const [skip, setSkip] = useState("0");
   const [copies, setCopies] = useState("1");
   const [mode, setMode] = useState<"single" | "sizes">("single");
+  const router = useRouter();
+  const [made, setMade] = useState<number | null>(null);
+  const giveCodes = async () => { try { const r = await api<{ assigned: number }>("/items/barcodes/generate", { body: {} }); setMade(r.assigned); router.refresh(); } catch { setMade(-1); } };
   useEffect(() => {
     try {
       const p = JSON.parse(localStorage.getItem(PREFS) ?? "null") as Pick<LabelJob, "template" | "fields" | "extraText"> | null;
@@ -53,6 +58,7 @@ export function Labels({ items, styles, business, initial }: {
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
       <div className="flex flex-col gap-4">
+        <p className="flex flex-wrap items-center gap-3 text-sm"><Button type="button" variant="outline" onClick={giveCodes}>{t("giveBarcodes")}</Button>{made === null ? null : <span role="status" className={made < 0 ? "text-danger" : "text-success"}>{made < 0 ? t("giveBarcodesFailed") : t("giveBarcodesDone", { n: made })}</span>}</p>
         <Card className="flex flex-col gap-3">
           <div className="flex flex-wrap items-end gap-3">
             <div className="relative min-w-60 flex-1">

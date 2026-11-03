@@ -60,3 +60,20 @@ describe("margin bands", () => {
     expect(it).toMatchObject({ mrp: "1089.00", saleRate: "980.0000" });
   });
 });
+
+describe("generating barcodes for items that have none", () => {
+  it("gives in-store EAN-13 codes in order to goods without one, and never changes one that exists", async () => {
+    const a = (await post("/items", { name: "No code A", uomId: id.pcs, gstRate: "5", saleRate: "100" })).body.id as string;
+    const b = (await post("/items", { name: "No code B", uomId: id.pcs, gstRate: "5", saleRate: "100" })).body.id as string;
+    const keep = (await post("/items", { name: "Has code", uomId: id.pcs, gstRate: "5", saleRate: "100", barcode: "8903333333333" })).body.id as string;
+    const r = await post("/items/barcodes/generate", { itemIds: [a, b, keep] });
+    expect(r.status).toBe(200);
+    expect(r.body.assigned).toBe(2);
+    const ca = (await get(`/items/${a}`)).barcode as string;
+    const cb = (await get(`/items/${b}`)).barcode as string;
+    expect(ca).toMatch(/^2\d{12}$/);
+    expect(Number(cb.slice(1, 12))).toBe(Number(ca.slice(1, 12)) + 1);
+    expect((await get(`/items/${keep}`)).barcode).toBe("8903333333333");
+    expect((await post("/items/barcodes/generate", { itemIds: [a, b] })).body.assigned).toBe(0);
+  });
+});

@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
@@ -53,6 +53,22 @@ async function nextBarcodes(tx: Tx, companyId: string, count: number) {
     where company_id = ${companyId} and barcode ~ '^2[0-9]{12}$'`);
   let n = Number(r?.max ?? 0);
   return Array.from({ length: count }, () => ean13(`2${String(++n).padStart(11, "0")}`));
+}
+
+/**
+ * Gives in-store barcodes to goods that have none (listed items, or every one): EAN-13 starting with 2, the next numbers after the highest
+ * issued. Items that already have a barcode are left alone, so a printed code never changes.
+ */
+export async function generateBarcodes(tx: Tx, actor: Actor, itemIds?: string[]) {
+  const company = await resolveCompany(tx);
+  const rows = await tx.select({ id: tables.items.id }).from(tables.items)
+    .where(and(eq(tables.items.companyId, company.id), eq(tables.items.kind, "goods"), eq(tables.items.archived, false), isNull(tables.items.barcode), itemIds?.length ? inArray(tables.items.id, itemIds) : undefined))
+    .orderBy(asc(tables.items.createdAt)).limit(5000);
+  if (!rows.length) return { assigned: 0 };
+  const codes = await nextBarcodes(tx, company.id, rows.length);
+  for (let i = 0; i < rows.length; i++) await tx.update(tables.items).set({ barcode: codes[i]! }).where(eq(tables.items.id, rows[i]!.id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "item_barcodes", entityId: company.id, after: { assigned: rows.length, first: codes[0], last: codes[codes.length - 1] }, ip: actor.ip });
+  return { assigned: rows.length, first: codes[0]!, last: codes[codes.length - 1]! };
 }
 
 const skuPart = (s: string) => s.trim().toUpperCase().replace(/\s+/g, "").replace(/[^A-Z0-9-]/g, "");

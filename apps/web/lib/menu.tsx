@@ -89,7 +89,7 @@ export const MENU: MenuHeading[] = [
       { key: "other", items: [
         i(m("stockAdjustment"), ArrowLeftRight, "/inventory/journals", "inventory.view"), i(m("stockTransfer"), Truck, "/inventory/transfers", "inventory.view"), i(m("branchDistribution"), Truck, "/inventory/distribution", "inventory.view"), i(m("marginBands"), Scale, "/inventory/margin-bands", "inventory.view"), i(m("relabel"), Scale, "/inventory/relabel", "inventory.view"), i(m("inquiryLog"), MessagesSquare, "/sales/inquiries", "sales.view"), i(m("consignmentSales"), Package, "/reports/consignment-sales", "sales.view"), i(m("serviceCustomers"), Users, "/sales/service-customers", "sales.view"), i(m("sampleIssue"), Package, "/sales/deliveries/new?reason=sample", "sales.create"), i(m("sampleReceive"), PackageCheck, "/sales/samples", "sales.view"), i(m("serviceDesk"), Wrench, "/sales/repairs", "sales.view"),
         i(m("quotation"), FileText, "/sales/quotations", "sales.view"), i(m("lrTransportEntry"), Truck, "/sales/lr", "sales.view"), i(m("eWayBill"), Truck, "/sales/invoices", "sales.view"),
-        i(m("rePackingBox"), Boxes), i(m("reOpenBox"), PackageOpen), i("nav.stockCounts", ScanBarcode, "/inventory/counts", "inventory.view"), i(m("stockAudit"), ScanBarcode, "/inventory/counts/audit", "inventory.view"),
+        i(m("rePackingBox"), Boxes), i(m("reOpenBox"), PackageOpen), i("nav.stockCounts", ScanBarcode, "/inventory/counts", "inventory.view"), i(m("stockAudit"), ScanBarcode, "/inventory/counts/audit", "inventory.view"), i(m("processLocks"), ScanBarcode, "/settings/process-locks", "settings.view"),
         i("nav.projectList", FolderKanban, "/projects", "projects.view"), i("nav.timesheets", Timer, "/projects/timesheets", "projects.view"),
       ] },
     ],
@@ -166,7 +166,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "extraUtility", items: [
         i(m("sms"), MessagesSquare, "/crm/communications", "crm.view"), i(m("email"), Mail, "/crm/communications", "crm.view"), i(m("bulkMessenger"), Send, "/crm/messages", "crm.view"), i(m("logHistoryReport"), FileClock, "/settings/audit-log", "settings.view"),
-        i(m("outstandingAdj"), Scale), i(m("resetPhysicalStock"), RotateCcw), i(m("stockLosses"), PackageX, "/inventory/losses", "inventory.view"), i(m("stockFinance"), PackageX, "/inventory/stock-finance", "inventory.view"), i(m("physicalStockVerification"), ClipboardCheck, "/inventory/counts", "inventory.view"),
+        i(m("outstandingAdj"), Scale), i(m("resetPhysicalStock"), RotateCcw, "/inventory/reset-stock", "inventory.approve"), i(m("stockPostingCheck"), RotateCcw, "/reports/stock-posting-check", "reports.view"), i(m("stockLosses"), PackageX, "/inventory/losses", "inventory.view"), i(m("stockFinance"), PackageX, "/inventory/stock-finance", "inventory.view"), i(m("physicalStockVerification"), ClipboardCheck, "/inventory/counts", "inventory.view"),
         i(m("merge"), Merge, "/masters/merge", "accounts.edit"), i(m("salesStockLedgerDiff"), Filter), i(m("noteReport"), NotebookPen), i(m("eInvoiceUpload"), Upload, "/sales/invoices", "sales.view"),
         i(m("eWayBillUpload"), Upload, "/sales/invoices", "sales.view"), i(m("autoOutstandingReminder"), CalendarClock, "/reports/receivables", "reports.view"),
       ] },

@@ -175,3 +175,29 @@ describe("reading a supplier's bill", () => {
     expect((await post("/purchase-bills/read", { fileId: f.body.id })).body).toEqual({ reader: "demo", fields: null, supplierId: null, lines: [] });
   });
 });
+
+describe("report layouts and sending now", () => {
+  const config = { dataset: "sales", groupBy: ["customer"], measures: ["taxable", "total", "documents"], period: { preset: "custom", from: "2026-10-01", to: "2026-10-31" } };
+
+  it("a saved layout picks and orders the columns, and the totals follow them", async () => {
+    const full = (await post("/reports/builder/run", config)).body;
+    const r = await post("/reports/builder/run", { ...config, layout: { columns: ["total", "customer"] } });
+    expect(r.status).toBe(200);
+    expect(r.body.columns).toEqual(["total", "customer"]);
+    expect(r.body.rows[0]).toEqual([full.rows[0][2], full.rows[0][0]]);
+    expect(r.body.totals).toEqual([full.totals[1], null]);
+    expect((await post("/reports/builder/run", { ...config, layout: { columns: ["total", "total"] } })).body.error).toBe("invalid_layout");
+    expect((await post("/reports/builder/run", { ...config, layout: { columns: ["salary"] } })).body.error).toBe("invalid_layout");
+  });
+
+  it("emails a report as a CSV straight away to up to five people, in the chosen layout", async () => {
+    const before = t.mailer.sent.length;
+    const r = await post("/reports/builder/email", { name: "October by customer", config: { ...config, layout: { columns: ["customer", "total"] } }, to: ["boss@example.test", "accounts@example.test"] });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ sent: 2 });
+    const mails = t.mailer.sent.slice(before);
+    expect(mails.map((m) => m.to)).toEqual(["boss@example.test", "accounts@example.test"]);
+    expect(mails[0]!.attachments![0]!.content).toContain("customer,total");
+    expect((await post("/reports/builder/email", { name: "x", config, to: [] })).status).toBe(400);
+  });
+});

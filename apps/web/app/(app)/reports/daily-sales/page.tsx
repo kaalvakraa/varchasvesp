@@ -1,12 +1,12 @@
 import { CalendarDays } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button, Card, Field, Input, PageHeader, Select } from "@/components/ui";
-import { rupees, todayIso } from "@/lib/format";
+import { rupeesIn, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
 
 interface Flow { received: string; paid: string; net: string }
-interface Result { date: string; topN: number; sales: string; pieces: string; bills: number; averageBill: string; cash: Flow; bank: Flow; top: { itemId: string; name: string; qty: string; amount: string }[] }
-type Props = { searchParams: Promise<{ date?: string; top?: string }> };
+interface Result { date: string; topN: number; sales: string; pieces: string; bills: number; averageBill: string; cash: Flow; bank: Flow; ageing: { key: string; qty: string; amount: string }[]; top: { itemId: string; name: string; qty: string; amount: string }[] }
+type Props = { searchParams: Promise<{ date?: string; top?: string; unit?: string }> };
 const TOPS = [5, 10, 20, 50] as const;
 
 export async function generateMetadata() {
@@ -18,6 +18,8 @@ export default async function DailySalesPage({ searchParams }: Props) {
   const sp = await searchParams;
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : todayIso();
   const top = TOPS.find((n) => String(n) === sp.top) ?? 10;
+  const unit = sp.unit === "lakh" ? "lakh" : "rupees";
+  const rupees = (v: string | number) => rupeesIn(v, unit);
   const t = await getTranslations("dailySales");
   const r = await serverApi<Result>(`/reports/daily-sales?date=${date}&top=${top}`);
   const tile = (label: string, value: string, sub?: string) => (
@@ -29,6 +31,7 @@ export default async function DailySalesPage({ searchParams }: Props) {
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
         <Field label={t("day")} htmlFor="ds-date"><Input id="ds-date" type="date" name="date" defaultValue={date} className="w-44" /></Field>
         <Field label={t("topN")} htmlFor="ds-top"><Select id="ds-top" name="top" defaultValue={String(top)} className="w-28">{TOPS.map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
+        <Field label={t("unit")} htmlFor="ds-unit"><Select id="ds-unit" name="unit" defaultValue={unit} className="w-32"><option value="rupees">{t("inRupees")}</option><option value="lakh">{t("inLakhs")}</option></Select></Field>
         <Button type="submit" variant="outline">{t("show")}</Button>
       </form>
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -46,6 +49,12 @@ export default async function DailySalesPage({ searchParams }: Props) {
           </table>
         ) : <p className="px-4 py-8 text-center text-muted">{t("none")}</p>}
       </Card>
+      {r.ageing.some((a) => Number(a.qty) !== 0) ? (
+        <Card className="mt-4 p-0">
+          <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">{t("ageing")}</h2>
+          <table className="w-full text-[0.9286rem]"><tbody>{r.ageing.filter((a) => Number(a.qty) !== 0).map((a) => <tr key={a.key} className="border-b border-rule last:border-0"><td className="px-4 py-1.5">{t(`ageBands.${a.key}`)}</td><td className="num px-4 py-1.5 text-right">{a.qty}</td><td className="num px-4 py-1.5 text-right">{rupees(a.amount)}</td></tr>)}</tbody></table>
+        </Card>
+      ) : null}
     </>
   );
 }

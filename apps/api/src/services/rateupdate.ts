@@ -1,8 +1,9 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
-import { badRequest } from "../lib/errors.js";
+import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { stockPositions } from "./inventory.js";
 import { resolveCompany } from "./accounting.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -83,5 +84,48 @@ export async function updateRates(tx: Tx, actor: Actor, input: RateUpdateInput) 
       after: { field: input.field, mode: input.mode, value: input.value, round: input.round, scope: s, items: changes.length }, ip: actor.ip,
     });
   }
-  return { field: input.field, matched: rows.length, changed: changes.length, aboveMrp: blocked.length, applied: !input.preview, rows: changes.slice(0, 200).map(({ styleId: _s, ...r }) => r) };
+  // What the change does to the value of the stock in hand: each item's pieces at its old rate and at its new one.
+  const positions = changes.length ? await stockPositions(tx, company, new Date().toISOString().slice(0, 10), { itemIds: changes.map((c) => c.itemId) }) : [];
+  const qty = new Map<string, ReturnType<typeof dec>>();
+  for (const p of positions) qty.set(p.itemId, (qty.get(p.itemId) ?? dec(0)).plus(p.qty));
+  const rowsOut = changes.map(({ styleId: _s, ...r }) => { const q = qty.get(r.itemId) ?? dec(0); return { ...r, stockQty: q.toFixed(0), valueBefore: money(q.times(r.old)), valueAfter: money(q.times(r.new)) }; });
+  const sum = (k: "valueBefore" | "valueAfter") => money(rowsOut.reduce((t, r) => t.plus(r[k]), dec(0)));
+  return {
+    field: input.field, matched: rows.length, changed: changes.length, aboveMrp: blocked.length, applied: !input.preview,
+    valuation: { before: sum("valueBefore"), after: sum("valueAfter"), change: money(dec(sum("valueAfter")).minus(sum("valueBefore"))) }, rows: rowsOut.slice(0, 200),
+  };
+}
+
+
+// ---- approval ---------------------------------------------------------------------------------------------------
+
+/** Saves a bulk change for someone else to approve, with what it would do (items changed, stock value before and after). */
+export async function requestRateUpdate(tx: Tx, actor: Actor, input: Omit<RateUpdateInput, "preview">) {
+  const company = await resolveCompany(tx);
+  const preview = await updateRates(tx, actor, { ...input, preview: true });
+  if (preview.aboveMrp) throw badRequest("above_mrp");
+  if (!preview.changed) throw badRequest("nothing_changed");
+  const [row] = await tx.insert(tables.rateUpdateRequests).values({
+    tenantId: actor.tenantId, companyId: company.id, input: { ...input }, summary: { field: preview.field, changed: preview.changed, valuation: preview.valuation }, requestedBy: actor.userId,
+  }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "rate_update_request", entityId: row!.id, after: row!.summary, ip: actor.ip });
+  return row!;
+}
+
+export async function listRateRequests(tx: Tx) {
+  const company = await resolveCompany(tx);
+  return tx.select().from(tables.rateUpdateRequests).where(eq(tables.rateUpdateRequests.companyId, company.id)).orderBy(desc(tables.rateUpdateRequests.createdAt)).limit(100);
+}
+
+/** Someone other than the person who asked approves (the change is applied now, on today's stock) or rejects it. */
+export async function decideRateRequest(tx: Tx, actor: Actor, id: string, decision: "approve" | "reject", note?: string) {
+  const [r] = await tx.select().from(tables.rateUpdateRequests).where(eq(tables.rateUpdateRequests.id, id)).for("update");
+  if (!r) throw notFound();
+  if (r.status !== "pending") throw conflict("already_decided");
+  if (r.requestedBy === actor.userId) throw badRequest("cannot_approve_own");
+  if (decision === "reject" && !note?.trim()) throw badRequest("note_required");
+  if (decision === "approve") await updateRates(tx, actor, { ...(r.input as Omit<RateUpdateInput, "preview">), preview: false });
+  const [row] = await tx.update(tables.rateUpdateRequests).set({ status: decision === "approve" ? "approved" : "rejected", decidedBy: actor.userId, decisionNote: note?.trim() || null, decidedAt: new Date() }).where(eq(tables.rateUpdateRequests.id, id)).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: decision === "approve" ? "approve" : "reject", entity: "rate_update_request", entityId: id, after: { note }, ip: actor.ip });
+  return row!;
 }

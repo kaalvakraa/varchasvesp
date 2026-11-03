@@ -10,6 +10,7 @@ import { resolveCompany } from "../services/accounting.js";
 import { ALIAS_KINDS, addAlias, itemByCode, listAliases, removeAlias } from "../services/barcodes.js";
 import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, stockPositions, stockSummary } from "../services/inventory.js";
 import { parsePatch } from "../lib/patch.js";
+import { generateBarcodes } from "../services/styles.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
@@ -109,6 +110,11 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
   });
 
   /** Other codes an item answers to: a supplier's barcode, an old label, a merged duplicate's code. */
+  app.post("/items/barcodes/generate", { preHandler: can("inventory.edit") }, async (req) => {
+    const body = z.object({ itemIds: z.array(z.uuid()).max(5000).optional() }).parse(req.body ?? {});
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, (tx) => generateBarcodes(tx, actor(auth, req.ip), body.itemIds));
+  });
   app.get("/items/:id/barcodes", { preHandler: can("inventory.view") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);

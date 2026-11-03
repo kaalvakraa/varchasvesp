@@ -4,6 +4,7 @@ import { businessDate, canMove, dec, findState, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { emitEvent } from "./comms.js";
 import { documentNumber } from "./inventory.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -130,6 +131,12 @@ export async function actOnRepair(tx: Tx, actor: Actor, id: string, input: Repai
     set.settleVoucherId = voucher.id;
   }
   const [row] = await tx.update(tables.repairJobs).set(set).where(eq(tables.repairJobs.id, id)).returning();
+  // Tell the customer when the job is ready or handed back (queued, so it goes at the next send; a customer with no mobile is simply not messaged).
+  if ((to === "ready" || to === "delivered") && r.customerPhone) {
+    await tx.transaction(async (sp) => {
+      await emitEvent(sp, actor, { event: "repair_status", phone: r.customerPhone!, params: { name: r.customerName, number: r.number, status: to === "ready" ? "ready to collect" : "delivered" }, dedupeKey: `repair:${r.id}:${to}`, channels: ["whatsapp", "sms"] });
+    }).catch(() => undefined);
+  }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "repair_job", entityId: id, before: { status: r.status }, after: { status: to }, ip: actor.ip });
   return row!;
 }

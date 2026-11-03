@@ -70,3 +70,35 @@ describe("changes dated ahead", () => {
     expect((await t.call(other, "POST", "/config/changes", { entity: "item", entityId: id.item, field: "gstRate", value: "5", effectiveFrom: plus(2) })).status).toBe(404);
   });
 });
+
+describe("dating a role's permissions and a numbering series", () => {
+  const roles = async () => (await get("/roles")) as { id: string; key: string; name: string; permissions: string[] }[];
+  const series = async () => (await get("/number-series")) as { id: string; docType: string; pattern: string }[];
+
+  it("a role's whole set of permissions starts on a day, and the owner role cannot be dated", async () => {
+    const role = (await post("/roles", { name: "Dated clerk", permissions: ["sales.view", "sales.create", "sales.edit"] })).body.id as string;
+    const set = (permissions: string[], over: Record<string, unknown> = {}) => post("/config/changes", { entity: "role", entityId: role, field: "permissions", value: JSON.stringify(permissions), effectiveFrom: plus(2), ...over });
+    expect((await set(["sales.view", "not.a.permission"])).body.error).toBe("invalid_value");
+    expect((await set([])).body.error).toBe("invalid_value");
+    const owner = (await roles()).find((r) => r.key === "owner")!;
+    expect((await post("/config/changes", { entity: "role", entityId: owner.id, field: "permissions", value: JSON.stringify(["sales.view"]), effectiveFrom: plus(2) })).body.error).toBe("owner_role_fixed");
+    expect((await set(["sales.view"])).status).toBe(201);
+    expect((await roles()).find((r) => r.id === role)!.permissions).toContain("sales.create"); // not yet
+    await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000));
+    expect((await roles()).find((r) => r.id === role)!.permissions).toEqual(["sales.view"]);
+    const history = (await get(`/config/changes?entityId=${role}`)) as { status: string; previous: string | null }[];
+    expect(history[0]).toMatchObject({ status: "applied" });
+    expect(JSON.parse(history[0]!.previous!)).toEqual(["sales.create", "sales.edit", "sales.view"]);
+  });
+
+  it("a numbering series changes its pattern on a day, refusing one that would break GST's limits", async () => {
+    const s = (await series()).find((x) => x.docType === "sales_invoice")!;
+    const set = (pattern: string) => post("/config/changes", { entity: "number_series", entityId: s.id, field: "pattern", value: pattern, effectiveFrom: plus(2) });
+    expect((await set("no sequence here")).body.error).toBe("invalid_value");
+    expect((await set("INVOICE-NUMBER-WAY-TOO-LONG/{FY}/{SEQ:5}")).body.error).toBe("invalid_value");
+    expect((await set("INV/{FY}/{SEQ:5}")).status).toBe(201);
+    expect((await series()).find((x) => x.id === s.id)!.pattern).toBe(s.pattern);
+    await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000));
+    expect((await series()).find((x) => x.id === s.id)!.pattern).toBe("INV/{FY}/{SEQ:5}");
+  });
+});

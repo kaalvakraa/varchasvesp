@@ -66,6 +66,8 @@ import { commsRoutes } from "./routes/comms.js";
 import { distributionRoutes } from "./routes/distribution.js";
 import { marginBandRoutes } from "./routes/marginbands.js";
 import { relabelRoutes } from "./routes/relabel.js";
+import { processLockRoutes } from "./routes/processlocks.js";
+import { stockResetRoutes } from "./routes/stockreset.js";
 import { retailReportRoutes } from "./routes/retailreports.js";
 import { stockFinanceRoutes } from "./routes/stockfinance.js";
 import { workingCapRoutes } from "./routes/workingcap.js";
@@ -188,6 +190,8 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(distributionRoutes, { db });
   await app.register(marginBandRoutes, { db });
   await app.register(relabelRoutes, { db });
+  await app.register(processLockRoutes, { db });
+  await app.register(stockResetRoutes, { db });
   await app.register(retailReportRoutes, { db });
   await app.register(gstWorkRoutes, { db });
   await app.register(cashFlowRoutes, { db });
@@ -226,7 +230,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(expenseRoutes, { db });
   await app.register(projectRoutes, { db });
   await app.register(crmRoutes, { db });
-  await app.register(insightRoutes, { db });
+  await app.register(insightRoutes, { db, mailer: mail });
   await app.register(toolRoutes);
   await app.register(cronRoutes, { db, mailer: mail });
   return app;

@@ -16,6 +16,12 @@ const shiftYear = (iso: string, by: number) => {
   d.setUTCFullYear(d.getUTCFullYear() + by);
   return d.toISOString().slice(0, 10);
 };
+/** The same ageing carried on to over five years, for the daily sales view. */
+export const LONG_AGE_BUCKETS = [
+  { key: "d0_30", upTo: 30 }, { key: "d31_60", upTo: 60 }, { key: "d61_90", upTo: 90 }, { key: "d91_180", upTo: 180 }, { key: "d181_365", upTo: 365 },
+  { key: "y1_2", upTo: 730 }, { key: "y2_3", upTo: 1095 }, { key: "y3_4", upTo: 1460 }, { key: "y4_5", upTo: 1825 }, { key: "y5plus", upTo: null },
+] as const;
+
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 
 /**
@@ -149,7 +155,7 @@ export async function insights(tx: Tx, from: string, to: string) {
  * (transfers between stores cancel out) adds a lot or takes from the oldest lots; a sale in the period
  * records the age of the lots it took. Value is the item's average sale rate in the period.
  */
-async function salesAgeing(tx: Tx, companyId: string, from: string, to: string) {
+export async function salesAgeing(tx: Tx, companyId: string, from: string, to: string, buckets: readonly { key: string; upTo: number | null }[] = AGE_BUCKETS) {
   const moves = await tx.execute<{ item_id: string; date: string; source_type: string; net: string }>(sql`
     select l.item_id, l.date::text as date, l.source_type, sum(l.qty_in - l.qty_out)::text as net
     from stock_ledger l join items i on i.id = l.item_id
@@ -161,7 +167,7 @@ async function salesAgeing(tx: Tx, companyId: string, from: string, to: string) 
     with x as (${saleLines(companyId, from, to)})
     select item_id, (sum(amount) / nullif(sum(qty), 0))::text as rate from x group by item_id`);
   const rateOf = new Map([...rates].map((r) => [r.item_id, Number(r.rate ?? 0)]));
-  const out = AGE_BUCKETS.map((b) => ({ key: b.key, qty: 0, amount: 0 }));
+  const out = buckets.map((b) => ({ key: b.key, qty: 0, amount: 0 }));
   const dayNo = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
   let item = "";
   let lots: { day: number; qty: number }[] = [];
@@ -176,7 +182,7 @@ async function salesAgeing(tx: Tx, companyId: string, from: string, to: string) 
       const take = Math.min(lot.qty, need);
       if (sale) {
         const age = dayNo(m.date) - lot.day;
-        const b = out[AGE_BUCKETS.findIndex((x) => x.upTo === null || age <= x.upTo)]!;
+        const b = out[buckets.findIndex((x) => x.upTo === null || age <= x.upTo)]!;
         b.qty += take;
         b.amount += take * (rateOf.get(item) ?? 0);
       }

@@ -66,3 +66,12 @@ describe("daily sales", () => {
     expect((await t.call(other, "GET", `/reports/daily-sales?date=${today}`)).body).toMatchObject({ sales: "0.00", bills: 0, top: [] });
   });
 });
+
+describe("sales ageing on the daily view", () => {
+  it("shows how old the goods were when they sold, in bands that run to over five years", async () => {
+    const d = (await get(`/reports/daily-sales?date=${today}&top=5`)) as { ageing: { key: string; qty: string; amount: string }[] };
+    expect(d.ageing.map((a) => a.key)).toEqual(["d0_30", "d31_60", "d61_90", "d91_180", "d181_365", "y1_2", "y2_3", "y3_4", "y4_5", "y5plus"]);
+    const sold = d.ageing.reduce((t2, a) => t2 + Number(a.qty), 0);
+    expect(sold).toBe(6); // 2 shirts, 1 belt and 3 socks, however old
+  });
+});

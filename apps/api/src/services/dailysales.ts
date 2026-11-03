@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
 import { dec, money } from "@varchasv/domain";
 import { resolveCompany } from "./accounting.js";
-import { saleLines } from "./insights.js";
+import { LONG_AGE_BUCKETS, saleLines, salesAgeing } from "./insights.js";
 
 /**
  * One day of selling: sales net of returns (invoices and counter bills), the number of bills, what moved through cash and
@@ -31,10 +31,11 @@ export async function dailySales(tx: Tx, date: string, topN: number) {
     with x as (${saleLines(cid, date, date)})
     select x.item_id::text, i.name, sum(x.qty)::text as qty, sum(x.amount)::text as amount
     from x join items i on i.id = x.item_id group by x.item_id, i.name having sum(x.amount) <> 0 order by sum(x.amount) desc limit ${topN}`);
+  const ageing = (await salesAgeing(tx, cid, date, date, LONG_AGE_BUCKETS)).map((a) => ({ key: a.key, qty: a.qty.toFixed(0), amount: money(a.amount) }));
   const sales = dec(s!.sales);
   return {
     date, topN, sales: money(sales), pieces: dec(s!.pieces).toFixed(0), bills: b!.bills, averageBill: b!.bills ? money(sales.div(b!.bills)) : "0.00",
-    cash: flow("cash"), bank: flow("bank"),
+    cash: flow("cash"), bank: flow("bank"), ageing,
     top: [...top].map((r) => ({ itemId: r.item_id, name: r.name, qty: dec(r.qty).toFixed(0), amount: money(r.amount) })),
   };
 }

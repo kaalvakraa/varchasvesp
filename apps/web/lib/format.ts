@@ -9,6 +9,13 @@ export const rupees = (v: string | number) => {
   return d.isNegative() ? `−₹ ${formatIndian(d.abs())}` : `₹ ${formatIndian(d)}`;
 };
 
+/** An amount in rupees or in lakhs (one lakh is 1,00,000), for the reports that offer the choice. */
+export const rupeesIn = (v: string | number, unit: "rupees" | "lakh") => {
+  if (unit !== "lakh") return rupees(v);
+  const d = dec(v).div(100000);
+  return `${d.isNegative() ? "−" : ""}₹ ${formatIndian(d.abs())} L`;
+};
+
 /** A signed balance as "12,300.00 Dr" / "4,000.00 Cr" (positive = debit). */
 export function drCr(v: string, labels: { dr: string; cr: string }) {
   const d = dec(v);

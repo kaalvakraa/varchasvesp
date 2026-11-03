@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { UQC, dec, money, valueStock, type ValuationMethod } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
+import { assertProcessOpen } from "./processlocks.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { allocateNumber, assertPeriodOpen, fiscalYearForDate, resolveCompany } from "./accounting.js";
 
@@ -157,6 +158,7 @@ export async function reverseMoves(tx: Tx, sourceType: string, sourceId: string)
 export async function documentNumber(tx: Tx, actor: Actor, company: Company, date: string, series: { docType: string; name: string; pattern: string }) {
   const fy = await fiscalYearForDate(tx, actor.tenantId, company, date);
   assertPeriodOpen(fy, date);
+  await assertProcessOpen(tx, company.id, series.docType, date);
   return allocateNumber(tx, actor.tenantId, company.id, fy, series);
 }
 

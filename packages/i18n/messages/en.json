@@ -83,7 +83,10 @@
       "passwords_differ": "The two passwords don't match.",
       "needs_change_date": "You are not allowed to back-date a document. Use today's date, or ask the owner for the right.",
       "needs_future_date": "You are not allowed to future-date a document. Use today's date, or ask the owner for the right.",
-      "needs_sell_below_cost": "A line is priced below its cost. You are not allowed to sell below cost; raise the rate or ask the owner."
+      "needs_sell_below_cost": "A line is priced below its cost. You are not allowed to sell below cost; raise the rate or ask the owner.",
+      "process_locked": "This kind of document is locked up to a date on or after the one you used.",
+      "needs_print_right": "You do not have the right to print this document.",
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
     },
     "forgotLink": "Forgot password?",
     "forgotTitle": "Reset your password",
@@ -1163,7 +1166,14 @@
       "nextRun": "Next email: {date}",
       "lastError": "Last run failed: {error}",
       "delete": "Delete",
-      "none": "No saved reports yet."
+      "none": "No saved reports yet.",
+      "columnsShown": "Columns shown, in this order",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "hideColumn": "Hide this column",
+      "mailTo": "Email addresses",
+      "mailNow": "Email it now",
+      "mailed": "Sent."
     },
     "errors": {
       "unknown_dataset": "Choose what to report on.",
@@ -1174,7 +1184,9 @@
       "invalid_hour": "Choose a time.",
       "invalid_weekday": "Choose a day of the week.",
       "invalid_day": "Choose a day from 1 to 28.",
-      "unknown_filter": "That filter isn't available here."
+      "unknown_filter": "That filter isn't available here.",
+      "invalid_layout": "The column choice does not match the report.",
+      "invalid_recipients": "Give between one and five email addresses."
     },
     "lastYear": "Same day last year",
     "change": "Change",
@@ -1261,7 +1273,8 @@
       "invalid_period": "The start date is after the end date."
     },
     "withMaterials": "Include fabric and trims",
-    "avgBill": "Average bill"
+    "avgBill": "Average bill",
+    "percentOfSales": "% of sales"
   },
   "fy": {
     "title": "Financial years",
@@ -1670,7 +1683,10 @@
     "skipHint": "Leaves that many places blank on a part-used sheet.",
     "mode": "Labels",
     "modeSingle": "One label for each barcode",
-    "modeSizes": "One label for each design and colour, listing its sizes"
+    "modeSizes": "One label for each design and colour, listing its sizes",
+    "giveBarcodes": "Give barcodes to items that have none",
+    "giveBarcodesDone": "{n} items now have a barcode.",
+    "giveBarcodesFailed": "Could not give barcodes."
   },
   "share": {
     "sendWhatsApp": "Send on WhatsApp",
@@ -2047,7 +2063,10 @@
       "serviceCustomers": "Repair and tailoring customers",
       "consignmentSales": "Shop-in-shop sales",
       "marginBands": "Mark-up bands",
-      "relabel": "Re-labelling"
+      "relabel": "Re-labelling",
+      "processLocks": "Lock by document kind",
+      "resetStock": "Reset physical stock",
+      "stockPostingCheck": "Stock posting check"
     }
   },
   "lists": {
@@ -2313,7 +2332,25 @@
       "scope_required": "Choose a brand, category, season or style, or tick every item.",
       "invalid_value": "Enter a valid value.",
       "above_mrp": "Some sale rates would go above the MRP. Raise the MRP first or use a smaller change.",
-      "too_many_items": "That is more than 5,000 items. Narrow it down."
+      "too_many_items": "That is more than 5,000 items. Narrow it down.",
+      "needs_approval": "Applying a bulk change needs the approve right. Ask for approval instead.",
+      "cannot_approve_own": "You cannot approve a change you asked for.",
+      "already_decided": "This request has already been decided.",
+      "note_required": "Say why it is rejected.",
+      "nothing_changed": "Nothing would change."
+    },
+    "askApproval": "Ask for approval",
+    "asked": "Asked. Someone with the approve right will see it below.",
+    "valuation": "Stock in hand now: {before} at the old rates, {after} at the new, a change of {change}.",
+    "requests": "Requests",
+    "items": "{n} items",
+    "approve": "Approve and apply",
+    "reject": "Reject",
+    "rejectWhy": "Why is this being rejected?",
+    "statuses": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected"
     }
   },
   "barcodeSearch": {
@@ -5424,7 +5461,23 @@
     "item": "Item",
     "pieces": "Pieces",
     "value": "Value",
-    "none": "Nothing was sold on this day."
+    "none": "Nothing was sold on this day.",
+    "unit": "Show amounts in",
+    "inRupees": "Rupees",
+    "inLakhs": "Lakhs",
+    "ageing": "How old the goods were when they sold",
+    "ageBands": {
+      "d0_30": "Up to 30 days",
+      "d31_60": "31 to 60 days",
+      "d61_90": "61 to 90 days",
+      "d91_180": "91 to 180 days",
+      "d181_365": "6 to 12 months",
+      "y1_2": "1 to 2 years",
+      "y2_3": "2 to 3 years",
+      "y3_4": "3 to 4 years",
+      "y4_5": "4 to 5 years",
+      "y5plus": "Over 5 years"
+    }
   },
   "discountRegister": {
     "title": "Discount register",
@@ -6962,8 +7015,52 @@
     "packedBy": "Packed by",
     "link": "Box labels"
   },
-  "errors": {
-    "needs_print_right": "You do not have the right to print this document.",
-    "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+  "processLocks": {
+    "title": "Lock by document kind",
+    "subtitle": "Close one kind of document up to a date without locking the whole period.",
+    "help": "Nothing of that kind can be made, dated on or before the date you choose. Other kinds, and later dates, stay open.",
+    "kind": "Document kind",
+    "lockedUpTo": "Locked up to",
+    "lock": "Lock",
+    "open": "Open again",
+    "errors": {
+      "invalid_doc_type": "That kind of document is not known."
+    }
+  },
+  "resetStock": {
+    "title": "Reset physical stock",
+    "subtitle": "Bring a store's stock to zero so it can be counted from scratch.",
+    "help": "This makes one stock adjustment that takes the books' stock of the goods you choose to zero (and brings negative stock up to zero). Nothing is deleted: the adjustment keeps what was held and your reason. You will be asked for your password.",
+    "store": "Store",
+    "which": "Which goods",
+    "all": "All goods",
+    "brand": "One brand",
+    "category": "One category",
+    "design": "One design",
+    "pick": "Choose",
+    "reason": "Why",
+    "sure": "I understand this changes the books' stock",
+    "go": "Reset to zero",
+    "done": "Reset: {items} items, {pieces} pieces adjusted.",
+    "errors": {
+      "scope_required": "Choose which goods to reset.",
+      "nothing_to_reset": "There are no goods in that choice.",
+      "unknown_warehouse": "That store was not found.",
+      "step_up_required": "Confirm your password to continue."
+    }
+  },
+  "postingCheck": {
+    "title": "Stock posting check",
+    "subtitle": "Every sale should have taken exactly its pieces out of stock. This lists the ones that did not.",
+    "clean": "All {n} sales checked took out exactly their pieces.",
+    "differing": "{n} of {checked} sales took out a different number of pieces than they sold.",
+    "document": "Document",
+    "date": "Date",
+    "expected": "Sold",
+    "moved": "Taken out",
+    "kinds": {
+      "sales_invoice": "invoice",
+      "pos_bill": "counter bill"
+    }
   }
 }
