@@ -329,8 +329,7 @@ item links to the exact record).
       presets and dates; tiles for sales, pieces and bills, average bill and rate, margin on standard cost,
       purchases, stock, to collect and to pay, each against the same period last year; sales trend by day
       or month and busy weekdays (hover values, table view); best designs, salesmen, customers, brands; how
-      customers paid; sales ageing first in first out. Still to do: hourly sales (needs bill times from
-      devices), chart type switch, drill to records.
+      customers paid; sales ageing first in first out. Hourly sales done 3 Nov 2026 (busy-hours chart on the insights page; device bills now carry the time they were rung up, not the time they synced). Still to do: chart type switch, drill to records.
 
 GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMain\reports\GRetail gap list.md`):
 - [~] R16 Wholesale billing extras. Cartons or bales on the invoice and its print, a packing slip (/print/packing-slip/<invoice>: items and quantities, no prices, cartons), a rate basis switch (wholesale rate or MRP) per bill that re-prices the lines, and bill lines imported from a CSV or text file by barcode, SKU or name (3 Nov 2026, English only). Done 2 Nov 2026: GST JV (/accounts/gst-jv): a journal that moves only GST, built

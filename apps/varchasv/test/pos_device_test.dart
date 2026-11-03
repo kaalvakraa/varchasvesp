@@ -53,7 +53,10 @@ void main() {
     expect([detail['taxable'], detail['cgst'], detail['sgst']], ['243.42', '8.29', '8.29']);
     final op = (await db.select(db.outbox).get()).single;
     expect(op.kind, 'pos.bill');
-    expect(jsonDecode(op.payload), {
+    final sent = jsonDecode(op.payload) as Map<String, dynamic>;
+    // The device stamps the moment it billed the customer; the server uses it for the busy-hours chart.
+    expect(DateTime.parse(sent.remove('billedAt') as String).isUtc, isTrue);
+    expect(sent, {
       'id': bill.id, 'terminalId': counter, 'number': 'T2/26-27/00005', 'date': '2026-10-05', 'total': '260.00',
       'lines': [{'itemId': dosa, 'qty': '2', 'price': '110.00'}, {'itemId': cola, 'qty': '1', 'price': '40.00'}],
       'customerPhone': '9876543210', 'payments': [{'mode': 'cash', 'amount': '300'}],
