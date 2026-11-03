@@ -13,7 +13,7 @@ const q4 = (v: string | number | { toString(): string }) => dec(v.toString()).to
 
 /** The company's "In transit" warehouse, made on first use. */
 export async function transitWarehouse(tx: Tx, tenantId: string, companyId: string) {
-  const [w] = await tx.select().from(tables.warehouses).where(and(eq(tables.warehouses.companyId, companyId), eq(tables.warehouses.inTransit, true)));
+  const [w] = await tx.select().from(tables.warehouses).where(and(eq(tables.warehouses.companyId, companyId), eq(tables.warehouses.inTransit, true), eq(tables.warehouses.name, "In transit")));
   if (w) return w;
   const [made] = await tx.insert(tables.warehouses).values({ tenantId, companyId, name: "In transit", inTransit: true }).returning();
   return made!;

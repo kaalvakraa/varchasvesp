@@ -2075,7 +2075,8 @@
       "storeResults": "Store results",
       "gstCompliance": "GST compliance",
       "branchPrices": "Store prices",
-      "serials": "Serial numbers"
+      "serials": "Serial numbers",
+      "approvalMemos": "Goods on approval"
     }
   },
   "lists": {
@@ -7358,6 +7359,41 @@
       "no_serials": "Enter at least one serial number.",
       "too_many_serials": "Too many serial numbers at once.",
       "serial_qty_must_be_whole": "Serial-numbered items are sold in whole pieces."
+    }
+  },
+  "memos": {
+    "title": "Goods on approval",
+    "subtitle": "Pieces a customer has taken to try or show. They stay on the books until billed or brought back.",
+    "new": "Hand over goods",
+    "store": "Store",
+    "customer": "Customer",
+    "phone": "Phone",
+    "dueBack": "Due back",
+    "item": "Item",
+    "qty": "Pieces",
+    "addLine": "Add",
+    "issue": "Issue memo",
+    "number": "Memo",
+    "out": "Out",
+    "value": "Value",
+    "rate": "Rate",
+    "pieces": "Pieces",
+    "bill": "Bill at counter",
+    "overdue": "Due back {date}",
+    "none": "Nothing is out on approval.",
+    "takeBack": "Take back",
+    "takeBackGo": "Take back these pieces",
+    "errors": {
+      "due_before_date": "The due date is before the memo date.",
+      "more_than_out": "More pieces than are out on this memo.",
+      "memo_closed": "This memo is closed.",
+      "memo_other_store": "This memo belongs to another store. Bill it at that store's counter.",
+      "nothing_on_memo": "None of these pieces are out on this memo.",
+      "unknown_memo": "No such memo.",
+      "unknown_line": "This line is not on the memo.",
+      "no_lines": "Add at least one piece.",
+      "item_twice": "An item appears twice.",
+      "qty_must_be_positive": "Pieces must be more than zero."
     }
   }
 }

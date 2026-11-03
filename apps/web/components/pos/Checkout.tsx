@@ -10,7 +10,7 @@ import { localName, rupees, todayIso } from "@/lib/format";
 import type { Exchange } from "./Exchange";
 import { Alert, Button, Field, Input, Select } from "../ui";
 
-export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "sales.errors", "items.errors", "serials.errors"];
+export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "sales.errors", "items.errors", "serials.errors", "memos.errors"];
 
 export interface PosItem {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; archived: boolean; uom: string;

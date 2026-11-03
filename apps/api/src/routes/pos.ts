@@ -123,7 +123,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/pos/bills/:id", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => getBill(tx, IdParam.parse(req.params).id)));
   app.post("/pos/bills", { preHandler: can("sales.create") }, async (req, reply) => {
     const body = BillFields.extend({
-      terminalId: z.uuid(), lines: z.array(BillLine).min(1).max(300), id: z.uuid().optional(), confirmedSchemes: z.array(z.uuid()).max(20).optional(),
+      terminalId: z.uuid(), lines: z.array(BillLine).min(1).max(300), id: z.uuid().optional(), memoId: z.uuid().optional(), confirmedSchemes: z.array(z.uuid()).max(20).optional(),
       exchange: z.object({ billId: z.uuid(), lines: z.array(z.object({ lineId: z.uuid(), qty: Qty, reason: z.enum(RETURN_REASONS), grade: z.enum(RETURN_GRADES) })).min(1).max(100) }).optional(),
     }).parse(req.body);
     // Only someone who may approve sales can let a rate change or an over-limit discount through.

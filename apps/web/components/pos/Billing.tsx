@@ -112,8 +112,8 @@ export function OpenShift({ terminal }: { terminal: Terminal }) {
   );
 }
 
-export function Billing({ terminals, items: allItems, settings, customers, voucher, salesmen = [], canOverride = false }: {
-  terminals: Terminal[]; items: PosItem[]; settings: PosSettings; customers: { id: string; name: string; nameHi: string | null }[]; voucher?: string | undefined;
+export function Billing({ terminals, items: allItems, settings, customers, voucher, memo, salesmen = [], canOverride = false }: {
+  terminals: Terminal[]; items: PosItem[]; settings: PosSettings; customers: { id: string; name: string; nameHi: string | null }[]; voucher?: string | undefined; memo?: { id: string; number: string; lines: { itemId: string; qty: string }[] } | undefined;
   salesmen?: Salesman[]; canOverride?: boolean;
 }) {
   const t = useTranslations();
@@ -125,7 +125,8 @@ export function Billing({ terminals, items: allItems, settings, customers, vouch
     api<{ rates: Record<string, string> }>(`/pos/branch-prices?warehouseId=${terminal.warehouseId}`).then((r) => setRates(r.rates)).catch(() => setRates({}));
   }, [terminal?.warehouseId, terminal?.deviceId]);
   const items = useMemo(() => allItems.map((i) => (rates[i.id] ? { ...i, saleRate: rates[i.id]! } : i)), [allItems, rates]);
-  const [cart, setCart] = useState<CartLine[]>([]);
+  // Billing goods out on approval starts with the pieces still out; take away the ones the customer is not keeping.
+  const [cart, setCart] = useState<CartLine[]>(memo ? memo.lines.map((l) => ({ itemId: l.itemId, qty: l.qty })) : []);
   const [done, setDone] = useState<Bill | null>(null);
   const [round, setRound] = useState(0);
   const [salesman, setSalesman] = useState("");
@@ -207,7 +208,7 @@ export function Billing({ terminals, items: allItems, settings, customers, vouch
                 <Checkout key={round} lines={cart} items={items} settings={{ ...settings, schemes: (settings.schemes ?? []).filter((s) => !s.branchIds?.length || (terminal.branchId ? s.branchIds.includes(terminal.branchId) : true)) }} customers={customers} voucherCode={round === 0 ? voucher : undefined} canOverride={canOverride}
                   initialPhone={resumed?.phone} initialName={resumed?.name} exchange={exchange}
                   submit={(body) => api<Bill>("/pos/bills", { body: {
-                    ...body, terminalId: terminal.id, ...(salesman ? { salesmanId: salesman } : {}), ...(salesman && helper ? { helperId: helper } : {}),
+                    ...body, terminalId: terminal.id, ...(memo ? { memoId: memo.id } : {}), ...(salesman ? { salesmanId: salesman } : {}), ...(salesman && helper ? { helperId: helper } : {}),
                     lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.price ? { price: l.price } : {}), ...(l.discount ? { discount: l.discount } : {}), ...(l.salesmanId ? { salesmanId: l.salesmanId } : {}), ...(l.serials ? { serials: l.serials.split(/[\s,;]+/).filter(Boolean) } : {}) })),
                   } })}
                   onDone={(b) => { setDone(b); setRound(round + 1); setResumed(null); setExchange(null); }} />

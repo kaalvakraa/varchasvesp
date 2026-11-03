@@ -6,6 +6,7 @@ import {
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { billFromMemo } from "./approvalmemos.js";
 import { activeRates } from "./branchprices.js";
 import { normalizeSerials, restoreBillSerials, returnSerials, sellSerials } from "./serials.js";
 import { assertGstr1Open } from "./filing.js";
@@ -182,6 +183,8 @@ export interface BillInput {
   couponCode?: string | undefined; cardNumber?: string | undefined; giftVouchers?: { code: string; amount: string }[] | undefined; referredBy?: string | undefined;
   /** Online counters only: goods brought back on this same bill. Their credit pays for the new lines first; any left stays as store credit. */
   exchange?: { billId: string; lines: ReturnInput["lines"] } | undefined;
+  /** Online counters only: an approval memo whose goods are being billed. The pieces on the bill come off the memo. */
+  memoId?: string | undefined;
   /** Offline devices: the number the device printed, and its totals to check against. */
   number?: string | undefined; deviceTotal?: string | undefined; deviceId?: string | undefined;
 }
@@ -401,6 +404,13 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   })));
   // Pieces tracked by serial leave stock by name: each must be in this store, and the count must match the quantity.
   for (const l of lines) if (l.serials?.length) await sellSerials(tx, { itemId: l.it.id, warehouseId: t.warehouseId, qty: l.qty, serials: l.serials, billId: row!.id, date });
+  // Goods billed from an approval memo come back to the store first; the bill then sells them from there.
+  if (input.memoId) {
+    if (t.deviceId) throw badRequest("online_only");
+    const byItem = new Map<string, ReturnType<typeof dec>>();
+    for (const l of lines) if (l.it.kind === "goods") byItem.set(l.it.id, (byItem.get(l.it.id) ?? dec(0)).plus(l.qty));
+    await billFromMemo(tx, actor, input.memoId, t.warehouseId, date, [...byItem].map(([itemId, qty]) => ({ itemId, qty: qty.toFixed(4) })));
+  }
   const moves = await saleMoves(tx, company.id, lines.filter((l) => l.it.kind === "goods").map((l) => ({ itemId: l.it.id, qty: dec(l.qty).toFixed(4), warehouseId: t.warehouseId })), date);
   const { warnings } = await postMoves(tx, company, "pos_bill", row!.id, moves);
   if (gvs.length) await recordRedemptions(tx, actor.tenantId, row!.id, date, gvs);

@@ -29,6 +29,7 @@ import { hrRoutes } from "./routes/hr.js";
 import { manufacturingRoutes } from "./routes/manufacturing.js";
 import { posRoutes } from "./routes/pos.js";
 import { salesRoutes } from "./routes/sales.js";
+import { approvalMemoRoutes } from "./routes/approvalmemos.js";
 import { branchPriceRoutes } from "./routes/branchprices.js";
 import { serialRoutes } from "./routes/serials.js";
 import { priceListRoutes } from "./routes/pricelists.js";
@@ -183,6 +184,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(lossRoutes, { db });
   await app.register(workingCapRoutes, { db });
   await app.register(branchPriceRoutes, { db });
+  await app.register(approvalMemoRoutes, { db });
   await app.register(serialRoutes, { db });
   await app.register(stockFinanceRoutes, { db });
   await app.register(profitabilityRoutes, { db });

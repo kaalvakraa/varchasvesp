@@ -1947,6 +1947,35 @@ export const itemSerials = pgTable("item_serials", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("item_serials_unique").on(t.companyId, t.itemId, sql`upper(${t.serial})`), index("item_serials_status").on(t.companyId, t.itemId, t.status)]);
 
+/** Goods handed to a customer to try at home or show others. They leave the store's stock for an "On approval" holding place and come back as sales or returns. */
+export const approvalMemos = pgTable("approval_memos", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 20 }).notNull(),
+  date: date("date").notNull(),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  customerName: varchar("customer_name", { length: 80 }).notNull(),
+  customerPhone: varchar("customer_phone", { length: 10 }),
+  dueBack: date("due_back"),
+  note: varchar("note", { length: 200 }),
+  status: varchar("status", { length: 8 }).notNull().default("open"), // open | closed
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("approval_memos_number").on(t.companyId, t.number), index("approval_memos_status").on(t.companyId, t.status)]);
+
+export const approvalMemoLines = pgTable("approval_memo_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  memoId: uuid("memo_id").notNull().references(() => approvalMemos.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  qty: qtyCol("qty").notNull(),
+  rate: moneyCol("rate").notNull(),
+  returnedQty: qtyCol("returned_qty").notNull().default("0"),
+  billedQty: qtyCol("billed_qty").notNull().default("0"),
+}, (t) => [index("approval_memo_lines_memo").on(t.memoId)]);
+
 /** A proposed provision against slow or overvalued stock: how it was worked out, per item, and who agreed it. Approving posts the change in the provision. */
 export const stockWritedowns = pgTable("stock_writedowns", {
   id: id(),
@@ -3586,7 +3615,7 @@ export const TENANT_TABLES = [
   "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "shared_documents", "stock_counts", "stock_count_lines", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
-  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals", "tds_section_map", "branch_prices", "item_serials",
+  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals", "tds_section_map", "branch_prices", "item_serials", "approval_memos", "approval_memo_lines",
   "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
   "crm_leads", "crm_activities", "message_templates", "messages", "saved_reports",
 ] as const;
