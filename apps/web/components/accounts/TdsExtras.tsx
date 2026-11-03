@@ -170,3 +170,42 @@ export function CertificateBox({ fy, payees }: { fy: string; payees: Option[] })
     </Card>
   );
 }
+
+interface MapRow { legacySection: string; nature: string; newRef: string | null; paymentCode: string | null }
+
+/** What each section is called under section 393 of the Income-tax Act, 2025: typed in, or pasted from the table the business follows. */
+export function SectionMapPanel({ canEdit }: { canEdit: boolean }) {
+  const t = useTranslations();
+  const [rows, setRows] = useState<MapRow[]>([]);
+  const [paste, setPaste] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { api<MapRow[]>("/tds/section-map").then(setRows).catch((err) => setError(errorText(t, err, NS))); }, [t]);
+  useEffect(() => { load(); }, [load]);
+  const act = async (fn: () => Promise<unknown>) => { setBusy(true); setError(null); try { await fn(); load(); } catch (err) { setError(errorText(t, err, NS)); } finally { setBusy(false); } };
+  const edit = (r: MapRow, patch: Partial<MapRow>) => setRows(rows.map((x) => (x.legacySection === r.legacySection ? { ...x, ...patch } : x)));
+  return (
+    <Card className="p-4">
+      <h2 className="text-sm font-medium">{t("tds.map.title")}</h2>
+      <p className="mb-3 text-sm text-muted">{t("tds.map.help")}</p>
+      {error ? <Alert>{error}</Alert> : null}
+      <table className="mb-3 w-full text-sm">
+        <thead className="text-left text-xs text-muted"><tr className="border-b border-rule"><th className="py-1.5 font-medium">{t("tds.map.legacy")}</th><th className="py-1.5 font-medium">{t("tds.map.newRef")}</th><th className="py-1.5 font-medium">{t("tds.map.code")}</th><th /></tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr key={r.legacySection} className="border-b border-rule last:border-0">
+            <td className="py-1.5">{r.legacySection}<span className="ml-2 text-xs text-muted">{r.nature}</span></td>
+            <td className="py-1.5 pr-2"><Input value={r.newRef ?? ""} disabled={!canEdit} onChange={(e) => edit(r, { newRef: e.target.value })} maxLength={40} /></td>
+            <td className="py-1.5 pr-2"><Input value={r.paymentCode ?? ""} disabled={!canEdit} onChange={(e) => edit(r, { paymentCode: e.target.value })} maxLength={8} className="num w-24" /></td>
+            <td className="py-1.5 text-right">{canEdit ? <Button variant="outline" disabled={busy || !r.newRef} onClick={() => act(() => api("/tds/section-map", { method: "PUT", body: { entries: [{ legacySection: r.legacySection, newRef: r.newRef, paymentCode: r.paymentCode || null }] } }))}>{t("tds.map.save")}</Button> : null}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      {canEdit ? (
+        <>
+          <Field label={t("tds.map.paste")} htmlFor="map-paste" hint={t("tds.map.pasteHint")}><textarea id="map-paste" value={paste} onChange={(e) => setPaste(e.target.value)} rows={4} className="w-full rounded-md border border-border bg-surface p-2 text-sm" /></Field>
+          <Button className="mt-2" disabled={busy || !paste.trim()} onClick={() => act(async () => { await api("/tds/section-map", { method: "PUT", body: { text: paste } }); setPaste(""); })}>{t("tds.map.import")}</Button>
+        </>
+      ) : null}
+    </Card>
+  );
+}

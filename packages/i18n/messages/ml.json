@@ -5709,7 +5709,9 @@
       "challan_details_required": "Enter the 7 digit BSR code and the challan serial.",
       "tds_deposited": "This tax is already filed under a challan. Cancel the challan first.",
       "invalid_rate": "Enter the rate as a number such as 10 or 2.5.",
-      "no_deductions": "There is no tax deducted from this payee in that quarter."
+      "no_deductions": "There is no tax deducted from this payee in that quarter.",
+      "bad_map_line": "Each line needs an old section and a reference.",
+      "empty_map": "Nothing to import."
     },
     "tcs": {
       "help": "Tax collected from a buyer on top of a sale, where the law asks for it (scrap, forest produce, and similar). It is held as TCS payable until you deposit it.",
@@ -5734,6 +5736,17 @@
     "cert": {
       "title": "Certificate of tax deducted",
       "open": "Open certificate"
+    },
+    "map": {
+      "title": "Section 393 numbering",
+      "help": "The Income-tax Act, 2025 files non-salary TDS under section 393. Enter the reference and payment code from the table you follow; they appear in the 26Q file and the certificates beside the old section.",
+      "legacy": "Old section",
+      "newRef": "Section 393 reference",
+      "code": "Payment code",
+      "save": "Save",
+      "paste": "Paste a list",
+      "pasteHint": "One line per section: old section, reference, payment code, separated by a tab, a comma or a semicolon.",
+      "import": "Import list"
     }
   },
   "dated": {

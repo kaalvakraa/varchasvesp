@@ -4,7 +4,7 @@ import { TCS_SECTIONS, TDS_SECTIONS } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { cancelCollection, form27eq, form27eqCsv, listCollections, previewCollection, recordCollection } from "../services/tcs.js";
-import { cancelChallan, cancelDeduction, certificate, form26q, form26qCsv, listChallans, listDeductions, previewDeduction, recordChallan, recordDeduction, tracker194Q } from "../services/tds.js";
+import { cancelChallan, cancelDeduction, certificate, clearSectionMap, parseSectionMap, sectionMap, setSectionMap, form26q, form26qCsv, listChallans, listDeductions, previewDeduction, recordChallan, recordDeduction, tracker194Q } from "../services/tds.js";
 
 const Money = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount");
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -19,6 +19,19 @@ export async function tdsRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, auth.tenantId, (tx) => fn(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }));
   };
 
+  app.get("/tds/section-map", { preHandler: can("accounts.view") }, async (req) => run(req, (tx) => sectionMap(tx)));
+  app.put("/tds/section-map", { preHandler: can("accounts.create") }, async (req) => {
+    const body = z.object({ text: z.string().max(20000).optional(), entries: z.array(z.object({ legacySection: z.string().trim().min(2).max(12), newRef: z.string().trim().min(1).max(40), paymentCode: z.string().trim().max(8).nullish(), note: z.string().trim().max(200).nullish() })).max(50).optional() })
+      .refine((b) => b.text || b.entries?.length, "empty_map").parse(req.body);
+    const entries = body.text ? parseSectionMap(body.text) : body.entries!;
+    await run(req, (tx, a) => setSectionMap(tx, a, entries));
+    return { ok: true, saved: entries.length };
+  });
+  app.delete("/tds/section-map/:section", { preHandler: can("accounts.create") }, async (req) => {
+    const { section } = z.object({ section: z.string().min(2).max(12) }).parse(req.params);
+    await run(req, (tx, a) => clearSectionMap(tx, a, section));
+    return { ok: true };
+  });
   app.get("/tds/sections", { preHandler: can("accounts.view") }, async () => TDS_SECTIONS);
 
   app.get("/tds/preview", { preHandler: can("accounts.view") }, async (req) => {

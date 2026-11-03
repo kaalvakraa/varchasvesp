@@ -1757,7 +1757,9 @@ tds.deposited
 tds.depositedTotal
 tds.download
 tds.downloadChallans
+tds.errors.bad_map_line
 tds.errors.challan_details_required
+tds.errors.empty_map
 tds.errors.invalid_rate
 tds.errors.no_deductions
 tds.errors.not_a_party
@@ -1767,6 +1769,15 @@ tds.errors.unknown_section
 tds.excess
 tds.hint
 tds.individualCol
+tds.map.code
+tds.map.help
+tds.map.import
+tds.map.legacy
+tds.map.newRef
+tds.map.paste
+tds.map.pasteHint
+tds.map.save
+tds.map.title
 tds.natureCol
 tds.noPanWarn
 tds.none

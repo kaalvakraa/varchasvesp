@@ -9,7 +9,7 @@ import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
-import { CertificateBox, TcsPanel, TrackerPanel } from "./TdsExtras";
+import { CertificateBox, SectionMapPanel, TcsPanel, TrackerPanel } from "./TdsExtras";
 
 export interface Deduction { id: string; deducteeId: string; deductee: string; pan: string | null; section: string; date: string; base: string; taxableBase: string; rate: string; tds: string; noPan: boolean; challanId: string | null; status: string; note: string | null }
 export interface Challan { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string; status: string }
@@ -70,6 +70,7 @@ export function Tds({ fy, sections, tcsSections, deductions, challans, banks, pa
       {tab === "tcs" ? <TcsPanel fy={fy} sections={tcsSections} payees={payees} banks={banks} canEdit={canEdit} /> : null}
       {tab === "tracker" ? <TrackerPanel fy={fy} /> : null}
       {tab === "sections" ? <Sections sections={sections} /> : null}
+      {tab === "sections" ? <SectionMapPanel canEdit={canEdit} /> : null}
     </div>
   );
 }

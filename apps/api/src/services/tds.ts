@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, fiscalYearFor, fiscalYearOf, money, tdsOn, tdsQuarter, tdsSection, type TdsResult } from "@varchasv/domain";
+import { dec, fiscalYearFor, fiscalYearOf, money, tdsOn, tdsQuarter, tdsSection, TDS_SECTIONS, type TdsResult } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
@@ -171,6 +171,8 @@ export async function form26q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
       bsrCode: null, challanSerial: null, depositedOn: null })),
   ].filter((d) => dec(d.tds).gt(0));
 
+  const refs = new Map((await sectionMap(tx)).map((m) => [m.legacySection, m]));
+  for (const d of deductees) Object.assign(d, { newRef: refs.get(d.section)?.newRef ?? null, paymentCode: refs.get(d.section)?.paymentCode ?? null });
   const warnings: { code: string; detail: string }[] = [];
   if (!settings.tan) warnings.push({ code: "tan_missing", detail: "" });
   for (const d of deductees) if (!d.pan) warnings.push({ code: "pan_missing", detail: d.name });
@@ -180,7 +182,7 @@ export async function form26q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
   return {
     fy, quarter, from: first, to: last, tan: settings.tan, deductor: company.legalName ?? company.name, pan: company.pan,
     challans: challans.map((c) => ({ id: c.id, paidOn: c.paidOn, amount: c.amount, bsrCode: c.bsrCode, challanSerial: c.challanSerial })),
-    deductees, totals: { deducted: money(deducted), deposited: money(deposited) }, warnings,
+    deductees: deductees as ((typeof deductees)[number] & { newRef: string | null; paymentCode: string | null })[], totals: { deducted: money(deducted), deposited: money(deposited) }, warnings,
   };
 }
 
@@ -191,8 +193,8 @@ const csvLine = (cells: (string | number | null | undefined)[]) => cells.map((c)
 
 export function form26qCsv(r: Awaited<ReturnType<typeof form26q>>) {
   const rows = [
-    csvLine(["Deductee PAN", "Deductee name", "Section", "Date of payment", "Amount paid", "Amount taxed", "Rate %", "TDS", "BSR code", "Challan serial", "Date of deposit"]),
-    ...r.deductees.map((d) => csvLine([d.pan, d.name, d.section, d.date, d.amountPaid, d.taxableBase, d.rate, d.tds, d.bsrCode, d.challanSerial, d.depositedOn])),
+    csvLine(["Deductee PAN", "Deductee name", "Section", "Section 393 reference", "Payment code", "Date of payment", "Amount paid", "Amount taxed", "Rate %", "TDS", "BSR code", "Challan serial", "Date of deposit"]),
+    ...r.deductees.map((d) => csvLine([d.pan, d.name, d.section, d.newRef, d.paymentCode, d.date, d.amountPaid, d.taxableBase, d.rate, d.tds, d.bsrCode, d.challanSerial, d.depositedOn])),
   ].join("\n");
   const challans = [
     csvLine(["BSR code", "Challan serial", "Date of deposit", "Amount"]),
@@ -219,6 +221,7 @@ export async function certificate(tx: Tx, deducteeId: string, fy: string, quarte
   const mine = rows.filter((r) => tdsQuarter(r.d.date) === quarter && dec(r.d.tds).gt(0));
   if (!mine.length) throw badRequest("no_deductions");
   const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
+  const refs = new Map((await sectionMap(tx)).map((m) => [m.legacySection, m]));
   const paid = mine.reduce((t, r) => t.plus(r.d.base), dec(0));
   const tax = mine.reduce((t, r) => t.plus(r.d.tds), dec(0));
   return {
@@ -226,7 +229,7 @@ export async function certificate(tx: Tx, deducteeId: string, fy: string, quarte
     number: `16A/${fy}/Q${quarter}/${(payee.code ?? payee.id.slice(0, 6)).toUpperCase()}`,
     deductor: { name: company.legalName ?? company.name, pan: company.pan, tan: settings.tan, address: branch?.address ?? null },
     deductee: { name: payee.name, pan: payee.pan, address: payee.address ?? null },
-    rows: mine.map((r) => ({ date: r.d.date, section: r.d.section, amountPaid: r.d.base, tds: r.d.tds, rate: r.d.rate, bsrCode: r.c?.bsrCode ?? null, challanSerial: r.c?.challanSerial ?? null, depositedOn: r.c?.paidOn ?? null })),
+    rows: mine.map((r) => ({ newRef: refs.get(r.d.section)?.newRef ?? null, paymentCode: refs.get(r.d.section)?.paymentCode ?? null, date: r.d.date, section: r.d.section, amountPaid: r.d.base, tds: r.d.tds, rate: r.d.rate, bsrCode: r.c?.bsrCode ?? null, challanSerial: r.c?.challanSerial ?? null, depositedOn: r.c?.paidOn ?? null })),
     totals: { paid: money(paid), tds: money(tax) },
     undeposited: mine.filter((r) => !r.c).length,
   };
@@ -256,4 +259,51 @@ export async function tracker194Q(tx: Tx, fy: string) {
     return { supplierId: r.supplier_id, supplier: r.name, pan: r.pan, bills: r.bills, purchases: money(r.purchases), overLimit: money(taxable), headroom: money(over.lt(0) ? over.neg() : 0), due, deducted: money(deducted), shortfall: money(dec(due).minus(deducted).gt(0) ? dec(due).minus(deducted) : 0) };
   });
   return { fy, limit: money(limit), rate: sec.rateOther, rows: list, totalShortfall: money(list.reduce((t, r) => t.plus(r.shortfall), dec(0))) };
+}
+
+// ---- section 393 numbering --------------------------------------------------------------------------
+
+/**
+ * The Income-tax Act, 2025 renumbers TDS under section 393 (tables, with payment codes). The official mapping is the business's to enter or paste
+ * from the table it follows, so nothing here is assumed: every section the software knows is listed with whatever reference has been set.
+ */
+export async function sectionMap(tx: Tx) {
+  const company = await resolveCompany(tx);
+  const rows = await tx.select().from(tables.tdsSectionMap).where(eq(tables.tdsSectionMap.companyId, company.id));
+  const by = new Map(rows.map((r) => [r.legacySection, r]));
+  return TDS_SECTIONS.map((s) => ({ legacySection: s.code, nature: s.nature, newRef: by.get(s.code)?.newRef ?? null, paymentCode: by.get(s.code)?.paymentCode ?? null, note: by.get(s.code)?.note ?? null }));
+}
+
+export interface SectionMapEntry { legacySection: string; newRef: string; paymentCode?: string | null | undefined; note?: string | null | undefined }
+
+export async function setSectionMap(tx: Tx, actor: Actor, entries: SectionMapEntry[]) {
+  const company = await resolveCompany(tx);
+  const known = new Set(TDS_SECTIONS.map((s) => s.code));
+  for (const e of entries) if (!known.has(e.legacySection)) throw badRequest("unknown_section");
+  for (const e of entries) {
+    const values = { newRef: e.newRef.trim(), paymentCode: e.paymentCode?.trim() || null, note: e.note?.trim() || null, updatedBy: actor.userId, updatedAt: new Date() };
+    await tx.insert(tables.tdsSectionMap).values({ tenantId: actor.tenantId, companyId: company.id, legacySection: e.legacySection, ...values })
+      .onConflictDoUpdate({ target: [tables.tdsSectionMap.companyId, tables.tdsSectionMap.legacySection], set: values });
+  }
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "tds_section_map", entityId: company.id, after: { sections: entries.map((e) => e.legacySection) }, ip: actor.ip });
+}
+
+export async function clearSectionMap(tx: Tx, actor: Actor, legacySection: string) {
+  const company = await resolveCompany(tx);
+  await tx.delete(tables.tdsSectionMap).where(and(eq(tables.tdsSectionMap.companyId, company.id), eq(tables.tdsSectionMap.legacySection, legacySection)));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "delete", entity: "tds_section_map", entityId: legacySection, ip: actor.ip });
+}
+
+/** Reads pasted text, one section per line: legacy section, new reference, optional payment code, separated by tabs, commas or semicolons. */
+export function parseSectionMap(text: string): SectionMapEntry[] {
+  const out: SectionMapEntry[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const cells = line.split(/	|;|,/).map((c) => c.trim().replace(/^"|"$/g, ""));
+    if (cells.length < 2 || !cells[0] || !cells[1]) throw badRequest("bad_map_line");
+    out.push({ legacySection: cells[0], newRef: cells[1], paymentCode: cells[2] || null });
+  }
+  if (!out.length) throw badRequest("empty_map");
+  return out;
 }
