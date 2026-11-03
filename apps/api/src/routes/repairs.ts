@@ -4,7 +4,7 @@ import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { assertDateRight } from "../lib/rights.js";
 import { can, requireTenant } from "../plugins/auth.js";
-import { INQUIRY_KINDS, actOnRepair, addInquiry, closeInquiry, createRepair, getRepair, listInquiries, listRepairs, openRepairs, serviceCustomers } from "../services/repairs.js";
+import { INQUIRY_KINDS, actOnRepair, addInquiry, closeInquiry, createRepair, findSaleForRepair, getRepair, listInquiries, listRepairs, openRepairs, serviceCustomers } from "../services/repairs.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
@@ -26,9 +26,14 @@ export async function repairRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const who = (req: Parameters<typeof requireTenant>[0]) => { const auth = requireTenant(req); return { auth, actor: { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip } }; };
 
   app.get("/repairs", { preHandler: can("sales.view") }, async (req) => {
-    const q = z.object({ status: z.enum(["received", "estimated", "approved", "in_repair", "ready", "delivered", "declined", "cancelled"]).optional(), search: Text(40).optional() }).parse(req.query);
+    const q = z.object({ sourceId: z.uuid().optional(), status: z.enum(["received", "estimated", "approved", "in_repair", "ready", "delivered", "declined", "cancelled"]).optional(), search: Text(40).optional() }).parse(req.query);
     const { auth } = who(req);
     return withTenant(db, auth.tenantId, (tx) => listRepairs(tx, q));
+  });
+  app.get("/repairs/from-sale", { preHandler: can("sales.view") }, async (req) => {
+    const q = z.object({ number: Text(30).min(1) }).parse(req.query);
+    const { auth } = who(req);
+    return withTenant(db, auth.tenantId, (tx) => findSaleForRepair(tx, q.number));
   });
   app.get("/repairs/open", { preHandler: can("sales.view") }, async (req) => { const { auth } = who(req); return withTenant(db, auth.tenantId, (tx) => openRepairs(tx, businessDate())); });
   app.get("/repairs/:id", { preHandler: can("sales.view") }, async (req) => { const { auth } = who(req); return withTenant(db, auth.tenantId, (tx) => getRepair(tx, IdParam.parse(req.params).id)); });
@@ -36,6 +41,7 @@ export async function repairRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       receivedOn: IsoDate, customerName: Text(80).min(1), customerPhone: z.string().regex(/^[6-9]\d{9}$/, "invalid_phone").optional(), itemDescription: Text(300).min(1),
       complaint: Text(500).optional(), warranty: z.boolean().optional(), deposit: Money.optional(), promisedOn: IsoDate.optional(), paidInto: z.uuid().optional(),
+      source: z.object({ kind: z.enum(["order", "invoice", "bill"]), id: z.uuid() }).optional(),
     }).parse(req.body);
     const { auth, actor } = who(req);
     assertDateRight(auth, body.receivedOn);

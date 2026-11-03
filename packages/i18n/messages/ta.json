@@ -5422,9 +5422,16 @@
       "invalid_phone": "Enter a 10-digit mobile number.",
       "invalid_amount": "Enter a valid amount.",
       "invalid_spare": "Each spare needs a quantity above zero and a cost.",
-      "delivered_before_received": "The hand-over date is before the date it came in."
+      "delivered_before_received": "The hand-over date is before the date it came in.",
+      "unknown_sale": "No order, invoice or bill has that number.",
+      "number_required": "Type a document number."
     },
-    "gstRate": "GST (%)"
+    "gstRate": "GST (%)",
+    "fromSale": "From a sale",
+    "fromSaleHint": "Type the order, invoice or bill number to fill in the customer and goods.",
+    "linkedTo": "Linked to {number}",
+    "fillIn": "Fill in",
+    "fromNumber": "from {number}"
   },
   "userActivity": {
     "title": "User activity",

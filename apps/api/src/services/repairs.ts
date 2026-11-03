@@ -30,16 +30,20 @@ export interface RepairInput {
   deposit?: string | undefined; promisedOn?: string | undefined;
   /** Cash or bank account the deposit was taken into (cash when empty). */
   paidInto?: string | undefined;
+  /** The sale this comes from (an order, an invoice or a counter bill): its customer and goods fill in whatever was left blank. */
+  source?: { kind: "order" | "invoice" | "bill"; id: string } | undefined;
 }
 
 /** Takes a repair in at the desk. */
 export async function createRepair(tx: Tx, actor: Actor, input: RepairInput) {
   const company = await resolveCompany(tx);
+  const sale = input.source ? await saleById(tx, company.id, input.source.kind, input.source.id) : null;
+  if (input.source && !sale) throw notFound("unknown_sale");
   if (input.deposit && dec(input.deposit).isNegative()) throw badRequest("invalid_amount");
   const number = await documentNumber(tx, actor, company, input.receivedOn, SERIES);
   const [row] = await tx.insert(tables.repairJobs).values({
     tenantId: actor.tenantId, companyId: company.id, number, receivedOn: input.receivedOn, customerName: input.customerName, customerPhone: input.customerPhone ?? null,
-    itemDescription: input.itemDescription, complaint: input.complaint ?? null, warranty: input.warranty ?? false, deposit: money(input.deposit ?? "0"), promisedOn: input.promisedOn ?? null, createdBy: actor.userId,
+    itemDescription: input.itemDescription, complaint: input.complaint ?? null, sourceKind: sale?.kind ?? null, sourceId: sale?.id ?? null, sourceNumber: sale?.number ?? null, warranty: input.warranty ?? false, deposit: money(input.deposit ?? "0"), promisedOn: input.promisedOn ?? null, createdBy: actor.userId,
   }).returning();
   // A deposit is money held for the customer: Dr cash or bank, Cr Repair deposits (a liability until the job is delivered or cancelled).
   if (dec(input.deposit ?? 0).gt(0)) {
@@ -141,9 +145,9 @@ export async function actOnRepair(tx: Tx, actor: Actor, id: string, input: Repai
   return row!;
 }
 
-export async function listRepairs(tx: Tx, q: { status?: string | undefined; search?: string | undefined }) {
+export async function listRepairs(tx: Tx, q: { status?: string | undefined; search?: string | undefined; sourceId?: string | undefined }) {
   const company = await resolveCompany(tx);
-  const rows = await tx.select().from(tables.repairJobs).where(and(eq(tables.repairJobs.companyId, company.id), q.status ? eq(tables.repairJobs.status, q.status) : undefined))
+  const rows = await tx.select().from(tables.repairJobs).where(and(eq(tables.repairJobs.companyId, company.id), q.status ? eq(tables.repairJobs.status, q.status) : undefined, q.sourceId ? eq(tables.repairJobs.sourceId, q.sourceId) : undefined))
     .orderBy(desc(tables.repairJobs.receivedOn), desc(tables.repairJobs.createdAt)).limit(300);
   const term = q.search?.trim().toLowerCase();
   return term ? rows.filter((r) => [r.number, r.customerName, r.customerPhone ?? "", r.itemDescription].some((x) => x.toLowerCase().includes(term))) : rows;
@@ -243,4 +247,40 @@ export async function serviceCustomers(tx: Tx) {
     open: e.jobs.filter((j) => !["delivered", "declined", "cancelled"].includes(j.status)).length,
   })).sort((a, b) => Number(b.due) + Number(b.held) - (Number(a.due) + Number(a.held)) || a.name.localeCompare(b.name));
   return { customers: rows, totalHeld: money(rows.reduce((t, r) => t.plus(r.held), dec(0))), totalDue: money(rows.reduce((t, r) => t.plus(r.due), dec(0))) };
+}
+
+// ---- repairs that come from a sale --------------------------------------------------------------------
+
+export interface SaleForRepair { kind: "order" | "invoice" | "bill"; id: string; number: string; date: string; customerName: string; customerPhone: string | null; items: string[] }
+
+async function saleLines(tx: Tx, kind: SaleForRepair["kind"], id: string) {
+  const names = kind === "order"
+    ? await tx.select({ n: tables.items.name }).from(tables.salesOrderLines).innerJoin(tables.items, eq(tables.items.id, tables.salesOrderLines.itemId)).where(eq(tables.salesOrderLines.orderId, id))
+    : kind === "invoice"
+      ? await tx.select({ n: tables.items.name }).from(tables.salesInvoiceLines).innerJoin(tables.items, eq(tables.items.id, tables.salesInvoiceLines.itemId)).where(eq(tables.salesInvoiceLines.invoiceId, id))
+      : await tx.select({ n: tables.posBillLines.name }).from(tables.posBillLines).where(eq(tables.posBillLines.billId, id));
+  return [...new Set(names.map((x) => x.n))];
+}
+
+async function saleById(tx: Tx, companyId: string, kind: SaleForRepair["kind"], id: string): Promise<SaleForRepair | null> {
+  if (kind === "bill") {
+    const [b] = await tx.select().from(tables.posBills).where(and(eq(tables.posBills.id, id), eq(tables.posBills.companyId, companyId)));
+    return b ? { kind, id: b.id, number: b.number, date: b.date, customerName: b.customerName ?? "", customerPhone: b.customerPhone ?? null, items: await saleLines(tx, kind, b.id) } : null;
+  }
+  const t = kind === "order" ? tables.salesOrders : tables.salesInvoices;
+  const [d] = await tx.select({ id: t.id, number: t.number, date: t.date, name: tables.accounts.name, phone: tables.accounts.phone }).from(t)
+    .innerJoin(tables.accounts, eq(tables.accounts.id, t.customerId)).where(and(eq(t.id, id), eq(t.companyId, companyId)));
+  return d ? { kind, id: d.id, number: d.number, date: d.date, customerName: d.name, customerPhone: d.phone?.replace(/\D/g, "").slice(-10) ?? null, items: await saleLines(tx, kind, d.id) } : null;
+}
+
+/** Finds a sale by its document number (order, invoice or counter bill) so a repair can start from it with the customer and goods filled in. */
+export async function findSaleForRepair(tx: Tx, number: string): Promise<SaleForRepair> {
+  const company = await resolveCompany(tx);
+  const n = number.trim();
+  if (!n) throw badRequest("number_required");
+  for (const [kind, table] of [["order", tables.salesOrders], ["invoice", tables.salesInvoices], ["bill", tables.posBills]] as const) {
+    const [row] = await tx.select({ id: table.id }).from(table).where(and(eq(table.companyId, company.id), eq(table.number, n)));
+    if (row) return (await saleById(tx, company.id, kind, row.id))!;
+  }
+  throw notFound("unknown_sale");
 }

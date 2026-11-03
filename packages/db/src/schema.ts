@@ -1472,6 +1472,10 @@ export const repairJobs = pgTable("repair_jobs", {
   promisedOn: date("promised_on"),
   deliveredOn: date("delivered_on"),
   reason: text("reason"), // why declined or cancelled
+  /** The sale this repair comes from, when it does: a sales order, a sales invoice or a counter bill, with its number as it was then. */
+  sourceKind: varchar("source_kind", { length: 8 }), // order | invoice | bill
+  sourceId: uuid("source_id"),
+  sourceNumber: varchar("source_number", { length: 30 }),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("repair_jobs_number").on(t.companyId, t.number), index("repair_jobs_status").on(t.companyId, t.status)]);

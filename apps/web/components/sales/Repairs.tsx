@@ -11,7 +11,7 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export interface Repair {
   id: string; number: string; receivedOn: string; customerName: string; customerPhone: string | null; itemDescription: string; complaint: string | null; diagnosis: string | null;
-  warranty: boolean; estimate: string | null; deposit: string; finalCharge: string | null; status: string; promisedOn: string | null; reason: string | null;
+  warranty: boolean; estimate: string | null; deposit: string; finalCharge: string | null; status: string; promisedOn: string | null; reason: string | null; sourceNumber?: string | null;
 }
 const STATUSES = ["received", "estimated", "approved", "in_repair", "ready", "delivered", "declined", "cancelled"] as const;
 const TONE: Record<string, string> = { received: "open", estimated: "partial", approved: "accepted", in_repair: "released", ready: "billed", delivered: "closed", declined: "cancelled", cancelled: "cancelled" };
@@ -24,6 +24,8 @@ export function Repairs({ rows, status, q, canCreate, canEdit }: { rows: Repair[
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ customerName: "", customerPhone: "", itemDescription: "", complaint: "", deposit: "", promisedOn: "", warranty: false });
+  const [sale, setSale] = useState<{ kind: "order" | "invoice" | "bill"; id: string; number: string } | null>(null);
+  const [saleNo, setSaleNo] = useState("");
   const [acting, setActing] = useState<string | null>(null);
   const [value, setValue] = useState("");
   const [text, setText] = useState("");
@@ -38,9 +40,14 @@ export function Repairs({ rows, status, q, canCreate, canEdit }: { rows: Repair[
   }
   const create = (e: React.FormEvent) => {
     e.preventDefault();
-    void call(() => api("/repairs", { body: { receivedOn: todayIso(), customerName: f.customerName, customerPhone: f.customerPhone || undefined, itemDescription: f.itemDescription, complaint: f.complaint || undefined, deposit: f.deposit || undefined, promisedOn: f.promisedOn || undefined, warranty: f.warranty } }),
-      () => { setOpen(false); setF({ customerName: "", customerPhone: "", itemDescription: "", complaint: "", deposit: "", promisedOn: "", warranty: false }); });
+    void call(() => api("/repairs", { body: { receivedOn: todayIso(), customerName: f.customerName, customerPhone: f.customerPhone || undefined, itemDescription: f.itemDescription, complaint: f.complaint || undefined, deposit: f.deposit || undefined, promisedOn: f.promisedOn || undefined, warranty: f.warranty, ...(sale ? { source: { kind: sale.kind, id: sale.id } } : {}) } }),
+      () => { setOpen(false); setSale(null); setSaleNo(""); setF({ customerName: "", customerPhone: "", itemDescription: "", complaint: "", deposit: "", promisedOn: "", warranty: false }); });
   };
+  const fillFromSale = () => call(async () => {
+    const s = await api<{ kind: "order" | "invoice" | "bill"; id: string; number: string; customerName: string; customerPhone: string | null; items: string[] }>(`/repairs/from-sale?number=${encodeURIComponent(saleNo.trim())}`);
+    setSale({ kind: s.kind, id: s.id, number: s.number });
+    setF((x) => ({ ...x, customerName: s.customerName || x.customerName, customerPhone: s.customerPhone ?? x.customerPhone, itemDescription: x.itemDescription || s.items.join(", ") }));
+  });
   const send = (r: Repair, body: Record<string, unknown>) => void call(() => api(`/repairs/${r.id}/act`, { body }), () => { setActing(null); setValue(""); setText(""); });
   const next = (r: Repair) => {
     const btn = (label: string, onClick: () => void, variant: "primary" | "outline" = "primary") => <Button key={label} type="button" variant={variant === "primary" ? undefined : "outline"} disabled={busy} onClick={onClick}>{label}</Button>;
@@ -78,6 +85,10 @@ export function Repairs({ rows, status, q, canCreate, canEdit }: { rows: Repair[
       </form>
       {open ? (
         <form onSubmit={create} method="post" className="grid gap-3 rounded-md border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
+            <Field label={t("repairs.fromSale")} htmlFor="rp-sale" hint={sale ? t("repairs.linkedTo", { number: sale.number }) : t("repairs.fromSaleHint")}><Input id="rp-sale" value={saleNo} onChange={(e) => setSaleNo(e.target.value)} maxLength={30} /></Field>
+            <Button type="button" variant="outline" disabled={busy || !saleNo.trim()} onClick={fillFromSale}>{t("repairs.fillIn")}</Button>
+          </div>
           <Field label={t("repairs.customer")} htmlFor="rp-cust"><Input id="rp-cust" value={f.customerName} onChange={(e) => setF({ ...f, customerName: e.target.value })} maxLength={80} required /></Field>
           <Field label={t("repairs.phone")} htmlFor="rp-phone"><Input id="rp-phone" inputMode="numeric" value={f.customerPhone} onChange={(e) => setF({ ...f, customerPhone: e.target.value.replace(/\D/g, "").slice(0, 10) })} /></Field>
           <div className="sm:col-span-2"><Field label={t("repairs.item")} htmlFor="rp-item"><Input id="rp-item" value={f.itemDescription} onChange={(e) => setF({ ...f, itemDescription: e.target.value })} maxLength={300} required /></Field></div>
@@ -94,7 +105,7 @@ export function Repairs({ rows, status, q, canCreate, canEdit }: { rows: Repair[
             {rows.map((r) => (
               <li key={r.id} className="border-b border-rule px-4 py-3 text-sm last:border-0">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span className="font-mono text-primary">{r.number}</span><span className="font-medium">{r.customerName}</span>{r.customerPhone ? <span className="font-mono text-xs text-muted">{r.customerPhone}</span> : null}
+                  <span className="font-mono text-primary">{r.number}</span>{r.sourceNumber ? <span className="text-xs text-muted">{t("repairs.fromNumber", { number: r.sourceNumber })}</span> : null}<span className="font-medium">{r.customerName}</span>{r.customerPhone ? <span className="font-mono text-xs text-muted">{r.customerPhone}</span> : null}
                   <StatusBadge status={TONE[r.status] ?? "open"} label={t(`repairs.status.${r.status}`)} />
                   {r.warranty ? <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{t("repairs.underWarranty")}</span> : null}
                   <span className="text-muted">{day(r.receivedOn)}{r.promisedOn ? `, ${t("repairs.promisedOn", { date: day(r.promisedOn) })}` : ""}</span>
