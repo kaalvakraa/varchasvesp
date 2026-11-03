@@ -17,6 +17,7 @@ export interface EmployeeData {
   taxRegime: string; metro: boolean; paymentMode: string; bankName: string | null; bankIfsc: string | null; bankAccountLast4: string | null; status: string;
   shiftId: string | null;
   punchPin?: string | null;
+  weeklyOffs?: number[] | null;
 }
 
 /** New employee (with a salary structure) or edit an existing one's details. */
@@ -27,6 +28,7 @@ export function EmployeeForm({ employee, homeState, shifts = [] }: { employee?: 
   const [rows, setRows] = useState<ComponentRow[]>(() => defaultRows(t));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [ownOffs, setOwnOffs] = useState<number[] | null>(employee?.weeklyOffs ?? null);
   const [busy, setBusy] = useState(false);
   const e = employee;
 
@@ -44,7 +46,7 @@ export function EmployeeForm({ employee, homeState, shifts = [] }: { employee?: 
       address: opt("line1") || opt("city") || opt("pincode") ? { line1: opt("line1"), city: opt("city"), pincode: opt("pincode") } : undefined,
       pan: opt("pan"), aadhaarLast4: opt("aadhaarLast4"), uan: opt("uan"), esiNumber: opt("esiNumber"),
       pfMember: bool("pfMember"), epsEligible: bool("epsEligible"), pfOnActualWages: bool("pfOnActualWages"), disabled: bool("disabled"),
-      taxRegime: f.taxRegime, metro: bool("metro"), shiftId: f.shiftId || null, punchPin: opt("punchPin") ?? null, paymentMode: f.paymentMode, bankName: opt("bankName"), bankIfsc: opt("bankIfsc"), bankAccount: opt("bankAccount"),
+      taxRegime: f.taxRegime, metro: bool("metro"), shiftId: f.shiftId || null, punchPin: opt("punchPin") ?? null, weeklyOffs: ownOffs && ownOffs.length ? ownOffs : null, paymentMode: f.paymentMode, bankName: opt("bankName"), bankIfsc: opt("bankIfsc"), bankAccount: opt("bankAccount"),
       ...(e ? {} : { components: toPayload(rows) }),
     };
     try {
@@ -95,6 +97,16 @@ export function EmployeeForm({ employee, homeState, shifts = [] }: { employee?: 
             </Select>
           </Field>
           <Field label={t("hr.punchPin")} htmlFor="e-pin" hint={t("hr.punchPinHint")}><Input id="e-pin" name="punchPin" defaultValue={e?.punchPin ?? ""} maxLength={24} pattern="[A-Za-z0-9]{1,24}" className="font-mono" /></Field>
+          <fieldset className="sm:col-span-2">
+            <legend className="mb-1 text-sm font-medium">{t("hr.weeklyOffs")}</legend>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={ownOffs === null} onChange={(ev) => setOwnOffs(ev.target.checked ? null : [])} />{t("hr.weeklyOffsSame")}</label>
+              {ownOffs ? [1, 2, 3, 4, 5, 6, 0].map((d) => (
+                <label key={d} className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={ownOffs.includes(d)} onChange={(ev) => setOwnOffs(ev.target.checked ? [...ownOffs, d].slice(0, 3) : ownOffs.filter((x) => x !== d))} />{t(`schemes.day.d${d}`)}</label>
+              )) : null}
+            </div>
+            <p className="mt-1 text-xs text-muted">{t("hr.weeklyOffsHint")}</p>
+          </fieldset>
           <Field label={t("hr.shifts.shift")} htmlFor="e-shift">
             <Select id="e-shift" name="shiftId" defaultValue={e?.shiftId ?? ""}>
               <option value="">{t("hr.shifts.noShift")}</option>

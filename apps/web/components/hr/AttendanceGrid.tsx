@@ -14,7 +14,7 @@ import { intlLocale } from "@varchasv/i18n/locales";
 interface Day { status: string; leave: string | null; half: boolean; in?: string | null; out?: string | null; late?: boolean }
 export interface Month {
   period: string; start: string; end: string; weeklyOffs: number[]; holidays: { date: string; name: string }[]; locked: boolean;
-  employees: { id: string; code: string; name: string; nameHi: string | null; joinedOn: string; leftOn: string | null; days: Record<string, Day>; lopDays: number; lateDays?: number }[];
+  employees: { id: string; code: string; name: string; nameHi: string | null; joinedOn: string; leftOn: string | null; weeklyOffs?: number[]; offChanges?: Record<string, string>; days: Record<string, Day>; lopDays: number; lateDays?: number }[];
 }
 
 const NEXT: Record<string, "absent" | "half_day" | "present"> = { present: "absent", absent: "half_day", half_day: "present" };
@@ -83,7 +83,8 @@ export function AttendanceGrid({ month, canEdit }: { month: Month; canEdit: bool
                   <td className="sticky left-0 z-10 bg-surface px-3 py-1.5 text-sm"><span className="font-mono text-xs text-muted">{e.code}</span> {localName(e, locale)}</td>
                   {days.map((d) => {
                     const out = d < e.joinedOn || (!!e.leftOn && d > e.leftOn);
-                    const off = month.weeklyOffs.includes(wd(d)) || holidays.has(d);
+                    const change = e.offChanges?.[d];
+                    const off = holidays.has(d) || (change === "worked" ? false : change === "off" ? true : (e.weeklyOffs ?? month.weeklyOffs).includes(wd(d)));
                     const rec = e.days[d];
                     const status = overrides[`${e.id}|${d}`] ?? rec?.status ?? "present";
                     const tone = out ? "out" : rec?.status === "leave" ? "leave" : off && status === "present" ? "off" : status;
@@ -143,6 +144,65 @@ export function Holidays({ holidays, canEdit }: { holidays: { id: string; date: 
         </form>
       ) : null}
       {error ? <div className="mt-3"><Alert>{error}</Alert></div> : null}
+    </Card>
+  );
+}
+
+export interface OffChange { id: string; employeeId: string; code: string; name: string; date: string; kind: "worked" | "off"; note: string | null }
+
+/** Record that someone came in on their week off, or was given a day off in place of a working day. */
+export function WeekOffChanges({ employees, changes, canEdit, locked }: { employees: Month["employees"]; changes: OffChange[]; canEdit: boolean; locked: boolean }) {
+  const t = useTranslations();
+  const router = useRouter();
+  const [employeeId, setEmployeeId] = useState("");
+  const [date, setDate] = useState("");
+  const [kind, setKind] = useState<"worked" | "off">("worked");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function call(fn: () => Promise<unknown>, done?: () => void) {
+    setBusy(true);
+    setError(null);
+    try { await fn(); done?.(); router.refresh(); } catch (err) { setError(errorText(t, err, ["hr.errors"])); } finally { setBusy(false); }
+  }
+  const add = (e: React.FormEvent) => { e.preventDefault(); void call(() => api("/hr/week-off-changes", { body: { employeeId, date, kind, note: note.trim() || null } }), () => { setDate(""); setNote(""); }); };
+  return (
+    <Card>
+      <h2 className="mb-1 font-semibold">{t("hr.weekOff.title")}</h2>
+      <p className="mb-3 text-sm text-muted">{t("hr.weekOff.help")}</p>
+      {error ? <Alert>{error}</Alert> : null}
+      {canEdit && !locked ? (
+        <form onSubmit={add} method="post" className="mb-4 flex flex-wrap items-end gap-3">
+          <Field label={t("hr.weekOff.employee")} htmlFor="wo-emp">
+            <select id="wo-emp" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} required className="h-10 rounded-md border border-border bg-surface px-3 text-sm">
+              <option value="" />
+              {employees.map((e) => <option key={e.id} value={e.id}>{e.code} {e.name}</option>)}
+            </select>
+          </Field>
+          <Field label={t("hr.weekOff.date")} htmlFor="wo-date"><Input id="wo-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
+          <Field label={t("hr.weekOff.kind")} htmlFor="wo-kind">
+            <select id="wo-kind" value={kind} onChange={(e) => setKind(e.target.value as "worked" | "off")} className="h-10 rounded-md border border-border bg-surface px-3 text-sm">
+              <option value="worked">{t("hr.weekOff.worked")}</option>
+              <option value="off">{t("hr.weekOff.off")}</option>
+            </select>
+          </Field>
+          <Field label={t("hr.weekOff.note")} htmlFor="wo-note"><Input id="wo-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} /></Field>
+          <Button type="submit" disabled={busy || !employeeId || !date}>{t("hr.weekOff.add")}</Button>
+        </form>
+      ) : null}
+      {changes.length ? (
+        <ul className="divide-y divide-border text-sm">
+          {changes.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
+              <span className="whitespace-nowrap">{c.date}</span>
+              <span><span className="font-mono text-xs text-muted">{c.code}</span> {c.name}</span>
+              <span className="text-muted">{c.kind === "worked" ? t("hr.weekOff.kindWorked") : t("hr.weekOff.kindOff")}</span>
+              {c.note ? <span className="text-muted">{c.note}</span> : null}
+              {canEdit && !locked ? <button type="button" disabled={busy} onClick={() => call(() => api(`/hr/week-off-changes/${c.id}`, { method: "DELETE" }))} className="ml-auto text-primary hover:underline">{t("hr.weekOff.remove")}</button> : null}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-muted">{t("hr.weekOff.none")}</p>}
     </Card>
   );
 }

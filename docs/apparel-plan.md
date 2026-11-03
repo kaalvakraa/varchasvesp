@@ -400,7 +400,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       page, /hr/documents expiring list, home-page alert, numbers masked), loan receipts, advance and loan requests
       with approval (/hr/loan-requests: request on an employee's behalf, someone with the payroll approve right
       approves, which pays it out as an ordinary loan, or rejects with a note). Stipend (/hr/stipends: one payment per person per month, Dr Stipend
-      Cr cash or bank, cancel reverses it). Left: week off and cancel per employee (needs the payroll engine and its Dart copy), attendance device link.
+      Cr cash or bank, cancel reverses it). Week off per employee done 3 Nov 2026 (own off days on the employee, default the business setting; one-day cancel or swap on the attendance page; leave counting, the grid and absence alerts honour them; the payroll engine needed no change because attendance is kept as exceptions). Attendance machines linked (ADMS push).
       Original scope:
       employee KYC update with document expiry, stipend and stipend
       payment, advance salary (upad) and loan requests with approval, week off and week-off cancel per

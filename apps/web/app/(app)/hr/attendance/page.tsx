@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { AttendanceGrid, Holidays, type Month } from "@/components/hr/AttendanceGrid";
+import { AttendanceGrid, Holidays, WeekOffChanges, type Month, type OffChange } from "@/components/hr/AttendanceGrid";
 import { PunchImport } from "@/components/hr/PunchImport";
 import { Button, PageHeader, Select } from "@/components/ui";
 import { todayIso } from "@/lib/format";
@@ -27,8 +27,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const period = (await searchParams).period ?? options[0]!;
   const t = await getTranslations();
   const locale = await getLocale();
-  const [month, me, holidays] = await Promise.all([
+  const [month, me, holidays, changes] = await Promise.all([
     serverApi<Month>(`/attendance?period=${period}`), serverApi<Me>("/auth/me"), serverApi<{ id: string; date: string; name: string }[]>(`/holidays?year=${period.slice(0, 4)}`),
+    serverApi<OffChange[]>(`/hr/week-off-changes?period=${period}`),
   ]);
   const label = (p: string) => new Date(`${p}-01T00:00:00Z`).toLocaleString(intlLocale(locale), { month: "long", year: "numeric", timeZone: "UTC" });
   const canEdit = me.permissions.includes("hr.edit");
@@ -44,6 +45,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       <div className="flex flex-col gap-6">
         <AttendanceGrid month={month} canEdit={canEdit} />
         {canEdit ? <PunchImport /> : null}
+        <WeekOffChanges employees={month.employees} changes={changes} canEdit={canEdit} locked={month.locked} />
         <Holidays holidays={holidays} canEdit={canEdit} />
       </div>
     </>

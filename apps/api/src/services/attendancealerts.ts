@@ -17,13 +17,13 @@ export async function attendanceAlerts(tx: Tx, date: string) {
   const rows = await tx.select().from(tables.attendance).where(eq(tables.attendance.date, date));
   const byEmployee = new Map(rows.map((r) => [r.employeeId, r]));
   const alerts: AttendanceAlert[] = [];
-  if (working) {
-    for (const e of staff) {
-      const a = byEmployee.get(e.id);
-      if (!a) continue;
-      if (a.status === "absent") alerts.push({ employeeId: e.id, code: e.code, name: e.name, kind: "absent" });
-      else if (a.late) alerts.push({ employeeId: e.id, code: e.code, name: e.name, kind: "late", inTime: a.inTime });
-    }
+  for (const e of staff) {
+    const a = byEmployee.get(e.id);
+    if (!a) continue;
+    // Each person's own week off, a day given off, and holidays raise nothing.
+    if (!(await workingDates(tx, company.id, date, date, e.id)).length) continue;
+    if (a.status === "absent") alerts.push({ employeeId: e.id, code: e.code, name: e.name, kind: "absent" });
+    else if (a.late) alerts.push({ employeeId: e.id, code: e.code, name: e.name, kind: "late", inTime: a.inTime });
   }
   const count = (k: AttendanceAlert["kind"]) => alerts.filter((a) => a.kind === k).length;
   return { date, workingDay: working, staff: staff.length, absent: count("absent"), late: count("late"), alerts };

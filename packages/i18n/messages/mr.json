@@ -3351,7 +3351,9 @@
       "loan_not_active": "हे कर्ज पूर्ण फेडले गेले आहे किंवा रद्द आहे.",
       "over_recovery": "ही रक्कम कर्जावर शिल्लक असलेल्या रकमेपेक्षा जास्त आहे.",
       "receipt_before_loan": "परतफेडीची तारीख कर्ज दिल्याच्या तारखेपूर्वी आहे.",
-      "expiry_before_issue": "मुदत संपण्याची तारीख जारी तारखेपूर्वी आहे."
+      "expiry_before_issue": "मुदत संपण्याची तारीख जारी तारखेपूर्वी आहे.",
+      "not_a_week_off": "That date is not a week off for this person, so there is nothing to cancel.",
+      "already_a_week_off": "That date is already a week off for this person."
     },
     "loans": {
       "title": "आगाऊ रक्कम आणि कर्जे",
@@ -3446,7 +3448,25 @@
       "noneExpiring": "या कालावधीत काहीही संपत नाही."
     },
     "punchPin": "Number on the attendance machine",
-    "punchPinHint": "Only if it differs from the employee code. Leave blank when the machine uses the code's digits."
+    "punchPinHint": "Only if it differs from the employee code. Leave blank when the machine uses the code's digits.",
+    "weeklyOffs": "Week off days",
+    "weeklyOffsHint": "Leave on \"same as the business\" unless this person has different off days.",
+    "weeklyOffsSame": "Same as the business",
+    "weekOff": {
+      "title": "Week off changes",
+      "help": "Mark a day this person came in on their week off, or a day given off in place of a working day.",
+      "employee": "Employee",
+      "date": "Date",
+      "kind": "What happened",
+      "worked": "Came in on a week off",
+      "off": "Day off in place of a working day",
+      "note": "Note",
+      "add": "Save change",
+      "none": "No changes this month.",
+      "remove": "Remove",
+      "kindWorked": "Worked on week off",
+      "kindOff": "Extra day off"
+    }
   },
   "payroll": {
     "title": "पगार (पेरोल)",

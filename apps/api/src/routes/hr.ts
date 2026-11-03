@@ -5,7 +5,7 @@ import { EMPLOYEE_DOCUMENT_KINDS, businessDate, isValidStateCode } from "@varcha
 import { can, requireTenant } from "../plugins/auth.js";
 import {
   addHoliday, cancelLeave, createEmployee, decideLeave, getEmployee, leaveBalances, listEmployees, listHolidays, listLeaveRequests, listLeaveTypes,
-  markAttendance, monthAttendance, payrollSettings, removeHoliday, requestLeave, setLeaveOpening, setSalaryStructure, setTaxDeclaration, settleEmployee,
+  deleteWeekOffChange, listWeekOffChanges, markAttendance, monthAttendance, setWeekOffChange, payrollSettings, removeHoliday, requestLeave, setLeaveOpening, setSalaryStructure, setTaxDeclaration, settleEmployee,
   settlementPreview, taxDeclaration, updateEmployee,
 } from "../services/hr.js";
 import {
@@ -44,7 +44,7 @@ const EmployeeBody = z.object({
   pfMember: z.boolean().optional(), epsEligible: z.boolean().optional(), pfOnActualWages: z.boolean().optional(), disabled: z.boolean().optional(),
   taxRegime: z.enum(["new", "old"]).optional(), metro: z.boolean().optional(), paymentMode: z.enum(["bank", "cash", "cheque"]).optional(),
   bankName: Opt(80), bankIfsc: z.string().trim().toUpperCase().optional(), bankAccount: z.string().trim().optional(),
-  components: z.array(Component).min(1).max(20).optional(), shiftId: z.uuid().nullable().optional(), punchPin: z.string().trim().regex(/^[A-Za-z0-9]{1,24}$/, "invalid_punch_pin").nullable().optional(),
+  components: z.array(Component).min(1).max(20).optional(), shiftId: z.uuid().nullable().optional(), weeklyOffs: z.array(z.number().int().min(0).max(6)).max(3).nullable().optional(), punchPin: z.string().trim().regex(/^[A-Za-z0-9]{1,24}$/, "invalid_punch_pin").nullable().optional(),
   costPerHour: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/, "invalid_amount").nullable().optional(),
 });
 
@@ -121,6 +121,21 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
   app.put("/attendance", { preHandler: can("hr.edit") }, async (req) => {
     const body = z.object({ entries: z.array(z.object({ employeeId: z.uuid(), date: IsoDate, status: z.enum(["present", "absent", "half_day"]), note: Opt(120) })).min(1).max(2000) }).parse(req.body);
     await run(req, (tx, a) => markAttendance(tx, a, body.entries));
+    return { ok: true };
+  });
+
+  app.get("/hr/week-off-changes", { preHandler: can("hr.view") }, async (req) => {
+    const q = z.object({ period: Period.optional() }).parse(req.query);
+    return run(req, (tx) => listWeekOffChanges(tx, q.period));
+  });
+  app.post("/hr/week-off-changes", { preHandler: can("hr.edit") }, async (req, reply) => {
+    const body = z.object({ employeeId: z.uuid(), date: IsoDate, kind: z.enum(["worked", "off"]), note: Opt(200) }).parse(req.body);
+    const row = await run(req, (tx, a) => setWeekOffChange(tx, a, body));
+    return reply.code(201).send(row);
+  });
+  app.delete("/hr/week-off-changes/:id", { preHandler: can("hr.edit") }, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    await run(req, (tx, a) => deleteWeekOffChange(tx, a, id));
     return { ok: true };
   });
 

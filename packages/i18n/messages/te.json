@@ -3351,7 +3351,9 @@
       "loan_not_active": "ఈ రుణం పూర్తిగా చెల్లించబడింది లేదా రద్దయింది.",
       "over_recovery": "ఈ మొత్తం రుణంపై మిగిలిన దానికంటే ఎక్కువ.",
       "receipt_before_loan": "తిరిగి చెల్లింపు తేదీ రుణం ఇచ్చిన తేదీ కంటే ముందుంది.",
-      "expiry_before_issue": "ముగింపు తేదీ జారీ తేదీ కంటే ముందుంది."
+      "expiry_before_issue": "ముగింపు తేదీ జారీ తేదీ కంటే ముందుంది.",
+      "not_a_week_off": "That date is not a week off for this person, so there is nothing to cancel.",
+      "already_a_week_off": "That date is already a week off for this person."
     },
     "loans": {
       "title": "అడ్వాన్సులు & రుణాలు",
@@ -3446,7 +3448,25 @@
       "noneExpiring": "ఈ కాలంలో ఏదీ ముగియడం లేదు."
     },
     "punchPin": "Number on the attendance machine",
-    "punchPinHint": "Only if it differs from the employee code. Leave blank when the machine uses the code's digits."
+    "punchPinHint": "Only if it differs from the employee code. Leave blank when the machine uses the code's digits.",
+    "weeklyOffs": "Week off days",
+    "weeklyOffsHint": "Leave on \"same as the business\" unless this person has different off days.",
+    "weeklyOffsSame": "Same as the business",
+    "weekOff": {
+      "title": "Week off changes",
+      "help": "Mark a day this person came in on their week off, or a day given off in place of a working day.",
+      "employee": "Employee",
+      "date": "Date",
+      "kind": "What happened",
+      "worked": "Came in on a week off",
+      "off": "Day off in place of a working day",
+      "note": "Note",
+      "add": "Save change",
+      "none": "No changes this month.",
+      "remove": "Remove",
+      "kindWorked": "Worked on week off",
+      "kindOff": "Extra day off"
+    }
   },
   "payroll": {
     "title": "పేరోల్",

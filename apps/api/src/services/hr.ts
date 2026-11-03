@@ -59,11 +59,29 @@ async function holidaySet(tx: Tx, companyId: string, from: string, to: string) {
   return new Set(rows.map((r) => r.date));
 }
 
-/** Days that count against leave: not a weekly off, not a holiday. */
-export async function workingDates(tx: Tx, companyId: string, from: string, to: string) {
+type DayOffs = { weeklyOffs: number[]; changes: Map<string, string> };
+
+/** A person's off days: their own weekdays if set, else the business's, with the one-day changes laid over. */
+export async function dayOffsFor(tx: Tx, companyId: string, employeeId: string | null, from: string, to: string): Promise<DayOffs> {
   const s = await payrollSettings(tx, companyId);
+  if (!employeeId) return { weeklyOffs: s.weeklyOffs, changes: new Map() };
+  const [e] = await tx.select({ weeklyOffs: tables.employees.weeklyOffs }).from(tables.employees).where(eq(tables.employees.id, employeeId));
+  const rows = await tx.select({ date: tables.weekOffChanges.date, kind: tables.weekOffChanges.kind }).from(tables.weekOffChanges)
+    .where(and(eq(tables.weekOffChanges.employeeId, employeeId), gte(tables.weekOffChanges.date, from), lte(tables.weekOffChanges.date, to)));
+  return { weeklyOffs: e?.weeklyOffs ?? s.weeklyOffs, changes: new Map(rows.map((r) => [r.date, r.kind])) };
+}
+
+/** Whether a date is a week off for someone: a one-day change beats the weekday. Holidays are separate. */
+export const isWeekOff = (o: DayOffs, date: string) => {
+  const c = o.changes.get(date);
+  return c === "worked" ? false : c === "off" ? true : o.weeklyOffs.includes(weekday(date));
+};
+
+/** Days that count against leave: not a week off (that person's own, if they have one), not a holiday. */
+export async function workingDates(tx: Tx, companyId: string, from: string, to: string, employeeId: string | null = null) {
+  const offs = await dayOffsFor(tx, companyId, employeeId, from, to);
   const hol = await holidaySet(tx, companyId, from, to);
-  return datesBetween(from, to).filter((d) => !s.weeklyOffs.includes(weekday(d)) && !hol.has(d));
+  return datesBetween(from, to).filter((d) => !isWeekOff(offs, d) && !hol.has(d));
 }
 
 /** Attendance and leave can't change in a month whose payroll is final. */
@@ -94,10 +112,13 @@ export interface EmployeeInput {
   components?: SalaryComponent[] | undefined;
   /** The number on the attendance machine, when it differs from the employee code. */
   punchPin?: string | null | undefined;
+  /** Own weekly off days (0 = Sunday); null follows the business setting. */
+  weeklyOffs?: number[] | null | undefined;
   shiftId?: string | null | undefined;
 }
 
 function checkEmployee(i: Partial<EmployeeInput>) {
+  if (i.weeklyOffs && (i.weeklyOffs.length > 3 || i.weeklyOffs.some((d) => !Number.isInteger(d) || d < 0 || d > 6))) throw badRequest("invalid_settings");
   if (i.workState !== undefined && !isValidStateCode(i.workState)) throw badRequest("invalid_state");
   if (i.pan && !PAN.test(i.pan)) throw badRequest("invalid_pan");
   if (i.bankIfsc && !IFSC.test(i.bankIfsc)) throw badRequest("invalid_ifsc");
@@ -300,6 +321,7 @@ export async function monthAttendance(tx: Tx, period: string, companyId?: string
   const hol = await tx.select().from(tables.holidays).where(and(eq(tables.holidays.companyId, company.id), gte(tables.holidays.date, start), lte(tables.holidays.date, end)));
   const emps = await employeesInPeriod(tx, company.id, period);
   const rows = await attendanceRows(tx, emps.map((e) => e.id), start, end);
+  const changeRows = emps.length ? await tx.select().from(tables.weekOffChanges).where(and(inArray(tables.weekOffChanges.employeeId, emps.map((e) => e.id)), gte(tables.weekOffChanges.date, start), lte(tables.weekOffChanges.date, end))) : [];
   const [run] = await tx.select({ status: tables.payrollRuns.status }).from(tables.payrollRuns)
     .where(and(eq(tables.payrollRuns.companyId, company.id), eq(tables.payrollRuns.period, period), ne(tables.payrollRuns.status, "cancelled")));
   return {
@@ -309,6 +331,8 @@ export async function monthAttendance(tx: Tx, period: string, companyId?: string
       const mine = rows.filter((r) => r.employeeId === e.id);
       return {
         id: e.id, code: e.code, name: e.name, nameHi: e.nameHi, joinedOn: e.joinedOn, leftOn: e.leftOn,
+        weeklyOffs: e.weeklyOffs ?? settings.weeklyOffs,
+        offChanges: Object.fromEntries(changeRows.filter((c) => c.employeeId === e.id).map((c) => [c.date, c.kind])),
         days: Object.fromEntries(mine.map((r) => [r.date, { status: r.status, leave: r.leaveCode, half: r.half, in: r.inTime, out: r.outTime, late: r.late }])),
         lateDays: mine.filter((r) => r.late).length,
         lopDays: lossOfPay(e, period, mine),
@@ -407,7 +431,7 @@ export async function requestLeave(tx: Tx, actor: Actor, input: LeaveInput) {
   if (input.halfDay && input.toDate !== input.fromDate) throw badRequest("half_day_single_date");
   if (fiscalYearOf(input.fromDate).label !== fiscalYearOf(input.toDate).label) throw badRequest("leave_crosses_year");
   if (!employedOn(e, input.fromDate) || !employedOn(e, input.toDate)) throw badRequest("not_employed_on_date");
-  const dates = await workingDates(tx, e.companyId, input.fromDate, input.toDate);
+  const dates = await workingDates(tx, e.companyId, input.fromDate, input.toDate, e.id);
   if (!dates.length) throw badRequest("no_working_days");
   const days = input.halfDay ? "0.5" : String(dates.length);
   const [overlap] = await tx.select({ id: tables.leaveRequests.id }).from(tables.leaveRequests).where(and(
@@ -434,7 +458,7 @@ export async function decideLeave(tx: Tx, actor: Actor, id: string, decision: "a
   if (r.status !== "pending") throw conflict("leave_not_pending");
   const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, r.employeeId));
   if (decision === "approved") {
-    const dates = await workingDates(tx, e!.companyId, r.fromDate, r.toDate);
+    const dates = await workingDates(tx, e!.companyId, r.fromDate, r.toDate, r.employeeId);
     await assertPayrollOpen(tx, e!.companyId, dates);
     for (const d of dates) {
       await tx.insert(tables.attendance).values({ tenantId: actor.tenantId, employeeId: r.employeeId, date: d, status: "leave", leaveRequestId: r.id })
@@ -527,3 +551,43 @@ export async function accountIds(tx: Tx, companyId: string) {
 }
 
 export type { Company };
+
+// ---- week-off changes ---------------------------------------------------------------------------------
+
+export async function listWeekOffChanges(tx: Tx, period?: string) {
+  const rows = await tx.select({ c: tables.weekOffChanges, code: tables.employees.code, name: tables.employees.name }).from(tables.weekOffChanges)
+    .innerJoin(tables.employees, eq(tables.employees.id, tables.weekOffChanges.employeeId))
+    .where(period ? sql`to_char(${tables.weekOffChanges.date}, 'YYYY-MM') = ${period}` : undefined)
+    .orderBy(desc(tables.weekOffChanges.date), asc(tables.employees.code));
+  return rows.map((r) => ({ id: r.c.id, employeeId: r.c.employeeId, code: r.code, name: r.name, date: r.c.date, kind: r.c.kind, note: r.c.note }));
+}
+
+/**
+ * Changes one person's week off on one date. "worked" cancels an off day (they came in); "off" gives a day off on what would
+ * have been a working day. Setting the same date again replaces the earlier change.
+ */
+export async function setWeekOffChange(tx: Tx, actor: Actor, input: { employeeId: string; date: string; kind: "worked" | "off"; note?: string | null | undefined }) {
+  const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, input.employeeId));
+  if (!e) throw badRequest("unknown_employee");
+  if (!employedOn(e, input.date)) throw badRequest("not_employed_on_date");
+  await assertPayrollOpen(tx, e.companyId, [input.date]);
+  const base = await dayOffsFor(tx, e.companyId, null, input.date, input.date);
+  const usuallyOff = (e.weeklyOffs ?? base.weeklyOffs).includes(weekday(input.date));
+  if (input.kind === "worked" && !usuallyOff) throw badRequest("not_a_week_off");
+  if (input.kind === "off" && usuallyOff) throw badRequest("already_a_week_off");
+  const [row] = await tx.insert(tables.weekOffChanges).values({ tenantId: actor.tenantId, employeeId: e.id, date: input.date, kind: input.kind, note: input.note ?? null, createdBy: actor.userId })
+    .onConflictDoUpdate({ target: [tables.weekOffChanges.employeeId, tables.weekOffChanges.date], set: { kind: input.kind, note: input.note ?? null } }).returning();
+  // A day given off is not a day to be marked absent.
+  if (input.kind === "off") await tx.delete(tables.attendance).where(and(eq(tables.attendance.employeeId, e.id), eq(tables.attendance.date, input.date), eq(tables.attendance.status, "absent")));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "week_off_change", entityId: row!.id, after: { employee: e.code, date: input.date, kind: input.kind }, ip: actor.ip });
+  return row!;
+}
+
+export async function deleteWeekOffChange(tx: Tx, actor: Actor, id: string) {
+  const [row] = await tx.select().from(tables.weekOffChanges).where(eq(tables.weekOffChanges.id, id));
+  if (!row) throw notFound();
+  const [e] = await tx.select({ companyId: tables.employees.companyId }).from(tables.employees).where(eq(tables.employees.id, row.employeeId));
+  await assertPayrollOpen(tx, e!.companyId, [row.date]);
+  await tx.delete(tables.weekOffChanges).where(eq(tables.weekOffChanges.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "delete", entity: "week_off_change", entityId: id, before: { date: row.date, kind: row.kind }, ip: actor.ip });
+}

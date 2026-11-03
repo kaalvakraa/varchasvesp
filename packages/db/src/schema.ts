@@ -1149,6 +1149,8 @@ export const employees = pgTable("employees", {
   dob: date("dob"),
   /** The number this person is enrolled under on the attendance machine. Blank: the machine's number is matched to the employee code instead. */
   punchPin: varchar("punch_pin", { length: 24 }),
+  /** This person's own weekly off days (0 = Sunday); null follows the business setting. */
+  weeklyOffs: jsonb("weekly_offs").$type<number[] | null>(),
   joinedOn: date("joined_on").notNull(),
   leftOn: date("left_on"),
   status: varchar("status", { length: 8 }).notNull().default("active"), // active | left
@@ -1414,6 +1416,18 @@ export const attendancePunches = pgTable("attendance_punches", {
   employeeId: uuid("employee_id").references(() => employees.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("attendance_punches_once").on(t.deviceId, t.pin, t.punchDate, t.punchTime), index("attendance_punches_day").on(t.tenantId, t.punchDate)]);
+
+/** One day on which a person's usual week off is changed: "worked" cancels an off day, "off" gives a day off in place of a working day. */
+export const weekOffChanges = pgTable("week_off_changes", {
+  id: id(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  kind: varchar("kind", { length: 8 }).notNull(), // worked | off
+  note: varchar("note", { length: 200 }),
+  createdBy: uuid("created_by"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("week_off_changes_once").on(t.employeeId, t.date)]);
 
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
