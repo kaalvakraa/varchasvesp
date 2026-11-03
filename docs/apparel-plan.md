@@ -306,11 +306,13 @@ item links to the exact record).
       customers, sales order repairing, inquiry log. Original scope: Service desk extras: repair intake with diagnosis, estimate approval, spares used, warranty or
       chargeable; customer ledger and outstanding for tailoring and repair customers (deposits as
       liabilities, never revenue early); sales order repairing; order cancel with reasons; inquiry log.
+      Update 3 Nov 2026: GST on a repair (the charge is what the customer pays; at delivery the tax inside it goes to the output tax accounts half and half, none on a warranty repair), an inquiry log (/sales/inquiries: a question, a follow-up day, due ones first, closed with what came of it) and repair and tailoring customers (/sales/service-customers: deposits and advances held for each customer, never income until delivery, and what is left to collect). Left: sales order repairing.
 - [~] R10 Shop-in-shop extras. Done 3 Nov 2026 (English only): settlement terms per consignee (days to settle, who follows up differences), settlement due
       date from the oldest goods still out, late flag and differing-item count on the consignment screen and list. Left: scheduled emails to the
       consignee, reports by date, discount, branch, brand, item and salesperson, invoicing across our branches. Original scope: Shop-in-shop extras: scheduled stock and sales emails to the consignee; reports by date,
       discount, branch, brand, item and salesperson; invoicing across our branches; discrepancy owner
       and settlement due date.
+      Update 3 Nov 2026: shop-in-shop sales by month, day, consignee, brand, category, item or discount below MRP (/reports/consignment-sales) and a stock and sales statement emailed to the consignee every week or month (set on the consignee, a scheduler and /cron/statements). Left: reports by salesperson and branch (consignment bills carry neither), invoicing across our branches.
 - [~] R11 Utilities. Done 3 Nov 2026 (English only): user activity report with KPI tiles (/reports/user-activity: active users, sign-ins,
       documents made, changes, cancellations, vouchers made) from the audit trail. Merge duplicates done 3 Nov 2026 (/masters/merge: a customer or supplier's balance moves to the one kept on a journal voucher and missing details are copied; an item's stock moves at its own cost and its barcode goes across; the duplicate is closed and points at the kept record; history stays put because the books are append-only). Left: label printing, bulk rate
       updates with approval (the rate change itself is done under R29), courier entry, data lock by process. Original scope: Utilities: cheque, envelope and parcel label printing; merge duplicate accounts, items,
@@ -322,6 +324,7 @@ item links to the exact record).
 - [~] R12 Payroll extras. Done 3 Nov 2026 (English only): performance reviews on the employee page (period, 1 to 5 rating,
       what went well, what to improve, history and average). Absent and late (/hr/attendance-alerts, with a home-page alert, 3 Nov 2026, English only). Attendance machines (/hr/attendance-devices, 3 Nov 2026): a fingerprint, face or card machine that speaks the ZKTeco ADMS cloud protocol (also eSSL, BioMax, Realtime) pushes punches to /iclock/cdata; the serial number registers it to a business, each punch is kept as sent, matched to the employee by saved punch number or code digits, and the day worked out from first and last punch against the shift (a hand-marked day or leave is never overwritten). Left: travel claims linked to expense claims. Original scope: performance appraisal, employee rating and review history; travel claims
       linked to expense claims; absence and late notifications.
+      Update 3 Nov 2026: travel claims are expense claims whose lines carry a trip (from, to, kilometres, days); a category with a per-km rate and a daily allowance pays the trip by that policy and refuses a typed amount that differs; a travel register by person (/expenses/travel). Nothing left on this step.
 - [~] R13 Communication centre. Done (30 Oct 2026, demo-first): WhatsApp for counter bills (sent by
       itself when the customer gives a mobile, a POS setting) and tax invoices, each with a link that opens
       the bill or invoice without signing in for 90 days; payment reminders to one customer or everyone
@@ -366,12 +369,14 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       region and lead source; default quantity and barcode short code on the item; item tax by purchase
       rate band as well as sale rate; margin bands (purchase mark-up and mark-down, two sale mark-down
       levels) that fill MRP and rates on receipt; min and max stock per branch edited in a grid.
+      Update 3 Nov 2026: default quantity per scan and a short code on the item (typed or scanned at the counter, unique per business), mark-up bands by purchase rate with two mark-downs (/inventory/margin-bands) that fill the MRP and the sale rate on an inward challan, and the sale rate on a receipt line going onto the item with an audit entry. Item tax by purchase rate was already done. Left: attributes on purchase lines and on labels.
 - [~] R18 Label printing extras. Done 3 Nov 2026 (English only): copies per label, labels already used on a part sheet (blank places left), and labels from a sales invoice,
       challan or stock journal as well as a purchase bill, receipt or design (?invoice= ?delivery= ?journal=). Left: item photo on the label, box label reprint,
       one label for many barcodes, re-labelling with a rate update voucher. Original scope: Label printing extras: print from any source document by voucher or barcode range, skip used
       labels on a part sheet, copies per label, item photo on the label, box label reprint, one label for
       many barcodes; re-labelling that changes item, design, colour, size or sub category of existing
       barcodes with the old values kept on a rate update voucher.
+      Update 3 Nov 2026: item photo on a label, one label per design and colour that lists its sizes with their barcodes, box labels from an invoice (/print/box-label/<id>, one box or all), and re-labelling (/inventory/relabel: rename, recolour, resize or re-price existing items on one numbered voucher that keeps old and new values; barcodes do not change). Left: none of the original list.
 - [~] R19 Fine-grained permissions. Done 2 Nov 2026: special rights as permissions (special.changeDate,
       futureDate, sellBelowCost, seeAgentCommission, importData), ticked per role in the role editor and
       enforced on the server (back or future dating of invoices, bills, receipts, vouchers and credit notes;
@@ -381,6 +386,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       change the sale rate, delete a line, change the bill mode and change the salesman; rights on
       dashboard widgets and mobile screens; a role limited to chosen account groups; audit columns (added
       and edited by, when, which device) on every listing. Enforced on the server.
+      Update 3 Nov 2026: print and reprint rights per module (the first print of a sales invoice, challan or quotation needs the print right, each further print the reprint right; every print is counted with who made it), and a right to change a sale rate at the counter. Existing roles kept what they could do through a migration. Left: rights on dashboard widgets and mobile screens, a role limited to chosen account groups, audit columns on every listing.
 - [~] R20 Promotion rules. Done 3 Nov 2026: schemes run on chosen days of the week, within hours (overnight windows work) and in chosen
       branches; the same rules in TypeScript and Dart with 13 shared fixture cases; the till, the server bill and the device sync all honour them
       (device bills skip hours rules because the server cannot know their time). Manual priority done 3 Nov 2026 (a rank on an offer puts it ahead of the rest; same rule in the Dart port and the shared fixtures). Left: include and exclude lists on any attribute (R17), and flags: confirm before applying, apply on items already
