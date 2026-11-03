@@ -613,7 +613,8 @@
       "invalid_pan": "ପ୍ୟାନ୍ ଏହିପରି ଦେଖାଯାଏ: ABCDE1234F।",
       "system_account_group": "ବିଲ୍ଟ-ଇନ୍ ଖାତା ନିଜ ଗୋଷ୍ଠୀରେ ରହେ।",
       "not_an_agent": "ଦଲାଲ ବା ଏଜେଣ୍ଟ ଭାବେ ଚିହ୍ନିତ ଖାତା ବାଛନ୍ତୁ।",
-      "unknown_salesman": "ଆପଣଙ୍କ କର୍ମଚାରୀଙ୍କ ମଧ୍ୟରୁ ସେଲ୍ସମ୍ୟାନ ବାଛନ୍ତୁ।"
+      "unknown_salesman": "ଆପଣଙ୍କ କର୍ମଚାରୀଙ୍କ ମଧ୍ୟରୁ ସେଲ୍ସମ୍ୟାନ ବାଛନ୍ତୁ।",
+      "invalid_udyam": "Enter the Udyam number like UDYAM-MH-00-0000000."
     },
     "creditLimit": "ଉଧାର ସୀମା (₹)",
     "creditDays": "ଉଧାର ଦିନ",
@@ -622,7 +623,15 @@
     "creditWarn": "ସତର୍କ କରି ଅନୁମତି",
     "creditBlock": "ବ୍ଲକ",
     "blockOverdueDays": "ଅନୁମୋଦିତ ବକେୟା ଦିନ",
-    "interestRate": "ବକେୟା ଉପରେ ସୁଧ (% ବାର୍ଷିକ)"
+    "interestRate": "ବକେୟା ଉପରେ ସୁଧ (% ବାର୍ଷିକ)",
+    "udyam": "Udyam registration number",
+    "msmeClass": "MSME class",
+    "notMsme": "Not an MSME",
+    "msme": {
+      "micro": "Micro",
+      "small": "Small",
+      "medium": "Medium"
+    }
   },
   "vouchers": {
     "title": "ଭାଉଚର",
@@ -5109,5 +5118,24 @@
     "vouchersMadeCancelled": "Vouchers made / cancelled",
     "lastSeen": "Last seen",
     "none": "Nobody was active in this period."
+  },
+  "msmeReport": {
+    "title": "MSME payments",
+    "subtitle": "What is owed to micro and small suppliers, bill by bill. A bill unpaid after {days} days of acceptance cannot be claimed as a cost until it is paid, and interest runs on it.",
+    "owed": "Owed to MSME suppliers",
+    "pastLimit": "Past {days} days",
+    "late": "late",
+    "notUnderRule": "Not under the 45 day rule",
+    "bill": "Bill",
+    "date": "Date",
+    "payBy": "Pay by",
+    "age": "Days",
+    "amount": "Amount",
+    "class": {
+      "micro": "Micro",
+      "small": "Small",
+      "medium": "Medium"
+    },
+    "none": "No MSME supplier has an unpaid bill. Mark a supplier as micro, small or medium on its account to see it here."
   }
 }

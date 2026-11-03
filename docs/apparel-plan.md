@@ -434,7 +434,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       box.
 - [~] R28 Menu account and payroll reports (Soon tiles; extends R23 and R24). Done 2 Nov 2026: cash book,
       bank book, group by month, cash and bank expense, cash flow, RCM register, bill-to-bill adjustment
-      (/reports/books); designation and department lists (HR); loan receipt (an employee repays a loan or advance in cash or by bank, reversible). Left: MSME report, TDS report and Form 26Q, TCS report; salary deductions, week off and cancel, stipend and stipend payment, incentive, other deductions, advance and loan
+      (/reports/books); designation and department lists (HR); loan receipt (an employee repays a loan or advance in cash or by bank, reversible). MSME payments report (/reports/msme, 3 Nov 2026, English only: Udyam number and class on a supplier, bills past 45 days flagged, medium enterprises shown but not under the rule). Left: TDS report and Form 26Q, TCS report; salary deductions, week off and cancel, stipend and stipend payment, incentive, other deductions, advance and loan
       requests, menu log session report.
 - [~] R29 Menu utilities. Done 3 Nov 2026: rate updation (/inventory/rate-update): by brand, category, season, style or
       everything; percent, amount or set rate; rounding; preview then apply; a sale rate cannot pass the MRP.

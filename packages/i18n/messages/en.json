@@ -613,7 +613,8 @@
       "invalid_pan": "A PAN looks like ABCDE1234F.",
       "system_account_group": "Built-in accounts stay in their group.",
       "not_an_agent": "Choose a ledger marked as a broker or agent.",
-      "unknown_salesman": "Choose a salesman from your employees."
+      "unknown_salesman": "Choose a salesman from your employees.",
+      "invalid_udyam": "Enter the Udyam number like UDYAM-MH-00-0000000."
     },
     "creditLimit": "Credit limit (₹)",
     "creditDays": "Credit days",
@@ -622,7 +623,15 @@
     "creditWarn": "Warn and allow",
     "creditBlock": "Block",
     "blockOverdueDays": "Overdue days allowed",
-    "interestRate": "Interest on overdue (% a year)"
+    "interestRate": "Interest on overdue (% a year)",
+    "udyam": "Udyam registration number",
+    "msmeClass": "MSME class",
+    "notMsme": "Not an MSME",
+    "msme": {
+      "micro": "Micro",
+      "small": "Small",
+      "medium": "Medium"
+    }
   },
   "vouchers": {
     "title": "Vouchers",
@@ -5109,5 +5118,24 @@
     "vouchersMadeCancelled": "Vouchers made / cancelled",
     "lastSeen": "Last seen",
     "none": "Nobody was active in this period."
+  },
+  "msmeReport": {
+    "title": "MSME payments",
+    "subtitle": "What is owed to micro and small suppliers, bill by bill. A bill unpaid after {days} days of acceptance cannot be claimed as a cost until it is paid, and interest runs on it.",
+    "owed": "Owed to MSME suppliers",
+    "pastLimit": "Past {days} days",
+    "late": "late",
+    "notUnderRule": "Not under the 45 day rule",
+    "bill": "Bill",
+    "date": "Date",
+    "payBy": "Pay by",
+    "age": "Days",
+    "amount": "Amount",
+    "class": {
+      "micro": "Micro",
+      "small": "Small",
+      "medium": "Medium"
+    },
+    "none": "No MSME supplier has an unpaid bill. Mark a supplier as micro, small or medium on its account to see it here."
   }
 }

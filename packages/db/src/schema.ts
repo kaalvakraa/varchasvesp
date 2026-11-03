@@ -223,6 +223,9 @@ export const accounts = pgTable("accounts", {
   gstin: char("gstin", { length: 15 }),
   stateCode: char("state_code", { length: 2 }),
   pan: char("pan", { length: 10 }),
+  /** A supplier registered as a micro, small or medium enterprise: the Udyam number and class (payment within 45 days, s. 43B(h)). */
+  udyamNumber: varchar("udyam_number", { length: 19 }),
+  msmeClass: varchar("msme_class", { length: 6 }),
   phone: varchar("phone", { length: 15 }),
   email: text("email"),
   bank: jsonb("bank").$type<{ accountNumber?: string; ifsc?: string; branch?: string }>(),

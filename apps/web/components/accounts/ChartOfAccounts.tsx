@@ -15,7 +15,7 @@ export interface Account {
   id: string; key: string | null; name: string; nameHi: string | null; groupId: string; groupName?: string; groupNameHi?: string | null;
   balance: string; openingBalance: string; gstin: string | null; stateCode: string | null; phone: string | null;
   bank: { accountNumber?: string; ifsc?: string } | null; archived: boolean; system: boolean;
-  address?: { line1?: string; city?: string; pincode?: string } | null; creditLimit?: string | null; creditDays?: number | null;
+  address?: { line1?: string; city?: string; pincode?: string } | null; creditLimit?: string | null; creditDays?: number | null; udyamNumber?: string | null; msmeClass?: string | null;
   creditControl?: "warn" | "block"; blockOverdueDays?: number | null; interestRate?: string | null; priceListId?: string | null;
   isAgent?: boolean; commissionPct?: string | null; agentId?: string | null; salesmanId?: string | null;
 }
@@ -113,6 +113,7 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
   const [error, setError] = useState<string | null>(null);
   const groupKey = groups.find((g) => g.id === groupId)?.key ?? "";
   const debtor = groupKey === "sundry_debtors";
+  const creditor = groupKey === "sundry_creditors";
   const [priceListId, setPriceListId] = useState(account?.priceListId ?? "");
   const [priceLists, setPriceLists] = useState<{ id: string; name: string; archived: boolean }[]>([]);
   const [agentId, setAgentId] = useState(account?.agentId ?? "");
@@ -140,6 +141,7 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
         address: s("line1") || s("city") || s("pincode") ? { line1: s("line1") || undefined, city: s("city") || undefined, pincode: s("pincode") || undefined } : null,
         creditLimit: opt("creditLimit"), creditDays: s("creditDays") ? Number(s("creditDays")) : null,
       } : {}),
+      ...(creditor ? { udyamNumber: opt("udyamNumber"), msmeClass: opt("msmeClass") } : {}),
       ...(debtor ? {
         creditControl: s("creditControl") || "warn", blockOverdueDays: s("blockOverdueDays") ? Number(s("blockOverdueDays")) : null,
         interestRate: opt("interestRate"), priceListId: opt("priceListId"), agentId: agentId || null, salesmanId: salesmanId || null,
@@ -191,6 +193,12 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
             <Field label={t("company.pincode")} htmlFor="acc-pin"><Input id="acc-pin" name="pincode" defaultValue={account?.address?.pincode ?? ""} inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" /></Field>
             <Field label={t("accounts.creditLimit")} htmlFor="acc-cl"><Input id="acc-cl" name="creditLimit" defaultValue={account?.creditLimit ? Number(account.creditLimit) : ""} inputMode="decimal" className="num" /></Field>
             <Field label={t("accounts.creditDays")} htmlFor="acc-cd"><Input id="acc-cd" name="creditDays" defaultValue={account?.creditDays ?? ""} inputMode="numeric" maxLength={3} className="num" /></Field>
+            {creditor ? (
+              <>
+                <Field label={t("accounts.udyam")} htmlFor="acc-udyam"><Input id="acc-udyam" name="udyamNumber" defaultValue={account?.udyamNumber ?? ""} placeholder="UDYAM-MH-00-0000000" maxLength={19} className="font-mono uppercase" /></Field>
+                <Field label={t("accounts.msmeClass")} htmlFor="acc-msme"><Select id="acc-msme" name="msmeClass" defaultValue={account?.msmeClass ?? ""}><option value="">{t("accounts.notMsme")}</option>{["micro", "small", "medium"].map((k) => <option key={k} value={k}>{t(`accounts.msme.${k}`)}</option>)}</Select></Field>
+              </>
+            ) : null}
             <label className="flex items-center gap-2 self-end pb-2.5 text-sm">
               <input type="checkbox" checked={isAgent} onChange={(e) => setIsAgent(e.target.checked)} className="size-4 accent-[var(--primary)]" />
               {t("agents.isAgent")}

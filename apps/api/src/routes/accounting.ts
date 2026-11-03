@@ -28,6 +28,8 @@ const AccountBody = z.object({
   gstin: z.string().trim().max(15).nullish(),
   stateCode: z.string().refine(isValidStateCode, "invalid_state").nullish(),
   pan: z.string().trim().toUpperCase().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, "invalid_pan").nullish(),
+  udyamNumber: z.string().trim().toUpperCase().regex(/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/, "invalid_udyam").nullish(),
+  msmeClass: z.enum(["micro", "small", "medium"]).nullish(),
   phone: z.string().trim().max(15).nullish(),
   email: z.email().nullish(),
   bank: z.object({ accountNumber: z.string().max(30).optional(), ifsc: z.string().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, "invalid_ifsc").optional(), branch: z.string().max(100).optional() }).nullish(),
@@ -111,7 +113,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       const [a] = await tx.insert(tables.accounts).values({
         tenantId: auth.tenantId, companyId: company.id, groupId: group.id, name: body.name, nameHi: body.nameHi ?? null, code: body.code ?? null,
         openingBalance: body.openingBalance ?? "0", stateCode: body.stateCode ?? null, phone: body.phone ?? null, email: body.email ?? null,
-        bank: body.bank ?? null, gstin: body.gstin ?? null, pan: body.pan ?? null, address: body.address ?? null,
+        bank: body.bank ?? null, gstin: body.gstin ?? null, pan: body.pan ?? null, udyamNumber: body.udyamNumber ?? null, msmeClass: body.msmeClass ?? null, address: body.address ?? null,
         creditLimit: body.creditLimit ?? null, creditDays: body.creditDays ?? null, creditControl: body.creditControl ?? "warn",
         blockOverdueDays: body.blockOverdueDays ?? null, interestRate: body.interestRate ?? null, priceListId: body.priceListId ?? null,
         isAgent: body.isAgent ?? false, commissionPct: body.commissionPct ?? null, agentId: body.agentId ?? null, salesmanId: body.salesmanId ?? null, ...party,

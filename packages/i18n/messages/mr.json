@@ -613,7 +613,8 @@
       "invalid_pan": "पॅन ABCDE1234F सारखा असतो.",
       "system_account_group": "अंगभूत खाती त्यांच्या गटातच राहतात.",
       "not_an_agent": "दलाल किंवा एजंट म्हणून खूण केलेले खाते निवडा.",
-      "unknown_salesman": "तुमच्या कर्मचाऱ्यांमधून सेल्समन निवडा."
+      "unknown_salesman": "तुमच्या कर्मचाऱ्यांमधून सेल्समन निवडा.",
+      "invalid_udyam": "Enter the Udyam number like UDYAM-MH-00-0000000."
     },
     "creditLimit": "उधारी मर्यादा (₹)",
     "creditDays": "उधारी दिवस",
@@ -622,7 +623,15 @@
     "creditWarn": "इशारा देऊन परवानगी",
     "creditBlock": "ब्लॉक",
     "blockOverdueDays": "परवानगी असलेले थकीत दिवस",
-    "interestRate": "थकबाकीवर व्याज (% वार्षिक)"
+    "interestRate": "थकबाकीवर व्याज (% वार्षिक)",
+    "udyam": "Udyam registration number",
+    "msmeClass": "MSME class",
+    "notMsme": "Not an MSME",
+    "msme": {
+      "micro": "Micro",
+      "small": "Small",
+      "medium": "Medium"
+    }
   },
   "vouchers": {
     "title": "व्हाउचर",
@@ -5109,5 +5118,24 @@
     "vouchersMadeCancelled": "Vouchers made / cancelled",
     "lastSeen": "Last seen",
     "none": "Nobody was active in this period."
+  },
+  "msmeReport": {
+    "title": "MSME payments",
+    "subtitle": "What is owed to micro and small suppliers, bill by bill. A bill unpaid after {days} days of acceptance cannot be claimed as a cost until it is paid, and interest runs on it.",
+    "owed": "Owed to MSME suppliers",
+    "pastLimit": "Past {days} days",
+    "late": "late",
+    "notUnderRule": "Not under the 45 day rule",
+    "bill": "Bill",
+    "date": "Date",
+    "payBy": "Pay by",
+    "age": "Days",
+    "amount": "Amount",
+    "class": {
+      "micro": "Micro",
+      "small": "Small",
+      "medium": "Medium"
+    },
+    "none": "No MSME supplier has an unpaid bill. Mark a supplier as micro, small or medium on its account to see it here."
   }
 }
