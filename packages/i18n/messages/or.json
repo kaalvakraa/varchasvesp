@@ -5264,5 +5264,15 @@
     "approvedBy": "Approved by",
     "cancelled": "CANCELLED",
     "none": "No vouchers in this period."
+  },
+  "lock": {
+    "lock": "Lock screen (Ctrl+Alt+L)",
+    "title": "Screen locked",
+    "help": "Enter your password to carry on. Your open screens are exactly as you left them. The screen also locks after 15 minutes without use.",
+    "unlock": "Unlock",
+    "signOut": "Sign out instead",
+    "errors": {
+      "wrong_password": "That is not your password."
+    }
   }
 }

@@ -148,6 +148,12 @@ discountRegister.title
 labels.copies
 labels.skipHint
 labels.skipUsed
+lock.errors.wrong_password
+lock.help
+lock.lock
+lock.signOut
+lock.title
+lock.unlock
 loyalty.anniversary
 loyalty.birthday
 loyalty.edit

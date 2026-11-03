@@ -129,6 +129,15 @@ export async function authRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
     return { ok: true };
   });
 
+  /** Lock screen: checks the signed-in user's password without changing anything. Rate limited like a login. */
+  app.post("/auth/unlock", { config: { rateLimit: { max: 10, timeWindow: "5 minutes" } } }, async (req) => {
+    if (!req.auth) throw unauthorized();
+    const { password } = z.object({ password: z.string().min(1).max(200) }).parse(req.body);
+    const [user] = await db.select({ hash: tables.users.passwordHash }).from(tables.users).where(eq(tables.users.id, req.auth.user.id));
+    if (!user || !(await verifyPassword(password, user.hash))) throw new HttpError(400, "wrong_password");
+    return { ok: true };
+  });
+
   /** Change password while signed in; every other session of this user is signed out. */
   app.post("/auth/password", { config: { rateLimit: { max: 10, timeWindow: "5 minutes" } } }, async (req) => {
     if (!req.auth) throw unauthorized();
