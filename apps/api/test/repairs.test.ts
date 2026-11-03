@@ -76,3 +76,55 @@ describe("service desk repairs", () => {
     expect(Object.keys(LIFECYCLES.repairJob)).toContain("in_repair");
   });
 });
+
+describe("repair money in the books", () => {
+  // A fresh business, so the balances start from nothing.
+  beforeAll(async () => { c = (await t.signup("repairs-money")).cookie; });
+  const balance = async (key: string) => {
+    const accounts = (await get("/accounts")) as { key: string | null; balance: string }[];
+    return accounts.find((a) => a.key === key)?.balance ?? "0.00";
+  };
+
+  it("holds a deposit as a liability, then books the charge as income when delivered", async () => {
+    const r = await intake({ deposit: "300" });
+    expect(await balance("cash")).toBe("300.00");
+    expect(await balance("repair_deposits")).toBe("-300.00");
+    expect((await act(r.body.id, { action: "estimate", estimate: "500" })).status).toBe(200);
+    await act(r.body.id, { action: "approve" });
+    await act(r.body.id, { action: "start" });
+    await act(r.body.id, { action: "ready" });
+    expect((await act(r.body.id, { action: "deliver", date: "2026-10-05" })).status).toBe(200);
+    // 500 charged: 300 came from the deposit, 200 in cash.
+    expect(await balance("repair_deposits")).toBe("0.00");
+    expect(await balance("repair_income")).toBe("-500.00");
+    expect(await balance("cash")).toBe("500.00");
+    expect(((await get("/reports/integrity")) as { ok: boolean }).ok).toBe(true);
+  });
+
+  it("hands a deposit back when the repair is declined or costs less than the deposit", async () => {
+    const before = Number(await balance("cash"));
+    const d = await intake({ deposit: "200" });
+    await act(d.body.id, { action: "estimate", estimate: "900" });
+    await act(d.body.id, { action: "decline", reason: "Too dear" });
+    expect(Number(await balance("cash"))).toBe(before);
+    expect(await balance("repair_deposits")).toBe("0.00");
+    const small = await intake({ deposit: "400" });
+    await act(small.body.id, { action: "estimate", estimate: "150" });
+    await act(small.body.id, { action: "approve" });
+    await act(small.body.id, { action: "start" });
+    await act(small.body.id, { action: "ready" });
+    await act(small.body.id, { action: "deliver", date: "2026-10-06" });
+    // 150 income, 250 of the deposit given back.
+    expect(await balance("repair_income")).toBe("-650.00");
+    expect(Number(await balance("cash"))).toBe(before + 150);
+    expect(await balance("repair_deposits")).toBe("0.00");
+  });
+
+  it("a warranty repair with no charge books no income", async () => {
+    const w = await intake({ warranty: true });
+    await act(w.body.id, { action: "start" });
+    await act(w.body.id, { action: "ready" });
+    await act(w.body.id, { action: "deliver", date: "2026-10-07" });
+    expect(await balance("repair_income")).toBe("-650.00");
+  });
+});

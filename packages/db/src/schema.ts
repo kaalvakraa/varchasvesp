@@ -1369,6 +1369,9 @@ export const repairJobs = pgTable("repair_jobs", {
   warranty: boolean("warranty").notNull().default(false),
   estimate: moneyCol("estimate"),
   deposit: moneyCol("deposit").notNull().default("0"),
+  /** The vouchers that book the deposit taken at intake, and the delivery (charge, deposit used, balance collected or refunded). */
+  depositVoucherId: uuid("deposit_voucher_id").references(() => vouchers.id),
+  settleVoucherId: uuid("settle_voucher_id").references(() => vouchers.id),
   spares: jsonb("spares").$type<{ name: string; qty: string; cost: string }[]>().notNull().default(sql`'[]'::jsonb`),
   finalCharge: moneyCol("final_charge"),
   status: varchar("status", { length: 12 }).notNull().default("received"), // received | estimated | approved | in_repair | ready | delivered | declined | cancelled

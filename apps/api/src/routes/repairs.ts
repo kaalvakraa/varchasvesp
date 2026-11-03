@@ -17,7 +17,7 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("decline"), reason: Text(200).min(2) }),
   z.object({ action: z.literal("start"), diagnosis: Text(500).optional() }),
   z.object({ action: z.literal("ready"), finalCharge: Money.optional(), spares: z.array(z.object({ name: Text(80).min(1), qty: Money, cost: Money })).max(50).optional() }),
-  z.object({ action: z.literal("deliver"), date: IsoDate }),
+  z.object({ action: z.literal("deliver"), date: IsoDate, paidInto: z.uuid().optional() }),
   z.object({ action: z.literal("cancel"), reason: Text(200).min(2) }),
 ]);
 
@@ -35,7 +35,7 @@ export async function repairRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/repairs", { preHandler: can("sales.create") }, async (req, reply) => {
     const body = z.object({
       receivedOn: IsoDate, customerName: Text(80).min(1), customerPhone: z.string().regex(/^[6-9]\d{9}$/, "invalid_phone").optional(), itemDescription: Text(300).min(1),
-      complaint: Text(500).optional(), warranty: z.boolean().optional(), deposit: Money.optional(), promisedOn: IsoDate.optional(),
+      complaint: Text(500).optional(), warranty: z.boolean().optional(), deposit: Money.optional(), promisedOn: IsoDate.optional(), paidInto: z.uuid().optional(),
     }).parse(req.body);
     const { auth, actor } = who(req);
     assertDateRight(auth, body.receivedOn);

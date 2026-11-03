@@ -291,7 +291,7 @@ item links to the exact record).
       counting; reversal on returns; salesman-wise sales with chart; helper attendance.
 - [~] R9 Service desk. Done 3 Nov 2026 (English only): repairs from intake to hand-back (/sales/repairs): diagnosis, estimate, approval,
       warranty (no estimate, no charge), spares used, deposit and charge tracked, decline or cancel with a reason, open and overdue list,
-      a written lifecycle. Left: posting deposits as liabilities and the charge as service income, customer ledger for repair and tailoring
+      a written lifecycle. Money in the books done 3 Nov 2026: a deposit is held as a liability (Repair deposits), delivery books the charge as Repair and service income, uses the deposit and takes or refunds the difference, a declined or cancelled job returns the deposit; GST on the charge is not yet added. Left: customer ledger for repair and tailoring
       customers, sales order repairing, inquiry log. Original scope: Service desk extras: repair intake with diagnosis, estimate approval, spares used, warranty or
       chargeable; customer ledger and outstanding for tailoring and repair customers (deposits as
       liabilities, never revenue early); sales order repairing; order cancel with reasons; inquiry log.

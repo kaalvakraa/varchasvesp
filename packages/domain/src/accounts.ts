@@ -106,6 +106,8 @@ export const ACCOUNT_TEMPLATE: readonly AccountTemplate[] = [
   { key: "courier", name: "Postage & Courier", nameHi: "डाक और कूरियर", group: "indirect_expenses" },
   { key: "brokerage", name: "Brokerage & Commission", nameHi: "दलाली और कमीशन", group: "indirect_expenses" },
   { key: "alteration_labour", name: "Alteration & Tailoring Labour", nameHi: "ऑल्टरेशन और सिलाई मज़दूरी", group: "direct_expenses" },
+  { key: "repair_deposits", name: "Repair Deposits", nameHi: "रिपेयर जमा", group: "current_liabilities" },
+  { key: "repair_income", name: "Repair & Service Income", nameHi: "रिपेयर और सेवा आय", group: "indirect_income" },
   { key: "gift_vouchers", name: "Gift Vouchers Outstanding", nameHi: "बकाया गिफ्ट वाउचर", group: "current_liabilities" },
   { key: "vouchers_written_back", name: "Unredeemed Vouchers Written Back", nameHi: "बिना भुनाए वाउचर की वापसी", group: "indirect_income" },
 ];

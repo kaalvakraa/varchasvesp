@@ -624,6 +624,13 @@
       "when": 1793675070472,
       "tag": "0088_stock_losses",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1793675461679,
+      "tag": "0089_repair_vouchers",
+      "breakpoints": true
     }
   ]
 }
