@@ -6,6 +6,7 @@ import {
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { activeRates } from "./branchprices.js";
 import { assertGstr1Open } from "./filing.js";
 import { currentRate, documentNumber, ensureInventory, explodePacks, postMoves, reverseMoves, type Move } from "./inventory.js";
 import { saleMoves } from "./manufacturing.js";
@@ -220,12 +221,15 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, date), date);
   if (!input.lines.length) throw badRequest("no_lines");
   const its = await tx.select().from(tables.items).where(inArray(tables.items.id, [...new Set(input.lines.map((l) => l.itemId))]));
+  // The store's own rates, over the item's usual one (a device bill has no time of day, so hour-limited rates are left out).
+  const storeRates = await activeRates(tx, company.id, t.warehouseId, date, t.deviceId ? undefined : businessTime());
   const lines = input.lines.map((l) => {
     const it = its.find((i) => i.id === l.itemId);
     if (!it || it.companyId !== company.id) throw badRequest("unknown_item");
     if (it.archived) throw badRequest("item_archived");
     if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
-    return { it, qty: l.qty, price: l.price ?? money(it.saleRate), discount: l.discount ?? "0", gstRate: it.gstRate, cessRate: it.cessRate };
+    const rate = storeRates.get(it.id) ?? it.saleRate;
+    return { it, rate, qty: l.qty, price: l.price ?? money(rate), discount: l.discount ?? "0", gstRate: it.gstRate, cessRate: it.cessRate };
   });
   // Counter controls (web counters; an offline device has already printed its bill).
   const overrides: { kind: "rate" | "line_discount" | "bill_discount"; lineNo?: number; reason: string }[] = [];
@@ -236,7 +240,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   };
   if (!t.deviceId) {
     lines.forEach((l, i) => {
-      if (input.lines[i]!.price !== undefined && !dec(l.price).eq(l.it.saleRate) && (!settings.allowRateChange || input.canChangeRate === false)) allow("rate", "rate_locked", i + 1);
+      if (input.lines[i]!.price !== undefined && !dec(l.price).eq(l.rate) && (!settings.allowRateChange || input.canChangeRate === false)) allow("rate", "rate_locked", i + 1);
       const gross = dec(l.price).times(l.qty);
       if (settings.maxLineDiscountPct !== null && gross.gt(0) && dec(l.discount).div(gross).times(100).gt(settings.maxLineDiscountPct)) allow("line_discount", "discount_over_limit", i + 1);
     });

@@ -2071,7 +2071,8 @@
       "stockPostingCheck": "Stock posting check",
       "slabCheck": "GST slab exceptions",
       "storeResults": "Store results",
-      "gstCompliance": "GST compliance"
+      "gstCompliance": "GST compliance",
+      "branchPrices": "Store prices"
     }
   },
   "lists": {
@@ -7268,6 +7269,39 @@
       "invalid_rate": "The rate must be above 0 and at most 6.",
       "no_tax_to_reverse": "This bill has no tax to give back.",
       "note_required": "Write a reason."
+    }
+  },
+  "branchPrices": {
+    "title": "Store prices",
+    "subtitle": "Each store can sell an item at its own rate over the usual one. Items with no entry sell at the usual rate.",
+    "store": "Store",
+    "copyFrom": "Copy rates from",
+    "copy": "Copy",
+    "item": "Item",
+    "rate": "Store rate",
+    "usual": "Usual rate",
+    "from": "From date",
+    "to": "To date",
+    "fromTime": "From time",
+    "toTime": "To time",
+    "add": "Add rate",
+    "paste": "Paste a list",
+    "pasteHint": "One line per item: SKU, barcode or short code, then the store rate, separated by a tab, a comma or a semicolon. The dates above apply to the whole list.",
+    "import": "Import list",
+    "when": "When",
+    "always": "Always",
+    "remove": "Remove",
+    "none": "No store rates yet.",
+    "errors": {
+      "unknown_codes": "Some codes do not match any item.",
+      "invalid_amount": "A rate is not a valid amount.",
+      "range_reversed": "The end date is before the start date.",
+      "both_times_needed": "Give both a start time and an end time, or neither.",
+      "nothing_to_add": "Nothing to add.",
+      "same_store": "Pick a different store to copy from.",
+      "nothing_to_copy": "That store has no rates to copy.",
+      "unknown_warehouse": "This store does not exist.",
+      "unknown_item": "This item does not exist."
     }
   }
 }

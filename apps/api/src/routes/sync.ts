@@ -10,6 +10,7 @@ import { can, requireTenant, type TenantAuth } from "../plugins/auth.js";
 import { DEVICE_SERIES, cancelVoucher, ensureChart, postVoucher, resolveCompany } from "../services/accounting.js";
 import { markAttendance, requestLeave } from "../services/hr.js";
 import { createBill, posSettings } from "../services/pos.js";
+import { activeRates } from "../services/branchprices.js";
 import { branchOfWarehouse, resolvedSchemes } from "../services/schemes.js";
 import { createClaim, listCategories } from "../services/expenses.js";
 import { createSalesOrder } from "../services/sales.js";
@@ -247,6 +248,11 @@ async function loadPos(tx: Tx, ids: Map<string, string[]> | null, deviceId: stri
   const items = itemIds === null ? await tx.select(itemCols).from(tables.items).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
     : itemIds.length ? await tx.select(itemCols).from(tables.items).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId)).where(inArray(tables.items.id, itemIds)) : [];
   const terminals = await tx.select().from(tables.posTerminals).where(eq(tables.posTerminals.deviceId, deviceId));
+  // The store's own rates over the usual ones, as they stand now (dates and days, not hours: a device cannot know the hour).
+  if (terminals.length) {
+    const rates = await activeRates(tx, terminals[0]!.companyId, terminals[0]!.warehouseId, businessDate());
+    if (rates.size) for (const it of items) { const r = rates.get(it.id); if (r) it.saleRate = r; }
+  }
   const lastNumbers = terminals.length ? await tx.execute<{ terminal_id: string; number: string }>(sql`
     select distinct on (terminal_id) terminal_id, number from pos_bills where terminal_id in (${sql.join(terminals.map((t) => sql`${t.id}::uuid`), sql`, `)})
     order by terminal_id, number desc`) : [];

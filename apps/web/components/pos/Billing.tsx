@@ -3,7 +3,7 @@
 import { CheckCircle2, ListRestart, PauseCircle, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees } from "@/lib/format";
@@ -112,12 +112,19 @@ export function OpenShift({ terminal }: { terminal: Terminal }) {
   );
 }
 
-export function Billing({ terminals, items, settings, customers, voucher, salesmen = [], canOverride = false }: {
+export function Billing({ terminals, items: allItems, settings, customers, voucher, salesmen = [], canOverride = false }: {
   terminals: Terminal[]; items: PosItem[]; settings: PosSettings; customers: { id: string; name: string; nameHi: string | null }[]; voucher?: string | undefined;
   salesmen?: Salesman[]; canOverride?: boolean;
 }) {
   const t = useTranslations();
   const { terminal, usable, choose } = useTerminal(terminals);
+  // The store's own rates over the usual ones, for the counter in use.
+  const [rates, setRates] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!terminal?.warehouseId || terminal.deviceId) { setRates({}); return; }
+    api<{ rates: Record<string, string> }>(`/pos/branch-prices?warehouseId=${terminal.warehouseId}`).then((r) => setRates(r.rates)).catch(() => setRates({}));
+  }, [terminal?.warehouseId, terminal?.deviceId]);
+  const items = useMemo(() => allItems.map((i) => (rates[i.id] ? { ...i, saleRate: rates[i.id]! } : i)), [allItems, rates]);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [done, setDone] = useState<Bill | null>(null);
   const [round, setRound] = useState(0);

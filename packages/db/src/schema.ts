@@ -1904,6 +1904,24 @@ export const tdsSectionMap = pgTable("tds_section_map", {
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex("tds_section_map_legacy").on(t.companyId, t.legacySection)]);
 
+/** A store's own selling rate for an item, optionally for a spell of dates, days of the week and hours. The latest entry that applies wins; no entry means the item's usual rate. */
+export const branchPrices = pgTable("branch_prices", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id, { onDelete: "cascade" }),
+  saleRate: moneyCol("sale_rate").notNull(),
+  startsOn: date("starts_on"),
+  endsOn: date("ends_on"),
+  weekdays: jsonb("weekdays").$type<number[]>(),
+  fromTime: varchar("from_time", { length: 5 }),
+  toTime: varchar("to_time", { length: 5 }),
+  note: varchar("note", { length: 120 }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("branch_prices_store_item").on(t.warehouseId, t.itemId)]);
+
 /** A proposed provision against slow or overvalued stock: how it was worked out, per item, and who agreed it. Approving posts the change in the provision. */
 export const stockWritedowns = pgTable("stock_writedowns", {
   id: id(),
@@ -3541,7 +3559,7 @@ export const TENANT_TABLES = [
   "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "shared_documents", "stock_counts", "stock_count_lines", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
-  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals", "tds_section_map",
+  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals", "tds_section_map", "branch_prices",
   "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
   "crm_leads", "crm_activities", "message_templates", "messages", "saved_reports",
 ] as const;
