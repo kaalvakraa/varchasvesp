@@ -29,7 +29,7 @@ export default async function NewReceiptPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader title={t("new")} />
-      <ReceiptForm suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} {...(initial ? { initial } : {})} />
+      <ReceiptForm bands={await serverApi<{ fromRate: string; markupPct: string; markdown1Pct: string; markdown2Pct: string }[]>("/margin-bands")} suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} {...(initial ? { initial } : {})} />
     </>
   );
 }

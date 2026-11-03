@@ -24,6 +24,7 @@ export function Labels({ items, styles, business, initial }: {
   const [extraText, setExtraText] = useState("");
   const [skip, setSkip] = useState("0");
   const [copies, setCopies] = useState("1");
+  const [mode, setMode] = useState<"single" | "sizes">("single");
   useEffect(() => {
     try {
       const p = JSON.parse(localStorage.getItem(PREFS) ?? "null") as Pick<LabelJob, "template" | "fields" | "extraText"> | null;
@@ -39,7 +40,7 @@ export function Labels({ items, styles, business, initial }: {
   const s = q.trim().toLowerCase();
   const matches = s ? items.filter((i) => i.barcode === s || ((i as { aliases?: string[] }).aliases ?? []).includes(s) || (i.sku ?? "").toLowerCase() === s || i.name.toLowerCase().includes(s)).slice(0, 8) : [];
   const total = lines.reduce((n, l) => n + Math.max(0, Math.floor(l.qty)), 0) * Math.max(1, Number(copies) || 1);
-  const job: LabelJob = { template, fields, extraText, business, items: lines, skip: Number(skip) || 0, copies: Number(copies) || 1 };
+  const job: LabelJob = { template, fields, extraText, business, items: lines, skip: Number(skip) || 0, copies: Number(copies) || 1, mode };
   const print = () => {
     try {
       localStorage.setItem(JOB, JSON.stringify(job));
@@ -106,9 +107,10 @@ export function Labels({ items, styles, business, initial }: {
             {(Object.keys(TEMPLATES) as TemplateKey[]).map((k) => <option key={k} value={k}>{t(`templates.${k}`)}</option>)}
           </Select>
         </Field>
+        <Field label={t("mode")} htmlFor="lb-mode"><Select id="lb-mode" value={mode} onChange={(e) => setMode(e.target.value as "single" | "sizes")}><option value="single">{t("modeSingle")}</option><option value="sizes">{t("modeSizes")}</option></Select></Field>
         <div className="grid grid-cols-2 gap-2 text-sm">
-          {(["business", "name", "design", "colourSize", "mrp", "extra"] as const).map((k) => (
-            <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={fields[k]} onChange={() => toggle(k)} className="accent-[var(--color-primary)]" />{t(`fields.${k}`)}</label>
+          {(["business", "name", "design", "colourSize", "mrp", "extra", "photo"] as const).map((k) => (
+            <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={!!fields[k]} onChange={() => toggle(k)} className="accent-[var(--color-primary)]" />{t(`fields.${k}`)}</label>
           ))}
         </div>
         <div className="grid grid-cols-2 gap-3">

@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { businessDate, dec } from "@varchasv/domain";
 import { forbidden } from "./errors.js";
@@ -27,4 +27,16 @@ export async function assertNotBelowCost(tx: Tx, auth: Holder, lines: { itemId: 
     const net = dec(l.rate!).times(l.qty).minus(l.discount ?? 0).div(l.qty);
     if (net.lt(c)) throw forbidden("needs_sell_below_cost");
   }
+}
+
+/**
+ * Printing a document the first time needs the module's print right; printing it again needs the reprint right, so a copy of a bill cannot be
+ * made at will. Each print is counted, with who made the latest.
+ */
+export async function recordPrint(tx: Tx, auth: Holder & { tenantId: string; user: { id: string } }, module: string, docType: string, docId: string) {
+  const [row] = await tx.select().from(tables.docPrints).where(and(eq(tables.docPrints.docType, docType), eq(tables.docPrints.docId, docId)));
+  const needed = row && row.count > 0 ? `${module}.reprint` : `${module}.print`;
+  if (!auth.permissions.has(needed)) throw forbidden(row && row.count > 0 ? "needs_reprint_right" : "needs_print_right");
+  if (row) await tx.update(tables.docPrints).set({ count: row.count + 1, lastAt: new Date(), lastBy: auth.user.id }).where(eq(tables.docPrints.id, row.id));
+  else await tx.insert(tables.docPrints).values({ tenantId: auth.tenantId, docType, docId, count: 1, lastBy: auth.user.id });
 }

@@ -4,6 +4,7 @@ import { History, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { bandFor, priceFromBand, type MarginBand } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
 import { fileUrl } from "@/lib/images";
@@ -13,7 +14,7 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
 export interface ReceiptDraftLine { itemId: string; qty: string; rate: string; orderLineId?: string; maxQty?: string }
-interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean; short: string; damaged: string; hold: string }
+interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean; short: string; damaged: string; hold: string; saleRate: string }
 type Rounding = "1" | "9" | "10" | "50";
 type Past = { date: string; supplier: string; number: string; qty: string; rate: string; mrp: string | null };
 let nextKey = 1;
@@ -32,8 +33,8 @@ const pct = (n: number) => `${Math.round(n)}%`;
  * grid, transport details, mark-up to MRP with shop rounding, and the item's last purchases beside the
  * line being entered. The MRPs set here go onto the items, so labels print them.
  */
-export function ReceiptForm({ suppliers, items, warehouses, initial }: {
-  suppliers: SupplierOption[]; items: ItemOption[]; warehouses: WarehouseOption[];
+export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] }: {
+  suppliers: SupplierOption[]; items: ItemOption[]; warehouses: WarehouseOption[]; bands?: MarginBand[];
   initial?: { supplierId: string; orderId: string; orderNumber: string; lines: ReceiptDraftLine[] };
 }) {
   const t = useTranslations();
@@ -50,17 +51,24 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
   const [markup, setMarkup] = useState("");
   const [rounding, setRounding] = useState<Rounding>("9");
   const itemMrp = (id: string) => { const m = items.find((x) => x.id === id)?.mrp; return m ? String(Number(m)) : ""; };
-  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false, short: "", damaged: "", hold: "" });
+  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false, short: "", damaged: "", hold: "", saleRate: "" });
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map(blank));
   const [focus, setFocus] = useState<string>("");
   const [exceptions, setExceptions] = useState(false);
+  const [useBands, setUseBands] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const goods = items.filter((i) => i.kind === "goods" && !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale)));
   const batches = lines.some((l) => items.find((x) => x.id === l.itemId)?.trackBatches);
 
   // A mark-up fills the MRP of every line whose MRP was not typed by hand.
-  const withMrp = (l: Line, m = markup, r = rounding): Line => (l.mrpSet || !m ? l : { ...l, mrp: mrpFrom(l.rate, m, r) || l.mrp });
+  const withMrp = (l: Line, m = markup, r = rounding, bandsOn = useBands): Line => {
+    if (bandsOn && !l.mrpSet && Number(l.rate) > 0) {
+      const b = bandFor(bands, l.rate);
+      if (b) { const p = priceFromBand(b, l.rate); return { ...l, mrp: String(Number(p.mrp)), saleRate: String(Number(p.sale1)) }; }
+    }
+    return l.mrpSet || !m ? l : { ...l, mrp: mrpFrom(l.rate, m, r) || l.mrp };
+  };
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? withMrp({ ...l, ...patch }) : l)));
   const applyMarkup = (m: string, r: Rounding) => { setMarkup(m); setRounding(r); setLines((ls) => ls.map((l) => withMrp(l, m, r))); };
 
@@ -74,7 +82,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
           supplierId, orderId: initial?.orderId, warehouseId, date, supplierChallan: challan || undefined,
           ...(transporter.trim() ? { transporter: transporter.trim() } : {}), ...(lrNumber.trim() ? { lrNumber: lrNumber.trim() } : {}), ...(lrDate ? { lrDate } : {}),
           lines: lines.filter((l) => l.itemId && (Number(l.qty) > 0 || Number(l.hold) > 0)).map((l) => ({
-            itemId: l.itemId, qty: l.qty || "0", ...(Number(l.short) > 0 ? { short: l.short } : {}), ...(Number(l.damaged) > 0 ? { damaged: l.damaged } : {}), ...(Number(l.hold) > 0 ? { hold: l.hold } : {}), ...(l.rate ? { rate: l.rate } : {}), ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}),
+            itemId: l.itemId, qty: l.qty || "0", ...(useBands && Number(l.saleRate) > 0 ? { saleRate: l.saleRate } : {}), ...(Number(l.short) > 0 ? { short: l.short } : {}), ...(Number(l.damaged) > 0 ? { damaged: l.damaged } : {}), ...(Number(l.hold) > 0 ? { hold: l.hold } : {}), ...(l.rate ? { rate: l.rate } : {}), ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}),
             ...(Number(l.mrp) > 0 && l.mrp !== itemMrp(l.itemId) ? { mrp: l.mrp } : {}),
             ...(l.batchNo ? { batchNo: l.batchNo } : {}), ...(l.expiry ? { expiry: l.expiry } : {}),
           })),
@@ -211,6 +219,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
           </div>
           {!initial ? (
             <div className="flex flex-wrap gap-2">
+              {bands.length ? <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={useBands} onChange={(e) => { setUseBands(e.target.checked); setLines((ls) => ls.map((l) => withMrp(l, markup, rounding, e.target.checked))); }} />{t("receiving.useBands")}</label> : null}
               <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={exceptions} onChange={(e) => setExceptions(e.target.checked)} />{t("receiving.record")}</label>
               <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, blank({ itemId: "", qty: "", rate: "" })])} className="-ml-3 mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
               <StyleGridPicker kind="purchase" onAdd={(add) => setLines((ls) => [...ls.filter((x) => x.itemId), ...add.map((a) => withMrp(blank(a)))])} />

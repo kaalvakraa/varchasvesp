@@ -6,6 +6,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function PrintQuotationPage({ params }: { params: Promise<{ id: string }> }) {
-  const d = await serverApi<PrintData>(`/quotations/${(await params).id}/print`);
+  const d = await serverApi<PrintData>(`/quotations/${(await params).id}/print?count=1`);
   return <TaxDocument d={d} kind={d.invoice.kind === "proforma" ? "proforma" : "quotation"} />;
 }

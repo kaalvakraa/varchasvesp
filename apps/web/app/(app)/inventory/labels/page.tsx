@@ -14,12 +14,13 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const t = await getTranslations("labels");
   const [items, styles, companies] = await Promise.all([
-    serverApi<Item[]>("/items"), serverApi<{ id: string; code: string; name: string; archived: boolean }[]>("/styles"), serverApi<{ name: string }[]>("/companies"),
+    serverApi<Item[]>("/items"), serverApi<{ id: string; code: string; name: string; archived: boolean; imageFileId?: string | null }[]>("/styles"), serverApi<{ name: string }[]>("/companies"),
   ]);
   const code = new Map(styles.map((s) => [s.id, s.code]));
+  const photo = new Map(styles.map((s) => [s.id, s.imageFileId ?? null]));
   const sellable: Sellable[] = items.filter((i) => i.kind === "goods" && !i.archived).map((i) => ({
     itemId: i.id, name: i.name, design: i.styleId ? code.get(i.styleId) ?? null : null, color: i.color, size: i.size, barcode: i.barcode, sku: i.sku,
-    mrp: i.mrp, price: i.saleRate, stock: Math.max(0, Math.floor(Number(i.stockQty))),
+    mrp: i.mrp, price: i.saleRate, photo: i.styleId ? photo.get(i.styleId) ?? null : null, stock: Math.max(0, Math.floor(Number(i.stockQty))),
   }));
   // Labels for a purchase bill's goods (one per piece received) or one of each piece of a design.
   let initial: LabelItem[] = [];

@@ -36,6 +36,8 @@ const ItemBody = z.object({
   mrp: Rate.nullish(),
   reorderLevel: Qty.nullish(),
   reorderQty: Qty.nullish(),
+  defaultQty: Qty.nullish(),
+  shortCode: z.string().trim().min(1).max(12).regex(/^[A-Za-z0-9]+$/, "invalid_short_code").nullish(),
   trackBatches: z.boolean().default(false),
   leadTimeDays: z.number().int().min(0).max(365).default(0),
 });
@@ -167,7 +169,7 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
       const [uom] = await tx.select().from(tables.uoms).where(and(eq(tables.uoms.id, body.uomId), eq(tables.uoms.companyId, company.id)));
       if (!uom) throw badRequest("unknown_uom");
       const [row] = await tx.insert(tables.items).values({ ...body, tenantId: auth.tenantId, companyId: company.id, sku: body.sku || null, barcode: body.barcode || null }).returning()
-        .catch((e) => { if (e?.cause?.code === "23505") throw badRequest(String(e?.cause?.constraint_name).includes("sku") ? "sku_taken" : "item_name_taken"); throw e; });
+        .catch((e) => { if (e?.cause?.code === "23505") throw badRequest(String(e?.cause?.constraint_name).includes("sku") ? "sku_taken" : String(e?.cause?.constraint_name).includes("short_code") ? "short_code_taken" : "item_name_taken"); throw e; });
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "item", entityId: row!.id, after: { name: row!.name, hsn: row!.hsn, gstRate: row!.gstRate }, ip: req.ip });
       return row;
     });
@@ -185,7 +187,7 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
       const d = diff(current as Record<string, unknown>, body);
       if (!d.changed) return current;
       const [row] = await tx.update(tables.items).set({ ...body, updatedAt: new Date() }).where(eq(tables.items.id, id)).returning()
-        .catch((e) => { if (e?.cause?.code === "23505") throw badRequest("item_name_taken"); throw e; });
+        .catch((e) => { if (e?.cause?.code === "23505") throw badRequest(String(e?.cause?.constraint_name).includes("short_code") ? "short_code_taken" : "item_name_taken"); throw e; });
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "item", entityId: id, ...d, ip: req.ip });
       return row;
     });

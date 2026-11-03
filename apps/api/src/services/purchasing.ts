@@ -167,7 +167,7 @@ export interface ReceiptInput {
   date: string; supplierChallan?: string | undefined; narration?: string | undefined;
   transporter?: string | undefined; lrNumber?: string | undefined; lrDate?: string | undefined;
   /** mrp: the printed price for the piece; the item's MRP is set to it (labels print it). qty is what is accepted into stock; challanQty what the challan said; short, damaged and hold what did not go into stock (hold waits in the Quality hold warehouse for inspection). */
-  lines: { itemId: string; qty: string; rate?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; hold?: string | undefined }[];
+  lines: { itemId: string; qty: string; rate?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; saleRate?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; hold?: string | undefined }[];
 }
 
 export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInput) {
@@ -222,6 +222,17 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
       if (it.companyId !== company.id || (it.mrp !== null && dec(it.mrp).eq(mrp))) continue;
       await tx.update(tables.items).set({ mrp }).where(eq(tables.items.id, it.id));
       await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "item", entityId: it.id, before: { mrp: it.mrp }, after: { mrp, receipt: number }, ip: actor.ip });
+    }
+  }
+  // A sale rate on the line (from the margin bands, or typed) goes onto the item the same way; each change is in the audit log.
+  const rates = new Map(prepared.filter((l) => l.saleRate).map((l) => [l.itemId, money(l.saleRate!)]));
+  if (rates.size) {
+    const current = await tx.select({ id: tables.items.id, saleRate: tables.items.saleRate, companyId: tables.items.companyId }).from(tables.items).where(inArray(tables.items.id, [...rates.keys()]));
+    for (const it of current) {
+      const saleRate = rates.get(it.id)!;
+      if (it.companyId !== company.id || dec(it.saleRate).eq(saleRate)) continue;
+      await tx.update(tables.items).set({ saleRate }).where(eq(tables.items.id, it.id));
+      await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "item", entityId: it.id, before: { saleRate: it.saleRate }, after: { saleRate, receipt: number }, ip: actor.ip });
     }
   }
   const { warnings } = await postMoves(tx, company, "grn", receipt!.id, prepared.filter((l) => dec(l.qty).gt(0)).map((l) => ({

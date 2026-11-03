@@ -13,7 +13,7 @@ export async function itemByCode(tx: Tx, companyId: string, raw: string) {
   const code = raw.trim();
   if (!code) return null;
   const [own] = await tx.select({ id: tables.items.id }).from(tables.items)
-    .where(and(eq(tables.items.companyId, companyId), sql`(${tables.items.barcode} = ${code} or upper(${tables.items.sku}) = ${code.toUpperCase()})`)).limit(1);
+    .where(and(eq(tables.items.companyId, companyId), sql`(${tables.items.barcode} = ${code} or upper(${tables.items.sku}) = ${code.toUpperCase()} or upper(${tables.items.shortCode}) = ${code.toUpperCase()})`)).limit(1);
   if (own) return own.id;
   const [alias] = await tx.select({ id: tables.itemBarcodes.itemId }).from(tables.itemBarcodes)
     .where(and(eq(tables.itemBarcodes.companyId, companyId), eq(tables.itemBarcodes.code, code))).limit(1);

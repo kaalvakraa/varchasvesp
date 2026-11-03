@@ -64,6 +64,8 @@ import { scenarioRoutes } from "./routes/scenarios.js";
 import { exportRoutes } from "./routes/exports.js";
 import { commsRoutes } from "./routes/comms.js";
 import { distributionRoutes } from "./routes/distribution.js";
+import { marginBandRoutes } from "./routes/marginbands.js";
+import { relabelRoutes } from "./routes/relabel.js";
 import { retailReportRoutes } from "./routes/retailreports.js";
 import { stockFinanceRoutes } from "./routes/stockfinance.js";
 import { workingCapRoutes } from "./routes/workingcap.js";
@@ -184,6 +186,8 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(exportRoutes, { db });
   await app.register(commsRoutes, { db, mailer: mail });
   await app.register(distributionRoutes, { db });
+  await app.register(marginBandRoutes, { db });
+  await app.register(relabelRoutes, { db });
   await app.register(retailReportRoutes, { db });
   await app.register(gstWorkRoutes, { db });
   await app.register(cashFlowRoutes, { db });

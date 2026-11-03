@@ -13,7 +13,7 @@ import type { ItemOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 type Uom = { id: string; code: string; name: string; nameHi: string | null };
-export type Item = ItemOption & { uomId: string; sku: string | null; barcode: string | null; saleRate: string; mrp: string | null; reorderLevel: string | null; reorderQty: string | null; leadTimeDays?: number };
+export type Item = ItemOption & { uomId: string; sku: string | null; barcode: string | null; saleRate: string; mrp: string | null; reorderLevel: string | null; reorderQty: string | null; leadTimeDays?: number; defaultQty?: string | null; shortCode?: string | null };
 
 export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[]; uoms: Uom[]; canCreate: boolean; canEdit: boolean }) {
   const t = useTranslations();
@@ -95,7 +95,7 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
       name: s("name"), nameHi: opt("nameHi"), sku: opt("sku"), barcode: opt("barcode"), hsn: opt("hsn"), gstRate: slab ? "5" : s("gstRate"), uomId: s("uomId"),
       gstSlab: slab || null, slabPieces: slab ? Math.max(1, Number(f.get("slabPieces") || 1)) : 1,
       purchaseRate: s("purchaseRate") || "0", saleRate: s("saleRate") || "0", mrp: opt("mrp"),
-      reorderLevel: opt("reorderLevel"), reorderQty: opt("reorderQty"), trackBatches: f.get("trackBatches") === "on", leadTimeDays: Number(f.get("leadTimeDays") || 0),
+      reorderLevel: opt("reorderLevel"), reorderQty: opt("reorderQty"), defaultQty: opt("defaultQty") ?? null, shortCode: opt("shortCode") ?? null, trackBatches: f.get("trackBatches") === "on", leadTimeDays: Number(f.get("leadTimeDays") || 0),
       ...(item ? { archived: f.get("archived") === "on" } : { kind }),
     };
     setError(null);
@@ -157,6 +157,8 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
           <>
             <Field label={t("items.reorderLevel")} htmlFor="it-rl"><Input id="it-rl" name="reorderLevel" defaultValue={item?.reorderLevel ? Number(item.reorderLevel) : ""} inputMode="decimal" className="num" /></Field>
             <Field label={t("items.reorderQty")} htmlFor="it-rq"><Input id="it-rq" name="reorderQty" defaultValue={item?.reorderQty ? Number(item.reorderQty) : ""} inputMode="decimal" className="num" /></Field>
+            <Field label={t("items.defaultQty")} htmlFor="it-dq" hint={t("items.defaultQtyHint")}><Input id="it-dq" name="defaultQty" defaultValue={item?.defaultQty ? Number(item.defaultQty) : ""} inputMode="decimal" className="num" /></Field>
+            <Field label={t("items.shortCode")} htmlFor="it-sc" hint={t("items.shortCodeHint")}><Input id="it-sc" name="shortCode" defaultValue={item?.shortCode ?? ""} maxLength={12} pattern="[A-Za-z0-9]{1,12}" /></Field>
             <Field label={t("items.leadTimeDays")} htmlFor="it-lt"><Input id="it-lt" name="leadTimeDays" defaultValue={item?.leadTimeDays ?? 0} inputMode="numeric" pattern="\d{1,3}" className="num" /></Field>
           </>
         ) : null}

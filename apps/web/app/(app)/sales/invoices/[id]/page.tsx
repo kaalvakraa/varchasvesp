@@ -36,6 +36,9 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         <Link href={`/print/parcel-labels/${inv.id}`} target="_blank" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-2">
           <Printer className="size-4" aria-hidden />{t("parcelLabels.link")}
         </Link>
+        <Link href={`/print/box-label/${inv.id}`} target="_blank" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-2">
+          <Printer className="size-4" aria-hidden />{t("boxLabel.link")}
+        </Link>
         {posted && me.permissions.includes("sales.create") ? <SendWhatsApp endpoint={`/sales-invoices/${inv.id}/send`} phone={inv.customerPhone} /> : null}
         {inv.voucherId ? <Link href={`/accounts/vouchers/${inv.voucherId}`} className="text-sm text-primary hover:underline">{t("nav.vouchers")} →</Link> : null}
       </div>

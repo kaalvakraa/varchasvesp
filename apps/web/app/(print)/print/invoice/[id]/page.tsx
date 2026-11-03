@@ -6,6 +6,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function PrintInvoicePage({ params }: { params: Promise<{ id: string }> }) {
-  const d = await serverApi<PrintData>(`/sales-invoices/${(await params).id}/print`);
+  const d = await serverApi<PrintData>(`/sales-invoices/${(await params).id}/print?count=1`);
   return <TaxDocument d={d} kind="invoice" />;
 }

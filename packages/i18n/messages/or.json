@@ -608,7 +608,9 @@
       "cancel": "ବାତିଲ",
       "delete": "ବିଲୋପ",
       "export": "ରପ୍ତାନି",
-      "approve": "ଅନୁମୋଦନ"
+      "approve": "ଅନୁମୋଦନ",
+      "print": "Print",
+      "reprint": "Reprint"
     },
     "errors": {
       "cannot_change_self": "ଆପଣ ନିଜର ଅନୁମତି ବଦଳାଇପାରିବେ ନାହିଁ।",
@@ -628,7 +630,8 @@
       "sellBelowCost": "ଲାଗତରୁ କମ୍‌ରେ ବିକ୍ରି",
       "seeAgentCommission": "ଏଜେଣ୍ଟ କମିଶନ୍ ଦେଖିବା",
       "importData": "ଡାଟା ଆମଦାନି",
-      "approveBankChange": "Approve bank detail changes"
+      "approveBankChange": "Approve bank detail changes",
+      "changeSaleRate": "Change a sale rate at the counter"
     }
   },
   "invite": {
@@ -1363,7 +1366,9 @@
       "unknown_uom": "ଏକକ ଚୟନ କରନ୍ତୁ।",
       "same_as_base_unit": "ଏହା ପୂର୍ବରୁ ଆଇଟମର ନିଜ ଏକକ।",
       "duplicate_unit": "ପ୍ରତ୍ୟେକ ଏକକ ଥରେ ମାତ୍ର ଯୋଡାଯାଇପାରିବ।",
-      "invalid_factor": "ଏଥିରେ ମୂଳ ଏକକର କେତେ ଅଛି, 0ରୁ ଅଧିକ ଲେଖନ୍ତୁ।"
+      "invalid_factor": "ଏଥିରେ ମୂଳ ଏକକର କେତେ ଅଛି, 0ରୁ ଅଧିକ ଲେଖନ୍ତୁ।",
+      "short_code_taken": "Another item already has this short code.",
+      "invalid_short_code": "A short code is letters and numbers only, up to 12."
     },
     "leadTimeDays": "ଲିଡ୍ ଟାଇମ୍ (ଦିନ)",
     "gstSlab": "ଜିଏସଟି ହାର",
@@ -1397,7 +1402,11 @@
         "code_already_on_item": "This item already has that code.",
         "invalid_code": "Use letters, digits and common symbols only, up to 40 characters."
       }
-    }
+    },
+    "defaultQty": "Pieces per scan",
+    "defaultQtyHint": "A pack sold as six: each scan or tap at the counter adds this many. Empty means one.",
+    "shortCode": "Short code",
+    "shortCodeHint": "Letters and numbers, up to 12; typed or scanned in place of the barcode"
   },
   "styles": {
     "title": "ଷ୍ଟାଇଲ୍",
@@ -1644,7 +1653,8 @@
       "colourSize": "ରଙ୍ଗ ଓ ସାଇଜ",
       "mrp": "MRP",
       "price": "ବିକ୍ରି ଦର",
-      "extra": "ଅତିରିକ୍ତ ଧାଡ଼ି"
+      "extra": "ଅତିରିକ୍ତ ଧାଡ଼ି",
+      "photo": "Item photo"
     },
     "extraText": "ଅତିରିକ୍ତ ଧାଡ଼ିର ଲେଖା",
     "extraHint": "ଯେପରି ପ୍ରସ୍ତୁତ ମାସ କିମ୍ବା ନିର୍ମାତାଙ୍କ ଠିକଣା।",
@@ -1657,7 +1667,10 @@
     "printLabels": "ଲେବେଲ ଛାପନ୍ତୁ",
     "copies": "Copies of each label",
     "skipUsed": "Labels already used on the first sheet",
-    "skipHint": "Leaves that many places blank on a part-used sheet."
+    "skipHint": "Leaves that many places blank on a part-used sheet.",
+    "mode": "Labels",
+    "modeSingle": "One label for each barcode",
+    "modeSizes": "One label for each design and colour, listing its sizes"
   },
   "share": {
     "sendWhatsApp": "ହ୍ୱାଟସଆପରେ ପଠାନ୍ତୁ",
@@ -2032,7 +2045,9 @@
       "travelRegister": "Travel claims",
       "inquiryLog": "Inquiry log",
       "serviceCustomers": "Repair and tailoring customers",
-      "consignmentSales": "Shop-in-shop sales"
+      "consignmentSales": "Shop-in-shop sales",
+      "marginBands": "Mark-up bands",
+      "relabel": "Re-labelling"
     }
   },
   "lists": {
@@ -6714,7 +6729,8 @@
       "receipt_has_returns": "This receipt has had goods sent back and cannot be cancelled.",
       "unknown_receipt_line": "That line is not on the receipt.",
       "qty_must_be_positive": "Enter a quantity above zero."
-    }
+    },
+    "useBands": "Fill the MRP and sale rate from the mark-up bands"
   },
   "countSheet": {
     "title": "Count sheet",
@@ -6889,5 +6905,65 @@
       "item": "Item",
       "discount": "Discount below MRP"
     }
+  },
+  "bands": {
+    "title": "Mark-up bands",
+    "subtitle": "From each cost upward, the MRP and the two sale rates come off a band. Receipts fill them in for you.",
+    "help": "Each band starts at a cost and applies up to the next band. The MRP is the cost plus the mark-up, rounded up to a price ending in 9. The first mark-down gives the usual sale rate, the second the lower rate for sales and clearance.",
+    "from": "From cost",
+    "markup": "Mark-up %",
+    "markdown1": "Sale rate: % off MRP",
+    "markdown2": "Lower rate: % off MRP",
+    "add": "Add band",
+    "remove": "Remove band",
+    "save": "Save bands",
+    "saved": "Saved.",
+    "tryCost": "Try a cost",
+    "result": "MRP {mrp}, sale rate {sale1}, lower rate {sale2}.",
+    "noBand": "No band starts at or below this cost.",
+    "errors": {
+      "duplicate_band": "Two bands start at the same cost.",
+      "invalid_band": "Check the numbers: costs and mark-ups cannot be negative, and a mark-down is at most 90%.",
+      "second_markdown_smaller": "The lower rate cannot be smaller off than the usual sale rate.",
+      "too_many_bands": "Up to 20 bands."
+    }
+  },
+  "relabel": {
+    "title": "Re-labelling",
+    "subtitle": "Rename or re-price items already in stock on one voucher; the old values are kept and the barcodes stay the same.",
+    "help": "Pick each item and fill only what changes. Labels already on the goods keep scanning. Print fresh labels afterwards from the labels page.",
+    "item": "Item",
+    "name": "New name",
+    "colour": "Colour",
+    "size": "Size",
+    "mrp": "MRP",
+    "saleRate": "Sale rate",
+    "reason": "Why",
+    "addItem": "Add an item",
+    "remove": "Remove",
+    "save": "Record the change",
+    "done": "Recorded as {number}.",
+    "printLabels": "Print labels",
+    "history": "Earlier vouchers",
+    "items": "{n} items",
+    "errors": {
+      "nothing_changed": "Nothing is different from what the item has now.",
+      "item_name_taken": "Another item already has that name.",
+      "item_twice": "An item can be on a voucher only once.",
+      "name_required": "A name cannot be empty.",
+      "invalid_amount": "Enter an amount above zero."
+    }
+  },
+  "boxLabel": {
+    "help": "{n} box labels, each listing the whole consignment. To reprint one box, add ?box=3 to the address.",
+    "box": "Box {i} of {n}",
+    "pieces": "Pieces in the consignment",
+    "from": "From",
+    "packedBy": "Packed by",
+    "link": "Box labels"
+  },
+  "errors": {
+    "needs_print_right": "You do not have the right to print this document.",
+    "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
   }
 }

@@ -174,6 +174,8 @@ export interface BillInput {
   schemes?: { schemeId: string; name: string; discount: string }[] | undefined;
   /** Offers that need the cashier's yes and got it. */
   confirmedSchemes?: string[] | undefined;
+  /** Whether the person may change a rate at the counter (false lets only an approver, with a reason, do it). */
+  canChangeRate?: boolean | undefined;
   /** Online counters only: a coupon code, a discount card, gift vouchers paying part of the bill, and who referred a new member. */
   couponCode?: string | undefined; cardNumber?: string | undefined; giftVouchers?: { code: string; amount: string }[] | undefined; referredBy?: string | undefined;
   /** Online counters only: goods brought back on this same bill. Their credit pays for the new lines first; any left stays as store credit. */
@@ -234,7 +236,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   };
   if (!t.deviceId) {
     lines.forEach((l, i) => {
-      if (input.lines[i]!.price !== undefined && !dec(l.price).eq(l.it.saleRate) && !settings.allowRateChange) allow("rate", "rate_locked", i + 1);
+      if (input.lines[i]!.price !== undefined && !dec(l.price).eq(l.it.saleRate) && (!settings.allowRateChange || input.canChangeRate === false)) allow("rate", "rate_locked", i + 1);
       const gross = dec(l.price).times(l.qty);
       if (settings.maxLineDiscountPct !== null && gross.gt(0) && dec(l.discount).div(gross).times(100).gt(settings.maxLineDiscountPct)) allow("line_discount", "discount_over_limit", i + 1);
     });

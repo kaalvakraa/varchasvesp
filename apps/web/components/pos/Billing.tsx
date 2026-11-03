@@ -126,7 +126,7 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
   const [last, setLast] = useState<string | null>(null);
   const [resumed, setResumed] = useState<{ phone?: string; name?: string } | null>(null);
   const [exchange, setExchange] = useState<Exchange | null>(null);
-  const add = (id: string) => { setCart((c) => addToCart(c, id, salesman || undefined)); setLast(id); };
+  const add = (id: string) => { setCart((c) => addToCart(c, id, salesman || undefined, Math.max(1, Number(items.find((x) => x.id === id)?.defaultQty) || 1))); setLast(id); };
   const reset = () => { setCart([]); setLast(null); setResumed(null); setExchange(null); setRound((r) => r + 1); };
 
   if (!usable.length) return <Alert>{t("pos.billing.chooseTerminal")} → <a href="/settings/pos" className="underline">{t("pos.settings.title")}</a></Alert>;

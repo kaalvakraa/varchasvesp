@@ -127,7 +127,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
     }).parse(req.body);
     // Only someone who may approve sales can let a rate change or an over-limit discount through.
     const canOverride = requireTenant(req).permissions.has("sales.approve");
-    const r = await run(req, (tx, a) => createBill(tx, a, { ...body, canOverride }));
+    const r = await run(req, (tx, a) => createBill(tx, a, { ...body, canOverride, canChangeRate: requireTenant(req).permissions.has("special.changeSaleRate") }));
     // The bill is saved whatever happens here: a failed send shows in the message log and can be retried.
     let autoSent: string | null = null;
     if (!r.replayed) {

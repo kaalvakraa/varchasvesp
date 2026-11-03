@@ -1,5 +1,5 @@
 import { assertNotBelowCost } from "../lib/rights.js";
-import { assertDateRight } from "../lib/rights.js";
+import { assertDateRight, recordPrint } from "../lib/rights.js";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -107,6 +107,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/delivery-notes/:id/print", { preHandler: can("sales.view") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = IdParam.parse(req.params);
+    if (z.object({ count: z.literal("1").optional() }).parse(req.query).count) await withTenant(db, auth.tenantId, (tx) => recordPrint(tx, auth, "sales", "delivery_note", id));
     const n = await withLines(auth.tenantId, tables.deliveryNotes, id, tables.deliveryNoteLines, "noteId") as unknown as typeof tables.deliveryNotes.$inferSelect & { lines: unknown[] };
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, n.companyId);
@@ -131,6 +132,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/sales-invoices/:id/print", { preHandler: can("sales.view") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = IdParam.parse(req.params);
+    if (z.object({ count: z.literal("1").optional() }).parse(req.query).count) await withTenant(db, auth.tenantId, (tx) => recordPrint(tx, auth, "sales", "sales_invoice", id));
     return withTenant(db, auth.tenantId, (tx) => invoicePrintData(tx, id));
   });
 
@@ -138,6 +140,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/quotations/:id/print", { preHandler: can("sales.view") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = IdParam.parse(req.params);
+    if (z.object({ count: z.literal("1").optional() }).parse(req.query).count) await withTenant(db, auth.tenantId, (tx) => recordPrint(tx, auth, "sales", "quotation", id));
     const q = await withLines(auth.tenantId, tables.quotations, id, tables.quotationLines, "quotationId") as unknown as typeof tables.quotations.$inferSelect & { lines: unknown[] };
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, q.companyId);

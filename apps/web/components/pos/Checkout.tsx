@@ -15,7 +15,7 @@ export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "
 export interface PosItem {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; archived: boolean; uom: string;
   saleRate: string; gstRate: string; cessRate: string; barcode: string | null; sku: string | null; gstSlab?: string | null; slabPieces?: number;
-  styleId?: string | null; color?: string | null; size?: string | null; aliases?: string[];
+  styleId?: string | null; color?: string | null; size?: string | null; aliases?: string[]; defaultQty?: string | null; shortCode?: string | null;
 }
 export interface PosSettings {
   pricesIncludeTax: boolean;
@@ -46,7 +46,7 @@ export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd
   const ref = useRef<HTMLInputElement>(null);
   const active = items.filter((i) => !i.archived);
   const s = q.trim().toLowerCase();
-  const matches = s ? active.filter((i) => i.name.toLowerCase().includes(s) || (i.nameHi ?? "").includes(s) || i.barcode === s || (i.aliases ?? []).includes(s) || (i.sku ?? "").toLowerCase() === s) : active;
+  const matches = s ? active.filter((i) => i.name.toLowerCase().includes(s) || (i.nameHi ?? "").includes(s) || i.barcode === s || (i.aliases ?? []).includes(s) || (i.sku ?? "").toLowerCase() === s || (i.shortCode ?? "").toLowerCase() === s) : active;
   const add = (id: string) => { onAdd(id); setQ(""); ref.current?.focus(); };
   useEffect(() => { try { setBrowse(localStorage.getItem("varchasv.pos.browse") === "1"); } catch { /* storage unavailable */ } }, []);
   const toggleBrowse = () => setBrowse((b) => { try { localStorage.setItem("varchasv.pos.browse", b ? "0" : "1"); } catch { /* storage unavailable */ } return !b; });
@@ -65,7 +65,7 @@ export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd
             if (e.key === "Escape") { setQ(""); return; }
             if (e.key !== "Enter") return;
             e.preventDefault();
-            const exact = active.find((i) => i.barcode === q.trim() || (i.aliases ?? []).includes(q.trim()) || (i.sku && i.sku.toLowerCase() === s));
+            const exact = active.find((i) => i.barcode === q.trim() || (i.aliases ?? []).includes(q.trim()) || (i.sku && i.sku.toLowerCase() === s) || (i.shortCode && i.shortCode.toLowerCase() === s));
             const hit = exact ?? matches[0];
             if (hit) add(hit.id);
           }} />
@@ -164,9 +164,10 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
   );
 }
 
-export const addToCart = (lines: CartLine[], itemId: string, salesmanId?: string) => {
+/** Adds an item to the cart: one piece, or the item's default quantity (a pack of six sold as six) each time. */
+export const addToCart = (lines: CartLine[], itemId: string, salesmanId?: string, by = 1) => {
   const i = lines.findIndex((l) => l.itemId === itemId && !l.price && !l.discount && (l.salesmanId ?? "") === (salesmanId ?? ""));
-  return i >= 0 ? lines.map((l, j) => (j === i ? { ...l, qty: String(Number(l.qty) + 1) } : l)) : [...lines, { itemId, qty: "1", ...(salesmanId ? { salesmanId } : {}) }];
+  return i >= 0 ? lines.map((l, j) => (j === i ? { ...l, qty: String(Number(l.qty) + by) } : l)) : [...lines, { itemId, qty: String(by), ...(salesmanId ? { salesmanId } : {}) }];
 };
 
 /** Which counter limits a cart breaks (the server checks the same; an approver can let it through with a reason). */

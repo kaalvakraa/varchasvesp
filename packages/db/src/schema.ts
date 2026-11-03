@@ -472,6 +472,10 @@ export const items = pgTable("items", {
   mrp: moneyCol("mrp"),
   reorderLevel: qtyCol("reorder_level"),
   reorderQty: qtyCol("reorder_qty"),
+  /** Pieces one scan or tap adds on the counter (a pack of six sold as six); empty means one. */
+  defaultQty: qtyCol("default_qty"),
+  /** A short code typed or scanned in place of the full barcode. */
+  shortCode: varchar("short_code", { length: 12 }),
   trackBatches: boolean("track_batches").notNull().default(false),
   leadTimeDays: integer("lead_time_days").notNull().default(0),
   /** Apparel variant: the style it belongs to and its colour, size and fit. */
@@ -492,8 +496,47 @@ export const items = pgTable("items", {
   index("items_style").on(t.styleId),
   uniqueIndex("items_company_name").on(t.companyId, sql`lower(${t.name})`),
   uniqueIndex("items_company_sku").on(t.companyId, t.sku),
+  uniqueIndex("items_company_short_code").on(t.companyId, sql`upper(${t.shortCode})`).where(sql`${t.shortCode} is not null`),
   index("items_company_barcode").on(t.companyId, t.barcode),
 ]);
+
+/** How many times a document has been printed and who printed it last; the first print and each reprint need different rights. */
+export const docPrints = pgTable("doc_prints", {
+  id: id(),
+  tenantId: tenantId(),
+  docType: varchar("doc_type", { length: 20 }).notNull(),
+  docId: uuid("doc_id").notNull(),
+  count: integer("count").notNull().default(0),
+  lastAt: timestamp("last_at", { withTimezone: true }).notNull().defaultNow(),
+  lastBy: uuid("last_by").references(() => users.id, { onDelete: "set null" }),
+}, (t) => [uniqueIndex("doc_prints_doc").on(t.tenantId, t.docType, t.docId)]);
+
+/** One re-labelling voucher: what existing items were called or priced before and after. The barcodes do not change, so labels already on the goods still scan. */
+export const relabels = pgTable("relabels", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 20 }).notNull(),
+  date: date("date").notNull(),
+  reason: text("reason").notNull(),
+  changes: jsonb("changes").$type<{ itemId: string; before: Record<string, unknown>; after: Record<string, unknown> }[]>().notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("relabels_number").on(t.companyId, t.number)]);
+
+/**
+ * Mark-up by purchase rate: from this cost upward, the MRP is cost plus the mark-up, and the sale rate is that MRP less the first mark-down
+ * (a second mark-down gives the lower rate for sales and clearance). Filled in on receipt so a challan prices itself.
+ */
+export const marginBands = pgTable("margin_bands", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  fromRate: numeric("from_rate", { precision: 12, scale: 2 }).notNull(),
+  markupPct: numeric("markup_pct", { precision: 7, scale: 2 }).notNull(),
+  markdown1Pct: numeric("markdown1_pct", { precision: 5, scale: 2 }).notNull().default("0"),
+  markdown2Pct: numeric("markdown2_pct", { precision: 5, scale: 2 }).notNull().default("0"),
+}, (t) => [uniqueIndex("margin_bands_from").on(t.companyId, t.fromRate)]);
 
 /** Minimum and maximum stock an item should hold in one warehouse (a branch's shelf), for the reorder view. */
 export const stockLimits = pgTable("stock_limits", {
