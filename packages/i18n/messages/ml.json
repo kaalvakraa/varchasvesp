@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "ആരംഭ തീയതി അവസാനത്തിന് ശേഷമാണ്."
     },
-    "onCost": "സ്റ്റാൻഡേർഡ് ചെലവിനേക്കാൾ {v} കൂടുതൽ"
+    "onCost": "സ്റ്റാൻഡേർഡ് ചെലവിനേക്കാൾ {v} കൂടുതൽ",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "വിതരണക്കാരന്റെ സംസ്ഥാനം",

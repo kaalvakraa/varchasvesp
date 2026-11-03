@@ -93,6 +93,10 @@ export async function insights(tx: Tx, from: string, to: string) {
   const weekday = await tx.execute<{ dow: number; amount: string; qty: string }>(sql`
     with x as (${saleLines(id, from, to)})
     select extract(isodow from date)::int as dow, sum(amount)::text as amount, sum(qty)::text as qty from x group by 1 order by 1`);
+  // Counter bills by the hour of the day they were rung up (India time), for staffing and opening hours.
+  const hourly = await tx.execute<{ hour: number; amount: string; bills: number }>(sql`
+    select extract(hour from (coalesce(billed_at, created_at) at time zone 'Asia/Kolkata'))::int as hour, sum(total)::text as amount, count(*)::int as bills
+    from pos_bills where company_id = ${id} and status = 'paid' and date between ${from}::date and ${to}::date group by 1 order by 1`);
   const salesmen = await tx.execute<{ name: string | null; amount: string; qty: string }>(sql`
     with x as (${saleLines(id, from, to)})
     select e.name, sum(x.amount)::text as amount, sum(x.qty)::text as qty from x join employees e on e.id = x.salesman_id
@@ -129,6 +133,10 @@ export async function insights(tx: Tx, from: string, to: string) {
     weekday: [1, 2, 3, 4, 5, 6, 7].map((d) => {
       const r = [...weekday].find((w) => w.dow === d);
       return { day: d, amount: money(r?.amount ?? 0), qty: dec(r?.qty ?? 0).toFixed(0) };
+    }),
+    hourly: Array.from({ length: 24 }, (_, h) => {
+      const r = [...hourly].find((x) => x.hour === h);
+      return { hour: h, amount: money(r?.amount ?? 0), bills: r?.bills ?? 0 };
     }),
     salesmen: ranked([...salesmen]), designs: ranked([...designs]), brands: ranked([...brands]), customers: ranked([...customers]),
     tenders: [...tenders].filter((t) => dec(t.amount).gt(0)).map((t) => ({ mode: t.mode, amount: money(t.amount) })),

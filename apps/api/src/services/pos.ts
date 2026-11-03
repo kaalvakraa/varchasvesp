@@ -165,6 +165,8 @@ export interface BillInput {
   /** Why a rate change or a discount over the counter limit is allowed (only someone who may approve sales can). */
   overrideReason?: string | undefined; canOverride?: boolean | undefined;
   customerPhone?: string | undefined; customerName?: string | undefined; customerAccountId?: string | undefined;
+  /** The moment a device billed the customer (ISO); the server's own clock is used when it is missing or not believable. */
+  billedAt?: string | undefined;
   payments: PosPayment[];
   /** Schemes a device already took off its lines (the server applies schemes only to lines without a discount). */
   schemes?: { schemeId: string; name: string; discount: string }[] | undefined;
@@ -182,6 +184,14 @@ export interface BillInput {
  * (Dr cash / UPI / card / customer; Cr Sales and output GST) and the goods
  * leaving the terminal's warehouse. Points are earned on what was paid.
  */
+/** A device's own clock is trusted only if it is not in the future and not older than a month; otherwise the bill is timed when it arrives. */
+function believableTime(iso: string | undefined) {
+  if (!iso) return new Date();
+  const t = Date.parse(iso);
+  const now = Date.now();
+  return Number.isFinite(t) && t <= now + 5 * 60_000 && t >= now - 31 * 86_400_000 ? new Date(t) : new Date();
+}
+
 export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   if (input.id) {
     const [again] = await tx.select().from(tables.posBills).where(eq(tables.posBills.id, input.id));
@@ -349,7 +359,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     pricesIncludeTax: settings.pricesIncludeTax, taxable: b.taxable, cgst: b.cgst, sgst: b.sgst, cess: b.cess, discount: b.discount,
     roundOff: b.roundOff, total: b.total, payments: input.payments.map((p) => ({ mode: p.mode, amount: money(p.amount), ...(p.reference ? { reference: p.reference } : {}) })),
     change: pay!.change, taxByRate: b.taxByRate, schemes: schemesApplied, promos, loyaltyEarned: earned, loyaltyRedeemed: redeem, voucherId: voucher.id,
-    source: t.deviceId ? "device" : "web", mismatch, overrides, returnId: exchange?.id ?? null, createdBy: actor.userId,
+    source: t.deviceId ? "device" : "web", billedAt: believableTime(input.billedAt), mismatch, overrides, returnId: exchange?.id ?? null, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, billId: row!.id, lineNo: i + 1, itemId: l.it.id, name: l.it.name, hsn: l.it.hsn, qty: dec(l.qty).toFixed(4), price: money(l.price),

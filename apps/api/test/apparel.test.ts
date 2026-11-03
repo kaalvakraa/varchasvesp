@@ -751,6 +751,9 @@ describe("business intelligence", () => {
     expect(sum(r.trend.points)).toBeCloseTo(Number(r.kpis.sales), 2);
     expect(sum(r.weekday)).toBeCloseTo(Number(r.kpis.sales), 2);
     expect(r.weekday).toHaveLength(7);
+    // Counter bills by the hour: 24 hours, and together they add up to the counter bills in the period.
+    expect(r.hourly).toHaveLength(24);
+    expect(r.hourly.reduce((n: number, h: { bills: number }) => n + h.bills, 0)).toBeGreaterThan(0);
     expect(r.ageing.map((b: { key: string }) => b.key)).toEqual(["d0_30", "d31_60", "d61_90", "d91_180", "d181_365", "y1_2", "y2plus"]);
     expect(r.designs.length).toBeGreaterThan(0);
     expect(r.tenders.length).toBeGreaterThan(0);

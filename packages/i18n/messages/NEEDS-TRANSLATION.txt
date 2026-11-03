@@ -313,6 +313,8 @@ hr.weekOff.worked
 hr.weeklyOffs
 hr.weeklyOffsHint
 hr.weeklyOffsSame
+insights.hourly
+insights.hourlySub
 integrity.checks.gstMatchesInvoices.help
 integrity.checks.gstMatchesInvoices.title
 integrity.checks.payrollMatchesLedger.help
@@ -411,6 +413,7 @@ menu.i.discountRegister
 menu.i.loyaltyMembers
 menu.i.salesOrderRegister
 menu.i.serviceDesk
+menu.i.stockLosses
 menu.i.userActivity
 menu.i.yearEndCheck
 merge.choose
@@ -700,4 +703,3 @@ yearEnd.ready
 yearEnd.subtitle
 yearEnd.title
 yearEnd.year
-menu.i.stockLosses

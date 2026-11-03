@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "আৰম্ভণিৰ তাৰিখ শেষৰ পিছত।"
     },
-    "onCost": "মানক খৰচতকৈ {v} বেছি"
+    "onCost": "মানক খৰচতকৈ {v} বেছি",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "যোগানধাৰীৰ ৰাজ্য",

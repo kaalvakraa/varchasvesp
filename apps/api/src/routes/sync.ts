@@ -64,6 +64,7 @@ const PosBill = z.object({
   billDiscount: Amount.optional(), customerPhone: z.string().regex(/^[6-9]\d{9}$/).nullish(), customerName: z.string().trim().max(80).nullish(),
   payments: z.array(z.object({ mode: z.enum(["cash", "upi", "card"]), amount: Amount, reference: z.string().max(40).nullish() })).min(1).max(6),
   schemes: z.array(z.object({ schemeId: z.uuid(), name: z.string().max(60), discount: Amount })).max(20).optional(),
+  billedAt: z.string().datetime().optional(),
 });
 
 const Op = z.discriminatedUnion("kind", [
@@ -145,7 +146,7 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
       const r = await createBill(tx, actor, {
         id: p.id, terminalId: p.terminalId, number: p.number, date: p.date, deviceId, deviceTotal: p.total, lines: p.lines, billDiscount: p.billDiscount,
         customerPhone: p.customerPhone ?? undefined, customerName: p.customerName ?? undefined,
-        payments: p.payments.map((x) => ({ mode: x.mode, amount: x.amount, ...(x.reference ? { reference: x.reference } : {}) })), schemes: p.schemes,
+        payments: p.payments.map((x) => ({ mode: x.mode, amount: x.amount, ...(x.reference ? { reference: x.reference } : {}) })), schemes: p.schemes, billedAt: p.billedAt,
       });
       return { id: r.bill.id, number: r.bill.number, total: r.bill.total, mismatch: r.bill.mismatch ?? null, replayed: r.replayed };
     }

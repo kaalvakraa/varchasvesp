@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "सुरुवातीची तारीख शेवटच्या नंतर आहे."
     },
-    "onCost": "मानक खर्चापेक्षा {v} जास्त"
+    "onCost": "मानक खर्चापेक्षा {v} जास्त",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "पुरवठादाराचे राज्य",

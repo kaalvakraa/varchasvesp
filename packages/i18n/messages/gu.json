@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "શરૂઆતની તારીખ અંત પછી છે."
     },
-    "onCost": "પ્રમાણભૂત ખર્ચ કરતાં {v} વધુ"
+    "onCost": "પ્રમાણભૂત ખર્ચ કરતાં {v} વધુ",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "સપ્લાયરનું રાજ્ય",

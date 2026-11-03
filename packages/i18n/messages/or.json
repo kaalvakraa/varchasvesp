@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "ଆରମ୍ଭ ତାରିଖ ଶେଷ ପରେ।"
     },
-    "onCost": "ମାନକ ଖର୍ଚ୍ଚଠାରୁ {v} ଅଧିକ"
+    "onCost": "ମାନକ ଖର୍ଚ୍ଚଠାରୁ {v} ଅଧିକ",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "ଯୋଗାଣକାରୀଙ୍କ ରାଜ୍ୟ",

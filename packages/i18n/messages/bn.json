@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "শুরুর তারিখ শেষের পরে।"
     },
-    "onCost": "মানক খরচের চেয়ে {v} বেশি"
+    "onCost": "মানক খরচের চেয়ে {v} বেশি",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "সরবরাহকারীর রাজ্য",

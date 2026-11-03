@@ -128,7 +128,7 @@ class Pos {
       );
       await db.into(db.posBills).insert(row);
       await db.into(db.outbox).insert(OutboxCompanion.insert(opId: _uuid.v4(), kind: 'pos.bill', payload: jsonEncode({
-        'id': id, 'terminalId': terminalId, 'number': number, 'date': date, 'total': bill['total'],
+        'id': id, 'terminalId': terminalId, 'number': number, 'date': date, 'total': bill['total'], 'billedAt': at.toUtc().toIso8601String(),
         'lines': [
           for (final (i, c) in cart.indexed)
             {

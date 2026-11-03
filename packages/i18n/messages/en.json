@@ -323,7 +323,7 @@
       "payable": "To pay"
     },
     "beforeTax": "before GST, after returns",
-    "billsCount": "Bills: {n}",
+    "billsCount": "{n} bills",
     "avgRate": "{v} a piece",
     "piecesCount": "{n} pieces",
     "owedToUs": "owed by customers",
@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "The start date is after the end date."
     },
-    "onCost": "{v} over standard cost"
+    "onCost": "{v} over standard cost",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "Supplier state",

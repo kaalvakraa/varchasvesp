@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "ਸ਼ੁਰੂਆਤੀ ਮਿਤੀ ਅੰਤ ਤੋਂ ਬਾਅਦ ਹੈ।"
     },
-    "onCost": "ਮਿਆਰੀ ਲਾਗਤ ਤੋਂ {v} ਵੱਧ"
+    "onCost": "ਮਿਆਰੀ ਲਾਗਤ ਤੋਂ {v} ਵੱਧ",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "ਸਪਲਾਇਰ ਦਾ ਰਾਜ",

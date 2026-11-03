@@ -2368,6 +2368,8 @@ export const posBills = pgTable("pos_bills", {
   overrides: jsonb("overrides").$type<{ kind: "rate" | "line_discount" | "bill_discount"; lineNo?: number; reason: string }[]>().notNull().default([]),
   /** An exchange: the return (pos_returns) taken on this same bill, whose credit paid for it. */
   returnId: uuid("return_id"),
+  /** When the customer was billed. A device bill reaches the server later, so this is the time on the device. */
+  billedAt: timestamp("billed_at", { withTimezone: true }),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("pos_bills_number").on(t.companyId, t.number), index("pos_bills_date").on(t.companyId, t.date)]);

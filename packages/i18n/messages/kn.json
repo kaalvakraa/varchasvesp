@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "ಆರಂಭ ದಿನಾಂಕ ಅಂತ್ಯದ ನಂತರ ಇದೆ."
     },
-    "onCost": "ಪ್ರಮಾಣಿತ ವೆಚ್ಚಕ್ಕಿಂತ {v} ಹೆಚ್ಚು"
+    "onCost": "ಪ್ರಮಾಣಿತ ವೆಚ್ಚಕ್ಕಿಂತ {v} ಹೆಚ್ಚು",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "ಪೂರೈಕೆದಾರರ ರಾಜ್ಯ",

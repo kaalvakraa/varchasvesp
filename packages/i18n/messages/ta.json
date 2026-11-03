@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "தொடக்கத் தேதி முடிவுக்குப் பின் உள்ளது."
     },
-    "onCost": "நிலையான செலவை விட {v} அதிகம்"
+    "onCost": "நிலையான செலவை விட {v} அதிகம்",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "சப்ளையர் மாநிலம்",

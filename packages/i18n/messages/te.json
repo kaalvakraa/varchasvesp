@@ -376,7 +376,9 @@
     "errors": {
       "invalid_period": "ప్రారంభ తేదీ ముగింపు తర్వాత ఉంది."
     },
-    "onCost": "ప్రామాణిక ఖర్చు కంటే {v} ఎక్కువ"
+    "onCost": "ప్రామాణిక ఖర్చు కంటే {v} ఎక్కువ",
+    "hourly": "Busy hours",
+    "hourlySub": "Counter sales by the hour of the day"
   },
   "calc": {
     "from": "సరఫరాదారు రాష్ట్రం",

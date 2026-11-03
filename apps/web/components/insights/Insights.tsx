@@ -15,6 +15,7 @@ export interface InsightsData {
   previous: Head;
   trend: { by: "day" | "month"; points: { period: string; amount: string }[] };
   weekday: { day: number; amount: string; qty: string }[];
+  hourly: { hour: number; amount: string; bills: number }[];
   salesmen: Ranked[]; designs: Ranked[]; brands: Ranked[]; customers: Ranked[];
   tenders: { mode: string; amount: string }[];
   ageing: { key: string; amount: string; qty: string }[];
@@ -189,6 +190,12 @@ export function Insights({ data, today }: { data: InsightsData; today: string })
           <Columns label={t("weekday")} height={140} points={data.weekday.map((w) => ({ key: String(w.day), label: t(`days.d${w.day}`), amount: n(w.amount), tip: `${rupees(w.amount)} · ${t("piecesCount", { n: w.qty })}` }))} />
         </Panel>
       </div>
+
+      {data.hourly.some((h) => h.bills > 0) ? (
+        <Panel title={t("hourly")} sub={t("hourlySub")}>
+          <Columns label={t("hourly")} height={140} points={data.hourly.filter((h) => h.hour >= 7 && h.hour <= 23).map((h) => ({ key: String(h.hour), label: String(h.hour), amount: n(h.amount), tip: `${rupees(h.amount)} · ${t("billsCount", { n: h.bills })}` }))} />
+        </Panel>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Panel title={t("designs")} sub={t("byValue")}><BarList rows={data.designs.map((r) => ({ name: r.name, amount: n(r.amount), extra: t("piecesCount", { n: r.qty }) }))} total={salesTotal} empty={t("noSales")} /></Panel>
