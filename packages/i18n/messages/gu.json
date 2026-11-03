@@ -1922,7 +1922,8 @@
       "serviceDesk": "Service Desk",
       "userActivity": "User Activity",
       "dailySales": "Daily Sales",
-      "discountRegister": "Discount Register"
+      "discountRegister": "Discount Register",
+      "salesOrderRegister": "Sales Order Register"
     }
   },
   "lists": {
@@ -5177,5 +5178,22 @@
     },
     "none": "No discounts were given in this period.",
     "firstLines": "Showing the first {n} of {total} lines."
+  },
+  "orderRegister": {
+    "title": "Sales order register",
+    "subtitle": "Sales orders still to be fulfilled, with what is pending and its value. Orders past their promised date come first.",
+    "open": "Open orders",
+    "late": "Late",
+    "pendingPieces": "Pieces pending",
+    "pendingValue": "Value pending",
+    "order": "Order",
+    "customer": "Customer",
+    "promised": "Promised by",
+    "ordered": "Ordered",
+    "sent": "Sent",
+    "pending": "Pending",
+    "value": "Value",
+    "lateBadge": "Late",
+    "none": "No sales orders are waiting."
   }
 }

@@ -400,7 +400,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       payment, advance salary (upad) and loan requests with approval, week off and week-off cancel per
       employee, attendance device link.
 - [~] R24 Report extras. Done 2 Nov 2026: fast, slow and non-moving stock analysis with a changeable window and fast
-      line (/reports/stock-movement). Discount register (/reports/discounts, 3 Nov 2026, English only). Left: saved layouts with column chooser, filter panel on every attribute,
+      line (/reports/stock-movement). Discount register (/reports/discounts) and sales order register (/reports/sales-order-register, pending pieces and value, late orders first), 3 Nov 2026, English only. Left: saved layouts with column chooser, filter panel on every attribute,
       sending any report on WhatsApp or email as PDF or Excel, stock zooming to movements, barcode scan, repack,
       discount and sales order registers, an RCM-style register for others. Original scope:
       per-report saved layouts with column chooser (visible, sum, order) and grouping;
