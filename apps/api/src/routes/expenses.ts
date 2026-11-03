@@ -4,7 +4,7 @@ import { asc } from "drizzle-orm";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { can, canAny, requireTenant } from "../plugins/auth.js";
 import {
-  approveClaim, cancelClaim, claimTotals, createClaim, getClaim, listCategories, listClaims, payClaim, readReceipt, rejectClaim, saveCategory, submitClaim, updateClaim,
+  approveClaim, cancelClaim, claimTotals, createClaim, getClaim, listCategories, listClaims, payClaim, readReceipt, rejectClaim, saveCategory, submitClaim, travelRegister, updateClaim,
 } from "../services/expenses.js";
 import { FILE_TYPES, getFile, saveFile } from "../services/files.js";
 
@@ -43,17 +43,23 @@ export async function expenseRoutes(app: FastifyInstance, { db }: { db: Db }) {
   // ---- categories ------------------------------------------------------------------------------------
   const Category = z.object({
     name: z.string().trim().min(2).max(60), nameHi: z.string().trim().max(60).nullish(), accountId: z.uuid(), blockedCredit: z.boolean().optional(),
-    limitPerClaim: Money.nullish(), receiptRequiredAbove: Money.nullish(), archived: z.boolean().optional(),
+    limitPerClaim: Money.nullish(), receiptRequiredAbove: Money.nullish(), archived: z.boolean().optional(), perKmRate: Money.nullish(), dailyAllowance: Money.nullish(),
   });
   app.get("/expenses/categories", { preHandler: can("expenses.view") }, async (req) => run(req, async (tx) => (await listCategories(tx)).map((r) => ({ ...r.c, account: r.account }))));
   app.post("/expenses/categories", { preHandler: can("expenses.approve") }, async (req, reply) => reply.code(201).send(await run(req, (tx, a) => saveCategory(tx, a, Category.parse(req.body)))));
   app.put("/expenses/categories/:id", { preHandler: can("expenses.approve") }, async (req) => run(req, (tx, a) => saveCategory(tx, a, Category.parse(req.body), IdParam.parse(req.params).id)));
 
+  app.get("/reports/travel-claims", { preHandler: can("expenses.view") }, async (req) => {
+    const q = z.object({ from: IsoDate, to: IsoDate }).parse(req.query);
+    return run(req, (tx) => travelRegister(tx, q.from, q.to));
+  });
+
   // ---- claims ----------------------------------------------------------------------------------------
   const Claim = z.object({
     employeeId: z.uuid(), date: IsoDate, title: z.string().trim().min(3).max(120), projectId: z.uuid().optional(), submit: z.boolean().optional(),
     lines: z.array(z.object({
-      date: IsoDate, categoryId: z.uuid(), description: z.string().trim().max(300).optional(), amount: Money, gstRate: Pct.optional(),
+      date: IsoDate, categoryId: z.uuid(), description: z.string().trim().max(300).optional(), amount: Money.optional(), gstRate: Pct.optional(),
+      travel: z.object({ from: z.string().trim().min(1).max(60), to: z.string().trim().max(60), km: z.string().regex(/^\d+(\.\d)?$/).optional(), days: z.number().int().min(0).max(60).optional() }).optional(),
       vendorName: z.string().trim().max(100).optional(), vendorGstin: z.string().trim().length(15).optional(), invoiceNo: z.string().trim().max(30).optional(),
       projectId: z.uuid().optional(), fileId: z.uuid().optional(),
     })).min(1).max(100),

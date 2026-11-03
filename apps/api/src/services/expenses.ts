@@ -57,6 +57,7 @@ export async function listCategories(tx: Tx) {
 export interface CategoryInput {
   name: string; nameHi?: string | null | undefined; accountId: string; blockedCredit?: boolean | undefined;
   limitPerClaim?: string | null | undefined; receiptRequiredAbove?: string | null | undefined; archived?: boolean | undefined;
+  perKmRate?: string | null | undefined; dailyAllowance?: string | null | undefined;
 }
 
 export async function saveCategory(tx: Tx, actor: Actor, input: CategoryInput, id?: string) {
@@ -67,6 +68,7 @@ export async function saveCategory(tx: Tx, actor: Actor, input: CategoryInput, i
   const values = {
     name: input.name.trim(), nameHi: input.nameHi ?? null, accountId: input.accountId, blockedCredit: input.blockedCredit ?? false,
     limitPerClaim: input.limitPerClaim ?? null, receiptRequiredAbove: input.receiptRequiredAbove ?? null, archived: input.archived ?? false,
+    perKmRate: input.perKmRate ?? null, dailyAllowance: input.dailyAllowance ?? null,
   };
   try {
     if (id) {
@@ -85,7 +87,9 @@ export async function saveCategory(tx: Tx, actor: Actor, input: CategoryInput, i
 // ---- claims -----------------------------------------------------------------------------------------
 
 export interface ClaimLineInput {
-  date: string; categoryId: string; description?: string | undefined; amount: string; gstRate?: string | undefined;
+  date: string; categoryId: string; description?: string | undefined; amount?: string | undefined;
+  /** A trip: kilometres and days are paid at the category's rates, so the amount can be left out. */
+  travel?: { from: string; to: string; km?: string | undefined; days?: number | undefined } | undefined; gstRate?: string | undefined;
   vendorName?: string | undefined; vendorGstin?: string | undefined; invoiceNo?: string | undefined; projectId?: string | undefined; fileId?: string | undefined;
 }
 export interface ClaimInput {
@@ -113,7 +117,18 @@ async function priceLines(tx: Tx, company: Company, lines: ClaimLineInput[], cla
     const cat = cats.find((c) => c.id === l.categoryId);
     if (!cat) throw badRequest("unknown_category");
     if (cat.archived) throw badRequest("category_archived");
-    const amount = dec(l.amount);
+    // A trip on a category with a travel policy is paid by the policy: kilometres at the per-km rate and days away at the daily allowance.
+    let policy: ReturnType<typeof dec> | null = null;
+    if (l.travel && (cat.perKmRate || cat.dailyAllowance)) {
+      const km = dec(l.travel.km ?? 0), days = dec(l.travel.days ?? 0);
+      if (km.lt(0) || days.lt(0)) throw badRequest("invalid_amount");
+      if (cat.perKmRate && !km.gt(0) && !cat.dailyAllowance) throw badRequest("km_required");
+      policy = km.times(cat.perKmRate ?? 0).plus(days.times(cat.dailyAllowance ?? 0));
+    }
+    if (l.travel && !l.travel.from?.trim()) throw badRequest("trip_needs_places");
+    if (policy && l.amount !== undefined && !dec(l.amount).eq(policy)) throw badRequest("travel_amount_mismatch");
+    if (!policy && l.amount === undefined) throw badRequest("invalid_amount");
+    const amount = policy ?? dec(l.amount!);
     if (!amount.gt(0)) throw badRequest("invalid_amount");
     if (cat.receiptRequiredAbove && amount.gt(cat.receiptRequiredAbove) && !l.fileId) throw badRequest("receipt_required");
     byCategory.set(cat.id, (byCategory.get(cat.id) ?? dec(0)).plus(amount));
@@ -130,7 +145,7 @@ async function priceLines(tx: Tx, company: Company, lines: ClaimLineInput[], cla
       lineNo: i + 1, date: l.date, categoryId: cat.id, accountId: cat.accountId, description: l.description ?? null, amount: money(amount), gstRate: money(rate),
       vendorName: l.vendorName ?? null, vendorGstin: gstin, invoiceNo: l.invoiceNo?.trim() || null, taxable: money(taxable),
       cgst: intra ? money(half) : "0.00", sgst: intra ? money(tax.minus(half)) : "0.00", igst: eligible && !intra ? money(tax) : "0.00",
-      projectId: l.projectId ?? null, fileId: l.fileId ?? null,
+      projectId: l.projectId ?? null, fileId: l.fileId ?? null, travel: l.travel ? { from: l.travel.from.trim(), to: l.travel.to.trim(), ...(l.travel.km ? { km: dec(l.travel.km).toFixed(1) } : {}), ...(l.travel.days ? { days: l.travel.days } : {}) } : null,
     };
   });
   return out;
@@ -290,4 +305,30 @@ export async function claimTotals(tx: Tx) {
   const company = await resolveCompany(tx);
   const rows = await tx.execute<{ status: string; n: number; total: string }>(sql`select status, count(*)::int as n, sum(total)::text as total from expense_claims where company_id = ${company.id} group by status`);
   return Object.fromEntries([...rows].map((r) => [r.status, { count: r.n, total: money(r.total) }]));
+}
+
+
+/**
+ * Trips claimed in a period, by person: how many, how far and what was paid for them, with the claims they sit on. Travel claims are ordinary
+ * expense claims whose lines carry a trip, so approval, receipts and payment work as for any other claim.
+ */
+export async function travelRegister(tx: Tx, from: string, to: string) {
+  if (to < from) throw badRequest("invalid_dates");
+  const company = await resolveCompany(tx);
+  const rows = [...await tx.execute<{ employee_id: string; name: string; claim: string; status: string; date: string; trip_from: string; trip_to: string; km: string | null; days: number | null; amount: string }>(sql`
+    select e.id as employee_id, e.name, c.number as claim, c.status, l.date::text, l.travel->>'from' as trip_from, l.travel->>'to' as trip_to,
+      l.travel->>'km' as km, (l.travel->>'days')::int as days, l.amount::text
+    from expense_lines l join expense_claims c on c.id = l.claim_id join employees e on e.id = c.employee_id
+    where c.company_id = ${company.id} and c.status <> 'cancelled' and c.status <> 'rejected' and l.travel is not null and l.date between ${from}::date and ${to}::date
+    order by e.name, l.date`)];
+  const by = new Map<string, { employeeId: string; name: string; trips: number; km: ReturnType<typeof dec>; amount: ReturnType<typeof dec>; lines: typeof rows }>();
+  for (const r of rows) {
+    const e = by.get(r.employee_id) ?? { employeeId: r.employee_id, name: r.name, trips: 0, km: dec(0), amount: dec(0), lines: [] };
+    e.trips++; e.km = e.km.plus(r.km ?? 0); e.amount = e.amount.plus(r.amount); e.lines.push(r);
+    by.set(r.employee_id, e);
+  }
+  return {
+    from, to, total: money([...by.values()].reduce((t, e) => t.plus(e.amount), dec(0))),
+    people: [...by.values()].map((e) => ({ employeeId: e.employeeId, name: e.name, trips: e.trips, km: e.km.toFixed(1), amount: money(e.amount), lines: e.lines.map((l) => ({ claim: l.claim, status: l.status, date: l.date, from: l.trip_from, to: l.trip_to, km: l.km, days: l.days, amount: l.amount })) })),
+  };
 }

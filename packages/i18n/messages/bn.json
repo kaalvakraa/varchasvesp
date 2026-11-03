@@ -2022,7 +2022,8 @@
       "communications": "Communication centre",
       "receivingDesk": "Receiving and inspection",
       "stockAudit": "Stock audit report",
-      "branchDistribution": "Branches and share-out"
+      "branchDistribution": "Branches and share-out",
+      "travelRegister": "Travel claims"
     }
   },
   "lists": {
@@ -4490,7 +4491,12 @@
       "addLine": "খরচ যোগ করুন",
       "saveDraft": "খসড়া সংরক্ষণ",
       "submit": "অনুমোদনের জন্য পাঠান",
-      "itcHint": "বিল কোম্পানির নামে বিক্রেতার জিএসটিআইএন সহ কর ইনভয়েস হলে এবং ধরন অনুমতি দিলে জিএসটি ক্রেডিট নেওয়া হয়।"
+      "itcHint": "বিল কোম্পানির নামে বিক্রেতার জিএসটিআইএন সহ কর ইনভয়েস হলে এবং ধরন অনুমতি দিলে জিএসটি ক্রেডিট নেওয়া হয়।",
+      "tripFrom": "From",
+      "tripTo": "To",
+      "km": "Kilometres",
+      "days": "Days away",
+      "policyPay": "Paid by policy: Rs {km} a km and Rs {allowance} a day away, Rs {amount} for this trip."
     },
     "detail": {
       "approve": "অনুমোদন",
@@ -4516,7 +4522,9 @@
       "limit": "প্রতি দাবির সীমা (₹)",
       "receiptAbove": "এর বেশি হলে রসিদ লাগবে (₹)",
       "add": "ধরন যোগ করুন",
-      "save": "সংরক্ষণ করুন"
+      "save": "সংরক্ষণ করুন",
+      "perKm": "Rs per km",
+      "perDay": "Rs per day away"
     },
     "errors": {
       "no_lines": "অন্তত একটি খরচ যোগ করুন।",
@@ -4537,7 +4545,10 @@
       "not_an_expense_account": "খরচের খাতা বেছে নিন।",
       "file_type": "ছবি (JPG, PNG, WebP) বা PDF জুড়ুন।",
       "file_too_large": "ফাইল 5 MB-এর বেশি।",
-      "file_empty": "ফাইল খালি।"
+      "file_empty": "ফাইল খালি।",
+      "travel_amount_mismatch": "A trip is paid by the travel policy, so the amount cannot be typed over it.",
+      "km_required": "Enter the kilometres travelled.",
+      "trip_needs_places": "Say where the trip started."
     }
   },
   "projects": {
@@ -6791,5 +6802,17 @@
     "from": "From",
     "carton": "Carton {i} of {n}",
     "link": "Parcel labels"
+  },
+  "travelRegister": {
+    "title": "Travel claims",
+    "subtitle": "Trips claimed by each person: how many, how far and what was paid. Each trip sits on an ordinary expense claim.",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "empty": "No trips claimed in this period.",
+    "summary": "{trips} trips, {km} km",
+    "days": "{n} days away",
+    "total": "Total",
+    "claims": "Expense claims"
   }
 }

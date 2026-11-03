@@ -2022,7 +2022,8 @@
       "communications": "Communication centre",
       "receivingDesk": "Receiving and inspection",
       "stockAudit": "Stock audit report",
-      "branchDistribution": "Branches and share-out"
+      "branchDistribution": "Branches and share-out",
+      "travelRegister": "Travel claims"
     }
   },
   "lists": {
@@ -4490,7 +4491,12 @@
       "addLine": "செலவு சேர்",
       "saveDraft": "வரைவைச் சேமி",
       "submit": "ஒப்புதலுக்குச் சமர்ப்பி",
-      "itcHint": "பில் நிறுவனத்தின் பெயரில் விற்பனையாளரின் ஜிஎஸ்டிஐஎன்-உடன் வரி விலைப்பட்டியலாக இருந்து, வகை அனுமதித்தால் ஜிஎஸ்டி கிரெடிட் பெறப்படும்."
+      "itcHint": "பில் நிறுவனத்தின் பெயரில் விற்பனையாளரின் ஜிஎஸ்டிஐஎன்-உடன் வரி விலைப்பட்டியலாக இருந்து, வகை அனுமதித்தால் ஜிஎஸ்டி கிரெடிட் பெறப்படும்.",
+      "tripFrom": "From",
+      "tripTo": "To",
+      "km": "Kilometres",
+      "days": "Days away",
+      "policyPay": "Paid by policy: Rs {km} a km and Rs {allowance} a day away, Rs {amount} for this trip."
     },
     "detail": {
       "approve": "ஒப்புதல் அளி",
@@ -4516,7 +4522,9 @@
       "limit": "ஒரு கோரிக்கைக்கு வரம்பு (₹)",
       "receiptAbove": "இதற்கு மேல் ரசீது தேவை (₹)",
       "add": "வகை சேர்",
-      "save": "சேமி"
+      "save": "சேமி",
+      "perKm": "Rs per km",
+      "perDay": "Rs per day away"
     },
     "errors": {
       "no_lines": "குறைந்தது ஒரு செலவைச் சேர்க்கவும்.",
@@ -4537,7 +4545,10 @@
       "not_an_expense_account": "செலவுப் பேரேட்டைத் தேர்ந்தெடுக்கவும்.",
       "file_type": "புகைப்படம் (JPG, PNG, WebP) அல்லது PDF இணைக்கவும்.",
       "file_too_large": "கோப்பு 5 MB-க்கு மேல் உள்ளது.",
-      "file_empty": "கோப்பு காலியாக உள்ளது."
+      "file_empty": "கோப்பு காலியாக உள்ளது.",
+      "travel_amount_mismatch": "A trip is paid by the travel policy, so the amount cannot be typed over it.",
+      "km_required": "Enter the kilometres travelled.",
+      "trip_needs_places": "Say where the trip started."
     }
   },
   "projects": {
@@ -6791,5 +6802,17 @@
     "from": "From",
     "carton": "Carton {i} of {n}",
     "link": "Parcel labels"
+  },
+  "travelRegister": {
+    "title": "Travel claims",
+    "subtitle": "Trips claimed by each person: how many, how far and what was paid. Each trip sits on an ordinary expense claim.",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "empty": "No trips claimed in this period.",
+    "summary": "{trips} trips, {km} km",
+    "days": "{n} days away",
+    "total": "Total",
+    "claims": "Expense claims"
   }
 }

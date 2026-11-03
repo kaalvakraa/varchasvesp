@@ -10,7 +10,7 @@ export async function generateMetadata() {
 
 interface Claim {
   id: string; number: string; employeeId: string; date: string; title: string; projectId: string | null;
-  lines: { date: string; categoryId: string; description: string | null; amount: string; gstRate: string; vendorName: string | null; vendorGstin: string | null; invoiceNo: string | null; fileId: string | null; fileName: string | null }[];
+  lines: { date: string; categoryId: string; description: string | null; amount: string; gstRate: string; vendorName: string | null; vendorGstin: string | null; invoiceNo: string | null; fileId: string | null; fileName: string | null; travel?: { from: string; to: string; km?: string; days?: number } | null }[];
 }
 
 export default async function EditClaimPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,6 +26,7 @@ export default async function EditClaimPage({ params }: { params: Promise<{ id: 
         lines: c.lines.map((l) => ({
           date: l.date, categoryId: l.categoryId, description: l.description ?? "", amount: String(Number(l.amount)), gstRate: String(Number(l.gstRate)),
           vendorName: l.vendorName ?? "", vendorGstin: l.vendorGstin ?? "", invoiceNo: l.invoiceNo ?? "", fileId: l.fileId ?? "", fileName: l.fileName ?? "",
+          tripFrom: l.travel?.from ?? "", tripTo: l.travel?.to ?? "", km: l.travel?.km ?? "", days: l.travel?.days ? String(l.travel.days) : "",
         })),
       }} />
     </>

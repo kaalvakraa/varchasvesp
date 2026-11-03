@@ -2999,6 +2999,9 @@ export const expenseCategories = pgTable("expense_categories", {
   blockedCredit: boolean("blocked_credit").notNull().default(false),
   limitPerClaim: moneyCol("limit_per_claim"),
   receiptRequiredAbove: moneyCol("receipt_required_above"),
+  /** Travel policy: what a kilometre and a day away are paid, so a travel line is worked out from the trip rather than typed. */
+  perKmRate: numeric("per_km_rate", { precision: 10, scale: 2 }),
+  dailyAllowance: numeric("daily_allowance", { precision: 10, scale: 2 }),
   archived: boolean("archived").notNull().default(false),
 }, (t) => [uniqueIndex("expense_categories_name").on(t.companyId, t.name)]);
 
@@ -3045,6 +3048,8 @@ export const expenseLines = pgTable("expense_lines", {
   projectId: uuid("project_id"),
   fileId: uuid("file_id").references(() => files.id),
   ocr: jsonb("ocr").$type<Record<string, unknown>>(),
+  /** A trip: where from and to, kilometres and days away. */
+  travel: jsonb("travel").$type<{ from: string; to: string; km?: string; days?: number }>(),
 });
 
 // ---- Projects ------------------------------------------------------------------------------------------

@@ -12,12 +12,12 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { devanagari } from "@varchasv/domain";
 
 export const EXP_NS = ["expenses.errors", "vouchers.errors"];
-export interface Category { id: string; name: string; nameHi: string | null; accountId: string; account: string; blockedCredit: boolean; limitPerClaim: string | null; receiptRequiredAbove: string | null; archived: boolean }
+export interface Category { id: string; name: string; nameHi: string | null; accountId: string; account: string; blockedCredit: boolean; limitPerClaim: string | null; receiptRequiredAbove: string | null; archived: boolean; perKmRate?: string | null; dailyAllowance?: string | null }
 type Opt = { id: string; name: string; nameHi?: string | null };
-interface Line { key: number; date: string; categoryId: string; description: string; amount: string; gstRate: string; vendorName: string; vendorGstin: string; invoiceNo: string; fileId: string; fileName: string }
+interface Line { key: number; date: string; categoryId: string; description: string; amount: string; gstRate: string; vendorName: string; vendorGstin: string; invoiceNo: string; fileId: string; fileName: string; tripFrom: string; tripTo: string; km: string; days: string }
 export interface ClaimDraft { id?: string; employeeId: string; date: string; title: string; projectId: string | null; lines: Omit<Line, "key">[] }
 
-const blank = (key: number, date: string): Line => ({ key, date, categoryId: "", description: "", amount: "", gstRate: "0", vendorName: "", vendorGstin: "", invoiceNo: "", fileId: "", fileName: "" });
+const blank = (key: number, date: string): Line => ({ key, date, categoryId: "", description: "", amount: "", gstRate: "0", vendorName: "", vendorGstin: "", invoiceNo: "", fileId: "", fileName: "", tripFrom: "", tripTo: "", km: "", days: "" });
 const toBase64 = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] ?? ""); r.onerror = rej; r.readAsDataURL(f); });
 
 export function ClaimForm({ employees, categories, projects, draft }: { employees: { id: string; code: string; name: string }[]; categories: Category[]; projects: Opt[]; draft?: ClaimDraft }) {
@@ -60,10 +60,11 @@ export function ClaimForm({ employees, categories, projects, draft }: { employee
     setBusy(true);
     setError(null);
     const opt = (v: string) => v.trim() || undefined;
+    const tripPay = (l: Line) => { const c = active.find((x) => x.id === l.categoryId); return c && (c.perKmRate || c.dailyAllowance) && l.tripFrom.trim() ? Number(l.km || 0) * Number(c.perKmRate || 0) + Number(l.days || 0) * Number(c.dailyAllowance || 0) : null; };
     const body = {
       employeeId, date, title, projectId: projectId || undefined, submit,
-      lines: lines.filter((l) => l.categoryId && l.amount).map((l) => ({
-        date: l.date, categoryId: l.categoryId, amount: l.amount, description: opt(l.description), gstRate: l.gstRate || undefined,
+      lines: lines.filter((l) => l.categoryId && (l.amount || tripPay(l) !== null)).map((l) => ({
+        date: l.date, categoryId: l.categoryId, ...(tripPay(l) === null ? { amount: l.amount } : {}), ...(l.tripFrom.trim() ? { travel: { from: l.tripFrom.trim(), to: l.tripTo.trim(), ...(l.km ? { km: l.km } : {}), ...(l.days ? { days: Number(l.days) } : {}) } } : {}), description: opt(l.description), gstRate: l.gstRate || undefined,
         vendorName: opt(l.vendorName), vendorGstin: opt(l.vendorGstin)?.toUpperCase(), invoiceNo: opt(l.invoiceNo), fileId: l.fileId || undefined,
       })),
     };
@@ -72,7 +73,8 @@ export function ClaimForm({ employees, categories, projects, draft }: { employee
       router.push(`/expenses/${c.id}`);
     } catch (err) { setError(errorText(t, err, EXP_NS)); setBusy(false); }
   }
-  const total = lines.reduce((s, l) => s + Number(l.amount || 0), 0);
+  const policyPay = (l: Line) => { const c = active.find((x) => x.id === l.categoryId); return c && (c.perKmRate || c.dailyAllowance) && l.tripFrom.trim() ? Number(l.km || 0) * Number(c.perKmRate || 0) + Number(l.days || 0) * Number(c.dailyAllowance || 0) : null; };
+  const total = lines.reduce((s, l) => s + (policyPay(l) ?? Number(l.amount || 0)), 0);
   return (
     <div className="flex flex-col gap-6">
       <Card className="grid gap-4 md:grid-cols-4">
@@ -102,6 +104,15 @@ export function ClaimForm({ employees, categories, projects, draft }: { employee
                   </Select>
                 </Field>
               </div>
+              {cat && (cat.perKmRate || cat.dailyAllowance) ? (
+                <div className="grid gap-3 md:col-span-4 md:grid-cols-4 xl:col-span-8">
+                  <Field label={t("expenses.form.tripFrom")} htmlFor={`el-tf-${l.key}`}><Input id={`el-tf-${l.key}`} value={l.tripFrom} onChange={(e) => set(l.key, { tripFrom: e.target.value })} maxLength={60} /></Field>
+                  <Field label={t("expenses.form.tripTo")} htmlFor={`el-tt-${l.key}`}><Input id={`el-tt-${l.key}`} value={l.tripTo} onChange={(e) => set(l.key, { tripTo: e.target.value })} maxLength={60} /></Field>
+                  <Field label={t("expenses.form.km")} htmlFor={`el-km-${l.key}`}><Input id={`el-km-${l.key}`} value={l.km} onChange={(e) => set(l.key, { km: e.target.value.replace(/[^\d.]/g, "") })} inputMode="decimal" className="num" /></Field>
+                  <Field label={t("expenses.form.days")} htmlFor={`el-dy-${l.key}`}><Input id={`el-dy-${l.key}`} value={l.days} onChange={(e) => set(l.key, { days: e.target.value.replace(/\D/g, "") })} inputMode="numeric" className="num" /></Field>
+                  {policyPay(l) !== null ? <p className="text-sm text-muted md:col-span-4">{t("expenses.form.policyPay", { km: Number(cat.perKmRate ?? 0), allowance: Number(cat.dailyAllowance ?? 0), amount: policyPay(l)! })}</p> : null}
+                </div>
+              ) : null}
               <Field label={t("expenses.form.amount")} htmlFor={`el-a-${l.key}`}><Input id={`el-a-${l.key}`} value={l.amount} onChange={(e) => set(l.key, { amount: e.target.value })} inputMode="decimal" className="num" /></Field>
               <Field label={t("expenses.form.gstRate")} htmlFor={`el-g-${l.key}`}>
                 <Select id={`el-g-${l.key}`} value={l.gstRate} onChange={(e) => set(l.key, { gstRate: e.target.value })}>{["0", "5", "12", "18", "28"].map((r) => <option key={r} value={r}>{r}%</option>)}</Select>
@@ -190,14 +201,14 @@ export function CategoriesEditor({ categories, accounts, canEdit }: { categories
     const { id, ...r } = rows[i]!;
     setError(null);
     try {
-      await api(id ? `/expenses/categories/${id}` : "/expenses/categories", { method: id ? "PUT" : "POST", body: { ...r, limitPerClaim: r.limitPerClaim || null, receiptRequiredAbove: r.receiptRequiredAbove || null } });
+      await api(id ? `/expenses/categories/${id}` : "/expenses/categories", { method: id ? "PUT" : "POST", body: { ...r, limitPerClaim: r.limitPerClaim || null, receiptRequiredAbove: r.receiptRequiredAbove || null, perKmRate: r.perKmRate || null, dailyAllowance: r.dailyAllowance || null } });
       router.refresh();
     } catch (err) { setError(errorText(t, err, EXP_NS)); }
   };
   return (
     <Card className="flex flex-col gap-3">
       {rows.map((r, i) => (
-        <div key={r.id ?? `new-${i}`} className="grid items-end gap-3 md:grid-cols-[1.2fr_1.2fr_auto_130px_130px_auto_auto]">
+        <div key={r.id ?? `new-${i}`} className="grid items-end gap-3 md:grid-cols-[1.2fr_1.2fr_auto_130px_130px_100px_100px_auto_auto]">
           <Field label={t("expenses.categories.name")} htmlFor={`xc-n-${i}`}><Input id={`xc-n-${i}`} value={devanagari(locale) && r.nameHi ? r.nameHi : r.name} onChange={(e) => set(i, devanagari(locale) && r.nameHi ? { nameHi: e.target.value } : { name: e.target.value })} maxLength={60} disabled={!canEdit} /></Field>
           <Field label={t("expenses.categories.account")} htmlFor={`xc-a-${i}`}>
             <Select id={`xc-a-${i}`} value={r.accountId} onChange={(e) => set(i, { accountId: e.target.value })} disabled={!canEdit}>
@@ -207,6 +218,8 @@ export function CategoriesEditor({ categories, accounts, canEdit }: { categories
           <label className="flex items-center gap-2 pb-2 text-sm whitespace-nowrap"><input type="checkbox" checked={r.blockedCredit} onChange={(e) => set(i, { blockedCredit: e.target.checked })} disabled={!canEdit} className="size-4 accent-[var(--primary)]" />{t("expenses.categories.blocked")}</label>
           <Field label={t("expenses.categories.limit")} htmlFor={`xc-l-${i}`}><Input id={`xc-l-${i}`} value={r.limitPerClaim ? String(Number(r.limitPerClaim)) : ""} onChange={(e) => set(i, { limitPerClaim: e.target.value || null })} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
           <Field label={t("expenses.categories.receiptAbove")} htmlFor={`xc-r-${i}`}><Input id={`xc-r-${i}`} value={r.receiptRequiredAbove ? String(Number(r.receiptRequiredAbove)) : ""} onChange={(e) => set(i, { receiptRequiredAbove: e.target.value || null })} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
+          <Field label={t("expenses.categories.perKm")} htmlFor={`xc-pk-${i}`}><Input id={`xc-pk-${i}`} value={r.perKmRate ? String(Number(r.perKmRate)) : ""} onChange={(e) => set(i, { perKmRate: e.target.value || null })} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
+          <Field label={t("expenses.categories.perDay")} htmlFor={`xc-pd-${i}`}><Input id={`xc-pd-${i}`} value={r.dailyAllowance ? String(Number(r.dailyAllowance)) : ""} onChange={(e) => set(i, { dailyAllowance: e.target.value || null })} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
           <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" checked={r.archived} onChange={(e) => set(i, { archived: e.target.checked })} disabled={!canEdit || !r.id} className="size-4 accent-[var(--primary)]" />{t("common.archived")}</label>
           {canEdit ? <Button variant="outline" onClick={() => save(i)} disabled={r.name.trim().length < 2 || !r.accountId}>{t("expenses.categories.save")}</Button> : <span />}
         </div>
