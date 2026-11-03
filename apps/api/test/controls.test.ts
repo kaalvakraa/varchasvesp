@@ -46,7 +46,8 @@ describe("journal checks and related parties", () => {
     const big = r.items.filter((i: { total: string }) => i.total === "20000.00");
     expect(big).toHaveLength(2);
     expect(big[0].flags).toEqual(expect.arrayContaining(["round", "weekend", "cashOrBank", "duplicate"]));
-    expect(r.items.some((i: { total: string }) => i.total === "137.50")).toBe(false);
+    // A plain journal is only ever flagged for being entered at night, which depends on when the suite runs.
+    expect(r.items.filter((i: { total: string }) => i.total === "137.50").every((i: { flags: string[] }) => i.flags.join() === "afterHours")).toBe(true);
     expect(r.counts.round).toBe(2);
     expect(r.checked).toBeGreaterThanOrEqual(3);
   });

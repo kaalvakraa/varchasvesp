@@ -55,3 +55,22 @@ describe("profitability waterfall", () => {
     expect((await t.call(other, "GET", `/reports/profitability?from=${today.slice(0, 4)}-01-01&to=${today}`)).body.total.netSales).toBe("0.00");
   });
 });
+
+describe("loyalty-funded offers", () => {
+  it("shows apart how much of the discounts customers paid for with points", async () => {
+    await t.call(c, "POST", "/stock-journals", { kind: "opening", lines: [{ itemId: id.shirt, warehouseId: id.main, qty: "50", rate: "600" }] });
+    await t.call(c, "PUT", "/pos/settings", { pricesIncludeTax: true });
+    id.t = (await post("/pos/terminals", { name: "Counter" })).body.id;
+    await post("/pos/sessions", { terminalId: id.t, openingCash: "0" });
+    await t.call(c, "PUT", "/pos/settings", { loyaltyEnabled: true, loyaltyPointsPer100: 10, loyaltyPointValue: "1", loyaltyMaxRedeemPct: "50" });
+    const first = await post("/pos/bills", { terminalId: id.t, customerPhone: "9811100022", lines: [{ itemId: id.shirt, qty: "1" }], payments: [{ mode: "cash", amount: "1000" }] });
+    expect(first.status).toBe(201);
+    const earned = first.body.loyaltyEarned as number;
+    expect(earned).toBeGreaterThan(0);
+    const second = await post("/pos/bills", { terminalId: id.t, customerPhone: "9811100022", redeemPoints: earned, lines: [{ itemId: id.shirt, qty: "1" }], payments: [{ mode: "cash", amount: String(1000 - earned) }] });
+    expect(second.status).toBe(201);
+    const r = await get(`/reports/profitability?from=${today}&to=${today}&by=brand`);
+    expect(r.loyaltyFunded).toBe(`${earned}.00`.replace(/^(\d+)\.00$/, "$1.00"));
+    expect(Number(r.total.discounts)).toBeGreaterThanOrEqual(earned);
+  });
+});

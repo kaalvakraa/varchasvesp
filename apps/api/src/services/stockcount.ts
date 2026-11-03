@@ -262,19 +262,19 @@ export async function stockAudit(tx: Tx, from: string, to: string) {
   if (to < from) throw badRequest("invalid_dates");
   const company = await resolveCompany(tx);
   const counts = [...await tx.execute<{ id: string; number: string; name: string; status: string; verify_only: boolean; date: string; store: string; expected: string; abs_diff: string; short_qty: string; excess_qty: string; short_value: string; excess_value: string }>(sql`
-    select c.id, c.number, c.name, c.status, c.verify_only, coalesce(c.approved_at, c.submitted_at, c.created_at)::date::text as date, w.name as store,
+    select c.id, c.number, c.name, c.status, c.verify_only, (coalesce(c.approved_at, c.submitted_at, c.created_at) at time zone 'Asia/Kolkata')::date::text as date, w.name as store,
       coalesce(sum(l.expected), 0)::text as expected, coalesce(sum(abs(l.counted - l.expected)), 0)::text as abs_diff,
       coalesce(sum(case when l.counted < l.expected then l.expected - l.counted end), 0)::text as short_qty,
       coalesce(sum(case when l.counted > l.expected then l.counted - l.expected end), 0)::text as excess_qty,
       coalesce(sum(case when l.counted < l.expected then (l.expected - l.counted) * l.rate end), 0)::text as short_value,
       coalesce(sum(case when l.counted > l.expected then (l.counted - l.expected) * l.rate end), 0)::text as excess_value
     from stock_counts c join stock_count_lines l on l.count_id = c.id join warehouses w on w.id = c.warehouse_id
-    where c.company_id = ${company.id} and c.status in ('submitted', 'approved') and coalesce(c.approved_at, c.submitted_at, c.created_at)::date between ${from}::date and ${to}::date
+    where c.company_id = ${company.id} and c.status in ('submitted', 'approved') and (coalesce(c.approved_at, c.submitted_at, c.created_at) at time zone 'Asia/Kolkata')::date between ${from}::date and ${to}::date
     group by c.id, w.name order by date, c.number`)];
   const repeat = [...await tx.execute<{ name: string; counts: number; short_qty: string; short_value: string }>(sql`
     select i.name, count(distinct c.id)::int as counts, sum(l.expected - l.counted)::text as short_qty, sum((l.expected - l.counted) * l.rate)::text as short_value
     from stock_count_lines l join stock_counts c on c.id = l.count_id join items i on i.id = l.item_id
-    where c.company_id = ${company.id} and c.status in ('submitted', 'approved') and coalesce(c.approved_at, c.submitted_at, c.created_at)::date between ${from}::date and ${to}::date and l.counted < l.expected
+    where c.company_id = ${company.id} and c.status in ('submitted', 'approved') and (coalesce(c.approved_at, c.submitted_at, c.created_at) at time zone 'Asia/Kolkata')::date between ${from}::date and ${to}::date and l.counted < l.expected
     group by i.id, i.name having count(distinct c.id) > 1 order by sum((l.expected - l.counted) * l.rate) desc limit 50`)];
   const rows = counts.map((c) => ({
     countId: c.id, number: c.number, name: c.name, store: c.store, date: c.date, status: c.status, spotCheck: c.verify_only,

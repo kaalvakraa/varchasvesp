@@ -2068,7 +2068,8 @@
       "relabel": "Re-labelling",
       "processLocks": "Lock by document kind",
       "resetStock": "Reset physical stock",
-      "stockPostingCheck": "Stock posting check"
+      "stockPostingCheck": "Stock posting check",
+      "slabCheck": "GST slab exceptions"
     }
   },
   "lists": {
@@ -6215,7 +6216,8 @@
     },
     "note": "Cost of goods uses each item's standard cost. Commission uses the agent's rate on the invoice. Overhead is the period's operating expenses shared by net sales. Not yet counted per sale: {missing}.",
     "pieces": "Pieces",
-    "marginPct": "Margin"
+    "marginPct": "Margin",
+    "loyaltyFunded": "Of the discounts, {amount} was paid for by customers with loyalty points."
   },
   "stepUp": {
     "title": "Confirm it is you",
@@ -7065,5 +7067,20 @@
       "sales_invoice": "invoice",
       "pos_bill": "counter bill"
     }
+  },
+  "slabCheck": {
+    "title": "GST slab exceptions",
+    "subtitle": "Garments and footwear pay GST by the value of each piece. This lists sales charged a rate that value does not call for.",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "clean": "All {n} slab-rated lines were charged the right rate.",
+    "summary": "{n} of {checked} lines have the wrong rate: {over} charged too much, {under} too little.",
+    "document": "Document",
+    "item": "Item",
+    "pieceValue": "Value of a piece",
+    "charged": "Charged",
+    "expected": "Should be",
+    "difference": "Tax over or under"
   }
 }

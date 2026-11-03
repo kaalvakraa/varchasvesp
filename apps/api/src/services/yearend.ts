@@ -24,7 +24,7 @@ export async function yearEndCheck(tx: Tx, fy: string) {
   const integrity = await integrityChecks(tx, to);
   const count = async (query: ReturnType<typeof sql>) => Number(([...(await tx.execute<{ n: number }>(query))][0] as { n: number }).n);
   const pending: YearEndItem[] = [
-    { key: "stockCounts", count: await count(sql`select count(*)::int as n from stock_counts where company_id = ${cid} and status in ('counting', 'submitted') and created_at::date between ${from}::date and ${to}::date`) },
+    { key: "stockCounts", count: await count(sql`select count(*)::int as n from stock_counts where company_id = ${cid} and status in ('counting', 'submitted') and (created_at at time zone 'Asia/Kolkata')::date between ${from}::date and ${to}::date`) },
     { key: "payrollRuns", count: await count(sql`select count(*)::int as n from payroll_runs where company_id = ${cid} and status = 'draft' and period between ${from.slice(0, 7)} and ${to.slice(0, 7)}`) },
     { key: "challansNotBilled", count: await count(sql`select count(*)::int as n from delivery_notes where company_id = ${cid} and status = 'posted' and reason in ('supply', 'lots') and date between ${from}::date and ${to}::date`) },
     { key: "salesOrdersOpen", count: await count(sql`select count(*)::int as n from sales_orders where company_id = ${cid} and status in ('open', 'partial') and date between ${from}::date and ${to}::date`) },

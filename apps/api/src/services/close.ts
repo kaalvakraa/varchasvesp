@@ -64,11 +64,11 @@ export async function closeChecklist(tx: Tx, period: string) {
   const suspense = (await accountBalances(tx, cid, null, end)).filter((r) => r.groupName.toLowerCase().includes("suspense") && !dec(r.closing).isZero());
   add("suspense", "error", "reconcile", suspense.map((r) => ({ ref: r.name, detail: money(r.closing) })), suspense.length ? money(suspense.reduce((t, r) => t.plus(r.closing), dec(0))) : null);
   const sessions = await rowsOf<{ code: string; day: string; difference: string }>(sql`
-    select t.code, s.opened_at::date::text as day, s.difference::text from pos_sessions s join pos_terminals t on t.id = s.terminal_id
-    where t.company_id = ${cid} and s.status = 'closed' and s.difference <> 0 and s.variance_signed_by is null and s.opened_at::date <= ${end}::date`);
+    select t.code, (s.opened_at at time zone 'Asia/Kolkata')::date::text as day, s.difference::text from pos_sessions s join pos_terminals t on t.id = s.terminal_id
+    where t.company_id = ${cid} and s.status = 'closed' and s.difference <> 0 and s.variance_signed_by is null and (s.opened_at at time zone 'Asia/Kolkata')::date <= ${end}::date`);
   add("cashVariance", "error", "reconcile", sessions.map((r) => ({ ref: `${r.code} ${r.day}`, detail: money(r.difference) })));
   const openShifts = await rowsOf<{ code: string; day: string }>(sql`
-    select t.code, s.opened_at::date::text as day from pos_sessions s join pos_terminals t on t.id = s.terminal_id where t.company_id = ${cid} and s.status = 'open' and s.opened_at::date < ${end}::date`);
+    select t.code, (s.opened_at at time zone 'Asia/Kolkata')::date::text as day from pos_sessions s join pos_terminals t on t.id = s.terminal_id where t.company_id = ${cid} and s.status = 'open' and (s.opened_at at time zone 'Asia/Kolkata')::date < ${end}::date`);
   add("openShifts", "warn", "reconcile", openShifts.map((r) => ({ ref: r.code, detail: `open since ${r.day}` })));
 
   // Cut-off: goods and bills that sit on the wrong side of the month end.
@@ -200,7 +200,7 @@ export async function dayClose(tx: Tx, date: string) {
   const company = await resolveCompany(tx);
   const rows = await tx.select({ s: tables.posSessions, code: tables.posTerminals.code, name: tables.posTerminals.name, closer: tables.users.name }).from(tables.posSessions)
     .innerJoin(tables.posTerminals, eq(tables.posTerminals.id, tables.posSessions.terminalId)).leftJoin(tables.users, eq(tables.users.id, tables.posSessions.closedBy))
-    .where(and(eq(tables.posTerminals.companyId, company.id), sql`${tables.posSessions.openedAt}::date = ${date}::date`)).orderBy(asc(tables.posTerminals.code), asc(tables.posSessions.openedAt));
+    .where(and(eq(tables.posTerminals.companyId, company.id), sql`(${tables.posSessions.openedAt} at time zone 'Asia/Kolkata')::date = ${date}::date`)).orderBy(asc(tables.posTerminals.code), asc(tables.posSessions.openedAt));
   const sessions = rows.map((r) => ({
     id: r.s.id, terminal: `${r.code} ${r.name}`, status: r.s.status, openedAt: r.s.openedAt.toISOString(), closedAt: r.s.closedAt?.toISOString() ?? null, closedBy: r.closer,
     expectedCash: r.s.expectedCash, countedCash: r.s.countedCash, difference: r.s.difference, totals: r.s.totals,

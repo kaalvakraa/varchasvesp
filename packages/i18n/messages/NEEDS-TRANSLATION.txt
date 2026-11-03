@@ -946,6 +946,7 @@ menu.i.salesOrderRegister
 menu.i.scenarios
 menu.i.serviceCustomers
 menu.i.serviceDesk
+menu.i.slabCheck
 menu.i.stockAudit
 menu.i.stockFinance
 menu.i.stockLosses
@@ -1180,6 +1181,7 @@ profit.lines.netSales
 profit.lines.operatingProfit
 profit.lines.overhead
 profit.lines.returns
+profit.loyaltyFunded
 profit.marginPct
 profit.missing.channelFees
 profit.missing.freight
@@ -1542,6 +1544,19 @@ serviceCustomers.kinds.repair
 serviceCustomers.kinds.tailoring
 serviceCustomers.subtitle
 serviceCustomers.title
+slabCheck.charged
+slabCheck.clean
+slabCheck.difference
+slabCheck.document
+slabCheck.expected
+slabCheck.from
+slabCheck.item
+slabCheck.pieceValue
+slabCheck.show
+slabCheck.subtitle
+slabCheck.summary
+slabCheck.title
+slabCheck.to
 stepUp.confirm
 stepUp.help
 stepUp.title

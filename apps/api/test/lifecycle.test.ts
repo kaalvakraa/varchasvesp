@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { LIFECYCLES, canMove, type LifecycleName } from "@varchasv/domain";
+import { LIFECYCLES, businessDate, canMove, type LifecycleName } from "@varchasv/domain";
 import { testApp } from "./helpers.js";
 
 let t: Awaited<ReturnType<typeof testApp>>;
@@ -108,7 +108,7 @@ describe("written lifecycles", () => {
     const term = (await post("/pos/terminals", { name: "Life counter" })).body.id as string;
     await post("/pos/sessions", { terminalId: term, openingCash: "0" });
     const pos = (await post("/pos/bills", { terminalId: term, lines: [{ itemId: id.shirt, qty: "1" }], payments: [{ mode: "cash", amount: "500" }] })).body.id as string;
-    const posState = async () => ((await get("/pos/bills?date=" + new Date().toISOString().slice(0, 10))) as { id: string; status: string }[]).find((b) => b.id === pos)!.status;
+    const posState = async () => ((await get("/pos/bills?date=" + businessDate())) as { id: string; status: string }[]).find((b) => b.id === pos)!.status;
     expect(await trace("posBill", posState, [() => post(`/pos/bills/${pos}/void`, { reason: "Customer left" })])).toEqual(["paid", "void"]);
   });
 

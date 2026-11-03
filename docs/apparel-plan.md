@@ -684,3 +684,7 @@ B7, B8, then S1 to S7, then R1 to R25, O, W, C, D, M, N, I, T. R19 (permissions)
 new R steps because later screens need its rights. Phase U can start once R is done, or earlier
 if the user asks. A step from a later phase can move up when a customer needs it (for example D4 GST
 reconciliation or N3 marketplaces).
+
+- D4 note, 4 Nov 2026: GST slab exceptions at /gst/slab-exceptions (the rate charged on each garment or footwear sale is checked against the rate its piece value calls for, with the tax over or under charged). Still open: GSTR-2A comparison, Rule 37A, GSTR-9C and GSTR-4 summaries, approval workflow.
+- D6 note, 4 Nov 2026: expense allocation is covered by profitability by store; no separate screen planned.
+- D7 note, 4 Nov 2026: profitability now shows what loyalty points and offers cost (loyaltyFunded) alongside margin.

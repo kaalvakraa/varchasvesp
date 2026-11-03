@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, money } from "@varchasv/domain";
+import { businessDate, dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { stockPositions } from "./inventory.js";
@@ -85,7 +85,7 @@ export async function updateRates(tx: Tx, actor: Actor, input: RateUpdateInput) 
     });
   }
   // What the change does to the value of the stock in hand: each item's pieces at its old rate and at its new one.
-  const positions = changes.length ? await stockPositions(tx, company, new Date().toISOString().slice(0, 10), { itemIds: changes.map((c) => c.itemId) }) : [];
+  const positions = changes.length ? await stockPositions(tx, company, businessDate(), { itemIds: changes.map((c) => c.itemId) }) : [];
   const qty = new Map<string, ReturnType<typeof dec>>();
   for (const p of positions) qty.set(p.itemId, (qty.get(p.itemId) ?? dec(0)).plus(p.qty));
   const rowsOut = changes.map(({ styleId: _s, ...r }) => { const q = qty.get(r.itemId) ?? dec(0); return { ...r, stockQty: q.toFixed(0), valueBefore: money(q.times(r.old)), valueAfter: money(q.times(r.new)) }; });

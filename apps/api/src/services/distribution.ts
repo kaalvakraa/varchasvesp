@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, money } from "@varchasv/domain";
+import { businessDate, dec, money } from "@varchasv/domain";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { stockPositions } from "./inventory.js";
@@ -111,7 +111,7 @@ export async function proposeAllocation(tx: Tx, input: AllocationInput) {
   if (!stores.length) throw badRequest("no_destinations");
   if (!input.items.length) throw badRequest("no_lines");
   for (const i of input.items) if (!dec(i.qty).gt(0) || !dec(i.qty).isInteger()) throw badRequest("qty_must_be_whole");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const days = input.days ?? 30;
   const from = new Date((dayNo(today) - days + 1) * 86_400_000).toISOString().slice(0, 10);
   const demand = input.mode === "demand"

@@ -1,3 +1,4 @@
+import { slabExceptions } from "../services/slabcheck.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
@@ -20,6 +21,10 @@ export async function gstWorkRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.get("/gst/work/calendar", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => filingCalendar(tx)));
   app.get("/gst/work/einvoice-alerts", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => einvoiceAlerts(tx)));
+  app.get("/gst/work/slab-exceptions", { preHandler: can("gst.view") }, async (req) => {
+    const q = z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(req.query);
+    return run(req, (tx) => slabExceptions(tx, q.from, q.to));
+  });
   app.get("/gst/work/rule37", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => rule37(tx)));
 
   app.get("/gst/work/2b", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => list2BImports(tx)));

@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import type { Tx } from "@varchasv/db";
+import { eq, sql } from "drizzle-orm";
+import { tables, type Tx } from "@varchasv/db";
 import { dec, money } from "@varchasv/domain";
 import { badRequest } from "../lib/errors.js";
 import { profitAndLoss, resolveCompany } from "./accounting.js";
@@ -53,6 +53,10 @@ export async function profitability(tx: Tx, from: string, to: string, by: Dimens
       coalesce(sum(x.net * x.agent_pct / 100), 0)::text as commission
     from x join items i on i.id = x.item_id left join styles st on st.id = i.style_id
     group by 1 order by sum(x.net) desc`);
+  // Of the discounts, what customers paid for with loyalty points: the points redeemed on counter bills in the period at the current value of a point.
+  const [pts] = await tx.execute<{ points: string }>(sql`select coalesce(sum(loyalty_redeemed), 0)::text as points from pos_bills where company_id = ${cid} and status = 'paid' and date between ${from}::date and ${to}::date`);
+  const [setting] = await tx.select({ value: tables.posSettings.loyaltyPointValue }).from(tables.posSettings).where(eq(tables.posSettings.companyId, cid));
+  const loyaltyFunded = money(dec(pts?.points ?? 0).times(setting?.value ?? "1"));
   const pl = await profitAndLoss(tx, cid, from, to);
   const overhead = pl.otherExpense.reduce((t, r) => t.plus(r.amount), dec(0));
   const list = [...rows];
@@ -69,7 +73,7 @@ export async function profitability(tx: Tx, from: string, to: string, by: Dimens
   const sum = (k: "gross" | "discount" | "returns" | "net" | "cogs" | "commission") => list.reduce((t, r) => t.plus(r[k]), dec(0)).toString();
   const total = line({ gross: sum("gross"), discount: sum("discount"), returns: sum("returns"), net: sum("net"), cogs: sum("cogs"), commission: sum("commission") }, overhead);
   return {
-    from, to, by, basis: BASIS, total, notCaptured: ["freight", "channelFees", "wastage"],
+    from, to, by, basis: BASIS, total, loyaltyFunded, notCaptured: ["freight", "channelFees", "wastage"],
     rows: list.slice(0, 200).map((r) => ({
       name: r.name, qty: dec(r.qty).toFixed(0),
       ...line(r, totalNet.gt(0) ? overhead.times(r.net).div(totalNet) : dec(0)),

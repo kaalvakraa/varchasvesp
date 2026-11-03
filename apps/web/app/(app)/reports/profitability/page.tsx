@@ -7,7 +7,7 @@ import { fyStart, rupees, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
 
 interface Fig { grossSales: string; discounts: string; returns: string; netSales: string; costOfGoods: string; grossMargin: string; commission: string; contribution: string; overhead: string; operatingProfit: string; marginPct: string | null }
-interface Report { from: string; to: string; by: string; basis: Record<string, "direct" | "estimated" | "allocated">; total: Fig; notCaptured: string[]; rows: (Fig & { name: string; qty: string })[] }
+interface Report { from: string; to: string; by: string; basis: Record<string, "direct" | "estimated" | "allocated">; total: Fig; notCaptured: string[]; loyaltyFunded?: string; rows: (Fig & { name: string; qty: string })[] }
 
 const BY = ["style", "brand", "item", "size", "customer", "store", "channel"] as const;
 const LINES = ["grossSales", "discounts", "returns", "netSales", "costOfGoods", "grossMargin", "commission", "contribution", "overhead", "operatingProfit"] as const;
@@ -40,6 +40,7 @@ export default async function ProfitabilityPage({ searchParams }: { searchParams
             </tr>
           ))}
         </tbody></table>
+        {Number(r.loyaltyFunded) ? <p className="px-5 py-2 text-xs text-muted">{t("loyaltyFunded", { amount: rupees(r.loyaltyFunded!) })}</p> : null}
         <p className="px-5 py-2 text-xs text-muted">{t("note", { missing: r.notCaptured.map((k) => t(`missing.${k}`)).join(", ") })}</p>
       </Card>
       <Card className="p-0">
