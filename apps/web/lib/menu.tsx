@@ -172,7 +172,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "userManagement", items: [
         i(m("users"), Users, "/settings/team", "users.view"), i(m("userGroup"), UserCog, "/settings/team", "users.view"), i(m("currentDateSetting"), CalendarDays), i(m("sensitiveChanges"), ShieldAlert, "/settings/sensitive-changes", "settings.view"), i(m("datedChanges"), CalendarClock, "/settings/dated-changes", "settings.view"), i(m("approvals"), ShieldCheck, "/settings/approvals", "settings.view"), i(m("userActivity"), Activity, "/reports/user-activity", "settings.view"),
-        i(m("dataLockTillDate"), Lock, "/settings/financial-years", "company.view"), i(m("myDevices"), Smartphone),
+        i(m("dataLockTillDate"), Lock, "/settings/financial-years", "company.view"), i(m("myDevices"), Smartphone, "/settings/devices", "users.view"),
       ] },
       { key: "softwareUtility", items: [
         i(m("ledgerStockPosting"), Database), i(m("reportType"), FileSpreadsheet), i(m("userParameter"), Settings2, "/account"), i(m("balanceTransfer"), ArrowLeftRight, "/reports/year-end", "reports.view"), i(m("yearEndCheck"), CalendarCheck, "/reports/year-end", "reports.view"),

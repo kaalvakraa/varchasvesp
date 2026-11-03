@@ -23761,6 +23761,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing the first 500 items.'**
   String get movementFirstRows;
+
+  /// Sync screen
+  ///
+  /// In en, this message translates to:
+  /// **'This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.'**
+  String get appDeviceRevoked;
+
+  /// Sync screen
+  ///
+  /// In en, this message translates to:
+  /// **'What works without internet'**
+  String get appOfflineRulesTitle;
 }
 
 class _AppLocalizationsDelegate

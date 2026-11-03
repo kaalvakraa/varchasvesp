@@ -3938,5 +3938,7 @@
   "movementDaysAgo": "{n, plural, one {{n} দিন আগে} other {{n} দিন আগে}}",
   "movementNever": "কখনও না",
   "movementEmpty": "দেখানোর মতো স্টক নেই।",
-  "movementFirstRows": "প্রথম ৫০০টি পণ্য দেখানো হয়েছে।"
+  "movementFirstRows": "প্রথম ৫০০টি পণ্য দেখানো হয়েছে।",
+  "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+  "appOfflineRulesTitle": "What works without internet"
 }

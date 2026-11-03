@@ -10,6 +10,7 @@ import { localName, todayIso } from "@/lib/format";
 import type { ItemOption, WarehouseOption } from "@/lib/masters";
 import { StyleGridPicker } from "./StyleGridPicker";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 type Kind = "opening" | "adjustment" | "transfer" | "issue";
 interface Line { key: number; itemId: string; warehouseId: string; toWarehouseId: string; qty: string; direction: "in" | "out"; rate: string; batchNo: string; expiry: string }
@@ -22,7 +23,8 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
   const defaultWh = warehouses.find((w) => w.isDefault)?.id ?? warehouses[0]?.id ?? "";
   const blank = (): Line => ({ key: nextKey++, itemId: "", warehouseId: defaultWh, toWarehouseId: "", qty: "", direction: "out", rate: "", batchNo: "", expiry: "" });
   const [kind, setKind] = useState<Kind>("adjustment");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [narration, setNarration] = useState("");
   const [lines, setLines] = useState<Line[]>([blank()]);
   const [error, setError] = useState<string | null>(null);

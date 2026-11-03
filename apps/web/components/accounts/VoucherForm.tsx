@@ -9,6 +9,7 @@ import { dec, formatIndian, sum, validateVoucher, type VoucherType } from "@varc
 import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 export interface AccountOption { id: string; name: string; nameHi: string | null; groupName: string; groupNameHi: string | null; cashOrBank: boolean; balance: string }
 interface Line { key: number; accountId: string; debit: string; credit: string }
@@ -23,7 +24,8 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
   const locale = useLocale();
   const router = useRouter();
   const [type, setType] = useState<VoucherType>(initialType);
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [narration, setNarration] = useState("");
   const [reference, setReference] = useState("");
   const [lines, setLines] = useState<Line[]>([blank(), blank()]);

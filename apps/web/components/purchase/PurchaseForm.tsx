@@ -11,6 +11,7 @@ import type { ItemOption, SupplierOption, WarehouseOption } from "@/lib/masters"
 import { StyleGridPicker } from "../inventory/StyleGridPicker";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { ReadBill, type ReadBillResult } from "./ReadBill";
+import { useWorkDate } from "@/components/WorkingDate";
 
 export interface DraftLine {
   itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
@@ -41,7 +42,8 @@ export function PurchaseForm({
   const locale = useLocale();
   const router = useRouter();
   const [supplierId, setSupplierId] = useState(initial?.supplierId ?? "");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [expectedOn, setExpectedOn] = useState("");
   const [invoiceNo, setInvoiceNo] = useState("");
   const [invoiceDate, setInvoiceDate] = useState(todayIso());

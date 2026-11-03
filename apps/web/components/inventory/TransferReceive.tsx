@@ -7,12 +7,14 @@ import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 /** The receiving side counts what arrived; anything less than was sent is recorded as a shortage. */
 export function TransferReceive({ id, lines, canReceive, canCancel }: { id: string; lines: { id: string; name: string; qty: string }[]; canReceive: boolean; canCancel: boolean }) {
   const t = useTranslations();
   const router = useRouter();
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [got, setGot] = useState<Record<string, string>>(() => Object.fromEntries(lines.map((l) => [l.id, String(Number(l.qty))])));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

@@ -3938,5 +3938,7 @@
   "movementDaysAgo": "{n, plural, one {{n} दिवसापूर्वी} other {{n} दिवसांपूर्वी}}",
   "movementNever": "कधीच नाही",
   "movementEmpty": "दाखवण्यासाठी साठा नाही.",
-  "movementFirstRows": "पहिले 500 माल दाखवले आहेत."
+  "movementFirstRows": "पहिले 500 माल दाखवले आहेत.",
+  "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+  "appOfflineRulesTitle": "What works without internet"
 }

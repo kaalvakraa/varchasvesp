@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 /** Credit note against an invoice: goods returned (same price) or a price reduction (credit per unit). */
 export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string; rate: string }[] }) {
@@ -17,7 +18,8 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
   const [qty, setQty] = useState<Record<string, string>>({});
   const [rate, setRate] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {

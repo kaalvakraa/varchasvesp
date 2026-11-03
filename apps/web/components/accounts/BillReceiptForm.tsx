@@ -9,6 +9,7 @@ import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees, todayIso } from "@/lib/format";
 import { Alert, Button, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 export interface OpenBill { voucherId: string; number: string; date: string; dueOn: string; amount: string; daysOverdue: number }
 export interface OpenBills { advance: string; bills: OpenBill[] }
@@ -29,7 +30,8 @@ export function BillReceiptForm({ kind, parties, accounts, partyId, open }: {
   const day = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
   const receipt = kind === "receivable";
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [amount, setAmount] = useState("");
   const [pay, setPay] = useState<Record<string, string>>({});
   const [narration, setNarration] = useState("");

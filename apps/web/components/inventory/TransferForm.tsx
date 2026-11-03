@@ -9,6 +9,7 @@ import { errorText } from "@/lib/error-text";
 import { localName, todayIso } from "@/lib/format";
 import type { ItemOption, WarehouseOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 interface Line { key: number; itemId: string; qty: string }
 let nextKey = 1;
@@ -20,7 +21,8 @@ export function TransferForm({ warehouses, items }: { warehouses: WarehouseOptio
   const router = useRouter();
   const [from, setFrom] = useState(warehouses.find((w) => w.isDefault)?.id ?? warehouses[0]?.id ?? "");
   const [to, setTo] = useState("");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [transporter, setTransporter] = useState("");
   const [vehicleNo, setVehicleNo] = useState("");
   const [lines, setLines] = useState<Line[]>([{ key: nextKey++, itemId: "", qty: "" }]);

@@ -10,6 +10,7 @@ import { BusinessSwitcher } from "./BusinessSwitcher";
 import { GoTo, type GoToItem } from "./GoTo";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { LockScreen } from "./LockScreen";
+import { WorkingDateControl } from "./WorkingDate";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { MenuBar } from "./MenuBar";
 import { TabStrip } from "./TabStrip";
@@ -246,6 +247,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           <span className="grid size-7 place-items-center rounded-full bg-white/15 text-[0.8571rem] font-bold">{userName.charAt(0).toUpperCase()}</span>
           <span className="hidden max-w-36 truncate lg:inline">{userName}</span>
         </Link>
+        <WorkingDateControl className={clsx(shellButton, "px-2")} />
         <LockScreen className={clsx(shellButton, "px-2")} onSignOut={logout} />
         <button onClick={logout} title={t("auth.logout")} className={clsx(shellButton, "px-2")}>
           <LogOut className="size-4" aria-hidden /><span className="sr-only">{t("auth.logout")}</span>

@@ -5997,5 +5997,9 @@
   },
   "movementNever": "Never",
   "movementEmpty": "No stock to show.",
-  "movementFirstRows": "Showing the first 500 items."
+  "movementFirstRows": "Showing the first 500 items.",
+  "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+  "appOfflineRulesTitle": "What works without internet",
+  "@appDeviceRevoked": { "description": "Sync screen" },
+  "@appOfflineRulesTitle": { "description": "Sync screen" }
 }

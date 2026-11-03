@@ -3938,5 +3938,7 @@
   "movementDaysAgo": "{n, plural, one {{n} ದಿನದ ಹಿಂದೆ} other {{n} ದಿನಗಳ ಹಿಂದೆ}}",
   "movementNever": "ಎಂದಿಗೂ ಇಲ್ಲ",
   "movementEmpty": "ತೋರಿಸಲು ದಾಸ್ತಾನು ಇಲ್ಲ.",
-  "movementFirstRows": "ಮೊದಲ 500 ವಸ್ತುಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ."
+  "movementFirstRows": "ಮೊದಲ 500 ವಸ್ತುಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ.",
+  "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+  "appOfflineRulesTitle": "What works without internet"
 }

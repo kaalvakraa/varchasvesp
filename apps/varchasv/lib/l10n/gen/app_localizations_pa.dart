@@ -13077,4 +13077,11 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get movementFirstRows => 'ਪਹਿਲੇ 500 ਮਾਲ ਦਿਖਾਏ ਗਏ ਹਨ।';
+
+  @override
+  String get appDeviceRevoked =>
+      'This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.';
+
+  @override
+  String get appOfflineRulesTitle => 'What works without internet';
 }

@@ -9,6 +9,7 @@ import { errorText } from "@/lib/error-text";
 import { localName, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 interface Line { key: number; itemId: string; qty: string; orderLineId?: string; maxQty?: string }
 let nextKey = 1;
@@ -22,7 +23,8 @@ export function DeliveryOrderForm({ customers, items, initial }: {
   const locale = useLocale();
   const router = useRouter();
   const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [deliverBy, setDeliverBy] = useState("");
   const [transporter, setTransporter] = useState("");
   const [narration, setNarration] = useState("");

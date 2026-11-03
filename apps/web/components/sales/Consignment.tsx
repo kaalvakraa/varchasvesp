@@ -9,6 +9,7 @@ import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
 import { ConsigneeTerms } from "./ConsigneeTerms";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 export interface Consignee { customerId: string; name: string; pieces: string; value: string; sold: string; ageing: number }
 export interface Reconciliation {
@@ -172,7 +173,8 @@ function MoveForm({ kind, customers, defaultCustomer, items, onDone }: {
   const locale = useLocale();
   const { error, busy, run } = useRun();
   const [customerId, setCustomerId] = useState(defaultCustomer ?? customers[0]?.id ?? "");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [lines, setLines] = useState([{ itemId: items[0]?.id ?? "", qty: "", rate: "" }]);
   const set = (i: number, patch: Partial<(typeof lines)[number]>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const path = { send: "/consignment/send", return: "/consignment/return", sales: "/consignment/sales" }[kind];

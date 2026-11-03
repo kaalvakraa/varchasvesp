@@ -10,6 +10,7 @@ import { fileUrl } from "@/lib/images";
 import type { ItemOption, SupplierOption, WarehouseOption } from "@/lib/masters";
 import { StyleGridPicker } from "../inventory/StyleGridPicker";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 export interface ReceiptDraftLine { itemId: string; qty: string; rate: string; orderLineId?: string; maxQty?: string }
 interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean }
@@ -40,7 +41,8 @@ export function ReceiptForm({ suppliers, items, warehouses, initial }: {
   const router = useRouter();
   const [supplierId, setSupplierId] = useState(initial?.supplierId ?? "");
   const [warehouseId, setWarehouseId] = useState(warehouses.find((w) => w.isDefault)?.id ?? warehouses[0]?.id ?? "");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [challan, setChallan] = useState("");
   const [transporter, setTransporter] = useState("");
   const [lrNumber, setLrNumber] = useState("");

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 /** Debit note against a bill: pick quantities to send back; price and GST follow the bill. */
 export function ReturnForm({ billId, lines }: { billId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string }[] }) {
@@ -15,7 +16,8 @@ export function ReturnForm({ billId, lines }: { billId: string; lines: { id: str
   const [open, setOpen] = useState(false);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {

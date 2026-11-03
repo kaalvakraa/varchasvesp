@@ -3938,5 +3938,7 @@
   "movementDaysAgo": "{n, plural, one {{n} ദിവസം മുമ്പ്} other {{n} ദിവസം മുമ്പ്}}",
   "movementNever": "ഒരിക്കലുമില്ല",
   "movementEmpty": "കാണിക്കാൻ സ്റ്റോക്ക് ഇല്ല.",
-  "movementFirstRows": "ആദ്യത്തെ 500 ഇനങ്ങൾ കാണിക്കുന്നു."
+  "movementFirstRows": "ആദ്യത്തെ 500 ഇനങ്ങൾ കാണിക്കുന്നു.",
+  "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+  "appOfflineRulesTitle": "What works without internet"
 }

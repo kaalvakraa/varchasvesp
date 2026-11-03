@@ -11,6 +11,7 @@ import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters"
 import { StyleGridPicker } from "../inventory/StyleGridPicker";
 import { ImportLinesButton } from "./ImportLinesButton";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 export interface SalesDraftLine {
   itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
@@ -47,7 +48,8 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const [exportSale, setExportSale] = useState(!!initial?.supply?.export);
   const [sez, setSez] = useState(!!initial?.supply?.sez);
   const [lut, setLut] = useState(!!initial?.supply?.lut);
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [dueOn, setDueOn] = useState("");
   const [validUntil, setValidUntil] = useState(plusDays(todayIso(), 15));
   const [narration, setNarration] = useState("");

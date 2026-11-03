@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
@@ -298,6 +298,49 @@ async function loadEntities(tx: Tx, ids: Map<string, string[]> | null, deviceId:
 }
 
 export async function syncRoutes(app: FastifyInstance, { db }: { db: Db }) {
+  /** A refused operation is written down (once per device and operation) so someone can see what the device could not do. */
+  const keepRejection = async (tenantId: string, deviceId: string, opId: string, kind: string | null, error: string, payload: unknown) => {
+    try {
+      await withTenant(db, tenantId, (tx) => tx.insert(tables.syncRejections).values({ tenantId, deviceId, opId: opId.slice(0, 64), kind: kind?.slice(0, 40) ?? null, error: error.slice(0, 60), payload: payload as never }).onConflictDoNothing());
+    } catch { /* the device still gets its answer; losing the note only loses the queue entry */ }
+  };
+
+  // ---- sync status and the queue of refused operations ---------------------------------------
+
+  app.get("/sync/status", { preHandler: can("users.view") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const devices = await tx.select().from(tables.devices).orderBy(asc(tables.devices.code));
+      const open = await tx.select({ deviceId: tables.syncRejections.deviceId, n: sql<number>`count(*)::int` }).from(tables.syncRejections).where(eq(tables.syncRejections.status, "open")).groupBy(tables.syncRejections.deviceId);
+      return devices.map((d) => ({ id: d.id, name: d.name, code: d.code, platform: d.platform, lastSeenAt: d.lastSeenAt, revokedAt: d.revokedAt, createdAt: d.createdAt, openRejections: open.find((o) => o.deviceId === d.id)?.n ?? 0 }));
+    });
+  });
+
+  app.get("/sync/rejections", { preHandler: can("users.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ status: z.enum(["open", "resolved"]).optional(), deviceId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const where = [q.status ? eq(tables.syncRejections.status, q.status) : undefined, q.deviceId ? eq(tables.syncRejections.deviceId, q.deviceId) : undefined].filter((x) => x !== undefined);
+      const rows = await tx.select({ r: tables.syncRejections, device: tables.devices.name, code: tables.devices.code }).from(tables.syncRejections)
+        .innerJoin(tables.devices, eq(tables.devices.id, tables.syncRejections.deviceId))
+        .where(where.length ? and(...where) : undefined).orderBy(desc(tables.syncRejections.createdAt)).limit(200);
+      return rows.map((x) => ({ id: x.r.id, deviceId: x.r.deviceId, device: x.device, deviceCode: x.code, opId: x.r.opId, kind: x.r.kind, error: x.r.error, payload: x.r.payload, status: x.r.status, note: x.r.note, createdAt: x.r.createdAt, resolvedAt: x.r.resolvedAt }));
+    });
+  });
+
+  app.post("/sync/rejections/:id/resolve", { preHandler: can("users.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z.object({ note: z.string().trim().max(200).optional() }).parse(req.body ?? {});
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const [r] = await tx.update(tables.syncRejections).set({ status: "resolved", note: body.note ?? null, resolvedBy: auth.user.id, resolvedAt: new Date() })
+        .where(and(eq(tables.syncRejections.id, id), eq(tables.syncRejections.status, "open"))).returning();
+      if (!r) throw notFound();
+      await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "sync_rejection", entityId: id, after: { kind: r.kind, error: r.error, note: body.note ?? null }, ip: req.ip });
+      return { ok: true };
+    });
+  });
+
   // ---- devices -------------------------------------------------------------------------------
 
   app.post("/devices", { preHandler: can("accounts.view") }, async (req, reply) => {
@@ -379,15 +422,19 @@ export async function syncRoutes(app: FastifyInstance, { db }: { db: Db }) {
     for (const raw of body.ops) {
       const parsed = Op.safeParse(raw);
       if (!parsed.success) {
-        results.push({ opId: (raw as { opId?: string })?.opId ?? null, ok: false, error: "validation" });
+        const bad = raw as { opId?: unknown; kind?: unknown } | null;
+        results.push({ opId: (bad?.opId as string | undefined) ?? null, ok: false, error: "validation" });
+        if (typeof bad?.opId === "string") await keepRejection(auth.tenantId, body.deviceId, bad.opId, typeof bad.kind === "string" ? bad.kind : null, "validation", raw);
         continue;
       }
       try {
         const result = await withTenant(db, auth.tenantId, (tx) => applyOp(tx, auth, body.deviceId, req.ip, parsed.data));
         results.push({ opId: parsed.data.opId, ok: true, result });
       } catch (e) {
-        if (e instanceof HttpError) results.push({ opId: parsed.data.opId, ok: false, error: e.code });
-        else {
+        if (e instanceof HttpError) {
+          results.push({ opId: parsed.data.opId, ok: false, error: e.code });
+          await keepRejection(auth.tenantId, body.deviceId, parsed.data.opId, parsed.data.kind, e.code, parsed.data);
+        } else {
           req.log.error(e);
           results.push({ opId: parsed.data.opId, ok: false, error: "internal" });
         }

@@ -3938,5 +3938,7 @@
   "movementDaysAgo": "{n, plural, one {{n} நாள் முன்பு} other {{n} நாட்கள் முன்பு}}",
   "movementNever": "இதுவரை இல்லை",
   "movementEmpty": "காட்ட இருப்பு இல்லை.",
-  "movementFirstRows": "முதல் 500 பொருட்கள் காட்டப்பட்டுள்ளன."
+  "movementFirstRows": "முதல் 500 பொருட்கள் காட்டப்பட்டுள்ளன.",
+  "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+  "appOfflineRulesTitle": "What works without internet"
 }

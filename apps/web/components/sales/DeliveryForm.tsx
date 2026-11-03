@@ -8,6 +8,7 @@ import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 export interface DeliveryDraftLine { itemId: string; qty: string; orderLineId?: string; deliveryOrderLineId?: string; maxQty?: string }
 interface Line extends DeliveryDraftLine { key: number; batchNo: string; rate?: string }
@@ -30,7 +31,8 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   const router = useRouter();
   const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
   const [warehouseId, setWarehouseId] = useState(warehouses.find((w) => w.isDefault)?.id ?? warehouses[0]?.id ?? "");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [reason, setReason] = useState<string>(CHALLAN_REASONS.find((r) => r === initialReason) ?? "supply");
   const [transporter, setTransporter] = useState("");
   const [vehicleNo, setVehicleNo] = useState("");

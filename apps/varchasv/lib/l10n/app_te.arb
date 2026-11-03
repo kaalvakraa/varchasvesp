@@ -3938,5 +3938,7 @@
   "movementDaysAgo": "{n, plural, one {{n} రోజు క్రితం} other {{n} రోజుల క్రితం}}",
   "movementNever": "ఎప్పుడూ లేదు",
   "movementEmpty": "చూపడానికి నిల్వ లేదు.",
-  "movementFirstRows": "మొదటి 500 వస్తువులు చూపబడ్డాయి."
+  "movementFirstRows": "మొదటి 500 వస్తువులు చూపబడ్డాయి.",
+  "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+  "appOfflineRulesTitle": "What works without internet"
 }

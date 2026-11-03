@@ -589,6 +589,13 @@
       "when": 1793672428071,
       "tag": "0083_scheduled_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1793672749095,
+      "tag": "0084_sync_rejections",
+      "breakpoints": true
     }
   ]
 }

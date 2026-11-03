@@ -1526,6 +1526,22 @@ export const scheduledChanges = pgTable("scheduled_changes", {
   createdAt: createdAt(),
 }, (t) => [index("scheduled_changes_due").on(t.status, t.effectiveFrom), index("scheduled_changes_entity").on(t.tenantId, t.entity, t.entityId)]);
 
+/** An operation a device sent that the server refused, kept so someone can see what was lost and settle it. */
+export const syncRejections = pgTable("sync_rejections", {
+  id: id(),
+  tenantId: tenantId(),
+  deviceId: uuid("device_id").notNull().references(() => devices.id, { onDelete: "cascade" }),
+  opId: varchar("op_id", { length: 64 }).notNull(),
+  kind: varchar("kind", { length: 40 }),
+  error: varchar("error", { length: 60 }).notNull(),
+  payload: jsonb("payload"),
+  status: varchar("status", { length: 10 }).notNull().default("open"), // open | resolved
+  note: varchar("note", { length: 200 }),
+  resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("sync_rejections_once").on(t.deviceId, t.opId), index("sync_rejections_open").on(t.tenantId, t.status)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

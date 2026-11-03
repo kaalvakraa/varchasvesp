@@ -9,6 +9,7 @@ import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
 import { Alert, Button, Field, Input, Select } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 interface Pair { liability: GstHead; credit: GstHead; amount: string }
 const AMOUNT = /^\d*\.?\d{0,2}$/;
@@ -19,7 +20,8 @@ export function GstJvForm({ accounts }: { accounts: { id: string; name: string }
   const t = useTranslations();
   const router = useRouter();
   const [kind, setKind] = useState<GstJvKind>("setoff");
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [pairs, setPairs] = useState<Pair[]>([blankPair()]);
   const [amounts, setAmounts] = useState<Record<GstHead, string>>({ cgst: "", sgst: "", igst: "", cess: "" });
   const [counter, setCounter] = useState("");

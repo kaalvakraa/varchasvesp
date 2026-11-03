@@ -13078,4 +13078,11 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get movementFirstRows => 'ପ୍ରଥମ 500ଟି ସାମଗ୍ରୀ ଦେଖାଯାଇଛି।';
+
+  @override
+  String get appDeviceRevoked =>
+      'This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.';
+
+  @override
+  String get appOfflineRulesTitle => 'What works without internet';
 }

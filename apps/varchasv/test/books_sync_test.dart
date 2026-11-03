@@ -131,6 +131,9 @@ void main() {
             ],
           }), 200);
         }
+        if (req.url.path == '/sync/offline-rules') {
+          return http.Response(jsonEncode([{'action': 'pos.bill', 'mode': 'online_only', 'note': 'Paused'}]), 200);
+        }
         pulls.add(req.url.queryParameters['cursor']);
         return http.Response(jsonEncode({'cursor': '205', 'full': false, 'vouchers': [], 'accounts': []}), 200);
       });
@@ -147,6 +150,12 @@ void main() {
       // A retryable failure stops the push, but the pull still happens.
       expect(pulls, ['100']);
       expect(await db.getMeta('cursor'), '205');
+      // The rules the server sent are kept, and are what the app uses next time it starts.
+      expect(sync.rules.canQueue('pos.bill'), isFalse);
+      final again = SyncService(db, ApiClient(baseUrl: 'http://api.test', token: 't', client: client));
+      await again.loadRules();
+      expect(again.rules.canQueue('pos.bill'), isFalse);
+      expect(again.rules.all.length, 1);
     });
 
     test('a pull never overwrites a voucher still waiting to upload', () async {

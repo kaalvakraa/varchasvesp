@@ -28,12 +28,19 @@ class SyncService extends ChangeNotifier {
   String? lastError;
   int pending = 0;
   int failed = 0;
+
+  /// What the offline app may do per action: the built-in table until the server's copy arrives.
+  OfflineRules rules = OfflineRules();
+
+  /// Set when the server says this device was revoked: it stops syncing and the screen says why.
+  bool revoked = false;
   Timer? _timer;
   Future<void>? _running;
 
   void startAutoSync({Duration every = const Duration(seconds: 60)}) {
     _timer?.cancel();
     _timer = Timer.periodic(every, (_) => syncNow());
+    loadRules();
     syncNow();
   }
 
@@ -63,6 +70,7 @@ class SyncService extends ChangeNotifier {
     try {
       await _push(deviceId);
       await _pull(deviceId);
+      await _refreshRules();
       lastSyncAt = DateTime.now();
       await db.setMeta('lastSyncAt', lastSyncAt!.toIso8601String());
       status = SyncStatus.idle;
@@ -70,8 +78,33 @@ class SyncService extends ChangeNotifier {
     } on ApiException catch (e) {
       status = e.isNetwork ? SyncStatus.offline : SyncStatus.error;
       lastError = e.code;
+      if (e.code == 'device_revoked') revoked = true;
     }
     await refreshCounts();
+  }
+
+  /// Loads the rules saved last time, so they apply from the first screen even offline.
+  Future<void> loadRules() async {
+    final saved = await db.getMeta('offlineRules');
+    if (saved == null) return;
+    try {
+      rules = OfflineRules.fromServer(jsonDecode(saved));
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Asks the server for the current rules and keeps them. A failure here never fails the sync.
+  Future<void> _refreshRules() async {
+    try {
+      final r = await api.get('/sync/offline-rules');
+      final list = r['data'];
+      if (list is List && list.isNotEmpty) {
+        rules = OfflineRules.fromServer(list);
+        await db.setMeta('offlineRules', jsonEncode(list));
+      }
+    } on ApiException {
+      // keep what we have
+    }
   }
 
   Future<void> refreshCounts() async {

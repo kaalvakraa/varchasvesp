@@ -13191,4 +13191,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get movementFirstRows => 'Showing the first 500 items.';
+
+  @override
+  String get appDeviceRevoked =>
+      'This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.';
+
+  @override
+  String get appOfflineRulesTitle => 'What works without internet';
 }

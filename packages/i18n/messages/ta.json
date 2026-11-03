@@ -5538,5 +5538,46 @@
       "change_already_scheduled": "A change to this field is already waiting for that date.",
       "change_not_pending": "That change is no longer waiting."
     }
+  },
+  "devicesPage": {
+    "title": "Devices and sync",
+    "subtitle": "The phones and computers that work offline for this business, when each last synced, and anything the server refused.",
+    "devices": "Devices",
+    "none": "No device has signed in yet. Install the Varchasv app, sign in and it appears here.",
+    "lastSeen": "Last synced {when}",
+    "neverSeen": "never",
+    "active": "Active",
+    "revoked": "Revoked",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke {name}? It stops syncing at once and cannot be switched back on. Anything it has not sent yet is lost.",
+    "refused": "{n} refused change(s)",
+    "queue": "Refused changes",
+    "queueHelp": "The device sent these and the server could not accept them. Settle each one by entering it again by hand if it still matters, then mark it done.",
+    "queueNone": "Nothing refused.",
+    "what": "What",
+    "why": "Why",
+    "from": "From",
+    "settle": "Mark done",
+    "settleNote": "What was done about it?",
+    "showOpen": "Waiting",
+    "showDone": "Settled",
+    "done": "Settled: {note}",
+    "errors": {
+      "validation": "The change was not in a form the server understands.",
+      "duplicate_number": "The document number was already used.",
+      "unbalanced": "The entry did not balance.",
+      "missing_permission": "The person signed in on the device is not allowed to do this.",
+      "device_revoked": "The device has been revoked.",
+      "period_locked": "The period was locked.",
+      "unknown_account": "A party or account it names does not exist."
+    }
+  },
+  "workingDate": {
+    "title": "Working date",
+    "chip": "Working date: {date}",
+    "help": "New documents start with this date instead of today. The books' own date rules and period locks still apply to every entry.",
+    "date": "Working date",
+    "set": "Use this date",
+    "reset": "Back to today"
   }
 }

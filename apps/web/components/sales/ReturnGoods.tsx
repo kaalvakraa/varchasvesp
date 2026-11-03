@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
 import { todayIso } from "@/lib/format";
 import { Alert, Button, Field, Input } from "../ui";
+import { useWorkDate } from "@/components/WorkingDate";
 
 const QTY = /^\d+(\.\d{1,4})?$/;
 
@@ -14,7 +15,8 @@ export function ReturnGoods({ noteId, date: challanDate, lines }: { noteId: stri
   const t = useTranslations();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [date, setDate] = useState(todayIso());
+  const workDate = useWorkDate();
+  const [date, setDate] = useState(workDate);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
