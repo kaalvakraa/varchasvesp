@@ -1990,6 +1990,7 @@
       "gstWorkspace": "GST Workspace",
       "workingCapital": "Working Capital",
       "stockFinance": "Stock Finance",
+      "profitability": "Profitability",
       "transporterMaster": "ଟ୍ରାନ୍ସପୋର୍ଟର ମାଷ୍ଟର",
       "stockTransfer": "ଷ୍ଟକ ଟ୍ରାନ୍ସଫର",
       "loyaltyMembers": "Loyalty Members",
@@ -6012,5 +6013,43 @@
       "writedown_already_decided": "This proposal was already decided.",
       "cannot_approve_own_writedown": "You proposed this, so someone else must approve it."
     }
+  },
+  "profit": {
+    "title": "Profitability",
+    "subtitle": "From gross sales to operating profit, with each figure marked as booked, estimated or shared out.",
+    "by": {
+      "style": "Design",
+      "brand": "Brand",
+      "item": "Item",
+      "size": "Size",
+      "customer": "Customer",
+      "store": "Store",
+      "channel": "Channel"
+    },
+    "lines": {
+      "grossSales": "Gross sales",
+      "discounts": "Less: discounts",
+      "returns": "Less: returns",
+      "netSales": "Net sales",
+      "costOfGoods": "Less: cost of goods",
+      "grossMargin": "Gross margin",
+      "commission": "Less: agent commission",
+      "contribution": "Contribution",
+      "overhead": "Less: overhead",
+      "operatingProfit": "Operating profit"
+    },
+    "basis": {
+      "direct": "From documents",
+      "estimated": "Estimated",
+      "allocated": "Shared out"
+    },
+    "missing": {
+      "freight": "freight",
+      "channelFees": "channel fees",
+      "wastage": "wastage"
+    },
+    "note": "Cost of goods uses each item's standard cost. Commission uses the agent's rate on the invoice. Overhead is the period's operating expenses shared by net sales. Not yet counted per sale: {missing}.",
+    "pieces": "Pieces",
+    "marginPct": "Margin"
   }
 }
