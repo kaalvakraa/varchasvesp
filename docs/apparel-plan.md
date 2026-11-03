@@ -279,9 +279,8 @@ item links to the exact record).
       packing slips, branch-wise sales and stock reports, head office and branch comparison, branch
       price and offer allocation with start and end time.
 - [~] R7 Loyalty and membership. Done 3 Nov 2026 (English only): /pos/loyalty with members and search, birthday and anniversary per member,
-      who to wish in the next 14 days, points held and what the shop owes, earned and redeemed this month. Left: the earning and
-      redeeming rules (slabs, validity days, minimum points, exclusions) because the offline app shares that maths and needs
-      the same change. Original scope: membership IDs with assignment rules, card and cardless members,
+      who to wish in the next 14 days, points held and what the shop owes, earned and redeemed this month. Point slabs by bill amount and a minimum to redeem done 3 Nov 2026 (TypeScript and Dart with shared fixtures; set on the POS settings page). Left: the other earning and
+      redeeming rules (validity days, exclusions), which the offline app shares and needs the same change for. Original scope: membership IDs with assignment rules, card and cardless members,
       point slabs by bill amount, point validity days, minimum points to use, value per point, filters
       by department, brand or product, exclusions (discounted bills, auto-discounted items, outstanding
       bills), point reversal on returns, birthday and anniversary reminders, loyalty report.
