@@ -37,3 +37,13 @@ describe("TDS on payments other than salary", () => {
     expect([tdsQuarter("2026-04-01"), tdsQuarter("2026-06-30"), tdsQuarter("2026-07-01"), tdsQuarter("2026-12-31"), tdsQuarter("2027-01-01"), tdsQuarter("2027-03-31")]).toEqual([1, 1, 2, 3, 4, 4]);
   });
 });
+
+import { tcsOn, tcsSection } from "../src/tds.js";
+describe("tax collected at source", () => {
+  it("collects at the section rate, more when the buyer has no PAN, to the rupee", () => {
+    const scrap = tcsSection("206C(1) scrap")!;
+    expect(tcsOn(scrap, { base: "100000", hasPan: true })).toEqual({ rate: "1.00", tcs: "1000.00", noPan: false });
+    expect(tcsOn(scrap, { base: "100000", hasPan: false })).toEqual({ rate: "5.00", tcs: "5000.00", noPan: true });
+    expect(tcsOn(scrap, { base: "12345", hasPan: true, rateOverride: "2" }).tcs).toBe("247.00");
+  });
+});

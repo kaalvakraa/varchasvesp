@@ -85,3 +85,43 @@ describe("TDS on payments other than salary", () => {
     expect((await t.call(other, "POST", "/tds/deductions", { deducteeId: id.firm, section: "194C", date: "2026-11-03", base: "50000" })).status).toBe(400);
   });
 });
+
+describe("certificate and 194Q tracker", () => {
+  it("gives a payee's quarterly certificate from the deductions and challans, and nothing when there are none", async () => {
+    const cert = await get(`/tds/certificate?deducteeId=${id.person}&fy=2026-27&quarter=3`);
+    expect(cert).toMatchObject({ number: expect.stringMatching(/^16A\/2026-27\/Q3\//), totals: { tds: "9200.00" }, deductee: { name: "Dr Mehta", pan: "ABCPM1234D" } });
+    expect(cert.rows.map((r: { section: string }) => r.section).sort()).toEqual(["194A", "194J(b)"]);
+    expect((await t.call(c, "GET", `/tds/certificate?deducteeId=${id.person}&fy=2026-27&quarter=1`)).body.error).toBe("no_deductions");
+  });
+
+  it("lists suppliers against the 194Q limit", async () => {
+    const r = await get("/tds/194q?fy=2026-27");
+    expect(r).toMatchObject({ limit: "5000000.00", totalShortfall: "0.00" });
+    expect(Array.isArray(r.rows)).toBe(true);
+  });
+});
+
+describe("tax collected at source", () => {
+  it("collects from a customer, deposits it and builds the 27EQ files", async () => {
+    const groups: { id: string; key: string }[] = await get("/accounts/groups");
+    const buyer = (await post("/accounts", { name: "Scrap Buyer", groupId: groups.find((g) => g.key === "sundry_debtors")!.id, stateCode: "27", pan: "AAACS1234E" })).body.id;
+    expect((await get(`/tcs/preview?customerId=${buyer}&section=${encodeURIComponent("206C(1) scrap")}&base=200000`))).toMatchObject({ rate: "1.00", tcs: "2000.00" });
+    const r = await post("/tcs/collections", { customerId: buyer, section: "206C(1) scrap", date: "2026-11-10", base: "200000" });
+    expect(r.status).toBe(201);
+    expect(await closing(buyer)).toBe("-2000.00".replace("-", ""));
+    expect((await post("/tcs/collections", { customerId: buyer, section: "nonsense", date: "2026-11-10", base: "100" })).body.error).toBe("unknown_section");
+    const before = await get("/tcs/27eq?fy=2026-27&quarter=3");
+    expect(before.totals).toEqual({ collected: "2000.00", deposited: "0.00" });
+    expect(before.warnings.map((w: { code: string }) => w.code)).toContain("deposit_mismatch");
+    const ch = await post("/tds/challans", { paidOn: "2026-11-20", amount: "2000", accountId: id.expense, bsrCode: "0510308", challanSerial: "00002", kind: "tcs", deductionIds: [r.body.id] });
+    expect(ch.status).toBe(201);
+    const after = await get("/tcs/27eq?fy=2026-27&quarter=3");
+    expect(after.totals).toEqual({ collected: "2000.00", deposited: "2000.00" });
+    expect(after.files.collectees.content).toContain("AAACS1234E,Scrap Buyer,206C(1) scrap");
+    // The TDS return is unaffected by a TCS challan.
+    expect((await get("/tds/26q?fy=2026-27&quarter=3")).challans.some((x: { bsrCode: string; challanSerial: string }) => x.challanSerial === "00002")).toBe(false);
+    expect((await post(`/tcs/collections/${r.body.id}/cancel`, { reason: "Wrong party" })).body.error).toBe("tds_deposited");
+    expect((await post(`/tds/challans/${ch.body.id}/cancel`, { reason: "Wrong bank" })).status).toBe(200);
+    expect((await post(`/tcs/collections/${r.body.id}/cancel`, { reason: "Wrong party" })).status).toBe(200);
+  });
+});

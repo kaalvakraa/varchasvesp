@@ -5476,7 +5476,9 @@
       "deduct": "Deduct",
       "challans": "Deposit",
       "return": "Form 26Q",
-      "sections": "Sections"
+      "sections": "Sections",
+      "tcs": "TCS",
+      "tracker": "194Q tracker"
     },
     "payee": "Paid to",
     "section": "Section",
@@ -5535,7 +5537,32 @@
       "unknown_deduction": "One of the deductions is already filed or cancelled.",
       "challan_details_required": "Enter the 7 digit BSR code and the challan serial.",
       "tds_deposited": "This tax is already filed under a challan. Cancel the challan first.",
-      "invalid_rate": "Enter the rate as a number such as 10 or 2.5."
+      "invalid_rate": "Enter the rate as a number such as 10 or 2.5.",
+      "no_deductions": "There is no tax deducted from this payee in that quarter."
+    },
+    "tcs": {
+      "help": "Tax collected from a buyer on top of a sale, where the law asks for it (scrap, forest produce, and similar). It is held as TCS payable until you deposit it.",
+      "customer": "Buyer",
+      "base": "Sale amount",
+      "collect": "Collect TCS",
+      "preview": "Tax to collect: {tcs} at {rate}%",
+      "collections": "Collections",
+      "collected": "Collected",
+      "download": "Download buyer list"
+    },
+    "tracker": {
+      "help": "Purchases from each supplier this year against the limit of {limit} under section 194Q. Tax is due on the part above it.",
+      "supplier": "Supplier",
+      "purchases": "Purchases",
+      "headroom": "Room left",
+      "over": "Above the limit",
+      "due": "Tax due",
+      "deducted": "Deducted",
+      "shortfall": "Still to deduct"
+    },
+    "cert": {
+      "title": "Certificate of tax deducted",
+      "open": "Open certificate"
     }
   },
   "dated": {
@@ -5752,5 +5779,23 @@
       "session_open": "Close the shift first.",
       "no_variance": "This shift has no cash difference."
     }
+  },
+  "tdsCertificate": {
+    "title": "Certificate of tax deducted at source",
+    "sub": "On payments other than salary (working copy of Form 16A)",
+    "deductor": "Deducted by",
+    "deductee": "Deducted from",
+    "period": "Financial year {fy} (assessment year {ay}), quarter {q}",
+    "date": "Date",
+    "section": "Section",
+    "paid": "Amount paid",
+    "rate": "Rate",
+    "tds": "Tax deducted",
+    "challan": "Deposited (BSR / challan / date)",
+    "notDeposited": "Not deposited yet",
+    "total": "Total",
+    "undeposited": "{n} deduction(s) above are not deposited yet.",
+    "note": "The official Part A is downloaded from the TRACES portal once the return is filed. Sign this copy as the deductor.",
+    "signature": "Authorised signatory"
   }
 }

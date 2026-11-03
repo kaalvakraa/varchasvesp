@@ -510,7 +510,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       owner (missing documents, unposted batches, unreconciled control accounts, aged suspense,
       negative stock); cut-off checks (goods in transit, received not invoiced, dispatched not billed);
       saved report snapshots with filters, timestamp and version; restatements shown separately.
-- [ ] D3 Vendor TDS (section 393 with legacy codes), 194Q per-seller tracker, TCS, MSME (Udyam, 15 and
+- [~] D3 Done 3 Nov 2026 (/accounts/tds, English only): TDS with limits and Form 26Q (see R26), TCS on sales (five sections, collection, deposit, Form 27EQ files), a certificate of tax deducted per payee and quarter (printable Form 16A working copy), and a 194Q tracker of each supplier's purchases against the Rs 50 lakh limit with the tax still to deduct; MSME 45-day flagging was done earlier (R25). Left: the new section 393 numbering with a map from the legacy codes (needs the official table), a disallowance total on the MSME report. Original wording: Vendor TDS (section 393 with legacy codes), 194Q per-seller tracker, TCS, MSME (Udyam, 15 and
       45 day ageing, disallowance report), withholding certificates.
 - [ ] D4 GST workspace: filing calendar, GSTR-2B and IMS reconciliation (2B JSON import), GSTR-2A
       comparison, Rule 37 and 37A lists, blocked and ineligible credit, e-invoice 30-day alert, GSTR-9

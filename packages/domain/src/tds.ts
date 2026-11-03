@@ -71,3 +71,24 @@ export function tdsOn(section: TdsSection, input: TdsInput): TdsResult {
 
 /** The quarter (1 to 4, April to March) a date falls in. */
 export const tdsQuarter = (isoDate: string) => Math.floor(((Number(isoDate.slice(5, 7)) + 8) % 12) / 3) + 1;
+
+// ---- tax collected at source (Form 27EQ) -----------------------------------------------------------------
+
+export interface TcsSection { code: string; nature: string; rate: string; noPanRate: string; note?: string }
+
+/** The common collections a seller makes under section 206C. A seller of apparel rarely collects any; scrap sales are the usual case. */
+export const TCS_SECTIONS: TcsSection[] = [
+  { code: "206C(1) scrap", nature: "Sale of scrap", rate: "1", noPanRate: "5" },
+  { code: "206C(1) timber", nature: "Timber obtained under a forest lease", rate: "2.5", noPanRate: "5" },
+  { code: "206C(1) tendu", nature: "Tendu leaves", rate: "5", noPanRate: "5" },
+  { code: "206C(1C)", nature: "Parking lot, toll plaza or mining and quarrying lease", rate: "2", noPanRate: "5" },
+  { code: "206C(1H)", nature: "Sale of goods over Rs 50 lakh (omitted from 1 April 2025; for earlier years)", rate: "0.1", noPanRate: "1", note: "Only the part of the year's sales above Rs 50 lakh" },
+];
+
+export const tcsSection = (code: string) => TCS_SECTIONS.find((s) => s.code === code);
+
+/** Tax to collect on a sale: the rate on the amount (twice the rate or the section's no-PAN rate when the buyer gave no PAN), to the rupee. */
+export function tcsOn(section: TcsSection, input: { base: DecimalInput; hasPan: boolean; rateOverride?: DecimalInput | null | undefined }) {
+  const rate = input.rateOverride != null ? dec(input.rateOverride) : input.hasPan ? dec(section.rate) : D.max(dec(section.rate).times(2), section.noPanRate);
+  return { rate: rate.toFixed(2), tcs: dec(input.base).times(rate).div(100).toDecimalPlaces(0, D.ROUND_HALF_UP).toFixed(2), noPan: !input.hasPan };
+}

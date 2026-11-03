@@ -1,9 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { TDS_SECTIONS } from "@varchasv/domain";
+import { TCS_SECTIONS, TDS_SECTIONS } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { cancelChallan, cancelDeduction, form26q, form26qCsv, listChallans, listDeductions, previewDeduction, recordChallan, recordDeduction } from "../services/tds.js";
+import { cancelCollection, form27eq, form27eqCsv, listCollections, previewCollection, recordCollection } from "../services/tcs.js";
+import { cancelChallan, cancelDeduction, certificate, form26q, form26qCsv, listChallans, listDeductions, previewDeduction, recordChallan, recordDeduction, tracker194Q } from "../services/tds.js";
 
 const Money = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount");
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -40,11 +41,11 @@ export async function tdsRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
 
   app.get("/tds/challans", { preHandler: can("accounts.view") }, async (req) => {
-    const q = z.object({ fy: Fy.optional() }).parse(req.query);
-    return run(req, (tx) => listChallans(tx, q.fy));
+    const q = z.object({ fy: Fy.optional(), kind: z.enum(["tds", "tcs"]).default("tds") }).parse(req.query);
+    return run(req, (tx) => listChallans(tx, q.fy, q.kind));
   });
   app.post("/tds/challans", { preHandler: can("accounts.create") }, async (req, reply) => {
-    const body = z.object({ paidOn: IsoDate, amount: Money, accountId: z.uuid(), bsrCode: z.string().regex(/^\d{7}$/, "challan_details_required"), challanSerial: z.string().regex(/^\d{1,8}$/, "challan_details_required"), deductionIds: z.array(z.uuid()).max(500).optional() }).parse(req.body);
+    const body = z.object({ paidOn: IsoDate, amount: Money, accountId: z.uuid(), bsrCode: z.string().regex(/^\d{7}$/, "challan_details_required"), challanSerial: z.string().regex(/^\d{1,8}$/, "challan_details_required"), deductionIds: z.array(z.uuid()).max(500).optional(), kind: z.enum(["tds", "tcs"]).optional() }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => recordChallan(tx, a, body)));
   });
   app.post("/tds/challans/:id/cancel", { preHandler: can("accounts.edit") }, async (req) => {
@@ -59,6 +60,44 @@ export async function tdsRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return run(req, async (tx) => {
       const r = await form26q(tx, q.fy, q.quarter as 1 | 2 | 3 | 4);
       return { ...r, files: form26qCsv(r) };
+    });
+  });
+
+  // ---- certificate and the 194Q tracker -----------------------------------------------------------
+  app.get("/tds/certificate", { preHandler: can("reports.view") }, async (req) => {
+    const q = z.object({ deducteeId: z.uuid(), fy: Fy, quarter: z.coerce.number().int().min(1).max(4) }).parse(req.query);
+    return run(req, (tx) => certificate(tx, q.deducteeId, q.fy, q.quarter as 1 | 2 | 3 | 4));
+  });
+  app.get("/tds/194q", { preHandler: can("reports.view") }, async (req) => {
+    const q = z.object({ fy: Fy }).parse(req.query);
+    return run(req, (tx) => tracker194Q(tx, q.fy));
+  });
+
+  // ---- tax collected at source (Form 27EQ) --------------------------------------------------------
+  app.get("/tcs/sections", { preHandler: can("accounts.view") }, async () => TCS_SECTIONS);
+  app.get("/tcs/preview", { preHandler: can("accounts.view") }, async (req) => {
+    const q = z.object({ customerId: z.uuid(), section: z.string().max(20), base: Money, rate: Rate.optional() }).parse(req.query);
+    return run(req, (tx) => previewCollection(tx, q));
+  });
+  app.get("/tcs/collections", { preHandler: can("accounts.view") }, async (req) => {
+    const q = z.object({ fy: Fy.optional() }).parse(req.query);
+    return run(req, (tx) => listCollections(tx, q.fy));
+  });
+  app.post("/tcs/collections", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const body = z.object({ customerId: z.uuid(), section: z.string().max(20), date: IsoDate, base: Money, rate: Rate.nullish(), note: z.string().trim().max(200).nullish() }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => recordCollection(tx, a, body)));
+  });
+  app.post("/tcs/collections/:id/cancel", { preHandler: can("accounts.edit") }, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { reason } = Reason.parse(req.body);
+    await run(req, (tx, a) => cancelCollection(tx, a, id, reason));
+    return { ok: true };
+  });
+  app.get("/tcs/27eq", { preHandler: can("reports.view") }, async (req) => {
+    const q = z.object({ fy: Fy, quarter: z.coerce.number().int().min(1).max(4) }).parse(req.query);
+    return run(req, async (tx) => {
+      const r = await form27eq(tx, q.fy, q.quarter as 1 | 2 | 3 | 4);
+      return { ...r, files: form27eqCsv(r) };
     });
   });
 }

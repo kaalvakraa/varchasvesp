@@ -4,11 +4,12 @@ import { Download } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import type { TdsSection } from "@varchasv/domain";
+import type { TcsSection, TdsSection } from "@varchasv/domain";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
+import { CertificateBox, TcsPanel, TrackerPanel } from "./TdsExtras";
 
 export interface Deduction { id: string; deducteeId: string; deductee: string; pan: string | null; section: string; date: string; base: string; taxableBase: string; rate: string; tds: string; noPan: boolean; challanId: string | null; status: string; note: string | null }
 export interface Challan { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string; status: string }
@@ -20,7 +21,7 @@ interface Return26Q {
   files: { deductees: { filename: string; content: string }; challans: { filename: string; content: string } };
 }
 
-const TABS = ["deduct", "challans", "return", "sections"] as const;
+const TABS = ["deduct", "challans", "return", "tcs", "tracker", "sections"] as const;
 type Tab = (typeof TABS)[number];
 const NS = ["tds.errors", "hr.errors"];
 
@@ -33,7 +34,7 @@ function save(f: { filename: string; content: string }) {
 type Call = (fn: () => Promise<unknown>, done?: () => void) => Promise<void>;
 
 /** Tax held back from payments other than salary: deduct, deposit, and the quarterly return. */
-export function Tds({ fy, sections, deductions, challans, banks, payees, canEdit }: { fy: string; sections: TdsSection[]; deductions: Deduction[]; challans: Challan[]; banks: Option[]; payees: Option[]; canEdit: boolean }) {
+export function Tds({ fy, sections, tcsSections, deductions, challans, banks, payees, canEdit }: { fy: string; sections: TdsSection[]; tcsSections: TcsSection[]; deductions: Deduction[]; challans: Challan[]; banks: Option[]; payees: Option[]; canEdit: boolean }) {
   const t = useTranslations();
   const format = useFormatter();
   const router = useRouter();
@@ -65,6 +66,9 @@ export function Tds({ fy, sections, deductions, challans, banks, payees, canEdit
       {tab === "deduct" ? <DeductionList deductions={deductions} canEdit={canEdit} busy={busy} call={call} money={money} /> : null}
       {tab === "challans" ? <Deposit deductions={deductions} challans={challans} banks={banks} canEdit={canEdit} busy={busy} call={call} money={money} /> : null}
       {tab === "return" ? <Return fy={fy} money={money} /> : null}
+      {tab === "return" ? <CertificateBox fy={fy} payees={payees} /> : null}
+      {tab === "tcs" ? <TcsPanel fy={fy} sections={tcsSections} payees={payees} banks={banks} canEdit={canEdit} /> : null}
+      {tab === "tracker" ? <TrackerPanel fy={fy} /> : null}
       {tab === "sections" ? <Sections sections={sections} /> : null}
     </div>
   );

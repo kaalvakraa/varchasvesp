@@ -9,7 +9,7 @@ import { payrollSettings } from "./hr.js";
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
 /** Customers and suppliers: the accounts a payment can be made to with tax held back. */
-async function assertParty(tx: Tx, accountId: string) {
+export async function assertParty(tx: Tx, accountId: string) {
   const [a] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, accountId));
   if (!a) throw badRequest("unknown_account");
   if (a.archived) throw badRequest("account_archived");
@@ -87,28 +87,34 @@ export async function listDeductions(tx: Tx, filter: { fy?: string | undefined; 
 // ---- challans -------------------------------------------------------------------------------------------
 
 /** Tax deposited: Dr TDS payable, Cr the bank. The deductions named are filed under this challan. */
-export async function recordChallan(tx: Tx, actor: Actor, input: { paidOn: string; amount: string; accountId: string; bsrCode: string; challanSerial: string; deductionIds?: string[] | undefined }) {
+export async function recordChallan(tx: Tx, actor: Actor, input: { paidOn: string; amount: string; accountId: string; bsrCode: string; challanSerial: string; deductionIds?: string[] | undefined; kind?: "tds" | "tcs" | undefined }) {
+  const kind = input.kind ?? "tds";
   if (!dec(input.amount).gt(0)) throw badRequest("invalid_amount");
   if (!/^\d{7}$/.test(input.bsrCode) || !/^\d{1,8}$/.test(input.challanSerial)) throw badRequest("challan_details_required");
   const company = await resolveCompany(tx);
-  await ensureTemplateAccounts(tx, actor.tenantId, company.id, ["tds_payable"]);
-  const [payable] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, "tds_payable")));
+  const payableKey = kind === "tcs" ? "tcs_payable" : "tds_payable";
+  await ensureTemplateAccounts(tx, actor.tenantId, company.id, [payableKey]);
+  const [payable] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, payableKey)));
   const ids = input.deductionIds ?? [];
   if (ids.length) {
-    const linked = await tx.select({ id: tables.tdsDeductions.id, challanId: tables.tdsDeductions.challanId, status: tables.tdsDeductions.status, companyId: tables.tdsDeductions.companyId })
-      .from(tables.tdsDeductions).where(inArray(tables.tdsDeductions.id, ids));
+    const table = kind === "tcs" ? tables.tcsCollections : tables.tdsDeductions;
+    const linked = await tx.select({ id: table.id, challanId: table.challanId, status: table.status, companyId: table.companyId })
+      .from(table).where(inArray(table.id, ids));
     if (linked.length !== ids.length || linked.some((d) => d.companyId !== company.id || d.status !== "posted" || d.challanId)) throw badRequest("unknown_deduction");
   }
   const { voucher } = await postVoucher(tx, actor, {
-    companyId: company.id, type: "payment", date: input.paidOn, reference: `TDS challan ${input.challanSerial}`,
-    narration: `TDS deposited (BSR ${input.bsrCode}, challan ${input.challanSerial})`,
+    companyId: company.id, type: "payment", date: input.paidOn, reference: `${kind.toUpperCase()} challan ${input.challanSerial}`,
+    narration: `${kind.toUpperCase()} deposited (BSR ${input.bsrCode}, challan ${input.challanSerial})`,
     lines: [{ accountId: payable!.id, debit: money(input.amount) }, { accountId: input.accountId, credit: money(input.amount) }],
   });
   const [row] = await tx.insert(tables.tdsChallans).values({
-    tenantId: actor.tenantId, companyId: company.id, paidOn: input.paidOn, amount: money(input.amount), accountId: input.accountId, bsrCode: input.bsrCode, challanSerial: input.challanSerial,
+    tenantId: actor.tenantId, companyId: company.id, paidOn: input.paidOn, amount: money(input.amount), accountId: input.accountId, bsrCode: input.bsrCode, challanSerial: input.challanSerial, kind,
     voucherId: voucher.id, createdBy: actor.userId,
   }).returning();
-  if (ids.length) await tx.update(tables.tdsDeductions).set({ challanId: row!.id }).where(inArray(tables.tdsDeductions.id, ids));
+  if (ids.length) {
+    if (kind === "tcs") await tx.update(tables.tcsCollections).set({ challanId: row!.id }).where(inArray(tables.tcsCollections.id, ids));
+    else await tx.update(tables.tdsDeductions).set({ challanId: row!.id }).where(inArray(tables.tdsDeductions.id, ids));
+  }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "tds_challan", entityId: row!.id, after: { amount: row!.amount, bsr: input.bsrCode, deductions: ids.length }, ip: actor.ip });
   return row!;
 }
@@ -119,13 +125,15 @@ export async function cancelChallan(tx: Tx, actor: Actor, id: string, reason: st
   if (c.status === "cancelled") throw conflict("already_cancelled");
   if (c.voucherId) await cancelVoucher(tx, actor, c.voucherId, reason);
   await tx.update(tables.tdsDeductions).set({ challanId: null }).where(eq(tables.tdsDeductions.challanId, id));
+  await tx.update(tables.tcsCollections).set({ challanId: null }).where(eq(tables.tcsCollections.challanId, id));
   await tx.update(tables.tdsChallans).set({ status: "cancelled" }).where(eq(tables.tdsChallans.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "tds_challan", entityId: id, after: { reason }, ip: actor.ip });
 }
 
-export async function listChallans(tx: Tx, fy?: string | undefined) {
+export async function listChallans(tx: Tx, fy?: string | undefined, kind: "tds" | "tcs" = "tds") {
   const range = fy ? fiscalYearFor(Number(fy.slice(0, 4))) : null;
-  return tx.select().from(tables.tdsChallans).where(range ? and(gte(tables.tdsChallans.paidOn, range.start), lte(tables.tdsChallans.paidOn, range.end)) : undefined).orderBy(desc(tables.tdsChallans.paidOn));
+  const where = and(eq(tables.tdsChallans.kind, kind), range ? gte(tables.tdsChallans.paidOn, range.start) : undefined, range ? lte(tables.tdsChallans.paidOn, range.end) : undefined);
+  return tx.select().from(tables.tdsChallans).where(where).orderBy(desc(tables.tdsChallans.paidOn));
 }
 
 // ---- Form 26Q ---------------------------------------------------------------------------------------------
@@ -152,7 +160,7 @@ export async function form26q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
   const commission = await tx.select({ b: tables.brokerageBills, name: tables.accounts.name, pan: tables.accounts.pan }).from(tables.brokerageBills)
     .innerJoin(tables.accounts, eq(tables.accounts.id, tables.brokerageBills.agentId))
     .where(and(eq(tables.brokerageBills.companyId, company.id), eq(tables.brokerageBills.status, "posted"), gte(tables.brokerageBills.date, first), lte(tables.brokerageBills.date, last)));
-  const challans = await tx.select().from(tables.tdsChallans).where(and(eq(tables.tdsChallans.companyId, company.id), eq(tables.tdsChallans.status, "posted"), gte(tables.tdsChallans.paidOn, first), lte(tables.tdsChallans.paidOn, last)))
+  const challans = await tx.select().from(tables.tdsChallans).where(and(eq(tables.tdsChallans.companyId, company.id), eq(tables.tdsChallans.kind, "tds"), eq(tables.tdsChallans.status, "posted"), gte(tables.tdsChallans.paidOn, first), lte(tables.tdsChallans.paidOn, last)))
     .orderBy(asc(tables.tdsChallans.paidOn));
   const challanOf = (id: string | null) => challans.find((c) => c.id === id) ?? null;
 
@@ -191,4 +199,61 @@ export function form26qCsv(r: Awaited<ReturnType<typeof form26q>>) {
     ...r.challans.map((c) => csvLine([c.bsrCode, c.challanSerial, c.paidOn, c.amount])),
   ].join("\n");
   return { deductees: { filename: `26Q_${r.fy}_Q${r.quarter}_deductees.csv`, content: rows }, challans: { filename: `26Q_${r.fy}_Q${r.quarter}_challans.csv`, content: challans } };
+}
+
+// ---- certificate (Form 16A) and the 194Q tracker ---------------------------------------------------------
+
+/**
+ * What a certificate of tax deducted (Form 16A) says for one payee in one quarter: who deducted, who it was deducted from, each payment with the
+ * tax and the challan it was deposited under. Part A comes from the TRACES portal in law; this is the working copy the deductor signs and hands over.
+ */
+export async function certificate(tx: Tx, deducteeId: string, fy: string, quarter: 1 | 2 | 3 | 4) {
+  const company = await resolveCompany(tx);
+  const settings = await payrollSettings(tx, company.id);
+  const [payee] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, deducteeId));
+  if (!payee) throw notFound();
+  const year = fiscalYearFor(Number(fy.slice(0, 4)));
+  const rows = await tx.select({ d: tables.tdsDeductions, c: tables.tdsChallans }).from(tables.tdsDeductions).leftJoin(tables.tdsChallans, eq(tables.tdsChallans.id, tables.tdsDeductions.challanId))
+    .where(and(eq(tables.tdsDeductions.deducteeId, deducteeId), eq(tables.tdsDeductions.status, "posted"), gte(tables.tdsDeductions.date, year.start), lte(tables.tdsDeductions.date, year.end)))
+    .orderBy(tables.tdsDeductions.date);
+  const mine = rows.filter((r) => tdsQuarter(r.d.date) === quarter && dec(r.d.tds).gt(0));
+  if (!mine.length) throw badRequest("no_deductions");
+  const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
+  const paid = mine.reduce((t, r) => t.plus(r.d.base), dec(0));
+  const tax = mine.reduce((t, r) => t.plus(r.d.tds), dec(0));
+  return {
+    fy, assessmentYear: `${year.startYear + 1}-${String((year.startYear + 2) % 100).padStart(2, "0")}`, quarter,
+    number: `16A/${fy}/Q${quarter}/${(payee.code ?? payee.id.slice(0, 6)).toUpperCase()}`,
+    deductor: { name: company.legalName ?? company.name, pan: company.pan, tan: settings.tan, address: branch?.address ?? null },
+    deductee: { name: payee.name, pan: payee.pan, address: payee.address ?? null },
+    rows: mine.map((r) => ({ date: r.d.date, section: r.d.section, amountPaid: r.d.base, tds: r.d.tds, rate: r.d.rate, bsrCode: r.c?.bsrCode ?? null, challanSerial: r.c?.challanSerial ?? null, depositedOn: r.c?.paidOn ?? null })),
+    totals: { paid: money(paid), tds: money(tax) },
+    undeposited: mine.filter((r) => !r.c).length,
+  };
+}
+
+/**
+ * Section 194Q: a buyer with turnover over Rs 10 crore deducts 0.1% on purchases from one seller above Rs 50 lakh in the year. For each
+ * supplier: purchases so far from the bills, the part over the limit, the tax due on it, and what has actually been deducted.
+ */
+export async function tracker194Q(tx: Tx, fy: string) {
+  const company = await resolveCompany(tx);
+  const year = fiscalYearFor(Number(fy.slice(0, 4)));
+  const sec = tdsSection("194Q")!;
+  const rows = await tx.execute<{ supplier_id: string; name: string; pan: string | null; purchases: string; bills: number }>(sql`
+    select b.supplier_id, a.name, a.pan, sum(b.taxable)::text as purchases, count(*)::int as bills
+    from purchase_bills b join accounts a on a.id = b.supplier_id
+    where b.company_id = ${company.id} and b.status = 'posted' and b.date between ${year.start}::date and ${year.end}::date
+    group by b.supplier_id, a.name, a.pan order by sum(b.taxable) desc`);
+  const done = await tx.select({ id: tables.tdsDeductions.deducteeId, tds: sql<string>`sum(${tables.tdsDeductions.tds})` }).from(tables.tdsDeductions)
+    .where(and(eq(tables.tdsDeductions.section, "194Q"), eq(tables.tdsDeductions.status, "posted"), gte(tables.tdsDeductions.date, year.start), lte(tables.tdsDeductions.date, year.end))).groupBy(tables.tdsDeductions.deducteeId);
+  const limit = dec(sec.annualLimit);
+  const list = [...rows].map((r) => {
+    const over = dec(r.purchases).minus(limit);
+    const taxable = over.gt(0) ? over : dec(0);
+    const due = tdsOn(sec, { base: taxable, individual: false, hasPan: !!r.pan }).tds;
+    const deducted = done.find((d) => d.id === r.supplier_id)?.tds ?? "0";
+    return { supplierId: r.supplier_id, supplier: r.name, pan: r.pan, bills: r.bills, purchases: money(r.purchases), overLimit: money(taxable), headroom: money(over.lt(0) ? over.neg() : 0), due, deducted: money(deducted), shortfall: money(dec(due).minus(deducted).gt(0) ? dec(due).minus(deducted) : 0) };
+  });
+  return { fy, limit: money(limit), rate: sec.rateOther, rows: list, totalShortfall: money(list.reduce((t, r) => t.plus(r.shortfall), dec(0))) };
 }

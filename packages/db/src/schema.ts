@@ -1460,6 +1460,26 @@ export const tdsDeductions = pgTable("tds_deductions", {
   createdAt: createdAt(),
 }, (t) => [index("tds_deductions_date").on(t.companyId, t.date), index("tds_deductions_payee").on(t.deducteeId, t.section)]);
 
+/** Tax collected at source from a customer on a sale (Form 27EQ): to whom, under which section, on how much. */
+export const tcsCollections = pgTable("tcs_collections", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  section: varchar("section", { length: 20 }).notNull(),
+  date: date("date").notNull(),
+  base: moneyCol("base").notNull(),
+  rate: numeric("rate", { precision: 5, scale: 2 }).notNull(),
+  tcs: moneyCol("tcs").notNull(),
+  noPan: boolean("no_pan").notNull().default(false),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  challanId: uuid("challan_id"),
+  note: varchar("note", { length: 200 }),
+  status: varchar("status", { length: 12 }).notNull().default("posted"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("tcs_collections_date").on(t.companyId, t.date)]);
+
 /** Non-salary TDS deposited with the government: the challan the deductions are filed under. */
 export const tdsChallans = pgTable("tds_challans", {
   id: id(),
@@ -1470,6 +1490,8 @@ export const tdsChallans = pgTable("tds_challans", {
   accountId: uuid("account_id").notNull().references(() => accounts.id),
   bsrCode: char("bsr_code", { length: 7 }).notNull(),
   challanSerial: varchar("challan_serial", { length: 8 }).notNull(),
+  /** tds (Form 26Q) or tcs (Form 27EQ). */
+  kind: varchar("kind", { length: 3 }).notNull().default("tds"),
   voucherId: uuid("voucher_id").references(() => vouchers.id),
   status: varchar("status", { length: 12 }).notNull().default("posted"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
