@@ -24,15 +24,15 @@ const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:0
  */
 export function saleLines(companyId: string, from: string, to: string): SQL {
   return sql`
-    select s.date, l.item_id, l.qty, l.taxable as amount, s.salesman_id, s.customer_id, s.customer_name as party, 'invoice' as channel
+    select s.date, l.item_id, l.qty, l.taxable as amount, s.salesman_id, s.helper_id, s.customer_id, s.customer_name as party, 'invoice' as channel
     from sales_invoice_lines l join sales_invoices s on s.id = l.invoice_id
     where s.company_id = ${companyId} and s.status <> 'cancelled' and s.date between ${from}::date and ${to}::date
     union all
-    select n.date, l.item_id, -l.qty, -l.taxable, s.salesman_id, n.customer_id, s.customer_name, 'invoice'
+    select n.date, l.item_id, -l.qty, -l.taxable, s.salesman_id, s.helper_id, n.customer_id, s.customer_name, 'invoice'
     from credit_note_lines l join credit_notes n on n.id = l.note_id left join sales_invoices s on s.id = n.invoice_id
     where n.company_id = ${companyId} and n.status <> 'cancelled' and n.date between ${from}::date and ${to}::date
     union all
-    select b.date, l.item_id, l.qty - l.returned_qty, case when l.qty > 0 then l.taxable * (l.qty - l.returned_qty) / l.qty else 0 end, l.salesman_id, null, null, 'counter'
+    select b.date, l.item_id, l.qty - l.returned_qty, case when l.qty > 0 then l.taxable * (l.qty - l.returned_qty) / l.qty else 0 end, l.salesman_id, l.helper_id, null, null, 'counter'
     from pos_bill_lines l join pos_bills b on b.id = l.bill_id
     where b.company_id = ${companyId} and b.status = 'paid' and b.date between ${from}::date and ${to}::date`;
 }

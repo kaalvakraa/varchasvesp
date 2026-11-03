@@ -19,7 +19,7 @@ export interface PosItem {
 }
 export interface PosSettings {
   pricesIncludeTax: boolean;
-  loyaltyEnabled: boolean; loyaltySlabs?: { from: string; per100: number }[] | null; loyaltyMinRedeem?: number; loyaltyValidityDays?: number | null; loyaltyExcludeDiscountedBills?: boolean; loyaltyExcludeDiscountedItems?: boolean; loyaltyExcludeBrands?: string[] | null; loyaltyExcludeCategories?: string[] | null; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
+  loyaltyEnabled: boolean; loyaltySlabs?: { from: string; per100: number }[] | null; loyaltyMinRedeem?: number; loyaltyValidityDays?: number | null; helperSharePct?: string; loyaltyExcludeDiscountedBills?: boolean; loyaltyExcludeDiscountedItems?: boolean; loyaltyExcludeBrands?: string[] | null; loyaltyExcludeCategories?: string[] | null; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
   /** Switched-on store schemes, resolved to item ids (the server applies the same ones). */
   schemes?: Scheme[];
   allowRateChange?: boolean; maxLineDiscountPct?: string | null; maxBillDiscountPct?: string | null; requireSalesman?: boolean; autoSendBill?: boolean;

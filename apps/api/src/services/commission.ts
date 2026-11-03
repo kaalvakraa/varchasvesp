@@ -5,6 +5,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
 import { documentNumber } from "./inventory.js";
+import { saleLines } from "./insights.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -211,14 +212,13 @@ export async function salesmanReport(tx: Tx, companyId: string | undefined, mont
   const company = await resolveCompany(tx, companyId);
   const { start, end } = monthRange(month);
   const targets = await tx.select().from(tables.salesTargets).where(and(eq(tables.salesTargets.companyId, company.id), eq(tables.salesTargets.month, month)));
+  // Invoices and counter bills together, less credit notes and goods returned at the counter.
   const sales = await tx.execute<{ salesman_id: string; sales: string; returns: string; invoices: number }>(sql`
-    select s.salesman_id, coalesce(sum(s.sales), 0) as sales, coalesce(sum(s.returns), 0) as returns, coalesce(sum(s.n), 0)::int as invoices from (
-      select salesman_id, taxable as sales, 0 as returns, 1 as n from sales_invoices
-      where company_id = ${company.id} and status = 'posted' and salesman_id is not null and date between ${start}::date and ${end}::date
-      union all
-      select si.salesman_id, 0, cn.taxable, 0 from credit_notes cn join sales_invoices si on si.id = cn.invoice_id
-      where cn.company_id = ${company.id} and cn.status = 'posted' and si.salesman_id is not null and cn.date between ${start}::date and ${end}::date
-    ) s group by s.salesman_id`);
+    with x as (${saleLines(company.id, start, end)})
+    select x.salesman_id, coalesce(sum(case when x.amount > 0 then x.amount else 0 end), 0) as sales, coalesce(-sum(case when x.amount < 0 then x.amount else 0 end), 0) as returns,
+      ((select count(*) from sales_invoices where company_id = ${company.id} and status = 'posted' and salesman_id = x.salesman_id and date between ${start}::date and ${end}::date)
+       + (select count(distinct l.bill_id) from pos_bill_lines l join pos_bills b on b.id = l.bill_id where b.company_id = ${company.id} and b.status = 'paid' and l.salesman_id = x.salesman_id and b.date between ${start}::date and ${end}::date))::int as invoices
+    from x where x.salesman_id is not null group by x.salesman_id`);
   const ids = [...new Set([...targets.map((t) => t.employeeId), ...sales.map((s) => s.salesman_id)])];
   const people = ids.length ? await tx.select({ id: tables.employees.id, name: tables.employees.name, code: tables.employees.code })
     .from(tables.employees).where(inArray(tables.employees.id, ids)) : [];
@@ -236,6 +236,33 @@ export async function salesmanReport(tx: Tx, companyId: string | undefined, mont
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
   return { month, rows, commission: money(rows.reduce((s, r) => s.plus(r.commission), dec(0))) };
+}
+
+/**
+ * A year of monthly targets against what was achieved, per salesman: the twelve months for a chart, and the year's totals.
+ * The yearly target is the sum of the monthly ones, so changing a month changes the year.
+ */
+export async function salesmanYear(tx: Tx, companyId: string | undefined, year: number) {
+  const company = await resolveCompany(tx, companyId);
+  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
+  const reports = [];
+  for (const m of months) reports.push(await salesmanReport(tx, company.id, m));
+  const people = new Map<string, { employeeId: string; name: string; code: string; months: { month: string; target: string; achieved: string }[]; target: ReturnType<typeof dec>; achieved: ReturnType<typeof dec>; commission: ReturnType<typeof dec> }>();
+  reports.forEach((rep, i) => {
+    for (const r of rep.rows) {
+      const p = people.get(r.employeeId) ?? { employeeId: r.employeeId, name: r.name, code: r.code, months: months.map((month) => ({ month, target: "0.00", achieved: "0.00" })), target: dec(0), achieved: dec(0), commission: dec(0) };
+      p.months[i] = { month: months[i]!, target: money(r.target ?? 0), achieved: r.achieved };
+      p.target = p.target.plus(r.target ?? 0);
+      p.achieved = p.achieved.plus(r.achieved);
+      p.commission = p.commission.plus(r.commission);
+      people.set(r.employeeId, p);
+    }
+  });
+  const rows = [...people.values()].sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({
+    employeeId: p.employeeId, name: p.name, code: p.code, months: p.months, target: money(p.target), achieved: money(p.achieved),
+    achievedPct: p.target.gt(0) ? p.achieved.div(p.target).times(100).toFixed(1) : null, commission: money(p.commission),
+  }));
+  return { year, rows, target: money(rows.reduce((t, r) => t.plus(r.target), dec(0))), achieved: money(rows.reduce((t, r) => t.plus(r.achieved), dec(0))) };
 }
 
 export interface TargetInput { employeeId: string; target: string; slabs: Slab[] }

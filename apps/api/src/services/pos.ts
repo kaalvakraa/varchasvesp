@@ -36,7 +36,7 @@ export async function posSettings(tx: Tx, companyId: string) {
   const [s] = await tx.select().from(tables.posSettings).where(eq(tables.posSettings.companyId, companyId));
   return s ?? {
     companyId, pricesIncludeTax: true, loyaltyEnabled: false,
-    loyaltyPointsPer100: 1, loyaltySlabs: null as { from: string; per100: number }[] | null, loyaltyMinRedeem: 0, loyaltyValidityDays: null as number | null, loyaltyExcludeDiscountedBills: false, loyaltyExcludeDiscountedItems: false, loyaltyExcludeBrands: null as string[] | null, loyaltyExcludeCategories: null as string[] | null, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", referralPoints: 0, receiptFooter: null,
+    loyaltyPointsPer100: 1, loyaltySlabs: null as { from: string; per100: number }[] | null, loyaltyMinRedeem: 0, loyaltyValidityDays: null as number | null, helperSharePct: "30.00", loyaltyExcludeDiscountedBills: false, loyaltyExcludeDiscountedItems: false, loyaltyExcludeBrands: null as string[] | null, loyaltyExcludeCategories: null as string[] | null, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", referralPoints: 0, receiptFooter: null,
     allowRateChange: true, maxLineDiscountPct: null as string | null, maxBillDiscountPct: null as string | null, requireSalesman: false, autoSendBill: false,
   };
 }
@@ -159,10 +159,11 @@ export async function getSession(tx: Tx, id: string) {
 
 export interface BillInput {
   id?: string | undefined; terminalId: string; sessionId?: string | undefined; date?: string | undefined;
-  lines: { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined }[];
+  lines: { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined; helperId?: string | undefined }[];
   billDiscount?: string | undefined; redeemPoints?: number | undefined;
   /** The salesman for lines that name none. */
   salesmanId?: string | undefined;
+  helperId?: string | undefined;
   /** Why a rate change or a discount over the counter limit is allowed (only someone who may approve sales can). */
   overrideReason?: string | undefined; canOverride?: boolean | undefined;
   customerPhone?: string | undefined; customerName?: string | undefined; customerAccountId?: string | undefined;
@@ -244,7 +245,10 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   }
   // Who sold each line: its own salesman, else the bill's.
   const salesmen = input.lines.map((l) => l.salesmanId ?? input.salesmanId ?? null);
-  const named = [...new Set(salesmen.filter((x): x is string => !!x))];
+  // Who helped on each line: its own helper, else the bill's. A helper is never also the salesman of the same line.
+  const helpers = input.lines.map((l, i) => l.helperId ?? input.helperId ?? null);
+  if (helpers.some((h, i) => h && h === salesmen[i])) throw badRequest("helper_is_salesman");
+  const named = [...new Set([...salesmen, ...helpers].filter((x): x is string => !!x))];
   if (named.length) {
     const found = await tx.select({ id: tables.employees.id, companyId: tables.employees.companyId, status: tables.employees.status }).from(tables.employees).where(inArray(tables.employees.id, named));
     if (found.length !== named.length || found.some((e) => e.companyId !== company.id || e.status !== "active")) throw badRequest("unknown_salesman");
@@ -373,7 +377,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, billId: row!.id, lineNo: i + 1, itemId: l.it.id, name: l.it.name, hsn: l.it.hsn, qty: dec(l.qty).toFixed(4), price: money(l.price),
     gstRate: b.lines[i]!.gstRate, cessRate: l.cessRate, discount: b.lines[i]!.discount, taxable: b.lines[i]!.taxable, cgst: b.lines[i]!.cgst, sgst: b.lines[i]!.sgst, cess: b.lines[i]!.cess, total: b.lines[i]!.total,
-    salesmanId: salesmen[i],
+    salesmanId: salesmen[i], helperId: helpers[i],
   })));
   const moves = await saleMoves(tx, company.id, lines.filter((l) => l.it.kind === "goods").map((l) => ({ itemId: l.it.id, qty: dec(l.qty).toFixed(4), warehouseId: t.warehouseId })), date);
   const { warnings } = await postMoves(tx, company, "pos_bill", row!.id, moves);

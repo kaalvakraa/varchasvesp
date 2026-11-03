@@ -1002,6 +1002,7 @@ export const salesInvoices = pgTable("sales_invoices", {
   agentId: uuid("agent_id").references(() => accounts.id),
   agentPct: numeric("agent_pct", { precision: 5, scale: 2 }),
   salesmanId: uuid("salesman_id").references(() => employees.id),
+  helperId: uuid("helper_id").references(() => employees.id),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [
@@ -1305,11 +1306,14 @@ export const salesmanCommissionRules = pgTable("salesman_commission_rules", {
   tenantId: tenantId(),
   companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   name: varchar("name", { length: 60 }).notNull(),
-  kind: varchar("kind", { length: 10 }).notNull(), // all | brand | category | item | mrp_range
+  kind: varchar("kind", { length: 12 }).notNull(), // all | brand | category | item | mrp_range | margin | age
   match: text("match"), // the brand or category name
   itemId: uuid("item_id").references(() => items.id),
   mrpFrom: numeric("mrp_from", { precision: 12, scale: 2 }),
   mrpTo: numeric("mrp_to", { precision: 12, scale: 2 }),
+  /** For a margin rule, the margin % the item earned on standard cost; for an age rule, the days since its first stock in. */
+  bandFrom: numeric("band_from", { precision: 8, scale: 2 }),
+  bandTo: numeric("band_to", { precision: 8, scale: 2 }),
   ratePct: numeric("rate_pct", { precision: 5, scale: 2 }).notNull(),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
@@ -2256,6 +2260,8 @@ export const posSettings = pgTable("pos_settings", {
   loyaltyMinRedeem: integer("loyalty_min_redeem").notNull().default(0),
   /** Points lapse this many days after they were earned; empty means they never do. */
   loyaltyValidityDays: integer("loyalty_validity_days"),
+  /** The share of a line's commission that goes to the helper when a line names one. */
+  helperSharePct: numeric("helper_share_pct", { precision: 5, scale: 2 }).notNull().default("30"),
   /** Earning rules: no points on a bill that carried any discount, none on lines sold under an offer or discount, none on listed brands or categories. */
   loyaltyExcludeDiscountedBills: boolean("loyalty_exclude_discounted_bills").notNull().default(false),
   loyaltyExcludeDiscountedItems: boolean("loyalty_exclude_discounted_items").notNull().default(false),
@@ -2727,6 +2733,8 @@ export const posBillLines = pgTable("pos_bill_lines", {
   returnedQty: qtyCol("returned_qty").notNull().default("0"),
   /** Who sold this line (commission, targets, salesman reports). */
   salesmanId: uuid("salesman_id").references(() => employees.id),
+  /** Who helped, sharing the commission with the salesman. */
+  helperId: uuid("helper_id").references(() => employees.id),
 });
 
 /** A bill parked at the counter (customer still choosing), to finish later on any counter of the store. */
@@ -3183,6 +3191,81 @@ export const messages = pgTable("messages", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [index("messages_account").on(t.accountId, t.createdAt)]);
+
+// ---- Communication centre -------------------------------------------------------------------------------------
+
+/** Wording for an event on a channel in a language ({name}-style placeholders); the English one is the fallback. */
+export const commTemplates = pgTable("comm_templates", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  event: varchar("event", { length: 30 }).notNull(),
+  channel: varchar("channel", { length: 10 }).notNull(), // whatsapp | sms | email | push
+  language: varchar("language", { length: 5 }).notNull().default("en"),
+  category: varchar("category", { length: 12 }).notNull().default("utility"), // utility | marketing | security
+  subject: varchar("subject", { length: 120 }),
+  body: text("body").notNull(),
+  archived: boolean("archived").notNull().default(false),
+}, (t) => [uniqueIndex("comm_templates_key").on(t.companyId, t.event, t.channel, t.language)]);
+
+/** What a person (by phone or email) has agreed to or refused on a channel. Marketing needs a yes; anyone who opted out gets nothing but security codes. */
+export const commConsents = pgTable("comm_consents", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  contact: varchar("contact", { length: 120 }).notNull(),
+  channel: varchar("channel", { length: 10 }).notNull(),
+  marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+  optedOut: boolean("opted_out").notNull().default(false),
+  source: varchar("source", { length: 30 }),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("comm_consents_key").on(t.companyId, t.contact, t.channel)]);
+
+/** Every message the business has asked to send: queued, sent, delivered or failed, with attempts and cost. One dedupe key never queues twice. */
+export const commOutbox = pgTable("comm_outbox", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  event: varchar("event", { length: 30 }).notNull(),
+  channel: varchar("channel", { length: 10 }).notNull(),
+  category: varchar("category", { length: 12 }).notNull(),
+  language: varchar("language", { length: 5 }).notNull(),
+  to: varchar("to", { length: 120 }).notNull(),
+  accountId: uuid("account_id").references(() => accounts.id),
+  subject: varchar("subject", { length: 120 }),
+  body: text("body").notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("queued"), // queued | sent | delivered | failed | skipped
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  dedupeKey: varchar("dedupe_key", { length: 120 }),
+  provider: varchar("provider", { length: 20 }),
+  providerId: varchar("provider_id", { length: 120 }),
+  cost: numeric("cost", { precision: 10, scale: 2 }).notNull().default("0"),
+  error: text("error"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+}, (t) => [
+  uniqueIndex("comm_outbox_dedupe").on(t.companyId, t.dedupeKey).where(sql`${t.dedupeKey} is not null`),
+  index("comm_outbox_due").on(t.status, t.nextAttemptAt),
+  index("comm_outbox_company").on(t.companyId, t.createdAt),
+]);
+
+/** Cost per message by channel (the business's own rates, for the cost report), the owner's contacts, and how often to retry. */
+export const commSettings = pgTable("comm_settings", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  costWhatsappUtility: numeric("cost_whatsapp_utility", { precision: 8, scale: 2 }).notNull().default("0"),
+  costWhatsappMarketing: numeric("cost_whatsapp_marketing", { precision: 8, scale: 2 }).notNull().default("0"),
+  costSms: numeric("cost_sms", { precision: 8, scale: 2 }).notNull().default("0"),
+  costEmail: numeric("cost_email", { precision: 8, scale: 2 }).notNull().default("0"),
+  costPush: numeric("cost_push", { precision: 8, scale: 2 }).notNull().default("0"),
+  ownerPhone: varchar("owner_phone", { length: 10 }),
+  ownerEmail: varchar("owner_email", { length: 120 }),
+  maxAttempts: integer("max_attempts").notNull().default(3),
+}, (t) => [uniqueIndex("comm_settings_company").on(t.companyId)]);
 
 // ---- Saved and scheduled reports ---------------------------------------------------------------------
 

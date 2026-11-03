@@ -59,7 +59,7 @@ async function loadBranch(tx: Tx, companyId: string, branchId?: string) {
 }
 
 /** Who brought the sale: an agent (paid commission on money received) and our salesman. */
-export interface SalesPeople { agentId?: string | null | undefined; agentPct?: string | undefined; salesmanId?: string | null | undefined }
+export interface SalesPeople { agentId?: string | null | undefined; agentPct?: string | undefined; salesmanId?: string | null | undefined; helperId?: string | null | undefined }
 
 /**
  * Agent and salesman for a document: as given, else the order's, else the customer's defaults.
@@ -78,7 +78,13 @@ async function salesPeople(tx: Tx, companyId: string, customer: { agentId: strin
     const [e] = await tx.select({ companyId: tables.employees.companyId }).from(tables.employees).where(eq(tables.employees.id, salesmanId));
     if (!e || e.companyId !== companyId) throw badRequest("unknown_salesman");
   }
-  return { agentId: agentId ?? null, agentPct, salesmanId: salesmanId ?? null };
+  const helperId = input.helperId ?? null;
+  if (helperId) {
+    const [e] = await tx.select({ companyId: tables.employees.companyId }).from(tables.employees).where(eq(tables.employees.id, helperId));
+    if (!e || e.companyId !== companyId) throw badRequest("unknown_salesman");
+    if (helperId === salesmanId) throw badRequest("helper_is_salesman");
+  }
+  return { agentId: agentId ?? null, agentPct, salesmanId: salesmanId ?? null, helperId };
 }
 
 export interface SupplyOptions { placeOfSupply?: string | undefined; export?: boolean | undefined; sez?: boolean | undefined; lut?: boolean | undefined }

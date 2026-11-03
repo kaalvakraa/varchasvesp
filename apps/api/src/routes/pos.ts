@@ -29,9 +29,9 @@ export const BillFields = z.object({
   payments: z.array(Payment).max(6),
   couponCode: z.string().trim().min(1).max(20).optional(), cardNumber: z.string().trim().min(1).max(20).optional(), referredBy: Phone.optional(),
   giftVouchers: z.array(z.object({ code: z.string().trim().min(4).max(16), amount: Money })).max(5).optional(),
-  salesmanId: z.uuid().optional(), overrideReason: z.string().trim().min(3).max(200).optional(),
+  salesmanId: z.uuid().optional(), helperId: z.uuid().optional(), overrideReason: z.string().trim().min(3).max(200).optional(),
 });
-export const BillLine = z.object({ itemId: z.uuid(), qty: Qty, price: Money.optional(), discount: Money.optional(), salesmanId: z.uuid().optional() });
+export const BillLine = z.object({ itemId: z.uuid(), qty: Qty, price: Money.optional(), discount: Money.optional(), salesmanId: z.uuid().optional(), helperId: z.uuid().optional() });
 
 export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
@@ -73,7 +73,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
       pricesIncludeTax: z.boolean().optional(),
       loyaltyEnabled: z.boolean().optional(), loyaltyPointsPer100: z.number().int().min(0).max(100).optional(), loyaltyPointValue: Money.optional(),
       loyaltySlabs: z.array(z.object({ from: Money, per100: z.number().int().min(0).max(100) })).max(8).nullable().optional(), loyaltyMinRedeem: z.number().int().min(0).max(1000000).optional(),
-      loyaltyValidityDays: z.number().int().min(1).max(3650).nullable().optional(), loyaltyExcludeDiscountedBills: z.boolean().optional(), loyaltyExcludeDiscountedItems: z.boolean().optional(),
+      loyaltyValidityDays: z.number().int().min(1).max(3650).nullable().optional(), helperSharePct: Pct.optional(), loyaltyExcludeDiscountedBills: z.boolean().optional(), loyaltyExcludeDiscountedItems: z.boolean().optional(),
       loyaltyExcludeBrands: z.array(z.string().trim().min(1).max(60)).max(50).nullable().optional(), loyaltyExcludeCategories: z.array(z.string().trim().min(1).max(60)).max(50).nullable().optional(),
       loyaltyMaxRedeemPct: Pct.optional(), referralPoints: z.number().int().min(0).max(100000).optional(), receiptFooter: z.string().max(300).nullable().optional(),
       allowRateChange: z.boolean().optional(), maxLineDiscountPct: Pct.nullable().optional(), maxBillDiscountPct: Pct.nullable().optional(), requireSalesman: z.boolean().optional(),

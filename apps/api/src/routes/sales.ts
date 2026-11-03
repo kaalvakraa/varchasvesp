@@ -28,7 +28,7 @@ const Supply = z.object({ placeOfSupply: State.optional(), export: z.boolean().o
 const Override = { overrideCredit: z.boolean().optional(), overrideReason: z.string().trim().min(3).max(200).optional() };
 /** Agent (with a commission rate for this document) and salesman; null clears the customer's default. */
 const People = {
-  agentId: z.uuid().nullish(), salesmanId: z.uuid().nullish(),
+  agentId: z.uuid().nullish(), salesmanId: z.uuid().nullish(), helperId: z.uuid().nullish(),
   agentPct: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99)]).transform(String).optional(),
 };
 const mayOverride = (auth: ReturnType<typeof requireTenant>, body: { overrideCredit?: boolean | undefined }) => {

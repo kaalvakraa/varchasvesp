@@ -122,6 +122,7 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
   const [done, setDone] = useState<Bill | null>(null);
   const [round, setRound] = useState(0);
   const [salesman, setSalesman] = useState("");
+  const [helper, setHelper] = useState("");
   const [last, setLast] = useState<string | null>(null);
   const [resumed, setResumed] = useState<{ phone?: string; name?: string } | null>(null);
   const [exchange, setExchange] = useState<Exchange | null>(null);
@@ -177,6 +178,12 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
                     <option value="">{t("pos.counter.billSalesman")}</option>
                     {salesmen.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </Select>
+                  {salesman ? (
+                    <Select value={helper} onChange={(e) => setHelper(e.target.value)} className="h-8 w-40 text-[0.8571rem]" aria-label={t("pos.counter.billHelper")}>
+                      <option value="">{t("pos.counter.billHelper")}</option>
+                      {salesmen.filter((s) => s.id !== salesman).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </Select>
+                  ) : null}
                 </div>
                 <CartTable lines={cart} items={items} onChange={setCart} salesmen={salesmen} rateEditable={!!settings.allowRateChange || canOverride} />
                 <div className="flex flex-col gap-2 border-t border-border bg-surface-3 px-3 py-2.5">
@@ -193,7 +200,7 @@ export function Billing({ terminals, items, settings, customers, voucher, salesm
                 <Checkout key={round} lines={cart} items={items} settings={{ ...settings, schemes: (settings.schemes ?? []).filter((s) => !s.branchIds?.length || (terminal.branchId ? s.branchIds.includes(terminal.branchId) : true)) }} customers={customers} voucherCode={round === 0 ? voucher : undefined} canOverride={canOverride}
                   initialPhone={resumed?.phone} initialName={resumed?.name} exchange={exchange}
                   submit={(body) => api<Bill>("/pos/bills", { body: {
-                    ...body, terminalId: terminal.id, ...(salesman ? { salesmanId: salesman } : {}),
+                    ...body, terminalId: terminal.id, ...(salesman ? { salesmanId: salesman } : {}), ...(salesman && helper ? { helperId: helper } : {}),
                     lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.price ? { price: l.price } : {}), ...(l.discount ? { discount: l.discount } : {}), ...(l.salesmanId ? { salesmanId: l.salesmanId } : {}) })),
                   } })}
                   onDone={(b) => { setDone(b); setRound(round + 1); setResumed(null); setExchange(null); }} />

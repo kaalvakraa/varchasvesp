@@ -2010,7 +2010,8 @@
       "attendanceMachines": "Attendance Machines",
       "scenarios": "What-if planning",
       "exports": "Exports",
-      "ownerRegisters": "Registers and ratios"
+      "ownerRegisters": "Registers and ratios",
+      "communications": "Communication centre"
     }
   },
   "lists": {
@@ -2372,7 +2373,9 @@
       "brand": "Brand",
       "category": "Category",
       "item": "One item",
-      "mrp_range": "MRP range"
+      "mrp_range": "MRP range",
+      "margin": "Margin earned",
+      "age": "Stock age"
     },
     "matchName": "Name",
     "item": "Item",
@@ -2401,8 +2404,17 @@
       "item_required": "Choose an item.",
       "range_required": "Enter at least one end of the MRP range.",
       "range_reversed": "The MRP range starts above where it ends.",
-      "unknown_item": "That item was not found."
-    }
+      "unknown_item": "That item was not found.",
+      "helper_is_salesman": "The helper cannot be the salesman on the same bill."
+    },
+    "marginFrom": "Margin from (%)",
+    "marginTo": "Margin up to (%)",
+    "ageFrom": "Age from (days)",
+    "ageTo": "Age up to (days)",
+    "chart": "Sales by salesman",
+    "helpers": "Helpers (share of {pct}% of the commission on their lines)",
+    "helper": "Helper",
+    "daysWorked": "Days worked"
   },
   "reviews": {
     "title": "Performance reviews",
@@ -4000,7 +4012,9 @@
       "excludeDiscountedItems": "No points on items sold under an offer or discount",
       "excludeBrands": "No points on these brands",
       "excludeCategories": "No points on these categories",
-      "excludeListHint": "Separate with commas"
+      "excludeListHint": "Separate with commas",
+      "helperShare": "Helper's share of commission (%)",
+      "helperShareHint": "When a bill names a helper, this share of the commission on it goes to the helper and the rest stays with the salesman."
     },
     "receipt": {
       "taxInvoice": "কৰ চালান",
@@ -4025,7 +4039,9 @@
       "order_not_open": "সেই অৰ্ডাৰ বন্ধ।",
       "bill_number_taken": "সেই বিল নম্বৰ ইতিমধ্যে ব্যৱহৃত।",
       "invalid_phone": "10 অংকৰ মোবাইল নম্বৰ দিয়ক।",
-      "no_lines": "অন্ততঃ এটা সামগ্ৰী যোগ কৰক।"
+      "no_lines": "অন্ততঃ এটা সামগ্ৰী যোগ কৰক।",
+      "helper_is_salesman": "The helper cannot be the salesman on the same bill.",
+      "offer_no_return": "Goods bought on an offer that does not allow returns cannot be returned."
     },
     "device": {
       "noTerminal": "এই ডিভাইচৰ কোনো বিলিং কাউণ্টাৰ নাই। ৱেবত পিঅ'এছ ছেটিংছ খুলি এই ডিভাইচৰ সৈতে এটা কাউণ্টাৰ সংযোগ কৰক, তাৰ পিছত ছিংক কৰক।",
@@ -4133,7 +4149,8 @@
       "breakdown": "বিলৰ বিৱৰণ",
       "inclGst": "GST সহ",
       "billItems": "বিলৰ বস্তু",
-      "scanToStart": "বিল আৰম্ভ কৰিবলৈ বাৰকোড স্কেন কৰক বা বিচাৰক। হ'ল্ড বিল ল'বলৈ F4 টিপক।"
+      "scanToStart": "বিল আৰম্ভ কৰিবলৈ বাৰকোড স্কেন কৰক বা বিচাৰক। হ'ল্ড বিল ল'বলৈ F4 টিপক।",
+      "billHelper": "Helper"
     }
   },
   "banking": {
@@ -4881,7 +4898,10 @@
       "duplicate_salesman": "এজন বিক্ৰেতা দুবাৰ আছে।",
       "duplicate_slab": "দুটা স্লেব একেটা শতাংশৰ পৰা আৰম্ভ।",
       "unknown_employee": "আপোনাৰ কৰ্মচাৰীৰ পৰা বিক্ৰেতা বাছক।"
-    }
+    },
+    "yearTitle": "{year} so far, month by month",
+    "yearChart": "Monthly sales of {name}",
+    "yearCommission": "Commission {amount}"
   },
   "schemes": {
     "title": "স্কীম আৰু অফাৰ",
@@ -6504,6 +6524,114 @@
       "range_too_long": "Choose a period of up to two years and a bit.",
       "invalid_year": "Choose a year from 2000 to 2100.",
       "invalid_days": "Choose between 7 and 365 days."
+    }
+  },
+  "comms": {
+    "title": "Communication centre",
+    "subtitle": "Every message the business sends, in one place: wording by language, who agreed to hear from you, what is waiting, what went, what it cost.",
+    "tabs": {
+      "log": "Messages",
+      "send": "Send",
+      "templates": "Wording",
+      "consent": "Consent",
+      "settings": "Settings"
+    },
+    "channel": "Channel",
+    "channels": {
+      "whatsapp": "WhatsApp",
+      "sms": "SMS",
+      "email": "Email",
+      "push": "App notification"
+    },
+    "statuses": {
+      "queued": "Waiting",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "failed": "Failed",
+      "skipped": "Not sent"
+    },
+    "reasons": {
+      "opted_out": "They opted out",
+      "no_marketing_consent": "No marketing consent"
+    },
+    "categories": {
+      "marketing": "Marketing",
+      "security": "Security code"
+    },
+    "events": {
+      "bill_sent": "Bill to customer",
+      "payment_reminder": "Payment reminder",
+      "appointment": "Appointment",
+      "token": "Token",
+      "trial_ready": "Trial ready",
+      "delivery": "Delivery",
+      "repair_status": "Repair or alteration status",
+      "order_update": "Order update",
+      "daily_sales_owner": "Daily sales to owner",
+      "scheduled_summary": "Scheduled summary",
+      "backup_status": "Backup status",
+      "credit_exception": "Credit limit exceeded",
+      "absent_employee": "Employee absent",
+      "payroll_paid": "Salary paid",
+      "otp_login": "Sign-in code",
+      "promo": "Offer or campaign"
+    },
+    "reportHelp": "This month: {cost} spent on messages.",
+    "deliveredPct": "Delivered",
+    "cost": "Cost",
+    "statusFilter": "Show",
+    "all": "All",
+    "sendNow": "Send what is waiting",
+    "processed": "Waiting messages were sent.",
+    "empty": "No messages yet.",
+    "when": "When",
+    "event": "Event",
+    "to": "To",
+    "message": "Message",
+    "status": "Status",
+    "attempts": "Tried {n} times",
+    "sendHelp": "Raise an event for a number or email. The wording for the event goes out on every channel that has some and that the person has not opted out of.",
+    "phone": "Mobile number",
+    "email": "Email",
+    "params": "Details",
+    "paramsHint": "name=value pairs separated by commas, such as name=Asha, amount=5,000",
+    "queue": "Queue the message",
+    "queuedNote": "Queued. It goes out at the next run or when you send what is waiting.",
+    "templatesHelp": "The wording for each event on each channel. Put the details in curly brackets, such as {name}. When there is no wording in the person's language, the English wording is used.",
+    "edit": "Edit",
+    "language": "Language",
+    "languageHint": "Such as en or hi",
+    "subject": "Subject (email)",
+    "placeholdersHint": "Details in curly brackets, such as {name} and {amount}; {shop} is always filled in",
+    "saveTemplate": "Save wording",
+    "consentHelp": "Marketing messages go only to people who agreed. Anyone who has opted out gets nothing except sign-in codes. A reply of STOP records an opt-out on every channel.",
+    "contact": "Mobile or email",
+    "marketing": "Agreed to marketing",
+    "optedOut": "Opted out",
+    "yes": "Yes",
+    "agreesMarketing": "Agrees to marketing messages",
+    "saveConsent": "Save",
+    "recordStop": "Record STOP",
+    "settingsHelp": "What each message costs you, for the cost report; where the owner's messages go; and how many times a failed message is tried.",
+    "settings": {
+      "costWhatsappUtility": "WhatsApp, service message (Rs)",
+      "costWhatsappMarketing": "WhatsApp, marketing message (Rs)",
+      "costSms": "SMS (Rs)",
+      "costEmail": "Email (Rs)",
+      "costPush": "App notification (Rs)",
+      "ownerPhone": "Owner's mobile",
+      "ownerEmail": "Owner's email",
+      "maxAttempts": "Tries before giving up"
+    },
+    "save": "Save",
+    "saved": "Saved.",
+    "errors": {
+      "missing_param": "The wording needs a detail you did not give. Check the details against the curly brackets.",
+      "invalid_contact": "That mobile number or email is not valid.",
+      "no_template": "There is no wording for this event on that channel.",
+      "unknown_event": "That event is not known.",
+      "template_too_long": "An SMS can be up to 480 characters.",
+      "unknown_account": "That customer was not found."
     }
   }
 }

@@ -8,7 +8,7 @@ const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), 
 const IdParam = z.object({ id: z.uuid() });
 const Body = z.object({
   name: z.string().trim().min(1).max(60), kind: z.enum(RULE_KINDS), match: z.string().trim().max(80).nullish(), itemId: z.uuid().nullish(),
-  mrpFrom: Money.nullish(), mrpTo: Money.nullish(), ratePct: Money, active: z.boolean().optional(),
+  mrpFrom: Money.nullish(), mrpTo: Money.nullish(), bandFrom: Money.nullish(), bandTo: Money.nullish(), ratePct: Money, active: z.boolean().optional(),
 });
 
 /** Salesman commission rules (by item, brand, category or MRP range) and the monthly commission they give. */

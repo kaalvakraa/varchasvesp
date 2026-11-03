@@ -165,7 +165,7 @@ export const MENU: MenuHeading[] = [
         i(m("dayClose"), CalendarX, "/accounts/close", "reports.view"), i(m("monthEndClose"), CalendarCheck, "/accounts/close", "reports.view"),
       ] },
       { key: "extraUtility", items: [
-        i(m("sms"), MessagesSquare), i(m("email"), Mail), i(m("bulkMessenger"), Send, "/crm/messages", "crm.view"), i(m("logHistoryReport"), FileClock, "/settings/audit-log", "settings.view"),
+        i(m("sms"), MessagesSquare, "/crm/communications", "crm.view"), i(m("email"), Mail, "/crm/communications", "crm.view"), i(m("bulkMessenger"), Send, "/crm/messages", "crm.view"), i(m("logHistoryReport"), FileClock, "/settings/audit-log", "settings.view"),
         i(m("outstandingAdj"), Scale), i(m("resetPhysicalStock"), RotateCcw), i(m("stockLosses"), PackageX, "/inventory/losses", "inventory.view"), i(m("stockFinance"), PackageX, "/inventory/stock-finance", "inventory.view"), i(m("physicalStockVerification"), ClipboardCheck, "/inventory/counts", "inventory.view"),
         i(m("merge"), Merge, "/masters/merge", "accounts.edit"), i(m("salesStockLedgerDiff"), Filter), i(m("noteReport"), NotebookPen), i(m("eInvoiceUpload"), Upload, "/sales/invoices", "sales.view"),
         i(m("eWayBillUpload"), Upload, "/sales/invoices", "sales.view"), i(m("autoOutstandingReminder"), CalendarClock, "/reports/receivables", "reports.view"),
@@ -185,7 +185,7 @@ export const MENU: MenuHeading[] = [
     key: "chat", letter: "Q", tone: "#9333ea",
     groups: [
       { key: "chatGroup", items: [
-        i("nav.assistant", Sparkles, "/assistant"), i(m("chat"), MessagesSquare, "/chat"), i("nav.messageLog", MessagesSquare, "/crm/messages", "crm.view"), i("nav.leads", Contact, "/crm/leads", "crm.view"),
+        i("nav.assistant", Sparkles, "/assistant"), i(m("chat"), MessagesSquare, "/chat"), i("nav.messageLog", MessagesSquare, "/crm/messages", "crm.view"), i(m("communications"), MessagesSquare, "/crm/communications", "crm.view"), i("nav.leads", Contact, "/crm/leads", "crm.view"),
         i("nav.followUps", PhoneCall, "/crm/activities", "crm.view"),
       ] },
     ],

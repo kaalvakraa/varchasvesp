@@ -6,7 +6,7 @@ import { notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import {
-  agentCommission, cancelBrokerageBill, createBrokerageBill, listBrokerageBills, salesmanReport, setSalesTargets,
+  agentCommission, cancelBrokerageBill, createBrokerageBill, listBrokerageBills, salesmanReport, salesmanYear, setSalesTargets,
 } from "../services/commission.js";
 import { businessDate } from "@varchasv/domain";
 
@@ -77,6 +77,11 @@ export async function commissionRoutes(app: FastifyInstance, { db }: { db: Db })
     const auth = requireTenant(req);
     const q = z.object({ month: Month.optional(), companyId: z.uuid().optional() }).parse(req.query);
     return withTenant(db, auth.tenantId, (tx) => salesmanReport(tx, q.companyId, q.month ?? today().slice(0, 7)));
+  });
+  app.get("/reports/salesman-year", { preHandler: can("sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ year: z.coerce.number().int().min(2000).max(2100).default(() => Number(today().slice(0, 4))), companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => salesmanYear(tx, q.companyId, q.year));
   });
   app.put("/sales-targets/:month", { preHandler: can("sales.approve") }, async (req) => {
     const auth = requireTenant(req);
