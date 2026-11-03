@@ -3973,7 +3973,12 @@
       "device": "অফলাইন ডিভাইস",
       "noDevice": "কোনোটি নয় (ওয়েব বিলিং)",
       "addTerminal": "কাউন্টার যোগ করুন",
-      "save": "সংরক্ষণ করুন"
+      "save": "সংরক্ষণ করুন",
+      "minRedeem": "Fewest points to use",
+      "minRedeemHint": "A member with fewer points than this cannot redeem on a bill. 0 for no minimum.",
+      "slabs": "Richer bills earn more",
+      "slabsHint": "Amount:points per 100, separated by commas, for example 5000:2, 20000:3. Leave empty for the one rate above.",
+      "slabsInvalid": "Write the slabs as amount:points, such as 5000:2, 20000:3."
     },
     "receipt": {
       "taxInvoice": "কর ইনভয়েস",

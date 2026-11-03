@@ -24,6 +24,10 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const s = (k: string) => String(f.get(k) ?? "").trim();
+    // "5000:2, 20000:3": bills from 5,000 earn 2 points per 100, from 20,000 earn 3.
+    const slabText = s("loyaltySlabs");
+    if (slabText && !/^\s*\d+(\.\d{1,2})?\s*:\s*\d{1,3}\s*(,\s*\d+(\.\d{1,2})?\s*:\s*\d{1,3}\s*)*$/.test(slabText)) { setError(t("pos.settings.slabsInvalid")); return; }
+    const slabs = slabText ? slabText.split(",").map((p) => { const [from, per100] = p.split(":").map((x) => x.trim()); return { from: from!, per100: Number(per100) }; }) : null;
     setError(null);
     setSaved(false);
     try {
@@ -31,7 +35,7 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
         method: "PUT",
         body: {
           pricesIncludeTax: f.get("pricesIncludeTax") === "on",
-          loyaltyEnabled: loyalty, ...(loyalty ? { loyaltyPointsPer100: Number(s("loyaltyPointsPer100") || 1), loyaltyPointValue: s("loyaltyPointValue") || "1", loyaltyMaxRedeemPct: s("loyaltyMaxRedeemPct") || "20", referralPoints: Number(s("referralPoints") || 0) } : {}),
+          loyaltyEnabled: loyalty, ...(loyalty ? { loyaltyPointsPer100: Number(s("loyaltyPointsPer100") || 1), loyaltyPointValue: s("loyaltyPointValue") || "1", loyaltyMaxRedeemPct: s("loyaltyMaxRedeemPct") || "20", referralPoints: Number(s("referralPoints") || 0), loyaltyMinRedeem: Number(s("loyaltyMinRedeem") || 0), loyaltySlabs: slabs } : {}),
           receiptFooter: s("receiptFooter") || null,
           allowRateChange: f.get("allowRateChange") === "on", requireSalesman: f.get("requireSalesman") === "on",
           autoSendBill: f.get("autoSendBill") === "on",
@@ -59,6 +63,8 @@ export function PosSettingsForm({ settings, canEdit }: { settings: PosSettings; 
             <Field label={t("pos.settings.pointsPer100")} htmlFor="ps-pp"><Input id="ps-pp" name="loyaltyPointsPer100" defaultValue={settings.loyaltyPointsPer100} inputMode="numeric" className="num" disabled={!canEdit} /></Field>
             <Field label={t("pos.settings.pointValue")} htmlFor="ps-pv"><Input id="ps-pv" name="loyaltyPointValue" defaultValue={Number(settings.loyaltyPointValue)} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
             <Field label={t("pos.settings.maxRedeem")} htmlFor="ps-mr"><Input id="ps-mr" name="loyaltyMaxRedeemPct" defaultValue={Number(settings.loyaltyMaxRedeemPct)} inputMode="decimal" className="num" disabled={!canEdit} /></Field>
+            <Field label={t("pos.settings.minRedeem")} htmlFor="ps-min" hint={t("pos.settings.minRedeemHint")}><Input id="ps-min" name="loyaltyMinRedeem" defaultValue={settings.loyaltyMinRedeem ?? 0} inputMode="numeric" className="num" disabled={!canEdit} /></Field>
+            <Field label={t("pos.settings.slabs")} htmlFor="ps-slabs" hint={t("pos.settings.slabsHint")}><Input id="ps-slabs" name="loyaltySlabs" defaultValue={(settings.loyaltySlabs ?? []).map((x) => `${Number(x.from)}:${x.per100}`).join(", ")} className="w-72" disabled={!canEdit} /></Field>
             <Field label={t("pos.promo.referralPoints")} htmlFor="ps-ref" hint={t("pos.promo.referralPointsHint")}><Input id="ps-ref" name="referralPoints" defaultValue={settings.referralPoints ?? 0} inputMode="numeric" className="num" disabled={!canEdit} /></Field>
           </>
         ) : null}

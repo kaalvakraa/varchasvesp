@@ -36,4 +36,8 @@ describe("POS fixtures", () => {
     for (const e of f.loyalty.earned) expect(loyaltyEarned(e.paid, f.loyalty.rule)).toBe(e.expect);
     for (const r of f.loyalty.redeem) expect(loyaltyRedeemable(r.balance, r.bill, f.loyalty.rule)).toEqual(r.expect);
   });
+  it("loyalty slabs and the minimum to redeem", () => {
+    for (const e of f.loyalty.slabEarned) expect(loyaltyEarned(e.paid, f.loyalty.slabRule)).toBe(e.expect);
+    for (const r of f.loyalty.slabRedeem) expect(loyaltyRedeemable(r.balance, r.bill, f.loyalty.slabRule)).toEqual(r.expect);
+  });
 });

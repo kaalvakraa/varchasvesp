@@ -105,15 +105,29 @@ export function settlePayments(total: DecimalInput, payments: PosPayment[]) {
   return { change: money(change), cash: money(dec(byMode("cash")).minus(change)), upi: byMode("upi"), card: byMode("card"), credit: byMode("credit") };
 }
 
-export interface LoyaltyRule { pointsPer100: number; pointValue: DecimalInput; maxRedeemPct: DecimalInput }
+export interface LoyaltyRule {
+  pointsPer100: number; pointValue: DecimalInput; maxRedeemPct: DecimalInput;
+  /** Richer bills earn more: the highest slab whose `from` the amount reaches sets points per 100 (instead of the base rate). */
+  slabs?: { from: DecimalInput; per100: number }[] | null | undefined;
+  /** Fewest points that can be redeemed on one bill; a smaller balance cannot be used. */
+  minRedeem?: number | null | undefined;
+}
 
 /** Points earned on a bill: whole hundreds of the amount paid × the rate. */
-export const loyaltyEarned = (paid: DecimalInput, rule: LoyaltyRule) => dec(paid).div(100).toDecimalPlaces(0, D.ROUND_DOWN).times(rule.pointsPer100).toNumber();
+export function loyaltyEarned(paid: DecimalInput, rule: LoyaltyRule) {
+  let per100 = rule.pointsPer100;
+  let reached = dec(-1);
+  for (const s of rule.slabs ?? []) {
+    const from = dec(s.from);
+    if (dec(paid).gte(from) && from.gt(reached)) { per100 = s.per100; reached = from; }
+  }
+  return dec(paid).div(100).toDecimalPlaces(0, D.ROUND_DOWN).times(per100).toNumber();
+}
 
 /** Points that can be redeemed on a bill (capped by balance and a share of the bill) and their value. */
 export function loyaltyRedeemable(balance: number, billAmount: DecimalInput, rule: LoyaltyRule) {
   const value = dec(rule.pointValue);
-  if (!value.gt(0) || balance <= 0) return { points: 0, value: "0.00" };
+  if (!value.gt(0) || balance <= 0 || balance < (rule.minRedeem ?? 0)) return { points: 0, value: "0.00" };
   const cap = dec(billAmount).times(rule.maxRedeemPct).div(100);
   const points = Math.min(balance, cap.div(value).toDecimalPlaces(0, D.ROUND_DOWN).toNumber());
   return { points, value: money(value.times(points)) };

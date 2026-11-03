@@ -35,7 +35,7 @@ export async function posSettings(tx: Tx, companyId: string) {
   const [s] = await tx.select().from(tables.posSettings).where(eq(tables.posSettings.companyId, companyId));
   return s ?? {
     companyId, pricesIncludeTax: true, loyaltyEnabled: false,
-    loyaltyPointsPer100: 1, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", referralPoints: 0, receiptFooter: null,
+    loyaltyPointsPer100: 1, loyaltySlabs: null as { from: string; per100: number }[] | null, loyaltyMinRedeem: 0, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", referralPoints: 0, receiptFooter: null,
     allowRateChange: true, maxLineDiscountPct: null as string | null, maxBillDiscountPct: null as string | null, requireSalesman: false, autoSendBill: false,
   };
 }
@@ -261,7 +261,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   }
 
   // Loyalty: points redeemed are a price reduction; points are earned on the amount paid.
-  const rule: LoyaltyRule = { pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct };
+  const rule: LoyaltyRule = { pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct, slabs: settings.loyaltySlabs, minRedeem: settings.loyaltyMinRedeem };
   let member: typeof tables.loyaltyMembers.$inferSelect | undefined;
   if (input.customerPhone && !/^[6-9]\d{9}$/.test(input.customerPhone)) throw badRequest("invalid_phone");
   if (settings.loyaltyEnabled && input.customerPhone) {

@@ -610,6 +610,13 @@
       "when": 1793674611333,
       "tag": "0086_scheme_priority",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1793674890462,
+      "tag": "0087_loyalty_slabs",
+      "breakpoints": true
     }
   ]
 }

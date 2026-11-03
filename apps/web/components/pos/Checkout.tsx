@@ -19,7 +19,7 @@ export interface PosItem {
 }
 export interface PosSettings {
   pricesIncludeTax: boolean;
-  loyaltyEnabled: boolean; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
+  loyaltyEnabled: boolean; loyaltySlabs?: { from: string; per100: number }[] | null; loyaltyMinRedeem?: number; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
   /** Switched-on store schemes, resolved to item ids (the server applies the same ones). */
   schemes?: Scheme[];
   allowRateChange?: boolean; maxLineDiscountPct?: string | null; maxBillDiscountPct?: string | null; requireSalesman?: boolean; autoSendBill?: boolean;
@@ -221,7 +221,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   const [voucherCode, setVoucherCode] = useState(initialVoucher ?? "");
   const [vouchers, setVouchers] = useState<{ code: string; amount: string; balance: string }[]>([]);
   const [referredBy, setReferredBy] = useState("");
-  const rule = { pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct };
+  const rule = { slabs: settings.loyaltySlabs, minRedeem: settings.loyaltyMinRedeem, pointsPer100: settings.loyaltyPointsPer100, pointValue: settings.loyaltyPointValue, maxRedeemPct: settings.loyaltyMaxRedeemPct };
 
   const billed = lines.filter((l) => Number(l.qty) > 0).map((l) => ({ l, it: items.find((i) => i.id === l.itemId)! })).filter((x) => x.it);
   // Same as the server: schemes only on lines without a discount of their own.

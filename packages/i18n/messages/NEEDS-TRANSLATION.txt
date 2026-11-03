@@ -437,6 +437,11 @@ packingSlip.qty
 packingSlip.shipTo
 packingSlip.title
 packingSlip.total
+pos.settings.minRedeem
+pos.settings.minRedeemHint
+pos.settings.slabs
+pos.settings.slabsHint
+pos.settings.slabsInvalid
 print.cartons
 printVouchers.account
 printVouchers.approvedBy

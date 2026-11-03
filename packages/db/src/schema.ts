@@ -1927,6 +1927,9 @@ export const posSettings = pgTable("pos_settings", {
   pricesIncludeTax: boolean("prices_include_tax").notNull().default(true),
   loyaltyEnabled: boolean("loyalty_enabled").notNull().default(false),
   loyaltyPointsPer100: integer("loyalty_points_per_100").notNull().default(1),
+  /** Points per 100 rupees by bill amount (richer bills earn more), and the fewest points that can be redeemed at once. */
+  loyaltySlabs: jsonb("loyalty_slabs").$type<{ from: string; per100: number }[]>(),
+  loyaltyMinRedeem: integer("loyalty_min_redeem").notNull().default(0),
   loyaltyPointValue: numeric("loyalty_point_value", { precision: 10, scale: 2 }).notNull().default("1"),
   loyaltyMaxRedeemPct: numeric("loyalty_max_redeem_pct", { precision: 5, scale: 2 }).notNull().default("20"),
   /** Points for a member whose referral joins and buys. */

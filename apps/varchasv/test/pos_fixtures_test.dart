@@ -40,5 +40,15 @@ void main() {
         expect(loyaltyRedeemable(r['balance'] as int, r['bill'] as String, rule), r['expect']);
       }
     });
+    test('loyalty slabs and the minimum to redeem', () {
+      final l = f['loyalty'] as Map<String, dynamic>;
+      final rule = LoyaltyRule.fromJson(l['slabRule'] as Map<String, dynamic>);
+      for (final e in (l['slabEarned'] as List).cast<Map<String, dynamic>>()) {
+        expect(loyaltyEarned(e['paid'] as String, rule), e['expect']);
+      }
+      for (final r in (l['slabRedeem'] as List).cast<Map<String, dynamic>>()) {
+        expect(loyaltyRedeemable(r['balance'] as int, r['bill'] as String, rule), r['expect']);
+      }
+    });
   });
 }

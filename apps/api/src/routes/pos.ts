@@ -69,6 +69,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       pricesIncludeTax: z.boolean().optional(),
       loyaltyEnabled: z.boolean().optional(), loyaltyPointsPer100: z.number().int().min(0).max(100).optional(), loyaltyPointValue: Money.optional(),
+      loyaltySlabs: z.array(z.object({ from: Money, per100: z.number().int().min(0).max(100) })).max(8).nullable().optional(), loyaltyMinRedeem: z.number().int().min(0).max(1000000).optional(),
       loyaltyMaxRedeemPct: Pct.optional(), referralPoints: z.number().int().min(0).max(100000).optional(), receiptFooter: z.string().max(300).nullable().optional(),
       allowRateChange: z.boolean().optional(), maxLineDiscountPct: Pct.nullable().optional(), maxBillDiscountPct: Pct.nullable().optional(), requireSalesman: z.boolean().optional(),
       autoSendBill: z.boolean().optional(),

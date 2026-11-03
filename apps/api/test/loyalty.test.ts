@@ -68,3 +68,14 @@ describe("loyalty members", () => {
     expect((await t.call(other, "PATCH", "/loyalty/members/9822233344", { name: "x" })).status).toBe(404);
   });
 });
+
+describe("loyalty slabs and minimum", () => {
+  it("saves richer-bill slabs and a minimum to redeem, and refuses a malformed slab", async () => {
+    const saved = await t.call(c, "PUT", "/pos/settings", { loyaltySlabs: [{ from: "5000", per100: 3 }], loyaltyMinRedeem: 25 });
+    expect(saved.status).toBe(200);
+    const s = (await t.call(c, "GET", "/pos/settings")).body;
+    expect(s).toMatchObject({ loyaltySlabs: [{ from: "5000", per100: 3 }], loyaltyMinRedeem: 25 });
+    expect((await t.call(c, "PUT", "/pos/settings", { loyaltySlabs: [{ from: "abc", per100: 3 }] })).status).toBe(400);
+    await t.call(c, "PUT", "/pos/settings", { loyaltySlabs: null, loyaltyMinRedeem: 0 });
+  });
+});

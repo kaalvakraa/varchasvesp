@@ -163,19 +163,40 @@ Map<String, String> settlePayments(Object total, List<PosPayment> payments) {
 }
 
 class LoyaltyRule {
-  const LoyaltyRule({required this.pointsPer100, required this.pointValue, required this.maxRedeemPct});
+  const LoyaltyRule({required this.pointsPer100, required this.pointValue, required this.maxRedeemPct, this.slabs = const [], this.minRedeem = 0});
   final int pointsPer100;
   final String pointValue;
   final String maxRedeemPct;
+
+  /// Richer bills earn more: the highest slab whose `from` the amount reaches sets points per 100.
+  final List<({String from, int per100})> slabs;
+
+  /// Fewest points that can be redeemed on one bill.
+  final int minRedeem;
   factory LoyaltyRule.fromJson(Map<String, dynamic> j) =>
-      LoyaltyRule(pointsPer100: j['pointsPer100'] as int, pointValue: j['pointValue'].toString(), maxRedeemPct: j['maxRedeemPct'].toString());
+      LoyaltyRule(
+        pointsPer100: j['pointsPer100'] as int, pointValue: j['pointValue'].toString(), maxRedeemPct: j['maxRedeemPct'].toString(),
+        slabs: [for (final s in (j['slabs'] as List? ?? const [])) (from: (s as Map)['from'].toString(), per100: s['per100'] as int)],
+        minRedeem: (j['minRedeem'] as int?) ?? 0,
+      );
 }
 
-int loyaltyEarned(Object paid, LoyaltyRule rule) => _div(dec(paid.toString()), 100).floor().toBigInt().toInt() * rule.pointsPer100;
+int loyaltyEarned(Object paid, LoyaltyRule rule) {
+  var per100 = rule.pointsPer100;
+  Decimal? reached;
+  for (final s in rule.slabs) {
+    final from = dec(s.from);
+    if (dec(paid.toString()) >= from && (reached == null || from > reached)) {
+      per100 = s.per100;
+      reached = from;
+    }
+  }
+  return _div(dec(paid.toString()), 100).floor().toBigInt().toInt() * per100;
+}
 
 Map<String, dynamic> loyaltyRedeemable(int balance, Object bill, LoyaltyRule rule) {
   final value = dec(rule.pointValue);
-  if (value <= zero || balance <= 0) return {'points': 0, 'value': '0.00'};
+  if (value <= zero || balance <= 0 || balance < rule.minRedeem) return {'points': 0, 'value': '0.00'};
   final cap = _div(dec(bill.toString()) * dec(rule.maxRedeemPct), 100);
   final byCap = _div(cap, value).floor().toBigInt().toInt();
   final points = balance < byCap ? balance : byCap;
