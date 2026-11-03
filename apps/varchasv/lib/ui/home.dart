@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_state.dart';
+import '../domain/role_home.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../l10n/languages.dart';
 import 'accounts_screen.dart';
@@ -23,31 +25,43 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
+  AppSection? _section;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final destinations = [
-      (Icons.dashboard_outlined, t.navDashboard),
-      (Icons.receipt_long_outlined, t.navVouchers),
-      (Icons.account_tree_outlined, t.navChart),
-      (Icons.balance_outlined, t.navTrialBalance),
-      (Icons.point_of_sale_outlined, t.navPos),
-      (Icons.work_outline, t.appFieldTitle),
-      (Icons.badge_outlined, t.navHr),
-      (Icons.sync, t.appSyncTitle),
-    ];
-    final body = switch (_index) {
-      1 => const VouchersScreen(),
-      2 => const AccountsScreen(),
-      3 => const AccountsScreen(key: ValueKey('tb'), trialBalance: true),
-      4 => const PosScreen(),
-      5 => const FieldScreen(),
-      6 => const HrScreen(),
-      7 => const SyncScreen(),
-      _ => const OverviewScreen(),
+    final sync = AppScope.of(context).sync;
+    return ListenableBuilder(listenable: sync ?? ValueNotifier(0), builder: (context, _) => _frame(context, t, sync?.rights));
+  }
+
+  Widget _frame(BuildContext context, AppLocalizations t, Set<String>? rights) {
+    // Until the server has said what this person may do, every section shows (as in older versions).
+    final sections = rights == null ? AppSection.values : visibleSections(rights);
+    final landing = rights == null ? AppSection.overview : landingSection(rights);
+    final current = sections.contains(_section) ? _section! : (sections.contains(landing) ? landing : sections.first);
+    final index = sections.indexOf(current);
+    (IconData, String) face(AppSection s) => switch (s) {
+          AppSection.overview => (Icons.dashboard_outlined, t.navDashboard),
+          AppSection.vouchers => (Icons.receipt_long_outlined, t.navVouchers),
+          AppSection.chart => (Icons.account_tree_outlined, t.navChart),
+          AppSection.trialBalance => (Icons.balance_outlined, t.navTrialBalance),
+          AppSection.pos => (Icons.point_of_sale_outlined, t.navPos),
+          AppSection.field => (Icons.work_outline, t.appFieldTitle),
+          AppSection.hr => (Icons.badge_outlined, t.navHr),
+          AppSection.sync => (Icons.sync, t.appSyncTitle),
+        };
+    final destinations = [for (final s in sections) face(s)];
+    final body = switch (current) {
+      AppSection.vouchers => const VouchersScreen(),
+      AppSection.chart => const AccountsScreen(),
+      AppSection.trialBalance => const AccountsScreen(key: ValueKey('tb'), trialBalance: true),
+      AppSection.pos => const PosScreen(),
+      AppSection.field => const FieldScreen(),
+      AppSection.hr => const HrScreen(),
+      AppSection.sync => const SyncScreen(),
+      AppSection.overview => const OverviewScreen(),
     };
+    void pick(int i) => setState(() => _section = sections[i]);
     final wide = MediaQuery.sizeOf(context).width >= 720;
 
     final actions = [
@@ -77,8 +91,8 @@ class _HomeShellState extends State<HomeShell> {
       body: wide
           ? Row(children: [
               NavigationRail(
-                selectedIndex: _index,
-                onDestinationSelected: (i) => setState(() => _index = i),
+                selectedIndex: index,
+                onDestinationSelected: pick,
                 labelType: NavigationRailLabelType.all,
                 destinations: [for (final d in destinations) NavigationRailDestination(icon: Icon(d.$1), label: Text(d.$2))],
               ),
@@ -89,8 +103,8 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
-              selectedIndex: _index,
-              onDestinationSelected: (i) => setState(() => _index = i),
+              selectedIndex: index,
+              onDestinationSelected: pick,
               destinations: [for (final d in destinations) NavigationDestination(icon: Icon(d.$1), label: d.$2)],
             ),
     );

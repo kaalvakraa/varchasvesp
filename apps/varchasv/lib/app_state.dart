@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -83,6 +84,12 @@ class AppState extends ChangeNotifier {
       final device = await api.registerDevice(Platform.localHostname, platform);
       await db.wipe();
       await db.setMeta('serverUrl', base);
+      try {
+        final me = await api.get('/auth/me');
+        if (me['permissions'] is List) await db.setMeta('permissions', jsonEncode(me['permissions']));
+      } on ApiException {
+        // the first sync fetches it again
+      }
       await db.setMeta('token', api.token);
       await db.setMeta('deviceId', device['id'] as String);
       await db.setMeta('deviceCode', device['code'] as String);

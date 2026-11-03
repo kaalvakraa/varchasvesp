@@ -327,7 +327,7 @@ item links to the exact record).
       delivery, repair and alteration status, order updates, month-wise and time-wise sales to the owner,
       scheduled summaries, backup status, credit-day exceptions, absent employee, payroll, OTP login,
       promotional campaigns with consent.
-- [ ] R14 Mobile parity (Flutter app): role home screens (cashier, manager, warehouse, buyer,
+- [~] R14 Mobile parity (Flutter app). Done 3 Nov 2026: the app shows only the sections the signed-in person's rights allow (counter, books, people, field, figures) and opens on the one their role works in (a cashier on the counter, HR on people, an accountant on the figures), the rights are fetched on connect and refreshed on every sync and kept for offline starts, with a test per role; offline status per action is listed on the sync screen. Left: stock audit by scan, counter slip and token, the reports, customer profile, image capture, cash and bank entry. Original scope: role home screens (cashier, manager, warehouse, buyer,
       accountant, owner); stock audit by scan; counter slip and token; salesman, sales, stock and
       outstanding reports; customer profile and feedback; image capture into the catalogue; cash and bank
       entry and reports; offline status per action.

@@ -131,6 +131,9 @@ void main() {
             ],
           }), 200);
         }
+        if (req.url.path == '/auth/me') {
+          return http.Response(jsonEncode({'permissions': ['sales.view', 'sales.create']}), 200);
+        }
         if (req.url.path == '/sync/offline-rules') {
           return http.Response(jsonEncode([{'action': 'pos.bill', 'mode': 'online_only', 'note': 'Paused'}]), 200);
         }
@@ -156,6 +159,9 @@ void main() {
       await again.loadRules();
       expect(again.rules.canQueue('pos.bill'), isFalse);
       expect(again.rules.all.length, 1);
+      // So are the person's rights: a cashier's device offers the counter, not the books.
+      expect(sync.rights, {'sales.view', 'sales.create'});
+      expect(again.rights, {'sales.view', 'sales.create'});
     });
 
     test('a pull never overwrites a voucher still waiting to upload', () async {

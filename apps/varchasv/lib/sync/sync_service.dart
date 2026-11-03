@@ -32,6 +32,9 @@ class SyncService extends ChangeNotifier {
   /// What the offline app may do per action: the built-in table until the server's copy arrives.
   OfflineRules rules = OfflineRules();
 
+  /// What the signed-in person may do, as the server last said; null until known (then every section shows, as before).
+  Set<String>? rights;
+
   /// Set when the server says this device was revoked: it stops syncing and the screen says why.
   bool revoked = false;
   Timer? _timer;
@@ -85,10 +88,11 @@ class SyncService extends ChangeNotifier {
 
   /// Loads the rules saved last time, so they apply from the first screen even offline.
   Future<void> loadRules() async {
-    final saved = await db.getMeta('offlineRules');
-    if (saved == null) return;
     try {
-      rules = OfflineRules.fromServer(jsonDecode(saved));
+      final granted = await db.getMeta('permissions');
+      if (granted != null) rights = (jsonDecode(granted) as List).cast<String>().toSet();
+      final saved = await db.getMeta('offlineRules');
+      if (saved != null) rules = OfflineRules.fromServer(jsonDecode(saved));
       notifyListeners();
     } catch (_) {}
   }
@@ -101,6 +105,12 @@ class SyncService extends ChangeNotifier {
       if (list is List && list.isNotEmpty) {
         rules = OfflineRules.fromServer(list);
         await db.setMeta('offlineRules', jsonEncode(list));
+      }
+      final me = await api.get('/auth/me');
+      final granted = me['permissions'];
+      if (granted is List) {
+        rights = granted.cast<String>().toSet();
+        await db.setMeta('permissions', jsonEncode(granted));
       }
     } on ApiException {
       // keep what we have
