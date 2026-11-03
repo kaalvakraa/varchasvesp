@@ -45,7 +45,10 @@ export default async function VouchersPage({ searchParams }: { searchParams: Pro
       />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <nav className="flex flex-wrap gap-1">{[tab(undefined, t("common.all")), ...TYPES.map((x) => tab(x, t(`vouchers.types.${x}`)))]}</nav>
-        <DateFilter from={from} to={to} extra={type ? { type } : undefined} />
+        <div className="flex flex-wrap items-end gap-3">
+          <DateFilter from={from} to={to} extra={type ? { type } : undefined} />
+          <Link href={`/print/vouchers?${new URLSearchParams({ from, to, ...(type ? { type } : {}) })}`} target="_blank" className="inline-flex h-9 items-center rounded-lg border border-border px-3.5 text-sm font-medium hover:bg-surface-2">{t("vouchers.printAll")}</Link>
+        </div>
       </div>
       <Card className="p-0">
         <div className="overflow-x-auto">

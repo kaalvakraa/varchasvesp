@@ -690,7 +690,8 @@
       "unknown_account": "ഒരു അക്കൗണ്ട് ഇനി നിലവിലില്ല.",
       "account_archived": "ഒരു അക്കൗണ്ട് ആർക്കൈവ് ചെയ്തു."
     },
-    "negativeWarning": "{account} പൂജ്യത്തിന് താഴെ പോകും: {amount}. എങ്കിലും പോസ്റ്റ് ചെയ്യാം."
+    "negativeWarning": "{account} പൂജ്യത്തിന് താഴെ പോകും: {amount}. എങ്കിലും പോസ്റ്റ് ചെയ്യാം.",
+    "printAll": "Print all as PDF"
   },
   "promos": {
     "title": "വൗച്ചറുകളും കൂപ്പണുകളും",
@@ -5248,5 +5249,20 @@
     "total": "Total pieces",
     "packedBy": "Packed by",
     "checkedBy": "Checked by"
+  },
+  "printVouchers": {
+    "title": "Vouchers",
+    "count": "{n, plural, one {{n} voucher} other {{n} vouchers}}, one per page. Choose Save as PDF in the print dialog.",
+    "capped": "Only the first {n} are included; narrow the dates for the rest.",
+    "account": "Account",
+    "debit": "Debit",
+    "credit": "Credit",
+    "total": "Total",
+    "narration": "Narration",
+    "reference": "Reference",
+    "preparedBy": "Prepared by",
+    "approvedBy": "Approved by",
+    "cancelled": "CANCELLED",
+    "none": "No vouchers in this period."
   }
 }

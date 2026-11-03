@@ -224,6 +224,19 @@ packingSlip.shipTo
 packingSlip.title
 packingSlip.total
 print.cartons
+printVouchers.account
+printVouchers.approvedBy
+printVouchers.cancelled
+printVouchers.capped
+printVouchers.count
+printVouchers.credit
+printVouchers.debit
+printVouchers.narration
+printVouchers.none
+printVouchers.preparedBy
+printVouchers.reference
+printVouchers.title
+printVouchers.total
 repairs.all
 repairs.amount
 repairs.approve
@@ -316,6 +329,7 @@ userActivity.subtitle
 userActivity.title
 userActivity.vouchers
 userActivity.vouchersMadeCancelled
+vouchers.printAll
 yearEnd.check
 yearEnd.failing
 yearEnd.integrity

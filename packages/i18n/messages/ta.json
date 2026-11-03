@@ -690,7 +690,8 @@
       "unknown_account": "ஒரு கணக்கு இனி இல்லை.",
       "account_archived": "ஒரு கணக்கு காப்பகத்தில் உள்ளது."
     },
-    "negativeWarning": "{account} பூஜ்யத்துக்குக் கீழே செல்லும்: {amount}. இருந்தாலும் பதியலாம்."
+    "negativeWarning": "{account} பூஜ்யத்துக்குக் கீழே செல்லும்: {amount}. இருந்தாலும் பதியலாம்.",
+    "printAll": "Print all as PDF"
   },
   "promos": {
     "title": "வவுச்சர்கள் மற்றும் கூப்பன்கள்",
@@ -5248,5 +5249,20 @@
     "total": "Total pieces",
     "packedBy": "Packed by",
     "checkedBy": "Checked by"
+  },
+  "printVouchers": {
+    "title": "Vouchers",
+    "count": "{n, plural, one {{n} voucher} other {{n} vouchers}}, one per page. Choose Save as PDF in the print dialog.",
+    "capped": "Only the first {n} are included; narrow the dates for the rest.",
+    "account": "Account",
+    "debit": "Debit",
+    "credit": "Credit",
+    "total": "Total",
+    "narration": "Narration",
+    "reference": "Reference",
+    "preparedBy": "Prepared by",
+    "approvedBy": "Approved by",
+    "cancelled": "CANCELLED",
+    "none": "No vouchers in this period."
   }
 }

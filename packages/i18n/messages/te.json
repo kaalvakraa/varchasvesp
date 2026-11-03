@@ -690,7 +690,8 @@
       "unknown_account": "ఒక ఖాతా ఇక లేదు.",
       "account_archived": "ఒక ఖాతా ఆర్కైవ్ చేయబడింది."
     },
-    "negativeWarning": "{account} సున్నా కంటే తక్కువకు వెళ్తుంది: {amount}. అయినా పోస్ట్ చేయవచ్చు."
+    "negativeWarning": "{account} సున్నా కంటే తక్కువకు వెళ్తుంది: {amount}. అయినా పోస్ట్ చేయవచ్చు.",
+    "printAll": "Print all as PDF"
   },
   "promos": {
     "title": "వోచర్లు మరియు కూపన్లు",
@@ -5248,5 +5249,20 @@
     "total": "Total pieces",
     "packedBy": "Packed by",
     "checkedBy": "Checked by"
+  },
+  "printVouchers": {
+    "title": "Vouchers",
+    "count": "{n, plural, one {{n} voucher} other {{n} vouchers}}, one per page. Choose Save as PDF in the print dialog.",
+    "capped": "Only the first {n} are included; narrow the dates for the rest.",
+    "account": "Account",
+    "debit": "Debit",
+    "credit": "Credit",
+    "total": "Total",
+    "narration": "Narration",
+    "reference": "Reference",
+    "preparedBy": "Prepared by",
+    "approvedBy": "Approved by",
+    "cancelled": "CANCELLED",
+    "none": "No vouchers in this period."
   }
 }
