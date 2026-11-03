@@ -1089,6 +1089,8 @@ export const gstSettings = pgTable("gst_settings", {
   companyId: uuid("company_id").primaryKey().references(() => companies.id, { onDelete: "cascade" }),
   tenantId: tenantId(),
   einvoiceEnabled: boolean("einvoice_enabled").notNull().default(false),
+  /** Files GSTR-1 quarterly (the quarterly return scheme): the calendar then shows the 13th after each quarter. */
+  qrmp: boolean("qrmp").notNull().default(false),
   ewayBillThreshold: moneyCol("eway_bill_threshold").notNull().default("50000"),
   bilingualPrint: boolean("bilingual_print").notNull().default(true),
   /** The language printed beside English on invoices, payslips and Form 16 (a shipped locale other than "en"). */
@@ -1642,6 +1644,64 @@ export const reportSnapshots = pgTable("report_snapshots", {
   takenBy: uuid("taken_by").references(() => users.id, { onDelete: "set null" }),
   takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("report_snapshots_version").on(t.companyId, t.period, t.kind, t.version)]);
+
+/** A GSTR-2B statement the business downloaded from the portal and loaded, one per return period. */
+export const gstr2bImports = pgTable("gstr2b_imports", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  period: char("period", { length: 6 }).notNull(), // MMYYYY
+  gstin: char("gstin", { length: 15 }),
+  rows: integer("rows").notNull(),
+  importedBy: uuid("imported_by").references(() => users.id, { onDelete: "set null" }),
+  importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("gstr2b_imports_period").on(t.companyId, t.period)]);
+
+/** One supplier document from the statement, and what it matched in the purchase bills. */
+export const gstr2bRows = pgTable("gstr2b_rows", {
+  id: id(),
+  tenantId: tenantId(),
+  importId: uuid("import_id").notNull().references(() => gstr2bImports.id, { onDelete: "cascade" }),
+  ctin: char("ctin", { length: 15 }).notNull(),
+  supplierName: varchar("supplier_name", { length: 120 }),
+  kind: varchar("kind", { length: 8 }).notNull().default("invoice"), // invoice | note
+  docNo: varchar("doc_no", { length: 40 }).notNull(),
+  docDate: date("doc_date").notNull(),
+  taxable: moneyCol("taxable").notNull(),
+  igst: moneyCol("igst").notNull().default("0"),
+  cgst: moneyCol("cgst").notNull().default("0"),
+  sgst: moneyCol("sgst").notNull().default("0"),
+  cess: moneyCol("cess").notNull().default("0"),
+  itcAvailable: boolean("itc_available").notNull().default(true),
+  reason: varchar("reason", { length: 120 }),
+  billId: uuid("bill_id").references(() => purchaseBills.id, { onDelete: "set null" }),
+  match: varchar("match", { length: 12 }).notNull().default("unmatched"), // matched | amount_diff | unmatched
+  diff: jsonb("diff").$type<Record<string, string>>(),
+  /** What the accounts team decided about an exception: accepted as it is, or queried with the supplier. */
+  decision: varchar("decision", { length: 10 }),
+  decisionNote: varchar("decision_note", { length: 200 }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+}, (t) => [index("gstr2b_rows_import").on(t.importId), index("gstr2b_rows_doc").on(t.ctin, t.docNo)]);
+
+/** A post-dated cheque received from a customer or issued to a supplier, until it is cleared, bounced or cancelled. */
+export const postDatedCheques = pgTable("post_dated_cheques", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  direction: varchar("direction", { length: 8 }).notNull(), // received | issued
+  partyId: uuid("party_id").notNull().references(() => accounts.id),
+  bankAccountId: uuid("bank_account_id").notNull().references(() => accounts.id),
+  chequeNo: varchar("cheque_no", { length: 12 }).notNull(),
+  drawnOn: varchar("drawn_on", { length: 60 }),
+  chequeDate: date("cheque_date").notNull(),
+  amount: moneyCol("amount").notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | cleared | bounced | cancelled
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  note: varchar("note", { length: 200 }),
+  settledOn: date("settled_on"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("pdc_status_date").on(t.companyId, t.status, t.chequeDate)]);
 
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {

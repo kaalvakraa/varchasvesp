@@ -1987,6 +1987,7 @@
       "datedChanges": "Dated Changes",
       "stockLosses": "Stock Losses",
       "monthEndClose": "Month-End Close",
+      "gstWorkspace": "GST Workspace",
       "transporterMaster": "ట్రాన్స్‌పోర్టర్ మాస్టర్",
       "stockTransfer": "స్టాక్ బదిలీ",
       "loyaltyMembers": "Loyalty Members",
@@ -5797,5 +5798,73 @@
     "undeposited": "{n} deduction(s) above are not deposited yet.",
     "note": "The official Part A is downloaded from the TRACES portal once the return is filed. Sign this copy as the deductor.",
     "signature": "Authorised signatory"
+  },
+  "gstwork": {
+    "title": "GST workspace",
+    "subtitle": "What to file and when, your supplier statement against your books, invoices waiting for an e-invoice, and credit that may have to be paid back.",
+    "tabs": {
+      "calendar": "Filing calendar",
+      "recon": "GSTR-2B check",
+      "einvoice": "E-invoice window",
+      "rule37": "Rule 37"
+    },
+    "status": {
+      "filed": "Filed",
+      "uploaded": "Uploaded, not filed",
+      "overdue": "Overdue",
+      "due": "Due soon",
+      "upcoming": "Upcoming"
+    },
+    "calendar": {
+      "title": "Returns",
+      "qrmp": "File GSTR-1 quarterly (quarterly return scheme)",
+      "for": "for {period}",
+      "due": "due {date}",
+      "daysLate": "{n} days late",
+      "daysLeft": "{n} days left"
+    },
+    "recon": {
+      "help": "Download GSTR-2B as a JSON file from the GST portal and load it here. Each supplier invoice is matched to your purchase bills by supplier GSTIN and invoice number.",
+      "load": "Load GSTR-2B (JSON)",
+      "period": "Return period",
+      "matched": "Matched",
+      "claimable": "Credit you can claim",
+      "atRisk": "Booked but not in the statement",
+      "notAvailable": "Marked not available",
+      "exceptions": "Does not agree",
+      "noneException": "Everything in this statement agrees with your books.",
+      "none": "Load a statement to see the check.",
+      "amount_diff": "Amounts differ",
+      "unmatched": "Not in your books",
+      "accepted": "Accepted",
+      "queried": "Queried",
+      "accept": "Accept",
+      "query": "Query supplier",
+      "notInStatement": "In your books for the month, not in the statement",
+      "ineligible": "Credit marked not available"
+    },
+    "notePrompt": "What was decided? The note is kept with your name.",
+    "einvoice": {
+      "help": "A business over the e-invoice turnover limit must report an invoice within 30 days of its date. After that it cannot be reported.",
+      "off": "E-invoicing is not switched on for this business.",
+      "none": "No invoice is waiting for an e-invoice.",
+      "expired": "Window closed",
+      "left": "{n} days left"
+    },
+    "rule37": {
+      "help": "Credit taken on a purchase must be paid back, with interest, if the supplier is not paid within 180 days of the invoice date. Bills past 120 days are shown as a warning.",
+      "age": "{n} days old",
+      "reverse": "Reverse the credit",
+      "warning": "Pay soon",
+      "total": "Credit to reverse",
+      "none": "No unpaid bill is old enough to matter."
+    },
+    "errors": {
+      "not_a_gstr2b": "That file is not a GSTR-2B statement.",
+      "empty_statement": "The statement has no invoices in it.",
+      "period_required": "The file does not say which period it is for.",
+      "no_statement": "No statement has been loaded for that period.",
+      "not_json": "The file could not be read. Download the JSON file from the portal again."
+    }
   }
 }

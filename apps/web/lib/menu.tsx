@@ -124,7 +124,7 @@ export const MENU: MenuHeading[] = [
         i(m("outstandingPayable"), Wallet, "/reports/payables", "reports.view"), i(m("outstandingReceivable"), HandCoins, "/reports/receivables", "reports.view"),
         i(m("debtorsList"), Users, "/reports/receivables", "reports.view"), i(m("creditorList"), Users, "/reports/payables", "reports.view"),
         i(m("interestReport"), Percent, "/reports/interest", "reports.view"), i(m("depreciationAssetReport"), TrendingDown, "/assets/depreciation", "assets.view"),
-        i(m("journalVoucherReport"), NotebookPen, "/accounts/vouchers", "accounts.view"), i(m("gstReport"), Landmark, "/gst/returns", "gst.view"),
+        i(m("journalVoucherReport"), NotebookPen, "/accounts/vouchers", "accounts.view"), i(m("gstReport"), Landmark, "/gst/returns", "gst.view"), i(m("gstWorkspace"), Landmark, "/gst/workspace", "gst.view"),
         i(m("tdsReport"), FileText, "/accounts/tds", "accounts.view"), i(m("tdsForm26q"), FileText, "/accounts/tds", "reports.view"), i(m("finalReport"), TrendingUp, "/reports/profit-loss", "reports.view"),
         i("nav.balanceSheet", BarChart3, "/reports/balance-sheet", "reports.view"), i(m("rcmRegister"), FileCheck2, "/reports/books?view=rcm", "reports.view"), i(m("tcsReport"), FileText),
         i("nav.itDepreciation", Percent, "/assets/income-tax", "assets.view"),

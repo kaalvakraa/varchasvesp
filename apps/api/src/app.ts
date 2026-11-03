@@ -55,6 +55,7 @@ import { iclockRoutes } from "./routes/iclock.js";
 import { backupRoutes } from "./routes/backups.js";
 import { cashFlowRoutes } from "./routes/cashflow.js";
 import { closeRoutes } from "./routes/close.js";
+import { gstWorkRoutes } from "./routes/gstwork.js";
 import { lossRoutes } from "./routes/losses.js";
 import { mergeRoutes } from "./routes/merge.js";
 import { scheduledChangeRoutes } from "./routes/scheduledchanges.js";
@@ -164,6 +165,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(iclockRoutes, { db });
   await app.register(mergeRoutes, { db });
   await app.register(lossRoutes, { db });
+  await app.register(gstWorkRoutes, { db });
   await app.register(cashFlowRoutes, { db });
   await app.register(closeRoutes, { db });
   await app.register(backupRoutes, { db, mailer: mail });
