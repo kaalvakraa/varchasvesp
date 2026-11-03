@@ -477,6 +477,8 @@ export const items = pgTable("items", {
   /** A short code typed or scanned in place of the full barcode. */
   shortCode: varchar("short_code", { length: 12 }),
   trackBatches: boolean("track_batches").notNull().default(false),
+  /** Every piece has its own serial number: they are entered when the goods come in and named when the piece is sold. */
+  trackSerials: boolean("track_serials").notNull().default(false),
   leadTimeDays: integer("lead_time_days").notNull().default(0),
   /** Apparel variant: the style it belongs to and its colour, size and fit. */
   styleId: uuid("style_id").references(() => styles.id),
@@ -1926,6 +1928,25 @@ export const branchPrices = pgTable("branch_prices", {
   createdAt: createdAt(),
 }, (t) => [index("branch_prices_store_item").on(t.warehouseId, t.itemId)]);
 
+/** One piece with its own serial number: where it is, and the bill it left on. */
+export const itemSerials = pgTable("item_serials", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id, { onDelete: "cascade" }),
+  serial: varchar("serial", { length: 40 }).notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("in_stock"), // in_stock | sold | removed
+  warehouseId: uuid("warehouse_id").references(() => warehouses.id),
+  receivedOn: date("received_on"),
+  /** Where it came in: a goods receipt or typed in by hand. */
+  sourceKind: varchar("source_kind", { length: 8 }),
+  sourceId: uuid("source_id"),
+  soldBillId: uuid("sold_bill_id").references(() => posBills.id, { onDelete: "set null" }),
+  soldOn: date("sold_on"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("item_serials_unique").on(t.companyId, t.itemId, sql`upper(${t.serial})`), index("item_serials_status").on(t.companyId, t.itemId, t.status)]);
+
 /** A proposed provision against slow or overvalued stock: how it was worked out, per item, and who agreed it. Approving posts the change in the provision. */
 export const stockWritedowns = pgTable("stock_writedowns", {
   id: id(),
@@ -2953,6 +2974,8 @@ export const posBillLines = pgTable("pos_bill_lines", {
   /** Who sold this line (commission, targets, salesman reports). */
   salesmanId: uuid("salesman_id").references(() => employees.id),
   /** Who helped, sharing the commission with the salesman. */
+  /** The serial numbers of the pieces sold on this line, when the item is tracked by serial. */
+  serials: jsonb("serials").$type<string[]>(),
   /** Added to (or taken from) the line's taxable value to get what commission is worked on, when an offer says commission is on the price before it, or on nothing. */
   commissionAdj: moneyCol("commission_adj").notNull().default("0"),
   helperId: uuid("helper_id").references(() => employees.id),
@@ -3563,7 +3586,7 @@ export const TENANT_TABLES = [
   "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "shared_documents", "stock_counts", "stock_count_lines", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
-  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals", "tds_section_map", "branch_prices",
+  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals", "tds_section_map", "branch_prices", "item_serials",
   "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
   "crm_leads", "crm_activities", "message_templates", "messages", "saved_reports",
 ] as const;

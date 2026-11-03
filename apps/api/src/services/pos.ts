@@ -7,6 +7,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { activeRates } from "./branchprices.js";
+import { normalizeSerials, restoreBillSerials, returnSerials, sellSerials } from "./serials.js";
 import { assertGstr1Open } from "./filing.js";
 import { currentRate, documentNumber, ensureInventory, explodePacks, postMoves, reverseMoves, type Move } from "./inventory.js";
 import { saleMoves } from "./manufacturing.js";
@@ -160,7 +161,7 @@ export async function getSession(tx: Tx, id: string) {
 
 export interface BillInput {
   id?: string | undefined; terminalId: string; sessionId?: string | undefined; date?: string | undefined;
-  lines: { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined; helperId?: string | undefined }[];
+  lines: { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined; helperId?: string | undefined; serials?: string[] | undefined }[];
   billDiscount?: string | undefined; redeemPoints?: number | undefined;
   /** The salesman for lines that name none. */
   salesmanId?: string | undefined;
@@ -229,7 +230,9 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     if (it.archived) throw badRequest("item_archived");
     if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
     const rate = storeRates.get(it.id) ?? it.saleRate;
-    return { it, rate, qty: l.qty, price: l.price ?? money(rate), discount: l.discount ?? "0", gstRate: it.gstRate, cessRate: it.cessRate };
+    const serials = it.trackSerials ? normalizeSerials(l.serials) : null;
+    if (it.trackSerials && !t.deviceId && !serials!.length) throw badRequest("serials_required");
+    return { it, rate, serials, qty: l.qty, price: l.price ?? money(rate), discount: l.discount ?? "0", gstRate: it.gstRate, cessRate: it.cessRate };
   });
   // Counter controls (web counters; an offline device has already printed its bill).
   const overrides: { kind: "rate" | "line_discount" | "bill_discount"; lineNo?: number; reason: string }[] = [];
@@ -394,8 +397,10 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, billId: row!.id, lineNo: i + 1, itemId: l.it.id, name: l.it.name, hsn: l.it.hsn, qty: dec(l.qty).toFixed(4), price: money(l.price),
     gstRate: b.lines[i]!.gstRate, cessRate: l.cessRate, discount: b.lines[i]!.discount, taxable: b.lines[i]!.taxable, cgst: b.lines[i]!.cgst, sgst: b.lines[i]!.sgst, cess: b.lines[i]!.cess, total: b.lines[i]!.total,
-    salesmanId: salesmen[i], helperId: helpers[i], commissionAdj: commissionAdj(i),
+    salesmanId: salesmen[i], helperId: helpers[i], commissionAdj: commissionAdj(i), serials: lines[i]!.serials,
   })));
+  // Pieces tracked by serial leave stock by name: each must be in this store, and the count must match the quantity.
+  for (const l of lines) if (l.serials?.length) await sellSerials(tx, { itemId: l.it.id, warehouseId: t.warehouseId, qty: l.qty, serials: l.serials, billId: row!.id, date });
   const moves = await saleMoves(tx, company.id, lines.filter((l) => l.it.kind === "goods").map((l) => ({ itemId: l.it.id, qty: dec(l.qty).toFixed(4), warehouseId: t.warehouseId })), date);
   const { warnings } = await postMoves(tx, company, "pos_bill", row!.id, moves);
   if (gvs.length) await recordRedemptions(tx, actor.tenantId, row!.id, date, gvs);
@@ -426,6 +431,7 @@ export async function voidBill(tx: Tx, actor: Actor, id: string, reason: string)
   await assertGstr1Open(tx, b.companyId, b.date);
   if (b.voucherId) await cancelVoucher(tx, actor, b.voucherId, reason);
   await reverseMoves(tx, "pos_bill", id);
+  await restoreBillSerials(tx, id);
   await undoPromos(tx, b);
   if (b.customerPhone && (b.loyaltyEarned || b.loyaltyRedeemed)) {
     await tx.update(tables.loyaltyMembers).set({
@@ -514,7 +520,7 @@ const DAMAGED_STORE = "Damaged and seconds";
 
 export interface ReturnInput {
   billId: string; terminalId: string;
-  lines: { lineId: string; qty: string; reason: (typeof RETURN_REASONS)[number]; grade: (typeof RETURN_GRADES)[number] }[];
+  lines: { lineId: string; qty: string; reason: (typeof RETURN_REASONS)[number]; grade: (typeof RETURN_GRADES)[number]; serials?: string[] | undefined }[];
   /** voucher: store credit as a gift voucher, which then pays for the exchange. */
   refundMode: "cash" | "upi" | "card" | "voucher";
 }
@@ -608,6 +614,10 @@ export async function createPosReturn(tx: Tx, actor: Actor, input: ReturnInput) 
     m.rate = out?.rate ?? (await currentRate(tx, company, m.itemId, t.warehouseId, date));
   }
   await postMoves(tx, company, "pos_return", ret!.id, moves);
+  for (const { r, l } of picked) {
+    const item = its.find((x) => x.id === l.itemId)!;
+    if (item.trackSerials) await returnSerials(tx, { billId: bill.id, itemId: item.id, qty: r.qty, named: r.serials, warehouseId: r.grade === "A" ? t.warehouseId : damaged! });
+  }
   for (const l of lines) await tx.update(tables.posBillLines).set({ returnedQty: sql`${tables.posBillLines.returnedQty} + ${l.row.qty}` }).where(eq(tables.posBillLines.id, l.line.id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "pos_return", entityId: ret!.id, after: { number, bill: bill.number, total: ret!.total, refundMode: input.refundMode }, ip: actor.ip });
   return { ...ret!, voucherCode };

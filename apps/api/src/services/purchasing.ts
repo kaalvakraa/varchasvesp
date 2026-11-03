@@ -5,6 +5,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { documentNumber, ensureInventory, postMoves, reverseMoves, type Move } from "./inventory.js";
+import { normalizeSerials, registerSerials, removeReceiptSerials } from "./serials.js";
 
 export const PURCHASE_SERIES = {
   order: { docType: "purchase_order", name: "Purchase orders", pattern: "PO/{FY}/{SEQ:5}" },
@@ -167,7 +168,7 @@ export interface ReceiptInput {
   date: string; supplierChallan?: string | undefined; narration?: string | undefined;
   transporter?: string | undefined; lrNumber?: string | undefined; lrDate?: string | undefined;
   /** mrp: the printed price for the piece; the item's MRP is set to it (labels print it). qty is what is accepted into stock; challanQty what the challan said; short, damaged and hold what did not go into stock (hold waits in the Quality hold warehouse for inspection). */
-  lines: { itemId: string; qty: string; rate?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; saleRate?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; hold?: string | undefined }[];
+  lines: { itemId: string; qty: string; rate?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; saleRate?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; hold?: string | undefined; serials?: string[] | undefined }[];
 }
 
 export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInput) {
@@ -201,6 +202,14 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
     return { ...l, rate, ol, holdQty: hold, shortQty: short, damagedQty: damaged, challan };
   });
   const holdWarehouse = prepared.some((l) => l.holdQty.gt(0)) ? await qualityHoldWarehouse(tx, company) : null;
+  // Items tracked by serial: the accepted pieces come in by name, one serial for each.
+  const trackedIds = new Set((await tx.select({ id: tables.items.id }).from(tables.items).where(and(inArray(tables.items.id, prepared.map((l) => l.itemId)), eq(tables.items.trackSerials, true)))).map((x) => x.id));
+  const serialLines = prepared.filter((l) => trackedIds.has(l.itemId) && dec(l.qty).gt(0)).map((l) => {
+    const serials = normalizeSerials(l.serials);
+    if (!serials.length) throw badRequest("serials_required");
+    if (!dec(l.qty).isInteger() || serials.length !== dec(l.qty).toNumber()) throw badRequest("serials_count_mismatch");
+    return { itemId: l.itemId, serials };
+  });
 
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.receipt);
   const [receipt] = await tx.insert(tables.goodsReceipts).values({
@@ -238,6 +247,7 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
   const { warnings } = await postMoves(tx, company, "grn", receipt!.id, prepared.filter((l) => dec(l.qty).gt(0)).map((l) => ({
     itemId: l.itemId, warehouseId, date: input.date, qtyIn: q4(l.qty), rate: l.rate, batchNo: l.batchNo, expiry: l.expiry,
   })));
+  for (const sl of serialLines) await registerSerials(tx, actor, { itemId: sl.itemId, warehouseId, serials: sl.serials, date: input.date, source: { kind: "receipt", id: receipt!.id } });
   if (holdWarehouse) {
     await postMoves(tx, company, "grn_hold", receipt!.id, prepared.filter((l) => l.holdQty.gt(0)).map((l) => ({
       itemId: l.itemId, warehouseId: holdWarehouse, date: input.date, qtyIn: q4(l.holdQty), rate: l.rate, batchNo: l.batchNo, expiry: l.expiry,
@@ -281,6 +291,7 @@ export async function cancelGoodsReceipt(tx: Tx, actor: Actor, id: string, reaso
   assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, r.date), r.date);
   await reverseMoves(tx, "grn", id);
   await reverseMoves(tx, "grn_hold", id);
+  await removeReceiptSerials(tx, id);
   for (const l of lines) {
     if (l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${l.qty} - ${l.holdQty}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
   }

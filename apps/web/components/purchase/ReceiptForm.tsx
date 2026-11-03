@@ -14,7 +14,7 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
 export interface ReceiptDraftLine { itemId: string; qty: string; rate: string; orderLineId?: string; maxQty?: string }
-interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean; short: string; damaged: string; hold: string; saleRate: string }
+interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean; short: string; damaged: string; hold: string; saleRate: string; serials: string }
 type Rounding = "1" | "9" | "10" | "50";
 type Past = { date: string; supplier: string; number: string; qty: string; rate: string; mrp: string | null };
 let nextKey = 1;
@@ -51,7 +51,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
   const [markup, setMarkup] = useState("");
   const [rounding, setRounding] = useState<Rounding>("9");
   const itemMrp = (id: string) => { const m = items.find((x) => x.id === id)?.mrp; return m ? String(Number(m)) : ""; };
-  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false, short: "", damaged: "", hold: "", saleRate: "" });
+  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false, short: "", damaged: "", hold: "", saleRate: "", serials: "" });
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map(blank));
   const [focus, setFocus] = useState<string>("");
   const [exceptions, setExceptions] = useState(false);
@@ -85,6 +85,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
             itemId: l.itemId, qty: l.qty || "0", ...(useBands && Number(l.saleRate) > 0 ? { saleRate: l.saleRate } : {}), ...(Number(l.short) > 0 ? { short: l.short } : {}), ...(Number(l.damaged) > 0 ? { damaged: l.damaged } : {}), ...(Number(l.hold) > 0 ? { hold: l.hold } : {}), ...(l.rate ? { rate: l.rate } : {}), ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}),
             ...(Number(l.mrp) > 0 && l.mrp !== itemMrp(l.itemId) ? { mrp: l.mrp } : {}),
             ...(l.batchNo ? { batchNo: l.batchNo } : {}), ...(l.expiry ? { expiry: l.expiry } : {}),
+            ...(l.serials.trim() ? { serials: l.serials.split(/[\s,;]+/).filter(Boolean) } : {}),
           })),
         },
       });
@@ -92,7 +93,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";
-      const key = [`purchase.errors.${code}`, `sj.errors.${code}`, `vouchers.errors.${code}`].find((k) => t.has(k));
+      const key = [`purchase.errors.${code}`, `sj.errors.${code}`, `vouchers.errors.${code}`, `serials.errors.${code}`].find((k) => t.has(k));
       setError(key ? t(key) : t("auth.errors.generic"));
       setBusy(false);
     }
@@ -196,6 +197,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
                       <td className="py-2 pr-3">
                         <Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} />
                         {l.maxQty ? <span className="block pt-0.5 text-right text-xs text-muted">≤ {Number(l.maxQty).toLocaleString("en-IN")} {item?.uom}</span> : null}
+                        {item?.trackSerials ? <textarea value={l.serials} onChange={(e) => update(l.key, { serials: e.target.value })} rows={2} placeholder={t("inward.serials")} aria-label={t("inward.serials")} className="num mt-1 w-full min-w-40 rounded-md border border-border bg-surface p-1 text-xs" /> : null}
                       </td>
                       <td className="py-2 pr-3"><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("inward.cost")} /></td>
                       <td className="py-2 pr-3"><Input value={l.mrp} onChange={(e) => update(l.key, { mrp: e.target.value.replace(/[^\d.]/g, ""), mrpSet: true })} inputMode="decimal" className="num text-right" aria-label={t("inward.mrp")} /></td>

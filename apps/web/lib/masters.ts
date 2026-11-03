@@ -8,7 +8,7 @@ export interface ItemOption {
   /** Other codes the item answers to (supplier barcodes, old labels, merged duplicates). */
   aliases?: string[];
   units?: { uomId: string; code: string; factor: string }[];
-  purchaseRate: string; saleRate?: string; uom: string; trackBatches: boolean; archived: boolean; stockQty: string;
+  purchaseRate: string; saleRate?: string; uom: string; trackBatches: boolean; trackSerials?: boolean; archived: boolean; stockQty: string;
   mrp?: string | null; styleId?: string | null; size?: string | null; color?: string | null; barcode?: string | null; sku?: string | null;
 }
 export interface SupplierOption { id: string; name: string; nameHi: string | null; gstin: string | null; stateCode: string | null }

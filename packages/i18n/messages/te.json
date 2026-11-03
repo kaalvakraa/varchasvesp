@@ -1421,7 +1421,8 @@
     "defaultQty": "Pieces per scan",
     "defaultQtyHint": "A pack sold as six: each scan or tap at the counter adds this many. Empty means one.",
     "shortCode": "Short code",
-    "shortCodeHint": "Letters and numbers, up to 12; typed or scanned in place of the barcode"
+    "shortCodeHint": "Letters and numbers, up to 12; typed or scanned in place of the barcode",
+    "trackSerials": "Track each piece by serial number"
   },
   "styles": {
     "title": "స్టైల్స్",
@@ -2073,7 +2074,8 @@
       "slabCheck": "GST slab exceptions",
       "storeResults": "Store results",
       "gstCompliance": "GST compliance",
-      "branchPrices": "Store prices"
+      "branchPrices": "Store prices",
+      "serials": "Serial numbers"
     }
   },
   "lists": {
@@ -2655,7 +2657,8 @@
     "sizeCurve": "సైజు వారీగా పీసులు",
     "totalQty": "పీసులు",
     "atCost": "ఖర్చుతో",
-    "avgMarkup": "మార్క్-అప్"
+    "avgMarkup": "మార్క్-అప్",
+    "serials": "Serial numbers, one for each piece"
   },
   "counts": {
     "title": "స్టాక్ లెక్కింపు",
@@ -4232,7 +4235,8 @@
       "inclGst": "GST తో కలిపి",
       "billItems": "బిల్లు వస్తువులు",
       "scanToStart": "బిల్లు ప్రారంభించడానికి బార్‌కోడ్ స్కాన్ చేయండి లేదా వెతకండి. హోల్డ్ బిల్లు తీసుకోవడానికి F4.",
-      "billHelper": "Helper"
+      "billHelper": "Helper",
+      "serials": "Serial numbers, one for each piece"
     }
   },
   "banking": {
@@ -7310,6 +7314,50 @@
       "nothing_to_copy": "That store has no rates to copy.",
       "unknown_warehouse": "This store does not exist.",
       "unknown_item": "This item does not exist."
+    }
+  },
+  "serials": {
+    "title": "Serial numbers",
+    "subtitle": "Pieces that carry their own number: where each one is, when it came in and the bill it left on.",
+    "lookup": "Find a serial number",
+    "find": "Find",
+    "item": "Item",
+    "show": "Show",
+    "serial": "Serial",
+    "store": "Store",
+    "received": "Came in",
+    "sold": "Sold on",
+    "stock": "In stock",
+    "withSerial": "With a serial",
+    "gap": "Difference",
+    "s": {
+      "in_stock": "In stock",
+      "sold": "Sold",
+      "removed": "Removed"
+    },
+    "in": "in {date}",
+    "soldOn": "sold on {bill} {date}",
+    "noItems": "No item is tracked by serial number yet. Switch it on in the item's form.",
+    "enter": "Enter serial numbers",
+    "enterHint": "Scan or type them, separated by spaces, commas or new lines.",
+    "add": "Add serials",
+    "checkTitle": "Stock against serials",
+    "errors": {
+      "serials_required": "This item is tracked by serial number: enter one for each piece.",
+      "serials_count_mismatch": "The number of serials does not match the quantity.",
+      "duplicate_serial": "A serial number appears twice in the list.",
+      "serial_exists": "One of these serial numbers is already in the system.",
+      "serial_unknown": "No such serial number.",
+      "serial_not_in_stock": "This serial number is not in stock.",
+      "serial_in_other_store": "This piece is in another store.",
+      "serial_not_on_bill": "This serial number was not sold on that bill.",
+      "serials_in_stock": "Pieces of this item are still held by serial number, so tracking cannot be switched off.",
+      "serials_sold": "Some pieces from this receipt have been sold, so it cannot be cancelled.",
+      "serials_not_tracked": "This item is not tracked by serial number.",
+      "serial_too_long": "A serial number is too long.",
+      "no_serials": "Enter at least one serial number.",
+      "too_many_serials": "Too many serial numbers at once.",
+      "serial_qty_must_be_whole": "Serial-numbered items are sold in whole pieces."
     }
   }
 }

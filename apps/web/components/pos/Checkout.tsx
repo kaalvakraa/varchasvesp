@@ -10,11 +10,11 @@ import { localName, rupees, todayIso } from "@/lib/format";
 import type { Exchange } from "./Exchange";
 import { Alert, Button, Field, Input, Select } from "../ui";
 
-export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "sales.errors", "items.errors"];
+export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "sales.errors", "items.errors", "serials.errors"];
 
 export interface PosItem {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; archived: boolean; uom: string;
-  saleRate: string; gstRate: string; cessRate: string; barcode: string | null; sku: string | null; gstSlab?: string | null; slabPieces?: number;
+  saleRate: string; gstRate: string; cessRate: string; barcode: string | null; sku: string | null; gstSlab?: string | null; slabPieces?: number; trackSerials?: boolean;
   styleId?: string | null; color?: string | null; size?: string | null; aliases?: string[]; defaultQty?: string | null; shortCode?: string | null;
 }
 export interface PosSettings {
@@ -25,7 +25,7 @@ export interface PosSettings {
   allowRateChange?: boolean; maxLineDiscountPct?: string | null; maxBillDiscountPct?: string | null; requireSalesman?: boolean; autoSendBill?: boolean;
 }
 /** A cart line: the item, quantity, and optionally a changed rate, a line discount and who sold it. */
-export interface CartLine { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined }
+export interface CartLine { itemId: string; qty: string; price?: string | undefined; discount?: string | undefined; salesmanId?: string | undefined; /** Serial numbers of the pieces, one per piece, for items tracked by serial. */ serials?: string | undefined }
 export interface Bill {
   id: string; number: string; total: string; change: string; loyaltyEarned: number; customerPhone?: string | null; autoSent?: string | null;
   exchange?: { number: string; credit: string; used: string; left: string; voucherCode: string | null } | null;
@@ -125,6 +125,7 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
                   <span className="block truncate font-semibold">{it ? localName(it, locale) : ""}</span>
                   <span className="flex flex-wrap items-center gap-1.5 text-[0.8571rem] text-muted">
                     {it?.barcode ? <span className="num">{it.barcode}</span> : null}
+                    {it?.trackSerials ? <Input value={l.serials ?? ""} onChange={(e) => set(i, { serials: e.target.value || undefined })} placeholder={t("pos.counter.serials")} aria-label={t("pos.counter.serials")} className="num h-6 w-56 text-[0.8571rem]" /> : null}
                     {it?.color || it?.size ? <span className="rounded-[3px] border border-border bg-surface-3 px-1 font-semibold text-text">{[it.color, it.size].filter(Boolean).join(" · ")}</span> : null}
                     <span className="num">{Number(it?.gstRate ?? 0)}%</span>
                   </span>

@@ -208,7 +208,7 @@ export function Billing({ terminals, items: allItems, settings, customers, vouch
                   initialPhone={resumed?.phone} initialName={resumed?.name} exchange={exchange}
                   submit={(body) => api<Bill>("/pos/bills", { body: {
                     ...body, terminalId: terminal.id, ...(salesman ? { salesmanId: salesman } : {}), ...(salesman && helper ? { helperId: helper } : {}),
-                    lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.price ? { price: l.price } : {}), ...(l.discount ? { discount: l.discount } : {}), ...(l.salesmanId ? { salesmanId: l.salesmanId } : {}) })),
+                    lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.price ? { price: l.price } : {}), ...(l.discount ? { discount: l.discount } : {}), ...(l.salesmanId ? { salesmanId: l.salesmanId } : {}), ...(l.serials ? { serials: l.serials.split(/[\s,;]+/).filter(Boolean) } : {}) })),
                   } })}
                   onDone={(b) => { setDone(b); setRound(round + 1); setResumed(null); setExchange(null); }} />
               ) : (

@@ -31,7 +31,7 @@ export const BillFields = z.object({
   giftVouchers: z.array(z.object({ code: z.string().trim().min(4).max(16), amount: Money })).max(5).optional(),
   salesmanId: z.uuid().optional(), helperId: z.uuid().optional(), overrideReason: z.string().trim().min(3).max(200).optional(),
 });
-export const BillLine = z.object({ itemId: z.uuid(), qty: Qty, price: Money.optional(), discount: Money.optional(), salesmanId: z.uuid().optional(), helperId: z.uuid().optional() });
+export const BillLine = z.object({ itemId: z.uuid(), qty: Qty, price: Money.optional(), discount: Money.optional(), salesmanId: z.uuid().optional(), helperId: z.uuid().optional(), serials: z.array(z.string().trim().min(1).max(40)).max(500).optional() });
 
 export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
@@ -111,7 +111,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/pos/returns", { preHandler: can("sales.create") }, async (req, reply) => {
     const body = z.object({
       billId: z.uuid(), terminalId: z.uuid(), refundMode: z.enum(["cash", "upi", "card", "voucher"]),
-      lines: z.array(z.object({ lineId: z.uuid(), qty: Qty, reason: z.enum(RETURN_REASONS), grade: z.enum(RETURN_GRADES) })).min(1).max(300),
+      lines: z.array(z.object({ lineId: z.uuid(), qty: Qty, reason: z.enum(RETURN_REASONS), grade: z.enum(RETURN_GRADES), serials: z.array(z.string().trim().min(1).max(40)).max(500).optional() })).min(1).max(300),
     }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => createPosReturn(tx, a, body)));
   });

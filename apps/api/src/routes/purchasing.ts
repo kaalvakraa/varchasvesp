@@ -107,7 +107,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
         itemId: z.uuid(), qty: Qty, rate: Rate.optional(), mrp: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
         orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
         saleRate: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
-        challanQty: Qty.optional(), short: z.union([Qty, z.literal("0")]).optional(), damaged: z.union([Qty, z.literal("0")]).optional(), hold: z.union([Qty, z.literal("0")]).optional(),
+        challanQty: Qty.optional(), short: z.union([Qty, z.literal("0")]).optional(), damaged: z.union([Qty, z.literal("0")]).optional(), hold: z.union([Qty, z.literal("0")]).optional(), serials: z.array(z.string().trim().min(1).max(40)).max(5000).optional(),
       })).min(1).max(300),
     }).parse(req.body);
     assertDateRight(auth, body.date);

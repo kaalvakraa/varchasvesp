@@ -103,6 +103,8 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
       const saved = item ? await api<{ id: string }>(`/items/${item.id}`, { method: "PATCH", body }) : await api<{ id: string }>("/items", { body });
       const keep = units.filter((u) => u.uomId && Number(u.factor) > 0);
       if (kind === "goods" && (keep.length || item?.units?.length)) await api(`/items/${item?.id ?? saved.id}/units`, { method: "PUT", body: { units: keep } });
+      const wants = f.get("trackSerials") === "on";
+      if (kind === "goods" && wants !== !!item?.trackSerials) await api(`/items/${item?.id ?? saved.id}/track-serials`, { method: "PUT", body: { value: wants } });
       onDone();
       router.refresh();
     } catch (err) {
@@ -184,7 +186,10 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
         ) : null}
         <div className="flex flex-wrap items-center gap-4 md:col-span-2 xl:col-span-4">
           {kind === "goods" ? (
+            <>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="trackBatches" defaultChecked={item?.trackBatches} className="size-4 accent-[var(--primary)]" />{t("items.trackBatches")}</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="trackSerials" defaultChecked={item?.trackSerials} className="size-4 accent-[var(--primary)]" />{t("items.trackSerials")}</label>
+            </>
           ) : null}
           {item ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="archived" defaultChecked={item.archived} className="size-4 accent-[var(--primary)]" />{t("common.archived")}</label> : null}
         </div>
