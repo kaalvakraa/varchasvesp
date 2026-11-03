@@ -32,6 +32,8 @@ export interface Scheme {
   /** Hours it runs between, "HH:MM" (from inclusive, to exclusive; from later than to runs overnight). Both or neither. */
   fromTime?: string | null;
   toTime?: string | null;
+  /** Manual order: schemes with a priority go first, lowest number first, then the rest in whatever order saves the customer most. */
+  priority?: number | null;
   /** Branches it runs at, for the screen to filter by; the offer maths ignores it. */
   branchIds?: string[] | null;
   itemIds: string[] | null;
@@ -182,9 +184,12 @@ function run(lines: SchemeLine[], order: Scheme[], start: number[]): Run {
 export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: string, time?: string): SchemeResult {
   const start = lines.map((_, i) => i).filter((i) => dec(lines[i]!.discount ?? 0).isZero() && dec(lines[i]!.qty).gt(0));
   const touching = schemes.filter((s) => schemeActive(s, date, time) && evaluate(s, lines, start));
+  // Schemes the owner ranked go first, in that order (a tie keeps the order given); the others are tried in every order after them.
+  const ranked = touching.filter((s) => s.priority != null).sort((a, b) => a.priority! - b.priority!);
+  const unranked = touching.filter((s) => s.priority == null);
   let best: Run;
   if (touching.length <= 6) {
-    best = run(lines, [], start);
+    best = run(lines, ranked, start);
     const permute = (chosen: Scheme[], rest: Scheme[]) => {
       if (!rest.length) {
         const r = run(lines, chosen, start);
@@ -193,12 +198,16 @@ export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: strin
       }
       rest.forEach((s, k) => permute([...chosen, s], [...rest.slice(0, k), ...rest.slice(k + 1)]));
     };
-    permute([], touching);
+    permute(ranked, unranked);
   } else {
     // Many schemes: the biggest discount on the lines still free first.
-    const order: Scheme[] = [];
+    const order: Scheme[] = [...ranked];
     let free = start;
-    let left = touching;
+    for (const s of ranked) {
+      const c = evaluate(s, lines, free);
+      if (c && c.total.gt(0)) free = free.filter((i) => !c.uses.includes(i));
+    }
+    let left = unranked;
     for (;;) {
       let pick: { s: Scheme; c: Candidate } | null = null;
       for (const s of left) {

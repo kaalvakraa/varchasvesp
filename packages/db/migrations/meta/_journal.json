@@ -603,6 +603,13 @@
       "when": 1793674008199,
       "tag": "0085_item_barcodes",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1793674611333,
+      "tag": "0086_scheme_priority",
+      "breakpoints": true
     }
   ]
 }

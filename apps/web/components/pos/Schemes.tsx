@@ -13,7 +13,7 @@ const KINDS: Kind[] = ["percent", "amount_off", "qty_slab", "value_slab", "buy_g
 
 export interface SchemeRow {
   id: string; name: string; kind: Kind; startsOn: string | null; endsOn: string | null; active: boolean;
-  weekdays?: number[] | null; fromTime?: string | null; toTime?: string | null; branchIds?: string[] | null;
+  priority?: number | null; weekdays?: number[] | null; fromTime?: string | null; toTime?: string | null; branchIds?: string[] | null;
   scope: { itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[] };
   pct: string | null; amount: string | null; minValue: string | null; buy: number | null; get: number | null;
   slabs: { from: string; pct: string }[] | null; comboPrice: string | null; comboItems: { itemId: string; qty: number }[] | null;
@@ -77,6 +77,7 @@ export function Schemes({ schemes, items, styles, branches = [], canEdit }: { sc
                     {s.startsOn || s.endsOn ? t("schemes.range", { from: s.startsOn ? d(s.startsOn) : t("schemes.now"), to: s.endsOn ? d(s.endsOn) : t("schemes.noEnd") }) : t("schemes.always")}
                     {s.weekdays?.length ? <div>{t("schemes.onDays", { days: [1, 2, 3, 4, 5, 6, 0].filter((x) => s.weekdays!.includes(x)).map((x) => t(`schemes.day.d${x}`)).join(", ") })}</div> : null}
                     {s.fromTime && s.toTime ? <div>{t("schemes.between", { from: s.fromTime, to: s.toTime })}</div> : null}
+                    {s.priority ? <div>{t("schemes.rank", { n: s.priority })}</div> : null}
                     {s.branchIds?.length ? <div>{t("schemes.atBranches", { n: s.branchIds.length })}</div> : null}
                   </td>
                   <td className="px-3 py-2.5 text-right">
@@ -122,6 +123,7 @@ function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: Schem
     for (const k of ["pct", "amount", "minValue", "comboPrice"]) if (s(k) && !AMOUNT.test(s(k))) { setError(t("schemes.errors.number")); return; }
     const body = {
       name: s("name"), kind, startsOn: s("startsOn") || null, endsOn: s("endsOn") || null, active: f.get("active") === "on",
+      priority: s("priority") ? Number(s("priority")) : null,
       weekdays: weekdays.length && weekdays.length < 7 ? weekdays : null, fromTime: s("fromTime") || null, toTime: s("toTime") || null, branchIds: branchIds.length ? branchIds : null,
       scope: kind === "combo" ? {} : { itemIds, styleIds, brands: list(s("brands")), categories: list(s("categories")) },
       pct: s("pct") || null, amount: s("amount") || null, minValue: s("minValue") || null,
@@ -169,6 +171,7 @@ function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: Schem
         <Field label={t("schemes.endsOn")} htmlFor="sc-to"><Input id="sc-to" name="endsOn" type="date" defaultValue={scheme?.endsOn ?? ""} /></Field>
         <Field label={t("schemes.hoursFrom")} htmlFor="sc-hf" hint={t("schemes.hoursHint")}><Input id="sc-hf" name="fromTime" type="time" defaultValue={scheme?.fromTime ?? ""} /></Field>
         <Field label={t("schemes.hoursTo")} htmlFor="sc-ht"><Input id="sc-ht" name="toTime" type="time" defaultValue={scheme?.toTime ?? ""} /></Field>
+        <Field label={t("schemes.priority")} htmlFor="sc-prio" hint={t("schemes.priorityHint")}><Input id="sc-prio" name="priority" type="number" min={1} max={999} defaultValue={scheme?.priority ?? ""} className="num w-28" /></Field>
         <fieldset className="sm:col-span-2">
           <legend className="mb-1 text-sm font-medium">{t("schemes.days")}</legend>
           <div className="flex flex-wrap gap-3">

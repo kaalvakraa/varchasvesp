@@ -2275,6 +2275,8 @@ export const schemes = pgTable("schemes", {
   endsOn: date("ends_on"),
   /** Days of the week it runs on (0 Sunday to 6 Saturday) and the hours it runs between; empty or null: every day, all day. */
   weekdays: jsonb("weekdays").$type<number[]>(),
+  /** Manual order when several offers could apply: lowest first; null leaves it to whichever saves the customer most. */
+  priority: integer("priority"),
   fromTime: char("from_time", { length: 5 }),
   toTime: char("to_time", { length: 5 }),
   /** Branches it runs at (by the counter's warehouse); empty or null: every branch. */

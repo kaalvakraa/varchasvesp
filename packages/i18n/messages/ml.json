@@ -4955,7 +4955,10 @@
     },
     "onDays": "On {days}",
     "between": "{from} to {to}",
-    "atBranches": "{n} branch(es)"
+    "atBranches": "{n} branch(es)",
+    "priority": "Rank",
+    "priorityHint": "Leave empty to let the till pick whichever saves the customer most. A rank puts this offer first; lowest number goes first.",
+    "rank": "Rank {n}"
   },
   "interest": {
     "title": "കുടിശ്ശികയ്ക്ക് പലിശ",

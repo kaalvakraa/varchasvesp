@@ -14,7 +14,7 @@ export interface SchemeInput {
   scope?: SchemeScope | undefined; pct?: string | null | undefined; amount?: string | null | undefined; minValue?: string | null | undefined;
   buy?: number | null | undefined; get?: number | null | undefined; slabs?: { from: string; pct: string }[] | null | undefined;
   comboPrice?: string | null | undefined; comboItems?: { itemId: string; qty: number }[] | null | undefined;
-  weekdays?: number[] | null | undefined; fromTime?: string | null | undefined; toTime?: string | null | undefined; branchIds?: string[] | null | undefined;
+  priority?: number | null | undefined; weekdays?: number[] | null | undefined; fromTime?: string | null | undefined; toTime?: string | null | undefined; branchIds?: string[] | null | undefined;
 }
 
 /** The branch a counter belongs to, by its warehouse (none when the warehouse is not tied to a branch). */
@@ -47,6 +47,7 @@ function normalise(input: SchemeInput) {
   return {
     name: input.name.trim(), kind: k, startsOn: input.startsOn ?? null, endsOn: input.endsOn ?? null, scope,
     // Every day and all day are stored as nothing, so an offer with no limits looks the same however it was entered.
+    priority: input.priority ?? null,
     weekdays: input.weekdays?.length && new Set(input.weekdays).size < 7 ? [...new Set(input.weekdays)].sort() : null,
     fromTime: input.fromTime || null, toTime: input.toTime || null, branchIds: input.branchIds?.length ? [...new Set(input.branchIds)] : null,
     pct: k === "percent" || k === "buy_get" ? (pct ? pct.toFixed(2) : k === "buy_get" ? "100.00" : null) : null,
@@ -124,7 +125,7 @@ export async function resolvedSchemes(tx: Tx, companyId: string, branchId?: stri
       itemIds = [...set];
     }
     return {
-      id: r.id, name: r.name, kind: r.kind as SchemeKind, startsOn: r.startsOn, endsOn: r.endsOn, weekdays: r.weekdays, fromTime: r.fromTime, toTime: r.toTime, branchIds: r.branchIds, itemIds,
+      id: r.id, name: r.name, kind: r.kind as SchemeKind, startsOn: r.startsOn, endsOn: r.endsOn, weekdays: r.weekdays, priority: r.priority, fromTime: r.fromTime, toTime: r.toTime, branchIds: r.branchIds, itemIds,
       pct: r.pct, amount: r.amount, minValue: r.minValue, buy: r.buy, get: r.get, slabs: r.slabs, comboPrice: r.comboPrice, comboItems: r.comboItems,
     };
   });

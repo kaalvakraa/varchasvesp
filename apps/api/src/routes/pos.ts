@@ -43,7 +43,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   // Store schemes: the list to manage, and the switched-on ones resolved to item ids for the counter.
   const SchemeBody = z.object({
     name: z.string().trim().min(1).max(60), kind: z.enum(SCHEME_KINDS), startsOn: IsoDate.nullish(), endsOn: IsoDate.nullish(), active: z.boolean().optional(),
-    weekdays: z.array(z.number().int().min(0).max(6)).max(7).nullish(), fromTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time").nullish(), toTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time").nullish(), branchIds: z.array(z.uuid()).max(50).nullish(),
+    priority: z.number().int().min(1).max(999).nullish(), weekdays: z.array(z.number().int().min(0).max(6)).max(7).nullish(), fromTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time").nullish(), toTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time").nullish(), branchIds: z.array(z.uuid()).max(50).nullish(),
     scope: z.object({
       itemIds: z.array(z.uuid()).max(2000).optional(), styleIds: z.array(z.uuid()).max(500).optional(),
       brands: z.array(z.string().trim().max(60)).max(50).optional(), categories: z.array(z.string().trim().max(60)).max(50).optional(),

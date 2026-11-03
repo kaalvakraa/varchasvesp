@@ -1067,6 +1067,138 @@
         "applied": []
       },
       "time": "19:00"
+    },
+    {
+      "name": "without a rank the offer that saves most wins",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "p10",
+          "name": "Ten percent",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10"
+        },
+        {
+          "id": "p25",
+          "name": "Twenty five percent",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "25"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "250.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "p25",
+            "name": "Twenty five percent",
+            "discount": "250.00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a ranked offer goes first even when another would save more",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "p10",
+          "name": "Ten percent",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "priority": 1
+        },
+        {
+          "id": "p25",
+          "name": "Twenty five percent",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "25"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "p10",
+            "name": "Ten percent",
+            "discount": "100.00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ranks decide between ranked offers, lowest first",
+      "date": "2026-11-04",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "p10",
+          "name": "Ten percent",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "10",
+          "priority": 5
+        },
+        {
+          "id": "p25",
+          "name": "Twenty five percent",
+          "kind": "percent",
+          "itemIds": [
+            "shirt"
+          ],
+          "pct": "25",
+          "priority": 2
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "250.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "p25",
+            "name": "Twenty five percent",
+            "discount": "250.00"
+          }
+        ]
+      }
     }
   ]
 }

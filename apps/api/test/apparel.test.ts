@@ -354,6 +354,19 @@ describe("store schemes at the counter", () => {
     await put(`/schemes/${b.body.id}`, { name: "Belts buy 2 get 1", kind: "buy_get", buy: 2, get: 1, active: false, scope: { itemIds: [id.belt] } });
   });
 
+  it("applies a ranked offer first even when another would save more", async () => {
+    const belt = { kind: "percent", scope: { itemIds: [id.belt] } };
+    const small = await post("/schemes", { ...belt, name: "Belt ten", pct: "10", priority: 1 });
+    const big = await post("/schemes", { ...belt, name: "Belt twenty five", pct: "25" });
+    expect(small.body.priority).toBe(1);
+    const r = await bill([{ itemId: id.belt, qty: "1" }]);
+    expect(r.body.schemes.map((x: { name: string }) => x.name)).toEqual(["Belt ten"]);
+    await put(`/schemes/${small.body.id}`, { ...belt, name: "Belt ten", pct: "10", priority: null });
+    const free = await bill([{ itemId: id.belt, qty: "1" }]);
+    expect(free.body.schemes.map((x: { name: string }) => x.name)).toEqual(["Belt twenty five"]);
+    for (const [row, name, pct] of [[small, "Belt ten", "10"], [big, "Belt twenty five", "25"]] as const) await put(`/schemes/${row.body.id}`, { ...belt, name, pct, active: false });
+  });
+
   it("checks what a scheme needs", async () => {
     expect((await post("/schemes", { name: "Broken", kind: "percent" })).body.error).toBe("scheme_incomplete");
     expect((await post("/schemes", { name: "Late", kind: "percent", pct: "5", startsOn: "2026-11-30", endsOn: "2026-11-01" })).body.error).toBe("ends_before_start");

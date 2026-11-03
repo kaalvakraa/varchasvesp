@@ -551,6 +551,9 @@ schemes.hoursFrom
 schemes.hoursHint
 schemes.hoursTo
 schemes.onDays
+schemes.priority
+schemes.priorityHint
+schemes.rank
 tds.amount
 tds.annualCol
 tds.bank

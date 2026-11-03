@@ -11,7 +11,7 @@ import 'money.dart';
 
 class Scheme {
   const Scheme({
-    required this.id, required this.name, required this.kind, this.startsOn, this.endsOn, this.weekdays, this.fromTime, this.toTime, this.itemIds,
+    required this.id, required this.name, required this.kind, this.startsOn, this.endsOn, this.weekdays, this.fromTime, this.toTime, this.priority, this.itemIds,
     this.pct, this.amount, this.minValue, this.buy, this.get, this.slabs = const [], this.comboPrice, this.comboItems = const [],
   });
   final String id;
@@ -26,6 +26,9 @@ class Scheme {
   /// Hours it runs between ("HH:MM"; from inclusive, to exclusive, from later than to runs overnight).
   final String? fromTime;
   final String? toTime;
+
+  /// Manual order: ranked schemes go first, lowest number first, then the rest in whatever order saves the customer most.
+  final int? priority;
   final List<String>? itemIds;
   final String? pct;
   final String? amount;
@@ -39,7 +42,7 @@ class Scheme {
   factory Scheme.fromJson(Map<String, dynamic> j) => Scheme(
         id: j['id'] as String, name: j['name'] as String, kind: j['kind'] as String,
         startsOn: j['startsOn'] as String?, endsOn: j['endsOn'] as String?,
-        weekdays: (j['weekdays'] as List?)?.cast<int>(), fromTime: j['fromTime'] as String?, toTime: j['toTime'] as String?,
+        weekdays: (j['weekdays'] as List?)?.cast<int>(), fromTime: j['fromTime'] as String?, toTime: j['toTime'] as String?, priority: j['priority'] as int?,
         itemIds: (j['itemIds'] as List?)?.cast<String>(),
         pct: j['pct']?.toString(), amount: j['amount']?.toString(), minValue: j['minValue']?.toString(),
         buy: j['buy'] as int?, get: j['get'] as int?,
@@ -212,9 +215,14 @@ _Run _run(List<SchemeLine> lines, List<Scheme> order, List<int> start) {
 ({List<String> discounts, List<Map<String, String>> applied}) applySchemes(List<SchemeLine> lines, List<Scheme> schemes, String date, [String? time]) {
   final start = [for (var i = 0; i < lines.length; i++) if (dec(lines[i].discount) == zero && dec(lines[i].qty) > zero) i];
   final touching = schemes.where((s) => s.activeOn(date, time) && _evaluate(s, lines, start) != null).toList();
+  // Ranked schemes go first (a tie keeps the order given: List.sort is not stable, so ties are broken by position).
+  final ranked = [for (var i = 0; i < touching.length; i++) if (touching[i].priority != null) (i, touching[i])]
+    ..sort((a, b) => a.$2.priority != b.$2.priority ? a.$2.priority!.compareTo(b.$2.priority!) : a.$1.compareTo(b.$1));
+  final rankedSchemes = [for (final r in ranked) r.$2];
+  final unranked = touching.where((s) => s.priority == null).toList();
   late _Run best;
   if (touching.length <= 6) {
-    best = _run(lines, const [], start);
+    best = _run(lines, rankedSchemes, start);
     void permute(List<Scheme> chosen, List<Scheme> rest) {
       if (rest.isEmpty) {
         final r = _run(lines, chosen, start);
@@ -226,11 +234,15 @@ _Run _run(List<SchemeLine> lines, List<Scheme> order, List<int> start) {
       }
     }
 
-    permute(const [], touching);
+    permute(rankedSchemes, unranked);
   } else {
-    final order = <Scheme>[];
+    final order = <Scheme>[...rankedSchemes];
     var free = start;
-    var left = touching;
+    for (final s in rankedSchemes) {
+      final c = _evaluate(s, lines, free);
+      if (c != null && c.total > zero) free = free.where((i) => !c.uses.contains(i)).toList();
+    }
+    var left = unranked;
     while (true) {
       Scheme? pick;
       _Candidate? pc;
