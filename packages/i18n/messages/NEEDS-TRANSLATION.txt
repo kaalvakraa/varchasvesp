@@ -213,6 +213,16 @@ orderRegister.sent
 orderRegister.subtitle
 orderRegister.title
 orderRegister.value
+packingSlip.cartons
+packingSlip.checked
+packingSlip.checkedBy
+packingSlip.hsn
+packingSlip.item
+packingSlip.packedBy
+packingSlip.qty
+packingSlip.shipTo
+packingSlip.title
+packingSlip.total
 print.cartons
 repairs.all
 repairs.amount
@@ -290,6 +300,7 @@ sales.importDone
 sales.importLines
 sales.importTooBig
 sales.importUnknown
+sales.invoices.packingSlip
 sales.rateBasis
 team.special.approveBankChange
 userActivity.activeUsers

@@ -2806,7 +2806,8 @@
         "missing_hsn": "വരി {lineNo}-ന് HSN കോഡില്ല; നികുതി ഇൻവോയ്സിൽ അത് വേണം.",
         "negative_stock": "ചില സ്റ്റോക്ക് പൂജ്യത്തിന് താഴെ പോയി. വാങ്ങൽ എൻട്രി വിട്ടുപോയോ എന്ന് പരിശോധിക്കുക.",
         "overdue_bills": "ഈ ഉപഭോക്താവിന്റെ ഒരു ബിൽ {days} ദിവസമായി കുടിശ്ശികയാണ്."
-      }
+      },
+      "packingSlip": "Packing slip"
     },
     "creditNotes": {
       "title": "ക്രെഡിറ്റ് നോട്ടുകൾ",
@@ -5235,5 +5236,17 @@
     },
     "cameAt": "came at {time}",
     "none": "Nobody was absent or late."
+  },
+  "packingSlip": {
+    "title": "Packing slip",
+    "shipTo": "Ship to",
+    "cartons": "Cartons",
+    "item": "Item",
+    "hsn": "HSN",
+    "qty": "Quantity",
+    "checked": "Checked",
+    "total": "Total pieces",
+    "packedBy": "Packed by",
+    "checkedBy": "Checked by"
   }
 }

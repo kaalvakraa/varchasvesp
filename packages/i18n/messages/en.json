@@ -2806,7 +2806,8 @@
         "missing_hsn": "Line {lineNo} has no HSN code; it's required on tax invoices.",
         "negative_stock": "Some stock went below zero. Check for a missing purchase entry.",
         "overdue_bills": "This customer has a bill {days} days overdue."
-      }
+      },
+      "packingSlip": "Packing slip"
     },
     "creditNotes": {
       "title": "Credit notes",
@@ -5235,5 +5236,17 @@
     },
     "cameAt": "came at {time}",
     "none": "Nobody was absent or late."
+  },
+  "packingSlip": {
+    "title": "Packing slip",
+    "shipTo": "Ship to",
+    "cartons": "Cartons",
+    "item": "Item",
+    "hsn": "HSN",
+    "qty": "Quantity",
+    "checked": "Checked",
+    "total": "Total pieces",
+    "packedBy": "Packed by",
+    "checkedBy": "Checked by"
   }
 }

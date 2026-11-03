@@ -2806,7 +2806,8 @@
         "missing_hsn": "வரி {lineNo}-இல் HSN குறியீடு இல்லை; வரி விலைப்பட்டியலில் அது தேவை.",
         "negative_stock": "சில சரக்கு பூஜ்யத்துக்குக் கீழே சென்றது. கொள்முதல் பதிவு விடுபட்டுள்ளதா எனப் பார்க்கவும்.",
         "overdue_bills": "இந்த வாடிக்கையாளரின் ஒரு பில் {days} நாட்கள் நிலுவையில் உள்ளது."
-      }
+      },
+      "packingSlip": "Packing slip"
     },
     "creditNotes": {
       "title": "கிரெடிட் நோட்கள்",
@@ -5235,5 +5236,17 @@
     },
     "cameAt": "came at {time}",
     "none": "Nobody was absent or late."
+  },
+  "packingSlip": {
+    "title": "Packing slip",
+    "shipTo": "Ship to",
+    "cartons": "Cartons",
+    "item": "Item",
+    "hsn": "HSN",
+    "qty": "Quantity",
+    "checked": "Checked",
+    "total": "Total pieces",
+    "packedBy": "Packed by",
+    "checkedBy": "Checked by"
   }
 }

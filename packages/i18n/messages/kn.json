@@ -2806,7 +2806,8 @@
         "missing_hsn": "ಸಾಲು {lineNo}ಕ್ಕೆ HSN ಕೋಡ್ ಇಲ್ಲ; ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್‌ನಲ್ಲಿ ಅದು ಬೇಕು.",
         "negative_stock": "ಕೆಲವು ದಾಸ್ತಾನು ಶೂನ್ಯಕ್ಕಿಂತ ಕೆಳಗೆ ಹೋಗಿದೆ. ಖರೀದಿ ನಮೂದು ತಪ್ಪಿದೆಯೇ ನೋಡಿ.",
         "overdue_bills": "ಈ ಗ್ರಾಹಕರ ಒಂದು ಬಿಲ್ {days} ದಿನಗಳಿಂದ ಬಾಕಿ ಇದೆ."
-      }
+      },
+      "packingSlip": "Packing slip"
     },
     "creditNotes": {
       "title": "ಕ್ರೆಡಿಟ್ ನೋಟ್‌ಗಳು",
@@ -5235,5 +5236,17 @@
     },
     "cameAt": "came at {time}",
     "none": "Nobody was absent or late."
+  },
+  "packingSlip": {
+    "title": "Packing slip",
+    "shipTo": "Ship to",
+    "cartons": "Cartons",
+    "item": "Item",
+    "hsn": "HSN",
+    "qty": "Quantity",
+    "checked": "Checked",
+    "total": "Total pieces",
+    "packedBy": "Packed by",
+    "checkedBy": "Checked by"
   }
 }

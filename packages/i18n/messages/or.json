@@ -2806,7 +2806,8 @@
         "missing_hsn": "ଧାଡ଼ି {lineNo}ରେ HSN କୋଡ୍ ନାହିଁ; ଟିକସ ଇନଭଏସରେ ଏହା ଦରକାର।",
         "negative_stock": "କିଛି ଷ୍ଟକ୍ ଶୂନ୍ୟରୁ ତଳକୁ ଗଲା। କୌଣସି କ୍ରୟ ଏଣ୍ଟ୍ରି ଛାଡ଼ିଯାଇଛି କି ଦେଖନ୍ତୁ।",
         "overdue_bills": "ଏହି ଗ୍ରାହକଙ୍କ ଗୋଟିଏ ବିଲ {days} ଦିନ ବକେୟା।"
-      }
+      },
+      "packingSlip": "Packing slip"
     },
     "creditNotes": {
       "title": "କ୍ରେଡିଟ୍ ନୋଟ୍",
@@ -5235,5 +5236,17 @@
     },
     "cameAt": "came at {time}",
     "none": "Nobody was absent or late."
+  },
+  "packingSlip": {
+    "title": "Packing slip",
+    "shipTo": "Ship to",
+    "cartons": "Cartons",
+    "item": "Item",
+    "hsn": "HSN",
+    "qty": "Quantity",
+    "checked": "Checked",
+    "total": "Total pieces",
+    "packedBy": "Packed by",
+    "checkedBy": "Checked by"
   }
 }

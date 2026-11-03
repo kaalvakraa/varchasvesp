@@ -2806,7 +2806,8 @@
         "missing_hsn": "শাৰী {lineNo}ত HSN ক'ড নাই; কৰ চালানত ই লাগে।",
         "negative_stock": "কিছু মজুত শূন্যৰ তললৈ গ'ল। কোনো ক্ৰয় প্ৰৱিষ্টি বাদ পৰিছে নেকি চাওক।",
         "overdue_bills": "এই গ্ৰাহকৰ এখন বিল {days} দিন বাকী।"
-      }
+      },
+      "packingSlip": "Packing slip"
     },
     "creditNotes": {
       "title": "ক্ৰেডিট ন'ট",
@@ -5235,5 +5236,17 @@
     },
     "cameAt": "came at {time}",
     "none": "Nobody was absent or late."
+  },
+  "packingSlip": {
+    "title": "Packing slip",
+    "shipTo": "Ship to",
+    "cartons": "Cartons",
+    "item": "Item",
+    "hsn": "HSN",
+    "qty": "Quantity",
+    "checked": "Checked",
+    "total": "Total pieces",
+    "packedBy": "Packed by",
+    "checkedBy": "Checked by"
   }
 }

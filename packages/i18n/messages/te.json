@@ -2806,7 +2806,8 @@
         "missing_hsn": "లైన్ {lineNo}కి HSN కోడ్ లేదు; పన్ను ఇన్‌వాయిస్‌లో అది అవసరం.",
         "negative_stock": "కొంత స్టాక్ సున్నా కంటే తక్కువకు వెళ్లింది. కొనుగోలు ఎంట్రీ తప్పిపోయిందేమో చూడండి.",
         "overdue_bills": "ఈ కస్టమర్ ఒక బిల్లు {days} రోజులుగా బకాయి ఉంది."
-      }
+      },
+      "packingSlip": "Packing slip"
     },
     "creditNotes": {
       "title": "క్రెడిట్ నోట్లు",
@@ -5235,5 +5236,17 @@
     },
     "cameAt": "came at {time}",
     "none": "Nobody was absent or late."
+  },
+  "packingSlip": {
+    "title": "Packing slip",
+    "shipTo": "Ship to",
+    "cartons": "Cartons",
+    "item": "Item",
+    "hsn": "HSN",
+    "qty": "Quantity",
+    "checked": "Checked",
+    "total": "Total pieces",
+    "packedBy": "Packed by",
+    "checkedBy": "Checked by"
   }
 }
