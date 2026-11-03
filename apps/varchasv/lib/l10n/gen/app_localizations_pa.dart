@@ -250,6 +250,18 @@ class AppLocalizationsPa extends AppLocalizations {
   String get authErrorsPasswordsDiffer => 'ਦੋਵੇਂ ਪਾਸਵਰਡ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ।';
 
   @override
+  String get authErrorsNeedsChangeDate =>
+      'ਤੁਹਾਨੂੰ ਦਸਤਾਵੇਜ਼ ਤੇ ਪਿਛਲੀ ਤਾਰੀਖ ਪਾਉਣ ਦਾ ਅਧਿਕਾਰ ਨਹੀਂ। ਅੱਜ ਦੀ ਤਾਰੀਖ ਵਰਤੋ, ਜਾਂ ਮਾਲਕ ਤੋਂ ਅਧਿਕਾਰ ਮੰਗੋ।';
+
+  @override
+  String get authErrorsNeedsFutureDate =>
+      'ਤੁਹਾਨੂੰ ਦਸਤਾਵੇਜ਼ ਤੇ ਅਗਲੀ ਤਾਰੀਖ ਪਾਉਣ ਦਾ ਅਧਿਕਾਰ ਨਹੀਂ। ਅੱਜ ਦੀ ਤਾਰੀਖ ਵਰਤੋ, ਜਾਂ ਮਾਲਕ ਤੋਂ ਅਧਿਕਾਰ ਮੰਗੋ।';
+
+  @override
+  String get authErrorsNeedsSellBelowCost =>
+      'ਇੱਕ ਲਾਈਨ ਦਾ ਭਾਅ ਲਾਗਤ ਤੋਂ ਘੱਟ ਹੈ। ਤੁਹਾਨੂੰ ਲਾਗਤ ਤੋਂ ਘੱਟ ਤੇ ਵੇਚਣ ਦਾ ਅਧਿਕਾਰ ਨਹੀਂ; ਭਾਅ ਵਧਾਓ ਜਾਂ ਮਾਲਕ ਨੂੰ ਪੁੱਛੋ।';
+
+  @override
   String get authForgotLink => 'ਪਾਸਵਰਡ ਭੁੱਲ ਗਏ?';
 
   @override
@@ -712,6 +724,15 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get navBandAdmin => 'ਸੈੱਟਅੱਪ';
+
+  @override
+  String get navIntegrity => 'ਇਕਸਾਰਤਾ ਜਾਂਚ';
+
+  @override
+  String get navCfoView => 'ਮਾਲਕ ਦਾ ਨਜ਼ਰੀਆ';
+
+  @override
+  String get navStockMovement => 'ਤੇਜ਼ ਅਤੇ ਹੌਲੀ ਵਿਕਣ ਵਾਲਾ ਮਾਲ';
 
   @override
   String dashboardGreeting(String name) {
@@ -1272,6 +1293,79 @@ class AppLocalizationsPa extends AppLocalizations {
   String get auditActionsCancel => 'ਰੱਦ ਕੀਤਾ';
 
   @override
+  String get auditVerify => 'ਆਡਿਟ ਟ੍ਰੇਲ ਜਾਂਚੋ';
+
+  @override
+  String get auditVerifying => 'ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ...';
+
+  @override
+  String auditVerifyOk(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'ਸਾਰੀਆਂ $n ਐਂਟਰੀਆਂ ਸੁਰੱਖਿਅਤ ਹਨ। ਕੁਝ ਬਦਲਿਆ ਜਾਂ ਹਟਾਇਆ ਨਹੀਂ ਗਿਆ।',
+      one: 'ਸਾਰੀ $n ਐਂਟਰੀ ਸੁਰੱਖਿਅਤ ਹੈ। ਕੁਝ ਬਦਲਿਆ ਜਾਂ ਹਟਾਇਆ ਨਹੀਂ ਗਿਆ।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String auditVerifyBroken(String seq, String reason) {
+    return 'ਐਂਟਰੀ ਨੰਬਰ $seq ਪਿਛਲੀਆਂ ਐਂਟਰੀਆਂ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ ($reason)। ਆਡਿਟ ਟ੍ਰੇਲ ਬਦਲਿਆ ਜਾਂ ਖਰਾਬ ਹੋਇਆ ਹੈ। ਇੱਕ ਕਾਪੀ ਰੱਖੋ ਅਤੇ ਸਹਾਇਤਾ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।';
+  }
+
+  @override
+  String get auditReasonGap => 'ਇੱਕ ਐਂਟਰੀ ਗਾਇਬ ਹੈ';
+
+  @override
+  String get auditReasonLink => 'ਕ੍ਰਮ ਟੁੱਟਿਆ ਹੈ';
+
+  @override
+  String get auditReasonContent => 'ਐਂਟਰੀ ਬਦਲੀ ਗਈ ਹੈ';
+
+  @override
+  String get auditVerifyFailed => 'ਜਾਂਚ ਨਹੀਂ ਹੋ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।';
+
+  @override
+  String get backupTitle => 'ਬੈਕਅੱਪ ਅਤੇ ਐਕਸਪੋਰਟ';
+
+  @override
+  String get backupSubtitle =>
+      'ਤੁਹਾਡਾ ਡੇਟਾ ਤੁਹਾਡਾ ਹੈ। ਜਦੋਂ ਮਰਜ਼ੀ ਸਾਰਾ ਡਾਊਨਲੋਡ ਕਰੋ, Varchasv ਤੋਂ ਬਿਨਾਂ ਵੀ ਖੁੱਲ੍ਹਣ ਵਾਲੀਆਂ ਫਾਈਲਾਂ ਵਿੱਚ।';
+
+  @override
+  String get backupDownload => 'ਸਭ ਕੁਝ ਡਾਊਨਲੋਡ ਕਰੋ (ZIP)';
+
+  @override
+  String get backupWhat => 'ਤੁਹਾਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ';
+
+  @override
+  String get backupItem1 =>
+      'ਹਰ ਟੇਬਲ Excel ਲਈ CSV ਫਾਈਲ ਵਿੱਚ ਅਤੇ ਸਹੀ ਮੁੱਲਾਂ ਵਾਲੀ JSON ਫਾਈਲ ਵਿੱਚ।';
+
+  @override
+  String get backupItem2 => 'ਤੁਹਾਡੇ ਅੱਪਲੋਡ ਕੀਤੇ ਹਰ ਦਸਤਾਵੇਜ਼ ਜਿਵੇਂ ਦੇ ਤਿਵੇਂ।';
+
+  @override
+  String get backupItem3 =>
+      'ਹਰ ਟੇਬਲ ਸਮਝਾਉਣ ਵਾਲੀ README, ਅਤੇ ਚੈੱਕਸਮ ਦੀ ਸੂਚੀ ਤਾਂ ਜੋ ਬਾਅਦ ਵਿੱਚ ਦਿਖਾਇਆ ਜਾ ਸਕੇ ਕਿ ਕੁਝ ਨਹੀਂ ਬਦਲਿਆ।';
+
+  @override
+  String get backupLeftOut =>
+      'ਪਾਸਵਰਡ, ਲੌਗਇਨ ਟੋਕਨ ਅਤੇ ਕਰ-ਪੋਰਟਲ ਸੈਸ਼ਨ ਸ਼ਾਮਲ ਨਹੀਂ ਹਨ।';
+
+  @override
+  String get backupKeep =>
+      'ਫਾਈਲ ਸੁਰੱਖਿਅਤ ਥਾਂ ਰੱਖੋ। ਇਸ ਵਿੱਚ ਤੁਹਾਡੇ ਗਾਹਕ, ਸਪਲਾਇਰ, ਕੀਮਤਾਂ ਅਤੇ ਹਿਸਾਬ ਹਨ।';
+
+  @override
+  String get backupSlow =>
+      'ਵੱਡੇ ਕਾਰੋਬਾਰ ਲਈ ਤਿਆਰ ਹੋਣ ਵਿੱਚ ਇੱਕ ਮਿੰਟ ਲੱਗ ਸਕਦਾ ਹੈ।';
+
+  @override
+  String get backupAuditLink => 'ਜਾਂਚੋ ਕਿ ਤੁਹਾਡਾ ਆਡਿਟ ਟ੍ਰੇਲ ਅਛੂਤਾ ਹੈ';
+
+  @override
   String get roadmapAccounts => 'ਲੇਖਾ ਅਤੇ ਜੀਐਸਟੀ ਫਾਈਲਿੰਗ';
 
   @override
@@ -1479,6 +1573,28 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get teamErrorsUnknownRole => 'ਉਹ ਭੂਮਿਕਾ ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ।';
+
+  @override
+  String get teamSpecialTitle => 'ਖ਼ਾਸ ਅਧਿਕਾਰ';
+
+  @override
+  String get teamSpecialHelp =>
+      'ਉੱਪਰ ਦੀ ਸਾਰਣੀ ਤੋਂ ਬਾਹਰ ਇੱਕ-ਇੱਕ ਅਧਿਕਾਰ। ਕੋਈ ਬਿੱਲ ਬਣਾ ਸਕਦਾ ਹੈ ਪਰ ਪਿਛਲੀ ਤਾਰੀਖ ਪਾਉਣਾ ਜਾਂ ਲਾਗਤ ਤੋਂ ਘੱਟ ਤੇ ਵੇਚਣਾ ਨਹੀਂ।';
+
+  @override
+  String get teamSpecialChangeDate => 'ਦਸਤਾਵੇਜ਼ਾਂ ਤੇ ਪਿਛਲੀ ਤਾਰੀਖ ਪਾਉਣਾ';
+
+  @override
+  String get teamSpecialFutureDate => 'ਦਸਤਾਵੇਜ਼ਾਂ ਤੇ ਅਗਲੀ ਤਾਰੀਖ ਪਾਉਣਾ';
+
+  @override
+  String get teamSpecialSellBelowCost => 'ਲਾਗਤ ਤੋਂ ਘੱਟ ਤੇ ਵੇਚਣਾ';
+
+  @override
+  String get teamSpecialSeeAgentCommission => 'ਏਜੰਟ ਕਮਿਸ਼ਨ ਵੇਖਣਾ';
+
+  @override
+  String get teamSpecialImportData => 'ਡੇਟਾ ਆਯਾਤ ਕਰਨਾ';
 
   @override
   String inviteTitle(String business) {
@@ -3797,6 +3913,9 @@ class AppLocalizationsPa extends AppLocalizations {
   String get stylesSummaryManagePhotos => 'ਫੋਟੋ ਜੋੜੋ ਜਾਂ ਬਦਲੋ';
 
   @override
+  String get stylesAttributes => 'ਸਟਾਈਲ ਦਾ ਵੇਰਵਾ (ਤੁਹਾਡੀਆਂ ਸੂਚੀਆਂ ਵਿੱਚੋਂ)';
+
+  @override
   String get catalogueTitle => 'ਤਸਵੀਰ ਕੈਟਾਲਾਗ';
 
   @override
@@ -5301,6 +5420,15 @@ class AppLocalizationsPa extends AppLocalizations {
   String get menuIExportVouchersPdf => 'ਵਾਊਚਰ PDF ਵਿੱਚ ਕੱਢੋ';
 
   @override
+  String get menuIEmployeeDepartment => 'ਵਿਭਾਗ';
+
+  @override
+  String get menuISensitiveChanges => 'ਸੰਵੇਦਨਸ਼ੀਲ ਬਦਲਾਅ';
+
+  @override
+  String get menuITransporterMaster => 'ਟ੍ਰਾਂਸਪੋਰਟਰ ਮਾਸਟਰ';
+
+  @override
   String get listsSubtitle =>
       'ਇਸ ਕਾਰੋਬਾਰ ਦੀ ਆਪਣੀ ਸੂਚੀ। ਐਂਟਰੀ ਮਿਟਾਉਣ ਦੀ ਥਾਂ ਆਰਕਾਈਵ ਕਰੋ, ਤਾਂ ਜੋ ਪੁਰਾਣੇ ਦਸਤਾਵੇਜ਼ਾਂ ਵਿੱਚ ਉਸ ਦਾ ਮੁੱਲ ਰਹੇ।';
 
@@ -5358,6 +5486,302 @@ class AppLocalizationsPa extends AppLocalizations {
   @override
   String get listsErrorsEndBeforeStart =>
       'ਅੰਤ ਦੀ ਤਾਰੀਖ ਸ਼ੁਰੂਆਤੀ ਤਾਰੀਖ ਤੋਂ ਪਹਿਲਾਂ ਹੈ।';
+
+  @override
+  String get limitsTitle => 'ਘੱਟੋ-ਘੱਟ ਅਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਸਟਾਕ';
+
+  @override
+  String get limitsSubtitle =>
+      'ਹਰ ਮਾਲ ਦਾ ਸਟਾਕ ਗੋਦਾਮ ਵਿੱਚ ਘੱਟੋ-ਘੱਟ ਅਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਕਿੰਨਾ ਰਹੇ ਇਹ ਤੈਅ ਕਰੋ। ਘੱਟੋ-ਘੱਟ ਤੋਂ ਹੇਠਾਂ ਵਾਲੇ ਮਾਲ ਉੱਤੇ ਨਿਸ਼ਾਨ ਲੱਗਦਾ ਹੈ, ਤਾਂ ਜੋ ਪਤਾ ਲੱਗੇ ਕੀ ਮੰਗਵਾਉਣਾ ਹੈ।';
+
+  @override
+  String get limitsWarehouse => 'ਗੋਦਾਮ';
+
+  @override
+  String limitsOnlyBelow(String n) {
+    return 'ਸਿਰਫ਼ ਘੱਟੋ-ਘੱਟ ਤੋਂ ਹੇਠਾਂ ($n)';
+  }
+
+  @override
+  String limitsSaved(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਕਤਾਰਾਂ ਸੰਭਾਲੀਆਂ ਗਈਆਂ',
+      one: '$n ਕਤਾਰ ਸੰਭਾਲੀ ਗਈ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String limitsSaveN(String n) {
+    return 'ਬਦਲੀਆਂ $n ਕਤਾਰਾਂ ਸੰਭਾਲੋ';
+  }
+
+  @override
+  String get limitsItem => 'ਮਾਲ';
+
+  @override
+  String get limitsInStock => 'ਸਟਾਕ ਵਿੱਚ';
+
+  @override
+  String get limitsMin => 'ਘੱਟੋ-ਘੱਟ';
+
+  @override
+  String get limitsMax => 'ਵੱਧ ਤੋਂ ਵੱਧ';
+
+  @override
+  String get limitsToOrder => 'ਮੰਗਵਾਉਣਾ ਹੈ';
+
+  @override
+  String get limitsBelow => 'ਘੱਟੋ-ਘੱਟ ਤੋਂ ਹੇਠਾਂ';
+
+  @override
+  String get limitsNoMatch => 'ਕੋਈ ਮਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ।';
+
+  @override
+  String get limitsEmpty =>
+      'ਅਜੇ ਕੋਈ ਮਾਲ ਨਹੀਂ। ਪਹਿਲਾਂ ਮਾਲ ਜਾਂ ਸਟਾਈਲ ਜੋੜੋ, ਫਿਰ ਇੱਥੇ ਹੱਦਾਂ ਤੈਅ ਕਰੋ।';
+
+  @override
+  String get limitsErrorsMaxBelowMin =>
+      'ਵੱਧ ਤੋਂ ਵੱਧ ਘੱਟੋ-ਘੱਟ ਤੋਂ ਘੱਟ ਨਹੀਂ ਹੋ ਸਕਦਾ।';
+
+  @override
+  String get billReceiptTitleReceivable => 'ਬਿੱਲ ਅਨੁਸਾਰ ਰਸੀਦ';
+
+  @override
+  String get billReceiptTitlePayable => 'ਬਿੱਲ ਅਨੁਸਾਰ ਭੁਗਤਾਨ';
+
+  @override
+  String get billReceiptSubtitleReceivable =>
+      'ਮਿਲੀ ਰਕਮ ਦਰਜ ਕਰੋ ਅਤੇ ਚੁਣੋ ਕਿ ਉਹ ਕਿਹੜੇ ਬਿੱਲਾਂ ਦੀ ਹੈ। ਬਚੀ ਰਕਮ ਖਾਤੇ ਵਿੱਚ ਰਹਿੰਦੀ ਹੈ ਅਤੇ ਸਭ ਤੋਂ ਪੁਰਾਣੇ ਬਿੱਲ ਚੁਕਾਉਂਦੀ ਹੈ।';
+
+  @override
+  String get billReceiptSubtitlePayable =>
+      'ਸਪਲਾਇਰ ਨੂੰ ਦਿੱਤਾ ਭੁਗਤਾਨ ਦਰਜ ਕਰੋ ਅਤੇ ਚੁਣੋ ਕਿ ਉਹ ਕਿਹੜੇ ਬਿੱਲਾਂ ਦਾ ਹੈ। ਬਚੀ ਰਕਮ ਖਾਤੇ ਵਿੱਚ ਰਹਿੰਦੀ ਹੈ ਅਤੇ ਸਭ ਤੋਂ ਪੁਰਾਣੇ ਬਿੱਲ ਚੁਕਾਉਂਦੀ ਹੈ।';
+
+  @override
+  String get billReceiptTabReceipt => 'ਰਸੀਦ';
+
+  @override
+  String get billReceiptTabPayment => 'ਭੁਗਤਾਨ';
+
+  @override
+  String get billReceiptCustomer => 'ਗਾਹਕ';
+
+  @override
+  String get billReceiptSupplier => 'ਸਪਲਾਇਰ';
+
+  @override
+  String get billReceiptChoose => 'ਪਾਰਟੀ ਚੁਣੋ';
+
+  @override
+  String get billReceiptAccount => 'ਨਕਦ ਜਾਂ ਬੈਂਕ ਖਾਤਾ';
+
+  @override
+  String get billReceiptAmountReceived => 'ਮਿਲੀ ਰਕਮ';
+
+  @override
+  String get billReceiptAmountPaid => 'ਦਿੱਤੀ ਰਕਮ';
+
+  @override
+  String get billReceiptReference => 'ਹਵਾਲਾ (ਚੈੱਕ, UPI ਆਈਡੀ)';
+
+  @override
+  String get billReceiptOpenBills => 'ਬਕਾਇਆ ਬਿੱਲ';
+
+  @override
+  String billReceiptAdvance(String amount) {
+    return 'ਪਹਿਲਾਂ ਹੀ ਖਾਤੇ ਵਿੱਚ: $amount';
+  }
+
+  @override
+  String get billReceiptFillOldest => 'ਸਭ ਤੋਂ ਪੁਰਾਣੇ ਤੋਂ ਭਰੋ';
+
+  @override
+  String get billReceiptClear => 'ਸਾਫ਼ ਕਰੋ';
+
+  @override
+  String get billReceiptBill => 'ਬਿੱਲ';
+
+  @override
+  String get billReceiptDueOn => 'ਆਖਰੀ ਮਿਤੀ';
+
+  @override
+  String get billReceiptPending => 'ਬਕਾਇਆ';
+
+  @override
+  String get billReceiptPayNow => 'ਹੁਣ ਚੁਕਾਓ';
+
+  @override
+  String billReceiptLate(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਦਿਨ ਦੇਰ',
+      one: '$n ਦਿਨ ਦੇਰ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get billReceiptNoBills => 'ਇਸ ਪਾਰਟੀ ਦਾ ਕੋਈ ਬਕਾਇਆ ਬਿੱਲ ਨਹੀਂ।';
+
+  @override
+  String get billReceiptOnBills => 'ਬਿੱਲਾਂ ਉੱਤੇ';
+
+  @override
+  String get billReceiptOnAccount => 'ਖਾਤੇ ਵਿੱਚ';
+
+  @override
+  String get billReceiptSaveReceipt => 'ਰਸੀਦ ਸੰਭਾਲੋ';
+
+  @override
+  String get billReceiptSavePayment => 'ਭੁਗਤਾਨ ਸੰਭਾਲੋ';
+
+  @override
+  String billReceiptSaved(String number) {
+    return '$number ਵਜੋਂ ਸੰਭਾਲਿਆ ਗਿਆ';
+  }
+
+  @override
+  String get billReceiptErrorsOverAllocated =>
+      'ਬਿੱਲਾਂ ਦੀ ਕੁੱਲ ਰਕਮ ਦਿੱਤੀ ਰਕਮ ਤੋਂ ਵੱਧ ਹੈ।';
+
+  @override
+  String get billReceiptErrorsBillNotOpen =>
+      'ਇਹਨਾਂ ਵਿੱਚੋਂ ਇੱਕ ਬਿੱਲ ਹੁਣ ਬਕਾਇਆ ਨਹੀਂ ਹੈ। ਪੰਨਾ ਦੁਬਾਰਾ ਖੋਲ੍ਹ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।';
+
+  @override
+  String get billReceiptErrorsOverBill => 'ਇੱਕ ਰਕਮ ਬਿੱਲ ਦੇ ਬਕਾਏ ਤੋਂ ਵੱਧ ਹੈ।';
+
+  @override
+  String get billReceiptErrorsAmountRequired => 'ਰਕਮ ਦਰਜ ਕਰੋ।';
+
+  @override
+  String get billReceiptErrorsBillTwice => 'ਇੱਕੋ ਬਿੱਲ ਦੋ ਵਾਰ ਹੈ।';
+
+  @override
+  String get booksTitle => 'ਖਾਤਾ ਬਹੀਆਂ';
+
+  @override
+  String get booksSubtitle =>
+      'ਨਕਦ ਅਤੇ ਬੈਂਕ ਦਾ ਲੈਣ-ਦੇਣ, ਕਿਸੇ ਸਮੂਹ ਦਾ ਮਹੀਨੇ ਮੁਤਾਬਕ ਹਾਲ, ਨਕਦ ਅਤੇ ਬੈਂਕ ਤੋਂ ਹੋਇਆ ਖ਼ਰਚ, ਅਤੇ ਪੈਸਾ ਕਿੱਥੋਂ ਆਇਆ ਤੇ ਕਿੱਥੇ ਗਿਆ।';
+
+  @override
+  String get booksCash => 'ਨਕਦ ਬਹੀ';
+
+  @override
+  String get booksBank => 'ਬੈਂਕ ਬਹੀ';
+
+  @override
+  String get booksGroup => 'ਸਮੂਹ ਮਹੀਨੇ ਮੁਤਾਬਕ';
+
+  @override
+  String get booksExpense => 'ਨਕਦ ਅਤੇ ਬੈਂਕ ਖ਼ਰਚ';
+
+  @override
+  String get booksFlow => 'ਨਕਦ ਪ੍ਰਵਾਹ';
+
+  @override
+  String get booksShow => 'ਵਿਖਾਓ';
+
+  @override
+  String get booksPickGroup => 'ਖਾਤਾ ਸਮੂਹ';
+
+  @override
+  String get booksOpening => 'ਸ਼ੁਰੂਆਤੀ ਬਕਾਇਆ';
+
+  @override
+  String get booksReceipts => 'ਪ੍ਰਾਪਤੀਆਂ';
+
+  @override
+  String get booksPayments => 'ਭੁਗਤਾਨ';
+
+  @override
+  String get booksClosing => 'ਅੰਤਿਮ ਬਕਾਇਆ';
+
+  @override
+  String get booksAccounts => 'ਖਾਤੇ';
+
+  @override
+  String get booksByDay => 'ਦਿਨ ਮੁਤਾਬਕ';
+
+  @override
+  String get booksMonth => 'ਮਹੀਨਾ';
+
+  @override
+  String get booksDebit => 'ਡੈਬਿਟ';
+
+  @override
+  String get booksCredit => 'ਕ੍ਰੈਡਿਟ';
+
+  @override
+  String get booksExpenseAccount => 'ਖ਼ਰਚ ਖਾਤਾ';
+
+  @override
+  String get booksVouchers => 'ਵਾਊਚਰ';
+
+  @override
+  String get booksOtherSide => 'ਐਂਟਰੀ ਦੀ ਦੂਜੀ ਧਿਰ';
+
+  @override
+  String get booksMoneyIn => 'ਆਇਆ ਪੈਸਾ';
+
+  @override
+  String get booksMoneyOut => 'ਗਿਆ ਪੈਸਾ';
+
+  @override
+  String get booksNet => 'ਸ਼ੁੱਧ';
+
+  @override
+  String get booksTotal => 'ਕੁੱਲ';
+
+  @override
+  String get booksEmpty => 'ਇਸ ਸਮੇਂ ਵਿੱਚ ਕੁਝ ਨਹੀਂ।';
+
+  @override
+  String get booksNoAccounts => 'ਇਸ ਸਮੂਹ ਵਿੱਚ ਅਜੇ ਕੋਈ ਖਾਤਾ ਨਹੀਂ।';
+
+  @override
+  String get booksRcm => 'ਆਰਸੀਐਮ ਰਜਿਸਟਰ';
+
+  @override
+  String get booksAdjust => 'ਬਿੱਲ ਤੋਂ ਬਿੱਲ ਮਿਲਾਨ';
+
+  @override
+  String get booksVoucher => 'ਵਾਊਚਰ';
+
+  @override
+  String get booksBill => 'ਚੁਕਾਇਆ ਬਿੱਲ';
+
+  @override
+  String get booksParty => 'ਪਾਰਟੀ';
+
+  @override
+  String get booksAmount => 'ਰਕਮ';
+
+  @override
+  String get booksSupplier => 'ਸਪਲਾਇਰ';
+
+  @override
+  String get booksInvoice => 'ਸਪਲਾਇਰ ਦਾ ਬਿੱਲ';
+
+  @override
+  String get booksTaxable => 'ਟੈਕਸ ਯੋਗ';
+
+  @override
+  String get booksCgst => 'ਸੀਜੀਐਸਟੀ';
+
+  @override
+  String get booksSgst => 'ਐਸਜੀਐਸਟੀ / ਯੂਟੀਜੀਐਸਟੀ';
+
+  @override
+  String get booksIgst => 'ਆਈਜੀਐਸਟੀ';
+
+  @override
+  String get booksCess => 'ਸੈੱਸ';
 
   @override
   String get hubReportsTitle => 'ਰਿਪੋਰਟਾਂ';
@@ -5741,6 +6165,79 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get countsErrorsUnknownWarehouse => 'ਸਟੋਰ ਚੁਣੋ।';
+
+  @override
+  String get countsErrorsTooManyCodes =>
+      'ਫਾਈਲ ਵਿੱਚ 5,000 ਤੋਂ ਵੱਧ ਵੱਖਰੇ ਬਾਰਕੋਡ ਹਨ। ਵੰਡ ਕੇ ਹਿੱਸਿਆਂ ਵਿੱਚ ਆਯਾਤ ਕਰੋ।';
+
+  @override
+  String get countsImportTitle => 'ਸਕੈਨਰ ਫਾਈਲ ਆਯਾਤ ਕਰੋ';
+
+  @override
+  String get countsImportHelp =>
+      'ਹੈਂਡਹੈਲਡ ਸਕੈਨਰ ਦੀ ਟੈਕਸਟ ਫਾਈਲ: ਹਰ ਲਾਈਨ ਵਿੱਚ ਇੱਕ ਬਾਰਕੋਡ, ਜਾਂ ਬਾਰਕੋਡ ਅਤੇ ਮਾਤਰਾ (\"8901234567890,3\")। ਦੁਹਰਾਏ ਬਾਰਕੋਡ ਜੁੜ ਜਾਂਦੇ ਹਨ।';
+
+  @override
+  String get countsImportMode => 'ਗਿਣਤੀਆਂ ਦਾ ਕੀ ਕਰਨਾ ਹੈ';
+
+  @override
+  String get countsImportAdd => 'ਜੋ ਗਿਣਿਆ ਜਾ ਚੁੱਕਾ ਹੈ ਉਸ ਵਿੱਚ ਜੋੜੋ';
+
+  @override
+  String get countsImportReplace => 'ਇਨ੍ਹਾਂ ਬਾਰਕੋਡਾਂ ਦੀ ਗਿਣਤੀ ਬਦਲੋ';
+
+  @override
+  String get countsImportChoose => 'ਫਾਈਲ ਚੁਣੋ';
+
+  @override
+  String get countsImportReading => 'ਪੜ੍ਹ ਰਿਹਾ ਹੈ...';
+
+  @override
+  String get countsImportTooBig => 'ਇਹ ਫਾਈਲ ਬਹੁਤ ਵੱਡੀ ਹੈ (2 ਐਮਬੀ ਤੋਂ ਵੱਧ)।';
+
+  @override
+  String countsImportDone(num matched, String pieces) {
+    String _temp0 = intl.Intl.pluralLogic(
+      matched,
+      locale: localeName,
+      other: '$matched ਮਾਲ ਗਿਣੇ ਗਏ',
+      one: '$matched ਮਾਲ ਗਿਣਿਆ ਗਿਆ',
+    );
+    return '$_temp0, $pieces ਨਗ';
+  }
+
+  @override
+  String countsImportExtra(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਮਾਲ ਇਸ ਗਿਣਤੀ ਦੀ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਸਨ, ਜੋੜੇ ਗਏ।',
+      one: '$n ਮਾਲ ਇਸ ਗਿਣਤੀ ਦੀ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਸੀ, ਜੋੜਿਆ ਗਿਆ।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsImportUnknown(num n, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਕੋਡ ਮਾਲ ਨਹੀਂ ਹਨ: $list',
+      one: '$n ਕੋਡ ਮਾਲ ਨਹੀਂ ਹੈ: $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsImportSkipped(num n, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਲਾਈਨਾਂ ਪੜ੍ਹੀਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ (ਲਾਈਨਾਂ $list)',
+      one: '$n ਲਾਈਨ ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ (ਲਾਈਨ $list)',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get stockTitle => 'ਸਟਾਕ ਸਾਰ';
@@ -6303,6 +6800,9 @@ class AppLocalizationsPa extends AppLocalizations {
   String get salesDeliveriesReasonsOther => 'ਹੋਰ';
 
   @override
+  String get salesDeliveriesReasonsSample => 'ਸੈਂਪਲ';
+
+  @override
   String get salesDeliveriesReasonHintsSupply =>
       'ਮਾਲ ਵਿਕਿਆ; ਟੈਕਸ ਇਨਵੌਇਸ ਬਾਅਦ ਵਿੱਚ।';
 
@@ -6327,6 +6827,10 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get salesDeliveriesReasonHintsOther => 'ਮਾਲ ਦੀ ਕੋਈ ਹੋਰ ਆਵਾਜਾਈ।';
+
+  @override
+  String get salesDeliveriesReasonHintsSample =>
+      'ਦਿਖਾਉਣ ਜਾਂ ਅਜ਼ਮਾਉਣ ਲਈ ਭੇਜਿਆ; ਵਿਕਰੀ ਨਹੀਂ, ਇਸ ਲਈ ਕਰ ਨਹੀਂ ਦਿਸਦਾ। ਨਾ ਰੱਖੇ ਨਗ ਵਾਪਸੀ ਤੇ ਮੁੜ ਆਉਂਦੇ ਹਨ।';
 
   @override
   String get salesInvoicesTitle => 'ਵਿਕਰੀ ਇਨਵੌਇਸ';
@@ -6603,6 +7107,30 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get salesOverrideCredit => 'ਇਜਾਜ਼ਤ ਦੇ ਕੇ ਸੇਵ ਕਰੋ';
+
+  @override
+  String get salesSamplesTitle => 'ਬਾਹਰ ਗਏ ਸੈਂਪਲ';
+
+  @override
+  String get salesSamplesSubtitle =>
+      'ਪਾਰਟੀਆਂ ਨੂੰ ਭੇਜੇ ਪਰ ਅਜੇ ਵਾਪਸ ਨਾ ਆਏ ਸੈਂਪਲ। ਇਹ ਵਿਕਰੀ ਨਹੀਂ ਅਤੇ ਇਨ੍ਹਾਂ ਤੇ ਕਰ ਨਹੀਂ। ਜੋ ਨਾ ਰੱਖੇ ਜਾਣ ਉਹ ਵਾਪਸ ਲਓ।';
+
+  @override
+  String salesSamplesSummary(num count, String pieces) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ਚਲਾਨ',
+      one: '$count ਚਲਾਨ',
+    );
+    return '$_temp0 ਵਿੱਚ $pieces ਨਗ ਅਜੇ ਬਾਹਰ';
+  }
+
+  @override
+  String get salesSamplesNew => 'ਨਵਾਂ ਸੈਂਪਲ ਚਲਾਨ';
+
+  @override
+  String get salesSamplesEmpty => 'ਕੋਈ ਸੈਂਪਲ ਬਾਹਰ ਨਹੀਂ।';
 
   @override
   String get einvoiceTitle => 'ਈ-ਇਨਵੌਇਸ';
@@ -7838,6 +8366,21 @@ class AppLocalizationsPa extends AppLocalizations {
   String get hrErrorsUnknownEmployee => 'ਕਰਮਚਾਰੀ ਚੁਣੋ।';
 
   @override
+  String get hrErrorsLoanNotActive =>
+      'ਇਹ ਕਰਜ਼ਾ ਪੂਰਾ ਮੁੜ ਚੁੱਕਿਆ ਗਿਆ ਹੈ ਜਾਂ ਰੱਦ ਹੈ।';
+
+  @override
+  String get hrErrorsOverRecovery => 'ਇਹ ਰਕਮ ਕਰਜ਼ੇ ਤੇ ਬਾਕੀ ਰਕਮ ਤੋਂ ਵੱਧ ਹੈ।';
+
+  @override
+  String get hrErrorsReceiptBeforeLoan =>
+      'ਵਾਪਸੀ ਦੀ ਤਾਰੀਖ ਕਰਜ਼ਾ ਦੇਣ ਦੀ ਤਾਰੀਖ ਤੋਂ ਪਹਿਲਾਂ ਹੈ।';
+
+  @override
+  String get hrErrorsExpiryBeforeIssue =>
+      'ਖ਼ਤਮ ਹੋਣ ਦੀ ਮਿਤੀ ਜਾਰੀ ਮਿਤੀ ਤੋਂ ਪਹਿਲਾਂ ਹੈ।';
+
+  @override
   String get hrLoansTitle => 'ਪੇਸ਼ਗੀ ਅਤੇ ਕਰਜ਼ੇ';
 
   @override
@@ -7893,6 +8436,18 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get hrLoansCancel => 'ਰੱਦ ਕਰੋ';
+
+  @override
+  String get hrLoansReceive => 'ਵਾਪਸੀ ਲਓ';
+
+  @override
+  String get hrLoansReceiveAmount => 'ਮਿਲੀ ਰਕਮ';
+
+  @override
+  String get hrLoansReceivedInto => 'ਕਿਸ ਖਾਤੇ ਵਿੱਚ ਮਿਲਿਆ';
+
+  @override
+  String get hrLoansReceiveSave => 'ਵਾਪਸੀ ਸੰਭਾਲੋ';
 
   @override
   String get hrShiftsTitle => 'ਸ਼ਿਫ਼ਟਾਂ';
@@ -7986,6 +8541,116 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get hrPunchesLate => 'ਲੇਟ';
+
+  @override
+  String get hrDocumentsTitle => 'ਦਸਤਾਵੇਜ਼ ਅਤੇ ਕੇਵਾਈਸੀ';
+
+  @override
+  String get hrDocumentsHelp =>
+      'ਪਛਾਣ ਅਤੇ ਪਾਲਣਾ ਦੇ ਦਸਤਾਵੇਜ਼। ਨੰਬਰ ਦੇ ਸਿਰਫ਼ ਆਖ਼ਰੀ ਚਾਰ ਅੱਖਰ ਦਿਸਦੇ ਹਨ। ਮਿਆਦ ਖ਼ਤਮ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਯਾਦ ਦਿਵਾਉਣ ਲਈ ਮਿਆਦ ਜੋੜੋ।';
+
+  @override
+  String get hrDocumentsNone => 'ਅਜੇ ਕੋਈ ਦਸਤਾਵੇਜ਼ ਦਰਜ ਨਹੀਂ।';
+
+  @override
+  String hrDocumentsExpires(String date) {
+    return '$date ਨੂੰ ਖ਼ਤਮ';
+  }
+
+  @override
+  String get hrDocumentsNoExpiry => 'ਮਿਆਦ ਨਹੀਂ';
+
+  @override
+  String get hrDocumentsExpired => 'ਖ਼ਤਮ ਹੋ ਗਿਆ';
+
+  @override
+  String hrDocumentsDaysLeft(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਦਿਨ ਬਾਕੀ',
+      one: '$n ਦਿਨ ਬਾਕੀ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hrDocumentsRemove => 'ਹਟਾਓ';
+
+  @override
+  String get hrDocumentsKind => 'ਦਸਤਾਵੇਜ਼';
+
+  @override
+  String get hrDocumentsNumber => 'ਨੰਬਰ';
+
+  @override
+  String get hrDocumentsIssuedOn => 'ਜਾਰੀ ਮਿਤੀ';
+
+  @override
+  String get hrDocumentsExpiresOnLabel => 'ਖ਼ਤਮ ਹੋਣ ਦੀ ਮਿਤੀ';
+
+  @override
+  String get hrDocumentsAdd => 'ਦਸਤਾਵੇਜ਼ ਜੋੜੋ';
+
+  @override
+  String get hrDocumentsKindsAadhaar => 'ਆਧਾਰ';
+
+  @override
+  String get hrDocumentsKindsPan => 'ਪੈਨ';
+
+  @override
+  String get hrDocumentsKindsPassport => 'ਪਾਸਪੋਰਟ';
+
+  @override
+  String get hrDocumentsKindsDrivingLicence => 'ਡਰਾਈਵਿੰਗ ਲਾਇਸੈਂਸ';
+
+  @override
+  String get hrDocumentsKindsVoterId => 'ਵੋਟਰ ਪਛਾਣ ਪੱਤਰ';
+
+  @override
+  String get hrDocumentsKindsBankProof => 'ਬੈਂਕ ਸਬੂਤ';
+
+  @override
+  String get hrDocumentsKindsPoliceVerification => 'ਪੁਲਿਸ ਪੜਤਾਲ';
+
+  @override
+  String get hrDocumentsKindsMedicalFitness => 'ਮੈਡੀਕਲ ਫਿਟਨੈੱਸ';
+
+  @override
+  String get hrDocumentsKindsContract => 'ਇਕਰਾਰਨਾਮਾ';
+
+  @override
+  String get hrDocumentsKindsOther => 'ਹੋਰ';
+
+  @override
+  String get hrDocumentsExpiringTitle => 'ਖ਼ਤਮ ਹੋ ਰਹੇ ਦਸਤਾਵੇਜ਼';
+
+  @override
+  String get hrDocumentsExpiringSubtitle =>
+      'ਕੰਮ ਕਰ ਰਹੇ ਕਰਮਚਾਰੀਆਂ ਦੇ ਦਸਤਾਵੇਜ਼ ਜੋ ਖ਼ਤਮ ਹੋ ਚੁੱਕੇ ਜਾਂ ਜਲਦੀ ਹੋਣਗੇ, ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਵਾਲਾ ਉੱਪਰ।';
+
+  @override
+  String get hrDocumentsWithin => 'ਇਸ ਸਮੇਂ ਵਿੱਚ ਖ਼ਤਮ';
+
+  @override
+  String hrDocumentsWindowDays(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਦਿਨ',
+      one: '$n ਦਿਨ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hrDocumentsShow => 'ਵਿਖਾਓ';
+
+  @override
+  String get hrDocumentsEmployee => 'ਕਰਮਚਾਰੀ';
+
+  @override
+  String get hrDocumentsNoneExpiring => 'ਇਸ ਸਮੇਂ ਵਿੱਚ ਕੁਝ ਖ਼ਤਮ ਨਹੀਂ ਹੋ ਰਿਹਾ।';
 
   @override
   String get payrollTitle => 'ਤਨਖਾਹ';
@@ -11013,6 +11678,28 @@ class AppLocalizationsPa extends AppLocalizations {
   }
 
   @override
+  String alertsSensitiveChanges(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ਸੰਵੇਦਨਸ਼ੀਲ ਬਦਲਾਅ',
+      one: '$count ਸੰਵੇਦਨਸ਼ੀਲ ਬਦਲਾਅ',
+    );
+    return 'ਪਿਛਲੇ 7 ਦਿਨਾਂ ਵਿੱਚ $_temp0 (ਬੈਂਕ ਵੇਰਵੇ, ਉਧਾਰ ਸ਼ਰਤਾਂ, ਟੈਕਸ ਸੈਟਿੰਗਾਂ ਜਾਂ ਅਧਿਕਾਰ)';
+  }
+
+  @override
+  String alertsKycExpiring(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ਕਰਮਚਾਰੀ ਦਸਤਾਵੇਜ਼',
+      one: '$count ਕਰਮਚਾਰੀ ਦਸਤਾਵੇਜ਼',
+    );
+    return '$_temp0 ਖ਼ਤਮ ਹੋ ਚੁੱਕੇ ਜਾਂ 30 ਦਿਨਾਂ ਵਿੱਚ ਹੋ ਜਾਣਗੇ';
+  }
+
+  @override
   String get checksTitle => 'ਜਾਂਚਾਂ';
 
   @override
@@ -11923,4 +12610,471 @@ class AppLocalizationsPa extends AppLocalizations {
   @override
   String get interestGstNote =>
       'ਦੇਰੀ ਨਾਲ ਭੁਗਤਾਨ \'ਤੇ ਵਿਆਜ ਸਪਲਾਈ ਮੁੱਲ ਦਾ ਹਿੱਸਾ ਹੈ (CGST ਐਕਟ ਧਾਰਾ 15(2)(d)); ਮਾਲ ਦੀ ਦਰ ਨਾਲ GST ਸਮੇਤ ਬਿੱਲ ਕਰੋ।';
+
+  @override
+  String get integrityTitle => 'ਇਕਸਾਰਤਾ ਜਾਂਚ';
+
+  @override
+  String get integritySubtitle =>
+      'ਕੀ ਤੁਹਾਡੇ ਹਿਸਾਬ ਆਪਸ ਵਿੱਚ ਮੇਲ ਖਾਂਦੇ ਹਨ? ਹਰ ਜਾਂਚ ਮਿਲਣ ਵਾਲੀਆਂ ਦੋ ਚੀਜ਼ਾਂ ਦੀ ਤੁਲਨਾ ਕਰਦੀ ਹੈ ਅਤੇ ਫ਼ਰਕ ਨੂੰ ਉਸ ਦੇ ਰਿਕਾਰਡ ਸਮੇਤ ਦਿਖਾਉਂਦੀ ਹੈ।';
+
+  @override
+  String get integrityAllGood =>
+      'ਸਾਰੀਆਂ ਜਾਂਚਾਂ ਪਾਸ ਹਨ। ਤੁਹਾਡੇ ਹਿਸਾਬ ਆਪਸ ਵਿੱਚ ਮੇਲ ਖਾਂਦੇ ਹਨ।';
+
+  @override
+  String integrityProblems(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਜਾਂਚਾਂ ਵੱਲ ਧਿਆਨ ਦੀ ਲੋੜ ਹੈ',
+      one: '$n ਜਾਂਚ ਵੱਲ ਧਿਆਨ ਦੀ ਲੋੜ ਹੈ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get integrityPass => 'ਪਾਸ';
+
+  @override
+  String get integrityFail => 'ਫ਼ਰਕ';
+
+  @override
+  String get integrityWarn => 'ਇਸ ਨੂੰ ਵੇਖੋ';
+
+  @override
+  String get integrityRecords => 'ਰਿਕਾਰਡ';
+
+  @override
+  String get integrityFirstTwenty => 'ਪਹਿਲੇ 20 ਦਿਖਾਏ ਗਏ ਹਨ।';
+
+  @override
+  String get integrityVouchersBalanceTitle => 'ਹਰ ਵਾਊਚਰ ਸੰਤੁਲਿਤ ਹੈ';
+
+  @override
+  String get integrityVouchersBalanceHelp =>
+      'ਹਰ ਵਾਊਚਰ ਵਿੱਚ ਡੈਬਿਟ ਅਤੇ ਕ੍ਰੈਡਿਟ ਬਰਾਬਰ ਹਨ। ਜੋ ਨਹੀਂ ਉਹ ਇੱਥੇ ਦਿਖਦੇ ਹਨ।';
+
+  @override
+  String get integrityTrialBalanceTitle => 'ਟ੍ਰਾਇਲ ਬੈਲੇਂਸ ਮੇਲ ਖਾਂਦਾ ਹੈ';
+
+  @override
+  String get integrityTrialBalanceHelp =>
+      'ਸ਼ੁਰੂਆਤੀ ਬਕਾਇਆ ਅਤੇ ਹਰ ਐਂਟਰੀ ਮਿਲਾ ਕੇ ਜੋੜ ਜ਼ੀਰੋ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ। ਫ਼ਰਕ ਆਮ ਤੌਰ ਤੇ ਇਸ ਲਈ ਆਉਂਦਾ ਹੈ ਕਿ ਸ਼ੁਰੂਆਤੀ ਬਕਾਇਆ ਦੂਜੀ ਧਿਰ, ਜਿਵੇਂ ਮਾਲਕ ਦੀ ਪੂੰਜੀ, ਤੋਂ ਬਿਨਾਂ ਦਰਜ ਹੋਇਆ।';
+
+  @override
+  String get integrityInvoicesMatchLedgerTitle =>
+      'ਵਿਕਰੀ ਬਿੱਲ ਖਾਤੇ ਨਾਲ ਮੇਲ ਖਾਂਦੇ ਹਨ';
+
+  @override
+  String get integrityInvoicesMatchLedgerHelp =>
+      'ਹਰ ਪੋਸਟ ਹੋਏ ਬਿੱਲ ਨੇ ਆਪਣੀ ਕੁੱਲ ਰਕਮ ਗਾਹਕ ਦੇ ਖਾਤੇ ਵਿੱਚ ਪਾਈ।';
+
+  @override
+  String get integrityBillsMatchLedgerTitle =>
+      'ਖਰੀਦ ਬਿੱਲ ਖਾਤੇ ਨਾਲ ਮੇਲ ਖਾਂਦੇ ਹਨ';
+
+  @override
+  String get integrityBillsMatchLedgerHelp =>
+      'ਰਿਵਰਸ ਚਾਰਜ ਤੋਂ ਇਲਾਵਾ ਹਰ ਪੋਸਟ ਹੋਏ ਬਿੱਲ ਨੇ ਕੁੱਲ ਰਕਮ ਸਪਲਾਇਰ ਦੇ ਖਾਤੇ ਵਿੱਚ ਪਾਈ।';
+
+  @override
+  String get integrityDocumentsPostedTitle =>
+      'ਪੋਸਟ ਹੋਏ ਦਸਤਾਵੇਜ਼ਾਂ ਦੀਆਂ ਖਾਤਾ ਐਂਟਰੀਆਂ ਹਨ';
+
+  @override
+  String get integrityDocumentsPostedHelp =>
+      'ਜਿਸ ਪੋਸਟ ਹੋਏ ਬਿੱਲ ਪਿੱਛੇ ਵਾਊਚਰ ਨਹੀਂ ਉਹ ਇੱਥੇ ਦਿਖਦਾ ਹੈ।';
+
+  @override
+  String get integrityCancelledReversedTitle => 'ਰੱਦ ਵਾਊਚਰਾਂ ਦਾ ਸ਼ੁੱਧ ਜ਼ੀਰੋ ਹੈ';
+
+  @override
+  String get integrityCancelledReversedHelp =>
+      'ਵਾਊਚਰ ਰੱਦ ਕਰਨ ਤੇ ਉਸ ਦੇ ਹਰ ਖਾਤੇ ਦੀ ਉਲਟ ਐਂਟਰੀ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।';
+
+  @override
+  String get integrityReceivablesMatchTitle =>
+      'ਗਾਹਕਾਂ ਤੋਂ ਲੈਣਾ ਖਾਤੇ ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ';
+
+  @override
+  String get integrityReceivablesMatchHelp =>
+      'ਬਕਾਇਆ ਸੂਚੀ ਦਾ ਜੋੜ ਗਾਹਕਾਂ ਦੇ ਖਾਤਾ ਬਕਾਏ ਦੇ ਬਰਾਬਰ ਹੈ।';
+
+  @override
+  String get integrityPayablesMatchTitle =>
+      'ਸਪਲਾਇਰਾਂ ਨੂੰ ਦੇਣਾ ਖਾਤੇ ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ';
+
+  @override
+  String get integrityPayablesMatchHelp =>
+      'ਬਕਾਇਆ ਸੂਚੀ ਦਾ ਜੋੜ ਸਪਲਾਇਰਾਂ ਦੇ ਖਾਤਾ ਬਕਾਏ ਦੇ ਬਰਾਬਰ ਹੈ।';
+
+  @override
+  String get integrityGiftVoucherLiabilityTitle =>
+      'ਗਿਫਟ ਵਾਊਚਰ ਦੇਣਦਾਰੀ ਨਾ ਵਰਤੇ ਵਾਊਚਰਾਂ ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਹੈ';
+
+  @override
+  String get integrityGiftVoucherLiabilityHelp =>
+      'ਗਿਫਟ ਵਾਊਚਰ ਦਾ ਖਾਤਾ ਚਾਲੂ ਵਾਊਚਰਾਂ ਤੇ ਬਚੇ ਬਕਾਏ ਦੇ ਬਰਾਬਰ ਹੈ।';
+
+  @override
+  String get integrityNegativeStockTitle => 'ਕੋਈ ਸਟਾਕ ਜ਼ੀਰੋ ਤੋਂ ਹੇਠਾਂ ਨਹੀਂ';
+
+  @override
+  String get integrityNegativeStockHelp =>
+      'ਕਿਤਾਬ ਵਿੱਚ ਦਿਸਦੇ ਸਟਾਕ ਤੋਂ ਵੱਧ ਵੇਚਿਆ ਜਾਂ ਦਿੱਤਾ ਮਾਲ। ਇਹ ਅਸਲ ਸਮੇਂ ਦਾ ਫ਼ਰਕ ਹੋ ਸਕਦਾ ਹੈ; ਰਹਿ ਗਈ ਪ੍ਰਾਪਤੀ ਦਰਜ ਕਰੋ।';
+
+  @override
+  String get sensitiveTitle => 'ਸੰਵੇਦਨਸ਼ੀਲ ਬਦਲਾਅ';
+
+  @override
+  String get sensitiveSubtitle =>
+      'ਪੈਸਾ ਹਿਲਾ ਸਕਣ ਜਾਂ ਦਰਵਾਜ਼ਾ ਖੋਲ੍ਹ ਸਕਣ ਵਾਲੇ ਬਦਲਾਅ: ਬੈਂਕ ਵੇਰਵੇ, ਉਧਾਰ ਸ਼ਰਤਾਂ, ਟੈਕਸ ਸੈਟਿੰਗਾਂ, ਕਿਸ ਨੂੰ ਕੀ ਅਧਿਕਾਰ, ਮਿਆਦ ਤਾਲੇ ਅਤੇ ਤਨਖਾਹ ਸੈਟਿੰਗਾਂ। ਸਭ ਤੋਂ ਨਵਾਂ ਪਹਿਲਾਂ।';
+
+  @override
+  String get sensitiveKindBank => 'ਬੈਂਕ ਵੇਰਵੇ';
+
+  @override
+  String get sensitiveKindCredit => 'ਉਧਾਰ ਸ਼ਰਤਾਂ';
+
+  @override
+  String get sensitiveKindTax => 'ਟੈਕਸ ਅਤੇ ਕੰਪਨੀ ਸੈਟਿੰਗਾਂ';
+
+  @override
+  String get sensitiveKindPermissions => 'ਕਿਸ ਨੂੰ ਕੀ ਅਧਿਕਾਰ';
+
+  @override
+  String get sensitiveKindPeriod => 'ਮਿਆਦ ਤਾਲੇ ਅਤੇ ਨੰਬਰਿੰਗ';
+
+  @override
+  String get sensitiveKindPayroll => 'ਤਨਖਾਹ ਸੈਟਿੰਗਾਂ';
+
+  @override
+  String get sensitiveKindOverride => 'ਉਧਾਰ ਹੱਦ ਪਾਰ ਕਰਨਾ';
+
+  @override
+  String get sensitiveKindDevice => 'ਡਿਵਾਈਸ';
+
+  @override
+  String get sensitiveAll => 'ਸਾਰੀਆਂ ਕਿਸਮਾਂ';
+
+  @override
+  String get sensitiveNone => 'ਇਸ ਸਮੇਂ ਵਿੱਚ ਕੋਈ ਸੰਵੇਦਨਸ਼ੀਲ ਬਦਲਾਅ ਨਹੀਂ।';
+
+  @override
+  String get sensitiveShow => 'ਵਿਖਾਓ';
+
+  @override
+  String get cfoTitle => 'ਮਾਲਕ ਦਾ ਨਜ਼ਰੀਆ';
+
+  @override
+  String get cfoSubtitle =>
+      'ਵਿਕਰੀ ਤੋਂ ਮੁਨਾਫ਼ੇ ਤੱਕ, ਇਹ ਸਮਾਂ, ਪਿਛਲੇ ਸਾਲ ਦੇ ਉਸੇ ਸਮੇਂ ਨਾਲ। ਜੇ ਤੁਹਾਡੇ ਹਿਸਾਬ ਵਿੱਚ ਆਮਦਨ ਕਰ ਦਰਜ ਨਹੀਂ ਤਾਂ ਕਰ ਤੋਂ ਪਹਿਲਾਂ ਅਤੇ ਬਾਅਦ ਦਾ ਮੁਨਾਫ਼ਾ ਇੱਕੋ ਹੈ।';
+
+  @override
+  String get cfoThisPeriod => 'ਇਹ ਸਮਾਂ';
+
+  @override
+  String get cfoLastYear => 'ਪਿਛਲੇ ਸਾਲ ਦਾ ਉਹੀ ਸਮਾਂ';
+
+  @override
+  String get cfoGrowth => 'ਵਾਧਾ';
+
+  @override
+  String get cfoRevenue => 'ਆਮਦਨ';
+
+  @override
+  String get cfoCostOfGoods => 'ਵਿਕੇ ਮਾਲ ਦੀ ਲਾਗਤ';
+
+  @override
+  String get cfoGrossProfit => 'ਕੁੱਲ ਮੁਨਾਫ਼ਾ';
+
+  @override
+  String get cfoGrossMargin => 'ਕੁੱਲ ਮਾਰਜਿਨ';
+
+  @override
+  String get cfoOperatingExpenses => 'ਸੰਚਾਲਨ ਖ਼ਰਚ';
+
+  @override
+  String get cfoOtherIncome => 'ਹੋਰ ਆਮਦਨ';
+
+  @override
+  String get cfoDepreciation => 'ਘਿਸਾਈ';
+
+  @override
+  String get cfoEbitda => 'EBITDA (ਘਿਸਾਈ ਤੋਂ ਪਹਿਲਾਂ ਦਾ ਮੁਨਾਫ਼ਾ)';
+
+  @override
+  String get cfoNetProfit => 'ਸ਼ੁੱਧ ਮੁਨਾਫ਼ਾ';
+
+  @override
+  String get cfoMonthly => 'ਮਹੀਨੇ ਮੁਤਾਬਕ ਕੁੱਲ ਮਾਰਜਿਨ';
+
+  @override
+  String get lrTitle => 'ਐਲਆਰ ਅਤੇ ਢੋਆ-ਢੁਆਈ ਐਂਟਰੀ';
+
+  @override
+  String get lrSubtitle =>
+      'ਟ੍ਰਾਂਸਪੋਰਟਰ ਰਾਹੀਂ ਭੇਜਿਆ ਮਾਲ: ਐਲਆਰ ਨੰਬਰ, ਬਿੱਲ, ਭਾੜਾ, ਅਤੇ ਗਾਹਕ ਤੱਕ ਪਹੁੰਚਿਆ ਜਾਂ ਨਹੀਂ।';
+
+  @override
+  String get lrTransporter => 'ਟ੍ਰਾਂਸਪੋਰਟਰ';
+
+  @override
+  String get lrLrNumber => 'ਐਲਆਰ ਨੰਬਰ';
+
+  @override
+  String get lrInvoice => 'ਬਿੱਲ';
+
+  @override
+  String get lrNoInvoice => 'ਬਿੱਲ ਨਹੀਂ';
+
+  @override
+  String get lrDestination => 'ਮੰਜ਼ਿਲ';
+
+  @override
+  String get lrPackages => 'ਪੈਕੇਜ';
+
+  @override
+  String get lrWeight => 'ਭਾਰ (ਕਿਲੋ)';
+
+  @override
+  String get lrFreight => 'ਭਾੜਾ';
+
+  @override
+  String get lrFreightBy => 'ਭਾੜਾ ਕੌਣ ਦੇਵੇਗਾ';
+
+  @override
+  String get lrPaid => 'ਅਸੀਂ ਦਿੱਤਾ';
+
+  @override
+  String get lrToPay => 'ਗਾਹਕ ਦੇਵੇਗਾ';
+
+  @override
+  String get lrAdd => 'ਭੇਜਿਆ ਮਾਲ ਜੋੜੋ';
+
+  @override
+  String get lrStatus => 'ਸਥਿਤੀ';
+
+  @override
+  String get lrAllStatuses => 'ਸਾਰੀਆਂ ਸਥਿਤੀਆਂ';
+
+  @override
+  String get lrStatusesBooked => 'ਬੁੱਕ ਕੀਤਾ';
+
+  @override
+  String get lrStatusesInTransit => 'ਰਸਤੇ ਵਿੱਚ';
+
+  @override
+  String get lrStatusesDelivered => 'ਪਹੁੰਚ ਗਿਆ';
+
+  @override
+  String lrDeliveredOn(String date) {
+    return '$date ਨੂੰ ਪਹੁੰਚਿਆ';
+  }
+
+  @override
+  String lrDaysOut(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'ਭੇਜੇ ਨੂੰ $n ਦਿਨ',
+      one: 'ਭੇਜੇ ਨੂੰ $n ਦਿਨ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lrEmpty => 'ਅਜੇ ਕੋਈ ਮਾਲ ਨਹੀਂ ਭੇਜਿਆ। ਉੱਪਰ ਪਹਿਲਾ ਜੋੜੋ।';
+
+  @override
+  String get lrErrorsLrTaken =>
+      'ਇਸ ਟ੍ਰਾਂਸਪੋਰਟਰ ਦਾ ਇਹ ਐਲਆਰ ਨੰਬਰ ਪਹਿਲਾਂ ਹੀ ਦਰਜ ਹੈ।';
+
+  @override
+  String get lrErrorsUnknownInvoice => 'ਉਹ ਬਿੱਲ ਨਹੀਂ ਮਿਲਿਆ।';
+
+  @override
+  String get lrErrorsDeliveredBeforeSent =>
+      'ਪਹੁੰਚਣ ਦੀ ਤਾਰੀਖ ਭੇਜਣ ਦੀ ਤਾਰੀਖ ਤੋਂ ਪਹਿਲਾਂ ਹੈ।';
+
+  @override
+  String get hsnTitle => 'ਐਚਐਸਐਨ ਅਤੇ ਐਸਏਸੀ ਕੋਡ';
+
+  @override
+  String get hsnSubtitle =>
+      'ਤੁਹਾਡੇ ਕਾਰੋਬਾਰ ਵਿੱਚ ਵਰਤੇ ਜਾਂਦੇ ਕੋਡ, ਸਰਲ ਵੇਰਵੇ ਸਮੇਤ। ਮਾਲ ਅਤੇ ਸਟਾਈਲ ਦੇ ਫਾਰਮ ਇਸ ਸੂਚੀ ਵਿੱਚੋਂ ਸੁਝਾਅ ਦਿੰਦੇ ਹਨ। ਇੱਥੋਂ ਦੀ ਦਰ ਸਿਰਫ਼ ਸਹੂਲਤ ਲਈ: ਕੱਪੜਿਆਂ ਅਤੇ ਜੁੱਤੀਆਂ ਤੇ ਕੀਮਤ ਦੇ ਸਲੈਬ ਮੁਤਾਬਕ ਕਰ।';
+
+  @override
+  String get hsnCode => 'ਕੋਡ';
+
+  @override
+  String get hsnDescription => 'ਵੇਰਵਾ';
+
+  @override
+  String get hsnKind => 'ਕਿਸਮ';
+
+  @override
+  String get hsnGoods => 'ਮਾਲ (ਐਚਐਸਐਨ)';
+
+  @override
+  String get hsnService => 'ਸੇਵਾ (ਐਸਏਸੀ)';
+
+  @override
+  String get hsnRate => 'ਦਰ';
+
+  @override
+  String get hsnAddStandard => 'ਮਿਆਰੀ ਕੱਪੜਿਆਂ ਦੇ ਕੋਡ ਜੋੜੋ';
+
+  @override
+  String hsnStandardAdded(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਕੋਡ ਜੋੜੇ ਗਏ। ਪਹਿਲਾਂ ਵਾਲੇ ਕੋਡ ਨਹੀਂ ਬਦਲੇ।',
+      one: '$n ਕੋਡ ਜੋੜਿਆ ਗਿਆ। ਪਹਿਲਾਂ ਵਾਲੇ ਕੋਡ ਨਹੀਂ ਬਦਲੇ।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hsnShowArchived => 'ਆਰਕਾਈਵ ਕੀਤੇ ਵਿਖਾਓ';
+
+  @override
+  String get hsnEmpty =>
+      'ਅਜੇ ਕੋਈ ਕੋਡ ਨਹੀਂ। ਉੱਪਰ ਜੋੜੋ, ਜਾਂ ਮਿਆਰੀ ਕੱਪੜਿਆਂ ਦੇ ਕੋਡ ਜੋੜੋ।';
+
+  @override
+  String get hsnErrorsHsnTaken => 'ਇਹ ਕੋਡ ਸੂਚੀ ਵਿੱਚ ਪਹਿਲਾਂ ਹੀ ਹੈ।';
+
+  @override
+  String get hsnErrorsInvalidHsn =>
+      'ਐਚਐਸਐਨ ਕੋਡ ਵਿੱਚ 4, 6 ਜਾਂ 8 ਅੰਕ ਹੁੰਦੇ ਹਨ (ਐਸਏਸੀ ਵਿੱਚ 6)।';
+
+  @override
+  String get notesTitle => 'ਮੇਰੇ ਨੋਟ';
+
+  @override
+  String get notesPrivate => 'ਇਹ ਸਿਰਫ਼ ਤੁਸੀਂ ਹੀ ਦੇਖ ਸਕਦੇ ਹੋ।';
+
+  @override
+  String get notesNone => 'ਕੁਝ ਦਰਜ ਨਹੀਂ। ਹੇਠਾਂ ਯਾਦ ਦਿਵਾਉਣ ਵਾਲੀ ਗੱਲ ਲਿਖੋ।';
+
+  @override
+  String get notesPlaceholder => 'ਨੋਟ ਜਾਂ ਯਾਦ ਲਿਖੋ';
+
+  @override
+  String get notesRemindOn => 'ਮੈਨੂੰ ਇਸ ਦਿਨ ਯਾਦ ਕਰਾਓ';
+
+  @override
+  String get notesAdd => 'ਜੋੜੋ';
+
+  @override
+  String get notesToday => 'ਅੱਜ';
+
+  @override
+  String notesOverdue(String date) {
+    return '$date ਨੂੰ ਸੀ';
+  }
+
+  @override
+  String notesMarkDone(String note) {
+    return 'ਹੋ ਗਿਆ: $note';
+  }
+
+  @override
+  String get notesRemove => 'ਨੋਟ ਮਿਟਾਓ';
+
+  @override
+  String get movementTitle => 'ਤੇਜ਼ ਅਤੇ ਹੌਲੀ ਵਿਕਣ ਵਾਲਾ ਮਾਲ';
+
+  @override
+  String movementSubtitle(String days, String fastMin) {
+    return 'ਪਿਛਲੇ $days ਦਿਨਾਂ ਵਿੱਚ ਕੀ ਵਿਕਿਆ। ਤੇਜ਼ ਮਤਲਬ $fastMin ਜਾਂ ਵੱਧ ਨਗ; ਹੌਲੀ ਮਤਲਬ ਕੁਝ ਵਿਕਿਆ ਪਰ ਇਸ ਤੋਂ ਘੱਟ; ਖੜ੍ਹਾ ਮਤਲਬ ਕੁਝ ਨਹੀਂ। ਖੜ੍ਹਾ ਮਾਲ ਪਹਿਲਾਂ।';
+  }
+
+  @override
+  String get movementWindow => 'ਪਿੱਛੇ ਵੇਖੋ';
+
+  @override
+  String movementWindowDays(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਦਿਨ',
+      one: '$n ਦਿਨ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movementFastFrom => 'ਤੇਜ਼ ਦੀ ਹੱਦ (ਨਗ)';
+
+  @override
+  String get movementIncludeFabric => 'ਕੱਪੜਾ ਅਤੇ ਟ੍ਰਿਮ ਵੀ ਸ਼ਾਮਲ ਕਰੋ';
+
+  @override
+  String get movementClassFast => 'ਤੇਜ਼';
+
+  @override
+  String get movementClassSlow => 'ਹੌਲੀ';
+
+  @override
+  String get movementClassNone => 'ਖੜ੍ਹਾ';
+
+  @override
+  String movementItems(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਮਾਲ',
+      one: '$n ਮਾਲ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movementPiecesInStock(String n) {
+    return 'ਸਟਾਕ ਵਿੱਚ $n ਨਗ';
+  }
+
+  @override
+  String get movementItem => 'ਮਾਲ';
+
+  @override
+  String get movementStatus => 'ਗਤੀ';
+
+  @override
+  String movementSold(String days) {
+    return '$days ਦਿਨਾਂ ਵਿੱਚ ਵਿਕਿਆ';
+  }
+
+  @override
+  String get movementInStock => 'ਸਟਾਕ ਵਿੱਚ';
+
+  @override
+  String get movementStockValue => 'ਸਟਾਕ ਮੁੱਲ';
+
+  @override
+  String get movementLastSold => 'ਆਖ਼ਰੀ ਵਿਕਰੀ';
+
+  @override
+  String movementDaysAgo(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ਦਿਨ ਪਹਿਲਾਂ',
+      one: '$n ਦਿਨ ਪਹਿਲਾਂ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movementNever => 'ਕਦੇ ਨਹੀਂ';
+
+  @override
+  String get movementEmpty => 'ਦਿਖਾਉਣ ਲਈ ਕੋਈ ਸਟਾਕ ਨਹੀਂ।';
+
+  @override
+  String get movementFirstRows => 'ਪਹਿਲੇ 500 ਮਾਲ ਦਿਖਾਏ ਗਏ ਹਨ।';
 }

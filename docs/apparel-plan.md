@@ -317,7 +317,7 @@ item links to the exact record).
       process as well as period; user activity report with KPI tiles (active users, sessions, hours,
       vouchers created and altered).
 - [~] R12 Payroll extras. Done 3 Nov 2026 (English only): performance reviews on the employee page (period, 1 to 5 rating,
-      what went well, what to improve, history and average). Absent and late (/hr/attendance-alerts, with a home-page alert, 3 Nov 2026, English only). Left: travel claims linked to expense claims. Original scope: performance appraisal, employee rating and review history; travel claims
+      what went well, what to improve, history and average). Absent and late (/hr/attendance-alerts, with a home-page alert, 3 Nov 2026, English only). Attendance machines (/hr/attendance-devices, 3 Nov 2026): a fingerprint, face or card machine that speaks the ZKTeco ADMS cloud protocol (also eSSL, BioMax, Realtime) pushes punches to /iclock/cdata; the serial number registers it to a business, each punch is kept as sent, matched to the employee by saved punch number or code digits, and the day worked out from first and last punch against the shift (a hand-marked day or leave is never overwritten). Left: travel claims linked to expense claims. Original scope: performance appraisal, employee rating and review history; travel claims
       linked to expense claims; absence and late notifications.
 - [~] R13 Communication centre. Done (30 Oct 2026, demo-first): WhatsApp for counter bills (sent by
       itself when the customer gives a mobile, a POS setting) and tax invoices, each with a link that opens

@@ -1937,7 +1937,8 @@
       "dailySales": "Daily Sales",
       "discountRegister": "Discount Register",
       "salesOrderRegister": "Sales Order Register",
-      "attendanceAlerts": "Absent and Late"
+      "attendanceAlerts": "Absent and Late",
+      "attendanceMachines": "Attendance Machines"
     }
   },
   "lists": {
@@ -3443,7 +3444,9 @@
       "show": "చూపు",
       "employee": "ఉద్యోగి",
       "noneExpiring": "ఈ కాలంలో ఏదీ ముగియడం లేదు."
-    }
+    },
+    "punchPin": "Number on the attendance machine",
+    "punchPinHint": "Only if it differs from the employee code. Leave blank when the machine uses the code's digits."
   },
   "payroll": {
     "title": "పేరోల్",
@@ -5273,6 +5276,44 @@
     "signOut": "Sign out instead",
     "errors": {
       "wrong_password": "That is not your password."
+    }
+  },
+  "devices": {
+    "title": "Attendance machines",
+    "subtitle": "Fingerprint, face or card machines that send their punches here on their own. No file to export or import.",
+    "howTitle": "Connect a machine",
+    "step1": "Register it below with the serial number printed on it (also under Menu, System info on the machine).",
+    "step2": "On the machine open Menu, Comm., Cloud Server Setting (or ADMS) and set the server address to {host} with port 4100. Turn the server on.",
+    "step3": "Enrol each person on the machine under the same number as their employee code, or save that number on the employee. Punches then arrive within a minute or two.",
+    "note": "The machine must be able to reach this server over your network or the internet. Works with ZKTeco machines and the many makes that use the same cloud protocol (eSSL, BioMax, Realtime and others). Machines that cannot push can still export a file for the punch import.",
+    "name": "Name",
+    "namePlaceholder": "Front gate",
+    "serial": "Serial number",
+    "add": "Register machine",
+    "machines": "Machines",
+    "none": "No machine is registered yet.",
+    "on": "On",
+    "off": "Off",
+    "never": "never",
+    "lastSeen": "last seen {when}",
+    "punchCount": "{n, plural, one {{n} punch} other {{n} punches}}",
+    "unmatched": "{n} not matched to a person",
+    "switchOff": "Switch off",
+    "switchOn": "Switch on",
+    "remove": "Remove machine",
+    "removeConfirm": "Remove this machine and the punches it sent?",
+    "recent": "Latest punches",
+    "reprocess": "Match unmatched punches",
+    "reprocessed": "{n, plural, one {{n} day matched and applied} other {{n} days matched and applied}}.",
+    "when": "When",
+    "machine": "Machine",
+    "pin": "Number",
+    "person": "Person",
+    "notMatched": "not matched",
+    "noPunches": "No punches yet.",
+    "errors": {
+      "invalid_serial": "The serial number must be 4 to 40 letters or digits.",
+      "serial_in_use": "That serial number is already registered."
     }
   }
 }

@@ -1147,6 +1147,8 @@ export const employees = pgTable("employees", {
   nameHi: text("name_hi"),
   gender: varchar("gender", { length: 6 }).notNull(), // male | female | other
   dob: date("dob"),
+  /** The number this person is enrolled under on the attendance machine. Blank: the machine's number is matched to the employee code instead. */
+  punchPin: varchar("punch_pin", { length: 24 }),
   joinedOn: date("joined_on").notNull(),
   leftOn: date("left_on"),
   status: varchar("status", { length: 8 }).notNull().default("active"), // active | left
@@ -1379,6 +1381,39 @@ export const consigneeTerms = pgTable("consignee_terms", {
   discrepancyOwner: varchar("discrepancy_owner", { length: 80 }),
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex("consignee_terms_customer").on(t.companyId, t.customerId)]);
+
+/**
+ * A fingerprint, face or card attendance machine that pushes its punches to this server (ZKTeco ADMS "cloud server" protocol, also
+ * used by eSSL, BioMax, Realtime and others). The machine is known by its serial number, which is how an unsigned request is
+ * tied to the business that registered it.
+ */
+export const attendanceDevices = pgTable("attendance_devices", {
+  id: id(),
+  tenantId: tenantId(),
+  name: varchar("name", { length: 60 }).notNull(),
+  serial: varchar("serial", { length: 40 }).notNull(),
+  active: boolean("active").notNull().default(true),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  lastIp: varchar("last_ip", { length: 45 }),
+  /** The machine's own record counter, handed back at its next connection so it sends only what is new. */
+  lastStamp: varchar("last_stamp", { length: 20 }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("attendance_devices_serial").on(sql`upper(${t.serial})`)]);
+
+/** Every punch a machine sent, exactly as it said it, so nothing is lost if a person is matched later. */
+export const attendancePunches = pgTable("attendance_punches", {
+  id: id(),
+  tenantId: tenantId(),
+  deviceId: uuid("device_id").notNull().references(() => attendanceDevices.id, { onDelete: "cascade" }),
+  pin: varchar("pin", { length: 24 }).notNull(),
+  punchDate: date("punch_date").notNull(),
+  punchTime: char("punch_time", { length: 8 }).notNull(), // HH:MM:SS, the machine's local time
+  status: varchar("status", { length: 4 }),
+  verify: varchar("verify", { length: 4 }),
+  /** The employee it was applied to, once matched. */
+  employeeId: uuid("employee_id").references(() => employees.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("attendance_punches_once").on(t.deviceId, t.pin, t.punchDate, t.punchTime), index("attendance_punches_day").on(t.tenantId, t.punchDate)]);
 
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {

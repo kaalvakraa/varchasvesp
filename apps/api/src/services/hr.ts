@@ -92,6 +92,9 @@ export interface EmployeeInput {
   taxRegime?: "new" | "old" | undefined; metro?: boolean | undefined; paymentMode?: "bank" | "cash" | "cheque" | undefined;
   bankName?: string | undefined; bankIfsc?: string | undefined; bankAccount?: string | undefined;
   components?: SalaryComponent[] | undefined;
+  /** The number on the attendance machine, when it differs from the employee code. */
+  punchPin?: string | null | undefined;
+  shiftId?: string | null | undefined;
 }
 
 function checkEmployee(i: Partial<EmployeeInput>) {

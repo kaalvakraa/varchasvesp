@@ -252,6 +252,18 @@ class AppLocalizationsTa extends AppLocalizations {
       'இரண்டு கடவுச்சொற்களும் பொருந்தவில்லை.';
 
   @override
+  String get authErrorsNeedsChangeDate =>
+      'ஆவணத்திற்குப் பின்தேதி இட உங்களுக்கு உரிமை இல்லை. இன்றைய தேதியைப் பயன்படுத்துங்கள், அல்லது உரிமையாளரிடம் உரிமை கேளுங்கள்.';
+
+  @override
+  String get authErrorsNeedsFutureDate =>
+      'ஆவணத்திற்கு முன்தேதி இட உங்களுக்கு உரிமை இல்லை. இன்றைய தேதியைப் பயன்படுத்துங்கள், அல்லது உரிமையாளரிடம் உரிமை கேளுங்கள்.';
+
+  @override
+  String get authErrorsNeedsSellBelowCost =>
+      'ஒரு வரியின் விலை அதன் செலவை விடக் குறைவு. செலவுக்குக் கீழே விற்க உங்களுக்கு உரிமை இல்லை; விலையை உயர்த்துங்கள் அல்லது உரிமையாளரிடம் கேளுங்கள்.';
+
+  @override
   String get authForgotLink => 'கடவுச்சொல்லை மறந்துவிட்டீர்களா?';
 
   @override
@@ -714,6 +726,15 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get navBandAdmin => 'அமைப்பு';
+
+  @override
+  String get navIntegrity => 'ஒருமைப்பாட்டுச் சோதனை';
+
+  @override
+  String get navCfoView => 'உரிமையாளர் பார்வை';
+
+  @override
+  String get navStockMovement => 'வேகமாகவும் மெதுவாகவும் விற்கும் பொருட்கள்';
 
   @override
   String dashboardGreeting(String name) {
@@ -1281,6 +1302,81 @@ class AppLocalizationsTa extends AppLocalizations {
   String get auditActionsCancel => 'ரத்துசெய்தார்';
 
   @override
+  String get auditVerify => 'தணிக்கைத் தடத்தைச் சரிபார்';
+
+  @override
+  String get auditVerifying => 'சரிபார்க்கிறது...';
+
+  @override
+  String auditVerifyOk(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'அனைத்து $n பதிவுகளும் அப்படியே உள்ளன. எதுவும் மாற்றப்படவோ நீக்கப்படவோ இல்லை.',
+      one:
+          'அனைத்து $n பதிவும் அப்படியே உள்ளது. எதுவும் மாற்றப்படவோ நீக்கப்படவோ இல்லை.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String auditVerifyBroken(String seq, String reason) {
+    return 'பதிவு எண் $seq முந்தைய பதிவுகளுடன் பொருந்தவில்லை ($reason). தணிக்கைத் தடம் மாற்றப்பட்டுள்ளது அல்லது சேதமடைந்துள்ளது. ஒரு நகலை வைத்துக்கொண்டு ஆதரவைத் தொடர்பு கொள்ளுங்கள்.';
+  }
+
+  @override
+  String get auditReasonGap => 'ஒரு பதிவு காணவில்லை';
+
+  @override
+  String get auditReasonLink => 'வரிசை உடைந்துள்ளது';
+
+  @override
+  String get auditReasonContent => 'பதிவு மாற்றப்பட்டுள்ளது';
+
+  @override
+  String get auditVerifyFailed => 'சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get backupTitle => 'காப்புப்பிரதி மற்றும் ஏற்றுமதி';
+
+  @override
+  String get backupSubtitle =>
+      'உங்கள் தரவு உங்களுடையது. எப்போது வேண்டுமானாலும் முழுவதையும் பதிவிறக்குங்கள், Varchasv இல்லாமலும் திறக்கும் கோப்புகளில்.';
+
+  @override
+  String get backupDownload => 'அனைத்தையும் பதிவிறக்கு (ZIP)';
+
+  @override
+  String get backupWhat => 'உங்களுக்கு என்ன கிடைக்கும்';
+
+  @override
+  String get backupItem1 =>
+      'ஒவ்வொரு அட்டவணையும் Excel க்கான CSV கோப்பாகவும், துல்லியமான மதிப்புகளுடன் JSON கோப்பாகவும்.';
+
+  @override
+  String get backupItem2 => 'நீங்கள் பதிவேற்றிய ஒவ்வொரு ஆவணமும் அப்படியே.';
+
+  @override
+  String get backupItem3 =>
+      'ஒவ்வொரு அட்டவணையையும் விளக்கும் README, மற்றும் எதுவும் மாறவில்லை என்று பின்னர் காட்ட செக்சம் பட்டியல்.';
+
+  @override
+  String get backupLeftOut =>
+      'கடவுச்சொற்கள், உள்நுழைவு டோக்கன்கள், வரி-போர்ட்டல் அமர்வுகள் சேர்க்கப்படவில்லை.';
+
+  @override
+  String get backupKeep =>
+      'கோப்பைப் பாதுகாப்பான இடத்தில் வையுங்கள். அதில் உங்கள் வாடிக்கையாளர்கள், சப்ளையர்கள், விலைகள், கணக்குகள் உள்ளன.';
+
+  @override
+  String get backupSlow => 'பெரிய வணிகத்திற்கு தயாராக ஒரு நிமிடம் ஆகலாம்.';
+
+  @override
+  String get backupAuditLink =>
+      'உங்கள் தணிக்கைத் தடம் மாறாமல் உள்ளதா எனச் சரிபாருங்கள்';
+
+  @override
   String get roadmapAccounts => 'கணக்கியல் & ஜிஎஸ்டி தாக்கல்';
 
   @override
@@ -1489,6 +1585,28 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get teamErrorsUnknownRole => 'அந்தப் பங்கு இனி இல்லை.';
+
+  @override
+  String get teamSpecialTitle => 'சிறப்பு உரிமைகள்';
+
+  @override
+  String get teamSpecialHelp =>
+      'மேலுள்ள அட்டவணைக்கு அப்பாற்பட்ட தனித்தனி உரிமைகள். ஒருவர் பில் போடலாம், ஆனால் பின்தேதி இடவோ செலவுக்குக் கீழே விற்கவோ முடியாது.';
+
+  @override
+  String get teamSpecialChangeDate => 'ஆவணங்களுக்குப் பின்தேதி இடுதல்';
+
+  @override
+  String get teamSpecialFutureDate => 'ஆவணங்களுக்கு முன்தேதி இடுதல்';
+
+  @override
+  String get teamSpecialSellBelowCost => 'செலவுக்குக் கீழே விற்பனை';
+
+  @override
+  String get teamSpecialSeeAgentCommission => 'முகவர் கமிஷனைப் பார்த்தல்';
+
+  @override
+  String get teamSpecialImportData => 'தரவை இறக்குமதி செய்தல்';
 
   @override
   String inviteTitle(String business) {
@@ -3847,6 +3965,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get stylesSummaryManagePhotos => 'படங்களைச் சேர் அல்லது மாற்று';
 
   @override
+  String get stylesAttributes =>
+      'ஸ்டைலை விவரிக்கவும் (உங்கள் பட்டியல்களிலிருந்து)';
+
+  @override
   String get catalogueTitle => 'படக் கையேடு';
 
   @override
@@ -5361,6 +5483,15 @@ class AppLocalizationsTa extends AppLocalizations {
   String get menuIExportVouchersPdf => 'வவுச்சர்களை PDF ஆக ஏற்றுமதி';
 
   @override
+  String get menuIEmployeeDepartment => 'துறை';
+
+  @override
+  String get menuISensitiveChanges => 'முக்கிய மாற்றங்கள்';
+
+  @override
+  String get menuITransporterMaster => 'போக்குவரத்து நிறுவன மாஸ்டர்';
+
+  @override
   String get listsSubtitle =>
       'இந்த வணிகத்தின் சொந்தப் பட்டியல். பதிவை நீக்குவதற்குப் பதிலாகக் காப்பகப்படுத்துங்கள்; பழைய ஆவணங்களில் அதன் மதிப்பு நிலைக்கும்.';
 
@@ -5418,6 +5549,303 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get listsErrorsEndBeforeStart =>
       'முடிவுத் தேதி தொடக்கத் தேதிக்கு முன் உள்ளது.';
+
+  @override
+  String get limitsTitle => 'குறைந்தபட்ச மற்றும் அதிகபட்ச இருப்பு';
+
+  @override
+  String get limitsSubtitle =>
+      'ஒவ்வொரு பொருளையும் கிடங்கில் குறைந்தது மற்றும் அதிகபட்சம் எவ்வளவு வைத்திருக்க வேண்டும் என்பதை அமைக்கவும். குறைந்தபட்சத்திற்குக் கீழுள்ள பொருட்கள் குறிக்கப்படும், எதை ஆர்டர் செய்ய வேண்டும் என்று தெரியும்.';
+
+  @override
+  String get limitsWarehouse => 'கிடங்கு';
+
+  @override
+  String limitsOnlyBelow(String n) {
+    return 'குறைந்தபட்சத்திற்குக் கீழ் மட்டும் ($n)';
+  }
+
+  @override
+  String limitsSaved(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n வரிசைகள் சேமிக்கப்பட்டன',
+      one: '$n வரிசை சேமிக்கப்பட்டது',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String limitsSaveN(String n) {
+    return 'மாறிய $n வரிசைகளைச் சேமி';
+  }
+
+  @override
+  String get limitsItem => 'பொருள்';
+
+  @override
+  String get limitsInStock => 'இருப்பில்';
+
+  @override
+  String get limitsMin => 'குறைந்தபட்சம்';
+
+  @override
+  String get limitsMax => 'அதிகபட்சம்';
+
+  @override
+  String get limitsToOrder => 'ஆர்டர் செய்ய';
+
+  @override
+  String get limitsBelow => 'குறைந்தபட்சத்திற்குக் கீழ்';
+
+  @override
+  String get limitsNoMatch => 'பொருந்தும் பொருள் இல்லை.';
+
+  @override
+  String get limitsEmpty =>
+      'இன்னும் பொருட்கள் இல்லை. முதலில் பொருட்கள் அல்லது ஸ்டைல்களைச் சேர்த்து, பிறகு இங்கே வரம்புகளை அமைக்கவும்.';
+
+  @override
+  String get limitsErrorsMaxBelowMin =>
+      'அதிகபட்சம் குறைந்தபட்சத்தை விடக் குறைவாக இருக்கக் கூடாது.';
+
+  @override
+  String get billReceiptTitleReceivable => 'பில் வாரியான ரசீது';
+
+  @override
+  String get billReceiptTitlePayable => 'பில் வாரியான கட்டணம்';
+
+  @override
+  String get billReceiptSubtitleReceivable =>
+      'பெற்ற தொகையைப் பதிவு செய்து, அது எந்த பில்களுக்கானது என்பதைத் தேர்வு செய்யுங்கள். மீதம் கணக்கில் இருந்து பழைய பில்களை முதலில் தீர்க்கும்.';
+
+  @override
+  String get billReceiptSubtitlePayable =>
+      'சப்ளையருக்கு செலுத்திய தொகையைப் பதிவு செய்து, அது எந்த பில்களுக்கானது என்பதைத் தேர்வு செய்யுங்கள். மீதம் கணக்கில் இருந்து பழைய பில்களை முதலில் தீர்க்கும்.';
+
+  @override
+  String get billReceiptTabReceipt => 'ரசீது';
+
+  @override
+  String get billReceiptTabPayment => 'கட்டணம்';
+
+  @override
+  String get billReceiptCustomer => 'வாடிக்கையாளர்';
+
+  @override
+  String get billReceiptSupplier => 'சப்ளையர்';
+
+  @override
+  String get billReceiptChoose => 'தரப்பைத் தேர்வு செய்க';
+
+  @override
+  String get billReceiptAccount => 'ரொக்கம் அல்லது வங்கிக் கணக்கு';
+
+  @override
+  String get billReceiptAmountReceived => 'பெற்ற தொகை';
+
+  @override
+  String get billReceiptAmountPaid => 'செலுத்திய தொகை';
+
+  @override
+  String get billReceiptReference => 'குறிப்பு (காசோலை, UPI ஐடி)';
+
+  @override
+  String get billReceiptOpenBills => 'நிலுவை பில்கள்';
+
+  @override
+  String billReceiptAdvance(String amount) {
+    return 'ஏற்கனவே கணக்கில்: $amount';
+  }
+
+  @override
+  String get billReceiptFillOldest => 'பழையதிலிருந்து நிரப்பு';
+
+  @override
+  String get billReceiptClear => 'அழி';
+
+  @override
+  String get billReceiptBill => 'பில்';
+
+  @override
+  String get billReceiptDueOn => 'கடைசி தேதி';
+
+  @override
+  String get billReceiptPending => 'நிலுவை';
+
+  @override
+  String get billReceiptPayNow => 'இப்போது செலுத்து';
+
+  @override
+  String billReceiptLate(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n நாட்கள் தாமதம்',
+      one: '$n நாள் தாமதம்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get billReceiptNoBills => 'இந்தத் தரப்பிற்கு நிலுவை பில்கள் இல்லை.';
+
+  @override
+  String get billReceiptOnBills => 'பில்களில்';
+
+  @override
+  String get billReceiptOnAccount => 'கணக்கில்';
+
+  @override
+  String get billReceiptSaveReceipt => 'ரசீதைச் சேமி';
+
+  @override
+  String get billReceiptSavePayment => 'கட்டணத்தைச் சேமி';
+
+  @override
+  String billReceiptSaved(String number) {
+    return '$number ஆகச் சேமிக்கப்பட்டது';
+  }
+
+  @override
+  String get billReceiptErrorsOverAllocated =>
+      'பில்களின் கூட்டுத்தொகை தொகையை விட அதிகம்.';
+
+  @override
+  String get billReceiptErrorsBillNotOpen =>
+      'இந்த பில்களில் ஒன்று இனி நிலுவையில் இல்லை. பக்கத்தை மீண்டும் ஏற்றி முயலவும்.';
+
+  @override
+  String get billReceiptErrorsOverBill =>
+      'ஒரு தொகை பில்லின் நிலுவையை விட அதிகம்.';
+
+  @override
+  String get billReceiptErrorsAmountRequired => 'தொகையை உள்ளிடவும்.';
+
+  @override
+  String get billReceiptErrorsBillTwice => 'ஒரே பில் இரண்டு முறை உள்ளது.';
+
+  @override
+  String get booksTitle => 'கணக்குப் புத்தகங்கள்';
+
+  @override
+  String get booksSubtitle =>
+      'ரொக்கம் மற்றும் வங்கி நடவடிக்கைகள், ஒரு குழுவின் மாதவாரி நிலை, ரொக்கம் மற்றும் வங்கியிலிருந்து செய்த செலவு, பணம் எங்கிருந்து வந்து எங்கே சென்றது.';
+
+  @override
+  String get booksCash => 'ரொக்கப் புத்தகம்';
+
+  @override
+  String get booksBank => 'வங்கிப் புத்தகம்';
+
+  @override
+  String get booksGroup => 'குழு மாதவாரி';
+
+  @override
+  String get booksExpense => 'ரொக்கம் மற்றும் வங்கிச் செலவு';
+
+  @override
+  String get booksFlow => 'பணப் புழக்கம்';
+
+  @override
+  String get booksShow => 'காட்டு';
+
+  @override
+  String get booksPickGroup => 'கணக்குக் குழு';
+
+  @override
+  String get booksOpening => 'தொடக்க இருப்பு';
+
+  @override
+  String get booksReceipts => 'வரவு';
+
+  @override
+  String get booksPayments => 'செலவு';
+
+  @override
+  String get booksClosing => 'இறுதி இருப்பு';
+
+  @override
+  String get booksAccounts => 'கணக்குகள்';
+
+  @override
+  String get booksByDay => 'தினவாரி';
+
+  @override
+  String get booksMonth => 'மாதம்';
+
+  @override
+  String get booksDebit => 'பற்று';
+
+  @override
+  String get booksCredit => 'வரவு';
+
+  @override
+  String get booksExpenseAccount => 'செலவுக் கணக்கு';
+
+  @override
+  String get booksVouchers => 'வவுச்சர்கள்';
+
+  @override
+  String get booksOtherSide => 'பதிவின் மறுபக்கம்';
+
+  @override
+  String get booksMoneyIn => 'வந்த பணம்';
+
+  @override
+  String get booksMoneyOut => 'சென்ற பணம்';
+
+  @override
+  String get booksNet => 'நிகரம்';
+
+  @override
+  String get booksTotal => 'மொத்தம்';
+
+  @override
+  String get booksEmpty => 'இந்தக் காலத்தில் எதுவும் இல்லை.';
+
+  @override
+  String get booksNoAccounts => 'இந்தக் குழுவில் இன்னும் கணக்குகள் இல்லை.';
+
+  @override
+  String get booksRcm => 'ஆர்சிஎம் பதிவேடு';
+
+  @override
+  String get booksAdjust => 'பில் முதல் பில் சரிசெய்தல்';
+
+  @override
+  String get booksVoucher => 'வவுச்சர்';
+
+  @override
+  String get booksBill => 'தீர்த்த பில்';
+
+  @override
+  String get booksParty => 'தரப்பு';
+
+  @override
+  String get booksAmount => 'தொகை';
+
+  @override
+  String get booksSupplier => 'சப்ளையர்';
+
+  @override
+  String get booksInvoice => 'சப்ளையர் பில்';
+
+  @override
+  String get booksTaxable => 'வரிக்குட்பட்ட';
+
+  @override
+  String get booksCgst => 'சிஜிஎஸ்டி';
+
+  @override
+  String get booksSgst => 'எஸ்ஜிஎஸ்டி / யுடிஜிஎஸ்டி';
+
+  @override
+  String get booksIgst => 'ஐஜிஎஸ்டி';
+
+  @override
+  String get booksCess => 'செஸ்';
 
   @override
   String get hubReportsTitle => 'அறிக்கைகள்';
@@ -5809,6 +6237,80 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get countsErrorsUnknownWarehouse => 'கடையைத் தேர்ந்தெடுங்கள்.';
+
+  @override
+  String get countsErrorsTooManyCodes =>
+      'கோப்பில் 5,000-க்கும் மேற்பட்ட வெவ்வேறு பார்கோடுகள் உள்ளன. பிரித்து பகுதிகளாக இறக்குமதி செய்யவும்.';
+
+  @override
+  String get countsImportTitle => 'ஸ்கேனர் கோப்பை இறக்குமதி செய்';
+
+  @override
+  String get countsImportHelp =>
+      'கையடக்க ஸ்கேனரின் உரைக் கோப்பு: ஒரு வரிக்கு ஒரு பார்கோடு, அல்லது பார்கோடு மற்றும் அளவு (\"8901234567890,3\"). மீண்டும் வரும் பார்கோடுகள் கூட்டப்படும்.';
+
+  @override
+  String get countsImportMode => 'எண்களை என்ன செய்வது';
+
+  @override
+  String get countsImportAdd => 'ஏற்கனவே எண்ணியதில் சேர்';
+
+  @override
+  String get countsImportReplace => 'இந்த பார்கோடுகளின் எண்ணிக்கையை மாற்று';
+
+  @override
+  String get countsImportChoose => 'கோப்பைத் தேர்வு செய்';
+
+  @override
+  String get countsImportReading => 'படிக்கிறது...';
+
+  @override
+  String get countsImportTooBig =>
+      'இந்தக் கோப்பு மிகப் பெரியது (2 எம்பிக்கு மேல்).';
+
+  @override
+  String countsImportDone(num matched, String pieces) {
+    String _temp0 = intl.Intl.pluralLogic(
+      matched,
+      locale: localeName,
+      other: '$matched பொருட்கள் எண்ணப்பட்டன',
+      one: '$matched பொருள் எண்ணப்பட்டது',
+    );
+    return '$_temp0, $pieces எண்ணிக்கை';
+  }
+
+  @override
+  String countsImportExtra(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n பொருட்கள் இந்த எண்ணிக்கைப் பட்டியலில் இல்லை, சேர்க்கப்பட்டன.',
+      one: '$n பொருள் இந்த எண்ணிக்கைப் பட்டியலில் இல்லை, சேர்க்கப்பட்டது.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsImportUnknown(num n, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n குறியீடுகள் பொருட்கள் அல்ல: $list',
+      one: '$n குறியீடு பொருள் அல்ல: $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsImportSkipped(num n, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n வரிகளைப் படிக்க முடியவில்லை (வரிகள் $list)',
+      one: '$n வரியைப் படிக்க முடியவில்லை (வரி $list)',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get stockTitle => 'சரக்குச் சுருக்கம்';
@@ -6379,6 +6881,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get salesDeliveriesReasonsOther => 'மற்றவை';
 
   @override
+  String get salesDeliveriesReasonsSample => 'மாதிரிகள்';
+
+  @override
   String get salesDeliveriesReasonHintsSupply =>
       'சரக்கு விற்கப்பட்டது; வரி இன்வாய்ஸ் பின்னர்.';
 
@@ -6403,6 +6908,10 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get salesDeliveriesReasonHintsOther => 'சரக்கின் வேறு எந்த நகர்வும்.';
+
+  @override
+  String get salesDeliveriesReasonHintsSample =>
+      'காட்ட அல்லது முயன்று பார்க்க அனுப்பியது; விற்பனை அல்ல, எனவே வரி காட்டப்படாது. வைத்துக்கொள்ளாதவை திரும்பப் பெறப்படும்.';
 
   @override
   String get salesInvoicesTitle => 'விற்பனை விலைப்பட்டியல்கள்';
@@ -6683,6 +7192,30 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get salesOverrideCredit => 'அனுமதித்துச் சேமி';
+
+  @override
+  String get salesSamplesTitle => 'வெளியே உள்ள மாதிரிகள்';
+
+  @override
+  String get salesSamplesSubtitle =>
+      'கட்சிகளுக்கு அனுப்பிய, இன்னும் திரும்பாத மாதிரிகள். இவை விற்பனை அல்ல, வரி இல்லை. வைத்துக்கொள்ளாதவற்றைத் திரும்பப் பெறுங்கள்.';
+
+  @override
+  String salesSamplesSummary(num count, String pieces) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count சலான்கள்',
+      one: '$count சலான்',
+    );
+    return '$_temp0 இல் $pieces எண்ணிக்கை இன்னும் வெளியே';
+  }
+
+  @override
+  String get salesSamplesNew => 'புதிய மாதிரி சலான்';
+
+  @override
+  String get salesSamplesEmpty => 'மாதிரிகள் எதுவும் வெளியே இல்லை.';
 
   @override
   String get einvoiceTitle => 'இ-இன்வாய்ஸ்';
@@ -7936,6 +8469,22 @@ class AppLocalizationsTa extends AppLocalizations {
   String get hrErrorsUnknownEmployee => 'பணியாளரைத் தேர்ந்தெடுக்கவும்.';
 
   @override
+  String get hrErrorsLoanNotActive =>
+      'இந்தக் கடன் முழுவதும் திருப்பிச் செலுத்தப்பட்டது அல்லது ரத்தாகிவிட்டது.';
+
+  @override
+  String get hrErrorsOverRecovery =>
+      'இந்தத் தொகை கடனில் மீதமுள்ளதை விட அதிகம்.';
+
+  @override
+  String get hrErrorsReceiptBeforeLoan =>
+      'திருப்பிச் செலுத்தும் தேதி கடன் வழங்கிய தேதிக்கு முன் உள்ளது.';
+
+  @override
+  String get hrErrorsExpiryBeforeIssue =>
+      'காலாவதி தேதி வழங்கிய தேதிக்கு முன் உள்ளது.';
+
+  @override
   String get hrLoansTitle => 'முன்பணம் & கடன்கள்';
 
   @override
@@ -7991,6 +8540,18 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get hrLoansCancel => 'ரத்துசெய்';
+
+  @override
+  String get hrLoansReceive => 'திருப்பிச் செலுத்துதலைப் பெறு';
+
+  @override
+  String get hrLoansReceiveAmount => 'பெற்ற தொகை';
+
+  @override
+  String get hrLoansReceivedInto => 'எந்தக் கணக்கில் பெறப்பட்டது';
+
+  @override
+  String get hrLoansReceiveSave => 'திருப்பிச் செலுத்துதலைச் சேமி';
 
   @override
   String get hrShiftsTitle => 'பணிநேரங்கள்';
@@ -8084,6 +8645,117 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get hrPunchesLate => 'தாமதம்';
+
+  @override
+  String get hrDocumentsTitle => 'ஆவணங்கள் மற்றும் கேஒய்சி';
+
+  @override
+  String get hrDocumentsHelp =>
+      'அடையாள மற்றும் இணக்க ஆவணங்கள். எண்ணின் கடைசி நான்கு எழுத்துகள் மட்டுமே காட்டப்படும். காலாவதிக்கு முன் நினைவூட்ட காலாவதி தேதியைச் சேர்க்கவும்.';
+
+  @override
+  String get hrDocumentsNone => 'இன்னும் ஆவணங்கள் எதுவும் இல்லை.';
+
+  @override
+  String hrDocumentsExpires(String date) {
+    return '$date அன்று காலாவதி';
+  }
+
+  @override
+  String get hrDocumentsNoExpiry => 'காலாவதி இல்லை';
+
+  @override
+  String get hrDocumentsExpired => 'காலாவதி ஆனது';
+
+  @override
+  String hrDocumentsDaysLeft(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n நாட்கள் உள்ளன',
+      one: '$n நாள் உள்ளது',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hrDocumentsRemove => 'நீக்கு';
+
+  @override
+  String get hrDocumentsKind => 'ஆவணம்';
+
+  @override
+  String get hrDocumentsNumber => 'எண்';
+
+  @override
+  String get hrDocumentsIssuedOn => 'வழங்கிய தேதி';
+
+  @override
+  String get hrDocumentsExpiresOnLabel => 'காலாவதி தேதி';
+
+  @override
+  String get hrDocumentsAdd => 'ஆவணத்தைச் சேர்';
+
+  @override
+  String get hrDocumentsKindsAadhaar => 'ஆதார்';
+
+  @override
+  String get hrDocumentsKindsPan => 'பான்';
+
+  @override
+  String get hrDocumentsKindsPassport => 'கடவுச்சீட்டு';
+
+  @override
+  String get hrDocumentsKindsDrivingLicence => 'ஓட்டுநர் உரிமம்';
+
+  @override
+  String get hrDocumentsKindsVoterId => 'வாக்காளர் அடையாள அட்டை';
+
+  @override
+  String get hrDocumentsKindsBankProof => 'வங்கி ஆதாரம்';
+
+  @override
+  String get hrDocumentsKindsPoliceVerification => 'காவல் சரிபார்ப்பு';
+
+  @override
+  String get hrDocumentsKindsMedicalFitness => 'மருத்துவத் தகுதி';
+
+  @override
+  String get hrDocumentsKindsContract => 'ஒப்பந்தம்';
+
+  @override
+  String get hrDocumentsKindsOther => 'மற்றவை';
+
+  @override
+  String get hrDocumentsExpiringTitle => 'காலாவதியாகும் ஆவணங்கள்';
+
+  @override
+  String get hrDocumentsExpiringSubtitle =>
+      'பணியில் உள்ள ஊழியர்களின் காலாவதியான அல்லது விரைவில் காலாவதியாகும் ஆவணங்கள், விரைவில் முடிவதே முதலில்.';
+
+  @override
+  String get hrDocumentsWithin => 'இதற்குள் காலாவதி';
+
+  @override
+  String hrDocumentsWindowDays(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n நாட்கள்',
+      one: '$n நாள்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hrDocumentsShow => 'காட்டு';
+
+  @override
+  String get hrDocumentsEmployee => 'ஊழியர்';
+
+  @override
+  String get hrDocumentsNoneExpiring =>
+      'இந்தக் காலத்தில் எதுவும் காலாவதியாகவில்லை.';
 
   @override
   String get payrollTitle => 'சம்பளப் பட்டியல்';
@@ -11147,6 +11819,28 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
+  String alertsSensitiveChanges(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count முக்கிய மாற்றங்கள்',
+      one: '$count முக்கிய மாற்றம்',
+    );
+    return 'கடந்த 7 நாட்களில் $_temp0 (வங்கி விவரங்கள், கடன் விதிமுறைகள், வரி அமைப்புகள் அல்லது உரிமைகள்)';
+  }
+
+  @override
+  String alertsKycExpiring(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ஊழியர் ஆவணங்கள்',
+      one: '$count ஊழியர் ஆவணம்',
+    );
+    return '$_temp0 காலாவதியாகிவிட்டன அல்லது 30 நாட்களில் ஆகும்';
+  }
+
+  @override
   String get checksTitle => 'சோதனைகள்';
 
   @override
@@ -12077,4 +12771,476 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get interestGstNote =>
       'தாமதக் கட்டணத்திற்கான வட்டி வழங்கல் மதிப்பின் பகுதி (CGST சட்டம் பிரிவு 15(2)(d)); பொருளின் விகிதத்தில் GST உடன் பில் செய்யவும்.';
+
+  @override
+  String get integrityTitle => 'ஒருமைப்பாட்டுச் சோதனை';
+
+  @override
+  String get integritySubtitle =>
+      'உங்கள் கணக்குகள் தமக்குள் ஒத்துப்போகின்றனவா? ஒவ்வொரு சோதனையும் பொருந்த வேண்டிய இரண்டை ஒப்பிட்டு, வேறுபாட்டை அதன் பதிவுகளுடன் காட்டுகிறது.';
+
+  @override
+  String get integrityAllGood =>
+      'அனைத்துச் சோதனைகளும் தேர்ச்சி. உங்கள் கணக்குகள் தமக்குள் ஒத்துப்போகின்றன.';
+
+  @override
+  String integrityProblems(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n சோதனைகளுக்குக் கவனம் தேவை',
+      one: '$n சோதனைக்குக் கவனம் தேவை',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get integrityPass => 'தேர்ச்சி';
+
+  @override
+  String get integrityFail => 'வேறுபாடு';
+
+  @override
+  String get integrityWarn => 'இதைப் பாருங்கள்';
+
+  @override
+  String get integrityRecords => 'பதிவுகள்';
+
+  @override
+  String get integrityFirstTwenty => 'முதல் 20 காட்டப்பட்டுள்ளன.';
+
+  @override
+  String get integrityVouchersBalanceTitle =>
+      'ஒவ்வொரு வவுச்சரும் சமநிலையில் உள்ளது';
+
+  @override
+  String get integrityVouchersBalanceHelp =>
+      'ஒவ்வொரு வவுச்சரிலும் பற்றும் வரவும் சமம். இல்லாதவை இங்கே காட்டப்படும்.';
+
+  @override
+  String get integrityTrialBalanceTitle => 'சோதனை இருப்பு சமநிலையில் உள்ளது';
+
+  @override
+  String get integrityTrialBalanceHelp =>
+      'தொடக்க இருப்பும் ஒவ்வொரு பதிவும் சேர்ந்து பூஜ்யமாக இருக்க வேண்டும். வேறுபாடு பொதுவாக, உரிமையாளர் மூலதனம் போன்ற மறுபக்கம் இல்லாமல் தொடக்க இருப்பு பதிவிட்டதால் வரும்.';
+
+  @override
+  String get integrityInvoicesMatchLedgerTitle =>
+      'விற்பனை பில்கள் பேரேட்டுடன் பொருந்துகின்றன';
+
+  @override
+  String get integrityInvoicesMatchLedgerHelp =>
+      'ஒவ்வொரு பதிவான பில்லும் அதன் மொத்தத்தை வாடிக்கையாளர் கணக்கில் சேர்த்தது.';
+
+  @override
+  String get integrityBillsMatchLedgerTitle =>
+      'கொள்முதல் பில்கள் பேரேட்டுடன் பொருந்துகின்றன';
+
+  @override
+  String get integrityBillsMatchLedgerHelp =>
+      'ரிவர்ஸ் சார்ஜ் தவிர ஒவ்வொரு பதிவான பில்லும் மொத்தத்தை சப்ளையர் கணக்கில் சேர்த்தது.';
+
+  @override
+  String get integrityDocumentsPostedTitle =>
+      'பதிவான ஆவணங்களுக்குப் பேரேட்டுப் பதிவுகள் உள்ளன';
+
+  @override
+  String get integrityDocumentsPostedHelp =>
+      'பின்னால் வவுச்சர் இல்லாத பதிவான பில் இங்கே காட்டப்படும்.';
+
+  @override
+  String get integrityCancelledReversedTitle =>
+      'ரத்தான வவுச்சர்களின் நிகரம் பூஜ்யம்';
+
+  @override
+  String get integrityCancelledReversedHelp =>
+      'வவுச்சரை ரத்து செய்தால் அது தொட்ட ஒவ்வொரு கணக்கிற்கும் எதிர்ப் பதிவு இருக்க வேண்டும்.';
+
+  @override
+  String get integrityReceivablesMatchTitle =>
+      'வாடிக்கையாளர்களிடமிருந்து வர வேண்டியது பேரேட்டுடன் பொருந்துகிறது';
+
+  @override
+  String get integrityReceivablesMatchHelp =>
+      'நிலுவைப் பட்டியலின் கூட்டுத்தொகை வாடிக்கையாளர் பேரேட்டு இருப்புகளுக்குச் சமம்.';
+
+  @override
+  String get integrityPayablesMatchTitle =>
+      'சப்ளையர்களுக்குத் தர வேண்டியது பேரேட்டுடன் பொருந்துகிறது';
+
+  @override
+  String get integrityPayablesMatchHelp =>
+      'நிலுவைப் பட்டியலின் கூட்டுத்தொகை சப்ளையர் பேரேட்டு இருப்புகளுக்குச் சமம்.';
+
+  @override
+  String get integrityGiftVoucherLiabilityTitle =>
+      'பரிசு வவுச்சர் பொறுப்பு செலவழிக்காத வவுச்சர்களுடன் பொருந்துகிறது';
+
+  @override
+  String get integrityGiftVoucherLiabilityHelp =>
+      'பரிசு வவுச்சர் பேரேட்டுக் கணக்கு செயலில் உள்ள வவுச்சர்களில் மீதமுள்ளதற்குச் சமம்.';
+
+  @override
+  String get integrityNegativeStockTitle =>
+      'எந்த இருப்பும் பூஜ்யத்திற்குக் கீழ் இல்லை';
+
+  @override
+  String get integrityNegativeStockHelp =>
+      'பேரேட்டில் காட்டப்படும் இருப்பை விட அதிகமாக விற்கப்பட்ட அல்லது வழங்கப்பட்ட பொருட்கள். இது உண்மையான நேர இடைவெளியாக இருக்கலாம்; விடுபட்ட வரவைப் பதிவிடுங்கள்.';
+
+  @override
+  String get sensitiveTitle => 'முக்கிய மாற்றங்கள்';
+
+  @override
+  String get sensitiveSubtitle =>
+      'பணத்தை நகர்த்தவோ கதவைத் திறக்கவோ கூடிய மாற்றங்கள்: வங்கி விவரங்கள், கடன் விதிமுறைகள், வரி அமைப்புகள், யாருக்கு என்ன உரிமை, கால பூட்டுகள், சம்பள அமைப்புகள். புதியது முதலில்.';
+
+  @override
+  String get sensitiveKindBank => 'வங்கி விவரங்கள்';
+
+  @override
+  String get sensitiveKindCredit => 'கடன் விதிமுறைகள்';
+
+  @override
+  String get sensitiveKindTax => 'வரி மற்றும் நிறுவன அமைப்புகள்';
+
+  @override
+  String get sensitiveKindPermissions => 'யாருக்கு என்ன உரிமை';
+
+  @override
+  String get sensitiveKindPeriod => 'கால பூட்டுகள் மற்றும் எண்ணிடல்';
+
+  @override
+  String get sensitiveKindPayroll => 'சம்பள அமைப்புகள்';
+
+  @override
+  String get sensitiveKindOverride => 'கடன் வரம்பு மீறல்';
+
+  @override
+  String get sensitiveKindDevice => 'சாதனங்கள்';
+
+  @override
+  String get sensitiveAll => 'அனைத்து வகைகள்';
+
+  @override
+  String get sensitiveNone => 'இந்தக் காலத்தில் முக்கிய மாற்றங்கள் இல்லை.';
+
+  @override
+  String get sensitiveShow => 'காட்டு';
+
+  @override
+  String get cfoTitle => 'உரிமையாளர் பார்வை';
+
+  @override
+  String get cfoSubtitle =>
+      'விற்பனை முதல் லாபம் வரை, இந்தக் காலம், கடந்த ஆண்டின் அதே காலத்துடன். உங்கள் கணக்கில் வருமான வரி பதிவாகாவிட்டால் வரிக்கு முன்னும் பின்னும் லாபம் ஒன்றாகவே இருக்கும்.';
+
+  @override
+  String get cfoThisPeriod => 'இந்தக் காலம்';
+
+  @override
+  String get cfoLastYear => 'கடந்த ஆண்டின் அதே காலம்';
+
+  @override
+  String get cfoGrowth => 'வளர்ச்சி';
+
+  @override
+  String get cfoRevenue => 'வருவாய்';
+
+  @override
+  String get cfoCostOfGoods => 'விற்ற பொருட்களின் செலவு';
+
+  @override
+  String get cfoGrossProfit => 'மொத்த லாபம்';
+
+  @override
+  String get cfoGrossMargin => 'மொத்த மார்ஜின்';
+
+  @override
+  String get cfoOperatingExpenses => 'இயக்கச் செலவுகள்';
+
+  @override
+  String get cfoOtherIncome => 'பிற வருமானம்';
+
+  @override
+  String get cfoDepreciation => 'தேய்மானம்';
+
+  @override
+  String get cfoEbitda => 'EBITDA (தேய்மானத்திற்கு முன் லாபம்)';
+
+  @override
+  String get cfoNetProfit => 'நிகர லாபம்';
+
+  @override
+  String get cfoMonthly => 'மாதவாரி மொத்த மார்ஜின்';
+
+  @override
+  String get lrTitle => 'எல்ஆர் மற்றும் போக்குவரத்துப் பதிவு';
+
+  @override
+  String get lrSubtitle =>
+      'போக்குவரத்து நிறுவனம் வழியாக அனுப்பிய பொருட்கள்: எல்ஆர் எண், பில், சரக்குக் கட்டணம், வாடிக்கையாளரைச் சென்றடைந்ததா.';
+
+  @override
+  String get lrTransporter => 'போக்குவரத்து நிறுவனம்';
+
+  @override
+  String get lrLrNumber => 'எல்ஆர் எண்';
+
+  @override
+  String get lrInvoice => 'பில்';
+
+  @override
+  String get lrNoInvoice => 'பில் இல்லை';
+
+  @override
+  String get lrDestination => 'சேருமிடம்';
+
+  @override
+  String get lrPackages => 'பொதிகள்';
+
+  @override
+  String get lrWeight => 'எடை (கிலோ)';
+
+  @override
+  String get lrFreight => 'சரக்குக் கட்டணம்';
+
+  @override
+  String get lrFreightBy => 'சரக்குக் கட்டணத்தை யார் செலுத்துவார்';
+
+  @override
+  String get lrPaid => 'நாங்கள் செலுத்தினோம்';
+
+  @override
+  String get lrToPay => 'வாடிக்கையாளர் செலுத்துவார்';
+
+  @override
+  String get lrAdd => 'அனுப்பிய பொருளைச் சேர்';
+
+  @override
+  String get lrStatus => 'நிலை';
+
+  @override
+  String get lrAllStatuses => 'அனைத்து நிலைகள்';
+
+  @override
+  String get lrStatusesBooked => 'பதிவு செய்தது';
+
+  @override
+  String get lrStatusesInTransit => 'வழியில்';
+
+  @override
+  String get lrStatusesDelivered => 'சென்றடைந்தது';
+
+  @override
+  String lrDeliveredOn(String date) {
+    return '$date அன்று சென்றடைந்தது';
+  }
+
+  @override
+  String lrDaysOut(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'அனுப்பி $n நாட்கள்',
+      one: 'அனுப்பி $n நாள்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lrEmpty =>
+      'இன்னும் எதுவும் அனுப்பப்படவில்லை. மேலே முதலாவதைச் சேர்க்கவும்.';
+
+  @override
+  String get lrErrorsLrTaken =>
+      'இந்த போக்குவரத்து நிறுவனத்தின் இந்த எல்ஆர் எண் ஏற்கனவே பதிவாகியுள்ளது.';
+
+  @override
+  String get lrErrorsUnknownInvoice => 'அந்த பில் கிடைக்கவில்லை.';
+
+  @override
+  String get lrErrorsDeliveredBeforeSent =>
+      'சென்றடைந்த தேதி அனுப்பிய தேதிக்கு முன் உள்ளது.';
+
+  @override
+  String get hsnTitle => 'எச்எஸ்என் மற்றும் எஸ்ஏசி குறியீடுகள்';
+
+  @override
+  String get hsnSubtitle =>
+      'உங்கள் வணிகம் பயன்படுத்தும் குறியீடுகள், எளிய விளக்கத்துடன். பொருள் மற்றும் ஸ்டைல் படிவங்கள் இந்தப் பட்டியலிலிருந்து பரிந்துரைக்கும். இங்குள்ள விகிதம் வசதிக்காக மட்டுமே: ஆடை மற்றும் காலணிக்கு விலை அடுக்கு அடிப்படையில் வரி.';
+
+  @override
+  String get hsnCode => 'குறியீடு';
+
+  @override
+  String get hsnDescription => 'விளக்கம்';
+
+  @override
+  String get hsnKind => 'வகை';
+
+  @override
+  String get hsnGoods => 'பொருட்கள் (எச்எஸ்என்)';
+
+  @override
+  String get hsnService => 'சேவை (எஸ்ஏசி)';
+
+  @override
+  String get hsnRate => 'விகிதம்';
+
+  @override
+  String get hsnAddStandard => 'நிலையான ஆடைக் குறியீடுகளைச் சேர்';
+
+  @override
+  String hsnStandardAdded(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n குறியீடுகள் சேர்க்கப்பட்டன. ஏற்கனவே இருந்தவை மாற்றப்படவில்லை.',
+      one: '$n குறியீடு சேர்க்கப்பட்டது. ஏற்கனவே இருந்தவை மாற்றப்படவில்லை.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hsnShowArchived => 'காப்பகப்படுத்தியவற்றைக் காட்டு';
+
+  @override
+  String get hsnEmpty =>
+      'இன்னும் குறியீடுகள் இல்லை. மேலே சேர்க்கவும், அல்லது நிலையான ஆடைக் குறியீடுகளைச் சேர்க்கவும்.';
+
+  @override
+  String get hsnErrorsHsnTaken => 'இந்தக் குறியீடு ஏற்கனவே பட்டியலில் உள்ளது.';
+
+  @override
+  String get hsnErrorsInvalidHsn =>
+      'எச்எஸ்என் குறியீட்டில் 4, 6 அல்லது 8 இலக்கங்கள் இருக்கும் (எஸ்ஏசியில் 6).';
+
+  @override
+  String get notesTitle => 'என் குறிப்புகள்';
+
+  @override
+  String get notesPrivate => 'இவற்றை நீங்கள் மட்டுமே பார்க்க முடியும்.';
+
+  @override
+  String get notesNone =>
+      'எதுவும் குறிக்கப்படவில்லை. கீழே நினைவூட்டலை எழுதுங்கள்.';
+
+  @override
+  String get notesPlaceholder => 'குறிப்பு அல்லது நினைவூட்டலை எழுதுங்கள்';
+
+  @override
+  String get notesRemindOn => 'இந்த நாளில் நினைவூட்டு';
+
+  @override
+  String get notesAdd => 'சேர்';
+
+  @override
+  String get notesToday => 'இன்று';
+
+  @override
+  String notesOverdue(String date) {
+    return '$date அன்று இருந்தது';
+  }
+
+  @override
+  String notesMarkDone(String note) {
+    return 'முடிந்தது: $note';
+  }
+
+  @override
+  String get notesRemove => 'குறிப்பை நீக்கு';
+
+  @override
+  String get movementTitle => 'வேகமாகவும் மெதுவாகவும் விற்கும் பொருட்கள்';
+
+  @override
+  String movementSubtitle(String days, String fastMin) {
+    return 'கடந்த $days நாட்களில் விற்றது. வேகம் என்றால் $fastMin அல்லது அதற்கு மேல்; மெதுவு என்றால் சிலது விற்றது ஆனால் அதைவிடக் குறைவு; நகராதது என்றால் எதுவும் இல்லை. நகராதவை முதலில்.';
+  }
+
+  @override
+  String get movementWindow => 'பின்னோக்கிப் பார்';
+
+  @override
+  String movementWindowDays(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n நாட்கள்',
+      one: '$n நாள்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movementFastFrom => 'வேகத்தின் எல்லை (எண்ணிக்கை)';
+
+  @override
+  String get movementIncludeFabric => 'துணி மற்றும் டிரிம்களையும் சேர்';
+
+  @override
+  String get movementClassFast => 'வேகம்';
+
+  @override
+  String get movementClassSlow => 'மெதுவு';
+
+  @override
+  String get movementClassNone => 'நகராதது';
+
+  @override
+  String movementItems(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n பொருட்கள்',
+      one: '$n பொருள்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movementPiecesInStock(String n) {
+    return 'இருப்பில் $n எண்ணிக்கை';
+  }
+
+  @override
+  String get movementItem => 'பொருள்';
+
+  @override
+  String get movementStatus => 'இயக்கம்';
+
+  @override
+  String movementSold(String days) {
+    return '$days நாட்களில் விற்றது';
+  }
+
+  @override
+  String get movementInStock => 'இருப்பில்';
+
+  @override
+  String get movementStockValue => 'இருப்பு மதிப்பு';
+
+  @override
+  String get movementLastSold => 'கடைசி விற்பனை';
+
+  @override
+  String movementDaysAgo(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n நாட்கள் முன்பு',
+      one: '$n நாள் முன்பு',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movementNever => 'இதுவரை இல்லை';
+
+  @override
+  String get movementEmpty => 'காட்ட இருப்பு இல்லை.';
+
+  @override
+  String get movementFirstRows => 'முதல் 500 பொருட்கள் காட்டப்பட்டுள்ளன.';
 }

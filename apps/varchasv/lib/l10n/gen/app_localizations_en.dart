@@ -250,6 +250,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authErrorsPasswordsDiffer => 'The two passwords don\'t match.';
 
   @override
+  String get authErrorsNeedsChangeDate =>
+      'You are not allowed to back-date a document. Use today\'s date, or ask the owner for the right.';
+
+  @override
+  String get authErrorsNeedsFutureDate =>
+      'You are not allowed to future-date a document. Use today\'s date, or ask the owner for the right.';
+
+  @override
+  String get authErrorsNeedsSellBelowCost =>
+      'A line is priced below its cost. You are not allowed to sell below cost; raise the rate or ask the owner.';
+
+  @override
   String get authForgotLink => 'Forgot password?';
 
   @override
@@ -711,6 +723,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navBandAdmin => 'Set-up';
+
+  @override
+  String get navIntegrity => 'Integrity check';
+
+  @override
+  String get navCfoView => 'Owner\'s view';
+
+  @override
+  String get navStockMovement => 'Fast and slow movers';
 
   @override
   String dashboardGreeting(String name) {
@@ -1273,6 +1294,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auditActionsCancel => 'cancelled';
 
   @override
+  String get auditVerify => 'Check the audit trail';
+
+  @override
+  String get auditVerifying => 'Checking...';
+
+  @override
+  String auditVerifyOk(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'All $n entries are intact. Nothing has been changed or removed.',
+      one: 'All $n entry is intact. Nothing has been changed or removed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String auditVerifyBroken(String seq, String reason) {
+    return 'Entry number $seq does not match the entries before it ($reason). The audit trail has been altered or damaged. Keep a copy and contact support.';
+  }
+
+  @override
+  String get auditReasonGap => 'an entry is missing';
+
+  @override
+  String get auditReasonLink => 'the order was broken';
+
+  @override
+  String get auditReasonContent => 'the entry was edited';
+
+  @override
+  String get auditVerifyFailed => 'The check could not run. Try again.';
+
+  @override
+  String get backupTitle => 'Backup and export';
+
+  @override
+  String get backupSubtitle =>
+      'Your data is yours. Download all of it, any time, in files you can open without Varchasv.';
+
+  @override
+  String get backupDownload => 'Download everything (ZIP)';
+
+  @override
+  String get backupWhat => 'What you get';
+
+  @override
+  String get backupItem1 =>
+      'Every table as a CSV file for Excel and as a JSON file with exact values.';
+
+  @override
+  String get backupItem2 => 'Every document you uploaded, as it was.';
+
+  @override
+  String get backupItem3 =>
+      'A README that explains each table, and a list of checksums so you can show later that nothing changed.';
+
+  @override
+  String get backupLeftOut =>
+      'Passwords, login tokens and tax-portal sessions are left out.';
+
+  @override
+  String get backupKeep =>
+      'Keep the file somewhere safe. It holds your customers, suppliers, prices and books.';
+
+  @override
+  String get backupSlow => 'A large business can take a minute to prepare.';
+
+  @override
+  String get backupAuditLink => 'Check that your audit trail is untouched';
+
+  @override
   String get roadmapAccounts => 'Accounting & GST filing';
 
   @override
@@ -1480,6 +1573,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamErrorsUnknownRole => 'That role no longer exists.';
+
+  @override
+  String get teamSpecialTitle => 'Special rights';
+
+  @override
+  String get teamSpecialHelp =>
+      'Single powers beyond the grid above. Someone can enter bills without being allowed to back-date them or sell below cost.';
+
+  @override
+  String get teamSpecialChangeDate => 'Back-date documents';
+
+  @override
+  String get teamSpecialFutureDate => 'Future-date documents';
+
+  @override
+  String get teamSpecialSellBelowCost => 'Sell below cost';
+
+  @override
+  String get teamSpecialSeeAgentCommission => 'See agent commission';
+
+  @override
+  String get teamSpecialImportData => 'Import data';
 
   @override
   String inviteTitle(String business) {
@@ -3816,6 +3931,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stylesSummaryManagePhotos => 'Add or change photos';
 
   @override
+  String get stylesAttributes => 'Describe the style (from your lists)';
+
+  @override
   String get catalogueTitle => 'Image catalogue';
 
   @override
@@ -5333,6 +5451,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuIExportVouchersPdf => 'Export Vouchers to PDF';
 
   @override
+  String get menuIEmployeeDepartment => 'Department';
+
+  @override
+  String get menuISensitiveChanges => 'Sensitive changes';
+
+  @override
+  String get menuITransporterMaster => 'Transporter Master';
+
+  @override
   String get listsSubtitle =>
       'A list kept for this business. Archive an entry instead of deleting it, so old documents keep their value.';
 
@@ -5390,6 +5517,303 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get listsErrorsEndBeforeStart =>
       'The end date is before the start date.';
+
+  @override
+  String get limitsTitle => 'Minimum and maximum stock';
+
+  @override
+  String get limitsSubtitle =>
+      'Set how little and how much of each item a warehouse should hold. Items under their minimum are flagged so you know what to order.';
+
+  @override
+  String get limitsWarehouse => 'Warehouse';
+
+  @override
+  String limitsOnlyBelow(String n) {
+    return 'Only below minimum ($n)';
+  }
+
+  @override
+  String limitsSaved(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Saved $n rows',
+      one: 'Saved $n row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String limitsSaveN(String n) {
+    return 'Save $n changed';
+  }
+
+  @override
+  String get limitsItem => 'Item';
+
+  @override
+  String get limitsInStock => 'In stock';
+
+  @override
+  String get limitsMin => 'Minimum';
+
+  @override
+  String get limitsMax => 'Maximum';
+
+  @override
+  String get limitsToOrder => 'To order';
+
+  @override
+  String get limitsBelow => 'Below minimum';
+
+  @override
+  String get limitsNoMatch => 'No items match.';
+
+  @override
+  String get limitsEmpty =>
+      'No items yet. Add items or styles first, then set their limits here.';
+
+  @override
+  String get limitsErrorsMaxBelowMin =>
+      'The maximum cannot be less than the minimum.';
+
+  @override
+  String get billReceiptTitleReceivable => 'Bill wise receipt';
+
+  @override
+  String get billReceiptTitlePayable => 'Bill wise payment';
+
+  @override
+  String get billReceiptSubtitleReceivable =>
+      'Record money received and choose the bills it pays. Anything left over stays on account and clears the oldest bills.';
+
+  @override
+  String get billReceiptSubtitlePayable =>
+      'Record a payment to a supplier and choose the bills it pays. Anything left over stays on account and clears the oldest bills.';
+
+  @override
+  String get billReceiptTabReceipt => 'Receipt';
+
+  @override
+  String get billReceiptTabPayment => 'Payment';
+
+  @override
+  String get billReceiptCustomer => 'Customer';
+
+  @override
+  String get billReceiptSupplier => 'Supplier';
+
+  @override
+  String get billReceiptChoose => 'Choose a party';
+
+  @override
+  String get billReceiptAccount => 'Cash or bank account';
+
+  @override
+  String get billReceiptAmountReceived => 'Amount received';
+
+  @override
+  String get billReceiptAmountPaid => 'Amount paid';
+
+  @override
+  String get billReceiptReference => 'Reference (cheque, UPI id)';
+
+  @override
+  String get billReceiptOpenBills => 'Open bills';
+
+  @override
+  String billReceiptAdvance(String amount) {
+    return 'Already on account: $amount';
+  }
+
+  @override
+  String get billReceiptFillOldest => 'Fill oldest first';
+
+  @override
+  String get billReceiptClear => 'Clear';
+
+  @override
+  String get billReceiptBill => 'Bill';
+
+  @override
+  String get billReceiptDueOn => 'Due';
+
+  @override
+  String get billReceiptPending => 'Pending';
+
+  @override
+  String get billReceiptPayNow => 'Pay now';
+
+  @override
+  String billReceiptLate(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days late',
+      one: '$n day late',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get billReceiptNoBills => 'No open bills for this party.';
+
+  @override
+  String get billReceiptOnBills => 'On bills';
+
+  @override
+  String get billReceiptOnAccount => 'On account';
+
+  @override
+  String get billReceiptSaveReceipt => 'Save receipt';
+
+  @override
+  String get billReceiptSavePayment => 'Save payment';
+
+  @override
+  String billReceiptSaved(String number) {
+    return 'Saved as $number';
+  }
+
+  @override
+  String get billReceiptErrorsOverAllocated =>
+      'The bills add up to more than the amount.';
+
+  @override
+  String get billReceiptErrorsBillNotOpen =>
+      'One of the bills is no longer open. Reload and try again.';
+
+  @override
+  String get billReceiptErrorsOverBill =>
+      'An amount is more than the bill still owes.';
+
+  @override
+  String get billReceiptErrorsAmountRequired => 'Enter the amount.';
+
+  @override
+  String get billReceiptErrorsBillTwice => 'The same bill is listed twice.';
+
+  @override
+  String get booksTitle => 'Account books';
+
+  @override
+  String get booksSubtitle =>
+      'Cash and bank movements, a group month by month, what was spent from cash and bank, and where the money came from and went.';
+
+  @override
+  String get booksCash => 'Cash book';
+
+  @override
+  String get booksBank => 'Bank book';
+
+  @override
+  String get booksGroup => 'Group by month';
+
+  @override
+  String get booksExpense => 'Cash and bank expense';
+
+  @override
+  String get booksFlow => 'Cash flow';
+
+  @override
+  String get booksShow => 'Show';
+
+  @override
+  String get booksPickGroup => 'Account group';
+
+  @override
+  String get booksOpening => 'Opening';
+
+  @override
+  String get booksReceipts => 'Receipts';
+
+  @override
+  String get booksPayments => 'Payments';
+
+  @override
+  String get booksClosing => 'Closing';
+
+  @override
+  String get booksAccounts => 'Accounts';
+
+  @override
+  String get booksByDay => 'By day';
+
+  @override
+  String get booksMonth => 'Month';
+
+  @override
+  String get booksDebit => 'Debit';
+
+  @override
+  String get booksCredit => 'Credit';
+
+  @override
+  String get booksExpenseAccount => 'Expense account';
+
+  @override
+  String get booksVouchers => 'Vouchers';
+
+  @override
+  String get booksOtherSide => 'Other side of the entry';
+
+  @override
+  String get booksMoneyIn => 'Money in';
+
+  @override
+  String get booksMoneyOut => 'Money out';
+
+  @override
+  String get booksNet => 'Net';
+
+  @override
+  String get booksTotal => 'Total';
+
+  @override
+  String get booksEmpty => 'Nothing in this period.';
+
+  @override
+  String get booksNoAccounts => 'No accounts in this group yet.';
+
+  @override
+  String get booksRcm => 'RCM register';
+
+  @override
+  String get booksAdjust => 'Bill to bill adjustment';
+
+  @override
+  String get booksVoucher => 'Voucher';
+
+  @override
+  String get booksBill => 'Bill settled';
+
+  @override
+  String get booksParty => 'Party';
+
+  @override
+  String get booksAmount => 'Amount';
+
+  @override
+  String get booksSupplier => 'Supplier';
+
+  @override
+  String get booksInvoice => 'Supplier invoice';
+
+  @override
+  String get booksTaxable => 'Taxable';
+
+  @override
+  String get booksCgst => 'CGST';
+
+  @override
+  String get booksSgst => 'SGST / UTGST';
+
+  @override
+  String get booksIgst => 'IGST';
+
+  @override
+  String get booksCess => 'Cess';
 
   @override
   String get hubReportsTitle => 'Reports';
@@ -5789,6 +6213,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countsErrorsUnknownWarehouse => 'Choose a store.';
+
+  @override
+  String get countsErrorsTooManyCodes =>
+      'The file has more than 5,000 different barcodes. Split it and import in parts.';
+
+  @override
+  String get countsImportTitle => 'Import a scanner file';
+
+  @override
+  String get countsImportHelp =>
+      'A text file from a handheld scanner: one barcode per line, or a barcode and a quantity (\"8901234567890,3\"). Repeated barcodes add up.';
+
+  @override
+  String get countsImportMode => 'What to do with the numbers';
+
+  @override
+  String get countsImportAdd => 'Add to what is already counted';
+
+  @override
+  String get countsImportReplace => 'Replace the count for these barcodes';
+
+  @override
+  String get countsImportChoose => 'Choose file';
+
+  @override
+  String get countsImportReading => 'Reading...';
+
+  @override
+  String get countsImportTooBig => 'That file is too large (over 2 MB).';
+
+  @override
+  String countsImportDone(num matched, String pieces) {
+    String _temp0 = intl.Intl.pluralLogic(
+      matched,
+      locale: localeName,
+      other: '$matched items counted',
+      one: '$matched item counted',
+    );
+    return '$_temp0, $pieces pieces';
+  }
+
+  @override
+  String countsImportExtra(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n items were not on this count\'s list and were added.',
+      one: '$n item was not on this count\'s list and was added.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsImportUnknown(num n, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n codes are not items: $list',
+      one: '$n code is not an item: $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsImportSkipped(num n, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n lines could not be read (lines $list)',
+      one: '$n line could not be read (line $list)',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get stockTitle => 'Stock summary';
@@ -6363,6 +6860,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get salesDeliveriesReasonsOther => 'Other';
 
   @override
+  String get salesDeliveriesReasonsSample => 'Samples';
+
+  @override
   String get salesDeliveriesReasonHintsSupply =>
       'Goods sold; the tax invoice follows.';
 
@@ -6388,6 +6888,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get salesDeliveriesReasonHintsOther => 'Any other movement of goods.';
+
+  @override
+  String get salesDeliveriesReasonHintsSample =>
+      'Sent to show or try; not a sale, so no tax is shown. Unkept pieces come back on a return.';
 
   @override
   String get salesInvoicesTitle => 'Sales invoices';
@@ -6679,6 +7183,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get salesOverrideCredit => 'Override and save';
+
+  @override
+  String get salesSamplesTitle => 'Samples out';
+
+  @override
+  String get salesSamplesSubtitle =>
+      'Samples sent to parties and not yet back. They are not a sale and carry no tax. Take back what is not kept.';
+
+  @override
+  String salesSamplesSummary(num count, String pieces) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count challans',
+      one: '$count challan',
+    );
+    return '$_temp0 with $pieces pieces still out';
+  }
+
+  @override
+  String get salesSamplesNew => 'New sample challan';
+
+  @override
+  String get salesSamplesEmpty => 'No samples are out.';
 
   @override
   String get einvoiceTitle => 'e-Invoice';
@@ -7917,6 +8445,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hrErrorsUnknownEmployee => 'Choose an employee.';
 
   @override
+  String get hrErrorsLoanNotActive =>
+      'This loan is already fully paid back or cancelled.';
+
+  @override
+  String get hrErrorsOverRecovery =>
+      'The amount is more than what is still owed on this loan.';
+
+  @override
+  String get hrErrorsReceiptBeforeLoan =>
+      'The repayment date is before the date the loan was given.';
+
+  @override
+  String get hrErrorsExpiryBeforeIssue =>
+      'The expiry date is before the issue date.';
+
+  @override
   String get hrLoansTitle => 'Advances and loans';
 
   @override
@@ -7972,6 +8516,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hrLoansCancel => 'Cancel';
+
+  @override
+  String get hrLoansReceive => 'Receive repayment';
+
+  @override
+  String get hrLoansReceiveAmount => 'Amount received';
+
+  @override
+  String get hrLoansReceivedInto => 'Received into';
+
+  @override
+  String get hrLoansReceiveSave => 'Save repayment';
 
   @override
   String get hrShiftsTitle => 'Shifts';
@@ -8065,6 +8621,116 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hrPunchesLate => 'late';
+
+  @override
+  String get hrDocumentsTitle => 'Documents and KYC';
+
+  @override
+  String get hrDocumentsHelp =>
+      'Identity and compliance documents. Only the last four characters of a number are shown. Add an expiry to be reminded before it lapses.';
+
+  @override
+  String get hrDocumentsNone => 'No documents on file yet.';
+
+  @override
+  String hrDocumentsExpires(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get hrDocumentsNoExpiry => 'No expiry';
+
+  @override
+  String get hrDocumentsExpired => 'Expired';
+
+  @override
+  String hrDocumentsDaysLeft(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days left',
+      one: '$n day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hrDocumentsRemove => 'Remove';
+
+  @override
+  String get hrDocumentsKind => 'Document';
+
+  @override
+  String get hrDocumentsNumber => 'Number';
+
+  @override
+  String get hrDocumentsIssuedOn => 'Issued on';
+
+  @override
+  String get hrDocumentsExpiresOnLabel => 'Expires on';
+
+  @override
+  String get hrDocumentsAdd => 'Add document';
+
+  @override
+  String get hrDocumentsKindsAadhaar => 'Aadhaar';
+
+  @override
+  String get hrDocumentsKindsPan => 'PAN';
+
+  @override
+  String get hrDocumentsKindsPassport => 'Passport';
+
+  @override
+  String get hrDocumentsKindsDrivingLicence => 'Driving licence';
+
+  @override
+  String get hrDocumentsKindsVoterId => 'Voter ID';
+
+  @override
+  String get hrDocumentsKindsBankProof => 'Bank proof';
+
+  @override
+  String get hrDocumentsKindsPoliceVerification => 'Police verification';
+
+  @override
+  String get hrDocumentsKindsMedicalFitness => 'Medical fitness';
+
+  @override
+  String get hrDocumentsKindsContract => 'Contract';
+
+  @override
+  String get hrDocumentsKindsOther => 'Other';
+
+  @override
+  String get hrDocumentsExpiringTitle => 'Documents expiring';
+
+  @override
+  String get hrDocumentsExpiringSubtitle =>
+      'Documents of working employees that have lapsed or will lapse soon, soonest first.';
+
+  @override
+  String get hrDocumentsWithin => 'Expiring within';
+
+  @override
+  String hrDocumentsWindowDays(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '$n day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hrDocumentsShow => 'Show';
+
+  @override
+  String get hrDocumentsEmployee => 'Employee';
+
+  @override
+  String get hrDocumentsNoneExpiring => 'Nothing expires in this window.';
 
   @override
   String get payrollTitle => 'Payroll';
@@ -11114,6 +11780,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String alertsSensitiveChanges(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sensitive changes',
+      one: '$count sensitive change',
+    );
+    return '$_temp0 in the last 7 days (bank details, credit terms, tax settings or permissions)';
+  }
+
+  @override
+  String alertsKycExpiring(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count employee documents have',
+      one: '$count employee document has',
+    );
+    return '$_temp0 lapsed or lapse within 30 days';
+  }
+
+  @override
   String get checksTitle => 'Checks';
 
   @override
@@ -12035,4 +12723,472 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get interestGstNote =>
       'Interest charged for late payment is part of the value of the supply (CGST Act s. 15(2)(d)); bill it with GST at the rate of the goods.';
+
+  @override
+  String get integrityTitle => 'Integrity check';
+
+  @override
+  String get integritySubtitle =>
+      'Do your books agree with themselves? Each check compares two things that must match and lists any difference with the records behind it.';
+
+  @override
+  String get integrityAllGood =>
+      'All checks pass. Your books agree with themselves.';
+
+  @override
+  String integrityProblems(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n checks need attention',
+      one: '$n check needs attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get integrityPass => 'Passes';
+
+  @override
+  String get integrityFail => 'Difference';
+
+  @override
+  String get integrityWarn => 'Look at this';
+
+  @override
+  String get integrityRecords => 'Records';
+
+  @override
+  String get integrityFirstTwenty => 'Showing the first 20.';
+
+  @override
+  String get integrityVouchersBalanceTitle => 'Every voucher balances';
+
+  @override
+  String get integrityVouchersBalanceHelp =>
+      'Debits equal credits in each voucher. A voucher that does not is listed.';
+
+  @override
+  String get integrityTrialBalanceTitle => 'Trial balance balances';
+
+  @override
+  String get integrityTrialBalanceHelp =>
+      'Opening balances plus every posted entry add up to zero. A difference usually means an opening balance was entered without its other side, such as the owner\'s capital.';
+
+  @override
+  String get integrityInvoicesMatchLedgerTitle =>
+      'Sales invoices match the ledger';
+
+  @override
+  String get integrityInvoicesMatchLedgerHelp =>
+      'Each posted invoice put its total into the customer\'s account.';
+
+  @override
+  String get integrityBillsMatchLedgerTitle =>
+      'Purchase bills match the ledger';
+
+  @override
+  String get integrityBillsMatchLedgerHelp =>
+      'Each posted bill, except those under reverse charge, put its total into the supplier\'s account.';
+
+  @override
+  String get integrityDocumentsPostedTitle =>
+      'Posted documents have their ledger entries';
+
+  @override
+  String get integrityDocumentsPostedHelp =>
+      'A posted invoice or bill with no voucher behind it is listed.';
+
+  @override
+  String get integrityCancelledReversedTitle =>
+      'Cancelled vouchers net to zero';
+
+  @override
+  String get integrityCancelledReversedHelp =>
+      'Cancelling a voucher must reverse every account it touched.';
+
+  @override
+  String get integrityReceivablesMatchTitle =>
+      'Money owed by customers matches the ledger';
+
+  @override
+  String get integrityReceivablesMatchHelp =>
+      'The outstanding list adds up to the customers\' ledger balances.';
+
+  @override
+  String get integrityPayablesMatchTitle =>
+      'Money owed to suppliers matches the ledger';
+
+  @override
+  String get integrityPayablesMatchHelp =>
+      'The outstanding list adds up to the suppliers\' ledger balances.';
+
+  @override
+  String get integrityGiftVoucherLiabilityTitle =>
+      'Gift voucher liability matches unspent vouchers';
+
+  @override
+  String get integrityGiftVoucherLiabilityHelp =>
+      'The ledger account for gift vouchers equals the balance left on vouchers still active.';
+
+  @override
+  String get integrityNegativeStockTitle => 'No stock below zero';
+
+  @override
+  String get integrityNegativeStockHelp =>
+      'Items sold or issued beyond what the books show in stock. It can be a real timing gap; record the missing receipt to fix it.';
+
+  @override
+  String get sensitiveTitle => 'Sensitive changes';
+
+  @override
+  String get sensitiveSubtitle =>
+      'Changes that can move money or open a door: bank details, credit terms, tax settings, who may do what, period locks and payroll settings. Newest first.';
+
+  @override
+  String get sensitiveKindBank => 'Bank details';
+
+  @override
+  String get sensitiveKindCredit => 'Credit terms';
+
+  @override
+  String get sensitiveKindTax => 'Tax and company settings';
+
+  @override
+  String get sensitiveKindPermissions => 'Who may do what';
+
+  @override
+  String get sensitiveKindPeriod => 'Period locks and numbering';
+
+  @override
+  String get sensitiveKindPayroll => 'Payroll settings';
+
+  @override
+  String get sensitiveKindOverride => 'Credit override';
+
+  @override
+  String get sensitiveKindDevice => 'Devices';
+
+  @override
+  String get sensitiveAll => 'All kinds';
+
+  @override
+  String get sensitiveNone => 'No sensitive changes in this period.';
+
+  @override
+  String get sensitiveShow => 'Show';
+
+  @override
+  String get cfoTitle => 'Owner\'s view';
+
+  @override
+  String get cfoSubtitle =>
+      'From sales to profit for the period, against the same period last year. Profit before and after tax are the same here unless your books record income tax.';
+
+  @override
+  String get cfoThisPeriod => 'This period';
+
+  @override
+  String get cfoLastYear => 'Same period last year';
+
+  @override
+  String get cfoGrowth => 'Growth';
+
+  @override
+  String get cfoRevenue => 'Revenue';
+
+  @override
+  String get cfoCostOfGoods => 'Cost of goods sold';
+
+  @override
+  String get cfoGrossProfit => 'Gross profit';
+
+  @override
+  String get cfoGrossMargin => 'Gross margin';
+
+  @override
+  String get cfoOperatingExpenses => 'Operating expenses';
+
+  @override
+  String get cfoOtherIncome => 'Other income';
+
+  @override
+  String get cfoDepreciation => 'Depreciation';
+
+  @override
+  String get cfoEbitda => 'EBITDA (profit before depreciation)';
+
+  @override
+  String get cfoNetProfit => 'Net profit';
+
+  @override
+  String get cfoMonthly => 'Gross margin by month';
+
+  @override
+  String get lrTitle => 'LR and transport entry';
+
+  @override
+  String get lrSubtitle =>
+      'Goods sent through a transporter: the LR number, the invoice, freight, and whether it has reached the customer.';
+
+  @override
+  String get lrTransporter => 'Transporter';
+
+  @override
+  String get lrLrNumber => 'LR number';
+
+  @override
+  String get lrInvoice => 'Invoice';
+
+  @override
+  String get lrNoInvoice => 'No invoice';
+
+  @override
+  String get lrDestination => 'Destination';
+
+  @override
+  String get lrPackages => 'Packages';
+
+  @override
+  String get lrWeight => 'Weight (kg)';
+
+  @override
+  String get lrFreight => 'Freight';
+
+  @override
+  String get lrFreightBy => 'Who pays the freight';
+
+  @override
+  String get lrPaid => 'Paid by us';
+
+  @override
+  String get lrToPay => 'To pay by customer';
+
+  @override
+  String get lrAdd => 'Add consignment';
+
+  @override
+  String get lrStatus => 'Status';
+
+  @override
+  String get lrAllStatuses => 'All statuses';
+
+  @override
+  String get lrStatusesBooked => 'Booked';
+
+  @override
+  String get lrStatusesInTransit => 'In transit';
+
+  @override
+  String get lrStatusesDelivered => 'Delivered';
+
+  @override
+  String lrDeliveredOn(String date) {
+    return 'Delivered on $date';
+  }
+
+  @override
+  String lrDaysOut(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days since it was sent',
+      one: '$n day since it was sent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lrEmpty => 'No consignments yet. Add the first one above.';
+
+  @override
+  String get lrErrorsLrTaken =>
+      'This transporter already has an entry with that LR number.';
+
+  @override
+  String get lrErrorsUnknownInvoice => 'That invoice was not found.';
+
+  @override
+  String get lrErrorsDeliveredBeforeSent =>
+      'The delivery date is before the date it was sent.';
+
+  @override
+  String get hsnTitle => 'HSN and SAC codes';
+
+  @override
+  String get hsnSubtitle =>
+      'The codes your business uses, with plain descriptions. Item and style forms suggest from this list. A rate here is only a convenience: apparel and footwear are taxed by price slab.';
+
+  @override
+  String get hsnCode => 'Code';
+
+  @override
+  String get hsnDescription => 'Description';
+
+  @override
+  String get hsnKind => 'Type';
+
+  @override
+  String get hsnGoods => 'Goods (HSN)';
+
+  @override
+  String get hsnService => 'Service (SAC)';
+
+  @override
+  String get hsnRate => 'Rate';
+
+  @override
+  String get hsnAddStandard => 'Add standard apparel codes';
+
+  @override
+  String hsnStandardAdded(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Added $n codes. Codes you already had were left alone.',
+      one: 'Added $n code. Codes you already had were left alone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hsnShowArchived => 'Show archived';
+
+  @override
+  String get hsnEmpty =>
+      'No codes yet. Add one above, or add the standard apparel codes.';
+
+  @override
+  String get hsnErrorsHsnTaken => 'This code is already in the list.';
+
+  @override
+  String get hsnErrorsInvalidHsn =>
+      'An HSN code has 4, 6 or 8 digits (a SAC code 6).';
+
+  @override
+  String get notesTitle => 'My notes';
+
+  @override
+  String get notesPrivate => 'Only you can see these.';
+
+  @override
+  String get notesNone => 'Nothing noted. Write a reminder below.';
+
+  @override
+  String get notesPlaceholder => 'Write a note or reminder';
+
+  @override
+  String get notesRemindOn => 'Remind me on';
+
+  @override
+  String get notesAdd => 'Add';
+
+  @override
+  String get notesToday => 'Today';
+
+  @override
+  String notesOverdue(String date) {
+    return 'Was due $date';
+  }
+
+  @override
+  String notesMarkDone(String note) {
+    return 'Mark done: $note';
+  }
+
+  @override
+  String get notesRemove => 'Delete note';
+
+  @override
+  String get movementTitle => 'Fast and slow movers';
+
+  @override
+  String movementSubtitle(String days, String fastMin) {
+    return 'What sold in the last $days days. Fast means $fastMin or more pieces; slow means some sold, fewer than that; non-moving means none. Non-moving stock is listed first.';
+  }
+
+  @override
+  String get movementWindow => 'Look back';
+
+  @override
+  String movementWindowDays(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '$n day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movementFastFrom => 'Fast from (pieces)';
+
+  @override
+  String get movementIncludeFabric => 'Include fabric and trims';
+
+  @override
+  String get movementClassFast => 'Fast';
+
+  @override
+  String get movementClassSlow => 'Slow';
+
+  @override
+  String get movementClassNone => 'Non-moving';
+
+  @override
+  String movementItems(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n items',
+      one: '$n item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movementPiecesInStock(String n) {
+    return '$n pieces in stock';
+  }
+
+  @override
+  String get movementItem => 'Item';
+
+  @override
+  String get movementStatus => 'Movement';
+
+  @override
+  String movementSold(String days) {
+    return 'Sold in $days days';
+  }
+
+  @override
+  String get movementInStock => 'In stock';
+
+  @override
+  String get movementStockValue => 'Stock value';
+
+  @override
+  String get movementLastSold => 'Last sold';
+
+  @override
+  String movementDaysAgo(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days ago',
+      one: '$n day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movementNever => 'Never';
+
+  @override
+  String get movementEmpty => 'No stock to show.';
+
+  @override
+  String get movementFirstRows => 'Showing the first 500 items.';
 }

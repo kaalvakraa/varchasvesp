@@ -16,6 +16,7 @@ export interface EmployeeData {
   pan: string | null; aadhaarLast4: string | null; uan: string | null; esiNumber: string | null; pfMember: boolean; epsEligible: boolean; pfOnActualWages: boolean; disabled: boolean;
   taxRegime: string; metro: boolean; paymentMode: string; bankName: string | null; bankIfsc: string | null; bankAccountLast4: string | null; status: string;
   shiftId: string | null;
+  punchPin?: string | null;
 }
 
 /** New employee (with a salary structure) or edit an existing one's details. */
@@ -43,7 +44,7 @@ export function EmployeeForm({ employee, homeState, shifts = [] }: { employee?: 
       address: opt("line1") || opt("city") || opt("pincode") ? { line1: opt("line1"), city: opt("city"), pincode: opt("pincode") } : undefined,
       pan: opt("pan"), aadhaarLast4: opt("aadhaarLast4"), uan: opt("uan"), esiNumber: opt("esiNumber"),
       pfMember: bool("pfMember"), epsEligible: bool("epsEligible"), pfOnActualWages: bool("pfOnActualWages"), disabled: bool("disabled"),
-      taxRegime: f.taxRegime, metro: bool("metro"), shiftId: f.shiftId || null, paymentMode: f.paymentMode, bankName: opt("bankName"), bankIfsc: opt("bankIfsc"), bankAccount: opt("bankAccount"),
+      taxRegime: f.taxRegime, metro: bool("metro"), shiftId: f.shiftId || null, punchPin: opt("punchPin") ?? null, paymentMode: f.paymentMode, bankName: opt("bankName"), bankIfsc: opt("bankIfsc"), bankAccount: opt("bankAccount"),
       ...(e ? {} : { components: toPayload(rows) }),
     };
     try {
@@ -93,6 +94,7 @@ export function EmployeeForm({ employee, homeState, shifts = [] }: { employee?: 
               {GST_STATES.filter((s) => s.code !== "96" && s.code !== "97").map((s) => <option key={s.code} value={s.code}>{devanagari(locale) ? s.nameHi : s.name}</option>)}
             </Select>
           </Field>
+          <Field label={t("hr.punchPin")} htmlFor="e-pin" hint={t("hr.punchPinHint")}><Input id="e-pin" name="punchPin" defaultValue={e?.punchPin ?? ""} maxLength={24} pattern="[A-Za-z0-9]{1,24}" className="font-mono" /></Field>
           <Field label={t("hr.shifts.shift")} htmlFor="e-shift">
             <Select id="e-shift" name="shiftId" defaultValue={e?.shiftId ?? ""}>
               <option value="">{t("hr.shifts.noShift")}</option>

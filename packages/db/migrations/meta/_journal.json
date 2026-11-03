@@ -533,6 +533,20 @@
       "when": 1793666568504,
       "tag": "0075_invoice_cartons",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1793668740537,
+      "tag": "0076_attendance_devices",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1793669599830,
+      "tag": "0077_device_serial_any_state",
+      "breakpoints": true
     }
   ]
 }

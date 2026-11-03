@@ -44,7 +44,7 @@ const EmployeeBody = z.object({
   pfMember: z.boolean().optional(), epsEligible: z.boolean().optional(), pfOnActualWages: z.boolean().optional(), disabled: z.boolean().optional(),
   taxRegime: z.enum(["new", "old"]).optional(), metro: z.boolean().optional(), paymentMode: z.enum(["bank", "cash", "cheque"]).optional(),
   bankName: Opt(80), bankIfsc: z.string().trim().toUpperCase().optional(), bankAccount: z.string().trim().optional(),
-  components: z.array(Component).min(1).max(20).optional(), shiftId: z.uuid().nullable().optional(),
+  components: z.array(Component).min(1).max(20).optional(), shiftId: z.uuid().nullable().optional(), punchPin: z.string().trim().regex(/^[A-Za-z0-9]{1,24}$/, "invalid_punch_pin").nullable().optional(),
   costPerHour: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/, "invalid_amount").nullable().optional(),
 });
 
