@@ -229,14 +229,14 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   const billed = lines.filter((l) => Number(l.qty) > 0).map((l) => ({ l, it: items.find((i) => i.id === l.itemId)! })).filter((x) => x.it);
   // Same as the server: schemes only on lines without a discount of their own.
   const [confirmed, setConfirmed] = useState<string[]>([]);
-  const schemeLines = billed.map(({ l, it }) => ({ itemId: it.id, qty: l.qty, price: l.price ?? it.saleRate, discount: l.discount ?? "0" }));
+  const schemeLines = billed.map(({ l, it }) => ({ itemId: it.id, qty: l.qty, price: l.price ?? it.saleRate, discount: l.discount ?? "0", taxRate: it.gstRate }));
   const allSchemes = settings.schemes ?? [];
-  const offers = applySchemes(schemeLines, schemesAllowed(allSchemes, { giftVouchers: vouchers.length > 0, customerDiscount: !!(card || coupon), confirmed }), todayIso(), businessTime());
+  const offers = applySchemes(schemeLines, schemesAllowed(allSchemes, { giftVouchers: vouchers.length > 0, customerDiscount: !!(card || coupon), confirmed }), todayIso(), businessTime(), { pricesIncludeTax: settings.pricesIncludeTax });
   // Offers that wait for the cashier's yes, shown only when they would take something off this bill.
-  const askFirst = allSchemes.filter((x) => x.confirmBeforeApply && schemesAllowed([x], { giftVouchers: vouchers.length > 0, customerDiscount: !!(card || coupon), confirmed: [x.id] }).length && applySchemes(schemeLines, [x], todayIso(), businessTime()).applied.length);
+  const askFirst = allSchemes.filter((x) => x.confirmBeforeApply && schemesAllowed([x], { giftVouchers: vouchers.length > 0, customerDiscount: !!(card || coupon), confirmed: [x.id] }).length && applySchemes(schemeLines, [x], todayIso(), businessTime(), { pricesIncludeTax: settings.pricesIncludeTax }).applied.length);
   const priced = billed.map(({ l, it }, i) => ({
     qty: l.qty, price: l.price ?? it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces,
-    discount: Number(offers.discounts[i]) > 0 ? offers.discounts[i] : (l.discount ?? "0"),
+    discount: Number(offers.discounts[i]) > 0 ? String(Number(offers.discounts[i]) + Number(l.discount ?? 0)) : (l.discount ?? "0"),
   }));
   const opts = { inclusive: settings.pricesIncludeTax, date: todayIso() };
   const calc = useMemo(() => {

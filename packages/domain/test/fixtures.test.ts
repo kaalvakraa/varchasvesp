@@ -124,7 +124,7 @@ describe("price-based GST fixtures", () => {
 
 describe("store scheme fixtures", () => {
   const { cases } = fixture("schemes.json") as { cases: { name: string; date: string; time?: string; lines: SchemeLine[]; schemes: Scheme[]; expect: SchemeResult }[] };
-  it.each(cases.map((c) => [c.name, c] as const))("%s", (_n, c) => expect(applySchemes(c.lines, c.schemes, c.date, c.time)).toEqual(c.expect));
+  it.each(cases.map((c) => [c.name, c] as const))("%s", (_n, c) => { const r = applySchemes(c.lines, c.schemes, c.date, c.time); expect({ discounts: r.discounts, applied: r.applied }).toEqual(c.expect); });
 });
 
 describe("offline rules fixture", () => {

@@ -97,9 +97,9 @@ export async function commissionReport(tx: Tx, month: string) {
   const to = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
   const rules = await tx.select().from(tables.salesmanCommissionRules).where(and(eq(tables.salesmanCommissionRules.companyId, company.id), eq(tables.salesmanCommissionRules.active, true)));
   const share = dec((await posSettings(tx, company.id)).helperSharePct).div(100);
-  const rows = await tx.execute<{ salesman_id: string; helper_id: string | null; item_id: string; amount: string; qty: string; cost: string; first_in: string | null; brand: string | null; category: string | null; mrp: string | null; name: string; helper_name: string | null }>(sql`
+  const rows = await tx.execute<{ salesman_id: string; helper_id: string | null; item_id: string; amount: string; comm_amount: string; qty: string; cost: string; first_in: string | null; brand: string | null; category: string | null; mrp: string | null; name: string; helper_name: string | null }>(sql`
     with x as (${saleLines(company.id, from, to)})
-    select x.salesman_id, x.helper_id, x.item_id, sum(x.amount)::text as amount, sum(x.qty)::text as qty, i.purchase_rate::text as cost,
+    select x.salesman_id, x.helper_id, x.item_id, sum(x.amount)::text as amount, sum(x.comm_amount)::text as comm_amount, sum(x.qty)::text as qty, i.purchase_rate::text as cost,
       (select min(sl.date) from stock_ledger sl where sl.item_id = x.item_id and sl.qty_in > 0)::text as first_in,
       st.brand, st.category, coalesce(i.mrp, st.mrp)::text as mrp, e.name, h.name as helper_name
     from x join items i on i.id = x.item_id left join styles st on st.id = i.style_id join employees e on e.id = x.salesman_id left join employees h on h.id = x.helper_id
@@ -117,7 +117,7 @@ export async function commissionReport(tx: Tx, month: string) {
     const ageDays = r.first_in ? Math.max(0, Math.round((monthEnd - Date.parse(`${r.first_in}T00:00:00Z`)) / 86_400_000)) : null;
     const rule = ruleFor(rules, { itemId: r.item_id, brand: r.brand, category: r.category, mrp: r.mrp, marginPct, ageDays });
     if (!rule) { e.uncovered = e.uncovered.plus(amount); continue; }
-    const earned = amount.times(rule.ratePct).div(100);
+    const earned = dec(r.comm_amount).times(rule.ratePct).div(100);
     const toHelper = r.helper_id ? earned.times(share) : dec(0);
     e.commission = e.commission.plus(earned.minus(toHelper));
     e.sharedAway = e.sharedAway.plus(toHelper);

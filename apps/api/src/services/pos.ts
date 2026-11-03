@@ -260,8 +260,9 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   // Store schemes on the lines without a discount of their own.
   const resolved = await resolvedSchemes(tx, company.id, await branchOfWarehouse(tx, t.warehouseId));
   const usable = t.deviceId ? resolved.filter((x) => !x.confirmBeforeApply) : schemesAllowed(resolved, { giftVouchers: !!input.giftVouchers?.length, customerDiscount: !!(input.couponCode || input.cardNumber), confirmed: input.confirmedSchemes ?? [] });
-  const offers = applySchemes(lines.map((l) => ({ itemId: l.it.id, qty: l.qty, price: l.price, discount: l.discount })), usable, date, t.deviceId ? undefined : businessTime());
-  lines.forEach((l, i) => { if (dec(offers.discounts[i]!).gt(0)) l.discount = offers.discounts[i]!; });
+  const offers = applySchemes(lines.map((l) => ({ itemId: l.it.id, qty: l.qty, price: l.price, discount: l.discount, taxRate: l.gstRate })), usable, date, t.deviceId ? undefined : businessTime(), { pricesIncludeTax: settings.pricesIncludeTax });
+  // An offer on a line that already had a discount adds to it.
+  lines.forEach((l, i) => { if (dec(offers.discounts[i]!).gt(0)) l.discount = money(dec(l.discount).plus(offers.discounts[i]!)); });
   const schemesApplied = [...(input.schemes ?? []).map((s) => ({ schemeId: s.schemeId, name: s.name, discount: money(s.discount) })), ...offers.applied.map((a) => (resolved.find((x) => x.id === a.schemeId)?.allowReturns === false ? { ...a, noReturns: true } : a))];
   const opts = { inclusive: settings.pricesIncludeTax, billDiscount: input.billDiscount ?? "0", date };
   const priced = lines.map((l) => ({ qty: l.qty, price: l.price, gstRate: l.gstRate, cessRate: l.cessRate, discount: l.discount, gstSlab: l.it.gstSlab, slabPieces: l.it.slabPieces }));
@@ -376,10 +377,20 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     change: pay!.change, taxByRate: b.taxByRate, schemes: schemesApplied, promos, loyaltyEarned: earned, loyaltyRedeemed: redeem, voucherId: voucher.id,
     source: t.deviceId ? "device" : "web", billedAt: believableTime(input.billedAt), mismatch, overrides, returnId: exchange?.id ?? null, createdBy: actor.userId,
   }).returning();
+  // Commission follows the offers that touched a line: on the price before the offer ("list"), or on nothing ("none"). The default is the price paid.
+  const commissionAdj = (i: number) => {
+    const taken = offers.byLine[i] ?? [];
+    const basisOf = (id: string) => resolved.find((x) => x.id === id)?.commissionBasis ?? "net";
+    const taxable = dec(b.lines[i]!.taxable);
+    if (taken.some((x) => basisOf(x.schemeId) === "none")) return money(taxable.neg());
+    const list = taken.filter((x) => basisOf(x.schemeId) === "list").reduce((t, x) => t.plus(x.discount), dec(0));
+    const paidGross = dec(lines[i]!.price).times(lines[i]!.qty).minus(lines[i]!.discount);
+    return list.gt(0) && paidGross.gt(0) ? money(list.times(taxable).div(paidGross)) : "0.00";
+  };
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, billId: row!.id, lineNo: i + 1, itemId: l.it.id, name: l.it.name, hsn: l.it.hsn, qty: dec(l.qty).toFixed(4), price: money(l.price),
     gstRate: b.lines[i]!.gstRate, cessRate: l.cessRate, discount: b.lines[i]!.discount, taxable: b.lines[i]!.taxable, cgst: b.lines[i]!.cgst, sgst: b.lines[i]!.sgst, cess: b.lines[i]!.cess, total: b.lines[i]!.total,
-    salesmanId: salesmen[i], helperId: helpers[i],
+    salesmanId: salesmen[i], helperId: helpers[i], commissionAdj: commissionAdj(i),
   })));
   const moves = await saleMoves(tx, company.id, lines.filter((l) => l.it.kind === "goods").map((l) => ({ itemId: l.it.id, qty: dec(l.qty).toFixed(4), warehouseId: t.warehouseId })), date);
   const { warnings } = await postMoves(tx, company, "pos_bill", row!.id, moves);

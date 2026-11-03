@@ -1596,12 +1596,17 @@ scen.worst
 schemes.allowReturns
 schemes.allowWithCustomerDiscount
 schemes.allowWithGiftVouchers
+schemes.applyOnDiscounted
 schemes.atBranches
 schemes.attrs
 schemes.attrsHint
+schemes.basis.list
+schemes.basis.net
+schemes.basis.none
 schemes.between
 schemes.branches
 schemes.branchesHint
+schemes.commissionBasis
 schemes.confirmBeforeApply
 schemes.day.d0
 schemes.day.d1
@@ -1618,6 +1623,7 @@ schemes.errors.invalid_weekday
 schemes.hoursFrom
 schemes.hoursHint
 schemes.hoursTo
+schemes.inclusiveOfTax
 schemes.onDays
 schemes.priority
 schemes.priorityHint

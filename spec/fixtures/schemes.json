@@ -1199,6 +1199,182 @@
           }
         ]
       }
+    },
+    {
+      "name": "a line already discounted takes no offer unless the offer says so",
+      "date": "2026-11-01",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000",
+          "discount": "100"
+        },
+        {
+          "itemId": "jeans",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "s1",
+          "name": "10% off",
+          "kind": "percent",
+          "itemIds": null,
+          "pct": "10"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "0.00",
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "s1",
+            "name": "10% off",
+            "discount": "100.00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an offer that applies on discounted lines works on what is left after their discount",
+      "date": "2026-11-01",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000",
+          "discount": "100"
+        },
+        {
+          "itemId": "jeans",
+          "qty": "1",
+          "price": "1000"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "s1",
+          "name": "10% off",
+          "kind": "percent",
+          "itemIds": null,
+          "pct": "10",
+          "applyOnDiscounted": true
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "90.00",
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "s1",
+            "name": "10% off",
+            "discount": "190.00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a minimum stated with tax is reached only once the tax is counted, on tax-exclusive prices",
+      "date": "2026-11-01",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "900",
+          "taxRate": "12"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "s1",
+          "name": "1000 and over",
+          "kind": "percent",
+          "itemIds": null,
+          "pct": "10",
+          "minValue": "1000",
+          "inclusiveOfTax": true
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "90.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "s1",
+            "name": "1000 and over",
+            "discount": "90.00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the same minimum is not reached when the offer is not stated with tax",
+      "date": "2026-11-01",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "900",
+          "taxRate": "12"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "s1",
+          "name": "1000 and over",
+          "kind": "percent",
+          "itemIds": null,
+          "pct": "10",
+          "minValue": "1000"
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "0.00"
+        ],
+        "applied": []
+      }
+    },
+    {
+      "name": "a flat amount stated with tax comes off as the tax-exclusive equivalent",
+      "date": "2026-11-01",
+      "lines": [
+        {
+          "itemId": "shirt",
+          "qty": "1",
+          "price": "1000",
+          "taxRate": "12"
+        }
+      ],
+      "schemes": [
+        {
+          "id": "s1",
+          "name": "112 off",
+          "kind": "amount_off",
+          "itemIds": null,
+          "amount": "112",
+          "inclusiveOfTax": true
+        }
+      ],
+      "expect": {
+        "discounts": [
+          "100.00"
+        ],
+        "applied": [
+          {
+            "schemeId": "s1",
+            "name": "112 off",
+            "discount": "100.00"
+          }
+        ]
+      }
     }
   ]
 }

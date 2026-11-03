@@ -42,6 +42,12 @@ export interface Scheme {
   allowWithGiftVouchers?: boolean | undefined;
   allowWithCustomerDiscount?: boolean | undefined;
   allowReturns?: boolean | undefined;
+  /** Also applies to lines that already carry a discount of their own, on what is left after it. Off: such lines take no offer. */
+  applyOnDiscounted?: boolean | undefined;
+  /** Its thresholds, amount and combo price are stated with tax in them: with tax-exclusive prices, line values are grossed up by their tax rate to compare. */
+  inclusiveOfTax?: boolean | undefined;
+  /** What the salesman's commission is worked on for lines this offer touched: the price paid (default), the price before the offer, or nothing. Read by the bill and the commission report; the offer maths ignores it. */
+  commissionBasis?: "net" | "list" | "none" | undefined;
   pct?: string | null;
   amount?: string | null;
   minValue?: string | null;
@@ -52,12 +58,17 @@ export interface Scheme {
   comboItems?: { itemId: string; qty: number }[] | null;
 }
 
-export interface SchemeLine { itemId: string; qty: string; price: string; discount?: string | undefined }
+export interface SchemeLine { itemId: string; qty: string; price: string; discount?: string | undefined; /** GST % on the line, for offers stated with tax in them. */ taxRate?: string | undefined }
+
+/** How the bill's prices are stated: with the tax in them or without. */
+export interface SchemeContext { pricesIncludeTax?: boolean | undefined }
 
 export interface SchemeResult {
   /** Discount on each line, in the order given ("0.00" for none). */
   discounts: string[];
   applied: { schemeId: string; name: string; discount: string }[];
+  /** What each offer took off each line, in the order given, so the bill can tell which offer touched which line. */
+  byLine: { schemeId: string; discount: string }[][];
 }
 
 interface Candidate { total: Dec; perLine: Map<number, Dec>; uses: number[] }
@@ -93,8 +104,13 @@ function spread(total: Dec, idx: number[], value: (i: number) => Dec): Map<numbe
 
 const whole = (qty: string) => dec(qty).isInteger();
 
-function evaluate(s: Scheme, lines: SchemeLine[], free: number[]): Candidate | null {
-  const value = (i: number) => dec(lines[i]!.qty).times(lines[i]!.price);
+function evaluate(s: Scheme, lines: SchemeLine[], all: number[], ctx: SchemeContext): Candidate | null {
+  // Lines with a discount of their own join only if the offer says so; they are then worked on what is left after it.
+  const free = all.filter((i) => s.applyOnDiscounted || dec(lines[i]!.discount ?? 0).isZero());
+  const unit = (i: number) => dec(lines[i]!.price).minus(dec(lines[i]!.qty).gt(0) ? dec(lines[i]!.discount ?? 0).div(lines[i]!.qty) : 0);
+  const value = (i: number) => dec(lines[i]!.qty).times(lines[i]!.price).minus(lines[i]!.discount ?? 0);
+  // Tax-inclusive offers on tax-exclusive prices: compare in tax-inclusive terms, then bring the discount back to the price unit.
+  const gross = (i: number) => (s.inclusiveOfTax && !ctx.pricesIncludeTax ? dec(1).plus(dec(lines[i]!.taxRate ?? 0).div(100)) : dec(1));
   if (s.kind === "combo") {
     const parts = s.comboItems ?? [];
     if (!parts.length || !s.comboPrice) return null;
@@ -119,9 +135,10 @@ function evaluate(s: Scheme, lines: SchemeLine[], free: number[]): Candidate | n
       }
     }
     const idx = [...used.keys()].sort((a, b) => a - b);
-    const usedValue = (i: number) => used.get(i)!.times(lines[i]!.price);
+    const usedValue = (i: number) => used.get(i)!.times(unit(i));
     const listValue = idx.reduce((t, i) => t.plus(usedValue(i)), dec(0));
-    const total = round2(listValue.minus(dec(s.comboPrice).times(sets)));
+    const listTerms = idx.reduce((t, i) => t.plus(usedValue(i).times(gross(i))), dec(0));
+    const total = listTerms.gt(0) ? round2(listTerms.minus(dec(s.comboPrice).times(sets)).times(listValue).div(listTerms)) : dec(0);
     if (!total.gt(0)) return null;
     return { total, perLine: spread(total, idx, usedValue), uses: idx };
   }
@@ -129,22 +146,24 @@ function evaluate(s: Scheme, lines: SchemeLine[], free: number[]): Candidate | n
   const idx = free.filter((i) => s.itemIds === null || s.itemIds.includes(lines[i]!.itemId));
   if (!idx.length) return null;
   const covered = idx.reduce((t, i) => t.plus(value(i)), dec(0));
+  const coveredTerms = idx.reduce((t, i) => t.plus(value(i).times(gross(i))), dec(0));
   const byPct = (pct: Dec) => {
     const perLine = new Map(idx.map((i) => [i, round2(value(i).times(pct).div(100))]));
     return { total: [...perLine.values()].reduce((t, v) => t.plus(v), dec(0)), perLine, uses: idx };
   };
   switch (s.kind) {
     case "percent":
-      if (s.minValue && covered.lt(s.minValue)) return null;
+      if (s.minValue && coveredTerms.lt(s.minValue)) return null;
       return byPct(dec(s.pct ?? 0));
     case "amount_off": {
-      if (s.minValue && covered.lt(s.minValue)) return null;
-      const total = round2(dec(s.amount ?? 0).gt(covered) ? covered : dec(s.amount ?? 0));
+      if (s.minValue && coveredTerms.lt(s.minValue)) return null;
+      const wanted = coveredTerms.gt(0) ? dec(s.amount ?? 0).times(covered).div(coveredTerms) : dec(0);
+      const total = round2(wanted.gt(covered) ? covered : wanted);
       return { total, perLine: spread(total, idx, value), uses: idx };
     }
     case "qty_slab":
     case "value_slab": {
-      const reached = s.kind === "qty_slab" ? idx.reduce((t, i) => t.plus(lines[i]!.qty), dec(0)) : covered;
+      const reached = s.kind === "qty_slab" ? idx.reduce((t, i) => t.plus(lines[i]!.qty), dec(0)) : coveredTerms;
       let pct = dec(0);
       for (const sl of [...(s.slabs ?? [])].sort((a, b) => dec(a.from).cmp(b.from))) if (reached.gte(sl.from)) pct = dec(sl.pct);
       return byPct(pct);
@@ -153,7 +172,7 @@ function evaluate(s: Scheme, lines: SchemeLine[], free: number[]): Candidate | n
       const buy = s.buy ?? 0, get = s.get ?? 0;
       if (buy < 1 || get < 1) return null;
       const pieces: { line: number; price: Dec }[] = [];
-      for (const i of idx.filter((x) => whole(lines[x]!.qty))) for (let n = 0; n < Math.floor(Number(lines[i]!.qty)); n++) pieces.push({ line: i, price: dec(lines[i]!.price) });
+      for (const i of idx.filter((x) => whole(lines[x]!.qty))) for (let n = 0; n < Math.floor(Number(lines[i]!.qty)); n++) pieces.push({ line: i, price: unit(i) });
       pieces.sort((a, b) => b.price.cmp(a.price) || a.line - b.line);
       const size = buy + get;
       const raw = new Map<number, Dec>();
@@ -167,37 +186,38 @@ function evaluate(s: Scheme, lines: SchemeLine[], free: number[]): Candidate | n
   return null;
 }
 
-interface Run { total: Dec; discounts: Dec[]; applied: SchemeResult["applied"] }
+interface Run { total: Dec; discounts: Dec[]; applied: SchemeResult["applied"]; byLine: SchemeResult["byLine"] }
 
 /** Applies schemes in the given order, each to the free lines it covers. */
-function run(lines: SchemeLine[], order: Scheme[], start: number[]): Run {
+function run(lines: SchemeLine[], order: Scheme[], start: number[], ctx: SchemeContext): Run {
   const discounts = lines.map(() => dec(0));
+  const byLine: SchemeResult["byLine"] = lines.map(() => []);
   const applied: SchemeResult["applied"] = [];
   let free = start;
   let total = dec(0);
   for (const s of order) {
-    const c = evaluate(s, lines, free);
+    const c = evaluate(s, lines, free, ctx);
     if (!c || !c.total.gt(0)) continue;
-    for (const [i, v] of c.perLine) discounts[i] = discounts[i]!.plus(v);
+    for (const [i, v] of c.perLine) { discounts[i] = discounts[i]!.plus(v); if (v.gt(0)) byLine[i]!.push({ schemeId: s.id, discount: money(v) }); }
     applied.push({ schemeId: s.id, name: s.name, discount: money(c.total) });
     total = total.plus(c.total);
     free = free.filter((i) => !c.uses.includes(i));
   }
-  return { total, discounts, applied };
+  return { total, discounts, applied, byLine };
 }
 
-export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: string, time?: string): SchemeResult {
-  const start = lines.map((_, i) => i).filter((i) => dec(lines[i]!.discount ?? 0).isZero() && dec(lines[i]!.qty).gt(0));
-  const touching = schemes.filter((s) => schemeActive(s, date, time) && evaluate(s, lines, start));
+export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: string, time?: string, ctx: SchemeContext = {}): SchemeResult {
+  const start = lines.map((_, i) => i).filter((i) => dec(lines[i]!.qty).gt(0));
+  const touching = schemes.filter((s) => schemeActive(s, date, time) && evaluate(s, lines, start, ctx));
   // Schemes the owner ranked go first, in that order (a tie keeps the order given); the others are tried in every order after them.
   const ranked = touching.filter((s) => s.priority != null).sort((a, b) => a.priority! - b.priority!);
   const unranked = touching.filter((s) => s.priority == null);
   let best: Run;
   if (touching.length <= 6) {
-    best = run(lines, ranked, start);
+    best = run(lines, ranked, start, ctx);
     const permute = (chosen: Scheme[], rest: Scheme[]) => {
       if (!rest.length) {
-        const r = run(lines, chosen, start);
+        const r = run(lines, chosen, start, ctx);
         if (r.total.gt(best.total)) best = r;
         return;
       }
@@ -209,14 +229,14 @@ export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: strin
     const order: Scheme[] = [...ranked];
     let free = start;
     for (const s of ranked) {
-      const c = evaluate(s, lines, free);
+      const c = evaluate(s, lines, free, ctx);
       if (c && c.total.gt(0)) free = free.filter((i) => !c.uses.includes(i));
     }
     let left = unranked;
     for (;;) {
       let pick: { s: Scheme; c: Candidate } | null = null;
       for (const s of left) {
-        const c = evaluate(s, lines, free);
+        const c = evaluate(s, lines, free, ctx);
         if (c && c.total.gt(0) && (!pick || c.total.gt(pick.c.total))) pick = { s, c };
       }
       if (!pick) break;
@@ -224,9 +244,9 @@ export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: strin
       free = free.filter((i) => !pick!.c.uses.includes(i));
       left = left.filter((s) => s !== pick!.s);
     }
-    best = run(lines, order, start);
+    best = run(lines, order, start, ctx);
   }
-  return { discounts: best.discounts.map((d) => money(d)), applied: best.applied };
+  return { discounts: best.discounts.map((d) => money(d)), applied: best.applied, byLine: best.byLine };
 }
 
 /**

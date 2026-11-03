@@ -51,6 +51,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
     priority: z.number().int().min(1).max(999).nullish(), weekdays: z.array(z.number().int().min(0).max(6)).max(7).nullish(), fromTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time").nullish(), toTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time").nullish(), branchIds: z.array(z.uuid()).max(50).nullish(),
     scope: SchemeScopeBody.extend({ exclude: SchemeScopeBody.optional() }).optional(),
     confirmBeforeApply: z.boolean().optional(), allowWithGiftVouchers: z.boolean().optional(), allowWithCustomerDiscount: z.boolean().optional(), allowReturns: z.boolean().optional(),
+    applyOnDiscounted: z.boolean().optional(), inclusiveOfTax: z.boolean().optional(), commissionBasis: z.enum(["net", "list", "none"]).optional(),
     pct: Pct.nullish(), amount: Money.nullish(), minValue: Money.nullish(),
     buy: z.number().int().min(1).max(50).nullish(), get: z.number().int().min(1).max(50).nullish(),
     slabs: z.array(z.object({ from: Money, pct: Pct })).max(10).nullish(),

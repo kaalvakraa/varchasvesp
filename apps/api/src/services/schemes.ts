@@ -19,6 +19,7 @@ export interface SchemeInput {
   buy?: number | null | undefined; get?: number | null | undefined; slabs?: { from: string; pct: string }[] | null | undefined;
   comboPrice?: string | null | undefined; comboItems?: { itemId: string; qty: number }[] | null | undefined;
   confirmBeforeApply?: boolean | undefined; allowWithGiftVouchers?: boolean | undefined; allowWithCustomerDiscount?: boolean | undefined; allowReturns?: boolean | undefined;
+  applyOnDiscounted?: boolean | undefined; inclusiveOfTax?: boolean | undefined; commissionBasis?: "net" | "list" | "none" | undefined;
   priority?: number | null | undefined; weekdays?: number[] | null | undefined; fromTime?: string | null | undefined; toTime?: string | null | undefined; branchIds?: string[] | null | undefined;
 }
 
@@ -57,6 +58,7 @@ function normalise(input: SchemeInput) {
   return {
     name: input.name.trim(), kind: k, startsOn: input.startsOn ?? null, endsOn: input.endsOn ?? null, scope,
     confirmBeforeApply: input.confirmBeforeApply ?? false, allowWithGiftVouchers: input.allowWithGiftVouchers ?? true, allowWithCustomerDiscount: input.allowWithCustomerDiscount ?? true, allowReturns: input.allowReturns ?? true,
+    applyOnDiscounted: input.applyOnDiscounted ?? false, inclusiveOfTax: input.inclusiveOfTax ?? false, commissionBasis: input.commissionBasis ?? "net",
     // Every day and all day are stored as nothing, so an offer with no limits looks the same however it was entered.
     priority: input.priority ?? null,
     weekdays: input.weekdays?.length && new Set(input.weekdays).size < 7 ? [...new Set(input.weekdays)].sort() : null,
@@ -149,6 +151,7 @@ export async function resolvedSchemes(tx: Tx, companyId: string, branchId?: stri
     return {
       id: r.id, name: r.name, kind: r.kind as SchemeKind, startsOn: r.startsOn, endsOn: r.endsOn, weekdays: r.weekdays, priority: r.priority, fromTime: r.fromTime, toTime: r.toTime, branchIds: r.branchIds, itemIds,
       confirmBeforeApply: r.confirmBeforeApply, allowWithGiftVouchers: r.allowWithGiftVouchers, allowWithCustomerDiscount: r.allowWithCustomerDiscount, allowReturns: r.allowReturns,
+      applyOnDiscounted: r.applyOnDiscounted, inclusiveOfTax: r.inclusiveOfTax, commissionBasis: r.commissionBasis as "net" | "list" | "none",
       pct: r.pct, amount: r.amount, minValue: r.minValue, buy: r.buy, get: r.get, slabs: r.slabs, comboPrice: r.comboPrice, comboItems: r.comboItems,
     };
   });

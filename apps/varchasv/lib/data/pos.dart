@@ -61,7 +61,7 @@ class Pos {
   /// The bill's figures before saving (for the screen), with any store schemes taken off the lines.
   Map<String, dynamic> preview(List<CartItem> cart, PosSettingsData s, {String billDiscount = '0', String? date, String? time, List<Scheme> schemes = const []}) {
     final day = date ?? _today();
-    final offers = applySchemes([for (final c in cart) SchemeLine(itemId: c.item.id, qty: c.qty, price: c.item.saleRate)], schemes, day, time ?? _now());
+    final offers = applySchemes([for (final c in cart) SchemeLine(itemId: c.item.id, qty: c.qty, price: c.item.saleRate, taxRate: c.item.gstRate)], schemes, day, time ?? _now(), s.pricesIncludeTax);
     final bill = posBill(
       [
         for (final (i, c) in cart.indexed)

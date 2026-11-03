@@ -5105,7 +5105,15 @@
     "confirmBeforeApply": "Ask the cashier before applying",
     "allowWithGiftVouchers": "Allow when gift vouchers are used",
     "allowWithCustomerDiscount": "Allow with a discount card or coupon",
-    "allowReturns": "Goods bought on this offer can be returned"
+    "allowReturns": "Goods bought on this offer can be returned",
+    "applyOnDiscounted": "Also apply on items that already have a discount",
+    "inclusiveOfTax": "Amounts and minimums include tax",
+    "commissionBasis": "Commission is worked on",
+    "basis": {
+      "net": "the price paid",
+      "list": "the price before this offer",
+      "none": "nothing for these items"
+    }
   },
   "interest": {
     "title": "ବକେୟା ଉପରେ ସୁଧ",

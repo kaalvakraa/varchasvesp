@@ -2846,6 +2846,10 @@ export const schemes = pgTable("schemes", {
   allowWithGiftVouchers: boolean("allow_with_gift_vouchers").notNull().default(true),
   allowWithCustomerDiscount: boolean("allow_with_customer_discount").notNull().default(true),
   allowReturns: boolean("allow_returns").notNull().default(true),
+  /** Also applies to lines that already carry a discount of their own; thresholds and amounts stated with tax in them; and what commission is worked on for lines it touched (net | list | none). */
+  applyOnDiscounted: boolean("apply_on_discounted").notNull().default(false),
+  inclusiveOfTax: boolean("inclusive_of_tax").notNull().default(false),
+  commissionBasis: varchar("commission_basis", { length: 4 }).notNull().default("net"),
   pct: numeric("pct", { precision: 5, scale: 2 }),
   amount: moneyCol("amount"),
   minValue: moneyCol("min_value"),
@@ -2927,6 +2931,8 @@ export const posBillLines = pgTable("pos_bill_lines", {
   /** Who sold this line (commission, targets, salesman reports). */
   salesmanId: uuid("salesman_id").references(() => employees.id),
   /** Who helped, sharing the commission with the salesman. */
+  /** Added to (or taken from) the line's taxable value to get what commission is worked on, when an offer says commission is on the price before it, or on nothing. */
+  commissionAdj: moneyCol("commission_adj").notNull().default("0"),
   helperId: uuid("helper_id").references(() => employees.id),
 });
 

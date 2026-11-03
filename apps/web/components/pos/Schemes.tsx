@@ -15,7 +15,7 @@ export interface SchemeRow {
   id: string; name: string; kind: Kind; startsOn: string | null; endsOn: string | null; active: boolean;
   priority?: number | null; weekdays?: number[] | null; fromTime?: string | null; toTime?: string | null; branchIds?: string[] | null;
   scope: { itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[]; attrs?: Record<string, string[]>; exclude?: { brands?: string[]; categories?: string[]; attrs?: Record<string, string[]> } };
-  confirmBeforeApply?: boolean; allowWithGiftVouchers?: boolean; allowWithCustomerDiscount?: boolean; allowReturns?: boolean;
+  confirmBeforeApply?: boolean; allowWithGiftVouchers?: boolean; allowWithCustomerDiscount?: boolean; allowReturns?: boolean; applyOnDiscounted?: boolean; inclusiveOfTax?: boolean; commissionBasis?: string;
   pct: string | null; amount: string | null; minValue: string | null; buy: number | null; get: number | null;
   slabs: { from: string; pct: string }[] | null; comboPrice: string | null; comboItems: { itemId: string; qty: number }[] | null;
 }
@@ -130,7 +130,7 @@ function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: Schem
       priority: s("priority") ? Number(s("priority")) : null,
       weekdays: weekdays.length && weekdays.length < 7 ? weekdays : null, fromTime: s("fromTime") || null, toTime: s("toTime") || null, branchIds: branchIds.length ? branchIds : null,
       scope: kind === "combo" ? {} : { itemIds, styleIds, brands: list(s("brands")), categories: list(s("categories")), attrs: parseAttrs(s("attrs")), exclude: { brands: list(s("xBrands")), categories: list(s("xCategories")), attrs: parseAttrs(s("xAttrs")) } },
-      confirmBeforeApply: f.get("confirmBeforeApply") === "on", allowWithGiftVouchers: f.get("allowWithGiftVouchers") === "on", allowWithCustomerDiscount: f.get("allowWithCustomerDiscount") === "on", allowReturns: f.get("allowReturns") === "on",
+      confirmBeforeApply: f.get("confirmBeforeApply") === "on", allowWithGiftVouchers: f.get("allowWithGiftVouchers") === "on", allowWithCustomerDiscount: f.get("allowWithCustomerDiscount") === "on", allowReturns: f.get("allowReturns") === "on", applyOnDiscounted: f.get("applyOnDiscounted") === "on", inclusiveOfTax: f.get("inclusiveOfTax") === "on", commissionBasis: s("commissionBasis") || "net",
       pct: s("pct") || null, amount: s("amount") || null, minValue: s("minValue") || null,
       buy: s("buy") ? Number(s("buy")) : null, get: s("get") ? Number(s("get")) : null,
       slabs: kind === "qty_slab" || kind === "value_slab" ? slabs.split(",").map((p) => { const [from, pct] = p.split(":").map((x) => x.trim()); return { from: from!, pct: pct! }; }) : null,
@@ -281,6 +281,9 @@ function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: Schem
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allowWithGiftVouchers" defaultChecked={scheme?.allowWithGiftVouchers ?? true} className="size-4 accent-[var(--primary)]" />{t("schemes.allowWithGiftVouchers")}</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allowWithCustomerDiscount" defaultChecked={scheme?.allowWithCustomerDiscount ?? true} className="size-4 accent-[var(--primary)]" />{t("schemes.allowWithCustomerDiscount")}</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allowReturns" defaultChecked={scheme?.allowReturns ?? true} className="size-4 accent-[var(--primary)]" />{t("schemes.allowReturns")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="applyOnDiscounted" defaultChecked={scheme?.applyOnDiscounted ?? false} className="size-4 accent-[var(--primary)]" />{t("schemes.applyOnDiscounted")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="inclusiveOfTax" defaultChecked={scheme?.inclusiveOfTax ?? false} className="size-4 accent-[var(--primary)]" />{t("schemes.inclusiveOfTax")}</label>
+          <label className="flex items-center gap-2 text-sm">{t("schemes.commissionBasis")}<select name="commissionBasis" defaultValue={scheme?.commissionBasis ?? "net"} className="h-8 rounded-md border border-border bg-surface px-2"><option value="net">{t("schemes.basis.net")}</option><option value="list">{t("schemes.basis.list")}</option><option value="none">{t("schemes.basis.none")}</option></select></label>
         </div>
         <div className="flex flex-wrap items-center gap-3 md:col-span-2 xl:col-span-4">
           <Button type="submit" disabled={busy}>{t("common.save")}</Button>
