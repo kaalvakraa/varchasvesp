@@ -4,7 +4,7 @@ import { tables, type Tx } from "@varchasv/db";
 import { gstPeriodOf } from "@varchasv/domain";
 import { SIMULATOR_OTP, gsp, type GstReturnType, type PortalSession } from "../integrations/gsp.js";
 import { audit } from "../lib/audit.js";
-import { badRequest, conflict } from "../lib/errors.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { decryptSecret, encryptSecret } from "../lib/secrets.js";
 import { resolveCompany } from "./accounting.js";
 import { gstr1, gstr3b } from "./returns.js";
@@ -91,6 +91,7 @@ export async function listFilings(tx: Tx, companyId?: string) {
 
 export async function uploadReturn(tx: Tx, actor: Actor, returnType: GstReturnType, period: string, companyId?: string) {
   const { company, gstin } = await headOffice(tx, companyId);
+  await assertApproved(tx, company.id, returnType, period);
   const existing = await filingRow(tx, company.id, gstin, returnType, period);
   if (existing?.status === "filed") throw conflict("return_already_filed");
   const s = await session(tx, company.id, gstin);
@@ -136,4 +137,51 @@ export async function assertGstr1Open(tx: Tx, companyId: string, date: string) {
     eq(tables.gstFilings.companyId, companyId), eq(tables.gstFilings.returnType, "GSTR1"), eq(tables.gstFilings.period, gstPeriodOf(date)), eq(tables.gstFilings.status, "filed"),
   )).limit(1);
   if (f) throw conflict("gstr1_filed_for_period");
+}
+
+// ---- approval before upload -----------------------------------------------------------------------
+
+/**
+ * When the business has switched the approval step on, a return can only be uploaded after a second person with the approve right has signed off
+ * the figures, and only while the books still produce exactly those figures. Any change after the approval asks for a fresh one.
+ */
+async function assertApproved(tx: Tx, companyId: string, returnType: GstReturnType, period: string) {
+  const [settings] = await tx.select({ on: tables.gstSettings.approvalRequired }).from(tables.gstSettings).where(eq(tables.gstSettings.companyId, companyId));
+  if (!settings?.on) return;
+  const [a] = await tx.select().from(tables.gstReturnApprovals).where(and(eq(tables.gstReturnApprovals.companyId, companyId), eq(tables.gstReturnApprovals.returnType, returnType), eq(tables.gstReturnApprovals.period, period)));
+  if (!a || a.status !== "approved") throw conflict("approval_required");
+  const { payload } = await prepare(tx, companyId, returnType, period);
+  if (hashOf(payload) !== a.payloadHash) throw conflict("books_changed_since_approval");
+}
+
+/** Puts a return in front of an approver, with the figures as they are now. Asking again after a change replaces the earlier request. */
+export async function requestApproval(tx: Tx, actor: Actor, returnType: GstReturnType, period: string, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const [filed] = await tx.select({ s: tables.gstFilings.status }).from(tables.gstFilings).where(and(eq(tables.gstFilings.companyId, company.id), eq(tables.gstFilings.returnType, returnType), eq(tables.gstFilings.period, period)));
+  if (filed?.s === "filed") throw conflict("return_already_filed");
+  const { payload, summary } = await prepare(tx, company.id, returnType, period);
+  const values = { status: "requested", payloadHash: hashOf(payload), summary, requestedBy: actor.userId, requestedAt: new Date(), decidedBy: null, decidedAt: null, note: null };
+  const [row] = await tx.insert(tables.gstReturnApprovals).values({ tenantId: actor.tenantId, companyId: company.id, returnType, period, ...values })
+    .onConflictDoUpdate({ target: [tables.gstReturnApprovals.companyId, tables.gstReturnApprovals.returnType, tables.gstReturnApprovals.period], set: values }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "gst_return_approval", entityId: row!.id, after: { returnType, period }, ip: actor.ip });
+  return row!;
+}
+
+export async function decideApproval(tx: Tx, actor: Actor, id: string, decision: "approve" | "reject", note: string) {
+  const [a] = await tx.select().from(tables.gstReturnApprovals).where(eq(tables.gstReturnApprovals.id, id)).for("update");
+  if (!a) throw notFound();
+  if (a.status !== "requested") throw conflict("already_decided");
+  if (a.requestedBy === actor.userId) throw forbidden("cannot_approve_own_return");
+  if (decision === "reject" && !note.trim()) throw badRequest("note_required");
+  if (decision === "approve") {
+    const { payload } = await prepare(tx, a.companyId, a.returnType as GstReturnType, a.period);
+    if (hashOf(payload) !== a.payloadHash) throw conflict("books_changed_since_request");
+  }
+  await tx.update(tables.gstReturnApprovals).set({ status: decision === "approve" ? "approved" : "rejected", decidedBy: actor.userId, decidedAt: new Date(), note: note.trim() || null }).where(eq(tables.gstReturnApprovals.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "gst_return_approval", entityId: id, after: { decision, returnType: a.returnType, period: a.period }, ip: actor.ip });
+}
+
+export async function listApprovals(tx: Tx, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  return tx.select().from(tables.gstReturnApprovals).where(eq(tables.gstReturnApprovals.companyId, company.id)).orderBy(desc(tables.gstReturnApprovals.requestedAt));
 }

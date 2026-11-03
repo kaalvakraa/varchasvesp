@@ -1181,6 +1181,8 @@ export const gstSettings = pgTable("gst_settings", {
   printLanguage: varchar("print_language", { length: 5 }).notNull().default("hi"),
   invoiceTerms: text("invoice_terms"),
   bankDetails: text("bank_details"),
+  /** A return is prepared by one person and must be approved by another with the approve right before it can be uploaded. */
+  approvalRequired: boolean("approval_required").notNull().default(false),
 });
 
 /**
@@ -1768,7 +1770,9 @@ export const gstr2bImports = pgTable("gstr2b_imports", {
   rows: integer("rows").notNull(),
   importedBy: uuid("imported_by").references(() => users.id, { onDelete: "set null" }),
   importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [uniqueIndex("gstr2b_imports_period").on(t.companyId, t.period)]);
+  /** 2b (the fixed monthly statement) or 2a (the live view, which also says whether each supplier has filed). */
+  source: varchar("source", { length: 2 }).notNull().default("2b"),
+}, (t) => [uniqueIndex("gstr2b_imports_period").on(t.companyId, t.period, t.source)]);
 
 /** One supplier document from the statement, and what it matched in the purchase bills. */
 export const gstr2bRows = pgTable("gstr2b_rows", {
@@ -1794,7 +1798,47 @@ export const gstr2bRows = pgTable("gstr2b_rows", {
   decision: varchar("decision", { length: 10 }),
   decisionNote: varchar("decision_note", { length: 200 }),
   decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  /** From a 2A statement: whether the supplier has filed their GSTR-1 and GSTR-3B for the period (null when the statement does not say). */
+  supplierFiled1: boolean("supplier_filed_1"),
+  supplierFiled3b: boolean("supplier_filed_3b"),
 }, (t) => [index("gstr2b_rows_import").on(t.importId), index("gstr2b_rows_doc").on(t.ctin, t.docNo)]);
+
+/** Input credit given back (Rule 37 for a bill unpaid 180 days, Rule 37A for a supplier who did not pay the tax) and later claimed again. */
+export const itcReversals = pgTable("itc_reversals", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  rule: varchar("rule", { length: 4 }).notNull(), // 37 | 37A
+  billId: uuid("bill_id").notNull().references(() => purchaseBills.id, { onDelete: "cascade" }),
+  igst: moneyCol("igst").notNull().default("0"),
+  cgst: moneyCol("cgst").notNull().default("0"),
+  sgst: moneyCol("sgst").notNull().default("0"),
+  cess: moneyCol("cess").notNull().default("0"),
+  reversedOn: date("reversed_on").notNull(),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  reclaimedOn: date("reclaimed_on"),
+  reclaimVoucherId: uuid("reclaim_voucher_id").references(() => vouchers.id),
+  note: varchar("note", { length: 200 }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("itc_reversals_bill_rule").on(t.billId, t.rule), index("itc_reversals_company").on(t.companyId, t.reversedOn)]);
+
+/** The sign-off on a return before it goes to the portal: who asked, who approved, and the hash of the figures that were approved. */
+export const gstReturnApprovals = pgTable("gst_return_approvals", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  returnType: varchar("return_type", { length: 8 }).notNull(),
+  period: char("period", { length: 6 }).notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("requested"), // requested | approved | rejected
+  payloadHash: char("payload_hash", { length: 64 }).notNull(),
+  summary: jsonb("summary").$type<Record<string, unknown>>().notNull().default({}),
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  note: varchar("note", { length: 200 }),
+}, (t) => [uniqueIndex("gst_return_approvals_period").on(t.companyId, t.returnType, t.period)]);
 
 /** A post-dated cheque received from a customer or issued to a supplier, until it is cleared, bounced or cancelled. */
 export const postDatedCheques = pgTable("post_dated_cheques", {
@@ -3478,7 +3522,7 @@ export const TENANT_TABLES = [
   "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "shared_documents", "stock_counts", "stock_count_lines", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
-  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules",
+  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals",
   "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
   "crm_leads", "crm_activities", "message_templates", "messages", "saved_reports",
 ] as const;

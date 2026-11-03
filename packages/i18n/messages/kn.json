@@ -2070,7 +2070,8 @@
       "resetStock": "Reset physical stock",
       "stockPostingCheck": "Stock posting check",
       "slabCheck": "GST slab exceptions",
-      "storeResults": "Store results"
+      "storeResults": "Store results",
+      "gstCompliance": "GST compliance"
     }
   },
   "lists": {
@@ -7135,6 +7136,117 @@
     "errors": {
       "not_an_expense_account": "Only expense accounts can be spread.",
       "shares_must_total_100": "The percentages must add up to 100."
+    }
+  },
+  "gstCompliance": {
+    "title": "GST compliance",
+    "subtitle": "Supplier statements, credit to give back, the annual working and sign-off before a return goes up.",
+    "supplier": "Supplier",
+    "doc": "Document",
+    "docs": "Documents",
+    "tax": "Tax",
+    "fy": "Financial year starting",
+    "tabs": {
+      "twoA": "GSTR-2A",
+      "rule37a": "Rule 37A",
+      "annual": "Annual working",
+      "approvals": "Return approval"
+    },
+    "twoA": {
+      "load": "Load a GSTR-2A file",
+      "hint": "The JSON file downloaded from the GST portal.",
+      "period": "Month",
+      "summary": "{a} documents in 2A, {b} in 2B. {only} are in 2A only, {diff} differ in amount, {nf} suppliers have not filed GSTR-3B.",
+      "notFiled": "Suppliers who have not filed GSTR-3B",
+      "only2A": "In 2A but not yet in 2B",
+      "only2B": "{n} documents are in 2B but not in 2A.",
+      "differ": "{n} documents differ in amount between 2A and 2B.",
+      "need": "Load a 2A file and a 2B file for the same month to compare them."
+    },
+    "r37": {
+      "account": "Book the reversal to",
+      "due": "Credit is due back by {date}",
+      "watch": "Watch list until {date}",
+      "totals": "At risk {risk}. Already given back {rev}.",
+      "status": "Supplier",
+      "s": {
+        "not_filed": "Has not filed 3B",
+        "not_in_2a": "Not in 2A",
+        "filed": "Filed"
+      },
+      "reverse": "Reverse credit",
+      "reclaim": "Claim again",
+      "reclaimed": "Claimed again",
+      "none": "No bills need attention for this year."
+    },
+    "annual": {
+      "rate": "Composition rate %",
+      "nineC": "GSTR-9C working for {fy}",
+      "line": "Line",
+      "books": "Books",
+      "returns": "Tax documents",
+      "diff": "Difference",
+      "k": {
+        "turnover": "Turnover",
+        "outputTax": "Tax payable",
+        "inputCredit": "Input credit"
+      },
+      "why": {
+        "advancesAndAdjustments": "advances and adjustments",
+        "unbilledOrDeemedSupplies": "unbilled or deemed supplies",
+        "discountsPostedToJournal": "discounts posted by journal",
+        "exemptOrNilSupplies": "exempt or nil supplies",
+        "rateOrTaxPostedByJournal": "tax posted by journal",
+        "advanceTaxOnReceipts": "tax on advance receipts",
+        "reverseChargeLiability": "reverse charge",
+        "creditReversed": "credit reversed",
+        "creditNotClaimed": "credit not claimed",
+        "ineligibleCredit": "ineligible credit",
+        "journalAdjustments": "journal adjustments"
+      },
+      "gstr4": "GSTR-4 summary for {fy} at {rate}%",
+      "quarter": "Quarter",
+      "turnover": "Turnover",
+      "total": "Year",
+      "inward": "Purchases",
+      "bills": "Bills",
+      "taxable": "Taxable value",
+      "in": {
+        "registered": "From registered suppliers",
+        "reverseCharge": "Reverse charge",
+        "unregistered": "From unregistered suppliers"
+      }
+    },
+    "appr": {
+      "required": "Ask for approval before a return is uploaded",
+      "return": "Return",
+      "period": "Month",
+      "ask": "Ask for approval",
+      "status": "Status",
+      "approve": "Approve",
+      "reject": "Reject",
+      "why": "Why is it being rejected?",
+      "none": "No approvals asked for yet.",
+      "s": {
+        "requested": "Waiting",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      }
+    },
+    "errors": {
+      "approval_required": "This return needs approval first. Ask for it on the Return approval tab.",
+      "books_changed_since_approval": "The books changed after the approval. Ask for approval again.",
+      "books_changed_since_request": "The books changed since this was asked for. Ask again.",
+      "cannot_approve_own_return": "Someone else has to approve a return you asked for.",
+      "already_decided": "This has already been decided.",
+      "already_reversed": "The credit on this bill has already been given back.",
+      "already_reclaimed": "This credit has already been claimed again.",
+      "no_statement_2a": "No GSTR-2A has been loaded for this month.",
+      "no_statement": "No GSTR-2B has been loaded for this month.",
+      "not_a_gstr2a": "This does not look like a GSTR-2A file.",
+      "invalid_rate": "The rate must be above 0 and at most 6.",
+      "no_tax_to_reverse": "This bill has no tax to give back.",
+      "note_required": "Write a reason."
     }
   }
 }
