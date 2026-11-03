@@ -1920,7 +1920,8 @@
       "approvals": "Approvals",
       "yearEndCheck": "Year-End Check",
       "serviceDesk": "Service Desk",
-      "userActivity": "User Activity"
+      "userActivity": "User Activity",
+      "dailySales": "Daily Sales"
     }
   },
   "lists": {
@@ -5137,5 +5138,23 @@
       "medium": "Medium"
     },
     "none": "No MSME supplier has an unpaid bill. Mark a supplier as micro, small or medium on its account to see it here."
+  },
+  "dailySales": {
+    "title": "Daily sales",
+    "subtitle": "One day of selling: sales net of returns, bills, what moved through cash and the bank, and the best sellers.",
+    "day": "Day",
+    "topN": "Show top",
+    "show": "Show",
+    "sales": "Sales (before tax)",
+    "billsPieces": "{bills} bills, {pieces} pieces",
+    "averageBill": "Average bill",
+    "cash": "Cash movement",
+    "bank": "Bank movement",
+    "inOut": "in {received}, out {paid}",
+    "best": "Top {n} sellers",
+    "item": "Item",
+    "pieces": "Pieces",
+    "value": "Value",
+    "none": "Nothing was sold on this day."
   }
 }
