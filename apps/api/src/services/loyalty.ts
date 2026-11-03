@@ -4,6 +4,7 @@ import { dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
+import { expiringBy } from "./loyaltylots.js";
 import { posSettings } from "./pos.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -63,10 +64,12 @@ export async function loyaltyReport(tx: Tx, from: string, to: string) {
     earned: sql<number>`coalesce(sum(${tables.posBills.loyaltyEarned}), 0)::int`, redeemed: sql<number>`coalesce(sum(${tables.posBills.loyaltyRedeemed}), 0)::int`,
     bills: sql<number>`count(*) filter (where ${tables.posBills.customerPhone} is not null)::int`,
   }).from(tables.posBills).where(and(eq(tables.posBills.companyId, company.id), eq(tables.posBills.status, "paid"), gte(tables.posBills.date, from), lte(tables.posBills.date, to)));
+  const asOf = to > from ? to : from;
+  const soon = await expiringBy(tx, null, new Date(Date.parse(`${asOf}T00:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10), asOf);
   const top = await tx.select().from(tables.loyaltyMembers).where(eq(tables.loyaltyMembers.companyId, company.id)).orderBy(desc(tables.loyaltyMembers.lifetimePoints)).limit(10);
   return {
     from, to, enabled: settings.loyaltyEnabled, members: tot!.members, pointsHeld: tot!.points, pointValue: settings.loyaltyPointValue,
-    liability: money(dec(tot!.points).times(settings.loyaltyPointValue)), earned: flow!.earned, redeemed: flow!.redeemed, memberBills: flow!.bills,
+    liability: money(dec(tot!.points).times(settings.loyaltyPointValue)), validityDays: settings.loyaltyValidityDays, expiringSoon: soon, earned: flow!.earned, redeemed: flow!.redeemed, memberBills: flow!.bills,
     top: top.map((m) => ({ phone: m.phone, name: m.name, points: m.points, lifetimePoints: m.lifetimePoints })),
   };
 }

@@ -3,7 +3,7 @@
 import { Banknote, ChevronDown, CreditCard, LayoutGrid, Lock, Plus, QrCode, ScanLine, Trash2, User } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { applySchemes, businessTime, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
+import { applySchemes, businessTime, schemesAllowed, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
@@ -19,7 +19,7 @@ export interface PosItem {
 }
 export interface PosSettings {
   pricesIncludeTax: boolean;
-  loyaltyEnabled: boolean; loyaltySlabs?: { from: string; per100: number }[] | null; loyaltyMinRedeem?: number; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
+  loyaltyEnabled: boolean; loyaltySlabs?: { from: string; per100: number }[] | null; loyaltyMinRedeem?: number; loyaltyValidityDays?: number | null; loyaltyExcludeDiscountedBills?: boolean; loyaltyExcludeDiscountedItems?: boolean; loyaltyExcludeBrands?: string[] | null; loyaltyExcludeCategories?: string[] | null; loyaltyPointsPer100: number; loyaltyPointValue: string; loyaltyMaxRedeemPct: string; receiptFooter: string | null; referralPoints?: number;
   /** Switched-on store schemes, resolved to item ids (the server applies the same ones). */
   schemes?: Scheme[];
   allowRateChange?: boolean; maxLineDiscountPct?: string | null; maxBillDiscountPct?: string | null; requireSalesman?: boolean; autoSendBill?: boolean;
@@ -198,6 +198,8 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   /** Goods coming back on this bill: their credit pays first. */
   exchange?: Exchange | null;
 }) {
+  // One id for this bill: pressing pay twice, or retrying after a lost reply, gives back the same bill instead of making a second.
+  const attempt = useRef<string>(crypto.randomUUID());
   const t = useTranslations();
   const locale = useLocale();
   const format = useFormatter();
@@ -225,7 +227,12 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
 
   const billed = lines.filter((l) => Number(l.qty) > 0).map((l) => ({ l, it: items.find((i) => i.id === l.itemId)! })).filter((x) => x.it);
   // Same as the server: schemes only on lines without a discount of their own.
-  const offers = applySchemes(billed.map(({ l, it }) => ({ itemId: it.id, qty: l.qty, price: l.price ?? it.saleRate, discount: l.discount ?? "0" })), settings.schemes ?? [], todayIso(), businessTime());
+  const [confirmed, setConfirmed] = useState<string[]>([]);
+  const schemeLines = billed.map(({ l, it }) => ({ itemId: it.id, qty: l.qty, price: l.price ?? it.saleRate, discount: l.discount ?? "0" }));
+  const allSchemes = settings.schemes ?? [];
+  const offers = applySchemes(schemeLines, schemesAllowed(allSchemes, { giftVouchers: vouchers.length > 0, customerDiscount: !!(card || coupon), confirmed }), todayIso(), businessTime());
+  // Offers that wait for the cashier's yes, shown only when they would take something off this bill.
+  const askFirst = allSchemes.filter((x) => x.confirmBeforeApply && schemesAllowed([x], { giftVouchers: vouchers.length > 0, customerDiscount: !!(card || coupon), confirmed: [x.id] }).length && applySchemes(schemeLines, [x], todayIso(), businessTime()).applied.length);
   const priced = billed.map(({ l, it }, i) => ({
     qty: l.qty, price: l.price ?? it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces,
     discount: Number(offers.discounts[i]) > 0 ? offers.discounts[i] : (l.discount ?? "0"),
@@ -324,7 +331,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
         ...(exchange ? { exchange: { billId: exchange.billId, lines: exchange.lines.map((l) => ({ lineId: l.lineId, qty: l.qty, reason: l.reason, grade: l.grade })) } } : {}),
         ...(needsReason && reason.trim() ? { overrideReason: reason.trim() } : {}),
       };
-      onDone(await submit(body));
+      onDone(await submit({ ...body, id: attempt.current, ...(confirmed.length ? { confirmedSchemes: confirmed } : {}) }));
     } catch (err) { setError(errorText(t, err, POS_NS)); } finally { setBusy(false); }
   }
   // Function keys: one tender takes the whole amount; F6 and F7 jump to the customer and discount.
@@ -418,6 +425,12 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
             {Number(b.sgst) ? row("SGST", rupees(b.sgst)) : null}
             {Number(b.cess) ? row("Cess", rupees(b.cess)) : null}
             {offers.applied.map((o) => <div key={o.schemeId}>{row(o.name, `− ${rupees(o.discount)}`, "text-success")}</div>)}
+            {askFirst.map((x) => (
+              <label key={x.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-sm">
+                <input type="checkbox" checked={confirmed.includes(x.id)} onChange={(e) => setConfirmed(e.target.checked ? [...confirmed, x.id] : confirmed.filter((c) => c !== x.id))} />
+                {t("pos.billing.applyOffer", { name: x.name })}
+              </label>
+            ))}
             {Number(calc.off.card) ? row(t("pos.promo.cardOff"), `− ${rupees(calc.off.card)}`, "text-success") : null}
             {Number(calc.off.coupon) ? row(t("pos.promo.couponOff", { code: coupon?.code ?? "" }), `− ${rupees(calc.off.coupon)}`, "text-success") : null}
             {Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon) > 0.004 ? row(t("pos.billing.discount"), `− ${rupees(Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon))}`, "text-success") : null}

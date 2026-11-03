@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  businessDate, businessTime,   applySchemes, dec, promoDiscounts, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, returnCredit, settlePayments, type Dec, type LoyaltyRule, type PosPayment,
+  businessDate, businessTime,   applySchemes, dec, promoDiscounts, schemesAllowed, loyaltyEarningShare, findState, fiscalYearOf, loyaltyEarned, loyaltyRedeemable, money, posBill, returnCredit, settlePayments, type Dec, type LoyaltyRule, type PosPayment,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -9,6 +9,7 @@ import { assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForD
 import { assertGstr1Open } from "./filing.js";
 import { currentRate, documentNumber, ensureInventory, explodePacks, postMoves, reverseMoves, type Move } from "./inventory.js";
 import { saleMoves } from "./manufacturing.js";
+import { addLot, lapsedNotRemoved, reverseBill, settleLapsed, spendPoints } from "./loyaltylots.js";
 import { branchOfWarehouse, resolvedSchemes } from "./schemes.js";
 import { couponRule, newVoucherCode, recordRedemptions, takeGiftVouchers, undoPromos, usableCard, usableCoupon } from "./vouchers.js";
 
@@ -35,7 +36,7 @@ export async function posSettings(tx: Tx, companyId: string) {
   const [s] = await tx.select().from(tables.posSettings).where(eq(tables.posSettings.companyId, companyId));
   return s ?? {
     companyId, pricesIncludeTax: true, loyaltyEnabled: false,
-    loyaltyPointsPer100: 1, loyaltySlabs: null as { from: string; per100: number }[] | null, loyaltyMinRedeem: 0, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", referralPoints: 0, receiptFooter: null,
+    loyaltyPointsPer100: 1, loyaltySlabs: null as { from: string; per100: number }[] | null, loyaltyMinRedeem: 0, loyaltyValidityDays: null as number | null, loyaltyExcludeDiscountedBills: false, loyaltyExcludeDiscountedItems: false, loyaltyExcludeBrands: null as string[] | null, loyaltyExcludeCategories: null as string[] | null, loyaltyPointValue: "1.00", loyaltyMaxRedeemPct: "20.00", referralPoints: 0, receiptFooter: null,
     allowRateChange: true, maxLineDiscountPct: null as string | null, maxBillDiscountPct: null as string | null, requireSalesman: false, autoSendBill: false,
   };
 }
@@ -170,6 +171,8 @@ export interface BillInput {
   payments: PosPayment[];
   /** Schemes a device already took off its lines (the server applies schemes only to lines without a discount). */
   schemes?: { schemeId: string; name: string; discount: string }[] | undefined;
+  /** Offers that need the cashier's yes and got it. */
+  confirmedSchemes?: string[] | undefined;
   /** Online counters only: a coupon code, a discount card, gift vouchers paying part of the bill, and who referred a new member. */
   couponCode?: string | undefined; cardNumber?: string | undefined; giftVouchers?: { code: string; amount: string }[] | undefined; referredBy?: string | undefined;
   /** Online counters only: goods brought back on this same bill. Their credit pays for the new lines first; any left stays as store credit. */
@@ -249,9 +252,11 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   if (settings.requireSalesman && !t.deviceId && salesmen.some((x) => !x)) throw badRequest("salesman_required");
 
   // Store schemes on the lines without a discount of their own.
-  const offers = applySchemes(lines.map((l) => ({ itemId: l.it.id, qty: l.qty, price: l.price, discount: l.discount })), await resolvedSchemes(tx, company.id, await branchOfWarehouse(tx, t.warehouseId)), date, t.deviceId ? undefined : businessTime());
+  const resolved = await resolvedSchemes(tx, company.id, await branchOfWarehouse(tx, t.warehouseId));
+  const usable = t.deviceId ? resolved.filter((x) => !x.confirmBeforeApply) : schemesAllowed(resolved, { giftVouchers: !!input.giftVouchers?.length, customerDiscount: !!(input.couponCode || input.cardNumber), confirmed: input.confirmedSchemes ?? [] });
+  const offers = applySchemes(lines.map((l) => ({ itemId: l.it.id, qty: l.qty, price: l.price, discount: l.discount })), usable, date, t.deviceId ? undefined : businessTime());
   lines.forEach((l, i) => { if (dec(offers.discounts[i]!).gt(0)) l.discount = offers.discounts[i]!; });
-  const schemesApplied = [...(input.schemes ?? []).map((s) => ({ schemeId: s.schemeId, name: s.name, discount: money(s.discount) })), ...offers.applied];
+  const schemesApplied = [...(input.schemes ?? []).map((s) => ({ schemeId: s.schemeId, name: s.name, discount: money(s.discount) })), ...offers.applied.map((a) => (resolved.find((x) => x.id === a.schemeId)?.allowReturns === false ? { ...a, noReturns: true } : a))];
   const opts = { inclusive: settings.pricesIncludeTax, billDiscount: input.billDiscount ?? "0", date };
   const priced = lines.map((l) => ({ qty: l.qty, price: l.price, gstRate: l.gstRate, cessRate: l.cessRate, discount: l.discount, gstSlab: l.it.gstSlab, slabPieces: l.it.slabPieces }));
 
@@ -276,6 +281,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   if (input.customerPhone && !/^[6-9]\d{9}$/.test(input.customerPhone)) throw badRequest("invalid_phone");
   if (settings.loyaltyEnabled && input.customerPhone) {
     [member] = await tx.select().from(tables.loyaltyMembers).where(and(eq(tables.loyaltyMembers.companyId, company.id), eq(tables.loyaltyMembers.phone, input.customerPhone))).for("update");
+    if (member) { const gone = await settleLapsed(tx, member.id, date); if (gone) member = { ...member, points: Math.max(member.points - gone, 0) }; }
     if (!member) {
       // A new member's referrer (an existing member) earns the referral points.
       let referredBy: string | null = null;
@@ -352,7 +358,10 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   if (!ro.isZero()) vLines.push(ro.gt(0) ? { accountId: acc.round_off!, credit: money(ro) } : { accountId: acc.round_off!, debit: money(ro.abs()) });
   const { voucher } = await postVoucher(tx, actor, { companyId: company.id, type: "sales", documentNumber: number, date, narration: `POS ${t.code}${input.customerName ? ` · ${input.customerName}` : ""}`, lines: vLines });
 
-  const earned = member ? loyaltyEarned(dec(b.total).minus(pay!.credit).minus(gvTotal), rule) : 0;
+  const styleIds = [...new Set(lines.map((l) => l.it.styleId).filter((x): x is string => !!x))];
+  const styleOf = new Map((member && styleIds.length ? await tx.select({ id: tables.styles.id, brand: tables.styles.brand, category: tables.styles.category }).from(tables.styles).where(inArray(tables.styles.id, styleIds)) : []).map((r) => [r.id, r]));
+  const share = member ? loyaltyEarningShare(lines.map((l, i) => ({ amount: b.lines[i]!.total, discounted: dec(l.discount).gt(0), brand: styleOf.get(l.it.styleId ?? "")?.brand ?? null, category: styleOf.get(l.it.styleId ?? "")?.category ?? null })), { discountedBills: settings.loyaltyExcludeDiscountedBills && (dec(b.discount).gt(0) || lines.some((l) => dec(l.discount).gt(0)) || schemesApplied.length > 0), discountedItems: settings.loyaltyExcludeDiscountedItems, brands: settings.loyaltyExcludeBrands, categories: settings.loyaltyExcludeCategories }) : dec(1);
+  const earned = member ? loyaltyEarned(dec(b.total).minus(pay!.credit).minus(gvTotal).times(share), rule) : 0;
   const [row] = await tx.insert(tables.posBills).values({
     ...(input.id ? { id: input.id } : {}), tenantId: actor.tenantId, companyId: company.id, terminalId: t.id, sessionId, number, date,
     customerPhone: input.customerPhone ?? null, customerName: input.customerName ?? null, customerAccountId: input.customerAccountId ?? null,
@@ -373,6 +382,8 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   if (member) {
     await tx.update(tables.loyaltyMembers).set({ points: member.points - redeem + earned, lifetimePoints: member.lifetimePoints + earned, ...(input.customerName && !member.name ? { name: input.customerName } : {}) })
       .where(eq(tables.loyaltyMembers.id, member.id));
+    if (redeem > 0) await spendPoints(tx, member.id, redeem);
+    await addLot(tx, { tenantId: actor.tenantId, memberId: member.id, billId: row!.id, points: earned, on: date, validityDays: settings.loyaltyValidityDays });
   }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "pos_bill", entityId: row!.id, after: { number, total: b.total, ...(mismatch ? { mismatch } : {}), ...(overrides.length ? { overrides } : {}) }, ip: actor.ip });
   return {
@@ -399,6 +410,8 @@ export async function voidBill(tx: Tx, actor: Actor, id: string, reason: string)
     await tx.update(tables.loyaltyMembers).set({
       points: sql`${tables.loyaltyMembers.points} - ${b.loyaltyEarned} + ${b.loyaltyRedeemed}`, lifetimePoints: sql`${tables.loyaltyMembers.lifetimePoints} - ${b.loyaltyEarned}`,
     }).where(and(eq(tables.loyaltyMembers.companyId, b.companyId), eq(tables.loyaltyMembers.phone, b.customerPhone)));
+    const [m] = await tx.select({ id: tables.loyaltyMembers.id }).from(tables.loyaltyMembers).where(and(eq(tables.loyaltyMembers.companyId, b.companyId), eq(tables.loyaltyMembers.phone, b.customerPhone)));
+    if (m) await reverseBill(tx, { tenantId: actor.tenantId, memberId: m.id, billId: id, earned: b.loyaltyEarned, redeemed: b.loyaltyRedeemed, on: today(), validityDays: (await posSettings(tx, b.companyId)).loyaltyValidityDays });
   }
   await tx.update(tables.posBills).set({ status: "void", voidReason: reason }).where(eq(tables.posBills.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "pos_bill", entityId: id, after: { reason }, ip: actor.ip });
@@ -439,7 +452,9 @@ export async function getBill(tx: Tx, id: string) {
 export async function loyaltyMember(tx: Tx, phone: string, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
   const [m] = await tx.select().from(tables.loyaltyMembers).where(and(eq(tables.loyaltyMembers.companyId, company.id), eq(tables.loyaltyMembers.phone, phone)));
-  return m ?? null;
+  if (!m) return null;
+  // Points that have lapsed are not the member's to spend, even before they are taken off the balance.
+  return { ...m, points: Math.max(m.points - await lapsedNotRemoved(tx, m.id, today()), 0) };
 }
 
 /** A day's sales at the counters: bills, takings by mode, tax by rate and the best sellers. */
@@ -518,6 +533,8 @@ export async function createPosReturn(tx: Tx, actor: Actor, input: ReturnInput) 
     const l = billLines.find((x) => x.id === r.lineId);
     if (!l) throw badRequest("unknown_bill_line");
     if (dec(r.qty).gt(dec(l.qty).minus(l.returnedQty))) throw badRequest("over_return");
+    // Goods bought on an offer marked "no returns" cannot be returned for credit.
+    if (dec(l.discount).gt(0) && bill.schemes.some((x) => x.noReturns)) throw badRequest("offer_no_return");
     return { r, l };
   });
   // The returned share of what each line was charged (its discounts and the bill's spread into it).

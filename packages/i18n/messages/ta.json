@@ -850,7 +850,8 @@
       "bill_void": "இந்தப் பில் ரத்து செய்யப்பட்டது; இதற்கு திருப்பம் இல்லை.",
       "over_return": "அந்த வரியில் மீதமுள்ளதை விட அதிகம்.",
       "session_not_open": "முதலில் இந்தக் கவுண்டரில் ஷிஃப்ட் தொடங்குங்கள்.",
-      "duplicate_line": "ஒரு வரி இருமுறை உள்ளது."
+      "duplicate_line": "ஒரு வரி இருமுறை உள்ளது.",
+      "offer_no_return": "Goods bought on an offer that does not allow returns cannot be returned."
     }
   },
   "alterations": {
@@ -2008,7 +2009,8 @@
       "attendanceAlerts": "Absent and Late",
       "attendanceMachines": "Attendance Machines",
       "scenarios": "What-if planning",
-      "exports": "Exports"
+      "exports": "Exports",
+      "ownerRegisters": "Registers and ratios"
     }
   },
   "lists": {
@@ -3952,7 +3954,8 @@
       "newBill": "புதிய பில்",
       "shiftTotals": "இந்தப் பணிநேரம்",
       "bills": "பில்கள்",
-      "deviceTerminal": "இந்தக் கவுண்டர் தன் சாதனத்திலிருந்து பில் செய்கிறது (ஆஃப்லைன் செயலி)."
+      "deviceTerminal": "இந்தக் கவுண்டர் தன் சாதனத்திலிருந்து பில் செய்கிறது (ஆஃப்லைன் செயலி).",
+      "applyOffer": "Apply {name}"
     },
     "bills": {
       "title": "பிஓஎஸ் பில்கள்",
@@ -3990,7 +3993,14 @@
       "minRedeemHint": "A member with fewer points than this cannot redeem on a bill. 0 for no minimum.",
       "slabs": "Richer bills earn more",
       "slabsHint": "Amount:points per 100, separated by commas, for example 5000:2, 20000:3. Leave empty for the one rate above.",
-      "slabsInvalid": "Write the slabs as amount:points, such as 5000:2, 20000:3."
+      "slabsInvalid": "Write the slabs as amount:points, such as 5000:2, 20000:3.",
+      "validityDays": "Points valid for (days)",
+      "validityDaysHint": "Points lapse this many days after they were earned. Leave empty for points that never lapse.",
+      "excludeDiscountedBills": "No points on a bill that carried any discount",
+      "excludeDiscountedItems": "No points on items sold under an offer or discount",
+      "excludeBrands": "No points on these brands",
+      "excludeCategories": "No points on these categories",
+      "excludeListHint": "Separate with commas"
     },
     "receipt": {
       "taxInvoice": "வரி விலைப்பட்டியல்",
@@ -4975,7 +4985,17 @@
     "atBranches": "{n} branch(es)",
     "priority": "Rank",
     "priorityHint": "Leave empty to let the till pick whichever saves the customer most. A rank puts this offer first; lowest number goes first.",
-    "rank": "Rank {n}"
+    "rank": "Rank {n}",
+    "attrs": "Also covers styles with",
+    "attrsHint": "Style details as name:value, such as fabric:Cotton, fit:Slim",
+    "xBrands": "Leave out these brands",
+    "xCategories": "Leave out these categories",
+    "xAttrs": "Leave out styles with",
+    "rulesTitle": "At the counter",
+    "confirmBeforeApply": "Ask the cashier before applying",
+    "allowWithGiftVouchers": "Allow when gift vouchers are used",
+    "allowWithCustomerDiscount": "Allow with a discount card or coupon",
+    "allowReturns": "Goods bought on this offer can be returned"
   },
   "interest": {
     "title": "நிலுவை மீதான வட்டி",
@@ -6385,6 +6405,105 @@
       "scrip_expired": "The scrip had expired on that date.",
       "scrip_balance_low": "The scrip does not have that much left.",
       "invalid_rate": "Enter a rate between 0 and 40."
+    }
+  },
+  "ownerreg": {
+    "title": "Registers and ratios",
+    "subtitle": "Daily and monthly registers, this year against last, profit by design, brand or party, stock cover, vendors and what is still to come.",
+    "tabs": {
+      "sales": "Sales register",
+      "purchases": "Purchase register",
+      "stock": "Stock register",
+      "years": "This year and last",
+      "versus": "Sales against purchases",
+      "profit": "Profit by",
+      "ratios": "Stock ratios",
+      "vendors": "Vendors",
+      "backlog": "Orders to come"
+    },
+    "help": {
+      "sales": "Sales net of returns, by day or month, from invoices and counter bills.",
+      "purchases": "Purchases net of returns to suppliers, by day or month.",
+      "stock": "Pieces in and out of goods stock, with the running balance.",
+      "years": "Each month of the year against the same month of the year before.",
+      "versus": "What was sold and what was bought each month, and how much of sales purchases made up.",
+      "profit": "Sales, cost at each piece's standard cost, and margin. Services are left to the books.",
+      "ratios": "Days of cover at the recent pace, share of stock that has sold, and how many sizes are in stock for each design.",
+      "vendors": "Rate per piece, promised and actual lead time, how much of each order came, and what went back.",
+      "backlog": "Purchase orders not fully received, with days late."
+    },
+    "from": "From",
+    "to": "To",
+    "asOf": "As on",
+    "year": "Year (date within it)",
+    "grain": "By",
+    "day": "Day",
+    "month": "Month",
+    "group": "Group by",
+    "days": "Days looked back",
+    "dims": {
+      "design": "Design",
+      "item": "Item",
+      "brand": "Brand",
+      "category": "Category",
+      "party": "Customer"
+    },
+    "total": "Total",
+    "opening": "Opening",
+    "empty": "Nothing in this period.",
+    "cols": {
+      "period": "Period",
+      "pieces": "Pieces",
+      "amount": "Amount",
+      "pieceIn": "In",
+      "pieceOut": "Out",
+      "balance": "Balance",
+      "month": "Month",
+      "sales": "Sales",
+      "salesLastYear": "Sales last year",
+      "salesGrowthPct": "Sales growth",
+      "purchases": "Purchases",
+      "purchasesLastYear": "Purchases last year",
+      "purchasesGrowthPct": "Purchases growth",
+      "difference": "Difference",
+      "purchasePctOfSales": "Purchases as % of sales",
+      "name": "Name",
+      "cost": "Cost",
+      "margin": "Margin",
+      "marginPct": "Margin %",
+      "design": "Design",
+      "brand": "Brand",
+      "stock": "In stock",
+      "sold": "Sold",
+      "coverDays": "Days of cover",
+      "sellThroughPct": "Sold of available",
+      "sizeAvailabilityPct": "Sizes in stock",
+      "flag": "Note",
+      "supplier": "Supplier",
+      "bought": "Bought",
+      "ratePerPiece": "Rate per piece",
+      "promisedDays": "Promised days",
+      "actualDays": "Actual days",
+      "fillRatePct": "Order filled",
+      "lateOrders": "Late orders",
+      "returnedPct": "Returned",
+      "number": "Order",
+      "expectedOn": "Expected",
+      "pendingQty": "Pieces to come",
+      "pendingValue": "Value to come",
+      "daysLate": "Days late"
+    },
+    "flags": {
+      "ok": "",
+      "not_selling": "Not selling",
+      "broken_sizes": "Sizes missing",
+      "sold_out": "Sold out"
+    },
+    "errors": {
+      "invalid_dates": "The end date is before the start date.",
+      "range_too_long": "Choose a period of up to two years and a bit.",
+      "invalid_year": "Choose a year from 2000 to 2100.",
+      "invalid_days": "Choose between 7 and 365 days."
     }
   }
 }

@@ -2254,6 +2254,13 @@ export const posSettings = pgTable("pos_settings", {
   /** Points per 100 rupees by bill amount (richer bills earn more), and the fewest points that can be redeemed at once. */
   loyaltySlabs: jsonb("loyalty_slabs").$type<{ from: string; per100: number }[]>(),
   loyaltyMinRedeem: integer("loyalty_min_redeem").notNull().default(0),
+  /** Points lapse this many days after they were earned; empty means they never do. */
+  loyaltyValidityDays: integer("loyalty_validity_days"),
+  /** Earning rules: no points on a bill that carried any discount, none on lines sold under an offer or discount, none on listed brands or categories. */
+  loyaltyExcludeDiscountedBills: boolean("loyalty_exclude_discounted_bills").notNull().default(false),
+  loyaltyExcludeDiscountedItems: boolean("loyalty_exclude_discounted_items").notNull().default(false),
+  loyaltyExcludeBrands: text("loyalty_exclude_brands").array(),
+  loyaltyExcludeCategories: text("loyalty_exclude_categories").array(),
   loyaltyPointValue: numeric("loyalty_point_value", { precision: 10, scale: 2 }).notNull().default("1"),
   loyaltyMaxRedeemPct: numeric("loyalty_max_redeem_pct", { precision: 5, scale: 2 }).notNull().default("20"),
   /** Points for a member whose referral joins and buys. */
@@ -2510,6 +2517,19 @@ export const loyaltyMembers = pgTable("loyalty_members", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("loyalty_members_phone").on(t.companyId, t.phone)]);
 
+/** Points earned on one bill, kept as a lot so they can lapse on their own date and be spent oldest-expiring first. */
+export const loyaltyLots = pgTable("loyalty_lots", {
+  id: id(),
+  tenantId: tenantId(),
+  memberId: uuid("member_id").notNull().references(() => loyaltyMembers.id, { onDelete: "cascade" }),
+  billId: uuid("bill_id"),
+  earned: integer("earned").notNull(),
+  left: integer("left").notNull(),
+  earnedOn: date("earned_on").notNull(),
+  expiresOn: date("expires_on"),
+  createdAt: createdAt(),
+}, (t) => [index("loyalty_lots_member").on(t.memberId, t.expiresOn)]);
+
 /**
  * Gift vouchers sold at the counter: the money is a liability until the voucher pays for goods (GST is
  * charged then, on the goods), and what is left at expiry is written back as income.
@@ -2596,6 +2616,13 @@ export const luckyDraws = pgTable("lucky_draws", {
  * Store schemes (offers) applied at the counter: see packages/domain/src/schemes.ts for the rules.
  * Scope picks items by id, style, brand or category (any of them; all empty means every item).
  */
+type SchemeScopeJson = {
+  itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[];
+  /** Style attributes by name (fabric, sleeves and so on): the offer covers styles with any of the values listed. */
+  attrs?: Record<string, string[]>;
+  exclude?: { itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[]; attrs?: Record<string, string[]> };
+};
+
 export const schemes = pgTable("schemes", {
   id: id(),
   tenantId: tenantId(),
@@ -2613,7 +2640,13 @@ export const schemes = pgTable("schemes", {
   /** Branches it runs at (by the counter's warehouse); empty or null: every branch. */
   branchIds: jsonb("branch_ids").$type<string[]>(),
   active: boolean("active").notNull().default(true),
-  scope: jsonb("scope").$type<{ itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[] }>().notNull().default({}),
+  /** What it covers (by item, style, brand, category or a style attribute such as fabric) and what is left out of that. */
+  scope: jsonb("scope").$type<SchemeScopeJson>().notNull().default({}),
+  /** Counter flags: ask the cashier first; whether it may run with gift vouchers, with a discount card or coupon, and whether goods bought on it may be returned. */
+  confirmBeforeApply: boolean("confirm_before_apply").notNull().default(false),
+  allowWithGiftVouchers: boolean("allow_with_gift_vouchers").notNull().default(true),
+  allowWithCustomerDiscount: boolean("allow_with_customer_discount").notNull().default(true),
+  allowReturns: boolean("allow_returns").notNull().default(true),
   pct: numeric("pct", { precision: 5, scale: 2 }),
   amount: moneyCol("amount"),
   minValue: moneyCol("min_value"),
@@ -2660,7 +2693,7 @@ export const posBills = pgTable("pos_bills", {
     vouchers?: { id: string; code: string; amount: string }[];
   }>().notNull().default({}),
   /** Store schemes the bill got, with what each took off. */
-  schemes: jsonb("schemes").$type<{ schemeId: string; name: string; discount: string }[]>().notNull().default([]),
+  schemes: jsonb("schemes").$type<{ schemeId: string; name: string; discount: string; noReturns?: boolean }[]>().notNull().default([]),
   /** A device bill whose totals the server worked out differently (kept as charged, flagged). */
   mismatch: jsonb("mismatch").$type<Record<string, unknown>>(),
   /** Rate changes and discounts over the counter limits, with who allowed them and why. */

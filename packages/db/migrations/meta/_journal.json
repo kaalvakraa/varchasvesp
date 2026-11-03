@@ -694,6 +694,20 @@
       "when": 1793689411185,
       "tag": "0098_scenarios_exports",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1793692248276,
+      "tag": "0099_loyalty_validity",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1793692806416,
+      "tag": "0100_scheme_lists_flags",
+      "breakpoints": true
     }
   ]
 }

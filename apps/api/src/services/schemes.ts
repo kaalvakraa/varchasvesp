@@ -7,13 +7,18 @@ import { resolveCompany } from "./accounting.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
-export interface SchemeScope { itemIds?: string[] | undefined; styleIds?: string[] | undefined; brands?: string[] | undefined; categories?: string[] | undefined }
+type Attrs = Record<string, string[]>;
+export interface SchemeScope {
+  itemIds?: string[] | undefined; styleIds?: string[] | undefined; brands?: string[] | undefined; categories?: string[] | undefined; attrs?: Attrs | undefined;
+  exclude?: { itemIds?: string[] | undefined; styleIds?: string[] | undefined; brands?: string[] | undefined; categories?: string[] | undefined; attrs?: Attrs | undefined } | undefined;
+}
 
 export interface SchemeInput {
   name: string; kind: SchemeKind; startsOn?: string | null | undefined; endsOn?: string | null | undefined; active?: boolean | undefined;
   scope?: SchemeScope | undefined; pct?: string | null | undefined; amount?: string | null | undefined; minValue?: string | null | undefined;
   buy?: number | null | undefined; get?: number | null | undefined; slabs?: { from: string; pct: string }[] | null | undefined;
   comboPrice?: string | null | undefined; comboItems?: { itemId: string; qty: number }[] | null | undefined;
+  confirmBeforeApply?: boolean | undefined; allowWithGiftVouchers?: boolean | undefined; allowWithCustomerDiscount?: boolean | undefined; allowReturns?: boolean | undefined;
   priority?: number | null | undefined; weekdays?: number[] | null | undefined; fromTime?: string | null | undefined; toTime?: string | null | undefined; branchIds?: string[] | null | undefined;
 }
 
@@ -38,14 +43,20 @@ function normalise(input: SchemeInput) {
   if (k === "buy_get") need(!!input.buy && input.buy >= 1 && !!input.get && input.get >= 1 && (!pct || (pct.gt(0) && pct.lte(100))));
   if (k === "combo") need(!!input.comboPrice && dec(input.comboPrice).gt(0) && (input.comboItems?.length ?? 0) >= 1);
   if (input.slabs && new Set(input.slabs.map((s) => dec(s.from).toString())).size !== input.slabs.length) throw badRequest("duplicate_slab");
-  const scope = k === "combo" ? {} : {
-    ...(input.scope?.itemIds?.length ? { itemIds: [...new Set(input.scope.itemIds)] } : {}),
-    ...(input.scope?.styleIds?.length ? { styleIds: [...new Set(input.scope.styleIds)] } : {}),
-    ...(input.scope?.brands?.length ? { brands: [...new Set(input.scope.brands.map((b) => b.trim()).filter(Boolean))] } : {}),
-    ...(input.scope?.categories?.length ? { categories: [...new Set(input.scope.categories.map((c) => c.trim()).filter(Boolean))] } : {}),
-  };
+  const uniq = (xs: string[] | undefined) => [...new Set((xs ?? []).map((x) => x.trim()).filter(Boolean))];
+  const attrsOf = (a: Attrs | undefined) => Object.fromEntries(Object.entries(a ?? {}).map(([n, v]) => [n.trim(), uniq(v)] as const).filter(([n, v]) => n && v.length));
+  const part = (sc: SchemeScope | undefined) => ({
+    ...(sc?.itemIds?.length ? { itemIds: [...new Set(sc.itemIds)] } : {}),
+    ...(sc?.styleIds?.length ? { styleIds: [...new Set(sc.styleIds)] } : {}),
+    ...(uniq(sc?.brands).length ? { brands: uniq(sc?.brands) } : {}),
+    ...(uniq(sc?.categories).length ? { categories: uniq(sc?.categories) } : {}),
+    ...(Object.keys(attrsOf(sc?.attrs)).length ? { attrs: attrsOf(sc?.attrs) } : {}),
+  });
+  const excl = part(input.scope?.exclude);
+  const scope = k === "combo" ? {} : { ...part(input.scope), ...(Object.keys(excl).length ? { exclude: excl } : {}) };
   return {
     name: input.name.trim(), kind: k, startsOn: input.startsOn ?? null, endsOn: input.endsOn ?? null, scope,
+    confirmBeforeApply: input.confirmBeforeApply ?? false, allowWithGiftVouchers: input.allowWithGiftVouchers ?? true, allowWithCustomerDiscount: input.allowWithCustomerDiscount ?? true, allowReturns: input.allowReturns ?? true,
     // Every day and all day are stored as nothing, so an offer with no limits looks the same however it was entered.
     priority: input.priority ?? null,
     weekdays: input.weekdays?.length && new Set(input.weekdays).size < 7 ? [...new Set(input.weekdays)].sort() : null,
@@ -62,14 +73,15 @@ function normalise(input: SchemeInput) {
 
 /** Every item id a scheme names must belong to the company (and every style). */
 async function checkRefs(tx: Tx, companyId: string, v: ReturnType<typeof normalise>) {
-  const itemIds = [...(v.scope.itemIds ?? []), ...(v.comboItems ?? []).map((c) => c.itemId)];
+  const itemIds = [...(v.scope.itemIds ?? []), ...(v.scope.exclude?.itemIds ?? []), ...(v.comboItems ?? []).map((c) => c.itemId)];
   if (itemIds.length) {
     const found = await tx.select({ id: tables.items.id }).from(tables.items).where(and(inArray(tables.items.id, [...new Set(itemIds)]), eq(tables.items.companyId, companyId)));
     if (found.length !== new Set(itemIds).size) throw badRequest("unknown_item");
   }
-  if (v.scope.styleIds?.length) {
-    const found = await tx.select({ id: tables.styles.id }).from(tables.styles).where(and(inArray(tables.styles.id, v.scope.styleIds), eq(tables.styles.companyId, companyId)));
-    if (found.length !== v.scope.styleIds.length) throw badRequest("unknown_style");
+  const styleIds = [...new Set([...(v.scope.styleIds ?? []), ...(v.scope.exclude?.styleIds ?? [])])];
+  if (styleIds.length) {
+    const found = await tx.select({ id: tables.styles.id }).from(tables.styles).where(and(inArray(tables.styles.id, styleIds), eq(tables.styles.companyId, companyId)));
+    if (found.length !== styleIds.length) throw badRequest("unknown_style");
   }
 }
 
@@ -104,28 +116,39 @@ export async function resolvedSchemes(tx: Tx, companyId: string, branchId?: stri
   const rows = (await tx.select().from(tables.schemes).where(and(eq(tables.schemes.companyId, companyId), eq(tables.schemes.active, true))))
     .filter((r) => branchId === undefined || !r.branchIds?.length || (!!branchId && r.branchIds.includes(branchId)));
   if (!rows.length) return [];
-  const needsItems = rows.some((r) => r.scope.styleIds?.length || r.scope.brands?.length || r.scope.categories?.length);
+  const lists = (sc: typeof rows[number]["scope"]) => [sc, sc.exclude ?? {}];
+  const needsItems = rows.some((r) => lists(r.scope).some((sc) => sc.styleIds?.length || sc.brands?.length || sc.categories?.length || Object.keys(sc.attrs ?? {}).length));
   const items = needsItems
-    ? await tx.select({ id: tables.items.id, styleId: tables.items.styleId, brand: tables.styles.brand, category: tables.styles.category })
+    ? await tx.select({ id: tables.items.id, styleId: tables.items.styleId, brand: tables.styles.brand, category: tables.styles.category, attributes: tables.styles.attributes })
       .from(tables.items).leftJoin(tables.styles, eq(tables.styles.id, tables.items.styleId))
       .where(and(eq(tables.items.companyId, companyId), eq(tables.items.archived, false)))
     : [];
   const low = (v: string | null | undefined) => (v ?? "").trim().toLowerCase();
+  type Item = (typeof items)[number];
+  /** Items matched by one list: any of its items, styles, brands, categories or attribute values. */
+  const matches = (sc: { itemIds?: string[] | undefined; styleIds?: string[] | undefined; brands?: string[] | undefined; categories?: string[] | undefined; attrs?: Record<string, string[]> | undefined } | undefined) => {
+    const set = new Set<string>(sc?.itemIds ?? []);
+    if (!sc) return set;
+    const brands = new Set((sc.brands ?? []).map(low));
+    const cats = new Set((sc.categories ?? []).map(low));
+    const attrs = Object.entries(sc.attrs ?? {}).map(([n, v]) => [low(n), new Set(v.map(low))] as const);
+    const hasAttr = (it: Item) => attrs.some(([n, vals]) => Object.entries(it.attributes ?? {}).some(([k, v]) => low(k) === n && vals.has(low(v))));
+    for (const it of items) {
+      if ((it.styleId && sc.styleIds?.includes(it.styleId)) || (it.brand && brands.has(low(it.brand))) || (it.category && cats.has(low(it.category))) || hasAttr(it)) set.add(it.id);
+    }
+    return set;
+  };
   return rows.map((r) => {
     const sc = r.scope;
-    const any = !!(sc.itemIds?.length || sc.styleIds?.length || sc.brands?.length || sc.categories?.length);
+    const any = !!(sc.itemIds?.length || sc.styleIds?.length || sc.brands?.length || sc.categories?.length || Object.keys(sc.attrs ?? {}).length);
+    const out = matches(sc.exclude);
+    // Everything except the left-out items when only exclusions are given; otherwise what the lists cover, less the left-out items.
     let itemIds: string[] | null = null;
-    if (any) {
-      const set = new Set(sc.itemIds ?? []);
-      const brands = new Set((sc.brands ?? []).map(low));
-      const cats = new Set((sc.categories ?? []).map(low));
-      for (const it of items) {
-        if ((it.styleId && sc.styleIds?.includes(it.styleId)) || (it.brand && brands.has(low(it.brand))) || (it.category && cats.has(low(it.category)))) set.add(it.id);
-      }
-      itemIds = [...set];
-    }
+    if (any) itemIds = [...matches(sc)].filter((x) => !out.has(x));
+    else if (out.size) itemIds = items.map((it) => it.id).filter((x) => !out.has(x));
     return {
       id: r.id, name: r.name, kind: r.kind as SchemeKind, startsOn: r.startsOn, endsOn: r.endsOn, weekdays: r.weekdays, priority: r.priority, fromTime: r.fromTime, toTime: r.toTime, branchIds: r.branchIds, itemIds,
+      confirmBeforeApply: r.confirmBeforeApply, allowWithGiftVouchers: r.allowWithGiftVouchers, allowWithCustomerDiscount: r.allowWithCustomerDiscount, allowReturns: r.allowReturns,
       pct: r.pct, amount: r.amount, minValue: r.minValue, buy: r.buy, get: r.get, slabs: r.slabs, comboPrice: r.comboPrice, comboItems: r.comboItems,
     };
   });

@@ -40,14 +40,17 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, auth.tenantId, (tx) => fn(tx, actor(auth, req.ip)));
   };
 
+  const SchemeScopeBody = z.object({
+    itemIds: z.array(z.uuid()).max(2000).optional(), styleIds: z.array(z.uuid()).max(500).optional(),
+    brands: z.array(z.string().trim().max(60)).max(50).optional(), categories: z.array(z.string().trim().max(60)).max(50).optional(),
+    attrs: z.record(z.string().trim().min(1).max(40), z.array(z.string().trim().min(1).max(60)).max(50)).optional(),
+  });
   // Store schemes: the list to manage, and the switched-on ones resolved to item ids for the counter.
   const SchemeBody = z.object({
     name: z.string().trim().min(1).max(60), kind: z.enum(SCHEME_KINDS), startsOn: IsoDate.nullish(), endsOn: IsoDate.nullish(), active: z.boolean().optional(),
     priority: z.number().int().min(1).max(999).nullish(), weekdays: z.array(z.number().int().min(0).max(6)).max(7).nullish(), fromTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time").nullish(), toTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time").nullish(), branchIds: z.array(z.uuid()).max(50).nullish(),
-    scope: z.object({
-      itemIds: z.array(z.uuid()).max(2000).optional(), styleIds: z.array(z.uuid()).max(500).optional(),
-      brands: z.array(z.string().trim().max(60)).max(50).optional(), categories: z.array(z.string().trim().max(60)).max(50).optional(),
-    }).optional(),
+    scope: SchemeScopeBody.extend({ exclude: SchemeScopeBody.optional() }).optional(),
+    confirmBeforeApply: z.boolean().optional(), allowWithGiftVouchers: z.boolean().optional(), allowWithCustomerDiscount: z.boolean().optional(), allowReturns: z.boolean().optional(),
     pct: Pct.nullish(), amount: Money.nullish(), minValue: Money.nullish(),
     buy: z.number().int().min(1).max(50).nullish(), get: z.number().int().min(1).max(50).nullish(),
     slabs: z.array(z.object({ from: Money, pct: Pct })).max(10).nullish(),
@@ -70,6 +73,8 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
       pricesIncludeTax: z.boolean().optional(),
       loyaltyEnabled: z.boolean().optional(), loyaltyPointsPer100: z.number().int().min(0).max(100).optional(), loyaltyPointValue: Money.optional(),
       loyaltySlabs: z.array(z.object({ from: Money, per100: z.number().int().min(0).max(100) })).max(8).nullable().optional(), loyaltyMinRedeem: z.number().int().min(0).max(1000000).optional(),
+      loyaltyValidityDays: z.number().int().min(1).max(3650).nullable().optional(), loyaltyExcludeDiscountedBills: z.boolean().optional(), loyaltyExcludeDiscountedItems: z.boolean().optional(),
+      loyaltyExcludeBrands: z.array(z.string().trim().min(1).max(60)).max(50).nullable().optional(), loyaltyExcludeCategories: z.array(z.string().trim().min(1).max(60)).max(50).nullable().optional(),
       loyaltyMaxRedeemPct: Pct.optional(), referralPoints: z.number().int().min(0).max(100000).optional(), receiptFooter: z.string().max(300).nullable().optional(),
       allowRateChange: z.boolean().optional(), maxLineDiscountPct: Pct.nullable().optional(), maxBillDiscountPct: Pct.nullable().optional(), requireSalesman: z.boolean().optional(),
       autoSendBill: z.boolean().optional(),
@@ -117,7 +122,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/pos/bills/:id", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => getBill(tx, IdParam.parse(req.params).id)));
   app.post("/pos/bills", { preHandler: can("sales.create") }, async (req, reply) => {
     const body = BillFields.extend({
-      terminalId: z.uuid(), lines: z.array(BillLine).min(1).max(300),
+      terminalId: z.uuid(), lines: z.array(BillLine).min(1).max(300), id: z.uuid().optional(), confirmedSchemes: z.array(z.uuid()).max(20).optional(),
       exchange: z.object({ billId: z.uuid(), lines: z.array(z.object({ lineId: z.uuid(), qty: Qty, reason: z.enum(RETURN_REASONS), grade: z.enum(RETURN_GRADES) })).min(1).max(100) }).optional(),
     }).parse(req.body);
     // Only someone who may approve sales can let a rate change or an over-limit discount through.

@@ -124,6 +124,33 @@ export function loyaltyEarned(paid: DecimalInput, rule: LoyaltyRule) {
   return dec(paid).div(100).toDecimalPlaces(0, D.ROUND_DOWN).times(per100).toNumber();
 }
 
+export interface EarnLine { amount: DecimalInput; discounted: boolean; brand?: string | null | undefined; category?: string | null | undefined }
+export interface EarnExclusions {
+  /** No points at all on a bill that carried any discount. */
+  discountedBills?: boolean | undefined;
+  /** No points on lines sold under an offer or a discount. */
+  discountedItems?: boolean | undefined;
+  brands?: string[] | null | undefined;
+  categories?: string[] | null | undefined;
+}
+
+/**
+ * The share of a bill's payment that earns points once excluded lines are left out: 1 when nothing is excluded, 0 when everything is.
+ * Brands and categories match without regard to case. A line's amount is what the customer pays for it before the bill discount.
+ */
+export function loyaltyEarningShare(lines: EarnLine[], rules: EarnExclusions): Dec {
+  const total = lines.reduce((t, l) => t.plus(l.amount), dec(0));
+  if (total.lte(0)) return dec(0);
+  if (rules.discountedBills && lines.some((l) => l.discounted)) return dec(0);
+  const brands = new Set((rules.brands ?? []).map((b) => b.trim().toLowerCase()).filter(Boolean));
+  const cats = new Set((rules.categories ?? []).map((b) => b.trim().toLowerCase()).filter(Boolean));
+  const eligible = lines.reduce((t, l) => {
+    const out = (rules.discountedItems && l.discounted) || (l.brand && brands.has(l.brand.toLowerCase())) || (l.category && cats.has(l.category.toLowerCase()));
+    return out ? t : t.plus(l.amount);
+  }, dec(0));
+  return eligible.div(total);
+}
+
 /** Points that can be redeemed on a bill (capped by balance and a share of the bill) and their value. */
 export function loyaltyRedeemable(balance: number, billAmount: DecimalInput, rule: LoyaltyRule) {
   const value = dec(rule.pointValue);

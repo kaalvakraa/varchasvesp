@@ -14,7 +14,8 @@ const KINDS: Kind[] = ["percent", "amount_off", "qty_slab", "value_slab", "buy_g
 export interface SchemeRow {
   id: string; name: string; kind: Kind; startsOn: string | null; endsOn: string | null; active: boolean;
   priority?: number | null; weekdays?: number[] | null; fromTime?: string | null; toTime?: string | null; branchIds?: string[] | null;
-  scope: { itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[] };
+  scope: { itemIds?: string[]; styleIds?: string[]; brands?: string[]; categories?: string[]; attrs?: Record<string, string[]>; exclude?: { brands?: string[]; categories?: string[]; attrs?: Record<string, string[]> } };
+  confirmBeforeApply?: boolean; allowWithGiftVouchers?: boolean; allowWithCustomerDiscount?: boolean; allowReturns?: boolean;
   pct: string | null; amount: string | null; minValue: string | null; buy: number | null; get: number | null;
   slabs: { from: string; pct: string }[] | null; comboPrice: string | null; comboItems: { itemId: string; qty: number }[] | null;
 }
@@ -25,6 +26,9 @@ interface StyleChoice { id: string; code: string; name: string }
 const SLABS = /^\s*\d+(\.\d{1,2})?\s*:\s*\d{1,3}(\.\d{1,2})?\s*(,\s*\d+(\.\d{1,2})?\s*:\s*\d{1,3}(\.\d{1,2})?\s*)*$/;
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 const list = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
+/** "fabric:Cotton, fabric:Linen, fit:Slim" into { fabric: [Cotton, Linen], fit: [Slim] }. */
+const parseAttrs = (v: string) => { const out: Record<string, string[]> = {}; for (const p of list(v)) { const [k, ...rest] = p.split(":"); const val = rest.join(":").trim(); if (k?.trim() && val) (out[k.trim()] ??= []).push(val); } return out; };
+const attrText = (a?: Record<string, string[]>) => Object.entries(a ?? {}).flatMap(([k, v]) => v.map((x) => `${k}:${x}`)).join(", ");
 
 /** Store schemes: what each offer gives, on which items, and when. */
 export function Schemes({ schemes, items, styles, branches = [], canEdit }: { schemes: SchemeRow[]; items: ItemChoice[]; styles: StyleChoice[]; branches?: BranchChoice[]; canEdit: boolean }) {
@@ -125,7 +129,8 @@ function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: Schem
       name: s("name"), kind, startsOn: s("startsOn") || null, endsOn: s("endsOn") || null, active: f.get("active") === "on",
       priority: s("priority") ? Number(s("priority")) : null,
       weekdays: weekdays.length && weekdays.length < 7 ? weekdays : null, fromTime: s("fromTime") || null, toTime: s("toTime") || null, branchIds: branchIds.length ? branchIds : null,
-      scope: kind === "combo" ? {} : { itemIds, styleIds, brands: list(s("brands")), categories: list(s("categories")) },
+      scope: kind === "combo" ? {} : { itemIds, styleIds, brands: list(s("brands")), categories: list(s("categories")), attrs: parseAttrs(s("attrs")), exclude: { brands: list(s("xBrands")), categories: list(s("xCategories")), attrs: parseAttrs(s("xAttrs")) } },
+      confirmBeforeApply: f.get("confirmBeforeApply") === "on", allowWithGiftVouchers: f.get("allowWithGiftVouchers") === "on", allowWithCustomerDiscount: f.get("allowWithCustomerDiscount") === "on", allowReturns: f.get("allowReturns") === "on",
       pct: s("pct") || null, amount: s("amount") || null, minValue: s("minValue") || null,
       buy: s("buy") ? Number(s("buy")) : null, get: s("get") ? Number(s("get")) : null,
       slabs: kind === "qty_slab" || kind === "value_slab" ? slabs.split(",").map((p) => { const [from, pct] = p.split(":").map((x) => x.trim()); return { from: from!, pct: pct! }; }) : null,
@@ -262,8 +267,21 @@ function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: Schem
                 {chips(itemIds, (id) => items.find((i) => i.id === id)?.name ?? id, (id) => setItemIds(itemIds.filter((x) => x !== id)))}
               </div>
             </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label={t("schemes.attrs")} htmlFor="sc-attrs" hint={t("schemes.attrsHint")}><Input id="sc-attrs" name="attrs" defaultValue={attrText(scheme?.scope.attrs)} /></Field>
+              <Field label={t("schemes.xBrands")} htmlFor="sc-xb"><Input id="sc-xb" name="xBrands" defaultValue={(scheme?.scope.exclude?.brands ?? []).join(", ")} placeholder={t("schemes.commaHint")} /></Field>
+              <Field label={t("schemes.xCategories")} htmlFor="sc-xc"><Input id="sc-xc" name="xCategories" defaultValue={(scheme?.scope.exclude?.categories ?? []).join(", ")} placeholder={t("schemes.commaHint")} /></Field>
+              <Field label={t("schemes.xAttrs")} htmlFor="sc-xa" hint={t("schemes.attrsHint")}><Input id="sc-xa" name="xAttrs" defaultValue={attrText(scheme?.scope.exclude?.attrs)} /></Field>
+            </div>
           </div>
         )}
+        <div className="flex flex-col gap-1 md:col-span-2 xl:col-span-4">
+          <p className="text-sm font-medium">{t("schemes.rulesTitle")}</p>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirmBeforeApply" defaultChecked={scheme?.confirmBeforeApply ?? false} className="size-4 accent-[var(--primary)]" />{t("schemes.confirmBeforeApply")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allowWithGiftVouchers" defaultChecked={scheme?.allowWithGiftVouchers ?? true} className="size-4 accent-[var(--primary)]" />{t("schemes.allowWithGiftVouchers")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allowWithCustomerDiscount" defaultChecked={scheme?.allowWithCustomerDiscount ?? true} className="size-4 accent-[var(--primary)]" />{t("schemes.allowWithCustomerDiscount")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allowReturns" defaultChecked={scheme?.allowReturns ?? true} className="size-4 accent-[var(--primary)]" />{t("schemes.allowReturns")}</label>
+        </div>
         <div className="flex flex-wrap items-center gap-3 md:col-span-2 xl:col-span-4">
           <Button type="submit" disabled={busy}>{t("common.save")}</Button>
           <Button type="button" variant="ghost" onClick={onDone}>{t("common.cancel")}</Button>

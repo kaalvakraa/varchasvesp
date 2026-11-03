@@ -37,6 +37,11 @@ export interface Scheme {
   /** Branches it runs at, for the screen to filter by; the offer maths ignores it. */
   branchIds?: string[] | null;
   itemIds: string[] | null;
+  /** Counter flags, read by the till and the server before the maths; the offer maths ignores them. */
+  confirmBeforeApply?: boolean | undefined;
+  allowWithGiftVouchers?: boolean | undefined;
+  allowWithCustomerDiscount?: boolean | undefined;
+  allowReturns?: boolean | undefined;
   pct?: string | null;
   amount?: string | null;
   minValue?: string | null;
@@ -222,4 +227,12 @@ export function applySchemes(lines: SchemeLine[], schemes: Scheme[], date: strin
     best = run(lines, order, start);
   }
   return { discounts: best.discounts.map((d) => money(d)), applied: best.applied };
+}
+
+/**
+ * The offers that may run on this bill given what else it carries: ones that need a yes only with the cashier's yes, ones not allowed
+ * with gift vouchers or with a discount card or coupon left out when those are used.
+ */
+export function schemesAllowed(schemes: Scheme[], ctx: { giftVouchers: boolean; customerDiscount: boolean; confirmed: string[] }): Scheme[] {
+  return schemes.filter((s) => (!s.confirmBeforeApply || ctx.confirmed.includes(s.id)) && !(ctx.giftVouchers && s.allowWithGiftVouchers === false) && !(ctx.customerDiscount && s.allowWithCustomerDiscount === false));
 }

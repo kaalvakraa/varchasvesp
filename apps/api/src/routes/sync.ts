@@ -252,7 +252,8 @@ async function loadPos(tx: Tx, ids: Map<string, string[]> | null, deviceId: stri
     order by terminal_id, number desc`) : [];
   const settings = terminals.length ? await posSettings(tx, terminals[0]!.companyId) : null;
   // Schemes go out whole on every pull (a handful of rows), already turned into item ids.
-  const posSchemes = terminals.length ? await resolvedSchemes(tx, terminals[0]!.companyId, await branchOfWarehouse(tx, terminals[0]!.warehouseId)) : null;
+  // Offers that need the cashier's yes, or that forbid returns, are counter-only: a device cannot ask or remember either.
+  const posSchemes = terminals.length ? (await resolvedSchemes(tx, terminals[0]!.companyId, await branchOfWarehouse(tx, terminals[0]!.warehouseId))).filter((x) => !x.confirmBeforeApply && x.allowReturns !== false) : null;
   return { items, posTerminals: terminals.map((t) => ({ ...t, lastNumber: lastNumbers.find((l) => l.terminal_id === t.id)?.number ?? null })), posSettings: settings, posSchemes };
 }
 
