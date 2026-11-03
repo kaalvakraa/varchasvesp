@@ -484,6 +484,8 @@ export interface InvoiceInput extends SalesPeople {
   companyId?: string | undefined; branchId?: string | undefined; customerId: string; orderId?: string | undefined; quotationId?: string | undefined; projectId?: string | undefined;
   date: string; dueOn?: string | undefined; supply?: SupplyOptions | undefined; shippingAddress?: { line1?: string | undefined; city?: string | undefined; pincode?: string | undefined; stateCode?: string | undefined } | undefined;
   narration?: string | undefined;
+  /** Cartons or bales sent, printed on the invoice. */
+  cartons?: number | undefined;
   /** An owner or admin letting a sale through a credit block; "warn" for goods already with the customer (consignment sold). */
   overrideCredit?: boolean | "warn" | undefined;
   lines: (PriceLine & { deliveryLineId?: string | undefined; orderLineId?: string | undefined; warehouseId?: string | undefined; batchNo?: string | undefined })[];
@@ -549,7 +551,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
     number, date: input.date, dueOn: input.dueOn ?? (customer.creditDays ? addDays(input.date, customer.creditDays) : null),
     customerName: customer.name, customerGstin: customer.gstin, billingAddress: { ...(customer.address ?? {}), stateCode: customer.stateCode ?? undefined },
     shippingAddress: input.shippingAddress ?? null, placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, lut: !!ctx.lut,
-    ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, narration: input.narration ?? null,
+    ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, narration: input.narration ?? null, cartons: input.cartons ?? null,
     einvoiceStatus: needsIrn ? "pending" : "not_required", ...people, createdBy: actor.userId,
   }).returning();
   const lineRows = await tx.insert(tables.salesInvoiceLines).values(lines.map((l, i) => ({

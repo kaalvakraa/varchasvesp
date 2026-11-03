@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count} चलन} other {{count} चलन}} मध्ये {pieces} नग अजून बाहेर",
       "new": "नवीन सॅम्पल चलन",
       "empty": "कोणतेही सॅम्पल बाहेर नाही."
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ई-इनव्हॉइस",
@@ -3020,7 +3021,8 @@
     "value": "मूल्य",
     "notASupply": "माल पुरवठ्याव्यतिरिक्त कारणासाठी पाठवला. या चलनावर कर नाही.",
     "receivedBy": "स्वीकारणारा",
-    "signatureAndDate": "सही आणि तारीख"
+    "signatureAndDate": "सही आणि तारीख",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "येणे बाकी",

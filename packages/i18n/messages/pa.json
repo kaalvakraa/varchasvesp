@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count} ਚਲਾਨ} other {{count} ਚਲਾਨ}} ਵਿੱਚ {pieces} ਨਗ ਅਜੇ ਬਾਹਰ",
       "new": "ਨਵਾਂ ਸੈਂਪਲ ਚਲਾਨ",
       "empty": "ਕੋਈ ਸੈਂਪਲ ਬਾਹਰ ਨਹੀਂ।"
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ਈ-ਇਨਵੌਇਸ",
@@ -3020,7 +3021,8 @@
     "value": "ਮੁੱਲ",
     "notASupply": "ਮਾਲ ਸਪਲਾਈ ਤੋਂ ਇਲਾਵਾ ਕਿਸੇ ਕਾਰਨ ਭੇਜਿਆ ਗਿਆ। ਇਸ ਚਲਾਨ 'ਤੇ ਕੋਈ ਟੈਕਸ ਨਹੀਂ।",
     "receivedBy": "ਪ੍ਰਾਪਤ ਕਰਨ ਵਾਲਾ",
-    "signatureAndDate": "ਦਸਤਖਤ ਅਤੇ ਮਿਤੀ"
+    "signatureAndDate": "ਦਸਤਖਤ ਅਤੇ ਮਿਤੀ",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "ਲੈਣਯੋਗ",

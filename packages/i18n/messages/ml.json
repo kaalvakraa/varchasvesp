@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count} ചലാൻ} other {{count} ചലാനുകൾ}} ൽ {pieces} എണ്ണം ഇപ്പോഴും പുറത്ത്",
       "new": "പുതിയ സാമ്പിൾ ചലാൻ",
       "empty": "സാമ്പിളുകളൊന്നും പുറത്തില്ല."
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ഇ-ഇൻവോയ്സ്",
@@ -3020,7 +3021,8 @@
     "value": "മൂല്യം",
     "notASupply": "വിതരണമല്ലാത്ത കാരണത്താൽ ചരക്ക് അയച്ചു. ഈ ചലാനിൽ നികുതിയില്ല.",
     "receivedBy": "സ്വീകരിച്ചയാൾ",
-    "signatureAndDate": "ഒപ്പും തീയതിയും"
+    "signatureAndDate": "ഒപ്പും തീയതിയും",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "ലഭിക്കാനുള്ളവ",

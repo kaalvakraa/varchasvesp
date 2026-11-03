@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count} challan} other {{count} challans}} with {pieces} pieces still out",
       "new": "New sample challan",
       "empty": "No samples are out."
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "e-Invoice",
@@ -3020,7 +3021,8 @@
     "value": "Value",
     "notASupply": "Goods moved for a reason other than a supply. No tax is charged on this challan.",
     "receivedBy": "Received by",
-    "signatureAndDate": "Signature and date"
+    "signatureAndDate": "Signature and date",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "Receivables",

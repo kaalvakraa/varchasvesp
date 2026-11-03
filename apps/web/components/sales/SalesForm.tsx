@@ -50,6 +50,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const [dueOn, setDueOn] = useState("");
   const [validUntil, setValidUntil] = useState(plusDays(todayIso(), 15));
   const [narration, setNarration] = useState("");
+  const [cartons, setCartons] = useState("");
   const [advanceDue, setAdvanceDue] = useState("");
   const quoteLike = mode === "quotation" || mode === "proforma";
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines?.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map((l) => ({ ...l, key: nextKey++ })));
@@ -132,7 +133,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           customerId, date, supply, narration: narration || undefined, lines: payloadLines, ...(overrideCredit ? { overrideCredit: true } : {}),
           ...(quoteLike ? { validUntil } : { quotationId: initial?.quotationId }),
           ...(mode === "proforma" ? { kind: "proforma", advanceDue: advanceDue || undefined } : {}),
-          ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId } : {}),
+          ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId, ...(Number(cartons) > 0 ? { cartons: Number(cartons) } : {}) } : {}),
           ...(people ? { agentId: agentId || null, salesmanId: salesmanId || null, ...(agentId && agentPct ? { agentPct } : {}) } : {}),
         },
       });
@@ -204,6 +205,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
               </Field>
             </>
           ) : null}
+          {mode === "invoice" ? <Field label={t("sales.cartons")} htmlFor="s-cartons"><Input id="s-cartons" inputMode="numeric" value={cartons} onChange={(e) => setCartons(e.target.value.replace(/\D/g, "").slice(0, 6))} className="num w-28 text-right" /></Field> : null}
           <div className="md:col-span-2 xl:col-span-3"><Field label={t("common.narration")} htmlFor="s-narr"><Input id="s-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field></div>
           <div className="flex flex-wrap items-end gap-4 pb-2 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={exportSale} onChange={(e) => { setExportSale(e.target.checked); if (e.target.checked) setSez(false); }} className="size-4 accent-[var(--primary)]" />{t("sales.export")}</label>

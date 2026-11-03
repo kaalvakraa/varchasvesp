@@ -10,7 +10,7 @@ interface Line {
 export interface PrintData {
   invoice: {
     number: string; date: string; dueOn?: string | null; validUntil?: string; customerName: string; customerGstin: string | null; placeOfSupply: string; supplyKind: string;
-    lut: boolean; reverseCharge?: boolean; terms?: string | null; kind?: string; advanceDue?: string | null;
+    lut: boolean; cartons?: number | null; reverseCharge?: boolean; terms?: string | null; kind?: string; advanceDue?: string | null;
     billingAddress: { line1?: string; city?: string; pincode?: string; stateCode?: string }; shippingAddress?: { line1?: string; city?: string; pincode?: string } | null;
     taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; roundOff?: string; total: string; status: string;
     irn?: string | null; ackNo?: string | null; ackDate?: string | null; signedQr?: string | null; ewbNo?: string | null; ewbStatus?: string; lines: Line[];
@@ -165,6 +165,7 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
               ))}
             </tbody>
           </table>
+          {inv.cartons ? <p className="mt-3"><span className="font-semibold">{L("print.cartons")}:</span> {inv.cartons}</p> : null}
           <p className="mt-3 font-semibold">{L("print.amountInWords")}</p>
           <p>{amountInWords(inv.total, "en")}</p>
           {bi && wordsLang(second) !== "en" ? <p>{amountInWords(inv.total, wordsLang(second))}</p> : null}

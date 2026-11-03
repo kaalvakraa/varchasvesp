@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count} చలానా} other {{count} చలానాలు}} లో {pieces} ముక్కలు ఇంకా బయట",
       "new": "కొత్త శాంపిల్ చలానా",
       "empty": "ఏ శాంపిల్ బయట లేదు."
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ఇ-ఇన్‌వాయిస్",
@@ -3020,7 +3021,8 @@
     "value": "విలువ",
     "notASupply": "సరఫరా కాని కారణంతో సరుకు పంపబడింది. ఈ చలాన్‌పై పన్ను లేదు.",
     "receivedBy": "స్వీకరించినవారు",
-    "signatureAndDate": "సంతకం మరియు తేదీ"
+    "signatureAndDate": "సంతకం మరియు తేదీ",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "రావలసినవి",

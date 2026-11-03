@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count} சலான்} other {{count} சலான்கள்}} இல் {pieces} எண்ணிக்கை இன்னும் வெளியே",
       "new": "புதிய மாதிரி சலான்",
       "empty": "மாதிரிகள் எதுவும் வெளியே இல்லை."
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "இ-இன்வாய்ஸ்",
@@ -3020,7 +3021,8 @@
     "value": "மதிப்பு",
     "notASupply": "வழங்கல் அல்லாத காரணத்திற்காக சரக்கு அனுப்பப்பட்டது. இந்த சலானில் வரி இல்லை.",
     "receivedBy": "பெற்றவர்",
-    "signatureAndDate": "கையொப்பம் மற்றும் தேதி"
+    "signatureAndDate": "கையொப்பம் மற்றும் தேதி",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "வரவேண்டியவை",

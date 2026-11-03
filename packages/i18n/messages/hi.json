@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count} चालान} other {{count} चालान}} में {pieces} नग अभी बाहर",
       "new": "नया सैंपल चालान",
       "empty": "कोई सैंपल बाहर नहीं है।"
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ई-इनवॉइस",
@@ -3020,7 +3021,8 @@
     "value": "मूल्य",
     "notASupply": "माल आपूर्ति के अलावा किसी कारण से भेजा गया। इस चालान पर कोई टैक्स नहीं।",
     "receivedBy": "प्राप्तकर्ता",
-    "signatureAndDate": "हस्ताक्षर और तिथि"
+    "signatureAndDate": "हस्ताक्षर और तिथि",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "लेनदारी (प्राप्य)",

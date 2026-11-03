@@ -199,6 +199,7 @@ orderRegister.sent
 orderRegister.subtitle
 orderRegister.title
 orderRegister.value
+print.cartons
 repairs.all
 repairs.amount
 repairs.approve
@@ -267,6 +268,7 @@ reviews.scale.5
 reviews.strengths
 reviews.strengthsLabel
 reviews.title
+sales.cartons
 team.special.approveBankChange
 userActivity.activeUsers
 userActivity.cancellations

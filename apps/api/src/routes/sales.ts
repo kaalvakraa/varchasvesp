@@ -219,7 +219,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), quotationId: z.uuid().optional(), projectId: z.uuid().optional(),
       date: IsoDate, dueOn: IsoDate.optional(),
-      supply: Supply, narration: z.string().max(300).optional(),
+      supply: Supply, narration: z.string().max(300).optional(), cartons: z.number().int().min(1).max(100000).optional(),
       shippingAddress: z.object({ line1: z.string().max(200).optional(), city: z.string().max(100).optional(), pincode: z.string().regex(/^[1-9]\d{5}$/).optional(), stateCode: State.optional() }).optional(),
       lines: z.array(PriceLine.extend({
         deliveryLineId: z.uuid().optional(), orderLineId: z.uuid().optional(), warehouseId: z.uuid().optional(), batchNo: z.string().max(40).optional(),

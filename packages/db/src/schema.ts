@@ -987,6 +987,8 @@ export const salesInvoices = pgTable("sales_invoices", {
   ewbValidUpto: timestamp("ewb_valid_upto", { withTimezone: true }),
   vehicleNo: varchar("vehicle_no", { length: 15 }),
   transportDistanceKm: integer("transport_distance_km"),
+  /** Cartons or bales the goods went in, printed on the invoice and its packing slip. */
+  cartons: integer("cartons"),
   agentId: uuid("agent_id").references(() => accounts.id),
   agentPct: numeric("agent_pct", { precision: 5, scale: 2 }),
   salesmanId: uuid("salesman_id").references(() => employees.id),

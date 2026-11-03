@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count} ಚಲನ್} other {{count} ಚಲನ್‌ಗಳು}} ನಲ್ಲಿ {pieces} ತುಂಡುಗಳು ಇನ್ನೂ ಹೊರಗೆ",
       "new": "ಹೊಸ ಸ್ಯಾಂಪಲ್ ಚಲನ್",
       "empty": "ಯಾವ ಸ್ಯಾಂಪಲ್‌ಗಳೂ ಹೊರಗಿಲ್ಲ."
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ಇ-ಇನ್‌ವಾಯ್ಸ್",
@@ -3020,7 +3021,8 @@
     "value": "ಮೌಲ್ಯ",
     "notASupply": "ಪೂರೈಕೆಯಲ್ಲದ ಕಾರಣಕ್ಕೆ ಸರಕು ಕಳುಹಿಸಲಾಗಿದೆ. ಈ ಚಲನ್‌ನಲ್ಲಿ ತೆರಿಗೆ ಇಲ್ಲ.",
     "receivedBy": "ಸ್ವೀಕರಿಸಿದವರು",
-    "signatureAndDate": "ಸಹಿ ಮತ್ತು ದಿನಾಂಕ"
+    "signatureAndDate": "ಸಹಿ ಮತ್ತು ದಿನಾಂಕ",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "ಬರಬೇಕಾದವು",

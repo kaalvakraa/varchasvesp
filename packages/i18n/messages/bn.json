@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count}টি চালান} other {{count}টি চালান}} এ {pieces} পিস এখনও বাইরে",
       "new": "নতুন স্যাম্পল চালান",
       "empty": "কোনো স্যাম্পল বাইরে নেই।"
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ই-ইনভয়েস",
@@ -3020,7 +3021,8 @@
     "value": "মূল্য",
     "notASupply": "সরবরাহ ছাড়া অন্য কারণে মাল পাঠানো হয়েছে। এই চালানে কোনো ট্যাক্স নেই।",
     "receivedBy": "গ্রহণকারী",
-    "signatureAndDate": "স্বাক্ষর ও তারিখ"
+    "signatureAndDate": "স্বাক্ষর ও তারিখ",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "পাওনা",

@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count}খন চালান} other {{count}খন চালান}} ত {pieces} টা এতিয়াও বাহিৰত",
       "new": "নতুন নমুনা চালান",
       "empty": "কোনো নমুনা বাহিৰত নাই।"
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ই-চালান",
@@ -3020,7 +3021,8 @@
     "value": "মূল্য",
     "notASupply": "যোগানৰ বাহিৰে আন কাৰণত মাল পঠোৱা হৈছে। এই চালানত কোনো কৰ নাই।",
     "receivedBy": "গ্ৰহণকাৰী",
-    "signatureAndDate": "চহী আৰু তাৰিখ"
+    "signatureAndDate": "চহী আৰু তাৰিখ",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "পাবলগীয়া",

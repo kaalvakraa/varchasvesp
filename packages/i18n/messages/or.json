@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count}ଟି ଚାଲାନ} other {{count}ଟି ଚାଲାନ}} ରେ {pieces} ପିସ୍ ଏବେ ବି ବାହାରେ",
       "new": "ନୂଆ ନମୁନା ଚାଲାନ",
       "empty": "କୌଣସି ନମୁନା ବାହାରେ ନାହିଁ।"
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ଇ-ଇନଭଏସ୍",
@@ -3020,7 +3021,8 @@
     "value": "ମୂଲ୍ୟ",
     "notASupply": "ଯୋଗାଣ ବ୍ୟତୀତ ଅନ୍ୟ କାରଣରୁ ମାଲ ପଠାଯାଇଛି। ଏହି ଚାଲାନରେ କୌଣସି ଟ୍ୟାକ୍ସ ନାହିଁ।",
     "receivedBy": "ଗ୍ରହଣକାରୀ",
-    "signatureAndDate": "ଦସ୍ତଖତ ଓ ତାରିଖ"
+    "signatureAndDate": "ଦସ୍ତଖତ ଓ ତାରିଖ",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "ପ୍ରାପ୍ୟ",

@@ -2886,7 +2886,8 @@
       "summary": "{count, plural, one {{count} ચલણ} other {{count} ચલણ}} માં {pieces} નંગ હજી બહાર",
       "new": "નવું સેમ્પલ ચલણ",
       "empty": "કોઈ સેમ્પલ બહાર નથી."
-    }
+    },
+    "cartons": "Cartons or bales"
   },
   "einvoice": {
     "title": "ઈ-ઇન્વૉઇસ",
@@ -3020,7 +3021,8 @@
     "value": "મૂલ્ય",
     "notASupply": "માલ પુરવઠા સિવાયના કારણે મોકલ્યો. આ ચલણ પર કોઈ ટેક્સ નથી.",
     "receivedBy": "મેળવનાર",
-    "signatureAndDate": "સહી અને તારીખ"
+    "signatureAndDate": "સહી અને તારીખ",
+    "cartons": "Cartons"
   },
   "outstanding": {
     "receivablesTitle": "લેણાં",
