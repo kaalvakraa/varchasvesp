@@ -506,7 +506,7 @@ GRetail gaps with no step until now (hands-on survey, 29 Oct 2026, `E:\AnvishaMa
       stock value against ledger, payroll against bank and postings, supplier and customer statements,
       POS tenders and cash drawer, job-worker material and invoices, consignment. Existing bank, gateway,
       approval and consignment matching move onto it.
-- [ ] D2 Close management: daily POS close with cash variance sign-off; month-end checklist by entity and
+- [~] D2 Close management. Done 3 Nov 2026 (/accounts/close, English only): a month-end checklist of 13 lines (draft payroll, open claims, invoices with no entry, unmatched bank lines, suspense, unsigned cash differences, open shifts, goods in transit, received not billed, dispatched not invoiced, negative stock, failing books checks, depreciation) each of which is clear or signed off with a note by someone with the approve right; closing saves the trial balance, profit and loss and balance sheet as version 1, and reopening then closing again saves a restatement beside it and shows what changed; the daily counter close lists the day's shifts with cash differences that a second person signs off. Left: month-end by entity and owner, and snapshots of other reports. Original scope: daily POS close with cash variance sign-off; month-end checklist by entity and
       owner (missing documents, unposted batches, unreconciled control accounts, aged suspense,
       negative stock); cut-off checks (goods in transit, received not invoiced, dispatched not billed);
       saved report snapshots with filters, timestamp and version; restatements shown separately.

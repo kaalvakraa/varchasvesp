@@ -1583,6 +1583,44 @@ export const stockLosses = pgTable("stock_losses", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("stock_losses_number").on(t.companyId, t.number), index("stock_losses_status").on(t.tenantId, t.status)]);
 
+/** One line of a month-end checklist that a person has looked at and signed off, with a note. */
+export const closeSignoffs = pgTable("close_signoffs", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  period: char("period", { length: 7 }).notNull(), // YYYY-MM
+  key: varchar("key", { length: 30 }).notNull(),
+  note: varchar("note", { length: 200 }),
+  signedBy: uuid("signed_by").references(() => users.id, { onDelete: "set null" }),
+  signedAt: timestamp("signed_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("close_signoffs_once").on(t.companyId, t.period, t.key)]);
+
+/** A month marked closed: who, when, and whether it was reopened. The books stay editable by the usual period locks; this is the record of the close. */
+export const monthCloses = pgTable("month_closes", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  period: char("period", { length: 7 }).notNull(),
+  closedBy: uuid("closed_by").references(() => users.id, { onDelete: "set null" }),
+  closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+  reopenedAt: timestamp("reopened_at", { withTimezone: true }),
+  reopenReason: varchar("reopen_reason", { length: 200 }),
+}, (t) => [uniqueIndex("month_closes_once").on(t.companyId, t.period)]);
+
+/** A report as it stood at a moment: the filters, a version number and the figures. A later one for the same month is a restatement. */
+export const reportSnapshots = pgTable("report_snapshots", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  period: char("period", { length: 7 }).notNull(),
+  kind: varchar("kind", { length: 20 }).notNull(), // trial_balance | profit_loss | balance_sheet
+  version: integer("version").notNull(),
+  filters: jsonb("filters").$type<Record<string, string>>().notNull(),
+  data: jsonb("data").notNull(),
+  takenBy: uuid("taken_by").references(() => users.id, { onDelete: "set null" }),
+  takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("report_snapshots_version").on(t.companyId, t.period, t.kind, t.version)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),
@@ -2000,6 +2038,10 @@ export const posSessions = pgTable("pos_sessions", {
   expectedCash: moneyCol("expected_cash"),
   countedCash: moneyCol("counted_cash"),
   difference: moneyCol("difference"),
+  /** A closed shift with a cash difference is signed off by someone with the approve right, with a note. */
+  varianceSignedBy: uuid("variance_signed_by").references(() => users.id, { onDelete: "set null" }),
+  varianceSignedAt: timestamp("variance_signed_at", { withTimezone: true }),
+  varianceNote: varchar("variance_note", { length: 200 }),
   totals: jsonb("totals").$type<Record<string, string>>(),
   voucherId: uuid("voucher_id").references(() => vouchers.id),
 });

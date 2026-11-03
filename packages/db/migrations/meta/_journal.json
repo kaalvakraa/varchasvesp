@@ -638,6 +638,13 @@
       "when": 1793675858706,
       "tag": "0090_pos_billed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1793676983511,
+      "tag": "0091_month_close",
+      "breakpoints": true
     }
   ]
 }

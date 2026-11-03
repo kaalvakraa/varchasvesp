@@ -1986,6 +1986,7 @@
       "sensitiveChanges": "முக்கிய மாற்றங்கள்",
       "datedChanges": "Dated Changes",
       "stockLosses": "Stock Losses",
+      "monthEndClose": "Month-End Close",
       "transporterMaster": "போக்குவரத்து நிறுவன மாஸ்டர்",
       "stockTransfer": "சரக்கு மாற்றம்",
       "loyaltyMembers": "Loyalty Members",
@@ -5680,6 +5681,76 @@
       "loss_already_decided": "This loss has already been decided.",
       "cannot_approve_own_loss": "You recorded this loss, so someone else must approve it.",
       "photo_too_big": "The photo is too large. Use one under 6 MB."
+    }
+  },
+  "close": {
+    "title": "Close the books",
+    "subtitle": "Check what is still open before a month ends, sign off what you accept, save the month's reports, and settle each day's counter cash.",
+    "month": "Month",
+    "closedOn": "Closed {when}",
+    "reopened": "Reopened",
+    "ready": "Ready to close",
+    "openCount": "{n} lines open",
+    "clear": "Clear",
+    "count": "{n} found",
+    "signedOff": "Signed off",
+    "signOff": "Sign off",
+    "unsign": "Take back sign-off",
+    "notePrompt": "Why can this stay open? The note is kept with your name.",
+    "reopenPrompt": "Why is the month being reopened?",
+    "cashPrompt": "Why is this cash difference accepted?",
+    "closeMonth": "Close the month",
+    "reopen": "Reopen the month",
+    "closeHelp": "Closing saves the trial balance, profit and loss and balance sheet. Reopening and closing again saves a new version beside the first and shows what changed.",
+    "saved": "Saved reports",
+    "version": "Version {n}",
+    "restated": "{kind}: version {to} differs from version {from}",
+    "kinds": {
+      "trial_balance": "Trial balance",
+      "profit_loss": "Profit and loss",
+      "balance_sheet": "Balance sheet"
+    },
+    "groups": {
+      "documents": "Documents",
+      "reconcile": "Reconciliation",
+      "cutoff": "Cut-off",
+      "books": "The books"
+    },
+    "checks": {
+      "draftPayroll": "Payroll runs still in draft",
+      "openClaims": "Expense claims not yet approved",
+      "unpostedInvoices": "Invoices with no entry in the books",
+      "unmatchedBank": "Bank lines not matched",
+      "suspense": "Money parked in suspense",
+      "cashVariance": "Counter cash differences not signed off",
+      "openShifts": "Counter shifts left open",
+      "goodsInTransit": "Stock transfers still in transit",
+      "receivedNotBilled": "Goods received but not billed",
+      "dispatchedNotBilled": "Goods sent but not invoiced",
+      "negativeStock": "Stock below zero",
+      "integrity": "Books checks that fail",
+      "depreciation": "Depreciation not run for the month"
+    },
+    "dayTitle": "Counter close for a day",
+    "day": "Day",
+    "dayTotals": "{open} open, {sign} to sign off",
+    "shift": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "signCash": "Sign off difference",
+    "noShifts": "No counter shifts that day.",
+    "errors": {
+      "checklist_open": "Some lines are still open. Fix them or sign them off first.",
+      "already_closed": "This month is already closed.",
+      "not_closed": "This month is not closed.",
+      "note_required": "Write a note of at least 3 characters.",
+      "nothing_to_sign": "Nothing to sign off on this line.",
+      "unknown_check": "That line does not exist.",
+      "cannot_sign_own_shift": "You closed this shift, so someone else must sign off its difference.",
+      "already_signed": "This difference was already signed off.",
+      "session_open": "Close the shift first.",
+      "no_variance": "This shift has no cash difference."
     }
   }
 }

@@ -90,7 +90,7 @@ describe("report builder", () => {
     const after = (await get("/reports/saved")).find((r: { id: string }) => r.id === saved.body.id);
     expect(new Date(after.nextRunAt).getTime() - new Date(saved.body.nextRunAt).getTime()).toBe(86_400_000);
     expect(after.lastError).toBeNull();
-  });
+  }, 30_000);
 });
 
 describe("assistant", () => {

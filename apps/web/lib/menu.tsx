@@ -162,7 +162,7 @@ export const MENU: MenuHeading[] = [
         i(m("barcodePrint"), Printer, "/inventory/labels", "inventory.view"), i(m("barcodeSearch"), ScanSearch, "/inventory/barcode-search", "inventory.view"), i(m("barcodeDesignImage"), Images, "/inventory/catalogue", "inventory.view"),
         i(m("rateUpdation"), RefreshCcw, "/inventory/rate-update", "inventory.edit"), i(m("imageCatalogue"), Images, "/inventory/catalogue", "inventory.view"), i(m("salesDiscountMaster"), TicketPercent, "/pos/schemes", "sales.view"), i(m("loyaltyMembers"), Gift, "/pos/loyalty", "sales.view"),
         i(m("salesDiscountDesignWise"), TicketPercent, "/pos/schemes", "sales.view"), i(m("salesmanCommission"), Handshake, "/sales/commission", "sales.view"),
-        i(m("dayClose"), CalendarX, "/pos/billing", "sales.create"),
+        i(m("dayClose"), CalendarX, "/accounts/close", "reports.view"), i(m("monthEndClose"), CalendarCheck, "/accounts/close", "reports.view"),
       ] },
       { key: "extraUtility", items: [
         i(m("sms"), MessagesSquare), i(m("email"), Mail), i(m("bulkMessenger"), Send, "/crm/messages", "crm.view"), i(m("logHistoryReport"), FileClock, "/settings/audit-log", "settings.view"),
