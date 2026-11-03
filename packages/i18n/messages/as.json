@@ -1965,6 +1965,7 @@
       "exportVouchersPdf": "ভাউচাৰ PDF লৈ ৰপ্তানি",
       "employeeDepartment": "বিভাগ",
       "sensitiveChanges": "সংবেদনশীল পৰিৱৰ্তন",
+      "datedChanges": "Dated Changes",
       "transporterMaster": "ট্ৰান্সপৰ্টাৰ মাষ্টাৰ",
       "stockTransfer": "ষ্টক ট্ৰান্সফাৰ",
       "loyaltyMembers": "Loyalty Members",
@@ -5493,6 +5494,49 @@
       "challan_details_required": "Enter the 7 digit BSR code and the challan serial.",
       "tds_deposited": "This tax is already filed under a challan. Cancel the challan first.",
       "invalid_rate": "Enter the rate as a number such as 10 or 2.5."
+    }
+  },
+  "dated": {
+    "title": "Dated changes",
+    "subtitle": "Set a GST rate, a price or credit terms to change on a chosen day. The old value stays until then, and what changed is kept here.",
+    "kind": "Change for",
+    "item": "An item",
+    "account": "A customer or supplier",
+    "record": "Record",
+    "field": "What changes",
+    "value": "New value",
+    "valueEmpty": "Leave empty to clear it",
+    "date": "Takes effect on",
+    "note": "Note",
+    "schedule": "Schedule change",
+    "pending": "Waiting",
+    "history": "Done and cancelled",
+    "none": "Nothing scheduled.",
+    "cancel": "Cancel",
+    "from": "was {previous}",
+    "status": {
+      "pending": "Waiting",
+      "applied": "Applied",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "fields": {
+      "gstRate": "GST rate %",
+      "cessRate": "Cess rate %",
+      "saleRate": "Sale rate",
+      "purchaseRate": "Purchase rate",
+      "mrp": "MRP",
+      "creditLimit": "Credit limit",
+      "creditDays": "Credit days",
+      "interestRate": "Interest rate % a year"
+    },
+    "errors": {
+      "field_not_schedulable": "That field cannot be dated ahead.",
+      "invalid_value": "Enter a number in the right form, such as 12 or 1250.50. Rates cannot be over 100.",
+      "value_required": "A value is needed for this field.",
+      "date_not_future": "Pick a date after today. For today, change the record itself.",
+      "change_already_scheduled": "A change to this field is already waiting for that date.",
+      "change_not_pending": "That change is no longer waiting."
     }
   }
 }

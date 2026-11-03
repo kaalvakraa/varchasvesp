@@ -582,6 +582,13 @@
       "when": 1793671954353,
       "tag": "0082_scheduled_backups",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1793672428071,
+      "tag": "0083_scheduled_changes",
+      "breakpoints": true
     }
   ]
 }

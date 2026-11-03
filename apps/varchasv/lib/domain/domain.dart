@@ -16,3 +16,4 @@ export 'payroll.dart';
 export 'pos.dart';
 export 'slab.dart';
 export 'schemes.dart';
+export 'offline.dart';

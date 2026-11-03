@@ -4,6 +4,7 @@ import { dec, fiscalYearOf, gratuity, isValidStateCode, leaveEncashment, money, 
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { encryptSecret } from "../lib/secrets.js";
+import { holdsEmployeeBankChange, requestEmployeeBankChange } from "./changes.js";
 import { ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
 
 export interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -165,21 +166,30 @@ export async function createEmployee(tx: Tx, actor: Actor, input: EmployeeInput)
   return e!;
 }
 
-export async function updateEmployee(tx: Tx, actor: Actor, id: string, patch: Partial<EmployeeInput>) {
+export async function updateEmployee(tx: Tx, actor: Actor, id: string, patch: Partial<EmployeeInput>, opts: { canApproveBank?: boolean } = {}) {
   const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, id)).for("update");
   if (!e) throw notFound();
   checkEmployee({ ...patch, joinedOn: patch.joinedOn ?? e.joinedOn, dob: patch.dob ?? e.dob ?? undefined });
-  const { components: _c, bankAccount, companyId: _co, code, ...rest } = patch;
+  const { components: _c, bankAccount, companyId: _co, code, ...rest0 } = patch;
+  // With approval switched on, a change to where the salary goes waits for a second person (unless the editor may approve it).
+  let rest = rest0;
+  let heldBank: { id: string } | null = null;
+  const touchesBank = rest0.bankName !== undefined || rest0.bankIfsc !== undefined || bankAccount !== undefined;
+  if (touchesBank && !opts.canApproveBank && (await holdsEmployeeBankChange(tx, e, { bankName: rest0.bankName, bankIfsc: rest0.bankIfsc, bankAccount }))) {
+    const { bankName, bankIfsc, ...others } = rest0;
+    heldBank = await requestEmployeeBankChange(tx, actor, e, { bankName, bankIfsc, ...bankFields(bankAccount) });
+    rest = others;
+  }
   if (code && code !== e.code) {
     const [dup] = await tx.select({ id: tables.employees.id }).from(tables.employees).where(and(eq(tables.employees.companyId, e.companyId), eq(tables.employees.code, code.toUpperCase())));
     if (dup) throw conflict("employee_code_taken");
   }
-  const values = { ...rest, ...(code ? { code: code.toUpperCase() } : {}), ...bankFields(bankAccount) };
+  const values = { ...rest, ...(code ? { code: code.toUpperCase() } : {}), ...(heldBank ? {} : bankFields(bankAccount)) };
   const [row] = await tx.update(tables.employees).set(values).where(eq(tables.employees.id, id)).returning();
   const { bankAccountEnc: _b, ...visible } = values as Record<string, unknown>;
   const d = diff(e as Record<string, unknown>, visible);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "employee", entityId: id, before: d.before, after: d.after, ip: actor.ip });
-  return row!;
+  return heldBank ? { ...row!, pendingApproval: heldBank.id } : row!;
 }
 
 export async function setSalaryStructure(tx: Tx, actor: Actor, employeeId: string, effectiveFrom: string, components: SalaryComponent[]) {

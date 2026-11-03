@@ -64,7 +64,8 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
   });
   app.patch("/employees/:id", { preHandler: can("hr.edit") }, async (req) => {
     const body = parsePatch(EmployeeBody.omit({ components: true, companyId: true, joinedOn: true }).partial().extend({ joinedOn: IsoDate.optional() }), req.body);
-    return run(req, (tx, a) => updateEmployee(tx, a, IdParam.parse(req.params).id, body));
+    const canApproveBank = requireTenant(req).permissions.has("special.approveBankChange");
+    return run(req, (tx, a) => updateEmployee(tx, a, IdParam.parse(req.params).id, body, { canApproveBank }));
   });
   app.post("/employees/:id/salary", { preHandler: can("payroll.edit") }, async (req) => {
     const body = z.object({ effectiveFrom: IsoDate, components: z.array(Component).min(1).max(20) }).parse(req.body);

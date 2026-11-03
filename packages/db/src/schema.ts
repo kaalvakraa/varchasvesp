@@ -1506,6 +1506,26 @@ export const backupRuns = pgTable("backup_runs", {
   error: varchar("error", { length: 200 }),
 }, (t) => [index("backup_runs_when").on(t.tenantId, t.startedAt)]);
 
+/** A change to one field of an item or party that takes effect on a set date (a GST rate change, a price revision, new credit terms). */
+export const scheduledChanges = pgTable("scheduled_changes", {
+  id: id(),
+  tenantId: tenantId(),
+  entity: varchar("entity", { length: 10 }).notNull(), // item | account
+  entityId: uuid("entity_id").notNull(),
+  entityName: text("entity_name").notNull(),
+  field: varchar("field", { length: 20 }).notNull(),
+  value: varchar("value", { length: 40 }),
+  /** What the field held when the change was applied, kept as the history. */
+  previous: varchar("previous", { length: 40 }),
+  effectiveFrom: date("effective_from").notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("pending"), // pending | applied | cancelled | failed
+  appliedAt: timestamp("applied_at", { withTimezone: true }),
+  error: varchar("error", { length: 120 }),
+  note: varchar("note", { length: 200 }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("scheduled_changes_due").on(t.status, t.effectiveFrom), index("scheduled_changes_entity").on(t.tenantId, t.entity, t.entityId)]);
+
 /** A user's own note or reminder, shown on their home screen. Private: only its owner sees it. */
 export const userNotes = pgTable("user_notes", {
   id: id(),

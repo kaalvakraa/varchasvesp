@@ -171,7 +171,7 @@ export const MENU: MenuHeading[] = [
         i(m("eWayBillUpload"), Upload, "/sales/invoices", "sales.view"), i(m("autoOutstandingReminder"), CalendarClock, "/reports/receivables", "reports.view"),
       ] },
       { key: "userManagement", items: [
-        i(m("users"), Users, "/settings/team", "users.view"), i(m("userGroup"), UserCog, "/settings/team", "users.view"), i(m("currentDateSetting"), CalendarDays), i(m("sensitiveChanges"), ShieldAlert, "/settings/sensitive-changes", "settings.view"), i(m("approvals"), ShieldCheck, "/settings/approvals", "settings.view"), i(m("userActivity"), Activity, "/reports/user-activity", "settings.view"),
+        i(m("users"), Users, "/settings/team", "users.view"), i(m("userGroup"), UserCog, "/settings/team", "users.view"), i(m("currentDateSetting"), CalendarDays), i(m("sensitiveChanges"), ShieldAlert, "/settings/sensitive-changes", "settings.view"), i(m("datedChanges"), CalendarClock, "/settings/dated-changes", "settings.view"), i(m("approvals"), ShieldCheck, "/settings/approvals", "settings.view"), i(m("userActivity"), Activity, "/reports/user-activity", "settings.view"),
         i(m("dataLockTillDate"), Lock, "/settings/financial-years", "company.view"), i(m("myDevices"), Smartphone),
       ] },
       { key: "softwareUtility", items: [

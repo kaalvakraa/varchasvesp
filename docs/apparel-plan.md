@@ -233,8 +233,7 @@ item links to the exact record).
       do what, period locks and numbering, payroll settings, credit override, devices), account numbers
       masked, and a home-page alert for changes in the last 7 days. Maker-checker on a party's bank details (/settings/approvals, 3 Nov 2026,
       English only): a switch, changes by people without the approve right are held, someone with the right who did not ask
-      approves or rejects, masked numbers, audit shows approver and requester. Left: the same for employee bank details;
-      configuration versioning with effective dates and history.
+      approves or rejects, masked numbers, audit shows approver and requester. Employee bank details (3 Nov 2026): the same switch holds an HR editor's change to an employee's bank name, IFSC or account number for a second person, with the sealed number never shown. Dated changes (/settings/dated-changes, 3 Nov 2026, English only): a GST or cess rate, sale, purchase or MRP rate on an item, and credit limit, credit days or interest on a party, set to start on a future date; the scheduler applies them (or /cron/changes), the previous value is kept, pending ones can be cancelled, and each application is in the audit trail. Left: dating other kinds of setting (tax slabs, number series, role permissions).
 - [~] S7 Offline declared per action. Done 3 Nov 2026: every action is declared allowed, read only or online only in the domain
       package (offline.ts), served at /sync/offline-rules, and a test keeps it equal to what the sync endpoint accepts. Left: the
       Flutter app reading it, device enrolment and remote revoke, a sync status and conflict queue screen. Original scope: Offline declared per action: each offline-app action marked allowed, read-only or online-only;
