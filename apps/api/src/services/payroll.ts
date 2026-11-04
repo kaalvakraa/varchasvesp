@@ -6,6 +6,7 @@ import {
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { decryptSecret } from "../lib/secrets.js";
+import { autoEmit } from "./comms.js";
 import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
 import {
   accountIds, ensureHr, employeesInPeriod, lopForEmployees, monthlyGross, payrollSettings, periodBounds, structureOn, taxDeclaration, type Actor,
@@ -362,6 +363,9 @@ export async function payRun(tx: Tx, actor: Actor, id: string, input: { accountI
     lines: [{ accountId: acc.salary_payable!, debit: run.netPay }, { accountId: input.accountId, credit: run.netPay }],
   });
   await tx.update(tables.payrollRuns).set({ status: "paid", paymentVoucherId: voucher.id, paidAt: new Date() }).where(eq(tables.payrollRuns.id, id));
+  // Each person is told their pay has gone out (if the business has switched that on and they have a mobile number on file).
+  const paid = await tx.select({ phone: tables.employees.phone, net: tables.payslips.netPay, slip: tables.payslips.id }).from(tables.payslips).innerJoin(tables.employees, eq(tables.employees.id, tables.payslips.employeeId)).where(eq(tables.payslips.runId, id));
+  for (const p of paid) if (p.phone) await autoEmit(tx, actor, "payroll_paid", { event: "payroll_paid", phone: p.phone.replace(/\D/g, "").slice(-10), params: { shop: (await resolveCompany(tx, run.companyId)).name, period: periodLabel(run.period), amount: money(p.net) }, dedupeKey: `payslip:${p.slip}`, channels: ["sms"] });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "payroll_run", entityId: id, after: { status: "paid" }, ip: actor.ip });
   return loadRun(tx, id, false);
 }

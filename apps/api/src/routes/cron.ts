@@ -10,6 +10,7 @@ import { runDueReports } from "../services/reportbuilder.js";
 import { demoPush, demoSms } from "../integrations/channels.js";
 import { messenger } from "../integrations/messaging.js";
 import { runDueComms } from "../services/comms.js";
+import { runDueReminders } from "../services/commreminders.js";
 import { runDueConsigneeStatements } from "../services/consignment.js";
 
 /**
@@ -28,6 +29,10 @@ export async function cronRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
   app.get("/cron/comms", async (req) => {
     if (!env.CRON_SECRET || req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) throw unauthorized();
     return { sent: await runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer }) };
+  });
+  app.get("/cron/reminders", async (req) => {
+    if (!env.CRON_SECRET || req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) throw unauthorized();
+    return { sent: await runDueReminders(db) };
   });
   app.get("/cron/statements", async (req) => {
     if (!env.CRON_SECRET || req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) throw unauthorized();

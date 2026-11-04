@@ -8,7 +8,7 @@ import type { Messenger } from "../integrations/messaging.js";
 import type { Mailer } from "../lib/mailer.js";
 import { resolveCompany } from "./accounting.js";
 
-interface Actor { tenantId: string; userId: string; ip?: string | undefined }
+interface Actor { tenantId: string; userId: string | null; ip?: string | undefined }
 
 export const CHANNELS = ["whatsapp", "sms", "email", "push"] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -19,6 +19,7 @@ type Category = (typeof CATEGORIES)[number];
 export const EVENTS = [
   "bill_sent", "payment_reminder", "appointment", "token", "trial_ready", "delivery", "repair_status", "order_update",
   "daily_sales_owner", "scheduled_summary", "backup_status", "credit_exception", "absent_employee", "payroll_paid", "otp_login", "promo",
+  "payment_received", "approval_due",
 ] as const;
 export type CommEvent = (typeof EVENTS)[number];
 const OWNER_EVENTS = new Set<string>(["daily_sales_owner", "scheduled_summary", "backup_status", "credit_exception", "absent_employee"]);
@@ -47,6 +48,10 @@ const DEFAULTS: DefaultTemplate[] = [
   { event: "absent_employee", channel: "whatsapp", body: "{shop}: {name} is absent today ({date})." },
   { event: "payroll_paid", channel: "sms", body: "{shop}: your salary for {period}, Rs {amount}, has been paid." },
   { event: "otp_login", channel: "sms", category: "security", body: "{code} is your sign-in code for {shop}. Do not share it." },
+  { event: "payment_received", channel: "whatsapp", body: "Hi {name}, we received Rs {amount} on {date}. Thank you. {shop}" },
+  { event: "payment_received", channel: "sms", body: "{shop}: received Rs {amount} on {date}. Thank you." },
+  { event: "approval_due", channel: "whatsapp", body: "Hi {name}, the goods you took on approval from {shop} (memo {number}) were due back on {date}. Please return them or tell us what you are keeping." },
+  { event: "approval_due", channel: "sms", body: "{shop}: goods on approval (memo {number}) were due back on {date}. Please return or confirm." },
   { event: "promo", channel: "whatsapp", category: "marketing", body: "Hi {name}, {offer} at {shop}. Reply STOP to opt out." },
   { event: "promo", channel: "sms", category: "marketing", body: "{shop}: {offer}. Reply STOP to opt out." },
 ];
@@ -97,7 +102,7 @@ export async function saveTemplate(tx: Tx, actor: Actor, input: { event: string;
 export async function commSettings(tx: Tx) {
   const company = await resolveCompany(tx);
   const [row] = await tx.select().from(tables.commSettings).where(eq(tables.commSettings.companyId, company.id));
-  return row ?? { companyId: company.id, costWhatsappUtility: "0.00", costWhatsappMarketing: "0.00", costSms: "0.00", costEmail: "0.00", costPush: "0.00", ownerPhone: null, ownerEmail: null, maxAttempts: 3 };
+  return row ?? { companyId: company.id, costWhatsappUtility: "0.00", costWhatsappMarketing: "0.00", costSms: "0.00", costEmail: "0.00", costPush: "0.00", ownerPhone: null, ownerEmail: null, autoEvents: [] as string[], maxAttempts: 3 };
 }
 
 export type SettingsInput = Partial<Omit<typeof tables.commSettings.$inferInsert, "id" | "tenantId" | "companyId">>;
@@ -308,4 +313,26 @@ export async function commReport(tx: Tx, from: string, to: string) {
   }
   const channels = [...by.values()].map((e) => ({ ...e, cost: money(e.cost), deliveredPct: e.sent + e.delivered ? ((e.delivered / (e.sent + e.delivered)) * 100).toFixed(1) : null }));
   return { from, to, channels, totalCost: money(channels.reduce((t, c) => t.plus(c.cost), dec(0))) };
+}
+
+// ---- flows that message by themselves ---------------------------------------------------------------------
+
+export const AUTO_EVENTS = ["invoice_issued", "payment_received", "order_dispatched", "payroll_paid", "credit_exception", "payment_reminders", "approval_due"] as const;
+export type AutoEvent = (typeof AUTO_EVENTS)[number];
+
+/**
+ * Queues a message for a flow the business has switched on (settings.autoEvents). It runs in its own savepoint and never fails the document
+ * that caused it: a missing template or number just means no message.
+ */
+export async function autoEmit(tx: Tx, actor: Actor, key: AutoEvent, input: Parameters<typeof emitEvent>[2]) {
+  const settings = await commSettings(tx);
+  if (!((settings as { autoEvents?: string[] }).autoEvents ?? []).includes(key)) return;
+  await tx.transaction(async (sp) => { await emitEvent(sp, actor, input); }).catch(() => undefined);
+}
+
+/** Which flows message by themselves; the rest stay manual. */
+export async function setAutoEvents(tx: Tx, actor: Actor, events: string[]) {
+  const unknown = events.filter((e) => !(AUTO_EVENTS as readonly string[]).includes(e));
+  if (unknown.length) throw badRequest("unknown_event");
+  return saveCommSettings(tx, actor, { autoEvents: [...new Set(events)] });
 }

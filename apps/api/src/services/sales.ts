@@ -8,6 +8,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { checkDeliveryOrderLines } from "./deliveryorders.js";
+import { autoEmit } from "./comms.js";
 import { assertGstr1Open } from "./filing.js";
 import { saleMoves } from "./manufacturing.js";
 import { outstanding } from "./returns.js";
@@ -189,6 +190,7 @@ async function checkCredit(tx: Tx, actor: Actor, customer: Customer, amount: str
   if (reasons.length && customer.creditControl === "block" && override !== "warn") {
     if (!override) throw conflict(warnings[0]!.code === "credit_limit_exceeded" ? "credit_blocked" : "overdue_blocked");
     if (!reason?.trim()) throw badRequest("override_reason_required");
+    await autoEmit(tx, actor, "credit_exception", { event: "credit_exception", params: { name: customer.name, shop: (await resolveCompany(tx, customer.companyId)).name, amount: money(amount), number: doc }, dedupeKey: `credit:${customer.id}:${doc}:${date}:${money(amount)}` });
     await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "credit_override", entityId: customer.id, after: { customer: customer.name, doc, amount, reasons, overrideReason: reason!.trim() }, ip: actor.ip });
   }
   return warnings;
@@ -376,6 +378,7 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     if (l.orderLineId) await tx.update(tables.salesOrderLines).set({ deliveredQty: sql`${tables.salesOrderLines.deliveredQty} + ${q4(l.qty)}` }).where(eq(tables.salesOrderLines.id, l.orderLineId));
   }
   if (input.orderId) await refreshOrderStatus(tx, input.orderId);
+  await autoEmit(tx, actor, "order_dispatched", { event: "delivery", accountId: customer.id, params: { name: customer.name, shop: company.name, number, tracking: input.vehicleNo ? `Vehicle ${input.vehicleNo}.` : "" }, dedupeKey: `delivery:${note!.id}`, channels: ["whatsapp", "sms"] });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "delivery_note", entityId: note!.id, after: { number, customer: customer.name }, ip: actor.ip });
   return { note: note!, warnings: [...creditWarnings, ...warnings.map((w) => ({ code: "negative_stock", detail: w.itemId }))] };
 }
@@ -618,6 +621,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   for (const oid of new Set([input.orderId, ...deliveryLines.map((d) => d.note.orderId)].filter((x): x is string => !!x))) await refreshOrderStatus(tx, oid);
 
   if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "invoice", invoice!.id);
+  await autoEmit(tx, actor, "invoice_issued", { event: "bill_sent", accountId: customer.id, params: { name: customer.name, shop: company.name, number, amount: money(tax.grandTotal), link: "" }, dedupeKey: `invoice:${invoice!.id}`, channels: ["whatsapp", "sms"] });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "sales_invoice", entityId: invoice!.id, after: { number, customer: customer.name, total: tax.grandTotal }, ip: actor.ip });
   return { invoice: invoice!, warnings: [...warnings, ...stockWarnings.map((w) => ({ code: "negative_stock", detail: w.itemId }))] };
 }

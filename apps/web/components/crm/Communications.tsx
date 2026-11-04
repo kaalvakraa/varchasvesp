@@ -11,10 +11,11 @@ interface Msg { id: string; event: string; channel: string; to: string; status: 
 interface Tpl { id: string; event: string; channel: string; language: string; subject: string | null; body: string; category: string }
 interface Consent { id: string; contact: string; channel: string; marketingOptIn: boolean; optedOut: boolean; source: string | null }
 interface Report { channels: { channel: string; queued: number; sent: number; delivered: number; failed: number; skipped: number; cost: string; deliveredPct: string | null }[]; totalCost: string }
-interface Settings { costWhatsappUtility: string; costWhatsappMarketing: string; costSms: string; costEmail: string; costPush: string; ownerPhone: string | null; ownerEmail: string | null; maxAttempts: number }
+interface Settings { costWhatsappUtility: string; costWhatsappMarketing: string; costSms: string; costEmail: string; costPush: string; ownerPhone: string | null; ownerEmail: string | null; autoEvents?: string[]; maxAttempts: number }
 interface Meta { channels: string[]; events: string[] }
 
 const TABS = ["log", "send", "templates", "consent", "settings"] as const;
+const AUTO = ["invoice_issued", "payment_received", "order_dispatched", "payroll_paid", "credit_exception", "payment_reminders", "approval_due"] as const;
 type Tab = (typeof TABS)[number];
 const TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = { delivered: "success", sent: "success", queued: "warning", failed: "danger", skipped: "neutral" };
 const NS = ["comms.errors", "crm.errors"];
@@ -155,11 +156,18 @@ export function Communications({ canEdit }: { canEdit: boolean }) {
       {tab === "settings" && settings ? (
         <Card className="p-4">
           <p className="text-sm text-muted">{t("comms.settingsHelp")}</p>
-          <form className="mt-3 grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const v = (k: string) => String(f.get(k) ?? "").trim(); act(() => api("/comms/settings", { method: "PUT", body: { costWhatsappUtility: v("costWhatsappUtility") || "0", costWhatsappMarketing: v("costWhatsappMarketing") || "0", costSms: v("costSms") || "0", costEmail: v("costEmail") || "0", costPush: v("costPush") || "0", ownerPhone: v("ownerPhone") || null, ownerEmail: v("ownerEmail") || null, maxAttempts: Number(v("maxAttempts") || 3) } }), t("comms.saved")); }}>
+          <form className="mt-3 grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const v = (k: string) => String(f.get(k) ?? "").trim(); act(() => api("/comms/settings", { method: "PUT", body: { costWhatsappUtility: v("costWhatsappUtility") || "0", costWhatsappMarketing: v("costWhatsappMarketing") || "0", costSms: v("costSms") || "0", costEmail: v("costEmail") || "0", costPush: v("costPush") || "0", ownerPhone: v("ownerPhone") || null, ownerEmail: v("ownerEmail") || null, maxAttempts: Number(v("maxAttempts") || 3), autoEvents: AUTO.filter((k) => f.get(`auto_${k}`) === "on") } }), t("comms.saved")); }}>
             {(["costWhatsappUtility", "costWhatsappMarketing", "costSms", "costEmail", "costPush"] as const).map((k) => <Field key={k} label={t(`comms.settings.${k}`)}><Input name={k} defaultValue={Number(settings[k])} inputMode="decimal" className="num" disabled={!canEdit} /></Field>)}
             <Field label={t("comms.settings.ownerPhone")}><Input name="ownerPhone" defaultValue={settings.ownerPhone ?? ""} inputMode="numeric" maxLength={10} disabled={!canEdit} /></Field>
             <Field label={t("comms.settings.ownerEmail")}><Input name="ownerEmail" type="email" defaultValue={settings.ownerEmail ?? ""} disabled={!canEdit} /></Field>
             <Field label={t("comms.settings.maxAttempts")}><Input name="maxAttempts" defaultValue={settings.maxAttempts} inputMode="numeric" className="num" disabled={!canEdit} /></Field>
+            <fieldset className="sm:col-span-3">
+              <legend className="mb-1 text-sm font-medium">{t("comms.auto.title")}</legend>
+              <p className="mb-2 text-sm text-muted">{t("comms.auto.help")}</p>
+              <div className="grid gap-1 sm:grid-cols-2">
+                {AUTO.map((k) => <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name={`auto_${k}`} defaultChecked={settings.autoEvents?.includes(k)} disabled={!canEdit} className="accent-[var(--primary)]" />{t(`comms.auto.${k}`)}</label>)}
+              </div>
+            </fieldset>
             {canEdit ? <div className="sm:col-span-3"><Button type="submit" disabled={busy}>{t("comms.save")}</Button></div> : null}
           </form>
         </Card>

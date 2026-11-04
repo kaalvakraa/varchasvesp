@@ -31,6 +31,7 @@ import { posRoutes } from "./routes/pos.js";
 import { salesRoutes } from "./routes/sales.js";
 import { storeScopeGuard } from "./plugins/storescope.js";
 import { approvalMemoRoutes } from "./routes/approvalmemos.js";
+import { commWebhookRoutes } from "./routes/commwebhooks.js";
 import { branchPriceRoutes } from "./routes/branchprices.js";
 import { serialRoutes } from "./routes/serials.js";
 import { priceListRoutes } from "./routes/pricelists.js";
@@ -189,6 +190,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(workingCapRoutes, { db });
   await app.register(branchPriceRoutes, { db });
   await app.register(approvalMemoRoutes, { db });
+  await app.register(commWebhookRoutes, { db });
   await app.register(serialRoutes, { db });
   await app.register(stockFinanceRoutes, { db });
   await app.register(profitabilityRoutes, { db });

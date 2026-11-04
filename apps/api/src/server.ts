@@ -7,6 +7,7 @@ import { runDueReports } from "./services/reportbuilder.js";
 import { demoPush, demoSms } from "./integrations/channels.js";
 import { messenger } from "./integrations/messaging.js";
 import { runDueComms } from "./services/comms.js";
+import { runDueReminders } from "./services/commreminders.js";
 import { runDueConsigneeStatements } from "./services/consignment.js";
 
 const { app, db, mailer, close } = await createRuntime();
@@ -25,6 +26,11 @@ const scheduler = setInterval(async () => {
     if (backed) app.log.info({ backed }, "scheduled backups run");
     const texted = await runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer });
     if (texted) app.log.info({ texted }, "messages sent");
+    // Reminders go out in the 10 o'clock hour (Indian time); each carries a key, so a run twice in the hour sends nothing twice.
+    if (new Date(Date.now() + 330 * 60_000).getUTCHours() === 10) {
+      const reminded = await runDueReminders(db);
+      if (reminded) app.log.info({ reminded }, "reminders queued");
+    }
     const stated = await runDueConsigneeStatements(db, mailer);
     if (stated) app.log.info({ stated }, "consignee statements sent");
     const sealed = await sealAllTenants(db);

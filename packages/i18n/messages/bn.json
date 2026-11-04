@@ -6848,6 +6848,17 @@
       "unknown_event": "That event is not known.",
       "template_too_long": "An SMS can be up to 480 characters.",
       "unknown_account": "That customer was not found."
+    },
+    "auto": {
+      "title": "Messages sent by themselves",
+      "help": "Tick the moments that should message the customer without anyone pressing send. Everything else stays manual.",
+      "invoice_issued": "When an invoice is made, send it to the customer",
+      "payment_received": "When money is received, thank the customer",
+      "order_dispatched": "When goods are sent on a challan, tell the customer",
+      "payroll_paid": "When salaries are paid, tell each person",
+      "credit_exception": "When a sale goes past a credit limit, tell the owner",
+      "payment_reminders": "Remind customers about overdue bills, once a week",
+      "approval_due": "Remind customers when goods on approval are due back"
     }
   },
   "receiving": {

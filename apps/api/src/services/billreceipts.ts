@@ -1,7 +1,9 @@
+import { eq } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money } from "@varchasv/domain";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany, postVoucher } from "./accounting.js";
+import { autoEmit } from "./comms.js";
 import { outstanding } from "./returns.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -59,6 +61,10 @@ export async function postBillReceipt(tx: Tx, actor: Actor, input: BillReceiptIn
     await tx.insert(tables.billAllocations).values(input.allocations.map((a) => ({
       tenantId: actor.tenantId, companyId: company.id, voucherId: voucher.id, billVoucherId: a.billVoucherId, amount: money(a.amount),
     })));
+  }
+  if (!replayed && receipt) {
+    const [party] = await tx.select({ name: tables.accounts.name }).from(tables.accounts).where(eq(tables.accounts.id, input.partyId));
+    await autoEmit(tx, actor, "payment_received", { event: "payment_received", accountId: input.partyId, params: { name: party?.name ?? "", shop: company.name, amount: money2, date: input.date }, dedupeKey: `receipt:${voucher.id}`, channels: ["whatsapp", "sms"] });
   }
   return { voucher, allocated: money(allocated), onAccount: money(total.minus(allocated)) };
 }

@@ -294,6 +294,15 @@ commissionRules.total
 comms.agreesMarketing
 comms.all
 comms.attempts
+comms.auto.approval_due
+comms.auto.credit_exception
+comms.auto.help
+comms.auto.invoice_issued
+comms.auto.order_dispatched
+comms.auto.payment_received
+comms.auto.payment_reminders
+comms.auto.payroll_paid
+comms.auto.title
 comms.categories.marketing
 comms.categories.security
 comms.channel

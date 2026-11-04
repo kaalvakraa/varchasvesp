@@ -6,8 +6,9 @@ import { demoPush, demoSms } from "../integrations/channels.js";
 import { messenger } from "../integrations/messaging.js";
 import type { Mailer } from "../lib/mailer.js";
 import { can, requireTenant } from "../plugins/auth.js";
+import { sendDueReminders } from "../services/commreminders.js";
 import {
-  CHANNELS, EVENTS, broadcast, commReport, commSettings, emitEvent, listConsents, listOutbox, listTemplates, processOutbox, queueMessage, recordOptOut, recordReceipt,
+  AUTO_EVENTS, CHANNELS, EVENTS, broadcast, commReport, commSettings, emitEvent, listConsents, listOutbox, listTemplates, processOutbox, queueMessage, recordOptOut, recordReceipt,
   saveCommSettings, saveTemplate, setConsent, type Senders,
 } from "../services/comms.js";
 
@@ -39,10 +40,12 @@ export async function commsRoutes(app: FastifyInstance, { db, mailer }: { db: Db
     const b = z.object({
       costWhatsappUtility: Cost.optional(), costWhatsappMarketing: Cost.optional(), costSms: Cost.optional(), costEmail: Cost.optional(), costPush: Cost.optional(),
       ownerPhone: z.string().regex(/^[6-9]\d{9}$/).nullish(), ownerEmail: z.email().nullish(), maxAttempts: z.number().int().min(1).max(10).optional(),
+      autoEvents: z.array(z.enum(AUTO_EVENTS)).max(10).optional(),
     }).parse(req.body);
     return run(req, (tx, a) => saveCommSettings(tx, a, b));
   });
 
+  app.post("/comms/reminders", edit, async (req) => run(req, (tx, a) => sendDueReminders(tx, a)));
   app.get("/comms/consents", view, async (req) => run(req, (tx) => listConsents(tx)));
   app.put("/comms/consents", edit, async (req) => {
     const b = z.object({ contact: z.string().min(5).max(120), channel: Channel, marketingOptIn: z.boolean().optional(), optedOut: z.boolean().optional(), source: z.string().max(30).optional() }).parse(req.body);

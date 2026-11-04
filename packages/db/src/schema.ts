@@ -3552,6 +3552,8 @@ export const commSettings = pgTable("comm_settings", {
   ownerPhone: varchar("owner_phone", { length: 10 }),
   ownerEmail: varchar("owner_email", { length: 120 }),
   maxAttempts: integer("max_attempts").notNull().default(3),
+  /** The flows that message the customer by themselves: invoice_issued, payment_received, order_dispatched, payroll_paid, credit_exception, payment_reminders, approval_due. */
+  autoEvents: jsonb("auto_events").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
 }, (t) => [uniqueIndex("comm_settings_company").on(t.companyId)]);
 
 // ---- Saved and scheduled reports ---------------------------------------------------------------------

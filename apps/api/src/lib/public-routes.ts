@@ -26,4 +26,9 @@ export const PUBLIC_ROUTES = new Set([
   "POST /iclock/cdata",
   "GET /iclock/getrequest",
   "POST /iclock/devicecmd",
+  // A messaging provider calling back with delivery receipts and STOP replies. Each call is signed with a shared secret (services/commwebhooks.ts);
+  // with no secret configured the endpoints refuse everything, and a valid call can only mark a known message delivered or failed, or opt a number out.
+  "GET /webhooks/whatsapp",
+  "POST /webhooks/whatsapp",
+  "POST /webhooks/sms",
 ]);
