@@ -66,15 +66,17 @@ export function MegaMenu({ permissions, onExit, right }: { permissions: string[]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, tabs]);
 
-  // Hovering only highlights a tab. A menu opens on a click, or from the keyboard, so passing the pointer over the bar never covers the page.
-  // Once a menu is open, moving along the bar switches between menus without another click, the way a desktop menu bar does.
   const hoverOpen = (key: string, e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse" || !open) return;
+    if (e.pointerType !== "mouse" || pinned) return;
     clearTimeout(timer.current);
-    setOpen(key);
-    setPinned(true);
+    timer.current = setTimeout(() => setOpen(key), open ? 0 : 150);
   };
-  const hoverClose = () => {};
+  const hoverClose = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse" || pinned) return;
+    clearTimeout(timer.current);
+    // A short grace period so the pointer can cross the gap between a tab and its menu without it closing.
+    timer.current = setTimeout(() => setOpen(null), 320);
+  };
   const keepOpen = () => clearTimeout(timer.current);
 
   const click = (key: string) => {
@@ -148,7 +150,7 @@ export function MegaMenu({ permissions, onExit, right }: { permissions: string[]
   };
 
   return (
-    <div ref={root} className="relative border-b border-border bg-surface print:hidden" 
+    <div ref={root} className="relative border-b border-border bg-surface print:hidden" onPointerLeave={hoverClose}
       onBlur={(e) => { if (!pinned && open && !root.current?.contains(e.relatedTarget as Node)) setOpen(null); }}>
       <nav aria-label={t("mega.modules")} className="flex items-center gap-0.5 overflow-x-auto px-2 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
         {tabs.map((tab, idx) => {
@@ -157,7 +159,8 @@ export function MegaMenu({ permissions, onExit, right }: { permissions: string[]
             <button key={tab.key} ref={(el) => { tabRefs.current[tab.key] = el; }} type="button" aria-expanded={active} aria-haspopup="menu" aria-controls={active ? "mega-panel" : undefined}
               title={`${t(`mega.tab.${tab.key}`)} (Alt+${tab.letter})`}
               onPointerEnter={(e) => hoverOpen(tab.key, e)} onClick={() => click(tab.key)} onKeyDown={(e) => onTabKey(e, tab.key, idx)}
-                            className={clsx("relative flex shrink-0 items-center gap-1.5 px-2.5 py-2.5 text-[0.9286rem] font-medium whitespace-nowrap transition-colors",
+              onFocus={(e) => { if (!pinned && e.currentTarget.matches(":focus-visible")) setOpen(tab.key); }}
+              className={clsx("relative flex shrink-0 items-center gap-1.5 px-2.5 py-2.5 text-[0.9286rem] font-medium whitespace-nowrap transition-colors",
                 active ? "text-primary" : "text-text/85 hover:text-text")}>
               <tab.icon className={clsx("size-4", active ? "text-primary" : "text-muted")} aria-hidden />
               {t(`mega.tab.${tab.key}`)}
