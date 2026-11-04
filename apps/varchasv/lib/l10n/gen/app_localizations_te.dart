@@ -13134,4 +13134,100 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get appOfflineRulesTitle => 'What works without internet';
+
+  @override
+  String get conflictsTitle => 'Refused changes';
+
+  @override
+  String get conflictsHelp =>
+      'The server did not accept these changes made on this device. Put the cause right and try again, or set the change aside.';
+
+  @override
+  String get conflictsEmpty => 'Nothing was refused.';
+
+  @override
+  String get conflictsReview => 'Review refused changes';
+
+  @override
+  String get conflictKindVoucher => 'Voucher';
+
+  @override
+  String get conflictKindCancelVoucher => 'Cancelling a voucher';
+
+  @override
+  String get conflictKindBill => 'Counter bill';
+
+  @override
+  String get conflictKindLeave => 'Leave request';
+
+  @override
+  String get conflictKindAttendance => 'Attendance';
+
+  @override
+  String get conflictKindClaim => 'Expense claim';
+
+  @override
+  String get conflictKindOrder => 'Customer order';
+
+  @override
+  String get conflictKindOther => 'Change';
+
+  @override
+  String conflictWhy(String reason) {
+    return 'Why: $reason';
+  }
+
+  @override
+  String get conflictReasonPeriodLocked =>
+      'The books for that date are closed.';
+
+  @override
+  String get conflictReasonGstFiled =>
+      'The GST return for that month is already filed.';
+
+  @override
+  String get conflictReasonUnknownAccount =>
+      'An account used here no longer exists.';
+
+  @override
+  String get conflictReasonUnknownItem => 'An item used here no longer exists.';
+
+  @override
+  String get conflictReasonSessionClosed =>
+      'The shift for that counter was closed.';
+
+  @override
+  String get conflictReasonForbidden =>
+      'You no longer have the right to do this.';
+
+  @override
+  String get conflictReasonDeviceRevoked =>
+      'This device was revoked by the owner.';
+
+  @override
+  String conflictReasonOther(String code) {
+    return 'The server refused it ($code).';
+  }
+
+  @override
+  String get conflictRetry => 'Try again';
+
+  @override
+  String get conflictDiscard => 'Set aside';
+
+  @override
+  String get conflictDiscardAsk => 'Set this change aside?';
+
+  @override
+  String get conflictDiscardBody =>
+      'It will be removed from this device and will never reach the books.';
+
+  @override
+  String get conflictBillNote =>
+      'This bill was already given to the customer. Ask the owner to put it right on the server.';
+
+  @override
+  String conflictAmount(String amount) {
+    return '$amount';
+  }
 }

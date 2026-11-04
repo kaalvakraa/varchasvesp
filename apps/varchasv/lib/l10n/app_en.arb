@@ -6000,6 +6000,61 @@
   "movementFirstRows": "Showing the first 500 items.",
   "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
   "appOfflineRulesTitle": "What works without internet",
-  "@appDeviceRevoked": { "description": "Sync screen" },
-  "@appOfflineRulesTitle": { "description": "Sync screen" }
+  "@appDeviceRevoked": {
+    "description": "Sync screen"
+  },
+  "@appOfflineRulesTitle": {
+    "description": "Sync screen"
+  },
+  "conflictsTitle": "Refused changes",
+  "conflictsHelp": "The server did not accept these changes made on this device. Put the cause right and try again, or set the change aside.",
+  "conflictsEmpty": "Nothing was refused.",
+  "conflictsReview": "Review refused changes",
+  "conflictKindVoucher": "Voucher",
+  "conflictKindCancelVoucher": "Cancelling a voucher",
+  "conflictKindBill": "Counter bill",
+  "conflictKindLeave": "Leave request",
+  "conflictKindAttendance": "Attendance",
+  "conflictKindClaim": "Expense claim",
+  "conflictKindOrder": "Customer order",
+  "conflictKindOther": "Change",
+  "conflictWhy": "Why: {reason}",
+  "conflictReasonPeriodLocked": "The books for that date are closed.",
+  "conflictReasonGstFiled": "The GST return for that month is already filed.",
+  "conflictReasonUnknownAccount": "An account used here no longer exists.",
+  "conflictReasonUnknownItem": "An item used here no longer exists.",
+  "conflictReasonSessionClosed": "The shift for that counter was closed.",
+  "conflictReasonForbidden": "You no longer have the right to do this.",
+  "conflictReasonDeviceRevoked": "This device was revoked by the owner.",
+  "conflictReasonOther": "The server refused it ({code}).",
+  "conflictRetry": "Try again",
+  "conflictDiscard": "Set aside",
+  "conflictDiscardAsk": "Set this change aside?",
+  "conflictDiscardBody": "It will be removed from this device and will never reach the books.",
+  "conflictBillNote": "This bill was already given to the customer. Ask the owner to put it right on the server.",
+  "conflictAmount": "{amount}",
+  "@conflictWhy": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@conflictReasonOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@conflictAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@conflictsTitle": {
+    "description": "Refused changes screen"
+  }
 }

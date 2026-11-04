@@ -72,6 +72,8 @@ describe("scheduled backups", () => {
   });
 
   it("runs by itself when it comes due, and not before", async () => {
+    // The test database is shared by every suite: other businesses left due would be backed up too, and make this one slow and its counts wrong.
+    await t.ownerDb.db.execute(sql`update backup_settings set next_run_at = now() + interval '1 day' where tenant_id <> ${tenantId}`);
     expect(await runDueBackups(t.appDb.db, t.mailer, new Date())).toBe(0);
     await t.ownerDb.db.execute(sql`update backup_settings set next_run_at = now() - interval '1 minute' where tenant_id = ${tenantId}`);
     const before = (await get("/backups")).runs.length;

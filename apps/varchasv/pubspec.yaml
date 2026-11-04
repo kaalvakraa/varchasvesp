@@ -21,6 +21,12 @@ version: 1.0.0+1
 environment:
   sdk: ^3.13.4
 
+# The device database is encrypted: SQLite is replaced by the SQLCipher build (the key lives in the phone's secure store).
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
+
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
 # consider running `flutter pub upgrade --major-versions`. Alternatively,
@@ -44,6 +50,8 @@ dependencies:
   drift_flutter: ^0.3.1
   http: ^1.6.0
   uuid: ^4.6.0
+  flutter_secure_storage: ^9.2.4
+  sqlite3: ^3.5.2
 
 dev_dependencies:
   flutter_test:

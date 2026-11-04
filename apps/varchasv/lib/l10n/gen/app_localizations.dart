@@ -23773,6 +23773,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What works without internet'**
   String get appOfflineRulesTitle;
+
+  /// Refused changes screen
+  ///
+  /// In en, this message translates to:
+  /// **'Refused changes'**
+  String get conflictsTitle;
+
+  /// No description provided for @conflictsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept these changes made on this device. Put the cause right and try again, or set the change aside.'**
+  String get conflictsHelp;
+
+  /// No description provided for @conflictsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was refused.'**
+  String get conflictsEmpty;
+
+  /// No description provided for @conflictsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review refused changes'**
+  String get conflictsReview;
+
+  /// No description provided for @conflictKindVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher'**
+  String get conflictKindVoucher;
+
+  /// No description provided for @conflictKindCancelVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling a voucher'**
+  String get conflictKindCancelVoucher;
+
+  /// No description provided for @conflictKindBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter bill'**
+  String get conflictKindBill;
+
+  /// No description provided for @conflictKindLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave request'**
+  String get conflictKindLeave;
+
+  /// No description provided for @conflictKindAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get conflictKindAttendance;
+
+  /// No description provided for @conflictKindClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense claim'**
+  String get conflictKindClaim;
+
+  /// No description provided for @conflictKindOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer order'**
+  String get conflictKindOrder;
+
+  /// No description provided for @conflictKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get conflictKindOther;
+
+  /// No description provided for @conflictWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why: {reason}'**
+  String conflictWhy(String reason);
+
+  /// No description provided for @conflictReasonPeriodLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The books for that date are closed.'**
+  String get conflictReasonPeriodLocked;
+
+  /// No description provided for @conflictReasonGstFiled.
+  ///
+  /// In en, this message translates to:
+  /// **'The GST return for that month is already filed.'**
+  String get conflictReasonGstFiled;
+
+  /// No description provided for @conflictReasonUnknownAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'An account used here no longer exists.'**
+  String get conflictReasonUnknownAccount;
+
+  /// No description provided for @conflictReasonUnknownItem.
+  ///
+  /// In en, this message translates to:
+  /// **'An item used here no longer exists.'**
+  String get conflictReasonUnknownItem;
+
+  /// No description provided for @conflictReasonSessionClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The shift for that counter was closed.'**
+  String get conflictReasonSessionClosed;
+
+  /// No description provided for @conflictReasonForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer have the right to do this.'**
+  String get conflictReasonForbidden;
+
+  /// No description provided for @conflictReasonDeviceRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'This device was revoked by the owner.'**
+  String get conflictReasonDeviceRevoked;
+
+  /// No description provided for @conflictReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused it ({code}).'**
+  String conflictReasonOther(String code);
+
+  /// No description provided for @conflictRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get conflictRetry;
+
+  /// No description provided for @conflictDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Set aside'**
+  String get conflictDiscard;
+
+  /// No description provided for @conflictDiscardAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Set this change aside?'**
+  String get conflictDiscardAsk;
+
+  /// No description provided for @conflictDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from this device and will never reach the books.'**
+  String get conflictDiscardBody;
+
+  /// No description provided for @conflictBillNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill was already given to the customer. Ask the owner to put it right on the server.'**
+  String get conflictBillNote;
+
+  /// No description provided for @conflictAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}'**
+  String conflictAmount(String amount);
 }
 
 class _AppLocalizationsDelegate

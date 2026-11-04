@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../domain/offline.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../sync/sync_service.dart';
+import 'conflicts_screen.dart';
 
 class SyncScreen extends StatelessWidget {
   const SyncScreen({super.key});
@@ -47,6 +48,7 @@ class SyncScreen extends StatelessWidget {
                 if (sync.failed > 0) ...[
                   Text(t.appRefused(sync.failed), style: TextStyle(color: scheme.error)),
                   TextButton(onPressed: sync.retryFailed, child: Text(t.appRetry)),
+                  TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConflictsScreen())), child: Text(t.conflictsReview)),
                 ],
               ]),
             ),

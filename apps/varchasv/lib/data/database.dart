@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
+import 'secure_db.dart';
 
 part 'database.g.dart';
 
@@ -289,7 +289,7 @@ class FieldOrders extends Table {
   ExpenseCategories, LocalClaims, FieldOrders,
 ])
 class LocalDb extends _$LocalDb {
-  LocalDb([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'varchasv'));
+  LocalDb([QueryExecutor? executor]) : super(executor ?? openDeviceExecutor());
 
   @override
   int get schemaVersion => 5;
