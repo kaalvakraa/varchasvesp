@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { PrintButton } from "@/components/sales/PrintButton";
 import { rupees } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
+import { PrintSetup } from "@/components/print/PrintSetup";
 
 interface Row { id: string }
 interface Voucher { id: string; type: string; number: string; date: string; narration: string | null; reference: string | null; total: string; status: string; lines: { id: string; accountName: string; debit: string | null; credit: string | null }[] }
@@ -22,7 +23,7 @@ export default async function PrintVouchersPage({ searchParams }: Props) {
   const rows = await serverApi<Row[]>(`/vouchers?${qs}`);
   const vouchers = await Promise.all(rows.map((r) => serverApi<Voucher>(`/vouchers/${r.id}`)));
   return (
-    <main className="mx-auto max-w-[210mm] bg-white p-6 text-[13px] text-black">
+    <main className="mx-auto max-w-[210mm] bg-white p-6 text-[13px] text-black print:max-w-none print:p-0"><PrintSetup size="A4" />
       <div className="mb-4 flex items-center justify-between print:hidden"><PrintButton /><span className="text-xs text-gray-600">{t("count", { n: vouchers.length })}{rows.length >= MAX ? ` ${t("capped", { n: MAX })}` : ""}</span></div>
       {vouchers.map((v) => (
         <section key={v.id} className="mb-8 break-after-page border border-black p-5 print:mb-0 print:border-0">

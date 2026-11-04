@@ -352,6 +352,12 @@ body,
   table[data-stack] td:empty { display: none; }
 }
 
+/* Any screen printed straight from the app (a report, a register) goes on A4 with an even margin; print pages set their own paper. */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
 ::selection {
   background: color-mix(in oklab, var(--ring) 26%, transparent);
 }

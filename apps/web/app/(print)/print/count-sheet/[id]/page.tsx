@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { PrintButton } from "@/components/sales/PrintButton";
 import { serverApi } from "@/lib/server-api";
+import { PrintSetup } from "@/components/print/PrintSetup";
 
 interface Line { itemId: string; name: string; barcode: string | null; sku: string | null; design: string | null; color: string | null; size: string | null; counted: string; expected?: string }
 interface Count { number: string; name: string; store: string; blind: boolean; showBooks: boolean; verifyOnly?: boolean; lines: Line[] }
@@ -17,7 +18,7 @@ export default async function CountSheetPage({ params }: { params: Promise<{ id:
   const groups = new Map<string, Line[]>();
   for (const l of c.lines) groups.set(l.design ?? t("noDesign"), [...(groups.get(l.design ?? t("noDesign")) ?? []), l]);
   return (
-    <main className="mx-auto max-w-[210mm] bg-white p-8 text-[12px] text-black">
+    <main className="mx-auto max-w-[210mm] bg-white p-8 text-[12px] text-black print:max-w-none print:p-0"><PrintSetup size="A4" />
       <div className="mb-4 print:hidden"><PrintButton /></div>
       <header className="flex items-start justify-between border-b border-black pb-2">
         <div><h1 className="text-lg font-bold">{t("title")}</h1><p>{c.store} · {c.name}</p>{c.verifyOnly ? <p>{t("spotCheck")}</p> : null}</div>

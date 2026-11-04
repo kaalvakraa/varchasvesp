@@ -91,7 +91,7 @@ export default async function SharedDocumentPage({ params }: { params: Promise<{
   }
   return (
     <div className="min-h-dvh bg-white text-black">
-      {s.kind === "pos_bill" ? <ReceiptView r={s.bill} /> : s.kind === "invoice" ? <TaxDocument d={s} kind="invoice" /> : <StatementView s={s.statement} />}
+      {s.kind === "pos_bill" ? <ReceiptView r={s.bill} picker={false} /> : s.kind === "invoice" ? <TaxDocument d={s} kind="invoice" /> : <StatementView s={s.statement} />}
     </div>
   );
 }

@@ -12,7 +12,7 @@ export async function CatalogueSheet({ company, name, party, tiles, image }: {
 }) {
   const t = await getTranslations("catalogue");
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
+    <div className="mx-auto max-w-5xl px-4 py-6 print:max-w-none print:p-0">
       <header className="mb-5 border-b border-black/20 pb-3">
         <p className="text-sm text-black/60">{company}</p>
         <h1 className="text-xl font-semibold">{name}</h1>

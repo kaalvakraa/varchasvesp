@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { PrintButton } from "@/components/sales/PrintButton";
 import { serverApi } from "@/lib/server-api";
+import { PrintSetup } from "@/components/print/PrintSetup";
 
 interface Data {
   invoice: { number: string; date: string; customerName: string; cartons?: number | null; lines: { id: string; itemName: string; qty: string; kind: string }[] };
@@ -22,7 +23,7 @@ export default async function BoxLabelPage({ params, searchParams }: { params: P
   const only = Number(q.box);
   const boxes = only >= 1 && only <= n ? [only] : Array.from({ length: n }, (_, i) => i + 1);
   return (
-    <main className="mx-auto max-w-[210mm] bg-white p-6 text-black">
+    <main className="mx-auto max-w-[210mm] bg-white p-6 text-black print:max-w-none print:p-0"><PrintSetup size="A4" />
       <div className="mb-4 print:hidden"><PrintButton /><p className="mt-2 text-sm text-gray-600">{t("help", { n })}</p></div>
       {boxes.map((b) => (
         <section key={b} className="mb-4 break-inside-avoid border-2 border-black p-4 text-[13px]" style={{ breakAfter: "page" }}>

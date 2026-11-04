@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { PrintButton } from "@/components/sales/PrintButton";
 import { rupees } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
+import { PrintSetup } from "@/components/print/PrintSetup";
 
 interface Cert {
   fy: string; assessmentYear: string; quarter: number; number: string; undeposited: number;
@@ -22,7 +23,7 @@ export default async function TdsCertificatePage({ searchParams }: { searchParam
   const c = await serverApi<Cert>(`/tds/certificate?deducteeId=${sp.deducteeId}&fy=${sp.fy}&quarter=${sp.quarter}`);
   const addr = (a: Cert["deductor"]["address"]) => [a?.line1, a?.city, a?.pincode].filter(Boolean).join(", ");
   return (
-    <main className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] text-black">
+    <main className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] text-black print:max-w-none print:p-0"><PrintSetup size="A4" />
       <div className="mb-4 print:hidden"><PrintButton /></div>
       <header className="border-b border-black pb-3 text-center">
         <h1 className="text-lg font-bold">{t("title")}</h1>

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { PrintButton } from "@/components/sales/PrintButton";
 import { serverApi } from "@/lib/server-api";
+import { PrintSetup } from "@/components/print/PrintSetup";
 
 interface Account { name: string; phone: string | null; address: { line1?: string; line2?: string; city?: string; pincode?: string } | null }
 
@@ -14,7 +15,7 @@ export default async function EnvelopePage({ params }: { params: Promise<{ id: s
   const t = await getTranslations("envelopePrint");
   const ad = a.address ?? {};
   return (
-    <main className="mx-auto bg-white p-6 text-black">
+    <main className="mx-auto bg-white p-6 text-black print:p-0"><PrintSetup size="220mm 110mm" margin="0" />
       <div className="mb-4 print:hidden"><PrintButton /><p className="mt-2 text-sm text-gray-600">{t("help")}</p></div>
       <div className="relative border border-dashed border-gray-300 print:border-0" style={{ width: "220mm", height: "110mm" }}>
         <div className="absolute text-[15px] leading-6" style={{ left: "95mm", top: "45mm", width: "110mm" }}>

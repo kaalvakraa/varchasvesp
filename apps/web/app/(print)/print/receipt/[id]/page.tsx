@@ -6,6 +6,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: { absolute: `Receipt ${r.number}` } };
 }
 
-export default async function ReceiptPrint({ params }: { params: Promise<{ id: string }> }) {
-  return <ReceiptView r={await serverApi<Receipt>(`/pos/bills/${(await params).id}`)} />;
+export default async function ReceiptPrint({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ w?: string }> }) {
+  const w = (await searchParams).w;
+  const paper = w === "58" || w === "a4" ? w : "80";
+  return <ReceiptView paper={paper} r={await serverApi<Receipt>(`/pos/bills/${(await params).id}`)} />;
 }

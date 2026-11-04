@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { amountInWords } from "@varchasv/domain";
 import { PrintButton } from "@/components/sales/PrintButton";
 import { serverApi } from "@/lib/server-api";
+import { PrintSetup } from "@/components/print/PrintSetup";
 
 interface Voucher { type: string; number: string; date: string; total: string; narration: string | null; lines: { id: string; accountName: string; debit: string; credit: string }[] }
 type Q = { crossed?: string; dx?: string; dy?: string; bearer?: string };
@@ -27,7 +28,7 @@ export default async function ChequePage({ params, searchParams }: { params: Pro
   const dx = mm(q.dx), dy = mm(q.dy);
   const figures = Number(v.total).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
-    <main className="mx-auto bg-white p-6 text-black">
+    <main className="mx-auto bg-white p-6 text-black print:p-0"><PrintSetup size="203mm 89mm" margin="0" />
       <div className="mb-4 print:hidden">
         <PrintButton />
         <p className="mt-2 text-sm text-gray-600">{t("help", { bank })}</p>

@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PrintButton } from "@/components/sales/PrintButton";
 import { serverApi } from "@/lib/server-api";
+import { PrintSetup } from "@/components/print/PrintSetup";
 
 interface Transfer { number: string; date: string; from: string; to: string; transporter: string | null; vehicleNo: string | null; narration: string | null; lines: { id: string; name: string; qty: string }[] }
 
@@ -16,7 +17,7 @@ export default async function TransferSlipPage({ params }: { params: Promise<{ i
   const format = await getFormatter();
   const pieces = d.lines.reduce((s, l) => s + Number(l.qty), 0);
   return (
-    <main className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] text-black">
+    <main className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] text-black print:max-w-none print:p-0"><PrintSetup size="A4" />
       <div className="mb-4 print:hidden"><PrintButton /></div>
       <header className="flex items-start justify-between border-b border-black pb-3">
         <div><h1 className="text-xl font-bold">{t("title")}</h1><p>{d.from} → {d.to}</p></div>

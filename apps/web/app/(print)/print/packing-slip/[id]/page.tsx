@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PrintButton } from "@/components/sales/PrintButton";
 import { serverApi } from "@/lib/server-api";
+import { PrintSetup } from "@/components/print/PrintSetup";
 
 interface Line { id: string; itemName: string; hsn: string | null; uom: string; qty: string; kind: string }
 interface Data {
@@ -22,7 +23,7 @@ export default async function PackingSlipPage({ params }: { params: Promise<{ id
   const pieces = goods.reduce((s, l) => s + Number(l.qty), 0);
   const to = d.invoice.shippingAddress?.line1 ? d.invoice.shippingAddress : d.invoice.billingAddress;
   return (
-    <main className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] text-black">
+    <main className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] text-black print:max-w-none print:p-0"><PrintSetup size="A4" />
       <div className="mb-4 flex items-start justify-between print:hidden"><PrintButton /></div>
       <header className="flex items-start justify-between border-b border-black pb-3">
         <div><h1 className="text-xl font-bold">{t("title")}</h1><p className="text-sm">{d.company.legalName ?? d.company.name}</p></div>

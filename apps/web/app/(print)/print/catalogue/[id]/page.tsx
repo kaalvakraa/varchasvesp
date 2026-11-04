@@ -3,6 +3,7 @@ import type { SelectionDetail } from "@/components/inventory/CatalogueSelection"
 import { PrintButton } from "@/components/sales/PrintButton";
 import { fileUrl } from "@/lib/images";
 import { serverApi } from "@/lib/server-api";
+import { PrintSetup } from "@/components/print/PrintSetup";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   return { title: (await serverApi<SelectionDetail & { company: { name: string } }>(`/catalogue/selections/${(await params).id}`)).name };
@@ -17,6 +18,7 @@ export default async function PrintCataloguePage({ params }: { params: Promise<{
   }));
   return (
     <>
+      <PrintSetup size="A4" margin="8mm" />
       <div className="no-print mx-auto flex max-w-5xl justify-end px-4 pt-4"><PrintButton /></div>
       <CatalogueSheet company={s.company.name} name={s.name} party={s.party?.name ?? null} tiles={tiles} image={fileUrl} />
     </>

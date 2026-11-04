@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { formatIndian } from "@varchasv/domain";
 import { PrintButton } from "@/components/sales/PrintButton";
+import { ReceiptPaper, type Paper } from "./ReceiptPaper";
 
 export interface Receipt {
   id: string; number: string; date: string; createdAt: string; status: string; customerPhone: string | null; customerName: string | null;
@@ -15,18 +16,27 @@ export interface Receipt {
   company: { name: string }; branch: { gstin: string | null; address: { line1?: string; line2?: string; city?: string; pincode?: string } | null; stateCode: string } | null;
 }
 
-/** 80 mm thermal receipt: a B2C tax invoice (or cash memo without a GSTIN) with tax by rate. */
-export async function ReceiptView({ r }: { r: Receipt }) {
+/**
+ * The receipt for a counter bill: a B2C tax invoice (or cash memo without a GSTIN) with tax by rate, for a thermal roll (80 or 58 mm) or A4.
+ * Browsers do not understand a page height of "auto", so on a roll the page height is worked out from what the bill holds (a little more
+ * than needed, never less, so a bill is not cut across two sheets); the printer's cutter ends the roll.
+ */
+export async function ReceiptView({ r, paper = "80", picker = true }: { r: Receipt; paper?: Paper; picker?: boolean }) {
   const t = await getTranslations();
   const m = (v: string) => formatIndian(v);
   const addr = r.branch?.address;
   const time = new Date(r.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" });
   const line = <div className="my-1.5 border-t border-dashed border-black" />;
   const row = (label: string, v: string, bold = false) => <div className={`flex justify-between ${bold ? "text-[14px] font-bold" : ""}`}><span>{label}</span><span className="tabular-nums">{v}</span></div>;
+  const roll = paper !== "a4";
+  const width = paper === "58" ? 48 : paper === "80" ? 72 : 80;
+  // Millimetres: header and footer, then a line each (names wrap), payments and tax rows, and any exchange or vouchers.
+  const height = Math.min(900, Math.max(100, Math.ceil(70 + r.lines.length * 11 + (r.payments.length + (r.branch?.gstin ? r.taxByRate.length : 0)) * 5 + (r.exchange ? 12 + r.exchange.lines.length * 9 : 0) + (r.promos?.vouchers?.length ?? 0) * 5 + (r.footer ? r.footer.split("\n").length * 5 : 0))));
+  const sheet = roll ? `${paper === "58" ? 58 : 80}mm ${height}mm` : "A4";
   return (
-    <main className="mx-auto w-[72mm] p-[2mm] font-mono text-[11px] leading-tight print:p-0">
-      <style>{`@page { size: 80mm auto; margin: 4mm } @media print { .no-print { display: none } }`}</style>
-      <div className="no-print mb-3 flex justify-end"><PrintButton /></div>
+    <main className={`mx-auto p-[2mm] font-mono leading-tight print:p-0 ${paper === "58" ? "text-[10px]" : "text-[11px]"}`} style={{ width: `${width}mm` }}>
+      <style>{`@page { size: ${sheet}; margin: ${roll ? "2mm 0" : "10mm"} } @media print { .no-print { display: none !important } html, body { background: #fff !important; margin: 0 } * { -webkit-print-color-adjust: exact; print-color-adjust: exact } }`}</style>
+      <div className="no-print mb-3 flex items-center justify-between gap-2">{picker ? <ReceiptPaper current={paper} labels={{ "80": "80 mm", "58": "58 mm", a4: "A4" }} /> : <span />}<PrintButton /></div>
       {r.status === "void" ? <p className="mb-1 border-2 border-black text-center font-bold">VOID</p> : null}
       <header className="text-center">
         <p className="text-[14px] font-bold">{r.company.name}</p>
