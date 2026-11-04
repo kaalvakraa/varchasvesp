@@ -15,6 +15,7 @@ import { WorkingDateControl } from "./WorkingDate";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { MegaMenu } from "./MegaMenu";
 import { MobileNav } from "./MobileNav";
+import { PhoneTables } from "./PhoneTables";
 import { TabStrip } from "./TabStrip";
 import { noteVisit } from "./launcher/recent";
 import { MENU_LINKS } from "@/lib/menu";
@@ -281,6 +282,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
         ) : null}
 
         <main className="mx-auto w-full max-w-[1440px] min-w-0 px-4 py-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:py-6">{children}</main>
+        <PhoneTables />
         <MobileNav permissions={permissions} onExit={logout} userName={userName} />
       </div>
       <GoTo items={goToItems} open={goTo} onOpenChange={setGoTo} />
