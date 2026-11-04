@@ -4,13 +4,13 @@ import { amountInWords, dec, devanagari, findState, formatIndian, wordsLang } fr
 import { PrintButton } from "@/components/sales/PrintButton";
 
 interface Line {
-  id: string; itemName: string; itemNameHi: string | null; hsn: string | null; uom: string; qty: string; rate: string; discount: string; gstRate: string;
+  id: string; itemName: string; itemNameHi: string | null; hsn: string | null; uom: string; qty: string; rate: string; discount: string; headerDiscount?: string; gstRate: string;
   taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; total: string;
 }
 export interface PrintData {
   invoice: {
     number: string; date: string; dueOn?: string | null; validUntil?: string; customerName: string; customerGstin: string | null; placeOfSupply: string; supplyKind: string;
-    lut: boolean; cartons?: number | null; reverseCharge?: boolean; terms?: string | null; kind?: string; advanceDue?: string | null;
+    lut: boolean; cartons?: number | null; headerDiscounts?: { kind: "special" | "cash"; pct: string; amount: string }[]; earlyPayPct?: string | null; earlyPayDays?: number | null; reverseCharge?: boolean; terms?: string | null; kind?: string; advanceDue?: string | null;
     billingAddress: { line1?: string; city?: string; pincode?: string; stateCode?: string }; shippingAddress?: { line1?: string; city?: string; pincode?: string } | null;
     taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; roundOff?: string; total: string; status: string;
     irn?: string | null; ackNo?: string | null; ackDate?: string | null; signedQr?: string | null; ewbNo?: string | null; ewbStatus?: string; lines: Line[];
@@ -133,7 +133,7 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
               <td className={`${td} font-mono`}>{l.hsn}</td>
               <td className={num}>{Number(l.qty).toLocaleString("en-IN", { maximumFractionDigits: 3 })} {l.uom}</td>
               <td className={num}>{money(l.rate)}</td>
-              <td className={num}>{Number(l.discount) ? money(l.discount) : ""}</td>
+              <td className={num}>{Number(l.discount) - Number(l.headerDiscount ?? 0) > 0 ? money(String(Number(l.discount) - Number(l.headerDiscount ?? 0))) : ""}</td>
               <td className={num}>{money(l.taxable)}</td>
               <td className={num}>{Number(l.gstRate)}%</td>
               <td className={num}>{money(l.total)}</td>
@@ -141,6 +141,12 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
           ))}
         </tbody>
       </table>
+      {(inv.headerDiscounts ?? []).length ? (
+        <div className="mt-2 text-xs">
+          {(inv.headerDiscounts ?? []).map((h) => <p key={h.kind} className="flex justify-between gap-6"><span>{en(`print.billDiscount.${h.kind}`, { pct: String(Number(h.pct)) })}</span><span className="num">{money(h.amount)}</span></p>)}
+        </div>
+      ) : null}
+      {inv.earlyPayPct && inv.earlyPayDays ? <p className="mt-2 text-xs">{en("print.earlyPay", { pct: String(Number(inv.earlyPayPct)), days: String(inv.earlyPayDays) })}</p> : null}
 
       <section className="mt-3 grid grid-cols-[1fr_auto] gap-6">
         <div>

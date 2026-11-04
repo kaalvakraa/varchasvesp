@@ -1079,6 +1079,11 @@ export const salesInvoices = pgTable("sales_invoices", {
   vehicleNo: varchar("vehicle_no", { length: 15 }),
   transportDistanceKm: integer("transport_distance_km"),
   /** Cartons or bales the goods went in, printed on the invoice and its packing slip. */
+  /** Discounts given on the whole bill, shown as their own lines: [{ kind: "special" | "cash", pct, amount }]. They are already inside each line's discount for the tax. */
+  headerDiscounts: jsonb("header_discounts").$type<{ kind: "special" | "cash"; pct: string; amount: string }[]>().notNull().default(sql`'[]'::jsonb`),
+  /** Discount for paying early, kept as terms on the bill: it comes off at payment (by credit note), not off the taxable value. */
+  earlyPayPct: numeric("early_pay_pct", { precision: 5, scale: 2 }),
+  earlyPayDays: integer("early_pay_days"),
   cartons: integer("cartons"),
   agentId: uuid("agent_id").references(() => accounts.id),
   agentPct: numeric("agent_pct", { precision: 5, scale: 2 }),
@@ -1099,6 +1104,8 @@ export const salesInvoiceLines = pgTable("sales_invoice_lines", {
   orderLineId: uuid("order_line_id").references(() => salesOrderLines.id),
   deliveryLineId: uuid("delivery_line_id").references(() => deliveryNoteLines.id),
   returnedQty: qtyCol("returned_qty").notNull().default("0"),
+  /** The part of this line's discount that came from the bill-wide discounts (the line discount includes it). */
+  headerDiscount: moneyCol("header_discount").notNull().default("0"),
 });
 
 /**

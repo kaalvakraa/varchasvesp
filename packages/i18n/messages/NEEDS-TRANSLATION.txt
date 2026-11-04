@@ -1295,7 +1295,10 @@ postingCheck.kinds.sales_invoice
 postingCheck.moved
 postingCheck.subtitle
 postingCheck.title
+print.billDiscount.cash
+print.billDiscount.special
 print.cartons
+print.earlyPay
 printVouchers.account
 printVouchers.approvedBy
 printVouchers.cancelled
@@ -1593,7 +1596,16 @@ reviews.strengthsLabel
 reviews.title
 sales.basisMrp
 sales.basisWholesale
+sales.billDiscountHint
 sales.cartons
+sales.cashDiscount
+sales.days
+sales.earlyPay
+sales.earlyPayDays
+sales.earlyPayHint
+sales.earlyPayPct
+sales.errors.invalid_early_pay
+sales.errors.invalid_percent
 sales.errors.override_reason_required
 sales.importBad
 sales.importDone
@@ -1603,6 +1615,7 @@ sales.importUnknown
 sales.invoices.packingSlip
 sales.overrideReasonPrompt
 sales.rateBasis
+sales.specialDiscount
 scen.addChange
 scen.base.cash
 scen.base.costOfGoods

@@ -54,6 +54,10 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const [validUntil, setValidUntil] = useState(plusDays(todayIso(), 15));
   const [narration, setNarration] = useState("");
   const [cartons, setCartons] = useState("");
+  const [special, setSpecial] = useState("");
+  const [cash, setCash] = useState("");
+  const [earlyPct, setEarlyPct] = useState("");
+  const [earlyDays, setEarlyDays] = useState("");
   const [basis, setBasis] = useState<"wholesale" | "mrp">("wholesale");
   const [advanceDue, setAdvanceDue] = useState("");
   const quoteLike = mode === "quotation" || mode === "proforma";
@@ -142,7 +146,9 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           customerId, date, supply, narration: narration || undefined, lines: payloadLines, ...(overrideCredit ? { overrideCredit: true, overrideReason: reason } : {}),
           ...(quoteLike ? { validUntil } : { quotationId: initial?.quotationId }),
           ...(mode === "proforma" ? { kind: "proforma", advanceDue: advanceDue || undefined } : {}),
-          ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId, ...(Number(cartons) > 0 ? { cartons: Number(cartons) } : {}) } : {}),
+          ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId, ...(Number(cartons) > 0 ? { cartons: Number(cartons) } : {}),
+            ...(Number(special) > 0 || Number(cash) > 0 ? { discounts: { ...(Number(special) > 0 ? { special } : {}), ...(Number(cash) > 0 ? { cash } : {}) } } : {}),
+            ...(Number(earlyPct) > 0 && Number(earlyDays) > 0 ? { earlyPay: { pct: earlyPct, days: Number(earlyDays) } } : {}) } : {}),
           ...(people ? { agentId: agentId || null, salesmanId: salesmanId || null, ...(agentId && agentPct ? { agentPct } : {}) } : {}),
         },
       });
@@ -231,6 +237,15 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
             </Select>
           </Field>
           {mode === "invoice" ? <Field label={t("sales.cartons")} htmlFor="s-cartons"><Input id="s-cartons" inputMode="numeric" value={cartons} onChange={(e) => setCartons(e.target.value.replace(/\D/g, "").slice(0, 6))} className="num w-28 text-right" /></Field> : null}
+          {mode === "invoice" ? (
+            <>
+              <Field label={t("sales.specialDiscount")} htmlFor="s-spec" hint={t("sales.billDiscountHint")}><Input id="s-spec" inputMode="decimal" value={special} onChange={(e) => setSpecial(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} className="num w-24 text-right" /></Field>
+              <Field label={t("sales.cashDiscount")} htmlFor="s-cash"><Input id="s-cash" inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} className="num w-24 text-right" /></Field>
+              <Field label={t("sales.earlyPay")} htmlFor="s-early" hint={t("sales.earlyPayHint")}>
+                <span className="flex items-center gap-2"><Input id="s-early" inputMode="decimal" value={earlyPct} onChange={(e) => setEarlyPct(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} className="num w-20 text-right" aria-label={t("sales.earlyPayPct")} /><span className="text-sm text-muted">%</span><Input inputMode="numeric" value={earlyDays} onChange={(e) => setEarlyDays(e.target.value.replace(/\D/g, "").slice(0, 3))} className="num w-16 text-right" aria-label={t("sales.earlyPayDays")} /><span className="text-sm text-muted">{t("sales.days")}</span></span>
+              </Field>
+            </>
+          ) : null}
           <div className="md:col-span-2 xl:col-span-3"><Field label={t("common.narration")} htmlFor="s-narr"><Input id="s-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field></div>
           <div className="flex flex-wrap items-end gap-4 pb-2 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={exportSale} onChange={(e) => { setExportSale(e.target.checked); if (e.target.checked) setSez(false); }} className="size-4 accent-[var(--primary)]" />{t("sales.export")}</label>

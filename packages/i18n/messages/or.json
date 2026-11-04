@@ -3022,7 +3022,9 @@
       "not_an_agent": "ଦଲାଲ ବା ଏଜେଣ୍ଟ ଭାବେ ଚିହ୍ନିତ ଖାତା ବାଛନ୍ତୁ।",
       "unknown_salesman": "ଆପଣଙ୍କ କର୍ମଚାରୀଙ୍କ ମଧ୍ୟରୁ ସେଲ୍ସମ୍ୟାନ ବାଛନ୍ତୁ।",
       "unknown_order": "ସେହି ଅର୍ଡର ମିଳିଲା ନାହିଁ।",
-      "override_reason_required": "Give a reason for letting this sale through the credit block."
+      "override_reason_required": "Give a reason for letting this sale through the credit block.",
+      "invalid_early_pay": "The early payment discount needs a percent above 0 and a number of days.",
+      "invalid_percent": "A discount percent must be between 0 and 100."
     },
     "quotations": {
       "title": "କୋଟେସନ୍",
@@ -3072,7 +3074,15 @@
     "importDone": "{n, plural, one {{n} item added} other {{n} items added}} from the file.",
     "importUnknown": "{n, plural, one {{n} code is not an item: {list}.} other {{n} codes are not items: {list}.}}",
     "importBad": "{n, plural, one {{n} line could not be read (line {list}).} other {{n} lines could not be read (lines {list}).}}",
-    "overrideReasonPrompt": "Why is this sale being let through the credit block? The reason is kept in the audit trail."
+    "overrideReasonPrompt": "Why is this sale being let through the credit block? The reason is kept in the audit trail.",
+    "specialDiscount": "Special discount %",
+    "cashDiscount": "Cash discount %",
+    "billDiscountHint": "Taken off every line before tax and shown as its own line on the bill.",
+    "earlyPay": "Discount for early payment",
+    "earlyPayHint": "Printed as terms. Given at payment, not taken off the tax.",
+    "earlyPayPct": "Early payment discount percent",
+    "earlyPayDays": "Days to pay within",
+    "days": "days"
   },
   "einvoice": {
     "title": "ଇ-ଇନଭଏସ୍",
@@ -3207,7 +3217,12 @@
     "notASupply": "ଯୋଗାଣ ବ୍ୟତୀତ ଅନ୍ୟ କାରଣରୁ ମାଲ ପଠାଯାଇଛି। ଏହି ଚାଲାନରେ କୌଣସି ଟ୍ୟାକ୍ସ ନାହିଁ।",
     "receivedBy": "ଗ୍ରହଣକାରୀ",
     "signatureAndDate": "ଦସ୍ତଖତ ଓ ତାରିଖ",
-    "cartons": "Cartons"
+    "cartons": "Cartons",
+    "billDiscount": {
+      "special": "Special discount {pct}% (included above)",
+      "cash": "Cash discount {pct}% (included above)"
+    },
+    "earlyPay": "{pct}% discount if paid within {days} days of the bill date."
   },
   "outstanding": {
     "receivablesTitle": "ପ୍ରାପ୍ୟ",

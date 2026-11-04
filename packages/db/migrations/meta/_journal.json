@@ -855,6 +855,20 @@
       "when": 1793750132648,
       "tag": "0121_approval_memos",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1793750392631,
+      "tag": "0122_invoice_header_discounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1793750583064,
+      "tag": "0123_fix_header_discount_table",
+      "breakpoints": true
     }
   ]
 }

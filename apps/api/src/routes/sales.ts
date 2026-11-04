@@ -13,6 +13,7 @@ import {
   CHALLAN_REASONS, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
   createQuotation, createSalesInvoice, createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, pendingApprovals, returnDeliveryGoods, setQuotationStatus,
   setSalesOrderStatus, updateEwayBillVehicle,
+  earlyDiscount,
 } from "../services/sales.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -125,6 +126,11 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
       };
     });
   });
+  app.get("/sales-invoices/:id/early-discount", { preHandler: can("sales.view") }, async (req) => {
+    const { id } = IdParam.parse(req.params);
+    const q = z.object({ date: IsoDate.default(businessDate()) }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => earlyDiscount(tx, id, q.date));
+  });
   app.get("/sales-invoices/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesInvoices, IdParam.parse(req.params).id, tables.salesInvoiceLines, "invoiceId"));
   app.get("/credit-notes/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.creditNotes, IdParam.parse(req.params).id, tables.creditNoteLines, "noteId"));
 
@@ -223,6 +229,8 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
       companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), quotationId: z.uuid().optional(), projectId: z.uuid().optional(),
       date: IsoDate, dueOn: IsoDate.optional(),
       supply: Supply, narration: z.string().max(300).optional(), cartons: z.number().int().min(1).max(100000).optional(),
+      discounts: z.object({ special: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent").optional(), cash: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent").optional() }).optional(),
+      earlyPay: z.object({ pct: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), days: z.number().int().min(1).max(365) }).optional(),
       shippingAddress: z.object({ line1: z.string().max(200).optional(), city: z.string().max(100).optional(), pincode: z.string().regex(/^[1-9]\d{5}$/).optional(), stateCode: State.optional() }).optional(),
       lines: z.array(PriceLine.extend({
         deliveryLineId: z.uuid().optional(), orderLineId: z.uuid().optional(), warehouseId: z.uuid().optional(), batchNo: z.string().max(40).optional(),

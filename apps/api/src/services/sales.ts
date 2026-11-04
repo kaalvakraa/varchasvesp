@@ -494,10 +494,39 @@ export interface InvoiceInput extends SalesPeople {
   narration?: string | undefined;
   /** Cartons or bales sent, printed on the invoice. */
   cartons?: number | undefined;
+  /** Discounts on the whole bill, shown as their own lines (percent of the value after line discounts, special first, then cash). They reduce the taxable value. */
+  discounts?: { special?: string | undefined; cash?: string | undefined } | undefined;
+  /** Discount for paying early: printed as terms; it is allowed at payment by credit note and does not change the tax on the bill. */
+  earlyPay?: { pct: string; days: number } | undefined;
   /** An owner or admin letting a sale through a credit block; "warn" for goods already with the customer (consignment sold). */
   overrideCredit?: boolean | "warn" | undefined;
   overrideReason?: string | undefined;
   lines: (PriceLine & { deliveryLineId?: string | undefined; orderLineId?: string | undefined; warehouseId?: string | undefined; batchNo?: string | undefined })[];
+}
+
+/**
+ * Takes bill-wide discounts off every line in proportion to its value (the special discount first, then the cash discount on what is left), so the tax is
+ * worked on the reduced value. Each line's discount grows by its share; the shares and the totals are returned so the bill can show them as separate lines.
+ */
+export function applyHeaderDiscounts(lines: { rate: string; qty: string; discount: string }[], d: { special?: string | undefined; cash?: string | undefined } | undefined) {
+  const shares = lines.map(() => dec(0));
+  const summary: { kind: "special" | "cash"; pct: string; amount: string }[] = [];
+  for (const kind of ["special", "cash"] as const) {
+    const pct = dec(d?.[kind] ?? 0);
+    if (pct.lt(0) || pct.gt(100)) throw badRequest("invalid_percent");
+    if (pct.isZero()) continue;
+    let total = dec(0);
+    lines.forEach((l, i) => {
+      const base = dec(l.rate).times(l.qty).minus(l.discount);
+      if (!base.gt(0)) return;
+      const cut = base.times(pct).div(100).toDecimalPlaces(2);
+      l.discount = money(dec(l.discount).plus(cut));
+      shares[i] = shares[i]!.plus(cut);
+      total = total.plus(cut);
+    });
+    summary.push({ kind, pct: pct.toFixed(2), amount: money(total) });
+  }
+  return { shares: shares.map((x) => money(x)), summary };
 }
 
 export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInput) {
@@ -509,6 +538,8 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   const customer = await loadCustomer(tx, company.id, input.customerId);
   const branch = await loadBranch(tx, company.id, input.branchId);
   const lines = await priceLines(tx, company.id, input.lines, input.date);
+  const header = applyHeaderDiscounts(lines, input.discounts);
+  if (input.earlyPay && (!dec(input.earlyPay.pct).gt(0) || dec(input.earlyPay.pct).gt(100) || input.earlyPay.days < 1)) throw badRequest("invalid_early_pay");
   const ctx = salesContext(customer, branch, input.supply);
   const tax = computeInvoiceTax(lines, ctx);
   const settings = await gstSettings(tx, company);
@@ -561,11 +592,12 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
     customerName: customer.name, customerGstin: customer.gstin, billingAddress: { ...(customer.address ?? {}), stateCode: customer.stateCode ?? undefined },
     shippingAddress: input.shippingAddress ?? null, placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, lut: !!ctx.lut,
     ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, narration: input.narration ?? null, cartons: input.cartons ?? null,
+    headerDiscounts: header.summary, earlyPayPct: input.earlyPay ? dec(input.earlyPay.pct).toFixed(2) : null, earlyPayDays: input.earlyPay?.days ?? null,
     einvoiceStatus: needsIrn ? "pending" : "not_required", ...people, createdBy: actor.userId,
   }).returning();
   const lineRows = await tx.insert(tables.salesInvoiceLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, invoiceId: invoice!.id, lineNo: i + 1, itemId: l.itemId, description: l.description ?? null,
-    qty: q4(l.qty), rate: l.rate, discount: money(l.discount), gstRate: l.gstRate, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
+    qty: q4(l.qty), rate: l.rate, headerDiscount: header.shares[i]!, discount: money(l.discount), gstRate: l.gstRate, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
     orderLineId: l.orderLineId ?? deliveryLines.find((d) => d.line.id === l.deliveryLineId)?.line.orderLineId ?? null,
     deliveryLineId: l.deliveryLineId ?? null,
     warehouseId: l.deliveryLineId ? deliveryLines.find((d) => d.line.id === l.deliveryLineId)!.note.warehouseId : l.item.kind === "goods" ? (l.warehouseId ?? whDefault) : null,
@@ -838,4 +870,14 @@ export async function cancelEwayBill(tx: Tx, actor: Actor, id: string, input: { 
   await gsp().cancelEwb({ ...ref, reason: input.reason, remark: input.remark });
   await tx.update(tables.salesInvoices).set({ ewbStatus: "cancelled" }).where(eq(tables.salesInvoices.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_invoice", entityId: id, after: { ewbCancelled: inv.ewbNo, reason: input.reason, remark: input.remark }, ip: actor.ip });
+}
+
+/** Whether an invoice still earns its early-payment discount on a date, and how much it is (on the taxable value; it is given at payment by credit note). */
+export async function earlyDiscount(tx: Tx, invoiceId: string, on: string) {
+  const [inv] = await tx.select().from(tables.salesInvoices).where(eq(tables.salesInvoices.id, invoiceId));
+  if (!inv) throw notFound();
+  if (!inv.earlyPayPct || !inv.earlyPayDays) return { eligible: false as const, pct: null, until: null, amount: "0.00" };
+  const until = addDays(inv.date, inv.earlyPayDays);
+  const eligible = inv.status === "posted" && on <= until;
+  return { eligible, pct: inv.earlyPayPct, until, amount: eligible ? money(dec(inv.taxable).times(inv.earlyPayPct).div(100)) : "0.00" };
 }
