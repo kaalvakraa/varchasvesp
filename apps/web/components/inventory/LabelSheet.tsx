@@ -8,6 +8,10 @@ export const TEMPLATES = {
   roll50x25: { w: 50, h: 25, cols: 1, pageW: 50, pageH: 25 },
   roll38x25x2: { w: 38, h: 25, cols: 2, pageW: 80, pageH: 25, gapX: 2, marginX: 1 },
   a4x65: { w: 38.1, h: 21.2, cols: 5, rows: 13, pageW: 210, pageH: 297, gapX: 2.5, marginX: 4.7, marginY: 10.7 },
+  // Plain A4 label sheets: many to a page.
+  a4x48: { w: 45.7, h: 21.2, cols: 4, rows: 12, pageW: 210, pageH: 297, gapX: 2.5, marginX: 9.8, marginY: 21.2 },
+  a4x40: { w: 45.7, h: 25.4, cols: 4, rows: 10, pageW: 210, pageH: 297, gapX: 2.5, marginX: 9.8, marginY: 21.3 },
+  a4x24: { w: 63.5, h: 33.9, cols: 3, rows: 8, pageW: 210, pageH: 297, gapX: 2.5, marginX: 7.2, marginY: 12.7 },
   tag50x75: { w: 50, h: 75, cols: 1, pageW: 50, pageH: 75 },
 } as const;
 export type TemplateKey = keyof typeof TEMPLATES;

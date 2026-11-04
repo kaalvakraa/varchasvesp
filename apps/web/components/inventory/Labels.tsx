@@ -13,7 +13,7 @@ import { Label, TEMPLATES, type LabelFields, type LabelItem, type LabelJob, type
 export type Sellable = Omit<LabelItem, "qty"> & { stock: number };
 const ATTR_NAMES = STYLE_ATTRIBUTES;
 const JOB = "varchasv.labels.job";
-const PREFS = "varchasv.labels.prefs";
+const PREFS = "varchasv.labels.prefs.v2";
 
 /** Pick what to label (search, a whole design, or a purchase bill's lines), choose the label stock, print. */
 export function Labels({ items, styles, business, initial }: {
@@ -24,7 +24,7 @@ export function Labels({ items, styles, business, initial }: {
   const [lines, setLines] = useState<LabelItem[]>(initial);
   const [q, setQ] = useState("");
   const [style, setStyle] = useState("");
-  const [template, setTemplate] = useState<TemplateKey>("roll38x25x2");
+  const [template, setTemplate] = useState<TemplateKey>("a4x65");
   const [fields, setFields] = useState<LabelFields>({ business: true, name: true, design: true, colourSize: true, mrp: true, extra: false });
   const [extraText, setExtraText] = useState("");
   const [skip, setSkip] = useState("0");

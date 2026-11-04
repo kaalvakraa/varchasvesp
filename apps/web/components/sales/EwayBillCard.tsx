@@ -90,6 +90,7 @@ export function EwayBillCard({ inv, canSubmit, canCancel }: { inv: EwbState; can
             <dt className="text-muted">{t("ewb.vehicleNo")}</dt><dd className="font-mono">{inv.vehicleNo}</dd>
             <dt className="text-muted">{t("ewb.validUpto")}</dt><dd>{when(inv.ewbValidUpto)}</dd>
           </dl>
+          <div className="mt-3"><a href={`/print/eway-bill/${inv.id}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-2">{t("ewb.print")}</a></div>
           {canSubmit || canCancel ? (
             <div className="mt-4 flex flex-wrap gap-2">
               {canSubmit ? tab("vehicle", t("ewb.changeVehicle")) : null}
