@@ -1,0 +1,190 @@
+"use client";
+
+import clsx from "clsx";
+import { ArrowDown, ArrowUp, Columns3, Download, Search } from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { downloadCsv } from "@/lib/csv";
+import { rupees } from "@/lib/format";
+import { downloadXlsx } from "@/lib/xlsx-export";
+import { Badge } from "../ui";
+import { EmptyState } from "./states";
+
+/** What a cell can hold. Plain data only, so a server page can hand a whole register to this component. */
+export type Tone = "neutral" | "success" | "warning" | "danger" | "info" | "teal";
+export type Cell = string | number | null | { label: string; tone?: Tone };
+export type Row = { id: string; href?: string } & Record<string, Cell | undefined>;
+export interface Column {
+  key: string;
+  label: string;
+  /** text and link run left; date is shown as 15 Nov 2026 and sorts as ISO; money and count run right in tabular figures and are totalled. */
+  type?: "text" | "link" | "date" | "money" | "count" | "status";
+  /** Hidden until the person turns it on in Columns. */
+  hidden?: boolean;
+  /** Keep out of the search (a status label is searchable; a long note is not worth it). */
+  noSearch?: boolean;
+}
+
+const text = (c: Cell | undefined) => (c === null || c === undefined ? "" : typeof c === "object" ? c.label : String(c));
+const num = (c: Cell | undefined) => Number(typeof c === "object" && c ? c.label : c) || 0;
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+
+/**
+ * A register: the list of documents or records a person scans and acts on. Header is quiet and stays in view, rows are
+ * one line, figures are right-aligned in tabular numerals, the first column leads, and the foot states how many rows
+ * are shown and totals the money columns for exactly those rows. The person's sort and column choice are remembered per
+ * register on this device. Export writes what is on screen: a real Excel file (dates as dates, a SUBTOTAL total) or CSV.
+ */
+export function DataTable({ id, title, note, columns, rows, empty, limitNote }: {
+  id: string; title: string; note?: string; columns: Column[]; rows: Row[]; empty: { title: string; hint?: string }; limitNote?: string;
+}) {
+  const t = useTranslations("table");
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
+  const [hidden, setHidden] = useState<string[]>(() => columns.filter((c) => c.hidden).map((c) => c.key));
+  const [chooser, setChooser] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const KEY = `varchasv.table.${id}`;
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as { sort: typeof sort; hidden: string[] } | null;
+      if (v) { setSort(v.sort ?? null); setHidden(v.hidden.filter((k) => columns.some((c) => c.key === k))); }
+    } catch { /* storage unavailable */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [KEY]);
+  const remember = (s: typeof sort, h: string[]) => { try { localStorage.setItem(KEY, JSON.stringify({ sort: s, hidden: h })); } catch { /* storage unavailable */ } };
+  useEffect(() => {
+    if (!chooser && !menu) return;
+    const off = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) { setChooser(false); setMenu(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setChooser(false); setMenu(false); } };
+    document.addEventListener("mousedown", off);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc); };
+  }, [chooser, menu]);
+
+  const shown = columns.filter((c) => !hidden.includes(c.key));
+  const view = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    let out = s ? rows.filter((r) => columns.some((c) => !c.noSearch && c.type !== "money" && text(r[c.key]).toLowerCase().includes(s) || (c.type === "date" && r[c.key] ? day(String(r[c.key])).toLowerCase().includes(s) : false))) : rows;
+    if (sort) {
+      const col = columns.find((c) => c.key === sort.key);
+      const money = col?.type === "money" || col?.type === "count";
+      out = [...out].sort((a, b) => (money ? num(a[sort.key]) - num(b[sort.key]) : text(a[sort.key]).localeCompare(text(b[sort.key]), "en", { numeric: true })) * sort.dir);
+    }
+    return out;
+  }, [rows, q, sort, columns]);
+  const totals = shown.filter((c) => c.type === "money" || c.type === "count").map((c) => ({ key: c.key, type: c.type!, sum: view.reduce((s, r) => s + num(r[c.key]), 0) }));
+
+  const toggleSort = (key: string) => {
+    const next = sort?.key !== key ? { key, dir: 1 as const } : sort.dir === 1 ? { key, dir: -1 as const } : null;
+    setSort(next);
+    remember(next, hidden);
+  };
+  const toggleCol = (key: string) => {
+    const next = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key];
+    setHidden(next);
+    remember(sort, next);
+  };
+  const exportRows = () => view.map((r) => shown.map((c) => (c.type === "money" || c.type === "count" ? (r[c.key] === null || r[c.key] === undefined ? null : num(r[c.key])) : text(r[c.key]) || null)));
+  const exportCols = shown.map((c) => ({ label: c.label, type: (c.type === "money" ? "money" : c.type === "count" ? "count" : c.type === "date" ? "date" : "text") as "money" | "count" | "date" | "text" }));
+  const stamp = new Date().toISOString().slice(0, 10);
+  async function toExcel() {
+    setExporting(true);
+    try { await downloadXlsx({ name: `${id}-${stamp}`, title, note: [note, q ? t("filteredBy", { q }) : "", t("generated", { date: stamp })].filter(Boolean).join(". "), columns: exportCols, rows: exportRows(), totalLabel: t("total", { count: view.length }) }); }
+    finally { setExporting(false); setMenu(false); }
+  }
+  const toCsv = () => { downloadCsv(`${id}-${stamp}`, [shown.map((c) => c.label), ...exportRows()]); setMenu(false); };
+
+  const align = (c: Column) => (c.type === "money" || c.type === "count" ? "text-right" : "text-left");
+  const btn = "inline-flex h-8 items-center gap-1.5 rounded-md border border-border-input bg-surface px-2.5 text-[0.8571rem] font-medium text-text hover:bg-surface-2";
+
+  return (
+    <section aria-label={title} className="rounded-lg border border-border bg-surface">
+      <div ref={box} className="relative flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+        <label className="relative">
+          <span className="sr-only">{t("search")}</span>
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} type="search"
+            className="h-8 w-64 max-w-full rounded-md border border-border-input bg-surface pr-2 pl-8 text-[0.9286rem] text-text placeholder:text-faint focus:border-ring focus:outline-none" />
+        </label>
+        <span className="text-[0.8571rem] text-muted" aria-live="polite">{t("rows", { shown: view.length, total: rows.length })}</span>
+        <div className="ml-auto flex items-center gap-2">
+          <div className="relative">
+            <button type="button" className={btn} aria-expanded={chooser} aria-haspopup="true" onClick={() => { setChooser((o) => !o); setMenu(false); }}><Columns3 className="size-3.5 text-muted" aria-hidden />{t("columns")}</button>
+            {chooser ? (
+              <div role="group" aria-label={t("columns")} className="absolute right-0 z-30 mt-1 w-52 rounded-lg border border-border-strong bg-surface p-1 shadow-overlay">
+                {columns.map((c) => (
+                  <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[0.9286rem] hover:bg-surface-2">
+                    <input type="checkbox" checked={!hidden.includes(c.key)} onChange={() => toggleCol(c.key)} className="size-4 accent-[var(--primary)]" />{c.label}
+                  </label>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <div className="relative">
+            <button type="button" className={btn} aria-expanded={menu} aria-haspopup="menu" disabled={!view.length || exporting} onClick={() => { setMenu((o) => !o); setChooser(false); }}><Download className="size-3.5 text-muted" aria-hidden />{exporting ? t("exporting") : t("export")}</button>
+            {menu ? (
+              <ul role="menu" className="absolute right-0 z-30 mt-1 w-48 rounded-lg border border-border-strong bg-surface p-1 shadow-overlay">
+                <li role="none"><button role="menuitem" className="w-full rounded-md px-2.5 py-1.5 text-left text-[0.9286rem] hover:bg-surface-2" onClick={toExcel}>{t("excel")}</button></li>
+                <li role="none"><button role="menuitem" className="w-full rounded-md px-2.5 py-1.5 text-left text-[0.9286rem] hover:bg-surface-2" onClick={toCsv}>{t("csv")}</button></li>
+              </ul>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-h-[calc(100dvh-16rem)] min-h-40 overflow-auto">
+        <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[0.9286rem]">
+          <thead>
+            <tr>
+              {shown.map((c, i) => {
+                const on = sort?.key === c.key;
+                return (
+                  <th key={c.key} scope="col" aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : "none"}
+                    className={clsx("sticky top-0 z-10 h-9 border-b border-border-strong bg-surface px-3 text-[0.8571rem] font-normal text-muted", align(c), i === 0 && "pl-4")}>
+                    <button type="button" onClick={() => toggleSort(c.key)} className={clsx("inline-flex items-center gap-1 hover:text-text focus-visible:text-text", (c.type === "money" || c.type === "count") && "flex-row-reverse")}>
+                      <span className={on ? "font-medium text-text" : undefined}>{c.label}</span>
+                      {on ? (sort!.dir === 1 ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />) : null}
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {view.map((r) => (
+              <tr key={r.id} className="group hover:bg-surface-2/60">
+                {shown.map((c, i) => {
+                  const v = r[c.key];
+                  const cls = clsx("h-10 border-b border-rule px-3 whitespace-nowrap group-last:border-b-0", align(c), i === 0 && "pl-4", (c.type === "money" || c.type === "count") && "num");
+                  if (c.type === "link") return <td key={c.key} className={cls}>{r.href ? <Link href={r.href} className="font-medium text-primary hover:underline">{text(v)}</Link> : text(v)}</td>;
+                  if (c.type === "date") return <td key={c.key} className={cls}>{v ? day(String(v)) : <span className="text-faint">-</span>}</td>;
+                  if (c.type === "money" || c.type === "count") return <td key={c.key} className={cls}>{v === null || v === undefined || v === "" ? <span className="text-faint">-</span> : c.type === "money" ? rupees(num(v)) : num(v).toLocaleString("en-IN")}</td>;
+                  if (c.type === "status") return <td key={c.key} className={cls}>{v ? <Badge tone={typeof v === "object" ? v.tone ?? "neutral" : "neutral"}>{text(v)}</Badge> : <span className="text-faint">-</span>}</td>;
+                  return <td key={c.key} className={cls}>{text(v) || <span className="text-faint">-</span>}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+          {view.length && totals.length ? (
+            <tfoot>
+              <tr>
+                {shown.map((c, i) => {
+                  const tot = totals.find((x) => x.key === c.key);
+                  const cls = clsx("sticky bottom-0 h-10 border-t border-border-strong bg-surface px-3 font-medium", align(c), i === 0 && "pl-4", tot && "num");
+                  return <td key={c.key} className={cls}>{i === 0 ? t("total", { count: view.length }) : tot ? (tot.type === "money" ? rupees(tot.sum) : tot.sum.toLocaleString("en-IN")) : null}</td>;
+                })}
+              </tr>
+            </tfoot>
+          ) : null}
+        </table>
+        {!view.length ? (rows.length ? <EmptyState title={t("noMatch", { q })} hint={t("noMatchHint")} action={<button type="button" className={btn} onClick={() => setQ("")}>{t("clear")}</button>} /> : <EmptyState title={empty.title} hint={empty.hint} />) : null}
+      </div>
+      {limitNote ? <p className="border-t border-border px-4 py-2 text-[0.8571rem] text-muted">{limitNote}</p> : null}
+    </section>
+  );
+}

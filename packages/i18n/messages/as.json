@@ -3285,7 +3285,8 @@
     "paidByCredit": "ক্ৰেডিটেৰে দিয়া",
     "cash": "নগদত দিয়ক",
     "carryForward": "আগলৈ নিয়া ক্ৰেডিট",
-    "filingNote": "ৰিটাৰ্ণ আপোনাৰ জিএছটি প্ৰদানকাৰীৰ জৰিয়তে দাখিল হয়। প্ৰদানকাৰী সংযোগ নোহোৱালৈকে পৰীক্ষা ম'ডে অন্তৰ্নিৰ্মিত ছিমুলেটৰ ব্যৱহাৰ কৰে।"
+    "filingNote": "ৰিটাৰ্ণ আপোনাৰ জিএছটি প্ৰদানকাৰীৰ জৰিয়তে দাখিল হয়। প্ৰদানকাৰী সংযোগ নোহোৱালৈকে পৰীক্ষা ম'ডে অন্তৰ্নিৰ্মিত ছিমুলেটৰ ব্যৱহাৰ কৰে।",
+    "downloadExcel": "Download workings (Excel)"
   },
   "gstSettings": {
     "title": "জিএছটি আৰু চালান",
@@ -7789,6 +7790,49 @@
         "formula": "from and to shifted back one calendar year",
         "limits": "A leap day can make the two periods differ by one day."
       }
+    },
+    "panels": {
+      "trend": "Net sales over the period",
+      "byDay": "By day, before tax",
+      "byMonth": "By month, before tax",
+      "salesName": "Net sales",
+      "brands": "Top brands",
+      "byValue": "By sales value",
+      "noSales": "No sales in this period."
+    },
+    "period": "Period",
+    "presets": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisFy": "This financial year",
+      "lastFy": "Last financial year"
     }
+  },
+  "table": {
+    "search": "Search this list",
+    "columns": "Columns",
+    "export": "Export",
+    "exporting": "Preparing file",
+    "excel": "Excel file (.xlsx)",
+    "csv": "CSV file",
+    "rows": "{shown} of {total} shown",
+    "total": "Total of {count} rows",
+    "noMatch": "Nothing matches \"{q}\"",
+    "noMatchHint": "Check the spelling, or clear the search to see every row.",
+    "clear": "Clear search",
+    "filteredBy": "Filtered by \"{q}\"",
+    "generated": "Exported {date}",
+    "loadFailed": "This list could not be loaded",
+    "loadFailedHint": "Your data is safe. Try again; if it keeps failing, check the connection.",
+    "retry": "Try again",
+    "loading": "Loading the list"
+  },
+  "charts": {
+    "noData": "No figures for this period.",
+    "legend": "Legend",
+    "keys": "Use the left and right arrow keys to read each point.",
+    "period": "Period",
+    "showTable": "Show as a table",
+    "showChart": "Show as a chart"
   }
 }

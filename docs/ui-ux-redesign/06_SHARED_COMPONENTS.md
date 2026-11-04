@@ -12,8 +12,9 @@ What exists, what each should become, and the screen patterns every feature spec
 | GoTo (command palette) | `GoTo.tsx` | existing |
 | PasswordInput | `PasswordInput.tsx` | new: show and hide toggle, used on sign in and sign up |
 | DateFilter, WorkingDate, BusinessSwitcher, LockScreen, StepUpDialog, ThemeSwitch, LanguageSwitch | root of `components` | existing |
-| Charts | inside `insights/Insights.tsx` (columns, bar list) | not shared; extract to a chart library using `--chart-*` tokens |
-| Tables | none shared | **gap**: 174 screens hand-write `<table>` markup; 57 of them have no horizontal-scroll wrapper |
+| DataTable, states, export | `components/data/DataTable.tsx`, `states.tsx`, `lib/xlsx-export.ts` | **built**: sort, search, column chooser, remembered view, sticky header, totals, Excel and CSV export; empty, loading and error states. Used by the six sales registers |
+| Charts | `components/charts/Charts.tsx` (TrendChart, BarList) | **built** for the BI home; the older columns and bar list in `insights/Insights.tsx` are not yet moved onto it |
+| Tables elsewhere | hand-written | **gap**: 174 screens hand-write `<table>` markup; 57 of them have no horizontal-scroll wrapper |
 
 ## To build (Phase 3), in order
 

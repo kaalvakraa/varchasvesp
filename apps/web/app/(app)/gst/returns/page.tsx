@@ -1,6 +1,7 @@
 import { Landmark } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { DownloadJson } from "@/components/gst/DownloadJson";
+import { DownloadXlsx } from "@/components/gst/DownloadXlsx";
 import { FileReturn, PortalConnection, type Filing, type PortalStatus } from "@/components/gst/Filing";
 import { Button, Card, PageHeader, Select } from "@/components/ui";
 import { rupees, todayIso } from "@/lib/format";
@@ -72,6 +73,25 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
     </thead>
   );
 
+  const periodLabel = options.find((o) => o.fp === period)?.label ?? period;
+  const n = (v: string) => Number(v) || 0;
+  const g1Sheets = g1 ? [{
+    title: "GSTR-1", note: `${periodLabel}. ${t("returns.cancelled")}: ${g1.summary.cancelledInvoices}`, totalLabel: t("table.total", { count: 5 }),
+    columns: [{ label: t("returns.section"), type: "text" as const, width: 28 }, { label: t("returns.count"), type: "count" as const }, { label: `${t("returns.taxable")} (₹)`, type: "money" as const }, { label: `${t("returns.tax")} (₹)`, type: "money" as const }],
+    rows: (["b2b", "b2cl", "b2cs", "exp", "cdn"] as const).map((label, i) => { const k = (["B2B", "B2CL", "B2CS", "EXP", "creditNotes"] as const)[i]!; return [t(`returns.${label}`), g1!.summary[k].count, n(g1!.summary[k].taxable), n(g1!.summary[k].tax)]; }),
+  }] : [];
+  const g3Rows = g3 ? ([
+    [t("returns.outward"), g3["3.1"].a_taxable], [t("returns.zeroRated"), g3["3.1"].b_zeroRated], [t("returns.nil"), g3["3.1"].c_nilExempt], [t("returns.rcm"), g3["3.1"].d_inwardReverseCharge], [t("returns.itc"), g3["4"].netItc],
+  ] as [string, Heads & { taxable?: string }][]) : [];
+  const g3Sheets = g3 ? [
+    { title: "GSTR-3B", note: periodLabel,
+      columns: [{ label: "", type: "text" as const, width: 36 }, { label: `${t("returns.taxable")} (₹)`, type: "money" as const }, ...heads.map((k) => ({ label: `${k.toUpperCase()} (₹)`, type: "money" as const }))],
+      rows: g3Rows.map(([label, h]) => [label, h.taxable === undefined ? null : n(h.taxable), ...heads.map((k) => n(h[k]))]) },
+    { title: t("returns.setOff"), note: periodLabel, totalLabel: t("table.total", { count: 4 }),
+      columns: [{ label: t("returns.head"), type: "text" as const }, ...[t("returns.liability"), t("returns.paidByCredit"), t("returns.cash"), t("returns.carryForward")].map((label) => ({ label: `${label} (₹)`, type: "money" as const }))],
+      rows: heads.map((h) => [h.toUpperCase(), n(g3!.liability[h]), heads.reduce((sm, from) => sm + n(g3!.setOff.paidByCredit[from][h]), 0), n(g3!.setOff.cashPayable[h]) + n(g3!.setOff.reverseChargeCash[h]), n(g3!.setOff.creditCarriedForward[h])]) },
+  ] : [];
+
   return (
     <>
       <PageHeader icon={Landmark} title={t("returns.title")} subtitle={t("returns.subtitle")}
@@ -93,6 +113,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
               <div className="flex items-center gap-4">
                 <h2 className="font-semibold">{t("returns.gstr1")}</h2>
                 <DownloadJson data={g1.json} filename={`GSTR1_${period}.json`} label={t("returns.download")} />
+                <DownloadXlsx filename={`GSTR1_${period}_summary`} sheets={g1Sheets} label={t("returns.downloadExcel")} />
               </div>
               <FileReturn returnType="GSTR1" period={period} filing={filingOf("GSTR1")} connected={portal.connected} canUpload={canUpload} canFile={canFile} />
             </div>
@@ -123,6 +144,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
               <div className="flex items-center gap-4">
                 <h2 className="font-semibold">{t("returns.gstr3b")}</h2>
                 <DownloadJson data={(g3 as Gstr3b & { json: unknown }).json} filename={`GSTR3B_${period}.json`} label={t("returns.download")} />
+                <DownloadXlsx filename={`GSTR3B_${period}_workings`} sheets={g3Sheets} label={t("returns.downloadExcel")} />
               </div>
               <FileReturn returnType="GSTR3B" period={period} filing={filingOf("GSTR3B")} connected={portal.connected} canUpload={canUpload} canFile={canFile} cashPayable={cashTotal} />
             </div>

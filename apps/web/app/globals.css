@@ -45,8 +45,8 @@
   /* Glass, for overlays only (mega menu, palette, drawers): translucent over the page, never behind a table or a form. */
   --glass: rgb(255 255 255 / 0.96);
   --glass-edge: rgb(255 255 255 / 0.6);
-  /* Chart series: six hues each 4.3:1 or better on white, validated for text and mark use; always paired with a label or pattern, never colour alone. */
-  --chart-1: #245b91; --chart-2: #27877f; --chart-3: #a16207; --chart-4: #b84b4b; --chart-5: #6d5bb8; --chart-6: #5b6b7f;
+  /* Chart series, in this fixed order: the dataviz reference palette, run through its validator on our surfaces (light #ffffff, dark #10203a): lightness band, chroma floor, adjacent colour-blind separation (worst 9.1 light, 8.4 dark) and normal-vision separation (worst 19.6, 19.3) all pass. Three light colours sit under 3:1 on white, so every chart carries direct labels or a table view; colour is never the only carrier. */
+  --chart-1: #2a78d6; --chart-2: #eb6834; --chart-3: #1baf7a; --chart-4: #eda100; --chart-5: #e87ba4; --chart-6: #008300;
   color-scheme: light;
 }
 
@@ -88,7 +88,7 @@
     --shadow-2: 0 8px 28px rgb(0 0 0 / 0.55);
     --glass: rgb(16 32 58 / 0.96);
     --glass-edge: rgb(255 255 255 / 0.08);
-    --chart-1: #6fa8e6; --chart-2: #4fb8ae; --chart-3: #e0a93b; --chart-4: #ee8a8a; --chart-5: #a89be6; --chart-6: #9bafc6;
+    --chart-1: #3987e5; --chart-2: #d95926; --chart-3: #199e70; --chart-4: #c98500; --chart-5: #d55181; --chart-6: #008300;
     color-scheme: dark;
   }
 }
@@ -130,7 +130,7 @@
   --shadow-2: 0 8px 28px rgb(0 0 0 / 0.55);
   --glass: rgb(16 32 58 / 0.96);
   --glass-edge: rgb(255 255 255 / 0.08);
-  --chart-1: #6fa8e6; --chart-2: #4fb8ae; --chart-3: #e0a93b; --chart-4: #ee8a8a; --chart-5: #a89be6; --chart-6: #9bafc6;
+  --chart-1: #3987e5; --chart-2: #d95926; --chart-3: #199e70; --chart-4: #c98500; --chart-5: #d55181; --chart-6: #008300;
   color-scheme: dark;
 }
 

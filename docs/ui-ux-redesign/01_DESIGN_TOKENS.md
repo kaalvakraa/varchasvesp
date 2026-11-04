@@ -35,7 +35,7 @@ Dark theme (against the dark surface `#10203a`): text 13.2:1, muted 6.4:1, inter
 - New `--border-input` (`#7d8ca1` light, `#667d9c` dark) used by `Input` and `Select`; card edges and table rules keep the lighter `--border`.
 - New elevation tokens `--shadow-1` (raised) and `--shadow-2` (overlay): surfaces sit on a rule, only overlays take a shadow.
 - New `--glass` and `--glass-edge`, used only by overlays (the mega menu). Opacity 0.96: at 0.86 the page behind showed through menu text.
-- New `--chart-1` to `--chart-6`, each at least 4.3:1 on white (light) and 6.4:1 on the dark surface; always paired with a label or table, never colour alone.
+- New `--chart-1` to `--chart-6`: the dataviz reference palette in its fixed order (blue, orange, aqua, yellow, magenta, green; dark steps for the dark surface). My first set of six hues **failed** the validator (two hues below the chroma floor; red and amber only 10 apart in normal vision), so it was replaced. The reference set passes every check on our surfaces (light `#ffffff`, dark `#10203a`): lightness band, chroma floor, worst adjacent colour-blind separation 9.1 (light) and 8.4 (dark), worst adjacent normal-vision separation 19.6 and 19.3. Three light colours (aqua, yellow, magenta) are under 3:1 on white, so every chart carries direct labels or a table view; colour is never the only carrier. Use the first three slots for scatter-type charts; fold past six series.
 
 ## Spacing, radius, type
 

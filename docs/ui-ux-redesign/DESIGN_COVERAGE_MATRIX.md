@@ -2,7 +2,7 @@
 
 Every feature and every screen from the discovery baseline appears here; none is dropped. Columns: design specification (written), design status, **implementation status** (the feature's working state from the discovery, `docs/product-discovery/10_IMPLEMENTATION_STATUS.md`), redesign status (whether this screen has been rebuilt to the new design), visual QA, functional QA, dependencies.
 
-Summary: 268 features specified; 229 screens listed; 15 BI sections specified. Redesign built so far: global shell, tokens, BI home, KPI dictionary, show-password, unsaved-work signal on the voucher form. All other screens inherit the new shell and tokens only. Visual QA means looked at in a browser; functional QA means exercised after the change; both are mostly **not done** and are marked so.
+Summary: 268 features specified; 229 screens listed; 15 BI sections specified. Redesign built so far: global shell, tokens, shared DataTable with states and Excel export (six sales registers), chart kit, BI home with trend and ranking, KPI dictionary, GST returns Excel workings, show-password, unsaved-work signal on the voucher form. All other screens inherit the new shell and tokens only. Visual QA means looked at in a browser; functional QA means exercised after the change; both are mostly **not done** and are marked so.
 
 ## A. Features
 
@@ -290,7 +290,7 @@ Summary: 268 features specified; 229 screens listed; 15 BI sections specified. R
 | `/accounts/scenarios` | What-if planning | FIN-023 | per-feature spec | shell and tokens only | not done | not done |
 | `/accounts/tds` | TDS on payments | FIN-010, FIN-011, SEC-004 | per-feature spec | shell and tokens only | not done | not done |
 | `/accounts/vouchers/[id]` | - | FIN-012, SEC-004 | per-feature spec | shell and tokens only | not done | not done |
-| `/accounts/vouchers/new` | Vouchers | FIN-010, FIN-011, FIN-012 | per-feature spec | partly (shell and tokens apply) | looked at | not done |
+| `/accounts/vouchers/new` | Vouchers | FIN-010, FIN-011, FIN-012 | per-feature spec | rebuilt: unsaved-work signal wired | looked at | not done |
 | `/accounts/vouchers` | Vouchers | FIN-012, SEC-004 | per-feature spec | shell and tokens only | not done | not done |
 | `/accounts/working-capital` | Working capital | FIN-010, FIN-011, SEC-004 | per-feature spec | shell and tokens only | not done | not done |
 | `/assets/[id]` | Fixed assets | FIN-010, FIN-011, AST-001 | per-feature spec | shell and tokens only | not done | not done |
@@ -320,7 +320,7 @@ Summary: 268 features specified; 229 screens listed; 15 BI sections specified. R
 | `/expenses/travel` | Travel claims | EXP-003 | per-feature spec | shell and tokens only | not done | not done |
 | `/gst/compliance` | GST compliance | FIN-010, FIN-011, SEC-004 | per-feature spec | shell and tokens only | not done | not done |
 | `/gst/exports` | Exports | SEC-004, TAX-001 | per-feature spec | shell and tokens only | not done | not done |
-| `/gst/returns` | GST returns | SEC-004, TAX-004, TAX-005 | per-feature spec | shell and tokens only | not done | not done |
+| `/gst/returns` | GST returns | SEC-004, TAX-004, TAX-005 | per-feature spec | rebuilt: Excel workings | not done | not done |
 | `/gst/slab-exceptions` | GST slab exceptions | TAX-011 | per-feature spec | shell and tokens only | not done | not done |
 | `/gst/workspace` | GST workspace | SEC-004, TAX-011 | per-feature spec | shell and tokens only | not done | not done |
 | `/hr/attendance-alerts` | Absent and late | HR-010 | per-feature spec | shell and tokens only | not done | not done |
@@ -440,28 +440,28 @@ Summary: 268 features specified; 229 screens listed; 15 BI sections specified. R
 | `/sales/commission` | Brokers and agents | SEC-004, SAL-007, SAL-008 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/consignment` | Consignment and shop-in-shop | FIN-010, FIN-011, SEC-004 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/credit-notes/[id]` | - | SEC-004, SAL-026 | per-feature spec | shell and tokens only | not done | not done |
-| `/sales/credit-notes` | Credit notes | SEC-004 | per-feature spec | shell and tokens only | not done | not done |
+| `/sales/credit-notes` | Credit notes | SEC-004 | per-feature spec | rebuilt: DataTable | not done | not done |
 | `/sales/deliveries/[id]` | - | SEC-004, SAL-022 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/deliveries/new` | Delivery challans | FIN-010, FIN-011, SEC-013 | per-feature spec | shell and tokens only | not done | not done |
-| `/sales/deliveries` | Delivery challans | SEC-004 | per-feature spec | shell and tokens only | not done | not done |
+| `/sales/deliveries` | Delivery challans | SEC-004 | per-feature spec | rebuilt: DataTable | not done | not done |
 | `/sales/delivery-orders/[id]` | Delivery orders | FIN-010, FIN-011, SEC-004 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/delivery-orders/new` | Delivery orders | FIN-010, FIN-011, SEC-013 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/delivery-orders` | Delivery orders | SEC-004, SAL-015 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/inquiries` | Inquiry log | SEC-004, POS-023 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/invoices/[id]` | - | SEC-004, SAL-025, SAL-026 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/invoices/new` | Sales invoices | FIN-010, FIN-011, SAL-005 | per-feature spec | shell and tokens only | not done | not done |
-| `/sales/invoices` | Sales invoices | SEC-004 | per-feature spec | shell and tokens only | looked at | not done |
+| `/sales/invoices` | Sales invoices | SEC-004 | per-feature spec | rebuilt: DataTable | looked at | not done |
 | `/sales/lr` | LR and transport entry | SEC-004, INV-012, SAL-025 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/orders/[id]` | - | SEC-004, SAL-021 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/orders/new` | Sales orders | FIN-010, FIN-011, SAL-005 | per-feature spec | shell and tokens only | not done | not done |
-| `/sales/orders` | Sales orders | SEC-004 | per-feature spec | shell and tokens only | not done | not done |
+| `/sales/orders` | Sales orders | SEC-004 | per-feature spec | rebuilt: DataTable | not done | not done |
 | `/sales/price-lists` | Price lists | FIN-010, FIN-011, SEC-004 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/proformas/[id]` | - | SEC-004, SAL-020 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/proformas/new` | Proforma invoices | FIN-010, FIN-011, SAL-005 | per-feature spec | shell and tokens only | not done | not done |
-| `/sales/proformas` | Proforma invoices | SEC-004 | per-feature spec | shell and tokens only | not done | not done |
+| `/sales/proformas` | Proforma invoices | SEC-004 | per-feature spec | rebuilt: DataTable | not done | not done |
 | `/sales/quotations/[id]` | - | SEC-004, SAL-020 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/quotations/new` | Quotations | FIN-010, FIN-011, SAL-005 | per-feature spec | shell and tokens only | not done | not done |
-| `/sales/quotations` | Quotations | SEC-004 | per-feature spec | shell and tokens only | not done | not done |
+| `/sales/quotations` | Quotations | SEC-004 | per-feature spec | rebuilt: DataTable | not done | not done |
 | `/sales/repairs` | Service desk | SEC-004, POS-022 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/samples` | Samples out | SEC-004, SAL-024 | per-feature spec | shell and tokens only | not done | not done |
 | `/sales/service-customers` | Repair and tailoring customers | POS-024 | per-feature spec | shell and tokens only | not done | not done |
@@ -486,9 +486,9 @@ Summary: 268 features specified; 229 screens listed; 15 BI sections specified. R
 | `/settings/team` | Team & roles | FIN-010, FIN-011, SEC-004 | per-feature spec | shell and tokens only | not done | not done |
 | `/forgot-password` | - | SEC-009 | per-feature spec | shell and tokens only | not done | not done |
 | `/invite/[token]` | Join {business} | SEC-025 | per-feature spec | shell and tokens only | not done | not done |
-| `/login` | - | SEC-002 | per-feature spec | partly (shell and tokens apply) | looked at | not done |
+| `/login` | - | SEC-002 | per-feature spec | rebuilt: show-password toggle | looked at | not done |
 | `/reset-password/[token]` | - | SEC-009 | per-feature spec | shell and tokens only | not done | not done |
-| `/signup` | - | SEC-001 | per-feature spec | partly (shell and tokens apply) | not done | not done |
+| `/signup` | - | SEC-001 | per-feature spec | rebuilt: show-password toggle | not done | not done |
 | `/print/box-label/[id]` | - | SAL-025 | per-feature spec | shell and tokens only | not done | not done |
 | `/print/catalogue/[id]` | - | SAL-003, SAL-021 | per-feature spec | shell and tokens only | not done | not done |
 | `/print/challan/[id]` | - | SAL-022 | per-feature spec | shell and tokens only | not done | not done |

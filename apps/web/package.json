@@ -13,6 +13,7 @@
     "@varchasv/domain": "0.1.0",
     "@varchasv/i18n": "0.1.0",
     "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
     "lucide-react": "^1.48.0",
     "next": "^16.3.7",
     "next-intl": "^4.14.8",

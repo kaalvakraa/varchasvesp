@@ -400,7 +400,7 @@ try {
         ...goods.map(({ x, qty }) => ({ itemId: x.id, qty: String(qty), rate: priced(Math.round(Number(x.saleRate) * 0.9), ym) })),
         ...(customer === "blr" || customer === "surat" ? [{ itemId: it.freight, qty: "1", rate: "2500" }] : []),
       ];
-      const inv = await post("/sales-invoices", { customerId: acc[customer], date, lines, overrideCredit: true });
+      const inv = await post("/sales-invoices", { customerId: acc[customer], date, lines, overrideCredit: true, overrideReason: "Demo data" });
       invoices.push({ id: inv.id, customer, total: inv.total, date });
     }
     // The month's lots are finished by the 21st; the showroom sells from them at the month end.
@@ -456,7 +456,7 @@ try {
   const quote = await post("/quotations", { customerId: acc.blr, date: "2026-09-26", lines: festive });
   await post("/quotations", { customerId: acc.school, date: "2026-10-01", lines: [{ itemId: it.stitching, qty: "400", rate: "250" }] });
   await post("/sales-orders", { customerId: acc.blr, quotationId: quote.id, date: "2026-09-28", lines: festive });
-  await post("/sales-orders", { customerId: acc.kolhapur, date: "2026-10-01", lines: shirts.slice(0, 5).map((x) => ({ itemId: x.id, qty: "12", rate: "810" })), overrideCredit: true });
+  await post("/sales-orders", { customerId: acc.kolhapur, date: "2026-10-01", lines: shirts.slice(0, 5).map((x) => ({ itemId: x.id, qty: "12", rate: "810" })), overrideCredit: true, overrideReason: "Demo data" });
   await post("/quotations", { kind: "proforma", customerId: acc.surat, date: "2026-10-03", advanceDue: "50000", lines: kurtas.slice(4, 8).map((x) => ({ itemId: x.id, qty: "30", rate: "1080" })) });
   // Goods sent to a retailer on approval: they keep what sells and send back the rest.
   const approval = await post("/delivery-notes", {
