@@ -9,7 +9,7 @@ import 'books.dart';
 import 'database.dart';
 
 class ClaimLineDraft {
-  ClaimLineDraft({required this.date, required this.categoryId, required this.amount, this.description, this.gstRate, this.vendorName, this.vendorGstin, this.invoiceNo});
+  ClaimLineDraft({required this.date, required this.categoryId, required this.amount, this.description, this.gstRate, this.vendorName, this.vendorGstin, this.invoiceNo, this.photoPath});
   final String date;
   final String categoryId;
   final String amount;
@@ -18,7 +18,11 @@ class ClaimLineDraft {
   final String? vendorName;
   final String? vendorGstin;
   final String? invoiceNo;
+
+  /// A photo of the receipt taken on this device; it is uploaded at the next sync and replaced by the file's id.
+  final String? photoPath;
   Map<String, dynamic> toJson() => {
+        if (photoPath != null && photoPath!.isNotEmpty) 'photoPath': photoPath,
         'date': date, 'categoryId': categoryId, 'amount': money(amount),
         if (description != null && description!.isNotEmpty) 'description': description,
         if (gstRate != null && gstRate != '0') 'gstRate': gstRate,

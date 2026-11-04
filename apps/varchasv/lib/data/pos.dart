@@ -206,5 +206,6 @@ Future<void> applyPosPull(LocalDb db, Map<String, dynamic> data) async {
     }
   }
   if (data['posSettings'] != null) await db.setMeta('posSettings', jsonEncode(data['posSettings']));
+  if (data['posStore'] != null) await db.setMeta('posStore', jsonEncode(data['posStore']));
   if (data['posSchemes'] != null) await db.setMeta('posSchemes', jsonEncode(data['posSchemes']));
 }

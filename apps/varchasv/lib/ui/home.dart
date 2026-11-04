@@ -10,6 +10,7 @@ import 'overview_screen.dart';
 import 'hr_screen.dart';
 import 'pos_screen.dart';
 import 'sync_screen.dart';
+import 'tools_screen.dart';
 import 'vouchers_screen.dart';
 
 /// Navigation shell: a side rail on wide screens (desktop, tablet) and a bottom bar on phones.
@@ -48,6 +49,7 @@ class _HomeShellState extends State<HomeShell> {
           AppSection.pos => (Icons.point_of_sale_outlined, t.navPos),
           AppSection.field => (Icons.work_outline, t.appFieldTitle),
           AppSection.hr => (Icons.badge_outlined, t.navHr),
+          AppSection.more => (Icons.apps_outlined, t.toolsTitle),
           AppSection.sync => (Icons.sync, t.appSyncTitle),
         };
     final destinations = [for (final s in sections) face(s)];
@@ -58,6 +60,7 @@ class _HomeShellState extends State<HomeShell> {
       AppSection.pos => const PosScreen(),
       AppSection.field => const FieldScreen(),
       AppSection.hr => const HrScreen(),
+      AppSection.more => const ToolsScreen(),
       AppSection.sync => const SyncScreen(),
       AppSection.overview => const OverviewScreen(),
     };

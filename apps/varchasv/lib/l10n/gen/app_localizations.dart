@@ -23935,6 +23935,402 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount}'**
   String conflictAmount(String amount);
+
+  /// No description provided for @toolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get toolsTitle;
+
+  /// No description provided for @toolCashEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash and bank entry'**
+  String get toolCashEntry;
+
+  /// No description provided for @toolStockAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Count stock by scanning'**
+  String get toolStockAudit;
+
+  /// No description provided for @toolCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get toolCustomers;
+
+  /// No description provided for @toolReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get toolReports;
+
+  /// No description provided for @toolToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Token and slips'**
+  String get toolToken;
+
+  /// No description provided for @cashReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get cashReceived;
+
+  /// No description provided for @cashPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get cashPaid;
+
+  /// No description provided for @cashTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get cashTransfer;
+
+  /// No description provided for @cashAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash or bank'**
+  String get cashAccount;
+
+  /// No description provided for @cashFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get cashFrom;
+
+  /// No description provided for @cashTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get cashTo;
+
+  /// No description provided for @cashOther.
+  ///
+  /// In en, this message translates to:
+  /// **'From or to account'**
+  String get cashOther;
+
+  /// No description provided for @cashNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get cashNarration;
+
+  /// No description provided for @cashSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save entry'**
+  String get cashSave;
+
+  /// No description provided for @cashSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry saved.'**
+  String get cashSaved;
+
+  /// No description provided for @cashSameAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different accounts.'**
+  String get cashSameAccount;
+
+  /// No description provided for @auditStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Store: {store}'**
+  String auditStore(String store);
+
+  /// No description provided for @auditNoStore.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has not been told which store it counts for. Sync once while online.'**
+  String get auditNoStore;
+
+  /// No description provided for @auditNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of this count (for example Shelf 3)'**
+  String get auditNameHint;
+
+  /// No description provided for @auditStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start counting'**
+  String get auditStart;
+
+  /// No description provided for @auditScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or type a barcode or SKU'**
+  String get auditScanHint;
+
+  /// No description provided for @auditLastScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted: {name}'**
+  String auditLastScan(String name);
+
+  /// No description provided for @auditCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'{items} items, {pieces} pieces'**
+  String auditCounted(int items, int pieces);
+
+  /// No description provided for @auditSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the count'**
+  String get auditSubmit;
+
+  /// No description provided for @auditSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Count saved. It goes to the books at the next sync.'**
+  String get auditSent;
+
+  /// No description provided for @auditDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get auditDiscard;
+
+  /// No description provided for @auditDiscardAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Throw away this count?'**
+  String get auditDiscardAsk;
+
+  /// No description provided for @auditUnknownCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code matches no item.'**
+  String get auditUnknownCode;
+
+  /// No description provided for @auditNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been counted yet.'**
+  String get auditNothing;
+
+  /// No description provided for @auditInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'A count is already in progress.'**
+  String get auditInProgress;
+
+  /// No description provided for @auditNotGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a stocked item.'**
+  String get auditNotGoods;
+
+  /// No description provided for @custSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number or name'**
+  String get custSearchHint;
+
+  /// No description provided for @custNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody matches. Enter the full mobile number to look them up online.'**
+  String get custNone;
+
+  /// No description provided for @custVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits'**
+  String get custVisits;
+
+  /// No description provided for @custSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get custSpent;
+
+  /// No description provided for @custLastLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last visit'**
+  String get custLastLabel;
+
+  /// No description provided for @custLast.
+  ///
+  /// In en, this message translates to:
+  /// **'last visit {date}'**
+  String custLast(String date);
+
+  /// No description provided for @custPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Points'**
+  String get custPoints;
+
+  /// No description provided for @custReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get custReturned;
+
+  /// No description provided for @custTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Buys most'**
+  String get custTop;
+
+  /// No description provided for @custRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest bills'**
+  String get custRecent;
+
+  /// No description provided for @custCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'From all counters'**
+  String get custCloud;
+
+  /// No description provided for @custLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'From this device\'s bills only'**
+  String get custLocalOnly;
+
+  /// No description provided for @custBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the list'**
+  String get custBack;
+
+  /// No description provided for @reportDaySales.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s sales'**
+  String get reportDaySales;
+
+  /// No description provided for @reportStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get reportStock;
+
+  /// No description provided for @reportReceivables.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to us'**
+  String get reportReceivables;
+
+  /// No description provided for @reportBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get reportBills;
+
+  /// No description provided for @reportSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get reportSales;
+
+  /// No description provided for @reportItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get reportItems;
+
+  /// No description provided for @reportParties.
+  ///
+  /// In en, this message translates to:
+  /// **'Parties'**
+  String get reportParties;
+
+  /// No description provided for @reportNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No report yet. Connect once to fetch it.'**
+  String get reportNone;
+
+  /// No description provided for @reportFetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched at {time}'**
+  String reportFetched(String time);
+
+  /// No description provided for @reportOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Old copy from {time}. Connect to refresh.'**
+  String reportOld(String time);
+
+  /// No description provided for @tokenPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer\'s mobile (optional)'**
+  String get tokenPhone;
+
+  /// No description provided for @tokenNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the next token'**
+  String get tokenNext;
+
+  /// No description provided for @tokenSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the customer.'**
+  String get tokenSent;
+
+  /// No description provided for @tokenNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Give the number to the customer.'**
+  String get tokenNotSent;
+
+  /// No description provided for @tokenSlips.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s bills'**
+  String get tokenSlips;
+
+  /// No description provided for @tokenCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy slip'**
+  String get tokenCopy;
+
+  /// No description provided for @tokenCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Slip copied.'**
+  String get tokenCopied;
+
+  /// No description provided for @photoTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the receipt'**
+  String get photoTake;
+
+  /// No description provided for @photoRetake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it again'**
+  String get photoRetake;
+
+  /// No description provided for @photoAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo attached. It goes up with the claim.'**
+  String get photoAttached;
+
+  /// No description provided for @photoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get photoRemove;
 }
 
 class _AppLocalizationsDelegate

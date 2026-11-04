@@ -14,6 +14,7 @@ import { activeRates } from "../services/branchprices.js";
 import { branchOfWarehouse, resolvedSchemes } from "../services/schemes.js";
 import { createClaim, listCategories } from "../services/expenses.js";
 import { createSalesOrder } from "../services/sales.js";
+import { setCounted, startCount, submitCount } from "../services/stockcount.js";
 
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O, which read like 1 and 0 on printed bills
 const Amount = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number()]).transform((v) => money(v));
@@ -50,6 +51,7 @@ const ExpenseClaim = z.object({
   lines: z.array(z.object({
     date: IsoDate, categoryId: z.uuid(), description: z.string().trim().max(300).nullish(), amount: Amount, gstRate: z.string().regex(/^\d+(\.\d{1,2})?$/).nullish(),
     vendorName: z.string().trim().max(100).nullish(), vendorGstin: z.string().trim().length(15).nullish(), invoiceNo: z.string().trim().max(30).nullish(),
+    fileId: z.uuid().nullish(),
   })).min(1).max(50),
 });
 const SalesOrder = z.object({
@@ -69,6 +71,12 @@ const PosBill = z.object({
   billedAt: z.string().datetime().optional(),
 });
 
+/** A spot check counted on a device by scanning: the pieces counted for each item scanned, in one store. Only those items are compared; nothing is adjusted. */
+const StockCount = z.object({
+  id: z.uuid(), warehouseId: z.uuid(), name: z.string().trim().min(1).max(80),
+  lines: z.array(z.object({ itemId: z.uuid(), counted: z.string().regex(/^\d+(\.\d{1,4})?$/) })).min(1).max(2000),
+});
+
 const Op = z.discriminatedUnion("kind", [
   z.object({ opId: z.uuid(), kind: z.literal("account.upsert"), payload: AccountUpsert }),
   z.object({ opId: z.uuid(), kind: z.literal("voucher.create"), payload: VoucherCreate }),
@@ -78,6 +86,7 @@ const Op = z.discriminatedUnion("kind", [
   z.object({ opId: z.uuid(), kind: z.literal("pos.bill"), payload: PosBill }),
   z.object({ opId: z.uuid(), kind: z.literal("expense.claim"), payload: ExpenseClaim }),
   z.object({ opId: z.uuid(), kind: z.literal("sales.order"), payload: SalesOrder }),
+  z.object({ opId: z.uuid(), kind: z.literal("stock.count"), payload: StockCount }),
 ]);
 type Op = z.infer<typeof Op>;
 
@@ -151,6 +160,17 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
         payments: p.payments.map((x) => ({ mode: x.mode, amount: x.amount, ...(x.reference ? { reference: x.reference } : {}) })), schemes: p.schemes, billedAt: p.billedAt,
       });
       return { id: r.bill.id, number: r.bill.number, total: r.bill.total, mismatch: r.bill.mismatch ?? null, replayed: r.replayed };
+    }
+    case "stock.count": {
+      need("inventory.create");
+      const p = op.payload;
+      const [done] = await tx.select({ id: tables.stockCounts.id, number: tables.stockCounts.number, status: tables.stockCounts.status }).from(tables.stockCounts).where(eq(tables.stockCounts.id, p.id));
+      if (done) return { ...done, replayed: true };
+      // Only what was scanned is compared, and a spot check never adjusts the books.
+      const c = await startCount(tx, actor, { id: p.id, warehouseId: p.warehouseId, name: p.name, scope: { itemIds: p.lines.map((l) => l.itemId) }, blind: true, verifyOnly: true });
+      await setCounted(tx, c.id, p.lines);
+      await submitCount(tx, actor, c.id);
+      return { id: c.id, number: c.number, status: "submitted" };
     }
     case "expense.claim": {
       need("expenses.create");
@@ -260,7 +280,9 @@ async function loadPos(tx: Tx, ids: Map<string, string[]> | null, deviceId: stri
   // Schemes go out whole on every pull (a handful of rows), already turned into item ids.
   // Offers that need the cashier's yes, or that forbid returns, are counter-only: a device cannot ask or remember either.
   const posSchemes = terminals.length ? (await resolvedSchemes(tx, terminals[0]!.companyId, await branchOfWarehouse(tx, terminals[0]!.warehouseId))).filter((x) => !x.confirmBeforeApply && x.allowReturns !== false) : null;
-  return { items, posTerminals: terminals.map((t) => ({ ...t, lastNumber: lastNumbers.find((l) => l.terminal_id === t.id)?.number ?? null })), posSettings: settings, posSchemes };
+  // The store this device sells from, so it can count its stock.
+  const [store] = terminals.length ? await tx.select({ id: tables.warehouses.id, name: tables.warehouses.name }).from(tables.warehouses).where(eq(tables.warehouses.id, terminals[0]!.warehouseId)) : [];
+  return { items, posTerminals: terminals.map((t) => ({ ...t, lastNumber: lastNumbers.find((l) => l.terminal_id === t.id)?.number ?? null })), posSettings: settings, posSchemes, posStore: store ?? null };
 }
 
 /**

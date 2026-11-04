@@ -13212,4 +13212,216 @@ class AppLocalizationsKn extends AppLocalizations {
   String conflictAmount(String amount) {
     return '$amount';
   }
+
+  @override
+  String get toolsTitle => 'Tools';
+
+  @override
+  String get toolCashEntry => 'Cash and bank entry';
+
+  @override
+  String get toolStockAudit => 'Count stock by scanning';
+
+  @override
+  String get toolCustomers => 'Customers';
+
+  @override
+  String get toolReports => 'Reports';
+
+  @override
+  String get toolToken => 'Token and slips';
+
+  @override
+  String get cashReceived => 'Received';
+
+  @override
+  String get cashPaid => 'Paid';
+
+  @override
+  String get cashTransfer => 'Transfer';
+
+  @override
+  String get cashAccount => 'Cash or bank';
+
+  @override
+  String get cashFrom => 'From';
+
+  @override
+  String get cashTo => 'To';
+
+  @override
+  String get cashOther => 'From or to account';
+
+  @override
+  String get cashNarration => 'Note';
+
+  @override
+  String get cashSave => 'Save entry';
+
+  @override
+  String get cashSaved => 'Entry saved.';
+
+  @override
+  String get cashSameAccount => 'Choose two different accounts.';
+
+  @override
+  String auditStore(String store) {
+    return 'Store: $store';
+  }
+
+  @override
+  String get auditNoStore =>
+      'This device has not been told which store it counts for. Sync once while online.';
+
+  @override
+  String get auditNameHint => 'Name of this count (for example Shelf 3)';
+
+  @override
+  String get auditStart => 'Start counting';
+
+  @override
+  String get auditScanHint => 'Scan or type a barcode or SKU';
+
+  @override
+  String auditLastScan(String name) {
+    return 'Counted: $name';
+  }
+
+  @override
+  String auditCounted(int items, int pieces) {
+    return '$items items, $pieces pieces';
+  }
+
+  @override
+  String get auditSubmit => 'Send the count';
+
+  @override
+  String get auditSent => 'Count saved. It goes to the books at the next sync.';
+
+  @override
+  String get auditDiscard => 'Discard';
+
+  @override
+  String get auditDiscardAsk => 'Throw away this count?';
+
+  @override
+  String get auditUnknownCode => 'That code matches no item.';
+
+  @override
+  String get auditNothing => 'Nothing has been counted yet.';
+
+  @override
+  String get auditInProgress => 'A count is already in progress.';
+
+  @override
+  String get auditNotGoods => 'That is not a stocked item.';
+
+  @override
+  String get custSearchHint => 'Mobile number or name';
+
+  @override
+  String get custNone =>
+      'Nobody matches. Enter the full mobile number to look them up online.';
+
+  @override
+  String get custVisits => 'Visits';
+
+  @override
+  String get custSpent => 'Spent';
+
+  @override
+  String get custLastLabel => 'Last visit';
+
+  @override
+  String custLast(String date) {
+    return 'last visit $date';
+  }
+
+  @override
+  String get custPoints => 'Points';
+
+  @override
+  String get custReturned => 'Returned';
+
+  @override
+  String get custTop => 'Buys most';
+
+  @override
+  String get custRecent => 'Latest bills';
+
+  @override
+  String get custCloud => 'From all counters';
+
+  @override
+  String get custLocalOnly => 'From this device\'s bills only';
+
+  @override
+  String get custBack => 'Back to the list';
+
+  @override
+  String get reportDaySales => 'Today\'s sales';
+
+  @override
+  String get reportStock => 'Stock';
+
+  @override
+  String get reportReceivables => 'Owed to us';
+
+  @override
+  String get reportBills => 'Bills';
+
+  @override
+  String get reportSales => 'Sales';
+
+  @override
+  String get reportItems => 'Items';
+
+  @override
+  String get reportParties => 'Parties';
+
+  @override
+  String get reportNone => 'No report yet. Connect once to fetch it.';
+
+  @override
+  String reportFetched(String time) {
+    return 'Fetched at $time';
+  }
+
+  @override
+  String reportOld(String time) {
+    return 'Old copy from $time. Connect to refresh.';
+  }
+
+  @override
+  String get tokenPhone => 'Customer\'s mobile (optional)';
+
+  @override
+  String get tokenNext => 'Give the next token';
+
+  @override
+  String get tokenSent => 'Sent to the customer.';
+
+  @override
+  String get tokenNotSent => 'Not sent. Give the number to the customer.';
+
+  @override
+  String get tokenSlips => 'Today\'s bills';
+
+  @override
+  String get tokenCopy => 'Copy slip';
+
+  @override
+  String get tokenCopied => 'Slip copied.';
+
+  @override
+  String get photoTake => 'Photo of the receipt';
+
+  @override
+  String get photoRetake => 'Take it again';
+
+  @override
+  String get photoAttached => 'Photo attached. It goes up with the claim.';
+
+  @override
+  String get photoRemove => 'Remove photo';
 }

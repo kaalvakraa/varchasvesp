@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -133,6 +134,7 @@ class SyncService extends ChangeNotifier {
             ..limit(100))
           .get();
       if (batch.isEmpty) return;
+      await uploadPhotos(batch);
       final res = await api.push(deviceId, [
         for (final o in batch) {'opId': o.opId, 'kind': o.kind, 'payload': jsonDecode(o.payload)},
       ]);
@@ -169,6 +171,31 @@ class SyncService extends ChangeNotifier {
         }
       });
       if (retryLater) return;
+    }
+  }
+
+  /// Receipt photos taken offline go up first and each claim line then carries the file's id. A missing file is dropped (the claim still goes);
+  /// a failed upload (no network) stops the sync so it is tried again.
+  Future<void> uploadPhotos(List<OutboxData> batch) async {
+    for (final o in batch.where((x) => x.kind == 'expense.claim')) {
+      final p = jsonDecode(o.payload) as Map<String, dynamic>;
+      final lines = (p['lines'] as List).cast<Map<String, dynamic>>();
+      var changed = false;
+      for (final l in lines) {
+        final path = l['photoPath'] as String?;
+        if (path == null) continue;
+        final f = File(path);
+        if (f.existsSync()) {
+          final lower = path.toLowerCase();
+          final type = lower.endsWith('.png') ? 'image/png' : lower.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+          final up = await api.post('/files', {'name': path.split(RegExp(r'[/\\]')).last, 'contentType': type, 'base64': base64Encode(await f.readAsBytes())});
+          final id = (up['id'] ?? (up['data'] is Map ? up['data']['id'] : null)) as String?;
+          if (id != null) l['fileId'] = id;
+        }
+        l.remove('photoPath');
+        changed = true;
+      }
+      if (changed) await (db.update(db.outbox)..where((x) => x.seq.equals(o.seq))).write(OutboxCompanion(payload: Value(jsonEncode(p))));
     }
   }
 

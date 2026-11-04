@@ -31,7 +31,7 @@ async function goodsInScope(tx: Tx, companyId: string, scope: CountScope) {
  * kept, so the difference is worked out against the moment counting began. Count with the store closed,
  * or one section at a time.
  */
-export async function startCount(tx: Tx, actor: Actor, input: { warehouseId: string; name: string; scope?: CountScope | undefined; blind?: boolean | undefined; verifyOnly?: boolean | undefined }) {
+export async function startCount(tx: Tx, actor: Actor, input: { id?: string | undefined; warehouseId: string; name: string; scope?: CountScope | undefined; blind?: boolean | undefined; verifyOnly?: boolean | undefined }) {
   const company = await resolveCompany(tx);
   const [w] = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.id, input.warehouseId));
   if (!w || w.companyId !== company.id) throw badRequest("unknown_warehouse");
@@ -42,7 +42,7 @@ export async function startCount(tx: Tx, actor: Actor, input: { warehouseId: str
   const positions = await stockPositions(tx, company, date, { warehouseId: w.id, itemIds: goods.map((g) => g.id) });
   const number = await documentNumber(tx, actor, company, date, SERIES);
   const [count] = await tx.insert(tables.stockCounts).values({
-    tenantId: actor.tenantId, companyId: company.id, warehouseId: w.id, number, name: input.name.trim(), scope, blind: input.blind ?? true, verifyOnly: input.verifyOnly ?? false, createdBy: actor.userId,
+    ...(input.id ? { id: input.id } : {}), tenantId: actor.tenantId, companyId: company.id, warehouseId: w.id, number, name: input.name.trim(), scope, blind: input.blind ?? true, verifyOnly: input.verifyOnly ?? false, createdBy: actor.userId,
   }).returning();
   const byItem = new Map(positions.map((p) => [p.itemId, p]));
   for (let i = 0; i < goods.length; i += 500) {

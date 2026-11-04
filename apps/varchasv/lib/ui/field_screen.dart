@@ -8,6 +8,7 @@ import '../data/field.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'errors.dart';
 import 'format.dart';
+import 'photo.dart';
 
 /// Work done away from the office, saved on the device and uploaded later: customer orders and
 /// expense claims (submitted for approval when they reach the cloud).
@@ -149,6 +150,7 @@ class _ClaimTabState extends State<_ClaimTab> {
   final _gstin = TextEditingController();
   final _invoice = TextEditingController();
   String _gst = '0';
+  String? _photo;
   bool _loaded = false;
 
   @override
@@ -176,12 +178,13 @@ class _ClaimTabState extends State<_ClaimTab> {
     try {
       await app.field.createClaim(employeeId: _employeeId!, title: _title.text, lines: [
         ClaimLineDraft(date: todayIso(), categoryId: _categoryId!, amount: _amount.text, description: _details.text.trim(), gstRate: _gst,
-            vendorName: _vendor.text.trim(), vendorGstin: _gstin.text.trim(), invoiceNo: _invoice.text.trim()),
+            vendorName: _vendor.text.trim(), vendorGstin: _gstin.text.trim(), invoiceNo: _invoice.text.trim(), photoPath: _photo),
       ]);
       app.sync?.syncNow();
       for (final c in [_title, _amount, _details, _vendor, _gstin, _invoice]) {
         c.clear();
       }
+      setState(() => _photo = null);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.appFieldSaved)));
     } on BooksException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(t, e.code))));
@@ -217,6 +220,10 @@ class _ClaimTabState extends State<_ClaimTab> {
       TextField(controller: _vendor, decoration: InputDecoration(labelText: t.expensesFormVendor)),
       TextField(controller: _gstin, decoration: InputDecoration(labelText: t.expensesFormVendorGstin), textCapitalization: TextCapitalization.characters, maxLength: 15),
       TextField(controller: _invoice, decoration: InputDecoration(labelText: t.expensesFormInvoiceNo)),
+      Row(children: [
+        OutlinedButton.icon(icon: const Icon(Icons.photo_camera_outlined), label: Text(_photo == null ? t.photoTake : t.photoRetake), onPressed: () async { final p = await takePhoto(); if (p != null && mounted) setState(() => _photo = p); }),
+        if (_photo != null) ...[const SizedBox(width: 8), Expanded(child: Text(t.photoAttached, style: Theme.of(context).textTheme.bodySmall)), IconButton(tooltip: t.photoRemove, icon: const Icon(Icons.close), onPressed: () => setState(() => _photo = null))],
+      ]),
       Text(t.expensesFormItcHint, style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 8),
       FilledButton(onPressed: ready ? _save : null, child: Text(t.expensesFormSubmit)),

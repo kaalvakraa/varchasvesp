@@ -14,6 +14,7 @@ export const OFFLINE_ACTIONS: Record<string, { mode: OfflineMode; note: string }
   "pos.bill": { mode: "allowed", note: "Counter bills, with the numbers the device was given." },
   "expense.claim": { mode: "allowed", note: "Submit an expense claim." },
   "sales.order": { mode: "allowed", note: "Take a sales order." },
+  "stock.count": { mode: "allowed", note: "Count stock by scanning, as a spot check." },
   "masters.items": { mode: "read_only", note: "Items, prices and stock as of the last sync." },
   "masters.parties": { mode: "read_only", note: "Customers and their balances as of the last sync." },
   "pos.coupon": { mode: "online_only", note: "Discount cards and coupons are checked against the server." },

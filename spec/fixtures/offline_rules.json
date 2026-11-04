@@ -41,6 +41,11 @@
       "note": "Take a sales order."
     },
     {
+      "action": "stock.count",
+      "mode": "allowed",
+      "note": "Count stock by scanning, as a spot check."
+    },
+    {
       "action": "masters.items",
       "mode": "read_only",
       "note": "Items, prices and stock as of the last sync."

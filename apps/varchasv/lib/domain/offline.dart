@@ -38,6 +38,7 @@ const defaultOfflineRules = <OfflineRule>[
   OfflineRule('pos.bill', OfflineMode.allowed, 'Counter bills, with the numbers the device was given.'),
   OfflineRule('expense.claim', OfflineMode.allowed, 'Submit an expense claim.'),
   OfflineRule('sales.order', OfflineMode.allowed, 'Take a sales order.'),
+  OfflineRule('stock.count', OfflineMode.allowed, 'Count stock by scanning, as a spot check.'),
   OfflineRule('masters.items', OfflineMode.readOnly, 'Items, prices and stock as of the last sync.'),
   OfflineRule('masters.parties', OfflineMode.readOnly, 'Customers and their balances as of the last sync.'),
   OfflineRule('pos.coupon', OfflineMode.onlineOnly, 'Discount cards and coupons are checked against the server.'),
