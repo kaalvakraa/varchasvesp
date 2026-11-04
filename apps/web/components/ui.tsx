@@ -24,7 +24,7 @@ export function Button({ variant = "primary", className, ...props }: ButtonHTMLA
 }
 
 const fieldClass =
-  "h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[0.9286rem] text-text placeholder:text-faint hover:border-border-strong focus:border-ring focus:shadow-[inset_0_0_0_1px_var(--ring)] focus:outline-none disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger";
+  "h-9 w-full rounded-md border border-border-input bg-surface px-2.5 text-[0.9286rem] text-text placeholder:text-faint hover:border-text/50 focus:border-ring focus:shadow-[inset_0_0_0_1px_var(--ring)] focus:outline-none disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
   return <input className={cn(fieldClass, className)} {...props} />;

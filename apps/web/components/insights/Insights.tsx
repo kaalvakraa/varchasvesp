@@ -4,7 +4,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
-import { rupees } from "@/lib/format";
+import { compactRupees, rupees } from "@/lib/format";
 import { Button, Card, Input } from "../ui";
 
 type Ranked = { name: string; amount: string; qty: string };
@@ -21,15 +21,7 @@ export interface InsightsData {
   ageing: { key: string; amount: string; qty: string }[];
 }
 
-/** Rupees the Indian way for tiles and axes: 12,400 / 4.2 L / 1.3 Cr. */
-export function compactRupees(v: string | number) {
-  const n = Number(v);
-  const a = Math.abs(n);
-  const sign = n < 0 ? "−" : "";
-  if (a >= 1e7) return `${sign}₹${(a / 1e7).toFixed(a >= 1e8 ? 0 : 1)} Cr`;
-  if (a >= 1e5) return `${sign}₹${(a / 1e5).toFixed(a >= 1e6 ? 0 : 1)} L`;
-  return `${sign}₹${Math.round(a).toLocaleString("en-IN")}`;
-}
+export { compactRupees };
 const pct = (part: number, whole: number) => (whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "");
 
 /** Change against last year, with an arrow and a word, never colour alone. */

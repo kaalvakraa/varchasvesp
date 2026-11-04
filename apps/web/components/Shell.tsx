@@ -13,7 +13,7 @@ import { LockScreen } from "./LockScreen";
 import { StepUpDialog } from "./StepUpDialog";
 import { WorkingDateControl } from "./WorkingDate";
 import { ThemeSwitch } from "./ThemeSwitch";
-import { MenuBar } from "./MenuBar";
+import { MegaMenu } from "./MegaMenu";
 import { TabStrip } from "./TabStrip";
 import { noteVisit } from "./launcher/recent";
 import { MENU_LINKS } from "@/lib/menu";
@@ -258,8 +258,8 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
 
       {/* The menu bar (G-Retail's headings) and the open screens as tabs, both held under the top bar. */}
       <div className="sticky top-14 z-20 print:hidden">
-        <MenuBar permissions={permissions} onExit={logout} right={<><ThemeSwitch /><LanguageSwitch signedIn /></>} />
-        <Suspense fallback={null}><TabStrip /></Suspense>
+        <MegaMenu permissions={permissions} onExit={logout} right={<><ThemeSwitch /><LanguageSwitch signedIn /></>} />
+        <Suspense fallback={null}><TabStrip scope={tenantId ?? "default"} /></Suspense>
       </div>
 
       <div>

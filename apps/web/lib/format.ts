@@ -30,3 +30,13 @@ export const todayIso = () => {
 
 /** 1 April of the financial year containing the date. */
 export const fyStart = (iso: string) => (iso.slice(5) >= "04-01" ? `${iso.slice(0, 4)}-04-01` : `${Number(iso.slice(0, 4)) - 1}-04-01`);
+
+/** Rupees the Indian way for tiles and axes: 12,400 / 4.2 L / 1.3 Cr. */
+export function compactRupees(v: string | number) {
+  const n = Number(v);
+  const a = Math.abs(n);
+  const sign = n < 0 ? "−" : "";
+  if (a >= 1e7) return `${sign}₹${(a / 1e7).toFixed(a >= 1e8 ? 0 : 1)} Cr`;
+  if (a >= 1e5) return `${sign}₹${(a / 1e5).toFixed(a >= 1e6 ? 0 : 1)} L`;
+  return `${sign}₹${Math.round(a).toLocaleString("en-IN")}`;
+}

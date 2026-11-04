@@ -13,17 +13,17 @@
   --border-strong: #cbd5e1;
   --rule: #f1f5f9;        /* rows inside tables */
   --text: #172b4d;
-  --muted: #64748b;
-  --faint: #94a3b8;
-  --primary: #2878d0;     /* interactive blue */
-  --primary-hover: #1f66b5;
+  --muted: #586579;
+  --faint: #66758b;
+  --primary: #2068b4;     /* interactive blue; 5.7:1 on white (was 4.5:1) */
+  --primary-hover: #1a5a9e;
   --on-primary: #ffffff;
   --primary-soft: #e8f1fb;
   --navy: #173b63;        /* shell, active navigation, strong headers */
   --navy-deep: #0f2742;
   --on-navy: #ffffff;
   --khata: #173b63;       /* brand mark */
-  --teal: #0d9488;        /* posted, verified, synced */
+  --teal: #0f766e;        /* posted, verified, synced; 5.5:1 as text on white */
   --teal-soft: #ccfbf1;
   --accent: #b45309;      /* warning */
   --accent-soft: #fef3c7;
@@ -32,11 +32,21 @@
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
   --on-danger: #ffffff;
-  --ring: #2878d0;
+  --ring: #2068b4;
   --kbd-bg: #f1f5f9;
   --kbd-border: #cbd5e1;
   --kbd-text: #475569;
   --shadow: 0 4px 12px rgb(15 23 42 / 0.08);
+  /* Boundary of a field or control: 3.4:1 against the surface, the WCAG 1.4.11 minimum is 3:1. Row rules and card edges stay light. */
+  --border-input: #7d8ca1;
+  /* Elevation: two steps only. Cards sit on a rule, not a shadow; overlays (menus, palettes, dialogs) take the second. */
+  --shadow-1: 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-2: 0 8px 24px rgb(15 23 42 / 0.14);
+  /* Glass, for overlays only (mega menu, palette, drawers): translucent over the page, never behind a table or a form. */
+  --glass: rgb(255 255 255 / 0.96);
+  --glass-edge: rgb(255 255 255 / 0.6);
+  /* Chart series: six hues each 4.3:1 or better on white, validated for text and mark use; always paired with a label or pattern, never colour alone. */
+  --chart-1: #245b91; --chart-2: #27877f; --chart-3: #a16207; --chart-4: #b84b4b; --chart-5: #6d5bb8; --chart-6: #5b6b7f;
   color-scheme: light;
 }
 
@@ -51,7 +61,7 @@
     --rule: #1a2e4d;
     --text: #e2e8f0;
     --muted: #94a3b8;
-    --faint: #64748b;
+    --faint: #8696ac;
     --primary: #5da2fd;
     --primary-hover: #86b9ff;
     --on-primary: #0b1626;
@@ -73,6 +83,12 @@
     --kbd-border: #2e4870;
     --kbd-text: #cbd5e1;
     --shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+    --border-input: #667d9c;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 8px 28px rgb(0 0 0 / 0.55);
+    --glass: rgb(16 32 58 / 0.96);
+    --glass-edge: rgb(255 255 255 / 0.08);
+    --chart-1: #6fa8e6; --chart-2: #4fb8ae; --chart-3: #e0a93b; --chart-4: #ee8a8a; --chart-5: #a89be6; --chart-6: #9bafc6;
     color-scheme: dark;
   }
 }
@@ -87,7 +103,7 @@
   --rule: #1a2e4d;
   --text: #e2e8f0;
   --muted: #94a3b8;
-  --faint: #64748b;
+  --faint: #8696ac;
   --primary: #5da2fd;
   --primary-hover: #86b9ff;
   --on-primary: #0b1626;
@@ -109,6 +125,12 @@
   --kbd-border: #2e4870;
   --kbd-text: #cbd5e1;
   --shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+  --border-input: #667d9c;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 8px 28px rgb(0 0 0 / 0.55);
+  --glass: rgb(16 32 58 / 0.96);
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --chart-1: #6fa8e6; --chart-2: #4fb8ae; --chart-3: #e0a93b; --chart-4: #ee8a8a; --chart-5: #a89be6; --chart-6: #9bafc6;
   color-scheme: dark;
 }
 
@@ -141,6 +163,13 @@
   --color-danger-soft: var(--danger-soft);
   --color-on-danger: var(--on-danger);
   --color-ring: var(--ring);
+  --color-border-input: var(--border-input);
+  --color-glass: var(--glass);
+  --color-glass-edge: var(--glass-edge);
+  --color-chart-1: var(--chart-1); --color-chart-2: var(--chart-2); --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4); --color-chart-5: var(--chart-5); --color-chart-6: var(--chart-6);
+  --shadow-raised: var(--shadow-1);
+  --shadow-overlay: var(--shadow-2);
   --shadow-card: var(--shadow);
   /* Compact corners: 4px for controls and badges, 6px for cards and dialogs. */
   --radius-sm: 0.1875rem;

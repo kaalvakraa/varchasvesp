@@ -100,7 +100,9 @@
     "newPassword": "ନୂଆ ପାସୱାର୍ଡ",
     "confirmPassword": "ନୂଆ ପାସୱାର୍ଡ ପୁଣି ଲେଖନ୍ତୁ",
     "setPassword": "ପାସୱାର୍ଡ ସେଟ୍ କରନ୍ତୁ",
-    "resetDone": "ଆପଣଙ୍କ ପାସୱାର୍ଡ ବଦଳିଗଲା ଏବଂ ସବୁ ସ୍ଥାନରୁ ଆପଣଙ୍କୁ ସାଇନ୍ ଆଉଟ୍ କରାଗଲା। ନୂଆ ପାସୱାର୍ଡରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।"
+    "resetDone": "ଆପଣଙ୍କ ପାସୱାର୍ଡ ବଦଳିଗଲା ଏବଂ ସବୁ ସ୍ଥାନରୁ ଆପଣଙ୍କୁ ସାଇନ୍ ଆଉଟ୍ କରାଗଲା। ନୂଆ ପାସୱାର୍ଡରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "shell": {
     "goTo": "ଏଠାକୁ ଯାଆନ୍ତୁ…",
@@ -7474,5 +7476,319 @@
     "vehicle": "Vehicle number",
     "entered": "Entered on",
     "note": "This is the e-way bill as held for the invoice. The copy on the GST portal is the official one; the QR code carries the bill number, the generator's GSTIN and the date."
+  },
+  "mega": {
+    "modules": "Modules",
+    "hint": "Click a module to keep its menu open. Esc closes it. Alt plus the letter in a tab's tooltip opens it.",
+    "tab": {
+      "workspace": "My Workspace",
+      "masters": "Masters",
+      "transactions": "Transactions",
+      "sales": "Sales and Retail",
+      "procurement": "Procurement",
+      "inventory": "Inventory",
+      "manufacturing": "Manufacturing",
+      "finance": "Finance",
+      "compliance": "GST and Compliance",
+      "people": "People and Payroll",
+      "analytics": "Analytics and BI",
+      "admin": "Administration",
+      "more": "More"
+    },
+    "col": {
+      "workspace": {
+        "start": "Start here",
+        "people": "People",
+        "planned": "Not built yet"
+      },
+      "masters": {
+        "orgFinance": "Organisation and finance",
+        "product": "Products and inventory",
+        "salesCustomer": "Sales and customers",
+        "peopleMasters": "People",
+        "tools": "Tools",
+        "planned": "Not built yet"
+      },
+      "transactions": {
+        "sales": "Sales entry",
+        "purchase": "Purchase entry",
+        "accounts": "Accounts entry",
+        "stock": "Stock entry",
+        "planned": "Not built yet"
+      },
+      "sales": {
+        "operations": "Sales operations",
+        "counter": "Counter and service desk",
+        "commercial": "Pricing, offers and commission",
+        "reports": "Reports",
+        "planned": "Not built yet"
+      },
+      "procurement": {
+        "documents": "Purchase documents",
+        "reports": "Reports",
+        "planned": "Not built yet"
+      },
+      "inventory": {
+        "stock": "Stock",
+        "counting": "Counting and losses",
+        "catalogue": "Catalogue, labels and rates",
+        "reports": "Reports",
+        "planned": "Not built yet"
+      },
+      "manufacturing": {
+        "planning": "Planning and production",
+        "planned": "Not built yet"
+      },
+      "finance": {
+        "books": "Books and statements",
+        "banking": "Banking",
+        "planning": "Planning",
+        "period": "Period close and checks",
+        "assetsExpenses": "Assets and expenses",
+        "planned": "Not built yet"
+      },
+      "compliance": {
+        "gst": "GST",
+        "tax": "TDS, TCS and MSME",
+        "planned": "Not built yet"
+      },
+      "people": {
+        "workforce": "Workforce",
+        "payroll": "Payroll",
+        "planned": "Not built yet"
+      },
+      "analytics": {
+        "bi": "Business intelligence",
+        "reports": "Reports and analysis",
+        "planned": "Not built yet"
+      },
+      "admin": {
+        "access": "Access and controls",
+        "records": "Records and tools",
+        "planned": "Not built yet"
+      },
+      "more": {
+        "crm": "CRM and communications",
+        "projects": "Projects",
+        "other": "Other screens",
+        "planned": "Not built yet"
+      }
+    },
+    "item": {
+      "bi": "Business intelligence",
+      "kpis": "KPI dictionary",
+      "cashFlowStatement": "Cash flow statement"
+    }
+  },
+  "ws": {
+    "pin": "Pin tab",
+    "unpin": "Unpin tab",
+    "close": "Close tab",
+    "closeOthers": "Close other tabs",
+    "closeUnpinned": "Close all except pinned",
+    "reopen": "Reopen closed tab",
+    "pinned": "Pinned",
+    "nextPrev": "Ctrl+Alt+Right and Ctrl+Alt+Left switch tabs, Ctrl+Alt+W closes, Ctrl+Alt+T reopens.",
+    "actions": "Tab actions",
+    "none": "No recently closed tabs",
+    "unsaved": "Unsaved changes",
+    "confirmClose": "This tab has unsaved changes. Close it anyway?"
+  },
+  "bi": {
+    "title": "Business intelligence",
+    "subtitle": "Curated analysis for owners and managers, built on the live books. Each section says how much of it exists today.",
+    "status": {
+      "live": "Live",
+      "partial": "Partly built",
+      "planned": "Planned"
+    },
+    "headline": "This month so far, against the same days last year",
+    "headlineNote": "Figures come from the live books through the insights service. Open the full page for trends, rankings and drill-down.",
+    "openInsights": "Open full insights",
+    "definitions": "How each figure is defined",
+    "open": "Open",
+    "nothingYet": "Nothing to open yet.",
+    "sections": {
+      "executive": {
+        "name": "Executive intelligence",
+        "desc": "Sales, margin, stock, money owed and owing for any period, against the same period last year; the owner's profit view; store results."
+      },
+      "sales": {
+        "name": "Sales intelligence",
+        "desc": "Sales by day, weekday and hour, by design, brand, salesman, customer and how customers paid; registers and discount analysis."
+      },
+      "finance": {
+        "name": "Finance intelligence",
+        "desc": "Profit, working capital, receivables and payables, cash flow. Days sales outstanding and days payable outstanding are not calculated yet."
+      },
+      "inventory": {
+        "name": "Inventory intelligence",
+        "desc": "Stock ageing, fast, slow and non-moving stock, colour and size matrix, stock finance. Stock turn and ABC classes are not calculated yet."
+      },
+      "procurement": {
+        "name": "Procurement intelligence",
+        "desc": "Vendor analysis and purchase backlog in the registers, supplier dues and MSME ageing. Supplier lead time and price variance are not built."
+      },
+      "retail": {
+        "name": "Retail intelligence",
+        "desc": "Store results, daily sales and loyalty. Footfall conversion and sales per square foot need data the product does not collect yet."
+      },
+      "production": {
+        "name": "Production intelligence",
+        "desc": "Not built. Production orders and job work exist as documents, but no production analysis has been written."
+      },
+      "customer": {
+        "name": "Customer intelligence",
+        "desc": "Top customers, outstanding exposure and loyalty. Repeat rate, cohorts and lifetime value are not built."
+      },
+      "workforce": {
+        "name": "Workforce intelligence",
+        "desc": "Attendance alerts and statutory payments. Trend and cost analysis are not built; payroll data stays behind payroll permissions."
+      },
+      "compliance": {
+        "name": "Compliance intelligence",
+        "desc": "Filing calendar, supplier statement differences, TDS and MSME ageing."
+      },
+      "studio": {
+        "name": "Dashboard studio",
+        "desc": "Not built. Dashboards today are fixed; building your own needs a layout store and a set of approved measures."
+      },
+      "explorer": {
+        "name": "Report explorer",
+        "desc": "The report builder groups and totals approved datasets by chosen fields and exports or emails the result. Chart switching and period comparison are not built."
+      },
+      "dictionary": {
+        "name": "KPI dictionary",
+        "desc": "The exact definition, source and limits of every figure the live analysis shows."
+      },
+      "scheduled": {
+        "name": "Scheduled insights",
+        "desc": "Saved reports can be emailed on a schedule."
+      },
+      "alerts": {
+        "name": "Alerts and anomalies",
+        "desc": "Entries worth a second look and checks that two books agree. Threshold alerts you configure yourself are not built."
+      }
+    },
+    "kpis": {
+      "title": "KPI dictionary",
+      "subtitle": "The definition of every figure the live analysis shows: what it counts, how, from where, and what it leaves out. The same figure is calculated one way everywhere.",
+      "formula": "Formula",
+      "unit": "Unit",
+      "grain": "Grain",
+      "aggregation": "Aggregation",
+      "source": "Defined in",
+      "refresh": "Refresh",
+      "dimensions": "Can be split by",
+      "permission": "Needs permission",
+      "limits": "Known limits",
+      "refreshLive": "Calculated live on every request; nothing is stored.",
+      "units": {
+        "rupees": "Rupees, before tax",
+        "count": "Count",
+        "percent": "Percent"
+      },
+      "grains": {
+        "saleLine": "One sale line",
+        "purchaseLine": "One purchase line",
+        "document": "One document",
+        "period": "The period",
+        "itemAtDate": "One item at a date",
+        "partyAtDate": "One party at a date"
+      },
+      "aggs": {
+        "sum": "Sum",
+        "count": "Count",
+        "ratio": "Ratio of two measures",
+        "comparison": "Comparison"
+      },
+      "dims": {
+        "day": "day",
+        "month": "month",
+        "weekday": "weekday",
+        "hour": "hour (counter bills)",
+        "salesman": "salesman",
+        "design": "design",
+        "brand": "brand",
+        "customer": "customer",
+        "tender": "how paid",
+        "period": "period",
+        "asOfDate": "as-at date"
+      }
+    },
+    "kpi": {
+      "sales": {
+        "name": "Net sales",
+        "what": "Taxable value of tax invoices and paid counter bills in the period, less credit notes and counter returns. Cancelled documents are left out.",
+        "formula": "invoice lines + counter lines (quantity not returned) - credit note lines, all at taxable value",
+        "limits": "Counter bills carry no customer, so they are missing from customer rankings."
+      },
+      "pieces": {
+        "name": "Pieces sold",
+        "what": "Quantity of goods sold in the period, net of returns.",
+        "formula": "sum of quantity on the same sale lines, goods only",
+        "limits": "Services and trims are not counted as pieces."
+      },
+      "bills": {
+        "name": "Bills",
+        "what": "Number of tax invoices plus paid counter bills in the period.",
+        "formula": "count(invoices not cancelled) + count(counter bills paid)",
+        "limits": "Credit notes do not reduce the count."
+      },
+      "avgBill": {
+        "name": "Average bill value",
+        "what": "Net sales divided by the number of bills.",
+        "formula": "net sales / bills",
+        "limits": "Sales is net of returns but the bill count is not."
+      },
+      "avgRate": {
+        "name": "Average rate per piece",
+        "what": "Net sales divided by pieces sold.",
+        "formula": "net sales / pieces",
+        "limits": "Sales includes service lines while pieces counts goods only, so services raise the rate."
+      },
+      "grossProfit": {
+        "name": "Gross profit on standard cost",
+        "what": "Net sales less the standard cost of the goods sold, where standard cost is each item's purchase rate today. The books' trading account remains the place for profit after stock valuation.",
+        "formula": "net sales - sum(goods quantity x item purchase rate)",
+        "limits": "Uses the current purchase rate, not the cost the stock was bought at. Service sales carry no cost, so they count as full margin."
+      },
+      "profitPct": {
+        "name": "Gross margin",
+        "what": "Gross profit as a percentage of net sales.",
+        "formula": "gross profit / net sales x 100",
+        "limits": "Blank when there are no sales in the period."
+      },
+      "purchases": {
+        "name": "Purchases",
+        "what": "Taxable value of purchase bills in the period. Cancelled bills are left out.",
+        "formula": "sum of purchase bill line taxable value",
+        "limits": "Purchase returns are not deducted."
+      },
+      "stockValue": {
+        "name": "Stock value",
+        "what": "Value of stock on hand at the end of the period, by the business's chosen valuation method.",
+        "formula": "stock summary as at the period end date",
+        "limits": "Stock is not posted to the ledger, so this cannot be compared with a ledger balance."
+      },
+      "receivable": {
+        "name": "Receivables",
+        "what": "What customers owe at the end of the period: the sum of positive customer balances.",
+        "formula": "sum of outstanding balances above zero, receivable side, as at the end date",
+        "limits": "Customers who have paid in advance (negative balances) are not netted off."
+      },
+      "payable": {
+        "name": "Payables",
+        "what": "What the business owes suppliers at the end of the period: the sum of positive supplier balances.",
+        "formula": "sum of outstanding balances above zero, payable side, as at the end date",
+        "limits": "Advances paid to suppliers are not netted off."
+      },
+      "lastYear": {
+        "name": "Same period last year",
+        "what": "Every comparison on the insights page is to the same dates one year earlier.",
+        "formula": "from and to shifted back one calendar year",
+        "limits": "A leap day can make the two periods differ by one day."
+      }
+    }
   }
 }

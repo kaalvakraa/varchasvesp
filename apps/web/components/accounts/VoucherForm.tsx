@@ -10,6 +10,7 @@ import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
+import { useWorkspaceDirty } from "@/lib/workspace-dirty";
 
 export interface AccountOption { id: string; name: string; nameHi: string | null; groupName: string; groupNameHi: string | null; cashOrBank: boolean; balance: string }
 interface Line { key: number; accountId: string; debit: string; credit: string }
@@ -42,6 +43,8 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
   const difference = totalDr.minus(totalCr);
 
   const filled = lines.filter((l) => l.accountId && (dec(amount(l.debit)).gt(0) || dec(amount(l.credit)).gt(0)));
+  // A voucher with anything typed in it is unsaved work: the workspace tab shows a dot and asks before closing.
+  useWorkspaceDirty(filled.length > 0 || narration.trim() !== "" || reference.trim() !== "");
   const problems = validateVoucher(type, filled.map((l) => ({
     accountId: l.accountId, debit: amount(l.debit), credit: amount(l.credit), cashOrBank: byId.get(l.accountId)?.cashOrBank ?? false,
   })));

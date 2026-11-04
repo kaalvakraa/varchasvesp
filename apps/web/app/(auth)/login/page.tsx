@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { ApiError, api } from "@/lib/client-api";
 
@@ -39,7 +40,7 @@ export default function LoginPage() {
           <Input id="email" name="email" type="email" autoComplete="email" required autoFocus />
         </Field>
         <Field label={t("password")} htmlFor="password">
-          <Input id="password" name="password" type="password" autoComplete="current-password" required />
+          <PasswordInput id="password" name="password" autoComplete="current-password" required />
         </Field>
         <Link href="/forgot-password" className="-mt-2 self-end text-sm text-primary hover:underline">{t("forgotLink")}</Link>
         <Button type="submit" disabled={busy} className="mt-2">{t("login")}</Button>

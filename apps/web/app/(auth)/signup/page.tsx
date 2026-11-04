@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { GST_STATES, validateGstin, devanagari } from "@varchasv/domain";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import { ApiError, api } from "@/lib/client-api";
 
@@ -70,7 +71,7 @@ export default function SignupPage() {
           </Field>
         </div>
         <Field label={t("auth.password")} htmlFor="password" hint={t("auth.passwordHint")} error={fieldErrors.password}>
-          <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} />
+          <PasswordInput id="password" name="password" autoComplete="new-password" required minLength={8} />
         </Field>
         <Field label={t("auth.businessName")} htmlFor="businessName" error={fieldErrors.businessName}>
           <Input id="businessName" name="businessName" autoComplete="organization" required minLength={2} />
