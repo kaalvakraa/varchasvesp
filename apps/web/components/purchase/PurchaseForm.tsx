@@ -28,6 +28,9 @@ const QTY = /^\d+(\.\d{1,4})?$/;
 const AMT = /^\d+(\.\d{1,4})?$/;
 
 /** Purchase order or purchase bill, with a live GST preview using the same rules as the server. */
+/** On a phone each line is a card: the item takes the full width and the figures sit two to a row, each under its own label (the labels come from data-label). */
+const M = "max-md:block max-md:py-0 max-md:pr-0 max-md:before:mb-1 max-md:before:block max-md:before:text-xs max-md:before:text-muted max-md:before:content-[attr(data-label)]";
+
 export function PurchaseForm({
   mode, suppliers, items, warehouses, homeState, initial,
 }: {
@@ -158,8 +161,8 @@ export function PurchaseForm({
         </div>
 
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[900px] text-sm">
-            <thead className="text-left text-muted">
+          <table className="w-full text-sm max-md:block md:min-w-[900px]">
+            <thead className="text-left text-muted max-md:hidden">
               <tr className="border-b border-border">
                 <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
                 <th className="w-28 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
@@ -171,13 +174,13 @@ export function PurchaseForm({
                 <th className="w-10" />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {lines.map((l, i) => {
                 const item = byId.get(l.itemId);
                 const lineTax = tax?.lines[valid.indexOf(l)];
                 return (
-                  <tr key={l.key} className="border-b border-border align-top">
-                    <td className="py-2 pr-3">
+                  <tr key={l.key} className="border-b border-border align-top max-md:mb-3 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2 max-md:rounded-lg max-md:border max-md:p-3">
+                    <td data-label={t("purchase.item")} className={`py-2 pr-3 max-md:col-span-2 ${M}`}>
                       <Select value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`}
                         onChange={(e) => { const it = byId.get(e.target.value); update(l.key, { itemId: e.target.value, rate: l.rate || (it && Number(it.purchaseRate) ? String(Number(it.purchaseRate)) : ""), gstRate: undefined, per: undefined }); }}>
                         <option value="">{t("purchase.chooseItem")}</option>
@@ -187,22 +190,22 @@ export function PurchaseForm({
                         <Input value={l.batchNo ?? ""} onChange={(e) => update(l.key, { batchNo: e.target.value })} placeholder={t("sj.batch")} maxLength={40} className="mt-1 h-8" required />
                       ) : null}
                     </td>
-                    <td className="py-2 pr-3"><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} aria-invalid={!!l.qty && !QTY.test(l.qty)} />{item?.units?.length ? (
+                    <td data-label={t("purchase.qty")} className={`py-2 pr-3 ${M}`}><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} aria-invalid={!!l.qty && !QTY.test(l.qty)} />{item?.units?.length ? (
                       <select value={l.per?.code ?? ""} onChange={(e) => { const u = item.units!.find((x) => x.code === e.target.value); update(l.key, { per: u ? { code: u.code, factor: u.factor } : undefined }); }}
                         className="mt-0.5 block w-full bg-transparent text-right text-xs text-muted" aria-label={t("items.uom")}>
                         <option value="">{item.uom}</option>
                         {item.units.map((u) => <option key={u.code} value={u.code}>{u.code} ({Number(u.factor)} {item.uom})</option>)}
                       </select>
                     ) : item ? <span className="block pt-0.5 text-right text-xs text-muted">{item.uom}</span> : null}</td>
-                    <td className="py-2 pr-3"><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.rate")} aria-invalid={!!l.rate && !AMT.test(l.rate)} /></td>
-                    <td className="py-2 pr-3"><Input value={l.discount ?? ""} onChange={(e) => update(l.key, { discount: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.discount")} /></td>
-                    <td className="py-2 pr-3">
+                    <td data-label={t("purchase.rate")} className={`py-2 pr-3 ${M}`}><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.rate")} aria-invalid={!!l.rate && !AMT.test(l.rate)} /></td>
+                    <td data-label={t("purchase.discount")} className={`py-2 pr-3 ${M}`}><Input value={l.discount ?? ""} onChange={(e) => update(l.key, { discount: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.discount")} /></td>
+                    <td data-label={t("purchase.gst")} className={`py-2 pr-3 ${M}`}>
                       <Select value={String(Number(gstOf(l)))} onChange={(e) => update(l.key, { gstRate: e.target.value })} aria-label={t("purchase.gst")}>
                         {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
                       </Select>
                     </td>
                     {mode === "bill" ? (
-                      <td className="py-2 pr-3">
+                      <td data-label={t("stock.warehouse")} className={`py-2 pr-3 ${M}`}>
                         {item?.kind === "goods" && !l.receiptLineId ? (
                           <Select value={l.warehouseId ?? defaultWh} onChange={(e) => update(l.key, { warehouseId: e.target.value })} aria-label={t("stock.warehouse")}>
                             {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -210,10 +213,10 @@ export function PurchaseForm({
                         ) : <span className="block pt-2 text-xs text-muted">{l.receiptLineId ? t("purchase.statuses.received") : "-"}</span>}
                       </td>
                     ) : null}
-                    <td className="num py-2 pr-3 pt-4 text-right">{lineTax ? rupees(lineTax.total) : ""}</td>
-                    <td className="py-2 text-right">
+                    <td data-label={t("purchase.amount")} className={`num py-2 pr-3 pt-4 text-right max-md:pt-0 max-md:text-left ${M}`}>{lineTax ? rupees(lineTax.total) : ""}</td>
+                    <td className="py-2 text-right max-md:flex max-md:items-end max-md:justify-end max-md:py-0">
                       {lines.length > 1 ? (
-                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-danger" title={t("common.remove")}>
+                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-md:size-11" title={t("common.remove")}>
                           <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
                         </button>
                       ) : null}

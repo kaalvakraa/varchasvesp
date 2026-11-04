@@ -21,6 +21,9 @@ const RATE = /^\d+(\.\d{1,4})?$/;
  * Delivery challan (Rule 55): goods leave the warehouse without a tax invoice, for the reason chosen.
  * Each line carries its value (the item's sale rate unless changed), which the printed challan must show.
  */
+/** On a phone each line is a card: the item takes the full width and the figures sit two to a row, each under its own label (the labels come from data-label). */
+const M = "max-md:block max-md:py-0 max-md:pr-0 max-md:before:mb-1 max-md:before:block max-md:before:text-xs max-md:before:text-muted max-md:before:content-[attr(data-label)]";
+
 export function DeliveryForm({ customers, items, warehouses, initial, reason: initialReason }: {
   customers: CustomerOption[]; items: ItemOption[]; warehouses: WarehouseOption[];
   initial?: { customerId: string; orderId?: string; orderNumber: string; fromDeliveryOrder?: boolean; lines: DeliveryDraftLine[] };
@@ -89,8 +92,8 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
           <Field label={t("sales.deliveries.vehicleNo")} htmlFor="d-veh"><Input id="d-veh" value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} maxLength={16} className="font-mono" /></Field>
         </div>
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="text-left text-muted">
+          <table className="w-full text-sm max-md:block md:min-w-[640px]">
+            <thead className="text-left text-muted max-md:hidden">
               <tr className="border-b border-border">
                 <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
                 <th className="w-36 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
@@ -99,28 +102,28 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
                 <th className="w-10" />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {lines.map((l, i) => {
                 const item = items.find((x) => x.id === l.itemId);
                 return (
-                  <tr key={l.key} className="border-b border-border">
-                    <td className="py-2 pr-3">
+                  <tr key={l.key} className="border-b border-border max-md:mb-3 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2 max-md:rounded-lg max-md:border max-md:p-3">
+                    <td data-label={t("purchase.item")} className={`py-2 pr-3 max-md:col-span-2 ${M}`}>
                       <Select value={l.itemId} disabled={!!l.orderLineId} onChange={(e) => update(l.key, { itemId: e.target.value })} aria-label={`${t("purchase.item")} ${i + 1}`}>
                         <option value="">{t("purchase.chooseItem")}</option>
                         {goods.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)} ({Number(it.stockQty).toLocaleString("en-IN")} {it.uom})</option>)}
                       </Select>
                     </td>
-                    <td className="py-2 pr-3">
+                    <td data-label={t("purchase.qty")} className={`py-2 pr-3 ${M}`}>
                       <Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} />
                       {l.maxQty ? <span className="block pt-0.5 text-right text-xs text-muted">≤ {Number(l.maxQty).toLocaleString("en-IN")} {item?.uom}</span> : null}
                     </td>
-                    <td className="py-2 pr-3">
+                    <td data-label={t("purchase.rate")} className={`py-2 pr-3 ${M}`}>
                       <Input value={l.rate ?? ""} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" placeholder={item?.saleRate ? String(Number(item.saleRate)) : ""} aria-label={t("purchase.rate")} />
                     </td>
-                    <td className="py-2 pr-3"><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td>
-                    <td className="py-2 text-right">
+                    <td data-label={t("sj.batch")} className={`py-2 pr-3 ${M}`}><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td>
+                    <td className="py-2 text-right max-md:col-span-2 max-md:flex max-md:justify-end max-md:py-0">
                       {lines.length > 1 ? (
-                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-danger" title={t("common.remove")}>
+                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-md:size-11" title={t("common.remove")}>
                           <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
                         </button>
                       ) : null}
