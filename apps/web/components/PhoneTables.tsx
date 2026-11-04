@@ -13,15 +13,15 @@ export function PhoneTables() {
     const main = document.querySelector("main");
     if (!main) return;
     const mq = window.matchMedia("(max-width: 767px)");
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const apply = () => {
       if (!mq.matches) return;
       for (const table of main.querySelectorAll<HTMLTableElement>("table:not([data-no-stack])")) {
-        if (table.hasAttribute("data-stack")) continue;
-        // A table already turned into blocks by its own phone classes is left as it is.
-        if (getComputedStyle(table).display === "block") continue;
+        if (table.hasAttribute("data-phone")) continue;
+        // A table already turned into blocks by its own phone classes, or one with fewer than three columns, is shown as it is.
+        // Every table is marked once seen: until then CSS keeps a wide one out of sight so it is never painted before it is stacked.
+        if (getComputedStyle(table).display === "block") { table.setAttribute("data-phone", "skip"); continue; }
         const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
-        if (heads.length < 3) continue;
+        if (heads.length < 3) { table.setAttribute("data-phone", "skip"); continue; }
         const labels: string[] = [];
         for (const h of heads) for (let i = 0; i < Math.max(1, h.colSpan); i++) labels.push((h.textContent ?? "").trim());
         for (const body of [...table.tBodies, ...(table.tFoot ? [table.tFoot] : [])]) {
@@ -34,14 +34,16 @@ export function PhoneTables() {
           }
         }
         table.setAttribute("data-stack", "");
+        table.setAttribute("data-phone", "done");
       }
     };
-    const later = () => { clearTimeout(timer); timer = setTimeout(apply, 80); };
+    // Applied as soon as the page changes, so a wide table is never painted first.
+    const later = () => apply();
     apply();
     const obs = new MutationObserver(later);
     obs.observe(main, { childList: true, subtree: true });
     mq.addEventListener("change", later);
-    return () => { obs.disconnect(); mq.removeEventListener("change", later); clearTimeout(timer); };
+    return () => { obs.disconnect(); mq.removeEventListener("change", later); };
   }, []);
   return null;
 }

@@ -270,7 +270,7 @@ function LastPurchases({ item }: { item: ItemOption | undefined }) {
     return () => { live = false; };
   }, [item]);
   return (
-    <Card className="flex flex-col gap-3 self-start">
+    <Card className="flex flex-col gap-3 xl:self-start">
       <h2 className="flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-muted" aria-hidden />{t("lastPurchases")}</h2>
       {!item ? <p className="text-sm text-muted">{t("pickLine")}</p> : (
         <>

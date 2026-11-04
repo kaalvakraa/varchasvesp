@@ -314,6 +314,8 @@ body,
 
 /* Phone: a table that PhoneTables marked becomes a stack of cards, one per row, with each cell under its column name. */
 @media (max-width: 767px) {
+  /* Until PhoneTables has seen a table with three or more columns it stays invisible, so the wide layout never flashes. */
+  main table:has(thead tr > :nth-child(3)):not([data-phone]):not([data-no-stack]) { visibility: hidden; }
   table[data-stack] { display: block; min-width: 0 !important; width: 100%; }
   table[data-stack] thead { display: none; }
   table[data-stack] tbody, table[data-stack] tfoot { display: block; }
