@@ -86,7 +86,9 @@
       "needs_sell_below_cost": "ஒரு வரியின் விலை அதன் செலவை விடக் குறைவு. செலவுக்குக் கீழே விற்க உங்களுக்கு உரிமை இல்லை; விலையை உயர்த்துங்கள் அல்லது உரிமையாளரிடம் கேளுங்கள்.",
       "process_locked": "This kind of document is locked up to a date on or after the one you used.",
       "needs_print_right": "You do not have the right to print this document.",
-      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
+      "outside_store_scope": "You are limited to certain stores, and this is for another one.",
+      "choose_store": "Choose a store first."
     },
     "forgotLink": "கடவுச்சொல்லை மறந்துவிட்டீர்களா?",
     "forgotTitle": "உங்கள் கடவுச்சொல்லை மீட்டமைக்கவும்",
@@ -625,7 +627,10 @@
       "permission_escalation": "உங்களிடம் இல்லாத அனுமதியை வழங்க முடியாது.",
       "system_role": "உள்ளமைந்த பங்குகளை மாற்ற முடியாது.",
       "role_in_use": "இந்தப் பங்கை நீக்கும் முன் உறுப்பினர்களை வேறு பங்குக்கு மாற்றவும்.",
-      "unknown_role": "அந்தப் பங்கு இனி இல்லை."
+      "unknown_role": "அந்தப் பங்கு இனி இல்லை.",
+      "outside_store_scope": "This person is limited to other stores.",
+      "owner_has_all_stores": "An owner always has every store.",
+      "unknown_warehouse": "One of those stores does not exist."
     },
     "special": {
       "title": "சிறப்பு உரிமைகள்",
@@ -637,7 +642,11 @@
       "importData": "தரவை இறக்குமதி செய்தல்",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter"
-    }
+    },
+    "allStores": "All stores",
+    "limitStores": "Limit to stores",
+    "storesHelp": "Tick the stores this person may work in. Leave all unticked for every store.",
+    "saveStores": "Save stores"
   },
   "invite": {
     "title": "{business}-இல் சேருங்கள்",

@@ -27,6 +27,8 @@ export interface AuthContext {
   tenantId: string | null;
   role: string | null;
   permissions: Set<string>;
+  /** The stores this person is limited to (warehouse ids), or null for all. */
+  warehouseScope: string[] | null;
 }
 
 /** Resolve a session cookie to the user, their current tenant, and that tenant role's permissions. */
@@ -47,11 +49,11 @@ export async function loadSession(db: Db, token: string): Promise<AuthContext | 
   if (!row) return null;
 
   const { tenantId, ...user } = row;
-  if (!tenantId) return { sessionHash, user, tenantId: null, role: null, permissions: new Set() };
+  if (!tenantId) return { sessionHash, user, tenantId: null, role: null, permissions: new Set(), warehouseScope: null };
 
   const membership = await withTenant(db, tenantId, (tx) =>
     tx
-      .select({ key: tables.roles.key, permissions: tables.roles.permissions })
+      .select({ key: tables.roles.key, permissions: tables.roles.permissions, scope: tables.memberships.warehouseScope })
       .from(tables.memberships)
       .innerJoin(tables.roles, eq(tables.roles.id, tables.memberships.roleId))
       .where(and(eq(tables.memberships.userId, user.id), eq(tables.memberships.status, "active")))
@@ -59,6 +61,6 @@ export async function loadSession(db: Db, token: string): Promise<AuthContext | 
   );
   const m = membership[0];
   // Membership removed since login: keep the user signed in, but with no tenant access.
-  if (!m) return { sessionHash, user, tenantId: null, role: null, permissions: new Set() };
-  return { sessionHash, user, tenantId, role: m.key, permissions: new Set(m.permissions) };
+  if (!m) return { sessionHash, user, tenantId: null, role: null, permissions: new Set(), warehouseScope: null };
+  return { sessionHash, user, tenantId, role: m.key, permissions: new Set(m.permissions), warehouseScope: m.key === "owner" ? null : m.scope && m.scope.length ? m.scope : null };
 }

@@ -8,11 +8,12 @@ import { ACTIONS, MODULES, SPECIAL_RIGHTS } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
-export interface Member { id: string; name: string; email: string; roleId: string; roleKey: string; roleName: string; status: string; isYou: boolean }
+export interface Member { id: string; name: string; email: string; roleId: string; roleKey: string; roleName: string; status: string; isYou: boolean; warehouseScope?: string[] | null }
+export interface Store { id: string; name: string }
 export interface Invitation { id: string; email: string; roleName: string; expiresAt: string }
 export interface Role { id: string; key: string; name: string; permissions: string[]; system: boolean; members: number }
 
-export function TeamManager({ members, invitations, roles, myRole, permissions }: { members: Member[]; invitations: Invitation[]; roles: Role[]; myRole: string; permissions: string[] }) {
+export function TeamManager({ members, invitations, roles, myRole, permissions, stores = [] }: { members: Member[]; invitations: Invitation[]; roles: Role[]; myRole: string; permissions: string[]; stores?: Store[] }) {
   const t = useTranslations();
   const format = useFormatter();
   const router = useRouter();
@@ -20,6 +21,8 @@ export function TeamManager({ members, invitations, roles, myRole, permissions }
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | "new" | null>(null);
+  const [editingStores, setEditingStores] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
   const can = (p: string) => permissions.includes(p);
   const assignable = roles.filter((r) => r.key !== "owner" || myRole === "owner");
 
@@ -97,6 +100,22 @@ export function TeamManager({ members, invitations, roles, myRole, permissions }
                   <td className="px-5 py-2.5">
                     <span className="font-medium">{m.name}</span>{m.isYou ? <span className="ml-1 text-muted">({t("team.you")})</span> : null}
                     <span className="block text-xs text-muted">{m.email}</span>
+                    {stores.length > 1 && m.roleKey !== "owner" ? (
+                      <span className="block text-xs text-muted">
+                        {m.warehouseScope?.length ? stores.filter((s) => m.warehouseScope!.includes(s.id)).map((s) => s.name).join(", ") : t("team.allStores")}
+                        {can("users.edit") && !m.isYou ? <button type="button" className="ml-2 text-primary hover:underline" onClick={() => { setEditingStores(m.id); setPicked(new Set(m.warehouseScope ?? [])); }}>{t("team.limitStores")}</button> : null}
+                      </span>
+                    ) : null}
+                    {editingStores === m.id ? (
+                      <span className="mt-2 flex flex-col gap-1 rounded-md border border-border bg-surface-2 p-2 text-sm">
+                        <span className="text-xs text-muted">{t("team.storesHelp")}</span>
+                        {stores.map((s) => <label key={s.id} className="flex items-center gap-2"><input type="checkbox" checked={picked.has(s.id)} onChange={() => { const n = new Set(picked); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); setPicked(n); }} className="accent-[var(--primary)]" />{s.name}</label>)}
+                        <span className="flex gap-2">
+                          <Button onClick={() => run(async () => { await api(`/members/${m.id}`, { method: "PATCH", body: { warehouseScope: [...picked] } }); setEditingStores(null); })}>{t("team.saveStores")}</Button>
+                          <Button variant="ghost" onClick={() => setEditingStores(null)}>{t("common.cancel")}</Button>
+                        </span>
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-5 py-2.5">
                     {can("users.edit") && !m.isYou && (m.roleKey !== "owner" || myRole === "owner") ? (

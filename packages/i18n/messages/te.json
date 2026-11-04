@@ -86,7 +86,9 @@
       "needs_sell_below_cost": "ఒక వరుస ధర ఖరీదు కంటే తక్కువ. ఖరీదు కంటే తక్కువకు అమ్మే హక్కు మీకు లేదు; ధర పెంచండి లేదా యజమానిని అడగండి.",
       "process_locked": "This kind of document is locked up to a date on or after the one you used.",
       "needs_print_right": "You do not have the right to print this document.",
-      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
+      "outside_store_scope": "You are limited to certain stores, and this is for another one.",
+      "choose_store": "Choose a store first."
     },
     "forgotLink": "పాస్‌వర్డ్ మర్చిపోయారా?",
     "forgotTitle": "మీ పాస్‌వర్డ్‌ను రీసెట్ చేయండి",
@@ -625,7 +627,10 @@
       "permission_escalation": "మీకు లేని అనుమతులను ఇవ్వలేరు.",
       "system_role": "అంతర్నిర్మిత పాత్రలను మార్చలేరు.",
       "role_in_use": "ఈ పాత్రను తొలగించే ముందు సభ్యులను వేరే పాత్రకు మార్చండి.",
-      "unknown_role": "ఆ పాత్ర ఇక లేదు."
+      "unknown_role": "ఆ పాత్ర ఇక లేదు.",
+      "outside_store_scope": "This person is limited to other stores.",
+      "owner_has_all_stores": "An owner always has every store.",
+      "unknown_warehouse": "One of those stores does not exist."
     },
     "special": {
       "title": "ప్రత్యేక హక్కులు",
@@ -637,7 +642,11 @@
       "importData": "డేటా దిగుమతి",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter"
-    }
+    },
+    "allStores": "All stores",
+    "limitStores": "Limit to stores",
+    "storesHelp": "Tick the stores this person may work in. Leave all unticked for every store.",
+    "saveStores": "Save stores"
   },
   "invite": {
     "title": "{business}లో చేరండి",

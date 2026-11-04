@@ -86,7 +86,9 @@
       "needs_sell_below_cost": "ਇੱਕ ਲਾਈਨ ਦਾ ਭਾਅ ਲਾਗਤ ਤੋਂ ਘੱਟ ਹੈ। ਤੁਹਾਨੂੰ ਲਾਗਤ ਤੋਂ ਘੱਟ ਤੇ ਵੇਚਣ ਦਾ ਅਧਿਕਾਰ ਨਹੀਂ; ਭਾਅ ਵਧਾਓ ਜਾਂ ਮਾਲਕ ਨੂੰ ਪੁੱਛੋ।",
       "process_locked": "This kind of document is locked up to a date on or after the one you used.",
       "needs_print_right": "You do not have the right to print this document.",
-      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
+      "outside_store_scope": "You are limited to certain stores, and this is for another one.",
+      "choose_store": "Choose a store first."
     },
     "forgotLink": "ਪਾਸਵਰਡ ਭੁੱਲ ਗਏ?",
     "forgotTitle": "ਆਪਣਾ ਪਾਸਵਰਡ ਰੀਸੈੱਟ ਕਰੋ",
@@ -625,7 +627,10 @@
       "permission_escalation": "ਤੁਸੀਂ ਉਹ ਇਜਾਜ਼ਤਾਂ ਨਹੀਂ ਦੇ ਸਕਦੇ ਜੋ ਤੁਹਾਡੇ ਕੋਲ ਨਹੀਂ ਹਨ।",
       "system_role": "ਬਿਲਟ-ਇਨ ਭੂਮਿਕਾਵਾਂ ਬਦਲੀਆਂ ਨਹੀਂ ਜਾ ਸਕਦੀਆਂ।",
       "role_in_use": "ਇਹ ਭੂਮਿਕਾ ਮਿਟਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਮੈਂਬਰਾਂ ਨੂੰ ਹੋਰ ਭੂਮਿਕਾ ਵਿੱਚ ਭੇਜੋ।",
-      "unknown_role": "ਉਹ ਭੂਮਿਕਾ ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ।"
+      "unknown_role": "ਉਹ ਭੂਮਿਕਾ ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ।",
+      "outside_store_scope": "This person is limited to other stores.",
+      "owner_has_all_stores": "An owner always has every store.",
+      "unknown_warehouse": "One of those stores does not exist."
     },
     "special": {
       "title": "ਖ਼ਾਸ ਅਧਿਕਾਰ",
@@ -637,7 +642,11 @@
       "importData": "ਡੇਟਾ ਆਯਾਤ ਕਰਨਾ",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter"
-    }
+    },
+    "allStores": "All stores",
+    "limitStores": "Limit to stores",
+    "storesHelp": "Tick the stores this person may work in. Leave all unticked for every store.",
+    "saveStores": "Save stores"
   },
   "invite": {
     "title": "{business} ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ",

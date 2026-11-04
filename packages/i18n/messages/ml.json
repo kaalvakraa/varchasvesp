@@ -86,7 +86,9 @@
       "needs_sell_below_cost": "ഒരു വരിയുടെ വില വാങ്ങൽ വിലയേക്കാൾ കുറവാണ്. വാങ്ങൽ വിലയിൽ താഴെ വിൽക്കാൻ നിങ്ങൾക്ക് അനുമതിയില്ല; വില കൂട്ടുക അല്ലെങ്കിൽ ഉടമയോട് ചോദിക്കുക.",
       "process_locked": "This kind of document is locked up to a date on or after the one you used.",
       "needs_print_right": "You do not have the right to print this document.",
-      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
+      "outside_store_scope": "You are limited to certain stores, and this is for another one.",
+      "choose_store": "Choose a store first."
     },
     "forgotLink": "പാസ്‌വേഡ് മറന്നോ?",
     "forgotTitle": "നിങ്ങളുടെ പാസ്‌വേഡ് പുനഃസജ്ജമാക്കുക",
@@ -625,7 +627,10 @@
       "permission_escalation": "നിങ്ങൾക്കില്ലാത്ത അനുമതികൾ നൽകാനാവില്ല.",
       "system_role": "അന്തർനിർമ്മിത റോളുകൾ മാറ്റാനാവില്ല.",
       "role_in_use": "ഈ റോൾ ഇല്ലാതാക്കുന്നതിന് മുമ്പ് അംഗങ്ങളെ മറ്റൊരു റോളിലേക്ക് മാറ്റുക.",
-      "unknown_role": "ആ റോൾ ഇനി നിലവിലില്ല."
+      "unknown_role": "ആ റോൾ ഇനി നിലവിലില്ല.",
+      "outside_store_scope": "This person is limited to other stores.",
+      "owner_has_all_stores": "An owner always has every store.",
+      "unknown_warehouse": "One of those stores does not exist."
     },
     "special": {
       "title": "പ്രത്യേക അവകാശങ്ങൾ",
@@ -637,7 +642,11 @@
       "importData": "ഡാറ്റ ഇറക്കുമതി",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter"
-    }
+    },
+    "allStores": "All stores",
+    "limitStores": "Limit to stores",
+    "storesHelp": "Tick the stores this person may work in. Leave all unticked for every store.",
+    "saveStores": "Save stores"
   },
   "invite": {
     "title": "{business}-ൽ ചേരുക",

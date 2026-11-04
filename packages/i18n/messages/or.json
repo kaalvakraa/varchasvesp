@@ -86,7 +86,9 @@
       "needs_sell_below_cost": "ଗୋଟିଏ ଧାଡ଼ିର ଦର ଲାଗତରୁ କମ୍। ଲାଗତରୁ କମ୍‌ରେ ବିକିବାର ଅଧିକାର ଆପଣଙ୍କର ନାହିଁ; ଦର ବଢ଼ାନ୍ତୁ ବା ମାଲିକଙ୍କୁ ପଚାରନ୍ତୁ।",
       "process_locked": "This kind of document is locked up to a date on or after the one you used.",
       "needs_print_right": "You do not have the right to print this document.",
-      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
+      "outside_store_scope": "You are limited to certain stores, and this is for another one.",
+      "choose_store": "Choose a store first."
     },
     "forgotLink": "ପାସୱାର୍ଡ ଭୁଲିଗଲେ?",
     "forgotTitle": "ଆପଣଙ୍କ ପାସୱାର୍ଡ ରିସେଟ୍ କରନ୍ତୁ",
@@ -625,7 +627,10 @@
       "permission_escalation": "ଆପଣଙ୍କ ନିଜର ନଥିବା ଅନୁମତି ଦେଇପାରିବେ ନାହିଁ।",
       "system_role": "ବିଲ୍ଟ-ଇନ୍ ଭୂମିକା ବଦଳାଯାଇପାରିବ ନାହିଁ।",
       "role_in_use": "ଏହି ଭୂମିକା ବିଲୋପ କରିବା ପୂର୍ବରୁ ସଦସ୍ୟଙ୍କୁ ଅନ୍ୟ ଭୂମିକାକୁ ନିଅନ୍ତୁ।",
-      "unknown_role": "ସେହି ଭୂମିକା ଆଉ ନାହିଁ।"
+      "unknown_role": "ସେହି ଭୂମିକା ଆଉ ନାହିଁ।",
+      "outside_store_scope": "This person is limited to other stores.",
+      "owner_has_all_stores": "An owner always has every store.",
+      "unknown_warehouse": "One of those stores does not exist."
     },
     "special": {
       "title": "ବିଶେଷ ଅଧିକାର",
@@ -637,7 +642,11 @@
       "importData": "ଡାଟା ଆମଦାନି",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter"
-    }
+    },
+    "allStores": "All stores",
+    "limitStores": "Limit to stores",
+    "storesHelp": "Tick the stores this person may work in. Leave all unticked for every store.",
+    "saveStores": "Save stores"
   },
   "invite": {
     "title": "{business}ରେ ଯୋଗ ଦିଅନ୍ତୁ",

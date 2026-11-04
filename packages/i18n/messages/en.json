@@ -86,7 +86,9 @@
       "needs_sell_below_cost": "A line is priced below its cost. You are not allowed to sell below cost; raise the rate or ask the owner.",
       "process_locked": "This kind of document is locked up to a date on or after the one you used.",
       "needs_print_right": "You do not have the right to print this document.",
-      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
+      "outside_store_scope": "You are limited to certain stores, and this is for another one.",
+      "choose_store": "Choose a store first."
     },
     "forgotLink": "Forgot password?",
     "forgotTitle": "Reset your password",
@@ -625,7 +627,10 @@
       "permission_escalation": "You can't give permissions you don't have yourself.",
       "system_role": "Built-in roles can't be changed.",
       "role_in_use": "Move members off this role before deleting it.",
-      "unknown_role": "That role no longer exists."
+      "unknown_role": "That role no longer exists.",
+      "outside_store_scope": "This person is limited to other stores.",
+      "owner_has_all_stores": "An owner always has every store.",
+      "unknown_warehouse": "One of those stores does not exist."
     },
     "special": {
       "title": "Special rights",
@@ -637,7 +642,11 @@
       "importData": "Import data",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter"
-    }
+    },
+    "allStores": "All stores",
+    "limitStores": "Limit to stores",
+    "storesHelp": "Tick the stores this person may work in. Leave all unticked for every store.",
+    "saveStores": "Save stores"
   },
   "invite": {
     "title": "Join {business}",

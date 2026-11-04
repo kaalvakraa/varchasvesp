@@ -5,6 +5,7 @@ import { tables, withTenant, type Db } from "@varchasv/db";
 import { GST_RATES, GST_SLABS, checkHsn, businessDate } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
+import { inScope } from "../plugins/storescope.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { ALIAS_KINDS, addAlias, itemByCode, listAliases, removeAlias } from "../services/barcodes.js";
@@ -58,7 +59,7 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
         tx.select().from(tables.uoms).where(eq(tables.uoms.companyId, company.id)).orderBy(asc(tables.uoms.code)),
         tx.select().from(tables.warehouses).where(eq(tables.warehouses.companyId, company.id)).orderBy(desc(tables.warehouses.isDefault), asc(tables.warehouses.name)),
       ]);
-      return { uoms, warehouses, valuationMethod: company.valuationMethod };
+      return { uoms, warehouses: inScope(req, warehouses, (w) => w.id), valuationMethod: company.valuationMethod };
     });
   });
 
@@ -256,6 +257,8 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
   app.get("/reports/stock-summary", { preHandler: can("inventory.view") }, async (req) => {
     const auth = requireTenant(req);
     const q = CompanyQuery.extend({ asOf: IsoDate.default(today), warehouseId: z.uuid().optional() }).parse(req.query);
+    // Someone limited to stores sees one store at a time: the whole-business total would show stock they may not see.
+    if (auth.warehouseScope && !q.warehouseId) throw badRequest("choose_store");
     return withTenant(db, auth.tenantId, async (tx) => stockSummary(tx, await resolveCompany(tx, q.companyId), q.asOf, q.warehouseId));
   });
 

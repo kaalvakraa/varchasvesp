@@ -77,6 +77,8 @@ export const memberships = pgTable("memberships", {
   status: varchar("status", { length: 20 }).notNull().default("active"),
   /** The user's "My Menu" in this business: screen links in the order they chose (null: the default set). */
   menu: jsonb("menu").$type<string[]>(),
+  /** The stores (warehouses) this person may work in; null means all of them. Requests naming another store are refused. */
+  warehouseScope: jsonb("warehouse_scope").$type<string[]>(),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("memberships_tenant_user").on(t.tenantId, t.userId)]);
 

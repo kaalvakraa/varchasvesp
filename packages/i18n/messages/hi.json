@@ -86,7 +86,9 @@
       "needs_sell_below_cost": "एक पंक्ति का भाव उसकी लागत से कम है। लागत से कम पर बेचने का आपको अधिकार नहीं; भाव बढ़ाएँ या मालिक से पूछें।",
       "process_locked": "This kind of document is locked up to a date on or after the one you used.",
       "needs_print_right": "You do not have the right to print this document.",
-      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
+      "outside_store_scope": "You are limited to certain stores, and this is for another one.",
+      "choose_store": "Choose a store first."
     },
     "forgotLink": "पासवर्ड भूल गए?",
     "forgotTitle": "अपना पासवर्ड रीसेट करें",
@@ -625,7 +627,10 @@
       "permission_escalation": "आप वह अनुमति नहीं दे सकते जो आपके पास नहीं है।",
       "system_role": "बिल्ट-इन भूमिकाएँ बदली नहीं जा सकतीं।",
       "role_in_use": "हटाने से पहले सदस्यों को दूसरी भूमिका में डालें।",
-      "unknown_role": "यह भूमिका अब मौजूद नहीं है।"
+      "unknown_role": "यह भूमिका अब मौजूद नहीं है।",
+      "outside_store_scope": "This person is limited to other stores.",
+      "owner_has_all_stores": "An owner always has every store.",
+      "unknown_warehouse": "One of those stores does not exist."
     },
     "special": {
       "title": "विशेष अधिकार",
@@ -637,7 +642,11 @@
       "importData": "डेटा आयात करना",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter"
-    }
+    },
+    "allStores": "All stores",
+    "limitStores": "Limit to stores",
+    "storesHelp": "Tick the stores this person may work in. Leave all unticked for every store.",
+    "saveStores": "Save stores"
   },
   "invite": {
     "title": "{business} से जुड़ें",

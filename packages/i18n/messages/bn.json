@@ -86,7 +86,9 @@
       "needs_sell_below_cost": "একটি লাইনের দাম কেনা দামের চেয়ে কম। আপনার কেনা দামের নিচে বিক্রির অধিকার নেই; দাম বাড়ান বা মালিককে বলুন।",
       "process_locked": "This kind of document is locked up to a date on or after the one you used.",
       "needs_print_right": "You do not have the right to print this document.",
-      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
+      "outside_store_scope": "You are limited to certain stores, and this is for another one.",
+      "choose_store": "Choose a store first."
     },
     "forgotLink": "পাসওয়ার্ড ভুলে গেছেন?",
     "forgotTitle": "আপনার পাসওয়ার্ড রিসেট করুন",
@@ -625,7 +627,10 @@
       "permission_escalation": "যে অনুমতি আপনার নিজের নেই তা দিতে পারবেন না।",
       "system_role": "বিল্ট-ইন ভূমিকা বদলানো যায় না।",
       "role_in_use": "এই ভূমিকা মোছার আগে সদস্যদের অন্য ভূমিকায় সরান।",
-      "unknown_role": "সেই ভূমিকা আর নেই।"
+      "unknown_role": "সেই ভূমিকা আর নেই।",
+      "outside_store_scope": "This person is limited to other stores.",
+      "owner_has_all_stores": "An owner always has every store.",
+      "unknown_warehouse": "One of those stores does not exist."
     },
     "special": {
       "title": "বিশেষ অধিকার",
@@ -637,7 +642,11 @@
       "importData": "ডেটা আমদানি",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter"
-    }
+    },
+    "allStores": "All stores",
+    "limitStores": "Limit to stores",
+    "storesHelp": "Tick the stores this person may work in. Leave all unticked for every store.",
+    "saveStores": "Save stores"
   },
   "invite": {
     "title": "{business}-এ যোগ দিন",

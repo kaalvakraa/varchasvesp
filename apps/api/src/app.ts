@@ -29,6 +29,7 @@ import { hrRoutes } from "./routes/hr.js";
 import { manufacturingRoutes } from "./routes/manufacturing.js";
 import { posRoutes } from "./routes/pos.js";
 import { salesRoutes } from "./routes/sales.js";
+import { storeScopeGuard } from "./plugins/storescope.js";
 import { approvalMemoRoutes } from "./routes/approvalmemos.js";
 import { branchPriceRoutes } from "./routes/branchprices.js";
 import { serialRoutes } from "./routes/serials.js";
@@ -147,6 +148,9 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
     const token = req.cookies[SESSION_COOKIE] ?? bearer;
     req.auth = token ? await loadSession(db, token) : null;
   });
+
+  // People limited to some stores can only name those stores.
+  app.addHook("preHandler", storeScopeGuard(db));
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof ZodError) {

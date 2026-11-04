@@ -86,7 +86,9 @@
       "needs_sell_below_cost": "এটা শাৰীৰ দাম খৰচতকৈ কম। আপোনাৰ খৰচৰ তলত বিক্ৰীৰ অধিকাৰ নাই; দাম বঢ়াওক বা মালিকক সোধক।",
       "process_locked": "This kind of document is locked up to a date on or after the one you used.",
       "needs_print_right": "You do not have the right to print this document.",
-      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again."
+      "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
+      "outside_store_scope": "You are limited to certain stores, and this is for another one.",
+      "choose_store": "Choose a store first."
     },
     "forgotLink": "পাছৱৰ্ড পাহৰিলে?",
     "forgotTitle": "আপোনাৰ পাছৱৰ্ড ৰিছেট কৰক",
@@ -625,7 +627,10 @@
       "permission_escalation": "আপোনাৰ নিজৰ নথকা অনুমতি দিব নোৱাৰে।",
       "system_role": "অন্তৰ্নিৰ্মিত ভূমিকা সলনি কৰিব নোৱাৰি।",
       "role_in_use": "এই ভূমিকা মচাৰ আগতে সদস্যসকলক অন্য ভূমিকালৈ নিয়ক।",
-      "unknown_role": "সেই ভূমিকা আৰু নাই।"
+      "unknown_role": "সেই ভূমিকা আৰু নাই।",
+      "outside_store_scope": "This person is limited to other stores.",
+      "owner_has_all_stores": "An owner always has every store.",
+      "unknown_warehouse": "One of those stores does not exist."
     },
     "special": {
       "title": "বিশেষ অধিকাৰ",
@@ -637,7 +642,11 @@
       "importData": "ডেটা আমদানি",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter"
-    }
+    },
+    "allStores": "All stores",
+    "limitStores": "Limit to stores",
+    "storesHelp": "Tick the stores this person may work in. Leave all unticked for every store.",
+    "saveStores": "Save stores"
   },
   "invite": {
     "title": "{business}ত যোগদান কৰক",

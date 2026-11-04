@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, isNull, gt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, gt, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
@@ -38,7 +38,7 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
         .select({
           id: tables.memberships.id, status: tables.memberships.status, joinedAt: tables.memberships.createdAt,
           userId: tables.users.id, name: tables.users.name, email: tables.users.email,
-          roleId: tables.roles.id, roleKey: tables.roles.key, roleName: tables.roles.name,
+          roleId: tables.roles.id, roleKey: tables.roles.key, roleName: tables.roles.name, warehouseScope: tables.memberships.warehouseScope,
         })
         .from(tables.memberships)
         .innerJoin(tables.users, eq(tables.users.id, tables.memberships.userId))
@@ -51,7 +51,7 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
   app.patch("/members/:id", { preHandler: can("users.edit") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
-    const body = z.object({ roleId: z.uuid().optional(), status: z.enum(["active", "suspended"]).optional() }).parse(req.body);
+    const body = z.object({ roleId: z.uuid().optional(), status: z.enum(["active", "suspended"]).optional(), warehouseScope: z.array(z.uuid()).max(100).nullable().optional() }).parse(req.body);
     return withTenant(db, auth.tenantId, async (tx) => {
       const [m] = await tx
         .select({ id: tables.memberships.id, userId: tables.memberships.userId, roleId: tables.memberships.roleId, status: tables.memberships.status, roleKey: tables.roles.key })
@@ -73,7 +73,15 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
       const losesOwner = m.roleKey === "owner" && m.status === "active" && (newRoleKey !== "owner" || body.status === "suspended");
       if (losesOwner && (await activeOwnerCount(tx)) <= 1) throw conflict("last_owner");
 
-      const patch = { ...(body.roleId ? { roleId: body.roleId } : {}), ...(body.status ? { status: body.status } : {}) };
+      // Limiting a person to some stores: only stores of this business, none for an owner, and an empty list means all.
+      if (body.warehouseScope !== undefined) {
+        if (newRoleKey === "owner" && body.warehouseScope?.length) throw badRequest("owner_has_all_stores");
+        if (body.warehouseScope?.length) {
+          const found = await tx.select({ id: tables.warehouses.id }).from(tables.warehouses).where(inArray(tables.warehouses.id, body.warehouseScope));
+          if (found.length !== new Set(body.warehouseScope).size) throw badRequest("unknown_warehouse");
+        }
+      }
+      const patch = { ...(body.roleId ? { roleId: body.roleId } : {}), ...(body.status ? { status: body.status } : {}), ...(body.warehouseScope !== undefined ? { warehouseScope: body.warehouseScope?.length ? [...new Set(body.warehouseScope)] : null } : {}) };
       if (!Object.keys(patch).length) return { ok: true };
       await tx.update(tables.memberships).set(patch).where(eq(tables.memberships.id, id));
       if (body.status === "suspended") await tx.delete(tables.sessions).where(and(eq(tables.sessions.userId, m.userId), eq(tables.sessions.tenantId, auth.tenantId)));

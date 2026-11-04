@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
+import { inScope } from "../plugins/storescope.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
   closeSession, createBill, dailySummary, getBill, getSession, listBills, listTerminals,
@@ -84,7 +85,7 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
 
   const Terminal = z.object({ name: z.string().trim().min(2).max(60), warehouseId: z.uuid().optional(), deviceId: z.uuid().nullable().optional(), archived: z.boolean().optional() });
-  app.get("/pos/terminals", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => listTerminals(tx)));
+  app.get("/pos/terminals", { preHandler: can("sales.view") }, async (req) => inScope(req, await run(req, (tx) => listTerminals(tx)), (t) => t.warehouseId));
   app.post("/pos/terminals", { preHandler: can("sales.edit") }, async (req, reply) => reply.code(201).send(await run(req, (tx, a) => saveTerminal(tx, a, Terminal.parse(req.body)))));
   app.put("/pos/terminals/:id", { preHandler: can("sales.edit") }, async (req) => run(req, (tx, a) => saveTerminal(tx, a, Terminal.parse(req.body), IdParam.parse(req.params).id)));
 

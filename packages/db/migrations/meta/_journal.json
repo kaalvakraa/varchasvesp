@@ -869,6 +869,13 @@
       "when": 1793750583064,
       "tag": "0123_fix_header_discount_table",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1793751110676,
+      "tag": "0124_membership_store_scope",
+      "breakpoints": true
     }
   ]
 }
