@@ -359,7 +359,7 @@ function KeyBar() {
   const t = useTranslations();
   const keys: [string, string][] = [["F2", "search"], ["F3", "hold"], ["F4", "held"], ["F5", "exchange"], ["F6", "customer"], ["F7", "discount"], ["F8", "cash"], ["F9", "upi"], ["F10", "card"], ["Ctrl+Enter", "pay"]];
   return (
-    <div className="flex flex-wrap gap-x-1.5 gap-y-1.5 rounded-lg border border-border bg-surface px-2 py-1.5 text-[0.8571rem]">
+    <div className="flex flex-wrap gap-x-1.5 gap-y-1.5 rounded-lg border border-border bg-surface px-2 py-1.5 text-[0.8571rem] max-md:hidden">
       {keys.map(([k, v]) => <span key={k} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-3 px-2 py-1"><kbd>{k}</kbd><span className="text-text">{t(`pos.counter.keys.${v}`)}</span></span>)}
     </div>
   );
