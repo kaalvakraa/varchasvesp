@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
+import { ALL_PERMISSIONS } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import { SCHEDULABLE, cancelScheduledChange, listScheduledChanges, scheduleChange } from "../services/scheduledchanges.js";
 
@@ -22,6 +23,12 @@ export async function scheduledChangeRoutes(app: FastifyInstance, { db }: { db: 
       effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date"), note: z.string().trim().max(200).nullish(),
     }).parse(req.body);
     if (!auth.permissions.has(gate(body.entity))) return reply.code(403).send({ error: "forbidden" });
+    // Nobody can hand out, even for a later day, permissions they do not hold themselves.
+    if (body.entity === "role" && body.value) {
+      let list: unknown = null;
+      try { list = JSON.parse(body.value); } catch { /* the service reports a bad value */ }
+      if (Array.isArray(list) && list.some((p) => typeof p === "string" && (ALL_PERMISSIONS as string[]).includes(p) && !auth.permissions.has(p))) return reply.code(403).send({ error: "permission_escalation" });
+    }
     const row = await withTenant(db, auth.tenantId, (tx) => scheduleChange(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, body));
     return reply.code(201).send(row);
   });

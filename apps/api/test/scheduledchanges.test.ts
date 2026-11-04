@@ -102,3 +102,15 @@ describe("dating a role's permissions and a numbering series", () => {
     expect((await series()).find((x) => x.id === s.id)!.pattern).toBe("INV/{FY}/{SEQ:5}");
   });
 });
+
+describe("dating rights cannot go past your own", () => {
+  it("refuses to date a right the person scheduling does not hold themselves", async () => {
+    const manager = (await post("/roles", { name: "Rights manager", permissions: ["users.view", "users.edit", "settings.view", "sales.view"] })).body.id as string;
+    const inv = await post("/invitations", { email: `rm-${t.run}@test.varchasv.in`, roleId: manager });
+    const mine = (await t.call("", "POST", "/invitations/accept", { token: inv.body.inviteUrl.split("/invite/")[1], name: "Rights Manager", password: "ledger-balanced-1" })).cookie as string;
+    const target = (await post("/roles", { name: "Target role", permissions: ["sales.view"] })).body.id as string;
+    const date = (perms: string[]) => t.call(mine, "POST", "/config/changes", { entity: "role", entityId: target, field: "permissions", value: JSON.stringify(perms), effectiveFrom: plus(3) });
+    expect((await date(["sales.view", "accounts.edit"])).body.error).toBe("permission_escalation");
+    expect((await date(["sales.view"])).status).toBe(201);
+  });
+});

@@ -513,6 +513,8 @@ dated.errors.change_not_pending
 dated.errors.date_not_future
 dated.errors.field_not_schedulable
 dated.errors.invalid_value
+dated.errors.owner_role_fixed
+dated.errors.permission_escalation
 dated.errors.value_required
 dated.field
 dated.fields.cessRate
@@ -521,6 +523,8 @@ dated.fields.creditLimit
 dated.fields.gstRate
 dated.fields.interestRate
 dated.fields.mrp
+dated.fields.pattern
+dated.fields.permissions
 dated.fields.purchaseRate
 dated.fields.saleRate
 dated.from
@@ -529,8 +533,13 @@ dated.item
 dated.kind
 dated.none
 dated.note
+dated.number_series
+dated.patternHint
 dated.pending
+dated.permsHelp
 dated.record
+dated.rights
+dated.role
 dated.schedule
 dated.status.applied
 dated.status.cancelled
