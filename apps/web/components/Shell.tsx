@@ -203,7 +203,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-navy px-3 text-white sm:gap-3 sm:px-4 print:hidden">
-        <button onClick={() => setDrawer(true)} className="rounded-md p-1.5 hover:bg-white/10 max-md:hidden lg:hidden" aria-label={t("shell.menu")}>
+        <button onClick={() => setDrawer(true)} className="hidden rounded-md p-1.5 hover:bg-white/10" aria-label={t("shell.menu")}>
           <Menu className="size-5" />
         </button>
         <Link href="/my-menu" className="flex shrink-0 items-center gap-2.5 pr-1">
@@ -259,7 +259,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
       </header>
 
       {/* The menu bar (G-Retail's headings) and the open screens as tabs, both held under the top bar. */}
-      <div className="sticky top-14 z-20 w-full max-w-full overflow-x-clip max-md:hidden print:hidden">
+      <div className="sticky top-14 z-20 w-full max-w-full overflow-x-clip max-lg:hidden print:hidden">
         <MegaMenu permissions={permissions} onExit={logout} right={<><ThemeSwitch /><LanguageSwitch signedIn /></>} />
         <Suspense fallback={null}><TabStrip scope={tenantId ?? "default"} /></Suspense>
       </div>
@@ -281,7 +281,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-[1440px] min-w-0 px-4 py-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:py-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1440px] min-w-0 px-4 py-4 max-lg:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:py-6">{children}</main>
         <PhoneTables />
         <MobileNav permissions={permissions} onExit={logout} userName={userName} />
       </div>

@@ -32,7 +32,7 @@ const ENDPOINT = { quotation: "/quotations", proforma: "/quotations", order: "/s
  * changed; exports go to "96". The same computeInvoiceTax the server uses produces the preview.
  */
 /** On a phone each line is a card: the item takes the full width and the figures sit two to a row, each under its own label (the labels come from data-label). */
-const M = "max-md:block max-md:py-0 max-md:pr-0 max-md:before:mb-1 max-md:before:block max-md:before:text-xs max-md:before:text-muted max-md:before:content-[attr(data-label)]";
+const M = "max-lg:block max-lg:py-0 max-lg:pr-0 max-lg:before:mb-1 max-lg:before:block max-lg:before:text-xs max-lg:before:text-muted max-lg:before:content-[attr(data-label)]";
 
 export function SalesForm({ mode, customers, items, warehouses, homeState, initial }: {
   mode: "quotation" | "proforma" | "order" | "invoice"; customers: CustomerOption[]; items: ItemOption[]; warehouses: WarehouseOption[]; homeState: string;
@@ -258,8 +258,8 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
         </div>
 
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full text-sm max-md:block md:min-w-[900px]">
-            <thead className="text-left text-muted max-md:hidden">
+          <table className="w-full text-sm max-lg:block lg:min-w-[900px]">
+            <thead className="text-left text-muted max-lg:hidden">
               <tr className="border-b border-border">
                 <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
                 <th className="w-28 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
@@ -271,13 +271,13 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                 <th className="w-10" />
               </tr>
             </thead>
-            <tbody className="max-md:block">
+            <tbody className="max-lg:block">
               {lines.map((l, i) => {
                 const item = byId.get(l.itemId);
                 const lineTax = tax?.lines[valid.indexOf(l)];
                 return (
-                  <tr key={l.key} className="border-b border-border align-top max-md:mb-3 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2 max-md:rounded-lg max-md:border max-md:p-3">
-                    <td data-label={t("purchase.item")} className={`py-2 pr-3 max-md:col-span-2 ${M}`}>
+                  <tr key={l.key} className="border-b border-border align-top max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3">
+                    <td data-label={t("purchase.item")} className={`py-2 pr-3 max-lg:col-span-2 ${M}`}>
                       <Select value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`}
                         onChange={(e) => { const it = byId.get(e.target.value) as (ItemOption & { saleRate?: string }) | undefined; update(l.key, { itemId: e.target.value, rate: l.rate || (basis === "mrp" && it?.mrp ? String(Number(it.mrp)) : "") || listRates[e.target.value] || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""), gstRate: undefined, per: undefined }); }}>
                         <option value="">{t("purchase.chooseItem")}</option>
@@ -307,10 +307,10 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                         ) : <span className="block pt-2 text-xs text-muted">{l.deliveryLineId ? t("sales.statuses.delivered") : "-"}</span>}
                       </td>
                     ) : null}
-                    <td data-label={t("purchase.amount")} className={`num py-2 pr-3 pt-4 text-right max-md:pt-0 max-md:text-left ${M}`}>{lineTax ? rupees(lineTax.total) : ""}</td>
-                    <td className="py-2 text-right max-md:flex max-md:items-end max-md:justify-end max-md:py-0">
+                    <td data-label={t("purchase.amount")} className={`num py-2 pr-3 pt-4 text-right max-lg:pt-0 max-lg:text-left ${M}`}>{lineTax ? rupees(lineTax.total) : ""}</td>
+                    <td className="py-2 text-right max-lg:flex max-lg:items-end max-lg:justify-end max-lg:py-0">
                       {lines.length > 1 ? (
-                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-md:size-11" title={t("common.remove")}>
+                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-lg:size-11" title={t("common.remove")}>
                           <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
                         </button>
                       ) : null}
@@ -349,7 +349,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           {blocked ? <Button type="button" variant="outline" disabled={busy} onClick={() => void send(true)} className="ml-3 h-8">{t("sales.overrideCredit")}</Button> : null}
         </Alert>
       ) : null}
-      <div className="flex gap-3 max-md:sticky max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:z-30 max-md:-mx-4 max-md:border-t max-md:border-border-strong max-md:bg-surface max-md:px-4 max-md:py-2.5">
+      <div className="flex gap-3 max-lg:sticky max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:-mx-4 max-lg:border-t max-lg:border-border-strong max-lg:bg-surface max-lg:px-4 max-lg:py-2.5">
         <Button type="submit" disabled={busy || !customerId || !valid.length}>{mode === "quotation" ? t("sales.quotations.save") : mode === "proforma" ? t("sales.proformas.save") : mode === "order" ? t("sales.orders.new") : t("sales.invoices.post")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>

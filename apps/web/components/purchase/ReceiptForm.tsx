@@ -34,7 +34,7 @@ const pct = (n: number) => `${Math.round(n)}%`;
  * line being entered. The MRPs set here go onto the items, so labels print them.
  */
 /** On a phone each line is a card: the item takes the full width and the figures sit two to a row, each under its own label (the labels come from data-label). */
-const M = "max-md:block max-md:py-0 max-md:pr-0 max-md:before:mb-1 max-md:before:block max-md:before:text-xs max-md:before:text-muted max-md:before:content-[attr(data-label)]";
+const M = "max-lg:block max-lg:py-0 max-lg:pr-0 max-lg:before:mb-1 max-lg:before:block max-lg:before:text-xs max-lg:before:text-muted max-lg:before:content-[attr(data-label)]";
 
 export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] }: {
   suppliers: SupplierOption[]; items: ItemOption[]; warehouses: WarehouseOption[]; bands?: MarginBand[];
@@ -168,8 +168,8 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
         </div>
         <Card>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm max-md:block md:min-w-[820px]">
-              <thead className="text-left text-muted max-md:hidden">
+            <table className="w-full text-sm max-lg:block lg:min-w-[820px]">
+              <thead className="text-left text-muted max-lg:hidden">
                 <tr className="border-b border-border">
                   <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
@@ -185,13 +185,13 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
                   <th className="w-10" />
                 </tr>
               </thead>
-              <tbody className="max-md:block">
+              <tbody className="max-lg:block">
                 {lines.map((l, i) => {
                   const item = items.find((x) => x.id === l.itemId);
                   const rate = Number(l.rate), mrp = Number(l.mrp);
                   return (
-                    <tr key={l.key} className={`border-b border-border max-md:mb-3 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2 max-md:rounded-lg max-md:border max-md:p-3 ${focus === l.itemId && l.itemId ? "bg-surface-2/60" : ""}`} onFocusCapture={() => setFocus(l.itemId)}>
-                      <td data-label={t("purchase.item")} className={`py-2 pr-3 max-md:col-span-2 ${M}`}>
+                    <tr key={l.key} className={`border-b border-border max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3 ${focus === l.itemId && l.itemId ? "bg-surface-2/60" : ""}`} onFocusCapture={() => setFocus(l.itemId)}>
+                      <td data-label={t("purchase.item")} className={`py-2 pr-3 max-lg:col-span-2 ${M}`}>
                         <Select value={l.itemId} disabled={!!l.orderLineId} onChange={(e) => { const id = e.target.value; update(l.key, { itemId: id, rate: l.rate || String(Number(items.find((x) => x.id === id)?.purchaseRate ?? "")), mrp: itemMrp(id), mrpSet: false }); setFocus(id); }} aria-label={`${t("purchase.item")} ${i + 1}`}>
                           <option value="">{t("purchase.chooseItem")}</option>
                           {goods.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)}</option>)}
@@ -204,14 +204,14 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
                       </td>
                       <td data-label={t("inward.cost")} className={`py-2 pr-3 ${M}`}><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("inward.cost")} /></td>
                       <td data-label={t("inward.mrp")} className={`py-2 pr-3 ${M}`}><Input value={l.mrp} onChange={(e) => update(l.key, { mrp: e.target.value.replace(/[^\d.]/g, ""), mrpSet: true })} inputMode="decimal" className="num text-right" aria-label={t("inward.mrp")} /></td>
-                      <td data-label={t("inward.markupCol")} className={`num py-2 pr-3 text-right text-muted max-md:text-left ${M}`}>{rate > 0 && mrp > 0 ? pct((mrp / rate - 1) * 100) : "-"}</td>
-                      <td data-label={t("inward.marginCol")} className={`num py-2 pr-3 text-right max-md:text-left ${M} ${rate > 0 && mrp > 0 && mrp < rate ? "text-danger" : "text-muted"}`}>{rate > 0 && mrp > 0 ? pct((1 - rate / mrp) * 100) : "-"}</td>
+                      <td data-label={t("inward.markupCol")} className={`num py-2 pr-3 text-right text-muted max-lg:text-left ${M}`}>{rate > 0 && mrp > 0 ? pct((mrp / rate - 1) * 100) : "-"}</td>
+                      <td data-label={t("inward.marginCol")} className={`num py-2 pr-3 text-right max-lg:text-left ${M} ${rate > 0 && mrp > 0 && mrp < rate ? "text-danger" : "text-muted"}`}>{rate > 0 && mrp > 0 ? pct((1 - rate / mrp) * 100) : "-"}</td>
                       {exceptions ? (["short", "damaged", "hold"] as const).map((k) => <td key={k} data-label={t(`receiving.${k}`)} className={`py-2 pr-3 ${M}`}><Input value={l[k]} onChange={(e) => update(l.key, { [k]: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t(`receiving.${k}`)} /></td>) : null}
                       {batches ? <td data-label={t("sj.batch")} className={`py-2 pr-3 ${M}`}><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td> : null}
                       {batches ? <td data-label={t("sj.expiry")} className={`py-2 pr-3 ${M}`}><Input type="date" value={l.expiry} onChange={(e) => update(l.key, { expiry: e.target.value })} aria-label={t("sj.expiry")} /></td> : null}
-                      <td className="py-2 text-right max-md:col-span-2 max-md:flex max-md:justify-end max-md:py-0">
+                      <td className="py-2 text-right max-lg:col-span-2 max-lg:flex max-lg:justify-end max-lg:py-0">
                         {lines.length > 1 ? (
-                          <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-md:size-11" title={t("common.remove")}>
+                          <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-lg:size-11" title={t("common.remove")}>
                             <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
                           </button>
                         ) : null}

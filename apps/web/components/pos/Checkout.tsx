@@ -89,7 +89,7 @@ export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd
 }
 
 /** On a phone each bill line is a card: the item on its own line, then quantity (big plus and minus), amount, rate and discount, each under its label. */
-const M = "max-md:block max-md:p-0 max-md:before:mb-1 max-md:before:block max-md:before:text-xs max-md:before:text-muted max-md:before:content-[attr(data-label)]";
+const M = "max-lg:block max-lg:p-0 max-lg:before:mb-1 max-lg:before:block max-lg:before:text-xs max-lg:before:text-muted max-lg:before:content-[attr(data-label)]";
 
 /** The bill grid: one dense row per line with quantity, rate (locked unless allowed), discount and who sold it. */
 export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
@@ -103,8 +103,8 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
   const gross = lines.reduce((n, l) => n + Number(l.qty || 0) * Number(l.price ?? items.find((x) => x.id === l.itemId)?.saleRate ?? 0), 0);
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[0.9286rem] max-md:block md:min-w-[640px]">
-        <thead className="max-md:hidden">
+      <table className="w-full text-[0.9286rem] max-lg:block lg:min-w-[640px]">
+        <thead className="max-lg:hidden">
           <tr className="border-b border-border-strong text-left">
             <th className="w-7 px-2 py-1.5">#</th>
             <th className="px-2 py-1.5">{t("pos.counter.item")}</th>
@@ -116,15 +116,15 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
             <th className="w-8" />
           </tr>
         </thead>
-        <tbody className="max-md:block">
+        <tbody className="max-lg:block">
           {lines.map((l, i) => {
             const it = items.find((x) => x.id === l.itemId);
             const rate = Number(l.price ?? it?.saleRate ?? 0);
             const amount = Number(l.qty || 0) * rate - Number(l.discount || 0);
             return (
-              <tr key={`${l.itemId}-${i}`} className="border-b border-rule align-middle max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2 max-md:p-3">
-                <td className="num px-2 py-1.5 text-muted max-md:hidden">{String(i + 1).padStart(2, "0")}</td>
-                <td className="px-2 py-1.5 max-md:col-span-2 max-md:p-0">
+              <tr key={`${l.itemId}-${i}`} className="border-b border-rule align-middle max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-3">
+                <td className="num px-2 py-1.5 text-muted max-lg:hidden">{String(i + 1).padStart(2, "0")}</td>
+                <td className="px-2 py-1.5 max-lg:col-span-2 max-lg:p-0">
                   <span className="block truncate font-semibold">{it ? localName(it, locale) : ""}</span>
                   <span className="flex flex-wrap items-center gap-1.5 text-[0.8571rem] text-muted">
                     {it?.barcode ? <span className="num">{it.barcode}</span> : null}
@@ -133,28 +133,28 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
                     <span className="num">{Number(it?.gstRate ?? 0)}%</span>
                   </span>
                 </td>
-                <td data-label={t("pos.billing.qty")} className={`px-2 py-1.5 max-md:order-1 ${M}`}>
-                  <div className="flex items-center justify-center max-md:justify-start">
-                    <button type="button" className="grid size-7 place-items-center rounded-l-md border border-border hover:bg-surface-2 max-md:size-11" onClick={() => (Number(l.qty) <= 1 ? onChange(lines.filter((_, j) => j !== i)) : set(i, { qty: String(Number(l.qty) - 1) }))} aria-label="−">−</button>
-                    <Input value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} inputMode="decimal" className="num h-7 w-11 rounded-none border-x-0 px-1 text-center max-md:h-11 max-md:w-14" aria-label={t("pos.billing.qty")} />
-                    <button type="button" className="grid size-7 place-items-center rounded-r-md border border-border hover:bg-surface-2 max-md:size-11" onClick={() => set(i, { qty: String(Number(l.qty) + 1) })} aria-label="+">+</button>
+                <td data-label={t("pos.billing.qty")} className={`px-2 py-1.5 max-lg:order-1 ${M}`}>
+                  <div className="flex items-center justify-center max-lg:justify-start">
+                    <button type="button" className="grid size-7 place-items-center rounded-l-md border border-border hover:bg-surface-2 max-lg:size-11" onClick={() => (Number(l.qty) <= 1 ? onChange(lines.filter((_, j) => j !== i)) : set(i, { qty: String(Number(l.qty) - 1) }))} aria-label="−">−</button>
+                    <Input value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} inputMode="decimal" className="num h-7 w-11 rounded-none border-x-0 px-1 text-center max-lg:h-11 max-lg:w-14" aria-label={t("pos.billing.qty")} />
+                    <button type="button" className="grid size-7 place-items-center rounded-r-md border border-border hover:bg-surface-2 max-lg:size-11" onClick={() => set(i, { qty: String(Number(l.qty) + 1) })} aria-label="+">+</button>
                   </div>
                 </td>
-                <td data-label={t("pos.counter.rate")} className={`px-2 py-1.5 max-md:order-3 ${M}`}>
+                <td data-label={t("pos.counter.rate")} className={`px-2 py-1.5 max-lg:order-3 ${M}`}>
                   <div className="relative">
-                    <Input value={l.price ?? ""} onChange={(e) => set(i, { price: e.target.value || undefined })} placeholder={String(Number(it?.saleRate ?? 0))} inputMode="decimal" className="num h-7 pr-6 text-right max-md:h-11" aria-label={t("pos.counter.rate")} disabled={!rateEditable} />
+                    <Input value={l.price ?? ""} onChange={(e) => set(i, { price: e.target.value || undefined })} placeholder={String(Number(it?.saleRate ?? 0))} inputMode="decimal" className="num h-7 pr-6 text-right max-lg:h-11" aria-label={t("pos.counter.rate")} disabled={!rateEditable} />
                     {!rateEditable ? <Lock className="pointer-events-none absolute top-1.5 right-1.5 size-3.5 text-muted" aria-label={t("pos.counter.rateLocked")} /> : null}
                   </div>
                 </td>
-                <td data-label={t("pos.counter.disc")} className={`px-2 py-1.5 max-md:order-4 ${M}`}><Input value={l.discount ?? ""} onChange={(e) => set(i, { discount: e.target.value || undefined })} placeholder="0" inputMode="decimal" className="num h-7 text-right max-md:h-11" aria-label={t("pos.counter.lineDiscount")} /></td>
-                <td data-label={t("pos.counter.salesman")} className={`px-2 py-1.5 max-md:order-5 max-md:col-span-2 ${M}`}>
-                  <Select value={l.salesmanId ?? ""} onChange={(e) => set(i, { salesmanId: e.target.value || undefined })} className="h-7 px-1.5 text-[0.8571rem] max-md:h-11 max-md:text-[1rem]" aria-label={t("pos.counter.salesman")}>
+                <td data-label={t("pos.counter.disc")} className={`px-2 py-1.5 max-lg:order-4 ${M}`}><Input value={l.discount ?? ""} onChange={(e) => set(i, { discount: e.target.value || undefined })} placeholder="0" inputMode="decimal" className="num h-7 text-right max-lg:h-11" aria-label={t("pos.counter.lineDiscount")} /></td>
+                <td data-label={t("pos.counter.salesman")} className={`px-2 py-1.5 max-lg:order-5 max-lg:col-span-2 ${M}`}>
+                  <Select value={l.salesmanId ?? ""} onChange={(e) => set(i, { salesmanId: e.target.value || undefined })} className="h-7 px-1.5 text-[0.8571rem] max-lg:h-11 max-lg:text-[1rem]" aria-label={t("pos.counter.salesman")}>
                     <option value="">{t("pos.counter.noSalesman")}</option>
                     {salesmen.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </Select>
                 </td>
-                <td data-label={t("pos.billing.amount")} className={`num px-2 py-1.5 text-right font-semibold max-md:order-2 max-md:text-right max-md:text-[1.15rem] ${M}`}>{rupees(amount)}</td>
-                <td className="px-1 py-1.5 max-md:order-last max-md:col-span-2 max-md:flex max-md:justify-end max-md:p-0"><button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} className="rounded-md p-1 text-muted hover:text-danger max-md:grid max-md:size-11 max-md:place-items-center" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button></td>
+                <td data-label={t("pos.billing.amount")} className={`num px-2 py-1.5 text-right font-semibold max-lg:order-2 max-lg:text-right max-lg:text-[1.15rem] ${M}`}>{rupees(amount)}</td>
+                <td className="px-1 py-1.5 max-lg:order-last max-lg:col-span-2 max-lg:flex max-lg:justify-end max-lg:p-0"><button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} className="rounded-md p-1 text-muted hover:text-danger max-lg:grid max-lg:size-11 max-lg:place-items-center" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button></td>
               </tr>
             );
           })}

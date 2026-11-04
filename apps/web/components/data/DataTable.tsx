@@ -113,7 +113,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
         </label>
         <span className="text-[0.8571rem] text-muted" aria-live="polite">{t("rows", { shown: view.length, total: rows.length })}</span>
         <div className="ml-auto flex items-center gap-2">
-          <div className="relative max-md:hidden">
+          <div className="relative max-lg:hidden">
             <button type="button" className={btn} aria-expanded={chooser} aria-haspopup="true" onClick={() => { setChooser((o) => !o); setMenu(false); }}><Columns3 className="size-3.5 text-muted" aria-hidden />{t("columns")}</button>
             {chooser ? (
               <div role="group" aria-label={t("columns")} className="absolute right-0 z-30 mt-1 w-52 rounded-lg border border-border-strong bg-surface p-1 shadow-overlay">
@@ -137,7 +137,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
         </div>
       </div>
 
-      <div className="max-h-[calc(100dvh-16rem)] min-h-40 overflow-auto max-md:hidden">
+      <div className="max-h-[calc(100dvh-16rem)] min-h-40 overflow-auto max-lg:hidden">
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[0.9286rem]">
           <thead>
             <tr>
@@ -184,7 +184,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
         </table>
         {!view.length ? (rows.length ? <EmptyState title={t("noMatch", { q })} hint={t("noMatchHint")} action={<button type="button" className={btn} onClick={() => setQ("")}>{t("clear")}</button>} /> : <EmptyState title={empty.title} hint={empty.hint} />) : null}
       </div>
-      <div className="md:hidden">
+      <div className="lg:hidden">
         <div className="flex items-center gap-2 border-b border-border px-3 py-2">
           <label className="flex flex-1 items-center gap-2 text-[0.8571rem] text-muted">
             {t("sortBy")}

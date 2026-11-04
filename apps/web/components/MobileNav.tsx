@@ -62,7 +62,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
   const barBtn = "flex h-14 flex-col items-center justify-center gap-0.5 text-[0.7857rem] font-medium";
 
   return (
-    <div className="md:hidden print:hidden">
+    <div className="lg:hidden print:hidden">
       <nav aria-label={t("mobile.nav")} className="fixed inset-x-0 bottom-0 z-40 grid border-t border-border-strong bg-surface pb-[env(safe-area-inset-bottom)]" style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }}>
         {bar.map((b) => b.tab ? (
           <button key={b.key} type="button" aria-expanded={sheet === b.tab} onClick={() => { setSheet(sheet === b.tab ? null : b.tab!); setQ(""); }}
