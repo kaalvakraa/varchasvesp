@@ -36,7 +36,9 @@ export function TrendChart({ title, series, unit, tableLabel }: { title: string;
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(320, Math.round(e!.contentRect.width))));
+    const fit = (px: number) => setW(Math.max(260, Math.round(px)));
+    fit(el.clientWidth);
+    const ro = new ResizeObserver(([e]) => fit(e!.contentRect.width));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -70,10 +72,10 @@ export function TrendChart({ title, series, unit, tableLabel }: { title: string;
           {series.map((s, si) => <li key={s.name} className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block h-0.5 w-4 rounded-full" style={{ background: color(si) }} />{s.name}</li>)}
         </ul>
       ) : null}
-      <div ref={wrap} className="relative">
+      <div ref={wrap} className="relative w-full min-w-0 overflow-hidden">
         {!table ? (
-          <svg width={w} height={H} role="img" tabIndex={0} aria-label={`${title}. ${t("keys")}`} onPointerMove={move} onPointerLeave={() => setHover(null)} onKeyDown={key} onBlur={() => setHover(null)}
-            className="block overflow-visible rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">
+          <svg viewBox={`0 0 ${w} ${H}`} style={{ width: "100%", height: "auto", maxWidth: "100%" }} role="img" tabIndex={0} aria-label={`${title}. ${t("keys")}`} onPointerMove={move} onPointerLeave={() => setHover(null)} onKeyDown={key} onBlur={() => setHover(null)}
+            className="block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">
             {list.map((v) => (
               <g key={v}>
                 <line x1={PAD.left} x2={w - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--rule)" strokeWidth={1} />

@@ -93,12 +93,12 @@ export default async function BiHome({ searchParams }: { searchParams: Promise<{
         </div>
       </section>
       <section aria-labelledby="bi-trend" className="mb-6 grid gap-3 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+        <Card className="min-w-0 xl:col-span-2">
           <h2 id="bi-trend" className="font-semibold">{t("panels.trend")}</h2>
           <p className="mb-3 text-xs text-muted">{t(d.trend.by === "month" ? "panels.byMonth" : "panels.byDay")}</p>
           <TrendChart title={t("panels.trend")} series={trend} unit="rupees" />
         </Card>
-        <Card>
+        <Card className="min-w-0">
           <h2 className="font-semibold">{t("panels.brands")}</h2>
           <p className="mb-3 text-xs text-muted">{t("panels.byValue")}</p>
           <BarList rows={d.brands.slice(0, 6).map((r) => ({ name: r.name, value: n(r.amount), note: `${r.qty} pcs` }))} unit="rupees" empty={t("panels.noSales")} />

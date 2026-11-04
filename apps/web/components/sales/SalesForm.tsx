@@ -170,13 +170,13 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
       <Card>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <Field label={t("sales.customer")} htmlFor="s-customer" hint={customer?.gstin ?? undefined}>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="col-span-2 md:col-span-1"><Field label={t("sales.customer")} htmlFor="s-customer" hint={customer?.gstin ?? undefined}>
             <Select id="s-customer" value={customerId} onChange={(e) => chooseCustomer(e.target.value)} required disabled={!!initial?.customerId}>
               <option value="">{t("sales.chooseCustomer")}</option>
               {customers.map((c) => <option key={c.id} value={c.id}>{localName(c, locale)}</option>)}
             </Select>
-          </Field>
+          </Field></div>
           <Field label={t("common.date")} htmlFor="s-date"><Input id="s-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
           <Field label={t("sales.placeOfSupply")} htmlFor="s-pos">
             <Select id="s-pos" value={placeOfSupply} onChange={(e) => setPos(e.target.value)} disabled={exportSale}>
@@ -246,7 +246,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
               </Field>
             </>
           ) : null}
-          <div className="md:col-span-2 xl:col-span-3"><Field label={t("common.narration")} htmlFor="s-narr"><Input id="s-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field></div>
+          <div className="col-span-2 xl:col-span-3"><Field label={t("common.narration")} htmlFor="s-narr"><Input id="s-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field></div>
           <div className="flex flex-wrap items-end gap-4 pb-2 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={exportSale} onChange={(e) => { setExportSale(e.target.checked); if (e.target.checked) setSez(false); }} className="size-4 accent-[var(--primary)]" />{t("sales.export")}</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={sez} onChange={(e) => { setSez(e.target.checked); if (e.target.checked) setExportSale(false); }} className="size-4 accent-[var(--primary)]" />{t("sales.sez")}</label>
@@ -346,7 +346,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           {blocked ? <Button type="button" variant="outline" disabled={busy} onClick={() => void send(true)} className="ml-3 h-8">{t("sales.overrideCredit")}</Button> : null}
         </Alert>
       ) : null}
-      <div className="flex gap-3">
+      <div className="flex gap-3 max-md:sticky max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:z-30 max-md:-mx-4 max-md:border-t max-md:border-border-strong max-md:bg-surface max-md:px-4 max-md:py-2.5">
         <Button type="submit" disabled={busy || !customerId || !valid.length}>{mode === "quotation" ? t("sales.quotations.save") : mode === "proforma" ? t("sales.proformas.save") : mode === "order" ? t("sales.orders.new") : t("sales.invoices.post")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>

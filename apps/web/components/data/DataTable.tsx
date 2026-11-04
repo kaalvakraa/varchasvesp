@@ -100,7 +100,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
   const toCsv = () => { downloadCsv(`${id}-${stamp}`, [shown.map((c) => c.label), ...exportRows()]); setMenu(false); };
 
   const align = (c: Column) => (c.type === "money" || c.type === "count" ? "text-right" : "text-left");
-  const btn = "inline-flex h-8 items-center gap-1.5 rounded-md border border-border-input bg-surface px-2.5 text-[0.8571rem] font-medium text-text hover:bg-surface-2";
+  const btn = "inline-flex h-11 items-center md:h-8 gap-1.5 rounded-md border border-border-input bg-surface px-2.5 text-[0.8571rem] font-medium text-text hover:bg-surface-2";
 
   return (
     <section aria-label={title} className="rounded-lg border border-border bg-surface">
@@ -109,11 +109,11 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
           <span className="sr-only">{t("search")}</span>
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} type="search"
-            className="h-8 w-64 max-w-full rounded-md border border-border-input bg-surface pr-2 pl-8 text-[0.9286rem] text-text placeholder:text-faint focus:border-ring focus:outline-none" />
+            className="h-11 w-64 max-w-full rounded-md border border-border-input bg-surface pr-2 pl-8 text-[1rem] md:h-8 md:text-[0.9286rem] text-text placeholder:text-faint focus:border-ring focus:outline-none" />
         </label>
         <span className="text-[0.8571rem] text-muted" aria-live="polite">{t("rows", { shown: view.length, total: rows.length })}</span>
         <div className="ml-auto flex items-center gap-2">
-          <div className="relative">
+          <div className="relative max-md:hidden">
             <button type="button" className={btn} aria-expanded={chooser} aria-haspopup="true" onClick={() => { setChooser((o) => !o); setMenu(false); }}><Columns3 className="size-3.5 text-muted" aria-hidden />{t("columns")}</button>
             {chooser ? (
               <div role="group" aria-label={t("columns")} className="absolute right-0 z-30 mt-1 w-52 rounded-lg border border-border-strong bg-surface p-1 shadow-overlay">
@@ -137,7 +137,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
         </div>
       </div>
 
-      <div className="max-h-[calc(100dvh-16rem)] min-h-40 overflow-auto">
+      <div className="max-h-[calc(100dvh-16rem)] min-h-40 overflow-auto max-md:hidden">
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[0.9286rem]">
           <thead>
             <tr>
@@ -183,6 +183,42 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
           ) : null}
         </table>
         {!view.length ? (rows.length ? <EmptyState title={t("noMatch", { q })} hint={t("noMatchHint")} action={<button type="button" className={btn} onClick={() => setQ("")}>{t("clear")}</button>} /> : <EmptyState title={empty.title} hint={empty.hint} />) : null}
+      </div>
+      <div className="md:hidden">
+        <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+          <label className="flex flex-1 items-center gap-2 text-[0.8571rem] text-muted">
+            {t("sortBy")}
+            <select value={sort ? `${sort.key}:${sort.dir}` : ""} onChange={(e) => { const [k, d] = e.target.value.split(":"); const next = k ? { key: k, dir: (Number(d) === -1 ? -1 : 1) as 1 | -1 } : null; setSort(next); remember(next, hidden); }}
+              className="h-11 min-w-0 flex-1 rounded-md border border-border-input bg-surface px-2 text-[1rem] text-text">
+              <option value="">{t("noSort")}</option>
+              {shown.flatMap((c) => [<option key={`${c.key}1`} value={`${c.key}:1`}>{c.label} (A-Z)</option>, <option key={`${c.key}-1`} value={`${c.key}:-1`}>{c.label} (Z-A)</option>])}
+            </select>
+          </label>
+        </div>
+        <ul>
+          {view.map((r) => {
+            const [first, ...rest] = shown;
+            const money = rest.find((c) => c.type === "money");
+            const status = rest.find((c) => c.type === "status");
+            const body = rest.filter((c) => c !== money && c !== status && r[c.key] !== null && r[c.key] !== undefined && r[c.key] !== "");
+            return (
+              <li key={r.id} className="border-b border-rule px-3 py-3 last:border-b-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    {first ? (r.href && first.type === "link" ? <Link href={r.href} className="block min-h-6 text-[1rem] font-medium text-primary">{text(r[first.key])}</Link> : <p className="text-[1rem] font-medium">{text(r[first.key])}</p>) : null}
+                    {body.length ? <p className="mt-0.5 text-[0.9286rem] text-muted">{body.map((c) => (c.type === "date" ? day(String(r[c.key])) : text(r[c.key]))).join("  ·  ")}</p> : null}
+                  </div>
+                  <div className="shrink-0 text-right">
+                    {money ? <p className="num text-[1rem] font-medium">{r[money.key] === null || r[money.key] === undefined ? <span className="text-faint">-</span> : rupees(num(r[money.key]))}</p> : null}
+                    {status && r[status.key] ? <div className="mt-1"><Badge tone={typeof r[status.key] === "object" ? (r[status.key] as { tone?: Tone }).tone ?? "neutral" : "neutral"}>{text(r[status.key])}</Badge></div> : null}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {!view.length ? (rows.length ? <EmptyState title={t("noMatch", { q })} hint={t("noMatchHint")} /> : <EmptyState title={empty.title} hint={empty.hint} />) : null}
+        {view.length && totals.length ? <p className="num border-t border-border-strong px-3 py-3 text-[0.9286rem] font-medium">{t("total", { count: view.length })}: {totals.map((x) => (x.type === "money" ? rupees(x.sum) : x.sum.toLocaleString("en-IN"))).join("  ·  ")}</p> : null}
       </div>
       {limitNote ? <p className="border-t border-border px-4 py-2 text-[0.8571rem] text-muted">{limitNote}</p> : null}
     </section>

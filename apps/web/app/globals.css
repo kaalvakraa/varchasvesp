@@ -292,6 +292,26 @@ body,
   height: 0;
 }
 
+/* Phones: controls are big enough for a thumb (40px; the bottom bar and sheets use 44px) and fields are 16px so the browser never zooms in on focus. */
+@media (max-width: 767px) {
+  main :where(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"])) {
+    min-height: 2.75rem;
+  }
+  main :where(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"])) {
+    font-size: 16px;
+  }
+  main :where(input[type="checkbox"], input[type="radio"]) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  /* A table that must scroll sideways keeps its first column in view. */
+  main :where(table) :where(th:first-child, td:first-child) {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+  }
+}
+
 ::selection {
   background: color-mix(in oklab, var(--ring) 26%, transparent);
 }

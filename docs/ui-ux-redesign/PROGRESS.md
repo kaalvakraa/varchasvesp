@@ -13,7 +13,7 @@ Updated 4 November 2026.
 | 4 Benchmark modules | started | Sales registers on DataTable; GST returns Excel workings. Not started: Inventory style master, Finance ledger, POS, Procurement, Sales editors |
 | 5 Remaining modules | not started | |
 | 6 Business intelligence | started | `/bi` home with period presets, live headline figures, trend line and brand ranking; `/bi/kpis` dictionary (12 measures); dashboards, studio, explorer not built |
-| 7 Responsive and mobile | not started | only 1440px viewed |
+| 7 Responsive and mobile | started | phone bottom bar and module sheets, registers as cards, phone control sizes and 16px fields, paired short fields and a sticky action bar on the sales form, tablet header fix, chart sizing; most editors and POS not yet adapted |
 | 8 QA | not started | no automated tests exist for the web UI; `tsc --noEmit` passes |
 
 ## Counts
@@ -26,7 +26,7 @@ Updated 4 November 2026.
 ## Code changed (apps/web and packages/i18n)
 
 New: `components/MegaMenu.tsx`, `components/PasswordInput.tsx`, `components/data/DataTable.tsx`, `components/data/states.tsx`, `components/charts/Charts.tsx`, `components/gst/DownloadXlsx.tsx`, `lib/modules-nav.ts`, `lib/workspace-dirty.ts`, `lib/bi-catalogue.ts`, `lib/xlsx-export.ts`, `app/(app)/bi/page.tsx`, `app/(app)/bi/kpis/page.tsx`, `loading.tsx` in six sales register folders, `app/(app)/sales/error.tsx`. Dependency added: `exceljs` (loaded only when someone exports).
-Changed: `components/sales/SalesList.tsx`, `app/(app)/gst/returns/page.tsx`, `apps/api/scripts/seed-demo.ts` (credit overrides now carry a reason, as the API requires), `components/Shell.tsx`, `components/TabStrip.tsx`, `components/ui.tsx`, `components/accounts/VoucherForm.tsx`, `components/insights/Insights.tsx` (moved `compactRupees` to `lib/format.ts`), `lib/nav.tsx` (dropped an unneeded `"use client"` so server pages can read it), `lib/format.ts`, `app/globals.css`, login and sign-up pages, and the message files (English plus placeholders in the other languages, listed in `NEEDS-TRANSLATION.txt`).
+New: `components/MobileNav.tsx`. Changed: `components/sales/SalesForm.tsx` (phone field pairs, sticky action bar), `components/MegaMenu.tsx` (opens on click, not hover), `components/TabStrip.tsx` (clips its own overflow), `components/sales/SalesList.tsx`, `app/(app)/gst/returns/page.tsx`, `apps/api/scripts/seed-demo.ts` (credit overrides now carry a reason, as the API requires), `components/Shell.tsx`, `components/TabStrip.tsx`, `components/ui.tsx`, `components/accounts/VoucherForm.tsx`, `components/insights/Insights.tsx` (moved `compactRupees` to `lib/format.ts`), `lib/nav.tsx` (dropped an unneeded `"use client"` so server pages can read it), `lib/format.ts`, `app/globals.css`, login and sign-up pages, and the message files (English plus placeholders in the other languages, listed in `NEEDS-TRANSLATION.txt`).
 `components/MenuBar.tsx` is no longer used; it is left in place.
 
 ## Backend dependencies recorded

@@ -7,7 +7,7 @@ Targets: 1440 and above, 1280, 768, 375.
 - 130 of 229 screens use responsive classes in their own code; the shell and shared components do.
 - 57 screens with tables have no scroll wrapper.
 - Root font size 14px desktop, 15px on phones (`globals.css`) so fields do not trigger zoom.
-- The sidebar drawer (13 sections) serves under 1024px. The module mega menu stacks its columns and works by tap.
+- Under 768px the bottom bar (Home, Sell, Stock, Money, More) and its sheets replace the module row and workspace tabs (`components/MobileNav.tsx`); from 768 to 1024px the sidebar drawer is still the compact menu.
 
 ## Rules
 
@@ -25,4 +25,4 @@ The device app keeps its own screens (`apps/varchasv/lib/ui`). Share tokens, not
 
 ## Verification status
 
-The shell and the BI pages were looked at at a 1440px viewport on 4 Nov 2026. 1280, 768 and 375 were **not** checked.
+Checked in a browser on 4 Nov 2026: 1440px (shell, registers, BI); 768px (header, tabs, BI, invoice form: no sideways overflow after two fixes); 375px (shell, bottom bar and sheets, invoice form, sales registers as cards, BI with charts, dark mode). Not checked: 1280px, and the phone layout of POS billing, the editors other than the sales form, the ledger and most other screens.

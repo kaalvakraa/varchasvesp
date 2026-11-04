@@ -14,6 +14,7 @@ import { StepUpDialog } from "./StepUpDialog";
 import { WorkingDateControl } from "./WorkingDate";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { MegaMenu } from "./MegaMenu";
+import { MobileNav } from "./MobileNav";
 import { TabStrip } from "./TabStrip";
 import { noteVisit } from "./launcher/recent";
 import { MENU_LINKS } from "@/lib/menu";
@@ -201,7 +202,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-navy px-3 text-white sm:gap-3 sm:px-4 print:hidden">
-        <button onClick={() => setDrawer(true)} className="rounded-md p-1.5 hover:bg-white/10 lg:hidden" aria-label={t("shell.menu")}>
+        <button onClick={() => setDrawer(true)} className="rounded-md p-1.5 hover:bg-white/10 max-md:hidden lg:hidden" aria-label={t("shell.menu")}>
           <Menu className="size-5" />
         </button>
         <Link href="/my-menu" className="flex shrink-0 items-center gap-2.5 pr-1">
@@ -211,10 +212,10 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           </span>
         </Link>
         <div className="hidden h-7 w-px bg-white/15 md:block" />
-        <div className="hidden w-56 md:block"><BusinessSwitcher current={tenantId} tenants={tenants} tone="shell" /></div>
+        <div className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} tone="shell" /></div>
         {today ? <span className="hidden shrink-0 rounded-md bg-white/10 px-2 py-1 text-[0.8571rem] font-medium xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
         <button type="button" onClick={() => setGoTo(true)}
-          className="ml-auto flex h-9 min-w-0 items-center gap-2.5 rounded-md bg-white px-2.5 text-[0.9286rem] text-[#64748b] ring-1 ring-white/30 hover:ring-white/60 sm:w-80 lg:ml-2 lg:w-[26rem]">
+          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center gap-2.5 rounded-md bg-white text-[0.9286rem] text-[#64748b] ring-1 ring-white/30 hover:ring-white/60 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[26rem] lg:max-w-none lg:flex-none">
           <Search className="size-4 shrink-0" aria-hidden />
           <span className="sr-only truncate sm:not-sr-only sm:flex-1 sm:text-left">{t("shell.goTo")}</span>
           <span className="hidden shrink-0 gap-1 sm:flex"><kbd className="!border-[#cbd5e1] !bg-[#f1f5f9] !text-[#475569]">Ctrl K</kbd><kbd className="!border-[#cbd5e1] !bg-[#f1f5f9] !text-[#475569]">F2</kbd></span>
@@ -249,15 +250,15 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           <span className="hidden max-w-36 truncate lg:inline">{userName}</span>
         </Link>
         <StepUpDialog />
-        <WorkingDateControl className={clsx(shellButton, "px-2")} />
-        <LockScreen className={clsx(shellButton, "px-2")} onSignOut={logout} />
-        <button onClick={logout} title={t("auth.logout")} className={clsx(shellButton, "px-2")}>
+        <WorkingDateControl className={clsx(shellButton, "px-2 max-lg:hidden")} />
+        <LockScreen className={clsx(shellButton, "px-2 max-lg:hidden")} onSignOut={logout} />
+        <button onClick={logout} title={t("auth.logout")} className={clsx(shellButton, "px-2 max-md:hidden")}>
           <LogOut className="size-4" aria-hidden /><span className="sr-only">{t("auth.logout")}</span>
         </button>
       </header>
 
       {/* The menu bar (G-Retail's headings) and the open screens as tabs, both held under the top bar. */}
-      <div className="sticky top-14 z-20 print:hidden">
+      <div className="sticky top-14 z-20 w-full max-w-full overflow-x-clip max-md:hidden print:hidden">
         <MegaMenu permissions={permissions} onExit={logout} right={<><ThemeSwitch /><LanguageSwitch signedIn /></>} />
         <Suspense fallback={null}><TabStrip scope={tenantId ?? "default"} /></Suspense>
       </div>
@@ -279,7 +280,8 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-[1440px] min-w-0 px-4 py-5 sm:px-6 lg:py-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1440px] min-w-0 px-4 py-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:py-6">{children}</main>
+        <MobileNav permissions={permissions} onExit={logout} userName={userName} />
       </div>
       <GoTo items={goToItems} open={goTo} onOpenChange={setGoTo} />
     </div>

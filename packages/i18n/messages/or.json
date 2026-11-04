@@ -7825,7 +7825,9 @@
     "loadFailed": "This list could not be loaded",
     "loadFailedHint": "Your data is safe. Try again; if it keeps failing, check the connection.",
     "retry": "Try again",
-    "loading": "Loading the list"
+    "loading": "Loading the list",
+    "sortBy": "Sort by",
+    "noSort": "Newest first"
   },
   "charts": {
     "noData": "No figures for this period.",
@@ -7834,5 +7836,15 @@
     "period": "Period",
     "showTable": "Show as a table",
     "showChart": "Show as a chart"
+  },
+  "mobile": {
+    "nav": "Main navigation",
+    "home": "Home",
+    "sell": "Sell",
+    "stock": "Stock",
+    "money": "Money",
+    "more": "More",
+    "sort": "Sort by",
+    "none": "No sorting"
   }
 }

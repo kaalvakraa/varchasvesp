@@ -147,7 +147,7 @@ export function TabStrip({ scope = "default" }: { scope?: string }) {
   const itemCls = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[0.9286rem] hover:bg-surface-2 disabled:text-faint disabled:hover:bg-transparent";
 
   return (
-    <div ref={strip} className="flex items-end gap-0.5 overflow-x-auto border-b border-border-strong bg-surface-2 px-2 pt-1.5 print:hidden" role="tablist" aria-label={t("menu.openScreens")} title={t("ws.nextPrev")}>
+    <div ref={strip} className="relative flex w-full max-w-full min-w-0 items-end gap-0.5 overflow-x-auto border-b border-border-strong bg-surface-2 px-2 pt-1.5 print:hidden" role="tablist" aria-label={t("menu.openScreens")} title={t("ws.nextPrev")}>
       <Link href={HOME} role="tab" aria-selected={pathname === HOME}
         className={clsx("flex shrink-0 items-center gap-1.5 rounded-t-md border border-b-0 px-3 py-1.5 text-[0.9286rem] font-semibold", pathname === HOME ? "border-border-strong bg-bg text-text" : "border-transparent text-muted hover:bg-surface hover:text-text")}>
         <Home className="size-4 text-[#ea580c]" aria-hidden />{t("menu.home")}

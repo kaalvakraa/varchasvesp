@@ -1400,6 +1400,14 @@ merge.partyHelp
 merge.subtitle
 merge.suppliers
 merge.title
+mobile.home
+mobile.money
+mobile.more
+mobile.nav
+mobile.none
+mobile.sell
+mobile.sort
+mobile.stock
 msmeReport.age
 msmeReport.amount
 msmeReport.bill
@@ -2144,9 +2152,11 @@ table.loadFailedHint
 table.loading
 table.noMatch
 table.noMatchHint
+table.noSort
 table.retry
 table.rows
 table.search
+table.sortBy
 table.total
 targets.yearChart
 targets.yearCommission
