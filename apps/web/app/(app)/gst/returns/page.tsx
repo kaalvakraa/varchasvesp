@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { DownloadJson } from "@/components/gst/DownloadJson";
 import { DownloadXlsx } from "@/components/gst/DownloadXlsx";
 import { FileReturn, PortalConnection, type Filing, type PortalStatus } from "@/components/gst/Filing";
+import type { GstSettings } from "@/components/gst/GstSettingsForm";
 import { ManualFiling, type Workpaper } from "@/components/gst/ManualFiling";
 import { Button, Card, PageHeader, Select } from "@/components/ui";
 import Link from "next/link";
@@ -52,15 +53,17 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
   let g1: Gstr1 | null = null;
   let g3: Gstr3b | null = null;
   let portal: PortalStatus | null = null;
+  let gstSettings: GstSettings | null = null;
   let filings: Filing[] = [];
   let wp1: Workpaper | null = null;
   let wp3: Workpaper | null = null;
   let problem: string | null = null;
   const me = await serverApi<Me>("/auth/me");
   try {
-    [g1, g3, portal, filings, wp1, wp3] = await Promise.all([
+    [g1, g3, portal, filings, wp1, wp3, gstSettings] = await Promise.all([
       serverApi<Gstr1>(`/gst/gstr1?period=${period}`), serverApi<Gstr3b>(`/gst/gstr3b?period=${period}`), serverApi<PortalStatus>("/gst/portal"), serverApi<Filing[]>("/gst/filings"),
       serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR1&period=${period}`), serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR3B&period=${period}`),
+      serverApi<GstSettings>("/gst/settings"),
     ]);
   } catch {
     problem = t("einvoice.errors.branch_gstin_required");
@@ -68,6 +71,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
   const filingOf = (rt: "GSTR1" | "GSTR3B") => filings.find((f) => f.returnType === rt && f.period === period);
   const canUpload = me.permissions.includes("gst.submit");
   const canFile = me.permissions.includes("gst.approve");
+  const filingMethod = gstSettings?.filingMethod ?? "manual";
   const cashTotal = g3 ? heads2cash(g3) : "0";
   const heads = ["igst", "cgst", "sgst", "cess"] as const;
   const headRow = (label: string, h: Heads & { taxable?: string }, strong = false) => (
@@ -154,16 +158,16 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
       {problem ? <Card><p className="text-sm text-danger">{problem}</p></Card> : null}
       {g1 && g3 && portal ? (
         <div className="flex flex-col gap-6">
-          <PortalConnection status={portal} canConnect={canUpload} />
+          {filingMethod === "manual" ? <Card><p className="text-sm text-muted">{t("gstSettings.manualHint")}</p></Card> : <PortalConnection status={portal} canConnect={canUpload} />}
           <Card className="p-0">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <h2 className="font-semibold">{t("returns.gstr1")}</h2>
                 <DownloadJson data={g1.json} filename={`GSTR1_${period}.json`} label={t("returns.download")} />
                 <DownloadXlsx filename={`GSTR1_${period}_summary`} sheets={g1Sheets} label={t("returns.downloadExcel")} />
-                <DownloadXlsx filename={`GSTR1_${period}_offline_utility`} sheets={g1Offline} label={t("gstmanual.offlineExcel")} />
+                <DownloadXlsx filename={`GSTR1_${period}_offline_utility`} sheets={g1Offline} label={t("gstmanual.offlineExcel")} className="h-auto min-h-9 max-w-full whitespace-normal text-center" />
               </div>
-              <FileReturn returnType="GSTR1" period={period} filing={filingOf("GSTR1")} connected={portal.connected} canUpload={canUpload} canFile={canFile} />
+              {filingMethod === "provider" ? <FileReturn returnType="GSTR1" period={period} filing={filingOf("GSTR1")} connected={portal.connected} canUpload={canUpload} canFile={canFile} /> : null}
             </div>
             <table className="w-full text-sm">
               <thead className="text-left text-muted">
@@ -196,7 +200,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
                 <DownloadJson data={(g3 as Gstr3b & { json: unknown }).json} filename={`GSTR3B_${period}.json`} label={t("returns.download")} />
                 <DownloadXlsx filename={`GSTR3B_${period}_workings`} sheets={g3Sheets} label={t("returns.downloadExcel")} />
               </div>
-              <FileReturn returnType="GSTR3B" period={period} filing={filingOf("GSTR3B")} connected={portal.connected} canUpload={canUpload} canFile={canFile} cashPayable={cashTotal} />
+              {filingMethod === "provider" ? <FileReturn returnType="GSTR3B" period={period} filing={filingOf("GSTR3B")} connected={portal.connected} canUpload={canUpload} canFile={canFile} cashPayable={cashTotal} /> : null}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">

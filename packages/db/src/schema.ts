@@ -1183,6 +1183,8 @@ export const creditNoteLines = pgTable("credit_note_lines", {
 export const gstSettings = pgTable("gst_settings", {
   companyId: uuid("company_id").primaryKey().references(() => companies.id, { onDelete: "cascade" }),
   tenantId: tenantId(),
+  /** Companies filing through their accountant use the manual workpaper path by default. */
+  filingMethod: varchar("filing_method", { length: 12 }).notNull().default("manual"),
   einvoiceEnabled: boolean("einvoice_enabled").notNull().default(false),
   /** Files GSTR-1 quarterly (the quarterly return scheme): the calendar then shows the 13th after each quarter. */
   qrmp: boolean("qrmp").notNull().default(false),
@@ -3653,7 +3655,7 @@ export const TENANT_TABLES = [
   "pos_settings", "pos_terminals", "pos_sessions", "loyalty_members", "karigars", "alteration_types", "alterations", "measurements", "tailoring_rates", "tailoring_orders", "consignment_moves", "style_images", "catalogue_selections", "shared_documents", "stock_counts", "stock_count_lines", "pos_bills", "pos_bill_lines", "pos_held_bills", "pos_returns", "schemes", "gift_vouchers", "gift_voucher_redemptions", "coupons", "discount_cards", "lucky_draws",
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
-  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals", "tds_section_map", "branch_prices", "item_serials", "approval_memos", "approval_memo_lines",
+  "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals", "gst_workpapers", "tds_section_map", "branch_prices", "item_serials", "approval_memos", "approval_memo_lines",
   "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
   "crm_leads", "crm_activities", "message_templates", "messages", "saved_reports",
 ] as const;

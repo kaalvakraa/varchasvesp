@@ -34,6 +34,7 @@ export function ManualFiling({ wp, canPrepare, canSign }: { wp: Workpaper; canPr
   const format = useFormatter();
   const router = useRouter();
   const is3b = wp.returnType === "GSTR3B";
+  const idPrefix = is3b ? "wp-3b" : "wp-1";
   const locked = wp.status === "filed";
   const [manual, setManual] = useState<Record<string, Heads | string>>(wp.manual as Record<string, Heads | string>);
   const [notes, setNotes] = useState(wp.notes ?? "");
@@ -102,16 +103,16 @@ export function ManualFiling({ wp, canPrepare, canSign }: { wp: Workpaper; canPr
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {AMOUNT_ROWS.map((k) => (
-                <Field key={k} label={t(`gstmanual.rows.${k}`)} htmlFor={`wp-${k}`}>
-                  <Input id={`wp-${k}`} value={typeof manual[k] === "string" ? (manual[k] as string) : ""} onChange={(e) => setManual((m) => ({ ...m, [k]: e.target.value }))} disabled={locked || !canPrepare} inputMode="decimal" className="num text-right" />
+                <Field key={k} label={t(`gstmanual.rows.${k}`)} htmlFor={`${idPrefix}-${k}`}>
+                  <Input id={`${idPrefix}-${k}`} value={typeof manual[k] === "string" ? (manual[k] as string) : ""} onChange={(e) => setManual((m) => ({ ...m, [k]: e.target.value }))} disabled={locked || !canPrepare} inputMode="decimal" className="num text-right" />
                 </Field>
               ))}
             </div>
           </details>
         ) : null}
 
-        <Field label={t("gstmanual.notes")} htmlFor="wp-notes">
-          <textarea id="wp-notes" value={notes} onChange={(e) => setNotes(e.target.value)} disabled={locked || !canPrepare} maxLength={2000} rows={2}
+        <Field label={t("gstmanual.notes")} htmlFor={`${idPrefix}-notes`}>
+          <textarea id={`${idPrefix}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={locked || !canPrepare} maxLength={2000} rows={2}
             className="w-full rounded-md border border-border-input bg-surface px-3 py-2 text-[0.9286rem] text-text focus:border-ring focus:outline-none disabled:opacity-60" />
         </Field>
         {!locked && canPrepare ? <div><Button variant="outline" disabled={busy} onClick={save}>{t("gstmanual.save")}</Button></div> : null}
@@ -127,11 +128,11 @@ export function ManualFiling({ wp, canPrepare, canSign }: { wp: Workpaper; canPr
               <>
                 <p className="text-sm">{t("gstmanual.recordHint")}</p>
                 <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
-                  <Field label={t("gstmanual.arn")} htmlFor="wp-arn" hint={t("gstmanual.arnHint")}><Input id="wp-arn" value={arn} onChange={(e) => setArn(e.target.value.toUpperCase())} maxLength={15} className="font-mono" autoComplete="off" /></Field>
-                  <Field label={t("gstmanual.filedOn")} htmlFor="wp-date"><Input id="wp-date" type="date" value={filedOn} max={todayIso()} onChange={(e) => setFiledOn(e.target.value)} /></Field>
+                  <Field label={t("gstmanual.arn")} htmlFor={`${idPrefix}-arn`} hint={t("gstmanual.arnHint")}><Input id={`${idPrefix}-arn`} value={arn} onChange={(e) => setArn(e.target.value.toUpperCase())} maxLength={15} className="font-mono" autoComplete="off" /></Field>
+                  <Field label={t("gstmanual.filedOn")} htmlFor={`${idPrefix}-date`}><Input id={`${idPrefix}-date`} type="date" value={filedOn} max={todayIso()} onChange={(e) => setFiledOn(e.target.value)} /></Field>
                 </div>
-                <Field label={t("gstmanual.evidence")} htmlFor="wp-ev" hint={t("gstmanual.evidenceHint")}>
-                  <input id="wp-ev" type="file" multiple accept="application/pdf,image/png,image/jpeg" onChange={(e) => { void attach(e.target.files); e.target.value = ""; }} className="text-sm" />
+                <Field label={t("gstmanual.evidence")} htmlFor={`${idPrefix}-evidence`} hint={t("gstmanual.evidenceHint")}>
+                  <input id={`${idPrefix}-evidence`} type="file" multiple accept="application/pdf,image/png,image/jpeg" onChange={(e) => { void attach(e.target.files); e.target.value = ""; }} className="text-sm" />
                 </Field>
                 {files.length ? <ul className="text-sm text-muted">{files.map((f) => <li key={f.id} className="flex items-center gap-1.5"><Paperclip className="size-3.5" aria-hidden />{f.name}</li>)}</ul> : null}
                 <div className="flex flex-wrap gap-2">

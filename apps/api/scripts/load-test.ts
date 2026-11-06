@@ -29,8 +29,17 @@ const api = async (path: string) => (await fetch(`${url}${path}`, { headers })).
 
 const customers = ((await api("/accounts")) as { id: string; groupKey?: string; name: string }[]);
 const items = (await api("/items")) as { id: string; kind: string; name: string }[];
-const customer = customers.find((a) => a.name === "Hotel Panchavati")!;
-const rusk = items.find((i) => i.name.startsWith("Milk Rusk"))!;
+const customer =
+  customers.find((a) => a.name === "Hotel Panchavati") ??
+  customers.find((a) => a.name === "Mumbai Fashion House") ??
+  customers.find((a) => a.groupKey === "sundry_debtors");
+const stockItem =
+  items.find((i) => i.name.startsWith("Milk Rusk")) ??
+  items.find((i) => i.name.startsWith("Cotton poplin fabric")) ??
+  items.find((i) => i.kind !== "service");
+if (!customer || !stockItem) {
+  throw new Error("Load-test fixture needs a customer and a non-service item; seed a demo business first.");
+}
 const today = new Date().toISOString().slice(0, 10);
 
 interface Row { name: string; rps: number; p50: number; p97_5: number; p99: number; errors: number; non2xx: number }
@@ -54,7 +63,7 @@ await hit("GET /reports/receivables", { path: `/reports/receivables?asOf=${today
 await hit("GET /reports/stock-summary", { path: `/reports/stock-summary?asOf=${today}` });
 await hit("POST /sales-invoices", {
   method: "POST", path: "/sales-invoices", connections: Math.min(connections, 10),
-  body: JSON.stringify({ customerId: customer.id, date: today, lines: [{ itemId: rusk.id, qty: "1", rate: "60" }] }),
+  body: JSON.stringify({ customerId: customer.id, date: today, lines: [{ itemId: stockItem.id, qty: "1", rate: "60" }] }),
 });
 
 console.table(rows.map((r) => ({ scenario: r.name, "req/s": r.rps, "p50 ms": r.p50, "p97.5 ms": r.p97_5, "p99 ms": r.p99, errors: r.errors, "non-2xx": r.non2xx })));

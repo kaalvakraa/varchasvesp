@@ -134,6 +134,21 @@ describe("manual filing record", () => {
   });
 });
 
+describe("GST filing method", () => {
+  it("defaults to manual, allows the simulator mode explicitly, and rejects unknown methods", async () => {
+    expect(await get("/gst/settings")).toMatchObject({ filingMethod: "manual" });
+
+    const provider = await put("/gst/settings", { einvoiceEnabled: false, bilingualPrint: true, filingMethod: "provider" });
+    expect(provider.status).toBe(200);
+    expect(provider.body.filingMethod).toBe("provider");
+    expect(await get("/gst/settings")).toMatchObject({ filingMethod: "provider" });
+
+    const invalid = await put("/gst/settings", { einvoiceEnabled: false, bilingualPrint: true, filingMethod: "live_gstn" });
+    expect(invalid.status).toBe(400);
+    expect(await get("/gst/settings")).toMatchObject({ filingMethod: "provider" });
+  });
+});
+
 async function billId(no: string): Promise<string> {
   const list = (await get("/purchase-bills")) as { id: string; supplierInvoiceNo?: string; supplier_invoice_no?: string }[] | { items: { id: string; supplierInvoiceNo?: string }[] };
   const rows = Array.isArray(list) ? list : list.items;

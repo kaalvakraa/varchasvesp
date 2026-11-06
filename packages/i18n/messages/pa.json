@@ -3259,7 +3259,7 @@
   },
   "returns": {
     "title": "ਜੀਐਸਟੀ ਰਿਟਰਨ",
-    "subtitle": "ਤੁਹਾਡੇ ਇਨਵੌਇਸਾਂ ਅਤੇ ਬਿੱਲਾਂ ਤੋਂ GSTR-1 ਅਤੇ GSTR-3B। ਇੱਥੇ ਭਰੋ, ਜਾਂ ਜੀਐਸਟੀ ਪੋਰਟਲ ਦੇ ਆਫਲਾਈਨ ਟੂਲ ਲਈ JSON ਡਾਊਨਲੋਡ ਕਰੋ।",
+    "subtitle": "ਤੁਹਾਡੇ ਇਨਵੌਇਸਾਂ ਅਤੇ ਬਿੱਲਾਂ ਤੋਂ ਤਿਆਰ GSTR-1 ਅਤੇ GSTR-3B।",
     "period": "ਟੈਕਸ ਮਿਆਦ",
     "gstr1": "GSTR-1",
     "gstr3b": "GSTR-3B",
@@ -3290,6 +3290,11 @@
   },
   "gstSettings": {
     "title": "ਜੀਐਸਟੀ ਅਤੇ ਇਨਵੌਇਸਿੰਗ",
+    "filingMethod": "GST ਫਾਈਲਿੰਗ ਦਾ ਤਰੀਕਾ",
+    "manualFiling": "ਮੈਨੂਅਲ ਫਾਈਲਿੰਗ (ਲੇਖਾਕਾਰ)",
+    "simulatorProvider": "GSP ਸਿਮੂਲੇਟਰ (ਸਿਰਫ਼ ਡੈਮੋ)",
+    "manualHint": "ਤੁਹਾਡਾ ਲੇਖਾਕਾਰ GST ਪੋਰਟਲ 'ਤੇ ਰਿਟਰਨ ਫਾਈਲ ਕਰਦਾ ਹੈ। ਇਹ ਪੰਨਾ ਵਰਕਪੇਪਰ ਤਿਆਰ ਅਤੇ ਦਰਜ ਕਰਦਾ ਹੈ; ਰਿਟਰਨ ਫਾਈਲ ਨਹੀਂ ਕਰਦਾ।",
+    "providerHint": "ਸਿਰਫ਼ ਡੈਮੋ: ਇਹ ਕਨੈਕਸ਼ਨ ਸਿਮੂਲੇਟਰ ਵਰਤਦਾ ਹੈ ਅਤੇ GSTN ਨੂੰ ਕੁਝ ਨਹੀਂ ਭੇਜਦਾ।",
     "einvoice": "ਈ-ਇਨਵੌਇਸ (IRN) ਬਣਾਓ",
     "einvoiceHint": "2017-18 ਤੋਂ ਕਿਸੇ ਵੀ ਸਾਲ ਟਰਨਓਵਰ ₹5 ਕਰੋੜ ਤੋਂ ਵੱਧ ਹੋਵੇ ਤਾਂ ਲਾਜ਼ਮੀ।",
     "ewbThreshold": "ਇਸ ਮੁੱਲ ਤੋਂ ਵੱਧ 'ਤੇ ਈ-ਵੇ ਬਿੱਲ (₹)",
@@ -5850,7 +5855,7 @@
     },
     "role": "Role rights",
     "number_series": "Numbering series",
-    "patternHint": "For example INV/{FY}/{SEQ:5}.",
+    "patternHint": "For example INV/'{FY}'/'{SEQ:5}'.",
     "permsHelp": "Tick the rights the role should have from that day. A box with an outline differs from today.",
     "rights": "{n} rights"
   },

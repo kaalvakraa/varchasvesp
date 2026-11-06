@@ -36,8 +36,27 @@ Nothing below is committed or pushed. The only code written from this work is th
 | | One reconciliation workbench across sources | partial | Bank, GST, gateway, consignment and job-worker each have their own screen (pack item D1) |
 | | Import and conversion studio | partial | See the source-to-destination map in section 5 |
 | | Close cockpit with owners and sign-off | partial | Checklist and period locks exist |
-| Navigation | One billing destination, fewer headers | **confirmed problem** | `apps/web/lib/modules-nav.ts`: `/pos/billing` is in Transactions and in Sales (counter); `/sales/invoices/new` is in Transactions while `/sales/invoices` is in Sales |
-| GST | Manual preparation and filing record | built, partly verified | Section 2 |
+| Navigation | One billing destination, fewer headers | partly built | `apps/web/lib/modules-nav.ts` assigns repeated routes one home tab. Browser check confirmed `/pos/billing` appears once under Sales plus the launchpad shortcut. Other repeated routes and staff acceptance remain open |
+| GST | Manual preparation and filing record | built, partly verified | Section 2; manual filing is now the company default, with the simulator available only as an explicitly labeled demo mode |
+
+### Audit run on 6 November 2026 (seven modules, 146 screens)
+
+Method: every screen reached from the Masters, Transactions, Sales, Purchase, Inventory, Accounting and GST menu tabs was requested while signed in as the owner of the local test business; status, error text and empty states were read. This is a smoke test, not a test of every rule. Permissions, other roles and phone layouts were not tested.
+
+- All 146 screens return 200 with no error text; none is slow (over 4 seconds) and none is greyed.
+- 18 screens appear under two of the seven tabs (for example `/pos/billing` in Transactions and Sales; `/inventory/transfers`, `/inventory/relabel`, `/inventory/rate-update` in Transactions and Inventory).
+- 6 menu tiles have no screen: fixed barcode, ledger parameter, TCS tax master (Masters); re-pack box, re-open box (Transactions); TCS report (Accounting).
+- The integrity check page showed two raw translation keys (`integrity.gstMatchesInvoices.*`, `integrity.payrollMatchesLedger.*`). The lookup was fixed during the Phase 0 follow-up below.
+- The pack is partly stale: it lists LR entry as having no screen, but `/sales/lr` loads. A customer and supplier statement reconciliation screen exists (statement lines are pasted in, matching by rules, exceptions with a reason, owner and history), so the gap is file import, not the reconciliation itself.
+- The integrity and stock posting checks pass on the test data (286 sales checked).
+
+### Phase 0 follow-up verification on 6 November 2026
+
+- The production web build logged in as a synthetic owner. `/pos/billing` had one Sales menu entry plus the launchpad shortcut.
+- GST settings saved and restored both filing modes. Manual mode hid the portal connection and OTP actions; provider mode showed the simulator warning that it sends nothing to GSTN.
+- GST settings and returns pages fit a 375px viewport. The pass found and fixed a long export button that caused horizontal overflow and duplicate IDs that left one manual notes field without an accessible label.
+- The integrity page's two untranslated check labels were reproduced and fixed. The production page now shows the GST and payroll check labels without raw translation keys.
+- This verifies representative screens only. Staff acceptance, the complete sale and purchase path, the other menu routes and accountant review remain open.
 
 ## 2. GST manual-filing pack: what is built, with evidence
 
@@ -149,6 +168,7 @@ Support only the formats the client or the accountant can show a real sample of.
 ## 6. Acceptance criteria before coding each phase
 
 - **Phase 0:** each billing function is reachable from exactly one menu entry plus shortcuts; no screen says "filed" without a recorded ARN and date; the simulator is labelled wherever it remains.
+- **Phase 0 implementation state:** The web mega-menu gives repeated routes one home tab, with `/pos/billing` under Sales, and a browser check verified one entry plus a launchpad shortcut. Manual filing is the default; provider mode is explicitly simulator-only. The 375px GST screens and integrity labels were verified. Staff acceptance, a reviewed sample sale and purchase, the remaining repeated menu routes, and accountant acceptance of current GST files remain open.
 - **Phase A:** a report shows stock value from records, the ledger balance and the difference, and the difference is zero on test data; a purchase with freight raises the unit cost of its lot; the margin report reproduces cost of goods from lots in a hand-calculated example.
 - **Phase 1:** two orders for the last unit cannot both be confirmed; each event in the table in section 4 has a test; incoming stock counts only up to the date asked for.
 - **Phase 2:** a wrong scan is refused with the reason; a short pick is visible on the order and on the backorder list; proof of delivery needs an attachment or a recorded reason.

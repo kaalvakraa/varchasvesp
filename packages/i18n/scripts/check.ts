@@ -37,7 +37,10 @@ const base = flatten(load("en"));
 // Placeholders must be lower-camel identifiers ({name}); an upper-case token like {FY} is usually a
 // literal that ICU would misread (both next-intl and Flutter gen-l10n parse ICU). Plural branches
 // such as {Everything is uploaded} contain spaces, so they don't match.
-for (const [k, v] of base) if (/\{[A-Z][A-Z0-9:]*\}/.test(v)) { console.error(`en: literal-looking braces in ${k}`); process.exitCode = 1; }
+for (const [k, v] of base) {
+  const unquoted = v.replace(/'\{[A-Z][A-Z0-9:]*\}'/g, "");
+  if (/\{[A-Z][A-Z0-9:]*\}/.test(unquoted)) { console.error("en: literal-looking braces in " + k); process.exitCode = 1; }
+}
 let problems = 0;
 // "#" in a plural branch shows native digits on the web and a literal "#" in Flutter; name the argument.
 for (const code of READY_LOCALES) for (const [k, v] of flatten(load(code))) if (hasPound(v)) { console.error(`${code}: use {arg} instead of # in ${k}`); problems++; }

@@ -7,12 +7,13 @@ import { api } from "@/lib/client-api";
 import { LOCALES } from "@varchasv/i18n/locales";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
-export interface GstSettings { einvoiceEnabled: boolean; ewayBillThreshold: string; bilingualPrint: boolean; printLanguage: string; invoiceTerms: string | null; bankDetails: string | null }
+export interface GstSettings { filingMethod: "manual" | "provider"; einvoiceEnabled: boolean; ewayBillThreshold: string; bilingualPrint: boolean; printLanguage: string; invoiceTerms: string | null; bankDetails: string | null }
 
 export function GstSettingsForm({ settings, canEdit }: { settings: GstSettings; canEdit: boolean }) {
   const t = useTranslations();
   const router = useRouter();
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
+  const [filingMethod, setFilingMethod] = useState<"manual" | "provider">(settings.filingMethod ?? "manual");
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -21,6 +22,7 @@ export function GstSettingsForm({ settings, canEdit }: { settings: GstSettings; 
       await api("/gst/settings", {
         method: "PUT",
         body: {
+          filingMethod: String(f.get("filingMethod") || "manual"),
           einvoiceEnabled: f.get("einvoice") === "on", bilingualPrint: f.get("bilingual") === "on", printLanguage: String(f.get("printLanguage") || "hi"),
           ewayBillThreshold: String(f.get("threshold") || "50000"),
           invoiceTerms: (f.get("terms") as string) || null, bankDetails: (f.get("bank") as string) || null,
@@ -38,6 +40,15 @@ export function GstSettingsForm({ settings, canEdit }: { settings: GstSettings; 
     <Card className="max-w-3xl">
       <form onSubmit={save} className="flex flex-col gap-5">
         {status === "error" ? <Alert>{t("auth.errors.generic")}</Alert> : null}
+        <div className="max-w-sm">
+          <Field label={t("gstSettings.filingMethod")} htmlFor="gst-filing-method">
+            <Select id="gst-filing-method" name="filingMethod" value={filingMethod} onChange={(e) => setFilingMethod(e.target.value as "manual" | "provider")} disabled={!canEdit}>
+              <option value="manual">{t("gstSettings.manualFiling")}</option>
+              <option value="provider">{t("gstSettings.simulatorProvider")}</option>
+            </Select>
+          </Field>
+          <p className="mt-1 text-sm text-muted">{t(filingMethod === "manual" ? "gstSettings.manualHint" : "gstSettings.providerHint")}</p>
+        </div>
         <label className="flex items-start gap-3">
           <input type="checkbox" name="einvoice" defaultChecked={settings.einvoiceEnabled} disabled={!canEdit} className="mt-1 size-4 accent-[var(--primary)]" />
           <span><span className="font-medium">{t("gstSettings.einvoice")}</span><span className="block text-sm text-muted">{t("gstSettings.einvoiceHint")}</span></span>

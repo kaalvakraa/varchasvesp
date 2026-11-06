@@ -50,6 +50,7 @@ export function PortalConnection({ status, canConnect }: { status: PortalStatus;
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 font-semibold"><PlugZap className="size-4 text-primary" aria-hidden />{t("filing.portal")} <span className="font-mono text-sm font-normal text-muted">{status.gstin}</span></h2>
+          {status.provider === "simulator" ? <p className="mt-1 text-sm text-muted">{t("gstSettings.providerHint")}</p> : null}
           {status.connected ? (
             <p className="mt-1 flex items-center gap-1.5 text-sm text-success"><CheckCircle2 className="size-4" aria-hidden />
               {t("filing.connected", { username: status.username ?? "", time: format.dateTime(new Date(status.expiresAt!), { timeStyle: "short" }) })}

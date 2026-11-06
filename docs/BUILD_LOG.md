@@ -1,0 +1,80 @@
+# Build log
+
+Newest entry first. Append an entry at the end of every working turn, whichever tool you are. Be specific: the next person will rely on it instead of on memory.
+
+## Template
+
+```
+## <date> <tool: Claude Code | Codex> <short title>
+Roadmap item: <phase and item, or "housekeeping">
+Changed: <what behaves differently now, in plain words>
+Files: <paths>
+Migrations: <names, and whether applied locally>
+Tests run: <commands and results, including failures>
+Verified: <what was exercised for real: screens, files, records>
+Not verified: <what only exists in code, and what could be wrong>
+Decisions: <choices made and why; questions for the owner>
+Inventory updated: <yes or no, which rows>
+Next step: <the exact next action>
+```
+
+## 2026-11-06 Codex: Phase 0 menu route ownership
+Roadmap item: Phase 0(a), navigation and billing destination.
+Changed: The web mega-menu gives repeated screen routes one home tab, prioritizing the owning module. The POS billing screen is listed under Sales.
+Files: apps/web/lib/modules-nav.ts, docs/product-status-inventory.md, docs/distributor-brief-mapping.md, docs/BUILD_LOG.md.
+Migrations: none.
+Tests run: none.
+Verified: No browser or role-based interaction was run.
+Not verified: Runtime menu behavior, role visibility, staff acceptance, and the Phase 0 exit gate.
+Decisions: Domain-specific tabs own repeated routes. Setup and transaction tabs keep destinations not owned by a specific module.
+Inventory updated: yes, recorded as partly built and not yet accepted.
+Next step: Review menu reachability in the browser for representative roles, then continue with Phase 0(b), the manual filing mode setting.
+Graph refresh failed with exit 1: error: uv trampoline failed to canonicalize script path
+
+## 2026-11-06 Claude Code: handoff documents
+Roadmap item: housekeeping, before Phase 0.
+Changed: Added the shared handoff set so Claude Code and Codex can alternate without losing state: `docs/HANDOFF.md`, this log, `docs/prompts/` (a resume prompt for each tool), a copy of the roadmap at `docs/roadmap-and-build-schedule.md` (em dashes removed), a pointer in `AGENTS.md`. Added `gst_workpapers` to `TENANT_TABLES` in `packages/db/src/schema.ts` (the list is currently unused; backups pick tables from `information_schema`, so the new table is already included in exports).
+Files: `docs/HANDOFF.md`, `docs/BUILD_LOG.md`, `docs/prompts/*`, `docs/roadmap-and-build-schedule.md`, `AGENTS.md`, `packages/db/src/schema.ts`.
+Migrations: none.
+Tests run: none for this change. `packages/db` rebuilt cleanly.
+Verified: nothing beyond the file edits.
+Not verified: nothing in this entry depends on running code.
+Decisions: the roadmap is the plan to follow; the inventory is the dated truth about status. Owner asked that tools take turns because Claude Code's weekly allowance is running out, so Codex continues first.
+Inventory updated: no.
+Next step: Phase 0 of the roadmap (week 1 and 2). Suggested first slice: one billing destination plus the "filing method: manual" company setting that hides the simulator GSP card. See `docs/distributor-brief-mapping.md`, section 6, for acceptance criteria.
+
+## 2026-11-06 Claude Code: audit of the seven main modules
+Roadmap item: Phase 0, input.
+Changed: no code. Requested all 146 screens reachable from the Masters, Transactions, Sales, Purchase, Inventory, Accounting and GST tabs as the owner of the local test business.
+Files: findings recorded in `docs/distributor-brief-mapping.md` ("Audit run") and `docs/product-status-inventory.md`.
+Migrations: none.
+Tests run: full API suite, 670 of 673 passed (3 failures in `scheduledchanges.test.ts` and `insights-crm.test.ts`, both pass alone).
+Verified: all 146 screens return 200 with no error text and none is slow. This is a smoke test: roles, phone layouts and business rules were not tested.
+Not verified: behaviour of screens that had no data in the test business (delivery orders, LR, repairs, samples and others).
+Decisions: none.
+Inventory updated: yes (new file `docs/product-status-inventory.md`).
+Next step: fix the integrity page text, remove the duplicate menu entries, decide the six tiles with no screen.
+
+## 2026-11-06 Claude Code: GST manual-filing pack
+Roadmap item: accounting and GST schedule, weeks 1 to 2 (partly done early), plus Phase 7 inputs.
+Changed: GSTR-3B now includes tables 3.2, 4 (imports, ISD, reversals, reclaim, ineligible, net, shortfall), 5 and 5.1 with typed figures; ITC per books is compared with the imported GSTR-2B; a prepared, reviewed, filed record with ARN, filing date and proof exists for GSTR-1 and GSTR-3B; a GSTR-1 Excel for the GSTN offline tool and a GSTR-2B Excel reader were added. Nothing is sent to the portal.
+Files: see `docs/HANDOFF.md`, section 3, "Built on 6 November".
+Migrations: `0127_gst_workpapers.sql`, applied to the local database.
+Tests run: `gstmanual.test.ts` (10 tests) with `sales`, `gstwork`, `gstwork2` (46 passed together); full suite 670 of 673.
+Verified: save, review, record filing with ARN and date ran in the browser against the local test business; the page fits a 375px phone width; the 2B Excel reader and the GSTR-1 sheets ran once on a hand-made workbook.
+Not verified: GSTN offline tool acceptance of the GSTR-1 workbook; portal acceptance of the 3B JSON keys for 3.2, 5, 5.1; 4(D) labels; placement of reclaimed credit in 4(A)(5); a real GSTR-2B Excel. The accountant has not reviewed any figure.
+Decisions: reclaimed credit goes to 4(A)(5) (accountant to confirm); debit notes in a 2B Excel are skipped and counted.
+Inventory updated: yes, section 7 of `docs/product-status-inventory.md`.
+Next step: load the GSTR-1 workbook in the current offline tool and record the result; get a real GSTR-2B Excel and JSON; review the 3B tables with the accountant.
+
+## 2026-11-06 Codex: Phase 0 route and GST readiness
+Roadmap item: Phase 0(a), billing route ownership; Phase 0(b), manual GST filing method; Phase 0 integrity-text fix.
+Changed: Repeated menu routes have one home module, with Billing under Sales. Companies default to manual GST filing; the portal connection and filing actions are hidden in manual mode. The optional provider mode is explicitly labeled as a simulator. Fixed the two raw integrity translation keys, a mobile export button overflow, duplicate IDs that left one notes field unlabeled, and two brittle API test expectations. Updated the performance fixture for the current apparel demo data.
+Files: `apps/web/lib/modules-nav.ts`; `apps/web/app/(app)/gst/returns/page.tsx`; `apps/web/app/(app)/reports/integrity/page.tsx`; `apps/web/components/gst/DownloadXlsx.tsx`; `apps/web/components/gst/Filing.tsx`; `apps/web/components/gst/GstSettingsForm.tsx`; `apps/web/components/gst/ManualFiling.tsx`; `apps/api/src/routes/gst.ts`; `apps/api/scripts/load-test.ts`; `apps/api/test/commwiring.test.ts`; `apps/api/test/crosstenant.test.ts`; `apps/api/test/gstmanual.test.ts`; `packages/db/src/schema.ts`; `packages/db/migrations/0128_gst_filing_method.sql`; locale message files; `docs/HANDOFF.md`; `docs/BUILD_LOG.md`; `docs/distributor-brief-mapping.md`; `docs/product-status-inventory.md`.
+Migrations: `0128_gst_filing_method.sql`, applied to the local database; existing companies default to `manual`.
+Tests run: Root `npm test`, 674 API tests across 120 files and 305 domain tests passed; the 11 security tests in that suite passed. `npm run typecheck` passed before the last UI edits; API and web package typechecks passed after their latest code edits. API and web production builds passed; the web build generated 183 routes. `npm run check -w @varchasv/i18n` passed with 6,673 keys across 12 locales. `flutter test` passed 251 tests with 3 skipped; `flutter analyze` reported no issues. The local load test ran seven API scenarios at one connection for one second each, with zero request errors or non-2xx responses; GET p50 latency ranged from 20 to 192 ms and invoice POST p50 was 121 ms. `graphify query` and `graphify update .` were attempted; both failed with `uv trampoline failed to canonicalize script path`.
+Verified: Signed into the production web app as a synthetic owner. `/pos/billing` appeared once in the Sales menu plus the launchpad shortcut. Saved both GST methods; manual mode hid portal and OTP actions, while provider mode showed the demo-only notice. Settings, returns and integrity pages fit at 375px. Browser assertions found no duplicate IDs, unlabeled controls, horizontal overflow or raw integrity translation keys after the fixes. Regression, system and exploratory checks covered these representative flows.
+Not verified: Owner, staff and accountant UAT; complete reviewed sale and purchase paths; all repeated menu routes and roles; current GSTN offline-tool or portal acceptance of the generated GST files. The load run is a local one-connection sanity check, not a production capacity benchmark. No penetration test was run. Browser smoke covered representative screens, not all 183 routes.
+Decisions: Manual filing remains the default. Provider mode remains a labeled simulator and does not send data to GSTN. Synthetic local data only. The owner explicitly authorized commit and push.
+Inventory updated: yes, sections 7 and 8 of `docs/product-status-inventory.md`; Phase 0 state updated in `docs/distributor-brief-mapping.md`.
+Next step: Finish the Phase 0 gate by completing staff-role sale and purchase acceptance, re-auditing the remaining repeated routes and missing menu tiles, and obtaining accountant review of current GST exports. Keep Phase A closed until the client CA confirms the stock valuation policy.

@@ -41,7 +41,7 @@ describe("flows that message by themselves", () => {
     expect(second.status).toBe(201);
     const sent = await outbox("bill_sent");
     expect(sent.map((m) => m.channel).sort()).toEqual(["sms", "whatsapp"]);
-    expect(sent[0]!.body).toContain("Asha Stores");
+    expect(sent.find((m) => m.channel === "whatsapp")!.body).toContain("Asha Stores");
 
     const note = await post("/delivery-notes", { customerId: id.cust, date: today, vehicleNo: "MH12AB1234", lines: [{ itemId: id.shirt, qty: "1" }] });
     expect(note.status).toBe(201);

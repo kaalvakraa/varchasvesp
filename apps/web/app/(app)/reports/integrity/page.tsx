@@ -18,6 +18,10 @@ export default async function IntegrityPage() {
   const r = await serverApi<Result>("/reports/integrity");
   const open = r.checks.filter((c) => !c.ok);
   const money = (c: Check) => c.key !== "vouchersBalance" && !["invoicesMatchLedger", "billsMatchLedger", "documentsPosted", "cancelledReversed", "negativeStock"].includes(c.key);
+  const checkText = (key: string, part: "title" | "help") => {
+    const path = `${key}.${part}`;
+    return t(t.has(path) ? path : `checks.${path}`);
+  };
   return (
     <>
       <PageHeader icon={ScanSearch} title={t("title")} subtitle={t("subtitle")} print />
@@ -30,8 +34,8 @@ export default async function IntegrityPage() {
           <Card key={c.key} className="p-0">
             <div className="flex flex-wrap items-start gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <h2 className="font-semibold">{t(`${c.key}.title`)}</h2>
-                <p className="mt-0.5 max-w-[80ch] text-[0.9286rem] text-muted">{t(`${c.key}.help`)}</p>
+                <h2 className="font-semibold">{checkText(c.key, "title")}</h2>
+                <p className="mt-0.5 max-w-[80ch] text-[0.9286rem] text-muted">{checkText(c.key, "help")}</p>
               </div>
               {c.ok ? <Badge tone="success">{t("pass")}</Badge> : <Badge tone={c.severity === "warn" ? "warning" : "danger"}>{c.severity === "warn" ? t("warn") : t("fail")}{c.difference ? `: ${money(c) && c.difference.includes(".") ? rupees(c.difference) : c.difference}` : ""}</Badge>}
             </div>

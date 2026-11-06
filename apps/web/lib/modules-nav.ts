@@ -97,6 +97,11 @@ const LETTERS: Record<string, string> = { workspace: "W", masters: "M", transact
 const SOON_TAB: Record<string, string> = { masters: "masters", transaction: "transactions", reports: "analytics", accountReports: "finance", payroll: "people", utility: "admin", chat: "workspace" };
 const ORDER = ["workspace", "masters", "transactions", "sales", "procurement", "inventory", "manufacturing", "finance", "compliance", "people", "analytics", "admin", "more"];
 
+/** Routes get one home. A screen's specific tab wins over shared setup and transaction shortcuts. */
+const HOME_TAB_PRIORITY: Record<string, number> = {
+  sales: 0, procurement: 1, inventory: 2, manufacturing: 3, finance: 4, compliance: 5, people: 6,
+  analytics: 7, admin: 8, more: 9, workspace: 10, masters: 11, transactions: 12,
+};
 function build(): ModTab[] {
   const tabs = new Map<string, Map<string, ModItem[]>>(ORDER.map((k) => [k, new Map()]));
   const placed = new Set<string>();
@@ -106,11 +111,13 @@ function build(): ModTab[] {
     const arr = cols.get(col)!;
     if (!arr.some((x) => x.href === item.href && x.label === item.label)) arr.push(item);
   };
-  for (const [tab, col, hrefs] of RULES) {
+  const orderedRules = [...RULES].sort(([a], [b]) => (HOME_TAB_PRIORITY[a] ?? 99) - (HOME_TAB_PRIORITY[b] ?? 99));
+  for (const [tab, col, hrefs] of orderedRules) {
     for (const h of hrefs) {
-      const f = found.get(h);
-      if (!f) continue;
-      placed.add(h);
+      const route = base(h);
+      const f = found.get(route);
+      if (!f || placed.has(route)) continue;
+      placed.add(route);
       put(tab, col, { href: h, label: f.label, icon: f.icon, permission: f.permission, key: f.key });
     }
   }

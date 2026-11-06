@@ -25,7 +25,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx);
       const [s] = await tx.select().from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
-      return s ?? { companyId: company.id, einvoiceEnabled: false, ewayBillThreshold: "50000", bilingualPrint: true, printLanguage: "hi", invoiceTerms: null, bankDetails: null };
+      return s ?? { companyId: company.id, filingMethod: "manual", einvoiceEnabled: false, ewayBillThreshold: "50000", bilingualPrint: true, printLanguage: "hi", invoiceTerms: null, bankDetails: null };
     });
   });
 
@@ -42,6 +42,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.put("/gst/settings", { preHandler: can("gst.edit") }, async (req) => {
     const auth = requireTenant(req);
     const body = z.object({
+      filingMethod: z.enum(["manual", "provider"]).default("manual"),
       einvoiceEnabled: z.boolean(), ewayBillThreshold: z.string().regex(/^\d+(\.\d{1,2})?$/).default("50000"), bilingualPrint: z.boolean(),
       printLanguage: z.string().refine((l) => l !== "en" && READY_LOCALES.includes(l), "unsupported_locale").default("hi"),
       invoiceTerms: z.string().max(1000).nullish(), bankDetails: z.string().max(500).nullish(),
