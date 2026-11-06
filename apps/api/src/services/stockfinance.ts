@@ -3,7 +3,8 @@ import { tables, type Tx } from "@varchasv/db";
 import { businessDate, dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
-import { accountBalances, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { accountBalances, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { stockPositions } from "./inventory.js";
 import { AGE_BUCKETS } from "./insights.js";
 import { stockAgeing } from "./ownerreports.js";
@@ -38,9 +39,7 @@ export async function reviewStock(tx: Tx, asOf: string, bands: Record<string, nu
 }
 
 async function provisionAccounts(tx: Tx, actor: Actor, companyId: string) {
-  await ensureTemplateAccounts(tx, actor.tenantId, companyId, ["stock_writedown", "stock_provision"]);
-  const rows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts).where(and(eq(tables.accounts.companyId, companyId), sql`${tables.accounts.key} in ('stock_writedown', 'stock_provision')`));
-  return Object.fromEntries(rows.map((r) => [r.key!, r.id])) as Record<string, string>;
+  return resolvePostingAccountIds(tx, companyId, ["stock_writedown", "stock_provision"]);
 }
 
 /** The provision held now: the credit balance on the provision account. */

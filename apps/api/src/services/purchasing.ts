@@ -4,6 +4,7 @@ import { computeInvoiceTax, dec, lineGstRate, money, type InvoiceTax, type TaxCo
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { documentNumber, ensureInventory, postMoves, reverseMoves, type Move } from "./inventory.js";
 import { normalizeSerials, registerSerials, removeReceiptSerials } from "./serials.js";
 
@@ -30,12 +31,6 @@ export interface PriceLine {
 const q4 = (v: string | number | ReturnType<typeof dec>) => dec(v).toDecimalPlaces(4).toFixed(4);
 
 // ---- shared helpers -----------------------------------------------------------------------------
-
-async function accountIdByKey(tx: Tx, companyId: string, key: string) {
-  const [a] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, companyId), eq(tables.accounts.key, key)));
-  if (!a) throw new Error(`system account ${key} missing`);
-  return a.id;
-}
 
 /** The supplier must be a ledger under Sundry Creditors (or a sub-group of it). */
 async function loadSupplier(tx: Tx, companyId: string, supplierId: string) {
@@ -91,16 +86,25 @@ const TAX_KEYS = ["cgst", "sgst", "utgst", "igst", "cess"] as const;
 async function purchaseGlLines(tx: Tx, companyId: string, supplierId: string, tax: InvoiceTax, reverseCharge: boolean, direction: "in" | "out") {
   const dr = direction === "in" ? "debit" : "credit";
   const cr = direction === "in" ? "credit" : "debit";
-  const lines: { accountId: string; debit?: string; credit?: string }[] = [];
-  lines.push({ accountId: await accountIdByKey(tx, companyId, direction === "in" ? "purchases" : "purchase_returns"), [dr]: tax.taxableValue });
-  for (const k of TAX_KEYS) {
-    if (dec(tax[k]).isZero()) continue;
-    lines.push({ accountId: await accountIdByKey(tx, companyId, `input_${k}`), [dr]: tax[k] });
-    if (reverseCharge) lines.push({ accountId: await accountIdByKey(tx, companyId, `output_${k}`), [cr]: tax[k] });
+  const purchaseKey = direction === "in" ? "purchases" : "purchase_returns";
+  const postingKeys = [purchaseKey];
+  for (const key of TAX_KEYS) {
+    if (dec(tax[key]).isZero()) continue;
+    postingKeys.push(`input_${key}`);
+    if (reverseCharge) postingKeys.push(`output_${key}`);
   }
   const ro = dec(tax.roundOff);
+  if (!ro.isZero()) postingKeys.push("round_off");
+  const accounts = await resolvePostingAccountIds(tx, companyId, postingKeys);
+  const lines: { accountId: string; debit?: string; credit?: string }[] = [];
+  lines.push({ accountId: accounts[purchaseKey]!, [dr]: tax.taxableValue });
+  for (const k of TAX_KEYS) {
+    if (dec(tax[k]).isZero()) continue;
+    lines.push({ accountId: accounts[`input_${k}`]!, [dr]: tax[k] });
+    if (reverseCharge) lines.push({ accountId: accounts[`output_${k}`]!, [cr]: tax[k] });
+  }
   if (!ro.isZero()) {
-    const roundOff = await accountIdByKey(tx, companyId, "round_off");
+    const roundOff = accounts.round_off!;
     lines.push(ro.gt(0) === (direction === "in") ? { accountId: roundOff, debit: money(ro.abs()) } : { accountId: roundOff, credit: money(ro.abs()) });
   }
   lines.push({ accountId: supplierId, [cr]: tax.grandTotal });

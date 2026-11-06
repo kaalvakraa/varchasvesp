@@ -4,7 +4,8 @@ import { tables, type Tx } from "@varchasv/db";
 import { dec, money, type CouponRule } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
-import { ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { documentNumber } from "./inventory.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -25,10 +26,7 @@ export async function newVoucherCode(tx: Tx, companyId: string) {
 }
 
 export async function keyed(tx: Tx, company: Company, keys: string[]) {
-  await ensureTemplateAccounts(tx, company.tenantId, company.id, keys);
-  const rows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
-    .where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.key, keys)));
-  return Object.fromEntries(rows.map((r) => [r.key!, r.id])) as Record<string, string>;
+  return resolvePostingAccountIds(tx, company.id, keys);
 }
 
 // ---- Gift vouchers --------------------------------------------------------------------------------

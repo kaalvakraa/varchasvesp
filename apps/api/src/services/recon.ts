@@ -4,7 +4,8 @@ import { tables, type Tx } from "@varchasv/db";
 import { DEFAULT_RULES, businessDate, dec, matchRecords, money, type ReconRules } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
-import { ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountId } from "./ledgerparameters.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -160,14 +161,13 @@ export async function decideWriteOff(tx: Tx, actor: Actor, writeoffId: string, d
     if (items.some((i) => i.status !== "unmatched")) throw conflict("items_changed");
     const net = dec(w.amount);
     if (!net.isZero() && run.partyId) {
-      await ensureTemplateAccounts(tx, actor.tenantId, run.companyId, ["recon_differences"]);
-      const [diffAcc] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, run.companyId), eq(tables.accounts.key, "recon_differences")));
+      const diffAccountId = await resolvePostingAccountId(tx, run.companyId, "recon_differences");
       // Move our ledger toward theirs by the net difference. Customers: our amount is debit less credit; suppliers: credit less debit.
       const amount = money(net.abs());
       const customer = run.kind === "customer_statement";
       const reduce = net.gt(0); // we show more than they do
       const partyDebit = customer ? !reduce : reduce;
-      const lines = partyDebit ? [{ accountId: run.partyId, debit: amount }, { accountId: diffAcc!.id, credit: amount }] : [{ accountId: diffAcc!.id, debit: amount }, { accountId: run.partyId, credit: amount }];
+      const lines = partyDebit ? [{ accountId: run.partyId, debit: amount }, { accountId: diffAccountId, credit: amount }] : [{ accountId: diffAccountId, debit: amount }, { accountId: run.partyId, credit: amount }];
       voucherId = (await postVoucher(tx, actor, { companyId: run.companyId, type: "journal", date: businessDate(), reference: "Reconciliation", narration: `Reconciliation difference written off (${w.reasonCode}): ${w.note ?? ""}`.slice(0, 250), lines })).voucher.id;
     }
     await tx.update(tables.reconItems).set({ status: "written_off", reasonCode: w.reasonCode }).where(inArray(tables.reconItems.id, w.itemIds));

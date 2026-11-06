@@ -4,6 +4,7 @@ import postgres from "postgres";
 import * as schema from "./schema.js";
 
 export * as schema from "./schema.js";
+export { ledgerPostingDefaults } from "./schema.js";
 export { schema as tables };
 export type { ReportConfig, SalaryComponent } from "./schema.js";
 

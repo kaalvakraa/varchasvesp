@@ -5,7 +5,8 @@ import {
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { documentNumber } from "./inventory.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -19,10 +20,7 @@ const DISPOSAL_SERIES = { docType: "asset_disposal", name: "Asset disposals", pa
 const depErr = (e: unknown): never => { throw badRequest(e instanceof DepreciationError ? e.code : "invalid_depreciation"); };
 
 async function keyAccounts(tx: Tx, company: Company) {
-  await ensureTemplateAccounts(tx, company.tenantId, company.id, ASSET_ACCOUNTS);
-  const rows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
-    .where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.key, ASSET_ACCOUNTS)));
-  return Object.fromEntries(rows.map((r) => [r.key!, r.id])) as Record<string, string>;
+  return resolvePostingAccountIds(tx, company.id, ASSET_ACCOUNTS);
 }
 
 async function homeState(tx: Tx, companyId: string) {

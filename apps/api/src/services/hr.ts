@@ -5,7 +5,8 @@ import { audit, diff } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { encryptSecret } from "../lib/secrets.js";
 import { holdsEmployeeBankChange, requestEmployeeBankChange } from "./changes.js";
-import { ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 
 export interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
@@ -25,7 +26,7 @@ const DEFAULT_LEAVE_TYPES = [
 export async function ensureHr(tx: Tx, tenantId: string, companyId: string) {
   const [any] = await tx.select({ id: tables.leaveTypes.id }).from(tables.leaveTypes).where(eq(tables.leaveTypes.companyId, companyId)).limit(1);
   if (!any) await tx.insert(tables.leaveTypes).values(DEFAULT_LEAVE_TYPES.map((l) => ({ tenantId, companyId, ...l }))).onConflictDoNothing();
-  await ensureTemplateAccounts(tx, tenantId, companyId, PAYROLL_ACCOUNTS);
+  await resolvePostingAccountIds(tx, companyId, PAYROLL_ACCOUNTS);
 }
 
 // ---- dates -------------------------------------------------------------------------------------------
@@ -555,9 +556,7 @@ export async function settleEmployee(tx: Tx, actor: Actor, employeeId: string, i
 }
 
 export async function accountIds(tx: Tx, companyId: string) {
-  const rows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
-    .where(and(eq(tables.accounts.companyId, companyId), inArray(tables.accounts.key, PAYROLL_ACCOUNTS)));
-  return Object.fromEntries(rows.map((r) => [r.key!, r.id])) as Record<string, string | undefined>;
+  return resolvePostingAccountIds(tx, companyId, PAYROLL_ACCOUNTS);
 }
 
 export type { Company };

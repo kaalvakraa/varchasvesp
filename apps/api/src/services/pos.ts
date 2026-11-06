@@ -5,7 +5,8 @@ import {
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { billFromMemo } from "./approvalmemos.js";
 import { activeRates } from "./branchprices.js";
 import { normalizeSerials, restoreBillSerials, returnSerials, sellSerials } from "./serials.js";
@@ -27,10 +28,7 @@ const today = () => businessDate();
 export const terminalSeries = (t: Pick<Terminal, "code">) => ({ docType: `pos_${t.code}`, name: `POS bills ${t.code}`, pattern: `${t.code}/{FY}/{SEQ:5}` });
 
 async function accounts(tx: Tx, company: Company) {
-  await ensureTemplateAccounts(tx, company.tenantId, company.id, POS_ACCOUNTS);
-  const rows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
-    .where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.key, POS_ACCOUNTS)));
-  return Object.fromEntries(rows.map((r) => [r.key!, r.id])) as Record<string, string>;
+  return resolvePostingAccountIds(tx, company.id, POS_ACCOUNTS);
 }
 
 // ---- settings and terminals ---------------------------------------------------------------------------

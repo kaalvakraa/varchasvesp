@@ -265,6 +265,20 @@ export const accounts = pgTable("accounts", {
   index("accounts_group_idx").on(t.groupId),
 ]);
 
+/** Company-specific automatic-posting ledger choices; old vouchers retain their original lines. */
+export const ledgerPostingDefaults = pgTable("ledger_posting_defaults", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  roleKey: varchar("role_key", { length: 40 }).notNull(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "restrict" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("ledger_posting_defaults_company_role").on(t.companyId, t.roleKey),
+  index("ledger_posting_defaults_tenant_idx").on(t.tenantId),
+]);
+
 /**
  * Vouchers: journal, payment, receipt, contra now; sales/purchase documents post through the same
  * table later. `clientId` makes creation idempotent, so an offline device can safely retry a sync.
@@ -3643,7 +3657,7 @@ export const lrEntries = pgTable("lr_entries", {
 
 export const TENANT_TABLES = [
   "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
-  "account_groups", "accounts", "vouchers", "voucher_lines", "gl_entries",
+  "account_groups", "accounts", "ledger_posting_defaults", "vouchers", "voucher_lines", "gl_entries",
   "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "item_units", "price_lists", "price_list_items", "stock_ledger", "stock_journals", "stock_journal_lines",
   "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",

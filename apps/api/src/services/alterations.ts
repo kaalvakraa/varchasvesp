@@ -3,7 +3,8 @@ import { tables, type Tx } from "@varchasv/db";
 import { dec, money, type PosPayment, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountId } from "./ledgerparameters.js";
 import { documentNumber, ensureInventory } from "./inventory.js";
 import { createBill } from "./pos.js";
 
@@ -151,9 +152,8 @@ export async function ensureServiceItem(tx: Tx, company: Company, spec: { name: 
 
 /** Labour for an outside karigar: alteration and tailoring labour debited, the karigar's ledger credited. */
 export async function postKarigarLabour(tx: Tx, actor: Actor, companyId: string, karigarAccountId: string, amount: string, date: string, narration: string) {
-  await ensureTemplateAccounts(tx, actor.tenantId, companyId, ["alteration_labour"]);
-  const [exp] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, companyId), eq(tables.accounts.key, "alteration_labour")));
-  return (await postVoucher(tx, actor, { companyId, type: "journal", date, narration, lines: [{ accountId: exp!.id, debit: amount }, { accountId: karigarAccountId, credit: amount }] })).voucher.id;
+  const expenseAccountId = await resolvePostingAccountId(tx, companyId, "alteration_labour");
+  return (await postVoucher(tx, actor, { companyId, type: "journal", date, narration, lines: [{ accountId: expenseAccountId, debit: amount }, { accountId: karigarAccountId, credit: amount }] })).voucher.id;
 }
 
 /** Handed back to the customer; the charge (unless free) is collected on a counter bill. */

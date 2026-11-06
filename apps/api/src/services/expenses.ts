@@ -5,6 +5,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { receiptReader } from "../integrations/receipts.js";
 import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { documentNumber } from "./inventory.js";
 import { getFile } from "./files.js";
 
@@ -12,7 +13,8 @@ interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
 
 const CLAIM_SERIES = { docType: "expense_claim", name: "Expense claims", pattern: "EXP/{FY}/{SEQ:5}" };
-const EXPENSE_ACCOUNTS = ["reimbursements_payable", "input_cgst", "input_sgst", "input_igst", "travel", "lodging", "staff_welfare", "stationery", "telephone", "courier"];
+const EXPENSE_ACCOUNTS = ["reimbursements_payable", "input_cgst", "input_sgst", "input_igst"];
+const EXPENSE_CATEGORY_ACCOUNTS = ["travel", "lodging", "staff_welfare", "stationery", "telephone", "courier"];
 
 /** Starting categories. Blocked credit follows section 17(5): food and hiring of vehicles don't give input tax credit. */
 const DEFAULT_CATEGORIES = [
@@ -27,13 +29,15 @@ const DEFAULT_CATEGORIES = [
 ];
 
 async function setup(tx: Tx, company: Company) {
-  await ensureTemplateAccounts(tx, company.tenantId, company.id, EXPENSE_ACCOUNTS);
-  const keys = Object.fromEntries((await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
-    .where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.key, EXPENSE_ACCOUNTS)))).map((a) => [a.key!, a.id])) as Record<string, string>;
+  const keys = await resolvePostingAccountIds(tx, company.id, EXPENSE_ACCOUNTS);
+  await ensureTemplateAccounts(tx, company.tenantId, company.id, EXPENSE_CATEGORY_ACCOUNTS);
+  const categoryRows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
+    .where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.key, EXPENSE_CATEGORY_ACCOUNTS)));
+  const categoryAccounts = Object.fromEntries(categoryRows.map((account) => [account.key!, account.id]));
   const [any] = await tx.select({ id: tables.expenseCategories.id }).from(tables.expenseCategories).where(eq(tables.expenseCategories.companyId, company.id)).limit(1);
   if (!any) {
     await tx.insert(tables.expenseCategories).values(DEFAULT_CATEGORIES.map((c) => ({
-      tenantId: company.tenantId, companyId: company.id, name: c.name, nameHi: c.nameHi, accountId: keys[c.account]!, blockedCredit: c.blockedCredit,
+      tenantId: company.tenantId, companyId: company.id, name: c.name, nameHi: c.nameHi, accountId: categoryAccounts[c.account]!, blockedCredit: c.blockedCredit,
     })));
   }
   return keys;

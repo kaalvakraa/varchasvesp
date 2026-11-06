@@ -12,6 +12,7 @@ import { parsePatch } from "../lib/patch.js";
 import {
   accountBalances, balanceSheet, cancelVoucher, ensureChart, ledgerStatement, postVoucher, profitAndLoss, resolveCompany, trialBalance,
 } from "../services/accounting.js";
+import { listLedgerParameters, saveLedgerParameters } from "../services/ledgerparameters.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform((v) => money(v));
@@ -97,6 +98,19 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
         .map((a) => ({ ...a, groupName: byId.get(a.id)?.groupName, groupNameHi: byId.get(a.id)?.groupNameHi, nature: byId.get(a.id)?.nature, balance: byId.get(a.id)?.closing ?? "0.00" }))
         .sort((x, y) => x.name.localeCompare(y.name));
     });
+  });
+
+  app.get("/accounts/ledger-parameters", { preHandler: can("accounts.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { companyId } = CompanyQuery.parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => listLedgerParameters(tx, companyId));
+  });
+
+  app.put("/accounts/ledger-parameters", { preHandler: can("accounts.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { companyId } = CompanyQuery.parse(req.query);
+    const body = z.object({ defaults: z.array(z.object({ key: z.string().trim().min(1).max(40), accountId: z.uuid() })).max(100) }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => saveLedgerParameters(tx, actor(auth, req.ip), companyId, body.defaults));
   });
 
   app.post("/accounts", { preHandler: can("accounts.create") }, async (req, reply) => {

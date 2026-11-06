@@ -26,7 +26,7 @@ const RULES: [string, string, string[]][] = [
   ["workspace", "start", ["/my-menu", "/launcher", "/dashboard", "/insights", "/assistant"]],
   ["workspace", "people", ["/chat", "/account"]],
 
-  ["masters", "orgFinance", ["/settings/company", "/settings/financial-years", "/accounts/chart", "/banking", "/settings/number-series", "/settings/expenses",
+  ["masters", "orgFinance", ["/settings/company", "/settings/financial-years", "/accounts/chart", "/masters/ledger-parameters", "/banking", "/settings/number-series", "/settings/expenses",
     "/masters/lists/accountCategory", "/masters/lists/regionMaster", "/masters/lists/countryMaster", "/masters/lists/customerSubCategory", "/masters/lists/remarksMaster", "/masters/lists/transporterMaster"]],
   ["masters", "product", ["/inventory/styles", "/inventory/items", "/inventory/styles/setup", "/masters/hsn", "/inventory/margin-bands", "/inventory/stock-limits", "/settings/inventory",
     "/masters/lists/departmentMaster", "/masters/lists/manufactureCompany", "/masters/lists/brandMaster", "/masters/lists/productMaster", "/masters/lists/itemGroup", "/masters/lists/fabric",

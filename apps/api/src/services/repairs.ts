@@ -3,7 +3,8 @@ import { tables, type Tx } from "@varchasv/db";
 import { businessDate, canMove, dec, findState, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { emitEvent } from "./comms.js";
 import { documentNumber } from "./inventory.js";
 
@@ -14,10 +15,7 @@ export type Spare = { name: string; qty: string; cost: string };
 
 /** The accounts a repair posts to: where money lands (cash unless a bank is named), the deposits held for customers, and the income. */
 async function repairAccounts(tx: Tx, actor: Actor, companyId: string, paidInto?: string | undefined) {
-  await ensureTemplateAccounts(tx, actor.tenantId, companyId, ["cash", "repair_deposits", "repair_income", "output_cgst", "output_sgst", "output_utgst"]);
-  const rows = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
-    .where(and(eq(tables.accounts.companyId, companyId), inArray(tables.accounts.key, ["cash", "repair_deposits", "repair_income", "output_cgst", "output_sgst", "output_utgst"])));
-  const by = Object.fromEntries(rows.map((r) => [r.key!, r.id])) as Record<string, string>;
+  const by = await resolvePostingAccountIds(tx, companyId, ["cash", "repair_deposits", "repair_income", "output_cgst", "output_sgst", "output_utgst"]);
   if (paidInto) {
     const [a] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.id, paidInto), eq(tables.accounts.companyId, companyId)));
     if (!a) throw badRequest("unknown_account");

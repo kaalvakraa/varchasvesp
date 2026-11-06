@@ -46,7 +46,7 @@ export const MENU: MenuHeading[] = [
         i(m("warehouses"), Warehouse, "/settings/inventory", "inventory.view"),
       ] },
       { key: "parameters", items: [
-        i(m("dayBookMaster"), BookOpen, "/settings/number-series", "settings.view"), i(m("ledgerParameter"), Settings2), i(m("salesmanMaster"), UserCog, "/hr/employees", "hr.view"),
+        i(m("dayBookMaster"), BookOpen, "/settings/number-series", "settings.view"), i(m("ledgerParameter"), Settings2, "/masters/ledger-parameters", "accounts.view"), i(m("salesmanMaster"), UserCog, "/hr/employees", "hr.view"),
         i(m("taxMaster"), Percent, "/settings/gst", "gst.view"), i(m("tdsMaster"), FileText, "/accounts/tds", "accounts.view"), i(m("tcsTaxMaster"), FileText),
         i(m("financeYearMaster"), CalendarRange, "/settings/financial-years", "company.view"), i(m("hsnCodeMaster"), Hash, "/masters/hsn", "inventory.view"), i(m("salesReturnReason"), Undo2, "/masters/lists/salesReturnReason", "sales.view"),
         i("nav.posSettings", Store, "/settings/pos", "sales.view"), i("nav.messageTemplates", MessageSquareText, "/crm/templates", "crm.view"),

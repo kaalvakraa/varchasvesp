@@ -4,6 +4,7 @@ import { dec, fiscalYearFor, fiscalYearOf, money, tdsOn, tdsQuarter, tdsSection,
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountId } from "./ledgerparameters.js";
 import { payrollSettings } from "./hr.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -46,13 +47,12 @@ export async function recordDeduction(tx: Tx, actor: Actor, input: { deducteeId:
   const p = await previewDeduction(tx, input);
   let voucherId: string | null = null;
   if (dec(p.tds).gt(0)) {
-    await ensureTemplateAccounts(tx, actor.tenantId, company.id, ["tds_payable"]);
-    const [payable] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, "tds_payable")));
+    const payableAccountId = await resolvePostingAccountId(tx, company.id, "tds_payable");
     const payee = await assertParty(tx, input.deducteeId);
     const { voucher } = await postVoucher(tx, actor, {
       companyId: company.id, type: "journal", date: input.date, reference: `TDS ${p.section}`,
       narration: `TDS ${p.section} at ${Number(p.rate)}% on ${payee.name}${input.note ? ` (${input.note})` : ""}`,
-      lines: [{ accountId: input.deducteeId, debit: p.tds }, { accountId: payable!.id, credit: p.tds }],
+      lines: [{ accountId: input.deducteeId, debit: p.tds }, { accountId: payableAccountId, credit: p.tds }],
     });
     voucherId = voucher.id;
   }
@@ -93,8 +93,13 @@ export async function recordChallan(tx: Tx, actor: Actor, input: { paidOn: strin
   if (!/^\d{7}$/.test(input.bsrCode) || !/^\d{1,8}$/.test(input.challanSerial)) throw badRequest("challan_details_required");
   const company = await resolveCompany(tx);
   const payableKey = kind === "tcs" ? "tcs_payable" : "tds_payable";
-  await ensureTemplateAccounts(tx, actor.tenantId, company.id, [payableKey]);
-  const [payable] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, payableKey)));
+  let payableAccountId: string;
+  if (kind === "tds") payableAccountId = await resolvePostingAccountId(tx, company.id, payableKey);
+  else {
+    await ensureTemplateAccounts(tx, actor.tenantId, company.id, [payableKey]);
+    const [payable] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, payableKey)));
+    payableAccountId = payable!.id;
+  }
   const ids = input.deductionIds ?? [];
   if (ids.length) {
     const table = kind === "tcs" ? tables.tcsCollections : tables.tdsDeductions;
@@ -105,7 +110,7 @@ export async function recordChallan(tx: Tx, actor: Actor, input: { paidOn: strin
   const { voucher } = await postVoucher(tx, actor, {
     companyId: company.id, type: "payment", date: input.paidOn, reference: `${kind.toUpperCase()} challan ${input.challanSerial}`,
     narration: `${kind.toUpperCase()} deposited (BSR ${input.bsrCode}, challan ${input.challanSerial})`,
-    lines: [{ accountId: payable!.id, debit: money(input.amount) }, { accountId: input.accountId, credit: money(input.amount) }],
+    lines: [{ accountId: payableAccountId, debit: money(input.amount) }, { accountId: input.accountId, credit: money(input.amount) }],
   });
   const [row] = await tx.insert(tables.tdsChallans).values({
     tenantId: actor.tenantId, companyId: company.id, paidOn: input.paidOn, amount: money(input.amount), accountId: input.accountId, bsrCode: input.bsrCode, challanSerial: input.challanSerial, kind,

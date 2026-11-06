@@ -7,6 +7,7 @@ import { GspError, gsp, type EwbCancelReason, type EwbExtendReason, type EwbVehi
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { checkDeliveryOrderLines } from "./deliveryorders.js";
 import { autoEmit } from "./comms.js";
 import { assertGstr1Open } from "./filing.js";
@@ -32,12 +33,6 @@ const TAX_KEYS = ["cgst", "sgst", "utgst", "igst", "cess"] as const;
 const taxFields = (t: { taxableValue: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string }) => ({
   taxable: t.taxableValue, cgst: t.cgst, sgst: t.sgst, utgst: t.utgst, igst: t.igst, cess: t.cess,
 });
-
-async function accountIdByKey(tx: Tx, companyId: string, key: string) {
-  const [a] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, companyId), eq(tables.accounts.key, key)));
-  if (!a) throw new Error(`system account ${key} missing`);
-  return a.id;
-}
 
 /** The customer must be a ledger under Sundry Debtors (or a sub-group of it). */
 async function loadCustomer(tx: Tx, companyId: string, customerId: string) {
@@ -117,14 +112,19 @@ async function priceLines<L extends PriceLine>(tx: Tx, companyId: string, lines:
 async function salesGlLines(tx: Tx, companyId: string, customerId: string, tax: InvoiceTax, direction: "sale" | "return") {
   const cr = direction === "sale" ? "credit" : "debit";
   const dr = direction === "sale" ? "debit" : "credit";
+  const salesKey = direction === "sale" ? "sales" : "sales_returns";
+  const postingKeys = [salesKey];
+  for (const key of TAX_KEYS) if (!dec(tax[key]).isZero() && !dec(tax.taxCharged).isZero()) postingKeys.push(`output_${key}`);
+  const ro = dec(tax.roundOff);
+  if (!ro.isZero()) postingKeys.push("round_off");
+  const accounts = await resolvePostingAccountIds(tx, companyId, postingKeys);
   const lines: { accountId: string; debit?: string; credit?: string }[] = [
     { accountId: customerId, [dr]: tax.grandTotal },
-    { accountId: await accountIdByKey(tx, companyId, direction === "sale" ? "sales" : "sales_returns"), [cr]: tax.taxableValue },
+    { accountId: accounts[salesKey]!, [cr]: tax.taxableValue },
   ];
-  for (const k of TAX_KEYS) if (!dec(tax[k]).isZero() && !dec(tax.taxCharged).isZero()) lines.push({ accountId: await accountIdByKey(tx, companyId, `output_${k}`), [cr]: tax[k] });
-  const ro = dec(tax.roundOff);
+  for (const k of TAX_KEYS) if (!dec(tax[k]).isZero() && !dec(tax.taxCharged).isZero()) lines.push({ accountId: accounts[`output_${k}`]!, [cr]: tax[k] });
   if (!ro.isZero()) {
-    const id = await accountIdByKey(tx, companyId, "round_off");
+    const id = accounts.round_off!;
     // A positive round-off adds to what the customer pays: income on a sale, reversed on a return.
     lines.push(ro.gt(0) === (direction === "sale") ? { accountId: id, credit: money(ro.abs()) } : { accountId: id, debit: money(ro.abs()) });
   }

@@ -3,7 +3,8 @@ import { tables, type Tx } from "@varchasv/db";
 import { D, dec, fiscalYearOf, money, type Dec } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { documentNumber } from "./inventory.js";
 import { saleLines } from "./insights.js";
 
@@ -148,10 +149,8 @@ export async function createBrokerageBill(tx: Tx, actor: Actor, input: Brokerage
   const tds = amount.times(tdsRate).div(100).toDecimalPlaces(0);
   const net = amount.minus(tds);
 
-  await ensureTemplateAccounts(tx, actor.tenantId, company.id, ["brokerage", "tds_payable"]);
-  const keyed = await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
-    .where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.key, ["brokerage", "tds_payable"])));
-  const acct = (k: string) => keyed.find((a) => a.key === k)!.id;
+  const keyed = await resolvePostingAccountIds(tx, company.id, ["brokerage", "tds_payable"]);
+  const acct = (k: string) => keyed[k]!;
   const number = await documentNumber(tx, actor, company, input.date, BROKERAGE_SERIES);
   const { voucher } = await postVoucher(tx, actor, {
     companyId: company.id, type: "brokerage", documentNumber: number, date: input.date,

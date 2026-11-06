@@ -7,7 +7,8 @@ import {
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { bankFeed } from "../integrations/bankfeed.js";
-import { ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { documentNumber } from "./inventory.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -366,11 +367,9 @@ export async function reconciliation(tx: Tx, accountId: string, asOf: string) {
  */
 export async function importSettlements(tx: Tx, actor: Actor, input: { provider: string; csv: string; bankAccountId: string; clearingAccountId: string }) {
   const { company } = await loadBank(tx, input.bankAccountId);
-  await ensureTemplateAccounts(tx, actor.tenantId, company.id, ["gateway_charges", "input_igst"]);
   const [clearing] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, input.clearingAccountId));
   if (!clearing || clearing.companyId !== company.id) throw badRequest("unknown_account");
-  const keys = Object.fromEntries((await tx.select({ id: tables.accounts.id, key: tables.accounts.key }).from(tables.accounts)
-    .where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.key, ["gateway_charges", "input_igst"])))).map((a) => [a.key!, a.id]));
+  const keys = await resolvePostingAccountIds(tx, company.id, ["gateway_charges", "input_igst"]);
   let parsed;
   try { parsed = parseSettlements(input.csv); } catch (e) { bankErr(e); }
   const provider = input.provider.toLowerCase();
