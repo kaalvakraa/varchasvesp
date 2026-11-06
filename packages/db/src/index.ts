@@ -4,9 +4,9 @@ import postgres from "postgres";
 import * as schema from "./schema.js";
 
 export * as schema from "./schema.js";
-export { ledgerPostingDefaults, tcsSectionSettings } from "./schema.js";
+export { ledgerPostingDefaults, packingBoxes, packingBoxLines, packingBoxEvents, tcsSectionSettings } from "./schema.js";
 export { schema as tables };
-export type { ReportConfig, SalaryComponent } from "./schema.js";
+export type { PackingBoxContents, ReportConfig, SalaryComponent } from "./schema.js";
 
 export type Db = PostgresJsDatabase<typeof schema>;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

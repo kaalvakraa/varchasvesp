@@ -634,6 +634,62 @@ export const itemPackLines = pgTable("item_pack_lines", {
   qty: numeric("qty", { precision: 18, scale: 4 }).notNull(),
 }, (t) => [index("item_pack_lines_pack").on(t.packItemId)]);
 
+/** A box changes packing records only; stock and accounting remain untouched. */
+export const packingBoxes = pgTable("packing_boxes", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 40 }).notNull(),
+  status: varchar("status", { length: 8 }).notNull().default("open"), // open | packed
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("packing_boxes_company_code").on(t.companyId, t.code),
+  index("packing_boxes_company_status").on(t.companyId, t.status, t.createdAt),
+  index("packing_boxes_tenant_idx").on(t.tenantId),
+]);
+
+export const packingBoxLines = pgTable("packing_box_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  boxId: uuid("box_id").notNull().references(() => packingBoxes.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id, { onDelete: "restrict" }),
+  qty: numeric("qty", { precision: 18, scale: 4 }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("packing_box_lines_box_item").on(t.boxId, t.itemId),
+  index("packing_box_lines_tenant_idx").on(t.tenantId),
+]);
+
+export interface PackingBoxContents {
+  itemId: string;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  color: string | null;
+  size: string | null;
+  fit: string | null;
+  qty: string;
+}
+
+/** Operation snapshots are append-only so every repack/reopen remains auditable. */
+export const packingBoxEvents = pgTable("packing_box_events", {
+  id: id(),
+  tenantId: tenantId(),
+  boxId: uuid("box_id").notNull().references(() => packingBoxes.id, { onDelete: "cascade" }),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  operation: varchar("operation", { length: 12 }).notNull(), // create | repack | reopen
+  sequence: integer("sequence").notNull(),
+  reason: text("reason"),
+  beforeContents: jsonb("before_contents").$type<PackingBoxContents[]>().notNull().default([]),
+  afterContents: jsonb("after_contents").$type<PackingBoxContents[]>().notNull().default([]),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("packing_box_events_box_sequence").on(t.boxId, t.sequence),
+  index("packing_box_events_tenant_idx").on(t.tenantId),
+]);
+
 /**
  * Stock ledger: every movement of every item in every warehouse. Append-only; cancelling a document
  * posts reversing rows. Values are not stored — they are computed by replaying the ledger with the
@@ -3672,7 +3728,7 @@ export const lrEntries = pgTable("lr_entries", {
 export const TENANT_TABLES = [
   "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
   "account_groups", "accounts", "ledger_posting_defaults", "vouchers", "voucher_lines", "gl_entries",
-  "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "item_units", "price_lists", "price_list_items", "stock_ledger", "stock_journals", "stock_journal_lines",
+  "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "packing_boxes", "packing_box_lines", "packing_box_events", "item_units", "price_lists", "price_list_items", "stock_ledger", "stock_journals", "stock_journal_lines",
   "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",
   "sales_orders", "sales_order_lines", "delivery_orders", "delivery_order_lines", "delivery_notes", "delivery_note_lines", "delivery_returns", "sales_invoices", "sales_invoice_lines",

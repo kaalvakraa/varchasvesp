@@ -23,6 +23,7 @@ import { projectRoutes } from "./routes/projects.js";
 import { authRoutes } from "./routes/auth.js";
 import { companyRoutes } from "./routes/company.js";
 import { inventoryRoutes } from "./routes/inventory.js";
+import { packingBoxRoutes } from "./routes/packingboxes.js";
 import { purchasingRoutes } from "./routes/purchasing.js";
 import { gstRoutes } from "./routes/gst.js";
 import { hrRoutes } from "./routes/hr.js";
@@ -171,6 +172,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(accountingRoutes, { db });
   await app.register(syncRoutes, { db });
   await app.register(inventoryRoutes, { db });
+  await app.register(packingBoxRoutes, { db });
   await app.register(styleRoutes, { db });
   await app.register(lookupRoutes, { db });
   await app.register(stockLimitRoutes, { db });

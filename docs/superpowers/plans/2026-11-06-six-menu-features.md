@@ -110,7 +110,7 @@
 - [x] **Step 6: Add the standalone English-only TCS Report page** with FY/quarter selectors, collection/challan totals, warnings, and existing CSV downloads.
 - [x] **Step 7a: Link TCS Tax Master under Masters and TCS Report under Finance reports; verify API permissions and menu routes.**
 - [ ] **Step 7b: Verify both screens at 375px and with view/edit roles in the browser.** Retry when the local browser can reach the app server.
-- [x] **Step 8: Commit TCS Tax Master and TCS Report** with the focused tests and migration.
+- [x] **Step 8: Commit TCS Tax Master and TCS Report** with the focused tests and migration. Commit `b15206f` is pushed to `origin/codex/ledger-posting-defaults`.
 
 ### Task 4: Re-pack Box and Re-open Box records
 
@@ -128,18 +128,19 @@
 - Modify: `apps/web/lib/menu.tsx` and `apps/web/lib/modules-nav.ts`
 
 **Interfaces:**
-- Add `packing_boxes` (company, code, status, timestamps), `packing_box_lines` (box, item, positive quantity), and append-only `packing_box_events` (actor, operation, reason, before/after contents, timestamp), all tenant scoped with RLS.
-- Add `GET /packing-boxes`, `GET /packing-boxes/:id`, `POST /packing-boxes`, `POST /packing-boxes/:id/repack`, and `POST /packing-boxes/:id/reopen`.
+- Add `packing_boxes` (company, code, status, timestamps), `packing_box_lines` (box, item, positive quantity), and append-only `packing_box_events` (actor, operation, per-box sequence, reason, before/after contents, timestamp), all tenant scoped with RLS. Sequence is assigned while holding the parent box lock so history order is stable under concurrent requests.
+- Add `GET /packing-boxes/companies` (inventory-view permission, minimal company fields for inventory pages and labels), `GET /packing-boxes`, `GET /packing-boxes/:id`, `POST /packing-boxes`, `POST /packing-boxes/:id/repack`, and `POST /packing-boxes/:id/reopen`.
 - `repack` requires an open box and a non-empty list of active goods item IDs with positive quantities, atomically replaces lines, records before/after history, and marks the box packed. `reopen` requires a packed box and a reason of at least three characters, changes status to open, and records history.
 - Generate stable human-readable box codes using the existing company number-series conventions. Label output shows business, box code, status, and variant item/quantity contents.
 - No box endpoint writes `stock_ledger`, vouchers, invoices, or stock quantities.
 
-- [ ] **Step 1: Write failing service/API tests** for create, pack/repack, reopen, invalid state transitions, invalid line quantities/items, audit history, tenant isolation, and no stock-ledger/on-hand change.
-- [ ] **Step 2: Run `cd apps/api; npx vitest run test/packingboxes.test.ts`** and confirm the new record/workflow behavior fails.
-- [ ] **Step 3: Add RLS tables and the number-series-backed service/routes**, writing operation history in the same transaction as content changes.
-- [ ] **Step 4: Run the focused tests** and verify stock position and ledger row counts are unchanged before and after every box action.
-- [ ] **Step 5: Add create/repack/reopen screens and printable box labels**, using variant search and quantity entry.
-- [ ] **Step 6: Link both actions under Inventory > Transactions and verify the complete flow at 375px with authorized and read-only roles.**
+- [x] **Step 1: Write failing service/API tests** for create, pack/repack, reopen, invalid state transitions, invalid line quantities/items, audit history, tenant/company isolation, and no stock-ledger/on-hand change.
+- [x] **Step 2: Run `cd apps/api; npx vitest run test/packingboxes.test.ts`** and confirm the new record/workflow behavior fails before implementation.
+- [x] **Step 3: Add RLS tables and the number-series-backed service/routes**, writing operation history in the same transaction as content changes.
+- [x] **Step 4: Run the focused tests** and verify stock position and ledger row counts are unchanged before and after create, repack, and reopen.
+- [x] **Step 5: Add create/repack/reopen screens and printable box labels**, using variant search and quantity entry.
+- [x] **Step 6a: Link both actions under Transaction > Other and Inventory > Stock; verify menu route coverage.**
+- [ ] **Step 6b: Verify the complete flow at 375px with authorized and read-only roles in the browser.** Attempted; the local app returns 500 at `/` because the Next/Turbopack CSS worker exits before connection. Inventory-only permission coverage passes in API tests; retry the visual flow when the server starts cleanly.
 - [ ] **Step 7: Commit Re-pack Box and Re-open Box** with the focused tests and migration.
 
 ### Task 5: Whole feature verification and documentation
@@ -150,7 +151,7 @@
 - Modify: `docs/BUILD_LOG.md`
 - Update: `graphify-out/` through Graphify's updater
 
-- [ ] **Step 1: Run focused API tests** for barcode, ledger defaults, TCS section settings, and packing boxes; record the exact results.
+- [x] **Step 1: Run focused API tests** for barcode, ledger defaults, TCS section settings, and packing boxes; record the exact results (6, 8, 6, and 5 tests passed, respectively).
 - [ ] **Step 2: Run the repository test suite, database migration/build checks, API and web typechecks/builds, and `npm run i18n:check`.**
 - [ ] **Step 3: Exercise all six routes in the browser** at desktop and 375px widths; check permissions, saved records, print output, labels, and no console errors.
 - [ ] **Step 4: Run `graphify update .`** after code changes and verify the new routes, services, and tables appear in graph queries.

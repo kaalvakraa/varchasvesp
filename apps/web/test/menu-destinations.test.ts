@@ -13,3 +13,8 @@ test("TCS Tax Master and TCS Report are reachable from module menus", () => {
   expect(MODULE_HREFS.has("/masters/tcs-tax")).toBe(true);
   expect(MODULE_HREFS.has("/reports/tcs")).toBe(true);
 });
+
+test("Re-pack Box and Re-open Box are reachable from Inventory transaction menus", () => {
+  expect(MODULE_HREFS.has("/inventory/repack-box")).toBe(true);
+  expect(MODULE_HREFS.has("/inventory/reopen-box")).toBe(true);
+});
