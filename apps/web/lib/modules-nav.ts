@@ -53,7 +53,7 @@ const RULES: [string, string, string[]][] = [
 
   ["inventory", "stock", ["/inventory/stock", "/inventory/styles", "/inventory/items", "/inventory/journals", "/inventory/transfers", "/inventory/distribution", "/inventory/serials"]],
   ["inventory", "counting", ["/inventory/counts", "/inventory/counts/audit", "/inventory/losses", "/inventory/reset-stock"]],
-  ["inventory", "catalogue", ["/inventory/catalogue", "/inventory/labels", "/inventory/barcode-search", "/inventory/relabel", "/inventory/rate-update", "/inventory/margin-bands", "/inventory/stock-limits"]],
+  ["inventory", "catalogue", ["/inventory/catalogue", "/inventory/labels", "/inventory/fixed-barcode", "/inventory/barcode-search", "/inventory/relabel", "/inventory/rate-update", "/inventory/margin-bands", "/inventory/stock-limits"]],
   ["inventory", "reports", ["/inventory/stock-finance", "/reports/stock-ageing", "/reports/stock-movement", "/reports/stock-posting-check", "/reports/colour-size"]],
 
   ["manufacturing", "planning", ["/manufacturing/boms", "/manufacturing/mrp", "/manufacturing/orders", "/manufacturing/job-work"]],

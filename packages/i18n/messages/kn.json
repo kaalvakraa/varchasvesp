@@ -7939,5 +7939,20 @@
       "workpaper_filed_reopen_first": "This return is recorded as filed. Reopen it to change it.",
       "reason_required": "Give a reason to reopen the return."
     }
+  },
+  "fixedBarcode": {
+    "title": "ಫಿಕ್ಸ್ಡ್ ಬಾರ್‌ಕೋಡ್",
+    "subtitle": "ಇನ್ನೂ ಬಾರ್‌ಕೋಡ್ ಇಲ್ಲದ ಆಯ್ದ ಸಕ್ರಿಯ ಸರಕುಗಳಿಗೆ ಬಾರ್‌ಕೋಡ್ ನೀಡಿ.",
+    "search": "ಹೆಸರು ಅಥವಾ SKU ಮೂಲಕ ಸರಕು ಹುಡುಕಿ",
+    "selectVisible": "ತೋರಿಸಿರುವ ಎಲ್ಲವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    "selected": "{count} ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ",
+    "selectItem": "{name} ಆಯ್ಕೆಮಾಡಿ",
+    "empty": "ಬಾರ್‌ಕೋಡ್ ನೀಡಬೇಕಾದ ಸಕ್ರಿಯ ಸರಕುಗಳಿಲ್ಲ.",
+    "noResults": "ಈ ಹುಡುಕಾಟಕ್ಕೆ ಯಾವುದೇ ಸರಕುಗಳು ಸಿಗಲಿಲ್ಲ.",
+    "assign": "ಬಾರ್‌ಕೋಡ್ ನೀಡಿ",
+    "assigning": "ಬಾರ್‌ಕೋಡ್ ನೀಡಲಾಗುತ್ತಿದೆ…",
+    "assigned": "{count} ಬಾರ್‌ಕೋಡ್ ನೀಡಲಾಗಿದೆ.",
+    "failed": "ಬಾರ್‌ಕೋಡ್ ನೀಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "print": "ಲೇಬಲ್ ಮುದ್ರಿಸಲು ಮುಂದುವರಿಯಿರಿ"
   }
 }

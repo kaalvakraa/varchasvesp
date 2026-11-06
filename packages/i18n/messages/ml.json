@@ -7939,5 +7939,20 @@
       "workpaper_filed_reopen_first": "This return is recorded as filed. Reopen it to change it.",
       "reason_required": "Give a reason to reopen the return."
     }
+  },
+  "fixedBarcode": {
+    "title": "ഫിക്സഡ് ബാർകോഡ്",
+    "subtitle": "ബാർകോഡ് ഇല്ലാത്ത തിരഞ്ഞെടുത്ത സജീവ ചരക്കുകൾക്ക് ബാർകോഡ് നൽകുക.",
+    "search": "പേരോ SKUയോ ഉപയോഗിച്ച് ചരക്ക് തിരയുക",
+    "selectVisible": "കാണിച്ചിരിക്കുന്ന എല്ലാം തിരഞ്ഞെടുക്കുക",
+    "selected": "{count} തിരഞ്ഞെടുത്തു",
+    "selectItem": "{name} തിരഞ്ഞെടുക്കുക",
+    "empty": "ബാർകോഡ് നൽകാനുള്ള സജീവ ചരക്കുകളില്ല.",
+    "noResults": "ഈ തിരച്ചിലിൽ ചരക്കുകളൊന്നും കണ്ടെത്തിയില്ല.",
+    "assign": "ബാർകോഡ് നൽകുക",
+    "assigning": "ബാർകോഡ് നൽകുന്നു…",
+    "assigned": "{count} ബാർകോഡുകൾ നൽകി.",
+    "failed": "ബാർകോഡ് നൽകാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+    "print": "ലേബലുകൾ അച്ചടിക്കാൻ തുടരുക"
   }
 }

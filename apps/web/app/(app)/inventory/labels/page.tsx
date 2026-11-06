@@ -10,7 +10,7 @@ export async function generateMetadata() {
 
 type Item = { id: string; name: string; sku: string | null; barcode: string | null; mrp: string | null; saleRate: string; color: string | null; size: string | null; styleId: string | null; kind: string; archived: boolean; isPack: boolean; stockQty: string };
 
-export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ bill?: string; receipt?: string; style?: string; invoice?: string; delivery?: string; journal?: string }> }) {
+export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ bill?: string; receipt?: string; style?: string; invoice?: string; delivery?: string; journal?: string; fixedBarcode?: string }> }) {
   const sp = await searchParams;
   const t = await getTranslations("labels");
   const [items, styles, companies] = await Promise.all([
@@ -40,7 +40,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      <Labels items={sellable} styles={styles.filter((s) => !s.archived).map(({ id, code: c, name }) => ({ id, code: c, name }))} business={companies[0]?.name ?? ""} initial={initial} />
+      <Labels items={sellable} styles={styles.filter((s) => !s.archived).map(({ id, code: c, name }) => ({ id, code: c, name }))} business={companies[0]?.name ?? ""} initial={initial} fixedBarcodeSelection={sp.fixedBarcode === "1"} />
     </>
   );
 }

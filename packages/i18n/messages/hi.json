@@ -7939,5 +7939,20 @@
       "workpaper_filed_reopen_first": "This return is recorded as filed. Reopen it to change it.",
       "reason_required": "Give a reason to reopen the return."
     }
+  },
+  "fixedBarcode": {
+    "title": "फिक्स्ड बारकोड",
+    "subtitle": "जिन सक्रिय वस्तुओं पर बारकोड नहीं है, उन्हें चुनकर बारकोड दें।",
+    "search": "नाम या SKU से वस्तु खोजें",
+    "selectVisible": "दिखाई गई सभी वस्तुएँ चुनें",
+    "selected": "{count} चुनी गईं",
+    "selectItem": "{name} चुनें",
+    "empty": "बारकोड देने के लिए कोई सक्रिय वस्तु नहीं है।",
+    "noResults": "इस खोज से कोई वस्तु नहीं मिली।",
+    "assign": "बारकोड दें",
+    "assigning": "बारकोड दिए जा रहे हैं…",
+    "assigned": "{count} बारकोड दिए गए।",
+    "failed": "बारकोड नहीं दे पाए। फिर कोशिश करें।",
+    "print": "लेबल प्रिंट करने के लिए आगे बढ़ें"
   }
 }

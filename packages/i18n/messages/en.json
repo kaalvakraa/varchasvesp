@@ -7939,5 +7939,20 @@
       "workpaper_filed_reopen_first": "This return is recorded as filed. Reopen it to change it.",
       "reason_required": "Give a reason to reopen the return."
     }
+  },
+  "fixedBarcode": {
+    "title": "Fixed Barcode",
+    "subtitle": "Assign barcodes to selected active goods that do not have one yet.",
+    "search": "Search by item name or SKU",
+    "selectVisible": "Select all shown items",
+    "selected": "{count} selected",
+    "selectItem": "Select {name}",
+    "empty": "No active goods are missing a barcode.",
+    "noResults": "No items match this search.",
+    "assign": "Assign barcodes",
+    "assigning": "Assigning…",
+    "assigned": "{count} barcodes assigned.",
+    "failed": "Could not assign barcodes. Try again.",
+    "print": "Continue to print labels"
   }
 }

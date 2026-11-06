@@ -90,3 +90,27 @@ Not verified: The cause of the earlier intermittent test failures remains unknow
 Decisions: Keep disabled `Soon` entries visible until the owner decides which to build or remove. No active route error was found to fix.
 Inventory updated: no; no feature status changed.
 Next step: Obtain the owner's decision on the six named `Soon` entries, then complete staff sale and purchase acceptance and accountant review before closing Phase 0. Keep Phase A closed until the client CA confirms the stock valuation policy.
+
+## 2026-11-06 Codex: repair Graphify and specify six menu features
+Roadmap item: tooling / Phase 0 menu destinations.
+Changed: Repaired the Graphify launcher by reinstalling graphifyy 0.9.61 into its expected uv tool environment, including the optional SQL grammar. Updated graphify-out/.graphify_python to that environment. The graph can now be queried and incrementally updated. The owner approved the client-focused design and implementation plan for the six menu destinations.
+Files: docs/BUILD_LOG.md; approved design in docs/superpowers/specs/2026-11-06-six-menu-features-design.md; plan in docs/superpowers/plans/2026-11-06-six-menu-features.md; Graphify outputs in graphify-out/ (generated).
+Migrations: none.
+Tests run: `graphify query "tcs"` passed; `graphify explain "tcs.ts"` passed; `graphify update .` completed after SQL support was installed.
+Verified: The stale launcher embedded a Python path under `AppData\Roaming\uv\tools\graphifyy`, but `uv tool list` showed no tool environment. The expected Python file was absent. After reinstall, the CLI query and explain commands worked and update completed with 63,951 nodes, 79,387 edges, and 774 communities. The second update no longer skipped SQL migrations.
+Not verified: Graphify still warns that `apps/api/test/tenantsafety.test.ts` and `apps/varchasv/linux/runner/my_application.h` have syntax constructs its extractor does not model. Graphify community labels were not refreshed with an LLM.
+Decisions: The owner approved Ledger Posting Defaults (future postings only), centrally controlled statutory TCS rates with per-company applicability, and box contents as variant+quantity packaging metadata with no stock movement. No product code changed yet.
+Inventory updated: no.
+Next step: Implement the approved features in test-first slices.
+
+## 2026-11-06 Codex: Fixed Barcode destination
+Roadmap item: Phase 0 six menu destinations, first implementation slice.
+Changed: Added the Fixed Barcode destination under Inventory, listing active goods without a code, search and selection, selected-only assignment through the existing EAN-13 endpoint, and a handoff to the existing label editor after assignment. Added text in all 12 locales. The label handoff uses session storage so a large selection is not placed in the URL.
+Files: `apps/web/app/(app)/inventory/fixed-barcode/page.tsx`; `apps/web/components/inventory/FixedBarcode.tsx`; `apps/web/app/(app)/inventory/labels/page.tsx`; `apps/web/components/inventory/Labels.tsx`; `apps/web/lib/menu.tsx`; `apps/web/lib/modules-nav.ts`; `apps/web/test/menu-destinations.test.ts`; `packages/i18n/messages/*.json`; approved six-feature spec and plan.
+Migrations: none.
+Tests run: The new menu test failed before implementation as expected, then passed (1 test). Existing barcode API tests: 6 passed. Web typecheck passed. `npm run check -w @varchasv/i18n` passed with 6,686 keys across 12 locales. Web production build passed and generated 184 routes, including `/inventory/fixed-barcode`.
+Verified: At 375px, selected one synthetic demo item, assigned its barcode using the existing API, and confirmed the item and `Print 1 labels` action in the existing label editor. Viewport and document widths were both 375px; no browser console errors.
+Not verified: Other users' permission behavior and a physical label printer; existing API permission checks remain the enforcement boundary.
+Decisions: Continue to use the existing barcode generator and label editor; preserve selection in same-tab session storage.
+Inventory updated: no; six-feature implementation is in progress.
+Next step: Implement Ledger Posting Defaults, then TCS settings/report, then packaging-only box records.

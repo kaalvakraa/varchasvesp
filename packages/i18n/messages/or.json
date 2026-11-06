@@ -7939,5 +7939,20 @@
       "workpaper_filed_reopen_first": "This return is recorded as filed. Reopen it to change it.",
       "reason_required": "Give a reason to reopen the return."
     }
+  },
+  "fixedBarcode": {
+    "title": "ଫିକ୍ସଡ୍ ବାରକୋଡ୍",
+    "subtitle": "ବାରକୋଡ୍ ନଥିବା ବଛାଯାଇଥିବା ସକ୍ରିୟ ସାମଗ୍ରୀକୁ ବାରକୋଡ୍ ଦିଅନ୍ତୁ।",
+    "search": "ନାମ କିମ୍ବା SKU ଦ୍ୱାରା ସାମଗ୍ରୀ ଖୋଜନ୍ତୁ",
+    "selectVisible": "ଦେଖାଯାଉଥିବା ସବୁ ବାଛନ୍ତୁ",
+    "selected": "{count}ଟି ବଛାଯାଇଛି",
+    "selectItem": "{name} ବାଛନ୍ତୁ",
+    "empty": "ବାରକୋଡ୍ ଦେବାକୁ ସକ୍ରିୟ ସାମଗ୍ରୀ ନାହିଁ।",
+    "noResults": "ଏହି ଖୋଜରେ କୌଣସି ସାମଗ୍ରୀ ମିଳିଲା ନାହିଁ।",
+    "assign": "ବାରକୋଡ୍ ଦିଅନ୍ତୁ",
+    "assigning": "ବାରକୋଡ୍ ଦିଆଯାଉଛି…",
+    "assigned": "{count}ଟି ବାରକୋଡ୍ ଦିଆଗଲା।",
+    "failed": "ବାରକୋଡ୍ ଦିଆଯାଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+    "print": "ଲେବଲ୍ ଛାପିବାକୁ ଆଗକୁ ଯାଆନ୍ତୁ"
   }
 }

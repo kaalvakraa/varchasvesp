@@ -7939,5 +7939,20 @@
       "workpaper_filed_reopen_first": "This return is recorded as filed. Reopen it to change it.",
       "reason_required": "Give a reason to reopen the return."
     }
+  },
+  "fixedBarcode": {
+    "title": "ફિક્સ્ડ બારકોડ",
+    "subtitle": "હજુ બારકોડ ન હોય તેવા પસંદ કરેલા સક્રિય માલને બારકોડ આપો.",
+    "search": "નામ અથવા SKUથી માલ શોધો",
+    "selectVisible": "બતાવેલી બધી વસ્તુઓ પસંદ કરો",
+    "selected": "{count} પસંદ કરેલી",
+    "selectItem": "{name} પસંદ કરો",
+    "empty": "બારકોડ આપવાનો બાકી હોય એવો સક્રિય માલ નથી.",
+    "noResults": "આ શોધ સાથે કોઈ વસ્તુ મળી નથી.",
+    "assign": "બારકોડ આપો",
+    "assigning": "બારકોડ આપવામાં આવે છે…",
+    "assigned": "{count} બારકોડ આપવામાં આવ્યા.",
+    "failed": "બારકોડ આપી શકાયા નથી. ફરી પ્રયાસ કરો.",
+    "print": "લેબલ છાપવા આગળ વધો"
   }
 }

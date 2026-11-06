@@ -7939,5 +7939,20 @@
       "workpaper_filed_reopen_first": "This return is recorded as filed. Reopen it to change it.",
       "reason_required": "Give a reason to reopen the return."
     }
+  },
+  "fixedBarcode": {
+    "title": "ఫిక్స్‌డ్ బార్‌కోడ్",
+    "subtitle": "ఇంకా బార్‌కోడ్ లేని ఎంచుకున్న క్రియాశీల వస్తువులకు బార్‌కోడ్ కేటాయించండి.",
+    "search": "పేరు లేదా SKUతో వస్తువును వెతకండి",
+    "selectVisible": "చూపిన అన్నింటినీ ఎంచుకోండి",
+    "selected": "{count} ఎంచుకున్నారు",
+    "selectItem": "{name}ను ఎంచుకోండి",
+    "empty": "బార్‌కోడ్ కేటాయించాల్సిన క్రియాశీల వస్తువులు లేవు.",
+    "noResults": "ఈ శోధనలో వస్తువులు లేవు.",
+    "assign": "బార్‌కోడ్ కేటాయించండి",
+    "assigning": "బార్‌కోడ్ కేటాయిస్తోంది…",
+    "assigned": "{count} బార్‌కోడ్‌లు కేటాయించబడ్డాయి.",
+    "failed": "బార్‌కోడ్ కేటాయించలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
+    "print": "లేబుళ్ల ముద్రణకు కొనసాగండి"
   }
 }

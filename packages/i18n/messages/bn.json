@@ -7939,5 +7939,20 @@
       "workpaper_filed_reopen_first": "This return is recorded as filed. Reopen it to change it.",
       "reason_required": "Give a reason to reopen the return."
     }
+  },
+  "fixedBarcode": {
+    "title": "নির্দিষ্ট বারকোড",
+    "subtitle": "বারকোড নেই এমন সক্রিয় পণ্যে বেছে বারকোড দিন।",
+    "search": "নাম বা SKU দিয়ে পণ্য খুঁজুন",
+    "selectVisible": "দেখানো সব পণ্য বেছে নিন",
+    "selected": "{count}টি বেছে নেওয়া হয়েছে",
+    "selectItem": "{name} বেছে নিন",
+    "empty": "বারকোড দেওয়ার মতো সক্রিয় পণ্য নেই।",
+    "noResults": "এই অনুসন্ধানে কোনো পণ্য পাওয়া যায়নি।",
+    "assign": "বারকোড দিন",
+    "assigning": "বারকোড দেওয়া হচ্ছে…",
+    "assigned": "{count}টি বারকোড দেওয়া হয়েছে।",
+    "failed": "বারকোড দেওয়া যায়নি। আবার চেষ্টা করুন।",
+    "print": "লেবেল ছাপাতে এগিয়ে যান"
   }
 }

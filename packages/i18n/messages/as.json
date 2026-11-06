@@ -7939,5 +7939,20 @@
       "workpaper_filed_reopen_first": "This return is recorded as filed. Reopen it to change it.",
       "reason_required": "Give a reason to reopen the return."
     }
+  },
+  "fixedBarcode": {
+    "title": "স্থিৰ বাৰক'ড",
+    "subtitle": "বাৰক'ড নথকা সক্ৰিয় সামগ্ৰীত নিৰ্বাচিতভাৱে বাৰক'ড দিয়ক।",
+    "search": "নাম বা SKUৰে সামগ্ৰী বিচাৰক",
+    "selectVisible": "দেখুওৱা সকলো বাছনি কৰক",
+    "selected": "{count}টা বাছনি কৰা হৈছে",
+    "selectItem": "{name} বাছক",
+    "empty": "বাৰক'ড দিবলগীয়া সক্ৰিয় সামগ্ৰী নাই।",
+    "noResults": "এই সন্ধানত কোনো সামগ্ৰী পোৱা নগ'ল।",
+    "assign": "বাৰক'ড দিয়ক",
+    "assigning": "বাৰক'ড দিয়া হৈছে…",
+    "assigned": "{count}টা বাৰক'ড দিয়া হৈছে।",
+    "failed": "বাৰক'ড দিব পৰা নগ'ল। পুনৰ চেষ্টা কৰক।",
+    "print": "লেবেল ছপাবলৈ আগবাঢ়ক"
   }
 }

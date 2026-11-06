@@ -14,10 +14,11 @@ export type Sellable = Omit<LabelItem, "qty"> & { stock: number };
 const ATTR_NAMES = STYLE_ATTRIBUTES;
 const JOB = "varchasv.labels.job";
 const PREFS = "varchasv.labels.prefs.v2";
+const FIXED_BARCODE_SELECTION = "varchasv.fixedBarcode.printIds";
 
 /** Pick what to label (search, a whole design, or a purchase bill's lines), choose the label stock, print. */
-export function Labels({ items, styles, business, initial }: {
-  items: Sellable[]; styles: { id: string; code: string; name: string }[]; business: string; initial: LabelItem[];
+export function Labels({ items, styles, business, initial, fixedBarcodeSelection = false }: {
+  items: Sellable[]; styles: { id: string; code: string; name: string }[]; business: string; initial: LabelItem[]; fixedBarcodeSelection?: boolean;
 }) {
   const t = useTranslations("labels");
   const tm = useTranslations();
@@ -41,6 +42,17 @@ export function Labels({ items, styles, business, initial }: {
       if (p?.template && p.template in TEMPLATES) { setTemplate(p.template); setFields(p.fields); setExtraText(p.extraText ?? ""); }
     } catch { /* storage blocked: defaults */ }
   }, []);
+  useEffect(() => {
+    if (!fixedBarcodeSelection) return;
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(FIXED_BARCODE_SELECTION) ?? "[]");
+      const ids = new Set<string>(Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : []);
+      setLines(items.filter((item) => ids.has(item.itemId) && Boolean(item.barcode)).map(({ stock: _stock, ...item }) => ({ ...item, qty: 1 })));
+      sessionStorage.removeItem(FIXED_BARCODE_SELECTION);
+    } catch {
+      sessionStorage.removeItem(FIXED_BARCODE_SELECTION);
+    }
+  }, [fixedBarcodeSelection, items]);
   const add = (it: Sellable, qty = 1) => setLines((ls) => {
     const i = ls.findIndex((l) => l.itemId === it.itemId);
     if (i >= 0) return ls.map((l, j) => (j === i ? { ...l, qty: l.qty + qty } : l));
