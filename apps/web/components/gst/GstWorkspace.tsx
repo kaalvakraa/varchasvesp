@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
-import { Alert, Badge, Card, Field, Select } from "../ui";
+import { todayIso } from "@/lib/format";
+import { read2bWorkbook, type Read2b } from "@/lib/gstr2b-xlsx";
+import { Alert, Badge, Button, Card, Field, Select } from "../ui";
 
 export interface Calendar { qrmp: boolean; overdue: number; items: { returnType: string; period: string; label: string; dueOn: string; status: "filed" | "uploaded" | "overdue" | "due" | "upcoming"; arn: string | null; daysLeft: number }[] }
 export type Imports = { id: string; period: string; rows: number; importedAt: string }[];
@@ -34,6 +36,16 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
   const [busy, setBusy] = useState(false);
   const [period, setPeriod] = useState(imports[0]?.period ?? "");
   const [recon, setRecon] = useState<Recon | null>(null);
+  const [preview, setPreview] = useState<{ name: string; read: Read2b; period: string } | null>(null);
+  const periodOptions = useMemo(() => {
+    const out: { fp: string; label: string }[] = [];
+    let y = Number(todayIso().slice(0, 4)), m = Number(todayIso().slice(5, 7));
+    for (let i = 0; i < 13; i++) {
+      out.push({ fp: `${String(m).padStart(2, "0")}${y}`, label: `${String(m).padStart(2, "0")}/${y}` });
+      if (--m === 0) { m = 12; y -= 1; }
+    }
+    return out;
+  }, []);
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
   const call = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -48,11 +60,27 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
 
   async function onFile(file: File) {
     setError(null);
+    if (/\.xlsx$/i.test(file.name)) {
+      // The portal's Excel is read here into the JSON shape and shown first: the period is not in the sheet, so it is confirmed before importing.
+      try {
+        const read = await read2bWorkbook(file);
+        setPreview({ name: file.name, read, period: read.period ?? periodOptions[0]!.fp });
+      } catch (err) { setError(t(err instanceof Error && err.message === "empty" ? "gstwork.recon.xlsxEmpty" : "gstwork.recon.xlsxLayout")); }
+      return;
+    }
     let json: unknown;
     try { json = JSON.parse(await file.text()); } catch { setError(t("gstwork.errors.not_json")); return; }
     await call(async () => {
       const r = await api<{ period: string }>("/gst/work/2b", { body: { json } });
       setPeriod(r.period);
+    });
+  }
+  async function importPreview() {
+    if (!preview) return;
+    await call(async () => {
+      const r = await api<{ period: string }>("/gst/work/2b", { body: { json: preview.read.json, period: preview.period } });
+      setPeriod(r.period);
+      setPreview(null);
     });
   }
   const decide = (row: Row, decision: "accepted" | "queried") => {
@@ -94,10 +122,25 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
           <Card>
             <p className="mb-3 text-sm text-muted">{t("gstwork.recon.help")}</p>
             <div className="flex flex-wrap items-end gap-4">
-              {canSubmit ? <Field label={t("gstwork.recon.load")} htmlFor="g2b-file"><input id="g2b-file" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = ""; }} className="text-sm" /></Field> : null}
+              {canSubmit ? <Field label={t("gstwork.recon.load")} htmlFor="g2b-file"><input id="g2b-file" type="file" accept="application/json,.json,.xlsx" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = ""; }} className="text-sm" /></Field> : null}
               {imports.length ? <Field label={t("gstwork.recon.period")} htmlFor="g2b-p"><Select id="g2b-p" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-36">{imports.map((i) => <option key={i.id} value={i.period}>{periodLabel(i.period)}</option>)}</Select></Field> : null}
             </div>
           </Card>
+          {preview ? (
+            <Card>
+              <h3 className="text-sm font-semibold">{t("gstwork.recon.previewTitle", { name: preview.name })}</h3>
+              <p className="mt-1 text-sm">{t("gstwork.recon.found", { invoices: preview.read.invoices, notes: preview.read.notes })}</p>
+              {preview.read.notAvailable ? <p className="mt-1 text-sm text-muted">{t("gstwork.recon.foundNoItc", { n: preview.read.notAvailable })}</p> : null}
+              {preview.read.debitNotes ? <p className="mt-1 text-sm text-warning">{t("gstwork.recon.debitSkipped", { n: preview.read.debitNotes })}</p> : null}
+              <div className="mt-3 flex flex-wrap items-end gap-3">
+                <Field label={t("gstwork.recon.period")} htmlFor="g2b-prev-p" hint={preview.read.period ? t("gstwork.recon.periodFromName") : t("gstwork.recon.periodPick")}>
+                  <Select id="g2b-prev-p" value={preview.period} onChange={(e) => setPreview({ ...preview, period: e.target.value })} className="w-36">{periodOptions.map((o) => <option key={o.fp} value={o.fp}>{o.label}</option>)}</Select>
+                </Field>
+                <Button disabled={busy} onClick={() => void importPreview()}>{t("gstwork.recon.importNow")}</Button>
+                <Button variant="ghost" disabled={busy} onClick={() => setPreview(null)}>{t("common.cancel")}</Button>
+              </div>
+            </Card>
+          ) : null}
           {recon ? (
             <>
               <div className="grid gap-3 sm:grid-cols-4">

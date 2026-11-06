@@ -3,16 +3,27 @@ import { getTranslations } from "next-intl/server";
 import { DownloadJson } from "@/components/gst/DownloadJson";
 import { DownloadXlsx } from "@/components/gst/DownloadXlsx";
 import { FileReturn, PortalConnection, type Filing, type PortalStatus } from "@/components/gst/Filing";
+import { ManualFiling, type Workpaper } from "@/components/gst/ManualFiling";
 import { Button, Card, PageHeader, Select } from "@/components/ui";
+import Link from "next/link";
 import { rupees, todayIso } from "@/lib/format";
+import { gstr1OfflineSheets, type Gstr1Json } from "@/lib/gstr1-offline";
 import { serverApi, type Me } from "@/lib/server-api";
 
 interface Sum { count: number; taxable: string; tax: string; total: string }
 interface Gstr1 { summary: Record<"B2B" | "B2CL" | "B2CS" | "EXP" | "creditNotes", Sum> & { cancelledInvoices: number }; json: unknown }
 type Heads = { igst: string; cgst: string; sgst: string; cess: string };
+interface Comparison { imported: boolean; rows?: number; itcPer2b?: Heads; itcPerBooks?: Heads; inBooksNotIn2b?: { count: number; tax: Heads }; in2bNotInBooks?: number; queried?: number; accepted?: number; notAvailableIn2b?: number }
 interface Gstr3b {
-  "3.1": Record<"a_taxable" | "b_zeroRated" | "c_nilExempt" | "d_inwardReverseCharge", Heads & { taxable: string }>;
-  "4": { a3_reverseCharge: Heads; a5_allOther: Heads; netItc: Heads };
+  "3.1": Record<"a_taxable" | "b_zeroRated" | "c_nilExempt" | "d_inwardReverseCharge", Heads & { taxable: string }> & { e_nonGst: string };
+  "3.2": { unregistered: { pos: string; taxable: string; igst: string }[] };
+  "4": {
+    a1_importGoods: Heads; a2_importServices: Heads; a3_reverseCharge: Heads; a4_isd: Heads; a5_allOther: Heads; a5_reclaimed: Heads; available: Heads;
+    b1_reversedRules: Heads; b2_reversedOthers: Heads; reversed: Heads; d_ineligible: { rules: Heads; others: Heads }; netItc: Heads; shortfall: Heads;
+  };
+  "5": { exemptInter: string; exemptIntra: string; nonGstInter: string; nonGstIntra: string };
+  "5.1": { interest: Heads; lateFee: Heads };
+  comparison: Comparison;
   liability: Heads;
   setOff: { paidByCredit: Record<keyof Heads, Heads>; cashPayable: Heads; creditCarriedForward: Heads; reverseChargeCash: Heads };
 }
@@ -42,11 +53,14 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
   let g3: Gstr3b | null = null;
   let portal: PortalStatus | null = null;
   let filings: Filing[] = [];
+  let wp1: Workpaper | null = null;
+  let wp3: Workpaper | null = null;
   let problem: string | null = null;
   const me = await serverApi<Me>("/auth/me");
   try {
-    [g1, g3, portal, filings] = await Promise.all([
+    [g1, g3, portal, filings, wp1, wp3] = await Promise.all([
       serverApi<Gstr1>(`/gst/gstr1?period=${period}`), serverApi<Gstr3b>(`/gst/gstr3b?period=${period}`), serverApi<PortalStatus>("/gst/portal"), serverApi<Filing[]>("/gst/filings"),
+      serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR1&period=${period}`), serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR3B&period=${period}`),
     ]);
   } catch {
     problem = t("einvoice.errors.branch_gstin_required");
@@ -90,7 +104,40 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
     { title: t("returns.setOff"), note: periodLabel, totalLabel: t("table.total", { count: 4 }),
       columns: [{ label: t("returns.head"), type: "text" as const }, ...[t("returns.liability"), t("returns.paidByCredit"), t("returns.cash"), t("returns.carryForward")].map((label) => ({ label: `${label} (₹)`, type: "money" as const }))],
       rows: heads.map((h) => [h.toUpperCase(), n(g3!.liability[h]), heads.reduce((sm, from) => sm + n(g3!.setOff.paidByCredit[from][h]), 0), n(g3!.setOff.cashPayable[h]) + n(g3!.setOff.reverseChargeCash[h]), n(g3!.setOff.creditCarriedForward[h])]) },
+    ...(() => {
+      const four = g3!["4"];
+      const h = (label: string, x: Heads): (string | number | null)[] => [label, ...heads.map((k) => n(x[k]))];
+      const headCols = [{ label: "", type: "text" as const, width: 44 }, ...heads.map((k) => ({ label: `${k.toUpperCase()} (₹)`, type: "money" as const }))];
+      const unreg = g3!["3.2"].unregistered;
+      const cmp = g3!.comparison;
+      return [
+        { title: "3.2", note: `${periodLabel}. ${t("gstmanual.t32")}`, totalLabel: t("table.total", { count: 2 }),
+          columns: [{ label: t("gstmanual.pos"), type: "text" as const, width: 22 }, { label: `${t("returns.taxable")} (₹)`, type: "money" as const }, { label: "IGST (₹)", type: "money" as const }],
+          rows: unreg.map((u) => [u.pos, n(u.taxable), n(u.igst)]) },
+        { title: "4 ITC", note: `${periodLabel}. ${t("gstmanual.t4")}`, columns: headCols,
+          rows: [h(t("gstmanual.rows.importGoods"), four.a1_importGoods), h(t("gstmanual.rows.importServices"), four.a2_importServices), h(t("gstmanual.rows.reverseCharge"), four.a3_reverseCharge), h(t("gstmanual.rows.isd"), four.a4_isd),
+            h(t("gstmanual.allOther"), four.a5_allOther), h(t("gstmanual.reclaimed"), four.a5_reclaimed), h(t("gstmanual.available"), four.available),
+            h(t("gstmanual.rows.reversalRules"), four.b1_reversedRules), h(t("gstmanual.reversedOthers"), four.b2_reversedOthers), h(t("gstmanual.netItc"), four.netItc), h(t("gstmanual.shortfall"), four.shortfall),
+            h(t("gstmanual.rows.ineligibleRule"), four.d_ineligible.rules), h(t("gstmanual.rows.ineligibleOther"), four.d_ineligible.others)] },
+        { title: "5 and 5.1", note: periodLabel,
+          columns: [{ label: "", type: "text" as const, width: 44 }, { label: "₹", type: "money" as const }, { label: "", type: "money" as const }, { label: "", type: "money" as const }, { label: "", type: "money" as const }],
+          rows: [[t("gstmanual.rows.exemptInwardInter"), n(g3!["5"].exemptInter), null, null, null], [t("gstmanual.rows.exemptInwardIntra"), n(g3!["5"].exemptIntra), null, null, null],
+            [t("gstmanual.rows.nonGstInwardInter"), n(g3!["5"].nonGstInter), null, null, null], [t("gstmanual.rows.nonGstInwardIntra"), n(g3!["5"].nonGstIntra), null, null, null],
+            [t("gstmanual.rows.interest"), ...heads.map((k) => n(g3!["5.1"].interest[k]))], [t("gstmanual.rows.lateFee"), ...heads.map((k) => n(g3!["5.1"].lateFee[k]))]] },
+        ...(cmp.imported ? [{ title: "ITC vs 2B", note: periodLabel, columns: headCols,
+          rows: [h(t("gstmanual.cmp.per2b"), cmp.itcPer2b!), h(t("gstmanual.cmp.perBooks"), cmp.itcPerBooks!), h(t("gstmanual.cmp.booksNot2b"), cmp.inBooksNotIn2b!.tax)] }] : []),
+      ];
+    })(),
   ] : [];
+  const itcRows: [string, Heads, boolean?][] = g3 ? [
+    [t("gstmanual.rows.importGoods"), g3["4"].a1_importGoods], [t("gstmanual.rows.importServices"), g3["4"].a2_importServices], [t("gstmanual.rows.reverseCharge"), g3["4"].a3_reverseCharge], [t("gstmanual.rows.isd"), g3["4"].a4_isd],
+    [t("gstmanual.allOther"), g3["4"].a5_allOther], [t("gstmanual.reclaimed"), g3["4"].a5_reclaimed], [t("gstmanual.available"), g3["4"].available, true],
+    [t("gstmanual.rows.reversalRules"), g3["4"].b1_reversedRules], [t("gstmanual.reversedOthers"), g3["4"].b2_reversedOthers], [t("gstmanual.netItc"), g3["4"].netItc, true],
+    ...(heads.some((k) => n(g3!["4"].shortfall[k])) ? [[t("gstmanual.shortfall"), g3["4"].shortfall, true] as [string, Heads, boolean]] : []),
+    [t("gstmanual.rows.ineligibleRule"), g3["4"].d_ineligible.rules], [t("gstmanual.rows.ineligibleOther"), g3["4"].d_ineligible.others],
+  ] : [];
+  const g1Offline = g1 ? gstr1OfflineSheets(g1.json as Gstr1Json, periodLabel) : [];
+  const cmp = g3?.comparison;
 
   return (
     <>
@@ -110,10 +157,11 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
           <PortalConnection status={portal} canConnect={canUpload} />
           <Card className="p-0">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <h2 className="font-semibold">{t("returns.gstr1")}</h2>
                 <DownloadJson data={g1.json} filename={`GSTR1_${period}.json`} label={t("returns.download")} />
                 <DownloadXlsx filename={`GSTR1_${period}_summary`} sheets={g1Sheets} label={t("returns.downloadExcel")} />
+                <DownloadXlsx filename={`GSTR1_${period}_offline_utility`} sheets={g1Offline} label={t("gstmanual.offlineExcel")} />
               </div>
               <FileReturn returnType="GSTR1" period={period} filing={filingOf("GSTR1")} connected={portal.connected} canUpload={canUpload} canFile={canFile} />
             </div>
@@ -138,10 +186,12 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
                 <tr><td className="px-4 py-2 text-muted" colSpan={4}>{t("returns.cancelled")}: {g1.summary.cancelledInvoices}</td></tr>
               </tbody>
             </table>
+            <p className="border-t border-border px-4 py-2 text-xs text-muted">{t("gstmanual.offlineNote")}</p>
           </Card>
+          {wp1 ? <ManualFiling key={`1${period}${wp1.status}${wp1.updatedAt ?? ""}`} wp={wp1} canPrepare={canUpload} canSign={canFile} /> : null}
           <Card className="p-0">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <h2 className="font-semibold">{t("returns.gstr3b")}</h2>
                 <DownloadJson data={(g3 as Gstr3b & { json: unknown }).json} filename={`GSTR3B_${period}.json`} label={t("returns.download")} />
                 <DownloadXlsx filename={`GSTR3B_${period}_workings`} sheets={g3Sheets} label={t("returns.downloadExcel")} />
@@ -186,8 +236,65 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
                   })}
                 </tbody>
               </table>
+              <h3 className="border-t border-border px-4 pt-3 text-sm font-semibold">{t("gstmanual.t4title")}</h3>
+              <table className="w-full min-w-[640px] text-sm">
+                <thead className="text-left text-muted">
+                  <tr className="border-b border-border"><th className="px-4 py-2 font-medium" />{heads.map((k) => <th key={k} className="px-4 py-2 text-right font-medium">{k.toUpperCase()}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {itcRows.map(([label, h, strong]) => (
+                    <tr key={label} className={`border-b border-border ${strong ? "font-semibold" : ""}`}>
+                      <td className="px-4 py-2">{label}</td>
+                      {heads.map((k) => <td key={k} className="num whitespace-nowrap px-4 py-2 text-right">{Number(h[k]) ? rupees(h[k]) : "-"}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <h3 className="border-t border-border px-4 pt-3 text-sm font-semibold">{t("gstmanual.t32title")}</h3>
+              {g3["3.2"].unregistered.length ? (
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead className="text-left text-muted"><tr className="border-b border-border"><th className="px-4 py-2 font-medium">{t("gstmanual.pos")}</th><th className="px-4 py-2 text-right font-medium">{t("returns.taxable")}</th><th className="px-4 py-2 text-right font-medium">IGST</th></tr></thead>
+                  <tbody>{g3["3.2"].unregistered.map((u) => (
+                    <tr key={u.pos} className="border-b border-border"><td className="px-4 py-2">{u.pos}</td><td className="num whitespace-nowrap px-4 py-2 text-right">{rupees(u.taxable)}</td><td className="num whitespace-nowrap px-4 py-2 text-right">{rupees(u.igst)}</td></tr>
+                  ))}</tbody>
+                </table>
+              ) : <p className="px-4 py-3 text-sm text-muted">{t("gstmanual.t32none")}</p>}
+              <h3 className="border-t border-border px-4 pt-3 text-sm font-semibold">{t("gstmanual.t51title")}</h3>
+              <table className="w-full min-w-[640px] text-sm">
+                <thead className="text-left text-muted">
+                  <tr className="border-b border-border"><th className="px-4 py-2 font-medium" />{heads.map((k) => <th key={k} className="px-4 py-2 text-right font-medium">{k.toUpperCase()}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {([["interest", g3["5.1"].interest], ["lateFee", g3["5.1"].lateFee]] as const).map(([k, h]) => (
+                    <tr key={k} className="border-b border-border"><td className="px-4 py-2">{t(`gstmanual.rows.${k}`)}</td>{heads.map((x) => <td key={x} className="num whitespace-nowrap px-4 py-2 text-right">{Number(h[x]) ? rupees(h[x]) : "-"}</td>)}</tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="px-4 py-2 text-xs text-muted">{t("gstmanual.t51note")}</p>
             </div>
           </Card>
+          {cmp ? (
+            <Card className="p-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+                <h2 className="font-semibold">{t("gstmanual.cmp.title")}</h2>
+                <Link href="/gst/workspace" className="text-sm text-primary hover:underline">{t("gstmanual.cmp.open")}</Link>
+              </div>
+              {cmp.imported ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-sm">
+                    <thead className="text-left text-muted"><tr className="border-b border-border"><th className="px-4 py-2 font-medium" />{heads.map((k) => <th key={k} className="px-4 py-2 text-right font-medium">{k.toUpperCase()}</th>)}</tr></thead>
+                    <tbody>
+                      {([[t("gstmanual.cmp.per2b"), cmp.itcPer2b!], [t("gstmanual.cmp.perBooks"), cmp.itcPerBooks!], [t("gstmanual.cmp.booksNot2b"), cmp.inBooksNotIn2b!.tax]] as [string, Heads][]).map(([label, h]) => (
+                        <tr key={label} className="border-b border-border"><td className="px-4 py-2">{label}</td>{heads.map((x) => <td key={x} className="num whitespace-nowrap px-4 py-2 text-right">{Number(h[x]) ? rupees(h[x]) : "-"}</td>)}</tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="px-4 py-3 text-sm text-muted">{t("gstmanual.cmp.counts", { notIn2b: cmp.inBooksNotIn2b!.count, notInBooks: cmp.in2bNotInBooks ?? 0, queried: cmp.queried ?? 0, notAvailable: cmp.notAvailableIn2b ?? 0 })}</p>
+                </div>
+              ) : <p className="px-4 py-3 text-sm text-muted">{t("gstmanual.cmp.none")}</p>}
+            </Card>
+          ) : null}
+          {wp3 ? <ManualFiling key={`3${period}${wp3.status}${wp3.updatedAt ?? ""}`} wp={wp3} canPrepare={canUpload} canSign={canFile} /> : null}
         </div>
       ) : null}
       <p className="mt-4 text-xs text-muted">{t("returns.filingNote")} {t("filing.locked")}</p>

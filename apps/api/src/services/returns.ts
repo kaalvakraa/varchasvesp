@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { b2bInvoiceType, dec, gstSetOff, gstr1Section, money, taxPeriod, type Dec } from "@varchasv/domain";
 import { badRequest } from "../lib/errors.js";
@@ -209,8 +209,29 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
   return { period: { fp, from, to }, summary, json };
 }
 
-/** GSTR-3B: outward tax (3.1), eligible ITC (4) and how it pays the tax (6.1). */
-export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string) {
+/** Rupee amounts per tax head, as strings. */
+export interface TaxHeadsIn { igst?: string | undefined; cgst?: string | undefined; sgst?: string | undefined; cess?: string | undefined }
+/** Figures an accountant types for the return because the books cannot know them (kept in `gst_workpapers.manual`). */
+export interface Manual3b {
+  importGoods?: TaxHeadsIn | undefined; importServices?: TaxHeadsIn | undefined; isd?: TaxHeadsIn | undefined;
+  /** 4(B)(1): ITC reversed under rules 38, 42, 43 and section 17(5). */
+  reversalRules?: TaxHeadsIn | undefined;
+  /** 4(D): ineligible ITC under section 17(5) and other. */
+  ineligibleRule?: TaxHeadsIn | undefined; ineligibleOther?: TaxHeadsIn | undefined;
+  /** 3.1(e): outward supplies that are not GST. */
+  nonGstOutward?: string | undefined;
+  /** 5: exempt, nil-rated and non-GST inward supplies. */
+  exemptInwardInter?: string | undefined; exemptInwardIntra?: string | undefined; nonGstInwardInter?: string | undefined; nonGstInwardIntra?: string | undefined;
+  /** 5.1: interest and late fee by head. */
+  interest?: TaxHeadsIn | undefined; lateFee?: TaxHeadsIn | undefined;
+}
+
+/**
+ * GSTR-3B: outward tax (3.1), inter-state supplies to unregistered buyers (3.2), ITC with reversals (4), inward exempt
+ * supplies (5), interest and late fee (5.1) and how credit pays the tax (6.1). `manualIn` carries what only the accountant knows.
+ */
+export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, manualIn?: Manual3b) {
+  const manual = manualIn ?? {};
   const { from, to } = taxPeriod(fp);
   const company = await resolveCompany(tx, companyId);
   const totals = async (table: "sales_invoices" | "credit_notes" | "purchase_bills" | "purchase_returns", where: ReturnType<typeof sql>) => {
@@ -238,15 +259,83 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string) 
   const rcmInward = await totals("purchase_bills", sql`reverse_charge`);
   const itcAll = minus(await totals("purchase_bills", sql`not reverse_charge`), await totals("purchase_returns", sql`true`));
 
-  // Tax to pay: outward tax + tax under reverse charge. Credit: normal ITC + ITC on reverse-charge purchases.
-  const heads = (x: { igst: string; cgst: string; sgst: string; cess: string }) => ({ igst: x.igst, cgst: x.cgst, sgst: x.sgst, cess: x.cess });
-  const add = (a: ReturnType<typeof heads>, b: ReturnType<typeof heads>) => ({ igst: money(dec(a.igst).plus(b.igst)), cgst: money(dec(a.cgst).plus(b.cgst)), sgst: money(dec(a.sgst).plus(b.sgst)), cess: money(dec(a.cess).plus(b.cess)) });
+  type H4 = { igst: string; cgst: string; sgst: string; cess: string };
+  const heads = (x: H4) => ({ igst: x.igst, cgst: x.cgst, sgst: x.sgst, cess: x.cess });
+  const add = (a: H4, b: H4): H4 => ({ igst: money(dec(a.igst).plus(b.igst)), cgst: money(dec(a.cgst).plus(b.cgst)), sgst: money(dec(a.sgst).plus(b.sgst)), cess: money(dec(a.cess).plus(b.cess)) });
+  const h4 = (x?: TaxHeadsIn): H4 => ({ igst: money(x?.igst || "0"), cgst: money(x?.cgst || "0"), sgst: money(x?.sgst || "0"), cess: money(x?.cess || "0") });
+
+  // Reversals under rules 37 and 37A (4(B)(2)) and credit taken again once the supplier is paid (4(A)(5)), by the date each happened.
+  const sumReversals = async (col: "reversed_on" | "reclaimed_on"): Promise<H4> => {
+    const [r] = await tx.execute<H4>(sql`select coalesce(sum(igst),0) as igst, coalesce(sum(cgst),0) as cgst, coalesce(sum(sgst),0) as sgst, coalesce(sum(cess),0) as cess
+      from itc_reversals where company_id = ${company.id} and ${sql.raw(col)} between ${from}::date and ${to}::date`);
+    return h4(r);
+  };
+  const reversedOthers = await sumReversals("reversed_on"), reclaimed = await sumReversals("reclaimed_on");
+  const importGoods = h4(manual.importGoods), importServices = h4(manual.importServices), isdItc = h4(manual.isd);
+  const itcAvailable = [importGoods, importServices, rcmInward as H4, isdItc, itcAll as H4, reclaimed].reduce(add);
+  const reversalRules = h4(manual.reversalRules);
+  const itcReversed = add(reversalRules, reversedOthers);
+  // Net ITC cannot pay tax below zero: a head where reversals exceed credit is shown as a shortfall to settle in cash.
+  const net = (k: keyof H4) => dec(itcAvailable[k]).minus(itcReversed[k]);
+  const credit: H4 = { igst: money(net("igst").lt(0) ? 0 : net("igst")), cgst: money(net("cgst").lt(0) ? 0 : net("cgst")), sgst: money(net("sgst").lt(0) ? 0 : net("sgst")), cess: money(net("cess").lt(0) ? 0 : net("cess")) };
+  const shortfall: H4 = { igst: money(net("igst").lt(0) ? net("igst").neg() : 0), cgst: money(net("cgst").lt(0) ? net("cgst").neg() : 0), sgst: money(net("sgst").lt(0) ? net("sgst").neg() : 0), cess: money(net("cess").lt(0) ? net("cess").neg() : 0) };
+  const ineligible = { rules: h4(manual.ineligibleRule), others: h4(manual.ineligibleOther) };
+
+  // 3.2: inter-state supplies to unregistered buyers by place of supply (invoices less credit notes against them).
+  type PosRow = { pos: string; taxable: string; igst: string };
+  const unregInv = await tx.execute<PosRow>(sql`
+    select place_of_supply as pos, coalesce(sum(taxable),0) as taxable, coalesce(sum(igst),0) as igst from sales_invoices
+    where company_id = ${company.id} and status = 'posted' and supply_kind = 'inter' and igst > 0 and coalesce(customer_gstin, '') = '' and date between ${from}::date and ${to}::date group by 1`);
+  const unregNotes = await tx.execute<PosRow>(sql`
+    select s.place_of_supply as pos, coalesce(sum(c.taxable),0) as taxable, coalesce(sum(c.igst),0) as igst from credit_notes c join sales_invoices s on s.id = c.invoice_id
+    where c.company_id = ${company.id} and c.status = 'posted' and s.supply_kind = 'inter' and c.igst > 0 and coalesce(s.customer_gstin, '') = '' and c.date between ${from}::date and ${to}::date group by 1`);
+  const unregMap = new Map<string, { taxable: Dec; igst: Dec }>();
+  for (const [rows, sign] of [[unregInv, 1], [unregNotes, -1]] as const) {
+    for (const r of rows) {
+      const cur = unregMap.get(r.pos) ?? { taxable: dec(0), igst: dec(0) };
+      unregMap.set(r.pos, { taxable: cur.taxable.plus(dec(r.taxable).times(sign)), igst: cur.igst.plus(dec(r.igst).times(sign)) });
+    }
+  }
+  const unregistered = [...unregMap.entries()].filter(([, v]) => !v.taxable.isZero() || !v.igst.isZero())
+    .sort(([a], [b]) => a.localeCompare(b)).map(([pos, v]) => ({ pos, taxable: money(v.taxable), igst: money(v.igst) }));
+
+  // ITC per books against the imported GSTR-2B for the period: what the portal says is available, and what the books hold that it does not.
+  const [imp] = await tx.select().from(tables.gstr2bImports)
+    .where(and(eq(tables.gstr2bImports.companyId, company.id), eq(tables.gstr2bImports.period, fp), eq(tables.gstr2bImports.source, "2b")))
+    .orderBy(desc(tables.gstr2bImports.importedAt)).limit(1);
+  let comparison: Record<string, unknown> = { imported: false };
+  if (imp) {
+    const rows = await tx.select().from(tables.gstr2bRows).where(eq(tables.gstr2bRows.importId, imp.id));
+    const signed = rows.filter((r) => r.itcAvailable).map((r): H4 => {
+      const sg = r.kind === "invoice" ? 1 : -1;
+      return { igst: money(dec(r.igst).times(sg)), cgst: money(dec(r.cgst).times(sg)), sgst: money(dec(r.sgst).times(sg)), cess: money(dec(r.cess).times(sg)) };
+    });
+    const matched = new Set(rows.map((r) => r.billId).filter((x): x is string => !!x));
+    const books = await tx.execute<H4 & { id: string }>(sql`
+      select id, igst, cgst, sgst, cess from purchase_bills where company_id = ${company.id} and status = 'posted' and not reverse_charge and date between ${from}::date and ${to}::date`);
+    const missing = [...books].filter((b) => !matched.has(b.id));
+    const zero4: H4 = { igst: "0.00", cgst: "0.00", sgst: "0.00", cess: "0.00" };
+    comparison = {
+      imported: true, importedAt: imp.importedAt, rows: rows.length,
+      itcPer2b: signed.reduce(add, zero4), itcPerBooks: heads(itcAll),
+      inBooksNotIn2b: { count: missing.length, tax: missing.map((b) => h4(b)).reduce(add, zero4) },
+      in2bNotInBooks: rows.filter((r) => !r.billId).length,
+      queried: rows.filter((r) => r.decision === "queried").length, accepted: rows.filter((r) => r.decision === "accepted").length,
+      notAvailableIn2b: rows.filter((r) => !r.itcAvailable).length,
+    };
+  }
+
+  // Tax to pay: outward tax + tax under reverse charge. Credit: net ITC after reversals.
   const liability = add(add(heads(taxableOut), heads(zeroRated)), heads(rcmInward));
-  const credit = add(heads(itcAll), heads(rcmInward));
   // Reverse-charge tax must be paid in cash, so only the forward-charge liability is set off against credit.
   const setOff = gstSetOff(add(heads(taxableOut), heads(zeroRated)), credit);
+  const interest = h4(manual.interest), lateFee = h4(manual.lateFee);
+  const inward = {
+    exemptInter: money(manual.exemptInwardInter || "0"), exemptIntra: money(manual.exemptInwardIntra || "0"),
+    nonGstInter: money(manual.nonGstInwardInter || "0"), nonGstIntra: money(manual.nonGstInwardIntra || "0"),
+  };
 
-  // The portal's GSTR-3B JSON (tables 3.1 and 4). Imports and ISD aren't recorded yet, so they're zero.
+  // The portal's GSTR-3B JSON (tables 3.1, 3.2, 4, 5 and 5.1). Lines the books cannot know come from the manual entries.
   const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
   const amt = (x: { igst: string; cgst: string; sgst: string; cess: string }) => ({ iamt: n(x.igst), camt: n(x.cgst), samt: n(x.sgst), csamt: n(x.cess) });
   const zero = { iamt: 0, camt: 0, samt: 0, csamt: 0 };
@@ -257,22 +346,40 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string) 
       osup_zero: { txval: n(zeroRated.taxable), iamt: n(zeroRated.igst), csamt: n(zeroRated.cess) },
       osup_nil_exmp: { txval: n(nilRated.taxable) },
       isup_rev: { txval: n(rcmInward.taxable), ...amt(rcmInward) },
-      osup_nongst: { txval: 0 },
+      osup_nongst: { txval: n(manual.nonGstOutward || "0") },
     },
+    // Not yet checked against the current portal schema: 3.2, 5 and 5.1 keys follow the published GSTR-3B JSON names.
+    inter_sup: { unreg_details: unregistered.map((u) => ({ pos: u.pos, txval: n(u.taxable), iamt: n(u.igst) })) },
     itc_elg: {
       itc_avl: [
-        { ty: "IMPG", ...zero }, { ty: "IMPS", ...zero }, { ty: "ISRC", ...amt(rcmInward) }, { ty: "ISD", ...zero }, { ty: "OTH", ...amt(itcAll) },
+        { ty: "IMPG", ...amt(importGoods) }, { ty: "IMPS", ...amt(importServices) }, { ty: "ISRC", ...amt(rcmInward) }, { ty: "ISD", ...amt(isdItc) }, { ty: "OTH", ...amt(add(itcAll, reclaimed)) },
       ],
-      itc_rev: [{ ty: "RUL", ...zero }, { ty: "OTH", ...zero }],
+      itc_rev: [{ ty: "RUL", ...amt(reversalRules) }, { ty: "OTH", ...amt(reversedOthers) }],
       itc_net: amt(credit),
-      itc_inelg: [{ ty: "RUL", ...zero }, { ty: "OTH", ...zero }],
+      itc_inelg: [{ ty: "RUL", ...amt(ineligible.rules) }, { ty: "OTH", ...amt(ineligible.others) }],
     },
+    inward_sup: {
+      isup_details: [
+        { ty: "GST", inter: n(inward.exemptInter), intra: n(inward.exemptIntra) },
+        { ty: "NONGST", inter: n(inward.nonGstInter), intra: n(inward.nonGstIntra) },
+      ],
+    },
+    intr_ltfee: { intr_details: amt(interest), ltfee_details: { camt: n(lateFee.cgst), samt: n(lateFee.sgst) } },
   };
   return {
     period: { fp, from, to },
     json,
-    "3.1": { a_taxable: taxableOut, b_zeroRated: zeroRated, c_nilExempt: nilRated, d_inwardReverseCharge: rcmInward },
-    "4": { a3_reverseCharge: heads(rcmInward), a5_allOther: heads(itcAll), netItc: credit },
+    "3.1": { a_taxable: taxableOut, b_zeroRated: zeroRated, c_nilExempt: nilRated, d_inwardReverseCharge: rcmInward, e_nonGst: money(manual.nonGstOutward || "0") },
+    "3.2": { unregistered },
+    "4": {
+      a1_importGoods: importGoods, a2_importServices: importServices, a3_reverseCharge: heads(rcmInward), a4_isd: isdItc,
+      a5_allOther: heads(itcAll), a5_reclaimed: reclaimed,
+      available: itcAvailable, b1_reversedRules: reversalRules, b2_reversedOthers: reversedOthers, reversed: itcReversed,
+      d_ineligible: ineligible, netItc: credit, shortfall,
+    },
+    "5": inward,
+    "5.1": { interest, lateFee },
+    comparison,
     liability,
     setOff: { ...setOff, reverseChargeCash: heads(rcmInward) },
   };

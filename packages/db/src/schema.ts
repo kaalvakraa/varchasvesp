@@ -1855,6 +1855,33 @@ export const gstReturnApprovals = pgTable("gst_return_approvals", {
   note: varchar("note", { length: 200 }),
 }, (t) => [uniqueIndex("gst_return_approvals_period").on(t.companyId, t.returnType, t.period)]);
 
+/**
+ * The accountant's working record for one return and period when the return is filed by hand on the GST portal: figures the books cannot
+ * know (imports, ISD credit, interest and late fee, nil and non-GST inward supplies), notes, and the filing itself (who reviewed, the
+ * ARN, the date, the evidence files). "Filed" here means a person says it was filed and has attached the proof; nothing is sent to the portal.
+ */
+export const gstWorkpapers = pgTable("gst_workpapers", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  returnType: varchar("return_type", { length: 8 }).notNull(), // GSTR1 | GSTR3B
+  period: char("period", { length: 6 }).notNull(), // MMYYYY
+  status: varchar("status", { length: 10 }).notNull().default("prepared"), // prepared | reviewed | filed
+  manual: jsonb("manual").$type<Record<string, unknown>>().notNull().default({}),
+  notes: text("notes"),
+  reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  /** Hash of the return's figures when it was reviewed or filed, so a later change in the books is visible. */
+  figuresHash: char("figures_hash", { length: 64 }),
+  arn: varchar("arn", { length: 20 }),
+  filedOn: date("filed_on", { mode: "string" }),
+  filedBy: uuid("filed_by").references(() => users.id, { onDelete: "set null" }),
+  evidenceFileIds: jsonb("evidence_file_ids").$type<string[]>().notNull().default([]),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("gst_workpapers_period").on(t.companyId, t.returnType, t.period)]);
+
 /** A post-dated cheque received from a customer or issued to a supplier, until it is cleared, bounced or cancelled. */
 export const postDatedCheques = pgTable("post_dated_cheques", {
   id: id(),

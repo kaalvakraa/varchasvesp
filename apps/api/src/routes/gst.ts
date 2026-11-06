@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
@@ -8,7 +8,8 @@ import { can, canAll, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { connectPortal, disconnectPortal, fileReturn, listFilings, portalStatus, requestFilingOtp, requestPortalOtp, uploadReturn } from "../services/filing.js";
 import { importItems, importParties, importTally } from "../services/importer.js";
-import { gstr1, gstr3b, outstanding } from "../services/returns.js";
+import { getWorkpaper, moveWorkpaper, saveWorkpaper } from "../services/gstmanual.js";
+import { gstr1, gstr3b, outstanding, type Manual3b } from "../services/returns.js";
 import { businessDate } from "@varchasv/domain";
 
 const Period = z.string().regex(/^(0[1-9]|1[0-2])\d{4}$/, "invalid_period");
@@ -64,7 +65,36 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/gst/gstr3b", { preHandler: can("gst.view") }, async (req) => {
     const auth = requireTenant(req);
     const q = z.object({ period: Period, companyId: z.uuid().optional() }).parse(req.query);
-    return withTenant(db, auth.tenantId, (tx) => gstr3b(tx, q.companyId, q.period));
+    // The accountant's typed figures for the period (imports, reversals under rules, interest, late fee) are part of the return.
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx, q.companyId);
+      const [wp] = await tx.select({ manual: tables.gstWorkpapers.manual }).from(tables.gstWorkpapers).where(and(
+        eq(tables.gstWorkpapers.companyId, company.id), eq(tables.gstWorkpapers.returnType, "GSTR3B"), eq(tables.gstWorkpapers.period, q.period)));
+      return gstr3b(tx, company.id, q.period, (wp?.manual ?? {}) as Manual3b);
+    });
+  });
+
+  // ---- manual filing: the accountant files on the portal and records it here ----------------------------
+
+  const ManualType = z.enum(["GSTR1", "GSTR3B"]);
+  app.get("/gst/workpaper", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ returnType: ManualType, period: Period, companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => getWorkpaper(tx, q.returnType, q.period, q.companyId));
+  });
+  app.put("/gst/workpaper", { preHandler: can("gst.submit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ returnType: ManualType, period: Period, manual: z.record(z.string(), z.unknown()).default({}), notes: z.string().max(2000).nullish(), companyId: z.uuid().optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => saveWorkpaper(tx, actor(auth, req.ip), b));
+  });
+  // Reviewing, recording a filing and reopening carry the sign-off, so they need the approve right.
+  app.post("/gst/workpaper/status", { preHandler: can("gst.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      returnType: ManualType, period: Period, to: z.enum(["prepared", "reviewed", "filed"]), arn: z.string().max(20).optional(), filedOn: IsoDate.optional(),
+      evidenceFileIds: z.array(z.uuid()).max(10).optional(), reason: z.string().max(300).optional(), companyId: z.uuid().optional(),
+    }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => moveWorkpaper(tx, actor(auth, req.ip), b));
   });
 
   // ---- filing through the GST provider -----------------------------------------------------------
