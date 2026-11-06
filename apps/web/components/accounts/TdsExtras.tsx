@@ -7,6 +7,7 @@ import type { TcsSection } from "@varchasv/domain";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
+import type { TcsSectionSettingsResponse } from "./TcsSectionMaster";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
 
 interface Option { id: string; name: string }
@@ -14,6 +15,8 @@ interface Collection { id: string; customer: string; section: string; date: stri
 interface Challan { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string; status: string }
 interface Return27 { totals: { collected: string; deposited: string }; warnings: { code: string; detail: string }[]; collectees: { name: string; pan: string | null; section: string; date: string; amount: string; tcs: string }[]; files: { collectees: { filename: string; content: string }; challans: { filename: string; content: string } } }
 interface Tracker { limit: string; totalShortfall: string; rows: { supplierId: string; supplier: string; pan: string | null; bills: number; purchases: string; overLimit: string; headroom: string; due: string; deducted: string; shortfall: string }[] }
+interface TcsAccountOption { id: string; name: string; groupId: string; archived: boolean }
+interface TcsAccountGroup { id: string; key: string | null; parentId: string | null }
 
 const NS = ["tds.errors", "hr.errors"];
 function save(f: { filename: string; content: string }) {
@@ -23,12 +26,16 @@ function save(f: { filename: string; content: string }) {
 }
 
 /** Tax collected at source on sales: collect, deposit and the quarterly return (Form 27EQ). */
-export function TcsPanel({ fy, sections, payees, banks, canEdit }: { fy: string; sections: TcsSection[]; payees: Option[]; banks: Option[]; canEdit: boolean }) {
+export function TcsPanel({ fy, sections, companyId, companies, payees, banks, canEdit }: { fy: string; sections: TcsSection[]; companyId: string; companies: { id: string; name: string }[]; payees: Option[]; banks: Option[]; canEdit: boolean }) {
   const t = useTranslations();
   const format = useFormatter();
   const [list, setList] = useState<Collection[]>([]);
   const [challans, setChallans] = useState<Challan[]>([]);
   const [ret, setRet] = useState<Return27 | null>(null);
+  const [selectedCompanyId, setSelectedCompanyId] = useState(companyId);
+  const [activeSections, setActiveSections] = useState(sections);
+  const [activePayees, setActivePayees] = useState(payees);
+  const [activeBanks, setActiveBanks] = useState(banks);
   const [quarter, setQuarter] = useState(2);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,19 +53,46 @@ export function TcsPanel({ fy, sections, payees, banks, canEdit }: { fy: string;
 
   const load = useCallback(async () => {
     try {
-      setList(await api<Collection[]>(`/tcs/collections?fy=${fy}`));
-      setChallans(await api<Challan[]>(`/tds/challans?fy=${fy}&kind=tcs`));
-      setRet(await api<Return27>(`/tcs/27eq?fy=${fy}&quarter=${quarter}`));
+      setList(await api<Collection[]>(`/tcs/collections?fy=${fy}&companyId=${selectedCompanyId}`));
+      setChallans(await api<Challan[]>(`/tds/challans?fy=${fy}&kind=tcs&companyId=${selectedCompanyId}`));
+      setRet(await api<Return27>(`/tcs/27eq?fy=${fy}&quarter=${quarter}&companyId=${selectedCompanyId}`));
     } catch (err) { setError(errorText(t, err, NS)); }
-  }, [fy, quarter, t]);
+  }, [fy, quarter, selectedCompanyId, t]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     setPreview(null);
     if (!customerId || !section || !/^\d+(\.\d{1,2})?$/.test(base) || Number(base) <= 0) return;
     let live = true;
-    api<{ rate: string; tcs: string }>(`/tcs/preview?${new URLSearchParams({ customerId, section, base })}`).then((p) => { if (live) setPreview(p); }).catch(() => undefined);
+    api<{ rate: string; tcs: string }>(`/tcs/preview?${new URLSearchParams({ customerId, section, base, companyId: selectedCompanyId })}`).then((p) => { if (live) setPreview(p); }).catch(() => undefined);
     return () => { live = false; };
-  }, [customerId, section, base]);
+  }, [customerId, section, base, selectedCompanyId]);
+
+  const switchCompany = async (nextCompanyId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const [settings, groups, accounts] = await Promise.all([
+        api<TcsSectionSettingsResponse>(`/tcs/section-settings?companyId=${nextCompanyId}`),
+        api<TcsAccountGroup[]>(`/accounts/groups?companyId=${nextCompanyId}`),
+        api<TcsAccountOption[]>(`/accounts?companyId=${nextCompanyId}`),
+      ]);
+      const enabled = settings.sections.filter((candidate) => candidate.enabled).map(({ enabled: _enabled, ...candidate }) => candidate);
+      const groupKey = (group: TcsAccountGroup) => group.key ?? groups.find((parent) => parent.id === group.parentId)?.key ?? "";
+      const debtorGroups = new Set(groups.filter((group) => groupKey(group) === "sundry_debtors").map((group) => group.id));
+      const bankGroups = new Set(groups.filter((group) => ["cash_in_hand", "bank_accounts", "bank_od"].includes(groupKey(group))).map((group) => group.id));
+      const nextPayees = accounts.filter((account) => debtorGroups.has(account.groupId) && !account.archived).map(({ id, name }) => ({ id, name }));
+      const nextBanks = accounts.filter((account) => bankGroups.has(account.groupId) && !account.archived).map(({ id, name }) => ({ id, name }));
+      setSelectedCompanyId(nextCompanyId);
+      setPicked([]);
+      setActiveSections(enabled);
+      setActivePayees(nextPayees);
+      setActiveBanks(nextBanks);
+      setSection(enabled[0]?.code ?? "");
+      setCustomerId((current) => nextPayees.some((candidate) => candidate.id === current) ? current : "");
+      setBank((current) => nextBanks.some((candidate) => candidate.id === current) ? current : "");
+    } catch (err) { setError(errorText(t, err, NS)); }
+    finally { setBusy(false); }
+  };
 
   const call = async (fn: () => Promise<unknown>, done?: () => void) => {
     setBusy(true);
@@ -72,11 +106,19 @@ export function TcsPanel({ fy, sections, payees, banks, canEdit }: { fy: string;
     <div className="flex flex-col gap-4">
       {error ? <Alert>{error}</Alert> : null}
       <p className="text-sm text-muted">{t("tds.tcs.help")}</p>
-      {canEdit ? (
+      {companies.length > 1 ? (
+        <div className="max-w-md">
+          <label htmlFor="tcs-entry-company" className="mb-1 block text-sm font-medium">Company</label>
+          <Select id="tcs-entry-company" value={selectedCompanyId} disabled={busy} onChange={(event) => void switchCompany(event.target.value)}>
+            {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+          </Select>
+        </div>
+      ) : null}
+      {canEdit && activeSections.length ? (
         <Card>
-          <form method="post" className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void call(() => api("/tcs/collections", { body: { customerId, section, date, base } }), () => setBase("")); }}>
-            <Field label={t("tds.tcs.customer")} htmlFor="tc-cust"><Select id="tc-cust" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required className="w-64"><option value="" />{payees.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
-            <Field label={t("tds.section")} htmlFor="tc-sec"><Select id="tc-sec" value={section} onChange={(e) => setSection(e.target.value)} className="w-80">{sections.map((s) => <option key={s.code} value={s.code}>{s.code} {s.nature}</option>)}</Select></Field>
+          <form method="post" className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void call(() => api(`/tcs/collections?companyId=${selectedCompanyId}`, { body: { customerId, section, date, base } }), () => setBase("")); }}>
+            <Field label={t("tds.tcs.customer")} htmlFor="tc-cust"><Select id="tc-cust" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required className="w-64"><option value="" />{activePayees.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
+            <Field label={t("tds.section")} htmlFor="tc-sec"><Select id="tc-sec" value={section} onChange={(e) => setSection(e.target.value)} className="w-80">{activeSections.map((s) => <option key={s.code} value={s.code}>{s.code} {s.nature}</option>)}</Select></Field>
             <Field label={t("tds.date")} htmlFor="tc-d"><Input id="tc-d" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
             <Field label={t("tds.tcs.base")} htmlFor="tc-b"><Input id="tc-b" value={base} onChange={(e) => setBase(e.target.value)} inputMode="decimal" className="num w-36" required /></Field>
             <Button type="submit" disabled={busy || !customerId || !base}>{t("tds.tcs.collect")}</Button>
@@ -84,6 +126,7 @@ export function TcsPanel({ fy, sections, payees, banks, canEdit }: { fy: string;
           {preview ? <p role="status" className="mt-3 text-sm">{t("tds.tcs.preview", { tcs: money(preview.tcs), rate: Number(preview.rate) })}</p> : null}
         </Card>
       ) : null}
+      {canEdit && !activeSections.length ? <p role="status" className="rounded-md border border-border bg-surface-2 px-3 py-2 text-sm text-muted">All TCS sections are disabled for this company. Enable a section in TCS Tax Master to enter a new collection.</p> : null}
 
       <Card className="p-0">
         <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">{t("tds.tcs.collections")}</h2>
@@ -93,7 +136,7 @@ export function TcsPanel({ fy, sections, payees, banks, canEdit }: { fy: string;
               {canEdit && open.some((o) => o.id === c.id) ? <input type="checkbox" checked={picked.includes(c.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((x) => x !== c.id))} aria-label={c.customer} /> : null}
               <span className="whitespace-nowrap">{c.date}</span><span className="font-medium">{c.customer}</span><span>{c.section}</span><span className="num">{money(c.base)}</span><span className="num font-medium">{money(c.tcs)}</span>
               {c.status === "cancelled" ? <Badge tone="neutral">{t("tds.cancelled")}</Badge> : c.challanId ? <Badge tone="success">{t("tds.deposited")}</Badge> : Number(c.tcs) > 0 ? <Badge tone="warning">{t("tds.notDeposited")}</Badge> : null}
-              {canEdit && c.status === "posted" && !c.challanId ? <button type="button" disabled={busy} className="ml-auto text-primary hover:underline" onClick={() => { const reason = window.prompt(t("tds.cancelReason")); if (reason && reason.trim().length >= 3) void call(() => api(`/tcs/collections/${c.id}/cancel`, { body: { reason: reason.trim() } })); }}>{t("tds.cancel")}</button> : null}
+              {canEdit && c.status === "posted" && !c.challanId ? <button type="button" disabled={busy} className="ml-auto text-primary hover:underline" onClick={() => { const reason = window.prompt(t("tds.cancelReason")); if (reason && reason.trim().length >= 3) void call(() => api(`/tcs/collections/${c.id}/cancel?companyId=${selectedCompanyId}`, { body: { reason: reason.trim() } })); }}>{t("tds.cancel")}</button> : null}
             </li>
           ))}</ul>
         ) : <p className="px-4 py-6 text-center text-muted">{t("tds.none")}</p>}
@@ -102,8 +145,8 @@ export function TcsPanel({ fy, sections, payees, banks, canEdit }: { fy: string;
       {canEdit && open.length ? (
         <Card>
           <h2 className="mb-2 font-semibold">{t("tds.depositTitle")}</h2>
-          <form method="post" className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void call(() => api("/tds/challans", { body: { kind: "tcs", paidOn: todayIso(), amount: total.toFixed(2), accountId: bank, bsrCode: bsr, challanSerial: serial, deductionIds: picked } }), () => { setPicked([]); setBsr(""); setSerial(""); }); }}>
-            <Field label={t("tds.bank")} htmlFor="tcd-bank"><Select id="tcd-bank" value={bank} onChange={(e) => setBank(e.target.value)} required className="w-56"><option value="" />{banks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
+          <form method="post" className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void call(() => api("/tds/challans", { body: { kind: "tcs", companyId: selectedCompanyId, paidOn: todayIso(), amount: total.toFixed(2), accountId: bank, bsrCode: bsr, challanSerial: serial, deductionIds: picked } }), () => { setPicked([]); setBsr(""); setSerial(""); }); }}>
+            <Field label={t("tds.bank")} htmlFor="tcd-bank"><Select id="tcd-bank" value={bank} onChange={(e) => setBank(e.target.value)} required className="w-56"><option value="" />{activeBanks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
             <Field label={t("tds.bsr")} htmlFor="tcd-bsr"><Input id="tcd-bsr" value={bsr} onChange={(e) => setBsr(e.target.value)} maxLength={7} pattern="\d{7}" className="num w-32" required /></Field>
             <Field label={t("tds.serial")} htmlFor="tcd-ser"><Input id="tcd-ser" value={serial} onChange={(e) => setSerial(e.target.value)} maxLength={8} pattern="\d{1,8}" className="num w-32" required /></Field>
             <span className="num pb-2 text-sm">{money(String(total))}</span>

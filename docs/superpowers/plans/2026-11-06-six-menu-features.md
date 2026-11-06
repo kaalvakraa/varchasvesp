@@ -18,7 +18,7 @@
 - Ledger mappings affect future postings only. Historical vouchers are not edited or reposted.
 - TCS statutory rates remain sourced from `TCS_SECTIONS`; company settings only enable or disable sections.
 - Box lines identify an existing variant-level goods item and a positive quantity. Repack/reopen changes packaging records only and writes no stock or accounting rows.
-- Add user-facing strings to all 12 locale files and keep `npm run i18n:check` green.
+- Keep new user-facing copy in English only; do not add or update locale files for these destinations, per the owner's 2026-11-06 clarification.
 - For each behavior change, write a focused failing test, run it to confirm the expected failure, implement the smallest change, and rerun it.
 
 ## Review Focus
@@ -64,7 +64,7 @@
 - Create: `apps/api/test/ledgerparameters.test.ts`
 - Create: `apps/web/app/(app)/masters/ledger-parameters/page.tsx`
 - Create: `apps/web/components/accounts/LedgerParameters.tsx`
-- Modify: `apps/web/lib/menu.tsx`, `apps/web/lib/modules-nav.ts`, and `packages/i18n/messages/*.json`
+- Modify: `apps/web/lib/menu.tsx` and `apps/web/lib/modules-nav.ts`
 
 **Interfaces:**
 - Add `resolvePostingAccountId(tx: Tx, companyId: string, roleKey: string): Promise<string>`; it resolves a company mapping first and falls back to the existing template account.
@@ -72,14 +72,15 @@
 - Add `PUT /accounts/ledger-parameters` accepting `{ defaults: { key: string; accountId: string }[] }`; validate the full batch before writing, then audit it atomically.
 - Supported roles are limited to template account keys used by automatic posting services. A target account must belong to the same company, be non-archived, and use the template role's account group.
 
-- [ ] **Step 1: Write failing service/API tests** for fallback defaults, a saved mapping used by a later TCS or sales posting, incompatible/archived accounts, permission denial, cross-company rejection, atomic batch failure, and unchanged existing vouchers.
-- [ ] **Step 2: Run the focused tests** with `cd apps/api; npx vitest run test/ledgerparameters.test.ts`; expected: missing route/service and resolver behavior fails.
-- [ ] **Step 3: Add the RLS-protected mapping table and migration**, then implement `resolvePostingAccountId`, list/save services, and permission-checked routes.
-- [ ] **Step 4: Rewire automatic-posting account lookups** to resolve through the helper while retaining template fallback behavior.
-- [ ] **Step 5: Run the focused tests** and confirm a newly posted transaction uses the selected ledger while pre-existing vouchers remain unchanged.
-- [ ] **Step 6: Build the Ledger Posting Defaults page** with grouped roles, current account, compatible account selector, review-before-save, and translated success/error states.
-- [ ] **Step 7: Link Ledger Parameter under Masters** and confirm role access in the browser.
-- [ ] **Step 8: Commit Ledger Posting Defaults** with the focused tests and migration.
+- [x] **Step 1: Write failing service/API tests** for fallback defaults, a saved mapping used by a later sales posting, incompatible/archived accounts, permission denial, cross-company rejection, atomic batch failure, and unchanged existing vouchers.
+- [x] **Step 2: Run the focused tests** with `cd apps/api; npx vitest run test/ledgerparameters.test.ts`; the missing route/service and resolver behavior failed as expected.
+- [x] **Step 3: Add the RLS-protected mapping table and migration**, then implement `resolvePostingAccountId`, list/save services, and permission-checked routes.
+- [x] **Step 4: Rewire automatic-posting account lookups** to resolve through the helper while retaining template fallback behavior. TCS collection posting is wired in Task 3.
+- [x] **Step 5: Run the focused tests** and confirm a newly posted transaction uses the selected ledger while pre-existing vouchers remain unchanged.
+- [x] **Step 6: Build the English-only Ledger Posting Defaults page** with grouped roles, current account, compatible account selector, review-before-save, and save/discard states.
+- [x] **Step 7a: Link Ledger Parameter under Masters** and verify view/edit enforcement through API permission tests.
+- [ ] **Step 7b: Verify view/edit roles in the browser.** The local browser connection timed out; retry when the app server is reachable.
+- [x] **Step 8: Commit Ledger Posting Defaults** with the focused tests and migration. Commit `2337348` is pushed to `origin/codex/ledger-posting-defaults`.
 
 ### Task 3: TCS Tax Master and TCS Report
 
@@ -92,7 +93,7 @@
 - Create: `apps/web/components/accounts/TcsSectionMaster.tsx`
 - Create: `apps/web/app/(app)/reports/tcs/page.tsx`
 - Create: `apps/web/components/accounts/TcsReport.tsx`
-- Modify: `apps/web/components/accounts/TdsExtras.tsx`, `apps/web/lib/menu.tsx`, `apps/web/lib/modules-nav.ts`, and `packages/i18n/messages/*.json`
+- Modify: `apps/web/components/accounts/TdsExtras.tsx`, `apps/web/lib/menu.tsx`, and `apps/web/lib/modules-nav.ts`
 
 **Interfaces:**
 - Add company-scoped section preference storage for each `TCS_SECTIONS` code; an unset preference defaults to enabled to preserve current behavior.
@@ -101,14 +102,15 @@
 - Consume Task 2's `resolvePostingAccountId(tx, companyId, "tcs_payable")` when posting TCS collections so the Ledger Posting Default applies to future TCS vouchers.
 - The report page reads existing `/tcs/27eq?fy=...&quarter=...`; do not duplicate return calculations or CSV generation.
 
-- [ ] **Step 1: Write failing settings tests** for defaults, enable/disable, rate immutability, tenant isolation, permission denial, and existing collections surviving a disable.
-- [ ] **Step 2: Run `cd apps/api; npx vitest run test/tcssectionsettings.test.ts`** and confirm the new endpoint behavior fails.
-- [ ] **Step 3: Add the RLS-protected settings table and service/routes**, deriving all rates and section labels from `TCS_SECTIONS`.
-- [ ] **Step 4: Run the focused settings tests** and confirm the TCS collection form receives only enabled sections.
-- [ ] **Step 5: Add the TCS Tax Master page** with read-only statutory rates and audited company applicability toggles.
-- [ ] **Step 6: Add the standalone TCS Report page** with FY/quarter selectors, collection/challan totals, warnings, and existing CSV downloads.
-- [ ] **Step 7: Link TCS Tax Master under Masters and TCS Report under Finance reports; verify both at 375px and with view/edit roles.**
-- [ ] **Step 8: Commit TCS Tax Master and TCS Report** with the focused tests and migration.
+- [x] **Step 1: Write failing settings tests** for defaults, enable/disable, rate immutability, tenant and company isolation, permission denial, existing collections surviving a disable, and TCS posting-default integration.
+- [x] **Step 2: Run `cd apps/api; npx vitest run test/tcssectionsettings.test.ts`** and confirm the new endpoint behavior fails before implementation.
+- [x] **Step 3: Add the RLS-protected settings table and service/routes**, deriving all rates and section labels from `TCS_SECTIONS`.
+- [x] **Step 4: Run the focused settings tests** and confirm the TCS collection form receives only enabled sections.
+- [x] **Step 5: Add the English-only TCS Tax Master page** with read-only statutory rates and audited company applicability toggles.
+- [x] **Step 6: Add the standalone English-only TCS Report page** with FY/quarter selectors, collection/challan totals, warnings, and existing CSV downloads.
+- [x] **Step 7a: Link TCS Tax Master under Masters and TCS Report under Finance reports; verify API permissions and menu routes.**
+- [ ] **Step 7b: Verify both screens at 375px and with view/edit roles in the browser.** Retry when the local browser can reach the app server.
+- [x] **Step 8: Commit TCS Tax Master and TCS Report** with the focused tests and migration.
 
 ### Task 4: Re-pack Box and Re-open Box records
 
@@ -123,7 +125,7 @@
 - Create: `apps/web/app/(app)/inventory/reopen-box/page.tsx`
 - Create: `apps/web/components/inventory/PackingBoxes.tsx`
 - Create: `apps/web/app/(print)/print/box-label/[id]/page.tsx`
-- Modify: `apps/web/lib/menu.tsx`, `apps/web/lib/modules-nav.ts`, and `packages/i18n/messages/*.json`
+- Modify: `apps/web/lib/menu.tsx` and `apps/web/lib/modules-nav.ts`
 
 **Interfaces:**
 - Add `packing_boxes` (company, code, status, timestamps), `packing_box_lines` (box, item, positive quantity), and append-only `packing_box_events` (actor, operation, reason, before/after contents, timestamp), all tenant scoped with RLS.

@@ -34,7 +34,7 @@ function save(f: { filename: string; content: string }) {
 type Call = (fn: () => Promise<unknown>, done?: () => void) => Promise<void>;
 
 /** Tax held back from payments other than salary: deduct, deposit, and the quarterly return. */
-export function Tds({ fy, sections, tcsSections, deductions, challans, banks, payees, canEdit }: { fy: string; sections: TdsSection[]; tcsSections: TcsSection[]; deductions: Deduction[]; challans: Challan[]; banks: Option[]; payees: Option[]; canEdit: boolean }) {
+export function Tds({ fy, sections, tcsSections, tcsCompanyId, companies, tcsPayees, deductions, challans, banks, payees, canEdit }: { fy: string; sections: TdsSection[]; tcsSections: TcsSection[]; tcsCompanyId: string; companies: { id: string; name: string }[]; tcsPayees: Option[]; deductions: Deduction[]; challans: Challan[]; banks: Option[]; payees: Option[]; canEdit: boolean }) {
   const t = useTranslations();
   const format = useFormatter();
   const router = useRouter();
@@ -67,7 +67,7 @@ export function Tds({ fy, sections, tcsSections, deductions, challans, banks, pa
       {tab === "challans" ? <Deposit deductions={deductions} challans={challans} banks={banks} canEdit={canEdit} busy={busy} call={call} money={money} /> : null}
       {tab === "return" ? <Return fy={fy} money={money} /> : null}
       {tab === "return" ? <CertificateBox fy={fy} payees={payees} /> : null}
-      {tab === "tcs" ? <TcsPanel fy={fy} sections={tcsSections} payees={payees} banks={banks} canEdit={canEdit} /> : null}
+      {tab === "tcs" ? <TcsPanel fy={fy} sections={tcsSections} companyId={tcsCompanyId} companies={companies} payees={tcsPayees} banks={banks} canEdit={canEdit} /> : null}
       {tab === "tracker" ? <TrackerPanel fy={fy} /> : null}
       {tab === "sections" ? <Sections sections={sections} /> : null}
       {tab === "sections" ? <SectionMapPanel canEdit={canEdit} /> : null}

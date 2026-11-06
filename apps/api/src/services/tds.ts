@@ -3,7 +3,7 @@ import { tables, type Tx } from "@varchasv/db";
 import { dec, fiscalYearFor, fiscalYearOf, money, tdsOn, tdsQuarter, tdsSection, TDS_SECTIONS, type TdsResult } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountId } from "./ledgerparameters.js";
 import { payrollSettings } from "./hr.js";
 
@@ -87,19 +87,13 @@ export async function listDeductions(tx: Tx, filter: { fy?: string | undefined; 
 // ---- challans -------------------------------------------------------------------------------------------
 
 /** Tax deposited: Dr TDS payable, Cr the bank. The deductions named are filed under this challan. */
-export async function recordChallan(tx: Tx, actor: Actor, input: { paidOn: string; amount: string; accountId: string; bsrCode: string; challanSerial: string; deductionIds?: string[] | undefined; kind?: "tds" | "tcs" | undefined }) {
+export async function recordChallan(tx: Tx, actor: Actor, input: { paidOn: string; amount: string; accountId: string; bsrCode: string; challanSerial: string; deductionIds?: string[] | undefined; kind?: "tds" | "tcs" | undefined; companyId?: string | undefined }) {
   const kind = input.kind ?? "tds";
   if (!dec(input.amount).gt(0)) throw badRequest("invalid_amount");
   if (!/^\d{7}$/.test(input.bsrCode) || !/^\d{1,8}$/.test(input.challanSerial)) throw badRequest("challan_details_required");
-  const company = await resolveCompany(tx);
+  const company = await resolveCompany(tx, input.companyId);
   const payableKey = kind === "tcs" ? "tcs_payable" : "tds_payable";
-  let payableAccountId: string;
-  if (kind === "tds") payableAccountId = await resolvePostingAccountId(tx, company.id, payableKey);
-  else {
-    await ensureTemplateAccounts(tx, actor.tenantId, company.id, [payableKey]);
-    const [payable] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, payableKey)));
-    payableAccountId = payable!.id;
-  }
+  const payableAccountId = await resolvePostingAccountId(tx, company.id, payableKey);
   const ids = input.deductionIds ?? [];
   if (ids.length) {
     const table = kind === "tcs" ? tables.tcsCollections : tables.tdsDeductions;
@@ -135,9 +129,10 @@ export async function cancelChallan(tx: Tx, actor: Actor, id: string, reason: st
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "tds_challan", entityId: id, after: { reason }, ip: actor.ip });
 }
 
-export async function listChallans(tx: Tx, fy?: string | undefined, kind: "tds" | "tcs" = "tds") {
+export async function listChallans(tx: Tx, fy?: string | undefined, kind: "tds" | "tcs" = "tds", companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
   const range = fy ? fiscalYearFor(Number(fy.slice(0, 4))) : null;
-  const where = and(eq(tables.tdsChallans.kind, kind), range ? gte(tables.tdsChallans.paidOn, range.start) : undefined, range ? lte(tables.tdsChallans.paidOn, range.end) : undefined);
+  const where = and(eq(tables.tdsChallans.companyId, company.id), eq(tables.tdsChallans.kind, kind), range ? gte(tables.tdsChallans.paidOn, range.start) : undefined, range ? lte(tables.tdsChallans.paidOn, range.end) : undefined);
   return tx.select().from(tables.tdsChallans).where(where).orderBy(desc(tables.tdsChallans.paidOn));
 }
 

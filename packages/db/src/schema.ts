@@ -1628,6 +1628,20 @@ export const tcsCollections = pgTable("tcs_collections", {
   createdAt: createdAt(),
 }, (t) => [index("tcs_collections_date").on(t.companyId, t.date)]);
 
+/** Company applicability for statutory TCS sections. Statutory rates remain in the domain package. */
+export const tcsSectionSettings = pgTable("tcs_section_settings", {
+  id: id(),
+  tenantId: tenantId().references(() => tenants.id, { onDelete: "cascade" }),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  section: varchar("section", { length: 20 }).notNull(),
+  enabled: boolean("enabled").notNull(),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("tcs_section_settings_company_section").on(t.companyId, t.section),
+  index("tcs_section_settings_tenant_idx").on(t.tenantId),
+]);
+
 /** Non-salary TDS deposited with the government: the challan the deductions are filed under. */
 export const tdsChallans = pgTable("tds_challans", {
   id: id(),
@@ -3670,6 +3684,6 @@ export const TENANT_TABLES = [
   "files", "bank_profiles", "bank_statements", "bank_lines", "bank_matches", "bank_rules", "gateway_settlements",
   "asset_classes", "assets", "depreciation_runs", "depreciation_entries", "it_block_openings",
   "expense_categories", "expense_claims", "expense_lines", "cash_commitments", "expense_allocation_rules", "itc_reversals", "gst_return_approvals", "gst_workpapers", "tds_section_map", "branch_prices", "item_serials", "approval_memos", "approval_memo_lines",
-  "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
+  "tcs_section_settings", "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
   "crm_leads", "crm_activities", "message_templates", "messages", "saved_reports",
 ] as const;

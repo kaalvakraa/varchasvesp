@@ -26,7 +26,7 @@ const RULES: [string, string, string[]][] = [
   ["workspace", "start", ["/my-menu", "/launcher", "/dashboard", "/insights", "/assistant"]],
   ["workspace", "people", ["/chat", "/account"]],
 
-  ["masters", "orgFinance", ["/settings/company", "/settings/financial-years", "/accounts/chart", "/masters/ledger-parameters", "/banking", "/settings/number-series", "/settings/expenses",
+  ["masters", "orgFinance", ["/settings/company", "/settings/financial-years", "/accounts/chart", "/masters/ledger-parameters", "/masters/tcs-tax", "/banking", "/settings/number-series", "/settings/expenses",
     "/masters/lists/accountCategory", "/masters/lists/regionMaster", "/masters/lists/countryMaster", "/masters/lists/customerSubCategory", "/masters/lists/remarksMaster", "/masters/lists/transporterMaster"]],
   ["masters", "product", ["/inventory/styles", "/inventory/items", "/inventory/styles/setup", "/masters/hsn", "/inventory/margin-bands", "/inventory/stock-limits", "/settings/inventory",
     "/masters/lists/departmentMaster", "/masters/lists/manufactureCompany", "/masters/lists/brandMaster", "/masters/lists/productMaster", "/masters/lists/itemGroup", "/masters/lists/fabric",
@@ -58,7 +58,7 @@ const RULES: [string, string, string[]][] = [
 
   ["manufacturing", "planning", ["/manufacturing/boms", "/manufacturing/mrp", "/manufacturing/orders", "/manufacturing/job-work"]],
 
-  ["finance", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/reports/books", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement"]],
+  ["finance", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/reports/books", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement", "/reports/tcs"]],
   ["finance", "banking", ["/banking", "/banking/settlements", "/banking/rules", "/accounts/reconciliation"]],
   ["finance", "planning", ["/accounts/working-capital", "/accounts/scenarios", "/reports/cfo"]],
   ["finance", "period", ["/accounts/close", "/reports/year-end", "/reports/integrity", "/reports/checks"]],

@@ -3,33 +3,37 @@ import { tables, type Tx } from "@varchasv/db";
 import { dec, fiscalYearFor, money, tcsOn, tcsSection } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { cancelVoucher, ensureTemplateAccounts, postVoucher, resolveCompany } from "./accounting.js";
+import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
 import { payrollSettings } from "./hr.js";
 import { assertParty } from "./tds.js";
+import { resolvePostingAccountId } from "./ledgerparameters.js";
+import { assertTcsSectionEnabled } from "./tcssections.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
-export async function previewCollection(tx: Tx, input: { customerId: string; section: string; base: string; rate?: string | null | undefined }) {
+export async function previewCollection(tx: Tx, input: { customerId: string; section: string; base: string; rate?: string | null | undefined }, companyId?: string) {
   const sec = tcsSection(input.section);
   if (!sec) throw badRequest("unknown_section");
+  const company = await resolveCompany(tx, companyId);
+  await assertTcsSectionEnabled(tx, company.id, sec.code);
   if (!dec(input.base).gt(0)) throw badRequest("invalid_amount");
   const customer = await assertParty(tx, input.customerId);
+  if (customer.companyId !== company.id) throw badRequest("account_company_mismatch");
   return { section: sec.code, ...tcsOn(sec, { base: input.base, hasPan: !!customer.pan, rateOverride: input.rate ?? null }) };
 }
 
 /** Tax collected from a customer on a sale: Dr the customer (they owe it on top of the bill), Cr TCS payable. */
-export async function recordCollection(tx: Tx, actor: Actor, input: { customerId: string; section: string; date: string; base: string; rate?: string | null | undefined; note?: string | null | undefined }) {
-  const company = await resolveCompany(tx);
-  const p = await previewCollection(tx, input);
+export async function recordCollection(tx: Tx, actor: Actor, input: { customerId: string; section: string; date: string; base: string; rate?: string | null | undefined; note?: string | null | undefined }, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const p = await previewCollection(tx, input, company.id);
   const customer = await assertParty(tx, input.customerId);
   let voucherId: string | null = null;
   if (dec(p.tcs).gt(0)) {
-    await ensureTemplateAccounts(tx, actor.tenantId, company.id, ["tcs_payable"]);
-    const [payable] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, "tcs_payable")));
+    const payableId = await resolvePostingAccountId(tx, company.id, "tcs_payable");
     const { voucher } = await postVoucher(tx, actor, {
       companyId: company.id, type: "journal", date: input.date, reference: `TCS ${p.section}`,
       narration: `TCS ${p.section} at ${Number(p.rate)}% from ${customer.name}${input.note ? ` (${input.note})` : ""}`,
-      lines: [{ accountId: input.customerId, debit: p.tcs }, { accountId: payable!.id, credit: p.tcs }],
+      lines: [{ accountId: input.customerId, debit: p.tcs }, { accountId: payableId, credit: p.tcs }],
     });
     voucherId = voucher.id;
   }
@@ -41,8 +45,8 @@ export async function recordCollection(tx: Tx, actor: Actor, input: { customerId
   return row!;
 }
 
-export async function cancelCollection(tx: Tx, actor: Actor, id: string, reason: string) {
-  const [c] = await tx.select().from(tables.tcsCollections).where(eq(tables.tcsCollections.id, id)).for("update");
+export async function cancelCollection(tx: Tx, actor: Actor, id: string, reason: string, companyId?: string) {
+  const [c] = await tx.select().from(tables.tcsCollections).where(and(eq(tables.tcsCollections.id, id), companyId ? eq(tables.tcsCollections.companyId, companyId) : undefined)).for("update");
   if (!c) throw notFound();
   if (c.status === "cancelled") throw conflict("already_cancelled");
   if (c.challanId) throw conflict("tds_deposited");
@@ -51,11 +55,12 @@ export async function cancelCollection(tx: Tx, actor: Actor, id: string, reason:
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "tcs_collection", entityId: id, after: { reason }, ip: actor.ip });
 }
 
-export async function listCollections(tx: Tx, fy?: string | undefined) {
+export async function listCollections(tx: Tx, fy?: string | undefined, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
   const range = fy ? fiscalYearFor(Number(fy.slice(0, 4))) : null;
   const rows = await tx.select({ c: tables.tcsCollections, name: tables.accounts.name, pan: tables.accounts.pan }).from(tables.tcsCollections)
     .innerJoin(tables.accounts, eq(tables.accounts.id, tables.tcsCollections.customerId))
-    .where(range ? and(gte(tables.tcsCollections.date, range.start), lte(tables.tcsCollections.date, range.end)) : undefined).orderBy(desc(tables.tcsCollections.date), desc(tables.tcsCollections.createdAt));
+    .where(and(eq(tables.tcsCollections.companyId, company.id), range ? gte(tables.tcsCollections.date, range.start) : undefined, range ? lte(tables.tcsCollections.date, range.end) : undefined)).orderBy(desc(tables.tcsCollections.date), desc(tables.tcsCollections.createdAt));
   return rows.map((r) => ({ id: r.c.id, customerId: r.c.customerId, customer: r.name, pan: r.pan, section: r.c.section, date: r.c.date, base: r.c.base, rate: r.c.rate, tcs: r.c.tcs, noPan: r.c.noPan, challanId: r.c.challanId, status: r.c.status, note: r.c.note }));
 }
 
@@ -70,8 +75,8 @@ const quarterRange = (fy: string, quarter: number) => {
 };
 
 /** The quarterly return on tax collected at source (Form 27EQ): the collections by customer and the challans they were deposited under. */
-export async function form27eq(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4) {
-  const company = await resolveCompany(tx);
+export async function form27eq(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
   const settings = await payrollSettings(tx, company.id);
   const { first, last } = quarterRange(fy, quarter);
   const rows = await tx.select({ c: tables.tcsCollections, name: tables.accounts.name, pan: tables.accounts.pan }).from(tables.tcsCollections)
@@ -87,7 +92,7 @@ export async function form27eq(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4) {
   const deposited = challans.reduce((t, c) => t.plus(c.amount), dec(0));
   if (!collected.eq(deposited)) warnings.push({ code: "deposit_mismatch", detail: `${money(collected)} / ${money(deposited)}` });
   return {
-    fy, quarter, from: first, to: last, tan: settings.tan, collector: company.legalName ?? company.name,
+    companyId: company.id, fy, quarter, from: first, to: last, tan: settings.tan, collector: company.legalName ?? company.name,
     challans: challans.map((c) => ({ id: c.id, paidOn: c.paidOn, amount: c.amount, bsrCode: c.bsrCode, challanSerial: c.challanSerial })),
     collectees, totals: { collected: money(collected), deposited: money(deposited) }, warnings,
   };

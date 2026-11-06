@@ -6,7 +6,7 @@ Source of scope: owner explicitly approved building Fixed Barcode, Ledger Parame
 
 ## Intent
 
-Turn the six visible but disabled destinations into useful, safe workflows for the apparel distributor. Follow the existing Next.js, Fastify, PostgreSQL, tenant isolation, audit, permission, and translation patterns. A tile is complete only when its intended action can be completed and its important failure cases are covered.
+Turn the six visible but disabled destinations into useful, safe workflows for the apparel distributor. Follow the existing Next.js, Fastify, PostgreSQL, tenant isolation, audit, and permission patterns. A tile is complete only when its intended action can be completed and its important failure cases are covered.
 
 ## Product decisions proposed for review
 
@@ -28,7 +28,7 @@ Turn the six visible but disabled destinations into useful, safe workflows for t
 
 Included:
 - Make the six corresponding menu tiles navigable and remove their disabled state.
-- Add the required pages, API behavior, persistence, translations, audit events, and tests.
+- Add the required pages, API behavior, persistence, English user-facing copy, audit events, and tests.
 - Responsive and accessible forms consistent with existing 375px phone checks.
 
 Not included:
@@ -52,4 +52,4 @@ Not included:
 - Use the existing route/layout conventions and established permission names.
 - Seed the editable posting-role list from the automatic posting roles the application actually uses; do not expose unrelated chart accounts as settings.
 - Use the existing company number-series conventions for stable human-readable box codes, unless a suitable box-code generator already exists.
-- Keep translations consistent with the repository's 12-locale policy.
+- English-only scope: do not add or update locale files for these destinations. This follows the owner's clarification on 2026-11-06; existing translations from the already completed Fixed Barcode slice remain as committed.

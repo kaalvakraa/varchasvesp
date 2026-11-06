@@ -911,6 +911,13 @@
       "when": 1793964540566,
       "tag": "0129_ledger_posting_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1793967687009,
+      "tag": "0130_tcs_section_settings",
+      "breakpoints": true
     }
   ]
 }
