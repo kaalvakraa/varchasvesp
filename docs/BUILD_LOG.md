@@ -78,3 +78,15 @@ Not verified: Owner, staff and accountant UAT; complete reviewed sale and purcha
 Decisions: Manual filing remains the default. Provider mode remains a labeled simulator and does not send data to GSTN. Synthetic local data only. The owner explicitly authorized commit and push.
 Inventory updated: yes, sections 7 and 8 of `docs/product-status-inventory.md`; Phase 0 state updated in `docs/distributor-brief-mapping.md`.
 Next step: Finish the Phase 0 gate by completing staff-role sale and purchase acceptance, re-auditing the remaining repeated routes and missing menu tiles, and obtaining accountant review of current GST exports. Keep Phase A closed until the client CA confirms the stock valuation policy.
+
+## 2026-11-06 Codex: follow-up bug audit
+Roadmap item: Phase 0 navigation and test reliability follow-up.
+Changed: No code changes were needed. Confirmed all 187 active module-menu destinations map to app pages and no destination is repeated across tabs. The six menu items previously called missing-screen tiles, along with other future items, are intentionally rendered as disabled `Soon` entries without hrefs. The earlier intermittent API test failures did not recur.
+Files: `docs/HANDOFF.md`; `docs/distributor-brief-mapping.md`; `docs/BUILD_LOG.md`.
+Migrations: none.
+Tests run: `npx vitest run test/scheduledchanges.test.ts test/insights-crm.test.ts`, 2 files and 18 tests passed. A static route check found 187 enabled menu hrefs, zero duplicates, and zero hrefs without a page. `graphify query` failed with `uv trampoline failed to canonicalize script path`.
+Verified: Static navigation coverage and route uniqueness; `MegaMenu` renders no-screen items as `aria-disabled` text rather than links.
+Not verified: The cause of the earlier intermittent test failures remains unknown; the full suite passed in the previous turn and both affected files passed together here.
+Decisions: Keep disabled `Soon` entries visible until the owner decides which to build or remove. No active route error was found to fix.
+Inventory updated: no; no feature status changed.
+Next step: Obtain the owner's decision on the six named `Soon` entries, then complete staff sale and purchase acceptance and accountant review before closing Phase 0. Keep Phase A closed until the client CA confirms the stock valuation policy.

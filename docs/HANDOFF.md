@@ -34,6 +34,8 @@ If documents disagree: the roadmap wins on order and scope; `BUILD_LOG.md` wins 
 
 ## 3. State at handoff (6 November 2026)
 
+This is the original handoff snapshot. For current progress and verification, read the newest entry in `docs/BUILD_LOG.md`.
+
 - `main` is at `3c9f571` ("Add GST manual-filing pack and distributor brief mapping"), pushed to origin.
 - Uncommitted when this file was written: `docs/product-status-inventory.md`, edits to `docs/distributor-brief-mapping.md`, `docs/roadmap-and-build-schedule.md`, `docs/HANDOFF.md`, `docs/BUILD_LOG.md`, `docs/prompts/`, an added `gst_workpapers` entry in `TENANT_TABLES` (`packages/db/src/schema.ts`), the `AGENTS.md` pointer, and the untracked `docs/migration/`. `apps/web/tsconfig.tsbuildinfo` shows as modified; ignore it. Run `git status` for the truth.
 - Roadmap position: **Phase 0 (product readiness) has not started.** Nothing from phases 1 to 8 is built.
@@ -57,8 +59,8 @@ If documents disagree: the roadmap wins on order and scope; `BUILD_LOG.md` wins 
 ### Known open issues
 
 1. Three API tests failed in an earlier full run and passed alone: `test/scheduledchanges.test.ts` and the report-email case in `test/insights-crm.test.ts`. They passed in the latest full run, but the earlier intermittent cause is still unknown.
-2. The earlier audit found 18 repeated routes across the seven main menu tabs. Current code assigns each repeated route one home module. A browser check confirmed `/pos/billing` appears once under Sales plus a launchpad shortcut; the remaining routes were not re-audited in this turn.
-3. Six menu tiles have no screen (fixed barcode, ledger parameter, TCS tax master, re-pack box, re-open box, TCS report).
+2. An audit had found 18 repeated routes across the seven main menu tabs. A current static check covered 187 active menu destinations: none is duplicated, and each maps to a Next.js page. `/pos/billing` appears once under Sales plus the launchpad shortcut.
+3. Six menu entries noted in the earlier audit have no screen (fixed barcode, ledger parameter, TCS tax master, re-pack box, re-open box, TCS report). They are disabled `Soon` entries with no link, not broken destinations. The owner still needs to decide whether to build or remove them.
 4. Books use the trading-account method: closing stock is computed at report time (`stockOn` in `apps/api/src/services/accounting.ts`) and is not posted to a stock account. Margin reports (`apps/api/src/services/profitability.ts`) cost goods at the item master `purchase_rate`, not lot cost. Treat today's margin as an estimate.
 5. The GST portal connection and file actions remain simulator-only. They appear only in explicitly selected provider mode, which is labeled demo-only and sends nothing to GSTN. Manual mode hides the connection and filing controls. The exported files still require review in the current GSTN tool and by the accountant.
 
