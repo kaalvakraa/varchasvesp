@@ -43,6 +43,18 @@ Decisions: Do not mask the TCS endpoint failure with fake defaults or apply a pr
 Inventory updated: no.
 Next step: Read the redacted Vercel API function exception and check the production migration ledger; apply only the pending migrations using the privileged migration URL, then revisit the endpoints.
 
+## 2026-11-07 Codex: correct GST error message lookup
+Roadmap item: UI/UX defect follow-up, GST error state.
+Changed: Corrected the global translation lookup to `common.errors.generic`, where the English catalog defines the message.
+Files: `apps/web/app/(app)/gst/returns/page.tsx`, `docs/HANDOFF-UI-NAV-2026-11-07.md`, `docs/BUILD_LOG.md`.
+Migrations: none.
+Tests run: none, per owner's instruction to defer testing. Web typecheck and Vercel deployment checks passed for the preceding null-safety change; this key path is verified in the message catalog.
+Verified: Catalog contains `common.errors.generic`.
+Not verified: New deployment for this follow-up; underlying production TCS and e-invoice API 500s; browser behavior.
+Decisions: Keep the user-facing failure generic and correct the namespace instead of exposing the internal translation key.
+Inventory updated: no.
+Next step: Confirm the latest web deployment and inspect migration status for the TCS API failure if API logs become available.
+
 ## 2026-11-07 Codex: screenshot-matched section and feature navigation
 Roadmap item: UI/UX redesign, shared app shell and register presentation (validation deferred by owner).
 Changed: Rebuilt desktop navigation as a dark top-level section rail, adjacent light subsection/feature list, and main content view. Added distinct Reports and Utilities sections and ordered the requested modules. Register tables now show compact numbered rows, per-column filters, search, Excel export, and print; sales date controls sit in the filter band. Accounting/GST behavior was not changed.

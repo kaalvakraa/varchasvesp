@@ -34,3 +34,4 @@ During the planned test phase, review section-to-feature navigation, representat
 - TDS and TCS master pages now show an in-app retry state on server errors.
 - The Vercel API build configuration compiles the API but does not run database migrations. The TCS settings endpoint queries `tcs_section_settings`, created by migration `0130_tcs_section_settings.sql`. A missing production migration is a likely cause of its 500, but the frontend log does not prove this. Confirm against the API function's underlying database error and the production migration ledger before applying pending migrations. Migration runner requires the privileged `DATABASE_OWNER_URL`; never substitute or print credentials.
 - The e-invoice alerts 500 is a separate API failure. It is not explained by migration 0130 alone. Its API-side exception remains to be inspected.
+- Follow-up: the generic GST returns error text uses the catalog path `common.errors.generic`.

@@ -68,7 +68,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
       serverApi<GstSettings>("/gst/settings"),
     ]);
   } catch {
-    problem = t("errors.generic");
+    problem = t("common.errors.generic");
   }
   const filingOf = (rt: "GSTR1" | "GSTR3B") => filings.find((f) => f.returnType === rt && f.period === period);
   const canUpload = me.permissions.includes("gst.submit");
