@@ -26,3 +26,11 @@
 ## Next step
 
 During the planned test phase, review section-to-feature navigation, representative report lists and filters, keyboard access, and 1440/1280/768/375 pixel layouts. Check a print preview and Excel output. Do not treat this handoff as product or QA acceptance.
+
+## Hosted GST/API error follow-up
+
+- The Vercel function log showed `/gst/returns` crashing on a null GSTR-1 summary after a server/API request failed. The page now guards incomplete data and has an app-level retry error state.
+- `/gst/workspace` now keeps working if only its e-invoice alerts request fails, and displays an explicit message for that panel.
+- TDS and TCS master pages now show an in-app retry state on server errors.
+- The Vercel API build configuration compiles the API but does not run database migrations. The TCS settings endpoint queries `tcs_section_settings`, created by migration `0130_tcs_section_settings.sql`. A missing production migration is a likely cause of its 500, but the frontend log does not prove this. Confirm against the API function's underlying database error and the production migration ledger before applying pending migrations. Migration runner requires the privileged `DATABASE_OWNER_URL`; never substitute or print credentials.
+- The e-invoice alerts 500 is a separate API failure. It is not explained by migration 0130 alone. Its API-side exception remains to be inspected.

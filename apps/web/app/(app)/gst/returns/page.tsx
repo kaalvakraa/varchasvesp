@@ -68,7 +68,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
       serverApi<GstSettings>("/gst/settings"),
     ]);
   } catch {
-    problem = t("einvoice.errors.branch_gstin_required");
+    problem = t("errors.generic");
   }
   const filingOf = (rt: "GSTR1" | "GSTR3B") => filings.find((f) => f.returnType === rt && f.period === period);
   const canUpload = me.permissions.includes("gst.submit");
@@ -96,9 +96,9 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
   const periodLabel = options.find((o) => o.fp === period)?.label ?? period;
   const n = (v: string) => Number(v) || 0;
   const g1SummaryKeys = ["B2B", "B2CL", "B2CS", "EXP", "creditNotes"] as const;
-  const g1EntryCount = g1SummaryKeys.reduce((total, key) => total + g1!.summary[key].count, 0);
-  const g1TaxableTotal = sum(g1SummaryKeys.map((key) => g1!.summary[key].taxable)).toFixed(2);
-  const g1TaxTotal = sum(g1SummaryKeys.map((key) => g1!.summary[key].tax)).toFixed(2);
+  const g1EntryCount = g1?.summary ? g1SummaryKeys.reduce((total, key) => total + (g1.summary[key]?.count ?? 0), 0) : 0;
+  const g1TaxableTotal = g1?.summary ? sum(g1SummaryKeys.map((key) => g1.summary[key]?.taxable ?? "0")).toFixed(2) : "0.00";
+  const g1TaxTotal = g1?.summary ? sum(g1SummaryKeys.map((key) => g1.summary[key]?.tax ?? "0")).toFixed(2) : "0.00";
   const g1Sheets = g1 ? [{
     title: "GSTR-1", note: `${periodLabel}. ${t("returns.cancelled")}: ${g1.summary.cancelledInvoices}`, totalLabel: t("table.total", { count: 5 }),
     columns: [{ label: t("returns.section"), type: "text" as const, width: 28 }, { label: t("returns.count"), type: "count" as const }, { label: `${t("returns.taxable")} (₹)`, type: "money" as const }, { label: `${t("returns.tax")} (₹)`, type: "money" as const }],
@@ -162,7 +162,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
         )}
       />
       {problem ? <Card><p className="text-sm text-danger">{problem}</p></Card> : null}
-      {g1 && g3 && portal ? (
+      {g1?.summary && g3 && portal ? (
         <div className="flex flex-col gap-6">
           {filingMethod === "manual" ? <Card><p className="text-sm text-muted">{t("gstSettings.manualHint")}</p></Card> : <PortalConnection status={portal} canConnect={canUpload} />}
           <nav aria-label="Return sections" className="-mb-2 flex flex-wrap gap-2 print:hidden">

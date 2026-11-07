@@ -31,6 +31,18 @@ Inventory updated: yes, recorded as partly built and not yet accepted.
 Next step: Review menu reachability in the browser for representative roles, then continue with Phase 0(b), the manual filing mode setting.
 Graph refresh failed with exit 1: error: uv trampoline failed to canonicalize script path
 
+## 2026-11-07 Codex: prevent GST pages crashing on API failures
+Roadmap item: UI/UX defect follow-up, GST and TCS server error handling.
+Changed: GSTR-1 summary aggregation now tolerates missing payloads; GST returns failures stay inside the app shell with retry. E-invoice alerts no longer take down the whole GST workspace, and show an unavailable message in their own panel. TDS and TCS master pages have in-app retry error states.
+Files: `apps/web/app/(app)/gst/returns/page.tsx`, `apps/web/app/(app)/gst/returns/error.tsx`, `apps/web/app/(app)/gst/workspace/page.tsx`, `apps/web/components/gst/GstWorkspace.tsx`, `apps/web/app/(app)/accounts/tds/error.tsx`, `apps/web/app/(app)/masters/tcs-tax/error.tsx`, `docs/HANDOFF-UI-NAV-2026-11-07.md`, `docs/BUILD_LOG.md`.
+Migrations: none applied. `0130_tcs_section_settings.sql` creates the table used by the TCS section settings endpoint. Vercel's API build configuration does not run migrations automatically.
+Tests run: none, per owner's instruction to defer testing. `npm run typecheck -w @varchasv/web` passed. `git diff --check` passed.
+Verified: Source confirms the null-summary crash path and typecheck passes. The hosted API's database exception was not present in the supplied frontend log.
+Not verified: Fix on the hosted page, actual cause of the TCS 500, actual cause of the e-invoice alerts 500, production migration state, browser checks, automated tests, deployment status after this commit.
+Decisions: Do not mask the TCS endpoint failure with fake defaults or apply a production migration without verifying the migration ledger. `0130` is a likely missing dependency for TCS settings; inspect API-side exception first. The e-invoice alert failure needs its own API-side log.
+Inventory updated: no.
+Next step: Read the redacted Vercel API function exception and check the production migration ledger; apply only the pending migrations using the privileged migration URL, then revisit the endpoints.
+
 ## 2026-11-07 Codex: screenshot-matched section and feature navigation
 Roadmap item: UI/UX redesign, shared app shell and register presentation (validation deferred by owner).
 Changed: Rebuilt desktop navigation as a dark top-level section rail, adjacent light subsection/feature list, and main content view. Added distinct Reports and Utilities sections and ordered the requested modules. Register tables now show compact numbered rows, per-column filters, search, Excel export, and print; sales date controls sit in the filter band. Accounting/GST behavior was not changed.

@@ -27,7 +27,7 @@ const NS = ["gstwork.errors", "hr.errors"];
 const TONE = { filed: "success", uploaded: "neutral", overdue: "danger", due: "warning", upcoming: "neutral" } as const;
 
 /** What to file and when, the supplier statement against the books, invoices waiting for an e-invoice, and credit to reverse. */
-export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { calendar: Calendar; imports: Imports; alerts: EInvoiceAlerts; rule: Rule37; canSubmit: boolean }) {
+export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { calendar: Calendar; imports: Imports; alerts: EInvoiceAlerts | null; rule: Rule37; canSubmit: boolean }) {
   const t = useTranslations();
   const format = useFormatter();
   const router = useRouter();
@@ -185,7 +185,7 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
       {tab === "einvoice" ? (
         <Card className="p-0">
           <p className="px-4 py-2 text-sm text-muted">{t("gstwork.einvoice.help")}</p>
-          {!alerts.enabled ? <p className="px-4 py-6 text-center text-muted">{t("gstwork.einvoice.off")}</p> : alerts.items.length ? (
+          {!alerts ? <p role="alert" className="px-4 py-6 text-center text-danger">E-invoice alerts could not be loaded. Try again later.</p> : !alerts.enabled ? <p className="px-4 py-6 text-center text-muted">{t("gstwork.einvoice.off")}</p> : alerts.items.length ? (
             <ul>{alerts.items.map((i) => (
               <li key={i.number} className="flex flex-wrap items-center gap-x-4 border-b border-rule px-4 py-2 text-sm last:border-0">
                 <span className="font-mono text-xs">{i.number}</span><span className="font-medium">{i.customer}</span><span className="text-muted">{i.date}</span><span className="num">{money(i.total)}</span>

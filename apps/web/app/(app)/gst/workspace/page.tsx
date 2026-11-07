@@ -10,7 +10,7 @@ export async function generateMetadata() {
 export default async function GstWorkspacePage() {
   const t = await getTranslations("gstwork");
   const [calendar, imports, alerts, rule, me] = await Promise.all([
-    serverApi<Calendar>("/gst/work/calendar"), serverApi<Imports>("/gst/work/2b"), serverApi<EInvoiceAlerts>("/gst/work/einvoice-alerts"), serverApi<Rule37>("/gst/work/rule37"), serverApi<Me>("/auth/me"),
+    serverApi<Calendar>("/gst/work/calendar"), serverApi<Imports>("/gst/work/2b"), serverApi<EInvoiceAlerts>("/gst/work/einvoice-alerts").catch(() => null), serverApi<Rule37>("/gst/work/rule37"), serverApi<Me>("/auth/me"),
   ]);
   return (
     <>
