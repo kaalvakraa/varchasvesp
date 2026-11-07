@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MODULE_TABS, type ModItem } from "@/lib/modules-nav";
+import { menuLabelText } from "@/lib/menu";
 
 /**
  * The module tabs of the header and their mega-menus. A mouse hovering a tab previews its menu and a click
@@ -127,7 +128,7 @@ export function MegaMenu({ permissions, onExit, right }: { permissions: string[]
   const current = tabs.find((x) => x.key === open);
   const s = q.trim().toLowerCase();
   const columns = current?.columns
-    .map((c) => ({ ...c, items: c.items.filter((i) => !s || t(i.label).toLowerCase().includes(s)) }))
+    .map((c) => ({ ...c, items: c.items.filter((i) => !s || menuLabelText(i.label, t).toLowerCase().includes(s)) }))
     .filter((c) => c.items.length) ?? [];
   const firstLink = columns.flatMap((c) => c.items).find((i) => i.href);
 
@@ -135,7 +136,7 @@ export function MegaMenu({ permissions, onExit, right }: { permissions: string[]
     const body = (
       <>
         <i.icon className="size-4 shrink-0 text-muted" aria-hidden />
-        <span className="flex-1 truncate">{t(i.label)}</span>
+        <span className="flex-1 truncate">{menuLabelText(i.label, t)}</span>
         {i.key ? <kbd>{i.key}</kbd> : null}
         {i.soon ? <span className="rounded-[3px] bg-surface-2 px-1 text-[0.6429rem] font-bold text-faint uppercase">{t("menu.soon")}</span> : null}
       </>

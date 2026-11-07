@@ -47,6 +47,12 @@ describe("order → delivery → invoice", () => {
     expect(r.status).toBe(201);
     order = r.body;
     expect(r.body).toMatchObject({ number: "SO/26-27/00001", supplyKind: "inter", placeOfSupply: "29", igst: "1300.00", total: "27300.00" });
+    const stock = await get("/reports/stock-summary?asOf=2026-11-07&includeCommitments=true");
+    expect(stock.rows.find((row: { itemId: string }) => row.itemId === id.rice)).toMatchObject({ openOrderCommitmentQty: "50.0000" });
+    const withoutCommitments = await get("/reports/stock-summary?asOf=2026-11-07&includeCommitments=false");
+    expect(withoutCommitments.rows.find((row: { itemId: string }) => row.itemId === id.rice).openOrderCommitmentQty).toBeUndefined();
+    const historical = await t.call(c, "GET", "/reports/stock-summary?asOf=2026-11-06&includeCommitments=true");
+    expect(historical).toMatchObject({ status: 400, body: { error: "commitments_current_only" } });
   });
 
   it("delivers part of it on a challan: stock goes out, over-delivery is refused", async () => {
@@ -57,6 +63,8 @@ describe("order → delivery → invoice", () => {
     expect(await stockQty(id.rice)).toBe("70.0000");
     expect((await post("/delivery-notes", { customerId: id.karnataka, orderId: order.id, date: "2026-09-06", lines: [{ itemId: id.rice, qty: "21", orderLineId: lines[0].id }] })).body.error).toBe("over_delivery");
     expect((await get(`/sales-orders/${order.id}`)).status).toBe("partial");
+    const stock = await get("/reports/stock-summary?asOf=2026-11-07&includeCommitments=true");
+    expect(stock.rows.find((row: { itemId: string }) => row.itemId === id.rice)).toMatchObject({ openOrderCommitmentQty: "20.0000" });
   });
 
   it("invoices the delivery plus a service, posts sales and output IGST, and warns about the credit limit", async () => {

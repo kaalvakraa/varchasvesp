@@ -46,7 +46,17 @@ describe("spot checks and the stock audit", () => {
 
   it("an ordinary count adjusts stock when approved", async () => {
     const full = await countAll("Full count", { a: "9", b: "10", c: "12" });
-    expect((await post(`/stock-counts/${full}/approve`, { reason: "Count" })).status).toBe(200);
+    const approval = await post(`/stock-counts/${full}/approve`, { reason: "Count" });
+    expect(approval.status).toBe(200);
+    expect(approval.body.journalId).toBeTruthy();
+    const savedCount = await get(`/stock-counts/${full}`);
+    expect(savedCount.journalId).toBe(approval.body.journalId);
+    const adjustment = await get(`/stock-journals/${approval.body.journalId}`);
+    expect(adjustment).toMatchObject({ kind: "adjustment", narration: expect.stringContaining("Stock count") });
+    expect(adjustment.lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ itemId: id.a, qtyOut: "1.0000" }),
+      expect.objectContaining({ itemId: id.c, qtyIn: "2.0000" }),
+    ]));
     expect(await stock(id.a)).toBe(9);
     expect(await stock(id.c)).toBe(12);
   });

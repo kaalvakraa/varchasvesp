@@ -240,6 +240,8 @@ export interface BalanceRow {
   groupId: string;
   groupName: string;
   groupNameHi: string | null;
+  groupKey: string;
+  accountKey: string | null;
   nature: string;
   pl: string | null;
   opening: string;
@@ -252,10 +254,10 @@ export interface BalanceRow {
 export async function accountBalances(tx: Tx, companyId: string, from: string | null, to: string): Promise<BalanceRow[]> {
   const rows = await tx.execute<{
     account_id: string; name: string; name_hi: string | null; group_id: string; group_name: string; group_name_hi: string | null;
-    nature: string; pl: string | null; opening: string; debit: string; credit: string;
+    account_key: string | null; nature: string; pl: string | null; group_key: string; opening: string; debit: string; credit: string;
   }>(sql`
     select a.id as account_id, a.name, a.name_hi, g.id as group_id, g.name as group_name, g.name_hi as group_name_hi,
-           g.nature, coalesce(g.pl, pg.pl) as pl,
+           a.key as account_key, g.nature, coalesce(g.pl, pg.pl) as pl, g.key as group_key,
            a.opening_balance + coalesce(sum(e.debit - e.credit) filter (where ${from}::date is not null and e.date < ${from}::date), 0) as opening,
            coalesce(sum(e.debit) filter (where ${from}::date is null or e.date >= ${from}::date), 0) as debit,
            coalesce(sum(e.credit) filter (where ${from}::date is null or e.date >= ${from}::date), 0) as credit
@@ -268,7 +270,7 @@ export async function accountBalances(tx: Tx, companyId: string, from: string | 
     order by g.name, a.name`);
   return rows.map((r) => ({
     accountId: r.account_id, name: r.name, nameHi: r.name_hi, groupId: r.group_id, groupName: r.group_name, groupNameHi: r.group_name_hi,
-    nature: r.nature, pl: r.pl,
+    nature: r.nature, pl: r.pl, groupKey: r.group_key, accountKey: r.account_key,
     opening: money(r.opening), debit: money(r.debit), credit: money(r.credit),
     closing: money(dec(r.opening).plus(r.debit).minus(r.credit)),
   }));
@@ -285,12 +287,22 @@ export async function trialBalance(tx: Tx, companyId: string, asOf: string) {
   const rows = (await accountBalances(tx, companyId, null, asOf)).filter((r) => !dec(r.closing).isZero());
   // Opening stock (items' opening balances) is a debit, as in Tally's trial balance.
   const openingStock = await stockOn(tx, companyId, dayBefore(company.booksBeginOn));
-  const totalDr = sum(rows.filter((r) => dec(r.closing).gt(0)).map((r) => r.closing)).plus(openingStock);
+  const stockLedgerValue = sum(rows.filter((r) => r.groupKey === "stock_in_hand").map((r) => r.closing));
+  const [closeMarker] = await tx.execute<{ posted: boolean }>(sql`
+    select exists (
+      select 1 from vouchers v
+      join voucher_lines vl on vl.voucher_id = v.id
+      join accounts a on a.id = vl.account_id
+      where v.company_id = ${companyId} and v.type = 'journal' and v.status = 'posted'
+        and v.date <= ${asOf}::date and a.key = 'stock_change'
+    ) as posted`);
+  const trialBalanceOpeningStock = closeMarker?.posted && dec(stockLedgerValue).eq(await stockOn(tx, companyId, asOf)) ? "0.00" : openingStock;
+  const totalDr = sum(rows.filter((r) => dec(r.closing).gt(0)).map((r) => r.closing)).plus(trialBalanceOpeningStock);
   const totalCr = sum(rows.filter((r) => dec(r.closing).lt(0)).map((r) => dec(r.closing).neg()));
   return {
     asOf,
     rows: rows.map((r) => ({ ...r, dr: dec(r.closing).gt(0) ? r.closing : "0.00", cr: dec(r.closing).lt(0) ? money(dec(r.closing).neg()) : "0.00" })),
-    openingStock: money(openingStock),
+    openingStock: money(trialBalanceOpeningStock),
     totalDebit: money(totalDr),
     totalCredit: money(totalCr),
     /** Non-zero only when opening balances were entered unevenly (Tally shows this too). */
@@ -310,12 +322,18 @@ export async function profitAndLoss(tx: Tx, companyId: string, from: string, to:
   const tradingExpense = pick("expense", "trading");
   const otherIncome = pick("income", "operating");
   const otherExpense = pick("expense", "operating");
+  const hasStockChangePosting = rows.some((r) => r.accountKey === "stock_change" && !amount(r).isZero());
+  const openingLedgerStock = hasStockChangePosting
+    ? sum((await accountBalances(tx, companyId, null, dayBefore(from))).filter((r) => r.groupKey === "stock_in_hand").map((r) => r.closing))
+    : dec(0);
   const total = (xs: { amount: string }[]) => sum(xs.map((x) => x.amount));
-  const grossProfit = total(tradingIncome).minus(total(tradingExpense)).minus(openingStock).plus(closingStock);
+  const grossProfit = total(tradingIncome).minus(total(tradingExpense))
+    .minus(openingStock)
+    .plus(hasStockChangePosting ? openingLedgerStock : closingStock);
   const netProfit = grossProfit.plus(total(otherIncome)).minus(total(otherExpense));
   return {
     from, to, tradingIncome, tradingExpense, otherIncome, otherExpense,
-    openingStock: money(openingStock), closingStock: money(closingStock),
+    openingStock: money(openingStock), closingStock: money(hasStockChangePosting ? 0 : closingStock),
     grossProfit: money(grossProfit), netProfit: money(netProfit),
   };
 }
@@ -325,15 +343,19 @@ export async function balanceSheet(tx: Tx, companyId: string, booksBeginOn: stri
   const closing = (r: BalanceRow) => dec(r.closing);
   const side = (natures: string[], sign: 1 | -1) =>
     all.filter((r) => natures.includes(r.nature) && !closing(r).isZero()).map((r) => ({ ...r, amount: money(closing(r).times(sign)) }));
-  const assets = side(["asset"], 1);
+  let assets = side(["asset"], 1);
   const liabilities = side(["liability", "equity"], -1);
   // Until year-end closing entries exist, profit since books began is carried as one line.
   const pl = await profitAndLoss(tx, companyId, booksBeginOn, asOf);
-  const closingStock = dec(pl.closingStock);
+  const registerStock = await stockOn(tx, companyId, asOf);
+  const ledgerStock = sum(all.filter((r) => r.groupKey === "stock_in_hand").map((r) => r.closing));
+  const stockIsInLedger = dec(ledgerStock).eq(registerStock);
+  if (!stockIsInLedger) assets = assets.filter((r) => r.groupKey !== "stock_in_hand");
+  const closingStock = stockIsInLedger ? dec(0) : dec(pl.closingStock);
   const totalAssets = sum(assets.map((a) => a.amount)).plus(closingStock);
   const totalLiabilities = sum(liabilities.map((l) => l.amount)).plus(pl.netProfit);
   return {
-    asOf, assets, liabilities, profitAndLoss: pl.netProfit, closingStock: money(closingStock),
+    asOf, assets, liabilities, profitAndLoss: pl.netProfit, closingStock: money(stockIsInLedger ? 0 : registerStock),
     totalAssets: money(totalAssets), totalLiabilities: money(totalLiabilities),
     difference: money(totalAssets.minus(totalLiabilities)),
   };

@@ -866,6 +866,9 @@ export const goodsReceiptLines = pgTable("goods_receipt_lines", {
   orderLineId: uuid("order_line_id").references(() => purchaseOrderLines.id),
   qty: qtyCol("qty").notNull(),
   rate: numeric("rate", { precision: 18, scale: 4 }).notNull(),
+  /** Separately documented inward acquisition cost per piece, excluding recoverable GST. */
+  landedCostPerUnit: numeric("landed_cost_per_unit", { precision: 18, scale: 4 }).notNull().default("0"),
+  landedCostNote: varchar("landed_cost_note", { length: 160 }),
   /** The MRP set for the item on this receipt (the item's MRP is updated to it). */
   mrp: moneyCol("mrp"),
   batchNo: varchar("batch_no", { length: 40 }),
@@ -878,6 +881,28 @@ export const goodsReceiptLines = pgTable("goods_receipt_lines", {
   holdQty: qtyCol("hold_qty").notNull().default("0"),
   returnedQty: qtyCol("returned_qty").notNull().default("0"),
 });
+
+export const goodsReceiptLandedCharges = pgTable("goods_receipt_landed_charges", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  receiptId: uuid("receipt_id").notNull().references(() => goodsReceipts.id, { onDelete: "cascade" }),
+  description: varchar("description", { length: 120 }).notNull(),
+  sourceDocument: varchar("source_document", { length: 120 }).notNull(),
+  grossAmount: moneyCol("gross_amount").notNull(),
+  recoverableGst: moneyCol("recoverable_gst").notNull().default("0"),
+  netAmount: moneyCol("net_amount").notNull(),
+  allocationBasis: varchar("allocation_basis", { length: 16 }).notNull(), // direct | weight | volume | net_value | units
+  createdAt: createdAt(),
+}, (t) => [index("goods_receipt_landed_charges_receipt_idx").on(t.receiptId), index("goods_receipt_landed_charges_tenant_idx").on(t.tenantId)]);
+
+export const goodsReceiptLandedAllocations = pgTable("goods_receipt_landed_allocations", {
+  id: id(),
+  tenantId: tenantId(),
+  chargeId: uuid("charge_id").notNull().references(() => goodsReceiptLandedCharges.id, { onDelete: "cascade" }),
+  receiptLineId: uuid("receipt_line_id").notNull().references(() => goodsReceiptLines.id, { onDelete: "cascade" }),
+  allocatedAmount: moneyCol("allocated_amount").notNull(),
+}, (t) => [uniqueIndex("goods_receipt_landed_allocations_charge_line").on(t.chargeId, t.receiptLineId), index("goods_receipt_landed_allocations_tenant_idx").on(t.tenantId)]);
 
 /** Supplier invoices. Posting creates a GL voucher (type "purchase"); lines not received on a GRN also move stock. */
 export const purchaseBills = pgTable("purchase_bills", {
@@ -3729,7 +3754,7 @@ export const TENANT_TABLES = [
   "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
   "account_groups", "accounts", "ledger_posting_defaults", "vouchers", "voucher_lines", "gl_entries",
   "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "packing_boxes", "packing_box_lines", "packing_box_events", "item_units", "price_lists", "price_list_items", "stock_ledger", "stock_journals", "stock_journal_lines",
-  "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines",
+  "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines", "goods_receipt_landed_charges", "goods_receipt_landed_allocations",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",
   "sales_orders", "sales_order_lines", "delivery_orders", "delivery_order_lines", "delivery_notes", "delivery_note_lines", "delivery_returns", "sales_invoices", "sales_invoice_lines",
   "credit_notes", "credit_note_lines", "brokerage_bills", "sales_targets", "gst_settings", "quotations", "quotation_lines", "gst_filings", "gst_sessions",

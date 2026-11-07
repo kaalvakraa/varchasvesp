@@ -4,7 +4,7 @@ import { UQC, dec, money, valueStock, type ValuationMethod } from "@varchasv/dom
 import { audit } from "../lib/audit.js";
 import { assertProcessOpen } from "./processlocks.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { allocateNumber, assertPeriodOpen, fiscalYearForDate, resolveCompany } from "./accounting.js";
+import { accountBalances, allocateNumber, assertPeriodOpen, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 
 export const STOCK_JOURNAL_SERIES = { docType: "stock_journal", name: "Stock journals", pattern: "SJ/{FY}/{SEQ:5}" };
 
@@ -235,8 +235,17 @@ export async function cancelStockJournal(tx: Tx, actor: Actor, id: string, reaso
 
 // ---- Reports ------------------------------------------------------------------------------------
 
-export async function stockSummary(tx: Tx, company: Company, asOf: string, warehouseId?: string) {
+export async function stockSummary(tx: Tx, company: Company, asOf: string, warehouseId?: string, includeCommitments = false) {
   const positions = await stockPositions(tx, company, asOf, warehouseId ? { warehouseId } : {});
+  const commitments = includeCommitments
+    ? await tx.select({
+      itemId: tables.salesOrderLines.itemId,
+      qty: sql<string>`coalesce(sum(${tables.salesOrderLines.qty} - ${tables.salesOrderLines.deliveredQty}), 0)::text`,
+    }).from(tables.salesOrderLines)
+      .innerJoin(tables.salesOrders, eq(tables.salesOrders.id, tables.salesOrderLines.orderId))
+      .where(and(eq(tables.salesOrders.companyId, company.id), sql`${tables.salesOrders.status} in ('open', 'partial')`))
+      .groupBy(tables.salesOrderLines.itemId)
+    : [];
   const itemRows = await tx
     .select({ item: tables.items, uom: tables.uoms.code })
     .from(tables.items)
@@ -251,11 +260,94 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
     return {
       itemId: item.id, name: item.name, nameHi: item.nameHi, sku: item.sku, uom, archived: item.archived,
       qty: qty.toFixed(4), value: money(value), rate: qty.gt(0) ? money(value.div(qty)) : "0.00",
+      ...(includeCommitments ? { openOrderCommitmentQty: dec(commitments.find((c) => c.itemId === item.id)?.qty ?? 0).toDecimalPlaces(4).toFixed(4) } : {}),
       reorderLevel: item.reorderLevel, belowReorder: item.reorderLevel !== null && qty.lte(item.reorderLevel),
       warehouses: ps.map((p) => ({ warehouseId: p.warehouseId, name: whs.find((w) => w.id === p.warehouseId)?.name ?? "", qty: p.qty, value: p.value })),
     };
   });
   return { asOf, method: company.valuationMethod, rows, totalValue: money(rows.reduce((s, r) => s.plus(r.value), dec(0))) };
+}
+
+/** Posts the reviewed periodic closing-stock delta. A repeat with no stock or ledger changes is a no-op. */
+export async function postStockLedgerReconciliation(tx: Tx, actor: Actor, input: { companyId?: string; asOf: string; reason: string; landedCostsBooked: boolean }) {
+  if (!input.landedCostsBooked) throw badRequest("landed_costs_not_booked");
+  const company = await resolveCompany(tx, input.companyId);
+  const [lockedCompany] = await tx.select({ id: tables.companies.id }).from(tables.companies).where(eq(tables.companies.id, company.id)).for("update");
+  if (!lockedCompany) throw notFound("company_not_found");
+  if (input.asOf < company.booksBeginOn) throw badRequest("before_books_begin");
+  await ensureTemplateAccounts(tx, actor.tenantId, company.id, ["closing_stock", "stock_change"]);
+
+  const registerValue = dec((await stockSummary(tx, company, input.asOf)).totalValue);
+  const openingRegisterValue = dec((await stockSummary(tx, company, dayBefore(input.asOf))).totalValue);
+  const [currentRows, openingRows] = await Promise.all([
+    accountBalances(tx, company.id, null, input.asOf),
+    accountBalances(tx, company.id, null, dayBefore(input.asOf)),
+  ]);
+  const accountTotal = (rows: Awaited<ReturnType<typeof accountBalances>>) => dec(rows.filter((r) => r.groupKey === "stock_in_hand").reduce((sum, r) => sum.plus(r.closing), dec(0)));
+  const ledgerValueBefore = accountTotal(currentRows);
+  const openingLedgerValue = accountTotal(openingRows);
+  if (!openingLedgerValue.eq(openingRegisterValue)) throw conflict("opening_stock_balance_mismatch");
+
+  const difference = registerValue.minus(ledgerValueBefore).toDecimalPlaces(2);
+  if (difference.isZero()) return { noChange: true, voucherId: null, difference: "0.00", ledgerValueBefore: money(ledgerValueBefore), ledgerValueAfter: money(ledgerValueBefore) };
+
+  const accounts = await tx.select({ id: tables.accounts.id, key: tables.accounts.key, archived: tables.accounts.archived })
+    .from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.key, ["closing_stock", "stock_change"])));
+  const stockAccount = accounts.find((a) => a.key === "closing_stock");
+  const changeAccount = accounts.find((a) => a.key === "stock_change");
+  if (!stockAccount || !changeAccount || stockAccount.archived || changeAccount.archived) throw conflict("stock_close_accounts_unavailable");
+  const amount = money(difference.abs());
+  const lines = difference.gt(0)
+    ? [{ accountId: stockAccount.id, debit: amount }, { accountId: changeAccount.id, credit: amount }]
+    : [{ accountId: changeAccount.id, debit: amount }, { accountId: stockAccount.id, credit: amount }];
+  const { voucher } = await postVoucher(tx, actor, {
+    companyId: company.id, type: "journal", date: input.asOf, reference: "Stock close",
+    narration: `Stock register reconciliation as of ${input.asOf}: ${input.reason.trim()}`.slice(0, 250), lines,
+  });
+  return {
+    noChange: false, voucherId: voucher.id, voucherNumber: voucher.number, difference: money(difference),
+    ledgerValueBefore: money(ledgerValueBefore), ledgerValueAfter: money(ledgerValueBefore.plus(difference)),
+  };
+}
+
+/** Read-only position-level check for positive stock that has no positive carrying value. */
+export async function stockCostCoverage(tx: Tx, company: Company, asOf: string, warehouseId?: string, warehouseScope?: string[] | null) {
+  const positions = (await stockPositions(tx, company, asOf, warehouseId ? { warehouseId } : {}))
+    .filter((p) => dec(p.qty).gt(0) && (!warehouseScope || warehouseScope.includes(p.warehouseId)));
+  const itemRows = await tx.select({ id: tables.items.id, name: tables.items.name, sku: tables.items.sku, uom: tables.uoms.code })
+    .from(tables.items)
+    .innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
+    .where(and(eq(tables.items.companyId, company.id), eq(tables.items.kind, "goods")));
+  const warehouses = await tx.select({ id: tables.warehouses.id, name: tables.warehouses.name })
+    .from(tables.warehouses).where(eq(tables.warehouses.companyId, company.id));
+  const items = new Map(itemRows.map((item) => [item.id, item]));
+  const stores = new Map(warehouses.map((warehouse) => [warehouse.id, warehouse.name]));
+  const rows = positions.flatMap((position) => {
+    const item = items.get(position.itemId);
+    if (!item) return [];
+    const value = dec(position.value);
+    return [{
+      itemId: position.itemId, name: item.name, sku: item.sku, uom: item.uom,
+      warehouseId: position.warehouseId, warehouse: stores.get(position.warehouseId) ?? "",
+      qty: position.qty, value: money(value), rate: position.rate,
+      costStatus: value.gt(0) ? "valued" as const : value.eq(0) ? "zero_value" as const : "negative_value" as const,
+      hasPositiveCarryingValue: value.gt(0),
+    }];
+  });
+  const zeroValueRows = rows.filter((row) => row.costStatus === "zero_value");
+  const nonPositiveRows = rows.filter((row) => row.costStatus !== "valued");
+  return {
+    asOf, method: company.valuationMethod,
+    summary: {
+      positivePositions: rows.length,
+      positionsWithZeroValue: zeroValueRows.length,
+      zeroValueQty: dec(zeroValueRows.reduce((sum, row) => sum.plus(row.qty), dec(0))).toFixed(4),
+      positionsWithoutPositiveValue: nonPositiveRows.length,
+      qtyWithoutPositiveValue: dec(nonPositiveRows.reduce((sum, row) => sum.plus(row.qty), dec(0))).toFixed(4),
+      positivePositionValue: money(rows.reduce((sum, row) => sum.plus(row.value), dec(0))),
+    },
+    rows,
+  };
 }
 
 /** Movements of one item with running quantity and value (all warehouses merged, each valued on its own). */

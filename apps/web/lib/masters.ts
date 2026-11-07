@@ -28,7 +28,7 @@ export async function suppliers(): Promise<SupplierOption[]> {
 export const items = <T = ItemOption>() => serverApi<T[]>("/items");
 
 export async function inventorySetup() {
-  return serverApi<{ uoms: { id: string; code: string; name: string; nameHi: string | null }[]; warehouses: WarehouseOption[]; valuationMethod: string }>("/inventory/setup");
+  return serverApi<{ uoms: { id: string; code: string; name: string; nameHi: string | null }[]; warehouses: WarehouseOption[]; valuationMethod: string; valuationMethodLocked: boolean }>("/inventory/setup");
 }
 
 /** Our state (head office), which decides CGST+SGST vs IGST on purchases. */

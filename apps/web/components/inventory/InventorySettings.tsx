@@ -7,7 +7,7 @@ import { ApiError, api } from "@/lib/client-api";
 import type { WarehouseOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input } from "../ui";
 
-export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: { setup: { warehouses: WarehouseOption[]; valuationMethod: string }; canChangeMethod: boolean; canAddWarehouse: boolean }) {
+export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: { setup: { warehouses: WarehouseOption[]; valuationMethod: string; valuationMethodLocked: boolean }; canChangeMethod: boolean; canAddWarehouse: boolean }) {
   const t = useTranslations();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: {
       await fn();
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiError && err.code === "warehouse_name_taken" ? t("inventorySettings.nameTaken") : t("auth.errors.generic"));
+      setError(err instanceof ApiError && err.code === "warehouse_name_taken" ? t("inventorySettings.nameTaken") : err instanceof ApiError && err.code === "valuation_method_locked" ? "The valuation method cannot be changed after stock transactions have been posted." : t("auth.errors.generic"));
     }
   };
 
@@ -28,11 +28,11 @@ export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: {
       {error ? <Alert>{error}</Alert> : null}
       <Card>
         <h2 className="font-semibold">{t("inventorySettings.valuation")}</h2>
-        <p className="mt-1 text-sm text-muted">{t("inventorySettings.valuationHint")}</p>
+        <p className="mt-1 text-sm text-muted">{setup.valuationMethodLocked ? "This method is locked because stock transactions already exist. Changing it would restate historical inventory values." : t("inventorySettings.valuationHint")}</p>
         <div role="radiogroup" className="mt-4 flex flex-wrap gap-3">
           {(["average", "fifo"] as const).map((m) => (
             <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm ${setup.valuationMethod === m ? "border-primary bg-primary-soft" : "border-border"}`}>
-              <input type="radio" name="method" checked={setup.valuationMethod === m} disabled={!canChangeMethod}
+              <input type="radio" name="method" checked={setup.valuationMethod === m} disabled={!canChangeMethod || setup.valuationMethodLocked}
                 onChange={() => run(() => api("/inventory/valuation-method", { method: "PATCH", body: { method: m } }))} className="accent-[var(--primary)]" />
               <span className="first-letter:uppercase">{m === "fifo" ? t("stock.methodFifo") : t("stock.methodAverage")}</span>
             </label>

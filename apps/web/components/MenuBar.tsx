@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { MENU, type MenuHeading } from "@/lib/menu";
+import { MENU, menuLabelText, type MenuHeading } from "@/lib/menu";
 
 /**
  * The menu bar: Masters, Transaction, Reports, Account Reports, Payroll, Utility, Chat and Exit. Each
@@ -70,7 +70,7 @@ function Panel({ heading, q, setQ, filter, allowed, onPick }: {
   const t = useTranslations();
   const s = q.trim().toLowerCase();
   const groups = heading.groups
-    .map((g) => ({ ...g, items: g.items.filter((x) => allowed(x.permission) && (!s || t(x.label).toLowerCase().includes(s))) }))
+    .map((g) => ({ ...g, items: g.items.filter((x) => allowed(x.permission) && (!s || menuLabelText(x.label, t).toLowerCase().includes(s))) }))
     .filter((g) => g.items.length);
   const first = groups[0]?.items.find((x) => x.href);
   return (
@@ -84,7 +84,7 @@ function Panel({ heading, q, setQ, filter, allowed, onPick }: {
                 const body = (
                   <>
                     <x.icon className="size-7" style={{ color: x.href ? heading.tone : undefined }} aria-hidden />
-                    <span className="text-center text-[0.9286rem] leading-tight">{t(x.label)}</span>
+                    <span className="text-center text-[0.9286rem] leading-tight">{menuLabelText(x.label, t)}</span>
                     {x.key ? <kbd className="absolute top-1.5 right-1.5">{x.key}</kbd> : null}
                     {!x.href ? <span className="absolute top-1.5 right-1.5 rounded-[3px] bg-surface-2 px-1 text-[0.6429rem] font-bold text-faint uppercase">{t("menu.soon")}</span> : null}
                   </>
