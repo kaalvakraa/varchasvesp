@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
-import { MODULE_TABS, type ModItem } from "@/lib/modules-nav";
+import { MODULE_TABS, moduleTitle, type ModItem } from "@/lib/modules-nav";
 import { menuLabelText } from "@/lib/menu";
 import { ThemeSwitch } from "./ThemeSwitch";
 
@@ -16,7 +16,7 @@ import { ThemeSwitch } from "./ThemeSwitch";
  * every other module, the account controls and sign out. Every row is 44px tall and a link, so nothing depends on hover.
  */
 const BAR: { key: string; tab?: string; icon: typeof Home }[] = [
-  { key: "home", icon: Home }, { key: "sell", tab: "sales", icon: Store }, { key: "stock", tab: "inventory", icon: Warehouse }, { key: "money", tab: "finance", icon: Wallet },
+  { key: "home", icon: Home }, { key: "sell", tab: "sales", icon: Store }, { key: "stock", tab: "inventory", icon: Warehouse }, { key: "money", tab: "accounting", icon: Wallet },
 ];
 
 export function MobileNav({ permissions, onExit, userName }: { permissions: string[]; onExit: () => void; userName: string }) {
@@ -51,14 +51,22 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
     );
     const cls = "flex min-h-11 items-center gap-3 rounded-md px-3 text-[1rem]";
     return i.href && !i.soon
-      ? <Link key={i.href + i.label} href={i.href} aria-current={pathname === i.href ? "page" : undefined} className={clsx(cls, "text-text active:bg-primary-soft", pathname === i.href && "bg-primary-soft font-medium")}>{body}</Link>
-      : <span key={i.label} aria-disabled="true" className={clsx(cls, "text-faint")}>{body}</span>;
+      ? <Link key={i.href + i.label} href={i.href} title={menuLabelText(i.label, t)} aria-current={pathname === i.href ? "page" : undefined} className={clsx(cls, "text-text active:bg-primary-soft", pathname === i.href && "bg-primary-soft font-medium")}>{body}</Link>
+      : <span key={i.label} title={`${menuLabelText(i.label, t)} · ${t("menu.soon")}`} aria-disabled="true" className={clsx(cls, "text-faint")}>{body}</span>;
   };
   const groups = (key: string) => (tabs.find((x) => x.key === key)?.columns ?? [])
     .map((c) => ({ ...c, items: c.items.filter((i) => !s || menuLabelText(i.label, t).toLowerCase().includes(s)) })).filter((c) => c.items.length);
   const bar = BAR.filter((b) => !b.tab || tabs.some((x) => x.key === b.tab));
   const others = tabs.filter((x) => !BAR.some((b) => b.tab === x.key) && x.key !== "workspace");
-  const title = sheet === "more" ? t("mobile.more") : sheet ? t(`mega.tab.${sheet}`) : "";
+  const title = sheet === "more" ? t("mobile.more") : sheet ? moduleTitle(sheet) : "";
+  const columnTitle = (tab: string, column: string) => {
+    if (column === "planned") return t.has(`mega.col.${tab}.planned`) ? t(`mega.col.${tab}.planned`) : "Coming soon";
+    if (tab === "crm") return "Customers and communications";
+    if (tab === "projects") return "Projects and delivery";
+    if (tab === "accounting") return column === "books" ? "Books and ledgers" : "Banking and reconciliation";
+    if (tab === "gst") return "GST returns and compliance";
+    return t(`mega.col.${tab}.${column}`);
+  };
   const barBtn = "flex h-14 flex-col items-center justify-center gap-0.5 text-[0.7857rem] font-medium";
 
   return (
@@ -98,8 +106,8 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
               {sheet !== "more" ? (
                 <>
                   {groups(sheet).map((g) => (
-                    <section key={g.key} aria-label={t(`mega.col.${sheet}.${g.key}`)} className="mb-2">
-                      <h3 className="px-3 pt-2 pb-1 text-[0.8571rem] font-semibold text-muted">{t(`mega.col.${sheet}.${g.key}`)}</h3>
+                    <section key={g.key} aria-label={columnTitle(sheet, g.key)} className="mb-2">
+                      <h3 className="px-3 pt-2 pb-1 text-[0.8571rem] font-semibold text-muted">{columnTitle(sheet, g.key)}</h3>
                       {g.items.map(row)}
                     </section>
                   ))}
@@ -111,7 +119,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
                   {others.map((m) => (
                     <section key={m.key}>
                       <button type="button" aria-expanded={openMod === m.key} onClick={() => setOpenMod(openMod === m.key ? null : m.key)} className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-[1rem] text-text active:bg-surface-2">
-                        <m.icon className="size-[1.15rem] text-muted" aria-hidden /><span className="flex-1">{t(`mega.tab.${m.key}`)}</span>
+                        <m.icon className="size-[1.15rem] text-muted" aria-hidden /><span className="flex-1">{moduleTitle(m.key)}</span>
                         <ChevronDown className={clsx("size-4 text-faint transition-transform", openMod === m.key && "rotate-180")} aria-hidden />
                       </button>
                       {openMod === m.key ? <div className="mb-1 ml-3 border-l border-border pl-1">{m.columns.flatMap((c) => c.items).map(row)}</div> : null}
