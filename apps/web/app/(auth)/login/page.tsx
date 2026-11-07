@@ -21,7 +21,7 @@ export default function LoginPage() {
     setError(null);
     try {
       await api("/auth/login", { body: { email: form.get("email"), password: form.get("password") } });
-      router.replace("/my-menu");
+      router.replace("/dashboard");
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";

@@ -1,6 +1,23 @@
 # UI/UX redesign progress index
 
-Updated 4 November 2026.
+Updated 7 November 2026.
+
+## Vyapar-inspired UI pass (in progress)
+
+The user supplied 119 feature screenshots and authorized an implementation pass for Varchasv's UI, formats, and screen structure. The scope includes Accounting and GST screens and their visible workflows. Existing tax calculations, ledger postings, APIs, permissions, and export contracts remain the authoritative behavior; this pass does not infer accounting rules from screenshots. UI testing is deferred to the later test phase as requested.
+
+| Area | Current implementation | Remaining before this pass is complete |
+|---|---|---|
+| Tokens and shared controls | Dark rail tokens, subtle raised/inset/glass treatments, rounded shared controls and opaque cards added | Finish documenting tokens and apply selectively across all relevant feature screens |
+| Shell and landing | Left rail added to shell, English-only controls, dashboard as app/home destination | Review responsive navigation and remaining shell states |
+| Dashboard | Existing live KPIs, sales trend and alerts cards restyled; landing/login/switch/invite routes now open `/dashboard` | Finish information hierarchy and review available live analytics coverage |
+| Registers and reports | Shared DataTable toolbar/table updated; existing data, sorting, totals and exports retained | Adopt/align remaining reference screens and empty/error states |
+| Accounting | Chart of accounts has a category rail, counts and search; voucher entry has type tabs, balance strip and anchored action area; report tables receive the shared register treatment | Apply the reference hierarchy to ledger, trial balance, statements and other accounting screens |
+| GST | Returns has period overview cards, section shortcuts and a GSTR-1 summary/transaction switch with category/search filters, sourced from the existing return JSON | Align the rest of GST workspace/settings/compliance/2B screens and review remaining return states |
+| Transactions, POS and print | Shared controls and cards updated; purchase entry now has an anchored action area; existing POS already uses an item workspace and sticky checkout panel | Align remaining editors and document/print formats where supported; no print preference persistence currently exists |
+| Tests | Deferred | User will handle test phase later; this pass is not QA-approved |
+
+The historical phase table below describes the redesign before this new screenshot-driven pass. It is not evidence that this pass is complete.
 
 ## Phases
 

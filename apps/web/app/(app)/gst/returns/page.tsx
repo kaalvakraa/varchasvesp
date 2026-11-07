@@ -1,7 +1,9 @@
 import { Landmark } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { sum } from "@varchasv/domain";
 import { DownloadJson } from "@/components/gst/DownloadJson";
 import { DownloadXlsx } from "@/components/gst/DownloadXlsx";
+import { Gstr1Transactions } from "@/components/gst/Gstr1Transactions";
 import { FileReturn, PortalConnection, type Filing, type PortalStatus } from "@/components/gst/Filing";
 import type { GstSettings } from "@/components/gst/GstSettingsForm";
 import { ManualFiling, type Workpaper } from "@/components/gst/ManualFiling";
@@ -93,6 +95,10 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
 
   const periodLabel = options.find((o) => o.fp === period)?.label ?? period;
   const n = (v: string) => Number(v) || 0;
+  const g1SummaryKeys = ["B2B", "B2CL", "B2CS", "EXP", "creditNotes"] as const;
+  const g1EntryCount = g1SummaryKeys.reduce((total, key) => total + g1!.summary[key].count, 0);
+  const g1TaxableTotal = sum(g1SummaryKeys.map((key) => g1!.summary[key].taxable)).toFixed(2);
+  const g1TaxTotal = sum(g1SummaryKeys.map((key) => g1!.summary[key].tax)).toFixed(2);
   const g1Sheets = g1 ? [{
     title: "GSTR-1", note: `${periodLabel}. ${t("returns.cancelled")}: ${g1.summary.cancelledInvoices}`, totalLabel: t("table.total", { count: 5 }),
     columns: [{ label: t("returns.section"), type: "text" as const, width: 28 }, { label: t("returns.count"), type: "count" as const }, { label: `${t("returns.taxable")} (₹)`, type: "money" as const }, { label: `${t("returns.tax")} (₹)`, type: "money" as const }],
@@ -159,7 +165,26 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
       {g1 && g3 && portal ? (
         <div className="flex flex-col gap-6">
           {filingMethod === "manual" ? <Card><p className="text-sm text-muted">{t("gstSettings.manualHint")}</p></Card> : <PortalConnection status={portal} canConnect={canUpload} />}
-          <Card className="p-0">
+          <nav aria-label="Return sections" className="-mb-2 flex flex-wrap gap-2 print:hidden">
+            {[["#gstr1", "GSTR-1"], ["#gstr3b", "GSTR-3B"], ["#itc-match", t("gstmanual.cmp.title")]].map(([href, label]) => (
+              <a key={href} href={href} className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm font-medium text-muted shadow-raised transition-colors hover:border-primary/40 hover:text-primary">{label}</a>
+            ))}
+          </nav>
+          <section aria-label="Return overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { label: "GSTR-1 section entries", value: String(g1EntryCount), note: `${periodLabel} · ${g1.summary.cancelledInvoices} cancelled` },
+              { label: t("returns.taxable"), value: rupees(g1TaxableTotal), note: "GSTR-1 reported sections" },
+              { label: t("returns.tax"), value: rupees(g1TaxTotal), note: "GSTR-1 tax reported" },
+              { label: t("returns.cash"), value: rupees(cashTotal), note: "GSTR-3B cash payable" },
+            ].map((item) => (
+              <div key={item.label} className="surface-raised rounded-xl border border-border/80 bg-surface px-4 py-3.5">
+                <p className="text-xs font-semibold tracking-wide text-muted uppercase">{item.label}</p>
+                <p className="num mt-1 text-xl font-bold tracking-tight text-text">{item.value}</p>
+                <p className="mt-1 truncate text-xs text-muted">{item.note}</p>
+              </div>
+            ))}
+          </section>
+          <Card id="gstr1" className="scroll-mt-32 overflow-hidden p-0">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <h2 className="font-semibold">{t("returns.gstr1")}</h2>
@@ -169,31 +194,11 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
               </div>
               {filingMethod === "provider" ? <FileReturn returnType="GSTR1" period={period} filing={filingOf("GSTR1")} connected={portal.connected} canUpload={canUpload} canFile={canFile} /> : null}
             </div>
-            <table className="w-full text-sm">
-              <thead className="text-left text-muted">
-                <tr className="border-b border-border">
-                  <th className="px-4 py-2 font-medium">{t("returns.section")}</th>
-                  <th className="px-4 py-2 text-right font-medium">{t("returns.count")}</th>
-                  <th className="px-4 py-2 text-right font-medium">{t("returns.taxable")}</th>
-                  <th className="px-4 py-2 text-right font-medium">{t("returns.tax")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {([["B2B", "b2b"], ["B2CL", "b2cl"], ["B2CS", "b2cs"], ["EXP", "exp"], ["creditNotes", "cdn"]] as const).map(([k, label]) => (
-                  <tr key={k} className="border-b border-border">
-                    <td className="px-4 py-2">{t(`returns.${label}`)}</td>
-                    <td className="num whitespace-nowrap px-4 py-2 text-right">{g1!.summary[k].count}</td>
-                    <td className="num whitespace-nowrap px-4 py-2 text-right">{rupees(g1!.summary[k].taxable)}</td>
-                    <td className="num whitespace-nowrap px-4 py-2 text-right">{rupees(g1!.summary[k].tax)}</td>
-                  </tr>
-                ))}
-                <tr><td className="px-4 py-2 text-muted" colSpan={4}>{t("returns.cancelled")}: {g1.summary.cancelledInvoices}</td></tr>
-              </tbody>
-            </table>
+            <Gstr1Transactions data={g1.json as Gstr1Json} summary={g1.summary} labels={{ section: t("returns.section"), count: t("returns.count"), taxable: t("returns.taxable"), tax: t("returns.tax"), cancelled: t("returns.cancelled") }} />
             <p className="border-t border-border px-4 py-2 text-xs text-muted">{t("gstmanual.offlineNote")}</p>
           </Card>
           {wp1 ? <ManualFiling key={`1${period}${wp1.status}${wp1.updatedAt ?? ""}`} wp={wp1} canPrepare={canUpload} canSign={canFile} /> : null}
-          <Card className="p-0">
+          <Card id="gstr3b" className="scroll-mt-32 overflow-hidden p-0">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <h2 className="font-semibold">{t("returns.gstr3b")}</h2>
@@ -278,7 +283,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
             </div>
           </Card>
           {cmp ? (
-            <Card className="p-0">
+            <Card id="itc-match" className="scroll-mt-32 overflow-hidden p-0">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
                 <h2 className="font-semibold">{t("gstmanual.cmp.title")}</h2>
                 <Link href="/gst/workspace" className="text-sm text-primary hover:underline">{t("gstmanual.cmp.open")}</Link>

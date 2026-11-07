@@ -8,7 +8,6 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { MODULE_TABS, type ModItem } from "@/lib/modules-nav";
 import { menuLabelText } from "@/lib/menu";
-import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 /**
@@ -40,7 +39,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
     return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
   }, [sheet]);
 
-  const active = (tab?: string) => (tab ? tabs.find((x) => x.key === tab)?.columns.some((c) => c.items.some((i) => i.href && (pathname === i.href || pathname.startsWith(`${i.href}/`)))) : pathname === "/my-menu");
+  const active = (tab?: string) => (tab ? tabs.find((x) => x.key === tab)?.columns.some((c) => c.items.some((i) => i.href && (pathname === i.href || pathname.startsWith(`${i.href}/`)))) : pathname === "/dashboard");
   const s = q.trim().toLowerCase();
   const row = (i: ModItem) => {
     const body = (
@@ -71,7 +70,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
             <b.icon className="size-[1.3rem]" aria-hidden />{t(`mobile.${b.key}`)}
           </button>
         ) : (
-          <Link key={b.key} href="/my-menu" aria-current={active() ? "page" : undefined} className={clsx(barBtn, active() ? "text-primary" : "text-muted")}>
+          <Link key={b.key} href="/dashboard" aria-current={active() ? "page" : undefined} className={clsx(barBtn, active() ? "text-primary" : "text-muted")}>
             <b.icon className="size-[1.3rem]" aria-hidden />{t(`mobile.${b.key}`)}
           </Link>
         ))}
@@ -120,7 +119,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
                   ))}
                   <div className="mt-3 border-t border-border px-3 pt-3">
                     <p className="mb-2 text-[0.8571rem] text-muted">{userName}</p>
-                    <div className="flex items-center gap-3"><ThemeSwitch /><LanguageSwitch signedIn /></div>
+                    <div className="flex items-center gap-3"><ThemeSwitch /></div>
                     <Link href="/account" className="mt-2 flex min-h-11 items-center rounded-md text-[1rem] text-text">{t("account.title")}</Link>
                     <button type="button" onClick={onExit} className="flex min-h-11 w-full items-center gap-3 rounded-md text-left text-[1rem] text-text"><LogOut className="size-[1.15rem] text-muted" aria-hidden />{t("auth.logout")}</button>
                   </div>

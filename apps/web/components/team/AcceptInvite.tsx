@@ -19,7 +19,7 @@ export function AcceptInvite({ token, hasAccount }: { token: string; hasAccount:
     setError(null);
     try {
       await api("/invitations/accept", { body: { token, name: f.get("name") || undefined, password: f.get("password") } });
-      router.replace("/my-menu");
+      router.replace("/dashboard");
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";

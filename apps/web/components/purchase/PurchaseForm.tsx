@@ -245,7 +245,7 @@ export function PurchaseForm({
         ) : null}
       </Card>
       {error ? <Alert>{error}</Alert> : null}
-      <div className="flex gap-3">
+      <div className="sticky bottom-2 z-20 -mx-1 flex flex-wrap gap-3 rounded-xl border border-border bg-surface/95 p-2 shadow-overlay backdrop-blur-xl print:hidden max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))]">
         <Button type="submit" disabled={busy || !supplierId || !valid.length}>{mode === "order" ? t("purchase.orders.new") : t("purchase.bills.post")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>

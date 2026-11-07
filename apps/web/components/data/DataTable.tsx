@@ -100,16 +100,16 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
   const toCsv = () => { downloadCsv(`${id}-${stamp}`, [shown.map((c) => c.label), ...exportRows()]); setMenu(false); };
 
   const align = (c: Column) => (c.type === "money" || c.type === "count" ? "text-right" : "text-left");
-  const btn = "inline-flex h-11 items-center md:h-8 gap-1.5 rounded-md border border-border-input bg-surface px-2.5 text-[0.8571rem] font-medium text-text hover:bg-surface-2";
+  const btn = "inline-flex h-11 items-center md:h-8 gap-1.5 rounded-lg border border-border-input bg-surface px-2.5 text-[0.8571rem] font-medium text-text shadow-raised hover:bg-surface-2";
 
   return (
-    <section aria-label={title} className="rounded-lg border border-border bg-surface">
-      <div ref={box} className="relative flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+    <section aria-label={title} className="overflow-hidden rounded-xl border border-border bg-surface shadow-raised">
+      <div ref={box} className="relative flex flex-wrap items-center gap-2 border-b border-border bg-surface-2/45 px-3 py-2.5">
         <label className="relative">
           <span className="sr-only">{t("search")}</span>
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} type="search"
-            className="h-11 w-64 max-w-full rounded-md border border-border-input bg-surface pr-2 pl-8 text-[1rem] md:h-8 md:text-[0.9286rem] text-text placeholder:text-faint focus:border-ring focus:outline-none" />
+            className="inset-control h-11 w-64 max-w-full rounded-lg border border-border-input bg-surface pr-2 pl-8 text-[1rem] text-text placeholder:text-faint focus:border-ring focus:outline-none md:h-8 md:text-[0.9286rem]" />
         </label>
         <span className="text-[0.8571rem] text-muted" aria-live="polite">{t("rows", { shown: view.length, total: rows.length })}</span>
         <div className="ml-auto flex items-center gap-2">
@@ -145,7 +145,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
                 const on = sort?.key === c.key;
                 return (
                   <th key={c.key} scope="col" aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : "none"}
-                    className={clsx("sticky top-0 z-10 h-9 border-b border-border-strong bg-surface px-3 text-[0.8571rem] font-normal text-muted", align(c), i === 0 && "pl-4")}>
+                    className={clsx("sticky top-0 z-10 h-10 border-b border-border-strong bg-surface-2/95 px-3 text-[0.8571rem] font-semibold text-muted backdrop-blur", align(c), i === 0 && "pl-4")}>
                     <button type="button" onClick={() => toggleSort(c.key)} className={clsx("inline-flex items-center gap-1 hover:text-text focus-visible:text-text", (c.type === "money" || c.type === "count") && "flex-row-reverse")}>
                       <span className={on ? "font-medium text-text" : undefined}>{c.label}</span>
                       {on ? (sort!.dir === 1 ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />) : null}

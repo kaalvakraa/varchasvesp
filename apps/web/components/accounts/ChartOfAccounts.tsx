@@ -43,29 +43,50 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
       return !q || a.name.toLowerCase().includes(q) || (a.nameHi ?? "").includes(q) || (a.gstin ?? "").toLowerCase().includes(q);
     })
     .sort((a, b) => localName(a, locale).localeCompare(localName(b, locale), locale));
+  const groupCount = (groupId: string) => accounts.filter((account) => (!account.archived || showArchived) && (!groupId || account.groupId === groupId)).length;
 
   const from = fyStart(todayIso());
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-60 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="pl-9" aria-label={t("common.search")} />
-        </div>
-        <Select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} className="w-64" aria-label={t("accounts.group")}>
-          <option value="">{t("accounts.allGroups")}</option>
-          {sortedGroups.map((g) => <option key={g.id} value={g.id}>{localName(g, locale)}</option>)}
-        </Select>
-        <label className="flex items-center gap-2 text-sm text-muted">
-          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} className="size-4 accent-[var(--primary)]" />
-          {t("common.archived")}
-        </label>
-        {canCreate && !editing ? <Button onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("accounts.newAccount")}</Button> : null}
-      </div>
-
+    <div className="flex flex-col gap-4">
       {editing ? <AccountForm key={editing === "new" ? "new" : editing.id} account={editing === "new" ? null : editing} groups={sortedGroups} onDone={() => setEditing(null)} /> : null}
-
-      <Card className="p-0">
+      <div className="grid items-start gap-4 xl:grid-cols-[15rem_minmax(0,1fr)]">
+        <Card className="surface-raised p-3">
+          <div className="mb-2 px-2">
+            <h2 className="text-sm font-semibold">{t("accounts.group")}</h2>
+            <p className="mt-0.5 text-xs text-muted">Browse accounts by category</p>
+          </div>
+          <nav aria-label={t("accounts.group")} className="flex flex-col gap-1">
+            <button type="button" onClick={() => setGroupFilter("")} aria-pressed={!groupFilter}
+              className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm ${!groupFilter ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-surface-2 hover:text-text"}`}>
+              <span>{t("accounts.allGroups")}</span><span className="num rounded-full bg-surface px-2 py-0.5 text-xs">{groupCount("")}</span>
+            </button>
+            {sortedGroups.map((g) => (
+              <button key={g.id} type="button" onClick={() => setGroupFilter(g.id)} aria-pressed={groupFilter === g.id}
+                className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm ${groupFilter === g.id ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-surface-2 hover:text-text"}`}>
+                <span className="truncate">{localName(g, locale)}</span><span className="num rounded-full bg-surface px-2 py-0.5 text-xs">{groupCount(g.id)}</span>
+              </button>
+            ))}
+          </nav>
+        </Card>
+        <div className="flex min-w-0 flex-col gap-3">
+          <Card className="surface-raised p-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative min-w-56 flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="pl-9" aria-label={t("common.search")} />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-muted">
+                <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} className="size-4 accent-[var(--primary)]" />
+                {t("common.archived")}
+              </label>
+              {canCreate && !editing ? <Button onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("accounts.newAccount")}</Button> : null}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
+              <p className="font-semibold">{groupFilter ? localName(sortedGroups.find((g) => g.id === groupFilter) ?? { name: "", nameHi: null }, locale) : t("accounts.allGroups")}</p>
+              <p className="text-muted">{visible.length} accounts shown</p>
+            </div>
+          </Card>
+          <Card className="overflow-hidden p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="text-left text-muted">
@@ -100,7 +121,9 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
             </tbody>
           </table>
         </div>
-      </Card>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

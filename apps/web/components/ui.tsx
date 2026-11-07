@@ -10,9 +10,9 @@ export function Button({ variant = "primary", className, ...props }: ButtonHTMLA
   return (
     <button
       className={cn(
-        "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-[0.9286rem] font-semibold whitespace-nowrap transition-colors",
+        "inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[0.9286rem] font-semibold whitespace-nowrap transition-colors",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
-        variant === "primary" && "bg-primary text-on-primary hover:bg-primary-hover",
+        variant === "primary" && "bg-primary text-on-primary shadow-raised hover:bg-primary-hover",
         variant === "outline" && "border border-border bg-surface text-text hover:bg-surface-3 hover:border-border-strong",
         variant === "ghost" && "text-muted hover:bg-surface-2 hover:text-text",
         variant === "danger" && "bg-danger text-on-danger hover:opacity-90",
@@ -24,7 +24,7 @@ export function Button({ variant = "primary", className, ...props }: ButtonHTMLA
 }
 
 const fieldClass =
-  "h-9 w-full rounded-md border border-border-input bg-surface px-2.5 text-[0.9286rem] text-text placeholder:text-faint hover:border-text/50 focus:border-ring focus:shadow-[inset_0_0_0_1px_var(--ring)] focus:outline-none disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger";
+  "h-9 w-full rounded-lg border border-border-input bg-surface px-2.5 text-[0.9286rem] text-text shadow-inset placeholder:text-faint hover:border-text/50 focus:border-ring focus:shadow-[inset_0_0_0_1px_var(--ring)] focus:outline-none disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
   return <input className={cn(fieldClass, className)} {...props} />;
@@ -49,9 +49,9 @@ export function Field({ label, hint, error, children, htmlFor }: { label: ReactN
   );
 }
 
-/** A flat work surface: white, a single-pixel border, 6px corners, no shadow. */
+/** An opaque work surface: tables and forms never sit behind translucent glass. */
 export function Card({ className, children, id }: { className?: string; children: ReactNode; id?: string }) {
-  return <section id={id} className={cn("rounded-lg border border-border bg-surface p-4", className)}>{children}</section>;
+  return <section id={id} className={cn("rounded-xl border border-border bg-surface p-4", className)}>{children}</section>;
 }
 
 /**
@@ -64,7 +64,7 @@ export function PageHeader({ title, subtitle, actions, icon: Icon, print = false
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="flex min-w-0 items-center gap-3">
-        {Icon ? <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-navy text-white print:hidden"><Icon className="size-[1.35rem]" aria-hidden /></span> : null}
+        {Icon ? <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary shadow-raised print:hidden"><Icon className="size-[1.35rem]" aria-hidden /></span> : null}
         <div className="min-w-0">
           <h1 className="text-[1.4286rem] leading-tight font-semibold text-text">{title}</h1>
           {subtitle ? <p className="mt-1 max-w-[80ch] text-[0.9286rem] text-muted">{subtitle}</p> : null}

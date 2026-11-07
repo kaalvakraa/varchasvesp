@@ -8,12 +8,10 @@ import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { BusinessSwitcher } from "./BusinessSwitcher";
 import { GoTo, type GoToItem } from "./GoTo";
-import { LanguageSwitch } from "./LanguageSwitch";
 import { LockScreen } from "./LockScreen";
 import { StepUpDialog } from "./StepUpDialog";
 import { WorkingDateControl } from "./WorkingDate";
 import { ThemeSwitch } from "./ThemeSwitch";
-import { MegaMenu } from "./MegaMenu";
 import { MobileNav } from "./MobileNav";
 import { PhoneTables } from "./PhoneTables";
 import { TabStrip } from "./TabStrip";
@@ -39,9 +37,8 @@ export interface ShellProps {
 }
 
 /**
- * The application frame: a navy top bar across the full width (business, year, search, New, assistant,
- * user) and below it a light sidebar of 13 sections in bands. Only the current section and the ones the
- * user opened stay open; the sidebar folds to section icons.
+ * The application frame: a compact light action bar, a persistent dark feature rail, and a light work area.
+ * Navigation stays permission-filtered; the rail folds on desktop and the thumb navigation remains on phones.
  */
 export function Shell({ userName, tenantId, tenants, permissions, children }: ShellProps) {
   const t = useTranslations();
@@ -127,11 +124,11 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           onClick={() => setDrawer(false)}
           aria-current={active ? "page" : undefined}
           className={clsx(
-            "flex items-center gap-2.5 rounded-md py-[0.3rem] pr-2 pl-2.5 text-[0.9286rem]",
-            active ? "bg-navy font-medium text-on-navy" : "text-text/85 hover:bg-surface-2 hover:text-text",
+            "flex items-center gap-2.5 rounded-md border-l-2 py-[0.34rem] pr-2 pl-2 text-[0.9rem] transition-colors",
+            active ? "border-primary bg-rail-active font-semibold text-rail-text" : "border-transparent text-rail-text/85 hover:bg-rail-hover hover:text-rail-text",
           )}
         >
-          <item.icon className={clsx("size-4 shrink-0", active ? "" : "text-muted")} aria-hidden />
+          <item.icon className={clsx("size-4 shrink-0", active ? "text-primary" : "text-rail-muted")} aria-hidden />
           <span className="truncate">{t(`nav.${item.key}`)}</span>
         </Link>
       </li>
@@ -150,8 +147,8 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
             if (!visible.length) return null;
             return (
               <div key={band.key} className="mb-3">
-                {narrow ? <div className="mx-2 mb-2 border-t border-border first:hidden" /> : (
-                  <p className="mb-1 px-2.5 text-[0.7857rem] font-semibold tracking-[0.06em] text-faint uppercase">{t(`nav.band.${band.key}`)}</p>
+                {narrow ? <div className="mx-2 mb-2 border-t border-white/10 first:hidden" /> : (
+                  <p className="mb-1 px-2.5 text-[0.72rem] font-semibold tracking-[0.1em] text-rail-muted/80 uppercase">{t(`nav.band.${band.key}`)}</p>
                 )}
                 {visible.map((title) => {
                   const items = sections[title]!;
@@ -160,7 +157,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
                   if (narrow) {
                     return (
                       <button key={title} type="button" title={t(`nav.${title}`)} onClick={() => { fold(false); if (!openSections.includes(title)) toggle(title); }}
-                        className={clsx("mb-0.5 grid size-10 place-items-center rounded-md", here ? "bg-navy text-on-navy" : "text-muted hover:bg-surface-2 hover:text-text")}>
+                        className={clsx("mb-0.5 grid size-10 place-items-center rounded-md", here ? "bg-rail-active text-rail-text" : "text-rail-muted hover:bg-rail-hover hover:text-rail-text")}>
                         <Icon className="size-[1.15rem]" aria-hidden /><span className="sr-only">{t(`nav.${title}`)}</span>
                       </button>
                     );
@@ -171,12 +168,12 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
                   return (
                     <div key={title}>
                       <button type="button" onClick={() => toggle(title)} aria-expanded={open}
-                        className={clsx("flex w-full items-center gap-2.5 rounded-md py-[0.35rem] pr-2 pl-2.5 text-left text-[0.9286rem] hover:bg-surface-2", here ? "font-semibold text-text" : "text-text/85")}>
-                        <Icon className={clsx("size-4 shrink-0", here ? "text-navy dark:text-primary" : "text-muted")} aria-hidden />
+                        className={clsx("flex w-full items-center gap-2.5 rounded-md border-l-2 py-[0.38rem] pr-2 pl-2 text-left text-[0.9rem] hover:bg-rail-hover", here ? "border-primary bg-rail-hover font-semibold text-rail-text" : "border-transparent text-rail-text/85")}>
+                        <Icon className={clsx("size-4 shrink-0", here ? "text-primary" : "text-rail-muted")} aria-hidden />
                         <span className="flex-1 truncate">{t(`nav.${title}`)}</span>
-                        <ChevronDown className={clsx("size-3.5 text-faint transition-transform", open ? "" : "-rotate-90")} aria-hidden />
+                        <ChevronDown className={clsx("size-3.5 text-rail-muted transition-transform", open ? "" : "-rotate-90")} aria-hidden />
                       </button>
-                      {open ? <ul className="mt-px mb-1.5 ml-[1.15rem] flex flex-col gap-px border-l border-border pl-1.5">{items.map(link)}</ul> : null}
+                      {open ? <ul className="mt-px mb-1.5 ml-[1.15rem] flex flex-col gap-px border-l border-white/10 pl-1.5">{items.map(link)}</ul> : null}
                     </div>
                   );
                 })}
@@ -184,11 +181,11 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
             );
           })}
         </div>
-        <div className={clsx("flex items-center gap-2 border-t border-border py-2.5", narrow ? "flex-col px-2" : "justify-between px-3")}>
-          {narrow ? null : <><ThemeSwitch /><LanguageSwitch signedIn /></>}
+        <div className={clsx("flex items-center gap-2 border-t border-white/10 py-2.5", narrow ? "flex-col px-2" : "justify-between px-3")}>
+          <ThemeSwitch variant="rail" />
           {inDrawer ? null : (
             <button type="button" onClick={() => fold(!folded)} title={folded ? t("shell.unfold") : t("shell.fold")}
-              className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-text">
+              className="rounded-md p-1.5 text-rail-muted hover:bg-rail-hover hover:text-rail-text">
               {folded ? <ChevronsRight className="size-4" aria-hidden /> : <ChevronsLeft className="size-4" aria-hidden />}
               <span className="sr-only">{folded ? t("shell.unfold") : t("shell.fold")}</span>
             </button>
@@ -198,34 +195,34 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     );
   };
 
-  const shellButton = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.9286rem] text-white/90 hover:bg-white/10 hover:text-white";
+  const shellButton = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.9rem] text-muted hover:bg-surface-2 hover:text-text";
 
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-navy px-3 text-white sm:gap-3 sm:px-4 print:hidden">
-        <button onClick={() => setDrawer(true)} className="hidden rounded-md p-1.5 hover:bg-white/10" aria-label={t("shell.menu")}>
+    <div className="min-h-dvh bg-bg text-text">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/95 px-3 shadow-raised backdrop-blur-xl sm:gap-3 sm:px-4 print:hidden">
+        <button onClick={() => setDrawer(true)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 lg:hidden" aria-label={t("shell.menu")}>
           <Menu className="size-5" />
         </button>
-        <Link href="/my-menu" className="flex shrink-0 items-center gap-2.5 pr-1">
-          <span aria-hidden className="grid size-8 place-items-center rounded-md bg-white/12 text-[1rem] font-bold ring-1 ring-white/20">V</span>
+        <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5 pr-1">
+          <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-primary text-[1rem] font-bold text-on-primary shadow-raised">V</span>
           <span className="hidden leading-tight sm:block">
-            <span className="block text-[0.9286rem] font-bold">{t("brand.full")}</span>
+            <span className="block text-[0.9286rem] font-bold text-text">{t("brand.full")}</span>
           </span>
         </Link>
-        <div className="hidden h-7 w-px bg-white/15 md:block" />
-        <div className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} tone="shell" /></div>
-        {today ? <span className="hidden shrink-0 rounded-md bg-white/10 px-2 py-1 text-[0.8571rem] font-medium xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
+        <div className="hidden h-7 w-px bg-border md:block" />
+        <div className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} /></div>
+        {today ? <span className="hidden shrink-0 rounded-md bg-surface-2 px-2.5 py-1.5 text-[0.82rem] font-semibold text-muted xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
         <button type="button" onClick={() => setGoTo(true)}
-          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center gap-2.5 rounded-md bg-white text-[0.9286rem] text-[#64748b] ring-1 ring-white/30 hover:ring-white/60 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[26rem] lg:max-w-none lg:flex-none">
+          className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface text-[0.9rem] text-muted shadow-inset hover:border-primary/45 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[26rem] lg:max-w-none lg:flex-none">
           <Search className="size-4 shrink-0" aria-hidden />
           <span className="sr-only truncate sm:not-sr-only sm:flex-1 sm:text-left">{t("shell.goTo")}</span>
-          <span className="hidden shrink-0 gap-1 sm:flex"><kbd className="!border-[#cbd5e1] !bg-[#f1f5f9] !text-[#475569]">Ctrl K</kbd><kbd className="!border-[#cbd5e1] !bg-[#f1f5f9] !text-[#475569]">F2</kbd></span>
+          <span className="hidden shrink-0 gap-1 sm:flex"><kbd>Ctrl K</kbd><kbd>F2</kbd></span>
         </button>
         <div className="flex-1 max-lg:hidden" />
         {creatable.length ? (
           <div ref={createRef} className="relative shrink-0">
             <button type="button" onClick={() => setCreating((c) => !c)} aria-expanded={creating} aria-haspopup="menu"
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#2878d0] px-3 text-[0.9286rem] font-semibold text-white hover:bg-[#1f66b5]">
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-[0.9rem] font-semibold text-on-primary shadow-raised hover:bg-primary-hover">
               <Plus className="size-4" aria-hidden /><span>{t("shell.create")}</span>
             </button>
             {creating ? (
@@ -247,7 +244,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           <Sparkles className="size-4" aria-hidden /><span className="hidden xl:inline">{t("nav.assistant")}</span>
         </Link>
         <Link href="/account" title={t("account.title")} className={clsx(shellButton, "pl-1.5")}>
-          <span className="grid size-7 place-items-center rounded-full bg-white/15 text-[0.8571rem] font-bold">{userName.charAt(0).toUpperCase()}</span>
+          <span className="grid size-7 place-items-center rounded-full bg-primary-soft text-[0.8571rem] font-bold text-primary">{userName.charAt(0).toUpperCase()}</span>
           <span className="hidden max-w-36 truncate lg:inline">{userName}</span>
         </Link>
         <StepUpDialog />
@@ -258,21 +255,15 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
         </button>
       </header>
 
-      {/* The menu bar (G-Retail's headings) and the open screens as tabs, both held under the top bar. */}
-      <div className="sticky top-14 z-20 w-full max-w-full overflow-x-clip max-lg:hidden print:hidden">
-        <MegaMenu permissions={permissions} onExit={logout} right={<><ThemeSwitch /><LanguageSwitch signedIn /></>} />
-        <Suspense fallback={null}><TabStrip scope={tenantId ?? "default"} /></Suspense>
-      </div>
-
-      <div>
+      <div className="flex min-h-[calc(100dvh-3.5rem)]">
 
         {drawer ? (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 bg-[rgb(11_22_38/0.5)]" onClick={() => setDrawer(false)} />
-            <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-surface">
-              <div className="flex items-center gap-2 border-b border-border p-3">
-                <div className="min-w-0 flex-1"><BusinessSwitcher current={tenantId} tenants={tenants} /></div>
-                <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-muted hover:bg-surface-2" aria-label={t("common.close")}>
+            <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-rail text-rail-text shadow-overlay">
+              <div className="flex items-center gap-2 border-b border-white/10 p-3">
+                <div className="min-w-0 flex-1"><BusinessSwitcher current={tenantId} tenants={tenants} tone="shell" /></div>
+                <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-rail-muted hover:bg-rail-hover" aria-label={t("common.close")}>
                   <X className="size-5" />
                 </button>
               </div>
@@ -281,7 +272,18 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-[1440px] min-w-0 px-4 py-4 max-lg:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:py-6">{children}</main>
+        <aside className={clsx("sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 self-start flex-col bg-rail text-rail-text print:hidden lg:flex", folded ? "w-[4.25rem]" : "w-[17rem]")}>
+          <div className="min-h-0 flex-1 overflow-y-auto">{sidebar(false)}</div>
+        </aside>
+        <div className="min-w-0 flex-1">
+          <div className="sticky top-14 z-20 w-full max-w-full overflow-x-clip border-b border-border bg-surface/90 backdrop-blur-xl lg:hidden print:hidden">
+            <Suspense fallback={null}><TabStrip scope={tenantId ?? "default"} /></Suspense>
+          </div>
+          <div className="sticky top-14 z-20 hidden w-full max-w-full overflow-x-clip border-b border-border bg-surface/90 backdrop-blur-xl print:hidden lg:block">
+            <Suspense fallback={null}><TabStrip scope={tenantId ?? "default"} /></Suspense>
+          </div>
+          <main className="mx-auto w-full max-w-[1680px] min-w-0 px-3 py-4 max-lg:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6 lg:py-5">{children}</main>
+        </div>
         <PhoneTables />
         <MobileNav permissions={permissions} onExit={logout} userName={userName} />
       </div>

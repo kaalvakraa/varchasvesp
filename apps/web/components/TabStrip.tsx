@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DIRTY_EVENT } from "@/lib/workspace-dirty";
 
 interface Tab { href: string; title: string; pinned?: boolean }
-const HOME = "/my-menu";
+const HOME = "/dashboard";
 const MAX = 14;
 const MAX_CLOSED = 10;
 

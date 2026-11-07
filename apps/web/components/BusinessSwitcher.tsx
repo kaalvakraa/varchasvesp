@@ -27,7 +27,7 @@ export function BusinessSwitcher({ current, tenants, tone = "plain" }: { current
   async function switchTo(tenantId: string) {
     if (tenantId !== current) {
       await api("/auth/switch", { body: { tenantId } });
-      router.push("/my-menu");
+      router.push("/dashboard");
       router.refresh();
     }
     setOpen(false);
@@ -41,7 +41,7 @@ export function BusinessSwitcher({ current, tenants, tone = "plain" }: { current
       await api("/tenants", { body: { businessName: f.get("businessName"), stateCode: f.get("stateCode"), gstin: (f.get("gstin") as string) || undefined } });
       setOpen(false);
       setAdding(false);
-      router.push("/my-menu");
+      router.push("/dashboard");
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";

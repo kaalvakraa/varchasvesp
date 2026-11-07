@@ -100,10 +100,10 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
-      <div role="tablist" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Voucher type" className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {TYPES.map((x) => (
           <button key={x} type="button" role="tab" aria-selected={type === x} onClick={() => setType(x)}
-            className={clsx("rounded-lg border px-4 py-2 text-left", type === x ? "border-primary bg-primary-soft" : "border-border bg-surface hover:bg-surface-2")}>
+            className={clsx("surface-raised rounded-xl border px-4 py-2.5 text-left transition-colors", type === x ? "border-primary/50 bg-primary-soft" : "border-border bg-surface hover:bg-surface-2")}>
             <span className={clsx("block text-sm font-semibold", type === x && "text-primary")}>{t(`vouchers.types.${x}`)}</span>
             <span className="block text-xs text-muted">{t(`vouchers.typeHints.${x}`)}</span>
           </button>
@@ -117,10 +117,16 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
           <Field label={t("vouchers.reference")} htmlFor="v-ref"><Input id="v-ref" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={60} /></Field>
         </div>
 
+        <div className="mt-5 grid gap-2 rounded-xl bg-surface-2/70 p-3 sm:grid-cols-3">
+          <div><p className="text-xs font-medium text-muted">{t("common.debit")}</p><p className="num mt-0.5 text-lg font-semibold">₹ {formatIndian(totalDr)}</p></div>
+          <div><p className="text-xs font-medium text-muted">{t("common.credit")}</p><p className="num mt-0.5 text-lg font-semibold">₹ {formatIndian(totalCr)}</p></div>
+          <div><p className="text-xs font-medium text-muted">{difference.isZero() ? "Balanced" : t("vouchers.difference")}</p><p className={clsx("num mt-0.5 text-lg font-semibold", !difference.isZero() && "text-danger")}>₹ {formatIndian(difference.abs())}</p></div>
+        </div>
+
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[680px] text-sm">
             <thead className="text-left text-muted">
-              <tr className="border-b border-border">
+              <tr className="sticky top-0 border-b border-border bg-surface-2/90">
                 <th className="py-2 pr-3 font-medium">{t("vouchers.account")}</th>
                 <th className="w-44 py-2 pr-3 text-right font-medium">{t("common.debit")}</th>
                 <th className="w-44 py-2 pr-3 text-right font-medium">{t("common.credit")}</th>
@@ -175,7 +181,7 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
         </p>
       ))}
       {error ? <Alert>{error}</Alert> : null}
-      <div className="flex gap-3">
+      <div className="sticky bottom-2 z-10 -mx-1 flex flex-wrap gap-3 rounded-xl border border-border bg-surface/95 p-2 shadow-overlay backdrop-blur-xl print:hidden">
         <Button type="submit" disabled={busy || filled.length < 2}>{t("vouchers.post")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>

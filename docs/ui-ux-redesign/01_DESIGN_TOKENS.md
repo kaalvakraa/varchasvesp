@@ -2,6 +2,13 @@
 
 Source of truth: `apps/web/app/globals.css` (CSS variables, mapped to Tailwind through `@theme inline`). Components use token names, never raw colours. Light is the default; dark follows the OS unless the user chose.
 
+## November 2026 screenshot-driven pass
+
+- Added a semantic dark feature-rail palette (`--rail`, hover, active, foreground, muted) for the new persistent left navigation.
+- Added restrained raised/inset shadow tokens. Shared inputs use the inset treatment; dashboard KPIs and compact summary surfaces may use `surface-raised`.
+- Added `glass-panel` for selected dashboard/overlay surfaces. It is not used behind tables, forms, or statutory working papers.
+- New colors continue to resolve through semantic CSS variables. The screenshots are used for structure and hierarchy, not copied brand assets.
+
 ## Measured contrast (WCAG 2.2, computed with the standard relative-luminance formula)
 
 AA needs 4.5:1 for normal text and 3:1 for large text and for the boundary of a control.

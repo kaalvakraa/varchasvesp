@@ -163,7 +163,7 @@ export default async function Dashboard() {
         {tiles.length ? (
           <section aria-label={t("dashboard.position")} className="grid grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] gap-2.5">
             {tiles.map((s) => (
-              <Link key={s.label} href={s.href} className="group flex flex-col gap-1 rounded-lg border border-border bg-surface px-3.5 py-3 hover:border-primary/50">
+              <Link key={s.label} href={s.href} className="group surface-raised flex flex-col gap-1 rounded-xl border border-border/80 bg-surface px-4 py-3.5 transition-transform hover:-translate-y-0.5 hover:border-primary/50">
                 <span className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase group-hover:text-text">{s.label}</span>
                 <Amount value={s.value} className="text-[1.5rem] leading-tight font-bold tracking-tight" />
                 <span className={`truncate text-[0.8571rem] ${s.alarm ? "font-semibold text-danger" : "text-muted"}`}>{s.note ?? " "}</span>
@@ -174,7 +174,7 @@ export default async function Dashboard() {
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           {d.sales ? (
-            <section className="rounded-lg border border-border bg-surface p-4">
+            <section className="surface-raised rounded-xl border border-border/80 bg-surface p-4">
               <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
                   <h2 className="text-[0.9375rem] font-semibold">{t("dashboard.k.salesTrend")}</h2>
@@ -189,7 +189,7 @@ export default async function Dashboard() {
             </section>
           ) : null}
 
-          <section className="flex flex-col rounded-lg border border-border bg-surface p-4">
+          <section className="glass-panel flex flex-col rounded-xl p-4">
             <h2 className="mb-3 text-[0.9375rem] font-semibold">{t("dashboard.k.alerts")}</h2>
             {alerts.length ? (
               <ul className="flex flex-col text-sm">
