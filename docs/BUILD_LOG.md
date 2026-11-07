@@ -31,6 +31,18 @@ Inventory updated: yes, recorded as partly built and not yet accepted.
 Next step: Review menu reachability in the browser for representative roles, then continue with Phase 0(b), the manual filing mode setting.
 Graph refresh failed with exit 1: error: uv trampoline failed to canonicalize script path
 
+## 2026-11-07 Codex: screenshot-matched section and feature navigation
+Roadmap item: UI/UX redesign, shared app shell and register presentation (validation deferred by owner).
+Changed: Rebuilt desktop navigation as a dark top-level section rail, adjacent light subsection/feature list, and main content view. Added distinct Reports and Utilities sections and ordered the requested modules. Register tables now show compact numbered rows, per-column filters, search, Excel export, and print; sales date controls sit in the filter band. Accounting/GST behavior was not changed.
+Files: `apps/web/components/Shell.tsx`, `apps/web/components/data/DataTable.tsx`, `apps/web/components/sales/SalesList.tsx`, `apps/web/lib/modules-nav.ts`, `docs/superpowers/plans/2026-11-07-vyapar-inspired-uiux.md`, `docs/superpowers/specs/2026-11-07-vyapar-inspired-uiux-spec.md`, `docs/ui-ux-redesign/PROGRESS.md`, `docs/HANDOFF-UI-NAV-2026-11-07.md`, `docs/BUILD_LOG.md`.
+Migrations: none.
+Tests run: none, per owner's instruction to defer testing. `npm run typecheck -w @varchasv/web` passed. `git diff --check` passed. `npm run build -w @varchasv/web` stalled after starting and was interrupted; no build result.
+Verified: TypeScript check; fast-forward push to `main` at `cc134a0`.
+Not verified: Browser layout and navigation, print preview, Excel output, automated tests, production build, deployment.
+Decisions: Home remains the `/dashboard` destination. Manufacturing and Projects stay as additional Varchasv sections after the exact requested list. Screens without a route remain disabled Soon entries.
+Inventory updated: no, this is UI presentation work.
+Next step: During the planned test phase, review navigation and representative registers at desktop, tablet, and phone widths, then confirm print and export output.
+
 ## 2026-11-06 Claude Code: handoff documents
 Roadmap item: housekeeping, before Phase 0.
 Changed: Added the shared handoff set so Claude Code and Codex can alternate without losing state: `docs/HANDOFF.md`, this log, `docs/prompts/` (a resume prompt for each tool), a copy of the roadmap at `docs/roadmap-and-build-schedule.md` (em dashes removed), a pointer in `AGENTS.md`. Added `gst_workpapers` to `TENANT_TABLES` in `packages/db/src/schema.ts` (the list is currently unused; backups pick tables from `information_schema`, so the new table is already included in exports).
