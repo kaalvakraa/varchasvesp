@@ -119,7 +119,11 @@ The accounting priority from the brief is stock valuation and stock-to-ledger fi
 3. Landed cost: inward freight and handling added to lot cost.
 4. Margin reports cost goods at lot cost, not the item master rate.
 
+**Implementation status (7 November 2026):** the research-based periodic stock-cost foundation is implemented and verified in code: source-backed landed-charge allocation on receipts, recoverable-GST exclusion, cost coverage, stock-register-to-ledger reconciliation, and an approval-gated closing-stock journal. The Phase A scope is still open for lot-cost margin reporting, a complete stock identity check, and company-specific accounting policy/opening-balance review before live close. See `docs/india-inventory-valuation-practice.md` and section 11 of `docs/product-status-inventory.md`.
+
 **Phase 1: promise and reserve.** Section 4.
+
+The stock summary currently shows company-wide open-order quantities for visibility. This does not reserve inventory or implement the location/date availability and concurrent order rules below; those remain the Phase 1 promise-and-reserve scope.
 
 **Phase 2: godown execution.** Locations, pick list from reservations, scan verify, cartons, dispatch, delivery proof and discrepancy with evidence and owner.
 

@@ -17,7 +17,7 @@ export default async function ReportsHubPage() {
       <PageHeader icon={FileChartColumn} title={t("reportsTitle")} subtitle={t("reportsSubtitle")} />
       <Hub permissions={me.permissions} groups={[
         { key: "sales", hrefs: ["/reports/sales-register", "/reports/colour-size", "/insights", "/pos/bills"] },
-        { key: "stock", hrefs: ["/inventory/stock", "/reports/stock-ageing", "/inventory/counts"] },
+        { key: "stock", hrefs: ["/inventory/stock", "/reports/stock-cost-coverage", "/reports/stock-ledger-reconciliation", "/reports/stock-ageing", "/inventory/counts"] },
         { key: "accounts", hrefs: ["/reports/receivables", "/reports/payables", "/reports/interest", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/accounts/vouchers"] },
         { key: "tax", hrefs: ["/gst/returns", "/hr/statutory", "/assets/income-tax"] },
         { key: "audit", hrefs: ["/reports/checks", "/settings/audit-log"] },

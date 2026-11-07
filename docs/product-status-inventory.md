@@ -200,16 +200,10 @@ Sync: status; Sync: rejections; Devices.
 | SYN-005 | Sync: pull | BACKEND ONLY | Routes are tested but no screen in the web app calls them (it may be used by the device app or be API only). |
 | SYN-006 | Sync: push | BACKEND ONLY | Routes are tested but no screen in the web app calls them (it may be used by the device app or be API only). |
 
-## 5. Menu tiles with no screen
+## 5. Menu tiles still without a destination
 
 | Tile | Status | Note |
 |---|---|---|
-| Masters > Fixed Barcode | NOT IMPLEMENTED | No screen or route found; plan R26 lists it under 'Left'. |
-| Masters > Ledger Parameter | NOT IMPLEMENTED | No screen or route found; plan R26 lists it under 'Left'. |
-| Masters > TCS Tax Master | UI ONLY | Tile has no link. TCS exists as routes /tcs and is managed on /accounts/tds [I]; the master as a separate tile is not built (R26 'Left'). Built elsewhere: /accounts/tds (screen), /tcs (not found) |
-| Transaction > RePacking Box | UI ONLY | Tile has no link and needs none by design: a ratio pack moves as its pieces, so packing or unpacking changes no stock (plan R27 update, 3 Nov 2026). |
-| Transaction > ReOpen Box | UI ONLY | Same as re-packing: no screen needed by design (plan R27). |
-| Account Reports > TCS Report | UI ONLY | Tile has no link; TCS has its own report (plan R28 update), routes under /tcs. Built elsewhere: /tcs (not found) |
 | Payroll > Salary Deduction | UI ONLY | Tile has no link; other deductions are typed on each payslip (plan R28 update). Built elsewhere: /payroll-runs (api) |
 | Payroll > Week Off | UI ONLY | Tile has no link; week-off changes exist as /hr/week-off-changes routes. Built elsewhere: /hr/week-off-changes (api) |
 | Payroll > Week Off Cancel | UI ONLY | Tile has no link; cancelling a week off is part of the week-off-changes routes [I]. Built elsewhere: /hr/week-off-changes (api) |
@@ -423,9 +417,9 @@ Status for each is **not started** unless marked.
 - Supplier scorecard (on time, in full, lead-time spread, damage, claims, landed cost against quote).
 
 **Stock and cost foundation**
-- Valuation policy decision with the client's CA (trading-account method with a reconciliation, or a stock control account).
-- Stock-to-ledger tie-out report; landed cost on lots; margin reports costed from lots instead of the item master purchase rate.
-- The stock identity check: free + reserved + held + in transit = on hand + incoming.
+- **Implemented in code (7 November):** research-based periodic stock valuation defaults, valuation-method lock after stock activity, documented receipt landed charges, stock cost-coverage reporting, stock-register-to-Stock-in-Hand tie-out, and a reviewed, audited closing-stock journal. Shared receipt charges support direct, weight, volume, net-value, or unit allocation; recoverable GST is excluded from capitalized cost and each allocation is retained with its source and audit entry.
+- **Remaining product work:** lot-level costing for margin reports, full reservation and date/location availability rules, and a complete free/reserved/held/in-transit/on-hand/incoming identity check. Open sales-order quantities are currently a company-wide visibility figure only; they do not reserve stock or allocate by warehouse/date. These retailer-cycle rules remain in later phases.
+- **Live-books safeguard:** the documented method is a product default, not an entity-specific accounting opinion. A qualified accountant should review the entity's applicable framework, opening balances, and close policy before live financial statements rely on the figures.
 
 **Accounting**
 - One reconciliation workbench across bank, GST, gateway, supplier, customer, stock and POS settlements (plan item D1).
@@ -457,3 +451,18 @@ Status for each is **not started** unless marked.
 - Translations for the new English-only strings (see `packages/i18n/messages/NEEDS-TRANSLATION.txt`).
 - G-Retail connector and importers, blocked until the owner brings the demo database backup; `docs/migration/` is still untracked.
 - Three tests failed in the full run and pass alone (scheduled changes; insights and CRM email).
+
+## 10. Phase 0 and Phase F status update (6 November 2026)
+
+- All six approved Phase 0 menu destinations are implemented in English. Focused checks and the full suite pass. Fixed Barcode is the only destination browser-checked (1/6); the other five browser checks remain pending because the local CSS worker crashes.
+- Phase 0 is not complete: staff sample sale/purchase acceptance and accountant review of GST exports against real files and the current GSTN offline tool are still required. Phase A inventory work proceeds on the documented research-based defaults; entity-specific review remains a release check when an accountant is available.
+- The separate F pipeline has 76 entries (IDs 71–146): 39 F1 never started and 37 F2 started with work remaining. It is future backlog, outside this Phase 0 slice; unnumbered references still need mapping to `docs/apparel-plan.md`. English only.
+- Phase 1 valuation policy has a documented research-based product default; implementation does not wait for CA availability. An accountant should review company-specific framework and opening balances before live financial close.
+
+## 11. Phase 1 stock and cost foundation status (7 November 2026)
+
+- **Code implementation and verification are complete for this foundation slice.** The Indian inventory valuation and audit-control research is documented in `docs/india-inventory-valuation-practice.md`. The app retains its periodic purchase-ledger model, defaults interchangeable goods to moving weighted average, keeps FIFO as a company choice, and excludes recoverable GST from capitalized cost.
+- Receipt costing accepts documented shared inward charges with a source document, gross amount, recoverable GST, allocation basis (direct, weight, volume, net value, or units), and per-line allocations. The API verifies the net total against allocations, includes accepted allocations in stock valuation, and records the source and allocation in the audit trail. The supplier freight bill remains a separate accounting document.
+- The foundation also includes a valuation-method lock after stock activity, stock cost-coverage report, periodic stock-register-to-Stock-in-Hand tie-out, and approval-gated audited closing-stock journal with opening-balance checks. Existing count variance, quality-hold, and transfer-in-transit records remain in place. Today's stock summary shows company-wide open-order commitment quantity for visibility; it does not reserve or allocate by warehouse or promised date, and historical reports do not mix in current commitments.
+- **Phase boundary:** warehouse/date reservation allocation and conflict rules remain in the later retailer-order phase. Lot-cost margin bridge, the full stock identity check, and entity-specific policy/opening-balance review are also remaining work or release safeguards; this status does not claim the entire retailer roadmap or live accounting sign-off is complete. Phase 0 remains a separate open acceptance gate.
+- Verification on 7 November: migration `0134_receipt_landed_charge_allocations.sql` applied locally; full API suite passed (125 files, 702 tests) with four Vitest workers; the other root test tasks passed (including 305 domain tests and the i18n catalog check, 6,686 keys across 12 locales); the web menu test passed (6 tests); all five workspace typechecks and the production build passed. The six approved menu destinations rendered at 375px and 1536px with document widths matching the viewport. The browser's screen lock prevented save-flow and role-specific UI interaction checks; API permission tests remain the evidence for those controls. No staff acceptance or CA review of a live entity has been performed.

@@ -19,6 +19,7 @@ export interface MenuGroup { key: string; items: MenuItem[] }
 export interface MenuHeading { key: string; letter: string; tone: string; groups: MenuGroup[] }
 
 const i = (label: string, icon: Icon, href?: string, permission?: string, key?: string): MenuItem => ({ label, icon, ...(href ? { href } : {}), ...(permission ? { permission } : {}), ...(key ? { key } : {}) });
+export const menuLabelText = <T extends (key: string) => string>(label: string, translate: T) => label.startsWith("en:") ? label.slice(3) : translate(label);
 const m = (k: string) => `menu.i.${k}`;
 
 /** The menu bar, heading by heading, group by group, in the order the user's G-Retail shows them. */
@@ -40,14 +41,14 @@ export const MENU: MenuHeading[] = [
         i(m("designMaster"), Scissors, "/inventory/styles", "inventory.view"), i(m("colorMaster"), Palette, "/inventory/styles/setup", "inventory.view"),
         i(m("sizeGroupMaster"), Ruler, "/inventory/styles/setup", "inventory.view"), i(m("sizeMaster"), Ruler, "/inventory/styles/setup", "inventory.view"),
         i(m("fabric"), Layers, "/masters/lists/fabric", "inventory.view"), i(m("sleeves"), Shirt, "/masters/lists/sleeves", "inventory.view"), i(m("neck"), Shirt, "/masters/lists/neck", "inventory.view"), i(m("fit"), Ruler, "/masters/lists/fit", "inventory.view"), i(m("season"), CalendarRange, "/masters/lists/season", "inventory.view"), i(m("styleAttr"), Shirt, "/masters/lists/styleAttr", "inventory.view"), i(m("gender"), Users, "/masters/lists/gender", "inventory.view"),
-        i(m("typeMaster"), Tag, "/masters/lists/typeMaster", "inventory.view"), i(m("subCategory9"), Tag, "/masters/lists/subCategory9", "inventory.view"), i(m("subCategory10"), Tag, "/masters/lists/subCategory10", "inventory.view"), i(m("materialMaster"), Layers, "/masters/lists/materialMaster", "inventory.view"), i("Fixed Barcode", Barcode, "/inventory/fixed-barcode", "inventory.view"),
+        i(m("typeMaster"), Tag, "/masters/lists/typeMaster", "inventory.view"), i(m("subCategory9"), Tag, "/masters/lists/subCategory9", "inventory.view"), i(m("subCategory10"), Tag, "/masters/lists/subCategory10", "inventory.view"), i(m("materialMaster"), Layers, "/masters/lists/materialMaster", "inventory.view"), i("en:Fixed Barcode", Barcode, "/inventory/fixed-barcode", "inventory.view"),
         i(m("minMaxStock"), TrendingUp, "/inventory/stock-limits", "inventory.view"), i(m("openingStock"), PackageOpen, "/inventory/journals/new", "inventory.create"), i(m("seasonMaster"), CalendarDays, "/masters/lists/seasonMaster", "inventory.view"),
         i(m("processMaster"), Hammer, "/masters/lists/processMaster", "inventory.view"), i(m("orderType"), ClipboardList, "/masters/lists/orderType", "sales.view"), i("nav.boms", Layers, "/manufacturing/boms", "inventory.view"),
         i(m("warehouses"), Warehouse, "/settings/inventory", "inventory.view"),
       ] },
       { key: "parameters", items: [
-        i(m("dayBookMaster"), BookOpen, "/settings/number-series", "settings.view"), i("Ledger Posting Defaults", Settings2, "/masters/ledger-parameters", "accounts.view"), i(m("salesmanMaster"), UserCog, "/hr/employees", "hr.view"),
-        i(m("taxMaster"), Percent, "/settings/gst", "gst.view"), i(m("tdsMaster"), FileText, "/accounts/tds", "accounts.view"), i("TCS Tax Master", FileText, "/masters/tcs-tax", "accounts.view"),
+        i(m("dayBookMaster"), BookOpen, "/settings/number-series", "settings.view"), i("en:Ledger Posting Defaults", Settings2, "/masters/ledger-parameters", "accounts.view"), i(m("salesmanMaster"), UserCog, "/hr/employees", "hr.view"),
+        i(m("taxMaster"), Percent, "/settings/gst", "gst.view"), i(m("tdsMaster"), FileText, "/accounts/tds", "accounts.view"), i("en:TCS Tax Master", FileText, "/masters/tcs-tax", "accounts.view"),
         i(m("financeYearMaster"), CalendarRange, "/settings/financial-years", "company.view"), i(m("hsnCodeMaster"), Hash, "/masters/hsn", "inventory.view"), i(m("salesReturnReason"), Undo2, "/masters/lists/salesReturnReason", "sales.view"),
         i("nav.posSettings", Store, "/settings/pos", "sales.view"), i("nav.messageTemplates", MessageSquareText, "/crm/templates", "crm.view"),
       ] },
@@ -89,7 +90,7 @@ export const MENU: MenuHeading[] = [
       { key: "other", items: [
         i(m("stockAdjustment"), ArrowLeftRight, "/inventory/journals", "inventory.view"), i(m("stockTransfer"), Truck, "/inventory/transfers", "inventory.view"), i(m("branchDistribution"), Truck, "/inventory/distribution", "inventory.view"), i(m("marginBands"), Scale, "/inventory/margin-bands", "inventory.view"), i(m("relabel"), Scale, "/inventory/relabel", "inventory.view"), i(m("inquiryLog"), MessagesSquare, "/sales/inquiries", "sales.view"), i(m("consignmentSales"), Package, "/reports/consignment-sales", "sales.view"), i(m("serviceCustomers"), Users, "/sales/service-customers", "sales.view"), i(m("sampleIssue"), Package, "/sales/deliveries/new?reason=sample", "sales.create"), i(m("sampleReceive"), PackageCheck, "/sales/samples", "sales.view"), i(m("serviceDesk"), Wrench, "/sales/repairs", "sales.view"),
         i(m("quotation"), FileText, "/sales/quotations", "sales.view"), i(m("lrTransportEntry"), Truck, "/sales/lr", "sales.view"), i(m("eWayBill"), Truck, "/sales/invoices", "sales.view"),
-        i("Re-pack Box", Boxes, "/inventory/repack-box", "inventory.view"), i("Re-open Box", PackageOpen, "/inventory/reopen-box", "inventory.view"), i("nav.stockCounts", ScanBarcode, "/inventory/counts", "inventory.view"), i(m("stockAudit"), ScanBarcode, "/inventory/counts/audit", "inventory.view"), i(m("processLocks"), ScanBarcode, "/settings/process-locks", "settings.view"),
+        i("en:Re-pack Box", Boxes, "/inventory/repack-box", "inventory.view"), i("en:Re-open Box", PackageOpen, "/inventory/reopen-box", "inventory.view"), i("nav.stockCounts", ScanBarcode, "/inventory/counts", "inventory.view"), i(m("stockAudit"), ScanBarcode, "/inventory/counts/audit", "inventory.view"), i(m("processLocks"), ScanBarcode, "/settings/process-locks", "settings.view"),
         i("nav.projectList", FolderKanban, "/projects", "projects.view"), i("nav.timesheets", Timer, "/projects/timesheets", "projects.view"),
       ] },
     ],
@@ -102,7 +103,7 @@ export const MENU: MenuHeading[] = [
         i("nav.insights", BarChart3, "/insights", "reports.view"), i("nav.cfoView", Gauge, "/reports/cfo", "reports.view"), i("nav.dashboard", LayoutDashboard, "/dashboard"),
       ] },
       { key: "stockReports", items: [
-        i("nav.stock", Warehouse, "/inventory/stock", "inventory.view"), i("nav.stockAgeing", Hourglass, "/reports/stock-ageing", "reports.view"), i(m("ownerRegisters"), TrendingUp, "/reports/registers", "reports.view"), i("nav.stockMovement", Rabbit, "/reports/stock-movement", "reports.view"),
+        i("nav.stock", Warehouse, "/inventory/stock", "inventory.view"), i("en:Stock cost coverage", PackageCheck, "/reports/stock-cost-coverage", "inventory.view"), i("en:Stock-to-ledger tie-out", Scale, "/reports/stock-ledger-reconciliation", "inventory.view"), i("nav.stockAgeing", Hourglass, "/reports/stock-ageing", "reports.view"), i(m("ownerRegisters"), TrendingUp, "/reports/registers", "reports.view"), i("nav.stockMovement", Rabbit, "/reports/stock-movement", "reports.view"),
         i("nav.catalogue", Images, "/inventory/catalogue", "inventory.view"),
       ] },
       { key: "customReports", items: [
@@ -126,7 +127,7 @@ export const MENU: MenuHeading[] = [
         i(m("interestReport"), Percent, "/reports/interest", "reports.view"), i(m("depreciationAssetReport"), TrendingDown, "/assets/depreciation", "assets.view"),
         i(m("journalVoucherReport"), NotebookPen, "/accounts/vouchers", "accounts.view"), i(m("gstReport"), Landmark, "/gst/returns", "gst.view"), i(m("gstWorkspace"), Landmark, "/gst/workspace", "gst.view"), i(m("slabCheck"), Landmark, "/gst/slab-exceptions", "gst.view"), i(m("gstCompliance"), Landmark, "/gst/compliance", "gst.view"), i(m("storeResults"), TrendingUp, "/reports/store-results", "reports.view"), i(m("branchPrices"), Landmark, "/inventory/branch-prices", "sales.view"), i(m("serials"), Landmark, "/inventory/serials", "inventory.view"), i(m("approvalMemos"), Landmark, "/sales/approval-memos", "sales.view"), i(m("exports"), Landmark, "/gst/exports", "gst.view"), i(m("workingCapital"), Landmark, "/accounts/working-capital", "reports.view"), i(m("scenarios"), TrendingUp, "/accounts/scenarios", "reports.view"),
         i(m("tdsReport"), FileText, "/accounts/tds", "accounts.view"), i(m("tdsForm26q"), FileText, "/accounts/tds", "reports.view"), i(m("finalReport"), TrendingUp, "/reports/profit-loss", "reports.view"), i(m("profitability"), TrendingUp, "/reports/profitability", "reports.view"),
-        i("nav.balanceSheet", BarChart3, "/reports/balance-sheet", "reports.view"), i(m("rcmRegister"), FileCheck2, "/reports/books?view=rcm", "reports.view"), i("TCS Report", FileText, "/reports/tcs", "reports.view"),
+        i("nav.balanceSheet", BarChart3, "/reports/balance-sheet", "reports.view"), i(m("rcmRegister"), FileCheck2, "/reports/books?view=rcm", "reports.view"), i("en:TCS Report", FileText, "/reports/tcs", "reports.view"),
         i("nav.itDepreciation", Percent, "/assets/income-tax", "assets.view"),
       ] },
     ],

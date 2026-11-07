@@ -2,14 +2,15 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
-import { GST_RATES, GST_SLABS, checkHsn, businessDate } from "@varchasv/domain";
+import { GST_RATES, GST_SLABS, checkHsn, businessDate, dec, money } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
-import { badRequest, notFound } from "../lib/errors.js";
+import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { inScope } from "../plugins/storescope.js";
 import { can, requireTenant } from "../plugins/auth.js";
-import { resolveCompany } from "../services/accounting.js";
+import { assertDateRight } from "../lib/rights.js";
+import { accountBalances, resolveCompany } from "../services/accounting.js";
 import { ALIAS_KINDS, addAlias, itemByCode, listAliases, removeAlias } from "../services/barcodes.js";
-import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, stockPositions, stockSummary } from "../services/inventory.js";
+import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, postStockLedgerReconciliation, stockCostCoverage, stockPositions, stockSummary } from "../services/inventory.js";
 import { parsePatch } from "../lib/patch.js";
 import { generateBarcodes } from "../services/styles.js";
 
@@ -55,11 +56,12 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, companyId);
       await ensureInventory(tx, auth.tenantId, company.id);
-      const [uoms, warehouses] = await Promise.all([
+      const [uoms, warehouses, stockHistory] = await Promise.all([
         tx.select().from(tables.uoms).where(eq(tables.uoms.companyId, company.id)).orderBy(asc(tables.uoms.code)),
         tx.select().from(tables.warehouses).where(eq(tables.warehouses.companyId, company.id)).orderBy(desc(tables.warehouses.isDefault), asc(tables.warehouses.name)),
+        tx.select({ id: tables.stockLedger.id }).from(tables.stockLedger).where(eq(tables.stockLedger.companyId, company.id)).limit(1),
       ]);
-      return { uoms, warehouses: inScope(req, warehouses, (w) => w.id), valuationMethod: company.valuationMethod };
+      return { uoms, warehouses: inScope(req, warehouses, (w) => w.id), valuationMethod: company.valuationMethod, valuationMethodLocked: stockHistory.length > 0 };
     });
   });
 
@@ -68,6 +70,10 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     const body = CompanyQuery.extend({ method: z.enum(["average", "fifo"]) }).parse(req.body);
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, body.companyId);
+      if (body.method !== company.valuationMethod) {
+        const [history] = await tx.select({ id: tables.stockLedger.id }).from(tables.stockLedger).where(eq(tables.stockLedger.companyId, company.id)).limit(1);
+        if (history) throw conflict("valuation_method_locked");
+      }
       await tx.update(tables.companies).set({ valuationMethod: body.method }).where(eq(tables.companies.id, company.id));
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "company", entityId: company.id, before: { valuationMethod: company.valuationMethod }, after: { valuationMethod: body.method }, ip: req.ip });
       return { method: body.method };
@@ -256,10 +262,56 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
 
   app.get("/reports/stock-summary", { preHandler: can("inventory.view") }, async (req) => {
     const auth = requireTenant(req);
-    const q = CompanyQuery.extend({ asOf: IsoDate.default(today), warehouseId: z.uuid().optional() }).parse(req.query);
+    const q = CompanyQuery.extend({ asOf: IsoDate.default(today), warehouseId: z.uuid().optional(), includeCommitments: z.enum(["true", "false"]).default("false").transform((value) => value === "true") }).parse(req.query);
     // Someone limited to stores sees one store at a time: the whole-business total would show stock they may not see.
     if (auth.warehouseScope && !q.warehouseId) throw badRequest("choose_store");
-    return withTenant(db, auth.tenantId, async (tx) => stockSummary(tx, await resolveCompany(tx, q.companyId), q.asOf, q.warehouseId));
+    if (q.includeCommitments && (auth.warehouseScope || q.warehouseId)) throw badRequest("full_company_access_required");
+    if (q.includeCommitments && q.asOf !== today()) throw badRequest("commitments_current_only");
+    return withTenant(db, auth.tenantId, async (tx) => stockSummary(tx, await resolveCompany(tx, q.companyId), q.asOf, q.warehouseId, q.includeCommitments));
+  });
+
+  app.get("/reports/stock-cost-coverage", { preHandler: can("inventory.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = CompanyQuery.extend({ asOf: IsoDate.default(today), warehouseId: z.uuid().optional() }).parse(req.query);
+    // When no store is selected, a store-limited user sees the combined report for only their allowed stores.
+    return withTenant(db, auth.tenantId, async (tx) => stockCostCoverage(tx, await resolveCompany(tx, q.companyId), q.asOf, q.warehouseId, auth.warehouseScope));
+  });
+
+  app.get("/reports/stock-ledger-reconciliation", { preHandler: can("inventory.view") }, async (req) => {
+    const auth = requireTenant(req);
+    if (auth.warehouseScope) throw badRequest("full_company_access_required");
+    const q = CompanyQuery.extend({ asOf: IsoDate.default(today) }).parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx, q.companyId);
+      const [stock, balances] = await Promise.all([
+        stockSummary(tx, company, q.asOf),
+        accountBalances(tx, company.id, null, q.asOf),
+      ]);
+      const stockAccounts = balances.filter((row) => row.groupKey === "stock_in_hand");
+      const ledgerValue = dec(stockAccounts.reduce((sum, row) => sum.plus(row.closing), dec(0)));
+      const stockValue = dec(stock.totalValue);
+      const difference = stockValue.minus(ledgerValue);
+      const history = await tx.select({ id: tables.vouchers.id, number: tables.vouchers.number, date: tables.vouchers.date, narration: tables.vouchers.narration, status: tables.vouchers.status, total: tables.vouchers.total })
+        .from(tables.vouchers)
+        .where(and(eq(tables.vouchers.companyId, company.id), eq(tables.vouchers.type, "journal"), sql`${tables.vouchers.narration} like 'Stock register reconciliation as of %'`))
+        .orderBy(desc(tables.vouchers.date), desc(tables.vouchers.createdAt)).limit(50);
+      return {
+        asOf: q.asOf, accountingMethod: "periodic", valuationMethod: stock.method,
+        stockSubledgerValue: money(stockValue), stockInHandLedgerValue: money(ledgerValue), difference: money(difference),
+        status: difference.isZero() ? "reconciled" : "review_required",
+        stockInHandAccounts: stockAccounts.map(({ accountId, name, closing }) => ({ accountId, name, balance: closing })),
+        recentReconciliations: history,
+        note: "Periodic inventory is valued from the stock register. Review the difference before close. The separate posting action creates an audited journal only when an approver supplies a review reason; the report itself never forces a balancing entry.",
+      };
+    });
+  });
+
+  app.post("/inventory/stock-ledger-reconciliations", { preHandler: can("inventory.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    if (auth.warehouseScope) throw badRequest("full_company_access_required");
+    const body = CompanyQuery.extend({ asOf: IsoDate, reason: z.string().trim().min(3).max(250), landedCostsBooked: z.boolean().default(false) }).parse(req.body);
+    assertDateRight(auth, body.asOf);
+    return withTenant(db, auth.tenantId, (tx) => postStockLedgerReconciliation(tx, actor(auth, req.ip), body));
   });
 
   app.get("/reports/item-ledger/:itemId", { preHandler: can("inventory.view") }, async (req) => {

@@ -54,6 +54,8 @@ export const GROUP_TEMPLATE: readonly GroupTemplate[] = [
 ];
 
 export const ACCOUNT_TEMPLATE: readonly AccountTemplate[] = [
+  { key: "closing_stock", name: "Closing Stock", nameHi: "अंतिम स्टॉक", group: "stock_in_hand" },
+  { key: "stock_change", name: "Change in Stock", nameHi: "स्टॉक में परिवर्तन", group: "direct_expenses" },
   { key: "cash", name: "Cash", nameHi: "नकद", group: "cash_in_hand" },
   { key: "owners_capital", name: "Owner's Capital", nameHi: "मालिक की पूँजी", group: "capital" },
   { key: "sales", name: "Sales", nameHi: "बिक्री", group: "sales_accounts" },

@@ -177,10 +177,11 @@
   --radius-lg: 0.375rem;
   --radius-xl: 0.375rem;
   --radius-2xl: 0.5rem;
-  /* Inter for Latin; Anek carries every Indian script we print in (Inter has none). */
-  --font-sans: var(--font-inter), var(--font-anek-devanagari), var(--font-anek-gujarati), var(--font-anek-bangla), var(--font-anek-tamil),
-    var(--font-anek-telugu), var(--font-anek-kannada), var(--font-anek-malayalam), var(--font-anek-gurmukhi), var(--font-anek-odia),
-    ui-sans-serif, system-ui, sans-serif;
+  /* Local fontsource assets keep production builds independent of Google Fonts access. */
+  --font-sans: "Inter Variable", "Anek Devanagari Variable", "Anek Gujarati Variable",
+    "Anek Bangla Variable", "Anek Tamil Variable", "Anek Telugu Variable",
+    "Anek Kannada Variable", "Anek Malayalam Variable", "Anek Gurmukhi Variable",
+    "Anek Odia Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Dense by default: the whole interface is set from a 14px root on a desk screen, 15px on phones so

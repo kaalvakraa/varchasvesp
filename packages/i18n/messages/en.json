@@ -2904,7 +2904,7 @@
   "inventorySettings": {
     "title": "Inventory settings",
     "valuation": "Stock valuation method",
-    "valuationHint": "How issued and remaining stock is valued. Changing it revalues all stock from the beginning.",
+    "valuationHint": "Choose a consistent cost formula before the first stock movement. Moving average is the default for interchangeable goods.",
     "warehouses": "Warehouses",
     "addWarehouse": "Add warehouse",
     "warehouseName": "Warehouse name",

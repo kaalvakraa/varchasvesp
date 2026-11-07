@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { MODULE_TABS, type ModItem } from "@/lib/modules-nav";
+import { menuLabelText } from "@/lib/menu";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
 
@@ -45,7 +46,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
     const body = (
       <>
         <i.icon className="size-[1.15rem] shrink-0 text-muted" aria-hidden />
-        <span className="flex-1 truncate">{t(i.label)}</span>
+        <span className="flex-1 truncate">{menuLabelText(i.label, t)}</span>
         {i.soon ? <span className="rounded-[3px] bg-surface-2 px-1 text-[0.6429rem] font-bold text-faint uppercase">{t("menu.soon")}</span> : null}
       </>
     );
@@ -55,7 +56,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
       : <span key={i.label} aria-disabled="true" className={clsx(cls, "text-faint")}>{body}</span>;
   };
   const groups = (key: string) => (tabs.find((x) => x.key === key)?.columns ?? [])
-    .map((c) => ({ ...c, items: c.items.filter((i) => !s || t(i.label).toLowerCase().includes(s)) })).filter((c) => c.items.length);
+    .map((c) => ({ ...c, items: c.items.filter((i) => !s || menuLabelText(i.label, t).toLowerCase().includes(s)) })).filter((c) => c.items.length);
   const bar = BAR.filter((b) => !b.tab || tabs.some((x) => x.key === b.tab));
   const others = tabs.filter((x) => !BAR.some((b) => b.tab === x.key) && x.key !== "workspace");
   const title = sheet === "more" ? t("mobile.more") : sheet ? t(`mega.tab.${sheet}`) : "";

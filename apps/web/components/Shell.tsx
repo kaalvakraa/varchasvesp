@@ -18,7 +18,7 @@ import { MobileNav } from "./MobileNav";
 import { PhoneTables } from "./PhoneTables";
 import { TabStrip } from "./TabStrip";
 import { noteVisit } from "./launcher/recent";
-import { MENU_LINKS } from "@/lib/menu";
+import { MENU_LINKS, menuLabelText } from "@/lib/menu";
 import { ALL_HREFS, BANDS, CREATE, SECTIONS, SECTION_ICONS, type NavItem } from "@/lib/nav";
 
 /** Indian financial year (April to March) for a date, e.g. "2026-27". */
@@ -103,7 +103,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
 
   const goToItems = useMemo<GoToItem[]>(() => [
     ...MENU_LINKS.filter((x) => allowed(x) && !ALL_HREFS.includes(x.href!) && !CREATE.some((c) => c.href === x.href)).map((x) => ({
-      href: x.href!, label: t(x.label), group: t(`menu.h.${x.heading}`), icon: x.icon,
+      href: x.href!, label: menuLabelText(x.label, t), group: t(`menu.h.${x.heading}`), icon: x.icon,
     })),
     ...creatable.map((c) => ({ href: c.href, label: c.label(t), group: t("shell.entries"), icon: c.icon, key: c.key })),
     ...SECTIONS.flatMap((s) => s.items.filter((i) => allowed(i) && !i.phase).map((i) => ({

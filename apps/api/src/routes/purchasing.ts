@@ -1,5 +1,5 @@
 import { assertDateRight } from "../lib/rights.js";
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
@@ -63,8 +63,20 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
 
   app.get("/purchase-orders/:id", { preHandler: can("purchase.view") }, async (req) =>
     withLines(requireTenant(req).tenantId, tables.purchaseOrders as never, IdParam.parse(req.params).id, tables.purchaseOrderLines as never, "orderId"));
-  app.get("/goods-receipts/:id", { preHandler: can("purchase.view") }, async (req) =>
-    withLines(requireTenant(req).tenantId, tables.goodsReceipts as never, IdParam.parse(req.params).id, tables.goodsReceiptLines as never, "receiptId"));
+  app.get("/goods-receipts/:id", { preHandler: can("purchase.view") }, async (req) => {
+    const tenantId = requireTenant(req).tenantId;
+    const id = IdParam.parse(req.params).id;
+    const receipt = await withLines(tenantId, tables.goodsReceipts as never, id, tables.goodsReceiptLines as never, "receiptId");
+    const landedCharges = await withTenant(db, tenantId, async (tx) => {
+      const charges = await tx.select().from(tables.goodsReceiptLandedCharges).where(eq(tables.goodsReceiptLandedCharges.receiptId, id)).orderBy(asc(tables.goodsReceiptLandedCharges.createdAt));
+      if (!charges.length) return [];
+      const allocations = await tx.select({ allocation: tables.goodsReceiptLandedAllocations, lineNo: tables.goodsReceiptLines.lineNo, itemId: tables.goodsReceiptLines.itemId })
+        .from(tables.goodsReceiptLandedAllocations).innerJoin(tables.goodsReceiptLines, eq(tables.goodsReceiptLines.id, tables.goodsReceiptLandedAllocations.receiptLineId))
+        .where(inArray(tables.goodsReceiptLandedAllocations.chargeId, charges.map((charge) => charge.id)));
+      return charges.map((charge) => ({ ...charge, allocations: allocations.filter((row) => row.allocation.chargeId === charge.id).map((row) => ({ ...row.allocation, lineNo: row.lineNo, itemId: row.itemId })) }));
+    });
+    return { ...receipt, landedCharges };
+  });
   app.get("/items/:id/purchase-history", { preHandler: can("purchase.view") }, async (req) => {
     const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(20).default(5) }).parse(req.query);
     return withTenant(db, requireTenant(req).tenantId, (tx) => purchaseHistory(tx, IdParam.parse(req.params).id, limit));
@@ -103,8 +115,13 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       companyId: z.uuid().optional(), supplierId: z.uuid(), orderId: z.uuid().optional(), warehouseId: z.uuid().optional(), date: IsoDate,
       supplierChallan: z.string().max(40).optional(), narration: z.string().max(300).optional(),
       transporter: z.string().max(80).optional(), lrNumber: z.string().max(30).optional(), lrDate: IsoDate.optional(),
+      landedCharges: z.array(z.object({
+        description: z.string().trim().min(3).max(120), sourceDocument: z.string().trim().min(1).max(120),
+        grossAmount: Money, recoverableGst: Money.optional(), allocationBasis: z.enum(["direct", "weight", "volume", "net_value", "units"]),
+        allocations: z.array(z.object({ lineIndex: z.number().int().min(0).max(299), amount: Money })).min(1).max(300),
+      })).max(100).optional(),
       lines: z.array(z.object({
-        itemId: z.uuid(), qty: Qty, rate: Rate.optional(), mrp: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
+        itemId: z.uuid(), qty: Qty, rate: Rate.optional(), landedCostPerUnit: Rate.optional(), landedCostNote: z.string().trim().min(3).max(160).optional(), mrp: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
         orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
         saleRate: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
         challanQty: Qty.optional(), short: z.union([Qty, z.literal("0")]).optional(), damaged: z.union([Qty, z.literal("0")]).optional(), hold: z.union([Qty, z.literal("0")]).optional(), serials: z.array(z.string().trim().min(1).max(40)).max(5000).optional(),

@@ -14,7 +14,9 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
 export interface ReceiptDraftLine { itemId: string; qty: string; rate: string; orderLineId?: string; maxQty?: string }
-interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean; short: string; damaged: string; hold: string; saleRate: string; serials: string }
+interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean; landedCostPerUnit: string; landedCostNote: string; short: string; damaged: string; hold: string; saleRate: string; serials: string }
+type LandedBasis = "direct" | "weight" | "volume" | "net_value" | "units";
+interface LandedCharge { key: number; description: string; sourceDocument: string; grossAmount: string; recoverableGst: string; allocationBasis: LandedBasis; allocations: Record<number, string> }
 type Rounding = "1" | "9" | "10" | "50";
 type Past = { date: string; supplier: string; number: string; qty: string; rate: string; mrp: string | null };
 let nextKey = 1;
@@ -54,8 +56,9 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
   const [markup, setMarkup] = useState("");
   const [rounding, setRounding] = useState<Rounding>("9");
   const itemMrp = (id: string) => { const m = items.find((x) => x.id === id)?.mrp; return m ? String(Number(m)) : ""; };
-  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false, short: "", damaged: "", hold: "", saleRate: "", serials: "" });
+  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false, landedCostPerUnit: "", landedCostNote: "", short: "", damaged: "", hold: "", saleRate: "", serials: "" });
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map(blank));
+  const [landedCharges, setLandedCharges] = useState<LandedCharge[]>([]);
   const [focus, setFocus] = useState<string>("");
   const [exceptions, setExceptions] = useState(false);
   const [useBands, setUseBands] = useState(false);
@@ -65,12 +68,18 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
   const batches = lines.some((l) => items.find((x) => x.id === l.itemId)?.trackBatches);
 
   // A mark-up fills the MRP of every line whose MRP was not typed by hand.
+  const allocatedPerUnit = (line: Line) => {
+    const quantity = Number(line.qty) + (Number(line.hold) || 0);
+    const allocated = landedCharges.reduce((sum, charge) => sum + (Number(charge.allocations[line.key]) || 0), 0);
+    return quantity > 0 ? allocated / quantity : 0;
+  };
   const withMrp = (l: Line, m = markup, r = rounding, bandsOn = useBands): Line => {
-    if (bandsOn && !l.mrpSet && Number(l.rate) > 0) {
-      const b = bandFor(bands, l.rate);
-      if (b) { const p = priceFromBand(b, l.rate); return { ...l, mrp: String(Number(p.mrp)), saleRate: String(Number(p.sale1)) }; }
+    const landedRate = Number(l.rate) + (Number(l.landedCostPerUnit) || 0) + allocatedPerUnit(l);
+    if (bandsOn && !l.mrpSet && landedRate > 0) {
+      const b = bandFor(bands, landedRate);
+      if (b) { const p = priceFromBand(b, landedRate); return { ...l, mrp: String(Number(p.mrp)), saleRate: String(Number(p.sale1)) }; }
     }
-    return l.mrpSet || !m ? l : { ...l, mrp: mrpFrom(l.rate, m, r) || l.mrp };
+    return l.mrpSet || !m ? l : { ...l, mrp: mrpFrom(String(landedRate), m, r) || l.mrp };
   };
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? withMrp({ ...l, ...patch }) : l)));
   const applyMarkup = (m: string, r: Rounding) => { setMarkup(m); setRounding(r); setLines((ls) => ls.map((l) => withMrp(l, m, r))); };
@@ -85,11 +94,17 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
           supplierId, orderId: initial?.orderId, warehouseId, date, supplierChallan: challan || undefined,
           ...(transporter.trim() ? { transporter: transporter.trim() } : {}), ...(lrNumber.trim() ? { lrNumber: lrNumber.trim() } : {}), ...(lrDate ? { lrDate } : {}),
           lines: lines.filter((l) => l.itemId && (Number(l.qty) > 0 || Number(l.hold) > 0)).map((l) => ({
-            itemId: l.itemId, qty: l.qty || "0", ...(useBands && Number(l.saleRate) > 0 ? { saleRate: l.saleRate } : {}), ...(Number(l.short) > 0 ? { short: l.short } : {}), ...(Number(l.damaged) > 0 ? { damaged: l.damaged } : {}), ...(Number(l.hold) > 0 ? { hold: l.hold } : {}), ...(l.rate ? { rate: l.rate } : {}), ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}),
+            itemId: l.itemId, qty: l.qty || "0", ...(useBands && Number(l.saleRate) > 0 ? { saleRate: l.saleRate } : {}), ...(Number(l.short) > 0 ? { short: l.short } : {}), ...(Number(l.damaged) > 0 ? { damaged: l.damaged } : {}), ...(Number(l.hold) > 0 ? { hold: l.hold } : {}), ...(l.rate ? { rate: l.rate } : {}),
+            ...(Number(l.landedCostPerUnit) > 0 ? { landedCostPerUnit: l.landedCostPerUnit, landedCostNote: l.landedCostNote } : {}), ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}),
             ...(Number(l.mrp) > 0 && l.mrp !== itemMrp(l.itemId) ? { mrp: l.mrp } : {}),
             ...(l.batchNo ? { batchNo: l.batchNo } : {}), ...(l.expiry ? { expiry: l.expiry } : {}),
             ...(l.serials.trim() ? { serials: l.serials.split(/[\s,;]+/).filter(Boolean) } : {}),
           })),
+          ...(landedCharges.length ? { landedCharges: landedCharges.map((charge) => ({
+            description: charge.description, sourceDocument: charge.sourceDocument, grossAmount: charge.grossAmount,
+            recoverableGst: charge.recoverableGst || "0", allocationBasis: charge.allocationBasis,
+            allocations: lines.filter((l) => l.itemId && (Number(l.qty) > 0 || Number(l.hold) > 0)).flatMap((line, lineIndex) => Number(charge.allocations[line.key]) > 0 ? [{ lineIndex, amount: charge.allocations[line.key] }] : []),
+          })) } : {}),
         },
       });
       router.push(`/purchase/receipts/${r.id}`);
@@ -103,11 +118,11 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
   }
 
   const pieces = lines.reduce((s, l) => s + (Number(l.qty) || 0), 0);
-  const value = lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0);
+  const value = lines.reduce((s, l) => s + (Number(l.qty) + (Number(l.hold) || 0)) * ((Number(l.rate) || 0) + (Number(l.landedCostPerUnit) || 0)) + landedCharges.reduce((sum, charge) => sum + (Number(charge.allocations[l.key]) || 0), 0), 0);
   const supplier = suppliers.find((x) => x.id === supplierId);
   // Mark-up over cost across the lines that carry an MRP, weighted by pieces.
-  const marked = lines.filter((l) => Number(l.mrp) > 0 && Number(l.rate) > 0 && Number(l.qty) > 0);
-  const avgMarkup = marked.length ? (marked.reduce((s, l) => s + Number(l.qty) * Number(l.mrp), 0) / marked.reduce((s, l) => s + Number(l.qty) * Number(l.rate), 0) - 1) * 100 : null;
+  const marked = lines.filter((l) => Number(l.mrp) > 0 && (Number(l.rate) + Number(l.landedCostPerUnit) + allocatedPerUnit(l)) > 0 && Number(l.qty) > 0);
+  const avgMarkup = marked.length ? (marked.reduce((s, l) => s + Number(l.qty) * Number(l.mrp), 0) / marked.reduce((s, l) => s + Number(l.qty) * (Number(l.rate) + Number(l.landedCostPerUnit) + allocatedPerUnit(l)), 0) - 1) * 100 : null;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 pb-20">
@@ -174,6 +189,8 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
                   <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
                   <th className="w-28 py-2 pr-3 text-right font-medium">{t("inward.cost")}</th>
+                  <th className="w-36 py-2 pr-3 text-right font-medium">Landed cost / unit (excl. recoverable GST)</th>
+                  <th className="w-48 py-2 pr-3 font-medium">Posted bill / source + allocation basis</th>
                   <th className="w-28 py-2 pr-3 text-right font-medium">{t("inward.mrp")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium" title={t("inward.markupTitle")}>{t("inward.markupCol")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium" title={t("inward.marginTitle")}>{t("inward.marginCol")}</th>
@@ -188,7 +205,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
               <tbody className="max-lg:block">
                 {lines.map((l, i) => {
                   const item = items.find((x) => x.id === l.itemId);
-                  const rate = Number(l.rate), mrp = Number(l.mrp);
+                  const rate = Number(l.rate) + (Number(l.landedCostPerUnit) || 0) + allocatedPerUnit(l), mrp = Number(l.mrp);
                   return (
                     <tr key={l.key} className={`border-b border-border max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3 ${focus === l.itemId && l.itemId ? "bg-surface-2/60" : ""}`} onFocusCapture={() => setFocus(l.itemId)}>
                       <td data-label={t("purchase.item")} className={`py-2 pr-3 max-lg:col-span-2 ${M}`}>
@@ -203,6 +220,8 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
                         {item?.trackSerials ? <textarea value={l.serials} onChange={(e) => update(l.key, { serials: e.target.value })} rows={2} placeholder={t("inward.serials")} aria-label={t("inward.serials")} className="num mt-1 w-full min-w-40 rounded-md border border-border bg-surface p-1 text-xs" /> : null}
                       </td>
                       <td data-label={t("inward.cost")} className={`py-2 pr-3 ${M}`}><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("inward.cost")} /></td>
+                      <td data-label="Landed cost / unit" className={`py-2 pr-3 ${M}`}><Input value={l.landedCostPerUnit} onChange={(e) => update(l.key, { landedCostPerUnit: e.target.value })} inputMode="decimal" className="num text-right" aria-label="Landed cost per unit, excluding recoverable GST" /></td>
+                      <td data-label="Posted bill / source + allocation basis" className={`py-2 pr-3 ${M}`}><Input value={l.landedCostNote} onChange={(e) => update(l.key, { landedCostNote: e.target.value })} maxLength={160} placeholder="Posted freight bill ID + allocation basis" aria-label="Posted source document and allocation basis" required={Number(l.landedCostPerUnit) > 0} /></td>
                       <td data-label={t("inward.mrp")} className={`py-2 pr-3 ${M}`}><Input value={l.mrp} onChange={(e) => update(l.key, { mrp: e.target.value.replace(/[^\d.]/g, ""), mrpSet: true })} inputMode="decimal" className="num text-right" aria-label={t("inward.mrp")} /></td>
                       <td data-label={t("inward.markupCol")} className={`num py-2 pr-3 text-right text-muted max-lg:text-left ${M}`}>{rate > 0 && mrp > 0 ? pct((mrp / rate - 1) * 100) : "-"}</td>
                       <td data-label={t("inward.marginCol")} className={`num py-2 pr-3 text-right max-lg:text-left ${M} ${rate > 0 && mrp > 0 && mrp < rate ? "text-danger" : "text-muted"}`}>{rate > 0 && mrp > 0 ? pct((1 - rate / mrp) * 100) : "-"}</td>
@@ -230,6 +249,26 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
               <StyleGridPicker kind="purchase" onAdd={(add) => setLines((ls) => [...ls.filter((x) => x.itemId), ...add.map((a) => withMrp(blank(a)))])} />
             </div>
           ) : null}
+          {!initial ? <section className="mt-4 border-t border-border pt-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div><h3 className="text-sm font-semibold">Shared inward charges</h3><p className="mt-1 text-xs text-muted">Enter the source bill total, recoverable GST, allocation basis and the net amount assigned to each receipt line.</p></div>
+              <Button type="button" variant="ghost" onClick={() => setLandedCharges((all) => [...all, { key: nextKey++, description: "", sourceDocument: "", grossAmount: "", recoverableGst: "0", allocationBasis: "net_value", allocations: {} }])}><Plus className="size-4" aria-hidden />Add charge</Button>
+            </div>
+            {landedCharges.map((charge, chargeIndex) => <div key={charge.key} className="mt-3 rounded-md border border-border p-3">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_140px_140px_160px_auto]">
+                <Field label="Charge" htmlFor={`landed-description-${charge.key}`}><Input id={`landed-description-${charge.key}`} value={charge.description} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, description: e.target.value } : x))} maxLength={120} placeholder="Freight, handling, non-recoverable tax" required /></Field>
+                <Field label="Source document" htmlFor={`landed-source-${charge.key}`}><Input id={`landed-source-${charge.key}`} value={charge.sourceDocument} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, sourceDocument: e.target.value } : x))} maxLength={120} placeholder="Invoice or bill reference" required /></Field>
+                <Field label="Gross amount" htmlFor={`landed-gross-${charge.key}`}><Input id={`landed-gross-${charge.key}`} value={charge.grossAmount} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, grossAmount: e.target.value } : x))} inputMode="decimal" className="num text-right" required /></Field>
+                <Field label="Recoverable GST" htmlFor={`landed-gst-${charge.key}`}><Input id={`landed-gst-${charge.key}`} value={charge.recoverableGst} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, recoverableGst: e.target.value } : x))} inputMode="decimal" className="num text-right" required /></Field>
+                <Field label="Allocation basis" htmlFor={`landed-basis-${charge.key}`}><Select id={`landed-basis-${charge.key}`} value={charge.allocationBasis} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, allocationBasis: e.target.value as LandedBasis } : x))}><option value="direct">Direct to line</option><option value="weight">Shipment weight</option><option value="volume">Shipment volume</option><option value="net_value">Net purchase value</option><option value="units">Units</option></Select></Field>
+                <button type="button" onClick={() => setLandedCharges((all) => all.filter((x) => x.key !== charge.key))} className="grid size-10 place-items-center self-end rounded-md text-muted hover:bg-surface-2 hover:text-danger" title="Remove charge"><Trash2 className="size-4" aria-hidden /><span className="sr-only">Remove charge {chargeIndex + 1}</span></button>
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {lines.filter((line) => line.itemId && (Number(line.qty) > 0 || Number(line.hold) > 0)).map((line) => <Field key={line.key} label={`Allocated to ${localName(items.find((item) => item.id === line.itemId)!, locale)} · net amount`} htmlFor={`landed-allocation-${charge.key}-${line.key}`}><Input id={`landed-allocation-${charge.key}-${line.key}`} value={charge.allocations[line.key] ?? ""} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, allocations: { ...x.allocations, [line.key]: e.target.value } } : x))} inputMode="decimal" className="num text-right" /></Field>)}
+              </div>
+              <p className="mt-2 text-xs text-muted">Net charge to allocate: {rupees((Number(charge.grossAmount || 0) - Number(charge.recoverableGst || 0)).toFixed(2))}. Allocation amounts must total this value.</p>
+            </div>)}
+          </section> : null}
         </Card>
               </div>
       {error ? <Alert>{error}</Alert> : null}
