@@ -57,7 +57,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
   const groups = (key: string) => (tabs.find((x) => x.key === key)?.columns ?? [])
     .map((c) => ({ ...c, items: c.items.filter((i) => !s || menuLabelText(i.label, t).toLowerCase().includes(s)) })).filter((c) => c.items.length);
   const bar = BAR.filter((b) => !b.tab || tabs.some((x) => x.key === b.tab));
-  const others = tabs.filter((x) => !BAR.some((b) => b.tab === x.key) && x.key !== "workspace");
+  const others = tabs.filter((x) => !BAR.some((b) => b.tab === x.key));
   const title = sheet === "more" ? t("mobile.more") : sheet ? moduleTitle(sheet) : "";
   const columnTitle = (tab: string, column: string) => {
     if (column === "planned") return t.has(`mega.col.${tab}.planned`) ? t(`mega.col.${tab}.planned`) : "Coming soon";

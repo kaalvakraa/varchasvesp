@@ -2,7 +2,7 @@
 
 Updated 7 November 2026.
 
-## Vyapar-inspired UI pass (in progress)
+## Vyapar-inspired UI pass (implementation complete; validation deferred)
 
 The user supplied 119 feature screenshots and authorized an implementation pass for Varchasv's UI, formats, and screen structure. The scope includes Accounting and GST screens and their visible workflows. Existing tax calculations, ledger postings, APIs, permissions, and export contracts remain the authoritative behavior; this pass does not infer accounting rules from screenshots. UI testing is deferred to the later test phase as requested.
 
@@ -10,13 +10,13 @@ The screenshots cover the full application, not only GST. The navigation and sha
 
 | Area | Current implementation | Remaining before this pass is complete |
 |---|---|---|
-| Tokens and shared controls | Dark rail tokens, subtle raised/inset/glass treatments, rounded shared controls and opaque cards added | Finish documenting tokens and apply selectively across all relevant feature screens |
-| Shell and landing | Module feature rail uses one shared catalogue on desktop and mobile; existing screens are grouped under the seven primary modules plus Varchasv-only/support modules; unavailable A–F roadmap items are disabled “Soon” entries with IDs; CRM and Projects are first-class; `/dashboard` is the app/home destination | Review remaining screen-level layouts and print settings |
-| Dashboard | Existing live KPIs, sales trend and alerts cards restyled; landing/login/switch/invite routes now open `/dashboard` | Finish information hierarchy and review available live analytics coverage |
-| Registers and reports | Shared DataTable toolbar/table updated; existing data, sorting, totals and exports retained | Adopt/align remaining reference screens and empty/error states |
-| Accounting | Chart of accounts has a category rail, counts and search; voucher entry has type tabs, balance strip and anchored action area; ledgers, trial balance, balance sheet, P&L, cash flow, banking and reconciliation use the shared page/table/control treatment. Posting and calculation behavior is unchanged. | Finish remaining screen-by-screen alignment; shared reconciliation, workpaper, close and conversion follow-ups stay marked Soon |
-| GST | Returns has period overview cards, section shortcuts and a GSTR-1 summary/transaction switch with category/search filters, sourced from the existing return JSON; GST workspace, compliance, exports, settings and 2B routes remain reachable in the same shell. Statutory calculations and filing/export behavior are unchanged. | Finish remaining screen-by-screen alignment; 2B/IMS comparison, 3.1.1, 6.1, GSTR-1A/9/9C and other parked work stay marked Soon |
-| Transactions, POS and print | Shared controls/cards cover transaction screens; Sales entry has phone-aware field pairs and sticky actions; Purchase entry has anchored actions; POS has its item workspace and checkout panel. Existing invoice/proforma/challan/receipt data and export formats are preserved. | Align remaining editors; saved regular/thermal print templates, field visibility and paper settings are shown as Soon because there is no persisted print-preference model |
+| Tokens and shared controls | Dark rail tokens, subtle raised/inset/glass treatments, rounded shared controls, opaque cards, consistent headings, form fields, buttons, tables and report surfaces are in place across the existing feature screens | None for this implementation pass |
+| Shell and landing | One feature catalogue drives desktop and mobile; the primary modules follow Masters, Inventory, Purchase, Sales, Transactions, Accounting and GST, with Varchasv-only/support modules retained; unavailable A–F items appear disabled and muted with IDs; `/dashboard` is the home destination | None for this implementation pass |
+| Dashboard | Existing live KPIs, sales trend, cash/receivables/payables, profit, stock, CRM pipeline, approvals and alerts lead the home screen and link to source screens; no invented figures are introduced | Validate during the later testing phase |
+| Registers and reports | Shared page headings, filters/actions, table density, numeric alignment and responsive table treatment are applied while route-specific data, sorting, totals and exports remain intact | Validate representative screens during the later testing phase |
+| Accounting | Chart of accounts has a category rail, counts and search; voucher entry has type tabs, balance strip and anchored action area; accounting reports use the shared page/table/control treatment. Posting and calculation behavior is unchanged. | Validate during the later testing phase; follow-up capabilities stay marked Soon |
+| GST | Returns has period overview cards, section shortcuts and a GSTR-1 summary/transaction switch with category/search filters, sourced from the existing return JSON; other GST routes use the shared screen treatment. Statutory calculations and filing/export behavior are unchanged. | Validate during the later testing phase; parked GST capabilities stay marked Soon |
+| Transactions, POS and print | Shared controls/cards cover transaction screens; Sales entry has phone-aware field pairs and sticky actions; Purchase entry has anchored actions; POS has its item workspace and checkout panel. Existing invoice/proforma/challan/receipt data and export formats are preserved. | Validate during the later testing phase; saved regular/thermal print settings are marked Soon because no persisted print-preference model exists |
 | Tests | Deferred | User will handle test phase later; this pass is not QA-approved |
 
 The historical phase table below describes the redesign before this new screenshot-driven pass. It is not evidence that this pass is complete.
