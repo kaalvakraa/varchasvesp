@@ -17,7 +17,8 @@ import { PhoneTables } from "./PhoneTables";
 import { TabStrip } from "./TabStrip";
 import { noteVisit } from "./launcher/recent";
 import { MENU_LINKS, menuLabelText } from "@/lib/menu";
-import { ALL_HREFS, BANDS, CREATE, SECTIONS, SECTION_ICONS, type NavItem } from "@/lib/nav";
+import { ALL_HREFS, CREATE, SECTIONS } from "@/lib/nav";
+import { MODULE_TABS, moduleTitle } from "@/lib/modules-nav";
 
 /** Indian financial year (April to March) for a date, e.g. "2026-27". */
 const fiscalYear = (d: Date) => {
@@ -94,8 +95,6 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     return () => clearTimeout(id);
   }, [pathname]);
 
-  const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const isActive = (href: string) => matches(href) && !ALL_HREFS.some((h) => h.length > href.length && h.startsWith(`${href}/`) && matches(h));
   const creatable = CREATE.filter(allowed);
 
   const goToItems = useMemo<GoToItem[]>(() => [
@@ -115,69 +114,60 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     router.refresh();
   }
 
-  const link = (item: NavItem) => {
-    const active = isActive(item.href);
-    return (
-      <li key={item.href}>
-        <Link
-          href={item.href}
-          onClick={() => setDrawer(false)}
-          aria-current={active ? "page" : undefined}
-          className={clsx(
-            "flex items-center gap-2.5 rounded-md border-l-2 py-[0.34rem] pr-2 pl-2 text-[0.9rem] transition-colors",
-            active ? "border-primary bg-rail-active font-semibold text-rail-text" : "border-transparent text-rail-text/85 hover:bg-rail-hover hover:text-rail-text",
-          )}
-        >
-          <item.icon className={clsx("size-4 shrink-0", active ? "text-primary" : "text-rail-muted")} aria-hidden />
-          <span className="truncate">{t(`nav.${item.key}`)}</span>
-        </Link>
-      </li>
-    );
-  };
-
-  const sections = Object.fromEntries(SECTIONS.map((s) => [s.title, s.items.filter(allowed)]));
+  const columnTitle = (tab: string, column: string) => column === "planned" ? t.has(`mega.col.${tab}.planned`) ? t(`mega.col.${tab}.planned`) : "Coming soon"
+    : tab === "crm" ? "Customers and communications" : tab === "projects" ? "Projects and delivery"
+      : tab === "accounting" ? column === "books" ? "Books and ledgers" : "Banking and reconciliation"
+        : tab === "gst" ? "GST returns and compliance" : t(`mega.col.${tab}.${column}`);
+  const activeModule = (tab: typeof MODULE_TABS[number]) => tab.columns.some((column) => column.items.some((item) => {
+    if (!item.href) return false;
+    const route = item.href.split("?")[0]!;
+    return pathname === route || pathname.startsWith(`${route}/`);
+  }));
 
   const sidebar = (inDrawer: boolean) => {
     const narrow = folded && !inDrawer;
     return (
       <nav aria-label={t("shell.menu")} className="flex h-full flex-col">
         <div className={clsx("flex-1 overflow-y-auto py-3", narrow ? "px-2" : "px-2.5")}>
-          {BANDS.map((band) => {
-            const visible = band.sections.filter((s) => sections[s]?.length);
-            if (!visible.length) return null;
+          {!narrow ? <p className="mb-2 px-2.5 text-[0.72rem] font-semibold tracking-[0.1em] text-rail-muted/80 uppercase">{t("mega.modules")}</p> : null}
+          {MODULE_TABS.map((tab) => {
+            const here = activeModule(tab);
+            const open = here || openSections.includes(tab.key);
+            if (narrow) return (
+              <button key={tab.key} type="button" title={moduleTitle(tab.key)} onClick={() => { fold(false); if (!openSections.includes(tab.key)) toggle(tab.key); }}
+                className={clsx("mb-0.5 grid size-10 place-items-center rounded-lg", here ? "bg-rail-active text-rail-text" : "text-rail-muted hover:bg-rail-hover hover:text-rail-text")}>
+                <tab.icon className="size-[1.15rem]" aria-hidden /><span className="sr-only">{moduleTitle(tab.key)}</span>
+              </button>
+            );
+            const items = tab.columns.flatMap((column) => column.items.filter(allowed).map((item) => ({ item, column: column.key })));
+            if (!items.length) return null;
             return (
-              <div key={band.key} className="mb-3">
-                {narrow ? <div className="mx-2 mb-2 border-t border-white/10 first:hidden" /> : (
-                  <p className="mb-1 px-2.5 text-[0.72rem] font-semibold tracking-[0.1em] text-rail-muted/80 uppercase">{t(`nav.band.${band.key}`)}</p>
-                )}
-                {visible.map((title) => {
-                  const items = sections[title]!;
-                  const Icon = SECTION_ICONS[title]!;
-                  const here = items.some((it) => isActive(it.href));
-                  if (narrow) {
-                    return (
-                      <button key={title} type="button" title={t(`nav.${title}`)} onClick={() => { fold(false); if (!openSections.includes(title)) toggle(title); }}
-                        className={clsx("mb-0.5 grid size-10 place-items-center rounded-md", here ? "bg-rail-active text-rail-text" : "text-rail-muted hover:bg-rail-hover hover:text-rail-text")}>
-                        <Icon className="size-[1.15rem]" aria-hidden /><span className="sr-only">{t(`nav.${title}`)}</span>
-                      </button>
-                    );
-                  }
-                  // The workspace is always open: it is where the day starts.
-                  if (title === "workspace") return <ul key={title} className="flex flex-col gap-px">{items.map(link)}</ul>;
-                  const open = here || openSections.includes(title);
-                  return (
-                    <div key={title}>
-                      <button type="button" onClick={() => toggle(title)} aria-expanded={open}
-                        className={clsx("flex w-full items-center gap-2.5 rounded-md border-l-2 py-[0.38rem] pr-2 pl-2 text-left text-[0.9rem] hover:bg-rail-hover", here ? "border-primary bg-rail-hover font-semibold text-rail-text" : "border-transparent text-rail-text/85")}>
-                        <Icon className={clsx("size-4 shrink-0", here ? "text-primary" : "text-rail-muted")} aria-hidden />
-                        <span className="flex-1 truncate">{t(`nav.${title}`)}</span>
-                        <ChevronDown className={clsx("size-3.5 text-rail-muted transition-transform", open ? "" : "-rotate-90")} aria-hidden />
-                      </button>
-                      {open ? <ul className="mt-px mb-1.5 ml-[1.15rem] flex flex-col gap-px border-l border-white/10 pl-1.5">{items.map(link)}</ul> : null}
-                    </div>
-                  );
-                })}
-              </div>
+              <section key={tab.key} className="mb-1.5">
+                <button type="button" onClick={() => toggle(tab.key)} aria-expanded={open}
+                  className={clsx("flex w-full items-center gap-2.5 rounded-lg border-l-2 py-2 pr-2 pl-2 text-left text-[0.9rem] transition-colors hover:bg-rail-hover", here ? "border-primary bg-rail-hover font-semibold text-rail-text" : "border-transparent text-rail-text/85")}>
+                  <tab.icon className={clsx("size-4 shrink-0", here ? "text-primary" : "text-rail-muted")} aria-hidden />
+                  <span className="flex-1 truncate">{moduleTitle(tab.key)}</span>
+                  <ChevronDown className={clsx("size-3.5 text-rail-muted transition-transform", open ? "" : "-rotate-90")} aria-hidden />
+                </button>
+                {open ? <div className="mt-1 mb-2 ml-3 flex flex-col gap-1 border-l border-white/10 pl-2">
+                  {tab.columns.map((column) => {
+                    const visible = column.items.filter(allowed);
+                    if (!visible.length) return null;
+                    return <div key={column.key}>
+                      <p className="px-2 py-1 text-[0.68rem] font-semibold tracking-wide text-rail-muted/75 uppercase">{columnTitle(tab.key, column.key)}</p>
+                      <ul className="flex flex-col gap-px">{visible.map((item) => {
+                        const label = menuLabelText(item.label, t);
+                        const active = item.href ? pathname === item.href.split("?")[0] : false;
+                        const className = clsx("flex items-center gap-2 rounded-md border-l-2 py-1.5 pr-2 pl-2 text-[0.82rem] transition-colors", active ? "border-primary bg-rail-active font-semibold text-rail-text" : item.soon ? "border-transparent text-rail-muted/65" : "border-transparent text-rail-text/85 hover:bg-rail-hover hover:text-rail-text");
+                        return <li key={`${item.href ?? "soon"}-${item.label}`}>
+                          {item.href && !item.soon ? <Link href={item.href} onClick={() => setDrawer(false)} aria-current={active ? "page" : undefined} className={className}><item.icon className={clsx("size-3.5 shrink-0", active ? "text-primary" : "text-rail-muted")} aria-hidden /><span className="min-w-0 flex-1 truncate">{label}</span></Link>
+                            : <span aria-disabled="true" title={`${label} · ${t("menu.soon")}`} className={className}><item.icon className="size-3.5 shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate">{label}</span><span className="rounded-full border border-white/10 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-wide text-rail-muted/70 uppercase">{t("menu.soon")}</span></span>}
+                        </li>;
+                      })}</ul>
+                    </div>;
+                  })}
+                </div> : null}
+              </section>
             );
           })}
         </div>
@@ -291,3 +281,4 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     </div>
   );
 }
+

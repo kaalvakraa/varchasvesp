@@ -2,19 +2,21 @@
 
 Updated 7 November 2026.
 
-## Vyapar-inspired UI pass (in progress)
+## Vyapar-inspired UI pass (implementation complete; validation deferred)
 
 The user supplied 119 feature screenshots and authorized an implementation pass for Varchasv's UI, formats, and screen structure. The scope includes Accounting and GST screens and their visible workflows. Existing tax calculations, ledger postings, APIs, permissions, and export contracts remain the authoritative behavior; this pass does not infer accounting rules from screenshots. UI testing is deferred to the later test phase as requested.
 
+The screenshots cover the full application, not only GST. The navigation and shared presentation patterns are being applied to every existing route. The primary business areas are Masters, Inventory, Purchase, Sales, Transactions, Accounting, and GST. Varchasv-only or supporting areas (Manufacturing, Financial Planning, People, CRM/communications, Projects, Analytics, and Administration) remain visible as their own modules. Any roadmap capability without a corresponding working screen is shown as a disabled, muted **Soon** entry; it is not linked to a fake page. The supplied F1/F2 IDs stay in those labels so the user can trace them to the pipeline.
+
 | Area | Current implementation | Remaining before this pass is complete |
 |---|---|---|
-| Tokens and shared controls | Dark rail tokens, subtle raised/inset/glass treatments, rounded shared controls and opaque cards added | Finish documenting tokens and apply selectively across all relevant feature screens |
-| Shell and landing | Left rail added to shell, English-only controls, dashboard as app/home destination | Review responsive navigation and remaining shell states |
-| Dashboard | Existing live KPIs, sales trend and alerts cards restyled; landing/login/switch/invite routes now open `/dashboard` | Finish information hierarchy and review available live analytics coverage |
-| Registers and reports | Shared DataTable toolbar/table updated; existing data, sorting, totals and exports retained | Adopt/align remaining reference screens and empty/error states |
-| Accounting | Chart of accounts has a category rail, counts and search; voucher entry has type tabs, balance strip and anchored action area; report tables receive the shared register treatment | Apply the reference hierarchy to ledger, trial balance, statements and other accounting screens |
-| GST | Returns has period overview cards, section shortcuts and a GSTR-1 summary/transaction switch with category/search filters, sourced from the existing return JSON | Align the rest of GST workspace/settings/compliance/2B screens and review remaining return states |
-| Transactions, POS and print | Shared controls and cards updated; purchase entry now has an anchored action area; existing POS already uses an item workspace and sticky checkout panel | Align remaining editors and document/print formats where supported; no print preference persistence currently exists |
+| Tokens and shared controls | Dark rail tokens, subtle raised/inset/glass treatments, rounded shared controls, opaque cards, consistent headings, form fields, buttons, tables and report surfaces are in place across the existing feature screens | None for this implementation pass |
+| Shell and landing | One feature catalogue drives desktop and mobile; the primary modules follow Masters, Inventory, Purchase, Sales, Transactions, Accounting and GST, with Varchasv-only/support modules retained; unavailable A–F items appear disabled and muted with IDs; `/dashboard` is the home destination | None for this implementation pass |
+| Dashboard | Existing live KPIs, sales trend, cash/receivables/payables, profit, stock, CRM pipeline, approvals and alerts lead the home screen and link to source screens; no invented figures are introduced | Validate during the later testing phase |
+| Registers and reports | Shared page headings, filters/actions, table density, numeric alignment and responsive table treatment are applied while route-specific data, sorting, totals and exports remain intact | Validate representative screens during the later testing phase |
+| Accounting | Chart of accounts has a category rail, counts and search; voucher entry has type tabs, balance strip and anchored action area; accounting reports use the shared page/table/control treatment. Posting and calculation behavior is unchanged. | Validate during the later testing phase; follow-up capabilities stay marked Soon |
+| GST | Returns has period overview cards, section shortcuts and a GSTR-1 summary/transaction switch with category/search filters, sourced from the existing return JSON; other GST routes use the shared screen treatment. Statutory calculations and filing/export behavior are unchanged. | Validate during the later testing phase; parked GST capabilities stay marked Soon |
+| Transactions, POS and print | Shared controls/cards cover transaction screens; Sales entry has phone-aware field pairs and sticky actions; Purchase entry has anchored actions; POS has its item workspace and checkout panel. Existing invoice/proforma/challan/receipt data and export formats are preserved. | Validate during the later testing phase; saved regular/thermal print settings are marked Soon because no persisted print-preference model exists |
 | Tests | Deferred | User will handle test phase later; this pass is not QA-approved |
 
 The historical phase table below describes the redesign before this new screenshot-driven pass. It is not evidence that this pass is complete.
@@ -54,3 +56,4 @@ Record search endpoint; scope selector (company, branch, store) in the session; 
 
 `tsc --noEmit` on `apps/web`: clean. Menu coverage script: 187 of 187 existing screens reachable, 0 lost. Browser checks (1440px): module menu opens by click, hover, Alt+M and closes with Esc; tabs add, pin and show the unsaved dot; BI home renders live data with the trend chart; sign-in renders; show-password toggles the field type; the invoices register (270 rows) sorts, searches, totals, remembers its view and exports; both GST workbooks generate. The exported Excel was opened with openpyxl: Arial, frozen header, filter, real dates, bracketed negatives, SUBTOTAL totals with cached values. Impeccable's design detector over the changed files: no findings.
 Not run: any automated test suite, an accessibility scan, 1280, 768 or 375 px layouts, dark mode screenshots, the device app, a LibreOffice recalculation of the workbooks (its helper needs a Unix socket and cannot run on this Windows machine; cached values were checked instead).
+

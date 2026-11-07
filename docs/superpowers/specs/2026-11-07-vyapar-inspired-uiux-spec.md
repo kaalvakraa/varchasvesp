@@ -38,12 +38,21 @@ These screenshots establish visible structure and labels only. They do not prove
 - No backend or database migration. No premium workflows. No test additions or test runs in this implementation pass; the user will handle testing in later phases.
 - No pixel-perfect claim: viewport-matched screenshot measurements and golden output files are not supplied. Use supplied screenshots for structure and relative emphasis, record assumptions, and leave exact tolerance validation for the later test phase.
 
+## Feature navigation and coverage
+
+- The feature rail is the source of screen discovery on desktop; the phone sheets use the same module catalogue.
+- The primary business modules appear in this order: Masters, Inventory, Purchase, Sales, Transactions, Accounting, and GST. Existing screens stay live links and are grouped by their working module. Varchasv-only CRM and Projects are first-class modules, alongside Manufacturing, Financial Planning, People, Analytics, and Administration.
+- Features in the supplied A–F register that do not have a corresponding screen are shown as disabled, muted “Soon” entries with their feature ID. They do not navigate to a placeholder page or imply that the backend feature exists.
+- The F1 items 71–109 and the open F2 follow-ups are represented in the feature catalogue. As implementations land, their disabled entry should be replaced by the live screen in the same module.
+- Print preference editing remains a recorded gap because Varchasv has no persisted print-template preference model. Existing invoice, proforma, challan and receipt formats retain their current data and output behavior in this UI-only pass.
+
 ## Acceptance for this implementation pass
 
 - After sign-in, `/dashboard` is the default landing and uses live Varchasv figures, not fabricated demo values.
 - The shared shell provides visible, permission-aware access to existing screens and remains usable on desktop/tablet/phone.
 - GST/accounting screens represented in the references use a consistent filter → summary/detail → export/print interaction pattern; existing GST and accounting calculations remain intact.
 - Transaction entry retains existing APIs and calculations while making party/document metadata, item entry, totals, and actions clear and consistent.
-- Print preview/settings expose regular and thermal layouts where supported, with a clear preview and configurable Varchasv-branded fields.
+- Existing print previews continue to use their supported paper sizes and current document data. Saved regular/thermal template configuration is marked Soon until a persisted print-preference model exists; no fake settings screen is introduced.
 - Glass and raised shadows remain subtle and do not reduce table, form, status, or keyboard-focus contrast.
 - Tests are deferred as explicitly requested; this pass must not be described as QA-approved.
+

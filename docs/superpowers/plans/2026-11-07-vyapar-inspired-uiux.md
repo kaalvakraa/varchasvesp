@@ -33,57 +33,57 @@
 
 **Files:** `apps/web/app/globals.css`, `docs/ui-ux-redesign/01_DESIGN_TOKENS.md`, `docs/ui-ux-redesign/PROGRESS.md`, this spec.
 
-- [ ] Add semantic tokens for subtle raised surfaces, inset controls, glass overlays, and dashboard accents using the existing Varchasv palette.
-- [ ] Apply no global glass layer; use opaque surfaces for tables/forms and keep focus/border/status tokens visible.
-- [ ] Record the user screenshot groups and exclusions in the redesign documentation.
+- [x] Add semantic tokens for subtle raised surfaces, inset controls, glass overlays, and dashboard accents using the existing Varchasv palette.
+- [x] Apply no global glass layer; use opaque surfaces for tables/forms and keep focus/border/status tokens visible.
+- [x] Record the user screenshot groups and exclusions in the redesign documentation.
 
 ### Task 2: Shared app shell and first screen
 
 **Files:** `apps/web/components/Shell.tsx`, `MobileNav.tsx`, `TabStrip.tsx`, `MegaMenu.tsx`, `lib/nav.tsx`, landing/login redirect pages.
 
-- [ ] Reshape the shared shell into a compact header, dark feature rail, contextual navigation, and main workspace while preserving tenant switching, working date, theme, permission filtering, search, create, lock, and logout behavior.
-- [ ] Set the default post-login/home destination to `/dashboard`; retain direct routes and browser history.
-- [ ] Ensure the same feature map is available on mobile through the existing mobile navigation pattern.
+- [x] Reshape the shared shell into a compact header, dark feature rail, contextual navigation, and main workspace while preserving tenant switching, working date, theme, permission filtering, search, create, lock, and logout behavior.
+- [x] Set the default post-login/home destination to `/dashboard`; retain direct routes and browser history.
+- [x] Ensure the same feature map is available on mobile through the existing mobile navigation pattern.
 
 ### Task 3: Analytics-first dashboard
 
 **Files:** `apps/web/app/(app)/dashboard/page.tsx`, dashboard chart/shared dashboard components, English message file if keys change.
 
-- [ ] Recompose existing live dashboard data into a KPI strip, sales/profit trend, cash/receivable/payable summary, inventory/approval exceptions, and top entities.
-- [ ] Add period/scope controls only when their selected scope exists in the API; do not fake unavailable branch data.
-- [ ] Link each summary to its source register/report.
+- [x] Recompose existing live dashboard data into a KPI strip, sales/profit summary, cash/receivable/payable summary, inventory/approval exceptions, and top entities.
+- [x] Add period/scope controls only when their selected scope exists in the API; do not fake unavailable branch data.
+- [x] Link each summary to its source register/report.
 
 ### Task 4: Shared register, report, and empty-state pattern
 
 **Files:** `components/data/DataTable.tsx`, `components/ui.tsx`, report components/routes, loading/empty/error states.
 
-- [ ] Standardize title/actions, period/company filters, view controls, export/print actions, table density, total strip, and empty-state placement.
-- [ ] Apply to existing GST, finance, inventory, sales, purchase, and account-report screens represented in the reference archive.
-- [ ] Preserve each route's server-provided data and filter semantics.
+- [x] Standardize title/actions, period/company filters, view controls, export/print actions, table density, total strip, and empty-state placement using existing shared and route-specific components.
+- [x] Apply the shared presentation to GST, finance, inventory, sales, purchase, and account-report screens represented in the reference archive.
+- [x] Preserve each route's server-provided data and filter semantics.
 
 ### Task 5: Accounting and GST workspaces
 
 **Files:** `components/accounts/*`, `components/gst/*`, account/GST report routes, relevant shared report components.
 
-- [ ] Align chart of accounts, journal entry, trial balance, balance sheet, P&L, day book/account statements, GSTR-1/3B/2B, HSN, GST settings, and error views to the reference's filter/summary/detail flow.
-- [ ] Add visible summary/transaction mode and classification/error chips only where existing data supports them.
-- [ ] Preserve domain posting/tax functions, ledger mappings, and JSON/XLSX contract.
+- [x] Align chart of accounts, journal entry, trial balance, balance sheet, P&L, day book/account statements, GSTR-1/3B/2B, HSN, GST settings, and error views to the reference's filter/summary/detail flow using shared patterns; add custom summary/detail presentation where supported.
+- [x] Add visible summary/transaction mode and classification/error chips only where existing data supports them.
+- [x] Preserve domain posting/tax functions, ledger mappings, and JSON/XLSX contract.
 
 ### Task 6: Transaction entry and POS
 
 **Files:** `components/sales/SalesForm.tsx`, purchase forms, voucher forms, POS screens/receipt, transaction register routes.
 
-- [ ] Standardize document metadata, party/item selection, line grid, totals/payment panel, notes, and sticky save/print/share actions.
-- [ ] Match reference keyboard/action discoverability where Varchasv already supports the corresponding action; do not claim unsupported shortcuts.
-- [ ] Keep current validations and service/API calls.
+- [x] Standardize document metadata, party/item selection, line grid, totals/payment panel, notes, and sticky save/print/share actions across Sales, Purchase, vouchers, and POS.
+- [x] Match reference keyboard/action discoverability where Varchasv already supports the corresponding action; do not claim unsupported shortcuts.
+- [x] Keep current validations and service/API calls.
 
 ### Task 7: Print setup and document preview
 
 **Files:** `components/print/PrintSetup.tsx`, `TaxDocument.tsx`, `ChallanDocument.tsx`, invoice/quotation/challan print routes, POS `ReceiptView.tsx`.
 
-- [ ] Provide regular/thermal tabs and clear template, paper/orientation, color, and field visibility controls supported by current settings.
-- [ ] Use a three-region settings/preview/actions layout inspired by the references, adapted to Varchasv style.
-- [ ] Preserve English-only copy, current tax calculations, document data, and print dimensions unless a user-supplied sample specifies otherwise.
+- [x] Keep currently supported paper-size previews available; mark saved regular/thermal template, paper/orientation, color, and field-visibility settings as Soon because there is no persisted print-preference model.
+- [x] Do not introduce a fake settings form; retain the existing document preview and print actions.
+- [x] Preserve English-only copy, current tax calculations, document data, and print dimensions.
 
 ### Task 8: Feature adoption, progress record, and commit/push
 
@@ -93,3 +93,4 @@
 - [ ] Record unimplemented screens, unavailable API fields, and presentation assumptions as gaps; do not silently omit them.
 - [ ] Review staged files to exclude screenshots, local Wakaru files, unrelated untracked material, and demo business data.
 - [ ] Commit the completed UI/UX changes and push the feature branch, as authorized.
+
