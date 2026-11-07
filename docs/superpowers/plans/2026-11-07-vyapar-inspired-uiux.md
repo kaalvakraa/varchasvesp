@@ -41,7 +41,7 @@
 
 **Files:** `apps/web/components/Shell.tsx`, `MobileNav.tsx`, `TabStrip.tsx`, `MegaMenu.tsx`, `lib/nav.tsx`, landing/login redirect pages.
 
-- [x] Reshape the shared shell into a compact header, dark feature rail, contextual navigation, and main workspace while preserving tenant switching, working date, theme, permission filtering, search, create, lock, and logout behavior.
+- [x] Reshape the shared shell into a compact header, dark top-level section rail, adjacent light subsection/feature list, and main feature workspace while preserving tenant switching, working date, theme, permission filtering, search, create, lock, and logout behavior.
 - [x] Set the default post-login/home destination to `/dashboard`; retain direct routes and browser history.
 - [x] Ensure the same feature map is available on mobile through the existing mobile navigation pattern.
 

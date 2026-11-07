@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Menu, Plus, Search, Sparkles, X } from "lucide-react";
+import { ChevronRight, LogOut, Menu, Plus, Search, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -26,9 +26,6 @@ const fiscalYear = (d: Date) => {
   return `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
 };
 
-const OPEN_KEY = "varchasv.nav.open";
-const FOLD_KEY = "varchasv.nav.folded";
-
 export interface ShellProps {
   userName: string;
   tenantId: string | null;
@@ -48,27 +45,15 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   const [drawer, setDrawer] = useState(false);
   const [goTo, setGoTo] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [openSections, setOpenSections] = useState<string[]>([]);
-  const [folded, setFolded] = useState(false);
+  const [selectedModule, setSelectedModule] = useState("workspace");
   const [today, setToday] = useState<Date | null>(null);
   const createRef = useRef<HTMLDivElement>(null);
   const allowed = (i: { permission?: string }) => !i.permission || permissions.includes(i.permission);
 
-  // Open sections and the folded state are remembered; the date is read on the client so it is the user's own day.
+  // The date is read on the client so it is the user's own day.
   useEffect(() => {
     setToday(new Date());
-    try {
-      setOpenSections(JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]"));
-      setFolded(localStorage.getItem(FOLD_KEY) === "1");
-    } catch { /* storage unavailable */ }
   }, []);
-  const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } };
-  const toggle = (title: string) => setOpenSections((prev) => {
-    const next = prev.includes(title) ? prev.filter((x) => x !== title) : [...prev, title];
-    remember(OPEN_KEY, JSON.stringify(next));
-    return next;
-  });
-  const fold = (v: boolean) => { setFolded(v); remember(FOLD_KEY, v ? "1" : "0"); };
 
   useEffect(() => {
     if (!creating) return;
@@ -117,73 +102,62 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   const columnTitle = (tab: string, column: string) => column === "planned" ? t.has(`mega.col.${tab}.planned`) ? t(`mega.col.${tab}.planned`) : "Coming soon"
     : tab === "crm" ? "Customers and communications" : tab === "projects" ? "Projects and delivery"
       : tab === "accounting" ? column === "books" ? "Books and ledgers" : "Banking and reconciliation"
-        : tab === "gst" ? "GST returns and compliance" : t(`mega.col.${tab}.${column}`);
+        : tab === "gst" ? "GST returns and compliance" : t.has(`mega.col.${tab}.${column}`) ? t(`mega.col.${tab}.${column}`)
+          : column.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (x) => x.toUpperCase());
   const activeModule = (tab: typeof MODULE_TABS[number]) => tab.columns.some((column) => column.items.some((item) => {
     if (!item.href) return false;
     const route = item.href.split("?")[0]!;
     return pathname === route || pathname.startsWith(`${route}/`);
   }));
 
-  const sidebar = (inDrawer: boolean) => {
-    const narrow = folded && !inDrawer;
-    return (
-      <nav aria-label={t("shell.menu")} className="flex h-full flex-col">
-        <div className={clsx("flex-1 overflow-y-auto py-3", narrow ? "px-2" : "px-2.5")}>
-          {!narrow ? <p className="mb-2 px-2.5 text-[0.72rem] font-semibold tracking-[0.1em] text-rail-muted/80 uppercase">{t("mega.modules")}</p> : null}
-          {MODULE_TABS.map((tab) => {
-            const here = activeModule(tab);
-            const open = here || openSections.includes(tab.key);
-            if (narrow) return (
-              <button key={tab.key} type="button" title={moduleTitle(tab.key)} onClick={() => { fold(false); if (!openSections.includes(tab.key)) toggle(tab.key); }}
-                className={clsx("mb-0.5 grid size-10 place-items-center rounded-lg", here ? "bg-rail-active text-rail-text" : "text-rail-muted hover:bg-rail-hover hover:text-rail-text")}>
-                <tab.icon className="size-[1.15rem]" aria-hidden /><span className="sr-only">{moduleTitle(tab.key)}</span>
-              </button>
-            );
-            const items = tab.columns.flatMap((column) => column.items.filter(allowed).map((item) => ({ item, column: column.key })));
-            if (!items.length) return null;
-            return (
-              <section key={tab.key} className="mb-1.5">
-                <button type="button" onClick={() => toggle(tab.key)} aria-expanded={open}
-                  className={clsx("flex w-full items-center gap-2.5 rounded-lg border-l-2 py-2 pr-2 pl-2 text-left text-[0.9rem] transition-colors hover:bg-rail-hover", here ? "border-primary bg-rail-hover font-semibold text-rail-text" : "border-transparent text-rail-text/85")}>
-                  <tab.icon className={clsx("size-4 shrink-0", here ? "text-primary" : "text-rail-muted")} aria-hidden />
-                  <span className="flex-1 truncate">{moduleTitle(tab.key)}</span>
-                  <ChevronDown className={clsx("size-3.5 text-rail-muted transition-transform", open ? "" : "-rotate-90")} aria-hidden />
-                </button>
-                {open ? <div className="mt-1 mb-2 ml-3 flex flex-col gap-1 border-l border-white/10 pl-2">
-                  {tab.columns.map((column) => {
-                    const visible = column.items.filter(allowed);
-                    if (!visible.length) return null;
-                    return <div key={column.key}>
-                      <p className="px-2 py-1 text-[0.68rem] font-semibold tracking-wide text-rail-muted/75 uppercase">{columnTitle(tab.key, column.key)}</p>
-                      <ul className="flex flex-col gap-px">{visible.map((item) => {
-                        const label = menuLabelText(item.label, t);
-                        const active = item.href ? pathname === item.href.split("?")[0] : false;
-                        const className = clsx("flex items-center gap-2 rounded-md border-l-2 py-1.5 pr-2 pl-2 text-[0.82rem] transition-colors", active ? "border-primary bg-rail-active font-semibold text-rail-text" : item.soon ? "border-transparent text-rail-muted/65" : "border-transparent text-rail-text/85 hover:bg-rail-hover hover:text-rail-text");
-                        return <li key={`${item.href ?? "soon"}-${item.label}`}>
-                          {item.href && !item.soon ? <Link href={item.href} onClick={() => setDrawer(false)} aria-current={active ? "page" : undefined} className={className}><item.icon className={clsx("size-3.5 shrink-0", active ? "text-primary" : "text-rail-muted")} aria-hidden /><span className="min-w-0 flex-1 truncate">{label}</span></Link>
-                            : <span aria-disabled="true" title={`${label} · ${t("menu.soon")}`} className={className}><item.icon className="size-3.5 shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate">{label}</span><span className="rounded-full border border-white/10 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-wide text-rail-muted/70 uppercase">{t("menu.soon")}</span></span>}
-                        </li>;
-                      })}</ul>
-                    </div>;
-                  })}
-                </div> : null}
-              </section>
-            );
-          })}
-        </div>
-        <div className={clsx("flex items-center gap-2 border-t border-white/10 py-2.5", narrow ? "flex-col px-2" : "justify-between px-3")}>
-          <ThemeSwitch variant="rail" />
-          {inDrawer ? null : (
-            <button type="button" onClick={() => fold(!folded)} title={folded ? t("shell.unfold") : t("shell.fold")}
-              className="rounded-md p-1.5 text-rail-muted hover:bg-rail-hover hover:text-rail-text">
-              {folded ? <ChevronsRight className="size-4" aria-hidden /> : <ChevronsLeft className="size-4" aria-hidden />}
-              <span className="sr-only">{folded ? t("shell.unfold") : t("shell.fold")}</span>
-            </button>
-          )}
-        </div>
-      </nav>
-    );
-  };
+  const routeModule = MODULE_TABS.find(activeModule)?.key ?? "workspace";
+  useEffect(() => setSelectedModule(routeModule), [routeModule]);
+  const chosenModule = MODULE_TABS.find((tab) => tab.key === selectedModule) ?? MODULE_TABS[0]!;
+  const visibleModules = MODULE_TABS.filter((tab) => tab.columns.some((column) => column.items.some(allowed)));
+  const primaryNav = (
+    <nav aria-label={t("shell.menu")} className="flex h-full min-h-0 flex-col bg-rail text-rail-text">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
+        {visibleModules.map((tab) => {
+          const selected = selectedModule === tab.key;
+          const current = activeModule(tab);
+          const choose = () => {
+            setSelectedModule(tab.key);
+            if (tab.key === "workspace") router.push("/dashboard");
+          };
+          return <button key={tab.key} type="button" onClick={choose} aria-current={current ? "page" : undefined}
+            className={clsx("mb-1 flex w-full items-center gap-3 rounded-md border-l-[3px] px-3 py-2.5 text-left text-[0.9rem] transition-colors", selected ? "border-primary bg-rail-active font-semibold text-rail-text" : "border-transparent text-rail-text/90 hover:bg-rail-hover")}>
+            <tab.icon className={clsx("size-[1.15rem] shrink-0", selected ? "text-rail-text" : "text-rail-muted")} aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{moduleTitle(tab.key)}</span>
+            <ChevronRight className="size-3.5 shrink-0 text-rail-muted" aria-hidden />
+          </button>;
+        })}
+      </div>
+      <div className="flex items-center justify-between border-t border-white/10 px-3 py-2.5"><ThemeSwitch variant="rail" /></div>
+    </nav>
+  );
+  const featureNav = (
+    <nav aria-label={`${moduleTitle(chosenModule.key)} features`} className="h-full min-h-0 overflow-y-auto border-r border-border bg-[#f8f8fa] text-[#182238]">
+      <div className="flex min-h-14 items-center border-b border-border bg-[#edf7f6] px-3 text-[0.82rem] font-medium text-[#637082]">{moduleTitle(chosenModule.key)}</div>
+      <div className="pb-6">
+        {chosenModule.columns.map((column) => {
+          const items = column.items.filter(allowed);
+          if (!items.length) return null;
+          return <section key={column.key}>
+            <h2 className="sticky top-0 z-10 border-b border-white/60 bg-[#edf7f6] px-3 py-3 text-[0.8rem] font-medium text-[#637082]">{columnTitle(chosenModule.key, column.key)}</h2>
+            <ul>{items.map((item) => {
+              const label = menuLabelText(item.label, t);
+              const active = item.href ? pathname === item.href.split("?")[0] : false;
+              const className = clsx("flex min-h-10 items-center gap-2 border-l-[3px] px-3 py-2 text-[0.84rem] leading-5 transition-colors", active ? "border-sky-600 bg-[#e4e5e9] font-semibold text-[#15233a]" : item.soon ? "border-transparent text-[#8d96a4]" : "border-transparent text-[#172640] hover:bg-[#eceef2]");
+              return <li key={`${item.href ?? "soon"}-${item.label}`}>
+                {item.href && !item.soon ? <Link href={item.href} onClick={() => setDrawer(false)} aria-current={active ? "page" : undefined} className={className}><span className="min-w-0 flex-1">{label}</span></Link>
+                  : <span aria-disabled="true" title={`${label} · ${t("menu.soon")}`} className={className}><span className="min-w-0 flex-1">{label}</span><span className="text-[0.62rem] font-bold uppercase tracking-wide text-[#8791a1]">{t("menu.soon")}</span></span>}
+              </li>;
+            })}</ul>
+          </section>;
+        })}
+      </div>
+    </nav>
+  );
 
   const shellButton = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.9rem] text-muted hover:bg-surface-2 hover:text-text";
 
@@ -250,20 +224,26 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
         {drawer ? (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 bg-[rgb(11_22_38/0.5)]" onClick={() => setDrawer(false)} />
-            <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-rail text-rail-text shadow-overlay">
+            <aside className="absolute inset-y-0 left-0 flex w-[min(92vw,38rem)] max-w-[92vw] flex-col overflow-hidden bg-surface shadow-overlay">
               <div className="flex items-center gap-2 border-b border-white/10 p-3">
                 <div className="min-w-0 flex-1"><BusinessSwitcher current={tenantId} tenants={tenants} tone="shell" /></div>
                 <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-rail-muted hover:bg-rail-hover" aria-label={t("common.close")}>
                   <X className="size-5" />
                 </button>
               </div>
-              <div className="min-h-0 flex-1">{sidebar(true)}</div>
+              <div className="grid min-h-0 flex-1 grid-cols-[42%_58%]">
+                <div className="min-h-0">{primaryNav}</div>
+                <div className="min-h-0">{featureNav}</div>
+              </div>
             </aside>
           </div>
         ) : null}
 
-        <aside className={clsx("sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 self-start flex-col bg-rail text-rail-text print:hidden lg:flex", folded ? "w-[4.25rem]" : "w-[17rem]")}>
-          <div className="min-h-0 flex-1 overflow-y-auto">{sidebar(false)}</div>
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[16.5rem] shrink-0 self-start print:hidden lg:block">
+          {primaryNav}
+        </aside>
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[16.5rem] shrink-0 self-start print:hidden lg:block">
+          {featureNav}
         </aside>
         <div className="min-w-0 flex-1">
           <div className="sticky top-14 z-20 w-full max-w-full overflow-x-clip border-b border-border bg-surface/90 backdrop-blur-xl lg:hidden print:hidden">

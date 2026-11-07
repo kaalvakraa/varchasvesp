@@ -70,7 +70,6 @@ const RULES: [string, string, string[]][] = [
   ["people", "payroll", ["/hr/payroll", "/hr/statutory", "/hr/stipends", "/hr/loan-requests", "/settings/payroll"]],
 
   ["analytics", "bi", ["/bi", "/bi/kpis"]],
-  ["analytics", "reports", ["/reports", "/reports/registers", "/reports/profitability", "/reports/store-results", "/reports/builder", "/reports/saved"]],
 
   ["admin", "access", ["/settings/team", "/settings/approvals", "/settings/sensitive-changes", "/settings/controls", "/settings/process-locks", "/settings/dated-changes"]],
   ["admin", "records", ["/settings/audit-log", "/reports/user-activity", "/settings/devices", "/settings/backup", "/settings/import"]],
@@ -193,24 +192,24 @@ for (const [h, f] of Object.entries(EXTRA)) if (!found.has(h)) found.set(h, f);
 
 export const TAB_ICONS: Record<string, Icon> = {
   workspace: LayoutGrid, masters: Library, transactions: FilePlus2, sales: Store, procurement: ShoppingCart, inventory: Boxes, manufacturing: Factory,
-  accounting: Landmark, gst: FileCheck2, finance: Briefcase, compliance: ShieldAlert, people: Users, crm: Contact, projects: FolderKanban, analytics: BarChart3, admin: Settings2, more: Briefcase,
+  accounting: Landmark, gst: FileCheck2, finance: Briefcase, compliance: ShieldAlert, people: Users, crm: Contact, projects: FolderKanban, analytics: BarChart3, admin: Settings2, reports: BarChart3, utilities: Settings2,
 };
 export const MODULE_TITLES: Record<string, string> = {
-  workspace: "Workspace", masters: "Masters", transactions: "Transactions", sales: "Sales", procurement: "Purchase",
+  workspace: "Home", masters: "Masters", transactions: "Transactions", sales: "Sales", procurement: "Purchase",
   inventory: "Inventory", manufacturing: "Manufacturing", accounting: "Accounting", gst: "GST", finance: "Financial planning",
-  compliance: "Tax and compliance", people: "People", crm: "CRM and communications", projects: "Projects", analytics: "Analytics",
-  admin: "Administration", more: "More",
+  compliance: "Tax and compliance", people: "People", crm: "CRM", projects: "Projects", analytics: "Analytics",
+  admin: "Administration", reports: "Reports", utilities: "Utilities",
 };
 export const moduleTitle = (key: string) => MODULE_TITLES[key] ?? key;
-const LETTERS: Record<string, string> = { workspace: "W", masters: "M", transactions: "T", sales: "S", procurement: "P", inventory: "I", manufacturing: "U", accounting: "A", gst: "G", finance: "F", compliance: "L", people: "H", crm: "C", projects: "J", analytics: "B", admin: "D", more: "O" };
+const LETTERS: Record<string, string> = { workspace: "H", masters: "M", transactions: "T", sales: "S", procurement: "P", inventory: "I", manufacturing: "U", accounting: "A", gst: "G", finance: "F", compliance: "L", people: "H", crm: "C", projects: "J", analytics: "B", admin: "D", reports: "R", utilities: "U" };
 /** The tab a "Soon" tile (no screen yet) is listed under, taken from the heading it had in the old menu bar. */
-const SOON_TAB: Record<string, string> = { masters: "masters", transaction: "transactions", reports: "analytics", accountReports: "finance", payroll: "people", utility: "admin", chat: "workspace" };
-const ORDER = ["workspace", "masters", "inventory", "procurement", "sales", "transactions", "accounting", "gst", "manufacturing", "finance", "compliance", "people", "crm", "projects", "analytics", "admin", "more"];
+const SOON_TAB: Record<string, string> = { masters: "masters", transaction: "transactions", reports: "reports", accountReports: "reports", payroll: "people", utility: "utilities", chat: "workspace" };
+const ORDER = ["workspace", "masters", "inventory", "procurement", "sales", "transactions", "accounting", "gst", "crm", "finance", "compliance", "people", "analytics", "admin", "reports", "utilities", "manufacturing", "projects"];
 
 /** Routes get one home. A screen's specific tab wins over shared setup and transaction shortcuts. */
 const HOME_TAB_PRIORITY: Record<string, number> = {
   sales: 0, procurement: 1, inventory: 2, manufacturing: 3, accounting: 4, gst: 5, finance: 6, compliance: 7, people: 8,
-  crm: 9, projects: 10, analytics: 11, admin: 12, more: 13, workspace: 14, masters: 15, transactions: 16,
+  crm: 9, projects: 10, analytics: 11, admin: 12, reports: 13, utilities: 14, workspace: 15, masters: 16, transactions: 17,
 };
 function build(): ModTab[] {
   const tabs = new Map<string, Map<string, ModItem[]>>(ORDER.map((k) => [k, new Map()]));
@@ -228,11 +227,13 @@ function build(): ModTab[] {
       const f = found.get(route);
       if (!f || placed.has(route)) continue;
       placed.add(route);
-      put(tab, col, { href: h, label: f.label, icon: f.icon, permission: f.permission, key: f.key });
+      const destination = route.startsWith("/reports") ? "reports"
+        : ["/settings/backup", "/settings/import", "/settings/devices", "/settings/number-series"].includes(route) ? "utilities" : tab;
+      put(destination, col, { href: h, label: f.label, icon: f.icon, permission: f.permission, key: f.key });
     }
   }
-  // Anything with a screen that no rule placed goes to More, so no entry is ever lost.
-  for (const [h, f] of found) if (!placed.has(h)) put("more", "other", { href: h, label: f.label, icon: f.icon, permission: f.permission, key: f.key });
+  // Anything with a screen that no rule placed goes to its report or utility home, so no entry is lost.
+  for (const [h, f] of found) if (!placed.has(h)) put(h.startsWith("/reports") ? "reports" : "utilities", "other", { href: h, label: f.label, icon: f.icon, permission: f.permission, key: f.key });
   // Tiles with no screen yet stay visible, greyed, under the tab their old heading maps to.
   for (const heading of MENU) for (const g of heading.groups) for (const it of g.items as MenuItem[]) {
     if (it.href) continue;

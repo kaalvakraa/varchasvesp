@@ -58,8 +58,7 @@ export async function SalesList({ kind, from, to }: { kind: SalesKind; from?: st
           </Link>
         ) : null}
       />
-      <div className="mb-3"><DateFilter from={from} to={to} /></div>
-      <DataTable id={`sales-${kind}`} title={t(`sales.${kind}.title`)} note={from || to ? `${from ?? ""} - ${to ?? ""}` : undefined} columns={columns} rows={data}
+      <DataTable id={`sales-${kind}`} title={t(`sales.${kind}.title`)} note={from || to ? `${from ?? ""} - ${to ?? ""}` : undefined} filters={<DateFilter from={from} to={to} />} columns={columns} rows={data}
         empty={{ title: t("vouchers.empty") }} {...(rows.length >= LIST_LIMIT ? { limitNote: t("common.listCapped", { count: LIST_LIMIT }) } : {})} />
     </>
   );

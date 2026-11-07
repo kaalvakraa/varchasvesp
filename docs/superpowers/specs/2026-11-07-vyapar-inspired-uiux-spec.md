@@ -41,7 +41,7 @@ These screenshots establish visible structure and labels only. They do not prove
 ## Feature navigation and coverage
 
 - The feature rail is the source of screen discovery on desktop; the phone sheets use the same module catalogue.
-- The primary business modules appear in this order: Masters, Inventory, Purchase, Sales, Transactions, Accounting, and GST. Existing screens stay live links and are grouped by their working module. Varchasv-only CRM and Projects are first-class modules, alongside Manufacturing, Financial Planning, People, Analytics, and Administration.
+- The dark primary rail contains Home, Masters, Inventory, Purchase, Sales, Transactions, Accounting, GST, CRM, Financial planning, Tax and compliance, People, Analytics, Administration, Reports, and Utilities. Reports and Utilities are distinct sections. Varchasv-only Manufacturing and Projects remain available after the requested list. Clicking a primary section changes the adjacent subsection/feature list; choosing a working feature opens its screen in the main workspace. Missing screens stay disabled and marked Soon.
 - Features in the supplied A–F register that do not have a corresponding screen are shown as disabled, muted “Soon” entries with their feature ID. They do not navigate to a placeholder page or imply that the backend feature exists.
 - The F1 items 71–109 and the open F2 follow-ups are represented in the feature catalogue. As implementations land, their disabled entry should be replaced by the live screen in the same module.
 - Print preference editing remains a recorded gap because Varchasv has no persisted print-template preference model. Existing invoice, proforma, challan and receipt formats retain their current data and output behavior in this UI-only pass.

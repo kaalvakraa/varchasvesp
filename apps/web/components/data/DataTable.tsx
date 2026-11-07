@@ -1,10 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDown, ArrowUp, Columns3, Download, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Columns3, Download, Filter, Printer, Search } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { downloadCsv } from "@/lib/csv";
 import { rupees } from "@/lib/format";
 import { downloadXlsx } from "@/lib/xlsx-export";
@@ -36,8 +36,8 @@ const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en
  * are shown and totals the money columns for exactly those rows. The person's sort and column choice are remembered per
  * register on this device. Export writes what is on screen: a real Excel file (dates as dates, a SUBTOTAL total) or CSV.
  */
-export function DataTable({ id, title, note, columns, rows, empty, limitNote }: {
-  id: string; title: string; note?: string; columns: Column[]; rows: Row[]; empty: { title: string; hint?: string }; limitNote?: string;
+export function DataTable({ id, title, note, columns, rows, empty, limitNote, filters }: {
+  id: string; title: string; note?: string; columns: Column[]; rows: Row[]; empty: { title: string; hint?: string }; limitNote?: string; filters?: ReactNode;
 }) {
   const t = useTranslations("table");
   const [q, setQ] = useState("");
@@ -46,6 +46,8 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
   const [chooser, setChooser] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [filterKey, setFilterKey] = useState<string | null>(null);
+  const [columnFilters, setColumnFilters] = useState<Record<string, string>>({});
   const KEY = `varchasv.table.${id}`;
   const box = useRef<HTMLDivElement>(null);
 
@@ -69,14 +71,15 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
   const shown = columns.filter((c) => !hidden.includes(c.key));
   const view = useMemo(() => {
     const s = q.trim().toLowerCase();
-    let out = s ? rows.filter((r) => columns.some((c) => !c.noSearch && c.type !== "money" && text(r[c.key]).toLowerCase().includes(s) || (c.type === "date" && r[c.key] ? day(String(r[c.key])).toLowerCase().includes(s) : false))) : rows;
+    let out = rows.filter((r) => (!s || columns.some((c) => !c.noSearch && c.type !== "money" && text(r[c.key]).toLowerCase().includes(s) || (c.type === "date" && r[c.key] ? day(String(r[c.key])).toLowerCase().includes(s) : false)))
+      && Object.entries(columnFilters).every(([key, value]) => !value.trim() || text(r[key]).toLowerCase().includes(value.trim().toLowerCase())));
     if (sort) {
       const col = columns.find((c) => c.key === sort.key);
       const money = col?.type === "money" || col?.type === "count";
       out = [...out].sort((a, b) => (money ? num(a[sort.key]) - num(b[sort.key]) : text(a[sort.key]).localeCompare(text(b[sort.key]), "en", { numeric: true })) * sort.dir);
     }
     return out;
-  }, [rows, q, sort, columns]);
+  }, [rows, q, sort, columns, columnFilters]);
   const totals = shown.filter((c) => c.type === "money" || c.type === "count").map((c) => ({ key: c.key, type: c.type!, sum: view.reduce((s, r) => s + num(r[c.key]), 0) }));
 
   const toggleSort = (key: string) => {
@@ -103,8 +106,9 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
   const btn = "inline-flex h-11 items-center md:h-8 gap-1.5 rounded-lg border border-border-input bg-surface px-2.5 text-[0.8571rem] font-medium text-text shadow-raised hover:bg-surface-2";
 
   return (
-    <section aria-label={title} className="overflow-hidden rounded-xl border border-border bg-surface shadow-raised">
-      <div ref={box} className="relative flex flex-wrap items-center gap-2 border-b border-border bg-surface-2/45 px-3 py-2.5">
+    <section aria-label={title} className="overflow-hidden border border-[#dce0e7] bg-white shadow-none">
+      {filters ? <div className="flex min-h-[4.5rem] flex-wrap items-center gap-3 border-b border-[#e0e3e8] bg-white px-3 py-3 print:hidden">{filters}</div> : null}
+      <div ref={box} className="relative flex min-h-[3.5rem] flex-wrap items-center gap-2 border-b border-[#e0e3e8] bg-white px-3 py-2.5">
         <label className="relative">
           <span className="sr-only">{t("search")}</span>
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" aria-hidden />
@@ -113,6 +117,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
         </label>
         <span className="text-[0.8571rem] text-muted" aria-live="polite">{t("rows", { shown: view.length, total: rows.length })}</span>
         <div className="ml-auto flex items-center gap-2">
+          <button type="button" onClick={() => window.print()} className={btn}><Printer className="size-3.5 text-muted" aria-hidden />Print</button>
           <div className="relative max-lg:hidden">
             <button type="button" className={btn} aria-expanded={chooser} aria-haspopup="true" onClick={() => { setChooser((o) => !o); setMenu(false); }}><Columns3 className="size-3.5 text-muted" aria-hidden />{t("columns")}</button>
             {chooser ? (
@@ -126,7 +131,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
             ) : null}
           </div>
           <div className="relative">
-            <button type="button" className={btn} aria-expanded={menu} aria-haspopup="menu" disabled={!view.length || exporting} onClick={() => { setMenu((o) => !o); setChooser(false); }}><Download className="size-3.5 text-muted" aria-hidden />{exporting ? t("exporting") : t("export")}</button>
+            <button type="button" className={btn} aria-expanded={menu} aria-haspopup="menu" disabled={!view.length || exporting} onClick={() => { setMenu((o) => !o); setChooser(false); }}><Download className="size-3.5 text-muted" aria-hidden />{exporting ? t("exporting") : "Excel Report"}</button>
             {menu ? (
               <ul role="menu" className="absolute right-0 z-30 mt-1 w-48 rounded-lg border border-border-strong bg-surface p-1 shadow-overlay">
                 <li role="none"><button role="menuitem" className="w-full rounded-md px-2.5 py-1.5 text-left text-[0.9286rem] hover:bg-surface-2" onClick={toExcel}>{t("excel")}</button></li>
@@ -141,15 +146,20 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[0.9286rem]">
           <thead>
             <tr>
+              <th scope="col" className="sticky top-0 z-10 h-10 w-10 border-b border-[#d7dbe2] bg-[#f4f4f5] px-3 text-left text-[0.78rem] font-semibold text-[#596579]">#</th>
               {shown.map((c, i) => {
                 const on = sort?.key === c.key;
                 return (
                   <th key={c.key} scope="col" aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : "none"}
-                    className={clsx("sticky top-0 z-10 h-10 border-b border-border-strong bg-surface-2/95 px-3 text-[0.8571rem] font-semibold text-muted backdrop-blur", align(c), i === 0 && "pl-4")}>
-                    <button type="button" onClick={() => toggleSort(c.key)} className={clsx("inline-flex items-center gap-1 hover:text-text focus-visible:text-text", (c.type === "money" || c.type === "count") && "flex-row-reverse")}>
-                      <span className={on ? "font-medium text-text" : undefined}>{c.label}</span>
-                      {on ? (sort!.dir === 1 ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />) : null}
-                    </button>
+                    className={clsx("sticky top-0 z-10 h-10 border-b border-[#d7dbe2] bg-[#f4f4f5] px-3 text-[0.78rem] font-semibold text-[#596579]", align(c), i === 0 && "pl-4")}>
+                    <div className={clsx("relative flex items-center gap-2", (c.type === "money" || c.type === "count") && "justify-end")}>
+                      <button type="button" onClick={() => toggleSort(c.key)} className="inline-flex items-center gap-1 hover:text-text focus-visible:text-text">
+                        <span className={on ? "font-medium text-text" : undefined}>{c.label}</span>
+                        {on ? (sort!.dir === 1 ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />) : null}
+                      </button>
+                      <button type="button" aria-label={`Filter ${c.label}`} aria-expanded={filterKey === c.key} onClick={() => setFilterKey((current) => current === c.key ? null : c.key)} className={clsx("shrink-0 text-[#77808d] hover:text-primary", columnFilters[c.key] && "text-primary")}><Filter className="size-3.5" aria-hidden /></button>
+                      {filterKey === c.key ? <input autoFocus aria-label={`Filter ${c.label}`} value={columnFilters[c.key] ?? ""} onChange={(e) => setColumnFilters((current) => ({ ...current, [c.key]: e.target.value }))} placeholder={`Filter ${c.label}`} className="absolute top-full right-0 z-30 mt-1 h-8 w-40 rounded border border-border-input bg-white px-2 text-left text-xs font-normal text-text shadow-overlay" /> : null}
+                    </div>
                   </th>
                 );
               })}
@@ -157,10 +167,11 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
           </thead>
           <tbody>
             {view.map((r) => (
-              <tr key={r.id} className="group hover:bg-surface-2/60">
+              <tr key={r.id} className="group hover:bg-[#f5f7fa]">
+                <td className="h-10 border-b border-[#e0e3e8] px-3 text-left text-[#647084]">{view.indexOf(r) + 1}</td>
                 {shown.map((c, i) => {
                   const v = r[c.key];
-                  const cls = clsx("h-10 border-b border-rule px-3 whitespace-nowrap group-last:border-b-0", align(c), i === 0 && "pl-4", (c.type === "money" || c.type === "count") && "num");
+                  const cls = clsx("h-10 border-b border-[#e0e3e8] px-3 whitespace-nowrap group-last:border-b-0", align(c), i === 0 && "pl-4", (c.type === "money" || c.type === "count") && "num");
                   if (c.type === "link") return <td key={c.key} className={cls}>{r.href ? <Link href={r.href} className="font-medium text-primary hover:underline">{text(v)}</Link> : text(v)}</td>;
                   if (c.type === "date") return <td key={c.key} className={cls}>{v ? day(String(v)) : <span className="text-faint">-</span>}</td>;
                   if (c.type === "money" || c.type === "count") return <td key={c.key} className={cls}>{v === null || v === undefined || v === "" ? <span className="text-faint">-</span> : c.type === "money" ? rupees(num(v)) : num(v).toLocaleString("en-IN")}</td>;
@@ -173,6 +184,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote }: 
           {view.length && totals.length ? (
             <tfoot>
               <tr>
+                <td className="sticky bottom-0 h-10 border-t border-[#d7dbe2] bg-white px-3" />
                 {shown.map((c, i) => {
                   const tot = totals.find((x) => x.key === c.key);
                   const cls = clsx("sticky bottom-0 h-10 border-t border-border-strong bg-surface px-3 font-medium", align(c), i === 0 && "pl-4", tot && "num");
