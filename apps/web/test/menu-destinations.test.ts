@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { MODULE_HREFS, MODULE_TABS, tidyLabel } from "../lib/modules-nav";
+import { MASTER_SHORTCUTS, MODULE_HREFS, MODULE_TABS, tidyLabel } from "../lib/modules-nav";
 
 test("fixed barcode is reachable from a module menu", () => {
   expect(MODULE_HREFS.has("/inventory/fixed-barcode")).toBe(true);
@@ -40,8 +40,14 @@ test("the menu has the twelve sections, in order, and no hidden or folded sectio
 test("no entry is greyed out and no screen appears twice", () => {
   const items = MODULE_TABS.flatMap((tab) => tab.columns.flatMap((column) => column.items));
   expect(items.some((item) => item.soon || !item.href)).toBe(false);
-  const hrefs = items.map((item) => item.href);
+  // The only screens listed twice are the everyday masters, which Masters repeats from their working section.
+  const hrefs = items.map((item) => item.href).filter((h) => !MASTER_SHORTCUTS.includes(h ?? ""));
   expect(new Set(hrefs).size).toBe(hrefs.length);
+  for (const h of MASTER_SHORTCUTS) {
+    const where = MODULE_TABS.filter((tab) => tab.columns.some((c) => c.items.some((i) => i.href === h))).map((tab) => tab.key);
+    expect(where, h).toContain("masters");
+    expect(where.length, h).toBeLessThanOrEqual(2);
+  }
 });
 
 test("every Create new entry opens a screen that exists", () => {

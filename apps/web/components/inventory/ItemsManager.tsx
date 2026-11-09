@@ -10,6 +10,7 @@ import { GST_RATES, formatIndian } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName } from "@/lib/format";
 import type { ItemOption } from "@/lib/masters";
+import { Drawer } from "../Drawer";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 type Uom = { id: string; code: string; name: string; nameHi: string | null };
@@ -20,6 +21,8 @@ export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[
   const locale = useLocale();
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Item | "new" | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const closeDrawer = () => { setEditing(null); setDirty(false); };
   const q = query.trim().toLowerCase();
   const visible = items.filter((i) => !q || i.name.toLowerCase().includes(q) || (i.nameHi ?? "").includes(q) || (i.hsn ?? "").includes(q) || (i.sku ?? "").toLowerCase().includes(q));
 
@@ -32,7 +35,11 @@ export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[
         </div>
         {canCreate && !editing ? <Button onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("items.new")}</Button> : null}
       </div>
-      {editing ? <ItemForm key={editing === "new" ? "new" : editing.id} item={editing === "new" ? null : editing} uoms={uoms} onDone={() => setEditing(null)} /> : null}
+      {editing ? (
+        <Drawer title={editing === "new" ? t("items.new") : editing.name} subtitle={editing === "new" ? undefined : [editing.hsn, editing.sku].filter(Boolean).join(" · ") || undefined} dirty={dirty} onClose={closeDrawer}>
+          <ItemForm key={editing === "new" ? "new" : editing.id} item={editing === "new" ? null : editing} uoms={uoms} onDirty={() => setDirty(true)} onDone={closeDrawer} />
+        </Drawer>
+      ) : null}
       <Card className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
@@ -77,7 +84,7 @@ export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[
   );
 }
 
-function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDone: () => void }) {
+function ItemForm({ item, uoms, onDirty, onDone }: { item: Item | null; uoms: Uom[]; onDirty: () => void; onDone: () => void }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -114,9 +121,8 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
   }
 
   return (
-    <Card>
-      <form onSubmit={save} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {error ? <div className="md:col-span-2 xl:col-span-4"><Alert>{error}</Alert></div> : null}
+      <form onSubmit={save} onChange={onDirty} className="grid gap-4 sm:grid-cols-2">
+        {error ? <div className="sm:col-span-2"><Alert>{error}</Alert></div> : null}
         <Field label={t("items.name")} htmlFor="it-name"><Input id="it-name" name="name" defaultValue={item?.name} required autoFocus /></Field>
         <Field label={t("items.kind")} htmlFor="it-kind">
           <Select id="it-kind" value={kind} onChange={(e) => setKind(e.target.value as "goods" | "service")} disabled={!!item}>
@@ -166,7 +172,7 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
         ) : null}
         <Field label={<>{t("accounts.nameHi")} <span className="font-normal text-muted">({t("common.optional")})</span></>} htmlFor="it-hi"><Input id="it-hi" name="nameHi" defaultValue={item?.nameHi ?? ""} lang="hi" /></Field>
         {kind === "goods" ? (
-          <div className="flex flex-col gap-2 md:col-span-2 xl:col-span-4">
+          <div className="flex flex-col gap-2 sm:col-span-2">
             <span className="text-[0.8125rem] font-medium">{t("items.otherUnits")} <span className="font-normal text-muted">({t("common.optional")})</span></span>
             {units.map((u, i) => (
               <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
@@ -184,7 +190,7 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
             <div><Button type="button" variant="ghost" className="-ml-3 h-8" onClick={() => setUnits((l) => [...l, { uomId: "", factor: "" }])}><Plus className="size-4" aria-hidden />{t("items.addUnit")}</Button></div>
           </div>
         ) : null}
-        <div className="flex flex-wrap items-center gap-4 md:col-span-2 xl:col-span-4">
+        <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
           {kind === "goods" ? (
             <>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="trackBatches" defaultChecked={item?.trackBatches} className="size-4 accent-[var(--primary)]" />{t("items.trackBatches")}</label>
@@ -194,12 +200,11 @@ function ItemForm({ item, uoms, onDone }: { item: Item | null; uoms: Uom[]; onDo
           {item ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="archived" defaultChecked={item.archived} className="size-4 accent-[var(--primary)]" />{t("common.archived")}</label> : null}
         </div>
         {item ? <ItemCodes itemId={item.id} /> : null}
-        <div className="flex gap-3 md:col-span-2 xl:col-span-4">
+        <div className="sticky bottom-0 -mx-5 -mb-4 flex gap-3 border-t border-border bg-surface px-5 py-3 sm:col-span-2">
           <Button type="submit">{t("common.save")}</Button>
           <Button type="button" variant="ghost" onClick={onDone}>{t("common.cancel")}</Button>
         </div>
       </form>
-    </Card>
   );
 }
 
@@ -220,7 +225,7 @@ function ItemCodes({ itemId }: { itemId: string }) {
   };
   const remove = async (id: string) => { try { await api(`/items/barcodes/${id}`, { method: "DELETE" }); await load(); } catch { /* shown again on reload */ } };
   return (
-    <div className="flex flex-col gap-2 md:col-span-2 xl:col-span-4">
+    <div className="flex flex-col gap-2 sm:col-span-2">
       <span className="text-[0.8125rem] font-medium">{t("items.codes.title")}</span>
       <p className="text-xs text-muted">{t("items.codes.help")}</p>
       {aliases.map((a) => (

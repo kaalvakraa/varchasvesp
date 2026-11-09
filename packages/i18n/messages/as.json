@@ -700,6 +700,18 @@
       "micro": "Micro",
       "small": "Small",
       "medium": "Medium"
+    },
+    "customers": {
+      "title": "Customers",
+      "subtitle": "The shops and people you sell to. Each one is an account under Sundry debtors, so bills and receipts already use them."
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "subtitle": "The mills, wholesalers and vendors you buy from. Each one is an account under Sundry creditors, so bills and payments already use them."
+    },
+    "new": {
+      "customer": "New customer",
+      "supplier": "New supplier"
     }
   },
   "vouchers": {
@@ -2628,7 +2640,8 @@
     "findReport": "Find a report",
     "findUtility": "Find a utility",
     "utilitiesTitle": "Utilities",
-    "utilitiesSubtitle": "Backups, imports, devices, number series and other tools for looking after the business."
+    "utilitiesSubtitle": "Backups, imports, devices, number series and other tools for looking after the business.",
+    "findMaster": "Find a master"
   },
   "exchange": {
     "open": "ঘূৰাই দিয়া বা সলনি",
@@ -8022,7 +8035,8 @@
         "product": "Products",
         "salesCustomer": "Sales and customers",
         "peopleMasters": "People masters",
-        "tools": "Tools"
+        "tools": "Tools",
+        "main": "Everyday masters"
       },
       "inventory": {
         "stock": "Stock",
@@ -8179,5 +8193,8 @@
     },
     "whatNext": "What next?",
     "dismiss": "Dismiss"
+  },
+  "drawer": {
+    "discard": "Close without saving? What you typed will be lost."
   }
 }

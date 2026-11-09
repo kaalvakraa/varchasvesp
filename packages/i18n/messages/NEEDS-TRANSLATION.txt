@@ -1,9 +1,15 @@
+accounts.customers.subtitle
+accounts.customers.title
 accounts.errors.invalid_udyam
 accounts.msme.medium
 accounts.msme.micro
 accounts.msme.small
 accounts.msmeClass
+accounts.new.customer
+accounts.new.supplier
 accounts.notMsme
+accounts.suppliers.subtitle
+accounts.suppliers.title
 accounts.udyam
 alerts.attendanceToday
 alerts.backupProblem
@@ -818,6 +824,7 @@ distribution.title
 distribution.to
 distribution.total
 distribution.weight
+drawer.discard
 envelopePrint.help
 envelopePrint.phone
 ewb.print
@@ -1184,6 +1191,7 @@ hr.weekOff.worked
 hr.weeklyOffs
 hr.weeklyOffsHint
 hr.weeklyOffsSame
+hub.findMaster
 hub.findReport
 hub.findUtility
 hub.utilitiesSubtitle
@@ -1553,6 +1561,7 @@ navmenu.group.inventory.catalogue
 navmenu.group.inventory.counting
 navmenu.group.inventory.reports
 navmenu.group.inventory.stock
+navmenu.group.masters.main
 navmenu.group.masters.orgFinance
 navmenu.group.masters.peopleMasters
 navmenu.group.masters.product

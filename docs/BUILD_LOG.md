@@ -18,6 +18,18 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-09 Claude Code: Masters window, Customers and Suppliers lists, side drawer for add and edit
+Roadmap item: Masters module (core modules, UI).
+Changed: The Masters menu now starts with a group "Everyday masters": Customers, Suppliers, Items, Styles, Chart of accounts, Employees, Price lists (these also stay in their working section; they are the only screens listed twice). New pages `/masters/customers` and `/masters/suppliers` show the sundry debtors and sundry creditors accounts the way a shop thinks of them (phone, city, GSTIN, credit limit, balance; search by name, GSTIN, phone or city) with "New customer" and "New supplier" that preselect the right group. They are the same accounts the ledgers, bills and receipts already use, so nothing is duplicated. Adding or editing a ledger, customer, supplier or item now opens a side drawer (Esc or the shade closes it, Tab stays inside, focus returns to the button, a sticky Save bar, and a warning before unsaved typing is thrown away) so the list stays in view. The Masters page (`/masters`) is now the same searchable window as Reports and Utilities. The generic lists (brand, fabric, season and so on) keep their fast inline row editing on purpose, since people type many of them in one go.
+Files: `apps/web/lib/modules-nav.ts` (`MASTER_SHORTCUTS`), `apps/web/components/Drawer.tsx`, `apps/web/components/accounts/ChartOfAccounts.tsx`, `apps/web/components/inventory/ItemsManager.tsx`, `apps/web/app/(app)/masters/page.tsx`, `masters/customers/page.tsx`, `masters/suppliers/page.tsx`, `apps/web/test/menu-destinations.test.ts`, `packages/i18n/messages/*.json` (`accounts.customers/suppliers/new`, `drawer.discard`, `hub.findMaster`, `navmenu.group.masters.main`).
+Migrations: none.
+Tests run: web tests 19 passed (the duplicate-screen test now allows only the declared everyday masters, each in Masters plus at most one other section); web typecheck clean; i18n check 6858 keys.
+Verified: nothing in a browser yet.
+Not verified: the drawer's look, focus behaviour and the discard prompt in a real browser; saving a customer or item from the drawer; the other masters (styles, price lists, employees) still use their own forms and were not moved to the drawer.
+Decisions: customers and suppliers stay accounts (no new table). Drawer applied to the two highest-use masters first.
+Inventory updated: no.
+Next step: Inventory registers and stock screens; then a pass over Sales and Purchase list pages; then the sweep.
+
 ## 2026-11-09 Claude Code: Purchase document trail and post-save "What next?"
 Roadmap item: Purchase module, the same "what leads to where" fix as Sales.
 Changed: Every purchase document (purchase order, goods receipt, supplier bill, return to supplier) shows a trail at the top: Purchase order > Goods receipt > Supplier bill > Payment, with every document as a link, "Skipped" for steps left out, one line on what the document does to stock and accounts, returns to the supplier, and where the money stands (paid in full, unpaid, part paid with the amount due). The purchase order page has one main button (Receive goods) and "Book bill without receiving" under More. The bill page has Pay supplier as the main button while money is owed (opens the existing bill-wise payment screen for that supplier). After saving an order, receipt or bill the form lands on the document with a "saved" note: what happened, and What next (receive goods, book supplier bill, pay supplier, print labels, create another). The trail strip is now one shared component (`FlowTrail`) used by Sales and Purchase. New API endpoint `GET /purchase/flow?kind=&id=` (permission purchase.view); read-only.

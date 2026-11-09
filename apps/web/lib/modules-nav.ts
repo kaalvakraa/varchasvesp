@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, Briefcase, Contact, FileCheck2, FilePlus2, Landmark, LayoutGrid, Library, Settings2, ShoppingCart, Store, Wrench } from "lucide-react";
+import { BarChart3, Boxes, Briefcase, Contact, FileCheck2, FilePlus2, Landmark, LayoutGrid, Library, Settings2, ShoppingCart, Store, Truck, Users, Wrench } from "lucide-react";
 import { MENU } from "./menu";
 import { SECTIONS } from "./nav";
 
@@ -83,7 +83,15 @@ const EXTRA: Record<string, Found> = {
   "/bi": { label: "mega.item.bi", icon: BarChart3, permission: "reports.view" },
   "/bi/kpis": { label: "mega.item.kpis", icon: Library, permission: "reports.view" },
   "/reports/cash-flow-statement": { label: "mega.item.cashFlowStatement", icon: BarChart3, permission: "reports.view" },
+  "/masters/customers": { label: "en:Customers", icon: Users, permission: "accounts.view" },
+  "/masters/suppliers": { label: "en:Suppliers", icon: Truck, permission: "accounts.view" },
 };
+
+/**
+ * The masters people look for first. They also stay in their working section (items in Inventory, the chart of accounts in
+ * Accounting), so Masters lists them a second time, in a group of its own. The only screens that appear twice.
+ */
+export const MASTER_SHORTCUTS = ["/masters/customers", "/masters/suppliers", "/inventory/items", "/inventory/styles", "/accounts/chart", "/hr/employees", "/sales/price-lists"];
 for (const [h, f] of Object.entries(EXTRA)) if (!found.has(h)) found.set(h, f);
 
 /** Routes get one home. A screen's specific tab wins over shared setup and transaction shortcuts. */
@@ -116,7 +124,7 @@ const CREATE_ONLY = new Set(["/accounts/vouchers/new", "/inventory/journals/new"
 /** Reports sit in one section, grouped by the module they came from. */
 export const REPORT_GROUP: Record<string, string> = { sales: "sales", procurement: "purchases", inventory: "stock", accounting: "books", finance: "planning", gst: "tax", admin: "records" };
 const COLUMN_ORDER: Record<string, string[]> = {
-  workspace: ["start", "people"], masters: ["orgFinance", "product", "salesCustomer", "peopleMasters", "tools"], inventory: ["stock", "counting", "catalogue", "reports"],
+  workspace: ["start", "people"], masters: ["main", "orgFinance", "product", "salesCustomer", "peopleMasters", "tools"], inventory: ["stock", "counting", "catalogue", "reports"],
   procurement: ["documents"], sales: ["operations", "counter", "commercial"], accounting: ["books", "banking", "tax"], gst: ["returns"], crm: ["relationships"],
   finance: ["planning", "bi", "period", "assetsExpenses"], admin: ["access", "records", "workforce", "payroll"],
   reports: ["sales", "purchases", "stock", "books", "planning", "tax", "records", "other"], utilities: ["records", "orgFinance", "other"],
@@ -149,6 +157,7 @@ const CREATE_BY_TAB: Record<string, CreateItem[]> = {
 /** Plain English names for entries whose catalogue text is a G-Retail leftover. Everything else goes through tidyLabel. */
 const NAMES: Record<string, string> = {
   "/my-menu": "My menu", "/launcher": "All actions", "/account": "My account",
+  "/accounts/chart": "Chart of accounts", "/sales/price-lists": "Price lists", "/hr/employees": "Employees",
   "/settings/company": "Company", "/settings/financial-years": "Financial years", "/masters/hsn": "HSN codes", "/settings/inventory": "Godowns and stores",
   "/sales/quotations": "Quotations", "/sales/orders": "Sales orders", "/sales/delivery-orders": "Delivery orders", "/sales/deliveries": "Delivery challans", "/sales/invoices": "Sales invoices", "/sales/credit-notes": "Credit notes",
   "/sales/approvals": "Goods on approval", "/sales/approval-memos": "Approval memos", "/sales/samples": "Samples", "/sales/consignment": "Shop-in-shop setup", "/sales/lr": "LR and transport",
@@ -206,9 +215,10 @@ function build(): ModTab[] {
       put(dest, column, itemOf(route, h, f));
     }
   }
+  for (const h of MASTER_SHORTCUTS) { const f = found.get(h); if (f) put("masters", "main", itemOf(h, h, f)); }
   // A screen no rule placed goes to its report or utility home, so nothing is lost. Hidden sections' screens stay hidden.
   for (const [h, f] of found) {
-    if (placed.has(h) || CREATE_ONLY.has(h) || h.startsWith("/manufacturing") || h.startsWith("/projects")) continue;
+    if (placed.has(h) || CREATE_ONLY.has(h) || h.startsWith("/manufacturing") || h.startsWith("/projects") || (h.startsWith("/masters/") && MASTER_SHORTCUTS.includes(h))) continue;
     put(h.startsWith("/reports") ? "reports" : "utilities", "other", itemOf(h, h, f));
   }
   return ORDER.map((key) => {

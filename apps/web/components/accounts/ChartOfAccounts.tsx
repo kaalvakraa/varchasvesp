@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { GST_STATES, devanagari } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { drCr, fyStart, localName, todayIso } from "@/lib/format";
+import { Drawer } from "../Drawer";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export interface Group { id: string; key: string | null; name: string; nameHi: string | null; nature: string; parentId: string | null }
@@ -25,14 +26,21 @@ type Choice = { id: string; name: string; archived?: boolean };
 const PARTY_GROUPS = ["sundry_debtors", "sundry_creditors"];
 const BANK_GROUPS = ["bank_accounts", "bank_od"];
 
-export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { accounts: Account[]; groups: Group[]; canCreate: boolean; canEdit: boolean }) {
+/**
+ * The ledgers, or with `only` just the customers or just the suppliers (the same accounts, in the sundry debtors or sundry
+ * creditors group, shown the way a shop thinks of them). Adding and editing happen in a side drawer so the list stays in view.
+ */
+export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: { accounts: Account[]; groups: Group[]; canCreate: boolean; canEdit: boolean; only?: "customer" | "supplier" }) {
   const t = useTranslations();
   const locale = useLocale();
+  const partyGroup = only ? groups.find((g) => g.key === (only === "customer" ? "sundry_debtors" : "sundry_creditors")) : undefined;
   const [query, setQuery] = useState("");
-  const [groupFilter, setGroupFilter] = useState("");
+  const [groupFilter, setGroupFilter] = useState(partyGroup?.id ?? "");
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<Account | "new" | null>(null);
+  const [dirty, setDirty] = useState(false);
   const labels = { dr: t("common.dr"), cr: t("common.cr") };
+  const closeDrawer = () => { setEditing(null); setDirty(false); };
 
   const sortedGroups = useMemo(() => [...groups].sort((a, b) => localName(a, locale).localeCompare(localName(b, locale))), [groups, locale]);
   const visible = accounts
@@ -40,7 +48,7 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
       if (a.archived && !showArchived) return false;
       if (groupFilter && a.groupId !== groupFilter) return false;
       const q = query.trim().toLowerCase();
-      return !q || a.name.toLowerCase().includes(q) || (a.nameHi ?? "").includes(q) || (a.gstin ?? "").toLowerCase().includes(q);
+      return !q || a.name.toLowerCase().includes(q) || (a.nameHi ?? "").includes(q) || (a.gstin ?? "").toLowerCase().includes(q) || (a.phone ?? "").includes(q) || (a.address?.city ?? "").toLowerCase().includes(q);
     })
     .sort((a, b) => localName(a, locale).localeCompare(localName(b, locale), locale));
   const groupCount = (groupId: string) => accounts.filter((account) => (!account.archived || showArchived) && (!groupId || account.groupId === groupId)).length;
@@ -48,9 +56,13 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
   const from = fyStart(todayIso());
   return (
     <div className="flex flex-col gap-4">
-      {editing ? <AccountForm key={editing === "new" ? "new" : editing.id} account={editing === "new" ? null : editing} groups={sortedGroups} onDone={() => setEditing(null)} /> : null}
-      <div className="grid items-start gap-4 xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <Card className="surface-raised p-3">
+      {editing ? (
+        <Drawer title={editing === "new" ? t(only ? `accounts.new.${only}` : "accounts.newAccount") : editing.name} subtitle={editing === "new" ? undefined : editing.groupName} dirty={dirty} onClose={closeDrawer}>
+          <AccountForm key={editing === "new" ? "new" : editing.id} account={editing === "new" ? null : editing} groups={sortedGroups} presetGroupId={editing === "new" ? partyGroup?.id : undefined} onDirty={() => setDirty(true)} onDone={closeDrawer} />
+        </Drawer>
+      ) : null}
+      <div className={only ? "grid items-start gap-4" : "grid items-start gap-4 xl:grid-cols-[15rem_minmax(0,1fr)]"}>
+        {only ? null : <Card className="surface-raised p-3">
           <div className="mb-2 px-2">
             <h2 className="text-sm font-semibold">{t("accounts.group")}</h2>
             <p className="mt-0.5 text-xs text-muted">Browse accounts by category</p>
@@ -67,7 +79,7 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
               </button>
             ))}
           </nav>
-        </Card>
+        </Card>}
         <div className="flex min-w-0 flex-col gap-3">
           <Card className="surface-raised p-3">
             <div className="flex flex-wrap items-center gap-3">
@@ -79,7 +91,7 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
                 <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} className="size-4 accent-[var(--primary)]" />
                 {t("common.archived")}
               </label>
-              {canCreate && !editing ? <Button onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("accounts.newAccount")}</Button> : null}
+              {canCreate && !editing ? <Button onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t(only ? `accounts.new.${only}` : "accounts.newAccount")}</Button> : null}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
               <p className="font-semibold">{groupFilter ? localName(sortedGroups.find((g) => g.id === groupFilter) ?? { name: "", nameHi: null }, locale) : t("accounts.allGroups")}</p>
@@ -92,8 +104,14 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
             <thead className="text-left text-muted">
               <tr className="border-b border-border">
                 <th className="px-5 py-3 font-medium">{t("accounts.name")}</th>
-                <th className="px-5 py-3 font-medium">{t("accounts.group")}</th>
+                {only ? (
+                  <>
+                    <th className="px-5 py-3 font-medium">{t("accounts.phone")}</th>
+                    <th className="px-5 py-3 font-medium">{t("company.city")}</th>
+                  </>
+                ) : <th className="px-5 py-3 font-medium">{t("accounts.group")}</th>}
                 <th className="px-5 py-3 font-medium">{t("auth.gstin")}</th>
+                {only ? <th className="px-5 py-3 text-right font-medium">{t("accounts.creditLimit")}</th> : null}
                 <th className="px-5 py-3 text-right font-medium">{t("accounts.balance")}</th>
                 <th className="w-12" />
               </tr>
@@ -105,8 +123,14 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
                     <Link href={`/reports/ledger/${a.id}?from=${from}&to=${todayIso()}`} className="font-medium hover:text-primary hover:underline">{localName(a, locale)}</Link>
                     {a.archived ? <span className="ml-2 text-xs text-muted">({t("common.archived")})</span> : null}
                   </td>
-                  <td className="px-5 py-2.5 text-muted">{a.groupName ? localName({ name: a.groupName, nameHi: a.groupNameHi }, locale) : ""}</td>
+                  {only ? (
+                    <>
+                      <td className="px-5 py-2.5 text-muted">{a.phone ?? ""}</td>
+                      <td className="px-5 py-2.5 text-muted">{a.address?.city ?? ""}</td>
+                    </>
+                  ) : <td className="px-5 py-2.5 text-muted">{a.groupName ? localName({ name: a.groupName, nameHi: a.groupNameHi }, locale) : ""}</td>}
                   <td className="px-5 py-2.5 font-mono text-xs">{a.gstin ?? ""}</td>
+                  {only ? <td className="num px-5 py-2.5 text-right text-muted">{a.creditLimit && Number(a.creditLimit) ? Number(a.creditLimit).toLocaleString("en-IN") : ""}</td> : null}
                   <td className="num px-5 py-2.5 text-right">{drCr(a.balance, labels)}</td>
                   <td className="pr-3 text-right">
                     {canEdit ? (
@@ -117,7 +141,7 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
                   </td>
                 </tr>
               ))}
-              {!visible.length ? <tr><td colSpan={5} className="px-5 py-8 text-center text-muted">{t("accounts.empty")}</td></tr> : null}
+              {!visible.length ? <tr><td colSpan={only ? 7 : 5} className="px-5 py-8 text-center text-muted">{t("accounts.empty")}</td></tr> : null}
             </tbody>
           </table>
         </div>
@@ -128,11 +152,11 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit }: { acco
   );
 }
 
-function AccountForm({ account, groups, onDone }: { account: Account | null; groups: Group[]; onDone: () => void }) {
+function AccountForm({ account, groups, presetGroupId, onDirty, onDone }: { account: Account | null; groups: Group[]; presetGroupId?: string | undefined; onDirty: () => void; onDone: () => void }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
-  const [groupId, setGroupId] = useState(account?.groupId ?? "");
+  const [groupId, setGroupId] = useState(account?.groupId ?? presetGroupId ?? "");
   const [error, setError] = useState<string | null>(null);
   const groupKey = groups.find((g) => g.id === groupId)?.key ?? "";
   const debtor = groupKey === "sundry_debtors";
@@ -187,12 +211,11 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
   }
 
   return (
-    <Card>
-      <form onSubmit={save} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {error ? <div className="md:col-span-2 xl:col-span-4"><Alert>{error}</Alert></div> : null}
+      <form onSubmit={save} onChange={onDirty} className="grid gap-4 sm:grid-cols-2">
+        {error ? <div className="sm:col-span-2"><Alert>{error}</Alert></div> : null}
         <Field label={t("accounts.name")} htmlFor="acc-name"><Input id="acc-name" name="name" defaultValue={account?.name} required autoFocus /></Field>
         <Field label={t("accounts.group")} htmlFor="acc-group">
-          <Select id="acc-group" value={groupId} onChange={(e) => setGroupId(e.target.value)} required disabled={account?.system}>
+          <Select id="acc-group" value={groupId} onChange={(e) => setGroupId(e.target.value)} required disabled={account?.system || (!!presetGroupId && !account)}>
             <option value="" disabled>-</option>
             {groups.map((g) => <option key={g.id} value={g.id}>{localName(g, locale)}</option>)}
           </Select>
@@ -269,7 +292,7 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
             <Field label={t("accounts.ifsc")} htmlFor="acc-ifsc"><Input id="acc-ifsc" name="ifsc" defaultValue={account?.bank?.ifsc ?? ""} maxLength={11} className="uppercase" /></Field>
           </>
         ) : null}
-        <div className="flex flex-wrap items-center gap-3 md:col-span-2 xl:col-span-4">
+        <div className="sticky bottom-0 -mx-5 -mb-4 flex flex-wrap items-center gap-3 border-t border-border bg-surface px-5 py-3 sm:col-span-2">
           <Button type="submit">{t("common.save")}</Button>
           <Button type="button" variant="ghost" onClick={onDone}>{t("common.cancel")}</Button>
           {account && !account.system ? (
@@ -280,6 +303,5 @@ function AccountForm({ account, groups, onDone }: { account: Account | null; gro
           ) : null}
         </div>
       </form>
-    </Card>
   );
 }
