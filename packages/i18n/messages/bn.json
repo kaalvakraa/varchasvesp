@@ -2796,7 +2796,13 @@
       "purchase_bill": "ক্রয় বিল",
       "purchase_return": "ক্রয় ফেরত"
     },
-    "negativeWarning": "একটি পণ্যের স্টক শূন্যের নিচে গেছে। কোনো ক্রয় এন্ট্রি বাদ পড়েছে কিনা দেখুন।"
+    "negativeWarning": "একটি পণ্যের স্টক শূন্যের নিচে গেছে। কোনো ক্রয় এন্ট্রি বাদ পড়েছে কিনা দেখুন।",
+    "held": "On hold",
+    "promised": "Promised on orders",
+    "available": "Available to promise",
+    "incoming": "Coming on purchase orders",
+    "oversold": "Oversold",
+    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet."
   },
   "sj": {
     "title": "স্টক জার্নাল",

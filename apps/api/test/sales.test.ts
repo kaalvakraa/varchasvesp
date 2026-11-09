@@ -49,7 +49,8 @@ describe("order → delivery → invoice", () => {
     order = r.body;
     expect(r.body).toMatchObject({ number: "SO/26-27/00001", supplyKind: "inter", placeOfSupply: "29", igst: "1300.00", total: "27300.00" });
     const stock = await get(`/reports/stock-summary?asOf=${businessDate()}&includeCommitments=true`);
-    expect(stock.rows.find((row: { itemId: string }) => row.itemId === id.rice)).toMatchObject({ openOrderCommitmentQty: "50.0000" });
+    // 100 in stock, 50 promised on this order, nothing on hold or on order from suppliers: 50 are free to promise.
+    expect(stock.rows.find((row: { itemId: string }) => row.itemId === id.rice)).toMatchObject({ qty: "100.0000", openOrderCommitmentQty: "50.0000", heldQty: "0.0000", incomingQty: "0.0000", availableQty: "50.0000", oversold: false });
     const withoutCommitments = await get(`/reports/stock-summary?asOf=${businessDate()}&includeCommitments=false`);
     expect(withoutCommitments.rows.find((row: { itemId: string }) => row.itemId === id.rice).openOrderCommitmentQty).toBeUndefined();
     const historical = await t.call(c, "GET", "/reports/stock-summary?asOf=2026-11-06&includeCommitments=true");

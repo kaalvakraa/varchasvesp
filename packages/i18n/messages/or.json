@@ -2796,7 +2796,13 @@
       "purchase_bill": "କ୍ରୟ ବିଲ୍",
       "purchase_return": "କ୍ରୟ ଫେରସ୍ତ"
     },
-    "negativeWarning": "ଗୋଟିଏ ସାମଗ୍ରୀର ଷ୍ଟକ୍ ଶୂନ୍ୟରୁ ତଳକୁ ଗଲା। କୌଣସି କ୍ରୟ ଏଣ୍ଟ୍ରି ଛାଡ଼ିଯାଇଛି କି ଦେଖନ୍ତୁ।"
+    "negativeWarning": "ଗୋଟିଏ ସାମଗ୍ରୀର ଷ୍ଟକ୍ ଶୂନ୍ୟରୁ ତଳକୁ ଗଲା। କୌଣସି କ୍ରୟ ଏଣ୍ଟ୍ରି ଛାଡ଼ିଯାଇଛି କି ଦେଖନ୍ତୁ।",
+    "held": "On hold",
+    "promised": "Promised on orders",
+    "available": "Available to promise",
+    "incoming": "Coming on purchase orders",
+    "oversold": "Oversold",
+    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet."
   },
   "sj": {
     "title": "ଷ୍ଟକ୍ ଜର୍ନାଲ",

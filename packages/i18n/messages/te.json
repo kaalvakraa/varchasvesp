@@ -2796,7 +2796,13 @@
       "purchase_bill": "కొనుగోలు బిల్లు",
       "purchase_return": "కొనుగోలు వాపసు"
     },
-    "negativeWarning": "ఒక వస్తువు స్టాక్ సున్నా కంటే తక్కువకు వెళ్లింది. కొనుగోలు ఎంట్రీ తప్పిపోయిందేమో చూడండి."
+    "negativeWarning": "ఒక వస్తువు స్టాక్ సున్నా కంటే తక్కువకు వెళ్లింది. కొనుగోలు ఎంట్రీ తప్పిపోయిందేమో చూడండి.",
+    "held": "On hold",
+    "promised": "Promised on orders",
+    "available": "Available to promise",
+    "incoming": "Coming on purchase orders",
+    "oversold": "Oversold",
+    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet."
   },
   "sj": {
     "title": "స్టాక్ జర్నల్స్",

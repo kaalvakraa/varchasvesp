@@ -246,6 +246,16 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
       .where(and(eq(tables.salesOrders.companyId, company.id), sql`${tables.salesOrders.status} in ('open', 'partial')`))
       .groupBy(tables.salesOrderLines.itemId)
     : [];
+  // Goods still to arrive on open purchase orders, for the "available to promise" view.
+  const incoming = includeCommitments
+    ? await tx.select({
+      itemId: tables.purchaseOrderLines.itemId,
+      qty: sql<string>`coalesce(sum(greatest(${tables.purchaseOrderLines.qty} - ${tables.purchaseOrderLines.receivedQty}, 0)), 0)::text`,
+    }).from(tables.purchaseOrderLines)
+      .innerJoin(tables.purchaseOrders, eq(tables.purchaseOrders.id, tables.purchaseOrderLines.orderId))
+      .where(and(eq(tables.purchaseOrders.companyId, company.id), sql`${tables.purchaseOrders.status} in ('open', 'partial')`))
+      .groupBy(tables.purchaseOrderLines.itemId)
+    : [];
   const itemRows = await tx
     .select({ item: tables.items, uom: tables.uoms.code })
     .from(tables.items)
@@ -257,10 +267,20 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
     const ps = positions.filter((p) => p.itemId === item.id);
     const qty = ps.reduce((s, p) => s.plus(p.qty), dec(0));
     const value = ps.reduce((s, p) => s.plus(p.value), dec(0));
+    const promised = dec(commitments.find((c) => c.itemId === item.id)?.qty ?? 0);
+    const held = ps.filter((p) => whs.find((w) => w.id === p.warehouseId)?.qualityHold).reduce((s, p) => s.plus(p.qty), dec(0));
+    // Available to promise: what is in stock, less what is on quality hold, less what open sales orders still need.
+    const available = qty.minus(held).minus(promised);
     return {
       itemId: item.id, name: item.name, nameHi: item.nameHi, sku: item.sku, uom, archived: item.archived,
       qty: qty.toFixed(4), value: money(value), rate: qty.gt(0) ? money(value.div(qty)) : "0.00",
-      ...(includeCommitments ? { openOrderCommitmentQty: dec(commitments.find((c) => c.itemId === item.id)?.qty ?? 0).toDecimalPlaces(4).toFixed(4) } : {}),
+      ...(includeCommitments ? {
+        openOrderCommitmentQty: promised.toDecimalPlaces(4).toFixed(4),
+        heldQty: held.toDecimalPlaces(4).toFixed(4),
+        incomingQty: dec(incoming.find((c) => c.itemId === item.id)?.qty ?? 0).toDecimalPlaces(4).toFixed(4),
+        availableQty: available.toDecimalPlaces(4).toFixed(4),
+        oversold: available.lt(0),
+      } : {}),
       reorderLevel: item.reorderLevel, belowReorder: item.reorderLevel !== null && qty.lte(item.reorderLevel),
       warehouses: ps.map((p) => ({ warehouseId: p.warehouseId, name: whs.find((w) => w.id === p.warehouseId)?.name ?? "", qty: p.qty, value: p.value })),
     };

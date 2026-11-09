@@ -2796,7 +2796,13 @@
       "purchase_bill": "खरीद बिल",
       "purchase_return": "खरीद वापसी"
     },
-    "negativeWarning": "किसी आइटम का स्टॉक शून्य से नीचे चला गया। कोई खरीद प्रविष्टि छूटी तो नहीं, जाँचें।"
+    "negativeWarning": "किसी आइटम का स्टॉक शून्य से नीचे चला गया। कोई खरीद प्रविष्टि छूटी तो नहीं, जाँचें।",
+    "held": "On hold",
+    "promised": "Promised on orders",
+    "available": "Available to promise",
+    "incoming": "Coming on purchase orders",
+    "oversold": "Oversold",
+    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet."
   },
   "sj": {
     "title": "स्टॉक जर्नल",

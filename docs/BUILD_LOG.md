@@ -18,6 +18,18 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-09 Claude Code: Inventory, "available to promise" on the stock summary
+Roadmap item: Inventory module; first step of the retailer cycle part 1 (availability), using data that already exists.
+Changed: On today's stock summary (all godowns), each item now shows On hand, On hold (stock sitting in a quality-hold godown), Promised on orders (open sales order balance), Available to promise (on hand less on hold less promised; red with an "Oversold" tag when below zero) and Coming on purchase orders (open purchase order balance). The note says orders count for the whole business and do not reserve stock yet. API: `stockSummary` with `includeCommitments=true` also returns `heldQty`, `incomingQty`, `availableQty`, `oversold`.
+Files: `apps/api/src/services/inventory.ts`, `apps/api/test/sales.test.ts` (new assertion), `apps/web/app/(app)/inventory/stock/page.tsx`, `packages/i18n/messages/*.json` (`stock.held/promised/available/incoming/oversold/availabilityNote`).
+Migrations: none.
+Tests run: API and web typecheck clean; i18n check 6864 keys. The sales test assertion is NOT run (no database).
+Verified: nothing in a browser.
+Not verified: the figures against a real database; how the wider table looks.
+Decisions: no reservation yet. Reservations by variant and date, backorders, bins and pick lists are still not started (see section 8 of the status inventory).
+Inventory updated: no.
+Next step: Inventory documents (transfers, counts) trail; then Accounting pieces that need no staff input; GST last.
+
 ## 2026-11-09 Claude Code: Masters window, Customers and Suppliers lists, side drawer for add and edit
 Roadmap item: Masters module (core modules, UI).
 Changed: The Masters menu now starts with a group "Everyday masters": Customers, Suppliers, Items, Styles, Chart of accounts, Employees, Price lists (these also stay in their working section; they are the only screens listed twice). New pages `/masters/customers` and `/masters/suppliers` show the sundry debtors and sundry creditors accounts the way a shop thinks of them (phone, city, GSTIN, credit limit, balance; search by name, GSTIN, phone or city) with "New customer" and "New supplier" that preselect the right group. They are the same accounts the ledgers, bills and receipts already use, so nothing is duplicated. Adding or editing a ledger, customer, supplier or item now opens a side drawer (Esc or the shade closes it, Tab stays inside, focus returns to the button, a sticky Save bar, and a warning before unsaved typing is thrown away) so the list stays in view. The Masters page (`/masters`) is now the same searchable window as Reports and Utilities. The generic lists (brand, fabric, season and so on) keep their fast inline row editing on purpose, since people type many of them in one go.

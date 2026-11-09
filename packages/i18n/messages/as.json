@@ -2796,7 +2796,13 @@
       "purchase_bill": "ক্ৰয় বিল",
       "purchase_return": "ক্ৰয় ঘূৰাই দিয়া"
     },
-    "negativeWarning": "এটা সামগ্ৰীৰ মজুত শূন্যৰ তললৈ গ'ল। কোনো ক্ৰয় প্ৰৱিষ্টি বাদ পৰিছে নেকি চাওক।"
+    "negativeWarning": "এটা সামগ্ৰীৰ মজুত শূন্যৰ তললৈ গ'ল। কোনো ক্ৰয় প্ৰৱিষ্টি বাদ পৰিছে নেকি চাওক।",
+    "held": "On hold",
+    "promised": "Promised on orders",
+    "available": "Available to promise",
+    "incoming": "Coming on purchase orders",
+    "oversold": "Oversold",
+    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet."
   },
   "sj": {
     "title": "মজুত জাৰ্নেল",

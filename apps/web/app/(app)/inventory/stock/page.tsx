@@ -10,6 +10,7 @@ import { serverApi } from "@/lib/server-api";
 interface Row {
   itemId: string; name: string; nameHi: string | null; sku: string | null; uom: string; archived: boolean;
   qty: string; value: string; rate: string; reorderLevel: string | null; belowReorder: boolean; openOrderCommitmentQty?: string;
+  heldQty?: string; incomingQty?: string; availableQty?: string; oversold?: boolean;
 }
 interface Summary { method: string; rows: Row[]; totalValue: string }
 interface ReorderRow extends Row { suggestedQty: string; purchaseRate: string }
@@ -64,14 +65,21 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         <Button type="submit" variant="outline">{t("common.apply")}</Button>
       </form>
       <Card className="p-0">
-        {showCommitments ? <p className="px-5 pt-4 text-sm text-muted">Open sales orders are shown as company-wide commitments and are not allocated to a warehouse.</p> : null}
+        {showCommitments ? <p className="px-5 pt-4 text-sm text-muted">{t("stock.availabilityNote")}</p> : null}
         <div className="overflow-x-auto">
-          <table className={`w-full ${showCommitments ? "min-w-[780px]" : "min-w-[640px]"} text-sm`}>
+          <table className={`w-full ${showCommitments ? "min-w-[980px]" : "min-w-[640px]"} text-sm`}>
             <thead className="text-left text-muted">
               <tr className="border-b border-border">
                 <th className="px-5 py-3 font-medium">{t("items.name")}</th>
                 <th className="px-5 py-3 text-right font-medium">{t("stock.qty")}</th>
-                {showCommitments ? <th className="px-5 py-3 text-right font-medium">Open order balance</th> : null}
+                {showCommitments ? (
+                  <>
+                    <th className="px-5 py-3 text-right font-medium">{t("stock.held")}</th>
+                    <th className="px-5 py-3 text-right font-medium">{t("stock.promised")}</th>
+                    <th className="px-5 py-3 text-right font-medium">{t("stock.available")}</th>
+                    <th className="px-5 py-3 text-right font-medium">{t("stock.incoming")}</th>
+                  </>
+                ) : null}
                 <th className="px-5 py-3 text-right font-medium">{t("stock.rate")}</th>
                 <th className="px-5 py-3 text-right font-medium">{t("stock.value")}</th>
               </tr>
@@ -84,16 +92,25 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
                     {r.belowReorder ? <span className="ml-2 rounded bg-accent-soft px-1.5 text-xs text-accent">{t("stock.belowReorder")}</span> : null}
                   </td>
                   <td className={`num px-5 py-2.5 text-right ${Number(r.qty) < 0 ? "text-danger" : ""}`}>{qty(r.qty, r.uom)}</td>
-                  {showCommitments ? <td className="num px-5 py-2.5 text-right">{qty(r.openOrderCommitmentQty ?? "0", r.uom)}</td> : null}
+                  {showCommitments ? (
+                    <>
+                      <td className="num px-5 py-2.5 text-right text-muted">{Number(r.heldQty) ? qty(r.heldQty ?? "0", r.uom) : "-"}</td>
+                      <td className="num px-5 py-2.5 text-right text-muted">{Number(r.openOrderCommitmentQty) ? qty(r.openOrderCommitmentQty ?? "0", r.uom) : "-"}</td>
+                      <td className={`num px-5 py-2.5 text-right font-medium ${r.oversold ? "text-danger" : ""}`}>
+                        {qty(r.availableQty ?? "0", r.uom)}{r.oversold ? <span className="ml-2 rounded bg-danger-soft px-1.5 text-xs font-normal">{t("stock.oversold")}</span> : null}
+                      </td>
+                      <td className="num px-5 py-2.5 text-right text-muted">{Number(r.incomingQty) ? qty(r.incomingQty ?? "0", r.uom) : "-"}</td>
+                    </>
+                  ) : null}
                   <td className="num px-5 py-2.5 text-right">₹ {formatIndian(r.rate)}</td>
                   <td className="num px-5 py-2.5 text-right">{rupees(r.value)}</td>
                 </tr>
               ))}
-              {!rows.length ? <tr><td colSpan={showCommitments ? 5 : 4} className="px-5 py-8 text-center text-muted">{t("items.empty")}</td></tr> : null}
+              {!rows.length ? <tr><td colSpan={showCommitments ? 9 : 4} className="px-5 py-8 text-center text-muted">{t("items.empty")}</td></tr> : null}
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-border font-semibold">
-                <td className="px-5 py-3" colSpan={showCommitments ? 4 : 3}>{t("stock.totalValue")}</td>
+                <td className="px-5 py-3" colSpan={showCommitments ? 8 : 3}>{t("stock.totalValue")}</td>
                 <td className="num px-5 py-3 text-right">{rupees(summary.totalValue)}</td>
               </tr>
             </tfoot>

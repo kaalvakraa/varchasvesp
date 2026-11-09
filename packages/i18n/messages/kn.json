@@ -2796,7 +2796,13 @@
       "purchase_bill": "ಖರೀದಿ ಬಿಲ್",
       "purchase_return": "ಖರೀದಿ ಹಿಂತಿರುಗಿಸುವಿಕೆ"
     },
-    "negativeWarning": "ಒಂದು ವಸ್ತುವಿನ ದಾಸ್ತಾನು ಶೂನ್ಯಕ್ಕಿಂತ ಕೆಳಗೆ ಹೋಗಿದೆ. ಖರೀದಿ ನಮೂದು ತಪ್ಪಿದೆಯೇ ನೋಡಿ."
+    "negativeWarning": "ಒಂದು ವಸ್ತುವಿನ ದಾಸ್ತಾನು ಶೂನ್ಯಕ್ಕಿಂತ ಕೆಳಗೆ ಹೋಗಿದೆ. ಖರೀದಿ ನಮೂದು ತಪ್ಪಿದೆಯೇ ನೋಡಿ.",
+    "held": "On hold",
+    "promised": "Promised on orders",
+    "available": "Available to promise",
+    "incoming": "Coming on purchase orders",
+    "oversold": "Oversold",
+    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet."
   },
   "sj": {
     "title": "ದಾಸ್ತಾನು ಜರ್ನಲ್",

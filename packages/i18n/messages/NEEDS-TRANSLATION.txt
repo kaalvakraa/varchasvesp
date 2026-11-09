@@ -2304,6 +2304,12 @@ slabCheck.to
 stepUp.confirm
 stepUp.help
 stepUp.title
+stock.availabilityNote
+stock.available
+stock.held
+stock.incoming
+stock.oversold
+stock.promised
 stockAudit.accuracy
 stockAudit.count
 stockAudit.empty

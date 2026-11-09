@@ -2796,7 +2796,13 @@
       "purchase_bill": "വാങ്ങൽ ബിൽ",
       "purchase_return": "വാങ്ങൽ തിരിച്ചുനൽകൽ"
     },
-    "negativeWarning": "ഒരു ഇനത്തിന്റെ സ്റ്റോക്ക് പൂജ്യത്തിന് താഴെ പോയി. വാങ്ങൽ എൻട്രി വിട്ടുപോയോ എന്ന് പരിശോധിക്കുക."
+    "negativeWarning": "ഒരു ഇനത്തിന്റെ സ്റ്റോക്ക് പൂജ്യത്തിന് താഴെ പോയി. വാങ്ങൽ എൻട്രി വിട്ടുപോയോ എന്ന് പരിശോധിക്കുക.",
+    "held": "On hold",
+    "promised": "Promised on orders",
+    "available": "Available to promise",
+    "incoming": "Coming on purchase orders",
+    "oversold": "Oversold",
+    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet."
   },
   "sj": {
     "title": "സ്റ്റോക്ക് ജേണലുകൾ",

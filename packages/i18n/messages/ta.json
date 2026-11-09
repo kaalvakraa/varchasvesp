@@ -2796,7 +2796,13 @@
       "purchase_bill": "கொள்முதல் பில்",
       "purchase_return": "கொள்முதல் திருப்பம்"
     },
-    "negativeWarning": "ஒரு பொருளின் சரக்கு பூஜ்யத்துக்குக் கீழே சென்றது. கொள்முதல் பதிவு விடுபட்டுள்ளதா எனப் பார்க்கவும்."
+    "negativeWarning": "ஒரு பொருளின் சரக்கு பூஜ்யத்துக்குக் கீழே சென்றது. கொள்முதல் பதிவு விடுபட்டுள்ளதா எனப் பார்க்கவும்.",
+    "held": "On hold",
+    "promised": "Promised on orders",
+    "available": "Available to promise",
+    "incoming": "Coming on purchase orders",
+    "oversold": "Oversold",
+    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet."
   },
   "sj": {
     "title": "சரக்குப் பதிவேடு",
