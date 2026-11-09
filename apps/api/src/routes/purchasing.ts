@@ -6,6 +6,7 @@ import { tables, withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { notFound } from "../lib/errors.js";
 import { resolveCompany } from "../services/accounting.js";
+import { purchaseFlow } from "../services/purchaseflow.js";
 import {
   cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
   createPurchaseReturn, setOrderStatus,
@@ -83,6 +84,11 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
   });
   app.get("/purchase-bills/:id", { preHandler: can("purchase.view") }, async (req) =>
     withLines(requireTenant(req).tenantId, tables.purchaseBills, IdParam.parse(req.params).id, tables.purchaseBillLines, "billId"));
+  /** The trail one document belongs to: purchase order, goods receipt, bill, payments and returns to the supplier. */
+  app.get("/purchase/flow", { preHandler: can("purchase.view") }, async (req) => {
+    const q = z.object({ kind: z.enum(["order", "receipt", "bill", "return"]), id: z.uuid() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => purchaseFlow(tx, q.kind, q.id));
+  });
   app.get("/purchase-returns/:id", { preHandler: can("purchase.view") }, async (req) =>
     withLines(requireTenant(req).tenantId, tables.purchaseReturns as never, IdParam.parse(req.params).id, tables.purchaseReturnLines as never, "returnId"));
 

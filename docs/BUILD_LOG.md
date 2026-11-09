@@ -18,6 +18,18 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-09 Claude Code: Purchase document trail and post-save "What next?"
+Roadmap item: Purchase module, the same "what leads to where" fix as Sales.
+Changed: Every purchase document (purchase order, goods receipt, supplier bill, return to supplier) shows a trail at the top: Purchase order > Goods receipt > Supplier bill > Payment, with every document as a link, "Skipped" for steps left out, one line on what the document does to stock and accounts, returns to the supplier, and where the money stands (paid in full, unpaid, part paid with the amount due). The purchase order page has one main button (Receive goods) and "Book bill without receiving" under More. The bill page has Pay supplier as the main button while money is owed (opens the existing bill-wise payment screen for that supplier). After saving an order, receipt or bill the form lands on the document with a "saved" note: what happened, and What next (receive goods, book supplier bill, pay supplier, print labels, create another). The trail strip is now one shared component (`FlowTrail`) used by Sales and Purchase. New API endpoint `GET /purchase/flow?kind=&id=` (permission purchase.view); read-only.
+Files: `apps/api/src/services/purchaseflow.ts`, `apps/api/src/routes/purchasing.ts`, `apps/api/test/purchaseflow.test.ts`; `apps/web/lib/purchase-flow.ts`, `apps/web/components/flow/FlowTrail.tsx`, `apps/web/components/purchase/PurchaseFlowBar.tsx`, `PurchaseForm.tsx`, `ReceiptForm.tsx`, `apps/web/components/sales/SalesFlowBar.tsx`; purchase detail pages for orders, receipts, bills, returns; `apps/web/test/purchase-flow.test.ts`; `packages/i18n/messages/*.json` (`purchaseFlow.*`).
+Migrations: none.
+Tests run: web tests 19 passed; web and API typecheck clean; i18n check 6849 keys. API test `purchaseflow.test.ts` written but NOT run (no database; Docker engine would not start). It joins the final sweep with `salesflow.test.ts`.
+Verified: nothing in a browser yet.
+Not verified: `/purchase/flow` against a real database (trail from order, receipt, bill and return; part and full payment; return lowers what is owed; other business gets 404); how the strip and note look.
+Decisions: payments are found through bill allocations on the bill's voucher, the same way as Sales receipts. Return documents (debit notes) are shown beside the trail, not as a step.
+Inventory updated: no.
+Next step: master list and add/edit drawer; Inventory registers.
+
 ## 2026-11-09 Claude Code: Home shortcuts, status chips on registers, Reports and Utilities windows
 Roadmap item: Home, shared register and section windows (core modules, UI).
 Changed: Home now opens with "Your shortcuts" (the screens pinned with the star in any menu panel, with their F-keys, plus a Manage link to My Menu) and "Continue where you left off" (pages opened lately on this device); the alerts box is called "Needs attention". Every register built on the shared table (sales, purchase and others) shows status chips with counts above the rows (All, Posted, Cancelled and so on) when it has more than one status. Reports is now one window built from the same list as the Reports menu: a search box, a jump list of groups (Sales, Purchases, Stock, Books, Planning, Tax, Records, Other) and a star on every report to pin it to Home. A new Utilities page (`/utilities`) uses the same window. The Reports and Utilities menu panels have an "Open as a page" link.

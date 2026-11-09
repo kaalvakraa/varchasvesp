@@ -8138,5 +8138,46 @@
     "continue": "Continue where you left off",
     "noRecent": "Screens you open will show up here.",
     "needsAttention": "Needs attention"
+  },
+  "purchaseFlow": {
+    "trail": "Where this purchase stands",
+    "step": {
+      "order": "Purchase order",
+      "receipt": "Goods receipt",
+      "bill": "Supplier bill",
+      "payment": "Payment"
+    },
+    "returns": "Returns to supplier:",
+    "money": {
+      "paid": "Paid in full",
+      "unpaid": "Unpaid, {due} due",
+      "part": "Part paid, {due} of {billed} due"
+    },
+    "does": {
+      "order": "What you asked the supplier to send. Stock and accounts do not change yet.",
+      "receipt": "Goods that arrived. Stock goes up now. The supplier's bill is booked separately.",
+      "bill": "The supplier's invoice. You now owe this amount. Stock goes up unless a goods receipt already did it.",
+      "return": "Goods sent back to the supplier. Stock goes down and it lowers what you owe."
+    },
+    "action": {
+      "receive": "Receive goods",
+      "bill": "Book supplier bill",
+      "paySupplier": "Pay supplier",
+      "billNoReceipt": "Book bill without receiving",
+      "labels": "Print labels",
+      "createAnother": "Create another"
+    },
+    "saved": {
+      "order": "Purchase order {number} saved",
+      "receipt": "Goods receipt {number} saved",
+      "bill": "Bill {number} saved"
+    },
+    "savedEffect": {
+      "order": "Total {total}. Stock has not moved yet.",
+      "receipt": "Stock has gone up. Book the supplier's bill when it arrives.",
+      "bill": "Total {total}. You now owe the supplier this. Stock went up unless a goods receipt already did it."
+    },
+    "whatNext": "What next?",
+    "dismiss": "Dismiss"
   }
 }

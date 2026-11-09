@@ -107,7 +107,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
           })) } : {}),
         },
       });
-      router.push(`/purchase/receipts/${r.id}`);
+      router.push(`/purchase/receipts/${r.id}?saved=1`);
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";

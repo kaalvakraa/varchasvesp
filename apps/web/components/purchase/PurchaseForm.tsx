@@ -107,7 +107,7 @@ export function PurchaseForm({
             reverseCharge, orderId: initial?.orderId, narration: narration || undefined, lines: payloadLines,
           },
         });
-      router.push(`/purchase/${mode === "order" ? "orders" : "bills"}/${doc.id}`);
+      router.push(`/purchase/${mode === "order" ? "orders" : "bills"}/${doc.id}?saved=1`);
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
