@@ -1,4 +1,4 @@
-# Six formerly disabled ERP destinations — design
+# Six formerly disabled ERP destinations - design
 
 Date: 2026-11-06
 Status: Approved by owner on 2026-11-06

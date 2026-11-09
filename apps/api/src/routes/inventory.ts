@@ -47,6 +47,13 @@ const ItemBody = z.object({
 
 const UnitsBody = z.object({ units: z.array(z.object({ uomId: z.uuid(), factor: z.union([z.string().regex(/^\d+(\.\d{1,4})?$/), z.number().positive()]).transform(String) })).max(10) });
 
+/**
+ * Posting a closing-stock journal changes how the profit and loss, balance sheet and trial balance read stock, and those statements
+ * are only correct on the dates a journal is posted. It stays off until the business's accountant has approved the stock policy.
+ * Set ENABLE_STOCK_CLOSE_JOURNAL=true to turn it on.
+ */
+const stockCloseJournalEnabled = () => process.env.ENABLE_STOCK_CLOSE_JOURNAL === "true";
+
 export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
 
@@ -299,6 +306,7 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
         asOf: q.asOf, accountingMethod: "periodic", valuationMethod: stock.method,
         stockSubledgerValue: money(stockValue), stockInHandLedgerValue: money(ledgerValue), difference: money(difference),
         status: difference.isZero() ? "reconciled" : "review_required",
+        postingEnabled: stockCloseJournalEnabled(),
         stockInHandAccounts: stockAccounts.map(({ accountId, name, closing }) => ({ accountId, name, balance: closing })),
         recentReconciliations: history,
         note: "Periodic inventory is valued from the stock register. Review the difference before close. The separate posting action creates an audited journal only when an approver supplies a review reason; the report itself never forces a balancing entry.",
@@ -309,6 +317,7 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
   app.post("/inventory/stock-ledger-reconciliations", { preHandler: can("inventory.approve") }, async (req) => {
     const auth = requireTenant(req);
     if (auth.warehouseScope) throw badRequest("full_company_access_required");
+    if (!stockCloseJournalEnabled()) throw conflict("stock_close_disabled");
     const body = CompanyQuery.extend({ asOf: IsoDate, reason: z.string().trim().min(3).max(250), landedCostsBooked: z.boolean().default(false) }).parse(req.body);
     assertDateRight(auth, body.asOf);
     return withTenant(db, auth.tenantId, (tx) => postStockLedgerReconciliation(tx, actor(auth, req.ip), body));

@@ -90,7 +90,7 @@ export function FixedBarcode({ items }: { items: GoodsItem[] }) {
                       onChange={() => changeSelection((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{item.name}</span>
-                      <span className="block truncate font-mono text-xs text-muted">{item.sku || "—"}</span>
+                      <span className="block truncate font-mono text-xs text-muted">{item.sku || "-"}</span>
                     </span>
                   </label>
                 </li>

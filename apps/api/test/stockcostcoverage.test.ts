@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { businessDate } from "@varchasv/domain";
 import { testApp } from "./helpers.js";
 
+process.env.ENABLE_STOCK_CLOSE_JOURNAL = "true";
+
 let t: Awaited<ReturnType<typeof testApp>>;
 let owner: string;
 const ids: Record<string, string> = {};

@@ -15,6 +15,7 @@ interface Tieout {
   stockInHandAccounts: { accountId: string; name: string; balance: string }[];
   recentReconciliations: { id: string; number: string; date: string; narration: string | null; status: string; total: string }[];
   note: string;
+  postingEnabled: boolean;
 }
 interface CurrentUser { permissions: string[] }
 
@@ -37,7 +38,9 @@ export default async function StockLedgerReconciliationPage({ searchParams }: { 
       <Card className="p-4"><p className="text-sm text-muted">Stock-in-Hand ledger balance</p><p className="num mt-1 text-2xl font-semibold">{rupees(data.stockInHandLedgerValue)}</p></Card>
       <Card className="p-4"><p className="text-sm text-muted">Difference to review</p><p className="num mt-1 text-2xl font-semibold">{rupees(data.difference)}</p><Badge tone={data.status === "reconciled" ? "success" : "warning"}>{data.status === "reconciled" ? "Reconciled" : "Review required"}</Badge></Card>
     </div>
-    <StockLedgerClose asOf={asOf} canPost={me.permissions.includes("inventory.approve")} />
+    {data.postingEnabled
+      ? <StockLedgerClose asOf={asOf} canPost={me.permissions.includes("inventory.approve")} />
+      : <Card className="mb-4 p-4"><h2 className="font-semibold">Closing-stock journal is switched off</h2><p className="mt-1 text-sm text-muted">This report compares the stock register with the ledger. Posting a closing-stock journal stays off until your accountant has approved the stock policy, because it changes how the profit and loss and balance sheet read stock between closes.</p></Card>}
     <Card className="mb-4 p-4"><h2 className="font-semibold">Periodic inventory method</h2><p className="mt-1 text-sm text-muted">The valued stock register supplies closing stock to the financial statements. Compare it with the Stock-in-Hand ledger and review the difference before close. Posting is a separate approved action with a required reason.</p><p className="mt-2 text-sm">Valuation formula: <span className="font-medium">{data.valuationMethod}</span></p></Card>
     <Card className="p-0">
       <h2 className="px-4 py-3 font-semibold">Stock-in-Hand ledgers</h2>

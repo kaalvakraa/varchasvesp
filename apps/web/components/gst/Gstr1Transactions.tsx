@@ -18,12 +18,12 @@ type Summary = Record<"B2B" | "B2CL" | "B2CS" | "EXP" | "creditNotes", { count: 
 
 function rowsFromReturn(data: Gstr1Json): TransactionRow[] {
   const rows: TransactionRow[] = [];
-  for (const group of data.b2b ?? []) for (const doc of group.inv) rows.push({ id: `b2b-${group.ctin}-${doc.inum ?? rows.length}`, section: "B2B", document: doc.inum ?? "—", date: doc.idt ?? "—", partyOrPlace: group.ctin, amount: doc.val });
-  for (const group of data.b2cl ?? []) for (const doc of group.inv) rows.push({ id: `b2cl-${group.pos}-${doc.inum ?? rows.length}`, section: "B2CL", document: doc.inum ?? "—", date: doc.idt ?? "—", partyOrPlace: group.pos, amount: doc.val });
-  for (const [index, record] of (data.b2cs ?? []).entries()) rows.push({ id: `b2cs-${index}`, section: "B2CS", document: "Consolidated supply", date: "—", partyOrPlace: record.pos, amount: record.txval });
-  for (const group of data.exp ?? []) for (const doc of group.inv) rows.push({ id: `exp-${group.exp_typ}-${doc.inum ?? rows.length}`, section: "Export", document: doc.inum ?? "—", date: doc.idt ?? "—", partyOrPlace: group.exp_typ, amount: doc.val });
-  for (const group of data.cdnr ?? []) for (const note of group.nt) rows.push({ id: `cdnr-${group.ctin}-${note.nt_num ?? rows.length}`, section: "Credit/debit note", document: note.nt_num ?? "—", date: note.nt_dt ?? "—", partyOrPlace: group.ctin, amount: note.val });
-  for (const [index, note] of (data.cdnur ?? []).entries()) rows.push({ id: `cdnur-${note.nt_num ?? index}`, section: "Unregistered note", document: note.nt_num ?? "—", date: note.nt_dt ?? "—", partyOrPlace: note.pos ?? "—", amount: note.val });
+  for (const group of data.b2b ?? []) for (const doc of group.inv) rows.push({ id: `b2b-${group.ctin}-${doc.inum ?? rows.length}`, section: "B2B", document: doc.inum ?? "-", date: doc.idt ?? "-", partyOrPlace: group.ctin, amount: doc.val });
+  for (const group of data.b2cl ?? []) for (const doc of group.inv) rows.push({ id: `b2cl-${group.pos}-${doc.inum ?? rows.length}`, section: "B2CL", document: doc.inum ?? "-", date: doc.idt ?? "-", partyOrPlace: group.pos, amount: doc.val });
+  for (const [index, record] of (data.b2cs ?? []).entries()) rows.push({ id: `b2cs-${index}`, section: "B2CS", document: "Consolidated supply", date: "-", partyOrPlace: record.pos, amount: record.txval });
+  for (const group of data.exp ?? []) for (const doc of group.inv) rows.push({ id: `exp-${group.exp_typ}-${doc.inum ?? rows.length}`, section: "Export", document: doc.inum ?? "-", date: doc.idt ?? "-", partyOrPlace: group.exp_typ, amount: doc.val });
+  for (const group of data.cdnr ?? []) for (const note of group.nt) rows.push({ id: `cdnr-${group.ctin}-${note.nt_num ?? rows.length}`, section: "Credit/debit note", document: note.nt_num ?? "-", date: note.nt_dt ?? "-", partyOrPlace: group.ctin, amount: note.val });
+  for (const [index, note] of (data.cdnur ?? []).entries()) rows.push({ id: `cdnur-${note.nt_num ?? index}`, section: "Unregistered note", document: note.nt_num ?? "-", date: note.nt_dt ?? "-", partyOrPlace: note.pos ?? "-", amount: note.val });
   return rows;
 }
 

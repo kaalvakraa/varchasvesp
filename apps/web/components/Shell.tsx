@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { BusinessSwitcher } from "./BusinessSwitcher";
 import { GoTo, type GoToItem } from "./GoTo";
+import { LanguageSwitch } from "./LanguageSwitch";
 import { LockScreen } from "./LockScreen";
 import { StepUpDialog } from "./StepUpDialog";
 import { WorkingDateControl } from "./WorkingDate";
@@ -132,7 +133,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           </button>;
         })}
       </div>
-      <div className="flex items-center justify-between border-t border-white/10 px-3 py-2.5"><ThemeSwitch variant="rail" /></div>
+      <div className="flex flex-col gap-1.5 border-t border-white/10 px-3 py-2.5"><LanguageSwitch signedIn variant="rail" /><ThemeSwitch variant="rail" /></div>
     </nav>
   );
   const featureNav = (

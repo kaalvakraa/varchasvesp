@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { MODULE_TABS, moduleTitle, type ModItem } from "@/lib/modules-nav";
 import { menuLabelText } from "@/lib/menu";
+import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 /**
@@ -127,7 +128,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
                   ))}
                   <div className="mt-3 border-t border-border px-3 pt-3">
                     <p className="mb-2 text-[0.8571rem] text-muted">{userName}</p>
-                    <div className="flex items-center gap-3"><ThemeSwitch /></div>
+                    <div className="flex items-center gap-3"><ThemeSwitch /><LanguageSwitch signedIn /></div>
                     <Link href="/account" className="mt-2 flex min-h-11 items-center rounded-md text-[1rem] text-text">{t("account.title")}</Link>
                     <button type="button" onClick={onExit} className="flex min-h-11 w-full items-center gap-3 rounded-md text-left text-[1rem] text-text"><LogOut className="size-[1.15rem] text-muted" aria-hidden />{t("auth.logout")}</button>
                   </div>

@@ -1,10 +1,10 @@
-# Phase 0 — GST/UI replication specification audit
+# Phase 0 - GST/UI replication specification audit
 
 Audit date: 7 November 2026
 Input: `C:\Users\siddh\Downloads\ui-ux-gst-replication-master-prompt.md`
 Status at initial audit: **Audit drafted; then superseded by the user's follow-up authorization and screenshot archive.**
 
-## Follow-up update — 7 November 2026
+## Follow-up update - 7 November 2026
 
 The user later supplied `vyapar uiux.rar` containing 119 feature screenshots and authorized implementation of the UI/UX, formats, and structure across matching Varchasv screens. English-only remains in force. Accounting and GST screens are in scope for visible workflow changes. Their calculations, ledger postings, backend behavior, and output contracts remain authoritative unless separately specified; screenshots alone are not evidence for changing statutory logic. The user deferred testing to a later phase. Current implementation scope and progress are recorded in `docs/superpowers/specs/2026-11-07-vyapar-inspired-uiux-spec.md`, `docs/superpowers/plans/2026-11-07-vyapar-inspired-uiux.md`, and `docs/ui-ux-redesign/PROGRESS.md`.
 

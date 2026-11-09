@@ -18,6 +18,18 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-09 Claude Code: review fixes after Codex's Phase 0 and Phase 1 work
+Roadmap item: housekeeping and stabilisation before the menu rebuild.
+Changed: (1) Added the missing drizzle snapshot `0134_snapshot.json`, so the next `drizzle-kit generate` no longer re-creates the landed-charge tables (checked: "No schema changes"). (2) The sales test no longer hard-codes 2026-11-07 for the open-order stock summary, which only allows today's date. (3) The language switcher is back after login: in the rail footer on desktop and in the phone More sheet (it had been removed from the signed-in shell). (4) The closing-stock journal is switched off by default (`ENABLE_STOCK_CLOSE_JOURNAL=true` turns it on) because after the first journal the profit and loss and balance sheet go stale until the next one: with no opening stock, one more sale after the journal showed gross profit 1,200 instead of 1,000 and a balance sheet out by 200. The tie-out report still works and now says posting is off. (5) Em dash placeholders in Fixed Barcode, GSTR-1 transactions and two docs replaced.
+Files: `packages/db/migrations/meta/0134_snapshot.json`; `apps/api/test/sales.test.ts`; `apps/api/src/routes/inventory.ts`; `apps/api/test/stockclosedisabled.test.ts` (new), `stockphase1.test.ts`, `stockcostcoverage.test.ts`; `apps/web/components/LanguageSwitch.tsx`, `Shell.tsx`, `MobileNav.tsx`; `apps/web/app/(app)/reports/stock-ledger-reconciliation/page.tsx`; `apps/web/components/gst/Gstr1Transactions.tsx`, `inventory/FixedBarcode.tsx`; two docs.
+Migrations: none.
+Tests run: `sales.test.ts` 24 passed; `stockclosedisabled`, `stockphase1`, `stockcostcoverage` 8 passed; typecheck of api and web clean. Full suite not rerun after these edits.
+Verified: drizzle reports no drift after the snapshot; the statements problem was reproduced with a throwaway probe test on 9 Nov (deleted).
+Not verified: language switcher in a browser; phone More sheet; behaviour when `ENABLE_STOCK_CLOSE_JOURNAL=true` with opening stock (the close is refused with `opening_stock_balance_mismatch` until the opening value is also entered in the Stock-in-Hand ledger, and the trial balance double counts opening stock until the first close).
+Decisions: Phase 1 was built before the Phase 0 gate and before the CA agreed the valuation method; left as built, but the journal is off. Accounting stays paused until the staff describe the process.
+Inventory updated: no.
+Next step: rebuild the menu as a slim rail with a flyout panel (design from the Lovable export), 12 sections, no Transactions, no greyed entries; then the Reports and Utilities windows.
+
 ## 2026-11-06 Codex: Phase 0 menu route ownership
 Roadmap item: Phase 0(a), navigation and billing destination.
 Changed: The web mega-menu gives repeated screen routes one home tab, prioritizing the owning module. The POS billing screen is listed under Sales.
