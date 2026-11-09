@@ -35,3 +35,9 @@ During the planned test phase, review section-to-feature navigation, representat
 - The Vercel API build configuration compiles the API but does not run database migrations. The TCS settings endpoint queries `tcs_section_settings`, created by migration `0130_tcs_section_settings.sql`. A missing production migration is a likely cause of its 500, but the frontend log does not prove this. Confirm against the API function's underlying database error and the production migration ledger before applying pending migrations. Migration runner requires the privileged `DATABASE_OWNER_URL`; never substitute or print credentials.
 - The e-invoice alerts 500 is a separate API failure. It is not explained by migration 0130 alone. Its API-side exception remains to be inspected.
 - Follow-up: the generic GST returns error text uses the catalog path `common.errors.generic`.
+
+### Hosted database repair
+
+- With the owner's approval, applied migrations `0127_gst_workpapers.sql` through `0134_receipt_landed_charge_allocations.sql` to the hosted database. The migration ledger had been at `0126_comm_auto_events`.
+- Read-only verification confirmed the ledger now ends at `0134_receipt_landed_charge_allocations`, `tcs_section_settings` exists with RLS enabled and SELECT granted to `varchasv_app`, and `gst_settings.filing_method` exists.
+- Vercel web and API checks were green at commit `9f091ea`. No authenticated post-migration request could be exercised in this session, so recheck `/accounts/tds`, `/masters/tcs-tax`, `/gst/workspace`, and `/gst/returns` while signed in.

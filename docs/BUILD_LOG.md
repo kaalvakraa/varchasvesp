@@ -55,6 +55,18 @@ Decisions: Keep the user-facing failure generic and correct the namespace instea
 Inventory updated: no.
 Next step: Confirm the latest web deployment and inspect migration status for the TCS API failure if API logs become available.
 
+## 2026-11-07 Codex: apply hosted GST/TCS schema migrations
+Roadmap item: production repair for the TCS settings and GST work endpoints.
+Changed: Applied the pending database migrations after owner approval. The hosted database had stopped at 0126, while deployed code expected 0127–0134. This included the GST filing-method column and TCS settings table that current API queries use.
+Files: `docs/HANDOFF-UI-NAV-2026-11-07.md`, `docs/BUILD_LOG.md`.
+Migrations: hosted `0127_gst_workpapers.sql` through `0134_receipt_landed_charge_allocations.sql` applied using the approved owner connection. No credentials were printed.
+Tests run: none, per owner's instruction to defer tests. Read-only migration/schema verification passed. API unauthenticated route probes return 401 as expected, so they verify route registration but do not exercise tenant queries.
+Verified: Hosted migration ledger now includes 0127–0134; `tcs_section_settings` exists, RLS is on, `varchasv_app` has SELECT, and `gst_settings.filing_method` exists. Vercel web and API checks were green for code commit `9f091ea`.
+Not verified: Authenticated calls to the TCS, GST workspace, and GST returns endpoints after the migration; actual page load with the user's session.
+Decisions: Applied all pending migrations in order, as explicitly approved, to bring the database schema to the version expected by the deployed code.
+Inventory updated: no.
+Next step: Reload the four signed-in pages (`/accounts/tds`, `/masters/tcs-tax`, `/gst/workspace`, `/gst/returns`). If any still returns 500, inspect the new timestamped API failure and fix that independent cause.
+
 ## 2026-11-07 Codex: screenshot-matched section and feature navigation
 Roadmap item: UI/UX redesign, shared app shell and register presentation (validation deferred by owner).
 Changed: Rebuilt desktop navigation as a dark top-level section rail, adjacent light subsection/feature list, and main content view. Added distinct Reports and Utilities sections and ordered the requested modules. Register tables now show compact numbered rows, per-column filters, search, Excel export, and print; sales date controls sit in the filter band. Accounting/GST behavior was not changed.
