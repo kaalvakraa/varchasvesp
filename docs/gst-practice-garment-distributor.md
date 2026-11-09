@@ -127,9 +127,12 @@ Read from the code on 9 November 2026. "Present" means the code exists; it has n
 | Rule 37 list, ITC reversals and reclaim | `routes/gstwork.ts` | Present. |
 | GSTR-9, GSTR-9C | `services/gstannual.ts`, `/gst/work/gstr9c` | Present. FY 2024-25 changes (Table 8A basis) are disputed, see below. |
 | Manual filing pack, simulator portal and filings | `services/gstmanual.ts`, `/gst/portal`, `/gst/filings` | Demo only until a GSP is connected, as agreed. |
-| Three-year filing bar | not found | Missing. |
-| Table 12 split into B2B and B2C | not confirmed | To check. |
-| GSTR-1 amendments and GSTR-1A | listed as not started | Missing. |
+| Three-year filing bar | `packages/domain/src/gstfiling.ts`, `routes/gst.ts` | Built 9 November 2026. Filing and "filed" are refused for a barred period; viewing still works. Standard monthly dates only. |
+| Table 12 split into B2B and B2C | `services/returns.ts` (`hsn_b2b`, `hsn_b2c`) | Present, net of credit notes. Whether the portal still accepts typed HSN is not relevant: the product exports its own codes. |
+| GSTR-1 amendments (B2BA, CDNRA, B2CSA) | `services/gstamend.ts`, `gstr1_amendments` | Built 9 November 2026. Keys follow the offline-tool names and have not been run through the current tool. |
+| GSTR-1A (current-month correction after filing) | same amendment records | Not a separate return in the product. The same correction can be reported in the next GSTR-1 as an amendment; the accountant decides whether to use GSTR-1A on the portal. |
+| Input credit driven by GSTR-2B | `gstfiling.ts` `itcFrom2b`, `?basis=2b` | Built 9 November 2026, opt-in. |
+| GSTR-3B side by side (ERP, portal pre-filled, filed) | `gst_compare_figures`, `ThreeBCompare` | Built 9 November 2026. Typed figures, not read from the portal (that waits for a GSP). |
 
 ## 11. Questions only an accountant or the portal can answer
 

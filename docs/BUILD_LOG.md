@@ -18,6 +18,18 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-09 Claude Code: GST, GSTR-1 amendments and GSTR-3B side by side
+Roadmap item: GST (after the research; GSP stays a demo adapter).
+Changed: (1) Amendments to earlier supplies. A correction to an invoice (B2BA), credit or debit note (CDNRA) or B2C summary (B2CSA) from an earlier month can be recorded against the return that reports it. It names the original and carries the corrected values; the tax is worked from the rate and checked (right heads for intra or inter, within a rupee of the rate, buyer GSTIN valid, original from an earlier month). They appear in that return's GSTR-1 JSON as `b2ba`, `cdnra`, `b2csa` and in the summary count. An amendment cannot be added or removed once that return's workpaper is filed. (2) GSTR-3B side by side. Five lines (outward tax, input credit available, reversed, net, cash to pay) by tax head: the ERP's figure, what the portal pre-filled and what was finally filed, typed in, with the difference. Saving these figures is kept apart from the workpaper, so it never reopens a review.
+Files: `packages/domain/src/gstr1amend.ts`, `gstr3bcompare.ts` and tests; `packages/db/src/schema.ts` (`gst_compare_figures`, `gstr1_amendments`), `packages/db/migrations/0135_gst_compare_and_amendments.sql` and its snapshot; `apps/api/src/services/gstamend.ts`, `routes/gst.ts` (`/gst/amendments`, `/gst/gstr3b/compare`), `services/returns.ts`; `apps/api/test/gstamend.test.ts`; `apps/web/components/gst/Amendments.tsx`, `ThreeBCompare.tsx`, `app/(app)/gst/returns/page.tsx`; `docs/gst-practice-garment-distributor.md`; `packages/i18n/messages/*.json` (`gstamend.*`, `gstcompare.*`).
+Migrations: `0135_gst_compare_and_amendments` (two tables with row-level security and grants). Generated with drizzle-kit, no drift reported afterwards. NOT applied to any database (Docker engine is down).
+Tests run: domain `gstr1amend.test.ts` (6) and `gstr3bcompare.test.ts` (3) passed for real; domain build, API and web typecheck clean; i18n check 6932 keys. API `gstamend.test.ts` written, NOT run.
+Verified: the pure rules. Nothing against a database or in a browser.
+Not verified: the migration applying; the endpoints and screens; the B2BA, CDNRA and B2CSA keys against the current offline tool.
+Decisions: GSTR-1A is not a separate return in the product (see the research doc). The compare figures are typed, not fetched from the portal.
+Inventory updated: no.
+Next step: GSTR-9 and GSTR-9C check against the FY 2024-25 changes; then Purchase items (scorecards, approval limits, quote comparison, three-way match, debit note per shortage).
+
 ## 2026-11-09 Claude Code: GST, three-year filing window and input credit driven by GSTR-2B
 Roadmap item: GST (after the research in `docs/gst-practice-garment-distributor.md`; GSP stays a demo adapter).
 Changed: (1) GSTR-1 and GSTR-3B now carry `timeBar` (due date, last day = due date plus three years, barred or not). The returns page shows it for both returns, in red when the window has closed. Uploading, filing through the provider, and marking a manual workpaper "filed" are refused with 409 `return_time_barred` for a barred period. Viewing a barred period still works. (2) GSTR-3B takes `basis=books` (default) or `basis=2b`. On the 2B basis the Table 4(A)(5) credit is the lower of the books and the statement per head for matched bills, less credit and debit notes on the statement, and the screen lists what is held back and why: queried with the supplier, statement says not available, on the statement with no bill in the books, bill in the books but not on the statement. With no statement imported it falls back to the books and says so. The returns page has a switch for the basis.

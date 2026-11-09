@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { b2bInvoiceType, dec, gstSetOff, gstr1Section, itcFrom2b, money, taxPeriod, type Dec } from "@varchasv/domain";
+import { amendmentSections, b2bInvoiceType, dec, gstSetOff, gstr1Section, itcFrom2b, money, taxPeriod, type Dec } from "@varchasv/domain";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 
@@ -177,6 +177,8 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     return [...merged, ...notesMerged];
   };
 
+  const amendments = await tx.select().from(tables.gstr1Amendments)
+    .where(and(eq(tables.gstr1Amendments.companyId, company.id), eq(tables.gstr1Amendments.period, fp))).orderBy(asc(tables.gstr1Amendments.createdAt));
   const json = {
     gstin: branch.gstin,
     fp,
@@ -188,6 +190,11 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     cdnur,
     hsn: { hsn_b2b: hsnData(true), hsn_b2c: hsnData(false) },
     doc_issue: { doc_det: docDetails() },
+    // Corrections to earlier months' supplies recorded for this return: B2BA, CDNRA and B2CSA.
+    ...amendmentSections(amendments.map((a) => ({
+      kind: a.kind as "b2b" | "cdn" | "b2cs", period: a.period, ctin: a.ctin, originalNumber: a.originalNumber, originalDate: a.originalDate, originalPeriod: a.originalPeriod,
+      number: a.number, docDate: a.docDate, noteType: a.noteType, pos: a.pos, intra: a.intra, reverseCharge: a.reverseCharge, invoiceType: a.invoiceType, value: a.value, lines: a.lines,
+    }))),
   };
 
   const sum = (xs: { taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; total: string }[]) => ({
@@ -205,6 +212,7 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     POS: sum(paidPos.map((b) => ({ ...b, utgst: "0", igst: "0" }))),
     posReturns: sum(posRets.map((r) => ({ ...r, utgst: "0", igst: "0" }))),
     cancelledInvoices: invoices.length - posted.length,
+    amendments: amendments.length,
   };
   return { period: { fp, from, to }, summary, json };
 }

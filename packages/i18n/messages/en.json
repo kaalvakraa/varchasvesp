@@ -8223,5 +8223,72 @@
       "inStatementNotInBooks": "Held back: on the statement, no bill in the books",
       "inBooksNotInStatement": "Waiting: bill in the books, not on the statement"
     }
+  },
+  "gstcompare": {
+    "title": "GSTR-3B side by side",
+    "help": "Type what the portal pre-filled and what was finally filed. The differences from the ERP show beside each line. Saving these never reopens the review of the return.",
+    "line": "Line",
+    "erp": "ERP",
+    "portal": "Portal",
+    "final": "Filed",
+    "difference": "Difference from ERP",
+    "same": "same",
+    "saved": "Saved",
+    "lines": {
+      "outwardTax": "Outward tax (3.1)",
+      "itcAvailable": "Input credit available (4)",
+      "itcReversed": "Input credit reversed",
+      "itcNet": "Net input credit",
+      "cashPayable": "Tax to pay in cash"
+    },
+    "status": {
+      "waiting": "Nothing typed",
+      "match": "Matches",
+      "differs": "Differs"
+    }
+  },
+  "gstamend": {
+    "title": "Amendments to earlier supplies",
+    "help": "Correct an invoice, credit or debit note, or B2C summary from an earlier month. It is reported in this return in the amendment table (B2BA, CDNRA or B2CSA), against the original it replaces.",
+    "add": "Add amendment",
+    "none": "No amendments in this period.",
+    "kind": "What is being corrected",
+    "kinds": {
+      "b2b": "Invoice (B2BA)",
+      "cdn": "Credit or debit note (CDNRA)",
+      "b2cs": "B2C summary (B2CSA)"
+    },
+    "noteType": "Note type",
+    "credit": "Credit note",
+    "debit": "Debit note",
+    "originalNumber": "Original number",
+    "originalDate": "Original date",
+    "number": "Corrected number",
+    "date": "Corrected date",
+    "originalPeriod": "Month first reported",
+    "originalPeriodHint": "MMYYYY, for example 082026",
+    "supply": "Supply",
+    "intra": "Within the state (CGST and SGST)",
+    "inter": "Other state (IGST)",
+    "rate": "GST rate",
+    "taxable": "Corrected taxable value",
+    "taxableHint": "Tax is worked out from the rate.",
+    "reason": "Why it is being corrected",
+    "errors": {
+      "invalid_period": "The return period is not valid.",
+      "no_lines": "Add the corrected values.",
+      "invalid_gstin": "The buyer's GSTIN is not valid.",
+      "original_required": "Give the number and date of the original.",
+      "corrected_required": "Give the corrected number and date.",
+      "original_not_earlier": "The original must be from an earlier month than this return. A correction within the same month is made before filing.",
+      "original_period_required": "Give the month first reported, as MMYYYY.",
+      "note_type_required": "Choose credit note or debit note.",
+      "invalid_rate": "Choose a GST rate from the list.",
+      "negative_amount": "Amounts cannot be negative.",
+      "igst_on_intra": "A supply within the state carries CGST and SGST, not IGST.",
+      "cgst_sgst_on_inter": "A supply to another state carries IGST, not CGST and SGST.",
+      "tax_does_not_match_rate": "The tax does not follow the rate.",
+      "workpaper_filed_reopen_first": "This return is already filed. Reopen it before changing amendments."
+    }
   }
 }

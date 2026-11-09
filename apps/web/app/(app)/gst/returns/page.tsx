@@ -1,6 +1,8 @@
 import { Landmark } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { sum } from "@varchasv/domain";
+import { Amendments, type Amendment } from "@/components/gst/Amendments";
+import { ThreeBCompare, type CompareData } from "@/components/gst/ThreeBCompare";
 import { DownloadJson } from "@/components/gst/DownloadJson";
 import { DownloadXlsx } from "@/components/gst/DownloadXlsx";
 import { Gstr1Transactions } from "@/components/gst/Gstr1Transactions";
@@ -70,13 +72,15 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
   let filings: Filing[] = [];
   let wp1: Workpaper | null = null;
   let wp3: Workpaper | null = null;
+  let amendments: Amendment[] = [];
+  let compare: CompareData | null = null;
   let problem: string | null = null;
   const me = await serverApi<Me>("/auth/me");
   try {
-    [g1, g3, portal, filings, wp1, wp3, gstSettings] = await Promise.all([
+    [g1, g3, portal, filings, wp1, wp3, gstSettings, amendments, compare] = await Promise.all([
       serverApi<Gstr1>(`/gst/gstr1?period=${period}`), serverApi<Gstr3b>(`/gst/gstr3b?period=${period}&basis=${basis}`), serverApi<PortalStatus>("/gst/portal"), serverApi<Filing[]>("/gst/filings"),
       serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR1&period=${period}`), serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR3B&period=${period}`),
-      serverApi<GstSettings>("/gst/settings"),
+      serverApi<GstSettings>("/gst/settings"), serverApi<Amendment[]>(`/gst/amendments?period=${period}`), serverApi<CompareData>(`/gst/gstr3b/compare?period=${period}&basis=${basis}`),
     ]);
   } catch {
     problem = t("common.errors.generic");
@@ -255,6 +259,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
             <p className="border-t border-border px-4 py-2 text-xs text-muted">{t("gstmanual.offlineNote")}</p>
           </Card>
           {wp1 ? <ManualFiling key={`1${period}${wp1.status}${wp1.updatedAt ?? ""}`} wp={wp1} canPrepare={canUpload} canSign={canFile} /> : null}
+          <Amendments key={`am${period}${amendments.length}`} period={period} rows={amendments} canEdit={canUpload} locked={wp1?.status === "filed"} />
           <Card id="gstr3b" className="scroll-mt-32 overflow-hidden p-0">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -361,6 +366,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
             </Card>
           ) : null}
           {wp3 ? <ManualFiling key={`3${period}${wp3.status}${wp3.updatedAt ?? ""}`} wp={wp3} canPrepare={canUpload} canSign={canFile} /> : null}
+          {compare ? <ThreeBCompare key={`cmp${period}${compare.updatedAt ?? ""}`} data={compare} canEdit={canUpload} /> : null}
         </div>
       ) : null}
       <p className="mt-4 text-xs text-muted">{t("returns.filingNote")} {t("filing.locked")}</p>

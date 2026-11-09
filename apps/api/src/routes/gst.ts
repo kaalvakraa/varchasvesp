@@ -12,6 +12,7 @@ import { getWorkpaper, moveWorkpaper, saveWorkpaper } from "../services/gstmanua
 import { gstr1, gstr3b, outstanding, type Manual3b } from "../services/returns.js";
 import { businessDate, isReturnTimeBarred, returnDueDate, returnTimeBarDate } from "@varchasv/domain";
 import { conflict } from "../lib/errors.js";
+import { addAmendment, deleteAmendment, listAmendments, saveThreeBCompare, threeBCompare } from "../services/gstamend.js";
 
 /** When a return was due, the last day it can still be filed (three years on), and whether that day has passed. */
 const timeBar = (kind: "GSTR1" | "GSTR3B", period: string) => ({
@@ -23,6 +24,7 @@ const Period = z.string().regex(/^(0[1-9]|1[0-2])\d{4}$/, "invalid_period");
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const today = () => businessDate();
 const Opt = z.string().trim().max(200).optional();
+const Amt = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 
 export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
@@ -81,6 +83,49 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
         eq(tables.gstWorkpapers.companyId, company.id), eq(tables.gstWorkpapers.returnType, "GSTR3B"), eq(tables.gstWorkpapers.period, q.period)));
       return { ...(await gstr3b(tx, company.id, q.period, (wp?.manual ?? {}) as Manual3b, q.basis)), timeBar: timeBar("GSTR3B", q.period) };
     });
+  });
+
+  // ---- amendments to earlier GSTR-1 supplies, and GSTR-3B side by side ------------------------------------
+
+  const Line = z.object({ rate: z.string().max(6), taxable: Amt, igst: Amt.default("0"), cgst: Amt.default("0"), sgst: Amt.default("0"), cess: Amt.default("0") });
+  app.get("/gst/amendments", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ period: Period, companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => listAmendments(tx, q.period, q.companyId));
+  });
+  app.post("/gst/amendments", { preHandler: can("gst.submit") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      kind: z.enum(["b2b", "cdn", "b2cs"]), period: Period, ctin: z.string().max(15).nullish(), originalNumber: z.string().max(40).nullish(), originalDate: IsoDate.nullish(),
+      originalPeriod: Period.nullish(), number: z.string().max(40).nullish(), docDate: IsoDate.nullish(), noteType: z.enum(["C", "D"]).nullish(),
+      pos: z.string().regex(/^\d{2}$/), intra: z.boolean(), reverseCharge: z.boolean().optional(), invoiceType: z.enum(["R", "SEWP", "SEWOP"]).nullish(),
+      value: Amt.optional(), lines: z.array(Line).min(1).max(20), reason: z.string().trim().min(3).max(200), companyId: z.uuid().optional(),
+    }).parse(req.body);
+    // An amendment cannot change a return that is already filed, so refuse one for a filed period.
+    const row = await withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx, b.companyId);
+      const [wp] = await tx.select({ status: tables.gstWorkpapers.status }).from(tables.gstWorkpapers).where(and(
+        eq(tables.gstWorkpapers.companyId, company.id), eq(tables.gstWorkpapers.returnType, "GSTR1"), eq(tables.gstWorkpapers.period, b.period)));
+      if (wp?.status === "filed") throw conflict("workpaper_filed_reopen_first");
+      return addAmendment(tx, actor(auth, req.ip), b);
+    });
+    return reply.code(201).send(row);
+  });
+  app.delete("/gst/amendments/:id", { preHandler: can("gst.submit") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    await withTenant(db, auth.tenantId, (tx) => deleteAmendment(tx, actor(auth, req.ip), id));
+    return reply.code(204).send();
+  });
+  app.get("/gst/gstr3b/compare", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ period: Period, basis: z.enum(["books", "2b"]).default("books"), companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => threeBCompare(tx, q.period, q.basis, q.companyId));
+  });
+  app.put("/gst/gstr3b/compare", { preHandler: can("gst.submit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ period: Period, portal: z.record(z.string(), z.unknown()).default({}), final: z.record(z.string(), z.unknown()).default({}), companyId: z.uuid().optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => saveThreeBCompare(tx, actor(auth, req.ip), b));
   });
 
   // ---- manual filing: the accountant files on the portal and records it here ----------------------------

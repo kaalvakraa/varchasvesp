@@ -31,3 +31,5 @@ export * from "./lineimport.js";
 export * from "./tds.js";
 export * from "./recon.js";
 export * from "./scenarios.js";
+export * from "./gstr1amend.js";
+export * from "./gstr3bcompare.js";

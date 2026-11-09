@@ -1993,6 +1993,56 @@ export const gstWorkpapers = pgTable("gst_workpapers", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("gst_workpapers_period").on(t.companyId, t.returnType, t.period)]);
 
+/**
+ * GSTR-3B side by side: what the portal pre-filled and what the accountant finally filed, typed in per line and tax head,
+ * kept apart from the workpaper so recording them never reopens a review. The ERP's own figures are computed, not stored.
+ */
+export const gstCompareFigures = pgTable("gst_compare_figures", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  period: char("period", { length: 6 }).notNull(), // MMYYYY
+  /** { line: { igst, cgst, sgst, cess } } as typed from the portal's pre-filled GSTR-3B. */
+  portal: jsonb("portal").$type<Record<string, Record<string, string>>>().notNull().default({}),
+  /** The same lines as the accountant filed them. */
+  final: jsonb("final").$type<Record<string, Record<string, string>>>().notNull().default({}),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("gst_compare_figures_period").on(t.companyId, t.period)]);
+
+/**
+ * Corrections to supplies already reported in an earlier GSTR-1 (invoices, credit or debit notes, B2C summaries). Each row is
+ * reported in `period`, in the amendment tables of that return (B2BA, CDNRA, B2CSA), pointing at the original it replaces.
+ */
+export const gstr1Amendments = pgTable("gstr1_amendments", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  /** The return period the amendment is reported in (MMYYYY). */
+  period: char("period", { length: 6 }).notNull(),
+  kind: varchar("kind", { length: 4 }).notNull(), // b2b | cdn | b2cs
+  ctin: char("ctin", { length: 15 }),
+  /** The document as first reported (b2b, cdn). */
+  originalNumber: varchar("original_number", { length: 40 }),
+  originalDate: date("original_date", { mode: "string" }),
+  /** The month first reported (b2cs). */
+  originalPeriod: char("original_period", { length: 6 }),
+  /** The corrected document. */
+  number: varchar("number", { length: 40 }),
+  docDate: date("doc_date", { mode: "string" }),
+  noteType: char("note_type", { length: 1 }), // C | D (cdn)
+  pos: char("pos", { length: 2 }).notNull(),
+  intra: boolean("intra").notNull(),
+  reverseCharge: boolean("reverse_charge").notNull().default(false),
+  invoiceType: varchar("invoice_type", { length: 5 }), // R | SEWP | SEWOP
+  value: moneyCol("value").notNull().default("0"),
+  /** Corrected values by tax rate. */
+  lines: jsonb("lines").$type<{ rate: string; taxable: string; igst: string; cgst: string; sgst: string; cess: string }[]>().notNull(),
+  reason: varchar("reason", { length: 200 }).notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("gstr1_amendments_period").on(t.companyId, t.period)]);
+
 /** A post-dated cheque received from a customer or issued to a supplier, until it is cleared, bounced or cancelled. */
 export const postDatedCheques = pgTable("post_dated_cheques", {
   id: id(),
