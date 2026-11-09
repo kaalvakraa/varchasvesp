@@ -18,6 +18,13 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-09 Claude Code: Purchase, ordered/received/billed matching rules (domain only)
+Roadmap item: Purchase module (three-way match).
+Changed: `packages/domain/src/purchasematch.ts` decides, for a purchase order line, whether it is matched, open or an exception (billed more than received, billed rate differs from the order with its cost, short, damaged, on hold, not yet received). Pure rules with 6 tests that really ran and passed. NOT yet wired: no API endpoint, no screen.
+Files: `packages/domain/src/purchasematch.ts`, `packages/domain/test/purchasematch.test.ts`.
+Migrations: none. Tests run: domain 6 passed. Not verified: everything beyond the pure rules.
+Next step: `GET /purchase/match?orderId=` reading order, receipt and bill lines, a panel on the purchase order page, then supplier scorecard, PO approval limits, quote comparison and a debit note per shortage.
+
 ## 2026-11-09 Claude Code: GST, GSTR-1 amendments and GSTR-3B side by side
 Roadmap item: GST (after the research; GSP stays a demo adapter).
 Changed: (1) Amendments to earlier supplies. A correction to an invoice (B2BA), credit or debit note (CDNRA) or B2C summary (B2CSA) from an earlier month can be recorded against the return that reports it. It names the original and carries the corrected values; the tax is worked from the rate and checked (right heads for intra or inter, within a rupee of the rate, buyer GSTIN valid, original from an earlier month). They appear in that return's GSTR-1 JSON as `b2ba`, `cdnra`, `b2csa` and in the summary count. An amendment cannot be added or removed once that return's workpaper is filed. (2) GSTR-3B side by side. Five lines (outward tax, input credit available, reversed, net, cash to pay) by tax head: the ERP's figure, what the portal pre-filled and what was finally filed, typed in, with the difference. Saving these figures is kept apart from the workpaper, so it never reopens a review.
