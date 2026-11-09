@@ -52,6 +52,10 @@
   --glass-edge: rgb(255 255 255 / 0.72);
   /* Chart series, in this fixed order: the dataviz reference palette, run through its validator on our surfaces (light #ffffff, dark #10203a): lightness band, chroma floor, adjacent colour-blind separation (worst 9.1 light, 8.4 dark) and normal-vision separation (worst 19.6, 19.3) all pass. Three light colours sit under 3:1 on white, so every chart carries direct labels or a table view; colour is never the only carrier. */
   --chart-1: #2a78d6; --chart-2: #eb6834; --chart-3: #1baf7a; --chart-4: #eda100; --chart-5: #e87ba4; --chart-6: #008300;
+  /* One tone per section: its icon chip, create icons and tab dot. Never used for text. */
+  --mod-workspace: #2068b4; --mod-masters: #0f766e; --mod-inventory: #b45309; --mod-procurement: #7c3aed; --mod-sales: #15803d; --mod-accounting: #0e7490; --mod-gst: #4338ca; --mod-crm: #0369a1; --mod-finance: #a16207; --mod-admin: #475569; --mod-reports: #be185d; --mod-utilities: #78716c;
+  /* The same tones for the dark rail: light enough for 3:1 on the rail in both themes. */
+  --modr-workspace: #5da2fd; --modr-masters: #44b5a8; --modr-inventory: #fb923c; --modr-procurement: #a78bfa; --modr-sales: #4ade80; --modr-accounting: #22d3ee; --modr-gst: #818cf8; --modr-crm: #38bdf8; --modr-finance: #facc15; --modr-admin: #94a3b8; --modr-reports: #f472b6; --modr-utilities: #a8a29e;
   color-scheme: light;
 }
 
@@ -101,6 +105,8 @@
     --glass: rgb(16 32 58 / 0.92);
     --glass-edge: rgb(255 255 255 / 0.08);
     --chart-1: #3987e5; --chart-2: #d95926; --chart-3: #199e70; --chart-4: #c98500; --chart-5: #d55181; --chart-6: #008300;
+    /* One tone per section: its icon chip, create icons and tab dot. Never used for text. */
+    --mod-workspace: #5da2fd; --mod-masters: #44b5a8; --mod-inventory: #fb923c; --mod-procurement: #a78bfa; --mod-sales: #4ade80; --mod-accounting: #22d3ee; --mod-gst: #818cf8; --mod-crm: #38bdf8; --mod-finance: #facc15; --mod-admin: #94a3b8; --mod-reports: #f472b6; --mod-utilities: #a8a29e;
     color-scheme: dark;
   }
 }
@@ -150,6 +156,8 @@
   --glass: rgb(16 32 58 / 0.92);
   --glass-edge: rgb(255 255 255 / 0.08);
   --chart-1: #3987e5; --chart-2: #d95926; --chart-3: #199e70; --chart-4: #c98500; --chart-5: #d55181; --chart-6: #008300;
+  /* One tone per section: its icon chip, create icons and tab dot. Never used for text. */
+  --mod-workspace: #5da2fd; --mod-masters: #44b5a8; --mod-inventory: #fb923c; --mod-procurement: #a78bfa; --mod-sales: #4ade80; --mod-accounting: #22d3ee; --mod-gst: #818cf8; --mod-crm: #38bdf8; --mod-finance: #facc15; --mod-admin: #94a3b8; --mod-reports: #f472b6; --mod-utilities: #a8a29e;
   color-scheme: dark;
 }
 
@@ -254,6 +262,8 @@ html {
   --kbd-text: #d3e3ff;
   background: var(--navy);
   color: var(--text);
+  /* One tone per section: its icon chip, create icons and tab dot. Never used for text. */
+  --mod-workspace: #5da2fd; --mod-masters: #44b5a8; --mod-inventory: #fb923c; --mod-procurement: #a78bfa; --mod-sales: #4ade80; --mod-accounting: #22d3ee; --mod-gst: #818cf8; --mod-crm: #38bdf8; --mod-finance: #facc15; --mod-admin: #94a3b8; --mod-reports: #f472b6; --mod-utilities: #a8a29e;
   color-scheme: dark;
 }
 

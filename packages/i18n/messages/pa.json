@@ -7954,5 +7954,122 @@
     "assigned": "{count} ਬਾਰਕੋਡ ਦਿੱਤੇ ਗਏ।",
     "failed": "ਬਾਰਕੋਡ ਨਹੀਂ ਦਿੱਤੇ ਜਾ ਸਕੇ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
     "print": "ਲੇਬਲ ਛਾਪਣ ਲਈ ਅੱਗੇ ਜਾਓ"
+  },
+  "navmenu": {
+    "rail": "Sections",
+    "panel": "{module} menu",
+    "close": "Close menu",
+    "find": "Find in {module}",
+    "esc": "Esc",
+    "createNew": "Create new",
+    "pin": "Pin {label} to Home",
+    "unpin": "Unpin {label} from Home",
+    "pinHint": "Star an item to pin it to Home",
+    "pinFailed": "The pin could not be saved. Try again.",
+    "showAll": "Show all {count}",
+    "noMatch": "Nothing in {module} matches \"{query}\".",
+    "searchEverywhere": "Search everywhere",
+    "seeReports": "See reports",
+    "hint": {
+      "workspace": "Your day at a glance",
+      "masters": "The lists everything else uses",
+      "inventory": "Stock, counts, barcodes and prices",
+      "procurement": "Buy goods and receive them",
+      "sales": "Bill customers and collect money",
+      "accounting": "Books, banks and tax",
+      "gst": "Returns, e-invoice and compliance",
+      "crm": "Leads, follow-ups and messages",
+      "finance": "Cash, planning and period close",
+      "admin": "People, users, approvals and controls",
+      "reports": "Registers, statements and checks",
+      "utilities": "Backup, import and devices"
+    },
+    "create": {
+      "salesInvoice": "Sales invoice",
+      "counterBill": "Counter bill",
+      "salesOrder": "Sales order",
+      "quotation": "Quotation",
+      "deliveryChallan": "Delivery challan",
+      "deliveryOrder": "Delivery order",
+      "proforma": "Proforma invoice",
+      "receipt": "Receipt",
+      "purchaseBill": "Purchase bill",
+      "purchaseOrder": "Purchase order",
+      "inwardChallan": "Inward challan",
+      "stockAdjustment": "Stock adjustment",
+      "stockTransfer": "Stock transfer",
+      "payment": "Payment",
+      "contra": "Contra",
+      "journal": "Journal",
+      "lead": "Lead",
+      "expenseClaim": "Expense claim",
+      "asset": "Asset",
+      "employee": "Employee"
+    },
+    "group": {
+      "workspace": {
+        "start": "Start",
+        "people": "Workspace"
+      },
+      "masters": {
+        "orgFinance": "Company and finance",
+        "product": "Products",
+        "salesCustomer": "Sales and customers",
+        "peopleMasters": "People masters",
+        "tools": "Tools"
+      },
+      "inventory": {
+        "stock": "Stock",
+        "counting": "Counting",
+        "catalogue": "Barcodes and prices",
+        "reports": "Stock finance"
+      },
+      "procurement": {
+        "documents": "Documents"
+      },
+      "sales": {
+        "operations": "Wholesale documents",
+        "counter": "Counter",
+        "commercial": "Pricing and incentives"
+      },
+      "accounting": {
+        "books": "Books",
+        "banking": "Banking",
+        "tax": "Tax"
+      },
+      "gst": {
+        "returns": "Returns and compliance"
+      },
+      "crm": {
+        "relationships": "Customers and messages"
+      },
+      "finance": {
+        "planning": "Planning",
+        "bi": "Analytics",
+        "period": "Period",
+        "assetsExpenses": "Assets and expenses"
+      },
+      "admin": {
+        "access": "Access and controls",
+        "records": "Records",
+        "workforce": "People",
+        "payroll": "Payroll"
+      },
+      "reports": {
+        "sales": "Sales and receivables",
+        "purchases": "Purchases and payables",
+        "stock": "Stock",
+        "books": "Books",
+        "planning": "Planning and checks",
+        "tax": "Tax",
+        "records": "Records",
+        "other": "More reports"
+      },
+      "utilities": {
+        "records": "Tools",
+        "orgFinance": "Setup",
+        "other": "Other"
+      }
+    }
   }
 }

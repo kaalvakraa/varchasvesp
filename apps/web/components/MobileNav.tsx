@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
-import { MODULE_TABS, moduleTitle, type ModItem } from "@/lib/modules-nav";
+import { MODULE_TABS, groupLabel, moduleTitle, tidyLabel, type ModItem } from "@/lib/modules-nav";
 import { menuLabelText } from "@/lib/menu";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -46,28 +46,21 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
     const body = (
       <>
         <i.icon className="size-[1.15rem] shrink-0 text-muted" aria-hidden />
-        <span className="flex-1 truncate">{menuLabelText(i.label, t)}</span>
+        <span className="flex-1 truncate">{tidyLabel(menuLabelText(i.label, t))}</span>
         {i.soon ? <span className="rounded-[3px] bg-surface-2 px-1 text-[0.6429rem] font-bold text-faint uppercase">{t("menu.soon")}</span> : null}
       </>
     );
     const cls = "flex min-h-11 items-center gap-3 rounded-md px-3 text-[1rem]";
     return i.href && !i.soon
-      ? <Link key={i.href + i.label} href={i.href} title={menuLabelText(i.label, t)} aria-current={pathname === i.href ? "page" : undefined} className={clsx(cls, "text-text active:bg-primary-soft", pathname === i.href && "bg-primary-soft font-medium")}>{body}</Link>
-      : <span key={i.label} title={`${menuLabelText(i.label, t)} · ${t("menu.soon")}`} aria-disabled="true" className={clsx(cls, "text-faint")}>{body}</span>;
+      ? <Link key={i.href + i.label} href={i.href} title={tidyLabel(menuLabelText(i.label, t))} aria-current={pathname === i.href ? "page" : undefined} className={clsx(cls, "text-text active:bg-primary-soft", pathname === i.href && "bg-primary-soft font-medium")}>{body}</Link>
+      : <span key={i.label} title={`${tidyLabel(menuLabelText(i.label, t))} · ${t("menu.soon")}`} aria-disabled="true" className={clsx(cls, "text-faint")}>{body}</span>;
   };
   const groups = (key: string) => (tabs.find((x) => x.key === key)?.columns ?? [])
-    .map((c) => ({ ...c, items: c.items.filter((i) => !s || menuLabelText(i.label, t).toLowerCase().includes(s)) })).filter((c) => c.items.length);
+    .map((c) => ({ ...c, items: c.items.filter((i) => !s || tidyLabel(menuLabelText(i.label, t)).toLowerCase().includes(s)) })).filter((c) => c.items.length);
   const bar = BAR.filter((b) => !b.tab || tabs.some((x) => x.key === b.tab));
   const others = tabs.filter((x) => !BAR.some((b) => b.tab === x.key));
   const title = sheet === "more" ? t("mobile.more") : sheet ? moduleTitle(sheet) : "";
-  const columnTitle = (tab: string, column: string) => {
-    if (column === "planned") return t.has(`mega.col.${tab}.planned`) ? t(`mega.col.${tab}.planned`) : "Coming soon";
-    if (tab === "crm") return "Customers and communications";
-    if (tab === "projects") return "Projects and delivery";
-    if (tab === "accounting") return column === "books" ? "Books and ledgers" : "Banking and reconciliation";
-    if (tab === "gst") return "GST returns and compliance";
-    return t(`mega.col.${tab}.${column}`);
-  };
+  const columnTitle = (tab: string, column: string) => groupLabel(t, tab, column);
   const barBtn = "flex h-14 flex-col items-center justify-center gap-0.5 text-[0.7857rem] font-medium";
 
   return (

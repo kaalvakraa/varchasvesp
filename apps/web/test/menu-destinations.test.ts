@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "vitest";
-import { MODULE_HREFS, MODULE_TABS } from "../lib/modules-nav";
+import { MODULE_HREFS, MODULE_TABS, tidyLabel } from "../lib/modules-nav";
 
 test("fixed barcode is reachable from a module menu", () => {
   expect(MODULE_HREFS.has("/inventory/fixed-barcode")).toBe(true);
@@ -29,4 +31,36 @@ test("English-only feature labels bypass locale catalog lookup", () => {
     .filter((item) => paths.includes(item.href ?? "")).map((item) => item.label);
   expect(labels).toHaveLength(paths.length);
   expect(labels.every((label) => label.startsWith("en:"))).toBe(true);
+});
+
+test("the menu has the twelve sections, in order, and no hidden or folded section", () => {
+  expect(MODULE_TABS.map((tab) => tab.key)).toEqual(["workspace", "masters", "inventory", "procurement", "sales", "accounting", "gst", "crm", "finance", "admin", "reports", "utilities"]);
+});
+
+test("no entry is greyed out and no screen appears twice", () => {
+  const items = MODULE_TABS.flatMap((tab) => tab.columns.flatMap((column) => column.items));
+  expect(items.some((item) => item.soon || !item.href)).toBe(false);
+  const hrefs = items.map((item) => item.href);
+  expect(new Set(hrefs).size).toBe(hrefs.length);
+});
+
+test("every Create new entry opens a screen that exists", () => {
+  const app = join(__dirname, "..", "app", "(app)");
+  for (const tab of MODULE_TABS) for (const entry of tab.create) {
+    const route = entry.href.split("?")[0]!;
+    expect(existsSync(join(app, ...route.split("/").filter(Boolean), "page.tsx")), `${route} has no page`).toBe(true);
+  }
+});
+
+test("labels lose the wholesale tags and hold their acronyms", () => {
+  expect(tidyLabel("Sales Order (Wh)")).toBe("Sales order");
+  expect(tidyLabel("Delivery Order (D.O)")).toBe("Delivery order");
+  expect(tidyLabel("GST Compliance")).toBe("GST compliance");
+  expect(tidyLabel("OutStanding Receivable")).toBe("Outstanding receivable");
+});
+
+test("Create new shortcut keys are the real ones and not reused", () => {
+  const keys = MODULE_TABS.flatMap((tab) => tab.create.map((entry) => entry.key)).filter(Boolean);
+  expect(new Set(keys).size).toBe(keys.length);
+  expect(keys.sort()).toEqual(["F4", "F5", "F6", "F7", "F8", "F9"]);
 });

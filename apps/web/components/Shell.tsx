@@ -19,7 +19,10 @@ import { TabStrip } from "./TabStrip";
 import { noteVisit } from "./launcher/recent";
 import { MENU_LINKS, menuLabelText } from "@/lib/menu";
 import { ALL_HREFS, CREATE, SECTIONS } from "@/lib/nav";
-import { MODULE_TABS, moduleTitle } from "@/lib/modules-nav";
+import { MODULE_TABS, REPORT_GROUP, groupLabel, moduleTitle, tidyLabel } from "@/lib/modules-nav";
+import { ModuleFlyout } from "./nav/ModuleFlyout";
+import { ModuleRail } from "./nav/ModuleRail";
+import { usePins } from "./nav/usePins";
 
 /** Indian financial year (April to March) for a date, e.g. "2026-27". */
 const fiscalYear = (d: Date) => {
@@ -47,6 +50,11 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   const [goTo, setGoTo] = useState(false);
   const [creating, setCreating] = useState(false);
   const [selectedModule, setSelectedModule] = useState("workspace");
+  const [menuOpen, setMenuOpen] = useState<string | null>(null);
+  const [menuFocus, setMenuFocus] = useState<string | undefined>(undefined);
+  const railButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pinsWanted, setPinsWanted] = useState(false);
+  const pins = usePins(pinsWanted);
   const [today, setToday] = useState<Date | null>(null);
   const createRef = useRef<HTMLDivElement>(null);
   const allowed = (i: { permission?: string }) => !i.permission || permissions.includes(i.permission);
@@ -75,6 +83,22 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // The section panel closes on Esc (focus goes back to its rail button) and whenever the page changes.
+  const closeMenu = (restoreFocus = false) => {
+    const was = menuOpen;
+    setMenuOpen(null);
+    setMenuFocus(undefined);
+    if (restoreFocus && was) requestAnimationFrame(() => railButtons.current[was]?.focus());
+  };
+  useEffect(() => {
+    if (!menuOpen) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); closeMenu(true); } };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuOpen]);
+  useEffect(() => { setMenuOpen(null); setMenuFocus(undefined); }, [pathname]);
+
   // Remember the page for My Menu's "recently opened", once its title is set.
   useEffect(() => {
     const id = setTimeout(() => noteVisit(pathname, document.title.replace(/ · Varchasv.*$/, "").trim()), 600);
@@ -100,11 +124,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     router.refresh();
   }
 
-  const columnTitle = (tab: string, column: string) => column === "planned" ? t.has(`mega.col.${tab}.planned`) ? t(`mega.col.${tab}.planned`) : "Coming soon"
-    : tab === "crm" ? "Customers and communications" : tab === "projects" ? "Projects and delivery"
-      : tab === "accounting" ? column === "books" ? "Books and ledgers" : "Banking and reconciliation"
-        : tab === "gst" ? "GST returns and compliance" : t.has(`mega.col.${tab}.${column}`) ? t(`mega.col.${tab}.${column}`)
-          : column.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (x) => x.toUpperCase());
+  const columnTitle = (tab: string, column: string) => groupLabel(t, tab, column);
   const activeModule = (tab: typeof MODULE_TABS[number]) => tab.columns.some((column) => column.items.some((item) => {
     if (!item.href) return false;
     const route = item.href.split("?")[0]!;
@@ -146,7 +166,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           return <section key={column.key}>
             <h2 className="sticky top-0 z-10 border-b border-white/60 bg-[#edf7f6] px-3 py-3 text-[0.8rem] font-medium text-[#637082]">{columnTitle(chosenModule.key, column.key)}</h2>
             <ul>{items.map((item) => {
-              const label = menuLabelText(item.label, t);
+              const label = tidyLabel(menuLabelText(item.label, t));
               const active = item.href ? pathname === item.href.split("?")[0] : false;
               const className = clsx("flex min-h-10 items-center gap-2 border-l-[3px] px-3 py-2 text-[0.84rem] leading-5 transition-colors", active ? "border-sky-600 bg-[#e4e5e9] font-semibold text-[#15233a]" : item.soon ? "border-transparent text-[#8d96a4]" : "border-transparent text-[#172640] hover:bg-[#eceef2]");
               return <li key={`${item.href ?? "soon"}-${item.label}`}>
@@ -170,15 +190,15 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
         </button>
         <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5 pr-1">
           <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-primary text-[1rem] font-bold text-on-primary shadow-raised">V</span>
-          <span className="hidden leading-tight sm:block">
+          <span className="hidden leading-tight xl:block">
             <span className="block text-[0.9286rem] font-bold text-text">{t("brand.full")}</span>
           </span>
         </Link>
         <div className="hidden h-7 w-px bg-border md:block" />
-        <div className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} /></div>
-        {today ? <span className="hidden shrink-0 rounded-md bg-surface-2 px-2.5 py-1.5 text-[0.82rem] font-semibold text-muted xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
+        <div className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-44 xl:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} /></div>
+        {today ? <span className="hidden shrink-0 rounded-md bg-surface-2 px-2.5 py-1.5 text-[0.82rem] font-semibold text-muted 2xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
         <button type="button" onClick={() => setGoTo(true)}
-          className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface text-[0.9rem] text-muted shadow-inset hover:border-primary/45 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[26rem] lg:max-w-none lg:flex-none">
+          className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface text-[0.9rem] text-muted shadow-inset hover:border-primary/45 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[16rem] lg:max-w-none lg:flex-none xl:w-[17rem] 2xl:w-[26rem]">
           <Search className="size-4 shrink-0" aria-hidden />
           <span className="sr-only truncate sm:not-sr-only sm:flex-1 sm:text-left">{t("shell.goTo")}</span>
           <span className="hidden shrink-0 gap-1 sm:flex"><kbd>Ctrl K</kbd><kbd>F2</kbd></span>
@@ -205,12 +225,13 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
             ) : null}
           </div>
         ) : null}
+        <div className="flex items-center gap-1 max-lg:hidden"><LanguageSwitch signedIn /><span className="max-2xl:hidden"><ThemeSwitch /></span></div>
         <Link href="/assistant" className={clsx(shellButton, "max-sm:hidden")} title={t("nav.assistant")}>
           <Sparkles className="size-4" aria-hidden /><span className="hidden xl:inline">{t("nav.assistant")}</span>
         </Link>
         <Link href="/account" title={t("account.title")} className={clsx(shellButton, "pl-1.5")}>
           <span className="grid size-7 place-items-center rounded-full bg-primary-soft text-[0.8571rem] font-bold text-primary">{userName.charAt(0).toUpperCase()}</span>
-          <span className="hidden max-w-36 truncate lg:inline">{userName}</span>
+          <span className="hidden max-w-36 truncate xl:inline">{userName}</span>
         </Link>
         <StepUpDialog />
         <WorkingDateControl className={clsx(shellButton, "px-2 max-lg:hidden")} />
@@ -240,12 +261,16 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           </div>
         ) : null}
 
-        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[16.5rem] shrink-0 self-start print:hidden lg:block">
-          {primaryNav}
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[5.5rem] shrink-0 self-start print:hidden lg:block">
+          <ModuleRail tabs={visibleModules} openKey={menuOpen} currentKey={routeModule} registerButton={(key, el) => { railButtons.current[key] = el; }}
+            onPress={(key) => { setPinsWanted(true); if (key === "workspace") { closeMenu(); router.push("/dashboard"); } else if (menuOpen === key) closeMenu(true); else { setMenuFocus(undefined); setMenuOpen(key); } }}
+            onHover={(key) => { setMenuFocus(undefined); setMenuOpen(key); }} />
         </aside>
-        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[16.5rem] shrink-0 self-start print:hidden lg:block">
-          {featureNav}
-        </aside>
+        {menuOpen ? (() => {
+          const tab = MODULE_TABS.find((x) => x.key === menuOpen);
+          return tab ? <ModuleFlyout key={tab.key} tab={tab} pathname={pathname} permissions={permissions} pins={pins} focusGroup={menuFocus} onClose={() => closeMenu(true)}
+            onSearchEverywhere={() => setGoTo(true)} onOpenReports={() => { setMenuFocus(REPORT_GROUP[tab.key]); setMenuOpen("reports"); }} /> : null;
+        })() : null}
         <div className="min-w-0 flex-1">
           <div className="sticky top-14 z-20 w-full max-w-full overflow-x-clip border-b border-border bg-surface/90 backdrop-blur-xl lg:hidden print:hidden">
             <Suspense fallback={null}><TabStrip scope={tenantId ?? "default"} /></Suspense>

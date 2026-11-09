@@ -1,18 +1,18 @@
-import {
-  Activity, BarChart3, BookOpen, Boxes, Briefcase, Building2, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ClipboardCheck, Contact, CreditCard, Database, Factory, FileCheck2, FilePlus2, FileText, FolderKanban, Gauge, GitBranch, Gift, Globe, Handshake, Hash, IndianRupee, Landmark, Layers, LayoutGrid, Library, Lock, MessageSquareText, NotebookPen, PackageCheck, Printer, QrCode, ReceiptText, Recycle, RefreshCcw, Ruler, ScanBarcode, Send, Settings2, ShieldAlert, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Store, Tags, TicketPercent, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, Warehouse, Workflow,
-} from "lucide-react";
-import { MENU, type MenuItem } from "./menu";
+import { BarChart3, Boxes, Briefcase, Contact, FileCheck2, FilePlus2, Landmark, LayoutGrid, Library, Settings2, ShoppingCart, Store, Wrench } from "lucide-react";
+import { MENU } from "./menu";
 import { SECTIONS } from "./nav";
 
 /**
- * The module navigation shared by desktop and mobile. Existing screens come from MENU and SECTIONS; this file
- * assigns them to modules and columns. Roadmap-only entries have no href, so both navigations render them as
- * disabled Soon items instead of implying that a screen already exists.
+ * The module navigation shared by desktop and mobile: twelve sections, each with a "Create new" list and named groups.
+ * Existing screens come from MENU and SECTIONS; this file assigns each one to a section and a group, once. Entries
+ * without a screen are not shown. Transactions is not a section: its entries live in the module they belong to.
+ * Manufacturing and Projects are hidden for now (their screens stay reachable through search).
  */
 type Icon = typeof Store;
 export interface ModItem { href?: string; label: string; icon: Icon; permission?: string; key?: string; soon?: boolean }
 export interface ModColumn { key: string; items: ModItem[] }
-export interface ModTab { key: string; letter: string; icon: Icon; columns: ModColumn[] }
+export interface CreateItem { href: string; label: string; icon: Icon; permission: string; key?: string }
+export interface ModTab { key: string; letter: string; icon: Icon; columns: ModColumn[]; create: CreateItem[] }
 
 interface Found { label: string; icon: Icon; permission?: string; key?: string }
 const found = new Map<string, Found>();
@@ -78,110 +78,6 @@ const RULES: [string, string, string[]][] = [
   ["projects", "delivery", ["/projects", "/projects/timesheets"]],
 ];
 
-/** Pipeline items without a Varchasv screen stay visible as disabled "Soon" entries. The F1/F2 IDs match the owner's feature register. */
-const PLANNED: { tab: string; label: string; icon: Icon }[] = [
-  { tab: "sales", label: "F1.71 · Fulfilment sourcing: ship-from, click-and-collect, split fulfilment", icon: Truck },
-  { tab: "sales", label: "F1.72 · Returns against original invoice lines with eligibility and inspection", icon: Undo2 },
-  { tab: "sales", label: "F1.73 · Carrier adapters, rate shopping and tracking events", icon: Truck },
-  { tab: "inventory", label: "F1.74 · Put-away rules, bin locations and cross-dock", icon: Warehouse },
-  { tab: "sales", label: "F1.75 · Wholesale buyer portal, ratio packs and pre-booking", icon: Store },
-  { tab: "procurement", label: "F1.76 · Supplier and job-worker workspace with RFQs and ASN", icon: Handshake },
-  { tab: "sales", label: "F1.77 · Marketplace settlement imports with TCS and TDS", icon: IndianRupee },
-  { tab: "sales", label: "F1.78 · Shopify and WooCommerce channel connections", icon: Store },
-  { tab: "crm", label: "F1.79 · Customer 360 identity, merge, purchases and preferences", icon: Contact },
-  { tab: "admin", label: "F1.80 · Franchise and multi-brand controls", icon: Building2 },
-  { tab: "admin", label: "F1.81 · Integration framework, scoped API keys and signed webhooks", icon: Settings2 },
-  { tab: "admin", label: "F1.82 · Job dashboard, queue alerts and error monitoring", icon: Activity },
-  { tab: "admin", label: "F1.83 · SaaS plans, billing and usage limits", icon: CreditCard },
-  { tab: "admin", label: "F1.84 · Workflow builder and operations control tower", icon: Workflow },
-  { tab: "analytics", label: "F1.85 · Product scorecard for checkout, scan accuracy and sync", icon: Gauge },
-  { tab: "inventory", label: "F1.86 · Season calendar and collection lifecycle", icon: CalendarDays },
-  { tab: "inventory", label: "F1.87 · Assortment plans and size curves", icon: Ruler },
-  { tab: "finance", label: "F1.88 · Open-to-buy planning", icon: IndianRupee },
-  { tab: "sales", label: "F1.89 · Promotion and price policy engine", icon: TicketPercent },
-  { tab: "inventory", label: "F1.90 · Replenishment and allocation across stores", icon: Boxes },
-  { tab: "sales", label: "F1.91 · End-of-season markdown runs and pre-book allocation", icon: TrendingDown },
-  { tab: "analytics", label: "F1.92 · Demand forecast by style, colour, size and store", icon: BarChart3 },
-  { tab: "analytics", label: "F1.93 · Stockout-adjusted size-curve recommendations", icon: BarChart3 },
-  { tab: "analytics", label: "F1.94 · Markdown scenario analysis", icon: TrendingDown },
-  { tab: "manufacturing", label: "F1.95 · Production schedule optimisation", icon: Factory },
-  { tab: "analytics", label: "F1.96 · Supplier reliability and material-yield risk", icon: TrendingUp },
-  { tab: "analytics", label: "F1.97 · Model versions, drift monitoring and governance", icon: ShieldCheck },
-  { tab: "manufacturing", label: "F1.98 · Fabric and trims by roll, dye lot, shade and GSM", icon: Layers },
-  { tab: "manufacturing", label: "F1.99 · Job-work routes, partial receipts and loss tolerance", icon: Factory },
-  { tab: "manufacturing", label: "F1.100 · Tech packs, sample requests and approvals", icon: FileCheck2 },
-  { tab: "manufacturing", label: "F1.101 · Cut-to-pack orders, lay records and bundle tickets", icon: PackageCheck },
-  { tab: "manufacturing", label: "F1.102 · Production capacity planning", icon: CalendarClock },
-  { tab: "manufacturing", label: "F1.103 · In-process and final quality plans", icon: ShieldCheck },
-  { tab: "manufacturing", label: "F1.104 · Actual production costing by order, style and size", icon: IndianRupee },
-  { tab: "sales", label: "F1.105 · Bale and carton packing with deductions ledger", icon: PackageCheck },
-  { tab: "inventory", label: "F1.106 · Material provenance and certificates", icon: ShieldCheck },
-  { tab: "inventory", label: "F1.107 · Product and material genealogy reports", icon: GitBranch },
-  { tab: "inventory", label: "F1.108 · Circularity and end-of-life records", icon: Recycle },
-  { tab: "sales", label: "F1.109 · Product QR pages and export evidence packs", icon: QrCode },
-  { tab: "inventory", label: "F2.110 · Bins and location-based stock counts", icon: Warehouse },
-  { tab: "inventory", label: "F2.111 · Stock-ageing graph with period drill-down", icon: BarChart3 },
-  { tab: "inventory", label: "F2.112 · Optional serial or unique-piece identity tracking", icon: ScanBarcode },
-  { tab: "inventory", label: "F2.113 · Scan audit with counter slips, tokens and variance reports", icon: ClipboardCheck },
-  { tab: "inventory", label: "F2.114 · Cycle counts by value, velocity or class", icon: ScanBarcode },
-  { tab: "sales", label: "F2.115 · Sales order repair and recovery workflow", icon: RefreshCcw },
-  { tab: "sales", label: "F2.116 · Salesperson and branch reports with cross-branch invoicing", icon: BarChart3 },
-  { tab: "sales", label: "F2.118 · Promotion edge cases: discounted lines, tax-inclusive prices and commission basis", icon: TicketPercent },
-  { tab: "sales", label: "F2.119 · Loyalty earn/redeem rules shared with the offline app", icon: Gift },
-  { tab: "sales", label: "F2.120 · Helper commission and attendance rules", icon: Users },
-  { tab: "sales", label: "F2.121 · Approval memos, advances, tokens and mixed sale-return bills", icon: ClipboardCheck },
-  { tab: "sales", label: "F2.122 · Sample issue/receipt and remaining delivery-order hand-offs", icon: ClipboardCheck },
-  { tab: "sales", label: "F2.123 · PDF and WhatsApp delivery with full attribute filters", icon: Send },
-  { tab: "procurement", label: "F2.124 · Purchase-line attribute sets and print-label profiles", icon: Tags },
-  { tab: "finance", label: "F2.125 · Consignment stores tied to the ledger", icon: Briefcase },
-  { tab: "finance", label: "F2.126 · Re-post stock and ledger entries from source documents", icon: RefreshCcw },
-  { tab: "accounting", label: "F2.127 · Complete standard chart with interest and tax account lines", icon: BookOpen },
-  { tab: "compliance", label: "F2.129 · Section 393 numbering from the official table", icon: Hash },
-  { tab: "accounting", label: "F2.130 · Branch expenses allocated to cost centres", icon: IndianRupee },
-  { tab: "accounting", label: "F2.131 · Per-sale freight, channel fees, wastage and loyalty costs", icon: ReceiptText },
-  { tab: "manufacturing", label: "F2.132 · Factory month view and machine-capacity planning", icon: CalendarRange },
-  { tab: "accounting", label: "F2.133 · Export incentive postings and foreign-currency invoices", icon: Globe },
-  { tab: "admin", label: "F2.134 · Document approval thresholds and field-level masking", icon: ShieldCheck },
-  { tab: "accounting", label: "F2.135 · Entity close owners and report snapshots", icon: CalendarCheck },
-  { tab: "accounting", label: "F2.137 · Bank-specific statement formats, loans and capex forecast", icon: Landmark },
-  { tab: "admin", label: "F2.138 · Branch and warehouse permission scope", icon: Lock },
-  { tab: "admin", label: "F2.139 · Restore a backup into a separate test business", icon: Database },
-  { tab: "workspace", label: "F2.140 · Protected offline edits and conflict resolution", icon: Smartphone },
-  { tab: "admin", label: "F2.141 · Widget/mobile rights and account-group access", icon: UserCog },
-  { tab: "admin", label: "F2.142 · Unified event outbox and provider webhooks", icon: Send },
-];
-
-/** Additional accounting, GST, retail and AI work explicitly parked in the supplied open-work register. */
-const OPEN_WORK: { tab: string; label: string; icon: Icon }[] = [
-  { tab: "gst", label: "GST · Side-by-side books, portal and accountant return comparison", icon: FileCheck2 },
-  { tab: "gst", label: "GST · ITC decisions linked to GSTR-2B rows and IMS", icon: FileCheck2 },
-  { tab: "gst", label: "GST · GSTR-3B section 3.1.1 and composition/UIN splits", icon: FileCheck2 },
-  { tab: "gst", label: "GST · Table 6.1 liability, credit and cash ledger detail", icon: FileCheck2 },
-  { tab: "gst", label: "GST · Recomputed interest, GSTR-1A amendments and GSTR-9/9C", icon: FileCheck2 },
-  { tab: "accounting", label: "F2.136 · Shared bank, GST, gateway and party reconciliation workbench with evidence", icon: RefreshCcw },
-  { tab: "accounting", label: "Accounting · Verified BRS exceptions, reviewed vouchers and close evidence", icon: Landmark },
-  { tab: "accounting", label: "Accounting · Import conversion studio and document inbox", icon: Upload },
-  { tab: "accounting", label: "Accounting · Close cockpit and accountant workpaper export", icon: ClipboardCheck },
-  { tab: "accounting", label: "Accounting · Journal templates, recurring entries and accruals", icon: NotebookPen },
-  { tab: "accounting", label: "Accounting · Supplier statement reconciliation and anomaly checks", icon: ShieldAlert },
-  { tab: "accounting", label: "Accounting · Proposed bank-charge and interest vouchers for review", icon: Landmark },
-  { tab: "accounting", label: "Accounting · BRS PDF/Excel close packs and aged-item analytics", icon: FileCheck2 },
-  { tab: "accounting", label: "Accounting · CA workpaper and supporting-evidence export", icon: FileCheck2 },
-  { tab: "crm", label: "WhatsApp · Provider-neutral consent, templates and event outbox", icon: MessageSquareText },
-  { tab: "crm", label: "AI · Order intake from text, voice and handwritten lists", icon: Sparkles },
-  { tab: "crm", label: "AI · Availability replies with ETA and substitutes", icon: Sparkles },
-  { tab: "crm", label: "WhatsApp · Dispatch proof, discrepancies and collections", icon: Send },
-  { tab: "crm", label: "WhatsApp · Due-date reminders and read-only balance questions", icon: MessageSquareText },
-  { tab: "crm", label: "WhatsApp · Supplier POs, confirmations and shortage messages", icon: Handshake },
-  { tab: "crm", label: "AI · Owner digest, approvals and plain-language margin explanations", icon: Sparkles },
-  { tab: "crm", label: "AI · Mulltiply connector, pending API confirmation", icon: Sparkles },
-  { tab: "projects", label: "Operations · Role-based work queues and owner assignment", icon: ClipboardCheck },
-  { tab: "accounting", label: "F2.145 · Vertical statements, prior-year ledger views and pending transaction drill-down", icon: BookOpen },
-  { tab: "finance", label: "F2.143 · Travel claims linked to expense claims", icon: ReceiptText },
-  { tab: "admin", label: "Print setup · Regular and thermal templates, field visibility, paper and preview", icon: Printer },
-  { tab: "admin", label: "Formats · Saved branded print preferences for invoices, challans, receipts and credit notes", icon: FileText },
-];
-
 /** Screens added after the menus were written; they have no entry in MENU or SECTIONS yet. */
 const EXTRA: Record<string, Found> = {
   "/bi": { label: "mega.item.bi", icon: BarChart3, permission: "reports.view" },
@@ -190,36 +86,105 @@ const EXTRA: Record<string, Found> = {
 };
 for (const [h, f] of Object.entries(EXTRA)) if (!found.has(h)) found.set(h, f);
 
-export const TAB_ICONS: Record<string, Icon> = {
-  workspace: LayoutGrid, masters: Library, transactions: FilePlus2, sales: Store, procurement: ShoppingCart, inventory: Boxes, manufacturing: Factory,
-  accounting: Landmark, gst: FileCheck2, finance: Briefcase, compliance: ShieldAlert, people: Users, crm: Contact, projects: FolderKanban, analytics: BarChart3, admin: Settings2, reports: BarChart3, utilities: Settings2,
-};
-export const MODULE_TITLES: Record<string, string> = {
-  workspace: "Home", masters: "Masters", transactions: "Transactions", sales: "Sales", procurement: "Purchase",
-  inventory: "Inventory", manufacturing: "Manufacturing", accounting: "Accounting", gst: "GST", finance: "Financial planning",
-  compliance: "Tax and compliance", people: "People", crm: "CRM", projects: "Projects", analytics: "Analytics",
-  admin: "Administration", reports: "Reports", utilities: "Utilities",
-};
-export const moduleTitle = (key: string) => MODULE_TITLES[key] ?? key;
-const LETTERS: Record<string, string> = { workspace: "H", masters: "M", transactions: "T", sales: "S", procurement: "P", inventory: "I", manufacturing: "U", accounting: "A", gst: "G", finance: "F", compliance: "L", people: "H", crm: "C", projects: "J", analytics: "B", admin: "D", reports: "R", utilities: "U" };
-/** The tab a "Soon" tile (no screen yet) is listed under, taken from the heading it had in the old menu bar. */
-const SOON_TAB: Record<string, string> = { masters: "masters", transaction: "transactions", reports: "reports", accountReports: "reports", payroll: "people", utility: "utilities", chat: "workspace" };
-const ORDER = ["workspace", "masters", "inventory", "procurement", "sales", "transactions", "accounting", "gst", "crm", "finance", "compliance", "people", "analytics", "admin", "reports", "utilities", "manufacturing", "projects"];
-
 /** Routes get one home. A screen's specific tab wins over shared setup and transaction shortcuts. */
 const HOME_TAB_PRIORITY: Record<string, number> = {
   sales: 0, procurement: 1, inventory: 2, manufacturing: 3, accounting: 4, gst: 5, finance: 6, compliance: 7, people: 8,
   crm: 9, projects: 10, analytics: 11, admin: 12, reports: 13, utilities: 14, workspace: 15, masters: 16, transactions: 17,
 };
+
+export const TAB_ICONS: Record<string, Icon> = {
+  workspace: LayoutGrid, masters: Library, inventory: Boxes, procurement: ShoppingCart, sales: Store, accounting: Landmark,
+  gst: FileCheck2, crm: Contact, finance: Briefcase, admin: Settings2, reports: BarChart3, utilities: Wrench,
+};
+export const MODULE_TITLES: Record<string, string> = {
+  workspace: "Home", masters: "Masters", inventory: "Inventory", procurement: "Purchase", sales: "Sales", accounting: "Accounting",
+  gst: "GST", crm: "CRM", finance: "Financial planning", admin: "Administration", reports: "Reports", utilities: "Utilities",
+};
+export const moduleTitle = (key: string) => MODULE_TITLES[key] ?? key;
+/** The rail is narrow, so two long names are shortened there; the panel and tooltip carry the full name. */
+const RAIL_TITLES: Record<string, string> = { finance: "Planning", admin: "Admin" };
+export const railTitle = (key: string) => RAIL_TITLES[key] ?? moduleTitle(key);
+const LETTERS: Record<string, string> = { workspace: "H", masters: "M", inventory: "I", procurement: "P", sales: "S", accounting: "A", gst: "G", crm: "C", finance: "F", admin: "D", reports: "R", utilities: "U" };
+const ORDER = ["workspace", "masters", "inventory", "procurement", "sales", "accounting", "gst", "crm", "finance", "admin", "reports", "utilities"];
+
+/** Sections folded into another one (a name) or hidden for now (null). */
+const FOLDED: Record<string, string | null> = { compliance: "accounting", people: "admin", analytics: "finance", manufacturing: null, projects: null };
+/** Where the old Transactions entries go, by their old group: [section, group]. */
+const TRANSACTION_HOME: Record<string, [string, string]> = { sales: ["sales", "operations"], purchase: ["procurement", "documents"], accounts: ["accounting", "books"], stock: ["inventory", "stock"] };
+/** Entry screens: shown under "Create new" of their section, never as list items. */
+const CREATE_ONLY = new Set(["/accounts/vouchers/new", "/inventory/journals/new", "/sales/deliveries/new", "/sales/invoices/new", "/purchase/bills/new", "/purchase/receipts/new", "/pos/billing"]);
+/** Reports sit in one section, grouped by the module they came from. */
+export const REPORT_GROUP: Record<string, string> = { sales: "sales", procurement: "purchases", inventory: "stock", accounting: "books", finance: "planning", gst: "tax", admin: "records" };
+const COLUMN_ORDER: Record<string, string[]> = {
+  workspace: ["start", "people"], masters: ["orgFinance", "product", "salesCustomer", "peopleMasters", "tools"], inventory: ["stock", "counting", "catalogue", "reports"],
+  procurement: ["documents"], sales: ["operations", "counter", "commercial"], accounting: ["books", "banking", "tax"], gst: ["returns"], crm: ["relationships"],
+  finance: ["planning", "bi", "period", "assetsExpenses"], admin: ["access", "records", "workforce", "payroll"],
+  reports: ["sales", "purchases", "stock", "books", "planning", "tax", "records", "other"], utilities: ["records", "orgFinance", "other"],
+};
+
+/** The key of a group's heading, and of a section's one-line description, in the message catalogue. */
+export const groupTitleKey = (tab: string, column: string) => `navmenu.group.${tab}.${column}`;
+export const hintKey = (tab: string) => `navmenu.hint.${tab}`;
+/** The heading of a group, in the current language; a group without a catalogue entry gets its key spelled out. */
+export function groupLabel(t: { (key: string): string; has(key: string): boolean }, tab: string, column: string): string {
+  return t.has(groupTitleKey(tab, column)) ? t(groupTitleKey(tab, column)) : column.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (x) => x.toUpperCase());
+}
+
+const create = (href: string, label: string, permission: string, key?: string): CreateItem => ({ href, label: `navmenu.create.${label}`, icon: FilePlus2, permission, ...(key ? { key } : {}) });
+/** The entry screens of each section. Shortcut keys are real: the same ones the New menu uses. */
+const CREATE_BY_TAB: Record<string, CreateItem[]> = {
+  sales: [
+    create("/sales/invoices/new", "salesInvoice", "sales.create", "F8"), create("/pos/billing", "counterBill", "sales.create"), create("/sales/orders/new", "salesOrder", "sales.create"),
+    create("/sales/quotations/new", "quotation", "sales.create"), create("/sales/deliveries/new", "deliveryChallan", "sales.create"), create("/sales/delivery-orders/new", "deliveryOrder", "sales.create"),
+    create("/sales/proformas/new", "proforma", "sales.create"), create("/accounts/vouchers/new?type=receipt", "receipt", "accounts.create", "F6"),
+  ],
+  procurement: [create("/purchase/bills/new", "purchaseBill", "purchase.create", "F9"), create("/purchase/orders/new", "purchaseOrder", "purchase.create"), create("/purchase/receipts/new", "inwardChallan", "purchase.create")],
+  inventory: [create("/inventory/journals/new", "stockAdjustment", "inventory.create"), create("/inventory/transfers/new", "stockTransfer", "inventory.create")],
+  accounting: [create("/accounts/vouchers/new?type=payment", "payment", "accounts.create", "F5"), create("/accounts/vouchers/new?type=contra", "contra", "accounts.create", "F4"), create("/accounts/vouchers/new?type=journal", "journal", "accounts.create", "F7")],
+  crm: [create("/crm/leads/new", "lead", "crm.create")],
+  finance: [create("/expenses/new", "expenseClaim", "expenses.create"), create("/assets/new", "asset", "accounts.create")],
+  admin: [create("/hr/employees/new", "employee", "hr.create")],
+};
+
+/** Plain English names for entries whose catalogue text is a G-Retail leftover. Everything else goes through tidyLabel. */
+const NAMES: Record<string, string> = {
+  "/my-menu": "My menu", "/launcher": "All actions", "/account": "My account",
+  "/settings/company": "Company", "/settings/financial-years": "Financial years", "/masters/hsn": "HSN codes", "/settings/inventory": "Godowns and stores",
+  "/sales/quotations": "Quotations", "/sales/orders": "Sales orders", "/sales/delivery-orders": "Delivery orders", "/sales/deliveries": "Delivery challans", "/sales/invoices": "Sales invoices", "/sales/credit-notes": "Credit notes",
+  "/sales/approvals": "Goods on approval", "/sales/approval-memos": "Approval memos", "/sales/samples": "Samples", "/sales/consignment": "Shop-in-shop setup", "/sales/lr": "LR and transport",
+  "/pos/bills": "Counter bills", "/pos/returns": "Returns and exchanges", "/sales/targets": "Salesman targets", "/sales/commission-rules": "Commission rules", "/sales/commission": "Agent and broker commission",
+  "/pos/schemes": "Schemes and offers", "/pos/vouchers": "Vouchers and coupons",
+  "/purchase/bills": "Purchase bills", "/purchase/returns": "Purchase returns", "/purchase/receipts": "Inward challans", "/purchase/orders": "Purchase orders", "/purchase/receiving": "Receiving and inspection",
+  "/inventory/journals": "Stock adjustments", "/inventory/transfers": "Stock transfers", "/inventory/labels": "Barcode labels", "/inventory/relabel": "Re-labelling", "/inventory/rate-update": "Rate updation",
+  "/inventory/stock-limits": "Minimum and maximum stock", "/inventory/counts/audit": "Stock audit", "/inventory/stock": "Stock summary",
+  "/accounts/vouchers": "Vouchers", "/banking/settlements": "Card and gateway settlements", "/accounts/bill-receipt": "Bill-wise receipt",
+  "/settings/gst": "GST settings", "/gst/returns": "GST returns", "/accounts/gst-jv": "GST journal voucher", "/inventory/styles/setup": "Sizes and colours", "/inventory/styles": "Styles", "/inventory/items": "Items", "/assets/depreciation": "Depreciation", "/accounts/close": "Close the books", "/settings/team": "Users", "/settings/audit-log": "Audit log", "/settings/controls": "Internal controls",
+  "/reports/receivables": "Receivables", "/reports/payables": "Payables", "/reports/books": "Cash book", "/reports/profit-loss": "Profit and loss", "/reports/cfo": "Owner's view", "/reports/year-end": "Year-end check",
+  "/reports/user-activity": "User activity", "/settings/devices": "My devices", "/settings/backup": "Database backup", "/settings/import": "Import data", "/settings/number-series": "Number series",
+};
+
+/** Words kept as they are when a title-case catalogue label is turned into sentence case. */
+const KEEP = new Set(["GST", "GSTR", "TDS", "TCS", "HSN", "LR", "SMS", "KPI", "PT", "MSME", "BI", "EAN", "UPI", "QR", "POS", "ITC", "GSTIN", "SKU", "SIS", "ERP", "WhatsApp", "FY"]);
+/** Sentence case for catalogue labels written in title case, with the "(Wh)" and "(D.O)" tags dropped. */
+export function tidyLabel(text: string): string {
+  const cleaned = text.replace(/\s*\((?:wh|d\.o)\)/gi, "").replace(/OutStanding/g, "Outstanding").replace(/SetUp/g, "Setup").replace(/PayRoll/g, "Payroll").replace(/\s+/g, " ").trim();
+  return cleaned.split(" ").map((word, i) => {
+    if (i === 0 || KEEP.has(word) || !/^[A-Z][a-z]+$/.test(word)) return word;
+    return word.toLowerCase();
+  }).join(" ");
+}
+
 function build(): ModTab[] {
   const tabs = new Map<string, Map<string, ModItem[]>>(ORDER.map((k) => [k, new Map()]));
   const placed = new Set<string>();
   const put = (tab: string, col: string, item: ModItem) => {
-    const cols = tabs.get(tab)!;
+    const cols = tabs.get(tab);
+    if (!cols) return;
     if (!cols.has(col)) cols.set(col, []);
     const arr = cols.get(col)!;
-    if (!arr.some((x) => x.href === item.href && x.label === item.label)) arr.push(item);
+    if (!arr.some((x) => x.href === item.href)) arr.push(item);
   };
+  const itemOf = (route: string, h: string, f: Found): ModItem => ({ href: h, label: NAMES[route] ? `en:${NAMES[route]}` : f.label, icon: f.icon, permission: f.permission, key: f.key });
   const orderedRules = [...RULES].sort(([a], [b]) => (HOME_TAB_PRIORITY[a] ?? 99) - (HOME_TAB_PRIORITY[b] ?? 99));
   for (const [tab, col, hrefs] of orderedRules) {
     for (const h of hrefs) {
@@ -227,28 +192,38 @@ function build(): ModTab[] {
       const f = found.get(route);
       if (!f || placed.has(route)) continue;
       placed.add(route);
-      const destination = route.startsWith("/reports") ? "reports"
-        : ["/settings/backup", "/settings/import", "/settings/devices", "/settings/number-series"].includes(route) ? "utilities" : tab;
-      put(destination, col, { href: h, label: f.label, icon: f.icon, permission: f.permission, key: f.key });
+      if (CREATE_ONLY.has(route)) continue;
+      let dest = tab, column = col;
+      if (tab === "transactions") {
+        [dest, column] = route === "/accounts/gst-jv" ? ["gst", "returns"] : (TRANSACTION_HOME[col] ?? ["utilities", "other"]);
+      } else if (tab in FOLDED) {
+        const to = FOLDED[tab];
+        if (to === null) continue;
+        dest = to!;
+      }
+      if (route.startsWith("/reports")) { column = REPORT_GROUP[dest] ?? "other"; dest = "reports"; }
+      else if (["/settings/backup", "/settings/import", "/settings/devices", "/settings/number-series"].includes(route)) dest = "utilities";
+      put(dest, column, itemOf(route, h, f));
     }
   }
-  // Anything with a screen that no rule placed goes to its report or utility home, so no entry is lost.
-  for (const [h, f] of found) if (!placed.has(h)) put(h.startsWith("/reports") ? "reports" : "utilities", "other", { href: h, label: f.label, icon: f.icon, permission: f.permission, key: f.key });
-  // Tiles with no screen yet stay visible, greyed, under the tab their old heading maps to.
-  for (const heading of MENU) for (const g of heading.groups) for (const it of g.items as MenuItem[]) {
-    if (it.href) continue;
-    put(SOON_TAB[heading.key] ?? "more", "planned", { label: it.label, icon: it.icon, permission: it.permission, soon: true });
+  // A screen no rule placed goes to its report or utility home, so nothing is lost. Hidden sections' screens stay hidden.
+  for (const [h, f] of found) {
+    if (placed.has(h) || CREATE_ONLY.has(h) || h.startsWith("/manufacturing") || h.startsWith("/projects")) continue;
+    put(h.startsWith("/reports") ? "reports" : "utilities", "other", itemOf(h, h, f));
   }
-  for (const item of [...PLANNED, ...OPEN_WORK]) put(item.tab, "planned", { label: `en:${item.label}`, icon: item.icon, soon: true });
-  return ORDER.map((key) => ({
-    key, letter: LETTERS[key]!, icon: TAB_ICONS[key]!,
-    columns: [...tabs.get(key)!.entries()].map(([ck, items]) => ({ key: ck, items })),
-  }));
+  return ORDER.map((key) => {
+    const order = COLUMN_ORDER[key] ?? [];
+    const rank = (c: string) => { const i = order.indexOf(c); return i < 0 ? 99 : i; };
+    return {
+      key, letter: LETTERS[key]!, icon: TAB_ICONS[key]!, create: CREATE_BY_TAB[key] ?? [],
+      columns: [...tabs.get(key)!.entries()].sort(([a], [b]) => rank(a) - rank(b)).map(([ck, items]) => ({ key: ck, items })),
+    };
+  });
 }
 
 export const MODULE_TABS: ModTab[] = build();
 /** Every href the module menus reach, for coverage checks. */
-export const MODULE_HREFS = new Set(MODULE_TABS.flatMap((t) => t.columns.flatMap((c) => c.items.map((i) => i.href).filter(Boolean) as string[])));
+export const MODULE_HREFS = new Set(MODULE_TABS.flatMap((t) => [...t.columns.flatMap((c) => c.items.map((i) => i.href)), ...t.create.map((c) => c.href)].filter(Boolean) as string[]));
 export const ALL_MENU_HREFS = [...found.keys()];
 
 /** The translation key of the label an existing screen carries in the menus (undefined for a screen with none). */
