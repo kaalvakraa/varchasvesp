@@ -19,11 +19,13 @@ export interface Doc {
 const n = (v?: string) => (v === undefined ? "" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 3 }));
 
 /** Read-only view of a purchase document: header, lines, tax totals. `extra` columns show fulfilment. */
-export async function DocDetail({ doc, kind, back, extraColumns = [], subtitle, title, children }: {
+export async function DocDetail({ doc, kind, back, extraColumns = [], subtitle, title, children, flow }: {
   doc: Doc; kind?: "orders" | "receipts" | "bills" | "returns"; back: string;
   extraColumns?: ("receivedQty" | "billedQty" | "returnedQty" | "deliveredQty" | "invoicedQty")[]; subtitle?: string | undefined;
   /** Document type name for the subtitle; defaults to the purchase document name. */
   title?: string; children?: React.ReactNode;
+  /** Shown between the heading and the document, e.g. the sales trail. */
+  flow?: React.ReactNode;
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
@@ -43,6 +45,7 @@ export async function DocDetail({ doc, kind, back, extraColumns = [], subtitle, 
         subtitle={[title ?? (kind ? t(`purchase.${kind}.title`) : ""), doc.supplierName ?? doc.customerName, doc.supplierGstin, format.dateTime(new Date(`${doc.date}T00:00:00`), { dateStyle: "long" }), subtitle].filter(Boolean).join(" · ")}
         actions={<Link href={back} className="text-sm text-primary hover:underline">← {t("common.back")}</Link>}
       />
+      {flow}
       <Card>
         <div className="mb-4"><StatusBadge status={doc.status} label={statusLabel} /></div>
         <div className="overflow-x-auto">

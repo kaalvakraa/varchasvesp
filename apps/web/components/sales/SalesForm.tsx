@@ -155,7 +155,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           ...(people ? { agentId: agentId || null, salesmanId: salesmanId || null, ...(agentId && agentPct ? { agentPct } : {}) } : {}),
         },
       });
-      const w = doc.warnings?.length ? `?w=${encodeURIComponent(JSON.stringify(doc.warnings))}` : "";
+      const w = `?saved=1${doc.warnings?.length ? `&w=${encodeURIComponent(JSON.stringify(doc.warnings))}` : ""}`;
       router.push(`/sales/${PATH[mode]}/${doc.id}${w}`);
       router.refresh();
     } catch (err) {

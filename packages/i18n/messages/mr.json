@@ -8071,5 +8071,56 @@
         "other": "Other"
       }
     }
+  },
+  "salesFlow": {
+    "trail": "Where this sale stands",
+    "step": {
+      "quotation": "Quotation",
+      "order": "Sales order",
+      "deliveryOrder": "Delivery order",
+      "challan": "Delivery challan",
+      "invoice": "Sales invoice",
+      "receipt": "Payment"
+    },
+    "skipped": "Skipped",
+    "notYet": "Not yet",
+    "andMore": "+{count} more",
+    "creditNotes": "Credit notes:",
+    "money": {
+      "paid": "Paid in full",
+      "unpaid": "Unpaid, {due} due",
+      "part": "Part paid, {due} of {billed} due"
+    },
+    "does": {
+      "quotation": "A price offer. Stock and accounts do not change.",
+      "order": "A confirmed order. Stock and accounts do not change yet.",
+      "deliveryOrder": "A packing instruction for the godown. Stock and accounts do not change.",
+      "challan": "Goods sent to the customer. Stock goes down now. The bill comes later.",
+      "invoice": "The bill. The customer now owes this amount. Stock goes down unless a delivery challan already did it.",
+      "creditNote": "A return or price reduction against an invoice. It lowers what the customer owes."
+    },
+    "action": {
+      "challan": "Create delivery challan",
+      "deliveryOrder": "Create delivery order",
+      "invoiceNoDelivery": "Invoice without delivery",
+      "receivePayment": "Receive payment",
+      "toOrder": "Create sales order",
+      "printQuotation": "Print quotation",
+      "printInvoice": "Print invoice",
+      "createAnother": "Create another"
+    },
+    "more": "More",
+    "saved": {
+      "quotation": "Quotation {number} saved",
+      "order": "Sales order {number} saved",
+      "invoice": "Invoice {number} saved"
+    },
+    "savedEffect": {
+      "quotation": "Total {total}. No stock or accounts changed.",
+      "order": "Total {total}. Stock has not moved yet.",
+      "invoice": "Total {total}. The customer now owes this. Stock went down unless a delivery challan already did it."
+    },
+    "whatNext": "What next?",
+    "dismiss": "Dismiss"
   }
 }

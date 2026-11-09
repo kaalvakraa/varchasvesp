@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { CancelDocument } from "@/components/CancelDocument";
 import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { ReturnGoods } from "@/components/sales/ReturnGoods";
+import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
 import { serverApi, type Me } from "@/lib/server-api";
 
 type Challan = Doc & { reason: string; transporter: string | null; vehicleNo: string | null; invoiceBy?: string; returns: { id: string; date: string; lines: { lineId: string; qty: string }[] }[] };
@@ -10,7 +11,7 @@ type Challan = Doc & { reason: string; transporter: string | null; vehicleNo: st
 export default async function DeliveryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = await getTranslations();
-  const [doc, me] = await Promise.all([serverApi<Challan>(`/delivery-notes/${id}`), serverApi<Me>("/auth/me")]);
+  const [doc, me, flow] = await Promise.all([serverApi<Challan>(`/delivery-notes/${id}`), serverApi<Me>("/auth/me"), loadFlow("challan", id)]);
   const open = (l: Challan["lines"][number]) => Number(l.qty) - Number(l.invoicedQty ?? 0) - Number(l.returnedQty ?? 0);
   const outstanding = doc.status === "posted" && doc.lines.some((l) => open(l) > 0);
   const untouched = doc.lines.every((l) => Number(l.invoicedQty) === 0 && Number(l.returnedQty ?? 0) === 0);
@@ -21,7 +22,7 @@ export default async function DeliveryPage({ params }: { params: Promise<{ id: s
   ].filter(Boolean).join(" · ");
   const btn = "inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium";
   return (
-    <DocDetail doc={doc} title={t("sales.deliveries.title")} back="/sales/deliveries" extraColumns={["invoicedQty", "returnedQty"]} subtitle={subtitle}>
+    <DocDetail doc={doc} title={t("sales.deliveries.title")} back="/sales/deliveries" extraColumns={["invoicedQty", "returnedQty"]} subtitle={subtitle} flow={<SalesFlowBar flow={flow} kind="challan" docId={doc.id} />}>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {outstanding && me.permissions.includes("sales.create") ? (
           <Link href={`/sales/invoices/new?deliveryId=${doc.id}`} className={`${btn} bg-primary text-on-primary hover:bg-primary-hover`}>{t("sales.deliveries.invoice")}</Link>

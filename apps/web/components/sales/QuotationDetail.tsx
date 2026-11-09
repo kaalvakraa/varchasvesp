@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { CancelDocument } from "@/components/CancelDocument";
 import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { QuotationStatus } from "@/components/sales/QuotationStatus";
+import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
 import { rupees, todayIso } from "@/lib/format";
 import { serverApi, type Me } from "@/lib/server-api";
 
@@ -11,7 +12,7 @@ type Quotation = Doc & { validUntil: string; convertedKind: "order" | "invoice" 
 /** A quotation or a proforma invoice: both convert into an order or an invoice and print from the same layout. */
 export async function QuotationDetail({ id, kind }: { id: string; kind: "quotations" | "proformas" }) {
   const t = await getTranslations();
-  const [doc, me] = await Promise.all([serverApi<Quotation>(`/quotations/${id}`), serverApi<Me>("/auth/me")]);
+  const [doc, me, flow] = await Promise.all([serverApi<Quotation>(`/quotations/${id}`), serverApi<Me>("/auth/me"), kind === "quotations" ? loadFlow("quotation", id) : Promise.resolve(null)]);
   const live = doc.status === "open" || doc.status === "accepted";
   const expired = live && doc.validUntil < todayIso();
   const can = (p: string) => me.permissions.includes(p);
@@ -19,7 +20,7 @@ export async function QuotationDetail({ id, kind }: { id: string; kind: "quotati
   const validUntil = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(`${doc.validUntil}T00:00:00+05:30`));
   const subtitle = [`${t("sales.quotations.validUntil")} ${validUntil}`, doc.advanceDue ? `${t("sales.proformas.advanceDue")} ${rupees(doc.advanceDue)}` : null].filter(Boolean).join(" · ");
   return (
-    <DocDetail doc={{ ...doc, status: expired ? "expired" : doc.status }} title={t(`sales.${kind}.title`)} back={`/sales/${kind}`} subtitle={subtitle}>
+    <DocDetail doc={{ ...doc, status: expired ? "expired" : doc.status }} title={t(`sales.${kind}.title`)} back={`/sales/${kind}`} subtitle={subtitle} flow={<SalesFlowBar flow={flow} kind="quotation" docId={doc.id} permissions={me.permissions} />}>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {live && can("sales.create") ? (
           <>

@@ -8,6 +8,7 @@ import { isValidStateCode, businessDate } from "@varchasv/domain";
 import { forbidden, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
+import { salesFlow } from "../services/salesflow.js";
 import { invoicePrintData } from "../services/sharing.js";
 import {
   CHALLAN_REASONS, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
@@ -132,6 +133,11 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, requireTenant(req).tenantId, (tx) => earlyDiscount(tx, id, q.date));
   });
   app.get("/sales-invoices/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesInvoices, IdParam.parse(req.params).id, tables.salesInvoiceLines, "invoiceId"));
+  /** The trail one document belongs to: quotation, order, delivery order, challan, invoice, receipts and credit notes. */
+  app.get("/sales/flow", { preHandler: can("sales.view") }, async (req) => {
+    const q = z.object({ kind: z.enum(["quotation", "order", "deliveryOrder", "challan", "invoice", "creditNote"]), id: z.uuid() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => salesFlow(tx, q.kind, q.id));
+  });
   app.get("/credit-notes/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.creditNotes, IdParam.parse(req.params).id, tables.creditNoteLines, "noteId"));
 
   /** Everything the printed invoice needs: company, branch, GST settings, invoice and lines. */

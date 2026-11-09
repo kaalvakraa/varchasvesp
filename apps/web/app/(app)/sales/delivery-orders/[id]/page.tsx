@@ -2,6 +2,7 @@ import { ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { DeliveryOrderActions } from "@/components/sales/DeliveryOrderActions";
+import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Card, PageHeader } from "@/components/ui";
 import { localName } from "@/lib/format";
@@ -18,7 +19,7 @@ export default async function DeliveryOrderPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const t = await getTranslations("deliveryOrders");
   const format = await getFormatter();
-  const [order, me, c, i] = await Promise.all([serverApi<Order>(`/delivery-orders/${id}`), serverApi<Me>("/auth/me"), customers(), items()]);
+  const [order, me, c, i, flow] = await Promise.all([serverApi<Order>(`/delivery-orders/${id}`), serverApi<Me>("/auth/me"), customers(), items(), loadFlow("deliveryOrder", id)]);
   const customer = c.find((x) => x.id === order.customerId);
   const itemName = (itemId: string) => { const it = i.find((x) => x.id === itemId); return it ? localName(it, "en") : itemId; };
   const day = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
@@ -34,6 +35,7 @@ export default async function DeliveryOrderPage({ params }: { params: Promise<{ 
         subtitle={[customer?.name, day(order.date), order.deliverBy ? t("deliverByOn", { date: day(order.deliverBy) }) : null, order.transporter].filter(Boolean).join(", ")}
         actions={<StatusBadge status={order.status} label={t(`status.${order.status}`)} />}
       />
+      <SalesFlowBar flow={flow} kind="deliveryOrder" docId={order.id} />
       {order.narration ? <p className="mb-4 text-sm text-muted">{order.narration}</p> : null}
       <Card className="mb-4 p-0">
         <div className="overflow-x-auto">
