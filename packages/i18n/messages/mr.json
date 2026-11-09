@@ -8202,5 +8202,26 @@
   },
   "drawer": {
     "discard": "Close without saving? What you typed will be lost."
+  },
+  "gstfile": {
+    "dates": "{ret} was due on {due}. It can be filed up to {last}, three years after the due date.",
+    "barred": "{ret} for {period} can no longer be filed. The three-year window closed on {date}. Tax can still be demanded on this period.",
+    "basisTitle": "Where input credit comes from",
+    "basisName": {
+      "books": "My books",
+      "2b": "GSTR-2B statement"
+    },
+    "basis": {
+      "books": "Credit is taken from the purchase bills in the books. Compare it with the statement below before filing.",
+      "2b": "Credit is limited to what the GSTR-2B statement shows. A bill earns the lower of the books and the statement. Queried rows, rows the statement marks not available, statement rows with no bill in the books and bills missing from the statement are held back."
+    },
+    "noImport": "No GSTR-2B statement has been imported for this period, so credit is taken from the books. Import the statement under GST compliance.",
+    "rows": {
+      "claim": "Claimed from the statement",
+      "queried": "Held back: queried with the supplier",
+      "notAvailable": "Held back: statement says not available",
+      "inStatementNotInBooks": "Held back: on the statement, no bill in the books",
+      "inBooksNotInStatement": "Waiting: bill in the books, not on the statement"
+    }
   }
 }

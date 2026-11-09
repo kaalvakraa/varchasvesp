@@ -10,7 +10,14 @@ import { connectPortal, disconnectPortal, fileReturn, listFilings, portalStatus,
 import { importItems, importParties, importTally } from "../services/importer.js";
 import { getWorkpaper, moveWorkpaper, saveWorkpaper } from "../services/gstmanual.js";
 import { gstr1, gstr3b, outstanding, type Manual3b } from "../services/returns.js";
-import { businessDate } from "@varchasv/domain";
+import { businessDate, isReturnTimeBarred, returnDueDate, returnTimeBarDate } from "@varchasv/domain";
+import { conflict } from "../lib/errors.js";
+
+/** When a return was due, the last day it can still be filed (three years on), and whether that day has passed. */
+const timeBar = (kind: "GSTR1" | "GSTR3B", period: string) => ({
+  dueDate: returnDueDate(kind, period), lastDay: returnTimeBarDate(kind, period), barred: isReturnTimeBarred(kind, period, businessDate()),
+});
+const assertFilable = (kind: "GSTR1" | "GSTR3B", period: string) => { if (timeBar(kind, period).barred) throw conflict("return_time_barred"); };
 
 const Period = z.string().regex(/^(0[1-9]|1[0-2])\d{4}$/, "invalid_period");
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -60,18 +67,19 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/gst/gstr1", { preHandler: can("gst.view") }, async (req) => {
     const auth = requireTenant(req);
     const q = z.object({ period: Period, companyId: z.uuid().optional() }).parse(req.query);
-    return withTenant(db, auth.tenantId, (tx) => gstr1(tx, q.companyId, q.period));
+    return withTenant(db, auth.tenantId, async (tx) => ({ ...(await gstr1(tx, q.companyId, q.period)), timeBar: timeBar("GSTR1", q.period) }));
   });
 
   app.get("/gst/gstr3b", { preHandler: can("gst.view") }, async (req) => {
     const auth = requireTenant(req);
-    const q = z.object({ period: Period, companyId: z.uuid().optional() }).parse(req.query);
+    // basis=2b takes the input credit from the imported GSTR-2B statement (Rule 36(4)); the default takes it from the books.
+    const q = z.object({ period: Period, companyId: z.uuid().optional(), basis: z.enum(["books", "2b"]).default("books") }).parse(req.query);
     // The accountant's typed figures for the period (imports, reversals under rules, interest, late fee) are part of the return.
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, q.companyId);
       const [wp] = await tx.select({ manual: tables.gstWorkpapers.manual }).from(tables.gstWorkpapers).where(and(
         eq(tables.gstWorkpapers.companyId, company.id), eq(tables.gstWorkpapers.returnType, "GSTR3B"), eq(tables.gstWorkpapers.period, q.period)));
-      return gstr3b(tx, company.id, q.period, (wp?.manual ?? {}) as Manual3b);
+      return { ...(await gstr3b(tx, company.id, q.period, (wp?.manual ?? {}) as Manual3b, q.basis)), timeBar: timeBar("GSTR3B", q.period) };
     });
   });
 
@@ -95,6 +103,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
       returnType: ManualType, period: Period, to: z.enum(["prepared", "reviewed", "filed"]), arn: z.string().max(20).optional(), filedOn: IsoDate.optional(),
       evidenceFileIds: z.array(z.uuid()).max(10).optional(), reason: z.string().max(300).optional(), companyId: z.uuid().optional(),
     }).parse(req.body);
+    if (b.to === "filed") assertFilable(b.returnType, b.period);
     return withTenant(db, auth.tenantId, (tx) => moveWorkpaper(tx, actor(auth, req.ip), b));
   });
 
@@ -132,6 +141,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/gst/filings/upload", { preHandler: can("gst.submit") }, async (req) => {
     const auth = requireTenant(req);
     const b = ReturnBody.parse(req.body);
+    assertFilable(b.returnType, b.period);
     return withTenant(db, auth.tenantId, (tx) => uploadReturn(tx, actor(auth, req.ip), b.returnType, b.period));
   });
   // Filing is signed on the business's behalf, so it needs the approve permission.
@@ -144,6 +154,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/gst/filings/file", { preHandler: can("gst.approve") }, async (req) => {
     const auth = requireTenant(req);
     const b = ReturnBody.extend({ otp: Otp }).parse(req.body);
+    assertFilable(b.returnType, b.period);
     return withTenant(db, auth.tenantId, (tx) => fileReturn(tx, actor(auth, req.ip), b.returnType, b.period, b.otp));
   });
 

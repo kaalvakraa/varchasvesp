@@ -18,6 +18,18 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-09 Claude Code: GST, three-year filing window and input credit driven by GSTR-2B
+Roadmap item: GST (after the research in `docs/gst-practice-garment-distributor.md`; GSP stays a demo adapter).
+Changed: (1) GSTR-1 and GSTR-3B now carry `timeBar` (due date, last day = due date plus three years, barred or not). The returns page shows it for both returns, in red when the window has closed. Uploading, filing through the provider, and marking a manual workpaper "filed" are refused with 409 `return_time_barred` for a barred period. Viewing a barred period still works. (2) GSTR-3B takes `basis=books` (default) or `basis=2b`. On the 2B basis the Table 4(A)(5) credit is the lower of the books and the statement per head for matched bills, less credit and debit notes on the statement, and the screen lists what is held back and why: queried with the supplier, statement says not available, on the statement with no bill in the books, bill in the books but not on the statement. With no statement imported it falls back to the books and says so. The returns page has a switch for the basis.
+Files: `packages/domain/src/gstfiling.ts` (due dates, time bar, `itcFrom2b`), `packages/domain/test/gstfiling.test.ts`, `apps/api/src/services/returns.ts`, `apps/api/src/routes/gst.ts`, `apps/api/test/gstfilingrules.test.ts`, `apps/web/app/(app)/gst/returns/page.tsx`, `packages/i18n/messages/*.json` (`gstfile.*`).
+Migrations: none.
+Tests run: domain `gstfiling.test.ts` 6 passed (really run: pure rules); API and web typecheck clean; i18n check 6877 keys. API test `gstfilingrules.test.ts` written, NOT run (no database).
+Verified: the rules in isolation. Nothing in a browser.
+Not verified: the endpoints and the page against a database; standard monthly due dates only (quarterly QRMP dates and state or notified extensions are not modelled); the research items still marked CONFIRM (late fee cap, Rule 36(4) text, July 2026 lock of Table 4(A)).
+Decisions: the time bar applies to filing, not to viewing. The 2B basis is opt-in so existing returns do not change.
+Inventory updated: no.
+Next step: GSTR-1 amendments (B2BA, CDNRA, B2CSA) and the three-column 3B comparison (ERP, portal pre-filled, accountant's final) which need two small tables.
+
 ## 2026-11-09 Claude Code: Inventory, "available to promise" on the stock summary
 Roadmap item: Inventory module; first step of the retailer cycle part 1 (availability), using data that already exists.
 Changed: On today's stock summary (all godowns), each item now shows On hand, On hold (stock sitting in a quality-hold godown), Promised on orders (open sales order balance), Available to promise (on hand less on hold less promised; red with an "Oversold" tag when below zero) and Coming on purchase orders (open purchase order balance). The note says orders count for the whole business and do not reserve stock yet. API: `stockSummary` with `includeCommitments=true` also returns `heldQty`, `incomingQty`, `availableQty`, `oversold`.

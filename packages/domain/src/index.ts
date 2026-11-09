@@ -11,6 +11,7 @@ export * from "./permissions.js";
 export * from "./accounts.js";
 export * from "./inventory.js";
 export * from "./gstr.js";
+export * from "./gstfiling.js";
 export * from "./payroll.js";
 export * from "./bom.js";
 export * from "./pos.js";

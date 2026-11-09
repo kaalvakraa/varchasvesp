@@ -14,8 +14,14 @@ import { gstr1OfflineSheets, type Gstr1Json } from "@/lib/gstr1-offline";
 import { serverApi, type Me } from "@/lib/server-api";
 
 interface Sum { count: number; taxable: string; tax: string; total: string }
-interface Gstr1 { summary: Record<"B2B" | "B2CL" | "B2CS" | "EXP" | "creditNotes", Sum> & { cancelledInvoices: number }; json: unknown }
+interface TimeBar { dueDate: string; lastDay: string; barred: boolean }
+interface Gstr1 { summary: Record<"B2B" | "B2CL" | "B2CS" | "EXP" | "creditNotes", Sum> & { cancelledInvoices: number }; json: unknown; timeBar: TimeBar }
 type Heads = { igst: string; cgst: string; sgst: string; cess: string };
+interface FromStatement {
+  claim: Heads;
+  heldBack: { queried: Heads; notAvailable: Heads; inStatementNotInBooks: Heads; inBooksNotInStatement: Heads };
+  counts: { claimed: number; queried: number; notAvailable: number; inStatementNotInBooks: number; inBooksNotInStatement: number };
+}
 interface Comparison { imported: boolean; rows?: number; itcPer2b?: Heads; itcPerBooks?: Heads; inBooksNotIn2b?: { count: number; tax: Heads }; in2bNotInBooks?: number; queried?: number; accepted?: number; notAvailableIn2b?: number }
 interface Gstr3b {
   "3.1": Record<"a_taxable" | "b_zeroRated" | "c_nilExempt" | "d_inwardReverseCharge", Heads & { taxable: string }> & { e_nonGst: string };
@@ -23,7 +29,9 @@ interface Gstr3b {
   "4": {
     a1_importGoods: Heads; a2_importServices: Heads; a3_reverseCharge: Heads; a4_isd: Heads; a5_allOther: Heads; a5_reclaimed: Heads; available: Heads;
     b1_reversedRules: Heads; b2_reversedOthers: Heads; reversed: Heads; d_ineligible: { rules: Heads; others: Heads }; netItc: Heads; shortfall: Heads;
+    itcBasis: "books" | "2b"; itcBasisNote: string | null; fromStatement: FromStatement | null;
   };
+  timeBar: TimeBar;
   "5": { exemptInter: string; exemptIntra: string; nonGstInter: string; nonGstIntra: string };
   "5.1": { interest: Heads; lateFee: Heads };
   comparison: Comparison;
@@ -48,9 +56,12 @@ function periods(today: string) {
   return out;
 }
 
-export default async function GstReturnsPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+export default async function GstReturnsPage({ searchParams }: { searchParams: Promise<{ period?: string; basis?: string }> }) {
   const options = periods(todayIso());
-  const period = (await searchParams).period ?? options[0]!.fp;
+  const sp = await searchParams;
+  const period = sp.period ?? options[0]!.fp;
+  // Input credit from the books (default) or driven by the imported GSTR-2B statement.
+  const basis = sp.basis === "2b" ? "2b" : "books";
   const t = await getTranslations();
   let g1: Gstr1 | null = null;
   let g3: Gstr3b | null = null;
@@ -63,7 +74,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
   const me = await serverApi<Me>("/auth/me");
   try {
     [g1, g3, portal, filings, wp1, wp3, gstSettings] = await Promise.all([
-      serverApi<Gstr1>(`/gst/gstr1?period=${period}`), serverApi<Gstr3b>(`/gst/gstr3b?period=${period}`), serverApi<PortalStatus>("/gst/portal"), serverApi<Filing[]>("/gst/filings"),
+      serverApi<Gstr1>(`/gst/gstr1?period=${period}`), serverApi<Gstr3b>(`/gst/gstr3b?period=${period}&basis=${basis}`), serverApi<PortalStatus>("/gst/portal"), serverApi<Filing[]>("/gst/filings"),
       serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR1&period=${period}`), serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR3B&period=${period}`),
       serverApi<GstSettings>("/gst/settings"),
     ]);
@@ -184,6 +195,52 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
               </div>
             ))}
           </section>
+          {[["GSTR-1", g1.timeBar], ["GSTR-3B", g3.timeBar]].map(([label, tb]) => {
+            const bar = tb as TimeBar;
+            return (
+              <p key={label as string} role={bar.barred ? "alert" : undefined} className={`rounded-lg border px-4 py-2.5 text-sm ${bar.barred ? "border-danger/40 bg-danger-soft text-danger" : "border-border bg-surface text-muted"}`}>
+                {bar.barred ? t("gstfile.barred", { ret: label as string, period: periodLabel, date: bar.lastDay }) : t("gstfile.dates", { ret: label as string, due: bar.dueDate, last: bar.lastDay })}
+              </p>
+            );
+          })}
+          <Card id="itc-basis" className="scroll-mt-32">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold">{t("gstfile.basisTitle")}</h2>
+                <p className="mt-0.5 text-sm text-muted">{t(`gstfile.basis.${g3["4"].itcBasis}`)}</p>
+              </div>
+              <div role="group" aria-label={t("gstfile.basisTitle")} className="flex gap-1.5">
+                {(["books", "2b"] as const).map((b) => (
+                  <Link key={b} href={`/gst/returns?period=${period}&basis=${b}`} aria-current={basis === b ? "true" : undefined}
+                    className={`inline-flex h-9 items-center rounded-lg border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary ${basis === b ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-muted hover:bg-surface-2"}`}>{t(`gstfile.basisName.${b}`)}</Link>
+                ))}
+              </div>
+            </div>
+            {g3["4"].itcBasisNote === "no_2b_import" ? <p role="status" className="mt-3 text-sm text-accent">{t("gstfile.noImport")}</p> : null}
+            {g3["4"].itcBasis === "2b" && g3["4"].fromStatement ? (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead className="text-left text-muted">
+                    <tr className="border-b border-border"><th className="px-4 py-2 font-medium" />{heads.map((k) => <th key={k} className="px-4 py-2 text-right font-medium">{k.toUpperCase()}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {([
+                      ["claim", g3["4"].fromStatement.claim, g3["4"].fromStatement.counts.claimed],
+                      ["queried", g3["4"].fromStatement.heldBack.queried, g3["4"].fromStatement.counts.queried],
+                      ["notAvailable", g3["4"].fromStatement.heldBack.notAvailable, g3["4"].fromStatement.counts.notAvailable],
+                      ["inStatementNotInBooks", g3["4"].fromStatement.heldBack.inStatementNotInBooks, g3["4"].fromStatement.counts.inStatementNotInBooks],
+                      ["inBooksNotInStatement", g3["4"].fromStatement.heldBack.inBooksNotInStatement, g3["4"].fromStatement.counts.inBooksNotInStatement],
+                    ] as [string, Heads, number][]).map(([key, h, count]) => (
+                      <tr key={key} className={`border-b border-border ${key === "claim" ? "font-semibold" : ""}`}>
+                        <td className="px-4 py-2">{t(`gstfile.rows.${key}`)} <span className="text-muted">({count})</span></td>
+                        {heads.map((k) => <td key={k} className="num whitespace-nowrap px-4 py-2 text-right">{Number(h[k]) ? rupees(h[k]) : "-"}</td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+          </Card>
           <Card id="gstr1" className="scroll-mt-32 overflow-hidden p-0">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

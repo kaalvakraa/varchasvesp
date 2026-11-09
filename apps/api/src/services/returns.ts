@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { b2bInvoiceType, dec, gstSetOff, gstr1Section, money, taxPeriod, type Dec } from "@varchasv/domain";
+import { b2bInvoiceType, dec, gstSetOff, gstr1Section, itcFrom2b, money, taxPeriod, type Dec } from "@varchasv/domain";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 
@@ -230,7 +230,7 @@ export interface Manual3b {
  * GSTR-3B: outward tax (3.1), inter-state supplies to unregistered buyers (3.2), ITC with reversals (4), inward exempt
  * supplies (5), interest and late fee (5.1) and how credit pays the tax (6.1). `manualIn` carries what only the accountant knows.
  */
-export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, manualIn?: Manual3b) {
+export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, manualIn?: Manual3b, itcBasis: "books" | "2b" = "books") {
   const manual = manualIn ?? {};
   const { from, to } = taxPeriod(fp);
   const company = await resolveCompany(tx, companyId);
@@ -257,7 +257,22 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   const nilRated = minus(await totals("sales_invoices", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) = 0`),
     await totals("credit_notes", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) = 0`));
   const rcmInward = await totals("purchase_bills", sql`reverse_charge`);
-  const itcAll = minus(await totals("purchase_bills", sql`not reverse_charge`), await totals("purchase_returns", sql`true`));
+  const itcPerBooks = minus(await totals("purchase_bills", sql`not reverse_charge`), await totals("purchase_returns", sql`true`));
+
+  // The latest GSTR-2B statement imported for the period, if any.
+  const [imp] = await tx.select().from(tables.gstr2bImports)
+    .where(and(eq(tables.gstr2bImports.companyId, company.id), eq(tables.gstr2bImports.period, fp), eq(tables.gstr2bImports.source, "2b")))
+    .orderBy(desc(tables.gstr2bImports.importedAt)).limit(1);
+  const stmtRows = imp ? await tx.select().from(tables.gstr2bRows).where(eq(tables.gstr2bRows.importId, imp.id)) : [];
+  // Credit driven by the statement: only as far as GSTR-2B shows it (Rule 36(4)), with what is held back and why.
+  const bills = await tx.execute<{ id: string; igst: string; cgst: string; sgst: string; utgst: string; cess: string }>(sql`
+    select id, igst, cgst, sgst, utgst, cess from purchase_bills where company_id = ${company.id} and status = 'posted' and not reverse_charge and date between ${from}::date and ${to}::date`);
+  const fromStatement = imp ? itcFrom2b(
+    stmtRows.map((r) => ({ kind: r.kind === "invoice" ? "invoice" as const : "note" as const, itcAvailable: r.itcAvailable, decision: r.decision, billId: r.billId, igst: r.igst, cgst: r.cgst, sgst: r.sgst, cess: r.cess })),
+    new Map([...bills].map((b) => [b.id, { igst: money(b.igst), cgst: money(b.cgst), sgst: money(dec(b.sgst).plus(b.utgst)), cess: money(b.cess) }])),
+  ) : null;
+  const useStatement = itcBasis === "2b" && !!fromStatement;
+  const itcAll = useStatement ? { taxable: itcPerBooks.taxable, ...fromStatement!.claim } : itcPerBooks;
 
   type H4 = { igst: string; cgst: string; sgst: string; cess: string };
   const heads = (x: H4) => ({ igst: x.igst, cgst: x.cgst, sgst: x.sgst, cess: x.cess });
@@ -300,12 +315,9 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
     .sort(([a], [b]) => a.localeCompare(b)).map(([pos, v]) => ({ pos, taxable: money(v.taxable), igst: money(v.igst) }));
 
   // ITC per books against the imported GSTR-2B for the period: what the portal says is available, and what the books hold that it does not.
-  const [imp] = await tx.select().from(tables.gstr2bImports)
-    .where(and(eq(tables.gstr2bImports.companyId, company.id), eq(tables.gstr2bImports.period, fp), eq(tables.gstr2bImports.source, "2b")))
-    .orderBy(desc(tables.gstr2bImports.importedAt)).limit(1);
   let comparison: Record<string, unknown> = { imported: false };
   if (imp) {
-    const rows = await tx.select().from(tables.gstr2bRows).where(eq(tables.gstr2bRows.importId, imp.id));
+    const rows = stmtRows;
     const signed = rows.filter((r) => r.itcAvailable).map((r): H4 => {
       const sg = r.kind === "invoice" ? 1 : -1;
       return { igst: money(dec(r.igst).times(sg)), cgst: money(dec(r.cgst).times(sg)), sgst: money(dec(r.sgst).times(sg)), cess: money(dec(r.cess).times(sg)) };
@@ -317,7 +329,7 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
     const zero4: H4 = { igst: "0.00", cgst: "0.00", sgst: "0.00", cess: "0.00" };
     comparison = {
       imported: true, importedAt: imp.importedAt, rows: rows.length,
-      itcPer2b: signed.reduce(add, zero4), itcPerBooks: heads(itcAll),
+      itcPer2b: signed.reduce(add, zero4), itcPerBooks: heads(itcPerBooks),
       inBooksNotIn2b: { count: missing.length, tax: missing.map((b) => h4(b)).reduce(add, zero4) },
       in2bNotInBooks: rows.filter((r) => !r.billId).length,
       queried: rows.filter((r) => r.decision === "queried").length, accepted: rows.filter((r) => r.decision === "accepted").length,
@@ -374,6 +386,8 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
     "4": {
       a1_importGoods: importGoods, a2_importServices: importServices, a3_reverseCharge: heads(rcmInward), a4_isd: isdItc,
       a5_allOther: heads(itcAll), a5_reclaimed: reclaimed,
+      itcBasis: useStatement ? "2b" : "books", itcBasisNote: itcBasis === "2b" && !fromStatement ? "no_2b_import" : null,
+      fromStatement: fromStatement ? { claim: fromStatement.claim, heldBack: fromStatement.heldBack, counts: fromStatement.counts } : null,
       available: itcAvailable, b1_reversedRules: reversalRules, b2_reversedOthers: reversedOthers, reversed: itcReversed,
       d_ineligible: ineligible, netItc: credit, shortfall,
     },
