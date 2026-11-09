@@ -175,6 +175,7 @@ export function ModuleFlyout({ tab, pathname, permissions, pins, onClose, onSear
 
         <div className="flex items-center gap-3 border-t border-border bg-surface-3 px-4 py-2 text-[0.8571rem] text-muted">
           <span className="min-w-0 flex-1 truncate">{t("navmenu.pinHint")}</span>
+          {tab.key === "reports" || tab.key === "utilities" ? <Link href={`/${tab.key}`} onClick={onClose} className="shrink-0 rounded-md px-2 py-1 font-medium text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary">{t("navmenu.openPage")}</Link> : null}
           {hasReports ? <button type="button" onClick={onOpenReports} className="shrink-0 rounded-md px-2 py-1 font-medium text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary">{t("navmenu.seeReports")}</button> : null}
         </div>
       </div>

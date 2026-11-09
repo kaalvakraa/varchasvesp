@@ -1158,6 +1158,12 @@ gstwork.tabs.einvoice
 gstwork.tabs.recon
 gstwork.tabs.rule37
 gstwork.title
+home.continue
+home.manage
+home.needsAttention
+home.noRecent
+home.noShortcuts
+home.shortcuts
 hr.errors.already_a_week_off
 hr.errors.not_a_week_off
 hr.punchPin
@@ -1178,6 +1184,10 @@ hr.weekOff.worked
 hr.weeklyOffs
 hr.weeklyOffsHint
 hr.weeklyOffsSame
+hub.findReport
+hub.findUtility
+hub.utilitiesSubtitle
+hub.utilitiesTitle
 inquiries.add
 inquiries.close
 inquiries.due
@@ -1565,6 +1575,7 @@ navmenu.group.utilities.other
 navmenu.group.utilities.records
 navmenu.group.workspace.people
 navmenu.group.workspace.start
+navmenu.groups
 navmenu.hint.accounting
 navmenu.hint.admin
 navmenu.hint.crm
@@ -1578,6 +1589,7 @@ navmenu.hint.sales
 navmenu.hint.utilities
 navmenu.hint.workspace
 navmenu.noMatch
+navmenu.openPage
 navmenu.panel
 navmenu.pin
 navmenu.pinFailed
@@ -2339,6 +2351,7 @@ storeResults.subtitle
 storeResults.title
 storeResults.to
 storeResults.unallocated
+table.all
 table.clear
 table.columns
 table.csv
@@ -2357,6 +2370,7 @@ table.retry
 table.rows
 table.search
 table.sortBy
+table.status
 table.total
 targets.yearChart
 targets.yearCommission

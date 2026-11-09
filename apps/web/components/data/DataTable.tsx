@@ -48,6 +48,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
   const [menu, setMenu] = useState(false);
   const [filterKey, setFilterKey] = useState<string | null>(null);
   const [columnFilters, setColumnFilters] = useState<Record<string, string>>({});
+  const [statusPick, setStatusPick] = useState<string | null>(null);
   const KEY = `varchasv.table.${id}`;
   const box = useRef<HTMLDivElement>(null);
 
@@ -69,9 +70,17 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
   }, [chooser, menu]);
 
   const shown = columns.filter((c) => !hidden.includes(c.key));
+  // Status chips: one per status that appears in the rows, with how many, so "show me only the unpaid ones" is one click.
+  const statusKey = columns.find((c) => c.type === "status")?.key;
+  const statusCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    if (statusKey) for (const r of rows) { const s = text(r[statusKey]); if (s) m.set(s, (m.get(s) ?? 0) + 1); }
+    return [...m.entries()];
+  }, [rows, statusKey]);
+  const activeStatus = statusPick && statusCounts.some(([s]) => s === statusPick) ? statusPick : null;
   const view = useMemo(() => {
     const s = q.trim().toLowerCase();
-    let out = rows.filter((r) => (!s || columns.some((c) => !c.noSearch && c.type !== "money" && text(r[c.key]).toLowerCase().includes(s) || (c.type === "date" && r[c.key] ? day(String(r[c.key])).toLowerCase().includes(s) : false)))
+    let out = rows.filter((r) => (!activeStatus || !statusKey || text(r[statusKey]) === activeStatus) && (!s || columns.some((c) => !c.noSearch && c.type !== "money" && text(r[c.key]).toLowerCase().includes(s) || (c.type === "date" && r[c.key] ? day(String(r[c.key])).toLowerCase().includes(s) : false)))
       && Object.entries(columnFilters).every(([key, value]) => !value.trim() || text(r[key]).toLowerCase().includes(value.trim().toLowerCase())));
     if (sort) {
       const col = columns.find((c) => c.key === sort.key);
@@ -79,7 +88,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
       out = [...out].sort((a, b) => (money ? num(a[sort.key]) - num(b[sort.key]) : text(a[sort.key]).localeCompare(text(b[sort.key]), "en", { numeric: true })) * sort.dir);
     }
     return out;
-  }, [rows, q, sort, columns, columnFilters]);
+  }, [rows, q, sort, columns, columnFilters, activeStatus, statusKey]);
   const totals = shown.filter((c) => c.type === "money" || c.type === "count").map((c) => ({ key: c.key, type: c.type!, sum: view.reduce((s, r) => s + num(r[c.key]), 0) }));
 
   const toggleSort = (key: string) => {
@@ -141,6 +150,21 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
           </div>
         </div>
       </div>
+
+      {statusCounts.length > 1 ? (
+        <div role="group" aria-label={t("status")} className="flex flex-wrap items-center gap-1.5 border-b border-[#e0e3e8] bg-white px-3 py-2 print:hidden">
+          {[[null, rows.length] as const, ...statusCounts].map(([s, n]) => {
+            const on = (s ?? null) === activeStatus;
+            return (
+              <button key={s ?? "all"} type="button" aria-pressed={on} onClick={() => setStatusPick(s)}
+                className={clsx("inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8571rem] font-medium focus-visible:outline-2 focus-visible:outline-primary pointer-coarse:h-10",
+                  on ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-muted hover:bg-surface-2 hover:text-text")}>
+                {s ?? t("all")}<span className="num text-[0.78rem] opacity-80">{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
       <div className="max-h-[calc(100dvh-16rem)] min-h-40 overflow-auto max-lg:hidden">
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[0.9286rem]">

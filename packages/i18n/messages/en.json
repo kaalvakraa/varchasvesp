@@ -2624,7 +2624,11 @@
       "tax": "GST returns, payroll statutory and tax depreciation",
       "audit": "Exceptions to look at and who changed what",
       "custom": "Build, save and schedule your own"
-    }
+    },
+    "findReport": "Find a report",
+    "findUtility": "Find a utility",
+    "utilitiesTitle": "Utilities",
+    "utilitiesSubtitle": "Backups, imports, devices, number series and other tools for looking after the business."
   },
   "exchange": {
     "open": "Return or exchange",
@@ -7841,7 +7845,9 @@
     "retry": "Try again",
     "loading": "Loading the list",
     "sortBy": "Sort by",
-    "noSort": "Newest first"
+    "noSort": "Newest first",
+    "status": "Show by status",
+    "all": "All"
   },
   "charts": {
     "noData": "No figures for this period.",
@@ -8070,7 +8076,9 @@
         "orgFinance": "Setup",
         "other": "Other"
       }
-    }
+    },
+    "groups": "Groups",
+    "openPage": "Open as a page"
   },
   "salesFlow": {
     "trail": "Where this sale stands",
@@ -8122,5 +8130,13 @@
     },
     "whatNext": "What next?",
     "dismiss": "Dismiss"
+  },
+  "home": {
+    "shortcuts": "Your shortcuts",
+    "manage": "Manage",
+    "noShortcuts": "Nothing pinned yet. Open any menu on the left and tap the star next to a screen to pin it here.",
+    "continue": "Continue where you left off",
+    "noRecent": "Screens you open will show up here.",
+    "needsAttention": "Needs attention"
   }
 }

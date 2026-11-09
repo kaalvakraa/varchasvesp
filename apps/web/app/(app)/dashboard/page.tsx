@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, Circle, Info, Sparkles } from "lucide-reac
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { GstCalculator } from "@/components/GstCalculator";
+import { HomeShortcuts } from "@/components/launcher/HomeShortcuts";
 import { PageHeader } from "@/components/ui";
 import { rupees, todayIso } from "@/lib/format";
 import { serverApi, type Me } from "@/lib/server-api";
@@ -64,7 +65,10 @@ export async function generateMetadata() {
 export default async function Dashboard() {
   const t = await getTranslations();
   const format = await getFormatter();
-  const [me, companies, d] = await Promise.all([serverApi<Me>("/auth/me"), serverApi<Company[]>("/companies"), serverApi<Dashboard>(`/analytics/dashboard?date=${todayIso()}`)]);
+  const [me, companies, d, pins] = await Promise.all([
+    serverApi<Me>("/auth/me"), serverApi<Company[]>("/companies"), serverApi<Dashboard>(`/analytics/dashboard?date=${todayIso()}`),
+    serverApi<{ items: string[] | null }>("/me/menu"),
+  ]);
   const business = me.tenants.find((x) => x.tenantId === me.tenantId)?.name ?? "";
   const company = companies[0];
   const setup = [
@@ -144,6 +148,7 @@ export default async function Dashboard() {
       />
 
       <div className="flex flex-col gap-4">
+        <HomeShortcuts permissions={me.permissions} menu={pins.items} />
         {setup.some((s) => !s.done) ? (
           <section className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-accent/40 bg-accent-soft px-5 py-3.5">
             <h2 className="font-semibold">{t("dashboard.setupTitle")}</h2>
@@ -190,7 +195,7 @@ export default async function Dashboard() {
           ) : null}
 
           <section className="glass-panel flex flex-col rounded-xl p-4">
-            <h2 className="mb-3 text-[0.9375rem] font-semibold">{t("dashboard.k.alerts")}</h2>
+            <h2 className="mb-3 text-[0.9375rem] font-semibold">{t("home.needsAttention")}</h2>
             {alerts.length ? (
               <ul className="flex flex-col text-sm">
                 {alerts.map((a, i) => (

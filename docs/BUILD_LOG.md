@@ -18,6 +18,18 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-09 Claude Code: Home shortcuts, status chips on registers, Reports and Utilities windows
+Roadmap item: Home, shared register and section windows (core modules, UI).
+Changed: Home now opens with "Your shortcuts" (the screens pinned with the star in any menu panel, with their F-keys, plus a Manage link to My Menu) and "Continue where you left off" (pages opened lately on this device); the alerts box is called "Needs attention". Every register built on the shared table (sales, purchase and others) shows status chips with counts above the rows (All, Posted, Cancelled and so on) when it has more than one status. Reports is now one window built from the same list as the Reports menu: a search box, a jump list of groups (Sales, Purchases, Stock, Books, Planning, Tax, Records, Other) and a star on every report to pin it to Home. A new Utilities page (`/utilities`) uses the same window. The Reports and Utilities menu panels have an "Open as a page" link.
+Files: `apps/web/components/launcher/HomeShortcuts.tsx`, `apps/web/app/(app)/dashboard/page.tsx`, `apps/web/components/data/DataTable.tsx`, `apps/web/components/nav/ModuleWindow.tsx`, `ModuleFlyout.tsx`, `apps/web/app/(app)/reports/page.tsx`, `apps/web/app/(app)/utilities/page.tsx`, `packages/i18n/messages/*.json` (`home.*`, `table.status/all`, `hub.*`, `navmenu.groups/openPage`).
+Migrations: none.
+Tests run: web tests 15 passed; web typecheck clean; i18n check 6822 keys. Full sweep deferred by the owner until all modules are built.
+Verified: nothing in a browser yet (database is down, see the Sales trail entry).
+Not verified: how Home, the chips and the two windows look; the old curated Reports grouping ("by the question it answers") is replaced by grouping by origin module.
+Decisions: GST goes last (a GSP will be used later); Accounting stays on hold; tests run as one sweep at the end.
+Inventory updated: no.
+Next step: Purchase trail (order, inward challan, bill, payment) like the Sales one; master list and add/edit drawer look; Inventory registers.
+
 ## 2026-11-09 Claude Code: Sales document trail ("what leads to where") and post-save "What next?"
 Roadmap item: Sales module, fixing the confusion between quotation, order, delivery order, challan, invoice and receipt.
 Changed: Every sales document (quotation, sales order, delivery order, delivery challan, invoice, credit note) now shows a trail at the top: Quotation > Sales order > Delivery order > Delivery challan > Sales invoice > Payment. Each step lists the real documents as links, says "Skipped" for steps that were left out and "Not yet" for steps not reached, and a line says in plain words what this document does to stock and accounts. The invoice trail also shows the money: paid in full, unpaid, or part paid with the amount still due, plus any credit notes. The sales order page has one main button (Create delivery challan) and the other routes (Create delivery order, Invoice without delivery) under More. The invoice page has Receive payment as the main button while money is owed (it opens the existing receive-payment screen for that customer) and the four print options in one Print menu. After saving a quotation, order or invoice the form now lands on the document with a green "saved" note: what was saved, what it did, and What next (create sales order / create delivery challan / receive payment, print, create another). New API endpoint `GET /sales/flow?kind=&id=` (permission sales.view) finds the whole trail from any one document; it only reads.
