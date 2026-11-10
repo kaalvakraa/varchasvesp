@@ -7,6 +7,7 @@ import { GspError, gsp, type EwbCancelReason, type EwbExtendReason, type EwbVehi
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { qualityHoldWarehouse } from "./purchasing.js";
 import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { checkDeliveryOrderLines } from "./deliveryorders.js";
 import { autoEmit } from "./comms.js";
@@ -401,7 +402,7 @@ export async function cancelDeliveryNote(tx: Tx, actor: Actor, id: string, reaso
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "delivery_note", entityId: id, after: { reason }, ip: actor.ip });
 }
 
-export interface DeliveryReturnInput { date: string; narration?: string | undefined; lines: { lineId: string; qty: string }[] }
+export interface DeliveryReturnInput { date: string; narration?: string | undefined; /** Receive into the Quality hold godown to be inspected before it is sold again. */ inspect?: boolean | undefined; lines: { lineId: string; qty: string }[] }
 
 /**
  * Goods coming back on a challan: unsold pieces from a sale on approval, or goods back from an
@@ -425,18 +426,25 @@ export async function returnDeliveryGoods(tx: Tx, actor: Actor, noteId: string, 
   const [ret] = await tx.insert(tables.deliveryReturns).values({
     tenantId: actor.tenantId, noteId, date: input.date, lines: back.map((r) => ({ lineId: r.lineId, qty: q4(r.qty) })), narration: input.narration ?? null, createdBy: actor.userId,
   }).returning();
+  const inspectWh = input.inspect ? await qualityHoldWarehouse(tx, company) : null;
   const moves: Move[] = [];
   for (const r of back) {
     const l = lines.find((x) => x.id === r.lineId)!;
     const [out] = await tx.select({ rate: tables.stockLedger.rate }).from(tables.stockLedger)
       .where(and(eq(tables.stockLedger.sourceType, "delivery_note"), eq(tables.stockLedger.sourceId, noteId), eq(tables.stockLedger.itemId, l.itemId))).limit(1);
     const rate = out?.rate ?? (await currentRate(tx, company, l.itemId, n.warehouseId, input.date));
-    moves.push({ itemId: l.itemId, warehouseId: n.warehouseId, date: input.date, qtyIn: q4(r.qty), rate, batchNo: l.batchNo ?? undefined });
+    moves.push({ itemId: l.itemId, warehouseId: inspectWh ?? n.warehouseId, date: input.date, qtyIn: q4(r.qty), rate, batchNo: l.batchNo ?? undefined });
     await tx.update(tables.deliveryNoteLines).set({ returnedQty: sql`${tables.deliveryNoteLines.returnedQty} + ${q4(r.qty)}` }).where(eq(tables.deliveryNoteLines.id, l.id));
     // What came back was never delivered against the order, so the order can deliver it again.
     if (l.orderLineId) await tx.update(tables.salesOrderLines).set({ deliveredQty: sql`${tables.salesOrderLines.deliveredQty} - ${q4(r.qty)}` }).where(eq(tables.salesOrderLines.id, l.orderLineId));
   }
   await postMoves(tx, company, "delivery_return", ret!.id, moves);
+  if (inspectWh) {
+    await tx.insert(tables.returnInspections).values(back.map((r) => ({
+      tenantId: actor.tenantId, companyId: company.id, sourceType: "delivery_return", sourceId: ret!.id, sourceNumber: n.number, customerId: n.customerId,
+      itemId: lines.find((x) => x.id === r.lineId)!.itemId, warehouseId: inspectWh, qty: q4(r.qty),
+    })));
+  }
   await refreshNoteStatus(tx, noteId);
   if (n.orderId) await refreshOrderStatus(tx, n.orderId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "delivery_return", entityId: ret!.id, after: { challan: n.number, lines: back.length }, ip: actor.ip });
@@ -667,6 +675,8 @@ export async function cancelSalesInvoice(tx: Tx, actor: Actor, id: string, reaso
 
 export interface CreditNoteInput {
   invoiceId: string; date: string; reason: string; goodsReturned: boolean; warehouseId?: string | undefined;
+  /** Receive the goods into the Quality hold godown to be inspected before they are sold again. */
+  inspect?: boolean | undefined;
   lines: { invoiceLineId: string; qty: string; rate?: string | undefined }[];
 }
 
@@ -719,12 +729,19 @@ export async function createCreditNote(tx: Tx, actor: Actor, input: CreditNoteIn
   let warnings: unknown[] = [];
   if (input.goodsReturned) {
     const moves: Move[] = [];
+    const inspectWh = input.inspect ? await qualityHoldWarehouse(tx, company) : null;
     for (const p of prepared.filter((x) => x.il.kind === "goods")) {
-      const warehouseId = input.warehouseId ?? p.il.line.warehouseId ?? whDefault;
+      const warehouseId = inspectWh ?? input.warehouseId ?? p.il.line.warehouseId ?? whDefault;
       // Returned goods come back at the item's current cost, so stock value stays consistent.
       moves.push({ itemId: p.il.line.itemId, warehouseId, date: input.date, qtyIn: q4(p.qty), rate: await currentRate(tx, company, p.il.line.itemId, warehouseId, input.date), batchNo: p.il.line.batchNo });
     }
     warnings = (await postMoves(tx, company, "credit_note", note!.id, moves)).warnings;
+    if (inspectWh) {
+      await tx.insert(tables.returnInspections).values(prepared.filter((x) => x.il.kind === "goods").map((p) => ({
+        tenantId: actor.tenantId, companyId: company.id, sourceType: "credit_note", sourceId: note!.id, sourceNumber: number, customerId: inv.customerId,
+        itemId: p.il.line.itemId, warehouseId: inspectWh, qty: q4(p.qty),
+      })));
+    }
     for (const p of prepared) {
       await tx.update(tables.salesInvoiceLines).set({ returnedQty: sql`${tables.salesInvoiceLines.returnedQty} + ${q4(p.qty)}` }).where(eq(tables.salesInvoiceLines.id, p.invoiceLineId));
     }

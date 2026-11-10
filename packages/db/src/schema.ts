@@ -1220,6 +1220,30 @@ export const deliveryNoteLines = pgTable("delivery_note_lines", {
 });
 
 /**
+ * Goods a customer sent back that were received into the Quality hold godown and wait to be looked at. Each line is restocked,
+ * written off, or left on hold until decided.
+ */
+export const returnInspections = pgTable("return_inspections", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  sourceType: varchar("source_type", { length: 16 }).notNull(), // credit_note | delivery_return
+  sourceId: uuid("source_id").notNull(),
+  sourceNumber: varchar("source_number", { length: 20 }).notNull(),
+  customerId: uuid("customer_id").references(() => accounts.id),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  qty: qtyCol("qty").notNull(),
+  restockedQty: qtyCol("restocked_qty").notNull().default("0"),
+  writtenOffQty: qtyCol("written_off_qty").notNull().default("0"),
+  status: varchar("status", { length: 8 }).notNull().default("pending"), // pending | done
+  note: varchar("note", { length: 300 }),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("return_inspections_open").on(t.companyId, t.status), index("return_inspections_source").on(t.sourceId), index("return_inspections_tenant_idx").on(t.tenantId)]);
+
+/**
  * Proof of delivery for one challan: who received the goods and when, a photo or signed copy, and what came short or damaged.
  * A shortage or damage opens a claim with an owner and a deadline.
  */

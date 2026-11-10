@@ -15,6 +15,7 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [goodsReturned, setGoodsReturned] = useState(true);
+  const [inspect, setInspect] = useState(false);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [rate, setRate] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
@@ -28,7 +29,7 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
     try {
       const r = await api<{ id: string }>("/credit-notes", {
         body: {
-          invoiceId, date, reason, goodsReturned,
+          invoiceId, date, reason, goodsReturned, ...(goodsReturned && inspect ? { inspect: true } : {}),
           lines: Object.entries(qty).filter(([, q]) => Number(q) > 0).map(([invoiceLineId, q]) => ({ invoiceLineId, qty: q, ...(goodsReturned ? {} : { rate: rate[invoiceLineId] }) })),
         },
       });
@@ -49,6 +50,7 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
         {error ? <Alert>{error}</Alert> : null}
         <div role="radiogroup" className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2"><input type="radio" checked={goodsReturned} onChange={() => setGoodsReturned(true)} className="accent-[var(--primary)]" />{t("sales.creditNotes.goodsReturned")}</label>
+          {goodsReturned ? <label className="flex items-center gap-2"><input type="checkbox" checked={inspect} onChange={(e) => setInspect(e.target.checked)} className="size-4 accent-[var(--primary)]" />{t("inspection.inspectFirst")}</label> : null}
           <label className="flex items-center gap-2"><input type="radio" checked={!goodsReturned} onChange={() => setGoodsReturned(false)} className="accent-[var(--primary)]" />{t("sales.creditNotes.priceReduction")}</label>
         </div>
         <table className="w-full max-w-3xl text-sm">

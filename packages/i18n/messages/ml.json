@@ -8655,5 +8655,38 @@
       "claim_closed": "This claim is already closed.",
       "note_cancelled": "This challan is cancelled."
     }
+  },
+  "inspection": {
+    "title": "Return inspection",
+    "subtitle": "Goods customers sent back, waiting in Quality hold to be restocked or written off.",
+    "inspectFirst": "Inspect the goods before they go back on the shelf",
+    "waiting": "Waiting to be inspected",
+    "finished": "Recently finished",
+    "none": "Nothing is waiting for inspection.",
+    "item": "Item",
+    "from": "Came back on",
+    "back": "Came back",
+    "left": "Still to decide",
+    "restock": "Back on the shelf",
+    "restockTo": "Godown to restock into",
+    "defaultGodown": "Main godown",
+    "writeOff": "Write off",
+    "reason": "Reason",
+    "reasons": {
+      "damaged": "Damaged",
+      "lost": "Lost",
+      "other": "Other"
+    },
+    "decide": "Save",
+    "result": "Restocked {restocked}, written off {writtenOff}",
+    "note": "Tick the inspect option when recording a return or a credit note for goods. Those goods go to Quality hold instead of the shelf, so they cannot be sold until you decide. A large write-off may wait for an approver. What you do not decide stays on hold.",
+    "errors": {
+      "nothing_decided": "Enter how many to restock or write off.",
+      "more_than_remaining": "That is more than is still waiting.",
+      "negative_quantity": "Quantities cannot be negative.",
+      "inspection_done": "This line is already finished.",
+      "restock_godown_required": "Choose a godown to restock into.",
+      "unknown_warehouse": "Choose a different godown to restock into."
+    }
   }
 }

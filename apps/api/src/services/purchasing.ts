@@ -620,7 +620,7 @@ export async function cancelPurchaseReturn(tx: Tx, actor: Actor, id: string, rea
 // ---- receiving exceptions: quality hold, inward return, supplier claims ------------------------------------------
 
 /** The company's one "Quality hold" warehouse: goods received but not yet passed for sale. Made the first time something is held. */
-async function qualityHoldWarehouse(tx: Tx, company: Company) {
+export async function qualityHoldWarehouse(tx: Tx, company: Company) {
   const [w] = await tx.select({ id: tables.warehouses.id }).from(tables.warehouses).where(and(eq(tables.warehouses.companyId, company.id), eq(tables.warehouses.qualityHold, true)));
   if (w) return w.id;
   const [made] = await tx.insert(tables.warehouses).values({ tenantId: company.tenantId, companyId: company.id, name: "Quality hold", qualityHold: true }).returning({ id: tables.warehouses.id });

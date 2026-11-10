@@ -11,6 +11,7 @@ import { resolveCompany } from "../services/accounting.js";
 import { salesFlow } from "../services/salesflow.js";
 import { backorders, orderReservations, releaseOrder, reserveOrder } from "../services/reservations.js";
 import { closeClaim, deliveryExceptions, getProof, recordProof } from "../services/deliveryproof.js";
+import { decideInspection, listInspections } from "../services/returninspection.js";
 import { invoicePrintData } from "../services/sharing.js";
 import {
   CHALLAN_REASONS, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
@@ -135,6 +136,17 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, requireTenant(req).tenantId, (tx) => earlyDiscount(tx, id, q.date));
   });
   app.get("/sales-invoices/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesInvoices, IdParam.parse(req.params).id, tables.salesInvoiceLines, "invoiceId"));
+  // ---- return inspection ------------------------------------------------------------------------
+  app.get("/return-inspections", { preHandler: can("sales.view") }, async (req) => {
+    const q = z.object({ status: z.enum(["pending", "done"]).optional() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => listInspections(tx, q.status));
+  });
+  app.post("/return-inspections/:id/decide", { preHandler: can("inventory.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ restock: Qty.optional(), writeOff: Qty.optional(), restockTo: z.uuid().optional(), reason: z.enum(["damaged", "lost", "theft", "expired", "sample", "other"]).optional(), note: z.string().trim().max(300).optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => decideInspection(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, auth.permissions.has("inventory.approve"), IdParam.parse(req.params).id, b));
+  });
+
   // ---- proof of delivery -------------------------------------------------------------------------
   app.get("/delivery-notes/:id/proof", { preHandler: can("sales.view") }, async (req) =>
     withTenant(db, requireTenant(req).tenantId, async (tx) => ({ proof: await getProof(tx, IdParam.parse(req.params).id) })));
@@ -259,7 +271,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/delivery-notes/:id/returns", { preHandler: can("sales.create") }, async (req, reply) => {
     const auth = requireTenant(req);
-    const body = z.object({ date: IsoDate, narration: z.string().max(300).optional(), lines: z.array(z.object({ lineId: z.uuid(), qty: Qty })).min(1).max(300) }).parse(req.body);
+    const body = z.object({ date: IsoDate, narration: z.string().max(300).optional(), inspect: z.boolean().optional(), lines: z.array(z.object({ lineId: z.uuid(), qty: Qty })).min(1).max(300) }).parse(req.body);
     return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => returnDeliveryGoods(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body)));
   });
   app.post("/delivery-notes/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {
@@ -298,7 +310,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/credit-notes", { preHandler: can("sales.create") }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({
-      invoiceId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), goodsReturned: z.boolean().default(true), warehouseId: z.uuid().optional(),
+      invoiceId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), goodsReturned: z.boolean().default(true), warehouseId: z.uuid().optional(), inspect: z.boolean().optional(),
       lines: z.array(z.object({ invoiceLineId: z.uuid(), qty: Qty, rate: Rate.optional() })).min(1).max(300),
     }).parse(req.body);
     assertDateRight(auth, body.date);

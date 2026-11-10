@@ -22,12 +22,13 @@ export function ReturnGoods({ noteId, date: challanDate, lines }: { noteId: stri
   const [busy, setBusy] = useState(false);
   const chosen = lines.filter((l) => QTY.test(qty[l.id] ?? "") && Number(qty[l.id]) > 0);
 
+  const [inspect, setInspect] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await api(`/delivery-notes/${noteId}/returns`, { body: { date, lines: chosen.map((l) => ({ lineId: l.id, qty: qty[l.id] })) } });
+      await api(`/delivery-notes/${noteId}/returns`, { body: { date, ...(inspect ? { inspect: true } : {}), lines: chosen.map((l) => ({ lineId: l.id, qty: qty[l.id] })) } });
       setOpen(false);
       setQty({});
       router.refresh();
@@ -67,6 +68,7 @@ export function ReturnGoods({ noteId, date: challanDate, lines }: { noteId: stri
       </table>
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex gap-3">
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={inspect} onChange={(e) => setInspect(e.target.checked)} className="size-4 accent-[var(--primary)]" />{t("inspection.inspectFirst")}</label>
         <Button type="submit" disabled={busy || !chosen.length}>{t("sales.deliveries.saveReturn")}</Button>
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("common.close")}</Button>
       </div>

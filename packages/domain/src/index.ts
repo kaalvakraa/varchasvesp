@@ -40,3 +40,4 @@ export * from "./recurring.js";
 export * from "./reservation.js";
 export * from "./picking.js";
 export * from "./deliveryproof.js";
+export * from "./returninspection.js";

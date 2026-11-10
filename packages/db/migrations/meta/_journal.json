@@ -1002,6 +1002,13 @@
       "when": 1794307982550,
       "tag": "0142_delivery_proofs",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1794308285161,
+      "tag": "0143_return_inspections",
+      "breakpoints": true
     }
   ]
 }
