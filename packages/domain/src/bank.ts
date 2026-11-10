@@ -87,9 +87,9 @@ const ROLE_PATTERNS: [Role, RegExp][] = [
   ["date", /^(txn|tran|transaction|posting|post|trans)?\.?\s*(date|dt)\.?$/],
   ["description", /^(narration|description|particulars|remarks|transaction\s*(details|description|remarks)|details)$/],
   ["reference", /(chq|cheque|ref(erence)?)\.?\s*(\/|\s|\.)*\s*(no|number|ref|num)?\.?|^utr/],
-  ["debit", /^(withdrawal|withdrawals|debit|dr)\s*(amt|amount)?\.?\s*(\(inr\)|\(₹\)|inr)?$|^withdrawal\s*amount/],
-  ["credit", /^(deposit|deposits|credit|cr)\s*(amt|amount)?\.?\s*(\(inr\)|\(₹\)|inr)?$|^deposit\s*amount/],
-  ["balance", /^(closing\s*)?balance\s*(amt|amount)?\.?\s*(\(inr\)|\(₹\)|inr)?$|^running\s*balance/],
+  ["debit", /^(withdrawal|withdrawals|debit|debits|dr)\s*(amt|amount)?\.?\s*(\(dr\))?\s*(\(inr\)|\(₹\)|inr)?$|^withdrawal\s*amount/],
+  ["credit", /^(deposit|deposits|credit|credits|cr)\s*(amt|amount)?\.?\s*(\(cr\))?\s*(\(inr\)|\(₹\)|inr)?$|^deposit\s*amount/],
+  ["balance", /^(closing\s*)?(balance|bal)\s*(amt|amount)?\.?\s*(\(inr\)|\(₹\)|inr|\(cr\)|\(dr\))?$|^running\s*balance/],
   ["type", /^(cr\/dr|dr\/cr|dr\s*\/\s*cr|type|debit\/credit)$/],
   ["amount", /^(transaction\s*)?amount\s*(\(inr\)|\(₹\)|inr)?$|^amt$/],
 ];
@@ -149,6 +149,49 @@ export function parseStatement(text: string) {
   // Most banks list the newest first; keep the statement's own order but report the period.
   const dates = lines.map((l) => l.date).sort();
   return { lines, from: dates[0]!, to: dates[dates.length - 1]!, skipped, header: rows[headerAt]! };
+}
+
+export interface StatementBreak { date: string; description: string; expected: string; found: string; difference: string }
+export interface StatementCheck {
+  /** False when too few lines carry a balance to check anything. */
+  checkable: boolean;
+  /** Banks list newest first or oldest first; the check always runs oldest first. */
+  order: "oldest_first" | "newest_first";
+  opening: string | null; closing: string | null; totalDebit: string; totalCredit: string;
+  /** Lines whose balance is not the previous balance plus credit less debit: a missing, doubled or misread line. */
+  breaks: StatementBreak[];
+  withBalance: number; lines: number;
+}
+
+/**
+ * Checks a statement against itself before it is trusted: every line's balance must equal the line before it plus the credit less the debit.
+ * A break means a line is missing, repeated or misread, and the figures after it cannot be relied on. The opening balance is worked back
+ * from the first line, so it can be compared with the closing balance of the last statement loaded.
+ */
+export function checkStatement(lines: StatementLine[]): StatementCheck {
+  const order = lines.length > 1 && lines[0]!.date > lines[lines.length - 1]!.date ? "newest_first" : "oldest_first";
+  const seq = order === "newest_first" ? [...lines].reverse() : lines;
+  const withBalance = seq.filter((l) => l.balance !== null).length;
+  const totalDebit = seq.reduce((t, l) => t.plus(l.debit), dec(0));
+  const totalCredit = seq.reduce((t, l) => t.plus(l.credit), dec(0));
+  const base = { order, totalDebit: money(totalDebit), totalCredit: money(totalCredit), withBalance, lines: seq.length } as const;
+  if (seq.length === 0 || withBalance < seq.length * 0.8 || seq[0]!.balance === null) {
+    return { checkable: false, opening: null, closing: seq.length ? seq[seq.length - 1]!.balance : null, breaks: [], ...base };
+  }
+  const breaks: StatementBreak[] = [];
+  let prev: Dec = dec(seq[0]!.balance!).minus(seq[0]!.credit).plus(seq[0]!.debit);
+  const opening = prev;
+  for (const l of seq) {
+    const expected = prev.plus(l.credit).minus(l.debit);
+    if (l.balance !== null) {
+      const found = dec(l.balance);
+      if (expected.minus(found).abs().gt("0.005")) {
+        breaks.push({ date: l.date, description: l.description, expected: money(expected), found: money(found), difference: money(found.minus(expected)) });
+      }
+      prev = found; // carry on from what the bank says, so one break is reported once
+    } else prev = expected;
+  }
+  return { checkable: true, opening: money(opening), closing: money(prev), breaks, ...base };
 }
 
 /** A stable fingerprint of a statement line, so importing an overlapping statement again doesn't duplicate it. */

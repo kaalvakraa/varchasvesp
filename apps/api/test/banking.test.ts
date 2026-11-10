@@ -44,6 +44,8 @@ describe("statements", () => {
     const r = await post(`/banking/accounts/${id.hdfc}/statements`, { fileName: "hdfc-oct.csv", csv: HDFC });
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ added: 4, duplicates: 0, matched: 3, from: "2026-10-01", to: "2026-10-31" });
+    expect(r.body.check).toMatchObject({ checkable: true, breaks: [], closing: "102122.30" }); // every balance follows from the line before it
+    expect(r.body.continuity).toBeNull(); // nothing was loaded before it
     const again = await post(`/banking/accounts/${id.hdfc}/statements`, { csv: HDFC });
     expect(again.body).toMatchObject({ added: 0, duplicates: 4, matched: 0 });
     expect((await post(`/banking/accounts/${id.hdfc}/statements`, { csv: "hello,world\n1,2\n" })).body.error).toBe("no_header");
@@ -71,6 +73,20 @@ describe("statements", () => {
     const nov = "Transaction Date,Transaction Remarks,Amount (INR),Cr/Dr,Balance(INR)\n01-Nov-2026,CASH DEPOSIT BRANCH,3000.00,CR,105122.30\n02-Nov-2026,CHQ PAID-000124-RAJ ELECTRICALS,5000.00,DR,100122.30\n";
     const r = await post(`/banking/accounts/${id.hdfc}/statements`, { csv: nov });
     expect(r.body).toMatchObject({ added: 2, matched: 1 }); // the cheque number makes the payment certain
+    // November opens where October closed, and the statement adds up on its own.
+    expect(r.body.continuity).toMatchObject({ previousDate: "2026-10-31", previousBalance: "102122.30", opening: "102122.30", agrees: true });
+    expect(r.body.check).toMatchObject({ checkable: true, breaks: [] });
+    const kg = ((await get("/accounts/groups")) as { id: string; key: string }[]).find((g) => g.key === "bank_accounts")!.id;
+    id.kotak = (await post("/accounts", { name: "Kotak Current", groupId: kg })).body.id;
+    // A second statement that does not start where the last one ended means a statement is missing between them; a line left out inside one is a break.
+    const head = "Transaction Date,Transaction Remarks,Amount (INR),Cr/Dr,Balance(INR)";
+    const nl = "\n";
+    await post(`/banking/accounts/${id.kotak}/statements`, { csv: [head, "01-Nov-2026,NEFT CR A,1000.00,CR,1000.00", "02-Nov-2026,NEFT CR B,500.00,CR,1500.00"].join(nl) });
+    const later = await post(`/banking/accounts/${id.kotak}/statements`, { csv: [head, "20-Nov-2026,NEFT CR C,200.00,CR,5200.00", "21-Nov-2026,NEFT CR D,100.00,CR,5300.00"].join(nl) });
+    expect(later.body.check.breaks).toEqual([]);
+    expect(later.body.continuity).toMatchObject({ previousBalance: "1500.00", opening: "5000.00", agrees: false });
+    const holed = await post(`/banking/accounts/${id.kotak}/statements`, { csv: [head, "25-Nov-2026,NEFT CR E,100.00,CR,5400.00", "27-Nov-2026,NEFT CR G,300.00,CR,5900.00"].join(nl) });
+    expect(holed.body.check.breaks).toEqual([expect.objectContaining({ date: "2026-11-27", expected: "5700.00", found: "5900.00" })]);
     const open = await get(`/banking/accounts/${id.hdfc}/lines?status=unmatched`);
     expect(open).toHaveLength(1);
     expect(open[0].suggestion).toMatchObject({ id: id.deposit, amount: "3000.00" });

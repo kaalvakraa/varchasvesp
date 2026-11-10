@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  businessDate,   BankError, CASH_BANK_GROUPS, applyRules, dec, lineFingerprint, money, parseSettlements, parseStatement, suggestMatches,
+  businessDate, BankError, checkStatement, CASH_BANK_GROUPS, applyRules, dec, lineFingerprint, money, parseSettlements, parseStatement, suggestMatches,
   type BankLineForMatch, type BookEntryForMatch, type StatementLine,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
@@ -99,7 +99,16 @@ export async function importStatement(tx: Tx, actor: Actor, input: { accountId: 
   const saved = await saveLines(tx, actor, company, input.accountId, "upload", input.fileName ?? null, parsed!.lines);
   const matched = await autoMatch(tx, actor, input.accountId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "bank_statement", entityId: saved.statementId, after: { lines: saved.added, duplicates: saved.duplicates, matched }, ip: actor.ip });
-  return { ...saved, skipped: parsed!.skipped, matched };
+  // The statement against itself (every balance follows from the line before) and against what was loaded before it.
+  const check = checkStatement(parsed!.lines);
+  let continuity: { previousDate: string; previousBalance: string; opening: string; agrees: boolean } | null = null;
+  if (check.checkable) {
+    const [prev] = await tx.select({ date: tables.bankLines.date, balance: tables.bankLines.balance }).from(tables.bankLines)
+      .where(and(eq(tables.bankLines.accountId, input.accountId), sql`${tables.bankLines.date} < ${parsed!.from}`, sql`${tables.bankLines.balance} is not null`))
+      .orderBy(desc(tables.bankLines.date), desc(tables.bankLines.seq)).limit(1);
+    if (prev) continuity = { previousDate: prev.date, previousBalance: money(prev.balance!), opening: check.opening!, agrees: dec(prev.balance!).minus(check.opening!).abs().lte("0.005") };
+  }
+  return { ...saved, skipped: parsed!.skipped, matched, check, continuity };
 }
 
 // ---- feed (Account Aggregator) ---------------------------------------------------------------------

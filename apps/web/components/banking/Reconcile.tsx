@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees } from "@/lib/format";
+import { sheetToCsv } from "@/lib/sheet-to-csv";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export const BANK_NS = ["banking.errors", "vouchers.errors", "accounts.errors"];
@@ -19,6 +20,21 @@ export interface BankLine {
   vouchers: { id: string; number: string; date: string; type: string; amount: string }[];
 }
 
+interface Imported {
+  added: number; duplicates: number; matched: number;
+  check: { checkable: boolean; opening: string | null; closing: string | null; breaks: { date: string; description: string; expected: string; found: string; difference: string }[] };
+  continuity: { previousDate: string; previousBalance: string; opening: string; agrees: boolean } | null;
+}
+/** What the statement says about itself: whether it adds up line by line, and whether it starts where the last one ended. */
+function statementNotes(r: Imported, t: ReturnType<typeof useTranslations>): { tone: "ok" | "bad" | "info"; text: string }[] {
+  const out: { tone: "ok" | "bad" | "info"; text: string }[] = [];
+  if (!r.check.checkable) out.push({ tone: "info", text: t("banking.check.none") });
+  else if (!r.check.breaks.length) out.push({ tone: "ok", text: t("banking.check.adds", { opening: rupees(r.check.opening!), closing: rupees(r.check.closing!) }) });
+  else for (const b of r.check.breaks.slice(0, 5)) out.push({ tone: "bad", text: t("banking.check.break", { date: b.date, description: b.description, expected: rupees(b.expected), found: rupees(b.found) }) });
+  if (r.continuity) out.push(r.continuity.agrees ? { tone: "ok", text: t("banking.check.continues", { date: r.continuity.previousDate }) } : { tone: "bad", text: t("banking.check.gap", { date: r.continuity.previousDate, previous: rupees(r.continuity.previousBalance), opening: rupees(r.continuity.opening) }) });
+  return out;
+}
+
 const readText = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsText(f); });
 
 export function ImportStatement({ accountId }: { accountId: string }) {
@@ -27,6 +43,7 @@ export function ImportStatement({ accountId }: { accountId: string }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checks, setChecks] = useState<{ tone: "ok" | "bad" | "info"; text: string }[]>([]);
   async function upload(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
@@ -34,9 +51,12 @@ export function ImportStatement({ accountId }: { accountId: string }) {
     setBusy(true);
     setError(null);
     setMsg(null);
+    setChecks([]);
     try {
-      const r = await api<{ added: number; duplicates: number; matched: number }>(`/banking/accounts/${accountId}/statements`, { body: { fileName: f.name, csv: await readText(f) } });
-      setMsg(t("banking.import.done", r));
+      const csv = /\.xlsx$/i.test(f.name) ? await sheetToCsv(f) : await readText(f);
+      const r = await api<Imported>(`/banking/accounts/${accountId}/statements`, { body: { fileName: f.name, csv } });
+      setMsg(t("banking.import.done", { added: r.added, duplicates: r.duplicates, matched: r.matched }));
+      setChecks(statementNotes(r, t));
       router.refresh();
     } catch (err) { setError(errorText(t, err, BANK_NS)); } finally { setBusy(false); }
   }
@@ -46,9 +66,10 @@ export function ImportStatement({ accountId }: { accountId: string }) {
       <p className="text-sm text-muted">{t("banking.import.hint")}</p>
       <label className={`inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover ${busy ? "pointer-events-none opacity-60" : ""}`}>
         <Upload className="size-4" aria-hidden />{t("banking.import.file")}
-        <input type="file" accept=".csv,text/csv" className="sr-only" onChange={upload} />
+        <input type="file" accept=".csv,text/csv,.xlsx" className="sr-only" onChange={upload} />
       </label>
       {msg ? <p className="text-sm text-success">{msg}</p> : null}
+      {checks.map((c, i) => <p key={i} className={`text-sm ${c.tone === "ok" ? "text-success" : c.tone === "bad" ? "text-danger" : "text-muted"}`}>{c.text}</p>)}
       {error ? <Alert>{error}</Alert> : null}
     </Card>
   );

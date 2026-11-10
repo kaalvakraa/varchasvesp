@@ -4442,6 +4442,13 @@
       "amounts_differ": "பதிவுகளின் கூட்டு வரியின் தொகைக்குச் சமமாக இல்லை.",
       "same_account": "வேறு பேரேட்டைத் தேர்ந்தெடுக்கவும்.",
       "invalid_ifsc": "சரியான IFSC உள்ளிடவும்."
+    },
+    "check": {
+      "none": "This statement has no balance column, so it could not be checked line by line.",
+      "adds": "Every balance follows from the line before it. The statement opens at {opening} and closes at {closing}.",
+      "break": "On {date} ({description}) the balance should be {expected} but the statement says {found}. A line may be missing, repeated or misread.",
+      "continues": "It opens where the statement ending {date} closed.",
+      "gap": "The last balance loaded was {previous} on {date}, but this statement opens at {opening}. A statement between them may be missing."
     }
   },
   "assets": {

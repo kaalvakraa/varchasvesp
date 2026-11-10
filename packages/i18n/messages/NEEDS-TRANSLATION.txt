@@ -146,6 +146,11 @@ bands.saved
 bands.subtitle
 bands.title
 bands.tryCost
+banking.check.adds
+banking.check.break
+banking.check.continues
+banking.check.gap
+banking.check.none
 bi.definitions
 bi.headline
 bi.headlineNote
