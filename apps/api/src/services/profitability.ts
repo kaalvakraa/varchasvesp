@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, money } from "@varchasv/domain";
+import { dec, money, valueStock, type ValuationMethod } from "@varchasv/domain";
+import { effectiveLedger } from "./inventory.js";
 import { badRequest } from "../lib/errors.js";
 import { profitAndLoss, resolveCompany } from "./accounting.js";
 
@@ -18,6 +19,33 @@ const GROUP: Record<Dimension, string> = {
   customer: "coalesce(x.party, 'Counter customers')", store: "coalesce(x.store, '-')", channel: "x.channel",
 };
 
+const COSTED_SOURCES = new Set(["sales_invoice", "delivery_note", "credit_note", "pos_bill"]);
+
+/** The cost per piece of each sale (and each return) for each item, from replaying the stock ledger. */
+async function actualUnitCosts(tx: Tx, company: { id: string; valuationMethod: string }) {
+  const ledger = await effectiveLedger(tx, company.id);
+  const groups = new Map<string, typeof ledger>();
+  for (const r of ledger) {
+    const k = `${r.itemId}|${r.warehouseId}`;
+    const g = groups.get(k);
+    if (g) g.push(r); else groups.set(k, [r]);
+  }
+  const per = new Map<string, { source_type: string; source_id: string; item_id: string; cost: ReturnType<typeof dec>; qty: ReturnType<typeof dec> }>();
+  for (const g of groups.values()) {
+    const v = valueStock(g.map((r) => ({ qtyIn: r.qtyIn, qtyOut: r.qtyOut, rate: r.rate })), company.valuationMethod as ValuationMethod);
+    g.forEach((r, i) => {
+      if (!COSTED_SOURCES.has(r.sourceType)) return;
+      const q = dec(r.qtyOut).gt(0) ? dec(r.qtyOut) : dec(r.qtyIn);
+      const key = `${r.sourceType}|${r.sourceId}|${r.itemId}`;
+      const cur = per.get(key) ?? { source_type: r.sourceType, source_id: r.sourceId, item_id: r.itemId, cost: dec(0), qty: dec(0) };
+      cur.cost = cur.cost.plus(dec(v.moves[i]!.valueChange).abs());
+      cur.qty = cur.qty.plus(q);
+      per.set(key, cur);
+    });
+  }
+  return [...per.values()].filter((x) => x.qty.gt(0)).map((x) => ({ source_type: x.source_type, source_id: x.source_id, item_id: x.item_id, unit: x.cost.div(x.qty).toFixed(6) }));
+}
+
 /**
  * From gross sales to operating profit, in one column per figure. Sales, discounts and returns are read straight from the documents. Cost of goods uses each
  * item's standard cost (its purchase or making rate), commission uses the agent's rate on the invoice, and overhead is the period's operating expenses
@@ -27,11 +55,11 @@ export async function profitability(tx: Tx, from: string, to: string, by: Dimens
   if (!(DIMENSIONS as readonly string[]).includes(by)) throw badRequest("invalid_dimension");
   const company = await resolveCompany(tx);
   const cid = company.id;
+  // Stock values are not stored: the ledger is replayed with the company's valuation method, and each outgoing row's cost is read off the replay.
+  const costJson = JSON.stringify(costing === "actual" ? await actualUnitCosts(tx, company) : []);
   const rows = await tx.execute<{ name: string; qty: string; gross: string; discount: string; returns: string; net: string; cogs: string; commission: string; costed: string }>(sql`
     with cost as (
-      select source_type, source_id, item_id,
-        sum(case when qty_out > 0 then qty_out * rate else qty_in * rate end) / nullif(sum(case when qty_out > 0 then qty_out else qty_in end), 0) as unit
-      from stock_ledger where company_id = ${cid} and not is_reversal and source_type in ('sales_invoice', 'delivery_note', 'credit_note', 'pos_bill') group by 1, 2, 3
+      select source_type, source_id, item_id, unit from jsonb_to_recordset(${costJson}::jsonb) as c(source_type text, source_id uuid, item_id uuid, unit numeric)
     ), x as (
       select s.date, l.item_id, l.qty, l.taxable + l.discount as gross, l.discount, 0::numeric as ret, l.taxable as net, 'wholesale' as channel, br.name as store, s.customer_name as party, coalesce(s.agent_pct, 0) as agent_pct,
         case when l.delivery_line_id is not null then 'delivery_note' else 'sales_invoice' end as st,
