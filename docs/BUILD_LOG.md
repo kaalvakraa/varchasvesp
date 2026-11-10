@@ -18,6 +18,13 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-10 Claude Code: Accounting, ledger look; Purchase, order from a quote
+Roadmap item: Accounting (modern ledgers that still read like accounting software); Purchase (quote to order).
+Changed: (1) The ledger page (Reports > Ledger for an account) now opens with a summary strip (opening balance, total debit, total credit, closing balance, number of entries). The table has ruled debit, credit and balance columns in tabular figures, a voucher type tag beside each voucher number, a month heading with a month total and the balance at month end, an opening row, and a period total with the closing balance. The column heads and the totals row stay in view while the entries scroll; reversed entries stay italic and muted. No figures changed, only how they are laid out. (2) On the quote comparison, each live quote has "Order from this supplier", which opens a new purchase order with the supplier, item and quoted rate filled in (and the minimum quantity if the quote has one); only the quantity is left to enter.
+Files: `apps/web/app/(app)/reports/ledger/[id]/page.tsx`, `apps/web/app/(app)/purchase/orders/new/page.tsx`, `apps/web/components/purchase/QuoteBoard.tsx`, `packages/i18n/messages/*.json` (`ledger.*`, `quotes.order`).
+Migrations: none. Tests run: web typecheck clean; web tests 19 passed; i18n check 7269 keys. Nothing here is covered by an automated test; neither screen has been seen in a browser.
+Next step: GSTR-9 and 9C against the FY 2024-25 changes (Table 8A basis needs the accountant); packing lists and carton contents.
+
 ## 2026-11-10 Claude Code: Margin report, cost of goods from the stock ledger
 Roadmap item: Inventory (lot-level costing for margin reports); steps toward the margin bridge.
 Changed: The profitability report (Reports > Profitability) has a switch "Cost of goods from: Item standard cost / What the goods cost". The first is as before (each item's purchase or making rate). The second reads what the goods actually cost from the stock ledger at the time they left: for an invoice billed against a challan, the challan's stock rows; for a direct invoice, its own rows; for counter bills, their rows; and for credit notes, the cost the goods came back at. Anything without a booked cost (for example counter returns) falls back to the standard cost, and the screen says what share of the sales had a booked cost. Cost of goods is marked booked only when all of the sales have one; otherwise it stays estimated. The default is unchanged, so existing figures do not move.

@@ -8695,5 +8695,15 @@
       "restock_godown_required": "Choose a godown to restock into.",
       "unknown_warehouse": "Choose a different godown to restock into."
     }
+  },
+  "ledger": {
+    "summary": "Ledger summary",
+    "totalDebit": "Total debit",
+    "totalCredit": "Total credit",
+    "entries": "Entries",
+    "voucher": "Voucher",
+    "monthTotal": "Month total",
+    "periodTotal": "Total for the period",
+    "none": "No entries in this period."
   }
 }

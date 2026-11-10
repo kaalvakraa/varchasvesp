@@ -1447,6 +1447,14 @@ labels.skipUsed
 labels.templates.a4x24
 labels.templates.a4x40
 labels.templates.a4x48
+ledger.entries
+ledger.monthTotal
+ledger.none
+ledger.periodTotal
+ledger.summary
+ledger.totalCredit
+ledger.totalDebit
+ledger.voucher
 lock.errors.wrong_password
 lock.help
 lock.lock
