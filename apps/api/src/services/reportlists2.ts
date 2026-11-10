@@ -217,3 +217,68 @@ export async function likelyDue(tx: Tx, asOf: string) {
   }).filter((r) => r.daysPast >= 0).sort((a, b) => b.daysPast - a.daysPast);
   return { asOf, rows: out, totals: { customers: out.length } };
 }
+
+/** Sales and purchases of the period by item category (the category of each item's style). */
+export async function saleByCategory(tx: Tx, from: string, to: string, party?: string) {
+  const company = await resolveCompany(tx);
+  const id = company.id;
+  const like = party ? sql`and lower(h.customer_name) like ${`%${party.toLowerCase()}%`}` : sql``;
+  const rows = [...await tx.execute<{ category: string; sale_qty: string; sale_amount: string; purchase_qty: string; purchase_amount: string }>(sql`
+    with s as (
+      select coalesce(st.category, '-') as category, sum(l.qty) as qty, sum(l.taxable) as amount
+      from sales_invoice_lines l join sales_invoices h on h.id = l.invoice_id join items i on i.id = l.item_id left join styles st on st.id = i.style_id
+      where h.company_id = ${id} and h.status <> 'cancelled' and h.date between ${from}::date and ${to}::date ${like} group by 1
+    ), p as (
+      select coalesce(st.category, '-') as category, sum(l.qty) as qty, sum(l.taxable) as amount
+      from purchase_bill_lines l join purchase_bills h on h.id = l.bill_id join items i on i.id = l.item_id left join styles st on st.id = i.style_id
+      where h.company_id = ${id} and h.status <> 'cancelled' and h.date between ${from}::date and ${to}::date group by 1
+    ), c as (select category from s union select category from p)
+    select c.category, coalesce(s.qty, 0)::text as sale_qty, coalesce(s.amount, 0)::text as sale_amount, coalesce(p.qty, 0)::text as purchase_qty, coalesce(p.amount, 0)::text as purchase_amount
+    from c left join s on s.category = c.category left join p on p.category = c.category order by c.category`)];
+  const out = rows.map((r) => ({ category: r.category, saleQty: dec(r.sale_qty).toString(), saleAmount: money(r.sale_amount), purchaseQty: dec(r.purchase_qty).toString(), purchaseAmount: money(r.purchase_amount) }));
+  return { from, to, rows: out, totals: { saleAmount: money(sumOf(out, (r) => r.saleAmount)), purchaseAmount: money(sumOf(out, (r) => r.purchaseAmount)) } };
+}
+
+/** Stock and its value as of a date, added up by item category. */
+export async function stockByCategory(tx: Tx, asOf: string) {
+  const company = await resolveCompany(tx);
+  const cat = new Map([...await tx.execute<{ id: string; category: string }>(sql`
+    select i.id, coalesce(st.category, '-') as category from items i left join styles st on st.id = i.style_id where i.company_id = ${company.id}`)].map((r) => [r.id, r.category]));
+  const by = new Map<string, { qty: ReturnType<typeof dec>; value: ReturnType<typeof dec> }>();
+  for (const p of await stockPositions(tx, company, asOf)) {
+    const k = cat.get(p.itemId) ?? "-";
+    const cur = by.get(k) ?? { qty: dec(0), value: dec(0) };
+    by.set(k, { qty: cur.qty.plus(p.qty), value: cur.value.plus(p.value) });
+  }
+  const rows = [...by.entries()].map(([category, v]) => ({ category, qty: v.qty.toString(), value: money(v.value) })).filter((r) => !dec(r.qty).isZero() || !dec(r.value).isZero()).sort((a, b) => a.category.localeCompare(b.category));
+  return { asOf, rows, totals: { qty: sumOf(rows, (r) => r.qty).toString(), value: money(sumOf(rows, (r) => r.value)) } };
+}
+
+/** Discount given to each customer on sales and taken from each supplier on purchases, from the line discounts of the period. */
+export async function discountReport(tx: Tx, from: string, to: string) {
+  const company = await resolveCompany(tx);
+  const id = company.id;
+  const rows = [...await tx.execute<{ party: string; sale: string; purchase: string }>(sql`
+    with x as (
+      select h.customer_name as party, sum(l.discount) as sale, 0::numeric as purchase
+      from sales_invoice_lines l join sales_invoices h on h.id = l.invoice_id where h.company_id = ${id} and h.status <> 'cancelled' and h.date between ${from}::date and ${to}::date group by 1
+      union all
+      select a.name, 0, sum(l.discount)
+      from purchase_bill_lines l join purchase_bills h on h.id = l.bill_id join accounts a on a.id = h.supplier_id where h.company_id = ${id} and h.status <> 'cancelled' and h.date between ${from}::date and ${to}::date group by 1
+    )
+    select party, sum(sale)::text as sale, sum(purchase)::text as purchase from x where party is not null group by party having sum(sale) + sum(purchase) > 0 order by party`)];
+  const out = rows.map((r) => ({ party: r.party, sale: money(r.sale), purchase: money(r.purchase) }));
+  return { from, to, rows: out, totals: { sale: money(sumOf(out, (r) => r.sale)), purchase: money(sumOf(out, (r) => r.purchase)) } };
+}
+
+/** The lines of a bank account as loaded from its statements, for the period, with what each was matched to. */
+export async function bankStatementReport(tx: Tx, accountId: string, from: string, to: string) {
+  const company = await resolveCompany(tx);
+  const rows = [...await tx.execute<{ id: string; date: string; description: string; reference: string | null; debit: string; credit: string; balance: string | null; status: string }>(sql`
+    select id, date::text as date, description, reference, debit::text, credit::text, balance::text, status
+    from bank_lines where company_id = ${company.id} and account_id = ${accountId} and date between ${from}::date and ${to}::date order by date, seq`)];
+  const out = rows.map((r) => ({ id: r.id, date: r.date, description: r.description, reference: r.reference, withdrawal: money(r.debit), deposit: money(r.credit), balance: r.balance === null ? null : money(r.balance), status: r.status }));
+  const last = [...out].reverse().find((r) => r.balance !== null);
+  return { from, to, rows: out, totals: { withdrawal: money(sumOf(out, (r) => r.withdrawal)), deposit: money(sumOf(out, (r) => r.deposit)), balance: last?.balance ?? null } };
+}
+

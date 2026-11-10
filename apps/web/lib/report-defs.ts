@@ -139,6 +139,36 @@ const LOADERS: Record<ReportKey, (c: Ctx) => Promise<Loaded>> = {
       note: c.t("likelyDueNote"),
     };
   },
+  async saleByCategory(c) {
+    const d = await serverApi<{ rows: Record<string, string>[]; totals: Record<string, string> }>(`/reports/sale-by-category?${range(c)}`);
+    return {
+      filters: [], columns: [{ key: "category", label: c.t("c.itemCategory") }, { key: "saleQty", label: c.t("c.saleQty"), kind: "number" }, { key: "saleAmount", label: c.t("c.saleAmount"), kind: "money" }, { key: "purchaseQty", label: c.t("c.purchaseQty"), kind: "number" }, { key: "purchaseAmount", label: c.t("c.purchaseAmount"), kind: "money" }],
+      rows: d.rows, footer: [{ label: c.t("f.saleAmount"), value: m(d.totals.saleAmount!), tone: "in" }, { label: c.t("f.purchaseAmount"), value: m(d.totals.purchaseAmount!), tone: "out" }],
+    };
+  },
+  async stockByCategory(c) {
+    const d = await serverApi<{ rows: Record<string, string>[]; totals: Record<string, string> }>(`/reports/stock-by-category?asOf=${c.to}`);
+    return {
+      asOf: true, filters: [], columns: [{ key: "category", label: c.t("c.itemCategory") }, { key: "qty", label: c.t("c.stockQty"), kind: "number" }, { key: "value", label: c.t("c.value"), kind: "money" }],
+      rows: d.rows, footer: [{ label: c.t("f.stockQty"), value: d.totals.qty! }, { label: c.t("f.stockValue"), value: m(d.totals.value!) }],
+    };
+  },
+  async discountReport(c) {
+    const d = await serverApi<{ rows: Record<string, string>[]; totals: Record<string, string> }>(`/reports/discount-report?${range(c)}`);
+    return {
+      filters: [], columns: [{ key: "party", label: c.t("c.party") }, { key: "sale", label: c.t("c.saleDiscount"), kind: "money" }, { key: "purchase", label: c.t("c.purchaseDiscount"), kind: "money" }],
+      rows: d.rows, footer: [{ label: c.t("f.saleDiscount"), value: m(d.totals.sale!), tone: "in" }, { label: c.t("f.purchaseDiscount"), value: m(d.totals.purchase!), tone: "out" }],
+    };
+  },
+  async bankStatement(c) {
+    const banks = await serverApi<{ id: string; name: string }[]>("/banking/accounts").catch(() => [] as { id: string; name: string }[]);
+    const bank = c.sp.account ?? banks[0]?.id ?? "";
+    const filters = [select("account", c.t("c.bank"), bank, banks.map((b) => ({ value: b.id, label: b.name })))];
+    const columns: ListColumn[] = [{ key: "date", label: c.t("c.date"), kind: "date" }, { key: "description", label: c.t("c.description") }, { key: "reference", label: c.t("c.ref") }, { key: "withdrawal", label: c.t("c.withdrawal"), kind: "money" }, { key: "deposit", label: c.t("c.deposit"), kind: "money" }, { key: "balance", label: c.t("c.balance"), kind: "money" }, { key: "status", label: c.t("c.status"), kind: "tag" }];
+    if (!bank) return { filters, columns, rows: [], footer: [], note: c.t("noBank") };
+    const d = await serverApi<{ rows: Record<string, string | null>[]; totals: { withdrawal: string; deposit: string; balance: string | null } }>(`/reports/bank-statement?${range(c)}&accountId=${bank}`);
+    return { filters, columns, rows: d.rows, footer: [{ label: c.t("f.withdrawal"), value: m(d.totals.withdrawal), tone: "out" }, { label: c.t("f.deposit"), value: m(d.totals.deposit), tone: "in" }, ...(d.totals.balance ? [{ label: c.t("f.balance"), value: m(d.totals.balance) }] : [])] };
+  },
 };
 
 async function saleBy(c: Ctx, by: "party" | "group"): Promise<Loaded> {
@@ -169,7 +199,7 @@ export async function loadReport(key: string, sp: Sp, t: T, today: string): Prom
   if (!loader) return null;
   const month = periodRange("thisMonth", today)!;
   // Reports as of one day take that day for both ends; the rest default to this month.
-  const asOfDay = key === "allParties" || key === "lowStock" || key === "abcClass" || key === "likelyDue";
+  const asOfDay = key === "allParties" || key === "lowStock" || key === "abcClass" || key === "likelyDue" || key === "stockByCategory";
   const from = asOfDay ? (sp.from ?? today) : (sp.from ?? month.from), to = asOfDay ? (sp.from ?? today) : (sp.to ?? month.to);
   const loaded = await loader({ t, sp, today, from, to });
   return { ...loaded, from, to };

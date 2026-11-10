@@ -105,4 +105,19 @@ describe("more report lists", () => {
     expect(row).toBeTruthy();
     expect(row).toMatchObject({ usualGapDays: 30, daysSince: 35, daysPast: 5 });
   });
+
+  it("totals by item category, discounts by party and the lines of a bank account", async () => {
+    expect((await get(`/reports/sale-by-category?${range}`)).rows.length).toBeGreaterThan(0);
+    const stock = await get(`/reports/stock-by-category?asOf=${today}`);
+    expect(Number(stock.totals.value)).toBeGreaterThan(0);
+    const disc = await get(`/reports/discount-report?${range}`);
+    expect(disc.rows.find((x: { party: string }) => x.party === "Rep Shop")).toMatchObject({ sale: "250.00" });
+    const bank = (await post("/accounts", { name: "Rep Bank", groupId: ((await get("/accounts/groups")) as { id: string; key: string }[]).find((g) => g.key === "bank_accounts")!.id })).body.id;
+    const csv = ["Date,Narration,Withdrawal Amt.,Deposit Amt.,Closing Balance", `${today.slice(8)}/${today.slice(5, 7)}/${today.slice(2, 4)},NEFT FROM SHOP,,1000.00,1000.00`].join(String.fromCharCode(10));
+    expect((await post(`/banking/accounts/${bank}/statements`, { csv })).status).toBe(201);
+    const stmt = await get(`/reports/bank-statement?${range}&accountId=${bank}`);
+    expect(stmt.rows).toHaveLength(1);
+    expect(stmt.totals).toMatchObject({ deposit: "1000.00", balance: "1000.00" });
+  });
 });
+

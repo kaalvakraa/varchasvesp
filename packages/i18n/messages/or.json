@@ -8906,7 +8906,11 @@
       "saleOrderItems": "Sale order items",
       "loanStatement": "Loan statement",
       "abcClass": "Stock classes (A, B, C)",
-      "likelyDue": "Customers due to order"
+      "likelyDue": "Customers due to order",
+      "saleByCategory": "Sale and purchase by item category",
+      "stockByCategory": "Stock summary by item category",
+      "discountReport": "Discount report",
+      "bankStatement": "Bank statement"
     }
   },
   "reportLists": {
@@ -9156,7 +9160,15 @@
       "lastOrder": "Last order",
       "daysSince": "Days since",
       "daysPast": "Days past the usual gap",
-      "averageOrder": "Average order"
+      "averageOrder": "Average order",
+      "itemCategory": "Item category",
+      "stockQty": "Stock quantity",
+      "saleDiscount": "Sale discount",
+      "purchaseDiscount": "Purchase discount",
+      "bank": "Bank account",
+      "description": "Description",
+      "withdrawal": "Withdrawal amount",
+      "deposit": "Deposit amount"
     },
     "f": {
       "opening": "Opening",
@@ -9182,9 +9194,17 @@
       "classB": "B items",
       "classC": "C items",
       "yearSales": "Sales in the year",
-      "customers": "Customers due"
+      "customers": "Customers due",
+      "stockQty": "Stock quantity",
+      "stockValue": "Stock value",
+      "saleDiscount": "Total sale discount",
+      "purchaseDiscount": "Total purchase discount",
+      "withdrawal": "Total withdrawals",
+      "deposit": "Total deposits",
+      "balance": "Closing balance"
     },
     "abcNote": "Items are ranked by what they sold for in the last year. A items make the first 80% of sales and should be counted every month, B the next 15% every three months, C the rest every six months.",
-    "likelyDueNote": "Customers with at least three orders in the last eighteen months whose usual gap between orders has passed. The most overdue come first."
+    "likelyDueNote": "Customers with at least three orders in the last eighteen months whose usual gap between orders has passed. The most overdue come first.",
+    "noBank": "No bank account has been set up yet."
   }
 }
