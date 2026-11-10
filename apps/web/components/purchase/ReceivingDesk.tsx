@@ -8,7 +8,7 @@ import { todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
 
 interface Hold { receipt_id: string; number: string; date: string; supplier: string; line_id: string; item: string; hold: string; rate: string }
-interface Claims { total: string; suppliers: { supplierId: string; supplier: string; value: string; lines: { receipt: string; date: string; item: string; short: string; damaged: string; returned: string; value: string }[] }[] }
+interface Claims { total: string; suppliers: { supplierId: string; supplier: string; value: string; lines: { receipt: string; date: string; item: string; short: string; damaged: string; defectCode: string | null; returned: string; value: string }[] }[] }
 
 const NS = ["receiving.errors", "purchase.errors"];
 
@@ -80,7 +80,7 @@ export function ReceivingDesk({ canApprove }: { canApprove: boolean }) {
           <div key={s.supplierId} className="border-t border-rule">
             <div className="flex justify-between px-4 py-2 font-medium"><span>{s.supplier}</span><span className="num">{money(s.value)}</span></div>
             <table className="w-full text-sm">
-              <tbody>{s.lines.map((l, i) => <tr key={i} className="border-t border-rule text-muted"><td className="px-4 py-1">{l.receipt} · {l.date}</td><td className="px-4 py-1">{l.item}</td><td className="num px-4 py-1 text-right">{t("receiving.shortN", { n: l.short })}</td><td className="num px-4 py-1 text-right">{t("receiving.damagedN", { n: l.damaged })}</td><td className="num px-4 py-1 text-right">{t("receiving.returnedN", { n: l.returned })}</td><td className="num px-4 py-1 text-right">{money(l.value)}</td></tr>)}</tbody>
+              <tbody>{s.lines.map((l, i) => <tr key={i} className="border-t border-rule text-muted"><td className="px-4 py-1">{l.receipt} · {l.date}</td><td className="px-4 py-1">{l.item}</td><td className="num px-4 py-1 text-right">{t("receiving.shortN", { n: l.short })}</td><td className="num px-4 py-1 text-right">{t("receiving.damagedN", { n: l.damaged })}{l.defectCode ? <span className="block text-xs">{t(`receiving.defects.${l.defectCode}`)}</span> : null}</td><td className="num px-4 py-1 text-right">{t("receiving.returnedN", { n: l.returned })}</td><td className="num px-4 py-1 text-right">{money(l.value)}</td></tr>)}</tbody>
             </table>
           </div>
         ))}
