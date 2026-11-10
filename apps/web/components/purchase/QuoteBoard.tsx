@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -81,7 +82,7 @@ export function QuoteBoard({ data, suppliers, canEdit }: { data: QuoteData; supp
                   <th className="px-3 py-2 text-right font-medium">{t("quotes.vsLast")}</th>
                   <th className="px-3 py-2 text-right font-medium">{t("quotes.lead")}</th>
                   <th className="px-3 py-2 font-medium">{t("quotes.validUntil")}</th>
-                  <th className="w-12" />
+                  <th className="w-28" />
                 </tr>
               </thead>
               <tbody>
@@ -100,7 +101,7 @@ export function QuoteBoard({ data, suppliers, canEdit }: { data: QuoteData; supp
                     <td className={clsx("num px-3 py-2 text-right", q.vsLastPaidPct !== null && Number(q.vsLastPaidPct) < 0 && "text-success", q.vsLastPaidPct !== null && Number(q.vsLastPaidPct) > 0 && "text-danger")}>{pct(q.vsLastPaidPct)}</td>
                     <td className="num px-3 py-2 text-right">{q.leadDays ?? "-"}</td>
                     <td className="px-3 py-2">{q.validUntil ?? "-"}</td>
-                    <td className="pr-3 text-right">{canEdit ? <button type="button" onClick={() => void archive(q.id)} disabled={busy} className="rounded px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary">{t("quotes.remove")}</button> : null}</td>
+                    <td className="whitespace-nowrap pr-3 text-right">{canEdit && !q.expired ? <Link href={`/purchase/orders/new?supplierId=${q.supplierId}&itemId=${data.itemId}&rate=${q.rate}${q.minQty ? `&qty=${q.minQty}` : ""}`} className="mr-2 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary">{t("quotes.order")}</Link> : null}{canEdit ? <button type="button" onClick={() => void archive(q.id)} disabled={busy} className="rounded px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary">{t("quotes.remove")}</button> : null}</td>
                   </tr>
                 ))}
               </tbody>

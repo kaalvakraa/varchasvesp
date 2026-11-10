@@ -8400,7 +8400,8 @@
       "valid_before_quoted": "The quote cannot be valid until a date before it was given.",
       "unknown_supplier": "Choose a supplier from the list.",
       "unknown_item": "Choose an item from the list."
-    }
+    },
+    "order": "Order from this supplier"
   },
   "reconOverview": {
     "title": "Reconciliation overview",

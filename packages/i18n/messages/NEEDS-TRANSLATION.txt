@@ -2128,6 +2128,7 @@ quotes.neverBought
 quotes.none
 quotes.note
 quotes.note2
+quotes.order
 quotes.overCheapest
 quotes.pick
 quotes.quotedOn
