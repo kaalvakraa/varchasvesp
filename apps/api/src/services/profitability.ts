@@ -22,7 +22,7 @@ const GROUP: Record<Dimension, string> = {
 const COSTED_SOURCES = new Set(["sales_invoice", "delivery_note", "credit_note", "pos_bill"]);
 
 /** The cost per piece of each sale (and each return) for each item, from replaying the stock ledger. */
-async function actualUnitCosts(tx: Tx, company: { id: string; valuationMethod: string }) {
+export async function actualUnitCosts(tx: Tx, company: { id: string; valuationMethod: string }) {
   const ledger = await effectiveLedger(tx, company.id);
   const groups = new Map<string, typeof ledger>();
   for (const r of ledger) {
