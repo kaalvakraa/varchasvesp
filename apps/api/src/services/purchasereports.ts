@@ -1,6 +1,7 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { businessDate, dec, matchLine, matchOrder, money, rankQuotes } from "@varchasv/domain";
+import { businessDate, dec, matchLine, matchOrder, money, rankQuotes, receivingCheck } from "@varchasv/domain";
+import { itemByCode } from "./barcodes.js";
 import { audit } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -143,5 +144,31 @@ export async function quoteComparison(tx: Tx, itemId: string, companyId?: string
   return {
     itemId, lastPaid: last ? { rate: money(last.rate), supplier: last.supplier, date: last.date } : null,
     quotes: ranked.map((r) => ({ ...r, supplierId: quotes.find((x) => x.id === r.id)!.supplier_id, note: note.get(r.id) ?? null })),
+  };
+}
+
+// ---- receiving scanned against the order ---------------------------------------------------------
+
+/**
+ * What has been counted at the gate against an order: each code is resolved to an item, and the counts are set against what is still to come on
+ * every order line. Nothing is saved; the receipt is made from the counts afterwards.
+ */
+export async function receivingAgainstOrder(tx: Tx, orderId: string, scans: { code: string; qty: string }[]) {
+  const [order] = await tx.select().from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, orderId));
+  if (!order) throw notFound();
+  if (order.status === "cancelled" || order.status === "closed") throw badRequest("order_not_open");
+  const lines = await tx.select({ id: tables.purchaseOrderLines.id, itemId: tables.purchaseOrderLines.itemId, qty: tables.purchaseOrderLines.qty, rate: tables.purchaseOrderLines.rate, received: tables.purchaseOrderLines.receivedQty, name: tables.items.name, size: tables.items.size, color: tables.items.color })
+    .from(tables.purchaseOrderLines).innerJoin(tables.items, eq(tables.items.id, tables.purchaseOrderLines.itemId)).where(eq(tables.purchaseOrderLines.orderId, orderId)).orderBy(tables.purchaseOrderLines.lineNo);
+  const resolved = new Map<string, string | null>();
+  for (const code of new Set(scans.map((x) => x.code.trim()))) resolved.set(code, await itemByCode(tx, order.companyId, code));
+  const check = receivingCheck(lines.map((l) => ({ lineId: l.id, itemId: l.itemId, ordered: l.qty, received: l.received })), scans.map((x) => ({ itemId: resolved.get(x.code.trim()) ?? null, code: x.code.trim(), qty: x.qty })));
+  const extraIds = check.notOnOrder.map((x) => x.itemId);
+  const extra = extraIds.length ? await tx.select({ id: tables.items.id, name: tables.items.name }).from(tables.items).where(inArray(tables.items.id, extraIds)) : [];
+  const label = new Map(lines.map((l) => [l.id, { item: [l.name, l.color, l.size].filter(Boolean).join(" "), rate: l.rate }]));
+  return {
+    order: { id: order.id, number: order.number, supplierId: order.supplierId, status: order.status },
+    rows: check.rows.map((r) => ({ ...r, item: label.get(r.lineId)!.item, rate: label.get(r.lineId)!.rate })),
+    notOnOrder: check.notOnOrder.map((x) => ({ ...x, item: extra.find((e) => e.id === x.itemId)?.name ?? "" })),
+    unknown: check.unknown, problems: check.problems, allIn: check.allIn,
   };
 }

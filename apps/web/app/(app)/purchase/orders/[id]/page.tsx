@@ -18,7 +18,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const anyReceived = doc.lines.some((l) => Number(l.receivedQty) > 0);
   const canCreate = me.permissions.includes("purchase.create");
   // One main next step; booking a bill without a receipt stays one click away under "More".
-  const more = canCreate ? [{ href: `/purchase/bills/new?orderId=${doc.id}`, label: t("purchaseFlow.action.billNoReceipt") }] : [];
+  const more = canCreate ? [{ href: `/purchase/orders/${doc.id}/receive`, label: t("scanReceive.action") }, { href: `/purchase/bills/new?orderId=${doc.id}`, label: t("purchaseFlow.action.billNoReceipt") }] : [];
   return (
     <DocDetail doc={doc} kind="orders" back="/purchase/orders" extraColumns={["receivedQty", "billedQty"]} flow={<PurchaseFlowBar flow={flow} kind="order" docId={doc.id} permissions={me.permissions} />}>
       {waiting ? <OrderApproval orderId={doc.id} status={doc.approvalStatus as "pending" | "rejected"} note={doc.approvalNote} canDecide={me.permissions.includes("purchase.approve")} /> : null}

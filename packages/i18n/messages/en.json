@@ -8794,5 +8794,28 @@
       "challan_cancelled": "This challan is cancelled.",
       "unknown_box": "That carton was not found."
     }
+  },
+  "scanReceive": {
+    "title": "Receive order {number} by scanning",
+    "subtitle": "Scan each piece or type a code and a count. Short and extra goods show as you go; nothing is saved until you make the receipt.",
+    "action": "Receive by scanning",
+    "code": "Barcode or code",
+    "qty": "Count",
+    "add": "Add",
+    "clear": "Start again",
+    "item": "Item",
+    "open": "Still to come",
+    "counted": "Counted",
+    "check": "Check",
+    "complete": "All in",
+    "short": "{n} short",
+    "over": "{n} extra",
+    "notOnOrder": "Not on this order and left out of the receipt: {items}.",
+    "unknown": "Codes that match no item: {codes}.",
+    "make": "Make goods receipt from these counts",
+    "partial": "The order is not fully received; the rest can be received later.",
+    "errors": {
+      "order_not_open": "This order is cancelled or closed, so nothing can be received against it."
+    }
   }
 }

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { badRequest, notFound } from "../lib/errors.js";
-import { addQuote, archiveQuote, billShortages, purchaseMatch, quoteComparison, supplierScorecard } from "../services/purchasereports.js";
+import { addQuote, archiveQuote, billShortages, purchaseMatch, quoteComparison, receivingAgainstOrder, supplierScorecard } from "../services/purchasereports.js";
 import { resolveCompany } from "../services/accounting.js";
 import { purchaseFlow } from "../services/purchaseflow.js";
 import {
@@ -94,6 +94,12 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
   app.get("/purchase/match", { preHandler: can("purchase.view") }, async (req) => {
     const q = z.object({ orderId: z.uuid() }).parse(req.query);
     return withTenant(db, requireTenant(req).tenantId, (tx) => purchaseMatch(tx, q.orderId));
+  });
+  /** Goods counted at the gate against an order: what is short, over, not on the order, or a code nobody knows. Saves nothing. */
+  app.post("/purchase-orders/:id/receiving-check", { preHandler: can("purchase.view") }, async (req) => {
+    const id = IdParam.parse(req.params).id;
+    const body = z.object({ scans: z.array(z.object({ code: z.string().trim().min(1).max(60), qty: Qty })).max(2000) }).parse(req.body);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => receivingAgainstOrder(tx, id, body.scans));
   });
   /** Supplier measures over a date range: on time, in full, short and damaged, lead time, billed rate against ordered rate. */
   app.get("/purchase/supplier-scorecard", { preHandler: can("purchase.view") }, async (req) => {
