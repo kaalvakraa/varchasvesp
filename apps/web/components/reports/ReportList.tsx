@@ -7,6 +7,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Card } from "../ui";
 import { ReportBar, type BarFilter } from "./ReportBar";
+import { useReportDecimals } from "./ReportDecimals";
 
 export interface ListColumn { key: string; label: string; kind?: "text" | "money" | "date" | "number" | "tag"; link?: boolean }
 export interface ListFooter { label: string; value: string; tone?: "in" | "out" | "plain" }
@@ -26,7 +27,8 @@ export function ReportList({ title, from, to, today, singleDate, filters, column
   const [colFilter, setColFilter] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string | null>(null);
 
-  const money = (v: unknown) => format.number(Number(v), { style: "currency", currency: "INR" });
+  const decimals = useReportDecimals();
+  const money = (v: unknown) => format.number(Number(v), { style: "currency", currency: "INR", minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   const text = (c: ListColumn, r: ListRow) => {
     const v = r[c.key];
     if (v === null || v === undefined || v === "") return "";

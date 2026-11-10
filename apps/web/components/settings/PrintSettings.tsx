@@ -49,10 +49,10 @@ export function PrintSettings({ initial, canEdit }: { initial: Prefs; canEdit: b
               ))}
               {sec === "paper" ? (
                 <>
-                  {PREFS.filter((d) => d.tab === "print" && d.section === "paper" && d.key !== "print.accent").map((d) => (
+                  {PREFS.filter((d) => d.tab === "print" && d.section === "paper" && d.key !== "print.accent" && d.type === "enum").map((d) => (
                     <label key={d.key} className="flex items-center justify-between gap-3 text-sm">{label(d)}
                       <select value={String(prefs[d.key])} onChange={(e) => void set(d.key, e.target.value)} className="h-9 rounded-md border border-border bg-surface px-2">
-                        {d.options!.map((o) => <option key={o} value={o}>{s(`option.${o}`)}</option>)}
+                        {d.options!.map((o) => <option key={o} value={o}>{s.has(`opt.${d.key.split(".")[1]}.${o}`) ? s(`opt.${d.key.split(".")[1]}.${o}`) : s(`option.${o}`)}</option>)}
                       </select>
                     </label>
                   ))}

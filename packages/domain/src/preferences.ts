@@ -2,7 +2,7 @@
  * The preferences a business can set on the Settings screen, as one registry: the screen draws its controls from it, the server checks every value
  * against it, and the code that uses a preference reads it with its default. A preference appears here only when something in the product acts on it.
  */
-export type PrefTab = "print" | "transaction";
+export type PrefTab = "print" | "transaction" | "general" | "thermal";
 export type PrefValue = boolean | string;
 export interface PrefDef {
   key: string; tab: PrefTab; section: string;
@@ -14,6 +14,15 @@ export interface PrefDef {
 export const ACCENTS = ["none", "navy", "teal", "green", "maroon", "purple", "orange"] as const;
 
 export const PREFS: readonly PrefDef[] = [
+  // How amounts are written on printed documents and in report lists.
+  { key: "general.amountDecimals", tab: "general", section: "amounts", type: "enum", default: "2", options: ["0", "1", "2", "3", "4"] },
+  // The counter receipt on a thermal roll.
+  { key: "thermal.paper", tab: "thermal", section: "roll", type: "enum", default: "80", options: ["80", "58"] },
+  { key: "thermal.theme", tab: "thermal", section: "roll", type: "enum", default: "classic", options: ["classic", "compact", "detailed"] },
+  { key: "thermal.extraLines", tab: "thermal", section: "roll", type: "enum", default: "0", options: ["0", "1", "2", "3", "5"] },
+  { key: "thermal.showGstin", tab: "thermal", section: "receipt", type: "bool", default: true },
+  { key: "thermal.showCustomer", tab: "thermal", section: "receipt", type: "bool", default: true },
+  { key: "thermal.showTaxTable", tab: "thermal", section: "receipt", type: "bool", default: true },
   // Rules for documents.
   { key: "txn.blockNegativeStock", tab: "transaction", section: "stock", type: "bool", default: false },
   { key: "txn.roundOff", tab: "transaction", section: "totals", type: "bool", default: true },
@@ -29,6 +38,7 @@ export const PREFS: readonly PrefDef[] = [
   { key: "print.showTerms", tab: "print", section: "footer", type: "bool", default: true },
   { key: "print.showSignatory", tab: "print", section: "footer", type: "bool", default: true },
   // The paper.
+  { key: "print.theme", tab: "print", section: "paper", type: "enum", default: "classic", options: ["classic", "clean"] },
   { key: "print.paper", tab: "print", section: "paper", type: "enum", default: "A4", options: ["A4", "A5"] },
   { key: "print.orientation", tab: "print", section: "paper", type: "enum", default: "portrait", options: ["portrait", "landscape"] },
   { key: "print.accent", tab: "print", section: "paper", type: "enum", default: "none", options: ACCENTS },

@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { formatIndian } from "@varchasv/domain";
+import { formatIndian, resolvePreferences } from "@varchasv/domain";
 import { PrintButton } from "@/components/sales/PrintButton";
 import { ReceiptPaper, type Paper } from "./ReceiptPaper";
 
@@ -21,9 +21,13 @@ export interface Receipt {
  * Browsers do not understand a page height of "auto", so on a roll the page height is worked out from what the bill holds (a little more
  * than needed, never less, so a bill is not cut across two sheets); the printer's cutter ends the roll.
  */
-export async function ReceiptView({ r, paper = "80", picker = true }: { r: Receipt; paper?: Paper; picker?: boolean }) {
+export async function ReceiptView({ r, paper = "80", picker = true, prefs }: { r: Receipt; paper?: Paper; picker?: boolean; prefs?: Record<string, boolean | string> | undefined }) {
+  const pf = resolvePreferences(prefs);
+  const theme = String(pf["thermal.theme"]);
+  const compact = theme === "compact", detailed = theme === "detailed";
+  const extraLines = Number(pf["thermal.extraLines"]);
   const t = await getTranslations();
-  const m = (v: string) => formatIndian(v);
+  const m = (v: string) => formatIndian(v, Number(pf["general.amountDecimals"]));
   const addr = r.branch?.address;
   const time = new Date(r.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" });
   const line = <div className="my-1.5 border-t border-dashed border-black" />;
@@ -41,19 +45,23 @@ export async function ReceiptView({ r, paper = "80", picker = true }: { r: Recei
       <header className="text-center">
         <p className="text-[14px] font-bold">{r.company.name}</p>
         {addr ? <p>{[addr.line1, addr.line2, addr.city, addr.pincode].filter(Boolean).join(", ")}</p> : null}
-        {r.branch?.gstin ? <p>GSTIN {r.branch.gstin}</p> : null}
+        {r.branch?.gstin && pf["thermal.showGstin"] ? <p>GSTIN {r.branch.gstin}</p> : null}
         <p className="mt-1 font-bold">{r.branch?.gstin ? t("pos.receipt.taxInvoice") : t("pos.receipt.billOfSupply")}</p>
       </header>
       {line}
       <div className="flex justify-between"><span>{r.number}</span><span>{time}</span></div>
       {r.terminal ? <div>{r.terminal.name}</div> : null}
-      {r.customerName || r.customerPhone ? <div>{[r.customerName, r.customerPhone ? `XXXXXX${r.customerPhone.slice(6)}` : null].filter(Boolean).join(" · ")}</div> : null}
+      {pf["thermal.showCustomer"] && (r.customerName || r.customerPhone) ? <div>{[r.customerName, r.customerPhone ? `XXXXXX${r.customerPhone.slice(6)}` : null].filter(Boolean).join(" · ")}</div> : null}
       {line}
       {r.lines.map((l) => (
-        <div key={l.id} className="mb-0.5">
-          <div>{l.name}</div>
-          <div className="flex justify-between pl-2"><span>{Number(l.qty)} × {m(l.price)}</span><span className="tabular-nums">{m(l.total)}</span></div>
-        </div>
+        compact ? (
+          <div key={l.id} className="flex justify-between gap-2"><span className="min-w-0 truncate">{Number(l.qty)} × {l.name}</span><span className="tabular-nums">{m(l.total)}</span></div>
+        ) : (
+          <div key={l.id} className="mb-0.5">
+            <div>{l.name}{detailed && l.hsn ? <span className="ml-1 text-[0.85em]">({l.hsn})</span> : null}</div>
+            <div className="flex justify-between pl-2"><span>{Number(l.qty)} × {m(l.price)}</span><span className="tabular-nums">{m(l.total)}</span></div>
+          </div>
+        )
       ))}
       {r.exchange ? (
         <>
@@ -72,7 +80,7 @@ export async function ReceiptView({ r, paper = "80", picker = true }: { r: Recei
       {r.payments.map((p, i) => <div key={i}>{row(`${t(`pos.billing.modes.${p.mode}`)}${p.reference ? ` ${p.reference}` : ""}`, m(p.amount))}</div>)}
       {Number(r.change) ? row(t("pos.billing.change"), m(r.change)) : null}
       {r.exchange?.creditCode ? <div className="mt-1">{t("exchange.receiptCredit", { amount: m(r.exchange.creditLeft), code: r.exchange.creditCode })}</div> : null}
-      {r.branch?.gstin && r.taxByRate.length ? (
+      {r.branch?.gstin && r.taxByRate.length && pf["thermal.showTaxTable"] && !(compact && false) ? (
         <>
           {line}
           <table className="w-full">
@@ -92,6 +100,7 @@ export async function ReceiptView({ r, paper = "80", picker = true }: { r: Recei
       {line}
       {r.footer ? <p className="text-center whitespace-pre-line">{r.footer}</p> : null}
       <p className="text-center">{t("pos.receipt.thanks")}</p>
+      {Array.from({ length: extraLines }, (_, i) => <p key={i} aria-hidden>&nbsp;</p>)}
     </main>
   );
 }

@@ -26,7 +26,7 @@ export default async function SettingsTabPage({ params }: { params: Promise<{ ta
   const t = await getTranslations();
   const me = await serverApi<Me>("/auth/me");
   const canEdit = me.permissions.includes("settings.edit");
-  const prefs = tab.controls === "print" || tab.controls === "transaction" ? await serverApi<Record<string, boolean | string>>("/settings/preferences") : null;
+  const prefs = tab.controls === "print" || tab.controls === "transaction" || tab.controls === "view" ? await serverApi<Record<string, boolean | string>>("/settings/preferences") : null;
   const passcodeSet = tab.controls === "transaction" && me.permissions.includes("settings.view") ? (await serverApi<{ set: boolean }>("/settings/passcode").catch(() => ({ set: false }))).set : false;
   const groups = tab.groups.map((g) => ({
     key: g.key,
@@ -37,9 +37,9 @@ export default async function SettingsTabPage({ params }: { params: Promise<{ ta
   return (
     <>
       <PageHeader title={t(`settingsUi.tab.${tab.key}`)} subtitle={t(`settingsUi.hint.${tab.key}`)} />
-      {tab.controls === "print" && prefs ? <PrintSettings initial={prefs} canEdit={canEdit} /> : null}
+      {tab.controls === "print" && prefs ? <><PrintSettings initial={prefs} canEdit={canEdit} /><PrefControls tab="thermal" initial={prefs} canEdit={canEdit} /></> : null}
       {tab.controls === "transaction" && prefs ? <><PrefControls tab="transaction" initial={prefs} canEdit={canEdit} /><PasscodeSettings isSet={passcodeSet} canEdit={canEdit} /></> : null}
-      {tab.controls === "view" ? <ScreenScale /> : null}
+      {tab.controls === "view" ? <>{prefs ? <PrefControls tab="general" initial={prefs} canEdit={canEdit} /> : null}<ScreenScale /></> : null}
       <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {groups.map((g) => (
           <Card key={g.key} className="p-0">

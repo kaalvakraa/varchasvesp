@@ -58,10 +58,12 @@ export async function TaxDocument({ d, kind, prefs }: { d: PrintData; kind: "inv
     const r = byRate.get(k) ?? { taxable: dec(0), cgst: dec(0), sgst: dec(0), igst: dec(0), cess: dec(0) };
     byRate.set(k, { taxable: r.taxable.plus(l.taxable), cgst: r.cgst.plus(l.cgst), sgst: r.sgst.plus(l.sgst).plus(l.utgst), igst: r.igst.plus(l.igst), cess: r.cess.plus(l.cess) });
   }
-  const money = (v: string | ReturnType<typeof dec>) => formatIndian(v);
-  const th = "border border-black/60 px-2 py-1 text-left font-semibold";
+  const decimals = Number(pf["general.amountDecimals"]);
+  const money = (v: string | ReturnType<typeof dec>) => formatIndian(v, decimals);
+  const clean = pf["print.theme"] === "clean";
+  const th = clean ? "border-b-2 border-black/70 px-2 py-1 text-left font-semibold" : "border border-black/60 px-2 py-1 text-left font-semibold";
   const thStyle = accent ? { backgroundColor: accent, color: "#fff", borderColor: accent } : undefined;
-  const td = "border border-black/60 px-2 py-1 align-top";
+  const td = clean ? "border-b border-black/15 px-2 py-1 align-top" : "border border-black/60 px-2 py-1 align-top";
   const num = `${td} text-right tabular-nums`;
 
   return (
@@ -70,7 +72,7 @@ export async function TaxDocument({ d, kind, prefs }: { d: PrintData; kind: "inv
       <div className="no-print mb-4 flex justify-end"><PrintButton /></div>
       {inv.status === "cancelled" ? <p className="mb-2 border-2 border-red-700 p-1 text-center text-base font-bold text-red-700">CANCELLED</p> : null}
 
-      <header className="flex items-start justify-between gap-6 border-b-2 pb-3" style={{ borderColor: accent ?? "#000" }}>
+      <header className={`flex items-start justify-between gap-6 pb-3 ${clean ? "border-b" : "border-b-2"}`} style={{ borderColor: accent ?? "#000" }}>
         <div>
           {pf["print.showCompany"] ? <h1 className="text-xl font-bold" style={accent ? { color: accent } : undefined}>{d.company.legalName ?? d.company.name}</h1> : null}
           {pf["print.showAddress"] ? <>
@@ -81,7 +83,7 @@ export async function TaxDocument({ d, kind, prefs }: { d: PrintData; kind: "inv
           {pf["print.showPan"] && d.company.pan ? <p>PAN: {d.company.pan}</p> : null}
         </div>
         <div className="text-right">
-          <p className="text-lg font-bold">{L(proforma ? "print.proforma" : quote ? "print.quotation" : "print.taxInvoice")}</p>
+          <p className={`font-bold ${clean ? "text-2xl tracking-wide" : "text-lg"}`} style={clean && accent ? { color: accent } : undefined}>{L(proforma ? "print.proforma" : quote ? "print.quotation" : "print.taxInvoice")}</p>
           {quote ? null : <p className="italic">{en("print.original")}</p>}
           {qr ? <div className="mt-2 ml-auto size-28" dangerouslySetInnerHTML={{ __html: qr }} /> : null}
         </div>

@@ -15,10 +15,10 @@ export function PrefControls({ tab, initial, canEdit }: { tab: PrefTab; initial:
   const s = useTranslations("settingsUi");
   const [prefs, setPrefs] = useState<Prefs>(initial);
   const [error, setError] = useState<string | null>(null);
-  const defs = PREFS.filter((d) => d.tab === tab && d.type === "bool");
+  const defs = PREFS.filter((d) => d.tab === tab);
   const sections = [...new Set(defs.map((d) => d.section))];
 
-  async function set(key: string, value: boolean) {
+  async function set(key: string, value: boolean | string) {
     const before = prefs;
     setPrefs({ ...prefs, [key]: value });
     setError(null);
@@ -36,10 +36,20 @@ export function PrefControls({ tab, initial, canEdit }: { tab: PrefTab; initial:
           <div className="flex flex-col gap-3">
             {defs.filter((d) => d.section === sec).map((d) => {
               const name = d.key.split(".")[1]!;
+              if (d.type === "enum") {
+                return (
+                  <label key={d.key} className="flex items-start justify-between gap-3 text-sm">
+                    <span>{s(`pref.${name}`)}{s.has(`prefHint.${name}`) ? <span className="block text-xs text-muted">{s(`prefHint.${name}`)}</span> : null}</span>
+                    <select value={String(prefs[d.key])} onChange={(e) => void set(d.key, e.target.value)} className="h-9 shrink-0 rounded-md border border-border bg-surface px-2">
+                      {d.options!.map((o) => <option key={o} value={o}>{s(`opt.${name}.${o}`)}</option>)}
+                    </select>
+                  </label>
+                );
+              }
               return (
                 <label key={d.key} className="flex cursor-pointer items-start gap-2.5 text-sm">
                   <input type="checkbox" checked={prefs[d.key] === true} onChange={(e) => void set(d.key, e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-primary)]" />
-                  <span>{s(`pref.${name}`)}<span className="block text-xs text-muted">{s(`prefHint.${name}`)}</span></span>
+                  <span>{s(`pref.${name}`)}{s.has(`prefHint.${name}`) ? <span className="block text-xs text-muted">{s(`prefHint.${name}`)}</span> : null}</span>
                 </label>
               );
             })}

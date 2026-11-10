@@ -9028,7 +9028,10 @@
       "footer": "Invoice footer",
       "paper": "Paper and colour",
       "stock": "Stock",
-      "security": "Security"
+      "security": "Security",
+      "amounts": "Amounts",
+      "roll": "Counter receipt: paper",
+      "receipt": "Counter receipt: what shows"
     },
     "pref": {
       "showCompany": "Company name",
@@ -9045,7 +9048,12 @@
       "accent": "Colour",
       "blockNegativeStock": "Stop sale on negative stock",
       "roundOff": "Round off the total to the nearest rupee",
-      "passcodeOnCancel": "Passcode to cancel documents"
+      "passcodeOnCancel": "Passcode to cancel documents",
+      "amountDecimals": "Decimal places for amounts",
+      "theme": "Layout",
+      "extraLines": "Blank lines at the end",
+      "showCustomer": "Customer",
+      "showTaxTable": "Tax by rate"
     },
     "option": {
       "A4": "A4",
@@ -9092,7 +9100,35 @@
     "prefHint": {
       "blockNegativeStock": "A sale invoice, delivery challan or counter bill that would take an item below zero is refused, and nothing is saved.",
       "roundOff": "Sale invoices are rounded to a whole rupee, with the difference shown as Round off. Turn off to keep the paise.",
-      "passcodeOnCancel": "Cancelling a sale, purchase, stock or accounts document asks for the business passcode. Set the passcode below first."
+      "passcodeOnCancel": "Cancelling a sale, purchase, stock or accounts document asks for the business passcode. Set the passcode below first.",
+      "amountDecimals": "Used for amounts on printed documents and in report lists. Books keep paise whatever is shown.",
+      "theme": "The tax invoice layout, or the counter receipt layout on the paper roll."
+    },
+    "opt": {
+      "amountDecimals": {
+        "0": "0 (whole rupees)",
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4"
+      },
+      "theme": {
+        "classic": "Classic",
+        "clean": "Clean",
+        "compact": "Compact",
+        "detailed": "Detailed"
+      },
+      "paper": {
+        "58": "2 inch roll (58 mm)",
+        "80": "3 inch roll (80 mm)"
+      },
+      "extraLines": {
+        "0": "None",
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "5": "5"
+      }
     }
   },
   "reportDefs": {
