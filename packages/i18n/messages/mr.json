@@ -2897,7 +2897,10 @@
       "new": "माल परत करा",
       "reason": "कारण",
       "post": "डेबिट नोट नोंदवा",
-      "billNo": "बिल {number} विरुद्ध"
+      "billNo": "बिल {number} विरुद्ध",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "विविध घेणेकरी (Sundry Creditors) खालील खाते निवडा.",
@@ -2912,7 +2915,8 @@
       "order_not_open": "ही ऑर्डर बंद आहे.",
       "invoice_after_posting_date": "पुरवठादाराच्या बीजकाची तारीख नोंदीच्या तारखेनंतरची असू शकत नाही.",
       "no_lines": "किमान एक ओळ जोडा.",
-      "item_archived": "एखादी वस्तू संग्रहित आहे."
+      "item_archived": "एखादी वस्तू संग्रहित आहे.",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "बिल वाचा",

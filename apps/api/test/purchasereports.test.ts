@@ -50,3 +50,25 @@ describe("ordered, received and billed", () => {
     expect((await t.call(other, "GET", `/purchase/match?orderId=${orders[0]!.id}`)).status).toBe(404);
   });
 });
+
+describe("debit note for a shortage", () => {
+  it("debits goods billed but never received, without moving stock, and no more than the shortage", async () => {
+    const stockQty = async () => ((await get("/reports/stock-summary?asOf=2026-12-31")).rows as { itemId: string; qty: string }[]).find((r) => r.itemId === id.shirt)!.qty;
+    const before = await stockQty();
+    const grn = await post("/goods-receipts", { supplierId: id.supplier, date: "2026-07-01", lines: [{ itemId: id.shirt, qty: "90", challanQty: "100", short: "10", rate: "300" }] });
+    expect(grn.status, JSON.stringify(grn.body)).toBe(201);
+    const receiptLine = (await get(`/goods-receipts/${grn.body.id}`)).lines[0].id;
+    const bill = await post("/purchase-bills", { supplierId: id.supplier, date: "2026-07-02", supplierInvoiceNo: "S/1", supplierInvoiceDate: "2026-07-01", lines: [{ itemId: id.shirt, qty: "100", rate: "300", receiptLineId: receiptLine }] });
+    expect(bill.status, JSON.stringify(bill.body)).toBe(201);
+    const billLine = (await get(`/purchase-bills/${bill.body.id}`)).lines[0].id;
+    const afterBill = await stockQty();
+    expect((await get(`/purchase-bills/${bill.body.id}/shortages`))).toEqual([expect.objectContaining({ billLineId: billLine, available: "10.0000" })]);
+    expect((await post("/purchase-returns", { billId: bill.body.id, date: "2026-07-03", reason: "Ten short", shortage: true, lines: [{ billLineId: billLine, qty: "11" }] })).body.error).toBe("over_shortage");
+    const note = await post("/purchase-returns", { billId: bill.body.id, date: "2026-07-03", reason: "Ten short", shortage: true, lines: [{ billLineId: billLine, qty: "10" }] });
+    expect(note.status, JSON.stringify(note.body)).toBe(201);
+    expect(note.body.kind).toBe("shortage");
+    expect(await stockQty()).toBe(afterBill); // no stock went out: the goods never came in
+    expect(Number(afterBill) - Number(before)).toBe(90);
+    expect(await get(`/purchase-bills/${bill.body.id}/shortages`)).toEqual([]);
+  });
+});

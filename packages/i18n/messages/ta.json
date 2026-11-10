@@ -2897,7 +2897,10 @@
       "new": "சரக்கைத் திருப்பு",
       "reason": "காரணம்",
       "post": "டெபிட் நோட் பதி",
-      "billNo": "பில் {number}-க்கு எதிராக"
+      "billNo": "பில் {number}-க்கு எதிராக",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "Sundry Creditors கீழுள்ள கணக்கைத் தேர்ந்தெடுக்கவும்.",
@@ -2912,7 +2915,8 @@
       "order_not_open": "இந்த ஆர்டர் மூடப்பட்டுள்ளது.",
       "invoice_after_posting_date": "சப்ளையர் விலைப்பட்டியல் தேதி பதிவுத் தேதிக்குப் பின் இருக்க முடியாது.",
       "no_lines": "குறைந்தது ஒரு வரி சேர்க்கவும்.",
-      "item_archived": "ஒரு பொருள் காப்பகத்தில் உள்ளது."
+      "item_archived": "ஒரு பொருள் காப்பகத்தில் உள்ளது.",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "பில்லைப் படி",

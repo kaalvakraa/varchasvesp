@@ -2897,7 +2897,10 @@
       "new": "माल वापस करें",
       "reason": "कारण",
       "post": "डेबिट नोट पोस्ट करें",
-      "billNo": "बिल {number} के विरुद्ध"
+      "billNo": "बिल {number} के विरुद्ध",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "विविध लेनदार के अंतर्गत कोई खाता चुनें।",
@@ -2912,7 +2915,8 @@
       "order_not_open": "यह ऑर्डर बंद है।",
       "invoice_after_posting_date": "आपूर्तिकर्ता के इनवॉइस की तारीख पोस्टिंग तारीख के बाद नहीं हो सकती।",
       "no_lines": "कम से कम एक पंक्ति जोड़ें।",
-      "item_archived": "एक आइटम संग्रहीत है।"
+      "item_archived": "एक आइटम संग्रहीत है।",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "बिल पढ़ें",

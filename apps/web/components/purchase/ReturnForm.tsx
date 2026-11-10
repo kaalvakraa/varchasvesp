@@ -9,7 +9,7 @@ import { Alert, Button, Card, Field, Input } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
 /** Debit note against a bill: pick quantities to send back; price and GST follow the bill. */
-export function ReturnForm({ billId, lines }: { billId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string }[] }) {
+export function ReturnForm({ billId, lines, shortage = false }: { billId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string }[]; shortage?: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -25,7 +25,7 @@ export function ReturnForm({ billId, lines }: { billId: string; lines: { id: str
     setError(null);
     try {
       const r = await api<{ id: string }>("/purchase-returns", {
-        body: { billId, date, reason, lines: Object.entries(qty).filter(([, q]) => Number(q) > 0).map(([billLineId, q]) => ({ billLineId, qty: q })) },
+        body: { billId, date, reason, ...(shortage ? { shortage: true } : {}), lines: Object.entries(qty).filter(([, q]) => Number(q) > 0).map(([billLineId, q]) => ({ billLineId, qty: q })) },
       });
       router.push(`/purchase/returns/${r.id}`);
       router.refresh();
@@ -36,10 +36,11 @@ export function ReturnForm({ billId, lines }: { billId: string; lines: { id: str
     }
   }
 
-  if (!open) return <div className="mt-4"><Button variant="outline" onClick={() => setOpen(true)}>{t("purchase.bills.return")}</Button></div>;
+  if (!open) return <div className="mt-4"><Button variant="outline" onClick={() => setOpen(true)}>{t(shortage ? "purchase.returns.shortageButton" : "purchase.bills.return")}</Button></div>;
   return (
     <Card className="mt-6">
-      <h2 className="font-semibold">{t("purchase.returns.new")}</h2>
+      <h2 className="font-semibold">{t(shortage ? "purchase.returns.shortageTitle" : "purchase.returns.new")}</h2>
+      {shortage ? <p className="mt-1 max-w-2xl text-sm text-muted">{t("purchase.returns.shortageHelp")}</p> : null}
       <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
         {error ? <Alert>{error}</Alert> : null}
         <table className="w-full max-w-2xl text-sm">

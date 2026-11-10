@@ -2897,7 +2897,10 @@
       "new": "ସାମଗ୍ରୀ ଫେରାନ୍ତୁ",
       "reason": "କାରଣ",
       "post": "ଡେବିଟ୍ ନୋଟ୍ ପୋଷ୍ଟ କରନ୍ତୁ",
-      "billNo": "ବିଲ୍ {number} ବିପକ୍ଷରେ"
+      "billNo": "ବିଲ୍ {number} ବିପକ୍ଷରେ",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "Sundry Creditors ଅଧୀନର ଖାତା ଚୟନ କରନ୍ତୁ।",
@@ -2912,7 +2915,8 @@
       "order_not_open": "ଏହି ଅର୍ଡର ବନ୍ଦ।",
       "invoice_after_posting_date": "ଯୋଗାଣକାରୀ ଇନଭଏସ୍ ତାରିଖ ପୋଷ୍ଟିଂ ତାରିଖ ପରେ ହୋଇପାରିବ ନାହିଁ।",
       "no_lines": "ଅତି କମରେ ଗୋଟିଏ ଧାଡ଼ି ଯୋଗ କରନ୍ତୁ।",
-      "item_archived": "ଗୋଟିଏ ସାମଗ୍ରୀ ଆର୍କାଇଭ୍ ହୋଇଛି।"
+      "item_archived": "ଗୋଟିଏ ସାମଗ୍ରୀ ଆର୍କାଇଭ୍ ହୋଇଛି।",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "ବିଲ୍ ପଢ଼ନ୍ତୁ",

@@ -533,6 +533,8 @@ export async function cancelPurchaseBill(tx: Tx, actor: Actor, id: string, reaso
 
 export interface ReturnInput {
   billId: string; date: string; reason: string; warehouseId?: string | undefined;
+  /** A debit note for goods billed but never received: no stock moves, and each line is capped by the shortage recorded on its receipt. */
+  shortage?: boolean | undefined;
   lines: { billLineId: string; qty: string }[];
 }
 
@@ -549,11 +551,26 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
     .where(eq(tables.purchaseBillLines.billId, bill.id)).for("update", { of: tables.purchaseBillLines });
   if (!input.lines.length) throw badRequest("no_lines");
 
+  // Shortage debit notes: what each bill line can still be debited is the shortage recorded on its receipt line, less earlier shortage notes.
+  const shortCap = new Map<string, ReturnType<typeof dec>>();
+  if (input.shortage) {
+    const rlIds = billLines.flatMap((b) => (b.line.receiptLineId ? [b.line.receiptLineId] : []));
+    const rls = rlIds.length ? await tx.select({ id: tables.goodsReceiptLines.id, shortQty: tables.goodsReceiptLines.shortQty }).from(tables.goodsReceiptLines).where(inArray(tables.goodsReceiptLines.id, rlIds)) : [];
+    const prior = await tx.execute<{ bill_line_id: string; qty: string }>(sql`
+      select l.bill_line_id, sum(l.qty)::text as qty from purchase_return_lines l join purchase_returns r on r.id = l.return_id
+      where r.bill_id = ${bill.id} and r.kind = 'shortage' and r.status = 'posted' group by 1`);
+    for (const b of billLines) {
+      const rl = rls.find((x) => x.id === b.line.receiptLineId);
+      if (rl) shortCap.set(b.line.id, dec(rl.shortQty).minus([...prior].find((p) => p.bill_line_id === b.line.id)?.qty ?? 0));
+    }
+  }
+
   const prepared = input.lines.map((l) => {
     const bl = billLines.find((b) => b.line.id === l.billLineId);
     if (!bl) throw badRequest("unknown_bill_line");
     if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
     if (dec(l.qty).gt(dec(bl.line.qty).minus(bl.line.returnedQty))) throw badRequest("over_return");
+    if (input.shortage && dec(l.qty).gt(shortCap.get(bl.line.id) ?? 0)) throw badRequest("over_shortage");
     // Same price and tax rate as billed; the discount is returned in proportion.
     const discount = money(dec(bl.line.discount).times(l.qty).div(bl.line.qty));
     return { ...l, bl, price: { itemId: bl.line.itemId, qty: l.qty, rate: bl.line.rate, discount, gstRate: bl.line.gstRate, cessRate: bl.line.cessRate } };
@@ -568,14 +585,14 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
   const warehouseId = input.warehouseId ?? whDefault;
   const [ret] = await tx.insert(tables.purchaseReturns).values({
     tenantId: actor.tenantId, companyId: company.id, billId: bill.id, supplierId: supplier.id, voucherId: voucher.id, warehouseId,
-    number, date: input.date, reason: input.reason, supplyKind: tax.supplyKind, ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, createdBy: actor.userId,
+    number, date: input.date, reason: input.reason, kind: input.shortage ? "shortage" : "goods", supplyKind: tax.supplyKind, ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.purchaseReturnLines).values(prepared.map((p, i) => ({
     tenantId: actor.tenantId, returnId: ret!.id, billLineId: p.billLineId, lineNo: i + 1, itemId: p.bl.line.itemId,
     qty: q4(p.qty), rate: p.bl.line.rate, discount: p.price.discount, gstRate: p.bl.line.gstRate, cessRate: p.bl.line.cessRate,
     ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
   })));
-  const { warnings } = await postMoves(tx, company, "purchase_return", ret!.id, prepared.filter((p) => p.bl.kind === "goods").map((p) => ({
+  const { warnings } = await postMoves(tx, company, "purchase_return", ret!.id, prepared.filter((p) => p.bl.kind === "goods" && !input.shortage).map((p) => ({
     itemId: p.bl.line.itemId, warehouseId: input.warehouseId ?? p.bl.line.warehouseId ?? whDefault, date: input.date, qtyOut: q4(p.qty), batchNo: p.bl.line.batchNo,
   })));
   for (const p of prepared) {

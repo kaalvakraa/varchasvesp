@@ -963,6 +963,8 @@ export const purchaseReturns = pgTable("purchase_returns", {
   number: varchar("number", { length: 16 }).notNull(),
   date: date("date").notNull(),
   reason: text("reason").notNull(),
+  /** goods: stock goes back to the supplier. shortage: the goods never arrived, so only the amount owed changes and no stock moves. */
+  kind: varchar("kind", { length: 8 }).notNull().default("goods"),
   supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
   ...taxCols(),
   roundOff: moneyCol("round_off").notNull().default("0"),

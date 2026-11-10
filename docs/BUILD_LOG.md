@@ -18,6 +18,15 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-10 Claude Code: Purchase, debit note for a shortage
+Roadmap item: Purchase module (debit note per shortage).
+Changed: A bill that charged for goods the receipt recorded as short can now be debited without moving stock. On the bill page, "Debit note for shortage" lists the lines with an open shortage and the quantity still open; posting it creates a normal debit note (same price and GST as the bill, lowers what is owed) of kind `shortage`, takes no stock out because the goods never came in, and cannot exceed the shortage recorded on the receipt less earlier shortage notes (400 `over_shortage`). API: `shortage: true` on `POST /purchase-returns`, `GET /purchase-bills/:id/shortages`.
+Files: `packages/db/src/schema.ts` (purchase_returns.kind), `packages/db/migrations/0137_purchase_return_kind.sql` and snapshot, `apps/api/src/services/purchasing.ts`, `purchasereports.ts`, `routes/purchasing.ts`, `apps/api/test/purchasereports.test.ts`, `apps/web/components/purchase/ReturnForm.tsx`, bill page, `packages/i18n/messages/*.json`.
+Migrations: `0137_purchase_return_kind` (one column). NOT applied to a database.
+Tests run: API and web typecheck clean; i18n check 6990 keys. New API test written, NOT run.
+Not verified: against a database or in a browser; a shortage note is not yet counted separately in the supplier claims report.
+Next step: quote comparison; then Accounting items.
+
 ## 2026-11-10 Claude Code: Purchase order approval limit
 Roadmap item: Purchase module (PO approval limits).
 Changed: Settings > Approvals has a new "Purchase order approval" limit (empty means none). A purchase order above the limit raised by someone without the purchase approve right is saved as waiting. Nothing can be received or billed on a waiting or rejected order (409 `order_not_approved`). Someone with the approve right (the owner, admin) is never held up. The order page shows a banner with Approve and Reject (reject needs a reason and cancels the order). API: `POST /purchase-orders/:id/decide`, `GET/PUT /settings/purchase-approval`.

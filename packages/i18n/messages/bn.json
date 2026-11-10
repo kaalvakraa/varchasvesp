@@ -2897,7 +2897,10 @@
       "new": "মাল ফেরত দিন",
       "reason": "কারণ",
       "post": "ডেবিট নোট পোস্ট করুন",
-      "billNo": "বিল {number}-এর বিপরীতে"
+      "billNo": "বিল {number}-এর বিপরীতে",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "Sundry Creditors-এর অধীনের খাতা বেছে নিন।",
@@ -2912,7 +2915,8 @@
       "order_not_open": "এই অর্ডার বন্ধ।",
       "invoice_after_posting_date": "সরবরাহকারীর ইনভয়েসের তারিখ পোস্টিংয়ের তারিখের পরে হতে পারে না।",
       "no_lines": "অন্তত একটি লাইন যোগ করুন।",
-      "item_archived": "একটি পণ্য আর্কাইভ করা।"
+      "item_archived": "একটি পণ্য আর্কাইভ করা।",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "বিল পড়ুন",

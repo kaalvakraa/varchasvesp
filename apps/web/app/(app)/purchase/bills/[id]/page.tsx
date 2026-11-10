@@ -13,7 +13,7 @@ type Bill = Doc & { supplierInvoiceNo: string; supplierInvoiceDate: string; reve
 export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = await getTranslations();
-  const [bill, me, flow] = await Promise.all([serverApi<Bill>(`/purchase-bills/${id}`), serverApi<Me>("/auth/me"), loadPurchaseFlow("bill", id)]);
+  const [bill, me, flow, shortages] = await Promise.all([serverApi<Bill>(`/purchase-bills/${id}`), serverApi<Me>("/auth/me"), loadPurchaseFlow("bill", id), serverApi<{ billLineId: string; itemName: string; itemNameHi: string | null; available: string }[]>(`/purchase-bills/${id}/shortages`)]);
   const returnable = bill.lines.filter((l) => dec(l.qty).gt(l.returnedQty ?? "0"));
   const posted = bill.status === "posted";
   const payHref = flow ? paySupplierHref(flow) : null;
@@ -31,6 +31,9 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       </p>
       {posted && returnable.length && me.permissions.includes("purchase.create") ? (
         <ReturnForm billId={bill.id} lines={returnable.map((l) => ({ id: l.id, itemName: l.itemName, itemNameHi: l.itemNameHi, max: dec(l.qty).minus(l.returnedQty ?? "0").toString() }))} />
+      ) : null}
+      {posted && shortages.length && me.permissions.includes("purchase.create") ? (
+        <ReturnForm shortage billId={bill.id} lines={shortages.map((x) => ({ id: x.billLineId, itemName: x.itemName, itemNameHi: x.itemNameHi, max: x.available }))} />
       ) : null}
       {posted && me.permissions.includes("purchase.cancel") ? <CancelDocument path={`/purchase-bills/${bill.id}/cancel`} label={t("common.cancel")} /> : null}
     </DocDetail>

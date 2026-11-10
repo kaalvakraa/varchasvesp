@@ -2897,7 +2897,10 @@
       "new": "ਮਾਲ ਵਾਪਸ ਕਰੋ",
       "reason": "ਕਾਰਨ",
       "post": "ਡੈਬਿਟ ਨੋਟ ਪੋਸਟ ਕਰੋ",
-      "billNo": "ਬਿੱਲ {number} ਦੇ ਵਿਰੁੱਧ"
+      "billNo": "ਬਿੱਲ {number} ਦੇ ਵਿਰੁੱਧ",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "Sundry Creditors ਹੇਠਲਾ ਖਾਤਾ ਚੁਣੋ।",
@@ -2912,7 +2915,8 @@
       "order_not_open": "ਇਹ ਆਰਡਰ ਬੰਦ ਹੈ।",
       "invoice_after_posting_date": "ਸਪਲਾਇਰ ਇਨਵੌਇਸ ਮਿਤੀ ਪੋਸਟਿੰਗ ਮਿਤੀ ਤੋਂ ਬਾਅਦ ਨਹੀਂ ਹੋ ਸਕਦੀ।",
       "no_lines": "ਘੱਟੋ-ਘੱਟ ਇੱਕ ਲਾਈਨ ਜੋੜੋ।",
-      "item_archived": "ਇੱਕ ਆਈਟਮ ਆਰਕਾਈਵ ਹੈ।"
+      "item_archived": "ਇੱਕ ਆਈਟਮ ਆਰਕਾਈਵ ਹੈ।",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "ਬਿੱਲ ਪੜ੍ਹੋ",

@@ -2897,7 +2897,10 @@
       "new": "సరుకు వాపసు ఇవ్వండి",
       "reason": "కారణం",
       "post": "డెబిట్ నోట్ పోస్ట్ చేయండి",
-      "billNo": "బిల్లు {number}కి వ్యతిరేకంగా"
+      "billNo": "బిల్లు {number}కి వ్యతిరేకంగా",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "Sundry Creditors కింది ఖాతాను ఎంచుకోండి.",
@@ -2912,7 +2915,8 @@
       "order_not_open": "ఈ ఆర్డర్ మూసివేయబడింది.",
       "invoice_after_posting_date": "సరఫరాదారు ఇన్‌వాయిస్ తేదీ పోస్టింగ్ తేదీ తర్వాత ఉండకూడదు.",
       "no_lines": "కనీసం ఒక లైన్ జోడించండి.",
-      "item_archived": "ఒక వస్తువు ఆర్కైవ్ చేయబడింది."
+      "item_archived": "ఒక వస్తువు ఆర్కైవ్ చేయబడింది.",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "బిల్లు చదవండి",

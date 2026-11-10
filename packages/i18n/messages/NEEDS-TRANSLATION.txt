@@ -1897,6 +1897,10 @@ profit.note
 profit.pieces
 profit.subtitle
 profit.title
+purchase.errors.over_shortage
+purchase.returns.shortageButton
+purchase.returns.shortageHelp
+purchase.returns.shortageTitle
 purchaseFlow.action.bill
 purchaseFlow.action.billNoReceipt
 purchaseFlow.action.createAnother

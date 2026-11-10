@@ -87,3 +87,14 @@ export async function supplierScorecard(tx: Tx, from: string, to: string, compan
     })),
   };
 }
+
+/** Bill lines whose receipt recorded a shortage that has not yet been debited, with the quantity still open. */
+export async function billShortages(tx: Tx, billId: string) {
+  const rows = [...await tx.execute<{ bill_line_id: string; item: string; item_hi: string | null; available: string }>(sql`
+    select bl.id as bill_line_id, i.name as item, i.name_hi as item_hi,
+      (rl.short_qty - coalesce((select sum(l.qty) from purchase_return_lines l join purchase_returns r on r.id = l.return_id
+        where l.bill_line_id = bl.id and r.kind = 'shortage' and r.status = 'posted'), 0))::text as available
+    from purchase_bill_lines bl join goods_receipt_lines rl on rl.id = bl.receipt_line_id join items i on i.id = bl.item_id
+    where bl.bill_id = ${billId} and rl.short_qty > 0 order by bl.line_no`)];
+  return rows.filter((r) => dec(r.available).gt(0)).map((r) => ({ billLineId: r.bill_line_id, itemName: r.item, itemNameHi: r.item_hi, available: r.available }));
+}

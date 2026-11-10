@@ -2897,7 +2897,10 @@
       "new": "ಸರಕು ಹಿಂತಿರುಗಿಸಿ",
       "reason": "ಕಾರಣ",
       "post": "ಡೆಬಿಟ್ ನೋಟ್ ಪೋಸ್ಟ್ ಮಾಡಿ",
-      "billNo": "ಬಿಲ್ {number}ರ ವಿರುದ್ಧ"
+      "billNo": "ಬಿಲ್ {number}ರ ವಿರುದ್ಧ",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "Sundry Creditors ಅಡಿಯ ಖಾತೆ ಆಯ್ಕೆಮಾಡಿ.",
@@ -2912,7 +2915,8 @@
       "order_not_open": "ಈ ಆರ್ಡರ್ ಮುಚ್ಚಲಾಗಿದೆ.",
       "invoice_after_posting_date": "ಪೂರೈಕೆದಾರರ ಇನ್‌ವಾಯ್ಸ್ ದಿನಾಂಕ ಪೋಸ್ಟಿಂಗ್ ದಿನಾಂಕದ ನಂತರ ಇರಬಾರದು.",
       "no_lines": "ಕನಿಷ್ಠ ಒಂದು ಸಾಲು ಸೇರಿಸಿ.",
-      "item_archived": "ಒಂದು ವಸ್ತು ಆರ್ಕೈವ್ ಆಗಿದೆ."
+      "item_archived": "ಒಂದು ವಸ್ತು ಆರ್ಕೈವ್ ಆಗಿದೆ.",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "ಬಿಲ್ ಓದಿ",

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { badRequest, notFound } from "../lib/errors.js";
-import { purchaseMatch, supplierScorecard } from "../services/purchasereports.js";
+import { billShortages, purchaseMatch, supplierScorecard } from "../services/purchasereports.js";
 import { resolveCompany } from "../services/accounting.js";
 import { purchaseFlow } from "../services/purchaseflow.js";
 import {
@@ -101,6 +101,8 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     if (q.to < q.from) throw badRequest("invalid_dates");
     return withTenant(db, requireTenant(req).tenantId, (tx) => supplierScorecard(tx, q.from, q.to, q.companyId));
   });
+  app.get("/purchase-bills/:id/shortages", { preHandler: can("purchase.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => billShortages(tx, IdParam.parse(req.params).id)));
   app.get("/purchase-returns/:id", { preHandler: can("purchase.view") }, async (req) =>
     withLines(requireTenant(req).tenantId, tables.purchaseReturns as never, IdParam.parse(req.params).id, tables.purchaseReturnLines as never, "returnId"));
 
@@ -214,7 +216,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
   app.post("/purchase-returns", { preHandler: can("purchase.create") }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({
-      billId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), warehouseId: z.uuid().optional(),
+      billId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), warehouseId: z.uuid().optional(), shortage: z.boolean().optional(),
       lines: z.array(z.object({ billLineId: z.uuid(), qty: Qty })).min(1).max(300),
     }).parse(req.body);
     const r = await withTenant(db, auth.tenantId, (tx) => createPurchaseReturn(tx, actor(auth, req.ip), body));

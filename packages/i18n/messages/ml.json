@@ -2897,7 +2897,10 @@
       "new": "ചരക്ക് തിരിച്ചുനൽകുക",
       "reason": "കാരണം",
       "post": "ഡെബിറ്റ് നോട്ട് പോസ്റ്റ് ചെയ്യുക",
-      "billNo": "ബിൽ {number}-നെതിരെ"
+      "billNo": "ബിൽ {number}-നെതിരെ",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "Sundry Creditors-ന് കീഴിലുള്ള അക്കൗണ്ട് തിരഞ്ഞെടുക്കുക.",
@@ -2912,7 +2915,8 @@
       "order_not_open": "ഈ ഓർഡർ അടച്ചു.",
       "invoice_after_posting_date": "വിതരണക്കാരന്റെ ഇൻവോയ്സ് തീയതി പോസ്റ്റിംഗ് തീയതിക്ക് ശേഷമാകാൻ പാടില്ല.",
       "no_lines": "കുറഞ്ഞത് ഒരു വരി ചേർക്കുക.",
-      "item_archived": "ഒരു ഇനം ആർക്കൈവ് ചെയ്തു."
+      "item_archived": "ഒരു ഇനം ആർക്കൈവ് ചെയ്തു.",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "ബിൽ വായിക്കുക",

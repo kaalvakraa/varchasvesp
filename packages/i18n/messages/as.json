@@ -2897,7 +2897,10 @@
       "new": "সামগ্ৰী ঘূৰাই দিয়ক",
       "reason": "কাৰণ",
       "post": "ডেবিট ন'ট পোষ্ট কৰক",
-      "billNo": "বিল {number}ৰ বিপৰীতে"
+      "billNo": "বিল {number}ৰ বিপৰীতে",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "Sundry Creditorsৰ অধীনৰ হিচাপ বাছনি কৰক।",
@@ -2912,7 +2915,8 @@
       "order_not_open": "এই অৰ্ডাৰ বন্ধ।",
       "invoice_after_posting_date": "যোগানধাৰীৰ চালানৰ তাৰিখ পোষ্টিঙৰ তাৰিখৰ পিছত হ'ব নোৱাৰে।",
       "no_lines": "অন্ততঃ এটা শাৰী যোগ কৰক।",
-      "item_archived": "এটা সামগ্ৰী আৰ্কাইভ কৰা আছে।"
+      "item_archived": "এটা সামগ্ৰী আৰ্কাইভ কৰা আছে।",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "বিল পঢ়ক",

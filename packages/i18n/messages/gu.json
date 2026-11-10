@@ -2897,7 +2897,10 @@
       "new": "માલ પરત કરો",
       "reason": "કારણ",
       "post": "ડેબિટ નોટ નોંધો",
-      "billNo": "બિલ {number} સામે"
+      "billNo": "બિલ {number} સામે",
+      "shortageButton": "Debit note for shortage",
+      "shortageTitle": "Debit note for goods that never arrived",
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
     },
     "errors": {
       "not_a_supplier": "Sundry Creditors હેઠળનું ખાતું પસંદ કરો.",
@@ -2912,7 +2915,8 @@
       "order_not_open": "આ ઓર્ડર બંધ છે.",
       "invoice_after_posting_date": "સપ્લાયરના બિલની તારીખ નોંધની તારીખ પછીની ન હોઈ શકે.",
       "no_lines": "ઓછામાં ઓછી એક લાઇન ઉમેરો.",
-      "item_archived": "એક વસ્તુ આર્કાઇવ છે."
+      "item_archived": "એક વસ્તુ આર્કાઇવ છે.",
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
     },
     "read": {
       "button": "બિલ વાંચો",
