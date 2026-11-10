@@ -9,6 +9,7 @@ import { forbidden, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { salesFlow } from "../services/salesflow.js";
+import { backorders, orderReservations, releaseOrder, reserveOrder } from "../services/reservations.js";
 import { invoicePrintData } from "../services/sharing.js";
 import {
   CHALLAN_REASONS, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
@@ -133,6 +134,22 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, requireTenant(req).tenantId, (tx) => earlyDiscount(tx, id, q.date));
   });
   app.get("/sales-invoices/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesInvoices, IdParam.parse(req.params).id, tables.salesInvoiceLines, "invoiceId"));
+  // ---- stock set aside for orders ---------------------------------------------------------------
+  app.get("/sales-orders/:id/reservations", { preHandler: can("sales.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => orderReservations(tx, IdParam.parse(req.params).id)));
+  app.post("/sales-orders/:id/reserve", { preHandler: can("sales.create") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, (tx) => reserveOrder(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id));
+  });
+  app.post("/sales-orders/:id/release", { preHandler: can("sales.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ lineId: z.uuid().optional() }).parse(req.body ?? {});
+    return withTenant(db, auth.tenantId, (tx) => releaseOrder(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b.lineId));
+  });
+  /** What open orders want that nothing has been set aside for, with free stock and what is on order from suppliers. */
+  app.get("/reports/backorders", { preHandler: can("sales.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => backorders(tx)));
+
   /** The trail one document belongs to: quotation, order, delivery order, challan, invoice, receipts and credit notes. */
   app.get("/sales/flow", { preHandler: can("sales.view") }, async (req) => {
     const q = z.object({ kind: z.enum(["quotation", "order", "deliveryOrder", "challan", "invoice", "creditNote"]), id: z.uuid() }).parse(req.query);

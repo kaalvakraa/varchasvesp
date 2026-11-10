@@ -981,6 +981,13 @@
       "when": 1794291062400,
       "tag": "0139_recurring_vouchers",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1794293722122,
+      "tag": "0140_stock_reservations",
+      "breakpoints": true
     }
   ]
 }

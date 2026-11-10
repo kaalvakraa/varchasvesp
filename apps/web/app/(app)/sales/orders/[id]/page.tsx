@@ -4,6 +4,7 @@ import { CancelDocument } from "@/components/CancelDocument";
 import { CloseOrder } from "@/components/purchase/CloseOrder";
 import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { ActionMenu } from "@/components/sales/ActionMenu";
+import { OrderReservations, type ReservationData } from "@/components/sales/OrderReservations";
 import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
 import { serverApi, type Me } from "@/lib/server-api";
 
@@ -12,6 +13,7 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
   const t = await getTranslations();
   const [doc, me, flow] = await Promise.all([serverApi<Doc & { customerReference: string | null }>(`/sales-orders/${id}`), serverApi<Me>("/auth/me"), loadFlow("order", id)]);
   const open = doc.status === "open" || doc.status === "partial";
+  const reservations = open ? await serverApi<ReservationData>(`/sales-orders/${id}/reservations`).catch(() => null) : null;
   const anyOut = doc.lines.some((l) => Number(l.deliveredQty) > 0 || Number(l.invoicedQty) > 0);
   const canCreate = me.permissions.includes("sales.create");
   // One main next step; the other routes stay one click away under "More".
@@ -30,6 +32,7 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
           {me.permissions.includes("sales.edit") ? <CloseOrder id={doc.id} path="/sales-orders" label={t("sales.orders.close")} /> : null}
         </div>
       ) : null}
+      {reservations ? <OrderReservations data={reservations} canEdit={me.permissions.includes("sales.create")} /> : null}
       {open && !anyOut && me.permissions.includes("sales.cancel") ? <CancelDocument path={`/sales-orders/${doc.id}/cancel`} label={t("common.cancel")} /> : null}
     </DocDetail>
   );

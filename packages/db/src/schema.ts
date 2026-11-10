@@ -1075,6 +1075,23 @@ export const salesOrderLines = pgTable("sales_order_lines", {
 });
 
 /**
+ * Stock set aside for one line of a sales order. What it still holds is worked out, never stored: the lesser of `qty` and what
+ * the line has yet to deliver, and nothing once the order is closed or cancelled or the reservation is released.
+ */
+export const stockReservations = pgTable("stock_reservations", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  orderLineId: uuid("order_line_id").notNull().references(() => salesOrderLines.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  qty: qtyCol("qty").notNull(),
+  released: boolean("released").notNull().default(false),
+  reservedBy: uuid("reserved_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("stock_reservations_line").on(t.orderLineId), index("stock_reservations_item").on(t.companyId, t.itemId), index("stock_reservations_tenant_idx").on(t.tenantId)]);
+
+/**
  * A delivery order: the instruction to dispatch, between the sales order and the challan. It moves no stock
  * and posts nothing; challans are made against its lines, and the bill is compared with what was ordered to go.
  */

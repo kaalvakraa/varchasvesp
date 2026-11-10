@@ -37,3 +37,4 @@ export * from "./purchasematch.js";
 export * from "./quotes.js";
 export * from "./reconoverview.js";
 export * from "./recurring.js";
+export * from "./reservation.js";

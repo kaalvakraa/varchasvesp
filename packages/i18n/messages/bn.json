@@ -2802,7 +2802,8 @@
     "available": "Available to promise",
     "incoming": "Coming on purchase orders",
     "oversold": "Oversold",
-    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet."
+    "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet.",
+    "reserved": "Set aside"
   },
   "sj": {
     "title": "স্টক জার্নাল",
@@ -8484,5 +8485,38 @@
       "voucher_not_balanced": "Debit and credit must be the same amount.",
       "ends_before_start": "The end date is before the start date."
     }
+  },
+  "reservations": {
+    "title": "Stock set aside for this order",
+    "help": "Setting aside takes only what is free, in line order. Delivering a line lets its stock go by itself. It stops other orders from taking the same pieces; it does not lock the godown.",
+    "reserve": "Set aside stock",
+    "release": "Release",
+    "item": "Item",
+    "ordered": "Ordered",
+    "sent": "Sent",
+    "held": "Set aside",
+    "toGet": "Still to get",
+    "free": "Free now",
+    "instead": "Same style in stock:",
+    "covers": "covers it",
+    "errors": {
+      "order_not_open": "This order is closed or cancelled, so no stock can be set aside for it."
+    }
+  },
+  "backorders": {
+    "title": "Backorders",
+    "subtitle": "What open orders want that no stock has been set aside for.",
+    "item": "Item",
+    "wanted": "Short",
+    "customers": "Customers",
+    "neededBy": "Needed by",
+    "free": "Free now",
+    "incoming": "On order",
+    "firstArrival": "First arrival",
+    "action": "What to do",
+    "covered": "Purchase orders cover it",
+    "buy": "Needs buying",
+    "empty": "No order is waiting for stock.",
+    "note": "Free stock is normally set aside from the order page, so most of what is left here is stock you do not have. Purchase orders waiting for approval are not counted as arriving."
   }
 }

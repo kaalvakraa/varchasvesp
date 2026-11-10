@@ -233,6 +233,15 @@ export async function cancelStockJournal(tx: Tx, actor: Actor, id: string, reaso
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "stock_journal", entityId: id, after: { reason }, ip: actor.ip });
 }
 
+/** What live reservations still hold, per item, across all orders. */
+export async function reservedByItem(tx: Tx, companyId: string): Promise<Map<string, ReturnType<typeof dec>>> {
+  const rows = [...await tx.execute<{ item_id: string; held: string }>(sql`
+    select r.item_id, sum(least(r.qty, greatest(l.qty - greatest(l.delivered_qty, l.invoiced_qty), 0)))::text as held
+    from stock_reservations r join sales_order_lines l on l.id = r.order_line_id join sales_orders o on o.id = l.order_id
+    where r.company_id = ${companyId} and not r.released and o.status in ('open', 'partial') group by 1`)];
+  return new Map(rows.map((r) => [r.item_id, dec(r.held)]));
+}
+
 // ---- Reports ------------------------------------------------------------------------------------
 
 export async function stockSummary(tx: Tx, company: Company, asOf: string, warehouseId?: string, includeCommitments = false) {
@@ -256,6 +265,7 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
       .where(and(eq(tables.purchaseOrders.companyId, company.id), sql`${tables.purchaseOrders.status} in ('open', 'partial')`))
       .groupBy(tables.purchaseOrderLines.itemId)
     : [];
+  const reserved = includeCommitments ? await reservedByItem(tx, company.id) : new Map<string, ReturnType<typeof dec>>();
   const itemRows = await tx
     .select({ item: tables.items, uom: tables.uoms.code })
     .from(tables.items)
@@ -279,6 +289,8 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
         heldQty: held.toDecimalPlaces(4).toFixed(4),
         incomingQty: dec(incoming.find((c) => c.itemId === item.id)?.qty ?? 0).toDecimalPlaces(4).toFixed(4),
         availableQty: available.toDecimalPlaces(4).toFixed(4),
+        reservedQty: (reserved.get(item.id) ?? dec(0)).toDecimalPlaces(4).toFixed(4),
+        freeToReserveQty: (qty.minus(held).minus(reserved.get(item.id) ?? 0).gt(0) ? qty.minus(held).minus(reserved.get(item.id) ?? 0) : dec(0)).toDecimalPlaces(4).toFixed(4),
         oversold: available.lt(0),
       } : {}),
       reorderLevel: item.reorderLevel, belowReorder: item.reorderLevel !== null && qty.lte(item.reorderLevel),
