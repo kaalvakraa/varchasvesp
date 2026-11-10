@@ -1091,6 +1091,58 @@ export const stockReservations = pgTable("stock_reservations", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("stock_reservations_line").on(t.orderLineId), index("stock_reservations_item").on(t.companyId, t.itemId), index("stock_reservations_tenant_idx").on(t.tenantId)]);
 
+/** A shelf, rack or bay inside a godown, named by its own short code ("A-03-2"). Bins say where pieces sit; they are not a second stock ledger. */
+export const warehouseBins = pgTable("warehouse_bins", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 20 }).notNull(),
+  note: varchar("note", { length: 80 }),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("warehouse_bins_code").on(t.warehouseId, t.code), index("warehouse_bins_tenant_idx").on(t.tenantId)]);
+
+/** How many pieces of an item have been put away in a bin. The sum over a godown's bins should not exceed what the godown holds. */
+export const binStock = pgTable("bin_stock", {
+  id: id(),
+  tenantId: tenantId(),
+  binId: uuid("bin_id").notNull().references(() => warehouseBins.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  qty: qtyCol("qty").notNull(),
+}, (t) => [uniqueIndex("bin_stock_bin_item").on(t.binId, t.itemId), index("bin_stock_item").on(t.itemId), index("bin_stock_tenant_idx").on(t.tenantId)]);
+
+/** What to take from the godown for one order: the lines with stock set aside, each with the bin to take it from. */
+export const pickLists = pgTable("pick_lists", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  orderId: uuid("order_id").notNull().references(() => salesOrders.id),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  number: varchar("number", { length: 16 }).notNull(),
+  status: varchar("status", { length: 10 }).notNull().default("open"), // open | done | cancelled
+  /** Scans that did not belong: { kind: wrong | extra, code, at }. */
+  exceptions: jsonb("exceptions").$type<{ kind: string; code: string; at: string }[]>().notNull().default([]),
+  /** Lines the picker accepted as short when finishing. */
+  acceptedShort: boolean("accepted_short").notNull().default(false),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("pick_lists_number").on(t.companyId, t.number), index("pick_lists_order").on(t.orderId)]);
+
+export const pickListLines = pgTable("pick_list_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  listId: uuid("list_id").notNull().references(() => pickLists.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  orderLineId: uuid("order_line_id").notNull().references(() => salesOrderLines.id),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  /** The bin to take it from; null when no bin holds it (the picker has to find it). */
+  binId: uuid("bin_id").references(() => warehouseBins.id),
+  toPick: qtyCol("to_pick").notNull(),
+  picked: qtyCol("picked").notNull().default("0"),
+}, (t) => [index("pick_list_lines_list").on(t.listId), index("pick_list_lines_tenant_idx").on(t.tenantId)]);
+
 /**
  * A delivery order: the instruction to dispatch, between the sales order and the challan. It moves no stock
  * and posts nothing; challans are made against its lines, and the bill is compared with what was ordered to go.

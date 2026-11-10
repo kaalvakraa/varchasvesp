@@ -18,13 +18,20 @@ const q = (v: string) => Number(v).toLocaleString("en-IN", { maximumFractionDigi
  * Stock set aside for this order: what each line has been given, what is still short, and other items of the same style that
  * could fill a shortage. Setting aside takes only what is free; releasing lets go of it.
  */
-export function OrderReservations({ data, canEdit }: { data: ReservationData; canEdit: boolean }) {
+export function OrderReservations({ data, canEdit, canPick = false, warehouses = [] }: { data: ReservationData; canEdit: boolean; canPick?: boolean; warehouses?: { id: string; name: string }[] }) {
   const t = useTranslations();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const anyHeld = data.lines.some((l) => Number(l.held) > 0);
   const anyShort = data.lines.some((l) => Number(l.toGet) > 0);
+  const [godown, setGodown] = useState(warehouses[0]?.id ?? "");
+
+  async function makePickList() {
+    setBusy(true); setError(null);
+    try { const r = await api<{ id: string }>("/pick-lists", { body: { orderId: data.orderId, warehouseId: godown } }); router.push(`/inventory/pick-lists/${r.id}`); }
+    catch (err) { setError(errorText(t, err, ["picking.errors"])); setBusy(false); }
+  }
 
   async function act(path: "reserve" | "release") {
     setBusy(true); setError(null);
@@ -40,6 +47,12 @@ export function OrderReservations({ data, canEdit }: { data: ReservationData; ca
         {canEdit ? (
           <div className="flex gap-2">
             {anyShort ? <Button onClick={() => void act("reserve")} disabled={busy}>{t("reservations.reserve")}</Button> : null}
+            {anyHeld && canPick && warehouses.length ? (
+              <>
+                {warehouses.length > 1 ? <select value={godown} onChange={(e) => setGodown(e.target.value)} aria-label={t("picking.godown")} className="h-10 rounded-lg border border-border-input bg-surface px-2 text-sm">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select> : null}
+                <Button variant="outline" onClick={() => void makePickList()} disabled={busy}>{t("picking.make")}</Button>
+              </>
+            ) : null}
             {anyHeld ? <Button variant="outline" onClick={() => void act("release")} disabled={busy}>{t("reservations.release")}</Button> : null}
           </div>
         ) : null}

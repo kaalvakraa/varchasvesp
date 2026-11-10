@@ -13,6 +13,7 @@ import { ALIAS_KINDS, addAlias, itemByCode, listAliases, removeAlias } from "../
 import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, postStockLedgerReconciliation, stockCostCoverage, stockPositions, stockSummary } from "../services/inventory.js";
 import { parsePatch } from "../lib/patch.js";
 import { generateBarcodes } from "../services/styles.js";
+import { archiveBin, binOverview, cancelPickList, completePickList, createBin, createPickList, getPickList, listPickLists, moveBetweenBins, putAway, scanPick } from "../services/picking.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
@@ -347,5 +348,65 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
         return { ...r, reorderQty: it.reorderQty, suggestedQty: suggested, purchaseRate: it.purchaseRate };
       });
     });
+  });
+
+  // ---- bins and pick lists -------------------------------------------------------------------------
+
+  const who = (req: Parameters<typeof requireTenant>[0]) => { const auth = requireTenant(req); return { auth, a: { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip } }; };
+  app.get("/warehouses/:id/bins", { preHandler: can("inventory.view") }, async (req) => {
+    const { auth } = who(req);
+    return withTenant(db, auth.tenantId, (tx) => binOverview(tx, z.object({ id: z.uuid() }).parse(req.params).id));
+  });
+  app.post("/bins", { preHandler: can("inventory.create") }, async (req, reply) => {
+    const { auth, a } = who(req);
+    const b = z.object({ warehouseId: z.uuid(), code: z.string().trim().min(1).max(20), note: z.string().trim().max(80).optional(), companyId: z.uuid().optional() }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createBin(tx, a, b)));
+  });
+  app.post("/bins/:id/archive", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    await withTenant(db, auth.tenantId, (tx) => archiveBin(tx, a, z.object({ id: z.uuid() }).parse(req.params).id));
+    return { ok: true };
+  });
+  app.post("/bins/put-away", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    const b = z.object({ binId: z.uuid(), itemId: z.uuid(), qty: Qty }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => putAway(tx, a, b));
+    return { ok: true };
+  });
+  app.post("/bins/move", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    const b = z.object({ fromBinId: z.uuid(), toBinId: z.uuid(), itemId: z.uuid(), qty: Qty }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => moveBetweenBins(tx, a, b));
+    return { ok: true };
+  });
+
+  app.get("/pick-lists", { preHandler: can("inventory.view") }, async (req) => {
+    const { auth } = who(req);
+    const q = z.object({ status: z.enum(["open", "done", "cancelled"]).optional(), companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => listPickLists(tx, q.status, q.companyId));
+  });
+  app.get("/pick-lists/:id", { preHandler: can("inventory.view") }, async (req) => {
+    const { auth } = who(req);
+    return withTenant(db, auth.tenantId, (tx) => getPickList(tx, z.object({ id: z.uuid() }).parse(req.params).id));
+  });
+  app.post("/pick-lists", { preHandler: can("inventory.create") }, async (req, reply) => {
+    const { auth, a } = who(req);
+    const b = z.object({ orderId: z.uuid(), warehouseId: z.uuid(), companyId: z.uuid().optional() }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createPickList(tx, a, b)));
+  });
+  app.post("/pick-lists/:id/scan", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    const b = z.object({ code: z.string().trim().min(1).max(60), qty: z.number().int().min(1).max(1000).default(1) }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => scanPick(tx, a, z.object({ id: z.uuid() }).parse(req.params).id, b.code, b.qty));
+  });
+  app.post("/pick-lists/:id/complete", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    const b = z.object({ acceptShort: z.boolean().default(false) }).parse(req.body ?? {});
+    return withTenant(db, auth.tenantId, (tx) => completePickList(tx, a, z.object({ id: z.uuid() }).parse(req.params).id, b.acceptShort));
+  });
+  app.post("/pick-lists/:id/cancel", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    await withTenant(db, auth.tenantId, (tx) => cancelPickList(tx, a, z.object({ id: z.uuid() }).parse(req.params).id));
+    return { ok: true };
   });
 }

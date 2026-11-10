@@ -12,7 +12,7 @@ export interface ItemOption {
   mrp?: string | null; styleId?: string | null; size?: string | null; color?: string | null; barcode?: string | null; sku?: string | null;
 }
 export interface SupplierOption { id: string; name: string; nameHi: string | null; gstin: string | null; stateCode: string | null }
-export interface WarehouseOption { id: string; name: string; isDefault: boolean; archived: boolean }
+export interface WarehouseOption { id: string; name: string; isDefault: boolean; archived: boolean; qualityHold?: boolean }
 
 interface Group { id: string; key: string | null; parentId: string | null }
 interface Account { id: string; name: string; nameHi: string | null; groupId: string; gstin: string | null; stateCode: string | null; archived: boolean }

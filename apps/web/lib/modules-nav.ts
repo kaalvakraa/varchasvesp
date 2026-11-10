@@ -51,7 +51,7 @@ const RULES: [string, string, string[]][] = [
   ["procurement", "suppliers", ["/purchase/quotes", "/purchase/supplier-scorecard"]],
   ["procurement", "reports", ["/reports/payables"]],
 
-  ["inventory", "stock", ["/inventory/stock", "/inventory/styles", "/inventory/items", "/inventory/journals", "/inventory/transfers", "/inventory/distribution", "/inventory/serials", "/inventory/repack-box", "/inventory/reopen-box"]],
+  ["inventory", "stock", ["/inventory/stock", "/inventory/bins", "/inventory/pick-lists", "/inventory/styles", "/inventory/items", "/inventory/journals", "/inventory/transfers", "/inventory/distribution", "/inventory/serials", "/inventory/repack-box", "/inventory/reopen-box"]],
   ["inventory", "counting", ["/inventory/counts", "/inventory/counts/audit", "/inventory/losses", "/inventory/reset-stock"]],
   ["inventory", "catalogue", ["/inventory/catalogue", "/inventory/labels", "/inventory/fixed-barcode", "/inventory/barcode-search", "/inventory/relabel", "/inventory/rate-update", "/inventory/margin-bands", "/inventory/stock-limits"]],
   ["inventory", "reports", ["/inventory/stock-finance", "/reports/stock-cost-coverage", "/reports/stock-ledger-reconciliation", "/reports/stock-ageing", "/reports/stock-movement", "/reports/stock-posting-check", "/reports/colour-size"]],
@@ -85,6 +85,8 @@ const EXTRA: Record<string, Found> = {
   "/bi/kpis": { label: "mega.item.kpis", icon: Library, permission: "reports.view" },
   "/reports/cash-flow-statement": { label: "mega.item.cashFlowStatement", icon: BarChart3, permission: "reports.view" },
   "/purchase/supplier-scorecard": { label: "en:Supplier scorecard", icon: Truck, permission: "purchase.view" },
+  "/inventory/bins": { label: "en:Bins", icon: Boxes, permission: "inventory.view" },
+  "/inventory/pick-lists": { label: "en:Pick lists", icon: Boxes, permission: "inventory.view" },
   "/sales/backorders": { label: "en:Backorders", icon: Store, permission: "sales.view" },
   "/accounts/recurring": { label: "en:Recurring entries", icon: Landmark, permission: "accounts.view" },
   "/accounts/reconciliation-overview": { label: "en:Reconciliation overview", icon: Landmark, permission: "accounts.view" },
