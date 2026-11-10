@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
+import { Gstr9Panel } from "./Gstr9Panel";
 
 interface Option { id: string; name: string }
 interface Imports { id: string; period: string; rows: number }
@@ -137,6 +138,7 @@ export function GstCompliance({ imports2a, accounts, canSubmit, canApprove, appr
             <Field label={t("gstCompliance.fy")} htmlFor="fya"><Input id="fya" value={fy} onChange={(e) => setFy(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" className="num w-24" /></Field>
             <Field label={t("gstCompliance.annual.rate")} htmlFor="rate"><Input id="rate" value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" className="num w-20" /></Field>
           </Card>
+          <Gstr9Panel fy={fy} />
           {working ? (
             <Card className="p-0">
               <h2 className="px-4 pt-3 text-sm font-medium">{t("gstCompliance.annual.nineC", { fy: working.fy })}</h2>

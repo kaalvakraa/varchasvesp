@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
-import { dec, money } from "@varchasv/domain";
+import { dec, gstr9Tables, money, returnDueDate, type Gstr9Heads, type Gstr9Month, type Table8Basis } from "@varchasv/domain";
+import { gstr3b } from "./returns.js";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 
@@ -115,5 +116,64 @@ export async function gstr4Summary(tx: Tx, fyStart: number, ratePct = "1") {
       const r = inward.find((x) => x.kind === k);
       return { kind: k, bills: r?.bills ?? 0, taxable: money(r?.taxable ?? 0), tax: money(r?.tax ?? 0) };
     }),
+  };
+}
+
+const headsOf = (r: { igst?: string; cgst?: string; sgst?: string; cess?: string }): Gstr9Heads => ({ igst: money(r.igst ?? "0"), cgst: money(r.cgst ?? "0"), sgst: money(r.sgst ?? "0"), cess: money(r.cess ?? "0") });
+
+/**
+ * The working for the annual return GSTR-9: the twelve months of GSTR-3B added up into the annual tables (4 outward supplies, 5 zero rated and nil,
+ * 6 credit availed, 7 reversals, 8 credit against the statement, 9 tax paid). Table 8A can be taken from the GSTR-2B statements imported for the
+ * year or from the purchase books; `basis` picks one and both are shown. Tables 10 to 15 (amendments, last year's items, demands, late fees and
+ * HSN) are not built here and are listed as not captured. This is a working for the accountant, not a filing.
+ */
+export async function gstr9Working(tx: Tx, fyStart: number, basis: Table8Basis = "2b") {
+  if (fyStart < 2017 || fyStart > 2100) throw badRequest("invalid_year");
+  const company = await resolveCompany(tx);
+  const { from, to } = fyRange(fyStart);
+  const fps: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const month = ((3 + i) % 12) + 1, year = month >= 4 ? fyStart : fyStart + 1;
+    fps.push(`${String(month).padStart(2, "0")}${year}`);
+  }
+  const months: Gstr9Month[] = [];
+  for (const fp of fps) {
+    const r = await gstr3b(tx, company.id, fp);
+    const cash = (k: "igst" | "cgst" | "sgst" | "cess") => money(dec(r.setOff.cashPayable[k]).plus(r.setOff.reverseChargeCash[k]));
+    months.push({
+      fp,
+      outward: { taxable: r["3.1"].a_taxable.taxable, ...headsOf(r["3.1"].a_taxable) },
+      zeroRated: { taxable: r["3.1"].b_zeroRated.taxable, ...headsOf(r["3.1"].b_zeroRated) },
+      nilExempt: r["3.1"].c_nilExempt.taxable,
+      reverseCharge: { taxable: r["3.1"].d_inwardReverseCharge.taxable, ...headsOf(r["3.1"].d_inwardReverseCharge) },
+      itcAvailed: headsOf(r["4"].available), itcReversed: headsOf(r["4"].reversed),
+      taxPayable: headsOf(r.liability), taxPaidInCash: { igst: cash("igst"), cgst: cash("cgst"), sgst: cash("sgst"), cess: cash("cess") },
+    });
+  }
+  // The credit the statements show: the newest GSTR-2B import of each month, invoices less notes, only where the portal says credit is available.
+  const imports = [...await tx.execute<{ period: string; id: string }>(sql`
+    select distinct on (period) period, id from gstr2b_imports where company_id = ${company.id} and source = '2b' and period = any(${`{${fps.join(",")}}`}::text[])
+    order by period, imported_at desc`)];
+  const have = new Set(imports.map((i) => i.period));
+  const [per2b] = imports.length ? [...await tx.execute<{ igst: string; cgst: string; sgst: string; cess: string }>(sql`
+    select coalesce(sum(case when kind = 'invoice' then igst else -igst end), 0)::text as igst, coalesce(sum(case when kind = 'invoice' then cgst else -cgst end), 0)::text as cgst,
+           coalesce(sum(case when kind = 'invoice' then sgst else -sgst end), 0)::text as sgst, coalesce(sum(case when kind = 'invoice' then cess else -cess end), 0)::text as cess
+    from gstr2b_rows where import_id = any(${`{${imports.map((i) => i.id).join(",")}}`}::uuid[]) and itc_available`)] : [undefined];
+  const [books] = [...await tx.execute<{ igst: string; cgst: string; sgst: string; cess: string }>(sql`
+    select coalesce(sum(igst), 0)::text as igst, coalesce(sum(cgst), 0)::text as cgst, coalesce(sum(sgst + utgst), 0)::text as sgst, coalesce(sum(cess), 0)::text as cess
+    from purchase_bills where company_id = ${company.id} and status = 'posted' and not reverse_charge and date between ${from}::date and ${to}::date`)];
+  const [booksRet] = [...await tx.execute<{ igst: string; cgst: string; sgst: string; cess: string }>(sql`
+    select coalesce(sum(igst), 0)::text as igst, coalesce(sum(cgst), 0)::text as cgst, coalesce(sum(sgst + utgst), 0)::text as sgst, coalesce(sum(cess), 0)::text as cess
+    from purchase_returns where company_id = ${company.id} and status = 'posted' and date between ${from}::date and ${to}::date`)];
+  const net = (a: Gstr9Heads, b: Gstr9Heads): Gstr9Heads => ({ igst: money(dec(a.igst).minus(b.igst)), cgst: money(dec(a.cgst).minus(b.cgst)), sgst: money(dec(a.sgst).minus(b.sgst)), cess: money(dec(a.cess).minus(b.cess)) });
+  const tables = gstr9Tables({
+    months, basis, monthsWithout2b: fps.filter((p) => !have.has(p)),
+    creditPer2b: per2b ? headsOf(per2b) : headsOf({}), creditPerBooks: net(headsOf(books!), headsOf(booksRet!)),
+  });
+  return {
+    fy: label(fyStart), from, to, basis, dueOn: returnDueDate("GSTR9", `FY${fyStart}-${String(fyStart + 1).slice(2)}`),
+    tables, months: months.map((m) => m.fp),
+    notCaptured: ["amendmentsOfTheYear", "lastYearTransactionsReportedThisYear", "demandsAndRefunds", "lateFeeAndPenalty", "hsnSummaryOfOutward", "hsnSummaryOfInward", "differenceOfTable8Reasons"],
+    needsAccountant: ["table8ABasis"],
   };
 }

@@ -8705,5 +8705,55 @@
     "monthTotal": "Month total",
     "periodTotal": "Total for the period",
     "none": "No entries in this period."
+  },
+  "gstr9": {
+    "title": "GSTR-9 annual return working, {fy}",
+    "due": "Due {date}. Cannot be filed after three years from the due date.",
+    "basis": "Table 8A is taken from",
+    "basisHint": "Your accountant decides this. Both figures are shown below.",
+    "basis2b": "GSTR-2B statements",
+    "basisBooks": "Purchase books",
+    "accountant": "This is a working, not a filing. Which source Table 8A should use for the year is for your accountant to confirm; change it here and check both figures.",
+    "head": {
+      "igst": "IGST",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "cess": "Cess"
+    },
+    "t4": "Table 4 to 5: supplies",
+    "taxable": "Taxable value (net of credit notes)",
+    "tax": "Tax on these supplies",
+    "zeroRated": "Zero rated supplies (exports, SEZ)",
+    "nilExempt": "Nil rated and exempt supplies",
+    "rcm": "Inward supplies on reverse charge",
+    "t6": "Tables 6 and 7: credit",
+    "availed": "Credit availed (Table 6)",
+    "reversed": "Credit reversed (Table 7)",
+    "t8": "Table 8: credit against the statement",
+    "eightA": "8A, per {basis}",
+    "per2b": "Credit per GSTR-2B statements",
+    "perBooks": "Credit per purchase books",
+    "eightB": "8B, credit availed in GSTR-3B",
+    "eightD": "8D, difference (8A less 8B and 8C)",
+    "t9": "Table 9: tax paid",
+    "payable": "Tax payable",
+    "byCredit": "Paid by credit",
+    "inCash": "Paid in cash",
+    "dNote": {
+      "agrees": "Credit availed agrees with Table 8A.",
+      "available_not_availed": "Credit was available but not taken. Check whether it can still be claimed.",
+      "availed_more_than_available": "More credit was taken than Table 8A shows. Find the documents before filing."
+    },
+    "missing2b": "No GSTR-2B statement is imported for {count} months of this year, so the 2B figure is incomplete. Import the missing statements before relying on it.",
+    "notBuilt": "Not built here: {items}.",
+    "nc": {
+      "amendmentsOfTheYear": "amendments of the year (Table 10 to 11)",
+      "lastYearTransactionsReportedThisYear": "last year's items reported this year",
+      "demandsAndRefunds": "demands and refunds",
+      "lateFeeAndPenalty": "late fee and penalty",
+      "hsnSummaryOfOutward": "HSN summary of outward supplies",
+      "hsnSummaryOfInward": "HSN summary of inward supplies",
+      "differenceOfTable8Reasons": "reasons for the Table 8 difference"
+    }
   }
 }

@@ -41,3 +41,4 @@ export * from "./reservation.js";
 export * from "./picking.js";
 export * from "./deliveryproof.js";
 export * from "./returninspection.js";
+export * from "./gstr9.js";

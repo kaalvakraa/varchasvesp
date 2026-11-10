@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { gstr4Summary, gstr9cWorking } from "../services/gstannual.js";
+import { gstr4Summary, gstr9Working, gstr9cWorking } from "../services/gstannual.js";
 import { decideApproval, listApprovals, requestApproval } from "../services/filing.js";
 import { compare2Ato2B, decide2B, einvoiceAlerts, filingCalendar, gstWorkSettings, import2B, list2BImports, listItcReversals, reclaimItc, reconcile2B, reverseItc, rule37, rule37A, setApprovalRequired, setQrmp } from "../services/gstwork.js";
 
@@ -85,6 +85,10 @@ export async function gstWorkRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/gst/work/gstr9c", { preHandler: can("gst.view") }, async (req) => {
     const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100) }).parse(req.query);
     return run(req, (tx) => gstr9cWorking(tx, q.fy));
+  });
+  app.get("/gst/work/gstr9", { preHandler: can("gst.view") }, async (req) => {
+    const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100), basis: z.enum(["2b", "books"]).default("2b") }).parse(req.query);
+    return run(req, (tx) => gstr9Working(tx, q.fy, q.basis));
   });
   app.get("/gst/work/gstr4", { preHandler: can("gst.view") }, async (req) => {
     const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100), rate: z.string().regex(/^\d(\.\d{1,2})?$/).default("1") }).parse(req.query);
