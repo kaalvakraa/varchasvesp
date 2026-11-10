@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { PasscodeSettings } from "@/components/settings/PasscodeSettings";
 import { PrefControls } from "@/components/settings/PrefControls";
 import { PrintSettings } from "@/components/settings/PrintSettings";
 import { ScreenScale } from "@/components/settings/ScreenScale";
@@ -26,6 +27,7 @@ export default async function SettingsTabPage({ params }: { params: Promise<{ ta
   const me = await serverApi<Me>("/auth/me");
   const canEdit = me.permissions.includes("settings.edit");
   const prefs = tab.controls === "print" || tab.controls === "transaction" ? await serverApi<Record<string, boolean | string>>("/settings/preferences") : null;
+  const passcodeSet = tab.controls === "transaction" && me.permissions.includes("settings.view") ? (await serverApi<{ set: boolean }>("/settings/passcode").catch(() => ({ set: false }))).set : false;
   const groups = tab.groups.map((g) => ({
     key: g.key,
     links: g.links.map((l) => ({ href: l.href, label: nameOf(l.href), need: permissionOf(l.href) }))
@@ -36,7 +38,7 @@ export default async function SettingsTabPage({ params }: { params: Promise<{ ta
     <>
       <PageHeader title={t(`settingsUi.tab.${tab.key}`)} subtitle={t(`settingsUi.hint.${tab.key}`)} />
       {tab.controls === "print" && prefs ? <PrintSettings initial={prefs} canEdit={canEdit} /> : null}
-      {tab.controls === "transaction" && prefs ? <PrefControls tab="transaction" initial={prefs} canEdit={canEdit} /> : null}
+      {tab.controls === "transaction" && prefs ? <><PrefControls tab="transaction" initial={prefs} canEdit={canEdit} /><PasscodeSettings isSet={passcodeSet} canEdit={canEdit} /></> : null}
       {tab.controls === "view" ? <ScreenScale /> : null}
       <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {groups.map((g) => (

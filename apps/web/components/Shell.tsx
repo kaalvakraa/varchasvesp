@@ -10,6 +10,7 @@ import { BusinessSwitcher } from "./BusinessSwitcher";
 import { GoTo, type GoToItem } from "./GoTo";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { LockScreen } from "./LockScreen";
+import { PasscodeDialog } from "./PasscodeDialog";
 import { StepUpDialog } from "./StepUpDialog";
 import { WorkingDateControl } from "./WorkingDate";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -234,6 +235,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           <span className="hidden max-w-36 truncate xl:inline">{userName}</span>
         </Link>
         <StepUpDialog />
+        <PasscodeDialog />
         <WorkingDateControl className={clsx(shellButton, "px-2 max-lg:hidden")} />
         <LockScreen className={clsx(shellButton, "px-2 max-lg:hidden")} onSignOut={logout} />
         <button onClick={logout} title={t("auth.logout")} className={clsx(shellButton, "px-2 max-md:hidden")}>

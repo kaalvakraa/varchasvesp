@@ -1991,6 +1991,23 @@ parcelLabels.from
 parcelLabels.help
 parcelLabels.link
 parcelLabels.to
+passcode.again
+passcode.cancel
+passcode.change
+passcode.code
+passcode.confirm
+passcode.current
+passcode.errors.invalid_passcode
+passcode.errors.passcode_wrong
+passcode.errors.step_up_required
+passcode.help
+passcode.hint
+passcode.new
+passcode.save
+passcode.saved
+passcode.set
+passcode.title
+passcode.wrong
 picking.acceptShort
 picking.bin
 picking.cancel
@@ -3048,6 +3065,7 @@ settingsUi.accent.orange
 settingsUi.accent.purple
 settingsUi.accent.teal
 settingsUi.errors.invalid_preferences
+settingsUi.errors.set_passcode_first
 settingsUi.group.aftersale
 settingsUi.group.approvals
 settingsUi.group.books
@@ -3081,6 +3099,7 @@ settingsUi.pref.accent
 settingsUi.pref.blockNegativeStock
 settingsUi.pref.orientation
 settingsUi.pref.paper
+settingsUi.pref.passcodeOnCancel
 settingsUi.pref.roundOff
 settingsUi.pref.showAddress
 settingsUi.pref.showBank
@@ -3092,6 +3111,7 @@ settingsUi.pref.showTaxSummary
 settingsUi.pref.showTerms
 settingsUi.pref.showWords
 settingsUi.prefHint.blockNegativeStock
+settingsUi.prefHint.passcodeOnCancel
 settingsUi.prefHint.roundOff
 settingsUi.preview
 settingsUi.readOnly
@@ -3117,6 +3137,7 @@ settingsUi.search
 settingsUi.section.footer
 settingsUi.section.header
 settingsUi.section.paper
+settingsUi.section.security
 settingsUi.section.stock
 settingsUi.section.totals
 settingsUi.tab.accounting

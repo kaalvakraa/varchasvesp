@@ -9027,7 +9027,8 @@
       "totals": "Totals and taxes",
       "footer": "Invoice footer",
       "paper": "Paper and colour",
-      "stock": "Stock"
+      "stock": "Stock",
+      "security": "Security"
     },
     "pref": {
       "showCompany": "Company name",
@@ -9043,7 +9044,8 @@
       "orientation": "Orientation",
       "accent": "Colour",
       "blockNegativeStock": "Stop sale on negative stock",
-      "roundOff": "Round off the total to the nearest rupee"
+      "roundOff": "Round off the total to the nearest rupee",
+      "passcodeOnCancel": "Passcode to cancel documents"
     },
     "option": {
       "A4": "A4",
@@ -9062,7 +9064,8 @@
     },
     "preview": "Sample invoice",
     "errors": {
-      "invalid_preferences": "That setting could not be saved."
+      "invalid_preferences": "That setting could not be saved.",
+      "set_passcode_first": "Set a passcode first, then turn this on."
     },
     "sample": {
       "company": "Your company",
@@ -9088,7 +9091,8 @@
     },
     "prefHint": {
       "blockNegativeStock": "A sale invoice, delivery challan or counter bill that would take an item below zero is refused, and nothing is saved.",
-      "roundOff": "Sale invoices are rounded to a whole rupee, with the difference shown as Round off. Turn off to keep the paise."
+      "roundOff": "Sale invoices are rounded to a whole rupee, with the difference shown as Round off. Turn off to keep the paise.",
+      "passcodeOnCancel": "Cancelling a sale, purchase, stock or accounts document asks for the business passcode. Set the passcode below first."
     }
   },
   "reportDefs": {
@@ -9216,5 +9220,26 @@
     "abcNote": "Items are ranked by what they sold for in the last year. A items make the first 80% of sales and should be counted every month, B the next 15% every three months, C the rest every six months.",
     "likelyDueNote": "Customers with at least three orders in the last eighteen months whose usual gap between orders has passed. The most overdue come first.",
     "noBank": "No bank account has been set up yet."
+  },
+  "passcode": {
+    "title": "Passcode needed",
+    "help": "Cancelling a document needs the business passcode.",
+    "wrong": "That passcode is not right.",
+    "code": "Passcode",
+    "confirm": "Continue",
+    "cancel": "Cancel",
+    "set": "Set a passcode",
+    "change": "Change the passcode",
+    "hint": "Four to eight digits. Once Passcode to cancel documents is turned on, cancelling a sale, purchase, stock or accounts document asks for it. Five wrong tries lock the person out for five minutes.",
+    "current": "Current passcode",
+    "new": "New passcode",
+    "again": "New passcode again",
+    "save": "Save passcode",
+    "saved": "The passcode is saved.",
+    "errors": {
+      "invalid_passcode": "The passcode must be four to eight digits.",
+      "passcode_wrong": "The current passcode is not right.",
+      "step_up_required": "Confirm your password first."
+    }
   }
 }
