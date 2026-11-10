@@ -967,6 +967,13 @@
       "when": 1794290522832,
       "tag": "0137_purchase_return_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1794290663825,
+      "tag": "0138_supplier_quotes",
+      "breakpoints": true
     }
   ]
 }

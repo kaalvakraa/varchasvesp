@@ -1,7 +1,8 @@
-import { sql } from "drizzle-orm";
-import type { Tx } from "@varchasv/db";
-import { dec, matchLine, matchOrder, money } from "@varchasv/domain";
-import { notFound } from "../lib/errors.js";
+import { and, eq, sql } from "drizzle-orm";
+import { tables, type Tx } from "@varchasv/db";
+import { businessDate, dec, matchLine, matchOrder, money, rankQuotes } from "@varchasv/domain";
+import { audit } from "../lib/audit.js";
+import { badRequest, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 
 /**
@@ -97,4 +98,50 @@ export async function billShortages(tx: Tx, billId: string) {
     from purchase_bill_lines bl join goods_receipt_lines rl on rl.id = bl.receipt_line_id join items i on i.id = bl.item_id
     where bl.bill_id = ${billId} and rl.short_qty > 0 order by bl.line_no`)];
   return rows.filter((r) => dec(r.available).gt(0)).map((r) => ({ billLineId: r.bill_line_id, itemName: r.item, itemNameHi: r.item_hi, available: r.available }));
+}
+
+// ---- supplier quotes -----------------------------------------------------------------------------
+
+interface Actor { tenantId: string; userId: string; ip?: string | undefined }
+export interface QuoteInput {
+  supplierId: string; itemId: string; rate: string; extraCost?: string | undefined; minQty?: string | undefined; leadDays?: number | undefined;
+  quotedOn: string; validUntil?: string | undefined; note?: string | undefined; companyId?: string | undefined;
+}
+
+export async function addQuote(tx: Tx, actor: Actor, b: QuoteInput) {
+  const company = await resolveCompany(tx, b.companyId);
+  if (b.validUntil && b.validUntil < b.quotedOn) throw badRequest("valid_before_quoted");
+  const [sup] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.id, b.supplierId), eq(tables.accounts.companyId, company.id)));
+  const [item] = await tx.select({ id: tables.items.id }).from(tables.items).where(and(eq(tables.items.id, b.itemId), eq(tables.items.companyId, company.id)));
+  if (!sup) throw badRequest("unknown_supplier");
+  if (!item) throw badRequest("unknown_item");
+  const [row] = await tx.insert(tables.supplierQuotes).values({
+    tenantId: actor.tenantId, companyId: company.id, supplierId: b.supplierId, itemId: b.itemId, rate: b.rate, extraCost: b.extraCost ?? "0",
+    minQty: b.minQty ?? null, leadDays: b.leadDays ?? null, quotedOn: b.quotedOn, validUntil: b.validUntil ?? null, note: b.note?.trim() || null, createdBy: actor.userId,
+  }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "supplier_quote", entityId: row!.id, after: { supplierId: b.supplierId, itemId: b.itemId, rate: b.rate }, ip: actor.ip });
+  return row!;
+}
+
+export async function archiveQuote(tx: Tx, actor: Actor, id: string) {
+  const [row] = await tx.update(tables.supplierQuotes).set({ archived: true }).where(eq(tables.supplierQuotes.id, id)).returning({ id: tables.supplierQuotes.id });
+  if (!row) throw notFound();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "supplier_quote", entityId: id, after: { archived: true }, ip: actor.ip });
+}
+
+/** The live quotes for one item ranked by estimated landed cost, with the last price actually paid for it. */
+export async function quoteComparison(tx: Tx, itemId: string, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const quotes = [...await tx.execute<{ id: string; supplier_id: string; supplier: string; rate: string; extra_cost: string; min_qty: string | null; lead_days: number | null; valid_until: string | null; quoted_on: string; note: string | null }>(sql`
+    select q.id, q.supplier_id, a.name as supplier, q.rate::text, q.extra_cost::text, q.min_qty::text, q.lead_days, q.valid_until::text, q.quoted_on::text, q.note
+    from supplier_quotes q join accounts a on a.id = q.supplier_id where q.company_id = ${company.id} and q.item_id = ${itemId} and not q.archived`)];
+  const [last] = [...await tx.execute<{ rate: string; supplier: string; date: string }>(sql`
+    select bl.rate::text, a.name as supplier, b.date::text from purchase_bill_lines bl join purchase_bills b on b.id = bl.bill_id join accounts a on a.id = b.supplier_id
+    where b.company_id = ${company.id} and b.status = 'posted' and bl.item_id = ${itemId} order by b.date desc, b.created_at desc limit 1`)];
+  const ranked = rankQuotes(quotes.map((r) => ({ id: r.id, supplier: r.supplier, rate: r.rate, extraCost: r.extra_cost, minQty: r.min_qty, leadDays: r.lead_days, validUntil: r.valid_until, quotedOn: r.quoted_on })), businessDate(), last?.rate ?? null);
+  const note = new Map(quotes.map((r) => [r.id, r.note]));
+  return {
+    itemId, lastPaid: last ? { rate: money(last.rate), supplier: last.supplier, date: last.date } : null,
+    quotes: ranked.map((r) => ({ ...r, supplierId: quotes.find((x) => x.id === r.id)!.supplier_id, note: note.get(r.id) ?? null })),
+  };
 }

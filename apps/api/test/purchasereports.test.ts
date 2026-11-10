@@ -72,3 +72,20 @@ describe("debit note for a shortage", () => {
     expect(await get(`/purchase-bills/${bill.body.id}/shortages`)).toEqual([]);
   });
 });
+
+describe("supplier quote comparison", () => {
+  it("ranks live quotes by landed cost, ignores expired ones, and compares with the last price paid", async () => {
+    const groups = (await get("/accounts/groups")) as { id: string; key: string }[];
+    const other = (await post("/accounts", { name: "Quote Supplier B", groupId: groups.find((g) => g.key === "sundry_creditors")!.id, stateCode: "27" })).body.id;
+    const base = { itemId: id.shirt, quotedOn: "2026-11-01" };
+    expect((await post("/purchase/quotes", { ...base, supplierId: id.supplier, rate: "290", extraCost: "30" })).status).toBe(201);
+    expect((await post("/purchase/quotes", { ...base, supplierId: other, rate: "310", extraCost: "0", leadDays: 5 })).status).toBe(201);
+    expect((await post("/purchase/quotes", { ...base, supplierId: other, rate: "100", validUntil: "2026-10-01" })).body.error).toBe("valid_before_quoted");
+    expect((await post("/purchase/quotes", { ...base, quotedOn: "2026-09-01", supplierId: other, rate: "100", validUntil: "2026-10-01" })).status).toBe(201);
+    const c = await get(`/purchase/quotes?itemId=${id.shirt}`);
+    expect(c.quotes.map((q: { landed: string }) => q.landed)).toEqual(["310.00", "320.00", "100.00"]);
+    expect(c.quotes[0]).toMatchObject({ cheapest: true, expired: false });
+    expect(c.quotes[2]).toMatchObject({ expired: true, cheapest: false });
+    expect(c.lastPaid).toMatchObject({ rate: "300.00" }); // the bills in the earlier tests were at 300 or 310; the latest is checked loosely
+  });
+});

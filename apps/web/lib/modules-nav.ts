@@ -48,7 +48,7 @@ const RULES: [string, string, string[]][] = [
   ["sales", "reports", ["/reports/sales-register", "/reports/daily-sales", "/reports/discounts", "/reports/receivables", "/reports/interest", "/reports/sales-order-register", "/reports/consignment-sales"]],
 
   ["procurement", "documents", ["/purchase/orders", "/purchase/receipts", "/purchase/receiving", "/purchase/bills", "/purchase/returns"]],
-  ["procurement", "suppliers", ["/purchase/supplier-scorecard"]],
+  ["procurement", "suppliers", ["/purchase/quotes", "/purchase/supplier-scorecard"]],
   ["procurement", "reports", ["/reports/payables"]],
 
   ["inventory", "stock", ["/inventory/stock", "/inventory/styles", "/inventory/items", "/inventory/journals", "/inventory/transfers", "/inventory/distribution", "/inventory/serials", "/inventory/repack-box", "/inventory/reopen-box"]],
@@ -85,6 +85,7 @@ const EXTRA: Record<string, Found> = {
   "/bi/kpis": { label: "mega.item.kpis", icon: Library, permission: "reports.view" },
   "/reports/cash-flow-statement": { label: "mega.item.cashFlowStatement", icon: BarChart3, permission: "reports.view" },
   "/purchase/supplier-scorecard": { label: "en:Supplier scorecard", icon: Truck, permission: "purchase.view" },
+  "/purchase/quotes": { label: "en:Quote comparison", icon: Library, permission: "purchase.view" },
   "/masters/customers": { label: "en:Customers", icon: Users, permission: "accounts.view" },
   "/masters/suppliers": { label: "en:Suppliers", icon: Truck, permission: "accounts.view" },
 };

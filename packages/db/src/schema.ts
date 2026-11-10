@@ -979,6 +979,27 @@ export const purchaseReturnLines = pgTable("purchase_return_lines", {
   billLineId: uuid("bill_line_id").notNull().references(() => purchaseBillLines.id),
 });
 
+/** A price a supplier has quoted for an item, kept so quotes can be compared side by side before an order is placed. */
+export const supplierQuotes = pgTable("supplier_quotes", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  supplierId: uuid("supplier_id").notNull().references(() => accounts.id),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  /** Quoted price per piece before GST. */
+  rate: numeric("rate", { precision: 18, scale: 4 }).notNull(),
+  /** Freight and other costs the buyer expects per piece on top of the rate, before GST. */
+  extraCost: numeric("extra_cost", { precision: 18, scale: 4 }).notNull().default("0"),
+  minQty: qtyCol("min_qty"),
+  leadDays: integer("lead_days"),
+  quotedOn: date("quoted_on", { mode: "string" }).notNull(),
+  validUntil: date("valid_until", { mode: "string" }),
+  note: varchar("note", { length: 200 }),
+  archived: boolean("archived").notNull().default(false),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("supplier_quotes_item").on(t.companyId, t.itemId), index("supplier_quotes_tenant_idx").on(t.tenantId)]);
+
 // ---- Sales --------------------------------------------------------------------------------------
 
 type Address = { line1?: string; line2?: string; city?: string; pincode?: string; stateCode?: string };

@@ -8360,5 +8360,39 @@
       "order_not_approved": "This purchase order has not been approved, so goods cannot be received or billed on it.",
       "invalid_amount": "Enter the limit as a rupee amount."
     }
+  },
+  "quotes": {
+    "title": "Quote comparison",
+    "subtitle": "Prices suppliers have quoted for one item, side by side, cheapest landed cost first.",
+    "item": "Item",
+    "chooseItem": "Choose an item",
+    "show": "Show quotes",
+    "pick": "Choose an item to compare its quotes.",
+    "add": "Record a quote",
+    "supplier": "Supplier",
+    "rate": "Quoted rate",
+    "rateHint": "Per piece, before GST.",
+    "extra": "Freight and other cost",
+    "extraHint": "Expected per piece, before GST.",
+    "minQty": "Minimum quantity",
+    "lead": "Days to deliver",
+    "quotedOn": "Quoted on",
+    "validUntil": "Valid until",
+    "note": "Note",
+    "landed": "Landed cost",
+    "overCheapest": "Dearer than cheapest",
+    "vsLast": "Against last paid",
+    "cheapest": "Cheapest",
+    "expired": "Expired",
+    "remove": "Remove",
+    "none": "No quotes recorded for this item.",
+    "lastPaid": "Last paid {rate} a piece to {supplier} on {date}.",
+    "neverBought": "This item has not been bought before.",
+    "note2": "Landed cost is the quoted rate plus the freight and other cost you expect, before GST, because GST on purchases is recovered as credit. Expired quotes are shown last and never marked cheapest.",
+    "errors": {
+      "valid_before_quoted": "The quote cannot be valid until a date before it was given.",
+      "unknown_supplier": "Choose a supplier from the list.",
+      "unknown_item": "Choose an item from the list."
+    }
   }
 }

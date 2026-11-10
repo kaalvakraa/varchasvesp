@@ -5,7 +5,7 @@ import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { badRequest, notFound } from "../lib/errors.js";
-import { billShortages, purchaseMatch, supplierScorecard } from "../services/purchasereports.js";
+import { addQuote, archiveQuote, billShortages, purchaseMatch, quoteComparison, supplierScorecard } from "../services/purchasereports.js";
 import { resolveCompany } from "../services/accounting.js";
 import { purchaseFlow } from "../services/purchaseflow.js";
 import {
@@ -100,6 +100,24 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     const q = z.object({ from: IsoDate, to: IsoDate, companyId: z.uuid().optional() }).parse(req.query);
     if (q.to < q.from) throw badRequest("invalid_dates");
     return withTenant(db, requireTenant(req).tenantId, (tx) => supplierScorecard(tx, q.from, q.to, q.companyId));
+  });
+  /** Quotes for one item side by side, cheapest landed cost first. */
+  app.get("/purchase/quotes", { preHandler: can("purchase.view") }, async (req) => {
+    const q = z.object({ itemId: z.uuid(), companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => quoteComparison(tx, q.itemId, q.companyId));
+  });
+  app.post("/purchase/quotes", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      supplierId: z.uuid(), itemId: z.uuid(), rate: Rate, extraCost: Rate.optional(), minQty: Qty.optional(), leadDays: z.number().int().min(0).max(365).optional(),
+      quotedOn: IsoDate, validUntil: IsoDate.optional(), note: z.string().max(200).optional(), companyId: z.uuid().optional(),
+    }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => addQuote(tx, actor(auth, req.ip), b)));
+  });
+  app.post("/purchase/quotes/:id/archive", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    await withTenant(db, auth.tenantId, (tx) => archiveQuote(tx, actor(auth, req.ip), IdParam.parse(req.params).id));
+    return { ok: true };
   });
   app.get("/purchase-bills/:id/shortages", { preHandler: can("purchase.view") }, async (req) =>
     withTenant(db, requireTenant(req).tenantId, (tx) => billShortages(tx, IdParam.parse(req.params).id)));

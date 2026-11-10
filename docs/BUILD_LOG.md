@@ -18,6 +18,15 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-10 Claude Code: Purchase, quote comparison
+Roadmap item: Purchase module (quote comparison).
+Changed: New page Purchase > Suppliers > Quote comparison. Record the price a supplier quoted for an item (rate, expected freight and other cost per piece, minimum quantity, days to deliver, valid until, note). For one item the quotes are shown side by side ranked by estimated landed cost (rate plus extra cost, before GST because purchase GST comes back as credit), the cheapest valid one marked, each shown as a percentage dearer than the cheapest and against the last price actually paid, and expired quotes last and never marked cheapest. Quotes can be removed (archived).
+Files: `packages/domain/src/quotes.ts` and test (4 passed, really run), `packages/db/src/schema.ts` (`supplier_quotes`), `packages/db/migrations/0138_supplier_quotes.sql` (RLS, grants, check) and snapshot, `apps/api/src/services/purchasereports.ts`, `routes/purchasing.ts` (`/purchase/quotes`), `apps/api/test/purchasereports.test.ts`, `apps/web/components/purchase/QuoteBoard.tsx`, `app/(app)/purchase/quotes/page.tsx`, `lib/modules-nav.ts`, `packages/i18n/messages/*.json` (`quotes.*`).
+Migrations: `0138_supplier_quotes`. NOT applied. Generated with drizzle-kit, no drift afterwards.
+Tests run: domain 4 passed; web tests 19 passed; API and web typecheck clean; i18n 7020 keys. API quote test written, NOT run (the last-paid assertion is loose on purpose).
+Not verified: against a database or in a browser. A quote does not yet turn into a purchase order in one click.
+Next step: Purchase is done except that one-click link; then Accounting items.
+
 ## 2026-11-10 Claude Code: Purchase, debit note for a shortage
 Roadmap item: Purchase module (debit note per shortage).
 Changed: A bill that charged for goods the receipt recorded as short can now be debited without moving stock. On the bill page, "Debit note for shortage" lists the lines with an open shortage and the quantity still open; posting it creates a normal debit note (same price and GST as the bill, lowers what is owed) of kind `shortage`, takes no stock out because the goods never came in, and cannot exceed the shortage recorded on the receipt less earlier shortage notes (400 `over_shortage`). API: `shortage: true` on `POST /purchase-returns`, `GET /purchase-bills/:id/shortages`.
