@@ -1016,6 +1016,13 @@
       "when": 1794322203681,
       "tag": "0144_packing_list_on_challan",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1794323992634,
+      "tag": "0145_company_preferences",
+      "breakpoints": true
     }
   ]
 }

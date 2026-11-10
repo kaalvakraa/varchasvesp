@@ -3996,3 +3996,16 @@ export const TENANT_TABLES = [
   "tcs_section_settings", "projects", "project_tasks", "project_members", "timesheets", "project_milestones",
   "crm_leads", "crm_activities", "message_templates", "messages", "saved_reports",
 ] as const;
+
+/**
+ * A business's preferences from the Settings screen: print options (what the invoice shows, paper and colour) and the like, one row per company.
+ * Only keys the product knows (the registry in the domain package) are kept; a missing key means its default.
+ */
+export const companyPreferences = pgTable("company_preferences", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  prefs: jsonb("prefs").$type<Record<string, string | boolean>>().notNull().default({}),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("company_preferences_company").on(t.companyId)]);

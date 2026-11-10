@@ -64,6 +64,7 @@ import { closeRoutes } from "./routes/close.js";
 import { gstWorkRoutes } from "./routes/gstwork.js";
 import { lossRoutes } from "./routes/losses.js";
 import { controlsRoutes } from "./routes/controls.js";
+import { preferenceRoutes } from "./routes/preferences.js";
 import { profitabilityRoutes } from "./routes/profitability.js";
 import { reconRoutes } from "./routes/recon.js";
 import { scenarioRoutes } from "./routes/scenarios.js";
@@ -196,6 +197,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(serialRoutes, { db });
   await app.register(stockFinanceRoutes, { db });
   await app.register(profitabilityRoutes, { db });
+  await app.register(preferenceRoutes, { db });
   await app.register(controlsRoutes, { db });
   await app.register(reconRoutes, { db });
   await app.register(scenarioRoutes, { db });
