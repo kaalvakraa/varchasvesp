@@ -3347,7 +3347,17 @@
     "status": "ഫലം",
     "create": "സൃഷ്ടിക്കും",
     "exists": "ഇതിനകം ഉണ്ട്: ഒഴിവാക്കി",
-    "done": "ഇറക്കുമതി ചെയ്തു."
+    "done": "ഇറക്കുമതി ചെയ്തു.",
+    "opening": "Opening balances",
+    "update": "Will be set",
+    "controlTotals": "Debits {debit}, credits {credit}.",
+    "balanced": "They agree.",
+    "difference": "They differ by {amount}: check the sheet before importing.",
+    "account_not_found": "No ledger has this name.",
+    "duplicate_row": "This ledger appears twice in the sheet.",
+    "one_side_only": "Give a debit or a credit, not both.",
+    "amount_required": "Give a debit or a credit.",
+    "fix_errors_first": "Fix the rows marked as errors first."
   },
   "filing": {
     "title": "ജിഎസ്ടി പോർട്ടലിൽ ഫയൽ ചെയ്യുക",

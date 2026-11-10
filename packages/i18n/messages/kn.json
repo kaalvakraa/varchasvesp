@@ -3347,7 +3347,17 @@
     "status": "ಫಲಿತಾಂಶ",
     "create": "ರಚಿಸಲಾಗುತ್ತದೆ",
     "exists": "ಈಗಾಗಲೇ ಇದೆ: ಬಿಡಲಾಗಿದೆ",
-    "done": "ಆಮದು ಆಗಿದೆ."
+    "done": "ಆಮದು ಆಗಿದೆ.",
+    "opening": "Opening balances",
+    "update": "Will be set",
+    "controlTotals": "Debits {debit}, credits {credit}.",
+    "balanced": "They agree.",
+    "difference": "They differ by {amount}: check the sheet before importing.",
+    "account_not_found": "No ledger has this name.",
+    "duplicate_row": "This ledger appears twice in the sheet.",
+    "one_side_only": "Give a debit or a credit, not both.",
+    "amount_required": "Give a debit or a credit.",
+    "fix_errors_first": "Fix the rows marked as errors first."
   },
   "filing": {
     "title": "ಜಿಎಸ್‌ಟಿ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಸಲ್ಲಿಕೆ",

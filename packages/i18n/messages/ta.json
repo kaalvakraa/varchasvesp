@@ -3347,7 +3347,17 @@
     "status": "முடிவு",
     "create": "உருவாக்கப்படும்",
     "exists": "ஏற்கனவே உள்ளது: தவிர்க்கப்பட்டது",
-    "done": "இறக்குமதி செய்யப்பட்டது."
+    "done": "இறக்குமதி செய்யப்பட்டது.",
+    "opening": "Opening balances",
+    "update": "Will be set",
+    "controlTotals": "Debits {debit}, credits {credit}.",
+    "balanced": "They agree.",
+    "difference": "They differ by {amount}: check the sheet before importing.",
+    "account_not_found": "No ledger has this name.",
+    "duplicate_row": "This ledger appears twice in the sheet.",
+    "one_side_only": "Give a debit or a credit, not both.",
+    "amount_required": "Give a debit or a credit.",
+    "fix_errors_first": "Fix the rows marked as errors first."
   },
   "filing": {
     "title": "ஜிஎஸ்டி போர்ட்டலில் தாக்கல்",

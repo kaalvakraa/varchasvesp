@@ -7,8 +7,8 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
 import { Alert, Button, Card } from "../ui";
 
-type Kind = "parties" | "items" | "tally";
-interface RowResult { row: number; name: string; status: "create" | "exists" | "error"; error?: string }
+type Kind = "parties" | "items" | "opening" | "tally";
+interface RowResult { row: number; name: string; status: "create" | "update" | "exists" | "error"; error?: string }
 
 /** RFC 4180 CSV: quoted fields, doubled quotes, commas and newlines inside quotes, CRLF. */
 export function parseCsv(text: string): string[][] {
@@ -37,7 +37,8 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-const COLUMNS: Record<"parties" | "items", { header: string; key: string }[]> = {
+const COLUMNS: Record<"parties" | "items" | "opening", { header: string; key: string }[]> = {
+  opening: [{ header: "name", key: "name" }, { header: "debit", key: "debit" }, { header: "credit", key: "credit" }],
   parties: [
     { header: "name", key: "name" }, { header: "type", key: "type" }, { header: "gstin", key: "gstin" }, { header: "state_code", key: "stateCode" },
     { header: "phone", key: "phone" }, { header: "email", key: "email" }, { header: "opening_balance", key: "openingBalance" }, { header: "credit_days", key: "creditDays" },
@@ -49,12 +50,13 @@ const COLUMNS: Record<"parties" | "items", { header: string; key: string }[]> = 
   ],
 };
 const SAMPLES = {
+  opening: "name,debit,credit\nSharma Stores,12500,\nGupta Suppliers,,8000\nCash,4500,\n",
   parties: "name,type,gstin,state_code,phone,email,opening_balance,credit_days,address,city,pincode\nSharma Stores,customer,27AAPFU0939F1ZV,,9876543210,,12500,30,12 Market Road,Pune,411001\nGupta Suppliers,supplier,,09,,,8000,,,,\n",
   items: "name,hsn,gst_rate,unit,kind,purchase_rate,sale_rate,opening_qty,opening_rate\nBasmati Rice 5kg,1006,5,bag,goods,420,520,40,400\nDelivery charges,996812,18,,service,,50,,\n",
 };
 
 /** Turns CSV rows into objects using the header row (case- and space-insensitive). */
-function toRecords(kind: "parties" | "items", rows: string[][]) {
+function toRecords(kind: "parties" | "items" | "opening", rows: string[][]) {
   const [header, ...body] = rows;
   if (!header) return [];
   const norm = header.map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
@@ -75,17 +77,19 @@ export function ImportWizard() {
   const [payload, setPayload] = useState<unknown>(null);
   const [results, setResults] = useState<RowResult[] | null>(null);
   const [done, setDone] = useState(false);
+  const [totals, setTotals] = useState<{ debit: string; credit: string; difference: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const reset = (k: Kind) => { setKind(k); setPayload(null); setResults(null); setDone(false); setError(null); };
+  const reset = (k: Kind) => { setKind(k); setPayload(null); setResults(null); setTotals(null); setDone(false); setError(null); };
 
   async function send(dryRun: boolean, body = payload) {
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ results?: RowResult[]; ledgers?: RowResult[]; items?: RowResult[] }>(`/import/${kind}`, { body: { ...(body as object), dryRun } });
+      const r = await api<{ results?: RowResult[]; ledgers?: RowResult[]; items?: RowResult[]; totals?: { debit: string; credit: string; difference: string } }>(`/import/${kind}`, { body: { ...(body as object), dryRun } });
       setResults(r.results ?? [...(r.ledgers ?? []), ...(r.items ?? [])]);
+      setTotals(r.totals ?? null);
       if (!dryRun) setDone(true);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";
@@ -103,11 +107,12 @@ export function ImportWizard() {
     await send(true, body);
   }
 
-  const creatable = results?.filter((r) => r.status === "create").length ?? 0;
+  const creatable = results?.filter((r) => r.status === "create" || r.status === "update").length ?? 0;
+  const blocked = !!results?.some((r) => r.status === "error") && kind === "opening";
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       <div role="tablist" className="flex flex-wrap gap-2">
-        {(["parties", "items", "tally"] as const).map((k) => (
+        {(["parties", "items", "opening", "tally"] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => reset(k)}
             className={clsx("rounded-lg border px-4 py-2 text-sm font-medium", kind === k ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface hover:bg-surface-2")}>
             {t(`import.${k}`)}
@@ -134,8 +139,9 @@ export function ImportWizard() {
         <Card className="p-0">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <span className="text-sm">{done ? <span className="text-success">{t("import.done")}</span> : null}</span>
-            {!done && creatable ? <Button disabled={busy} onClick={() => send(false)}>{t("import.commit", { count: creatable })}</Button> : null}
+            {!done && creatable ? <Button disabled={busy || blocked} onClick={() => send(false)}>{t("import.commit", { count: creatable })}</Button> : null}
           </div>
+          {totals ? <p className={clsx("border-b border-border px-4 py-2 text-sm", Number(totals.difference) === 0 ? "text-success" : "text-danger")}>{t("import.controlTotals", { debit: totals.debit, credit: totals.credit })} {Number(totals.difference) === 0 ? t("import.balanced") : t("import.difference", { amount: totals.difference })}</p> : null}
           <div className="max-h-[480px] overflow-y-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-surface text-left text-muted">

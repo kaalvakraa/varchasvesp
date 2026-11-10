@@ -13,7 +13,7 @@ import { ensureInventory, postStockJournal } from "./inventory.js";
  * checked on its own and reported, and nothing is written unless the dry run is turned off.
  */
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
-export type RowResult = { row: number; name: string; status: "create" | "exists" | "error"; error?: string };
+export type RowResult = { row: number; name: string; status: "create" | "update" | "exists" | "error"; error?: string };
 
 export interface PartyRow {
   name: string; type: "customer" | "supplier"; gstin?: string | undefined; stateCode?: string | undefined; phone?: string | undefined; email?: string | undefined;
@@ -213,3 +213,43 @@ export async function importTally(tx: Tx, actor: Actor, xml: string, dryRun: boo
   })), dryRun, company.id);
   return { dryRun, ledgers: ledgerResults, items: itemImport.results };
 }
+
+export interface OpeningRow { name: string; debit?: string | undefined; credit?: string | undefined }
+
+/**
+ * Opening balances from a sheet of ledger name, debit and credit: each row is matched to an existing ledger by name and sets its opening balance (a debit
+ * is positive). A dry run shows every row's result and the control totals, so a sheet that does not balance is seen before anything is written.
+ */
+export async function importOpeningBalances(tx: Tx, actor: Actor, rows: OpeningRow[], dryRun: boolean, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const accounts = await tx.select({ id: tables.accounts.id, name: tables.accounts.name, opening: tables.accounts.openingBalance }).from(tables.accounts).where(eq(tables.accounts.companyId, company.id));
+  const byName = new Map(accounts.map((a) => [a.name.toLowerCase(), a]));
+  const results: RowResult[] = [];
+  const seen = new Set<string>();
+  const todo: { id: string; name: string; before: string; value: string }[] = [];
+  let debit = dec(0), credit = dec(0);
+  for (const [i, r] of rows.entries()) {
+    const name = (r.name ?? "").trim();
+    const res = (status: RowResult["status"], error?: string) => results.push({ row: i + 1, name, status, ...(error ? { error } : {}) });
+    if (!name) { res("error", "name_required"); continue; }
+    const acct = byName.get(name.toLowerCase());
+    if (!acct) { res("error", "account_not_found"); continue; }
+    if (seen.has(name.toLowerCase())) { res("error", "duplicate_row"); continue; }
+    const dr = cleanNum(r.debit), cr = cleanNum(r.credit);
+    if ((dr && !/^\d+(\.\d{1,2})?$/.test(dr)) || (cr && !/^\d+(\.\d{1,2})?$/.test(cr))) { res("error", "invalid_amount"); continue; }
+    if (dr && cr && dec(dr).gt(0) && dec(cr).gt(0)) { res("error", "one_side_only"); continue; }
+    if (!dr && !cr) { res("error", "amount_required"); continue; }
+    seen.add(name.toLowerCase());
+    const value = dec(dr ?? 0).minus(cr ?? 0);
+    debit = debit.plus(dr ?? 0); credit = credit.plus(cr ?? 0);
+    todo.push({ id: acct.id, name: acct.name, before: acct.opening, value: money(value) });
+    res("update");
+  }
+  const totals = { debit: money(debit), credit: money(credit), difference: money(debit.minus(credit)) };
+  if (!dryRun && todo.length && !results.some((r) => r.status === "error")) {
+    for (const t of todo) await tx.update(tables.accounts).set({ openingBalance: t.value }).where(eq(tables.accounts.id, t.id));
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "import", after: { kind: "opening_balances", ledgers: todo.length, ...totals }, ip: actor.ip });
+  } else if (!dryRun && results.some((r) => r.status === "error")) throw badRequest("fix_errors_first");
+  return { dryRun, results, totals };
+}
+

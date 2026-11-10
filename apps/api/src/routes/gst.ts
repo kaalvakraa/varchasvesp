@@ -7,7 +7,7 @@ import { audit } from "../lib/audit.js";
 import { can, canAll, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { connectPortal, disconnectPortal, fileReturn, listFilings, portalStatus, requestFilingOtp, requestPortalOtp, uploadReturn } from "../services/filing.js";
-import { importItems, importParties, importTally } from "../services/importer.js";
+import { importItems, importOpeningBalances, importParties, importTally } from "../services/importer.js";
 import { getWorkpaper, moveWorkpaper, saveWorkpaper } from "../services/gstmanual.js";
 import { gstr1, gstr3b, outstanding, type Manual3b } from "../services/returns.js";
 import { businessDate, isReturnTimeBarred, returnDueDate, returnTimeBarDate } from "@varchasv/domain";
@@ -213,6 +213,15 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
 
   // ---- import -------------------------------------------------------------------------------
 
+  /** Opening balances from a sheet: ledger name with a debit or a credit. A dry run shows each row and the control totals. */
+  app.post("/import/opening-balances", { preHandler: canAll("accounts.edit", "special.importData"), bodyLimit: 5 * 1024 * 1024 }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      dryRun: z.boolean().default(true),
+      rows: z.array(z.object({ name: z.string().max(150), debit: Opt, credit: Opt })).min(1).max(20000),
+    }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => importOpeningBalances(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, body.rows, body.dryRun));
+  });
   app.post("/import/parties", { preHandler: canAll("accounts.create", "special.importData"), bodyLimit: 10 * 1024 * 1024 }, async (req) => {
     const auth = requireTenant(req);
     const body = z.object({
