@@ -8598,5 +8598,62 @@
       "pick_list_not_open": "This list is already finished or cancelled.",
       "unknown_warehouse": "Choose a godown from the list."
     }
+  },
+  "deliveryProof": {
+    "title": "Proof of delivery",
+    "record": "Record proof",
+    "none": "No proof of delivery recorded yet.",
+    "item": "Item",
+    "delivered": "Delivered",
+    "short": "Short",
+    "damaged": "Damaged",
+    "receivedBy": "Received by",
+    "receivedOn": "Received on",
+    "photo": "Photo or signed copy",
+    "photoHint": "A picture of the signed challan or the parcel.",
+    "anyProblem": "Anything short or damaged? Leave blank if not.",
+    "note": "Note",
+    "receivedLine": "Received by {by} on {date}.",
+    "claimLine": "Claim owner: {owner}. Raise the claim by {deadline}.",
+    "clean": "Everything arrived as sent.",
+    "state": {
+      "none": "Delivered clean",
+      "open": "Claim open",
+      "due_soon": "Claim due soon",
+      "overdue": "Claim overdue",
+      "settled": "Claim settled",
+      "waived": "Claim waived"
+    },
+    "settle": "Mark claim settled",
+    "waive": "Waive claim",
+    "closeAs": {
+      "settled": "How it was settled",
+      "waived": "Why it is waived"
+    },
+    "pageTitle": "Delivery proofs",
+    "pageSubtitle": "Claims for short or damaged goods still open, and challans with no proof of delivery.",
+    "claimsTitle": "Open claims",
+    "awaitingTitle": "Sent, no proof yet",
+    "challan": "Challan",
+    "customer": "Customer",
+    "owner": "Owner",
+    "deadline": "Raise by",
+    "status": "Status",
+    "sentOn": "Sent on",
+    "transporter": "Transporter",
+    "noClaims": "No open claims.",
+    "noneAwaiting": "Every recent challan has its proof.",
+    "pageNote": "A claim is due a week after the goods were received. Only challans sent as a supply are chased, a few days after they leave.",
+    "errors": {
+      "proof_exists": "Proof is already recorded for this challan.",
+      "received_before_dispatch": "The goods cannot be received before they were sent.",
+      "received_in_future": "The date received cannot be in the future.",
+      "more_than_delivered": "Short and damaged together cannot be more than was delivered.",
+      "negative_quantity": "Quantities cannot be negative.",
+      "evidence_file_not_found": "The photo could not be found. Attach it again.",
+      "note_required": "Write how it was settled.",
+      "claim_closed": "This claim is already closed.",
+      "note_cancelled": "This challan is cancelled."
+    }
   }
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { CancelDocument } from "@/components/CancelDocument";
 import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
+import { DeliveryProofPanel, type Proof } from "@/components/sales/DeliveryProofPanel";
 import { ReturnGoods } from "@/components/sales/ReturnGoods";
 import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
 import { serverApi, type Me } from "@/lib/server-api";
@@ -12,6 +13,7 @@ export default async function DeliveryPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const t = await getTranslations();
   const [doc, me, flow] = await Promise.all([serverApi<Challan>(`/delivery-notes/${id}`), serverApi<Me>("/auth/me"), loadFlow("challan", id)]);
+  const proof = doc.status === "cancelled" ? null : (await serverApi<{ proof: Proof | null }>(`/delivery-notes/${id}/proof`).catch(() => ({ proof: null }))).proof;
   const open = (l: Challan["lines"][number]) => Number(l.qty) - Number(l.invoicedQty ?? 0) - Number(l.returnedQty ?? 0);
   const outstanding = doc.status === "posted" && doc.lines.some((l) => open(l) > 0);
   const untouched = doc.lines.every((l) => Number(l.invoicedQty) === 0 && Number(l.returnedQty ?? 0) === 0);
@@ -35,6 +37,7 @@ export default async function DeliveryPage({ params }: { params: Promise<{ id: s
       {doc.returns.length ? (
         <p className="mt-4 text-sm text-muted">{t("sales.deliveries.returnsMade", { count: doc.returns.length, dates: doc.returns.map((r) => fmt(r.date)).join(", ") })}</p>
       ) : null}
+      {doc.status !== "cancelled" ? <DeliveryProofPanel noteId={doc.id} lines={doc.lines.map((l) => ({ id: l.id, itemName: l.itemName, qty: l.qty }))} proof={proof} canEdit={me.permissions.includes("sales.create")} /> : null}
       {doc.status === "posted" && untouched && me.permissions.includes("sales.cancel") ? <CancelDocument path={`/delivery-notes/${doc.id}/cancel`} label={t("common.cancel")} /> : null}
     </DocDetail>
   );

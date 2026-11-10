@@ -10,6 +10,7 @@ import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { salesFlow } from "../services/salesflow.js";
 import { backorders, orderReservations, releaseOrder, reserveOrder } from "../services/reservations.js";
+import { closeClaim, deliveryExceptions, getProof, recordProof } from "../services/deliveryproof.js";
 import { invoicePrintData } from "../services/sharing.js";
 import {
   CHALLAN_REASONS, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
@@ -134,6 +135,28 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, requireTenant(req).tenantId, (tx) => earlyDiscount(tx, id, q.date));
   });
   app.get("/sales-invoices/:id", { preHandler: can("sales.view") }, async (req) => withLines(requireTenant(req).tenantId, tables.salesInvoices, IdParam.parse(req.params).id, tables.salesInvoiceLines, "invoiceId"));
+  // ---- proof of delivery -------------------------------------------------------------------------
+  app.get("/delivery-notes/:id/proof", { preHandler: can("sales.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, async (tx) => ({ proof: await getProof(tx, IdParam.parse(req.params).id) })));
+  app.post("/delivery-notes/:id/proof", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      receivedOn: IsoDate, receivedBy: z.string().trim().min(2).max(80), fileId: z.uuid().optional(), note: z.string().trim().max(300).optional(),
+      claimOwnerId: z.uuid().optional(), claimDays: z.number().int().min(1).max(60).optional(),
+      lines: z.array(z.object({ noteLineId: z.uuid(), short: Qty.optional(), damaged: Qty.optional() })).max(300).default([]),
+    }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => recordProof(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b)));
+  });
+  app.post("/delivery-proofs/:id/close", { preHandler: can("sales.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ status: z.enum(["settled", "waived"]), note: z.string().trim().min(1).max(300) }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => closeClaim(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b.status, b.note));
+    return { ok: true };
+  });
+  /** Open claims for short or damaged goods, and challans sent a few days ago with no proof recorded. */
+  app.get("/reports/delivery-proofs", { preHandler: can("sales.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => deliveryExceptions(tx)));
+
   // ---- stock set aside for orders ---------------------------------------------------------------
   app.get("/sales-orders/:id/reservations", { preHandler: can("sales.view") }, async (req) =>
     withTenant(db, requireTenant(req).tenantId, (tx) => orderReservations(tx, IdParam.parse(req.params).id)));

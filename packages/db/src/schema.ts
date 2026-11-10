@@ -1219,6 +1219,39 @@ export const deliveryNoteLines = pgTable("delivery_note_lines", {
   taxable: moneyCol("taxable").notNull().default("0"),
 });
 
+/**
+ * Proof of delivery for one challan: who received the goods and when, a photo or signed copy, and what came short or damaged.
+ * A shortage or damage opens a claim with an owner and a deadline.
+ */
+export const deliveryProofs = pgTable("delivery_proofs", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  noteId: uuid("note_id").notNull().references(() => deliveryNotes.id),
+  receivedOn: date("received_on", { mode: "string" }).notNull(),
+  receivedBy: varchar("received_by", { length: 80 }).notNull(),
+  fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
+  note: varchar("note", { length: 300 }),
+  discrepancy: boolean("discrepancy").notNull().default(false),
+  /** Who follows the claim up, and the last day to raise it. Only set when something was short or damaged. */
+  claimOwnerId: uuid("claim_owner_id").references(() => users.id, { onDelete: "set null" }),
+  claimDeadline: date("claim_deadline", { mode: "string" }),
+  claimStatus: varchar("claim_status", { length: 8 }).notNull().default("open"), // open | settled | waived
+  claimNote: varchar("claim_note", { length: 300 }),
+  claimClosedAt: timestamp("claim_closed_at", { withTimezone: true }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("delivery_proofs_note").on(t.noteId), index("delivery_proofs_claim").on(t.companyId, t.claimStatus, t.claimDeadline)]);
+
+export const deliveryProofLines = pgTable("delivery_proof_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  proofId: uuid("proof_id").notNull().references(() => deliveryProofs.id, { onDelete: "cascade" }),
+  noteLineId: uuid("note_line_id").notNull().references(() => deliveryNoteLines.id),
+  shortQty: qtyCol("short_qty").notNull().default("0"),
+  damagedQty: qtyCol("damaged_qty").notNull().default("0"),
+}, (t) => [index("delivery_proof_lines_proof").on(t.proofId), index("delivery_proof_lines_tenant_idx").on(t.tenantId)]);
+
 /** Goods coming back on a challan: stock returns to the warehouse; the rest stays out or is invoiced. */
 export const deliveryReturns = pgTable("delivery_returns", {
   id: id(),

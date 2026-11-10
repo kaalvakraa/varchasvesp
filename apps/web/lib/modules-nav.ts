@@ -41,7 +41,7 @@ const RULES: [string, string, string[]][] = [
   ["transactions", "accounts", ["/accounts/vouchers/new", "/accounts/bill-receipt", "/accounts/gst-jv"]],
   ["transactions", "stock", ["/inventory/journals/new", "/inventory/transfers", "/inventory/relabel", "/inventory/rate-update"]],
 
-  ["sales", "operations", ["/sales/quotations", "/sales/proformas", "/sales/orders", "/sales/backorders", "/sales/delivery-orders", "/sales/deliveries", "/sales/invoices", "/sales/credit-notes",
+  ["sales", "operations", ["/sales/quotations", "/sales/proformas", "/sales/orders", "/sales/backorders", "/sales/delivery-proofs", "/sales/delivery-orders", "/sales/deliveries", "/sales/invoices", "/sales/credit-notes",
     "/sales/approvals", "/sales/approval-memos", "/sales/samples", "/sales/consignment", "/sales/lr"]],
   ["sales", "counter", ["/pos/billing", "/pos/bills", "/pos/returns", "/pos/alterations", "/pos/tailoring", "/sales/repairs", "/sales/inquiries", "/sales/service-customers"]],
   ["sales", "commercial", ["/pos/schemes", "/pos/vouchers", "/pos/loyalty", "/sales/price-lists", "/inventory/branch-prices", "/sales/targets", "/sales/commission-rules", "/sales/commission"]],
@@ -85,6 +85,7 @@ const EXTRA: Record<string, Found> = {
   "/bi/kpis": { label: "mega.item.kpis", icon: Library, permission: "reports.view" },
   "/reports/cash-flow-statement": { label: "mega.item.cashFlowStatement", icon: BarChart3, permission: "reports.view" },
   "/purchase/supplier-scorecard": { label: "en:Supplier scorecard", icon: Truck, permission: "purchase.view" },
+  "/sales/delivery-proofs": { label: "en:Delivery proofs", icon: Store, permission: "sales.view" },
   "/inventory/bins": { label: "en:Bins", icon: Boxes, permission: "inventory.view" },
   "/inventory/pick-lists": { label: "en:Pick lists", icon: Boxes, permission: "inventory.view" },
   "/sales/backorders": { label: "en:Backorders", icon: Store, permission: "sales.view" },
