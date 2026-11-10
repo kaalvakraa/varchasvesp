@@ -9,7 +9,7 @@ export default async function ReportsLayout({ children }: { children: React.Reac
   const me = await serverApi<Me>("/auth/me");
   // An entry shows only if the person may open the screen behind it; the same permission the module menus use.
   const allowed = REPORTS_MENU.flatMap((g) => g.items).filter((e) => {
-    const need = permissionOf(e.href);
+    const need = permissionOf(e.href) ?? (e.href.startsWith("/reports/list/") ? "reports.view" : undefined);
     return !need || me.permissions.includes(need);
   }).map((e) => e.href);
   return (

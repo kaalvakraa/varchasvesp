@@ -19,6 +19,11 @@ export const REPORTS_MENU: ReportGroup[] = [
     { key: "bookRegisters", href: "/reports/books" },
   ] },
   { key: "party", items: [
+    { key: "partyStatement", href: "/reports/list/partyStatement" },
+    { key: "allParties", href: "/reports/list/allParties" },
+    { key: "partyByItem", href: "/reports/list/partyByItem" },
+    { key: "saleByParty", href: "/reports/list/saleByParty" },
+    { key: "saleByGroup", href: "/reports/list/saleByGroup" },
     { key: "receivables", href: "/reports/receivables" },
     { key: "payables", href: "/reports/payables" },
     { key: "partyProfit", href: "/reports/profitability?by=customer", match: { by: "customer" } },
@@ -28,10 +33,16 @@ export const REPORTS_MENU: ReportGroup[] = [
     { key: "returns", href: "/gst/returns" },
     { key: "statements", href: "/gst/workspace" },
     { key: "annual", href: "/gst/compliance" },
+    { key: "hsnSummary", href: "/reports/list/hsnSummary" },
+    { key: "sacSummary", href: "/reports/list/sacSummary" },
     { key: "gstRate", href: "/reports/gst-rate" },
   ] },
   { key: "stock", items: [
     { key: "stockSummary", href: "/inventory/stock" },
+    { key: "lowStock", href: "/reports/list/lowStock" },
+    { key: "stockDetail", href: "/reports/list/stockDetail" },
+    { key: "itemDetail", href: "/reports/list/itemDetail" },
+    { key: "itemDiscount", href: "/reports/list/itemDiscount" },
     { key: "itemProfit", href: "/reports/profitability?by=item", match: { by: "item" } },
     { key: "styleProfit", href: "/reports/profitability" },
     { key: "stockAgeing", href: "/reports/stock-ageing" },
@@ -44,9 +55,17 @@ export const REPORTS_MENU: ReportGroup[] = [
     { key: "tds", href: "/accounts/tds" },
     { key: "msme", href: "/reports/msme" },
   ] },
+  { key: "expenses", items: [
+    { key: "expenseCategory", href: "/reports/list/expenseCategory" },
+    { key: "expenseItem", href: "/reports/list/expenseItem" },
+  ] },
   { key: "orders", items: [
     { key: "saleOrders", href: "/reports/sales-order-register" },
+    { key: "saleOrderItems", href: "/reports/list/saleOrderItems" },
     { key: "backorders", href: "/sales/backorders" },
+  ] },
+  { key: "loans", items: [
+    { key: "loanStatement", href: "/reports/list/loanStatement" },
   ] },
   { key: "owner", items: [
     { key: "cfo", href: "/reports/cfo" },

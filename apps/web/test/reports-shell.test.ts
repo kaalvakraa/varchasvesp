@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { periodOf, periodRange } from "../lib/report-periods";
+import { REPORT_KEYS } from "../lib/report-keys";
 import { activeEntry, entryPath, REPORTS_MENU } from "../lib/reports-menu";
 
 describe("report periods", () => {
@@ -29,6 +30,7 @@ describe("reports menu", () => {
   it("points every entry at a screen that exists", () => {
     const root = join(__dirname, "..", "app", "(app)");
     for (const e of REPORTS_MENU.flatMap((g) => g.items)) {
+      if (entryPath(e).startsWith("/reports/list/")) { expect((REPORT_KEYS as readonly string[]).includes(entryPath(e).split("/").pop()!), e.href).toBe(true); continue; }
       const dir = join(root, ...entryPath(e).split("/").filter(Boolean));
       expect(existsSync(join(dir, "page.tsx")), e.href).toBe(true);
     }
