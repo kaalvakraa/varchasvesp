@@ -8051,7 +8051,8 @@
         "reports": "Stock finance"
       },
       "procurement": {
-        "documents": "Documents"
+        "documents": "Documents",
+        "suppliers": "Suppliers"
       },
       "sales": {
         "operations": "Wholesale documents",
@@ -8290,5 +8291,46 @@
       "tax_does_not_match_rate": "The tax does not follow the rate.",
       "workpaper_filed_reopen_first": "This return is already filed. Reopen it before changing amendments."
     }
+  },
+  "purchaseMatch": {
+    "title": "Ordered, received and billed",
+    "status": {
+      "matched": "Matched",
+      "open": "Still open",
+      "exception": "Needs a look"
+    },
+    "rateCost": "Billed above the order by {amount}",
+    "item": "Item",
+    "ordered": "Ordered",
+    "received": "Received",
+    "billed": "Billed",
+    "orderRate": "Order rate",
+    "billedRate": "Billed rate",
+    "look": "To look at",
+    "flags": {
+      "ok": "All agree",
+      "billed_more_than_received": "Billed {excess} more than was received. Ask the supplier for a credit note.",
+      "received_not_billed": "Received, bill not booked yet.",
+      "rate_differs": "Billed rate differs from the order by {diff} a piece.",
+      "short_supply": "Short by {short} or never arrived.",
+      "damaged": "{damaged} came damaged.",
+      "on_hold": "{hold} on quality hold.",
+      "not_yet_received": "Not all received yet."
+    }
+  },
+  "scorecard": {
+    "title": "Supplier scorecard",
+    "subtitle": "How each supplier did on orders in the range: on time, in full, short and damaged goods, and billed against ordered rates.",
+    "supplier": "Supplier",
+    "orders": "Orders",
+    "onTime": "On time %",
+    "inFull": "In full %",
+    "problem": "Short or damaged %",
+    "claim": "Claim value",
+    "lead": "Days to deliver",
+    "rateGap": "Billed vs ordered rate %",
+    "payables": "Payables",
+    "empty": "No orders in this range.",
+    "note": "On time counts receipts by the expected date on the order, so orders without one are left out of it. In full is received against ordered. Claim value is short, damaged and returned goods at the receipt rate."
   }
 }

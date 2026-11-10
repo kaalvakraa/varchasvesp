@@ -48,6 +48,7 @@ const RULES: [string, string, string[]][] = [
   ["sales", "reports", ["/reports/sales-register", "/reports/daily-sales", "/reports/discounts", "/reports/receivables", "/reports/interest", "/reports/sales-order-register", "/reports/consignment-sales"]],
 
   ["procurement", "documents", ["/purchase/orders", "/purchase/receipts", "/purchase/receiving", "/purchase/bills", "/purchase/returns"]],
+  ["procurement", "suppliers", ["/purchase/supplier-scorecard"]],
   ["procurement", "reports", ["/reports/payables"]],
 
   ["inventory", "stock", ["/inventory/stock", "/inventory/styles", "/inventory/items", "/inventory/journals", "/inventory/transfers", "/inventory/distribution", "/inventory/serials", "/inventory/repack-box", "/inventory/reopen-box"]],
@@ -83,6 +84,7 @@ const EXTRA: Record<string, Found> = {
   "/bi": { label: "mega.item.bi", icon: BarChart3, permission: "reports.view" },
   "/bi/kpis": { label: "mega.item.kpis", icon: Library, permission: "reports.view" },
   "/reports/cash-flow-statement": { label: "mega.item.cashFlowStatement", icon: BarChart3, permission: "reports.view" },
+  "/purchase/supplier-scorecard": { label: "en:Supplier scorecard", icon: Truck, permission: "purchase.view" },
   "/masters/customers": { label: "en:Customers", icon: Users, permission: "accounts.view" },
   "/masters/suppliers": { label: "en:Suppliers", icon: Truck, permission: "accounts.view" },
 };
@@ -125,7 +127,7 @@ const CREATE_ONLY = new Set(["/accounts/vouchers/new", "/inventory/journals/new"
 export const REPORT_GROUP: Record<string, string> = { sales: "sales", procurement: "purchases", inventory: "stock", accounting: "books", finance: "planning", gst: "tax", admin: "records" };
 const COLUMN_ORDER: Record<string, string[]> = {
   workspace: ["start", "people"], masters: ["main", "orgFinance", "product", "salesCustomer", "peopleMasters", "tools"], inventory: ["stock", "counting", "catalogue", "reports"],
-  procurement: ["documents"], sales: ["operations", "counter", "commercial"], accounting: ["books", "banking", "tax"], gst: ["returns"], crm: ["relationships"],
+  procurement: ["documents", "suppliers"], sales: ["operations", "counter", "commercial"], accounting: ["books", "banking", "tax"], gst: ["returns"], crm: ["relationships"],
   finance: ["planning", "bi", "period", "assetsExpenses"], admin: ["access", "records", "workforce", "payroll"],
   reports: ["sales", "purchases", "stock", "books", "planning", "tax", "records", "other"], utilities: ["records", "orgFinance", "other"],
 };

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { CancelDocument } from "@/components/CancelDocument";
 import { CloseOrder } from "@/components/purchase/CloseOrder";
 import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
+import { OrderMatch } from "@/components/purchase/OrderMatch";
 import { loadPurchaseFlow, PurchaseFlowBar } from "@/components/purchase/PurchaseFlowBar";
 import { ActionMenu } from "@/components/sales/ActionMenu";
 import { serverApi, type Me } from "@/lib/server-api";
@@ -25,6 +26,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           {me.permissions.includes("purchase.edit") ? <CloseOrder id={doc.id} /> : null}
         </div>
       ) : null}
+      <OrderMatch orderId={doc.id} />
       {open && !anyReceived && me.permissions.includes("purchase.cancel") ? <CancelDocument path={`/purchase-orders/${doc.id}/cancel`} label={t("common.cancel")} /> : null}
     </DocDetail>
   );

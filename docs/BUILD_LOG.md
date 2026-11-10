@@ -18,6 +18,15 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-10 Claude Code: Purchase, order match panel and supplier scorecard
+Roadmap item: Purchase module (ordered, received and billed match; supplier scorecard).
+Changed: The purchase order page now shows "Ordered, received and billed": each line with ordered, received and billed quantities, order rate against the quantity-weighted billed rate, and a plain line on each thing to look at (billed more than received, received but not billed, rate differs with its cost, short, damaged, on quality hold, not yet received), with an overall Matched, Still open or Needs a look. New page Purchase > Suppliers > Supplier scorecard: per supplier over a date range, orders, on time % (receipt date against the order's expected date; orders without one are left out), in full % (received against ordered), short or damaged %, claim value, average days to deliver, and billed rate against ordered rate %. No single score is invented.
+Files: `apps/api/src/services/purchasereports.ts`, `routes/purchasing.ts` (`/purchase/match`, `/purchase/supplier-scorecard`), `apps/api/test/purchasereports.test.ts`; `apps/web/components/purchase/OrderMatch.tsx`, `app/(app)/purchase/orders/[id]/page.tsx`, `app/(app)/purchase/supplier-scorecard/page.tsx`, `lib/modules-nav.ts`; `packages/i18n/messages/*.json` (`purchaseMatch.*`, `scorecard.*`).
+Migrations: none. Tests run: web tests 19 passed; API and web typecheck clean; i18n check 6966 keys. API `purchasereports.test.ts` written, NOT run (no database).
+Verified: nothing against a database or in a browser.
+Not verified: the SQL of both reads; bills raised without an order line link do not count toward the billed rate of a line.
+Next step: purchase order approval limits, quote comparison, a debit note per shortage (new tables or a flag on purchase returns).
+
 ## 2026-11-09 Claude Code: Purchase, ordered/received/billed matching rules (domain only)
 Roadmap item: Purchase module (three-way match).
 Changed: `packages/domain/src/purchasematch.ts` decides, for a purchase order line, whether it is matched, open or an exception (billed more than received, billed rate differs from the order with its cost, short, damaged, on hold, not yet received). Pure rules with 6 tests that really ran and passed. NOT yet wired: no API endpoint, no screen.

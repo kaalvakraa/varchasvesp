@@ -4,7 +4,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { notFound } from "../lib/errors.js";
+import { badRequest, notFound } from "../lib/errors.js";
+import { purchaseMatch, supplierScorecard } from "../services/purchasereports.js";
 import { resolveCompany } from "../services/accounting.js";
 import { purchaseFlow } from "../services/purchaseflow.js";
 import {
@@ -88,6 +89,17 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
   app.get("/purchase/flow", { preHandler: can("purchase.view") }, async (req) => {
     const q = z.object({ kind: z.enum(["order", "receipt", "bill", "return"]), id: z.uuid() }).parse(req.query);
     return withTenant(db, requireTenant(req).tenantId, (tx) => purchaseFlow(tx, q.kind, q.id));
+  });
+  /** Ordered, received and billed for one order, line by line, with what to look at. */
+  app.get("/purchase/match", { preHandler: can("purchase.view") }, async (req) => {
+    const q = z.object({ orderId: z.uuid() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => purchaseMatch(tx, q.orderId));
+  });
+  /** Supplier measures over a date range: on time, in full, short and damaged, lead time, billed rate against ordered rate. */
+  app.get("/purchase/supplier-scorecard", { preHandler: can("purchase.view") }, async (req) => {
+    const q = z.object({ from: IsoDate, to: IsoDate, companyId: z.uuid().optional() }).parse(req.query);
+    if (q.to < q.from) throw badRequest("invalid_dates");
+    return withTenant(db, requireTenant(req).tenantId, (tx) => supplierScorecard(tx, q.from, q.to, q.companyId));
   });
   app.get("/purchase-returns/:id", { preHandler: can("purchase.view") }, async (req) =>
     withLines(requireTenant(req).tenantId, tables.purchaseReturns as never, IdParam.parse(req.params).id, tables.purchaseReturnLines as never, "returnId"));
