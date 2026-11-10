@@ -30,6 +30,7 @@ import { hrRoutes } from "./routes/hr.js";
 import { manufacturingRoutes } from "./routes/manufacturing.js";
 import { posRoutes } from "./routes/pos.js";
 import { salesRoutes } from "./routes/sales.js";
+import { passcodeGuard } from "./plugins/passcodeguard.js";
 import { storeScopeGuard } from "./plugins/storescope.js";
 import { approvalMemoRoutes } from "./routes/approvalmemos.js";
 import { commWebhookRoutes } from "./routes/commwebhooks.js";
@@ -154,6 +155,8 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
 
   // People limited to some stores can only name those stores.
   app.addHook("preHandler", storeScopeGuard(db));
+  // When the business asked for a passcode to cancel documents, one place checks it for all of them.
+  app.addHook("preHandler", passcodeGuard(db));
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof ZodError) {

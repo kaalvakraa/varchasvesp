@@ -4008,6 +4008,8 @@ export const companyPreferences = pgTable("company_preferences", {
   tenantId: tenantId(),
   companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   prefs: jsonb("prefs").$type<Record<string, string | boolean>>().notNull().default({}),
+  /** The business passcode that guards cancelling documents (salt and hash), when one is set. */
+  passcodeHash: varchar("passcode_hash", { length: 200 }),
   updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex("company_preferences_company").on(t.companyId)]);

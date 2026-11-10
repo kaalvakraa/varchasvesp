@@ -17,6 +17,7 @@ export const PREFS: readonly PrefDef[] = [
   // Rules for documents.
   { key: "txn.blockNegativeStock", tab: "transaction", section: "stock", type: "bool", default: false },
   { key: "txn.roundOff", tab: "transaction", section: "totals", type: "bool", default: true },
+  { key: "security.passcodeOnCancel", tab: "transaction", section: "security", type: "bool", default: false },
   // What the invoice shows at the top and the bottom.
   { key: "print.showCompany", tab: "print", section: "header", type: "bool", default: true },
   { key: "print.showAddress", tab: "print", section: "header", type: "bool", default: true },
