@@ -2073,6 +2073,25 @@ export const gstr1Amendments = pgTable("gstr1_amendments", {
   createdAt: createdAt(),
 }, (t) => [index("gstr1_amendments_period").on(t.companyId, t.period)]);
 
+/** A voucher that repeats: rent, a loan instalment, a subscription. Each due date posts one ordinary voucher from the template. */
+export const recurringVouchers = pgTable("recurring_vouchers", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  type: varchar("type", { length: 8 }).notNull(), // journal | payment | receipt | contra
+  narration: varchar("narration", { length: 200 }),
+  lines: jsonb("lines").$type<{ accountId: string; debit?: string; credit?: string }[]>().notNull(),
+  frequency: varchar("frequency", { length: 10 }).notNull(), // monthly | quarterly | yearly
+  dayOfMonth: integer("day_of_month").notNull(),
+  nextOn: date("next_on", { mode: "string" }).notNull(),
+  endsOn: date("ends_on", { mode: "string" }),
+  lastRunOn: date("last_run_on", { mode: "string" }),
+  active: boolean("active").notNull().default(true),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("recurring_vouchers_due").on(t.companyId, t.active, t.nextOn), index("recurring_vouchers_tenant_idx").on(t.tenantId)]);
+
 /** A post-dated cheque received from a customer or issued to a supplier, until it is cleared, bounced or cancelled. */
 export const postDatedCheques = pgTable("post_dated_cheques", {
   id: id(),

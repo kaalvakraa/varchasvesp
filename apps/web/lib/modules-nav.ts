@@ -58,7 +58,7 @@ const RULES: [string, string, string[]][] = [
 
   ["manufacturing", "planning", ["/manufacturing/boms", "/manufacturing/mrp", "/manufacturing/orders", "/manufacturing/job-work"]],
 
-  ["accounting", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/reports/books", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement", "/reports/tcs"]],
+  ["accounting", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/accounts/recurring", "/accounts/reconciliation-overview", "/reports/books", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement", "/reports/tcs"]],
   ["accounting", "banking", ["/banking", "/banking/settlements", "/banking/rules", "/accounts/reconciliation"]],
   ["finance", "planning", ["/accounts/working-capital", "/accounts/scenarios", "/reports/cfo"]],
   ["finance", "period", ["/accounts/close", "/reports/year-end", "/reports/integrity", "/reports/checks"]],
@@ -85,6 +85,8 @@ const EXTRA: Record<string, Found> = {
   "/bi/kpis": { label: "mega.item.kpis", icon: Library, permission: "reports.view" },
   "/reports/cash-flow-statement": { label: "mega.item.cashFlowStatement", icon: BarChart3, permission: "reports.view" },
   "/purchase/supplier-scorecard": { label: "en:Supplier scorecard", icon: Truck, permission: "purchase.view" },
+  "/accounts/recurring": { label: "en:Recurring entries", icon: Landmark, permission: "accounts.view" },
+  "/accounts/reconciliation-overview": { label: "en:Reconciliation overview", icon: Landmark, permission: "accounts.view" },
   "/purchase/quotes": { label: "en:Quote comparison", icon: Library, permission: "purchase.view" },
   "/masters/customers": { label: "en:Customers", icon: Users, permission: "accounts.view" },
   "/masters/suppliers": { label: "en:Suppliers", icon: Truck, permission: "accounts.view" },

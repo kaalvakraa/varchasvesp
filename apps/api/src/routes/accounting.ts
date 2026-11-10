@@ -13,6 +13,8 @@ import {
   accountBalances, balanceSheet, cancelVoucher, ensureChart, ledgerStatement, postVoucher, profitAndLoss, resolveCompany, trialBalance,
 } from "../services/accounting.js";
 import { listLedgerParameters, saveLedgerParameters } from "../services/ledgerparameters.js";
+import { reconciliationOverview } from "../services/reconoverview.js";
+import { createRecurring, listRecurring, runDueRecurring, setRecurringActive } from "../services/recurring.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform((v) => money(v));
@@ -289,5 +291,41 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
     const { accountId } = z.object({ accountId: z.uuid() }).parse(req.params);
     const q = z.object({ from: IsoDate, to: IsoDate }).parse(req.query);
     return withTenant(db, auth.tenantId, (tx) => ledgerStatement(tx, accountId, q.from, q.to));
+  });
+
+  /** Where the books must agree with something else, each area with its two figures and the difference. */
+  app.get("/accounts/reconciliation-overview", { preHandler: can("accounts.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = CompanyQuery.extend({ asOf: IsoDate.default(today) }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => reconciliationOverview(tx, q.asOf, q.companyId));
+  });
+
+  // ---- recurring entries ---------------------------------------------------------------------
+
+  app.get("/recurring-vouchers", { preHandler: can("accounts.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { companyId } = CompanyQuery.parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => listRecurring(tx, companyId));
+  });
+  app.post("/recurring-vouchers", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      name: z.string().trim().min(2).max(80), type: z.enum(["journal", "payment", "receipt", "contra"]), narration: z.string().max(200).optional(),
+      frequency: z.enum(["monthly", "quarterly", "yearly"]), dayOfMonth: z.number().int().min(1).max(31), startOn: IsoDate, endsOn: IsoDate.optional(),
+      lines: z.array(z.object({ accountId: z.uuid(), debit: Amount.optional(), credit: Amount.optional() })).min(2).max(20), companyId: z.uuid().optional(),
+    }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createRecurring(tx, actor(auth, req.ip), b)));
+  });
+  app.post("/recurring-vouchers/:id/active", { preHandler: can("accounts.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { active } = z.object({ active: z.boolean() }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => setRecurringActive(tx, actor(auth, req.ip), id, active));
+    return { ok: true };
+  });
+  app.post("/recurring-vouchers/run", { preHandler: can("accounts.create") }, async (req) => {
+    const auth = requireTenant(req);
+    const { companyId } = CompanyQuery.parse(req.body ?? {});
+    return withTenant(db, auth.tenantId, (tx) => runDueRecurring(tx, actor(auth, req.ip), today(), companyId));
   });
 }

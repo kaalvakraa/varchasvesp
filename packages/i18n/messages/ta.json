@@ -8394,5 +8394,95 @@
       "unknown_supplier": "Choose a supplier from the list.",
       "unknown_item": "Choose an item from the list."
     }
+  },
+  "reconOverview": {
+    "title": "Reconciliation overview",
+    "subtitle": "Every place the books must agree with something else, in one list.",
+    "asOf": "As of",
+    "apply": "Apply",
+    "area": "Area",
+    "books": "Books",
+    "other": "Other side",
+    "difference": "Difference",
+    "status": "Status",
+    "open": "Open",
+    "unmatched": "{count} unmatched",
+    "overall": {
+      "ok": "Everything that could be compared agrees.",
+      "differs": "Something does not agree. Open the rows marked Differs.",
+      "waiting": "Nothing to compare yet."
+    },
+    "state": {
+      "ok": "Agrees",
+      "differs": "Differs",
+      "waiting": "Nothing to compare"
+    },
+    "areas": {
+      "customers": {
+        "name": "Customers",
+        "what": "Customer ledgers against the receivables report."
+      },
+      "suppliers": {
+        "name": "Suppliers",
+        "what": "Supplier ledgers against the payables report."
+      },
+      "stock": {
+        "name": "Stock",
+        "what": "Stock register value against the stock ledger."
+      },
+      "bank": {
+        "name": "Bank",
+        "what": "Bank statement lines not yet matched to an entry."
+      },
+      "gst": {
+        "name": "GST credit",
+        "what": "Input credit in the books against the GSTR-2B statement for {period}."
+      }
+    },
+    "note": "A difference of a rupee is treated as rounding. Customers and suppliers can differ when a party has paid in advance, because the report settles payments against bills. Bank has no second figure: it counts statement lines still waiting to be matched."
+  },
+  "recurring": {
+    "title": "Recurring entries",
+    "subtitle": "Rent, loan instalments, subscriptions and other entries that repeat. They post as ordinary vouchers.",
+    "add": "New recurring entry",
+    "run": "Post due entries",
+    "name": "Name",
+    "type": "Voucher type",
+    "types": {
+      "journal": "Journal",
+      "payment": "Payment"
+    },
+    "debit": "Debit",
+    "credit": "Credit",
+    "amount": "Amount",
+    "frequency": "How often",
+    "freq": {
+      "monthly": "Every month",
+      "quarterly": "Every quarter",
+      "yearly": "Every year"
+    },
+    "day": "Day of the month",
+    "dayHint": "A day past the end of a short month falls on its last day.",
+    "startOn": "Starts",
+    "endsOn": "Ends (optional)",
+    "narration": "Narration",
+    "entry": "Entry",
+    "next": "Next on",
+    "off": "stopped",
+    "onDay": "on day {day}",
+    "until": "until {date}",
+    "stop": "Stop",
+    "resume": "Resume",
+    "dueCount": "Entries due to post: {count}.",
+    "nothingDue": "Nothing is due.",
+    "posted": "Vouchers posted: {count}.",
+    "failedOne": "{name} on {date} could not be posted: {error}",
+    "none": "No recurring entries yet.",
+    "note": "Each due date posts one voucher, once; pressing the button again never posts the same date twice. A date that cannot be posted, for example in a locked period, stays due and is shown here. Entries before today catch up, up to a year at a time.",
+    "errors": {
+      "at_least_two_lines": "An entry needs a debit and a credit.",
+      "voucher_not_balanced": "Debit and credit must be the same amount.",
+      "ends_before_start": "The end date is before the start date."
+    }
   }
 }
