@@ -207,7 +207,7 @@ export interface ReceiptInput {
   transporter?: string | undefined; lrNumber?: string | undefined; lrDate?: string | undefined;
   landedCharges?: { description: string; sourceDocument: string; grossAmount: string; recoverableGst?: string | undefined; allocationBasis: "direct" | "weight" | "volume" | "net_value" | "units"; allocations: { lineIndex: number; amount: string }[] }[] | undefined;
   /** mrp: the printed price for the piece; the item's MRP is set to it (labels print it). qty is what is accepted into stock; challanQty what the challan said; short, damaged and hold what did not go into stock (hold waits in the Quality hold warehouse for inspection). */
-  lines: { itemId: string; qty: string; rate?: string | undefined; landedCostPerUnit?: string | undefined; landedCostNote?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; saleRate?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; hold?: string | undefined; serials?: string[] | undefined }[];
+  lines: { itemId: string; qty: string; rate?: string | undefined; landedCostPerUnit?: string | undefined; landedCostNote?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; saleRate?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; defectCode?: string | undefined; hold?: string | undefined; serials?: string[] | undefined }[];
 }
 
 export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInput) {
@@ -228,6 +228,7 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
 
   const prepared = input.lines.map((l) => {
     const hold = dec(l.hold ?? 0), short = dec(l.short ?? 0), damaged = dec(l.damaged ?? 0);
+    if (l.defectCode && !damaged.gt(0)) throw badRequest("defect_code_without_damage");
     if (dec(l.qty).lt(0) || hold.lt(0) || short.lt(0) || damaged.lt(0)) throw badRequest("qty_must_be_positive");
     if (!dec(l.qty).plus(hold).gt(0)) throw badRequest("qty_must_be_positive");
     const challan = l.challanQty ? dec(l.challanQty) : dec(l.qty).plus(hold).plus(short).plus(damaged);
@@ -292,7 +293,7 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
     tenantId: actor.tenantId, receiptId: receipt!.id, lineNo: i + 1, itemId: l.itemId, orderLineId: l.orderLineId ?? null,
     qty: q4(l.qty), rate: l.rate, landedCostPerUnit: l.landedCostPerUnit, landedCostNote: l.landedCostNote?.trim() || null,
     mrp: l.mrp ? money(l.mrp) : null, batchNo: l.batchNo ?? null, expiry: l.expiry ?? null,
-    challanQty: q4(l.challan), shortQty: q4(l.shortQty), damagedQty: q4(l.damagedQty), holdQty: q4(l.holdQty),
+    challanQty: q4(l.challan), shortQty: q4(l.shortQty), damagedQty: q4(l.damagedQty), defectCode: l.defectCode ?? null, holdQty: q4(l.holdQty),
   }))).returning();
   if (input.landedCharges?.length) {
     const savedCharges = await tx.insert(tables.goodsReceiptLandedCharges).values(input.landedCharges.map((charge) => {
@@ -697,8 +698,8 @@ export async function holdList(tx: Tx) {
 export async function supplierClaims(tx: Tx, from: string, to: string) {
   if (to < from) throw badRequest("invalid_dates");
   const company = await resolveCompany(tx);
-  const rows = [...await tx.execute<{ id: string; name: string; number: string; date: string; item: string; short: string; damaged: string; returned: string; value: string }>(sql`
-    select a.id, a.name, r.number, r.date::text, i.name as item, l.short_qty::text as short, l.damaged_qty::text as damaged, l.returned_qty::text as returned,
+  const rows = [...await tx.execute<{ id: string; name: string; number: string; date: string; item: string; short: string; damaged: string; defect_code: string | null; returned: string; value: string }>(sql`
+    select a.id, a.name, r.number, r.date::text, i.name as item, l.short_qty::text as short, l.damaged_qty::text as damaged, l.defect_code as defect_code, l.returned_qty::text as returned,
       ((l.short_qty + l.damaged_qty + l.returned_qty) * l.rate)::text as value
     from goods_receipt_lines l join goods_receipts r on r.id = l.receipt_id join accounts a on a.id = r.supplier_id join items i on i.id = l.item_id
     where r.company_id = ${company.id} and r.status <> 'cancelled' and r.date between ${from}::date and ${to}::date and (l.short_qty + l.damaged_qty + l.returned_qty) > 0
@@ -712,6 +713,6 @@ export async function supplierClaims(tx: Tx, from: string, to: string) {
   }
   return {
     from, to, total: money([...by.values()].reduce((t, e) => t.plus(e.value), dec(0))),
-    suppliers: [...by.values()].map((e) => ({ supplierId: e.supplierId, supplier: e.supplier, value: money(e.value), lines: e.lines.map((l) => ({ receipt: l.number, date: l.date, item: l.item, short: dec(l.short).toFixed(0), damaged: dec(l.damaged).toFixed(0), returned: dec(l.returned).toFixed(0), value: money(l.value) })) })),
+    suppliers: [...by.values()].map((e) => ({ supplierId: e.supplierId, supplier: e.supplier, value: money(e.value), lines: e.lines.map((l) => ({ receipt: l.number, date: l.date, item: l.item, short: dec(l.short).toFixed(0), damaged: dec(l.damaged).toFixed(0), defectCode: l.defect_code, returned: dec(l.returned).toFixed(0), value: money(l.value) })) })),
   };
 }

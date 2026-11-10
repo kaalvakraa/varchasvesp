@@ -89,3 +89,15 @@ describe("supplier quote comparison", () => {
     expect(Number(c.lastPaid.rate)).toBeGreaterThan(0); // the latest bill for the item in the earlier tests
   });
 });
+
+describe("fault codes on damaged goods", () => {
+  it("keeps the fault of damaged pieces, shows it on the supplier claim, and refuses a code with no damage", async () => {
+    const ok = await post("/goods-receipts", { supplierId: id.supplier, date: "2026-08-01", lines: [{ itemId: id.shirt, qty: "8", challanQty: "10", damaged: "2", defectCode: "stitching", rate: "300" }] });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+    const claims = await get("/reports/supplier-claims?from=2026-08-01&to=2026-08-31");
+    expect(claims.suppliers[0].lines[0]).toMatchObject({ damaged: "2", defectCode: "stitching" });
+    expect((await post("/goods-receipts", { supplierId: id.supplier, date: "2026-08-02", lines: [{ itemId: id.shirt, qty: "5", defectCode: "fabric", rate: "300" }] })).body.error).toBe("defect_code_without_damage");
+    expect((await post("/goods-receipts", { supplierId: id.supplier, date: "2026-08-02", lines: [{ itemId: id.shirt, qty: "5", challanQty: "6", damaged: "1", defectCode: "tears", rate: "300" }] })).status).toBe(400);
+  });
+});
+

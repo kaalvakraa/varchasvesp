@@ -2242,6 +2242,14 @@ receiving.claimsTitle
 receiving.damaged
 receiving.damagedN
 receiving.decide
+receiving.defect
+receiving.defects.colour
+receiving.defects.fabric
+receiving.defects.other
+receiving.defects.packing
+receiving.defects.print
+receiving.defects.size
+receiving.defects.stitching
 receiving.errors.challan_mismatch
 receiving.errors.more_than_on_hold
 receiving.errors.more_than_unbilled

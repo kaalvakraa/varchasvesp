@@ -888,6 +888,8 @@ export const goodsReceiptLines = pgTable("goods_receipt_lines", {
   challanQty: qtyCol("challan_qty"),
   shortQty: qtyCol("short_qty").notNull().default("0"),
   damagedQty: qtyCol("damaged_qty").notNull().default("0"),
+  /** Why the damaged pieces are damaged (stitching, fabric, colour, size, print, packing, other). */
+  defectCode: varchar("defect_code", { length: 20 }),
   holdQty: qtyCol("hold_qty").notNull().default("0"),
   returnedQty: qtyCol("returned_qty").notNull().default("0"),
 });

@@ -6962,7 +6962,17 @@
       "unknown_receipt_line": "That line is not on the receipt.",
       "qty_must_be_positive": "Enter a quantity above zero."
     },
-    "useBands": "Fill the MRP and sale rate from the mark-up bands"
+    "useBands": "Fill the MRP and sale rate from the mark-up bands",
+    "defect": "Fault",
+    "defects": {
+      "stitching": "Stitching",
+      "fabric": "Fabric",
+      "colour": "Colour",
+      "size": "Size",
+      "print": "Print",
+      "packing": "Packing",
+      "other": "Other"
+    }
   },
   "countSheet": {
     "title": "Count sheet",

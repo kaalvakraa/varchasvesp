@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFECT_CODES } from "@varchasv/domain";
 import { History, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -14,7 +15,7 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
 export interface ReceiptDraftLine { itemId: string; qty: string; rate: string; orderLineId?: string; maxQty?: string }
-interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean; landedCostPerUnit: string; landedCostNote: string; short: string; damaged: string; hold: string; saleRate: string; serials: string }
+interface Line extends ReceiptDraftLine { key: number; batchNo: string; expiry: string; mrp: string; mrpSet: boolean; landedCostPerUnit: string; landedCostNote: string; short: string; damaged: string; defectCode: string; hold: string; saleRate: string; serials: string }
 type LandedBasis = "direct" | "weight" | "volume" | "net_value" | "units";
 interface LandedCharge { key: number; description: string; sourceDocument: string; grossAmount: string; recoverableGst: string; allocationBasis: LandedBasis; allocations: Record<number, string> }
 type Rounding = "1" | "9" | "10" | "50";
@@ -56,7 +57,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
   const [markup, setMarkup] = useState("");
   const [rounding, setRounding] = useState<Rounding>("9");
   const itemMrp = (id: string) => { const m = items.find((x) => x.id === id)?.mrp; return m ? String(Number(m)) : ""; };
-  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false, landedCostPerUnit: "", landedCostNote: "", short: "", damaged: "", hold: "", saleRate: "", serials: "" });
+  const blank = (l: ReceiptDraftLine): Line => ({ ...l, key: nextKey++, batchNo: "", expiry: "", mrp: itemMrp(l.itemId), mrpSet: false, landedCostPerUnit: "", landedCostNote: "", short: "", damaged: "", defectCode: "", hold: "", saleRate: "", serials: "" });
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map(blank));
   const [landedCharges, setLandedCharges] = useState<LandedCharge[]>([]);
   const [focus, setFocus] = useState<string>("");
@@ -94,7 +95,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
           supplierId, orderId: initial?.orderId, warehouseId, date, supplierChallan: challan || undefined,
           ...(transporter.trim() ? { transporter: transporter.trim() } : {}), ...(lrNumber.trim() ? { lrNumber: lrNumber.trim() } : {}), ...(lrDate ? { lrDate } : {}),
           lines: lines.filter((l) => l.itemId && (Number(l.qty) > 0 || Number(l.hold) > 0)).map((l) => ({
-            itemId: l.itemId, qty: l.qty || "0", ...(useBands && Number(l.saleRate) > 0 ? { saleRate: l.saleRate } : {}), ...(Number(l.short) > 0 ? { short: l.short } : {}), ...(Number(l.damaged) > 0 ? { damaged: l.damaged } : {}), ...(Number(l.hold) > 0 ? { hold: l.hold } : {}), ...(l.rate ? { rate: l.rate } : {}),
+            itemId: l.itemId, qty: l.qty || "0", ...(useBands && Number(l.saleRate) > 0 ? { saleRate: l.saleRate } : {}), ...(Number(l.short) > 0 ? { short: l.short } : {}), ...(Number(l.damaged) > 0 ? { damaged: l.damaged, ...(l.defectCode ? { defectCode: l.defectCode } : {}) } : {}), ...(Number(l.hold) > 0 ? { hold: l.hold } : {}), ...(l.rate ? { rate: l.rate } : {}),
             ...(Number(l.landedCostPerUnit) > 0 ? { landedCostPerUnit: l.landedCostPerUnit, landedCostNote: l.landedCostNote } : {}), ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}),
             ...(Number(l.mrp) > 0 && l.mrp !== itemMrp(l.itemId) ? { mrp: l.mrp } : {}),
             ...(l.batchNo ? { batchNo: l.batchNo } : {}), ...(l.expiry ? { expiry: l.expiry } : {}),
@@ -225,7 +226,14 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
                       <td data-label={t("inward.mrp")} className={`py-2 pr-3 ${M}`}><Input value={l.mrp} onChange={(e) => update(l.key, { mrp: e.target.value.replace(/[^\d.]/g, ""), mrpSet: true })} inputMode="decimal" className="num text-right" aria-label={t("inward.mrp")} /></td>
                       <td data-label={t("inward.markupCol")} className={`num py-2 pr-3 text-right text-muted max-lg:text-left ${M}`}>{rate > 0 && mrp > 0 ? pct((mrp / rate - 1) * 100) : "-"}</td>
                       <td data-label={t("inward.marginCol")} className={`num py-2 pr-3 text-right max-lg:text-left ${M} ${rate > 0 && mrp > 0 && mrp < rate ? "text-danger" : "text-muted"}`}>{rate > 0 && mrp > 0 ? pct((1 - rate / mrp) * 100) : "-"}</td>
-                      {exceptions ? (["short", "damaged", "hold"] as const).map((k) => <td key={k} data-label={t(`receiving.${k}`)} className={`py-2 pr-3 ${M}`}><Input value={l[k]} onChange={(e) => update(l.key, { [k]: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t(`receiving.${k}`)} /></td>) : null}
+                      {exceptions ? (["short", "damaged", "hold"] as const).map((k) => <td key={k} data-label={t(`receiving.${k}`)} className={`py-2 pr-3 ${M}`}><Input value={l[k]} onChange={(e) => update(l.key, { [k]: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t(`receiving.${k}`)} />
+                        {k === "damaged" && Number(l.damaged) > 0 ? (
+                          <select value={l.defectCode} onChange={(e) => update(l.key, { defectCode: e.target.value })} aria-label={t("receiving.defect")} className="mt-1 h-9 w-full rounded-md border border-border bg-surface px-1.5 text-xs">
+                            <option value="">{t("receiving.defect")}</option>
+                            {DEFECT_CODES.map((d) => <option key={d} value={d}>{t(`receiving.defects.${d}`)}</option>)}
+                          </select>
+                        ) : null}
+                      </td>) : null}
                       {batches ? <td data-label={t("sj.batch")} className={`py-2 pr-3 ${M}`}><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td> : null}
                       {batches ? <td data-label={t("sj.expiry")} className={`py-2 pr-3 ${M}`}><Input type="date" value={l.expiry} onChange={(e) => update(l.key, { expiry: e.target.value })} aria-label={t("sj.expiry")} /></td> : null}
                       <td className="py-2 text-right max-lg:col-span-2 max-lg:flex max-lg:justify-end max-lg:py-0">
