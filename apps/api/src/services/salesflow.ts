@@ -64,13 +64,15 @@ export async function salesFlow(tx: Tx, kind: FlowKind, id: string): Promise<Flo
   }
 
   // From the order: its quotation, delivery orders, challans and invoices.
-  if (orderId) {
+  const expandOrder = async () => {
+    if (!orderId) return;
     const [o] = await tx.select({ quotationId: tables.salesOrders.quotationId, customerId: tables.salesOrders.customerId }).from(tables.salesOrders).where(eq(tables.salesOrders.id, orderId));
     if (o) { quotationId ||= o.quotationId; customerId ||= o.customerId; }
     for (const d of await tx.select({ id: tables.deliveryOrders.id }).from(tables.deliveryOrders).where(eq(tables.deliveryOrders.orderId, orderId))) deliveryOrderIds.add(d.id);
     for (const n of await tx.select({ id: tables.deliveryNotes.id }).from(tables.deliveryNotes).where(eq(tables.deliveryNotes.orderId, orderId))) noteIds.add(n.id);
     for (const i of await tx.select({ id: tables.salesInvoices.id }).from(tables.salesInvoices).where(eq(tables.salesInvoices.orderId, orderId))) invoiceIds.add(i.id);
-  }
+  };
+  await expandOrder();
   // Challans of a delivery order are the ones whose lines point at its lines.
   if (deliveryOrderIds.size) {
     const rows = await tx.select({ noteId: tables.deliveryNoteLines.noteId }).from(tables.deliveryNoteLines)
@@ -91,6 +93,16 @@ export async function salesFlow(tx: Tx, kind: FlowKind, id: string): Promise<Flo
       .where(inArray(tables.salesInvoiceLines.invoiceId, [...invoiceIds]));
     for (const r of rows) noteIds.add(r.noteId);
     for (const n of await tx.select({ orderId: tables.deliveryNotes.orderId }).from(tables.deliveryNotes).where(inArray(tables.deliveryNotes.id, [...noteIds].length ? [...noteIds] : ["00000000-0000-0000-0000-000000000000"]))) orderId ||= n.orderId;
+  }
+
+  // A challan may be made from a delivery order without naming the sales order: the order is then found through the delivery order.
+  if (noteIds.size) {
+    const rows = await tx.select({ deliveryOrderId: tables.deliveryOrderLines.deliveryOrderId, orderId: tables.deliveryOrders.orderId }).from(tables.deliveryNoteLines)
+      .innerJoin(tables.deliveryOrderLines, eq(tables.deliveryOrderLines.id, tables.deliveryNoteLines.deliveryOrderLineId))
+      .innerJoin(tables.deliveryOrders, eq(tables.deliveryOrders.id, tables.deliveryOrderLines.deliveryOrderId))
+      .where(inArray(tables.deliveryNoteLines.noteId, [...noteIds]));
+    for (const r of rows) { deliveryOrderIds.add(r.deliveryOrderId); orderId ||= r.orderId; }
+    await expandOrder();
   }
 
   const steps: FlowResult["steps"] = { quotation: [], order: [], deliveryOrder: [], challan: [], invoice: [], receipt: [] };

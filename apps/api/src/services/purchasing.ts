@@ -441,7 +441,8 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
       if (rl.receipt.status === "cancelled") throw conflict("receipt_cancelled");
       if (rl.receipt.supplierId !== supplier.id) throw badRequest("receipt_supplier_mismatch");
       if (rl.line.itemId !== l.itemId) throw badRequest("receipt_line_item_mismatch");
-      if (dec(l.qty).gt(dec(rl.line.qty).minus(rl.line.billedQty))) throw badRequest("over_billing");
+      // A supplier bills what its challan said, so goods that were short on arrival can still be billed (and then debited as a shortage).
+      if (dec(l.qty).gt(dec(rl.line.qty).plus(rl.line.shortQty).minus(rl.line.billedQty))) throw badRequest("over_billing");
       // Stock was valued at the receipt rate; a different bill rate is flagged for the accountant.
       if (!cost.equals(dec(rl.line.rate))) warnings.push({ code: "rate_differs_from_receipt", lineNo: i + 1 });
     } else if (l.item.kind === "goods") {
