@@ -8904,7 +8904,9 @@
       "expenseCategory": "Expense category report",
       "expenseItem": "Expense item report",
       "saleOrderItems": "Sale order items",
-      "loanStatement": "Loan statement"
+      "loanStatement": "Loan statement",
+      "abcClass": "Stock classes (A, B, C)",
+      "likelyDue": "Customers due to order"
     }
   },
   "reportLists": {
@@ -9143,7 +9145,18 @@
       "account": "Loan account",
       "drawn": "Drawn",
       "repaid": "Repaid",
-      "balanceDue": "Balance due"
+      "balanceDue": "Balance due",
+      "class": "Class",
+      "yearSales": "Sales in the year",
+      "share": "Share (%)",
+      "cumulative": "Running share (%)",
+      "countEvery": "Count every (days)",
+      "invoices": "Orders",
+      "usualGap": "Usual gap (days)",
+      "lastOrder": "Last order",
+      "daysSince": "Days since",
+      "daysPast": "Days past the usual gap",
+      "averageOrder": "Average order"
     },
     "f": {
       "opening": "Opening",
@@ -9164,7 +9177,14 @@
       "amount": "Total amount",
       "drawn": "Total drawn",
       "repaid": "Total repaid",
-      "balanceDue": "Balance due"
-    }
+      "balanceDue": "Balance due",
+      "classA": "A items",
+      "classB": "B items",
+      "classC": "C items",
+      "yearSales": "Sales in the year",
+      "customers": "Customers due"
+    },
+    "abcNote": "Items are ranked by what they sold for in the last year. A items make the first 80% of sales and should be counted every month, B the next 15% every three months, C the rest every six months.",
+    "likelyDueNote": "Customers with at least three orders in the last eighteen months whose usual gap between orders has passed. The most overdue come first."
   }
 }

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { type Tx } from "@varchasv/db";
-import { dec, money } from "@varchasv/domain";
+import { classifyAbc, dec, money } from "@varchasv/domain";
 import { accountBalances, resolveCompany } from "./accounting.js";
 import { stockPositions } from "./inventory.js";
 
@@ -177,4 +177,43 @@ export async function loanStatement(tx: Tx, from: string, to: string) {
     .map((b) => ({ id: b.accountId, name: b.name, group: b.groupName, opening: money(dec(b.opening).neg()), drawn: money(b.credit), repaid: money(b.debit), balance: money(dec(b.closing).neg()) }))
     .filter((r) => !dec(r.opening).isZero() || !dec(r.drawn).isZero() || !dec(r.repaid).isZero() || !dec(r.balance).isZero());
   return { from, to, rows, totals: { opening: money(sumOf(rows, (r) => r.opening)), drawn: money(sumOf(rows, (r) => r.drawn)), repaid: money(sumOf(rows, (r) => r.repaid)), balance: money(sumOf(rows, (r) => r.balance)) } };
+}
+
+/** Stock classed A, B or C by what each item sold for in the year to a date, with how often each class should be counted. */
+export async function abcClassification(tx: Tx, asOf: string) {
+  const company = await resolveCompany(tx);
+  const from = new Date(Date.parse(`${asOf}T00:00:00Z`) - 364 * 86_400_000).toISOString().slice(0, 10);
+  const rows = [...await tx.execute<{ id: string; name: string; value: string }>(sql`
+    select i.id, i.name, sum(x.value)::text as value from (
+      select l.item_id, l.taxable as value from sales_invoice_lines l join sales_invoices h on h.id = l.invoice_id
+        where h.company_id = ${company.id} and h.status <> 'cancelled' and h.date between ${from}::date and ${asOf}::date
+      union all
+      select l.item_id, l.taxable from pos_bill_lines l join pos_bills b on b.id = l.bill_id
+        where b.company_id = ${company.id} and b.status = 'paid' and b.date between ${from}::date and ${asOf}::date
+    ) x join items i on i.id = x.item_id where i.kind = 'goods' group by i.id, i.name`)];
+  const names = new Map(rows.map((r) => [r.id, r.name]));
+  const classed = classifyAbc(rows.map((r) => ({ id: r.id, value: r.value }))).map((r) => ({ name: names.get(r.id)!, class: r.class, value: r.value, sharePct: r.sharePct, cumulativePct: r.cumulativePct, countEveryDays: r.countEveryDays }));
+  const count = (k: string) => classed.filter((r) => r.class === k).length;
+  return { asOf, from, rows: classed, totals: { a: count("A"), b: count("B"), c: count("C"), value: money(sumOf(classed, (r) => r.value)) } };
+}
+
+/**
+ * Customers who are due to order again: for each customer with at least three invoices in the last eighteen months, the usual number of days between
+ * their orders, the days since the last one, and how far past the usual gap they are.
+ */
+export async function likelyDue(tx: Tx, asOf: string) {
+  const company = await resolveCompany(tx);
+  const rows = [...await tx.execute<{ party: string; invoices: number; gap: string; last: string; avg_value: string }>(sql`
+    with inv as (
+      select customer_id, customer_name, date, total, lag(date) over (partition by customer_id order by date) as prev
+      from sales_invoices where company_id = ${company.id} and status <> 'cancelled' and customer_id is not null
+        and date <= ${asOf}::date and date >= (${asOf}::date - 548)
+    )
+    select max(customer_name) as party, count(*)::int as invoices, avg(date - prev) filter (where prev is not null)::text as gap, max(date)::text as last, avg(total)::text as avg_value
+    from inv group by customer_id having count(*) >= 3`)];
+  const out = rows.map((r) => {
+    const gap = Math.round(Number(r.gap)), since = Math.round((Date.parse(`${asOf}T00:00:00Z`) - Date.parse(`${r.last}T00:00:00Z`)) / 86_400_000);
+    return { party: r.party, invoices: r.invoices, usualGapDays: gap, lastOrder: r.last, daysSince: since, daysPast: since - gap, averageOrder: money(r.avg_value) };
+  }).filter((r) => r.daysPast >= 0).sort((a, b) => b.daysPast - a.daysPast);
+  return { asOf, rows: out, totals: { customers: out.length } };
 }

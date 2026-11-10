@@ -91,4 +91,18 @@ describe("more report lists", () => {
     expect(r.rows[0]).toMatchObject({ name: "Rep Shirt", qty: "4", amount: "2000.00" });
     expect((await t.call(c, "GET", `/reports/stock-detail?from=${today}&to=2000-01-01`)).status).toBe(400);
   });
+
+  it("classes items by what they sold for, and finds customers due to order again", async () => {
+    const abc = await get(`/reports/abc?asOf=${today}`);
+    expect(abc.rows[0]).toMatchObject({ name: "Rep Shirt", class: "A", countEveryDays: 30 });
+    const ago = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+    for (const n of [90, 60, 30]) expect((await post("/sales-invoices", { customerId: id.shop, date: ago(n), lines: [{ itemId: id.shirt, qty: "1", rate: "500" }] })).status).toBe(201);
+    // The shop ordered on today and 30, 60 and 90 days before: a usual gap of 30 days. Thirty-five days on it is five days late.
+    const later = new Date(Date.parse(`${today}T00:00:00Z`) + 35 * 86_400_000).toISOString().slice(0, 10);
+    expect((await get(`/reports/likely-due?asOf=${today}`)).rows.find((x: { party: string }) => x.party === "Rep Shop")).toBeUndefined(); // ordered today: not due
+    const due = await get(`/reports/likely-due?asOf=${later}`);
+    const row = due.rows.find((x: { party: string }) => x.party === "Rep Shop");
+    expect(row).toBeTruthy();
+    expect(row).toMatchObject({ usualGapDays: 30, daysSince: 35, daysPast: 5 });
+  });
 });

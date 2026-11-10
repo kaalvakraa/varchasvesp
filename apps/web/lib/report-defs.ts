@@ -121,6 +121,24 @@ const LOADERS: Record<ReportKey, (c: Ctx) => Promise<Loaded>> = {
       rows: d.rows, footer: [{ label: c.t("f.opening"), value: m(d.totals.opening!) }, { label: c.t("f.drawn"), value: m(d.totals.drawn!), tone: "in" }, { label: c.t("f.repaid"), value: m(d.totals.repaid!), tone: "out" }, { label: c.t("f.balanceDue"), value: m(d.totals.balance!) }],
     };
   },
+  async abcClass(c) {
+    const d = await serverApi<{ rows: Record<string, string | number>[]; totals: { a: number; b: number; c: number; value: string } }>(`/reports/abc?asOf=${c.to}`);
+    return {
+      asOf: true, filters: [],
+      columns: [{ key: "name", label: c.t("c.item") }, { key: "class", label: c.t("c.class"), kind: "tag" }, { key: "value", label: c.t("c.yearSales"), kind: "money" }, { key: "sharePct", label: c.t("c.share"), kind: "number" }, { key: "cumulativePct", label: c.t("c.cumulative"), kind: "number" }, { key: "countEveryDays", label: c.t("c.countEvery"), kind: "number" }],
+      rows: d.rows, footer: [{ label: c.t("f.classA"), value: String(d.totals.a) }, { label: c.t("f.classB"), value: String(d.totals.b) }, { label: c.t("f.classC"), value: String(d.totals.c) }, { label: c.t("f.yearSales"), value: m(d.totals.value) }],
+      note: c.t("abcNote"),
+    };
+  },
+  async likelyDue(c) {
+    const d = await serverApi<{ rows: Record<string, string | number>[]; totals: { customers: number } }>(`/reports/likely-due?asOf=${c.to}`);
+    return {
+      asOf: true, filters: [],
+      columns: [{ key: "party", label: c.t("c.party") }, { key: "invoices", label: c.t("c.invoices"), kind: "number" }, { key: "usualGapDays", label: c.t("c.usualGap"), kind: "number" }, { key: "lastOrder", label: c.t("c.lastOrder"), kind: "date" }, { key: "daysSince", label: c.t("c.daysSince"), kind: "number" }, { key: "daysPast", label: c.t("c.daysPast"), kind: "number" }, { key: "averageOrder", label: c.t("c.averageOrder"), kind: "money" }],
+      rows: d.rows, footer: [{ label: c.t("f.customers"), value: String(d.totals.customers) }],
+      note: c.t("likelyDueNote"),
+    };
+  },
 };
 
 async function saleBy(c: Ctx, by: "party" | "group"): Promise<Loaded> {
@@ -151,7 +169,7 @@ export async function loadReport(key: string, sp: Sp, t: T, today: string): Prom
   if (!loader) return null;
   const month = periodRange("thisMonth", today)!;
   // Reports as of one day take that day for both ends; the rest default to this month.
-  const asOfDay = key === "allParties" || key === "lowStock";
+  const asOfDay = key === "allParties" || key === "lowStock" || key === "abcClass" || key === "likelyDue";
   const from = asOfDay ? (sp.from ?? today) : (sp.from ?? month.from), to = asOfDay ? (sp.from ?? today) : (sp.to ?? month.to);
   const loaded = await loader({ t, sp, today, from, to });
   return { ...loaded, from, to };

@@ -5,7 +5,7 @@ import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { badRequest } from "../lib/errors.js";
 import { DIMENSIONS, profitability } from "../services/profitability.js";
-import { allParties, expenseReport, hsnSummary, itemDetail, itemDiscount, loanStatement, lowStock, partyByItem, saleByParty, saleOrderItems, stockDetail } from "../services/reportlists2.js";
+import { abcClassification, allParties, expenseReport, hsnSummary, itemDetail, itemDiscount, likelyDue, loanStatement, lowStock, partyByItem, saleByParty, saleOrderItems, stockDetail } from "../services/reportlists2.js";
 import { billWiseProfit, gstRateReport, transactionsList, TXN_TYPES } from "../services/reportlists.js";
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -96,6 +96,8 @@ export async function profitabilityRoutes(app: FastifyInstance, { db }: { db: Db
     ordered(q);
     return run(req, (tx) => loanStatement(tx, q.from, q.to));
   });
+  app.get("/reports/abc", { preHandler: can("reports.view") }, async (req) => run(req, (tx) => abcClassification(tx, z.object({ asOf: Day }).parse(req.query).asOf)));
+  app.get("/reports/likely-due", { preHandler: can("reports.view") }, async (req) => run(req, (tx) => likelyDue(tx, z.object({ asOf: Day }).parse(req.query).asOf)));
   app.get("/reports/categories", { preHandler: can("reports.view") }, async (req) =>
     run(req, async (tx) => [...await tx.execute<{ category: string }>(sql`select distinct category from styles where category is not null and category <> '' order by 1`)].map((r) => r.category)));
 }
