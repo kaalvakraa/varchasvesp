@@ -6153,6 +6153,12 @@
       "period_required": "The file does not say which period it is for.",
       "no_statement": "No statement has been loaded for that period.",
       "not_json": "The file could not be read. Download the JSON file from the portal again."
+    },
+    "loaded": {
+      "read": "Credit read from the file: IGST {igst}, CGST {cgst}, SGST {sgst}.",
+      "agrees": "This agrees with the credit total in the file itself.",
+      "differs": "This does not agree with the credit total in the file (IGST {igst}, CGST {cgst}, SGST {sgst}). Check the file is whole and the right month.",
+      "imports": "{count} bills of entry for imports (IGST {igst}) are in the file. They have no supplier GSTIN, so they are not matched to bills: enter this credit in GSTR-3B table 4(A)(1)."
     }
   },
   "workcap": {

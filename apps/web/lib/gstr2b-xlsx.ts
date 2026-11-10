@@ -39,7 +39,7 @@ function ddmmyyyy(v: unknown): string | null {
   return null;
 }
 
-type Totals = { ctin: string; name: string; no: string; dt: string; val: number; txval: number; igst: number; cgst: number; sgst: number; cess: number; itc: boolean; rsn: string };
+type Totals = { ctin: string; name: string; no: string; dt: string; val: number; txval: number; igst: number; cgst: number; sgst: number; cess: number; itc: boolean; rsn: string; typ?: string };
 
 export async function read2bWorkbook(file: File): Promise<Read2b> {
   const ExcelJS = (await import("exceljs")).default;
@@ -54,7 +54,10 @@ export async function read2bWorkbook(file: File): Promise<Read2b> {
     if (!ws) return;
     let head = 0;
     for (let r = 1; r <= Math.min(ws.rowCount, 20) && !head; r++) {
-      ws.getRow(r).eachCell((c) => { if (key(text(c.value)) === "gstinofsupplier") head = r; });
+      // The portal's header has two levels and the supplier columns appear on both; the real one is the row that also names the document number.
+      const names = new Set<string>();
+      ws.getRow(r).eachCell((c) => { names.add(key(text(c.value))); });
+      if (names.has("gstinofsupplier") && names.has(isNote ? "notenumber" : "invoicenumber")) head = r;
     }
     if (!head) return;
     const cols = new Map<string, number>();
@@ -70,11 +73,12 @@ export async function read2bWorkbook(file: File): Promise<Read2b> {
       const row = ws.getRow(r);
       const ctin = text(row.getCell(c.gstin).value).toUpperCase();
       if (!GSTIN.test(ctin)) continue;
-      if (isNote && c.type && /debit/i.test(text(row.getCell(c.type).value))) { debitNotes++; continue; }
+      const isDebit = isNote && !!c.type && /debit/i.test(text(row.getCell(c.type).value));
       const no = text(row.getCell(c.no).value), dt = ddmmyyyy(row.getCell(c.dt).value);
       if (!no || !dt) continue;
       const k = `${ctin}|${no}`;
-      const cur = into.get(k) ?? { ctin, name: c.name ? text(row.getCell(c.name).value) : "", no, dt, val: 0, txval: 0, igst: 0, cgst: 0, sgst: 0, cess: 0, itc: true, rsn: "" };
+      if (isDebit && !into.has(k)) debitNotes++;
+      const cur = into.get(k) ?? { ctin, name: c.name ? text(row.getCell(c.name).value) : "", no, dt, val: 0, txval: 0, igst: 0, cgst: 0, sgst: 0, cess: 0, itc: true, rsn: "", ...(isDebit ? { typ: "D" } : {}) };
       // The invoice value repeats on every rate row of one invoice, so it is taken once.
       if (!into.has(k) && c.val) cur.val = amount(row.getCell(c.val).value);
       cur.txval += amount(row.getCell(c.tx).value);
@@ -97,7 +101,7 @@ export async function read2bWorkbook(file: File): Promise<Read2b> {
     const by = new Map<string, { ctin: string; trdnm: string; list: Record<string, unknown>[] }>();
     for (const d of m.values()) {
       const g = by.get(d.ctin) ?? { ctin: d.ctin, trdnm: d.name, list: [] };
-      g.list.push({ [noteKey ? "ntnum" : "inum"]: d.no, dt: d.dt, val: round(d.val), txval: round(d.txval), igst: round(d.igst), cgst: round(d.cgst), sgst: round(d.sgst), cess: round(d.cess), itcavl: d.itc ? "Y" : "N", ...(d.rsn ? { rsn: d.rsn } : {}) });
+      g.list.push({ [noteKey ? "ntnum" : "inum"]: d.no, dt: d.dt, val: round(d.val), txval: round(d.txval), igst: round(d.igst), cgst: round(d.cgst), sgst: round(d.sgst), cess: round(d.cess), itcavl: d.itc ? "Y" : "N", ...(d.typ ? { typ: d.typ } : {}), ...(d.rsn ? { rsn: d.rsn } : {}) });
       by.set(d.ctin, g);
     }
     return [...by.values()].map((g) => ({ ctin: g.ctin, trdnm: g.trdnm, [noteKey ? "nt" : "inv"]: g.list }));

@@ -1321,6 +1321,10 @@ gstwork.errors.no_statement
 gstwork.errors.not_a_gstr2b
 gstwork.errors.not_json
 gstwork.errors.period_required
+gstwork.loaded.agrees
+gstwork.loaded.differs
+gstwork.loaded.imports
+gstwork.loaded.read
 gstwork.notePrompt
 gstwork.recon.accept
 gstwork.recon.accepted

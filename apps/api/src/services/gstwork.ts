@@ -82,29 +82,64 @@ const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^
 const toIso = (d: string) => (/^\d{2}-\d{2}-\d{4}$/.test(d) ? `${d.slice(6)}-${d.slice(3, 5)}-${d.slice(0, 2)}` : d);
 const num = (v: unknown) => (v === undefined || v === null || v === "" ? "0" : String(v));
 
-interface RawDoc { inum?: string; ntnum?: string; dt?: string; txval?: unknown; igst?: unknown; cgst?: unknown; sgst?: unknown; cess?: unknown; itcavl?: string; rsn?: string }
+interface RawItem { txval?: unknown; igst?: unknown; cgst?: unknown; sgst?: unknown; cess?: unknown }
+interface RawDoc extends RawItem { inum?: string; ntnum?: string; typ?: string; dt?: string; items?: RawItem[]; itcavl?: string; rsn?: string }
 interface Parsed { ctin: string; name: string | null; kind: "invoice" | "note"; docNo: string; docDate: string; taxable: string; igst: string; cgst: string; sgst: string; cess: string; itc: boolean; reason: string | null; filed1?: boolean | null; filed3b?: boolean | null }
 
-/** Reads a GSTR-2B JSON as downloaded from the portal: the B2B invoices and the credit and debit notes, with whether the credit is available. */
-export function parse2B(json: unknown): { period: string | null; gstin: string | null; docs: Parsed[] } {
+/** A document's amounts: the portal's newer files carry them per rate in `items`, older ones on the document itself. */
+function amountsOf(d: RawDoc) {
+  const parts: RawItem[] = Array.isArray(d.items) && d.items.length ? d.items : [d];
+  const sum = (k: keyof RawItem) => parts.reduce((t, x) => t.plus(num(x[k])), dec(0)).toFixed(2);
+  return { taxable: sum("txval"), igst: sum("igst"), cgst: sum("cgst"), sgst: sum("sgst"), cess: sum("cess") };
+}
+
+/**
+ * Reads a GSTR-2B JSON as downloaded from the portal: B2B invoices and their amendments, credit and debit notes, and ISD credit, with whether the credit is
+ * available. A debit note from a supplier adds to the credit like an invoice, a credit note takes it away. Imports of goods (bills of entry) carry no
+ * supplier GSTIN, so they are counted and totalled, not matched to bills. `reported` is the portal's own ITC summary when the file has one, so the parsed
+ * totals can be checked against it. Written from the portal's published layout; run against sample files, not yet against one downloaded by the business.
+ */
+export function parse2B(json: unknown): {
+  period: string | null; gstin: string | null; docs: Parsed[];
+  imports: { count: number; igst: string; cess: string };
+  reported: { igst: string; cgst: string; sgst: string; cess: string } | null;
+} {
   const root = (json as { data?: Record<string, unknown> })?.data ?? (json as Record<string, unknown>);
   if (!root || typeof root !== "object") throw badRequest("not_a_gstr2b");
   const doc = (root.docdata as Record<string, unknown> | undefined) ?? root;
+  if (!doc.b2b && !doc.cdnr && !doc.b2ba && !doc.cdnra && !doc.isd && !doc.impg) throw badRequest("not_a_gstr2b");
   const docs: Parsed[] = [];
-  const read = (list: unknown, kind: Parsed["kind"], key: "inv" | "nt") => {
+  const read = (list: unknown, key: "inv" | "nt", amended = false) => {
     for (const sup of (Array.isArray(list) ? list : []) as { ctin?: string; trdnm?: string; inv?: RawDoc[]; nt?: RawDoc[] }[]) {
       if (!sup.ctin) continue;
       for (const d of (sup[key] ?? []) as RawDoc[]) {
         const no = d.inum ?? d.ntnum;
         if (!no || !d.dt) continue;
-        docs.push({ ctin: sup.ctin.toUpperCase(), name: sup.trdnm ?? null, kind, docNo: no, docDate: toIso(d.dt), taxable: num(d.txval), igst: num(d.igst), cgst: num(d.cgst), sgst: num(d.sgst), cess: num(d.cess), itc: (d.itcavl ?? "Y") !== "N", reason: d.rsn ?? null });
+        const isNote = key === "nt";
+        const debit = isNote && String(d.typ ?? "").toUpperCase().startsWith("D");
+        const reason = d.rsn || (debit ? "Debit note" : amended ? "Amended document" : null);
+        docs.push({ ctin: sup.ctin.toUpperCase(), name: sup.trdnm ?? null, kind: isNote && !debit ? "note" : "invoice", docNo: no, docDate: toIso(d.dt), ...amountsOf(d), itc: (d.itcavl ?? "Y") !== "N", reason });
       }
     }
   };
-  read(doc.b2b, "invoice", "inv");
-  read(doc.cdnr, "note", "nt");
+  read(doc.b2b, "inv"); read(doc.b2ba, "inv", true);
+  read(doc.cdnr, "nt"); read(doc.cdnra, "nt", true);
+  // Credit passed on by an Input Service Distributor.
+  for (const sup of (Array.isArray(doc.isd) ? doc.isd : []) as { ctin?: string; trdnm?: string; doclist?: { docnum?: string; docdt?: string; doctyp?: string; itcelg?: string; igst?: unknown; cgst?: unknown; sgst?: unknown; cess?: unknown }[] }[]) {
+    if (!sup.ctin) continue;
+    for (const d of sup.doclist ?? []) {
+      if (!d.docnum || !d.docdt) continue;
+      const credit = String(d.doctyp ?? "").toUpperCase().startsWith("C");
+      docs.push({ ctin: sup.ctin.toUpperCase(), name: sup.trdnm ?? null, kind: credit ? "note" : "invoice", docNo: d.docnum, docDate: toIso(d.docdt), taxable: "0.00", igst: dec(num(d.igst)).toFixed(2), cgst: dec(num(d.cgst)).toFixed(2), sgst: dec(num(d.sgst)).toFixed(2), cess: dec(num(d.cess)).toFixed(2), itc: (d.itcelg ?? "Y") !== "N", reason: "ISD credit" });
+    }
+  }
+  const boe = (Array.isArray(doc.impg) ? doc.impg : []) as { iamt?: unknown; csamt?: unknown }[];
+  const imports = { count: boe.length, igst: boe.reduce((t, x) => t.plus(num(x.iamt)), dec(0)).toFixed(2), cess: boe.reduce((t, x) => t.plus(num(x.csamt)), dec(0)).toFixed(2) };
+  // The portal's own total of credit available, when the file carries one.
+  const nonrev = ((root.itcsumm as { itcavl?: { nonrevsup?: { igst?: unknown; cgst?: unknown; sgst?: unknown; cess?: unknown } } } | undefined)?.itcavl?.nonrevsup);
+  const reported = nonrev ? { igst: dec(num(nonrev.igst)).toFixed(2), cgst: dec(num(nonrev.cgst)).toFixed(2), sgst: dec(num(nonrev.sgst)).toFixed(2), cess: dec(num(nonrev.cess)).toFixed(2) } : null;
   const rtnprd = (root.rtnprd as string | undefined) ?? null;
-  return { period: rtnprd && /^\d{6}$/.test(rtnprd) ? rtnprd : null, gstin: (root.gstin as string | undefined) ?? null, docs };
+  return { period: rtnprd && /^\d{6}$/.test(rtnprd) ? rtnprd : null, gstin: (root.gstin as string | undefined) ?? null, docs, imports, reported };
 }
 
 interface Raw2AItem { itm_det?: { txval?: unknown; iamt?: unknown; camt?: unknown; samt?: unknown; csamt?: unknown } }
@@ -154,7 +189,19 @@ export async function import2B(tx: Tx, actor: Actor, json: unknown, periodOverri
   })));
   const summary = await rematch(tx, imp!.id);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "gstr2b_import", entityId: imp!.id, after: { source, period, rows: parsed.docs.length, ...summary }, ip: actor.ip });
-  return { importId: imp!.id, period, ...summary };
+  // For a 2B file: bills of entry (imports of goods) found but not matched to bills, and the file's own total of credit against what was read.
+  const extra = source === "2b" ? (() => {
+    const p = parsed as ReturnType<typeof parse2B>;
+    const read = { igst: dec(0), cgst: dec(0), sgst: dec(0), cess: dec(0) };
+    for (const d of p.docs.filter((x) => x.itc)) {
+      const sg = d.kind === "invoice" ? 1 : -1;
+      for (const k of ["igst", "cgst", "sgst", "cess"] as const) read[k] = read[k].plus(dec(d[k]).times(sg));
+    }
+    const readStr = Object.fromEntries(Object.entries(read).map(([k, v]) => [k, v.toFixed(2)])) as Record<"igst" | "cgst" | "sgst" | "cess", string>;
+    const agrees = p.reported ? (["igst", "cgst", "sgst", "cess"] as const).every((k) => dec(readStr[k]).minus(p.reported![k]).abs().lte(TOL)) : null;
+    return { importsOfGoods: p.imports, creditRead: readStr, creditReportedByPortal: p.reported, agreesWithPortalTotal: agrees };
+  })() : {};
+  return { importId: imp!.id, period, ...summary, ...extra };
 }
 
 /** Matches each statement row to a bill: same supplier GSTIN and the same invoice number once punctuation and leading zeros are ignored. */

@@ -9,6 +9,8 @@ import { todayIso } from "@/lib/format";
 import { read2bWorkbook, type Read2b } from "@/lib/gstr2b-xlsx";
 import { Alert, Badge, Button, Card, Field, Select } from "../ui";
 
+interface Heads4 { igst: string; cgst: string; sgst: string; cess: string }
+interface Loaded { period: string; creditRead: Heads4; creditReportedByPortal: Heads4 | null; agreesWithPortalTotal: boolean | null; importsOfGoods: { count: number; igst: string; cess: string } }
 export interface Calendar { qrmp: boolean; overdue: number; items: { returnType: string; period: string; label: string; dueOn: string; status: "filed" | "uploaded" | "overdue" | "due" | "upcoming"; arn: string | null; daysLeft: number }[] }
 export type Imports = { id: string; period: string; rows: number; importedAt: string }[];
 export interface EInvoiceAlerts { enabled: boolean; expired: number; items: { number: string; date: string; customer: string; status: string; daysLeft: number; total: string }[] }
@@ -58,6 +60,7 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
   }, [period, t]);
   useEffect(() => { load(); }, [load, imports]);
 
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
   async function onFile(file: File) {
     setError(null);
     if (/\.xlsx$/i.test(file.name)) {
@@ -71,15 +74,15 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
     let json: unknown;
     try { json = JSON.parse(await file.text()); } catch { setError(t("gstwork.errors.not_json")); return; }
     await call(async () => {
-      const r = await api<{ period: string }>("/gst/work/2b", { body: { json } });
-      setPeriod(r.period);
+      const r = await api<Loaded>("/gst/work/2b", { body: { json } });
+      setPeriod(r.period); setLoaded(r);
     });
   }
   async function importPreview() {
     if (!preview) return;
     await call(async () => {
-      const r = await api<{ period: string }>("/gst/work/2b", { body: { json: preview.read.json, period: preview.period } });
-      setPeriod(r.period);
+      const r = await api<Loaded>("/gst/work/2b", { body: { json: preview.read.json, period: preview.period } });
+      setPeriod(r.period); setLoaded(r);
       setPreview(null);
     });
   }
@@ -98,6 +101,14 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
         ))}
       </div>
       {error ? <Alert>{error}</Alert> : null}
+      {loaded ? (
+        <Card className="flex flex-col gap-1 p-4 text-sm">
+          <p>{t("gstwork.loaded.read", { igst: money(loaded.creditRead.igst), cgst: money(loaded.creditRead.cgst), sgst: money(loaded.creditRead.sgst) })}</p>
+          {loaded.agreesWithPortalTotal === true ? <p className="text-success">{t("gstwork.loaded.agrees")}</p> : null}
+          {loaded.agreesWithPortalTotal === false && loaded.creditReportedByPortal ? <p className="text-danger">{t("gstwork.loaded.differs", { igst: money(loaded.creditReportedByPortal.igst), cgst: money(loaded.creditReportedByPortal.cgst), sgst: money(loaded.creditReportedByPortal.sgst) })}</p> : null}
+          {loaded.importsOfGoods.count ? <p className="text-muted">{t("gstwork.loaded.imports", { count: loaded.importsOfGoods.count, igst: money(loaded.importsOfGoods.igst) })}</p> : null}
+        </Card>
+      ) : null}
 
       {tab === "calendar" ? (
         <Card className="p-0">
