@@ -96,6 +96,8 @@ export const companies = pgTable("companies", {
   bankChangeApproval: boolean("bank_change_approval").notNull().default(false),
   /** A stock loss or damage above this value (at cost) waits for someone with the inventory approve right. */
   lossApprovalLimit: numeric("loss_approval_limit", { precision: 18, scale: 2 }).notNull().default("2000"),
+  /** A purchase order above this value waits for someone with the purchase approve right. Null means no limit. */
+  purchaseApprovalLimit: numeric("purchase_approval_limit", { precision: 18, scale: 2 }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index("companies_tenant_idx").on(t.tenantId)]);
@@ -823,6 +825,11 @@ export const purchaseOrders = pgTable("purchase_orders", {
   date: date("date").notNull(),
   expectedOn: date("expected_on"),
   status: varchar("status", { length: 12 }).notNull().default("open"), // open | partial | received | closed | cancelled
+  /** approved (within the limit, or approved by someone with the right) | pending | rejected. Goods cannot be received or billed on an order that is not approved. */
+  approvalStatus: varchar("approval_status", { length: 10 }).notNull().default("approved"),
+  approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  approvalNote: varchar("approval_note", { length: 200 }),
   supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
   narration: text("narration"),
   ...taxCols(),

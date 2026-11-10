@@ -133,14 +133,17 @@ async function refreshOrderStatus(tx: Tx, orderId: string) {
 
 export interface OrderInput { companyId?: string | undefined; branchId?: string | undefined; supplierId: string; date: string; expectedOn?: string | undefined; narration?: string | undefined; lines: PriceLine[] }
 
-export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInput) {
+export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInput, canApprove = true) {
   const company = await resolveCompany(tx, input.companyId);
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
   const branch = await loadBranch(tx, company.id, input.branchId);
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const tax = computeInvoiceTax(lines, purchaseContext(supplier, branch));
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.order);
+  // An order above the company's limit waits for someone with the purchase approve right, unless that is who raised it.
+  const pending = !canApprove && company.purchaseApprovalLimit !== null && dec(tax.grandTotal).gt(company.purchaseApprovalLimit);
   const [order] = await tx.insert(tables.purchaseOrders).values({
+    approvalStatus: pending ? "pending" : "approved", approvedBy: pending ? null : actor.userId, approvedAt: pending ? null : new Date(),
     tenantId: actor.tenantId, companyId: company.id, branchId: branch.id, supplierId: supplier.id, number, date: input.date,
     expectedOn: input.expectedOn ?? null, supplyKind: tax.supplyKind, narration: input.narration ?? null, ...taxFields(tax), total: tax.grandTotal, createdBy: actor.userId,
   }).returning();
@@ -148,8 +151,39 @@ export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInpu
     tenantId: actor.tenantId, orderId: order!.id, lineNo: i + 1, itemId: l.itemId, description: l.description ?? null,
     qty: q4(l.qty), rate: l.rate, discount: money(l.discount), gstRate: l.gstRate, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
   })));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "purchase_order", entityId: order!.id, after: { number, supplier: supplier.name, total: tax.grandTotal }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "purchase_order", entityId: order!.id, after: { number, supplier: supplier.name, total: tax.grandTotal, approval: pending ? "pending" : "approved" }, ip: actor.ip });
   return order!;
+}
+
+/** Approves or rejects an order that is waiting. A rejected order is cancelled; nothing could have been received on it. */
+export async function decidePurchaseOrder(tx: Tx, actor: Actor, orderId: string, decision: "approve" | "reject", note?: string) {
+  const [o] = await tx.select().from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, orderId)).for("update");
+  if (!o) throw notFound();
+  if (o.approvalStatus !== "pending") throw conflict("order_not_waiting");
+  if (decision === "reject" && !note?.trim()) throw badRequest("reason_required");
+  await tx.update(tables.purchaseOrders).set({
+    approvalStatus: decision === "approve" ? "approved" : "rejected", approvedBy: actor.userId, approvedAt: new Date(), approvalNote: note?.trim().slice(0, 200) || null,
+    ...(decision === "reject" ? { status: "cancelled" } : {}),
+  }).where(eq(tables.purchaseOrders.id, orderId));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: decision === "approve" ? "update" : "cancel", entity: "purchase_order", entityId: orderId, after: { approval: decision, note: note?.trim() }, ip: actor.ip });
+}
+
+/** Goods cannot be received or billed on an order that is waiting for approval or was rejected. */
+export function assertOrderApproved(o: { approvalStatus: string }) {
+  if (o.approvalStatus !== "approved") throw conflict("order_not_approved");
+}
+
+export async function purchaseApprovalLimit(tx: Tx, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  return { limit: company.purchaseApprovalLimit };
+}
+
+/** Sets the value above which a purchase order needs approval; null removes the limit. */
+export async function setPurchaseApprovalLimit(tx: Tx, actor: Actor, limit: string | null) {
+  const company = await resolveCompany(tx);
+  await tx.update(tables.companies).set({ purchaseApprovalLimit: limit === null ? null : money(limit) }).where(eq(tables.companies.id, company.id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "purchase_approval_limit", entityId: company.id, before: { limit: company.purchaseApprovalLimit }, after: { limit }, ip: actor.ip });
+  return { limit: limit === null ? null : money(limit) };
 }
 
 export async function setOrderStatus(tx: Tx, actor: Actor, orderId: string, status: "closed" | "cancelled") {
@@ -188,6 +222,7 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
     if (!o || o.companyId !== company.id) throw badRequest("unknown_order");
     if (o.supplierId !== supplier.id) throw badRequest("order_supplier_mismatch");
     if (o.status === "cancelled" || o.status === "closed") throw conflict("order_not_open");
+    assertOrderApproved(o);
     orderLines = await tx.select().from(tables.purchaseOrderLines).where(eq(tables.purchaseOrderLines.orderId, o.id)).for("update");
   }
 
@@ -380,6 +415,10 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
   const branch = await loadBranch(tx, company.id, input.branchId);
   if (input.supplierInvoiceDate > input.date) throw badRequest("invoice_after_posting_date");
+  if (input.orderId) {
+    const [o] = await tx.select({ approvalStatus: tables.purchaseOrders.approvalStatus }).from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, input.orderId));
+    if (o) assertOrderApproved(o);
+  }
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const tax = computeInvoiceTax(lines, purchaseContext(supplier, branch, input.reverseCharge));
 

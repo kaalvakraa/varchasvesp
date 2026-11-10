@@ -18,6 +18,15 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-10 Claude Code: Purchase order approval limit
+Roadmap item: Purchase module (PO approval limits).
+Changed: Settings > Approvals has a new "Purchase order approval" limit (empty means none). A purchase order above the limit raised by someone without the purchase approve right is saved as waiting. Nothing can be received or billed on a waiting or rejected order (409 `order_not_approved`). Someone with the approve right (the owner, admin) is never held up. The order page shows a banner with Approve and Reject (reject needs a reason and cancels the order). API: `POST /purchase-orders/:id/decide`, `GET/PUT /settings/purchase-approval`.
+Files: `packages/db/src/schema.ts` (companies.purchase_approval_limit; purchase_orders.approval_status, approved_by, approved_at, approval_note), `packages/db/migrations/0136_purchase_order_approval.sql` and snapshot, `apps/api/src/services/purchasing.ts`, `routes/purchasing.ts`, `apps/api/test/poapproval.test.ts`, `apps/web/components/purchase/OrderApproval.tsx`, `PurchaseLimit.tsx`, order page, approvals settings page, `packages/i18n/messages/*.json` (`poApproval.*`).
+Migrations: `0136_purchase_order_approval` (columns only, no new tables; existing RLS applies). NOT applied to a database.
+Tests run: API and web typecheck clean; i18n check 6986 keys. API `poapproval.test.ts` written, NOT run.
+Not verified: everything against a database or in a browser; a bill raised with order lines but without the order id is not blocked by the approval check.
+Next step: quote comparison and a debit note per shortage.
+
 ## 2026-11-10 Claude Code: Purchase, order match panel and supplier scorecard
 Roadmap item: Purchase module (ordered, received and billed match; supplier scorecard).
 Changed: The purchase order page now shows "Ordered, received and billed": each line with ordered, received and billed quantities, order rate against the quantity-weighted billed rate, and a plain line on each thing to look at (billed more than received, received but not billed, rate differs with its cost, short, damaged, on quality hold, not yet received), with an overall Matched, Still open or Needs a look. New page Purchase > Suppliers > Supplier scorecard: per supplier over a date range, orders, on time % (receipt date against the order's expected date; orders without one are left out), in full % (received against ordered), short or damaged %, claim value, average days to deliver, and billed rate against ordered rate %. No single score is invented.

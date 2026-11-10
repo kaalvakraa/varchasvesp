@@ -10,7 +10,7 @@ import { resolveCompany } from "../services/accounting.js";
 import { purchaseFlow } from "../services/purchaseflow.js";
 import {
   cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
-  createPurchaseReturn, setOrderStatus,
+  createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, setOrderStatus, setPurchaseApprovalLimit,
 } from "../services/purchasing.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -112,7 +112,20 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       companyId: z.uuid().optional(), branchId: z.uuid().optional(), supplierId: z.uuid(), date: IsoDate, expectedOn: IsoDate.optional(),
       narration: z.string().max(300).optional(), lines: z.array(PriceLine).min(1).max(300),
     }).parse(req.body);
-    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createPurchaseOrder(tx, actor(auth, req.ip), body)));
+    // Above the company's limit an order waits for someone with the purchase approve right, unless that is who raised it.
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createPurchaseOrder(tx, actor(auth, req.ip), body, auth.permissions.has("purchase.approve"))));
+  });
+  app.post("/purchase-orders/:id/decide", { preHandler: can("purchase.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(200).optional() }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => decidePurchaseOrder(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b.decision, b.note));
+    return { ok: true };
+  });
+  app.get("/settings/purchase-approval", { preHandler: can("settings.view") }, async (req) => withTenant(db, requireTenant(req).tenantId, (tx) => purchaseApprovalLimit(tx)));
+  app.put("/settings/purchase-approval", { preHandler: can("settings.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ limit: Money.nullable() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => setPurchaseApprovalLimit(tx, actor(auth, req.ip), b.limit));
   });
 
   app.post("/purchase-orders/:id/close", { preHandler: can("purchase.edit") }, async (req) => {

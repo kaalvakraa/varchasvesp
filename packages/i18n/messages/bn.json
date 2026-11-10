@@ -8332,5 +8332,29 @@
     "payables": "Payables",
     "empty": "No orders in this range.",
     "note": "On time counts receipts by the expected date on the order, so orders without one are left out of it. In full is received against ordered. Claim value is short, damaged and returned goods at the receipt rate."
+  },
+  "poApproval": {
+    "waitingTitle": "This order is waiting for approval",
+    "waitingHelp": "It is above the approval limit. Nothing can be received or billed on it until someone with the approve right accepts it.",
+    "rejectedTitle": "This order was rejected",
+    "rejectedHelp": "It has been cancelled.",
+    "rejectedWhy": "It has been cancelled. Reason: {note}",
+    "approve": "Approve order",
+    "rejectAsk": "Reject",
+    "reject": "Reject and cancel",
+    "back": "Back",
+    "reason": "Why it is rejected",
+    "limitTitle": "Purchase order approval",
+    "limitHelp": "Orders above this value wait for someone with the purchase approve right. People who have that right are never held up by it.",
+    "limitLabel": "Approval limit (₹)",
+    "limitHint": "Leave empty for no limit.",
+    "save": "Save",
+    "saved": "Saved",
+    "errors": {
+      "order_not_waiting": "This order is not waiting for approval.",
+      "reason_required": "Give a reason for rejecting it.",
+      "order_not_approved": "This purchase order has not been approved, so goods cannot be received or billed on it.",
+      "invalid_amount": "Enter the limit as a rupee amount."
+    }
   }
 }
