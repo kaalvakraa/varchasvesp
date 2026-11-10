@@ -643,11 +643,14 @@ export const packingBoxes = pgTable("packing_boxes", {
   companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   code: varchar("code", { length: 40 }).notNull(),
   status: varchar("status", { length: 8 }).notNull().default("open"), // open | packed
+  /** The delivery challan this carton travels with, once it is on a packing list. */
+  deliveryNoteId: uuid("delivery_note_id").references(() => deliveryNotes.id, { onDelete: "set null" }),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
   uniqueIndex("packing_boxes_company_code").on(t.companyId, t.code),
+  index("packing_boxes_note").on(t.deliveryNoteId),
   index("packing_boxes_company_status").on(t.companyId, t.status, t.createdAt),
   index("packing_boxes_tenant_idx").on(t.tenantId),
 ]);

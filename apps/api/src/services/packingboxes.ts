@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { tables, type PackingBoxContents, type Tx } from "@varchasv/db";
-import { businessDate, dec } from "@varchasv/domain";
+import { businessDate, comparePacking, dec } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -126,6 +126,7 @@ export async function reopenBox(tx: Tx, actor: Actor, id: string, input: { compa
   if (reason.length < 3) throw badRequest("reason_required");
   const box = await loadBox(tx, id, input.companyId, true);
   if (box.status !== "packed") throw conflict("packing_box_not_packed");
+  if (box.deliveryNoteId) throw conflict("packing_box_on_challan"); // take it off the packing list first
   const contents = await currentContents(tx, id);
   const sequence = await nextEventSequence(tx, id);
   await tx.update(tables.packingBoxes).set({ status: "open", updatedAt: new Date() }).where(eq(tables.packingBoxes.id, id));
@@ -134,4 +135,56 @@ export async function reopenBox(tx: Tx, actor: Actor, id: string, input: { compa
   });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "packing_box", entityId: id, before: { status: "packed" }, after: { status: "open", reason }, ip: actor.ip });
   return getPackingBox(tx, id, box.companyId);
+}
+
+// ---- packing list of a challan ------------------------------------------------------------------------
+
+async function loadNote(tx: Tx, noteId: string) {
+  const [note] = await tx.select().from(tables.deliveryNotes).where(eq(tables.deliveryNotes.id, noteId));
+  if (!note) throw notFound();
+  return note;
+}
+
+/** Puts packed cartons on a challan's packing list. A carton can travel with one challan, and only a packed one can be listed. */
+export async function attachBoxes(tx: Tx, actor: Actor, noteId: string, boxIds: string[]) {
+  const note = await loadNote(tx, noteId);
+  if (note.status === "cancelled") throw conflict("challan_cancelled");
+  const boxes = await tx.select().from(tables.packingBoxes).where(inArray(tables.packingBoxes.id, boxIds)).for("update");
+  if (boxes.length !== new Set(boxIds).size || boxes.some((b) => b.companyId !== note.companyId)) throw badRequest("unknown_box");
+  for (const b of boxes) {
+    if (b.status !== "packed") throw conflict("packing_box_not_packed");
+    if (b.deliveryNoteId && b.deliveryNoteId !== noteId) throw conflict("packing_box_on_other_challan");
+  }
+  await tx.update(tables.packingBoxes).set({ deliveryNoteId: noteId, updatedAt: new Date() }).where(inArray(tables.packingBoxes.id, boxes.map((b) => b.id)));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_note", entityId: noteId, after: { packingList: boxes.map((b) => b.code) }, ip: actor.ip });
+  return packingList(tx, noteId);
+}
+
+export async function detachBox(tx: Tx, actor: Actor, noteId: string, boxId: string) {
+  const [box] = await tx.update(tables.packingBoxes).set({ deliveryNoteId: null, updatedAt: new Date() })
+    .where(and(eq(tables.packingBoxes.id, boxId), eq(tables.packingBoxes.deliveryNoteId, noteId))).returning({ code: tables.packingBoxes.code });
+  if (!box) throw notFound();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_note", entityId: noteId, after: { packingListRemoved: box.code }, ip: actor.ip });
+  return packingList(tx, noteId);
+}
+
+/** The challan, its cartons with contents, and whether the cartons add up to the challan item by item. Also lists packed cartons free to add. */
+export async function packingList(tx: Tx, noteId: string) {
+  const note = await loadNote(tx, noteId);
+  const [customer] = await tx.select({ name: tables.accounts.name }).from(tables.accounts).where(eq(tables.accounts.id, note.customerId));
+  const lines = await tx.select({ itemId: tables.deliveryNoteLines.itemId, qty: tables.deliveryNoteLines.qty, name: tables.items.name, size: tables.items.size, color: tables.items.color })
+    .from(tables.deliveryNoteLines).innerJoin(tables.items, eq(tables.items.id, tables.deliveryNoteLines.itemId)).where(eq(tables.deliveryNoteLines.noteId, noteId));
+  const boxes = await tx.select().from(tables.packingBoxes).where(eq(tables.packingBoxes.deliveryNoteId, noteId)).orderBy(asc(tables.packingBoxes.code));
+  const boxLines = boxes.length ? await tx.select({ boxId: tables.packingBoxLines.boxId, itemId: tables.packingBoxLines.itemId, qty: tables.packingBoxLines.qty, name: tables.items.name, size: tables.items.size, color: tables.items.color })
+    .from(tables.packingBoxLines).innerJoin(tables.items, eq(tables.items.id, tables.packingBoxLines.itemId)).where(inArray(tables.packingBoxLines.boxId, boxes.map((b) => b.id))).orderBy(asc(tables.items.name)) : [];
+  const free = await tx.select({ id: tables.packingBoxes.id, code: tables.packingBoxes.code }).from(tables.packingBoxes)
+    .where(and(eq(tables.packingBoxes.companyId, note.companyId), eq(tables.packingBoxes.status, "packed"), isNull(tables.packingBoxes.deliveryNoteId))).orderBy(desc(tables.packingBoxes.createdAt)).limit(100);
+  const names = new Map([...lines, ...boxLines].map((l) => [l.itemId, [l.name, l.color, l.size].filter(Boolean).join(" ")]));
+  const cmp = comparePacking(lines.map((l) => ({ itemId: l.itemId, qty: l.qty })), boxes.map((b) => ({ id: b.id, code: b.code, lines: boxLines.filter((l) => l.boxId === b.id).map((l) => ({ itemId: l.itemId, qty: l.qty })) })));
+  return {
+    note: { id: note.id, number: note.number, date: note.date, status: note.status, customer: customer?.name ?? null },
+    boxes: boxes.map((b) => ({ id: b.id, code: b.code, lines: boxLines.filter((l) => l.boxId === b.id).map((l) => ({ itemId: l.itemId, item: names.get(l.itemId) ?? "", qty: l.qty })) })),
+    comparison: { ...cmp, rows: cmp.rows.map((r) => ({ ...r, item: names.get(r.itemId) ?? "" })) },
+    availableBoxes: free,
+  };
 }

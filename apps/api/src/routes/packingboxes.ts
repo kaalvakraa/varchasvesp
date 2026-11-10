@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { createPackingBox, getPackingBox, listPackingBoxes, listPackingBoxCompanies, reopenBox, repackBox } from "../services/packingboxes.js";
+import { attachBoxes, createPackingBox, detachBox, packingList, getPackingBox, listPackingBoxes, listPackingBoxCompanies, reopenBox, repackBox } from "../services/packingboxes.js";
 
 const IdParam = z.object({ id: z.uuid() });
 const Company = z.object({ companyId: z.uuid().optional() });
@@ -47,5 +47,16 @@ export async function packingBoxRoutes(app: FastifyInstance, { db }: { db: Db })
   app.post("/packing-boxes/:id/reopen", { preHandler: can("inventory.edit") }, async (req) => {
     const body = Company.extend({ reason: z.string().trim().min(3).max(300) }).parse(req.body);
     return run(req, (tx, actor) => reopenBox(tx, actor, IdParam.parse(req.params).id, body));
+  });
+
+  // The packing list of a delivery challan: cartons travelling with it, checked item by item against the challan.
+  app.get("/delivery-notes/:id/packing-list", { preHandler: can("inventory.view") }, async (req) => run(req, (tx) => packingList(tx, IdParam.parse(req.params).id)));
+  app.post("/delivery-notes/:id/packing-list", { preHandler: can("inventory.edit") }, async (req) => {
+    const body = z.object({ boxIds: z.array(z.uuid()).min(1).max(100) }).parse(req.body);
+    return run(req, (tx, actor) => attachBoxes(tx, actor, IdParam.parse(req.params).id, body.boxIds));
+  });
+  app.post("/delivery-notes/:id/packing-list/:boxId/remove", { preHandler: can("inventory.edit") }, async (req) => {
+    const p = z.object({ id: z.uuid(), boxId: z.uuid() }).parse(req.params);
+    return run(req, (tx, actor) => detachBox(tx, actor, p.id, p.boxId));
   });
 }

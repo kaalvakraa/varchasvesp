@@ -8768,5 +8768,31 @@
       "hsnSummaryOfInward": "HSN summary of inward supplies",
       "differenceOfTable8Reasons": "reasons for the Table 8 difference"
     }
+  },
+  "packingList": {
+    "title": "Packing list",
+    "complete": "{boxes} cartons, {pieces} pieces: agrees with the challan",
+    "problems": "{count} items do not agree with the challan",
+    "print": "Print packing list",
+    "item": "Item",
+    "challan": "On challan",
+    "packed": "In cartons",
+    "state": "Check",
+    "s": {
+      "ok": "Agrees",
+      "short": "{n} not packed",
+      "extra": "{n} too many"
+    },
+    "remove": "Take off",
+    "none": "No cartons are listed for this challan yet.",
+    "add": "Add packed cartons:",
+    "attach": "Add to packing list",
+    "errors": {
+      "packing_box_not_packed": "Only a packed carton can be added. Pack it first.",
+      "packing_box_on_challan": "This carton is on a packing list. Take it off before reopening it.",
+      "packing_box_on_other_challan": "This carton is already on another challan's packing list.",
+      "challan_cancelled": "This challan is cancelled.",
+      "unknown_box": "That carton was not found."
+    }
   }
 }
