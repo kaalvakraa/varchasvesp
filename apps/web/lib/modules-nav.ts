@@ -72,7 +72,7 @@ const RULES: [string, string, string[]][] = [
 
   ["analytics", "bi", ["/bi", "/bi/kpis"]],
 
-  ["admin", "access", ["/settings/team", "/settings/approvals", "/settings/sensitive-changes", "/settings/controls", "/settings/process-locks", "/settings/dated-changes"]],
+  ["admin", "access", ["/settings", "/settings/team", "/settings/approvals", "/settings/sensitive-changes", "/settings/controls", "/settings/process-locks", "/settings/dated-changes"]],
   ["admin", "records", ["/settings/audit-log", "/reports/user-activity", "/settings/devices", "/settings/backup", "/settings/import"]],
 
   ["crm", "relationships", ["/crm/leads", "/crm/activities", "/crm/communications", "/crm/messages", "/crm/templates"]],
@@ -99,6 +99,7 @@ const EXTRA: Record<string, Found> = {
   "/reports/day-book": { label: "en:Day book", icon: BarChart3, permission: "reports.view" },
   "/reports/bill-profit": { label: "en:Bill wise profit", icon: BarChart3, permission: "reports.view" },
   "/reports/gst-rate": { label: "en:GST rate report", icon: BarChart3, permission: "reports.view" },
+  "/settings": { label: "en:Settings", icon: Library, permission: "settings.view" },
 };
 
 /**
@@ -255,3 +256,7 @@ export const labelOf = (href: string): string | undefined => found.get(href)?.la
 
 /** The permission a screen needs, as the module menus know it (undefined when the menus do not list it). */
 export const permissionOf = (href: string): string | undefined => found.get(base(href))?.permission;
+
+/** The name the module menus show for a screen (plain English where the catalogue text is a leftover), for screens that list others by name. */
+export const nameOf = (href: string): string | undefined =>
+  MODULE_TABS.flatMap((t) => t.columns.flatMap((c) => c.items)).find((i) => i.href && base(i.href) === href)?.label ?? found.get(href)?.label;

@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
-import { amountInWords, dec, devanagari, findState, formatIndian, wordsLang } from "@varchasv/domain";
+import { ACCENT_COLOURS, amountInWords, dec, devanagari, findState, formatIndian, resolvePreferences, wordsLang } from "@varchasv/domain";
 import { PrintButton } from "@/components/sales/PrintButton";
 
 interface Line {
@@ -28,7 +28,12 @@ export const printTitle = (d: PrintData) => ({ title: { absolute: `${d.invoice.n
  * value and tax by rate, amount in words, and for an e-invoice the IRN with its signed QR code.
  * Labels in English with the second print language (Hindi by default) alongside when bilingual printing is on.
  */
-export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" | "quotation" | "proforma" }) {
+export async function TaxDocument({ d, kind, prefs }: { d: PrintData; kind: "invoice" | "quotation" | "proforma"; prefs?: Record<string, boolean | string> | undefined }) {
+  // What the business chose on the Settings screen: what to show, the paper and the colour. A page without a signed-in reader (the shared link) prints the defaults.
+  const pf = resolvePreferences(prefs);
+  const accent = ACCENT_COLOURS[String(pf["print.accent"])] ?? null;
+  const paper = String(pf["print.paper"]), landscape = pf["print.orientation"] === "landscape";
+  const widthMm = paper === "A5" ? (landscape ? 210 : 148) : landscape ? 297 : 210;
   const en = await getTranslations({ locale: "en" });
   const second = d.settings.printLanguage ?? "hi";
   const hi = await getTranslations({ locale: second });
@@ -55,22 +60,25 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
   }
   const money = (v: string | ReturnType<typeof dec>) => formatIndian(v);
   const th = "border border-black/60 px-2 py-1 text-left font-semibold";
+  const thStyle = accent ? { backgroundColor: accent, color: "#fff", borderColor: accent } : undefined;
   const td = "border border-black/60 px-2 py-1 align-top";
   const num = `${td} text-right tabular-nums`;
 
   return (
-    <main className="mx-auto max-w-[210mm] p-[10mm] text-[11px] leading-snug print:p-0">
-      <style>{`@page { size: A4; margin: 10mm } @media print { .no-print { display: none } }`}</style>
+    <main className="mx-auto p-[10mm] text-[11px] leading-snug print:p-0" style={{ maxWidth: `${widthMm}mm` }}>
+      <style>{`@page { size: ${paper} ${landscape ? "landscape" : "portrait"}; margin: 10mm } @media print { .no-print { display: none } }`}</style>
       <div className="no-print mb-4 flex justify-end"><PrintButton /></div>
       {inv.status === "cancelled" ? <p className="mb-2 border-2 border-red-700 p-1 text-center text-base font-bold text-red-700">CANCELLED</p> : null}
 
-      <header className="flex items-start justify-between gap-6 border-b-2 border-black pb-3">
+      <header className="flex items-start justify-between gap-6 border-b-2 pb-3" style={{ borderColor: accent ?? "#000" }}>
         <div>
-          <h1 className="text-xl font-bold">{d.company.legalName ?? d.company.name}</h1>
-          <p>{[d.branch.address.line1, d.branch.address.line2, d.branch.address.city, d.branch.address.pincode].filter(Boolean).join(", ")}</p>
-          <p>{state(d.branch.stateCode)} ({d.branch.stateCode})</p>
-          {d.branch.gstin ? <p className="font-semibold">GSTIN: {d.branch.gstin}</p> : null}
-          {d.company.pan ? <p>PAN: {d.company.pan}</p> : null}
+          {pf["print.showCompany"] ? <h1 className="text-xl font-bold" style={accent ? { color: accent } : undefined}>{d.company.legalName ?? d.company.name}</h1> : null}
+          {pf["print.showAddress"] ? <>
+            <p>{[d.branch.address.line1, d.branch.address.line2, d.branch.address.city, d.branch.address.pincode].filter(Boolean).join(", ")}</p>
+            <p>{state(d.branch.stateCode)} ({d.branch.stateCode})</p>
+          </> : null}
+          {pf["print.showGstin"] && d.branch.gstin ? <p className="font-semibold">GSTIN: {d.branch.gstin}</p> : null}
+          {pf["print.showPan"] && d.company.pan ? <p>PAN: {d.company.pan}</p> : null}
         </div>
         <div className="text-right">
           <p className="text-lg font-bold">{L(proforma ? "print.proforma" : quote ? "print.quotation" : "print.taxInvoice")}</p>
@@ -114,15 +122,15 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
       <table className="w-full border-collapse">
         <thead>
           <tr>
-            <th className={th}>{en("print.sno")}</th>
-            <th className={th}>{L("purchase.item")}</th>
-            <th className={th}>{en("print.hsn")}</th>
-            <th className={`${th} text-right`}>{L("purchase.qty")}</th>
-            <th className={`${th} text-right`}>{L("purchase.rate")}</th>
-            <th className={`${th} text-right`}>{en("purchase.discount")}</th>
-            <th className={`${th} text-right`}>{en("purchase.taxable")}</th>
-            <th className={`${th} text-right`}>GST</th>
-            <th className={`${th} text-right`}>{L("purchase.amount")}</th>
+            <th className={th} style={thStyle}>{en("print.sno")}</th>
+            <th className={th} style={thStyle}>{L("purchase.item")}</th>
+            <th className={th} style={thStyle}>{en("print.hsn")}</th>
+            <th className={`${th} text-right`} style={thStyle}>{L("purchase.qty")}</th>
+            <th className={`${th} text-right`} style={thStyle}>{L("purchase.rate")}</th>
+            <th className={`${th} text-right`} style={thStyle}>{en("purchase.discount")}</th>
+            <th className={`${th} text-right`} style={thStyle}>{en("purchase.taxable")}</th>
+            <th className={`${th} text-right`} style={thStyle}>GST</th>
+            <th className={`${th} text-right`} style={thStyle}>{L("purchase.amount")}</th>
           </tr>
         </thead>
         <tbody>
@@ -150,6 +158,7 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
 
       <section className="mt-3 grid grid-cols-[1fr_auto] gap-6">
         <div>
+          {pf["print.showTaxSummary"] ? <>
           <p className="font-semibold">{L("print.taxSummary")}</p>
           <table className="mt-1 border-collapse">
             <thead>
@@ -171,10 +180,13 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
               ))}
             </tbody>
           </table>
+          </> : null}
           {inv.cartons ? <p className="mt-3"><span className="font-semibold">{L("print.cartons")}:</span> {inv.cartons}</p> : null}
-          <p className="mt-3 font-semibold">{L("print.amountInWords")}</p>
-          <p>{amountInWords(inv.total, "en")}</p>
-          {bi && wordsLang(second) !== "en" ? <p>{amountInWords(inv.total, wordsLang(second))}</p> : null}
+          {pf["print.showWords"] ? <>
+            <p className="mt-3 font-semibold">{L("print.amountInWords")}</p>
+            <p>{amountInWords(inv.total, "en")}</p>
+            {bi && wordsLang(second) !== "en" ? <p>{amountInWords(inv.total, wordsLang(second))}</p> : null}
+          </> : null}
           {inv.supplyKind === "export" && inv.lut ? <p className="mt-2 font-semibold">{en("print.exportLut")}</p> : null}
         </div>
         <table className="self-start border-collapse">
@@ -194,13 +206,15 @@ export async function TaxDocument({ d, kind }: { d: PrintData; kind: "invoice" |
 
       <footer className="mt-6 grid grid-cols-2 gap-6 border-t border-black/60 pt-3">
         <div className="whitespace-pre-line">
-          {d.settings.bankDetails ? <><p className="font-semibold">{L("print.bank")}</p><p>{d.settings.bankDetails}</p></> : null}
-          {terms ? <><p className="mt-2 font-semibold">{L("print.terms")}</p><p>{terms}</p></> : null}
+          {pf["print.showBank"] && d.settings.bankDetails ? <><p className="font-semibold">{L("print.bank")}</p><p>{d.settings.bankDetails}</p></> : null}
+          {pf["print.showTerms"] && terms ? <><p className="mt-2 font-semibold">{L("print.terms")}</p><p>{terms}</p></> : null}
         </div>
-        <div className="text-right">
-          <p className="font-semibold">{en("print.forCompany", { company: d.company.legalName ?? d.company.name })}</p>
-          <p className="mt-12">{L("print.signatory")}</p>
-        </div>
+        {pf["print.showSignatory"] ? (
+          <div className="text-right">
+            <p className="font-semibold">{en("print.forCompany", { company: d.company.legalName ?? d.company.name })}</p>
+            <p className="mt-12">{L("print.signatory")}</p>
+          </div>
+        ) : <div />}
       </footer>
       <p className="mt-4 text-center text-[9px] text-black/60">{en(proforma ? "print.computerGeneratedProforma" : quote ? "print.computerGeneratedQuote" : "print.computerGenerated")}</p>
     </main>

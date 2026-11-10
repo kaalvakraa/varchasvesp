@@ -8943,5 +8943,111 @@
       "taxIn": "Total tax in",
       "taxOut": "Total tax out"
     }
+  },
+  "settingsUi": {
+    "title": "Settings",
+    "search": "Search settings",
+    "noMatch": "No setting matches that.",
+    "readOnly": "You can see these options but not change them. Ask someone who can edit settings.",
+    "tab": {
+      "general": "General",
+      "transaction": "Transaction",
+      "print": "Print",
+      "taxes": "Taxes and GST",
+      "message": "Transaction messages",
+      "party": "Party",
+      "item": "Item",
+      "service": "Service",
+      "accounting": "Accounting"
+    },
+    "hint": {
+      "general": "The business, its books, its data and how the screen looks on this device.",
+      "transaction": "Numbering, approvals, locks and counter and expense settings.",
+      "print": "What the printed tax invoice and quotation show, the paper and the colour.",
+      "taxes": "GST, HSN codes, and tax collected or deducted at source.",
+      "message": "Message templates and what has been sent to customers and suppliers.",
+      "party": "Customers, suppliers, price lists and loyalty.",
+      "item": "Sizes and colours, items, margins and stock limits.",
+      "service": "Repairs, alterations and service follow-ups.",
+      "accounting": "The chart of accounts, posting defaults and closing the period."
+    },
+    "group": {
+      "business": "Business",
+      "data": "Data and history",
+      "numbering": "Document numbering",
+      "approvals": "Approvals and locks",
+      "counter": "Counter and expenses",
+      "gst": "GST",
+      "deducted": "Tax collected and deducted at source",
+      "templates": "Messages",
+      "parties": "Parties and price lists",
+      "loyalty": "Loyalty and commission",
+      "items": "Items",
+      "pricing": "Pricing and limits",
+      "aftersale": "After sale",
+      "books": "Books",
+      "period": "Period"
+    },
+    "section": {
+      "header": "Invoice header",
+      "totals": "Totals and taxes",
+      "footer": "Invoice footer",
+      "paper": "Paper and colour"
+    },
+    "pref": {
+      "showCompany": "Company name",
+      "showAddress": "Address",
+      "showGstin": "GSTIN",
+      "showPan": "PAN",
+      "showTaxSummary": "Tax summary by rate",
+      "showWords": "Amount in words",
+      "showBank": "Bank details",
+      "showTerms": "Terms and conditions",
+      "showSignatory": "Authorised signatory",
+      "paper": "Paper size",
+      "orientation": "Orientation",
+      "accent": "Colour"
+    },
+    "option": {
+      "A4": "A4",
+      "A5": "A5",
+      "portrait": "Portrait",
+      "landscape": "Landscape"
+    },
+    "accent": {
+      "none": "Black and white",
+      "navy": "Navy",
+      "teal": "Teal",
+      "green": "Green",
+      "maroon": "Maroon",
+      "purple": "Purple",
+      "orange": "Orange"
+    },
+    "preview": "Sample invoice",
+    "errors": {
+      "invalid_preferences": "That setting could not be saved."
+    },
+    "sample": {
+      "company": "Your company",
+      "address": "12 Market Road, Guwahati 781001",
+      "gstin": "GSTIN 18AAAAA0000A1Z5",
+      "pan": "PAN AAAAA0000A",
+      "invoice": "Tax invoice",
+      "item": "Item",
+      "qty": "Qty",
+      "amount": "Amount",
+      "line": "Cotton shirt, size M",
+      "taxSummary": "Tax summary",
+      "words": "Five thousand rupees only",
+      "total": "Total 5,250.00",
+      "bank": "Bank details",
+      "terms": "Terms and conditions",
+      "signatory": "Authorised signatory"
+    },
+    "scale": {
+      "title": "Screen size",
+      "hint": "Make everything on screen larger or smaller on this computer. It does not change anyone else's screen.",
+      "apply": "Apply"
+    }
   }
 }

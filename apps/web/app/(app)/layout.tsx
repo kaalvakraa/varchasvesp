@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { Shell } from "@/components/Shell";
+import { ScreenScaleApplier } from "@/components/settings/ScreenScale";
 import { WorkingDateProvider } from "@/components/WorkingDate";
 import { todayIso } from "@/lib/format";
 import { serverApi, type Me } from "@/lib/server-api";
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const chosen = workingDate((await cookies()).get(WORKING_DATE_COOKIE)?.value, today, me.permissions);
   return (
     <WorkingDateProvider date={chosen} today={today} canSet={me.permissions.includes("special.changeDate") || me.permissions.includes("special.futureDate")}>
+      <ScreenScaleApplier />
       <Shell userName={me.user.name} tenantId={me.tenantId} tenants={me.tenants} permissions={me.permissions}>
         {children}
       </Shell>

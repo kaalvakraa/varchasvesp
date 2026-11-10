@@ -4,9 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { getPreferences, savePreferences } from "../services/preferences.js";
 
-/** The preferences on the Settings screen: print options and the like. Reading needs the right to view settings, changing them the right to edit them. */
+/** The preferences on the Settings screen: print options and the like. Anyone signed in to the business can read them (printing an invoice needs them); changing them needs the right to edit settings. */
 export async function preferenceRoutes(app: FastifyInstance, { db }: { db: Db }) {
-  app.get("/settings/preferences", { preHandler: can("settings.view") }, async (req) => {
+  app.get("/settings/preferences", async (req) => {
     const auth = requireTenant(req);
     return withTenant(db, auth.tenantId, (tx) => getPreferences(tx));
   });
