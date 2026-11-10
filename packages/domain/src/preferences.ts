@@ -2,7 +2,7 @@
  * The preferences a business can set on the Settings screen, as one registry: the screen draws its controls from it, the server checks every value
  * against it, and the code that uses a preference reads it with its default. A preference appears here only when something in the product acts on it.
  */
-export type PrefTab = "print";
+export type PrefTab = "print" | "transaction";
 export type PrefValue = boolean | string;
 export interface PrefDef {
   key: string; tab: PrefTab; section: string;
@@ -14,6 +14,9 @@ export interface PrefDef {
 export const ACCENTS = ["none", "navy", "teal", "green", "maroon", "purple", "orange"] as const;
 
 export const PREFS: readonly PrefDef[] = [
+  // Rules for documents.
+  { key: "txn.blockNegativeStock", tab: "transaction", section: "stock", type: "bool", default: false },
+  { key: "txn.roundOff", tab: "transaction", section: "totals", type: "bool", default: true },
   // What the invoice shows at the top and the bottom.
   { key: "print.showCompany", tab: "print", section: "header", type: "bool", default: true },
   { key: "print.showAddress", tab: "print", section: "header", type: "bool", default: true },

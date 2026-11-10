@@ -3,6 +3,7 @@ import { tables, type Tx } from "@varchasv/db";
 import { UQC, dec, money, valueStock, type ValuationMethod } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { assertProcessOpen } from "./processlocks.js";
+import { readPrefs } from "./prefsread.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { accountBalances, allocateNumber, assertPeriodOpen, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 
@@ -140,8 +141,13 @@ export async function postMoves(tx: Tx, company: Company, sourceType: string, so
       if (dec(p.qty).isNegative() && outs.some((o) => o.itemId === p.itemId && o.warehouseId === p.warehouseId)) warnings.push({ itemId: p.itemId, warehouseId: p.warehouseId, qty: p.qty });
     }
   }
+  // A business can choose to refuse a sale that would take an item below zero; the whole document is then not saved.
+  if (warnings.length && BLOCKS_AT_ZERO.has(sourceType) && (await readPrefs(tx, company.id))["txn.blockNegativeStock"] === true) throw badRequest("insufficient_stock");
   return { warnings };
 }
+
+/** Sales documents that the "stop sale on negative stock" setting applies to. */
+const BLOCKS_AT_ZERO = new Set(["sales_invoice", "delivery_note", "pos_bill"]);
 
 /** Cancels a source document's stock effect by posting mirror rows (see effectiveLedger). */
 export async function reverseMoves(tx: Tx, sourceType: string, sourceId: string) {

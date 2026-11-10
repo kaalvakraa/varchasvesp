@@ -5,14 +5,14 @@
  */
 export interface SettingsLink { href: string }
 export interface SettingsGroup { key: string; links: SettingsLink[] }
-export interface SettingsTab { key: string; groups: SettingsGroup[]; /** True when the tab also draws controls (print options, screen scale). */ controls?: "print" | "view" }
+export interface SettingsTab { key: string; groups: SettingsGroup[]; /** True when the tab also draws controls (print options, screen scale). */ controls?: "print" | "view" | "transaction" }
 
 export const SETTINGS_TABS: SettingsTab[] = [
   { key: "general", controls: "view", groups: [
     { key: "business", links: [{ href: "/settings/company" }, { href: "/settings/financial-years" }, { href: "/settings/inventory" }, { href: "/settings/team" }, { href: "/settings/controls" }] },
     { key: "data", links: [{ href: "/settings/backup" }, { href: "/settings/audit-log" }, { href: "/settings/import" }, { href: "/settings/devices" }] },
   ] },
-  { key: "transaction", groups: [
+  { key: "transaction", controls: "transaction", groups: [
     { key: "numbering", links: [{ href: "/settings/number-series" }] },
     { key: "approvals", links: [{ href: "/settings/approvals" }, { href: "/settings/process-locks" }, { href: "/settings/dated-changes" }, { href: "/settings/sensitive-changes" }] },
     { key: "counter", links: [{ href: "/settings/pos" }, { href: "/settings/expenses" }] },

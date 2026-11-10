@@ -42,14 +42,14 @@ export function PrintSettings({ initial, canEdit }: { initial: Prefs; canEdit: b
           <fieldset key={sec} disabled={!canEdit} className="min-w-0">
             <legend className="mb-2 w-full border-b border-border pb-1.5 text-[1rem] font-semibold">{s(`section.${sec}`)}</legend>
             <div className="flex flex-col gap-2">
-              {PREFS.filter((d) => d.section === sec && d.type === "bool").map((d) => (
+              {PREFS.filter((d) => d.tab === "print" && d.section === sec && d.type === "bool").map((d) => (
                 <label key={d.key} className="flex cursor-pointer items-center gap-2.5 text-sm">
                   <input type="checkbox" checked={on(d.key)} onChange={(e) => void set(d.key, e.target.checked)} className="size-4 accent-[var(--color-primary)]" />{label(d)}
                 </label>
               ))}
               {sec === "paper" ? (
                 <>
-                  {PREFS.filter((d) => d.section === "paper" && d.key !== "print.accent").map((d) => (
+                  {PREFS.filter((d) => d.tab === "print" && d.section === "paper" && d.key !== "print.accent").map((d) => (
                     <label key={d.key} className="flex items-center justify-between gap-3 text-sm">{label(d)}
                       <select value={String(prefs[d.key])} onChange={(e) => void set(d.key, e.target.value)} className="h-9 rounded-md border border-border bg-surface px-2">
                         {d.options!.map((o) => <option key={o} value={o}>{s(`option.${o}`)}</option>)}

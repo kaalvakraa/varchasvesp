@@ -88,7 +88,8 @@
       "needs_print_right": "You do not have the right to print this document.",
       "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
       "outside_store_scope": "You are limited to certain stores, and this is for another one.",
-      "choose_store": "Choose a store first."
+      "choose_store": "Choose a store first.",
+      "insufficient_stock": "There is not enough stock for this sale. Stop sale on negative stock is on in Settings."
     },
     "forgotLink": "ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?",
     "forgotTitle": "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ",
@@ -8850,7 +8851,9 @@
       "stock": "Item and stock reports",
       "taxes": "Taxes",
       "orders": "Order reports",
-      "owner": "Owner and year end"
+      "owner": "Owner and year end",
+      "expenses": "Expense reports",
+      "loans": "Loan accounts"
     },
     "i": {
       "sale": "Sale",
@@ -8886,7 +8889,22 @@
       "cfo": "Owner summary",
       "yearEnd": "Year end",
       "integrity": "Books check",
-      "all": "All reports"
+      "all": "All reports",
+      "partyStatement": "Party statement",
+      "allParties": "All parties",
+      "partyByItem": "Party report by item",
+      "saleByParty": "Sale and purchase by party",
+      "saleByGroup": "Sale and purchase by party group",
+      "hsnSummary": "Sale summary by HSN",
+      "sacSummary": "SAC report",
+      "lowStock": "Low stock summary",
+      "stockDetail": "Stock detail",
+      "itemDetail": "Item detail",
+      "itemDiscount": "Item wise discount",
+      "expenseCategory": "Expense category report",
+      "expenseItem": "Expense item report",
+      "saleOrderItems": "Sale order items",
+      "loanStatement": "Loan statement"
     }
   },
   "reportLists": {
@@ -8992,7 +9010,8 @@
       "header": "Invoice header",
       "totals": "Totals and taxes",
       "footer": "Invoice footer",
-      "paper": "Paper and colour"
+      "paper": "Paper and colour",
+      "stock": "Stock"
     },
     "pref": {
       "showCompany": "Company name",
@@ -9006,7 +9025,9 @@
       "showSignatory": "Authorised signatory",
       "paper": "Paper size",
       "orientation": "Orientation",
-      "accent": "Colour"
+      "accent": "Colour",
+      "blockNegativeStock": "Stop sale on negative stock",
+      "roundOff": "Round off the total to the nearest rupee"
     },
     "option": {
       "A4": "A4",
@@ -9048,6 +9069,102 @@
       "title": "Screen size",
       "hint": "Make everything on screen larger or smaller on this computer. It does not change anyone else's screen.",
       "apply": "Apply"
+    },
+    "prefHint": {
+      "blockNegativeStock": "A sale invoice, delivery challan or counter bill that would take an item below zero is refused, and nothing is saved.",
+      "roundOff": "Sale invoices are rounded to a whole rupee, with the difference shown as Round off. Turn off to keep the paise."
+    }
+  },
+  "reportDefs": {
+    "category": "Item category",
+    "allCategories": "All categories",
+    "party": "Party",
+    "choose": "Choose a party",
+    "choosePartyNote": "Choose a party to see the statement.",
+    "item": "Item",
+    "allItems": "All items",
+    "chooseItem": "Choose an item",
+    "chooseItemNote": "Choose an item to see its day by day movement.",
+    "show": "Show",
+    "allLow": "All items at or below the minimum",
+    "onlyInStock": "Only items still in stock",
+    "allParties": "All parties",
+    "customers": "Customers",
+    "suppliers": "Suppliers",
+    "allStatus": "All statuses",
+    "none": "Nothing to show for this period.",
+    "s": {
+      "open": "Open",
+      "partial": "Part delivered",
+      "closed": "Closed"
+    },
+    "c": {
+      "date": "Date",
+      "txnType": "Transaction type",
+      "ref": "Ref no.",
+      "narration": "Details",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balance": "Balance",
+      "party": "Party name",
+      "email": "Email",
+      "phone": "Phone no.",
+      "receivable": "Receivable balance",
+      "payable": "Payable balance",
+      "creditLimit": "Credit limit",
+      "type": "Type",
+      "saleQty": "Sale quantity",
+      "saleAmount": "Sale amount",
+      "purchaseQty": "Purchase quantity",
+      "purchaseAmount": "Purchase amount",
+      "group": "Group name",
+      "totalValue": "Total value",
+      "taxableValue": "Taxable value",
+      "cess": "Cess",
+      "item": "Item name",
+      "minimum": "Minimum stock",
+      "stock": "Stock",
+      "value": "Stock value",
+      "opening": "Opening",
+      "qtyIn": "Quantity in",
+      "inValue": "Value in",
+      "qtyOut": "Quantity out",
+      "closing": "Closing",
+      "adjustment": "Adjustment",
+      "qtySold": "Quantity sold",
+      "discount": "Discount",
+      "avgDiscount": "Average discount (%)",
+      "expenseCategory": "Expense category",
+      "expenseItem": "Expense item",
+      "categoryType": "Category",
+      "amount": "Amount",
+      "status": "Status",
+      "quantity": "Quantity",
+      "account": "Loan account",
+      "drawn": "Drawn",
+      "repaid": "Repaid",
+      "balanceDue": "Balance due"
+    },
+    "f": {
+      "opening": "Opening",
+      "debit": "Total debit",
+      "credit": "Total credit",
+      "closing": "Closing",
+      "receivable": "Total receivable",
+      "payable": "Total payable",
+      "saleAmount": "Total sale amount",
+      "purchaseAmount": "Total purchase amount",
+      "items": "Items",
+      "qtyIn": "Quantity in",
+      "qtyOut": "Quantity out",
+      "discount": "Total discount",
+      "totalValue": "Total value",
+      "expense": "Total expense",
+      "quantity": "Total quantity",
+      "amount": "Total amount",
+      "drawn": "Total drawn",
+      "repaid": "Total repaid",
+      "balanceDue": "Balance due"
     }
   }
 }

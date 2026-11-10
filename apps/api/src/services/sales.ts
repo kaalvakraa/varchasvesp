@@ -4,6 +4,7 @@ import {
   checkEinvoice, computeInvoiceTax, dec, lineGstRate, einvoicePayload, fiscalYearOf, money, type EinvoiceDoc, type InvoiceTax, type TaxContext,
 } from "@varchasv/domain";
 import { GspError, gsp, type EwbCancelReason, type EwbExtendReason, type EwbVehicleReason } from "../integrations/gsp.js";
+import { readPrefs } from "./prefsread.js";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
@@ -551,7 +552,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const header = applyHeaderDiscounts(lines, input.discounts);
   if (input.earlyPay && (!dec(input.earlyPay.pct).gt(0) || dec(input.earlyPay.pct).gt(100) || input.earlyPay.days < 1)) throw badRequest("invalid_early_pay");
-  const ctx = salesContext(customer, branch, input.supply);
+  const ctx = { ...salesContext(customer, branch, input.supply), roundOff: (await readPrefs(tx, company.id))["txn.roundOff"] !== false };
   const tax = computeInvoiceTax(lines, ctx);
   const settings = await gstSettings(tx, company);
   await assertGstr1Open(tx, company.id, input.date);
