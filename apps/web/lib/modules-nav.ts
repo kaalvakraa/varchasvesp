@@ -58,7 +58,7 @@ const RULES: [string, string, string[]][] = [
 
   ["manufacturing", "planning", ["/manufacturing/boms", "/manufacturing/mrp", "/manufacturing/orders", "/manufacturing/job-work"]],
 
-  ["accounting", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/accounts/recurring", "/accounts/reconciliation-overview", "/reports/books", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement", "/reports/tcs"]],
+  ["accounting", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/accounts/recurring", "/accounts/reconciliation-overview", "/reports/books", "/reports/transactions", "/reports/day-book", "/reports/bill-profit", "/reports/gst-rate", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement", "/reports/tcs"]],
   ["accounting", "banking", ["/banking", "/banking/settlements", "/banking/rules", "/accounts/reconciliation"]],
   ["finance", "planning", ["/accounts/working-capital", "/accounts/scenarios", "/reports/cfo"]],
   ["finance", "period", ["/accounts/close", "/reports/year-end", "/reports/integrity", "/reports/checks"]],
@@ -95,6 +95,10 @@ const EXTRA: Record<string, Found> = {
   "/purchase/quotes": { label: "en:Quote comparison", icon: Library, permission: "purchase.view" },
   "/masters/customers": { label: "en:Customers", icon: Users, permission: "accounts.view" },
   "/masters/suppliers": { label: "en:Suppliers", icon: Truck, permission: "accounts.view" },
+  "/reports/transactions": { label: "en:All transactions", icon: BarChart3, permission: "reports.view" },
+  "/reports/day-book": { label: "en:Day book", icon: BarChart3, permission: "reports.view" },
+  "/reports/bill-profit": { label: "en:Bill wise profit", icon: BarChart3, permission: "reports.view" },
+  "/reports/gst-rate": { label: "en:GST rate report", icon: BarChart3, permission: "reports.view" },
 };
 
 /**
@@ -248,3 +252,6 @@ export const ALL_MENU_HREFS = [...found.keys()];
 
 /** The translation key of the label an existing screen carries in the menus (undefined for a screen with none). */
 export const labelOf = (href: string): string | undefined => found.get(href)?.label;
+
+/** The permission a screen needs, as the module menus know it (undefined when the menus do not list it). */
+export const permissionOf = (href: string): string | undefined => found.get(base(href))?.permission;
