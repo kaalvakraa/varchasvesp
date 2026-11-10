@@ -7,7 +7,7 @@ import { fyStart, rupees, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
 
 interface Fig { grossSales: string; discounts: string; returns: string; netSales: string; costOfGoods: string; grossMargin: string; commission: string; contribution: string; overhead: string; operatingProfit: string; marginPct: string | null }
-interface Report { from: string; to: string; by: string; basis: Record<string, "direct" | "estimated" | "allocated">; total: Fig; notCaptured: string[]; loyaltyFunded?: string; rows: (Fig & { name: string; qty: string })[] }
+interface Report { from: string; to: string; by: string; costing: "standard" | "actual"; costCoverage: number | null; basis: Record<string, "direct" | "estimated" | "allocated">; total: Fig; notCaptured: string[]; loyaltyFunded?: string; rows: (Fig & { name: string; qty: string })[] }
 
 const BY = ["style", "brand", "item", "size", "customer", "store", "channel"] as const;
 const LINES = ["grossSales", "discounts", "returns", "netSales", "costOfGoods", "grossMargin", "commission", "contribution", "overhead", "operatingProfit"] as const;
@@ -17,19 +17,25 @@ export async function generateMetadata() {
 }
 
 /** Gross sales down to operating profit, each figure marked as booked, estimated or allocated, by the cut the owner picks. */
-export default async function ProfitabilityPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; by?: string }> }) {
+export default async function ProfitabilityPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; by?: string; costing?: string }> }) {
   const sp = await searchParams;
   const to = sp.to ?? todayIso();
   const from = sp.from ?? fyStart(to);
   const by = (BY as readonly string[]).includes(sp.by ?? "") ? sp.by! : "style";
+  const costing = sp.costing === "actual" ? "actual" : "standard";
   const t = await getTranslations("profit");
-  const r = await serverApi<Report>(`/reports/profitability?from=${from}&to=${to}&by=${by}`);
+  const r = await serverApi<Report>(`/reports/profitability?from=${from}&to=${to}&by=${by}&costing=${costing}`);
   const tone = { direct: "success", estimated: "warning", allocated: "neutral" } as const;
   return (
     <>
       <PageHeader icon={TrendingUp} title={t("title")} subtitle={t("subtitle")} actions={<DateFilter from={from} to={to} />} print />
       <div className="mb-3 flex flex-wrap gap-2">
-        {BY.map((k) => <Link key={k} href={`/reports/profitability?from=${from}&to=${to}&by=${k}`} className={`rounded-lg border px-3 py-1.5 text-sm ${by === k ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t(`by.${k}`)}</Link>)}
+        {BY.map((k) => <Link key={k} href={`/reports/profitability?from=${from}&to=${to}&by=${k}&costing=${costing}`} className={`rounded-lg border px-3 py-1.5 text-sm ${by === k ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t(`by.${k}`)}</Link>)}
+      </div>
+      <div role="group" aria-label={t("costing.title")} className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted">{t("costing.title")}</span>
+        {(["standard", "actual"] as const).map((k) => <Link key={k} href={`/reports/profitability?from=${from}&to=${to}&by=${by}&costing=${k}`} aria-current={costing === k ? "true" : undefined} className={`rounded-lg border px-3 py-1.5 ${costing === k ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t(`costing.${k}`)}</Link>)}
+        {costing === "actual" && r.costCoverage !== null ? <span className="text-muted">{t("costing.coverage", { pct: r.costCoverage })}</span> : null}
       </div>
       <Card className="mb-4 p-0">
         <table className="w-full max-w-2xl text-sm"><tbody>

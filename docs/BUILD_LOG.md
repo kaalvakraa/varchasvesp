@@ -18,6 +18,14 @@ Inventory updated: <yes or no, which rows>
 Next step: <the exact next action>
 ```
 
+## 2026-11-10 Claude Code: Margin report, cost of goods from the stock ledger
+Roadmap item: Inventory (lot-level costing for margin reports); steps toward the margin bridge.
+Changed: The profitability report (Reports > Profitability) has a switch "Cost of goods from: Item standard cost / What the goods cost". The first is as before (each item's purchase or making rate). The second reads what the goods actually cost from the stock ledger at the time they left: for an invoice billed against a challan, the challan's stock rows; for a direct invoice, its own rows; for counter bills, their rows; and for credit notes, the cost the goods came back at. Anything without a booked cost (for example counter returns) falls back to the standard cost, and the screen says what share of the sales had a booked cost. Cost of goods is marked booked only when all of the sales have one; otherwise it stays estimated. The default is unchanged, so existing figures do not move.
+Files: `apps/api/src/services/profitability.ts`, `routes/profitability.ts` (`costing=actual`), `apps/api/test/profitability.test.ts` (new case), `apps/web/app/(app)/reports/profitability/page.tsx`, `packages/i18n/messages/*.json` (`profit.costing.*`).
+Migrations: none. Tests run: API and web typecheck clean; i18n check 7260 keys. The new API case is written, NOT run.
+Limits: the cost is the stock ledger's average or first-in cost at the time of sale, not a named purchase lot; freight and landed charges beyond what the receipt capitalised are not included. True lot tracking per piece is not built.
+Next step: the modern ledger look; GSTR-9 and 9C; one-click quote to purchase order.
+
 ## 2026-11-10 Claude Code: Sales, return inspection (restock, hold or write off)
 Roadmap item: Retailer cycle part 3 (return inspection with restock, hold or write-off).
 Changed: A credit note for goods returned, and goods coming back on a challan, have an "Inspect the goods before they go back on the shelf" option. With it ticked the goods are received into the Quality hold godown, not the shelf, and a line is queued in Sales > Return inspection. For each line the inspector enters how many go back on the shelf (a stock transfer from Quality hold to the main godown, or one chosen) and how many are written off (through the existing stock loss rules, so a large write-off may still wait for an approver). What is not decided stays on hold, so the line stays pending until every piece is decided. Without the option nothing changes: goods go back on the shelf as before.

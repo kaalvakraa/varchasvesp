@@ -74,3 +74,24 @@ describe("loyalty-funded offers", () => {
     expect(Number(r.total.discounts)).toBeGreaterThanOrEqual(earned);
   });
 });
+
+describe("cost of goods from the stock ledger", () => {
+  it("costing=actual uses what the goods really cost, where the standard cost is out of date, and says how much of the sales it covers", async () => {
+    const setup = await get("/inventory/setup");
+    const pcs = setup.uoms.find((u: { code: string }) => u.code === "PCS").id;
+    // Standard cost says 100 a piece, but the stock actually came in at 400.
+    const coat = (await post("/items", { name: "Costly Coat", hsn: "6201", gstRate: "5", uomId: pcs, saleRate: "900", purchaseRate: "100" })).body.id;
+    await post("/stock-journals", { kind: "opening", lines: [{ itemId: coat, warehouseId: id.main, qty: "20", rate: "400" }] });
+    const inv = await post("/sales-invoices", { customerId: id.cust, date: today, lines: [{ itemId: coat, qty: "5", rate: "900" }] });
+    expect(inv.status, JSON.stringify(inv.body)).toBe(201);
+    const q = `from=${today.slice(0, 4)}-01-01&to=${today}&by=item`;
+    const std = await get(`/reports/profitability?${q}`);
+    const act = await get(`/reports/profitability?${q}&costing=actual`);
+    const rowOf = (r: { rows: { name: string; costOfGoods: string; costCoverage: number | null }[] }) => r.rows.find((x) => x.name === "Costly Coat")!;
+    expect(rowOf(std).costOfGoods).toBe("500.00");
+    expect(rowOf(act).costOfGoods).toBe("2000.00");
+    expect(rowOf(act).costCoverage).toBe(100);
+    expect(act.costing).toBe("actual");
+    expect(std.costCoverage).toBeNull();
+  });
+});

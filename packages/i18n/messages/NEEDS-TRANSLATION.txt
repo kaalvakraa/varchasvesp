@@ -2036,6 +2036,10 @@ profit.by.item
 profit.by.size
 profit.by.store
 profit.by.style
+profit.costing.actual
+profit.costing.coverage
+profit.costing.standard
+profit.costing.title
 profit.lines.commission
 profit.lines.contribution
 profit.lines.costOfGoods

@@ -6360,7 +6360,13 @@
     "note": "Cost of goods uses each item's standard cost. Commission uses the agent's rate on the invoice. Overhead is the period's operating expenses shared by net sales. Not yet counted per sale: {missing}.",
     "pieces": "Pieces",
     "marginPct": "Margin",
-    "loyaltyFunded": "Of the discounts, {amount} was paid for by customers with loyalty points."
+    "loyaltyFunded": "Of the discounts, {amount} was paid for by customers with loyalty points.",
+    "costing": {
+      "title": "Cost of goods from",
+      "standard": "Item standard cost",
+      "actual": "What the goods cost",
+      "coverage": "{pct}% of sales have a booked cost; the rest use the standard cost."
+    }
   },
   "stepUp": {
     "title": "Confirm it is you",
