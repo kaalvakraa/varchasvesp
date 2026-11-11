@@ -3,6 +3,10 @@ import { z } from "zod";
 const Env = z.object({
   DATABASE_URL: z.string().default("postgres://varchasv_app:varchasv_app_dev@localhost:5433/varchasv"),
   API_PORT: z.coerce.number().default(4100),
+  // "0.0.0.0" (the default) accepts connections from other machines too, which a container needs to be reachable
+  // through its port mapping. A single-PC install (the offline demo) has no such need and sets this to
+  // "127.0.0.1" so nothing else on the same network can reach it.
+  API_HOST: z.string().default("0.0.0.0"),
   WEB_ORIGIN: z.string().default("http://localhost:3100"),
   SESSION_TTL_DAYS: z.coerce.number().default(30),
   NODE_ENV: z.string().default("development"),

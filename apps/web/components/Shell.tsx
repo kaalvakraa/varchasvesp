@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronRight, LogOut, Menu, Plus, Search, Sparkles, X } from "lucide-react";
+import { ChevronRight, Compass, LogOut, Menu, Plus, Search, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -24,6 +24,15 @@ import { MODULE_TABS, REPORT_GROUP, groupLabel, moduleTitle, tidyLabel } from "@
 import { ModuleFlyout } from "./nav/ModuleFlyout";
 import { ModuleRail } from "./nav/ModuleRail";
 import { usePins } from "./nav/usePins";
+import { tourAlreadySeen, useTour, type TourStep } from "./Tour";
+
+/** The short walk-through: four stops, all in the header, so it works from any page without navigating. */
+const SHELL_TOUR_STEPS: TourStep[] = [
+  { target: "business", title: "This is your business", body: "A ready-made demo business is loaded with two years of real-looking activity. Switch to another business here, or create a fresh one of your own from the sign-in page's \"Create an account\" link." },
+  { target: "goto", title: "Jump to anything", body: "Press Ctrl K (or F2) from anywhere, type a few letters, and go straight to any of the 260+ screens by name." },
+  { target: "create", title: "Start any voucher from here", body: "An invoice, a purchase bill, a customer, an item: every voucher and master record can be started from this one button, wherever you are." },
+  { target: "assistant", title: "Ask in plain language", body: "Not sure where something lives? Ask the assistant and it will point you there." },
+];
 
 /** Indian financial year (April to March) for a date, e.g. "2026-27". */
 const fiscalYear = (d: Date) => {
@@ -59,10 +68,21 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   const [today, setToday] = useState<Date | null>(null);
   const createRef = useRef<HTMLDivElement>(null);
   const allowed = (i: { permission?: string }) => !i.permission || permissions.includes(i.permission);
+  const { start: startTourSteps } = useTour();
+  const startTour = () => startTourSteps(SHELL_TOUR_STEPS);
 
   // The date is read on the client so it is the user's own day.
   useEffect(() => {
     setToday(new Date());
+  }, []);
+
+  // The first time anyone opens the app on this browser, walk them through it once, unasked.
+  useEffect(() => {
+    if (!tourAlreadySeen()) {
+      const id = setTimeout(() => startTourSteps(SHELL_TOUR_STEPS), 700);
+      return () => clearTimeout(id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -190,15 +210,15 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           <Menu className="size-5" />
         </button>
         <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5 pr-1">
-          <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-primary text-[1rem] font-bold text-on-primary shadow-raised">V</span>
+          <img src="/varchasv-v.png" alt="" aria-hidden className="size-8 shrink-0" />
           <span className="hidden leading-tight xl:block">
             <span className="block text-[0.9286rem] font-bold text-text">{t("brand.full")}</span>
           </span>
         </Link>
         <div className="hidden h-7 w-px bg-border md:block" />
-        <div className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-44 xl:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} /></div>
+        <div data-tour="business" className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-44 xl:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} /></div>
         {today ? <span className="hidden shrink-0 rounded-md bg-surface-2 px-2.5 py-1.5 text-[0.82rem] font-semibold text-muted 2xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
-        <button type="button" onClick={() => setGoTo(true)}
+        <button type="button" data-tour="goto" onClick={() => setGoTo(true)}
           className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface text-[0.9rem] text-muted shadow-inset hover:border-primary/45 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[16rem] lg:max-w-none lg:flex-none xl:w-[17rem] 2xl:w-[26rem]">
           <Search className="size-4 shrink-0" aria-hidden />
           <span className="sr-only truncate sm:not-sr-only sm:flex-1 sm:text-left">{t("shell.goTo")}</span>
@@ -206,7 +226,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
         </button>
         <div className="flex-1 max-lg:hidden" />
         {creatable.length ? (
-          <div ref={createRef} className="relative shrink-0">
+          <div data-tour="create" ref={createRef} className="relative shrink-0">
             <button type="button" onClick={() => setCreating((c) => !c)} aria-expanded={creating} aria-haspopup="menu"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-[0.9rem] font-semibold text-on-primary shadow-raised hover:bg-primary-hover">
               <Plus className="size-4" aria-hidden /><span>{t("shell.create")}</span>
@@ -227,7 +247,10 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           </div>
         ) : null}
         <div className="flex items-center gap-1 max-lg:hidden"><LanguageSwitch signedIn /><span className="max-2xl:hidden"><ThemeSwitch /></span></div>
-        <Link href="/assistant" className={clsx(shellButton, "max-sm:hidden")} title={t("nav.assistant")}>
+        <button type="button" onClick={() => startTour()} title="Take a tour" className={clsx(shellButton, "max-sm:hidden")}>
+          <Compass className="size-4" aria-hidden /><span className="hidden xl:inline">Take a tour</span>
+        </button>
+        <Link href="/assistant" data-tour="assistant" className={clsx(shellButton, "max-sm:hidden")} title={t("nav.assistant")}>
           <Sparkles className="size-4" aria-hidden /><span className="hidden xl:inline">{t("nav.assistant")}</span>
         </Link>
         <Link href="/account" title={t("account.title")} className={clsx(shellButton, "pl-1.5")}>

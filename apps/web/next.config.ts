@@ -5,6 +5,11 @@ const API_URL = process.env.API_URL ?? "http://localhost:4100";
 const I18N_REQUEST = "./i18n/request.ts";
 
 const config: NextConfig = {
+  // A self-contained server bundle for the offline installer (tool/build_demo_installer.ps1): only the
+  // dependencies actually used, copied into .next/standalone, so it runs under a bundled Node runtime
+  // without the rest of this monorepo or a dev environment present.
+  output: "standalone",
+  outputFileTracingRoot: path.resolve(__dirname, "../.."),
   transpilePackages: ["@varchasv/domain", "@varchasv/i18n"],
   // The browser talks to the API through /api on the same origin, so the session cookie is first-party.
   async rewrites() {
