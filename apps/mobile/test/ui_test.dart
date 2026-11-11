@@ -6,12 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:varchasv_app/core/api.dart';
+import 'package:varchasv_app/core/integrity.dart';
 import 'package:varchasv_app/core/perf.dart';
 import 'package:varchasv_app/core/store.dart';
 import 'package:varchasv_app/main.dart';
 import 'package:varchasv_app/ui/invoice_screen.dart';
 
 import 'support.dart';
+
+Future<IntegrityResult> _noIntegrityCheck() async => const IntegrityResult(IntegrityStatus.notApplicable, []);
 
 Finder inside(String key) =>
     find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField));
@@ -307,7 +310,8 @@ void main() {
         final kv = MemoryKv();
         await t.pumpWidget(
           VarchasvApp(
-            api: HttpApi('http://x', client: server()),
+            integrityCheck: _noIntegrityCheck,
+          api: HttpApi('http://x', client: server()),
             kv: kv,
           ),
         );
@@ -337,6 +341,7 @@ void main() {
     testWidgets('a wrong password is explained', (t) async {
       await t.pumpWidget(
         VarchasvApp(
+          integrityCheck: _noIntegrityCheck,
           api: HttpApi('http://x', client: server(badLogin: true)),
           kv: MemoryKv(),
         ),
@@ -352,6 +357,7 @@ void main() {
     testWidgets('server unreachable: the sign in says so', (t) async {
       await t.pumpWidget(
         VarchasvApp(
+          integrityCheck: _noIntegrityCheck,
           api: HttpApi('http://x', client: server(down: true)),
           kv: MemoryKv(),
         ),
@@ -373,7 +379,8 @@ void main() {
         kv.data['session'] = 'sid=abc123';
         await t.pumpWidget(
           VarchasvApp(
-            api: HttpApi('http://x', client: server(down: true)),
+            integrityCheck: _noIntegrityCheck,
+          api: HttpApi('http://x', client: server(down: true)),
             kv: kv,
           ),
         );
