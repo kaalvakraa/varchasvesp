@@ -52,3 +52,16 @@ describe("dispatch details on an invoice", () => {
   });
 });
 
+describe("what the invoice form shows before saving", () => {
+  it("gives the number the next invoice will get, and moves on when one is saved", async () => {
+    const before = await get("/sales-invoices/form-info?date=2026-10-05");
+    expect(before.number).toMatch(/^INV\/26-27\/\d{5}$/);
+    expect(before).toHaveProperty("bankDetails");
+    expect(before).toHaveProperty("terms");
+    const saved = await invoice();
+    expect(saved.body.number).toBe(before.number);
+    const after = await get("/sales-invoices/form-info?date=2026-10-05");
+    expect(after.number).not.toBe(before.number);
+  });
+});
+

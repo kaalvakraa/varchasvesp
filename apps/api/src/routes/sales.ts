@@ -8,14 +8,14 @@ import { tables, withTenant, type Db } from "@varchasv/db";
 import { isValidStateCode, businessDate } from "@varchasv/domain";
 import { forbidden, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
-import { resolveCompany } from "../services/accounting.js";
+import { fiscalYearForDate, peekNumber, resolveCompany } from "../services/accounting.js";
 import { salesFlow } from "../services/salesflow.js";
 import { backorders, orderReservations, releaseOrder, reserveOrder } from "../services/reservations.js";
 import { closeClaim, deliveryExceptions, getProof, recordProof } from "../services/deliveryproof.js";
 import { decideInspection, listInspections } from "../services/returninspection.js";
 import { invoicePrintData } from "../services/sharing.js";
 import {
-  CHALLAN_REASONS, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
+  CHALLAN_REASONS, SALES_SERIES, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
   createQuotation, createSalesInvoice, createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, pendingApprovals, returnDeliveryGoods, setQuotationStatus,
   setSalesOrderStatus, updateEwayBillVehicle,
   earlyDiscount,
@@ -282,6 +282,17 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return { ok: true };
   });
 
+  /** What the invoice form shows before saving: the number the invoice will get (if nobody else saves first) and the bank details and terms printed on it. */
+  app.get("/sales-invoices/form-info", { preHandler: can("sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { date } = z.object({ date: IsoDate.default(() => new Date().toISOString().slice(0, 10)) }).parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx);
+      const fy = await fiscalYearForDate(tx, auth.tenantId, company, date);
+      const [settings] = await tx.select({ bankDetails: tables.gstSettings.bankDetails, invoiceTerms: tables.gstSettings.invoiceTerms }).from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
+      return { number: await peekNumber(tx, company.id, fy, SALES_SERIES.invoice), bankDetails: settings?.bankDetails ?? null, terms: settings?.invoiceTerms ?? null };
+    });
+  });
   /** What a customer owes now and how much of it is overdue: the chip beside the customer on a sales document. */
   app.get("/customers/:id/balance", { preHandler: can("sales.view") }, async (req) => {
     const auth = requireTenant(req);

@@ -549,3 +549,8 @@ table[data-grid] tbody :where(input, select):focus {
   .fit-screen > header h1 { font-size: 1.15rem; }
   .fit-screen > header p { display: none; }
 }
+
+/* Voucher grids: ruled cells and a quiet header, the same frame on every document. */
+table[data-voucher] { border-collapse: collapse; }
+table[data-voucher] :is(th, td) { border: 1px solid var(--border); }
+table[data-voucher] th { background: var(--surface-3); font-size: 0.75rem; letter-spacing: 0.03em; text-transform: uppercase; }

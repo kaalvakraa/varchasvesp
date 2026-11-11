@@ -90,6 +90,16 @@ export function assertPeriodOpen(fy: { closed: boolean; lockedUpTo: string | nul
   if (fy.lockedUpTo && isoDate <= fy.lockedUpTo) throw conflict("period_locked");
 }
 
+/** The number the next document of a series will get, without taking it (another user may take it first). */
+export async function peekNumber(tx: Tx, companyId: string, fy: { id: string; startsOn: string }, series: { docType: string; pattern: string }) {
+  const [row] = await tx.execute<{ pattern: string; seq: number }>(sql`
+    select pattern, next_seq as seq from number_series
+    where company_id = ${companyId} and fiscal_year_id = ${fy.id} and doc_type = ${series.docType} and device_id is null
+    order by is_default desc, created_at limit 1`);
+  const f = fiscalYearFor(Number(fy.startsOn.slice(0, 4)));
+  return formatDocumentNumber(row?.pattern ?? series.pattern, { fyShort: f.short, fyLabel: f.label, seq: Number(row?.seq ?? 1) });
+}
+
 /** Takes the next number from the default series (row-locked, so concurrent posts never share a number). */
 export async function allocateNumber(tx: Tx, tenantId: string, companyId: string, fy: { id: string; startsOn: string }, series: { docType: string; name: string; pattern: string }) {
   const take = () => tx.execute<{ pattern: string; seq: number }>(sql`

@@ -38,7 +38,7 @@ function Ticker({ v }: { v: string }) {
 }
 
 const th = "border border-border bg-surface-3 px-2 py-1.5 text-xs font-semibold tracking-wide text-text-secondary uppercase";
-const td = "border border-border p-0 align-middle";
+const td = "border border-border p-0 align-middle max-lg:block max-lg:border-0 max-lg:before:mb-0.5 max-lg:before:block max-lg:before:px-1 max-lg:before:text-xs max-lg:before:text-muted max-lg:before:content-[attr(data-label)]";
 const cellInput = "h-9 w-full rounded-none border-0 bg-transparent px-2 text-sm";
 
 /**
@@ -88,6 +88,8 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const [shipPin, setShipPin] = useState("");
   const [drawer, setDrawer] = useState(false);
   const [balance, setBalance] = useState<{ balance: string; overdue: string; advance: string } | null>(null);
+  // The number the invoice will get and the bank details and terms printed on it, shown before saving.
+  const [info, setInfo] = useState<{ number: string; bankDetails: string | null; terms: string | null } | null>(null);
   const quoteLike = mode === "quotation" || mode === "proforma";
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines?.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map((l) => ({ ...l, key: nextKey++ })));
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +109,10 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     api<typeof agents>("/agents").then(setAgents).catch(() => setAgents([]));
     api<typeof salesmen>("/salesmen").then(setSalesmen).catch(() => setSalesmen([]));
   }, [people]);
+  useEffect(() => {
+    if (mode !== "invoice" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    api<typeof info>(`/sales-invoices/form-info?date=${date}`).then(setInfo).catch(() => setInfo(null));
+  }, [mode, date]);
   useEffect(() => {
     if (!customerId) { setBalance(null); return; }
     api<{ balance: string; overdue: string; advance: string }>(`/customers/${customerId}/balance`).then(setBalance).catch(() => setBalance(null));
@@ -289,7 +295,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
         <div className="grid shrink-0 grid-cols-2 items-end gap-x-3 gap-y-2 border-b border-border bg-surface-3 px-3 py-2 md:grid-cols-4 xl:grid-cols-[1.1fr_1fr_1fr_1.4fr_1fr_auto_auto]">
           <div>
             <p className="text-sm leading-5 font-semibold">{t(`sales.voucher.${mode}`)}</p>
-            <p className="font-mono text-xs leading-4 text-muted">{t("sales.numberOnSave")}</p>
+            <p className="font-mono text-xs leading-4 text-muted" title={info ? t("sales.numberMayChange") : undefined}>{info?.number ?? t("sales.numberOnSave")}</p>
           </div>
           <Field label={t("common.date")} htmlFor="s-date"><DateField id="s-date" value={date} onValueChange={setDate} today={workDate} /></Field>
           {mode === "invoice" ? (
@@ -379,8 +385,8 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
 
         {/* The ruled line grid. */}
         <div className="relative min-h-0 overflow-auto px-3 pt-2 lg:flex-1">
-          <table ref={grid} data-grid suppressHydrationWarning onKeyDown={gridKey} className="w-full min-w-[980px] border-collapse text-sm">
-            <thead className="sticky top-0 z-10">
+          <table ref={grid} data-grid data-no-stack suppressHydrationWarning onKeyDown={gridKey} className="w-full border-collapse text-sm max-lg:block lg:min-w-[980px]">
+            <thead className="sticky top-0 z-10 max-lg:hidden">
               <tr>
                 <th className={cn(th, "w-10 text-center")}>#</th>
                 <th className={cn(th, "text-left")}>{t("purchase.item")}</th>
@@ -395,14 +401,14 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                 <th className="w-9" />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-lg:block">
               {lines.map((l, i) => {
                 const item = byId.get(l.itemId);
                 const lineTax = tax?.lines[valid.indexOf(l)];
                 return (
-                  <tr key={l.key} data-key={l.key} suppressHydrationWarning className={cn("hover:bg-surface-3", fresh === l.key && "animate-row-enter motion-reduce:animate-none")}>
-                    <td className={cn(td, "text-center text-xs text-muted tabular-nums")}>{i + 1}</td>
-                    <td className={td}>
+                  <tr key={l.key} data-key={l.key} suppressHydrationWarning className={cn("hover:bg-surface-3 max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-2 max-lg:gap-y-1 max-lg:rounded-lg max-lg:border max-lg:border-border max-lg:p-2", fresh === l.key && "animate-row-enter motion-reduce:animate-none")}>
+                    <td className={cn(td, "text-center text-xs text-muted tabular-nums max-lg:hidden")}>{i + 1}</td>
+                    <td className={cn(td, "max-lg:col-span-2")} data-label={t("purchase.item")}>
                       <Combobox value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`} options={itemOptions} placeholder={t("purchase.chooseItem")} className={cellInput}
                         labels={{ empty: t("common.nothingFound"), clear: t("common.clear") }}
                         onValueChange={(v) => {
@@ -412,9 +418,9 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                           if (v) wantFocus.current = { key: l.key, nth: 1 };
                         }} />
                     </td>
-                    <td className={cn(td, "px-2 font-mono text-xs text-muted")}>{item?.hsn ?? ""}</td>
-                    <td className={td}><NumberField value={l.qty} onValueChange={(v) => update(l.key, { qty: v })} decimals={4} aria-label={t("purchase.qty")} aria-invalid={!!l.qty && !QTY.test(l.qty)} className={cellInput} /></td>
-                    <td className={cn(td, "px-2 text-xs text-muted")}>
+                    <td className={cn(td, "px-2 font-mono text-xs text-muted max-lg:hidden")}>{item?.hsn ?? ""}</td>
+                    <td className={td} data-label={t("purchase.qty")}><NumberField value={l.qty} onValueChange={(v) => update(l.key, { qty: v })} decimals={4} aria-label={t("purchase.qty")} aria-invalid={!!l.qty && !QTY.test(l.qty)} className={cellInput} /></td>
+                    <td className={cn(td, "px-2 text-xs text-muted max-lg:hidden")}>
                       {item?.units?.length ? (
                         <select value={l.per?.code ?? ""} onChange={(e) => { const u = item.units!.find((x) => x.code === e.target.value); update(l.key, { per: u ? { code: u.code, factor: u.factor } : undefined }); }}
                           data-enter-skip className="h-9 w-full bg-transparent text-xs" aria-label={t("items.uom")}>
@@ -423,16 +429,16 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                         </select>
                       ) : item?.uom ?? ""}
                     </td>
-                    <td className={td}><MoneyField value={l.rate} onValueChange={(v) => update(l.key, { rate: v })} currency={false} aria-label={t("purchase.rate")} className={cellInput} /></td>
-                    <td className={td}><NumberField value={discShown(l)} onValueChange={(v) => update(l.key, { discPct: v })} decimals={2} aria-label={t("sales.colDiscPct")} className={cellInput} /></td>
-                    <td className={cn(td, "px-2 text-right tabular-nums")}>{lineTax ? rupees(lineTax.taxableValue) : ""}</td>
-                    <td className={td}>
+                    <td className={td} data-label={t("purchase.rate")}><MoneyField value={l.rate} onValueChange={(v) => update(l.key, { rate: v })} currency={false} aria-label={t("purchase.rate")} className={cellInput} /></td>
+                    <td className={td} data-label={t("sales.colDiscPct")}><NumberField value={discShown(l)} onValueChange={(v) => update(l.key, { discPct: v })} decimals={2} aria-label={t("sales.colDiscPct")} className={cellInput} /></td>
+                    <td className={cn(td, "px-2 text-right tabular-nums max-lg:hidden")}>{lineTax ? rupees(lineTax.taxableValue) : ""}</td>
+                    <td className={td} data-label={t("purchase.gst")}>
                       <Select value={String(Number(gstOf(l)))} onChange={(e) => update(l.key, { gstRate: e.target.value })} aria-label={t("purchase.gst")} className={cn(cellInput, "pr-6")}>
                         {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
                       </Select>
                     </td>
-                    <td className={cn(td, "px-2 text-right font-medium tabular-nums")}>{lineTax ? rupees(lineTax.total) : ""}</td>
-                    <td className="text-center">
+                    <td className={cn(td, "px-2 text-right font-medium tabular-nums max-lg:text-left")} data-label={t("purchase.amount")}>{lineTax ? rupees(lineTax.total) : ""}</td>
+                    <td className="text-center max-lg:col-span-2 max-lg:text-right">
                       {lines.length > 1 ? (
                         <button type="button" onClick={() => removeLine(l.key)} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger" title={`${t("common.remove")} (Ctrl+Del)`}>
                           <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
@@ -461,6 +467,12 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           <div className="min-w-0">
             <label htmlFor="s-narr" className="flex items-baseline justify-between text-sm leading-5 font-medium text-text-secondary">{t("common.narration")}<span className="text-xs font-normal text-muted tabular-nums">{t("sales.narrationCount", { n: narration.length })}</span></label>
             <Input id="s-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} className="mt-1" />
+            {mode === "invoice" && (info?.bankDetails || info?.terms) ? (
+              <dl className="mt-1.5 grid gap-x-4 gap-y-0.5 text-xs text-muted md:grid-cols-2">
+                {info.bankDetails ? <div><dt className="font-medium text-text-secondary">{t("print.bank")}</dt><dd className="whitespace-pre-line">{info.bankDetails}</dd></div> : null}
+                {info.terms ? <div><dt className="font-medium text-text-secondary">{t("print.terms")}</dt><dd className="line-clamp-3 whitespace-pre-line" title={info.terms}>{info.terms}</dd></div> : null}
+              </dl>
+            ) : null}
           </div>
           {tax ? (
             <div className="flex flex-col items-end">

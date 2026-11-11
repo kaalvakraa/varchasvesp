@@ -9,6 +9,7 @@ import { localName, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
+import { voucherKeys } from "@/lib/voucher-keys";
 
 export interface DeliveryDraftLine { itemId: string; qty: string; orderLineId?: string; deliveryOrderLineId?: string; maxQty?: string }
 interface Line extends DeliveryDraftLine { key: number; batchNo: string; rate?: string }
@@ -69,7 +70,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   }
 
   return (
-    <form onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <form onKeyDown={voucherKeys} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         {initial ? <p className="mb-4 text-sm text-muted">{t(initial.fromDeliveryOrder ? "deliveryOrders.fromDeliveryOrder" : "sales.deliveries.fromOrder", { number: initial.orderNumber })}</p> : null}
         <div className="grid gap-4 md:grid-cols-3">
@@ -92,7 +93,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
           <Field label={t("sales.deliveries.vehicleNo")} htmlFor="d-veh"><Input id="d-veh" value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} maxLength={16} className="font-mono" /></Field>
         </div>
         <div className="relative mt-2 min-h-0 overflow-auto lg:flex-1">
-          <table className="w-full text-sm max-lg:block lg:min-w-[640px]">
+          <table data-grid data-voucher className="w-full text-sm max-lg:block lg:min-w-[640px]">
             <thead className="sticky top-0 z-10 bg-surface text-left text-muted max-lg:hidden">
               <tr className="border-b border-border">
                 <th className="py-1 pr-3 font-medium">{t("purchase.item")}</th>
@@ -138,8 +139,8 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
       </Card>
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex shrink-0 gap-3">
-        <Button type="submit" disabled={busy || !customerId}>{t("sales.deliveries.new")}</Button>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
+        <Button type="submit" disabled={busy || !customerId}>{t("sales.deliveries.new")}<kbd>Ctrl+S</kbd></Button>
+        <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}<kbd>Esc</kbd></Button>
       </div>
     </form>
   );

@@ -3170,7 +3170,8 @@
     "colUnit": "Unit",
     "colDiscPct": "Disc %",
     "colTaxable": "Taxable value",
-    "narrationCount": "{n} of 300"
+    "narrationCount": "{n} of 300",
+    "numberMayChange": "The next number. It changes if someone else saves first."
   },
   "einvoice": {
     "title": "இ-இன்வாய்ஸ்",

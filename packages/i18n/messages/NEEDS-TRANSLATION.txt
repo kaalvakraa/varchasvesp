@@ -2896,6 +2896,7 @@ sales.nSet
 sales.narrationCount
 sales.noAddress
 sales.nothingDue
+sales.numberMayChange
 sales.numberOnSave
 sales.openIt
 sales.overdueAmount

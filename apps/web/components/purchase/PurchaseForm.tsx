@@ -12,6 +12,7 @@ import { StyleGridPicker } from "../inventory/StyleGridPicker";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { ReadBill, type ReadBillResult } from "./ReadBill";
 import { useWorkDate } from "@/components/WorkingDate";
+import { voucherKeys } from "@/lib/voucher-keys";
 
 export interface DraftLine {
   itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
@@ -131,7 +132,7 @@ export function PurchaseForm({
   };
 
   return (
-    <form onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <form onKeyDown={voucherKeys} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       {mode === "bill" && !initial ? <ReadBill onRead={applyRead} /> : null}
       <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -161,7 +162,7 @@ export function PurchaseForm({
         </div>
 
         <div className="relative mt-2 min-h-0 overflow-auto lg:flex-1">
-          <table className="w-full text-sm max-lg:block lg:min-w-[900px]">
+          <table data-grid data-voucher className="w-full text-sm max-lg:block lg:min-w-[900px]">
             <thead className="sticky top-0 z-10 bg-surface text-left text-muted max-lg:hidden">
               <tr className="border-b border-border">
                 <th className="py-1 pr-3 font-medium">{t("purchase.item")}</th>
@@ -246,8 +247,8 @@ export function PurchaseForm({
       </Card>
       {error ? <Alert>{error}</Alert> : null}
       <div className="sticky bottom-2 z-20 -mx-1 flex flex-wrap gap-3 rounded-xl border border-border bg-surface/95 p-2 shadow-overlay backdrop-blur-xl print:hidden max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))]">
-        <Button type="submit" disabled={busy || !supplierId || !valid.length}>{mode === "order" ? t("purchase.orders.new") : t("purchase.bills.post")}</Button>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
+        <Button type="submit" disabled={busy || !supplierId || !valid.length}>{mode === "order" ? t("purchase.orders.new") : t("purchase.bills.post")}<kbd>Ctrl+S</kbd></Button>
+        <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}<kbd>Esc</kbd></Button>
       </div>
     </form>
   );
