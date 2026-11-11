@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { Account, Group } from "@/components/accounts/ChartOfAccounts";
 import { VoucherForm } from "@/components/accounts/VoucherForm";
-import { PageHeader } from "@/components/ui";
+import { FitScreen, PageHeader } from "@/components/ui";
 import { serverApi } from "@/lib/server-api";
 
 export async function generateMetadata() {
@@ -20,9 +20,9 @@ export default async function NewVoucherPage({ searchParams }: { searchParams: P
   }
   const options = accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name, nameHi: a.nameHi, groupName: a.groupName ?? "", groupNameHi: a.groupNameHi ?? null, cashOrBank: cashBankGroupIds.has(a.groupId), balance: a.balance }));
   return (
-    <>
+    <FitScreen>
       <PageHeader title={t("new")} />
       <VoucherForm accounts={options} initialType={(["journal", "payment", "receipt", "contra"] as const).find((x) => x === type) ?? "payment"} />
-    </>
+    </FitScreen>
   );
 }

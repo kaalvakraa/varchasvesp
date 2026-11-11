@@ -134,3 +134,26 @@ export function formatIndian(amount: DecimalInput, decimals = 2): string {
   const grouped = head ? `${head},${last3}` : last3;
   return `${negative ? "-" : ""}${grouped}${frac !== undefined ? `.${frac}` : ""}`;
 }
+
+/** Amount in words with the international system (thousand, million, billion), for a business whose readers expect it. English only. */
+export function amountInWordsIntl(amount: DecimalInput): string {
+  const a = round2(amount);
+  if (a.isNegative()) throw new Error("negative amounts are not spelled out");
+  const en = LANGS.en;
+  let rupees = BigInt(a.floor().toFixed(0));
+  const paise = Number(a.minus(a.floor()).times(100).toFixed(0));
+  const group = (n: number) => {
+    const parts: string[] = [];
+    if (n >= 100) parts.push(`${EN_ONES[Math.floor(n / 100)]} Hundred`);
+    if (n % 100) parts.push(en.under100(n % 100));
+    return parts.join(" ");
+  };
+  const scales = ["", "Thousand", "Million", "Billion", "Trillion"];
+  const words: string[] = [];
+  for (let i = 0; rupees > 0n; i++) {
+    const g = Number(rupees % 1000n);
+    rupees /= 1000n;
+    if (g) words.unshift(`${group(g)}${scales[i] ? ` ${scales[i]}` : ""}`);
+  }
+  return en.amount(words.length ? words.join(" ") : en.zero, paise ? en.under100(paise) : null);
+}

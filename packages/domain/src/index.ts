@@ -47,3 +47,4 @@ export * from "./receivingcheck.js";
 export * from "./preferences.js";
 export * from "./abc.js";
 export * from "./defects.js";
+export * from "./receiptprint.js";

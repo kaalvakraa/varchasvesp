@@ -69,8 +69,8 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
-      <Card>
+    <form onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+      <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         {initial ? <p className="mb-4 text-sm text-muted">{t(initial.fromDeliveryOrder ? "deliveryOrders.fromDeliveryOrder" : "sales.deliveries.fromOrder", { number: initial.orderNumber })}</p> : null}
         <div className="grid gap-4 md:grid-cols-3">
           <Field label={t("sales.customer")} htmlFor="d-cust">
@@ -91,14 +91,14 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
           <Field label={t("sales.deliveries.transporter")} htmlFor="d-tr"><Input id="d-tr" value={transporter} onChange={(e) => setTransporter(e.target.value)} maxLength={80} /></Field>
           <Field label={t("sales.deliveries.vehicleNo")} htmlFor="d-veh"><Input id="d-veh" value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} maxLength={16} className="font-mono" /></Field>
         </div>
-        <div className="mt-6 overflow-x-auto">
+        <div className="relative mt-2 min-h-0 overflow-auto lg:flex-1">
           <table className="w-full text-sm max-lg:block lg:min-w-[640px]">
-            <thead className="text-left text-muted max-lg:hidden">
+            <thead className="sticky top-0 z-10 bg-surface text-left text-muted max-lg:hidden">
               <tr className="border-b border-border">
-                <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
-                <th className="w-36 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
-                <th className="w-36 py-2 pr-3 text-right font-medium">{t("purchase.rate")}</th>
-                <th className="w-40 py-2 pr-3 font-medium">{t("sj.batch")}</th>
+                <th className="py-1 pr-3 font-medium">{t("purchase.item")}</th>
+                <th className="w-36 py-1 pr-3 text-right font-medium">{t("purchase.qty")}</th>
+                <th className="w-36 py-1 pr-3 text-right font-medium">{t("purchase.rate")}</th>
+                <th className="w-40 py-1 pr-3 font-medium">{t("sj.batch")}</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -107,20 +107,20 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
                 const item = items.find((x) => x.id === l.itemId);
                 return (
                   <tr key={l.key} className="border-b border-border max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3">
-                    <td data-label={t("purchase.item")} className={`py-2 pr-3 max-lg:col-span-2 ${M}`}>
+                    <td data-label={t("purchase.item")} className={`py-1 pr-3 max-lg:col-span-2 ${M}`}>
                       <Select value={l.itemId} disabled={!!l.orderLineId} onChange={(e) => update(l.key, { itemId: e.target.value })} aria-label={`${t("purchase.item")} ${i + 1}`}>
                         <option value="">{t("purchase.chooseItem")}</option>
                         {goods.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)} ({Number(it.stockQty).toLocaleString("en-IN")} {it.uom})</option>)}
                       </Select>
                     </td>
-                    <td data-label={t("purchase.qty")} className={`py-2 pr-3 ${M}`}>
+                    <td data-label={t("purchase.qty")} className={`py-1 pr-3 ${M}`}>
                       <Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} />
                       {l.maxQty ? <span className="block pt-0.5 text-right text-xs text-muted">≤ {Number(l.maxQty).toLocaleString("en-IN")} {item?.uom}</span> : null}
                     </td>
-                    <td data-label={t("purchase.rate")} className={`py-2 pr-3 ${M}`}>
+                    <td data-label={t("purchase.rate")} className={`py-1 pr-3 ${M}`}>
                       <Input value={l.rate ?? ""} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" placeholder={item?.saleRate ? String(Number(item.saleRate)) : ""} aria-label={t("purchase.rate")} />
                     </td>
-                    <td data-label={t("sj.batch")} className={`py-2 pr-3 ${M}`}><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td>
+                    <td data-label={t("sj.batch")} className={`py-1 pr-3 ${M}`}><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td>
                     <td className="py-2 text-right max-lg:col-span-2 max-lg:flex max-lg:justify-end max-lg:py-0">
                       {lines.length > 1 ? (
                         <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-lg:size-11" title={t("common.remove")}>
@@ -137,7 +137,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
         {!initial ? <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "", batchNo: "" }])} className="-ml-3 mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button> : null}
       </Card>
       {error ? <Alert>{error}</Alert> : null}
-      <div className="flex gap-3">
+      <div className="flex shrink-0 gap-3">
         <Button type="submit" disabled={busy || !customerId}>{t("sales.deliveries.new")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>

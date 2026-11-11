@@ -37,3 +37,18 @@ describe("cartons on an invoice", () => {
     expect((await invoice({ cartons: 1.5 })).status).toBe(400);
   });
 });
+
+describe("dispatch details on an invoice", () => {
+  it("keeps the transporter, vehicle, lorry receipt and an e-way bill typed on it", async () => {
+    const r = await invoice({ transporter: "Blue Dart", vehicleNo: "as01ab1234", lrNumber: "LR-4471", lrDate: "2026-10-05", ewbNo: "123456789012" });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body).toMatchObject({ transporter: "Blue Dart", vehicleNo: "AS01AB1234", lrNumber: "LR-4471", lrDate: "2026-10-05", ewbNo: "123456789012", ewbStatus: "active" });
+  });
+  it("leaves them empty when not given, and refuses a bad e-way bill or vehicle number", async () => {
+    const plain = await invoice();
+    expect(plain.body).toMatchObject({ transporter: null, vehicleNo: null, lrNumber: null, ewbNo: null, ewbStatus: "none" });
+    expect((await invoice({ ewbNo: "12345" })).status).toBe(400);
+    expect((await invoice({ vehicleNo: "!!" })).status).toBe(400);
+  });
+});
+

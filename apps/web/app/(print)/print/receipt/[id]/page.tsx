@@ -1,4 +1,5 @@
 import { ReceiptView, type Receipt } from "@/components/pos/ReceiptView";
+import type { Paper } from "@/components/pos/ReceiptPaper";
 import { serverApi } from "@/lib/server-api";
 
 const loadPrefs = () => serverApi<Record<string, boolean | string>>("/settings/preferences").catch(() => undefined);
@@ -12,6 +13,6 @@ export default async function ReceiptPrint({ params, searchParams }: { params: P
   const w = (await searchParams).w;
   const prefs = await loadPrefs();
   // The roll chosen in Settings is the starting point; the picker on the receipt can still change it.
-  const paper = w === "58" || w === "a4" || w === "80" ? w : prefs?.["thermal.paper"] === "58" ? "58" : "80";
-  return <ReceiptView paper={paper} prefs={prefs} r={await serverApi<Receipt>(`/pos/bills/${(await params).id}`)} />;
+  const paper = w === "80" ? "68" : w === "58" || w === "68" || w === "88" || w === "a4" ? w : String(prefs?.["thermal.size"] ?? "68");
+  return <ReceiptView paper={paper as Paper} prefs={prefs} direct={`/pos/bills/${(await params).id}/escpos`} r={await serverApi<Receipt>(`/pos/bills/${(await params).id}`)} />;
 }

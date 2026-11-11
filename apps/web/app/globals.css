@@ -3,26 +3,27 @@
 /* Varchasv ERP: a deep navy feature rail, light work surfaces, clear blue actions, and teal for posted/verified.
    Glass and soft elevation are limited to overlays and a few summary surfaces; tables and forms stay opaque. */
 :root {
-  --bg: #f5f7fa;          /* canvas */
+  --bg: #f8fafc;          /* canvas */
   --surface: #ffffff;     /* work surface */
   --surface-2: #f1f5f9;   /* row hover, pressed, inactive */
   --surface-3: #f8fafc;   /* table heads, totals */
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
   --rule: #f1f5f9;        /* rows inside tables */
-  --text: #172b4d;
-  --muted: #586579;
+  --text: #0f172a;
+  --text-secondary: #334155; /* field labels, table text */
+  --muted: #64748b;
   --faint: #66758b;
-  --primary: #2068b4;     /* interactive blue; 5.7:1 on white (was 4.5:1) */
-  --primary-hover: #1a5a9e;
+  --primary: #1d4ed8;     /* interactive blue; 5.9:1 on white */
+  --primary-hover: #1e40af;
   --on-primary: #ffffff;
-  --primary-soft: #e8f1fb;
-  --navy: #173b63;        /* shell, active navigation, strong headers */
-  --navy-deep: #0f2742;
+  --primary-soft: #eff6ff;
+  --navy: #0f2742;        /* shell, active navigation, strong headers */
+  --navy-deep: #0a1c31;
   --on-navy: #ffffff;
-  --rail: #111d31;
-  --rail-hover: #1a2b45;
-  --rail-active: #243d5c;
+  --rail: #0f2742;
+  --rail-hover: #17335a;
+  --rail-active: #1e3a5f;
   --rail-text: #f5f8fc;
   --rail-muted: #b5c2d2;
   --khata: #173b63;       /* brand mark */
@@ -35,13 +36,18 @@
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
   --on-danger: #ffffff;
-  --ring: #2068b4;
+  --ring: #1d4ed8;
+  --focus-halo: rgb(29 78 216 / 0.2);
   --kbd-bg: #f1f5f9;
   --kbd-border: #cbd5e1;
   --kbd-text: #475569;
   --shadow: 0 4px 12px rgb(15 23 42 / 0.08);
   /* Boundary of a field or control: 3.4:1 against the surface, the WCAG 1.4.11 minimum is 3:1. Row rules and card edges stay light. */
-  --border-input: #7d8ca1;
+  --border-input: #8393a8;
+  --border-input-hover: #64748b;
+  --shadow-focus: 0 0 0 4px var(--focus-halo);
+  --shadow-focus-danger: 0 0 0 4px rgb(220 38 38 / 0.18);
+  --shadow-flyout: 0 12px 28px -4px rgb(15 23 42 / 0.16), 0 4px 12px -2px rgb(15 23 42 / 0.08);
   /* Elevation: two steps only. Cards sit on a rule, not a shadow; overlays (menus, palettes, dialogs) take the second. */
   --shadow-1: 0 1px 2px rgb(15 23 42 / 0.06);
   --shadow-2: 0 8px 24px rgb(15 23 42 / 0.14);
@@ -61,25 +67,26 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b1626;
-    --surface: #10203a;
-    --surface-2: #162a47;
-    --surface-3: #132540;
-    --border: #22385a;
-    --border-strong: #2e4870;
-    --rule: #1a2e4d;
-    --text: #e2e8f0;
+    --bg: #090d16;
+    --surface: #111827;
+    --surface-2: #1f2937;
+    --surface-3: #162033;
+    --border: #243043;
+    --border-strong: #374151;
+    --rule: #1b2434;
+    --text: #f8fafc;
+    --text-secondary: #cbd5e1;
     --muted: #94a3b8;
     --faint: #8696ac;
-    --primary: #5da2fd;
-    --primary-hover: #86b9ff;
-    --on-primary: #0b1626;
-    --primary-soft: #16335a;
-    --navy: #0f2742;
-    --navy-deep: #081628;
-    --rail: #091729;
-    --rail-hover: #10233c;
-    --rail-active: #193252;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --on-primary: #090d16;
+    --primary-soft: #1e293b;
+    --navy: #070d18;
+    --navy-deep: #050a12;
+    --rail: #070d18;
+    --rail-hover: #0e1a2c;
+    --rail-active: #132338;
     --rail-text: #e2e8f0;
     --rail-muted: #a6b4c7;
     --khata: #5da2fd;
@@ -92,12 +99,14 @@
     --danger: #f87171;
     --danger-soft: #3b1a1d;
     --on-danger: #0b1626;
-    --ring: #5da2fd;
+    --ring: #3b82f6;
+    --focus-halo: rgb(59 130 246 / 0.25);
     --kbd-bg: #162a47;
     --kbd-border: #2e4870;
     --kbd-text: #cbd5e1;
     --shadow: 0 4px 16px rgb(0 0 0 / 0.45);
-    --border-input: #667d9c;
+    --border-input: #6b7a90;
+    --border-input-hover: #94a3b8;
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-2: 0 8px 28px rgb(0 0 0 / 0.55);
     --shadow-neu: 2px 3px 10px rgb(0 0 0 / 0.3), -1px -1px 5px rgb(255 255 255 / 0.035);
@@ -112,25 +121,26 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #0b1626;
-  --surface: #10203a;
-  --surface-2: #162a47;
-  --surface-3: #132540;
-  --border: #22385a;
-  --border-strong: #2e4870;
-  --rule: #1a2e4d;
-  --text: #e2e8f0;
+  --bg: #090d16;
+  --surface: #111827;
+  --surface-2: #1f2937;
+  --surface-3: #162033;
+  --border: #243043;
+  --border-strong: #374151;
+  --rule: #1b2434;
+  --text: #f8fafc;
+  --text-secondary: #cbd5e1;
   --muted: #94a3b8;
   --faint: #8696ac;
-  --primary: #5da2fd;
-  --primary-hover: #86b9ff;
-  --on-primary: #0b1626;
-  --primary-soft: #16335a;
-  --navy: #0f2742;
-  --navy-deep: #081628;
-  --rail: #091729;
-  --rail-hover: #10233c;
-  --rail-active: #193252;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --on-primary: #090d16;
+  --primary-soft: #1e293b;
+  --navy: #070d18;
+  --navy-deep: #050a12;
+  --rail: #070d18;
+  --rail-hover: #0e1a2c;
+  --rail-active: #132338;
   --rail-text: #e2e8f0;
   --rail-muted: #a6b4c7;
   --khata: #5da2fd;
@@ -143,12 +153,14 @@
   --danger: #f87171;
   --danger-soft: #3b1a1d;
   --on-danger: #0b1626;
-  --ring: #5da2fd;
+  --ring: #3b82f6;
+  --focus-halo: rgb(59 130 246 / 0.25);
   --kbd-bg: #162a47;
   --kbd-border: #2e4870;
   --kbd-text: #cbd5e1;
   --shadow: 0 4px 16px rgb(0 0 0 / 0.45);
-  --border-input: #667d9c;
+  --border-input: #6b7a90;
+  --border-input-hover: #94a3b8;
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-2: 0 8px 28px rgb(0 0 0 / 0.55);
   --shadow-neu: 2px 3px 10px rgb(0 0 0 / 0.3), -1px -1px 5px rgb(255 255 255 / 0.035);
@@ -205,17 +217,45 @@
   --shadow-soft: var(--shadow-neu);
   --shadow-inset: var(--inset-neu);
   --shadow-card: var(--shadow);
-  /* Compact corners: 4px for controls and badges, 6px for cards and dialogs. */
-  --radius-sm: 0.1875rem;
-  --radius-md: 0.25rem;
-  --radius-lg: 0.375rem;
-  --radius-xl: 0.375rem;
-  --radius-2xl: 0.5rem;
+  /* Corners: 3px key chips, 4px badges, 6px compact buttons, 8px inputs, cards and dialogs, 12px flyouts and drawers. */
+  --radius-xs: 0.1875rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --shadow-flyout: var(--shadow-flyout);
+  --color-border-input-hover: var(--border-input-hover);
+  --color-text-secondary: var(--text-secondary);
+  --color-focus-halo: var(--focus-halo);
   /* Local fontsource assets keep production builds independent of Google Fonts access. */
   --font-sans: "Inter Variable", "Anek Devanagari Variable", "Anek Gujarati Variable",
     "Anek Bangla Variable", "Anek Tamil Variable", "Anek Telugu Variable",
     "Anek Kannada Variable", "Anek Malayalam Variable", "Anek Gurmukhi Variable",
     "Anek Odia Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Motion: three budgets (micro 120ms, swift 200ms, moderate 280ms) and three curves. Nothing blocks typing; every animation is off under reduced motion. */
+@theme {
+  --ease-spring-snap: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --animate-focus-pulse: focus-pulse 400ms ease-out;
+  --animate-row-enter: row-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-count-up: count-up 150ms ease-out;
+  --animate-shimmer: shimmer 1.5s infinite linear;
+  --animate-shake: shake 160ms ease-in-out;
+  --animate-pop-in: pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in-right: slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-toast-in: toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  @keyframes focus-pulse { 0% { box-shadow: 0 0 0 0 rgb(29 78 216 / 0.35); } 70% { box-shadow: 0 0 0 6px rgb(29 78 216 / 0); } 100% { box-shadow: 0 0 0 0 rgb(29 78 216 / 0); } }
+  @keyframes row-enter { 0% { opacity: 0; transform: translateY(-6px) scale(0.99); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes count-up { 0% { transform: translateY(4px); opacity: 0.6; } 100% { transform: translateY(0); opacity: 1; } }
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 50% { transform: translateX(2px); } 75% { transform: translateX(-2px); } }
+  @keyframes pop-in { 0% { opacity: 0; transform: scale(0.97); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes slide-in-right { 0% { transform: translateX(100%); } 100% { transform: translateX(0); } }
+  @keyframes toast-in { 0% { opacity: 0; transform: translateY(16px); } 100% { opacity: 1; transform: translateY(0); } }
 }
 
 @layer components {
@@ -415,18 +455,44 @@ body,
   background: color-mix(in oklab, var(--ring) 26%, transparent);
 }
 
+/* Focus: keyboard users get a clear ring on everything; a click does not draw one. Fields light their border and a soft halo instead of an outline. */
 :focus-visible {
   outline: 2px solid var(--ring);
-  outline-offset: 1px;
+  outline-offset: 2px;
+  box-shadow: var(--shadow-focus);
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="combobox"]:focus-visible {
+  border-color: var(--ring);
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+/* A table cell being edited is enclosed inside the cell, so scrolling never clips it. */
+td:focus-visible,
+[role="gridcell"]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ring);
+  background-color: var(--primary-soft);
 }
 
+/* Reduced motion: no animation, no transition, no spring; popovers, drawers and menus simply appear. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+  [data-state="open"],
+  [data-state="visible"] {
+    opacity: 1 !important;
   }
 }
 
@@ -444,4 +510,42 @@ body,
 
 .wordmark {
   letter-spacing: -0.01em;
+}
+
+/* Line tables ("ghost until focused"): a cell reads as plain text, a faint dashed edge appears when the row is hovered, and the cell becomes a field when it is entered. */
+table[data-grid] tbody :where(input, select):not(:focus):not([aria-invalid="true"]) {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+table[data-grid] tbody tr:hover :where(input, select):not(:focus):not([aria-invalid="true"]):not(:disabled) {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--border-input) 55%, transparent);
+}
+table[data-grid] tbody :where(input, select):focus {
+  background-color: var(--surface);
+}
+
+@keyframes toast-bar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Pages that fit one screen: the content area is the window's height minus the top bar, the tab strip and the page padding. */
+:root { --chrome-h: 8.9rem; }
+@media (min-width: 1024px) {
+  .fit-screen {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--chrome-h));
+    min-height: 0;
+  }
+  .fit-screen > header { margin-bottom: 0.5rem; flex-shrink: 0; }
+  .fit-screen > header h1 { font-size: 1.15rem; }
+  .fit-screen > header p { display: none; }
 }

@@ -61,7 +61,7 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
+    <form onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       <div role="tablist" className="flex flex-wrap gap-2">
         {(["adjustment", "transfer", "issue", "opening"] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
@@ -71,22 +71,22 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
           </button>
         ))}
       </div>
-      <Card>
+      <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className="grid gap-4 md:grid-cols-[180px_1fr]">
           {kind !== "opening" ? <Field label={t("common.date")} htmlFor="sj-date"><Input id="sj-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field> : <div />}
           <Field label={t("common.narration")} htmlFor="sj-narr"><Input id="sj-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field>
         </div>
-        <div className="mt-6 overflow-x-auto">
+        <div className="relative mt-2 min-h-0 overflow-auto lg:flex-1">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="text-left text-muted">
+            <thead className="sticky top-0 z-10 bg-surface text-left text-muted">
               <tr className="border-b border-border">
-                <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
-                <th className="w-48 py-2 pr-3 font-medium">{t("stock.warehouse")}</th>
-                {kind === "transfer" ? <th className="w-48 py-2 pr-3 font-medium">{t("sj.toWarehouse")}</th> : null}
-                {kind === "adjustment" ? <th className="w-36 py-2 pr-3 font-medium">{t("sj.direction")}</th> : null}
-                <th className="w-32 py-2 pr-3 text-right font-medium">{t("stock.qty")}</th>
-                {kind === "opening" || kind === "adjustment" ? <th className="w-32 py-2 pr-3 text-right font-medium">{t("stock.rate")}</th> : null}
-                <th className="w-32 py-2 pr-3 font-medium">{t("sj.batch")}</th>
+                <th className="py-1 pr-3 font-medium">{t("purchase.item")}</th>
+                <th className="w-48 py-1 pr-3 font-medium">{t("stock.warehouse")}</th>
+                {kind === "transfer" ? <th className="w-48 py-1 pr-3 font-medium">{t("sj.toWarehouse")}</th> : null}
+                {kind === "adjustment" ? <th className="w-36 py-1 pr-3 font-medium">{t("sj.direction")}</th> : null}
+                <th className="w-32 py-1 pr-3 text-right font-medium">{t("stock.qty")}</th>
+                {kind === "opening" || kind === "adjustment" ? <th className="w-32 py-1 pr-3 text-right font-medium">{t("stock.rate")}</th> : null}
+                <th className="w-32 py-1 pr-3 font-medium">{t("sj.batch")}</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -95,19 +95,19 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
                 const item = items.find((x) => x.id === l.itemId);
                 return (
                   <tr key={l.key} className="border-b border-border">
-                    <td className="py-2 pr-3">
+                    <td className="py-1 pr-3">
                       <Select value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value, rate: l.rate || (items.find((x) => x.id === e.target.value)?.purchaseRate ?? "") })} aria-label={`${t("purchase.item")} ${i + 1}`}>
                         <option value="">{t("purchase.chooseItem")}</option>
                         {sorted.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)} ({Number(it.stockQty).toLocaleString("en-IN")} {it.uom})</option>)}
                       </Select>
                     </td>
-                    <td className="py-2 pr-3">
+                    <td className="py-1 pr-3">
                       <Select value={l.warehouseId} onChange={(e) => update(l.key, { warehouseId: e.target.value })} aria-label={t("stock.warehouse")}>
                         {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                       </Select>
                     </td>
                     {kind === "transfer" ? (
-                      <td className="py-2 pr-3">
+                      <td className="py-1 pr-3">
                         <Select value={l.toWarehouseId} onChange={(e) => update(l.key, { toWarehouseId: e.target.value })} aria-label={t("sj.toWarehouse")} required>
                           <option value="">-</option>
                           {warehouses.filter((w) => w.id !== l.warehouseId).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -115,20 +115,20 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
                       </td>
                     ) : null}
                     {kind === "adjustment" ? (
-                      <td className="py-2 pr-3">
+                      <td className="py-1 pr-3">
                         <Select value={l.direction} onChange={(e) => update(l.key, { direction: e.target.value as "in" | "out" })} aria-label={t("sj.direction")}>
                           <option value="out">{t("sj.remove")}</option>
                           <option value="in">{t("sj.add")}</option>
                         </Select>
                       </td>
                     ) : null}
-                    <td className="py-2 pr-3"><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("stock.qty")} required={!!l.itemId} /></td>
+                    <td className="py-1 pr-3"><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("stock.qty")} required={!!l.itemId} /></td>
                     {kind === "opening" || kind === "adjustment" ? (
-                      <td className="py-2 pr-3">
+                      <td className="py-1 pr-3">
                         {needsRate(l) ? <Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("stock.rate")} required={kind === "opening" && !!l.itemId} /> : null}
                       </td>
                     ) : null}
-                    <td className="py-2 pr-3">
+                    <td className="py-1 pr-3">
                       {item?.trackBatches ? <Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} aria-label={t("sj.batch")} required /> : null}
                     </td>
                     <td className="py-2 text-right">
@@ -150,7 +150,7 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
         </div>
       </Card>
       {error ? <Alert>{error}</Alert> : null}
-      <div className="flex gap-3">
+      <div className="flex shrink-0 gap-3">
         <Button type="submit" disabled={busy}>{t("sj.post")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>

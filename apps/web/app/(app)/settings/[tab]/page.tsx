@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PasscodeSettings } from "@/components/settings/PasscodeSettings";
 import { PrefControls } from "@/components/settings/PrefControls";
-import { PrintSettings } from "@/components/settings/PrintSettings";
+import { PrintWorkspace } from "@/components/settings/PrintWorkspace";
 import { ScreenScale } from "@/components/settings/ScreenScale";
 import { Card, PageHeader } from "@/components/ui";
 import { menuLabelText } from "@/lib/menu";
@@ -37,7 +37,7 @@ export default async function SettingsTabPage({ params }: { params: Promise<{ ta
   return (
     <>
       <PageHeader title={t(`settingsUi.tab.${tab.key}`)} subtitle={t(`settingsUi.hint.${tab.key}`)} />
-      {tab.controls === "print" && prefs ? <><PrintSettings initial={prefs} canEdit={canEdit} /><PrefControls tab="thermal" initial={prefs} canEdit={canEdit} /></> : null}
+      {tab.controls === "print" && prefs ? <PrintWorkspace initial={prefs} canEdit={canEdit} /> : null}
       {tab.controls === "transaction" && prefs ? <><PrefControls tab="transaction" initial={prefs} canEdit={canEdit} /><PasscodeSettings isSet={passcodeSet} canEdit={canEdit} /></> : null}
       {tab.controls === "view" ? <>{prefs ? <PrefControls tab="general" initial={prefs} canEdit={canEdit} /> : null}<ScreenScale /></> : null}
       <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">

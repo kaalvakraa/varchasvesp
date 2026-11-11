@@ -3,6 +3,7 @@ import { assertDateRight, recordPrint } from "../lib/rights.js";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { outstanding } from "../services/returns.js";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { isValidStateCode, businessDate } from "@varchasv/domain";
 import { forbidden, notFound } from "../lib/errors.js";
@@ -281,12 +282,24 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return { ok: true };
   });
 
+  /** What a customer owes now and how much of it is overdue: the chip beside the customer on a sales document. */
+  app.get("/customers/:id/balance", { preHandler: can("sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = IdParam.parse(req.params);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const row = (await outstanding(tx, undefined, "receivable", new Date().toISOString().slice(0, 10), id)).rows[0];
+      const overdue = (row?.openItems ?? []).filter((o) => o.daysOverdue > 0).reduce((n, o) => n + Number(o.amount), 0);
+      return { balance: row?.balance ?? "0.00", advance: row?.advance ?? "0.00", overdue: overdue.toFixed(2) };
+    });
+  });
   app.post("/sales-invoices", { preHandler: can("sales.create") }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({
       companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), quotationId: z.uuid().optional(), projectId: z.uuid().optional(),
       date: IsoDate, dueOn: IsoDate.optional(),
       supply: Supply, narration: z.string().max(300).optional(), cartons: z.number().int().min(1).max(100000).optional(),
+      transporter: z.string().trim().max(80).optional(), vehicleNo: z.string().trim().toUpperCase().regex(/^[A-Z0-9 -]{4,15}$/, "invalid_vehicle").optional(),
+      lrNumber: z.string().trim().max(30).optional(), lrDate: IsoDate.optional(), ewbNo: z.string().regex(/^\d{12}$/, "invalid_ewb").optional(),
       discounts: z.object({ special: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent").optional(), cash: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent").optional() }).optional(),
       earlyPay: z.object({ pct: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), days: z.number().int().min(1).max(365) }).optional(),
       shippingAddress: z.object({ line1: z.string().max(200).optional(), city: z.string().max(100).optional(), pincode: z.string().regex(/^[1-9]\d{5}$/).optional(), stateCode: State.optional() }).optional(),

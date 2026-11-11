@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ReportList } from "@/components/reports/ReportList";
-import { PageHeader } from "@/components/ui";
+import { FitScreen, PageHeader } from "@/components/ui";
 import { todayIso } from "@/lib/format";
 import { loadReport, REPORT_KEYS } from "@/lib/report-defs";
 
@@ -22,13 +22,13 @@ export default async function ListReportPage({ params, searchParams }: { params:
   const r = await loadReport(key, sp, (k, v) => t(k, v as never), today);
   if (!r) notFound();
   return (
-    <>
+    <FitScreen>
       <PageHeader title={menu(`i.${key}`)} />
       <ReportList
         title={menu(`i.${key}`)} from={r.from} to={r.to} today={today} fileName={key} empty={t("none")}
         {...(r.asOf ? { singleDate: true } : {})} filters={r.filters} columns={r.columns} rows={r.rows} footer={r.footer}
       />
       {r.note ? <p className="mt-2 text-sm text-muted">{r.note}</p> : null}
-    </>
+    </FitScreen>
   );
 }

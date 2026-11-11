@@ -463,7 +463,10 @@ export async function listBills(tx: Tx, q: { date?: string | undefined; terminal
 export async function getBill(tx: Tx, id: string) {
   const [b] = await tx.select().from(tables.posBills).where(eq(tables.posBills.id, id));
   if (!b) throw notFound();
-  const lines = await tx.select().from(tables.posBillLines).where(eq(tables.posBillLines.billId, id)).orderBy(asc(tables.posBillLines.lineNo));
+  const rawLines = await tx.select({ line: tables.posBillLines, uom: tables.uoms.code, mrp: tables.items.mrp, size: tables.items.size, colour: tables.items.color, model: tables.styles.code }).from(tables.posBillLines)
+    .innerJoin(tables.items, eq(tables.items.id, tables.posBillLines.itemId)).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId)).leftJoin(tables.styles, eq(tables.styles.id, tables.items.styleId))
+    .where(eq(tables.posBillLines.billId, id)).orderBy(asc(tables.posBillLines.lineNo));
+  const lines = rawLines.map((r) => ({ ...r.line, uom: r.uom, mrp: r.mrp, size: r.size, colour: r.colour, model: r.model }));
   const company = await resolveCompany(tx, b.companyId);
   const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
   const [terminal] = await tx.select().from(tables.posTerminals).where(eq(tables.posTerminals.id, b.terminalId));

@@ -506,6 +506,8 @@ export interface InvoiceInput extends SalesPeople {
   narration?: string | undefined;
   /** Cartons or bales sent, printed on the invoice. */
   cartons?: number | undefined;
+  /** Dispatch details typed on the invoice: the carrier, the vehicle, the lorry receipt and an e-way bill already made on the portal. */
+  transporter?: string | undefined; vehicleNo?: string | undefined; lrNumber?: string | undefined; lrDate?: string | undefined; ewbNo?: string | undefined;
   /** Discounts on the whole bill, shown as their own lines (percent of the value after line discounts, special first, then cash). They reduce the taxable value. */
   discounts?: { special?: string | undefined; cash?: string | undefined } | undefined;
   /** Discount for paying early: printed as terms; it is allowed at payment by credit note and does not change the tax on the bill. */
@@ -604,6 +606,8 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
     customerName: customer.name, customerGstin: customer.gstin, billingAddress: { ...(customer.address ?? {}), stateCode: customer.stateCode ?? undefined },
     shippingAddress: input.shippingAddress ?? null, placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, lut: !!ctx.lut,
     ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, narration: input.narration ?? null, cartons: input.cartons ?? null,
+    transporter: input.transporter || null, vehicleNo: input.vehicleNo || null, lrNumber: input.lrNumber || null, lrDate: input.lrDate || null,
+    ...(input.ewbNo ? { ewbNo: input.ewbNo, ewbStatus: "active" } : {}),
     headerDiscounts: header.summary, earlyPayPct: input.earlyPay ? dec(input.earlyPay.pct).toFixed(2) : null, earlyPayDays: input.earlyPay?.days ?? null,
     einvoiceStatus: needsIrn ? "pending" : "not_required", ...people, createdBy: actor.userId,
   }).returning();

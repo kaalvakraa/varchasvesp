@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { dec } from "@varchasv/domain";
 import type { Doc } from "@/components/purchase/DocDetail";
 import { SalesForm, type SalesDraftLine } from "@/components/sales/SalesForm";
-import { PageHeader } from "@/components/ui";
+import { FitScreen, PageHeader } from "@/components/ui";
 import { customers, homeState, inventorySetup, items } from "@/lib/masters";
 import { quotationDraft } from "@/lib/quotation-draft";
 import { serverApi } from "@/lib/server-api";
@@ -19,8 +19,8 @@ function proRata(discount: string | undefined, qty: string, orderedQty: string) 
   return dec(discount).times(qty).div(orderedQty).toDecimalPlaces(2).toString();
 }
 
-export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ orderId?: string; deliveryId?: string; quotationId?: string }> }) {
-  const { orderId, deliveryId, quotationId } = await searchParams;
+export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ orderId?: string; deliveryId?: string; quotationId?: string; n?: string }> }) {
+  const { orderId, deliveryId, quotationId, n } = await searchParams;
   const t = await getTranslations("sales.invoices");
   const [c, i, setup, home] = await Promise.all([customers(), items(), inventorySetup(), homeState()]);
 
@@ -58,9 +58,9 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
     };
   }
   return (
-    <>
+    <FitScreen>
       <PageHeader title={t("new")} />
-      <SalesForm mode="invoice" customers={c} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} homeState={home} {...(initial ? { initial } : {})} />
-    </>
+      <SalesForm key={n ?? "new"} mode="invoice" customers={c} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} homeState={home} {...(initial ? { initial } : {})} />
+    </FitScreen>
   );
 }

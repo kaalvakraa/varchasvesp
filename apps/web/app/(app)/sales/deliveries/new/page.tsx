@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { dec } from "@varchasv/domain";
 import type { Doc } from "@/components/purchase/DocDetail";
 import { DeliveryForm } from "@/components/sales/DeliveryForm";
-import { PageHeader } from "@/components/ui";
+import { FitScreen, PageHeader } from "@/components/ui";
 import { customers, inventorySetup, items } from "@/lib/masters";
 import { serverApi } from "@/lib/server-api";
 
@@ -33,9 +33,9 @@ export default async function NewDeliveryPage({ searchParams }: { searchParams: 
       .map(({ l, due }) => ({ itemId: l.itemId, qty: due.toString(), maxQty: due.toString(), orderLineId: l.id })),
   } : undefined;
   return (
-    <>
+    <FitScreen>
       <PageHeader title={reason === "approval" ? t("newApproval") : t("new")} />
       <DeliveryForm customers={c} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} {...(initial ? { initial } : {})} reason={reason} />
-    </>
+    </FitScreen>
   );
 }

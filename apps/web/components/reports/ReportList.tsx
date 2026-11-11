@@ -55,9 +55,9 @@ export function ReportList({ title, from, to, today, singleDate, filters, column
   }
 
   return (
-    <div>
+    <div className="flex flex-col lg:min-h-0 lg:flex-1">
       <ReportBar from={from} to={to} today={today} filters={filters ?? []} onExcel={excel} {...(singleDate ? { singleDate } : {})} />
-      <Card className="overflow-hidden p-0">
+      <Card className="flex min-h-0 flex-col overflow-hidden p-0 lg:flex-1">
         <div className="flex items-center justify-between gap-3 px-3 pt-3">
           <label className="flex h-10 w-64 items-center gap-2 rounded-md border border-border-input bg-surface px-3 text-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 print:hidden">
             <Search className="size-4 shrink-0 text-muted" aria-hidden />
@@ -66,7 +66,7 @@ export function ReportList({ title, from, to, today, singleDate, filters, column
           </label>
           <h2 className="hidden text-base font-semibold print:block">{title}</h2>
         </div>
-        <div className="max-h-[calc(100dvh-22rem)] min-h-56 overflow-auto">
+        <div className="max-h-[calc(100dvh-22rem)] min-h-56 overflow-auto lg:max-h-none lg:min-h-0 lg:flex-1">
           <table className="w-full min-w-[720px] border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="text-left text-[0.75rem] tracking-wide text-muted uppercase">
