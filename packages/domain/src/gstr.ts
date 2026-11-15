@@ -62,7 +62,8 @@ type Head = "igst" | "cgst" | "sgst" | "cess";
  * Returns what each credit paid, the cash still payable, and the credit carried forward.
  */
 export function gstSetOff(liability: TaxHeads, credit: TaxHeads) {
-  const due = { igst: dec(liability.igst), cgst: dec(liability.cgst), sgst: dec(liability.sgst), cess: dec(liability.cess) };
+  const nonnegative=(v:DecimalInput)=>dec(v).gt(0)?dec(v):dec(0);
+  const due = { igst: nonnegative(liability.igst), cgst: nonnegative(liability.cgst), sgst: nonnegative(liability.sgst), cess: nonnegative(liability.cess) };
   const left = { igst: dec(credit.igst), cgst: dec(credit.cgst), sgst: dec(credit.sgst), cess: dec(credit.cess) };
   const used: Record<Head, Record<Head, string>> = {
     igst: { igst: "0.00", cgst: "0.00", sgst: "0.00", cess: "0.00" },
@@ -70,14 +71,20 @@ export function gstSetOff(liability: TaxHeads, credit: TaxHeads) {
     sgst: { igst: "0.00", cgst: "0.00", sgst: "0.00", cess: "0.00" },
     cess: { igst: "0.00", cgst: "0.00", sgst: "0.00", cess: "0.00" },
   };
-  const apply = (from: Head, to: Head) => {
-    const amt = left[from].lt(due[to]) ? left[from] : due[to];
+  const apply = (from: Head, to: Head, limit?: ReturnType<typeof dec>) => {
+    let amt = left[from].lt(due[to]) ? left[from] : due[to];
+    if(limit&&amt.gt(limit))amt=limit;
     if (amt.lte(0)) return;
     left[from] = left[from].minus(amt);
     due[to] = due[to].minus(amt);
     used[from][to] = money(dec(used[from][to]).plus(amt));
   };
-  apply("igst", "igst"); apply("igst", "cgst"); apply("igst", "sgst");
+  apply("igst", "igst");
+  // Use remaining IGST against native-head deficits first, then exhaust it before native credit.
+  // This avoids requiring SGST cash while a surplus CGST credit is stranded (and vice versa).
+  apply("igst", "cgst", nonnegative(due.cgst.minus(left.cgst)));
+  apply("igst", "sgst", nonnegative(due.sgst.minus(left.sgst)));
+  apply("igst", "cgst"); apply("igst", "sgst");
   apply("cgst", "cgst"); apply("cgst", "igst");
   apply("sgst", "sgst"); apply("sgst", "igst");
   apply("cess", "cess");

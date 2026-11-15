@@ -1,0 +1,73 @@
+import { beforeAll, afterAll, expect, test } from "vitest";
+import { gstinCheckChar } from "@varchasv/domain";
+import { testApp } from "./helpers.js";
+let t:Awaited<ReturnType<typeof testApp>>,cookie:string;
+beforeAll(async()=>{t=await testApp();const r=await t.signup("gst3b-details",{gstin:"27AAPFU0939F1ZV"});expect(r.status).toBe(201);cookie=r.cookie;});
+afterAll(async()=>{await t.close();});
+const put=(manual:unknown)=>t.call(cookie,"PUT","/gst/workpaper",{returnType:"GSTR3B",period:"102026",manual});
+const h=(igst="0")=>({igst,cgst:"0",sgst:"0",cess:"0"});
+test("ECO remains cash-only and interest includes cash-balance benefit and portal floor",async()=>{
+  const r=await put({controls:{ecoOperator:{taxable:"1000",...h("180")},ecoSupplierTaxable:"200",evidenceReference:"QA ECO statement",cashLedgerBalance:h("100"),portalInterestMinimum:h("50"),interestPeriods:[{period:"012026",dueOn:"2026-02-20",offsetOn:"2026-03-02",annualRate:"18",netCashLiability:h("10000"),minimumCashBalance:h("2000")}]}});
+  expect(r.status,JSON.stringify(r.body)).toBe(200);
+  const report=await t.call(cookie,"GET","/gst/gstr3b?period=102026");
+  expect(report.status).toBe(200);
+  expect(report.body["3.1.1"].operator.igst).toBe("180");
+  expect(report.body.json.eco_dtls).toMatchObject({eco_sup:{txval:1000,iamt:180},eco_reg_sup:{txval:200}});
+  expect(report.body["5.1"].calculation.computed.igst).toBe("39.45");
+  expect(report.body["6.1"].igst).toMatchObject({ecoCash:"180.00",interest:"50.00",totalCashRequired:"230.00",additionalCashRequired:"130.00"});
+});
+test("rejects bad dates and duplicate interest periods without replacing saved controls",async()=>{
+  const row={period:"012026",dueOn:"2026-02-20",offsetOn:"2026-03-02",annualRate:"18",netCashLiability:h(),minimumCashBalance:h()};
+  expect((await put({controls:{interestPeriods:[{...row,dueOn:"2026-02-30"}]}})).status).toBe(400);
+  expect((await put({controls:{interestPeriods:[row,row]}})).status).toBe(400);
+  expect((await t.call(cookie,"GET","/gst/workpaper?returnType=GSTR3B&period=102026")).body.manual.controls.evidenceReference).toBe("QA ECO statement");
+});
+test("saved 2B basis cannot be reviewed without an imported statement",async()=>{
+  expect((await t.call(cookie,"PUT","/gst/workpaper",{returnType:"GSTR3B",period:"092026",manual:{itcBasis:"2b"}})).status).toBe(200);
+  const r=await t.call(cookie,"POST","/gst/workpaper/status",{returnType:"GSTR3B",period:"092026",to:"reviewed"});
+  expect(r.status).toBe(409);expect(r.body.error).toBe("gstr2b_import_required");
+});
+test("reviewed BOE and eligible accepted ISD feed their separate ITC tables",async()=>{
+  const imp=await t.call(cookie,"POST","/gst/work/2b",{json:{data:{gstin:"27AAPFU0939F1ZV",rtnprd:"112026",docdata:{impg:[{boenum:"12345",boedt:"01-11-2026",iamt:75,csamt:0}],isd:[{ctin:"29AAGCB7383J1Z4",doclist:[{docnum:"ISD-QA",docdt:"01-11-2026",doctyp:"INV",igst:25}]}]}}}});
+  expect(imp.status,JSON.stringify(imp.body)).toBe(201);
+  const rec=(await t.call(cookie,"GET","/gst/work/2b/112026")).body;
+  const isd=rec.reviewRows.find((r:{docNo:string})=>r.docNo==="ISD-QA");
+  expect((await t.call(cookie,"POST",`/gst/work/2b/rows/${isd.id}/decide`,{decision:"accepted",note:"Verified ISD document",imsAction:"accepted"})).status).toBe(200);
+  expect((await t.call(cookie,"PUT","/gst/workpaper",{returnType:"GSTR3B",period:"112026",manual:{itcBasis:"2b",controls:{useStatementImports:true,evidenceReference:"QA 2B and BOE review"}}})).status).toBe(200);
+  const r=(await t.call(cookie,"GET","/gst/gstr3b?period=112026")).body;
+  expect(r["4"].a1_importGoods.igst).toBe("75.00");expect(r["4"].a4_isd.igst).toBe("25.00");expect(r["4"].a5_allOther.igst).toBe("0.00");
+  expect((await t.call(cookie,"PUT","/gst/workpaper",{returnType:"GSTR3B",period:"112026",manual:{itcBasis:"2b",isd:{igst:"0"}}})).status).toBe(200);
+  expect((await t.call(cookie,"GET","/gst/gstr3b?period=112026")).body["4"].a4_isd.igst).toBe("0.00");
+  expect((await t.call(cookie,"POST",`/gst/work/2b/rows/${isd.id}/decide`,{decision:"accepted",note:"Portal status changed",imsAction:"pending"})).status).toBe(200);
+  expect((await t.call(cookie,"GET","/gst/gstr3b?period=112026")).body["4"].a4_isd.igst).toBe("0.00");
+});
+test("classifies inter-state customers from posted documents and separates categories",async()=>{
+  const groups=(await t.call(cookie,"GET","/accounts/groups")).body;
+  const customer=await t.call(cookie,"POST","/accounts",{name:"QA Composition",groupId:groups.find((g:{key:string})=>g.key==="sundry_debtors").id,stateCode:"07"});
+  const setup=(await t.call(cookie,"GET","/inventory/setup")).body;
+  const item=await t.call(cookie,"POST","/items",{name:"QA service",kind:"service",uomId:setup.uoms[0].id,hsn:"998311",gstRate:"18",saleRate:"1000"});
+  expect(item.status,JSON.stringify(item.body)).toBe(201);
+  const inv=await t.call(cookie,"POST","/sales-invoices",{customerId:customer.body.id,date:"2026-10-05",lines:[{itemId:item.body.id,qty:"1",rate:"1000"}]});
+  expect(inv.status,JSON.stringify(inv.body)).toBe(201);
+  expect((await t.call(cookie,"PATCH",`/accounts/${customer.body.id}`,{gstin:"07AAPFU0939F1Z"+gstinCheckChar("07AAPFU0939F1Z")})).status).toBe(200);
+  expect((await put({controls:{customerTypes:{[customer.body.id]:"composition"}}})).status).toBe(200);
+  const r=(await t.call(cookie,"GET","/gst/gstr3b?period=102026")).body;
+  expect(r["3.2"].composition).toEqual([{pos:"07",taxable:"1000.00",igst:"180.00"}]);
+  expect(r["3.2"].unregistered.every((u:{taxable:string})=>u.taxable==="0.00")).toBe(true);
+  expect(r.json.inter_sup.comp_details[0]).toEqual({pos:"07",txval:1000,iamt:180});
+});
+test("GST-only roles can upload evidence without gaining access to unrelated business files",async()=>{
+  const role=await t.call(cookie,"POST","/roles",{name:"GST proof reviewer",permissions:["gst.view","gst.submit","gst.approve"]});expect(role.status,JSON.stringify(role.body)).toBe(201);
+  const invitation=await t.call(cookie,"POST","/invitations",{email:`gst-proof-${t.run}@test.varchasv.in`,roleId:role.body.id});
+  const accepted=await t.call("","POST","/invitations/accept",{token:invitation.body.inviteUrl.split("/invite/")[1],name:"GST-only reviewer",password:"gst-proof-check-123"});
+  const reviewer=accepted.cookie,proof={name:"QA-GST-proof.pdf",contentType:"application/pdf",base64:"JVBERi0xLjQK"};
+  expect((await t.call(reviewer,"POST","/files",proof)).status).toBe(403);
+  const own=await t.call(reviewer,"POST","/gst/evidence",proof);expect(own.status,JSON.stringify(own.body)).toBe(201);
+  expect((await t.call(reviewer,"GET",`/gst/evidence/${own.body.id}`)).status).toBe(200);
+  const other=await t.call(cookie,"POST","/files",{...proof,name:"QA-unrelated.pdf"});expect(other.status).toBe(201);
+  expect((await t.call(reviewer,"GET",`/gst/evidence/${other.body.id}`)).status).toBe(404);
+  await t.call(cookie,"PUT","/gst/workpaper",{returnType:"GSTR3B",period:"082026",manual:{}});
+  expect((await t.call(cookie,"POST","/gst/workpaper/status",{returnType:"GSTR3B",period:"082026",to:"reviewed"})).status).toBe(200);
+  const filed=await t.call(cookie,"POST","/gst/workpaper/status",{returnType:"GSTR3B",period:"082026",to:"filed",arn:"AA270000000000A",filedOn:"2026-09-20",evidenceFileIds:[other.body.id]});expect(filed.status,JSON.stringify(filed.body)).toBe(200);
+  expect((await t.call(reviewer,"GET",`/gst/evidence/${other.body.id}`)).status).toBe(200);
+});

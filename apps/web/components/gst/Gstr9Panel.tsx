@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { Alert, Card, Field, Select } from "../ui";
@@ -17,7 +17,7 @@ interface Tables {
   table8: { basis: "2b" | "books"; a: Heads; per2b: Heads; perBooks: Heads; gapBetweenBases: Heads; b: Heads; c: Heads; d: Heads; monthsWithout2b: string[]; dNote: string };
   table9: { payable: Heads; paidInCash: Heads; paidByCredit: Heads };
 }
-interface Working { fy: string; from: string; to: string; basis: "2b" | "books"; dueOn: string; tables: Tables; notCaptured: string[]; needsAccountant: string[] }
+interface Working { fy: string; from: string; to: string; basis: "2b" | "books"; dueOn: string; tables: Tables; notCaptured: string[]; needsAccountant: string[]; table8ABasisWarning: string }
 
 const HEADS = ["igst", "cgst", "sgst", "cess"] as const;
 
@@ -33,12 +33,14 @@ export function Gstr9Panel({ fy }: { fy: string }) {
   const [error, setError] = useState<string | null>(null);
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
 
-  const load = useCallback(() => {
+  useEffect(() => {
+    let current = true;
+    setData(null);
     if (fy.length !== 4) return;
     setError(null);
-    api<Working>(`/gst/work/gstr9?fy=${fy}&basis=${basis}`).then(setData).catch((e) => { setData(null); setError(errorText(t, e, ["gstwork.errors", "gstCompliance.errors"])); });
+    api<Working>(`/gst/work/gstr9?fy=${fy}&basis=${basis}`).then(value => { if (current) setData(value); }).catch((e) => { if (current) setError(errorText(t, e, ["gstwork.errors", "gstCompliance.errors"])); });
+    return () => { current = false; };
   }, [fy, basis, t]);
-  useEffect(() => { load(); }, [load]);
 
   const head = (label: string) => (
     <thead className="text-left text-muted"><tr className="border-b border-border">
@@ -62,6 +64,7 @@ export function Gstr9Panel({ fy }: { fy: string }) {
             <div>
               <h2 className="text-sm font-medium">{t("gstr9.title", { fy: data.fy })}</h2>
               <p className="text-sm text-muted">{t("gstr9.due", { date: data.dueOn })}</p>
+              <a className="text-sm text-primary underline" href={`/api/gst/work/gstr9?fy=${fy}&basis=${basis}&format=csv`} download>Export GSTR-9 workpaper CSV</a>
             </div>
             <Field label={t("gstr9.basis")} htmlFor="g9-basis" hint={t("gstr9.basisHint")}>
               <Select id="g9-basis" value={basis} onChange={(e) => setBasis(e.target.value as "2b" | "books")}>
@@ -71,6 +74,7 @@ export function Gstr9Panel({ fy }: { fy: string }) {
             </Field>
           </Card>
           <p className="rounded-md border border-accent/30 bg-accent-soft px-3 py-2 text-sm text-accent">{t("gstr9.accountant")}</p>
+          <p className="text-sm text-muted">{data.table8ABasisWarning} Table 9 shows estimated set-off from current workings; reconcile actual cash and credit payment with filed returns and portal ledgers.</p>
           <Card className="overflow-x-auto p-0">
             <table className="w-full min-w-[640px] text-sm">
               {head(t("gstr9.t4"))}

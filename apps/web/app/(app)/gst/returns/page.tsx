@@ -14,6 +14,7 @@ import Link from "next/link";
 import { rupees, todayIso } from "@/lib/format";
 import { gstr1OfflineSheets, type Gstr1Json } from "@/lib/gstr1-offline";
 import { serverApi, type Me } from "@/lib/server-api";
+import type { ThreeBDetailData } from "@/components/gst/ThreeBDetails";
 
 interface Sum { count: number; taxable: string; tax: string; total: string }
 interface TimeBar { dueDate: string; lastDay: string; barred: boolean }
@@ -25,9 +26,9 @@ interface FromStatement {
   counts: { claimed: number; queried: number; notAvailable: number; inStatementNotInBooks: number; inBooksNotInStatement: number };
 }
 interface Comparison { imported: boolean; rows?: number; itcPer2b?: Heads; itcPerBooks?: Heads; inBooksNotIn2b?: { count: number; tax: Heads }; in2bNotInBooks?: number; queried?: number; accepted?: number; notAvailableIn2b?: number }
-interface Gstr3b {
+interface Gstr3b extends ThreeBDetailData {
   "3.1": Record<"a_taxable" | "b_zeroRated" | "c_nilExempt" | "d_inwardReverseCharge", Heads & { taxable: string }> & { e_nonGst: string };
-  "3.2": { unregistered: { pos: string; taxable: string; igst: string }[] };
+  "3.2": ThreeBDetailData["3.2"] & { unregistered: { pos: string; taxable: string; igst: string }[] };
   "4": {
     a1_importGoods: Heads; a2_importServices: Heads; a3_reverseCharge: Heads; a4_isd: Heads; a5_allOther: Heads; a5_reclaimed: Heads; available: Heads;
     b1_reversedRules: Heads; b2_reversedOthers: Heads; reversed: Heads; d_ineligible: { rules: Heads; others: Heads }; netItc: Heads; shortfall: Heads;
@@ -35,7 +36,7 @@ interface Gstr3b {
   };
   timeBar: TimeBar;
   "5": { exemptInter: string; exemptIntra: string; nonGstInter: string; nonGstIntra: string };
-  "5.1": { interest: Heads; lateFee: Heads };
+  "5.1": ThreeBDetailData["5.1"] & { interest: Heads; lateFee: Heads };
   comparison: Comparison;
   liability: Heads;
   setOff: { paidByCredit: Record<keyof Heads, Heads>; cashPayable: Heads; creditCarriedForward: Heads; reverseChargeCash: Heads };
@@ -63,7 +64,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const period = sp.period ?? options[0]!.fp;
   // Input credit from the books (default) or driven by the imported GSTR-2B statement.
-  const basis = sp.basis === "2b" ? "2b" : "books";
+  let basis: "books"|"2b" = sp.basis === "2b" ? "2b" : "books";
   const t = await getTranslations();
   let g1: Gstr1 | null = null;
   let g3: Gstr3b | null = null;
@@ -77,13 +78,15 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
   let problem: string | null = null;
   const me = await serverApi<Me>("/auth/me");
   try {
+    wp3=await serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR3B&period=${period}`);
+    if(!sp.basis && wp3.manual.itcBasis==="2b")basis="2b";
     [g1, g3, portal, filings, wp1, wp3, gstSettings, amendments, compare] = await Promise.all([
       serverApi<Gstr1>(`/gst/gstr1?period=${period}`), serverApi<Gstr3b>(`/gst/gstr3b?period=${period}&basis=${basis}`), serverApi<PortalStatus>("/gst/portal"), serverApi<Filing[]>("/gst/filings"),
       serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR1&period=${period}`), serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR3B&period=${period}`),
       serverApi<GstSettings>("/gst/settings"), serverApi<Amendment[]>(`/gst/amendments?period=${period}`), serverApi<CompareData>(`/gst/gstr3b/compare?period=${period}&basis=${basis}`),
     ]);
   } catch {
-    problem = t("common.errors.generic");
+    problem = "Unable to prepare GST returns. Check the company's GST registration and try again.";
   }
   const filingOf = (rt: "GSTR1" | "GSTR3B") => filings.find((f) => f.returnType === rt && f.period === period);
   const canUpload = me.permissions.includes("gst.submit");
@@ -365,11 +368,11 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
               ) : <p className="px-4 py-3 text-sm text-muted">{t("gstmanual.cmp.none")}</p>}
             </Card>
           ) : null}
-          {wp3 ? <ManualFiling key={`3${period}${wp3.status}${wp3.updatedAt ?? ""}`} wp={wp3} canPrepare={canUpload} canSign={canFile} /> : null}
+          {wp3 ? <ManualFiling key={`3${period}${wp3.status}${wp3.updatedAt ?? ""}${wp1?.status??""}${wp1?.updatedAt??""}`} wp={wp3} canPrepare={canUpload} canSign={canFile} /> : null}
           {compare ? <ThreeBCompare key={`cmp${period}${compare.updatedAt ?? ""}`} data={compare} canEdit={canUpload} /> : null}
         </div>
       ) : null}
-      <p className="mt-4 text-xs text-muted">{t("returns.filingNote")} {t("filing.locked")}</p>
+      <p className="mt-4 text-xs text-muted">{filingMethod==="manual"?t("gstSettings.manualHint"):t("returns.filingNote")} {t("filing.locked")}</p>
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amendmentProblems, amendmentSections, type AmendmentInput, type AmendmentRow } from "../src/index.js";
+import { amendmentProblems, amendmentSections, gstr1aProblems, gstr1aDelta, amendmentCutoff, type AmendmentInput, type AmendmentRow } from "../src/index.js";
 
 const line = { rate: "5", taxable: "10000.00", igst: "500.00", cgst: "0.00", sgst: "0.00", cess: "0.00" };
 const b2b: AmendmentInput = {
@@ -8,6 +8,11 @@ const b2b: AmendmentInput = {
 };
 
 describe("amendment checks", () => {
+  it("rejects impossible dates, malformed amounts and unbalanced intra-state heads without throwing", () => {
+    expect(amendmentProblems({ ...b2b, originalDate: "2026-02-30" })).toContain("invalid_date");
+    expect(amendmentProblems({ ...b2b, lines: [{ ...line, taxable: "abc" }] })).toContain("invalid_amount");
+    expect(amendmentProblems({ ...b2b, intra: true, lines: [{ ...line, igst: "0", cgst: "500", sgst: "0" }] })).toContain("unequal_cgst_sgst");
+  });
   it("accepts a correction of an earlier month's invoice", () => {
     expect(amendmentProblems(b2b)).toEqual([]);
   });
@@ -35,7 +40,44 @@ describe("amendment checks", () => {
   });
 });
 
+describe("GSTR-1A current-period corrections", () => {
+  const correction = { ...b2b, originalPeriod: "102026", operation: "correct" as const, sourceReference: "Filed GSTR1 invoice row 12", reason: "Taxable value corrected", beforeLines: [{ ...line, taxable: "8000", igst: "400" }] };
+  it("uses the reporting period, permits older invoice dates, and computes only the liability difference", () => {
+    expect(gstr1aProblems(correction)).toEqual([]);
+    expect(gstr1aDelta([correction])).toEqual({ taxable: "2000.00", igst: "100.00", cgst: "0.00", sgst: "0.00", cess: "0.00" });
+    expect(gstr1aProblems({ ...correction, originalPeriod: "092026" })).toContain("gstr1a_same_period_only");
+    expect(gstr1aProblems({ ...correction, beforeLines: [] })).toContain("gstr1a_original_figures_required");
+  });
+  it("adds omitted supplies and subtracts credit note corrections in the right direction", () => {
+    expect(gstr1aDelta([{ ...correction, operation: "add", beforeLines: [] }]).igst).toBe("500.00");
+    expect(gstr1aDelta([{ ...correction, kind: "cdn", noteType: "C" }]).igst).toBe("-100.00");
+    expect(gstr1aDelta([{ ...correction, kind: "cdn", noteType: "D" }]).igst).toBe("100.00");
+  });
+  it("calculates next-financial-year November cutoff from the supply date", () => {
+    expect(amendmentCutoff("2026-03-31")).toBe("2026-11-30");
+    expect(amendmentCutoff("2026-04-01")).toBe("2027-11-30");
+  });
+  it("retains SEZ-without-payment details and segregates reverse charge from supplier liability", () => {
+    const sez = { ...correction, invoiceType: "SEWOP", operation: "add" as const, beforeLines: [], lines: [{ ...line, igst: "0" }] };
+    expect(gstr1aProblems(sez)).toEqual([]);
+    expect(gstr1aDelta([{ ...correction, reverseCharge: true }]).igst).toBe("0.00");
+  });
+});
+
 describe("amendment tables", () => {
+  it("supports B2CL, exports and unregistered notes without inventing a recipient GSTIN", () => {
+    const large: AmendmentRow = { ...b2b, kind: "b2cl", ctin: null, value: "126000", lines: [{ ...line, taxable: "120000", igst: "6000", cess: "12" }] };
+    const exported: AmendmentRow = { ...b2b, kind: "exp", ctin: null, pos: "96", invoiceType: "WOPAY", value: "10000", lines: [{ ...line, igst: "0" }] };
+    const note: AmendmentRow = { ...b2b, kind: "cdnu", ctin: null, invoiceType: "WPAY", pos: "96", noteType: "C", value: "10500" };
+    expect(amendmentProblems(large)).toEqual([]);
+    expect(amendmentProblems(exported)).toEqual([]);
+    expect(amendmentProblems(note)).toEqual([]);
+    const s = amendmentSections([large, exported, note]);
+    expect(s.b2cla?.[0]?.inv[0]).toMatchObject({ oinum: b2b.originalNumber, val: 126000 });
+    expect(s.expa?.[0]).toMatchObject({ exp_typ: "WOPAY" });
+    expect(s.expa?.[0]?.inv[0]?.itms[0]).toMatchObject({ txval: 10000, iamt: 0 });
+    expect(s.cdnura?.[0]).toMatchObject({ typ: "EXPWP", ntty: "C", ont_num: b2b.originalNumber });
+  });
   const rows: AmendmentRow[] = [
     { ...b2b, value: "10500.00" },
     { ...b2b, kind: "cdn", noteType: "C", originalNumber: "CN/1", number: "CN/1", value: "525.00", lines: [{ ...line, taxable: "500.00", igst: "25.00" }] },

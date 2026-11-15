@@ -6,7 +6,7 @@ import type { ItcHeads } from "./gstfiling.js";
  * line and tax head by tax head. A line is "waiting" until a portal or final figure has been typed in, "match" when every
  * typed figure is within a paisa of the ERP, and "differs" otherwise.
  */
-export const COMPARE_LINES = ["outwardTax", "itcAvailable", "itcReversed", "itcNet", "cashPayable"] as const;
+export const COMPARE_LINES = ["outwardTax", "zeroRatedTax", "reverseChargeTax", "ecoTax", "itcAvailable", "itcReversed", "itcNet", "cashPayable", "interest", "lateFee"] as const;
 export type CompareLine = (typeof COMPARE_LINES)[number];
 export const COMPARE_HEADS = ["igst", "cgst", "sgst", "cess"] as const;
 export type CompareFigures = Partial<Record<CompareLine, Partial<ItcHeads>>>;
@@ -15,6 +15,18 @@ export interface CompareCell { erp: string; portal: string | null; final: string
 export interface CompareRow { line: CompareLine; status: "waiting" | "match" | "differs"; heads: Record<(typeof COMPARE_HEADS)[number], CompareCell> }
 
 const AMOUNT = /^-?\d+(\.\d{1,2})?$/;
+/** Blank means not captured. Invalid supplied amounts must never silently disappear on save. */
+export function compareFigureProblems(input: unknown): string[] {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return ["figures"];
+  const problems: string[] = [];
+  for (const [line, value] of Object.entries(input)) {
+    if (!COMPARE_LINES.includes(line as CompareLine) || !value || typeof value !== "object" || Array.isArray(value)) { problems.push(line); continue; }
+    for (const [head, amount] of Object.entries(value)) {
+      if (!COMPARE_HEADS.includes(head as typeof COMPARE_HEADS[number]) || typeof amount !== "string" || (amount.trim() !== "" && !AMOUNT.test(amount.trim()))) problems.push(`${line}.${head}`);
+    }
+  }
+  return problems;
+}
 /** Keeps only known lines and heads with valid amounts, so nothing odd is stored. */
 export function cleanCompareFigures(input: unknown): CompareFigures {
   const out: CompareFigures = {};

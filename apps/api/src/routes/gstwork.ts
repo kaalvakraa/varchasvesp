@@ -3,7 +3,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { gstr4Summary, gstr9Working, gstr9cWorking } from "../services/gstannual.js";
+import { annualWorkpaperCsv, gstr4Summary, gstr9Working, gstr9cWorking } from "../services/gstannual.js";
+import { AnnualCapture, AnnualFiling, AnnualType, getAnnualWorkpaper, recordAnnualFiling, reopenAnnualWorkpaper, reviewAnnualWorkpaper, saveAnnualWorkpaper } from "../services/gstannualreview.js";
 import { decideApproval, listApprovals, requestApproval } from "../services/filing.js";
 import { compare2Ato2B, decide2B, einvoiceAlerts, filingCalendar, gstWorkSettings, import2B, list2BImports, listItcReversals, reclaimItc, reconcile2B, reverseItc, rule37, rule37A, setApprovalRequired, setQrmp } from "../services/gstwork.js";
 
@@ -43,8 +44,8 @@ export async function gstWorkRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/gst/work/2b/rows/:id/decide", { preHandler: can("gst.submit") }, async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
-    const body = z.object({ decision: z.enum(["accepted", "queried"]), note: z.string().trim().min(3).max(200) }).parse(req.body);
-    await run(req, (tx, a) => decide2B(tx, a, id, body.decision, body.note));
+    const body = z.object({ decision: z.enum(["accepted", "queried"]), note: z.string().trim().min(3).max(200), imsAction: z.enum(["accepted", "rejected", "pending", "no_action"]).optional(), amendmentDelta: z.object({ igst: z.string().regex(/^-?\d+(\.\d{1,2})?$/), cgst: z.string().regex(/^-?\d+(\.\d{1,2})?$/), sgst: z.string().regex(/^-?\d+(\.\d{1,2})?$/), cess: z.string().regex(/^-?\d+(\.\d{1,2})?$/) }).optional() }).parse(req.body);
+    await run(req, (tx, a) => decide2B(tx, a, id, body.decision, body.note, body.imsAction, body.amendmentDelta));
     return { ok: true };
   });
 
@@ -82,17 +83,44 @@ export async function gstWorkRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
 
   // Annual working and the composition summary
-  app.get("/gst/work/gstr9c", { preHandler: can("gst.view") }, async (req) => {
-    const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100) }).parse(req.query);
-    return run(req, (tx) => gstr9cWorking(tx, q.fy));
+  const AnnualQuery = z.object({ returnType: AnnualType, fy: z.coerce.number().int().min(2017).max(2100), format: z.enum(["json", "csv"]).default("json") });
+  app.get("/gst/work/annual-workpaper", { preHandler: can("gst.view") }, async (req, reply) => {
+    const q = AnnualQuery.parse(req.query);
+    const data = await run(req, tx => getAnnualWorkpaper(tx, q.returnType, q.fy));
+    return q.format === "csv" ? reply.type("text/csv; charset=utf-8").header("Content-Disposition", `attachment; filename="${q.returnType}-review-workpaper-${q.fy}.csv"`).send(annualWorkpaperCsv(data)) : data;
   });
-  app.get("/gst/work/gstr9", { preHandler: can("gst.view") }, async (req) => {
-    const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100), basis: z.enum(["2b", "books"]).default("2b") }).parse(req.query);
-    return run(req, (tx) => gstr9Working(tx, q.fy, q.basis));
+  app.put("/gst/work/annual-workpaper", { preHandler: can("gst.submit") }, async req => {
+    const q = AnnualQuery.parse(req.query);
+    const capture = AnnualCapture.parse(req.body);
+    return run(req, (tx, actor) => saveAnnualWorkpaper(tx, actor, q.returnType, q.fy, capture));
   });
-  app.get("/gst/work/gstr4", { preHandler: can("gst.view") }, async (req) => {
-    const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100), rate: z.string().regex(/^\d(\.\d{1,2})?$/).default("1") }).parse(req.query);
-    return run(req, (tx) => gstr4Summary(tx, q.fy, q.rate));
+  app.post("/gst/work/annual-workpaper/review", { preHandler: can("gst.approve") }, async req => {
+    const q = AnnualQuery.parse(req.query);
+    return run(req, (tx, actor) => reviewAnnualWorkpaper(tx, actor, q.returnType, q.fy));
+  });
+  app.post("/gst/work/annual-workpaper/filing", { preHandler: can("gst.approve") }, async req => {
+    const q = AnnualQuery.parse(req.query), body = AnnualFiling.parse(req.body);
+    return run(req, (tx, actor) => recordAnnualFiling(tx, actor, q.returnType, q.fy, body));
+  });
+  app.post("/gst/work/annual-workpaper/reopen", { preHandler: can("gst.approve") }, async req => {
+    const q = AnnualQuery.parse(req.query), body = z.object({ reason: z.string().trim().min(3).max(1000) }).parse(req.body);
+    return run(req, (tx, actor) => reopenAnnualWorkpaper(tx, actor, q.returnType, q.fy, body.reason));
+  });
+  const Format = z.enum(["json", "csv"]).default("json");
+  app.get("/gst/work/gstr9c", { preHandler: can("gst.view") }, async (req, reply) => {
+    const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100), format: Format }).parse(req.query);
+    const data = await run(req, (tx) => gstr9cWorking(tx, q.fy));
+    return q.format === "csv" ? reply.type("text/csv; charset=utf-8").header("Content-Disposition", `attachment; filename="gstr9c-workpaper-${q.fy}.csv"`).send(annualWorkpaperCsv(data)) : data;
+  });
+  app.get("/gst/work/gstr9", { preHandler: can("gst.view") }, async (req, reply) => {
+    const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100), basis: z.enum(["2b", "books"]).default("2b"), format: Format }).parse(req.query);
+    const data = await run(req, (tx) => gstr9Working(tx, q.fy, q.basis));
+    return q.format === "csv" ? reply.type("text/csv; charset=utf-8").header("Content-Disposition", `attachment; filename="gstr9-workpaper-${q.fy}.csv"`).send(annualWorkpaperCsv(data)) : data;
+  });
+  app.get("/gst/work/gstr4", { preHandler: can("gst.view") }, async (req, reply) => {
+    const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100), rate: z.string().regex(/^\d(\.\d{1,2})?$/).default("1"), format: Format }).parse(req.query);
+    const data = await run(req, (tx) => gstr4Summary(tx, q.fy, q.rate));
+    return q.format === "csv" ? reply.type("text/csv; charset=utf-8").header("Content-Disposition", `attachment; filename="gstr4-workpaper-${q.fy}.csv"`).send(annualWorkpaperCsv(data)) : data;
   });
 
   // Sign-off before a return is uploaded

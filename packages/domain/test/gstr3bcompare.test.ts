@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { cleanCompareFigures, compare3b, COMPARE_LINES, type CompareLine, type ItcHeads } from "../src/index.js";
+import { cleanCompareFigures, compareFigureProblems, compare3b, COMPARE_LINES, type CompareLine, type ItcHeads } from "../src/index.js";
 
 const h = (igst: string, cgst = "0.00", sgst = "0.00", cess = "0.00"): ItcHeads => ({ igst, cgst, sgst, cess });
 const erp = Object.fromEntries(COMPARE_LINES.map((l) => [l, h("100.00", "50.00", "50.00")])) as Record<CompareLine, ItcHeads>;
 
 describe("GSTR-3B side by side", () => {
+  it("reports invalid entered amounts while retaining blank versus explicit zero", () => {
+    expect(compareFigureProblems({ itcNet: { igst: "", cgst: "0", sgst: "-0.01" } })).toEqual([]);
+    expect(compareFigureProblems({ itcNet: { igst: "12.345", cgst: "abc", cess: 10 } })).toEqual(["itcNet.igst", "itcNet.cgst", "itcNet.cess"]);
+  });
   it("a line is waiting until something is typed from the portal or the final return", () => {
     const rows = compare3b(erp, {}, {});
     expect(rows.every((r) => r.status === "waiting")).toBe(true);

@@ -2055,6 +2055,8 @@ export const gstr2bImports = pgTable("gstr2b_imports", {
   period: char("period", { length: 6 }).notNull(), // MMYYYY
   gstin: char("gstin", { length: 15 }),
   rows: integer("rows").notNull(),
+  /** Source sections and IMS capture retained with the imported statement. */
+  metadata: jsonb("metadata").$type<Record<string, unknown>>(),
   importedBy: uuid("imported_by").references(() => users.id, { onDelete: "set null" }),
   importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
   /** 2b (the fixed monthly statement) or 2a (the live view, which also says whether each supplier has filed). */
@@ -2069,6 +2071,7 @@ export const gstr2bRows = pgTable("gstr2b_rows", {
   ctin: char("ctin", { length: 15 }).notNull(),
   supplierName: varchar("supplier_name", { length: 120 }),
   kind: varchar("kind", { length: 8 }).notNull().default("invoice"), // invoice | note
+  metadata: jsonb("metadata").$type<Record<string, unknown>>(),
   docNo: varchar("doc_no", { length: 40 }).notNull(),
   docDate: date("doc_date").notNull(),
   taxable: moneyCol("taxable").notNull(),

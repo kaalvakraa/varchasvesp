@@ -6,6 +6,24 @@ import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 
 const fyRange = (fyStart: number) => ({ from: `${fyStart}-04-01`, to: `${fyStart + 1}-03-31` });
+const workpaperScope = (statutoryReturn: string, sourceBasis: string) => ({
+  statutoryReturn, sourceBasis, filingReady: false,
+  applicability: "Confirm registration type, PAN-wide aggregate turnover and the selected financial year's notifications with the accountant. Company books alone do not establish applicability.",
+  disclaimer: "Accountant workpaper only. Figures are calculated from current books, not filed portal returns. Not a GSTN upload file or evidence of tax payment.",
+});
+
+/** Preserve exact decimal strings and all limitations in a portable accountant workpaper. */
+export function annualWorkpaperCsv(data: unknown): string {
+  const rows: [string, string][] = [["field", "value"]];
+  const visit = (value: unknown, path: string) => {
+    if (value !== null && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) visit(child, path ? `${path}.${key}` : key);
+    } else rows.push([path, value === null ? "" : String(value)]);
+  };
+  visit(data, "");
+  const quote = (v: string) => `"${(/^[=+@-]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v) ? "'" + v : v).replaceAll('"', '""')}"`;
+  return rows.map(row => row.map(quote).join(",")).join("\r\n");
+}
 const label = (fyStart: number) => `${fyStart}-${String(fyStart + 1).slice(2)}`;
 
 /**
@@ -74,6 +92,7 @@ export async function gstr9cWorking(tx: Tx, fyStart: number) {
     line("inputCredit", books.inputTax, credit.tax, ["creditReversed", "creditNotClaimed", "ineligibleCredit", "journalAdjustments"]),
   ];
   return {
+    ...workpaperScope("GSTR9C", "current_books_and_documents"),
     fy: label(fyStart), from, to, rows, reverseChargeCredit: money(credit.rcm), allAgree: rows.every((r) => r.ok),
     notCaptured: ["stockSplitOfInputs", "tableWiseDetailOfAnnualReturn", "auditorsNotes"],
   };
@@ -111,6 +130,8 @@ export async function gstr4Summary(tx: Tx, fyStart: number, ratePct = "1") {
   const totalTurnover = rows.reduce((t, r) => t.plus(r.turnover), dec(0));
   const totalTax = rows.reduce((t, r) => t.plus(r.tax), dec(0));
   return {
+    ...workpaperScope("GSTR4", "composition_estimate"),
+    notCaptured: ["cmp08PaymentsAndLiability", "reverseChargeLiabilityAndPayment", "openingCreditAndRefund", "interestAndLateFee", "schemeEligibilityAndTurnoverBasis"],
     fy: label(fyStart), ratePct: rate.toString(), quarters: rows, totals: { turnover: money(totalTurnover), tax: money(totalTax) },
     inward: ["registered", "reverseCharge", "unregistered"].map((k) => {
       const r = inward.find((x) => x.kind === k);
@@ -138,7 +159,9 @@ export async function gstr9Working(tx: Tx, fyStart: number, basis: Table8Basis =
   }
   const months: Gstr9Month[] = [];
   for (const fp of fps) {
-    const r = await gstr3b(tx, company.id, fp);
+    const [workpaper] = [...await tx.execute<{ manual: Record<string, unknown> }>(sql`
+      select manual from gst_workpapers where company_id = ${company.id} and return_type = 'GSTR3B' and period = ${fp}`)];
+    const r = await gstr3b(tx, company.id, fp, workpaper?.manual ?? {});
     const cash = (k: "igst" | "cgst" | "sgst" | "cess") => money(dec(r.setOff.cashPayable[k]).plus(r.setOff.reverseChargeCash[k]));
     months.push({
       fp,
@@ -171,6 +194,9 @@ export async function gstr9Working(tx: Tx, fyStart: number, basis: Table8Basis =
     creditPer2b: per2b ? headsOf(per2b) : headsOf({}), creditPerBooks: net(headsOf(books!), headsOf(booksRet!)),
   });
   return {
+    ...workpaperScope("GSTR9", "current_monthly_3b_workings"),
+    taxPaymentBasis: "estimated_setoff_not_portal_payment_evidence",
+    table8ABasisWarning: "Books are a reconciliation comparator, not official Table 8A. Confirm the financial year specific portal statement and imports; this aggregation does not reproduce portal Table 8A.",
     fy: label(fyStart), from, to, basis, dueOn: returnDueDate("GSTR9", `FY${fyStart}-${String(fyStart + 1).slice(2)}`),
     tables, months: months.map((m) => m.fp),
     notCaptured: ["amendmentsOfTheYear", "lastYearTransactionsReportedThisYear", "demandsAndRefunds", "lateFeeAndPenalty", "hsnSummaryOfOutward", "hsnSummaryOfInward", "differenceOfTable8Reasons"],

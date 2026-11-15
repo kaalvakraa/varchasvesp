@@ -47,7 +47,7 @@ const plus = (a: ItcHeads, b: ItcHeads, sign: 1 | -1 = 1): ItcHeads => Object.fr
 const lower = (a: ItcHeads, b: ItcHeads): ItcHeads => Object.fromEntries(KEYS.map((k) => [k, money(lowerOf(dec(a[k]), dec(b[k])))])) as unknown as ItcHeads;
 function lowerOf(a: Dec, b: Dec): Dec { return a.lte(b) ? a : b; }
 
-export interface StatementRow extends ItcHeads { kind: "invoice" | "note"; itcAvailable: boolean; decision: string | null; billId: string | null }
+export interface StatementRow extends ItcHeads { kind: "invoice" | "note"; itcAvailable: boolean; decision: string | null; billId: string | null; section?: string | undefined; imsAction?: string | undefined; noteType?: string | undefined; amendmentDelta?: ItcHeads | undefined; reviewRequired?: boolean | undefined }
 
 export interface ItcFrom2b {
   /** What may be taken in GSTR-3B Table 4(A)(5) on the strength of the statement. */
@@ -61,22 +61,38 @@ export interface ItcFrom2b {
  * Credit driven by the statement. Rule 36(4): credit is taken only as far as GSTR-2B shows it. A matched invoice earns the
  * lower of the books and the statement, head by head. Rows the buyer queried, rows the statement marks as not available and
  * statement rows with no bill in the books are held back. Books bills missing from the statement wait for the supplier.
- * Credit and debit notes on the statement reduce the claim.
+ * Credit notes reduce the claim. Debit notes are positive invoice rows.
  */
 export function itcFrom2b(rows: StatementRow[], books: Map<string, ItcHeads>): ItcFrom2b {
   let claim = ZERO, queried = ZERO, notAvailable = ZERO, notInBooks = ZERO, notInStatement = ZERO;
   const counts = { claimed: 0, queried: 0, notAvailable: 0, inStatementNotInBooks: 0, inBooksNotInStatement: 0 };
   const seen = new Set<string>();
+  const consumed = new Map<string, ItcHeads>();
   for (const r of rows) {
     const sign = r.kind === "invoice" ? 1 : -1;
     const stmt: ItcHeads = { igst: r.igst, cgst: r.cgst, sgst: r.sgst, cess: r.cess };
     if (r.billId) seen.add(r.billId);
     if (!r.itcAvailable) { notAvailable = plus(notAvailable, stmt, sign); counts.notAvailable++; continue; }
-    if (r.kind === "note") { claim = plus(claim, stmt, -1); continue; }
-    if (r.decision === "queried") { queried = plus(queried, stmt); counts.queried++; continue; }
+    const amendment = ["b2ba", "cdnra"].includes(r.section ?? "");
+    if (r.decision === "queried" || r.imsAction === "pending" || r.imsAction === "rejected" || (r.reviewRequired && r.decision !== "accepted") || ["isd", "isda"].includes(r.section ?? "") || (amendment && (!r.amendmentDelta || r.decision !== "accepted"))) { queried = plus(queried, stmt, sign); counts.queried++; continue; }
+    if (amendment && r.amendmentDelta) {
+      const bill = r.billId ? books.get(r.billId) : undefined;
+      const used = r.billId ? consumed.get(r.billId) ?? ZERO : ZERO;
+      const allowed = Object.fromEntries(KEYS.map((k) => {
+        const delta = dec(r.amendmentDelta![k]);
+        return [k, money(delta.lt(0) ? delta : lowerOf(delta, dec(bill?.[k] ?? 0).minus(used[k]).clamp(0, Infinity)))];
+      })) as unknown as ItcHeads;
+      if (r.billId) consumed.set(r.billId, plus(used, Object.fromEntries(KEYS.map((k) => [k, money(dec(allowed[k]).clamp(0, Infinity))])) as unknown as ItcHeads));
+      claim = plus(claim, allowed); counts.claimed++; continue;
+    }
+    if (r.kind === "note") { claim = plus(claim, stmt, -1); counts.claimed++; continue; }
     const bill = r.billId ? books.get(r.billId) : undefined;
     if (!bill) { notInBooks = plus(notInBooks, stmt); counts.inStatementNotInBooks++; continue; }
-    claim = plus(claim, lower(stmt, bill)); counts.claimed++;
+    const used = consumed.get(r.billId!) ?? ZERO;
+    const remaining = Object.fromEntries(KEYS.map((k) => [k, money(dec(bill[k]).minus(used[k]).clamp(0, Infinity))])) as unknown as ItcHeads;
+    const allowed = lower(stmt, remaining);
+    consumed.set(r.billId!, plus(used, allowed));
+    claim = plus(claim, allowed); counts.claimed++;
   }
   for (const [id, tax] of books) if (!seen.has(id)) { notInStatement = plus(notInStatement, tax); counts.inBooksNotInStatement++; }
   return { claim, heldBack: { queried, notAvailable, inStatementNotInBooks: notInBooks, inBooksNotInStatement: notInStatement }, counts };

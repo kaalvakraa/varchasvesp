@@ -1,18 +1,20 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { READY_LOCALES } from "@varchasv/i18n/locales";
 import { audit } from "../lib/audit.js";
-import { can, canAll, requireTenant } from "../plugins/auth.js";
+import { can, canAll, canAny, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { connectPortal, disconnectPortal, fileReturn, listFilings, portalStatus, requestFilingOtp, requestPortalOtp, uploadReturn } from "../services/filing.js";
 import { importItems, importOpeningBalances, importParties, importTally } from "../services/importer.js";
 import { getWorkpaper, moveWorkpaper, saveWorkpaper } from "../services/gstmanual.js";
 import { gstr1, gstr3b, outstanding, type Manual3b } from "../services/returns.js";
 import { businessDate, isReturnTimeBarred, returnDueDate, returnTimeBarDate } from "@varchasv/domain";
-import { conflict } from "../lib/errors.js";
-import { addAmendment, deleteAmendment, listAmendments, saveThreeBCompare, threeBCompare } from "../services/gstamend.js";
+import { conflict, notFound } from "../lib/errors.js";
+import { FILE_TYPES, getFile, saveFile } from "../services/files.js";
+import { addAmendment, deleteAmendment, listAmendments, saveThreeBCompare, threeBCompare, getGstr1a, saveGstr1aCorrections, recordGstr1aFiling } from "../services/gstamend.js";
+import type { Gstr1aCorrection } from "@varchasv/domain";
 
 /** When a return was due, the last day it can still be filed (three years on), and whether that day has passed. */
 const timeBar = (kind: "GSTR1" | "GSTR3B", period: string) => ({
@@ -27,6 +29,20 @@ const Opt = z.string().trim().max(200).optional();
 const Amt = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 
 export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
+  app.post("/gst/evidence",{preHandler:canAny("gst.submit","gst.approve"),bodyLimit:8*1024*1024},async(req,reply)=>{
+    const auth=requireTenant(req),b=z.object({name:z.string().trim().min(1).max(200),contentType:z.enum(FILE_TYPES),base64:z.string().min(4)}).parse(req.body);
+    return reply.code(201).send(await withTenant(db,auth.tenantId,tx=>saveFile(tx,{tenantId:auth.tenantId,userId:auth.user.id,ip:req.ip},b)));
+  });
+  app.get("/gst/evidence/:id",{preHandler:can("gst.view")},async(req,reply)=>{
+    const auth=requireTenant(req),{id}=z.object({id:z.uuid()}).parse(req.params);
+    const f=await withTenant(db,auth.tenantId,async tx=>{
+      const company=await resolveCompany(tx),file=await getFile(tx,id);
+      if(file.companyId!==company.id)throw notFound();
+      if(file.createdBy!==auth.user.id){const refs=await tx.select({id:tables.gstWorkpapers.id}).from(tables.gstWorkpapers).where(and(eq(tables.gstWorkpapers.companyId,company.id),sql`${tables.gstWorkpapers.evidenceFileIds} @> ${JSON.stringify([id])}::jsonb`));if(!refs.length)throw notFound();}
+      return file;
+    });
+    return reply.type(f.contentType).header("content-disposition",`inline; filename="${encodeURIComponent(f.name)}"`).header("cache-control","private, no-store").send(f.data);
+  });
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
 
   app.get("/gst/settings", { preHandler: can("gst.view") }, async (req) => {
@@ -75,7 +91,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/gst/gstr3b", { preHandler: can("gst.view") }, async (req) => {
     const auth = requireTenant(req);
     // basis=2b takes the input credit from the imported GSTR-2B statement (Rule 36(4)); the default takes it from the books.
-    const q = z.object({ period: Period, companyId: z.uuid().optional(), basis: z.enum(["books", "2b"]).default("books") }).parse(req.query);
+    const q = z.object({ period: Period, companyId: z.uuid().optional(), basis: z.enum(["books", "2b"]).optional() }).parse(req.query);
     // The accountant's typed figures for the period (imports, reversals under rules, interest, late fee) are part of the return.
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, q.companyId);
@@ -96,9 +112,9 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/gst/amendments", { preHandler: can("gst.submit") }, async (req, reply) => {
     const auth = requireTenant(req);
     const b = z.object({
-      kind: z.enum(["b2b", "cdn", "b2cs"]), period: Period, ctin: z.string().max(15).nullish(), originalNumber: z.string().max(40).nullish(), originalDate: IsoDate.nullish(),
+      kind: z.enum(["b2b", "cdn", "b2cs", "b2cl", "exp", "cdnu"]), period: Period, ctin: z.string().max(15).nullish(), originalNumber: z.string().max(40).nullish(), originalDate: IsoDate.nullish(),
       originalPeriod: Period.nullish(), number: z.string().max(40).nullish(), docDate: IsoDate.nullish(), noteType: z.enum(["C", "D"]).nullish(),
-      pos: z.string().regex(/^\d{2}$/), intra: z.boolean(), reverseCharge: z.boolean().optional(), invoiceType: z.enum(["R", "SEWP", "SEWOP"]).nullish(),
+      pos: z.string().regex(/^\d{2}$/), intra: z.boolean(), reverseCharge: z.boolean().optional(), invoiceType: z.enum(["R", "SEWP", "SEWOP", "WPAY", "WOPAY", "B2CL"]).nullish(),
       value: Amt.optional(), lines: z.array(Line).min(1).max(20), reason: z.string().trim().min(3).max(200), companyId: z.uuid().optional(),
     }).parse(req.body);
     // An amendment cannot change a return that is already filed, so refuse one for a filed period.
@@ -121,6 +137,19 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     const q = z.object({ period: Period, basis: z.enum(["books", "2b"]).default("books"), companyId: z.uuid().optional() }).parse(req.query);
     return withTenant(db, auth.tenantId, (tx) => threeBCompare(tx, q.period, q.basis, q.companyId));
+  });
+  app.get("/gst/gstr1a", {preHandler:can("gst.view")}, async req=>{
+    const auth=requireTenant(req),q=z.object({period:Period,companyId:z.uuid().optional()}).parse(req.query);
+    return withTenant(db,auth.tenantId,tx=>getGstr1a(tx,q.period,q.companyId));
+  });
+  app.put("/gst/gstr1a", {preHandler:can("gst.submit")}, async req=>{
+    const auth=requireTenant(req);
+    const b=z.object({period:Period,companyId:z.uuid().optional(),gstr1DueOn:z.iso.date(),expectedRevision:z.number().int().min(0),corrections:z.array(z.unknown()).max(500)}).parse(req.body);
+    return withTenant(db,auth.tenantId,tx=>saveGstr1aCorrections(tx,actor(auth,req.ip),{...b,corrections:b.corrections as Gstr1aCorrection[]}));
+  });
+  app.post("/gst/gstr1a/filing", {preHandler:can("gst.approve")}, async req=>{
+    const auth=requireTenant(req),b=z.object({period:Period,companyId:z.uuid().optional(),arn:z.string().max(20),filedOn:z.iso.date(),evidenceFileIds:z.array(z.uuid()).max(10),expectedRevision:z.number().int().min(0)}).parse(req.body);
+    return withTenant(db,auth.tenantId,tx=>recordGstr1aFiling(tx,actor(auth,req.ip),b));
   });
   app.put("/gst/gstr3b/compare", { preHandler: can("gst.submit") }, async (req) => {
     const auth = requireTenant(req);

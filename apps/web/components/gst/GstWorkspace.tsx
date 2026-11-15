@@ -10,16 +10,17 @@ import { read2bWorkbook, type Read2b } from "@/lib/gstr2b-xlsx";
 import { Alert, Badge, Button, Card, Field, Select } from "../ui";
 
 interface Heads4 { igst: string; cgst: string; sgst: string; cess: string }
-interface Loaded { period: string; creditRead: Heads4; creditReportedByPortal: Heads4 | null; agreesWithPortalTotal: boolean | null; importsOfGoods: { count: number; igst: string; cess: string } }
+interface Loaded { period: string; creditRead: Heads4; creditReportedByPortal: Heads4 | null; agreesWithPortalTotal: boolean | null; importsOfGoods: { count: number; igst: string; cess: string }; unsupportedSections?: string[] }
 export interface Calendar { qrmp: boolean; overdue: number; items: { returnType: string; period: string; label: string; dueOn: string; status: "filed" | "uploaded" | "overdue" | "due" | "upcoming"; arn: string | null; daysLeft: number }[] }
 export type Imports = { id: string; period: string; rows: number; importedAt: string }[];
 export interface EInvoiceAlerts { enabled: boolean; expired: number; items: { number: string; date: string; customer: string; status: string; daysLeft: number; total: string }[] }
 export interface Rule37 { reverseTotal: string; items: { number: string; supplier: string; invoiceDate: string; ageDays: number; unpaid: string; creditAtStake: string; state: "reverse" | "warning" }[] }
-interface Row { id: string; ctin: string; supplier: string | null; kind: string; docNo: string; docDate: string; taxable: string; tax: string; reason: string | null; match: string; diff: Record<string, string> | null; decision: string | null; decisionNote: string | null }
+interface Row { id: string; ctin: string; supplier: string | null; kind: string; docNo: string; docDate: string; taxable: string; tax: string; reason: string | null; match: string; diff: Record<string, string> | null; decision: string | null; decisionNote: string | null; metadata?: { section?: string; noteType?: string; imsAction?: string; amendmentDelta?: Heads4 } | null }
 interface Recon {
   period: string;
   totals: { statementRows: number; matched: number; amountDiff: number; notBooked: number; notInStatement: number; creditClaimable: string; creditNotAvailable: string; creditAtRisk: string };
   exceptions: Row[]; ineligible: Row[];
+  reviewRows?: Row[]; importDocuments?: Record<string, unknown>[]; unsupportedSections?: string[]; sectionCredits?: Record<string, Heads4>;
   notInStatement: { billId: string; number: string; supplier: string; gstin: string; invoiceNo: string; date: string; tax: string }[];
 }
 
@@ -68,7 +69,7 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
       try {
         const read = await read2bWorkbook(file);
         setPreview({ name: file.name, read, period: read.period ?? periodOptions[0]!.fp });
-      } catch (err) { setError(t(err instanceof Error && err.message === "empty" ? "gstwork.recon.xlsxEmpty" : "gstwork.recon.xlsxLayout")); }
+      } catch (err) { setError(err instanceof Error && err.message.startsWith("unsupported_sections:") ? err.message : t(err instanceof Error && err.message === "empty" ? "gstwork.recon.xlsxEmpty" : "gstwork.recon.xlsxLayout")); }
       return;
     }
     let json: unknown;
@@ -90,6 +91,23 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
     const note = window.prompt(t("gstwork.notePrompt"));
     if (note && note.trim().length >= 3) void call(async () => { await api(`/gst/work/2b/rows/${row.id}/decide`, { body: { decision, note: note.trim() } }); load(); });
   };
+  const captureIms = (row: Row, imsAction: string) => {
+    const note = window.prompt("Record the portal IMS action and evidence/reference. This saves a local record only.", row.decisionNote ?? "");
+    if (!note?.trim()) return;
+    void call(async () => { await api(`/gst/work/2b/rows/${row.id}/decide`, { body: { decision: row.decision ?? "queried", note: note.trim(), imsAction } }); load(); });
+  };
+  const reviewAmendment = (row: Row) => {
+    const amendmentDelta: Record<string, string> = {};
+    for (const k of ["igst", "cgst", "sgst", "cess"] as const) {
+      const v = window.prompt(`Enter reviewed ${k.toUpperCase()} ITC differential (amended minus original), signed rupees.`, row.metadata?.amendmentDelta?.[k] ?? "0.00");
+      if (v === null) return;
+      if (!/^-?\d+(\.\d{1,2})?$/.test(v.trim())) { setError("Enter a valid signed amount with up to two decimals."); return; }
+      amendmentDelta[k] = v.trim();
+    }
+    const note = window.prompt("Record original document reference and the reason for the differential.");
+    if (!note?.trim()) return;
+    void call(async () => { await api(`/gst/work/2b/rows/${row.id}/decide`, { body: { decision: "accepted", note: note.trim(), amendmentDelta } }); load(); });
+  };
   const periodLabel = (p: string) => `${p.slice(0, 2)}/${p.slice(2)}`;
 
   return (
@@ -107,6 +125,7 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
           {loaded.agreesWithPortalTotal === true ? <p className="text-success">{t("gstwork.loaded.agrees")}</p> : null}
           {loaded.agreesWithPortalTotal === false && loaded.creditReportedByPortal ? <p className="text-danger">{t("gstwork.loaded.differs", { igst: money(loaded.creditReportedByPortal.igst), cgst: money(loaded.creditReportedByPortal.cgst), sgst: money(loaded.creditReportedByPortal.sgst) })}</p> : null}
           {loaded.importsOfGoods.count ? <p className="text-muted">{t("gstwork.loaded.imports", { count: loaded.importsOfGoods.count, igst: money(loaded.importsOfGoods.igst) })}</p> : null}
+          {loaded.unsupportedSections?.length ? <p role="alert" className="text-danger">Unsupported populated sections: {loaded.unsupportedSections.join(", ")}. Review the original file before preparing the return.</p> : null}
         </Card>
       ) : null}
 
@@ -141,6 +160,7 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
             <Card>
               <h3 className="text-sm font-semibold">{t("gstwork.recon.previewTitle", { name: preview.name })}</h3>
               <p className="mt-1 text-sm">{t("gstwork.recon.found", { invoices: preview.read.invoices, notes: preview.read.notes })}</p>
+              {Object.entries(preview.read.sectionCounts ?? {}).map(([section, count]) => <p key={section} className="mt-1 text-sm">{section.toUpperCase()}: {count} documents retained for review.</p>)}
               {preview.read.notAvailable ? <p className="mt-1 text-sm text-muted">{t("gstwork.recon.foundNoItc", { n: preview.read.notAvailable })}</p> : null}
               {preview.read.debitNotes ? <p className="mt-1 text-sm text-warning">{t("gstwork.recon.debitSkipped", { n: preview.read.debitNotes })}</p> : null}
               <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -154,6 +174,14 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
           ) : null}
           {recon ? (
             <>
+              <Card className="flex flex-col gap-3">
+                <h2 className="font-semibold">Statement sections and captured IMS actions</h2>
+                <p className="text-sm text-muted">IMS actions are accountant-captured records. Nothing is sent to the GST portal. Pending and rejected documents are held back. ISD and imports require separate Table 4 review. Amendments require a signed differential before ordinary ITC is included.</p>
+                {recon.unsupportedSections?.length ? <Alert>Unsupported populated sections: {recon.unsupportedSections.join(", ")}. Review the original portal file.</Alert> : null}
+                {Object.entries(recon.sectionCredits ?? {}).map(([section, heads]) => <p key={section} className="text-sm">{section.toUpperCase()} statement total: IGST {money(heads.igst)}, CGST {money(heads.cgst)}, SGST {money(heads.sgst)}, cess {money(heads.cess)}. These are statement figures before eligibility review.</p>)}
+                {recon.importDocuments?.length ? <details><summary>Review {recon.importDocuments.length} bills of entry for Table 4(A)(1)</summary><ul>{recon.importDocuments.map((d, i) => <li key={i} className="py-1 text-sm">{String(d.section)}: {String(d.boenum)} on {String(d.boedt)}, IGST {money(String(d.iamt ?? "0"))}, cess {money(String(d.csamt ?? "0"))}</li>)}</ul></details> : null}
+                <details><summary>Review documents and record portal IMS action</summary><ul>{(recon.reviewRows ?? []).map((r) => <li key={r.id} className="flex flex-wrap items-center gap-2 border-b border-rule py-2 text-sm"><span>{r.supplier ?? r.ctin}: {r.docNo}, {r.metadata?.section ?? "legacy"} {r.metadata?.noteType ?? r.kind}, {money(r.tax)}</span><span>{r.decision ?? "Unreviewed"}: {r.decisionNote}</span>{canSubmit ? <><Select aria-label={`Captured IMS action for ${r.docNo}`} value={r.metadata?.imsAction ?? "no_action"} disabled={busy} onChange={(e) => captureIms(r, e.target.value)}><option value="no_action">No action captured</option><option value="accepted">Accepted on portal</option><option value="pending">Pending on portal</option><option value="rejected">Rejected on portal</option></Select><Button variant="ghost" disabled={busy} onClick={() => decide(r, "accepted")}>Accept local review</Button><Button variant="ghost" disabled={busy} onClick={() => decide(r, "queried")}>Hold/query</Button>{["b2ba", "cdnra", "isda"].includes(r.metadata?.section ?? "") ? <Button variant="ghost" disabled={busy} onClick={() => reviewAmendment(r)}>Review amendment differential</Button> : null}</> : null}</li>)}</ul></details>
+              </Card>
               <div className="grid gap-3 sm:grid-cols-4">
                 <Card><p className="text-xs text-muted">{t("gstwork.recon.matched")}</p><p className="num text-xl font-semibold">{recon.totals.matched} / {recon.totals.statementRows}</p></Card>
                 <Card><p className="text-xs text-muted">{t("gstwork.recon.claimable")}</p><p className="num text-xl font-semibold">{money(recon.totals.creditClaimable)}</p></Card>

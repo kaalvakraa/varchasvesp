@@ -63,3 +63,34 @@ describe("input credit driven by the GSTR-2B statement", () => {
     expect(r.counts.inBooksNotInStatement).toBe(4);
   });
 });
+
+it("caps repeated statement rows cumulatively per bill and per tax head", () => {
+  const r = itcFrom2b([row({ billId: "x", igst: "80", cgst: "20" }), row({ billId: "x", igst: "80", cgst: "90" })], new Map([["x", h("100", "100")]]));
+  expect(r.claim).toEqual(h("100.00", "100.00"));
+});
+it("holds queried credit notes back before applying their sign", () => {
+  const r = itcFrom2b([row({ kind: "note", billId: null, igst: "10", decision: "queried" })], new Map());
+  expect(r.claim).toEqual(h("0.00"));
+  expect(r.heldBack.queried).toEqual(h("-10.00"));
+});
+it("does not let an unavailable or queried row consume the bill cap", () => {
+  const r = itcFrom2b([row({ billId: "x", igst: "100", itcAvailable: false }), row({ billId: "x", igst: "100", decision: "queried" }), row({ billId: "x", igst: "60" })], new Map([["x", h("100")]]));
+  expect(r.claim).toEqual(h("60.00"));
+});
+it("holds IMS pending/rejected, amendments and ISD out of ordinary ITC", () => {
+  const r = itcFrom2b([
+    row({ billId: "x", igst: "20", imsAction: "pending" }),
+    row({ billId: "x", igst: "20", imsAction: "rejected" }),
+    row({ billId: "x", igst: "20", section: "b2ba" }),
+    row({ billId: "x", igst: "20", section: "isd" }),
+  ], new Map([["x", h("100")]]));
+  expect(r.claim).toEqual(h("0.00"));
+});
+it("uses only the reviewed differential for amendments", () => {
+  const r = itcFrom2b([row({ billId: "x", igst: "150", section: "b2ba", decision: "accepted", amendmentDelta: h("-20") })], new Map([["x", h("100")]]));
+  expect(r.claim).toEqual(h("-20.00"));
+});
+it("caps positive reviewed amendment credit with the same bill budget", () => {
+  const r = itcFrom2b([row({ billId: "x", igst: "90" }), row({ billId: "x", igst: "150", section: "b2ba", decision: "accepted", amendmentDelta: h("50") })], new Map([["x", h("100")]]));
+  expect(r.claim).toEqual(h("100.00"));
+});

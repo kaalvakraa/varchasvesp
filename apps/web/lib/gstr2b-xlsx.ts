@@ -5,8 +5,9 @@
  * layout and not yet run against a real file, so the preview shows what was found before anything is imported.
  */
 export interface Read2b {
-  json: { data: { gstin: string | null; rtnprd: string | null; docdata: { b2b: unknown[]; cdnr: unknown[] } } };
+  json: { data: { gstin: string | null; rtnprd: string | null; docdata: { b2b: unknown[]; cdnr: unknown[]; [section: string]: unknown[] } } };
   invoices: number; notes: number; debitNotes: number; period: string | null; gstin: string | null; notAvailable: number;
+  sectionCounts?: Record<string, number>;
 }
 
 const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/;
@@ -45,6 +46,46 @@ export async function read2bWorkbook(file: File): Promise<Read2b> {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(await file.arrayBuffer());
+  const additional: Record<string, unknown[]> = {};
+  const unsupported: string[] = [];
+  for (const ws of wb.worksheets.filter((w) => /^(b2ba|b2bcdnra|isd|isda|impg|impga|impgsez|impgseza|eco)/.test(key(w.name)) && w.actualRowCount > 0)) {
+    const section = key(ws.name).replace(/^b2bcdnra$/, "cdnra");
+    const isImport = section.startsWith("impg"), isIsd = section.startsWith("isd"), isNote = section === "cdnra";
+    if (!isImport && !isIsd && !["b2ba", "cdnra"].includes(section)) { unsupported.push(ws.name); continue; }
+    let header = 0;
+    for (let r = 1; r <= Math.min(30, ws.rowCount); r++) {
+      const names: string[] = [];
+      ws.getRow(r).eachCell((cell) => names.push(key(text(cell.value))));
+      if (names.some((n) => isImport ? n.startsWith("billofentrynumber") : n === "invoicenumber" || n === "documentnumber" || n === "notenumber")) { header = r; break; }
+    }
+    if (!header) { unsupported.push(ws.name); continue; }
+    const cols = new Map<string, number>();
+    ws.getRow(header).eachCell((cell, c) => cols.set(key(text(cell.value)), c));
+    const find = (...names: string[]) => { for (const name of names) for (const [k, c] of cols) if (k.startsWith(name)) return c; return 0; };
+    const c = { gstin: find("gstinofsupplier", "gstinofisd", "isdgstin"), name: find("tradelegalname", "tradename"), no: find(isImport ? "billofentrynumber" : isNote ? "notenumber" : "invoicenumber", "documentnumber"), date: find(isImport ? "billofentrydate" : isNote ? "notedate" : "invoicedate", "documentdate"), igst: find("integratedtax", "igst"), cgst: find("centraltax", "cgst"), sgst: find("stateuttax", "sgst"), cess: find("cess"), taxable: find("taxablevalue"), type: find("notetype", "documenttype"), original: find("originalinvoicenumber", "originalnotenumber", "originaldocumentnumber"), originalDate: find("originalinvoicedate", "originalnotedate", "originaldocumentdate"), itc: find("itcavailability", "itceligibility"), port: find("portcode") };
+    if (!c.no || !c.date || (!isImport && !c.gstin) || !c.igst && !c.cgst && !c.sgst) { unsupported.push(ws.name); continue; }
+    const documents = new Map<string, Record<string, unknown>>();
+    for (let r = header + 1; r <= ws.rowCount; r++) {
+      const value = (col: number) => col ? ws.getRow(r).getCell(col).value : null;
+      const no = text(value(c.no));
+      if (!no || /^(total|grandtotal)$/i.test(key(no))) continue;
+      const date = ddmmyyyy(value(c.date));
+      const ctin = text(value(c.gstin)).toUpperCase();
+      if (!date || (!isImport && !GSTIN.test(ctin))) throw new Error(`Invalid document in ${ws.name}, row ${r}`);
+      const typ = /^d|debit/i.test(text(value(c.type))) ? "D" : /^c|credit/i.test(text(value(c.type))) ? "C" : "INV";
+      const id = `${ctin}|${no}|${date}|${typ}`;
+      const cur = documents.get(id) ?? { ctin, trdnm: text(value(c.name)), ...(isImport ? { boenum: no, boedt: date, portcode: text(value(c.port)) } : isIsd ? { docnum: no, docdt: date, doctyp: typ } : { [isNote ? "ntnum" : "inum"]: no, dt: date, typ, oinum: text(value(c.original)), oidt: ddmmyyyy(value(c.originalDate)) }), itcavl: "Y", itcelg: "Y" };
+      for (const [field, col] of [[isImport ? "iamt" : "igst", c.igst], ["cgst", c.cgst], ["sgst", c.sgst], [isImport ? "csamt" : "cess", c.cess], ["txval", c.taxable]] as const) {
+        const raw = text(value(col)).replace(/,/g, "");
+        if (raw && !/^-?\d+(\.\d+)?$/.test(raw)) throw new Error(`Invalid amount in ${ws.name}, row ${r}`);
+        cur[field] = Number(cur[field] ?? 0) + Number(raw || 0);
+      }
+      if (/^n/i.test(text(value(c.itc)))) { cur.itcavl = "N"; cur.itcelg = "N"; }
+      documents.set(id, cur);
+    }
+    additional[section] = isImport ? [...documents.values()] : [...new Set([...documents.values()].map((d) => String(d.ctin)))].map((ctin) => ({ ctin, [isIsd ? "doclist" : isNote ? "nt" : "inv"]: [...documents.values()].filter((d) => d.ctin === ctin) }));
+  }
+  if (unsupported.length) throw new Error(`unsupported_sections: ${unsupported.join(", ")}. Download the portal JSON to retain these sections.`);
 
   const sheetOf = (re: RegExp) => wb.worksheets.find((w) => re.test(key(w.name)));
   const invoices = new Map<string, Totals>(), notes = new Map<string, Totals>();
@@ -92,9 +133,9 @@ export async function read2bWorkbook(file: File): Promise<Read2b> {
   };
 
   const b2b = sheetOf(/^b2b$/), cdnr = sheetOf(/^b2bcdnr$/);
-  if (!b2b && !cdnr) throw new Error("layout");
+  if (!b2b && !cdnr && !Object.keys(additional).length) throw new Error("layout");
   try { readSheet(b2b, invoices, false); readSheet(cdnr, notes, true); } catch { throw new Error("layout"); }
-  if (!invoices.size && !notes.size) throw new Error("empty");
+  if (!invoices.size && !notes.size && !Object.values(additional).some((rows) => rows.length)) throw new Error("empty");
 
   const round = (n: number) => Math.round(n * 100) / 100;
   const group = (m: Map<string, Totals>, noteKey: boolean) => {
@@ -112,7 +153,8 @@ export async function read2bWorkbook(file: File): Promise<Read2b> {
   const gstin = file.name.toUpperCase().match(/\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]/)?.[0] ?? null;
   const all = [...invoices.values(), ...notes.values()];
   return {
-    json: { data: { gstin, rtnprd: period, docdata: { b2b: group(invoices, false), cdnr: group(notes, true) } } },
+    json: { data: { gstin, rtnprd: period, docdata: { b2b: group(invoices, false), cdnr: group(notes, true), ...additional } } },
     invoices: invoices.size, notes: notes.size, debitNotes, period, gstin, notAvailable: all.filter((d) => !d.itc).length,
+    sectionCounts: Object.fromEntries(Object.entries(additional).map(([section, rows]) => [section, rows.reduce<number>((sum, row) => { const r = row as Record<string, unknown>; return sum + (Array.isArray(r.inv) ? r.inv.length : Array.isArray(r.nt) ? r.nt.length : Array.isArray(r.doclist) ? r.doclist.length : 1); }, 0)])),
   };
 }

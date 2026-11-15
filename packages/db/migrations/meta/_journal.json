@@ -1037,6 +1037,20 @@
       "when": 1794328393092,
       "tag": "0147_passcode_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1794740000000,
+      "tag": "0149_gst_statement_metadata",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1794740000001,
+      "tag": "0150_gst_amendment_kinds",
+      "breakpoints": true
     }
   ]
 }

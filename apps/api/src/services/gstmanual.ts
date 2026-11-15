@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { businessDate, taxPeriod } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { gstr1, gstr3b, type Manual3b } from "./returns.js";
+import { ThreeBControls } from "./gst3binputs.js";
+import { assertApproved } from "./filing.js";
 
 /**
  * The manual-filing workpaper: for a business whose accountant files GST on the portal by hand. It holds what the books cannot
@@ -50,6 +52,8 @@ export async function getWorkpaper(tx: Tx, returnType: ManualReturn, period: str
     /** True when the books now produce different figures from the ones reviewed or filed. */
     changedSinceReview: !!row?.figuresHash && row.figuresHash !== now.hash,
     figuresHash: now.hash,
+    details:returnType==="GSTR3B" ? await gstr3b(tx,company.id,period,manual) : null,
+    customers:returnType==="GSTR3B" ? [...await tx.execute<{id:string;name:string}>(sql`select a.id,a.name from accounts a where a.company_id=${company.id} and (exists(select 1 from sales_invoices s where s.customer_id=a.id and s.status='posted' and s.supply_kind='inter' and s.date between ${taxPeriod(period).from}::date and ${taxPeriod(period).to}::date) or exists(select 1 from credit_notes c join sales_invoices s on s.id=c.invoice_id where s.customer_id=a.id and c.company_id=${company.id} and c.status='posted' and c.date between ${taxPeriod(period).from}::date and ${taxPeriod(period).to}::date)) order by a.name`)] : [],
   };
 }
 
@@ -57,6 +61,8 @@ const AMOUNT = /^\d+(\.\d{1,2})?$/;
 /** Keeps only known manual keys with valid rupee amounts, so nothing odd is stored or hashed. */
 export function cleanManual(input: Record<string, unknown>): Manual3b {
   const out: Record<string, unknown> = {};
+  if(input.itcBasis==="books"||input.itcBasis==="2b")out.itcBasis=input.itcBasis;
+  if(input.controls!==undefined) out.controls=ThreeBControls.parse(input.controls);
   const amt = (v: unknown) => (typeof v === "string" && AMOUNT.test(v.trim()) ? v.trim() : undefined);
   const heads = (v: unknown) => {
     if (!v || typeof v !== "object") return undefined;
@@ -66,6 +72,11 @@ export function cleanManual(input: Record<string, unknown>): Manual3b {
   };
   for (const k of ["importGoods", "importServices", "isd", "reversalRules", "ineligibleRule", "ineligibleOther", "interest", "lateFee"]) {
     const h = heads(input[k]); if (h) out[k] = h;
+  }
+  // An explicitly entered ISD zero suppresses automatic statement ISD credit.
+  if(input.isd&&typeof input.isd==="object"&&!Array.isArray(input.isd)){
+    const zeroOverride=Object.entries(input.isd).filter(([k,v])=>["igst","cgst","sgst","cess"].includes(k)&&amt(v)!==undefined);
+    if(zeroOverride.length&&!out.isd)out.isd=Object.fromEntries(zeroOverride.map(([k,v])=>[k,amt(v)!]));
   }
   for (const k of ["nonGstOutward", "exemptInwardInter", "exemptInwardIntra", "nonGstInwardInter", "nonGstInwardIntra"]) {
     const a = amt(input[k]); if (a && Number(a) !== 0) out[k] = a;
@@ -80,6 +91,10 @@ export async function saveWorkpaper(tx: Tx, actor: Actor, b: { returnType: Manua
     eq(tables.gstWorkpapers.companyId, company.id), eq(tables.gstWorkpapers.returnType, b.returnType), eq(tables.gstWorkpapers.period, b.period))).for("update");
   if (row?.status === "filed") throw conflict("workpaper_filed_reopen_first");
   const manual = b.returnType === "GSTR3B" ? cleanManual(b.manual) : {};
+  if("controls" in manual && manual.controls){
+    const ids=Object.keys(manual.controls.customerTypes);
+    if(ids.length){const found=await tx.select({id:tables.accounts.id}).from(tables.accounts).where(and(eq(tables.accounts.companyId,company.id),inArray(tables.accounts.id,ids)));if(found.length!==ids.length)throw badRequest("comparison_customer_not_found");}
+  }
   const notes = b.notes?.trim() ? b.notes.trim().slice(0, 2000) : null;
   const values = { manual: manual as Record<string, unknown>, notes, updatedBy: actor.userId, updatedAt: new Date(), status: "prepared" as const, reviewedBy: null, reviewedAt: null, figuresHash: null };
   const [saved] = await tx.insert(tables.gstWorkpapers).values({ tenantId: actor.tenantId, companyId: company.id, returnType: b.returnType, period: b.period, ...values })
@@ -96,10 +111,16 @@ export interface Move { returnType: ManualReturn; period: string; to: "reviewed"
  */
 export async function moveWorkpaper(tx: Tx, actor: Actor, m: Move) {
   const company = await resolveCompany(tx, m.companyId);
+  await tx.select({id:tables.companies.id}).from(tables.companies).where(eq(tables.companies.id,company.id)).for("update");
+  if(m.to==="reviewed"||m.to==="filed") await assertApproved(tx,company.id,m.returnType,m.period);
   const [row] = await tx.select().from(tables.gstWorkpapers).where(and(
     eq(tables.gstWorkpapers.companyId, company.id), eq(tables.gstWorkpapers.returnType, m.returnType), eq(tables.gstWorkpapers.period, m.period))).for("update");
   const status = (row?.status ?? "prepared") as WorkpaperStatus;
   const now = await figures(tx, company.id, m.returnType, m.period, (row?.manual ?? {}) as Manual3b);
+  if(m.to==="reviewed" && m.returnType==="GSTR3B" && (row?.manual as Manual3b)?.itcBasis==="2b"){
+    const r=await gstr3b(tx,company.id,m.period,row!.manual as Manual3b);
+    if(r["4"].itcBasisNote==="no_2b_import")throw conflict("gstr2b_import_required");
+  }
 
   if (m.to === "reviewed") {
     if (status === "filed") throw conflict("workpaper_filed_reopen_first");

@@ -26,6 +26,29 @@ async function portalWorkbook() {
 }
 
 describe("reading the portal's GSTR-2B Excel", () => {
+  it("reads amendment references, ISD credit notes and SEZ bills of entry", async () => {
+    const wb = new ExcelJS.Workbook();
+    const amended = wb.addWorksheet("B2BA");
+    amended.addRow(["GSTIN of supplier", "Invoice number", "Invoice date", "Original invoice number", "Original invoice date", "Integrated Tax", "Taxable value"]);
+    amended.addRow(["29AAGCB7383J1Z4", "REV1", "02/11/2026", "ORIG1", "01/10/2026", 25, 500]);
+    const isd = wb.addWorksheet("ISDA");
+    isd.addRow(["GSTIN of ISD", "Document number", "Document date", "Document type", "Integrated tax", "ITC eligibility"]);
+    isd.addRow(["29AAGCB7383J1Z4", "ISD1", "02/11/2026", "Credit note", 10, "Yes"]);
+    const boe = wb.addWorksheet("IMPGSEZ");
+    boe.addRow(["Bill of entry number", "Bill of entry date", "Integrated tax", "Cess", "Port code"]);
+    boe.addRow(["1234567", "03/11/2026", 90, 5, "INMAA1"]);
+    const parsed = await read2bWorkbook(new File([await wb.xlsx.writeBuffer()], "GSTR2B_112026.xlsx"));
+    const docdata = parsed.json.data.docdata;
+    expect(docdata.b2ba).toEqual([expect.objectContaining({ inv: [expect.objectContaining({ inum: "REV1", oinum: "ORIG1", oidt: "01-10-2026", igst: 25 })] })]);
+    expect(docdata.isda).toEqual([expect.objectContaining({ doclist: [expect.objectContaining({ doctyp: "C", igst: 10 })] })]);
+    expect(docdata.impgsez).toEqual([expect.objectContaining({ boenum: "1234567", iamt: 90, csamt: 5 })]);
+  });
+  it("refuses extra populated tax sections instead of silently losing them", async () => {
+    const wb = new ExcelJS.Workbook();
+    wb.addWorksheet("B2B").addRow(["GSTIN of supplier", "Invoice number"]);
+    wb.addWorksheet("IMPG").addRow(["Bill of entry number", "123"]);
+    await expect(read2bWorkbook(new File([await wb.xlsx.writeBuffer()], "x.xlsx"))).rejects.toThrow("unsupported_sections: IMPG");
+  });
   it("finds the header below the title rows, adds the rate rows of an invoice up, and takes the period and GSTIN from the file name", async () => {
     const r = await read2bWorkbook(await portalWorkbook());
     expect(r).toMatchObject({ invoices: 2, notes: 2, debitNotes: 1, period: "112026", gstin: "27AAPFU0939F1ZV", notAvailable: 1 });

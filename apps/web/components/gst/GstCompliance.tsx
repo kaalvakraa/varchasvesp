@@ -1,11 +1,12 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
 import { Gstr9Panel } from "./Gstr9Panel";
+import { AnnualWorkpaper } from "./AnnualWorkpaper";
 
 interface Option { id: string; name: string }
 interface Imports { id: string; period: string; rows: number }
@@ -22,7 +23,7 @@ interface R37a {
 }
 interface Working { fy: string; allAgree: boolean; rows: { key: string; books: string; returns: string; difference: string; ok: boolean; reasons: string[] }[]; reverseChargeCredit: string }
 interface Gstr4 { fy: string; ratePct: string; quarters: { quarter: number; turnover: string; tax: string }[]; totals: { turnover: string; tax: string }; inward: { kind: string; bills: number; taxable: string; tax: string }[] }
-interface Approval { id: string; returnType: string; period: string; status: string; note: string | null; requestedAt: string }
+interface Approval { id: string; returnType: string; period: string; status: string; note: string | null; requestedAt: string; changedSinceRequest: boolean; summary: Record<string, unknown> }
 
 const TABS = ["twoA", "rule37a", "annual", "approvals"] as const;
 type Tab = (typeof TABS)[number];
@@ -47,16 +48,19 @@ export function GstCompliance({ imports2a, accounts, canSubmit, canApprove, appr
   const [required, setRequired] = useState(approvalRequired);
   const [counter, setCounter] = useState(accounts[0]?.id ?? "");
   const [ret, setRet] = useState({ returnType: "GSTR1", period: "" });
+  const loadSequence = useRef(0);
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
   const fail = useCallback((err: unknown) => setError(errorText(t, err, NS)), [t]);
 
   const load = useCallback(() => {
+    const sequence = ++loadSequence.current;
     setError(null);
     if (tab === "twoA" && period) api<Compare>(`/gst/work/2a/${period}/vs-2b`).then(setCmp).catch(() => setCmp(null));
     if (tab === "rule37a") api<R37a>(`/gst/work/rule37a?fy=${fy}`).then(setR37).catch(fail);
     if (tab === "annual") {
-      api<Working>(`/gst/work/gstr9c?fy=${fy}`).then(setWorking).catch(fail);
-      api<Gstr4>(`/gst/work/gstr4?fy=${fy}&rate=${rate}`).then(setG4).catch(fail);
+      setWorking(null); setG4(null);
+      api<Working>(`/gst/work/gstr9c?fy=${fy}`).then(value => { if (sequence === loadSequence.current) setWorking(value); }).catch(fail);
+      api<Gstr4>(`/gst/work/gstr4?fy=${fy}&rate=${rate}`).then(value => { if (sequence === loadSequence.current) setG4(value); }).catch(fail);
     }
     if (tab === "approvals") api<Approval[]>("/gst/work/approvals").then(setApprovals).catch(fail);
   }, [tab, period, fy, rate, fail]);
@@ -138,7 +142,16 @@ export function GstCompliance({ imports2a, accounts, canSubmit, canApprove, appr
             <Field label={t("gstCompliance.fy")} htmlFor="fya"><Input id="fya" value={fy} onChange={(e) => setFy(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" className="num w-24" /></Field>
             <Field label={t("gstCompliance.annual.rate")} htmlFor="rate"><Input id="rate" value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" className="num w-20" /></Field>
           </Card>
+          <Card className="space-y-2 p-4 text-sm">
+            <p>Annual accountant workpapers only. Confirm registration type, PAN-wide aggregate turnover and the selected year's notifications before deciding applicability. These reports do not file returns.</p>
+            <p>GSTR-9C compares current books with documents, not filed returns. GSTR-4 is a composition estimate: confirm scheme eligibility, taxable turnover basis, reverse charge and CMP-08 payments separately.</p>
+            <div className="flex flex-wrap gap-4">
+              {working ? <a className="text-primary underline" href={`/api/gst/work/gstr9c?fy=${fy}&format=csv`} download>Export GSTR-9C workpaper CSV</a> : null}
+              {g4 ? <a className="text-primary underline" href={`/api/gst/work/gstr4?fy=${fy}&rate=${encodeURIComponent(rate)}&format=csv`} download>Export GSTR-4 workpaper CSV</a> : null}
+            </div>
+          </Card>
           <Gstr9Panel fy={fy} />
+          <AnnualWorkpaper fy={fy} canSubmit={canSubmit} canApprove={canApprove} />
           {working ? (
             <Card className="p-0">
               <h2 className="px-4 pt-3 text-sm font-medium">{t("gstCompliance.annual.nineC", { fy: working.fy })}</h2>
@@ -167,6 +180,7 @@ export function GstCompliance({ imports2a, accounts, canSubmit, canApprove, appr
       {tab === "approvals" ? (
         <>
           <Card className="flex flex-wrap items-end gap-4 p-4">
+            <p className="w-full text-sm text-muted">Approval requires a different user with GST approval permission. Review the captured figures below; changes to books or manual figures require a fresh request before review or filing.</p>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={required} disabled={!canSubmit || busy} onChange={(e) => { const v = e.target.checked; void act(async () => { await api("/gst/work/settings", { method: "PUT", body: { approvalRequired: v } }); setRequired(v); }); }} />{t("gstCompliance.appr.required")}</label>
           </Card>
           {canSubmit ? (
@@ -180,7 +194,10 @@ export function GstCompliance({ imports2a, accounts, canSubmit, canApprove, appr
             <table className="w-full text-sm">{head([t("gstCompliance.appr.return"), t("gstCompliance.appr.period"), t("gstCompliance.appr.status"), ""])}
               <tbody>{approvals.map((a) => (
                 <tr key={a.id} className="border-b border-rule last:border-0"><td className="px-4 py-1.5">{a.returnType}</td><td className="px-4 py-1.5">{label(a.period)}</td><td className="px-4 py-1.5"><Badge tone={a.status === "approved" ? "success" : a.status === "rejected" ? "danger" : "neutral"}>{t(`gstCompliance.appr.s.${a.status}`)}</Badge>{a.note ? <span className="ml-2 text-xs text-muted">{a.note}</span> : null}</td>
-                  <td className="px-4 py-1.5 text-right">{canApprove && a.status === "requested" ? (<span className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => act(() => api(`/gst/work/approvals/${a.id}/decide`, { body: { decision: "approve" } }))}>{t("gstCompliance.appr.approve")}</Button><Button variant="ghost" disabled={busy} onClick={() => { const note = window.prompt(t("gstCompliance.appr.why")); if (note) void act(() => api(`/gst/work/approvals/${a.id}/decide`, { body: { decision: "reject", note } })); }}>{t("gstCompliance.appr.reject")}</Button></span>) : null}</td></tr>
+                  <td className="px-4 py-1.5 text-right">
+                    {a.changedSinceRequest ? <p className="text-sm text-danger">Figures changed. Request approval again.</p> : null}
+                    <details className="text-left text-xs"><summary className="cursor-pointer">Captured approval figures</summary><pre className="max-w-full whitespace-pre-wrap break-all">{JSON.stringify(a.summary, null, 2)}</pre></details>
+                    {canApprove && a.status === "requested" ? (<span className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy || a.changedSinceRequest} onClick={() => act(() => api(`/gst/work/approvals/${a.id}/decide`, { body: { decision: "approve" } }))}>{t("gstCompliance.appr.approve")}</Button><Button variant="ghost" disabled={busy} onClick={() => { const note = window.prompt(t("gstCompliance.appr.why")); if (note) void act(() => api(`/gst/work/approvals/${a.id}/decide`, { body: { decision: "reject", note } })); }}>{t("gstCompliance.appr.reject")}</Button></span>) : null}</td></tr>
               ))}</tbody>
             </table>
             {approvals.length ? null : <p className="px-4 py-3 text-sm text-muted">{t("gstCompliance.appr.none")}</p>}

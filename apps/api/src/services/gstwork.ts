@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { businessDate, dec, money } from "@varchasv/domain";
+import { businessDate, dec, money, itcFrom2b } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -80,11 +80,15 @@ export async function filingCalendar(tx: Tx, today = businessDate(), months = 6)
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^0+/, "");
 const toIso = (d: string) => (/^\d{2}-\d{2}-\d{4}$/.test(d) ? `${d.slice(6)}-${d.slice(3, 5)}-${d.slice(0, 2)}` : d);
-const num = (v: unknown) => (v === undefined || v === null || v === "" ? "0" : String(v));
+const num = (v: unknown) => {
+  if (v === undefined || v === null || v === "") return "0";
+  if (!/^-?\d+(?:\.\d+)?$/.test(String(v))) throw badRequest("invalid_statement_amount");
+  return String(v);
+};
 
 interface RawItem { txval?: unknown; igst?: unknown; cgst?: unknown; sgst?: unknown; cess?: unknown }
-interface RawDoc extends RawItem { inum?: string; ntnum?: string; typ?: string; dt?: string; items?: RawItem[]; itcavl?: string; rsn?: string }
-interface Parsed { ctin: string; name: string | null; kind: "invoice" | "note"; docNo: string; docDate: string; taxable: string; igst: string; cgst: string; sgst: string; cess: string; itc: boolean; reason: string | null; filed1?: boolean | null; filed3b?: boolean | null }
+interface RawDoc extends RawItem { inum?: string; ntnum?: string; typ?: string; dt?: string; items?: RawItem[]; itcavl?: string; rsn?: string; oinum?: string; oidt?: string; imsaction?: string }
+interface Parsed { ctin: string; name: string | null; kind: "invoice" | "note"; docNo: string; docDate: string; taxable: string; igst: string; cgst: string; sgst: string; cess: string; itc: boolean; reason: string | null; filed1?: boolean | null; filed3b?: boolean | null; metadata?: Record<string, unknown> }
 
 /** A document's amounts: the portal's newer files carry them per rate in `items`, older ones on the document itself. */
 function amountsOf(d: RawDoc) {
@@ -102,44 +106,70 @@ function amountsOf(d: RawDoc) {
 export function parse2B(json: unknown): {
   period: string | null; gstin: string | null; docs: Parsed[];
   imports: { count: number; igst: string; cess: string };
+  metadata: { version: number; importDocuments: Record<string, unknown>[]; unsupportedSections: string[]; raw: unknown };
   reported: { igst: string; cgst: string; sgst: string; cess: string } | null;
 } {
   const root = (json as { data?: Record<string, unknown> })?.data ?? (json as Record<string, unknown>);
   if (!root || typeof root !== "object") throw badRequest("not_a_gstr2b");
   const doc = (root.docdata as Record<string, unknown> | undefined) ?? root;
-  if (!doc.b2b && !doc.cdnr && !doc.b2ba && !doc.cdnra && !doc.isd && !doc.impg) throw badRequest("not_a_gstr2b");
+  const sections = ["b2b", "b2ba", "cdnr", "cdnra", "isd", "isda", "impg", "impga", "impgsez", "impgseza"];
+  if (!sections.some((k) => k in doc)) throw badRequest("not_a_gstr2b");
+  for (const k of sections) if (doc[k] !== undefined && !Array.isArray(doc[k])) throw badRequest("invalid_statement_section");
+  const validateDate = (value: string) => {
+    const iso = toIso(value);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !Number.isFinite(Date.parse(iso)) || new Date(iso).toISOString().slice(0, 10) !== iso) throw badRequest("invalid_statement_document");
+    return iso;
+  };
+  const validateSupplier = (ctin: string | undefined) => {
+    if (!ctin || !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(ctin.toUpperCase())) throw badRequest("invalid_statement_supplier");
+  };
   const docs: Parsed[] = [];
-  const read = (list: unknown, key: "inv" | "nt", amended = false) => {
+  const read = (list: unknown, key: "inv" | "nt", amended = false, section = "b2b") => {
     for (const sup of (Array.isArray(list) ? list : []) as { ctin?: string; trdnm?: string; inv?: RawDoc[]; nt?: RawDoc[] }[]) {
-      if (!sup.ctin) continue;
+      validateSupplier(sup.ctin);
+      if (!Array.isArray(sup[key])) throw badRequest("invalid_statement_document");
       for (const d of (sup[key] ?? []) as RawDoc[]) {
         const no = d.inum ?? d.ntnum;
-        if (!no || !d.dt) continue;
+        if (!no || no.length > 40 || !d.dt) throw badRequest("invalid_statement_document");
         const isNote = key === "nt";
+        if (isNote && !/^(C|D|CN|DN|CREDIT NOTE|DEBIT NOTE)$/i.test(String(d.typ ?? "C"))) throw badRequest("invalid_statement_document");
         const debit = isNote && String(d.typ ?? "").toUpperCase().startsWith("D");
+        const ims = String(d.imsaction ?? "no_action").toLowerCase();
+        const imsAction = ({ a: "accepted", r: "rejected", p: "pending", n: "no_action" } as Record<string, string>)[ims] ?? ims;
+        if (!["accepted", "rejected", "pending", "no_action"].includes(imsAction)) throw badRequest("invalid_ims_action");
         const reason = d.rsn || (debit ? "Debit note" : amended ? "Amended document" : null);
-        docs.push({ ctin: sup.ctin.toUpperCase(), name: sup.trdnm ?? null, kind: isNote && !debit ? "note" : "invoice", docNo: no, docDate: toIso(d.dt), ...amountsOf(d), itc: (d.itcavl ?? "Y") !== "N", reason });
+        docs.push({ ctin: sup.ctin!.toUpperCase(), name: sup.trdnm ?? null, kind: isNote && !debit ? "note" : "invoice", docNo: no, docDate: validateDate(d.dt), metadata: { section, noteType: isNote ? debit ? "debit" : "credit" : null, originalDocNo: d.oinum ?? null, originalDocDate: d.oidt ?? null, imsAction }, ...amountsOf(d), itc: (d.itcavl ?? "Y") !== "N", reason });
       }
     }
   };
-  read(doc.b2b, "inv"); read(doc.b2ba, "inv", true);
-  read(doc.cdnr, "nt"); read(doc.cdnra, "nt", true);
+  read(doc.b2b, "inv"); read(doc.b2ba, "inv", true, "b2ba");
+  read(doc.cdnr, "nt", false, "cdnr"); read(doc.cdnra, "nt", true, "cdnra");
   // Credit passed on by an Input Service Distributor.
-  for (const sup of (Array.isArray(doc.isd) ? doc.isd : []) as { ctin?: string; trdnm?: string; doclist?: { docnum?: string; docdt?: string; doctyp?: string; itcelg?: string; igst?: unknown; cgst?: unknown; sgst?: unknown; cess?: unknown }[] }[]) {
-    if (!sup.ctin) continue;
+  for (const section of ["isd", "isda"]) for (const sup of (Array.isArray(doc[section]) ? doc[section] : []) as { ctin?: string; trdnm?: string; doclist?: { docnum?: string; docdt?: string; doctyp?: string; itcelg?: string; imsaction?: string; igst?: unknown; cgst?: unknown; sgst?: unknown; cess?: unknown }[] }[]) {
+    validateSupplier(sup.ctin);
     for (const d of sup.doclist ?? []) {
-      if (!d.docnum || !d.docdt) continue;
+      if (!d.docnum || d.docnum.length > 40 || !d.docdt) throw badRequest("invalid_statement_document");
+      const ims = String(d.imsaction ?? "no_action").toLowerCase();
+      const imsAction = ({ a: "accepted", r: "rejected", p: "pending", n: "no_action" } as Record<string, string>)[ims] ?? ims;
+      if (!["accepted", "rejected", "pending", "no_action"].includes(imsAction)) throw badRequest("invalid_ims_action");
       const credit = String(d.doctyp ?? "").toUpperCase().startsWith("C");
-      docs.push({ ctin: sup.ctin.toUpperCase(), name: sup.trdnm ?? null, kind: credit ? "note" : "invoice", docNo: d.docnum, docDate: toIso(d.docdt), taxable: "0.00", igst: dec(num(d.igst)).toFixed(2), cgst: dec(num(d.cgst)).toFixed(2), sgst: dec(num(d.sgst)).toFixed(2), cess: dec(num(d.cess)).toFixed(2), itc: (d.itcelg ?? "Y") !== "N", reason: "ISD credit" });
+      docs.push({ ctin: sup.ctin!.toUpperCase(), name: sup.trdnm ?? null, kind: credit ? "note" : "invoice", docNo: d.docnum, docDate: validateDate(d.docdt), metadata: { section, noteType: credit ? "credit" : null, imsAction }, taxable: "0.00", igst: dec(num(d.igst)).toFixed(2), cgst: dec(num(d.cgst)).toFixed(2), sgst: dec(num(d.sgst)).toFixed(2), cess: dec(num(d.cess)).toFixed(2), itc: (d.itcelg ?? "Y") !== "N", reason: "ISD credit" });
     }
   }
-  const boe = (Array.isArray(doc.impg) ? doc.impg : []) as { iamt?: unknown; csamt?: unknown }[];
+  const boe = ["impg", "impga", "impgsez", "impgseza"].flatMap((section) => ((doc[section] ?? []) as Record<string, unknown>[]).map((d) => {
+    if (!d.boenum || !d.boedt) throw badRequest("invalid_statement_document");
+    num(d.iamt); num(d.csamt);
+    const ims = String(d.imsAction ?? d.imsaction ?? "no_action").toLowerCase();
+    const imsAction = ({ a: "accepted", r: "rejected", p: "pending", n: "no_action" } as Record<string, string>)[ims] ?? ims;
+    if (!["accepted", "rejected", "pending", "no_action"].includes(imsAction)) throw badRequest("invalid_ims_action");
+    return { ...d, section, imsAction, boedt: validateDate(String(d.boedt)) } as Record<string, unknown>;
+  }));
   const imports = { count: boe.length, igst: boe.reduce((t, x) => t.plus(num(x.iamt)), dec(0)).toFixed(2), cess: boe.reduce((t, x) => t.plus(num(x.csamt)), dec(0)).toFixed(2) };
   // The portal's own total of credit available, when the file carries one.
   const nonrev = ((root.itcsumm as { itcavl?: { nonrevsup?: { igst?: unknown; cgst?: unknown; sgst?: unknown; cess?: unknown } } } | undefined)?.itcavl?.nonrevsup);
   const reported = nonrev ? { igst: dec(num(nonrev.igst)).toFixed(2), cgst: dec(num(nonrev.cgst)).toFixed(2), sgst: dec(num(nonrev.sgst)).toFixed(2), cess: dec(num(nonrev.cess)).toFixed(2) } : null;
   const rtnprd = (root.rtnprd as string | undefined) ?? null;
-  return { period: rtnprd && /^\d{6}$/.test(rtnprd) ? rtnprd : null, gstin: (root.gstin as string | undefined) ?? null, docs, imports, reported };
+  return { period: rtnprd && /^\d{6}$/.test(rtnprd) ? rtnprd : null, gstin: (root.gstin as string | undefined) ?? null, docs, imports, reported, metadata: { version: 1, importDocuments: boe, unsupportedSections: Object.keys(doc).filter((k) => !sections.includes(k) && Array.isArray(doc[k]) && (doc[k] as unknown[]).length > 0), raw: json } };
 }
 
 interface Raw2AItem { itm_det?: { txval?: unknown; iamt?: unknown; camt?: unknown; samt?: unknown; csamt?: unknown } }
@@ -179,13 +209,16 @@ export async function import2B(tx: Tx, actor: Actor, json: unknown, periodOverri
   const company = await resolveCompany(tx);
   const parsed = source === "2a" ? parse2A(json) : parse2B(json);
   const period = periodOverride ?? parsed.period;
-  if (!period || !/^\d{6}$/.test(period)) throw badRequest("period_required");
-  if (!parsed.docs.length) throw badRequest("empty_statement");
+  if (!period || !/^(0[1-9]|1[0-2])20\d{2}$/.test(period)) throw badRequest("period_required");
+  const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
+  if (parsed.gstin && branch?.gstin && parsed.gstin.toUpperCase() !== branch.gstin.toUpperCase()) throw badRequest("statement_gstin_mismatch");
+  if (periodOverride && parsed.period && periodOverride !== parsed.period) throw badRequest("statement_period_mismatch");
+  if (!parsed.docs.length && !(source === "2b" && (parsed as ReturnType<typeof parse2B>).imports.count)) throw badRequest("empty_statement");
   await tx.delete(tables.gstr2bImports).where(and(eq(tables.gstr2bImports.companyId, company.id), eq(tables.gstr2bImports.period, period), eq(tables.gstr2bImports.source, source)));
-  const [imp] = await tx.insert(tables.gstr2bImports).values({ tenantId: actor.tenantId, companyId: company.id, period, gstin: parsed.gstin, rows: parsed.docs.length, source, importedBy: actor.userId }).returning();
-  await tx.insert(tables.gstr2bRows).values(parsed.docs.map((d) => ({
+  const [imp] = await tx.insert(tables.gstr2bImports).values({ tenantId: actor.tenantId, companyId: company.id, period, gstin: parsed.gstin, rows: parsed.docs.length, source, importedBy: actor.userId, metadata: source === "2b" ? (parsed as ReturnType<typeof parse2B>).metadata : null }).returning();
+  if (parsed.docs.length) await tx.insert(tables.gstr2bRows).values(parsed.docs.map((d) => ({
     tenantId: actor.tenantId, importId: imp!.id, ctin: d.ctin, supplierName: d.name, kind: d.kind, docNo: d.docNo.slice(0, 40), docDate: d.docDate, taxable: money(d.taxable), igst: money(d.igst), cgst: money(d.cgst),
-    sgst: money(d.sgst), cess: money(d.cess), itcAvailable: d.itc, reason: d.reason?.slice(0, 120) ?? null, supplierFiled1: d.filed1 ?? null, supplierFiled3b: d.filed3b ?? null,
+    sgst: money(d.sgst), cess: money(d.cess), itcAvailable: d.itc, reason: d.reason?.slice(0, 120) ?? null, supplierFiled1: d.filed1 ?? null, supplierFiled3b: d.filed3b ?? null, metadata: d.metadata ?? null,
   })));
   const summary = await rematch(tx, imp!.id);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "gstr2b_import", entityId: imp!.id, after: { source, period, rows: parsed.docs.length, ...summary }, ip: actor.ip });
@@ -199,7 +232,7 @@ export async function import2B(tx: Tx, actor: Actor, json: unknown, periodOverri
     }
     const readStr = Object.fromEntries(Object.entries(read).map(([k, v]) => [k, v.toFixed(2)])) as Record<"igst" | "cgst" | "sgst" | "cess", string>;
     const agrees = p.reported ? (["igst", "cgst", "sgst", "cess"] as const).every((k) => dec(readStr[k]).minus(p.reported![k]).abs().lte(TOL)) : null;
-    return { importsOfGoods: p.imports, creditRead: readStr, creditReportedByPortal: p.reported, agreesWithPortalTotal: agrees };
+    return { importsOfGoods: p.imports, creditRead: readStr, creditReportedByPortal: p.reported, agreesWithPortalTotal: agrees, unsupportedSections: p.metadata.unsupportedSections };
   })() : {};
   return { importId: imp!.id, period, ...summary, ...extra };
 }
@@ -213,7 +246,8 @@ async function rematch(tx: Tx, importId: string) {
   const byKey = new Map(bills.filter((x) => x.gstin).map((x) => [`${x.gstin}|${norm(x.b.supplierInvoiceNo)}`, x.b]));
   let matched = 0; let diffs = 0; let unmatched = 0;
   for (const r of rows) {
-    const bill = byKey.get(`${r.ctin}|${norm(r.docNo)}`);
+    const original = typeof r.metadata?.originalDocNo === "string" && r.metadata.originalDocNo ? r.metadata.originalDocNo : r.docNo;
+    const bill = ["isd", "isda"].includes(String(r.metadata?.section ?? "")) ? undefined : byKey.get(`${r.ctin}|${norm(original)}`);
     if (!bill) {
       await tx.update(tables.gstr2bRows).set({ billId: null, match: "unmatched", diff: null }).where(eq(tables.gstr2bRows.id, r.id));
       unmatched += 1;
@@ -253,28 +287,41 @@ export async function reconcile2B(tx: Tx, period: string, source: "2b" | "2a" = 
     .innerJoin(tables.accounts, eq(tables.accounts.id, tables.purchaseBills.supplierId))
     .where(and(eq(tables.purchaseBills.companyId, company.id), eq(tables.purchaseBills.status, "posted"), sql`${tables.purchaseBills.date} between ${start}::date and ${end}::date`));
   const missing = booked.filter((x) => x.gstin && !seen.has(x.b.id) && !x.b.reverseCharge && taxOf(x.b).gt(0));
-  const row = (r: (typeof rows)[number]) => ({ id: r.id, ctin: r.ctin, supplier: r.supplierName, kind: r.kind, docNo: r.docNo, docDate: r.docDate, taxable: r.taxable, tax: money(taxOf(r)), itcAvailable: r.itcAvailable, reason: r.reason, match: r.match, diff: r.diff, decision: r.decision, decisionNote: r.decisionNote });
-  const claimable = rows.filter((r) => r.itcAvailable && r.match === "matched").reduce((t, r) => t.plus(taxOf(r)), dec(0));
+  const row = (r: (typeof rows)[number]) => ({ id: r.id, ctin: r.ctin, supplier: r.supplierName, kind: r.kind, docNo: r.docNo, docDate: r.docDate, taxable: r.taxable, tax: money(taxOf(r).times(r.kind === "note" ? -1 : 1)), itcAvailable: r.itcAvailable, reason: r.reason, match: r.match, diff: r.diff, decision: r.decision, decisionNote: r.decisionNote, metadata: r.metadata });
+  const creditBooks = await tx.select().from(tables.purchaseBills).where(and(eq(tables.purchaseBills.companyId, company.id), eq(tables.purchaseBills.status, "posted"), eq(tables.purchaseBills.reverseCharge, false)));
+  const credit = itcFrom2b(rows.map((r) => ({ ...r, reviewRequired: r.match === "amount_diff", kind: r.kind === "note" ? "note" : "invoice", section: typeof r.metadata?.section === "string" ? r.metadata.section : undefined, imsAction: typeof r.metadata?.imsAction === "string" ? r.metadata.imsAction : undefined, amendmentDelta: r.metadata?.amendmentDelta as { igst: string; cgst: string; sgst: string; cess: string } | undefined })), new Map(creditBooks.map((b) => [b.id, { igst: b.igst, cgst: b.cgst, sgst: money(dec(b.sgst).plus(b.utgst)), cess: b.cess }])));
+  const sectionCredits: Record<string, { igst: string; cgst: string; sgst: string; cess: string }> = {};
+  for (const r of rows) {
+    const section = String(r.metadata?.section ?? "legacy");
+    const cur = sectionCredits[section] ?? { igst: "0.00", cgst: "0.00", sgst: "0.00", cess: "0.00" };
+    for (const k of ["igst", "cgst", "sgst", "cess"] as const) cur[k] = money(dec(cur[k]).plus(dec(r[k]).times(r.kind === "note" ? -1 : 1)));
+    sectionCredits[section] = cur;
+  }
   return {
     period, importedAt: imp.importedAt.toISOString(),
     totals: {
       statementRows: rows.length, matched: rows.filter((r) => r.match === "matched").length, amountDiff: rows.filter((r) => r.match === "amount_diff").length,
       notBooked: rows.filter((r) => r.match === "unmatched").length, notInStatement: missing.length,
-      creditClaimable: money(claimable), creditNotAvailable: money(rows.filter((r) => !r.itcAvailable).reduce((t, r) => t.plus(taxOf(r)), dec(0))),
+      creditClaimable: money(taxOf(credit.claim)), creditNotAvailable: money(taxOf(credit.heldBack.notAvailable)),
       creditAtRisk: money(missing.reduce((t, x) => t.plus(taxOf(x.b)), dec(0))),
     },
-    exceptions: rows.filter((r) => r.match !== "matched").map(row),
+    sectionCredits, reviewRows: rows.map(row), importDocuments: imp.metadata?.importDocuments ?? [], unsupportedSections: imp.metadata?.unsupportedSections ?? [],
+    exceptions: rows.filter((r) => r.match !== "matched" || r.decision === "queried").map(row),
     ineligible: rows.filter((r) => !r.itcAvailable).map(row),
     notInStatement: missing.map((x) => ({ billId: x.b.id, number: x.b.number, supplier: x.name, gstin: x.gstin, invoiceNo: x.b.supplierInvoiceNo, date: x.b.date, tax: money(taxOf(x.b)) })),
   };
 }
 
 /** Records what was decided about a statement row that does not match: accepted as it is, or queried with the supplier. */
-export async function decide2B(tx: Tx, actor: Actor, rowId: string, decision: "accepted" | "queried", note: string) {
+export async function decide2B(tx: Tx, actor: Actor, rowId: string, decision: "accepted" | "queried", note: string, imsAction?: "accepted" | "rejected" | "pending" | "no_action", amendmentDelta?: { igst: string; cgst: string; sgst: string; cess: string }) {
   if (!note.trim()) throw badRequest("note_required");
-  const [r] = await tx.update(tables.gstr2bRows).set({ decision, decisionNote: note.trim(), decidedBy: actor.userId }).where(eq(tables.gstr2bRows.id, rowId)).returning();
+  const [before] = await tx.select().from(tables.gstr2bRows).where(eq(tables.gstr2bRows.id, rowId)).for("update");
+  if (!before) throw notFound();
+  if (amendmentDelta) for (const v of Object.values(amendmentDelta)) if (!/^-?\d+(?:\.\d{1,2})?$/.test(v)) throw badRequest("invalid_statement_amount");
+  const metadata = { ...before.metadata, ...(imsAction ? { imsAction, imsCapturedAt: new Date().toISOString(), imsCapturedBy: actor.userId } : {}), ...(amendmentDelta ? { amendmentDelta } : {}) };
+  const [r] = await tx.update(tables.gstr2bRows).set({ decision, decisionNote: note.trim(), decidedBy: actor.userId, metadata }).where(eq(tables.gstr2bRows.id, rowId)).returning();
   if (!r) throw notFound();
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "gstr2b_row", entityId: rowId, after: { decision, doc: r.docNo, note: note.trim() }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "gstr2b_row", entityId: rowId, before: { decision: before.decision, metadata: before.metadata }, after: { decision, doc: r.docNo, note: note.trim(), metadata }, ip: actor.ip });
 }
 
 // ---- e-invoice reporting window and Rule 37 -------------------------------------------------------------
