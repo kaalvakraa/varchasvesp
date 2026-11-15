@@ -1412,6 +1412,9 @@
       "invalid_short_code": "A short code is letters and numbers only, up to 12."
     },
     "leadTimeDays": "Lead time (days)",
+    "weightG": "Weight of one piece (grams)",
+    "volumeCc": "Volume of one piece (cubic cm)",
+    "weightVolumeHint": "Used to share freight over a delivery by weight or volume.",
     "gstSlab": "GST rate",
     "slabNone": "Fixed rate",
     "slabApparel": "Garments: by price per piece",
@@ -6499,8 +6502,25 @@
       "title": "Cost of goods from",
       "standard": "Item standard cost",
       "actual": "What the goods cost",
+      "lot": "Cost of the lots sold",
       "coverage": "{pct}% of sales have a booked cost; the rest use the standard cost."
-    }
+    },
+    "bridge": {
+      "title": "From sales to profit, step by step",
+      "grossSales": "Gross sales",
+      "discounts": "Less: discounts",
+      "returns": "Less: returns",
+      "netSales": "Net sales",
+      "cogsActual": "Less: cost of goods, from what the goods cost",
+      "cogsEstimated": "Less: cost of goods, estimated at standard cost",
+      "grossMargin": "Gross margin",
+      "commission": "Less: agent commission",
+      "contribution": "Contribution",
+      "overhead": "Less: overhead",
+      "operatingProfit": "Operating profit"
+    },
+    "freightNone": "No lorry receipt with freight is linked to this period's invoices, so outward freight is not counted.",
+    "freightCoverage": "{pct}% of this period's sales have freight on a lorry receipt ({amount} in all). Freight is shown here and is not taken off the margin."
   },
   "stepUp": {
     "title": "Confirm it is you",

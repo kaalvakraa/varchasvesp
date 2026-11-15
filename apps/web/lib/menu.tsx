@@ -103,7 +103,7 @@ export const MENU: MenuHeading[] = [
         i("nav.insights", BarChart3, "/insights", "reports.view"), i("nav.cfoView", Gauge, "/reports/cfo", "reports.view"), i("nav.dashboard", LayoutDashboard, "/dashboard"),
       ] },
       { key: "stockReports", items: [
-        i("nav.stock", Warehouse, "/inventory/stock", "inventory.view"), i("en:Stock cost coverage", PackageCheck, "/reports/stock-cost-coverage", "inventory.view"), i("en:Stock-to-ledger tie-out", Scale, "/reports/stock-ledger-reconciliation", "inventory.view"), i("nav.stockAgeing", Hourglass, "/reports/stock-ageing", "reports.view"), i(m("ownerRegisters"), TrendingUp, "/reports/registers", "reports.view"), i("nav.stockMovement", Rabbit, "/reports/stock-movement", "reports.view"),
+        i("nav.stock", Warehouse, "/inventory/stock", "inventory.view"), i("en:Stock cost coverage", PackageCheck, "/reports/stock-cost-coverage", "inventory.view"), i("en:Stock-to-ledger tie-out", Scale, "/reports/stock-ledger-reconciliation", "inventory.view"), i("en:Margin by lot", TrendingUp, "/reports/lot-margins", "reports.view"), i("en:What to reorder", PackageCheck, "/inventory/restock", "inventory.view"), i("nav.stockAgeing", Hourglass, "/reports/stock-ageing", "reports.view"), i(m("ownerRegisters"), TrendingUp, "/reports/registers", "reports.view"), i("nav.stockMovement", Rabbit, "/reports/stock-movement", "reports.view"),
         i("nav.catalogue", Images, "/inventory/catalogue", "inventory.view"),
       ] },
       { key: "customReports", items: [

@@ -54,7 +54,7 @@ const RULES: [string, string, string[]][] = [
   ["inventory", "stock", ["/inventory/stock", "/inventory/bins", "/inventory/pick-lists", "/inventory/styles", "/inventory/items", "/inventory/journals", "/inventory/transfers", "/inventory/distribution", "/inventory/serials", "/inventory/repack-box", "/inventory/reopen-box"]],
   ["inventory", "counting", ["/inventory/counts", "/inventory/counts/audit", "/inventory/losses", "/inventory/reset-stock"]],
   ["inventory", "catalogue", ["/inventory/catalogue", "/inventory/labels", "/inventory/fixed-barcode", "/inventory/barcode-search", "/inventory/relabel", "/inventory/rate-update", "/inventory/margin-bands", "/inventory/stock-limits"]],
-  ["inventory", "reports", ["/inventory/stock-finance", "/reports/stock-cost-coverage", "/reports/stock-ledger-reconciliation", "/reports/stock-ageing", "/reports/stock-movement", "/reports/stock-posting-check", "/reports/colour-size"]],
+  ["inventory", "reports", ["/inventory/stock-finance", "/reports/stock-cost-coverage", "/reports/stock-ledger-reconciliation", "/reports/lot-margins", "/inventory/restock", "/reports/stock-ageing", "/reports/stock-movement", "/reports/stock-posting-check", "/reports/colour-size"]],
 
   ["manufacturing", "planning", ["/manufacturing/boms", "/manufacturing/mrp", "/manufacturing/orders", "/manufacturing/job-work"]],
 

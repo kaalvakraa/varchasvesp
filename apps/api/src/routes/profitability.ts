@@ -14,7 +14,7 @@ const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 export async function profitabilityRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/reports/profitability", { preHandler: can("reports.view") }, async (req) => {
     const auth = requireTenant(req);
-    const q = z.object({ from: Day, to: Day, by: z.enum(DIMENSIONS).default("style"), costing: z.enum(["standard", "actual"]).default("standard") }).parse(req.query);
+    const q = z.object({ from: Day, to: Day, by: z.enum(DIMENSIONS).default("style"), costing: z.enum(["standard", "actual", "lot"]).default("standard") }).parse(req.query);
     // costing=actual reads what the goods really cost from the stock ledger; the default keeps each item's standard cost.
     return withTenant(db, auth.tenantId, (tx) => profitability(tx, q.from, q.to, q.by, q.costing));
   });

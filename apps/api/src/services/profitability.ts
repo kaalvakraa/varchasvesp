@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money, valueStock, type ValuationMethod } from "@varchasv/domain";
 import { effectiveLedger } from "./inventory.js";
+import { lotUnitCosts } from "./lots.js";
 import { badRequest } from "../lib/errors.js";
 import { profitAndLoss, resolveCompany } from "./accounting.js";
 
@@ -43,7 +44,8 @@ export async function actualUnitCosts(tx: Tx, company: { id: string; valuationMe
       per.set(key, cur);
     });
   }
-  return [...per.values()].filter((x) => x.qty.gt(0)).map((x) => ({ source_type: x.source_type, source_id: x.source_id, item_id: x.item_id, unit: x.cost.div(x.qty).toFixed(6) }));
+  // A sale that the ledger shows at no cost is not counted as costed: a zero is more often a missing rate than a free gift.
+  return [...per.values()].filter((x) => x.qty.gt(0) && x.cost.gt(0)).map((x) => ({ source_type: x.source_type, source_id: x.source_id, item_id: x.item_id, unit: x.cost.div(x.qty).toFixed(6) }));
 }
 
 /**
@@ -51,13 +53,15 @@ export async function actualUnitCosts(tx: Tx, company: { id: string; valuationMe
  * item's standard cost (its purchase or making rate), commission uses the agent's rate on the invoice, and overhead is the period's operating expenses
  * spread by each row's share of net sales: those three are marked estimated or allocated. Freight and channel fees are not captured per sale yet.
  */
-export async function profitability(tx: Tx, from: string, to: string, by: Dimension = "style", costing: "standard" | "actual" = "standard") {
+export type Costing = "standard" | "actual" | "lot";
+
+export async function profitability(tx: Tx, from: string, to: string, by: Dimension = "style", costing: Costing = "standard") {
   if (!(DIMENSIONS as readonly string[]).includes(by)) throw badRequest("invalid_dimension");
   const company = await resolveCompany(tx);
   const cid = company.id;
   // Stock values are not stored: the ledger is replayed with the company's valuation method, and each outgoing row's cost is read off the replay.
-  const costJson = JSON.stringify(costing === "actual" ? await actualUnitCosts(tx, company) : []);
-  const rows = await tx.execute<{ name: string; qty: string; gross: string; discount: string; returns: string; net: string; cogs: string; commission: string; costed: string }>(sql`
+  const costJson = JSON.stringify(costing === "actual" ? await actualUnitCosts(tx, company) : costing === "lot" ? await lotUnitCosts(tx, { id: company.id, tenantId: company.tenantId }) : []);
+  const rows = await tx.execute<{ name: string; qty: string; gross: string; discount: string; returns: string; net: string; cogs: string; cogs_actual: string; cogs_est: string; commission: string; costed: string }>(sql`
     with cost as (
       select source_type, source_id, item_id, unit from jsonb_to_recordset(${costJson}::jsonb) as c(source_type text, source_id uuid, item_id uuid, unit numeric)
     ), x as (
@@ -83,7 +87,9 @@ export async function profitability(tx: Tx, from: string, to: string, by: Dimens
     select ${sql.raw(GROUP[by])} as name,
       coalesce(sum(case when i.kind = 'goods' then x.qty else 0 end), 0)::text as qty,
       coalesce(sum(x.gross), 0)::text as gross, coalesce(sum(x.discount), 0)::text as discount, coalesce(sum(x.ret), 0)::text as returns, coalesce(sum(x.net), 0)::text as net,
-      coalesce(sum(case when i.kind = 'goods' then x.qty * ${sql.raw(costing === "actual" ? "coalesce(c.unit, i.purchase_rate)" : "i.purchase_rate")} else 0 end), 0)::text as cogs,
+      coalesce(sum(case when i.kind = 'goods' then x.qty * ${sql.raw(costing !== "standard" ? "coalesce(c.unit, i.purchase_rate)" : "i.purchase_rate")} else 0 end), 0)::text as cogs,
+      coalesce(sum(case when i.kind = 'goods' and c.unit is not null then x.qty * c.unit else 0 end), 0)::text as cogs_actual,
+      coalesce(sum(case when i.kind = 'goods' and c.unit is null then x.qty * i.purchase_rate else 0 end), 0)::text as cogs_est,
       coalesce(sum(x.net * x.agent_pct / 100), 0)::text as commission,
       coalesce(sum(case when i.kind = 'goods' and c.unit is not null then x.net else 0 end), 0)::text as costed
     from x join items i on i.id = x.item_id left join styles st on st.id = i.style_id
@@ -97,26 +103,53 @@ export async function profitability(tx: Tx, from: string, to: string, by: Dimens
   const overhead = pl.otherExpense.reduce((t, r) => t.plus(r.amount), dec(0));
   const list = [...rows];
   const totalNet = list.reduce((t, r) => t.plus(r.net), dec(0));
-  const line = (r: { gross: string; discount: string; returns: string; net: string; cogs: string; commission: string }, oh: ReturnType<typeof dec>) => {
+  const line = (r: { gross: string; discount: string; returns: string; net: string; cogs: string; cogs_actual: string; cogs_est: string; commission: string }, oh: ReturnType<typeof dec>) => {
     const margin = dec(r.net).minus(r.cogs);
     const contribution = margin.minus(r.commission);
     return {
-      grossSales: money(r.gross), discounts: money(r.discount), returns: money(r.returns), netSales: money(r.net), costOfGoods: money(r.cogs), grossMargin: money(margin),
-      commission: money(r.commission), contribution: money(contribution), overhead: money(oh), operatingProfit: money(contribution.minus(oh)),
+      grossSales: money(r.gross), discounts: money(r.discount), returns: money(r.returns), netSales: money(r.net), costOfGoods: money(r.cogs), cogsActual: money(r.cogs_actual), cogsEstimated: money(r.cogs_est),
+      grossMargin: money(margin), commission: money(r.commission), contribution: money(contribution), overhead: money(oh), operatingProfit: money(contribution.minus(oh)),
       marginPct: dec(r.net).gt(0) ? margin.div(r.net).times(100).toFixed(1) : null,
     };
   };
-  const sum = (k: "gross" | "discount" | "returns" | "net" | "cogs" | "commission") => list.reduce((t, r) => t.plus(r[k]), dec(0)).toString();
+  const sum = (k: "gross" | "discount" | "returns" | "net" | "cogs" | "cogs_actual" | "cogs_est" | "commission") => list.reduce((t, r) => t.plus(r[k]), dec(0)).toString();
   const costedAll = list.reduce((t, r) => t.plus(r.costed), dec(0));
   const coverage = (costed: string, net: string) => (dec(net).gt(0) ? Math.min(100, Number(dec(costed).div(net).times(100).toFixed(1))) : null);
   const coverageAll = coverage(costedAll.toString(), sum("net"));
-  // Actual cost is read from the stock ledger (what the goods really cost when they left). It counts as booked only when all of the sales have it.
-  const basis: Record<string, string> = { ...BASIS, costOfGoods: costing === "actual" && coverageAll !== null && coverageAll >= 99.9 ? "direct" : "estimated" };
-  const total = line({ gross: sum("gross"), discount: sum("discount"), returns: sum("returns"), net: sum("net"), cogs: sum("cogs"), commission: sum("commission") }, overhead);
+  // Actual cost is read from the stock ledger or the lots (what the goods really cost when they left). It counts as booked only when all of the sales have it.
+  const costBasis = (cov: number | null) => (costing !== "standard" && cov !== null && cov >= 99.9 ? "direct" : "estimated");
+  const basis: Record<string, string> = { ...BASIS, costOfGoods: costBasis(coverageAll) };
+  const total = line({ gross: sum("gross"), discount: sum("discount"), returns: sum("returns"), net: sum("net"), cogs: sum("cogs"), cogs_actual: sum("cogs_actual"), cogs_est: sum("cogs_est"), commission: sum("commission") }, overhead);
+  // Outward freight is on the lorry receipts, not on the sale, so say how much of the period's sales has it. It is shown, not deducted.
+  const [fr] = await tx.execute<{ net: string; covered: string; freight: string }>(sql`
+    with inv as (
+      select s.id, coalesce(sum(l.taxable), 0) as net,
+        (select coalesce(sum(r.freight), 0) from lr_entries r where r.company_id = ${cid} and r.freight > 0 and (r.invoice_id = s.id or r.delivery_note_id in (
+          select dl.note_id from sales_invoice_lines l2 join delivery_note_lines dl on dl.id = l2.delivery_line_id where l2.invoice_id = s.id))) as freight
+      from sales_invoices s join sales_invoice_lines l on l.invoice_id = s.id
+      where s.company_id = ${cid} and s.status <> 'cancelled' and s.date between ${from}::date and ${to}::date group by s.id
+    )
+    select coalesce(sum(net), 0)::text as net, coalesce(sum(case when freight > 0 then net else 0 end), 0)::text as covered, coalesce(sum(freight), 0)::text as freight from inv`);
+  const freightCoveragePct = dec(fr?.net ?? 0).gt(0) ? Number(dec(fr?.covered ?? 0).div(fr!.net).times(100).toFixed(1)) : null;
+  const bridge = [
+    { key: "grossSales", amount: total.grossSales, basis: basis.grossSales },
+    { key: "discounts", amount: total.discounts, basis: basis.discounts },
+    { key: "returns", amount: total.returns, basis: basis.returns },
+    { key: "netSales", amount: total.netSales, basis: basis.netSales },
+    { key: "cogsActual", amount: total.cogsActual, basis: "direct" },
+    { key: "cogsEstimated", amount: total.cogsEstimated, basis: "estimated" },
+    { key: "grossMargin", amount: total.grossMargin, basis: basis.grossMargin },
+    { key: "commission", amount: total.commission, basis: basis.commission },
+    { key: "contribution", amount: total.contribution, basis: basis.contribution },
+    { key: "overhead", amount: total.overhead, basis: basis.overhead },
+    { key: "operatingProfit", amount: total.operatingProfit, basis: basis.operatingProfit },
+  ];
   return {
-    from, to, by, costing, costCoverage: costing === "actual" ? coverageAll : null, basis, total, loyaltyFunded, notCaptured: ["freight", "channelFees", "wastage"],
+    from, to, by, costing, costCoverage: costing !== "standard" ? coverageAll : null, basis, total, bridge, loyaltyFunded, notCaptured: ["freight", "channelFees", "wastage"],
+    freight: { recorded: money(fr?.freight ?? 0), coveragePct: freightCoveragePct, deducted: false },
     rows: list.slice(0, 200).map((r) => ({
-      name: r.name, qty: dec(r.qty).toFixed(0), costCoverage: costing === "actual" ? coverage(r.costed, r.net) : null,
+      name: r.name, qty: dec(r.qty).toFixed(0), costCoverage: costing !== "standard" ? coverage(r.costed, r.net) : null,
+      basis: { ...basis, costOfGoods: costBasis(coverage(r.costed, r.net)) },
       ...line(r, totalNet.gt(0) ? overhead.times(r.net).div(totalNet) : dec(0)),
     })),
   };

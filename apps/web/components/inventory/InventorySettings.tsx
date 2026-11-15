@@ -12,6 +12,7 @@ export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [reason, setReason] = useState("");
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -19,7 +20,7 @@ export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: {
       await fn();
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiError && err.code === "warehouse_name_taken" ? t("inventorySettings.nameTaken") : err instanceof ApiError && err.code === "valuation_method_locked" ? "The valuation method cannot be changed after stock transactions have been posted." : t("auth.errors.generic"));
+      setError(err instanceof ApiError && err.code === "warehouse_name_taken" ? t("inventorySettings.nameTaken") : err instanceof ApiError && err.code === "reason_required" ? "Say why the method is being changed." : err instanceof ApiError && err.code === "valuation_method_locked" ? "The valuation method cannot be changed after stock transactions have been posted." : t("auth.errors.generic"));
     }
   };
 
@@ -29,11 +30,12 @@ export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: {
       <Card>
         <h2 className="font-semibold">{t("inventorySettings.valuation")}</h2>
         <p className="mt-1 text-sm text-muted">{setup.valuationMethodLocked ? "This method is locked because stock transactions already exist. Changing it would restate historical inventory values." : t("inventorySettings.valuationHint")}</p>
+        {canChangeMethod && !setup.valuationMethodLocked ? <div className="mt-3 max-w-md"><label className="text-sm font-medium" htmlFor="valuation-reason">Reason for changing the method</label><input id="valuation-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className="mt-1 h-11 w-full rounded-lg border border-border-input bg-surface px-3 text-[15px]" placeholder="For example: accountant advised FIFO" /></div> : null}
         <div role="radiogroup" className="mt-4 flex flex-wrap gap-3">
           {(["average", "fifo"] as const).map((m) => (
             <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm ${setup.valuationMethod === m ? "border-primary bg-primary-soft" : "border-border"}`}>
               <input type="radio" name="method" checked={setup.valuationMethod === m} disabled={!canChangeMethod || setup.valuationMethodLocked}
-                onChange={() => run(() => api("/inventory/valuation-method", { method: "PATCH", body: { method: m } }))} className="accent-[var(--primary)]" />
+                onChange={() => run(() => api("/inventory/valuation-method", { method: "PATCH", body: { method: m, reason } }))} className="accent-[var(--primary)]" />
               <span className="first-letter:uppercase">{m === "fifo" ? t("stock.methodFifo") : t("stock.methodAverage")}</span>
             </label>
           ))}

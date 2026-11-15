@@ -1079,6 +1079,20 @@
       "when": 1794740000004,
       "tag": "0153_warehouse_chain",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1794740000005,
+      "tag": "0154_lots_landed_valuation",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1794740000006,
+      "tag": "0155_landed_charge_voucher",
+      "breakpoints": true
     }
   ]
 }

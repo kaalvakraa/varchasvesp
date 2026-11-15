@@ -11,7 +11,7 @@ import { resolveCompany } from "../services/accounting.js";
 import { purchaseFlow } from "../services/purchaseflow.js";
 import { setConfirmedDate } from "../services/poconfirm.js";
 import {
-  cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
+  addLandedCharges, cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
   createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, setOrderStatus, setPurchaseApprovalLimit,
 } from "../services/purchasing.js";
 
@@ -22,6 +22,13 @@ const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), 
 const Pct = z.union([z.string(), z.number()]).transform(String);
 const Reason = z.object({ reason: z.string().trim().min(3).max(300) });
 const IdParam = z.object({ id: z.uuid() });
+
+/** One inward charge. The split over the lines is worked out from the basis; a typed split is checked against it. Direct needs the one line named. */
+const LandedCharge = z.object({
+  description: z.string().trim().min(3).max(120), sourceDocument: z.string().trim().min(1).max(120),
+  grossAmount: Money, recoverableGst: Money.optional(), allocationBasis: z.enum(["direct", "weight", "volume", "net_value", "units"]),
+  allocations: z.array(z.object({ lineIndex: z.number().int().min(0).max(299), amount: Money })).max(300).optional(),
+});
 
 const PriceLine = z.object({
   itemId: z.uuid(), qty: Qty, rate: Rate, discount: Money.optional(), gstRate: Pct.optional(), cessRate: Pct.optional(), description: z.string().max(200).optional(),
@@ -180,11 +187,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       companyId: z.uuid().optional(), supplierId: z.uuid(), orderId: z.uuid().optional(), warehouseId: z.uuid().optional(), date: IsoDate,
       supplierChallan: z.string().max(40).optional(), narration: z.string().max(300).optional(),
       transporter: z.string().max(80).optional(), lrNumber: z.string().max(30).optional(), lrDate: IsoDate.optional(),
-      landedCharges: z.array(z.object({
-        description: z.string().trim().min(3).max(120), sourceDocument: z.string().trim().min(1).max(120),
-        grossAmount: Money, recoverableGst: Money.optional(), allocationBasis: z.enum(["direct", "weight", "volume", "net_value", "units"]),
-        allocations: z.array(z.object({ lineIndex: z.number().int().min(0).max(299), amount: Money })).min(1).max(300),
-      })).max(100).optional(),
+      landedCharges: z.array(LandedCharge).max(100).optional(),
       lines: z.array(z.object({
         itemId: z.uuid(), qty: Qty, rate: Rate.optional(), landedCostPerUnit: Rate.optional(), landedCostNote: z.string().trim().min(3).max(160).optional(), mrp: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
         orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
@@ -195,6 +198,13 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     assertDateRight(auth, body.date);
     const r = await withTenant(db, auth.tenantId, (tx) => createGoodsReceipt(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.receipt, warnings: r.warnings });
+  });
+
+  app.post("/goods-receipts/:id/landed-charges", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({ landedCharges: z.array(LandedCharge).min(1).max(20) }).parse(req.body);
+    const r = await withTenant(db, auth.tenantId, (tx) => addLandedCharges(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body.landedCharges));
+    return reply.code(201).send(r);
   });
 
   app.get("/goods-receipts/holds", { preHandler: can("purchase.view") }, async (req) => withTenant(db, requireTenant(req).tenantId, (tx) => holdList(tx)));

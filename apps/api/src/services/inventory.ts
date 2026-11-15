@@ -7,6 +7,8 @@ import { readPrefs } from "./prefsread.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { accountBalances, allocateNumber, assertPeriodOpen, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { incomingLots, liveIncoming, sumByItem } from "./incoming.js";
+import { rebuildLots } from "./lots.js";
+import { unlinkedLandedCharges } from "./stockcontrol.js";
 
 export const STOCK_JOURNAL_SERIES = { docType: "stock_journal", name: "Stock journals", pattern: "SJ/{FY}/{SEQ:5}" };
 
@@ -28,37 +30,38 @@ export const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`
 
 export interface LedgerRow {
   id: number; itemId: string; warehouseId: string; date: string; qtyIn: string; qtyOut: string; rate: string;
-  sourceType: string; sourceId: string; batchNo: string | null; expiry: string | null;
+  sourceType: string; sourceId: string; batchNo: string | null; expiry: string | null; sourceLineId: string | null;
 }
 
 /**
  * Stock ledger rows that count: rows of cancelled documents and their reversals are both left out,
  * so a cancelled document is valued as if it never happened (its rows stay for the audit trail).
  */
-export async function effectiveLedger(tx: Tx, companyId: string, opts: { to?: string; itemIds?: string[]; warehouseId?: string } = {}): Promise<LedgerRow[]> {
+export async function effectiveLedger(tx: Tx, companyId: string, opts: { to?: string; itemIds?: string[]; warehouseId?: string; knownAt?: string } = {}): Promise<LedgerRow[]> {
   const rows = await tx.execute<{
     id: string; item_id: string; warehouse_id: string; date: string; qty_in: string; qty_out: string; rate: string;
-    source_type: string; source_id: string; batch_no: string | null; expiry: string | null;
+    source_type: string; source_id: string; batch_no: string | null; expiry: string | null; source_line_id: string | null;
   }>(sql`
-    select l.id, l.item_id, l.warehouse_id, l.date, l.qty_in, l.qty_out, l.rate, l.source_type, l.source_id, l.batch_no, l.expiry
+    select l.id, l.item_id, l.warehouse_id, l.date, l.qty_in, l.qty_out, l.rate, l.source_type, l.source_id, l.batch_no, l.expiry, l.source_line_id
     from stock_ledger l
     where l.company_id = ${companyId}
       and not l.is_reversal
-      and not exists (select 1 from stock_ledger r where r.is_reversal and r.source_type = l.source_type and r.source_id = l.source_id)
+      and not exists (select 1 from stock_ledger r where r.is_reversal and r.source_type = l.source_type and r.source_id = l.source_id ${opts.knownAt ? sql`and r.posted_at <= ${opts.knownAt}::timestamptz` : sql``})
+      ${opts.knownAt ? sql`and l.posted_at <= ${opts.knownAt}::timestamptz` : sql``}
       ${opts.to ? sql`and l.date <= ${opts.to}::date` : sql``}
       ${opts.itemIds ? sql`and l.item_id = any(${`{${opts.itemIds.join(",")}}`}::uuid[])` : sql``}
       ${opts.warehouseId ? sql`and l.warehouse_id = ${opts.warehouseId}` : sql``}
     order by l.item_id, l.warehouse_id, l.date, l.id`);
   return rows.map((r) => ({
     id: Number(r.id), itemId: r.item_id, warehouseId: r.warehouse_id, date: String(r.date), qtyIn: r.qty_in, qtyOut: r.qty_out, rate: r.rate,
-    sourceType: r.source_type, sourceId: r.source_id, batchNo: r.batch_no, expiry: r.expiry,
+    sourceType: r.source_type, sourceId: r.source_id, batchNo: r.batch_no, expiry: r.expiry, sourceLineId: r.source_line_id,
   }));
 }
 
 export interface Position { itemId: string; warehouseId: string; qty: string; value: string; rate: string }
 
 /** Quantity and value of every item in every warehouse as of a date. */
-export async function stockPositions(tx: Tx, company: { id: string; valuationMethod: string }, asOf: string, opts: { itemIds?: string[]; warehouseId?: string } = {}) {
+export async function stockPositions(tx: Tx, company: { id: string; valuationMethod: string }, asOf: string, opts: { itemIds?: string[]; warehouseId?: string; knownAt?: string } = {}) {
   const rows = await effectiveLedger(tx, company.id, { to: asOf, ...opts });
   const groups = new Map<string, LedgerRow[]>();
   for (const r of rows) {
@@ -100,6 +103,8 @@ export interface Move {
   rate?: string;
   batchNo?: string | null | undefined;
   expiry?: string | null | undefined;
+  /** The document line behind this move (a receipt line), so a lot can be tied to the cost allocated to it. */
+  sourceLineId?: string | null | undefined;
 }
 
 /**
@@ -110,6 +115,8 @@ export async function postMoves(tx: Tx, company: Company, sourceType: string, so
   // A set (ratio pack) moves as its pieces, whatever the document.
   const moves = await explodePacks(tx, input);
   if (!moves.length) return { warnings: [] as { itemId: string; warehouseId: string; qty: string }[] };
+  // A shared lock on the company row: the valuation method cannot be changed while stock is being posted (see changeValuationMethod).
+  await tx.execute(sql`select 1 from companies where id = ${company.id} for share`);
   const itemIds = [...new Set(moves.map((m) => m.itemId))];
   const whIds = [...new Set(moves.map((m) => m.warehouseId))];
   const itemRows = await tx.select().from(tables.items).where(inArray(tables.items.id, itemIds));
@@ -131,8 +138,9 @@ export async function postMoves(tx: Tx, company: Company, sourceType: string, so
   await tx.insert(tables.stockLedger).values(moves.map((m) => ({
     tenantId: company.tenantId, companyId: company.id, itemId: m.itemId, warehouseId: m.warehouseId, date: m.date,
     qtyIn: m.qtyIn ?? "0", qtyOut: m.qtyOut ?? "0", rate: m.rate ?? "0", batchNo: m.batchNo ?? null, expiry: m.expiry ?? null,
-    sourceType, sourceId,
+    sourceType, sourceId, sourceLineId: m.sourceLineId ?? null,
   })));
+  await rebuildLots(tx, company, moves);
   // Negative-stock warnings, checked at the latest date touched.
   const outs = moves.filter((m) => m.qtyOut && dec(m.qtyOut).gt(0));
   const warnings: { itemId: string; warehouseId: string; qty: string }[] = [];
@@ -157,8 +165,10 @@ export async function reverseMoves(tx: Tx, sourceType: string, sourceId: string)
   if (!rows.length) return;
   await tx.insert(tables.stockLedger).values(rows.map((r) => ({
     tenantId: r.tenantId, companyId: r.companyId, itemId: r.itemId, warehouseId: r.warehouseId, date: r.date,
-    qtyIn: r.qtyOut, qtyOut: r.qtyIn, rate: r.rate, batchNo: r.batchNo, expiry: r.expiry, sourceType, sourceId, isReversal: true,
+    qtyIn: r.qtyOut, qtyOut: r.qtyIn, rate: r.rate, batchNo: r.batchNo, expiry: r.expiry, sourceType, sourceId, sourceLineId: r.sourceLineId, isReversal: true,
   })));
+  const [any] = rows;
+  await rebuildLots(tx, { id: any!.companyId, tenantId: any!.tenantId }, rows);
 }
 
 /** Number for a document dated `date`, from the company's series for that financial year. */
@@ -251,8 +261,8 @@ export async function reservedByItem(tx: Tx, companyId: string): Promise<Map<str
 
 // ---- Reports ------------------------------------------------------------------------------------
 
-export async function stockSummary(tx: Tx, company: Company, asOf: string, warehouseId?: string, includeCommitments = false) {
-  const positions = await stockPositions(tx, company, asOf, warehouseId ? { warehouseId } : {});
+export async function stockSummary(tx: Tx, company: Company, asOf: string, warehouseId?: string, includeCommitments = false, knownAt?: string) {
+  const positions = await stockPositions(tx, company, asOf, { ...(warehouseId ? { warehouseId } : {}), ...(knownAt ? { knownAt } : {}) });
   const commitments = includeCommitments
     ? await tx.select({
       itemId: tables.salesOrderLines.itemId,
@@ -300,12 +310,14 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
 }
 
 /** Posts the reviewed periodic closing-stock delta. A repeat with no stock or ledger changes is a no-op. */
-export async function postStockLedgerReconciliation(tx: Tx, actor: Actor, input: { companyId?: string; asOf: string; reason: string; landedCostsBooked: boolean }) {
-  if (!input.landedCostsBooked) throw badRequest("landed_costs_not_booked");
+export async function postStockLedgerReconciliation(tx: Tx, actor: Actor, input: { companyId?: string; asOf: string; reason: string; acknowledgeUnlinked?: boolean }) {
   const company = await resolveCompany(tx, input.companyId);
   const [lockedCompany] = await tx.select({ id: tables.companies.id }).from(tables.companies).where(eq(tables.companies.id, company.id)).for("update");
   if (!lockedCompany) throw notFound("company_not_found");
   if (input.asOf < company.booksBeginOn) throw badRequest("before_books_begin");
+  // Landed charges that no bill carries are in the register but may not be in the books: the approver has to say so, knowing the amount.
+  const unlinked = await unlinkedLandedCharges(tx, company.id, input.asOf);
+  if (unlinked.count > 0 && !input.acknowledgeUnlinked) throw conflict("landed_charges_not_booked");
   await ensureTemplateAccounts(tx, actor.tenantId, company.id, ["closing_stock", "stock_change"]);
 
   const registerValue = dec((await stockSummary(tx, company, input.asOf)).totalValue);
@@ -333,7 +345,7 @@ export async function postStockLedgerReconciliation(tx: Tx, actor: Actor, input:
     : [{ accountId: changeAccount.id, debit: amount }, { accountId: stockAccount.id, credit: amount }];
   const { voucher } = await postVoucher(tx, actor, {
     companyId: company.id, type: "journal", date: input.asOf, reference: "Stock close",
-    narration: `Stock register reconciliation as of ${input.asOf}: ${input.reason.trim()}`.slice(0, 250), lines,
+    narration: `Stock register reconciliation as of ${input.asOf}: ${input.reason.trim()}${unlinked.count ? ` (${unlinked.count} landed charges, ${unlinked.total}, without a bill)` : ""}`.slice(0, 250), lines,
   });
   return {
     noChange: false, voucherId: voucher.id, voucherNumber: voucher.number, difference: money(difference),

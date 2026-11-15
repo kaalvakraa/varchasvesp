@@ -54,7 +54,7 @@ describe("Phase 1 purchase and stock close acceptance", () => {
     const beforeClose = await get(`/reports/stock-ledger-reconciliation?asOf=${today}`);
     expect(beforeClose.body).toMatchObject({ stockSubledgerValue: "562.50", stockInHandLedgerValue: "0.00", difference: "562.50", status: "review_required" });
 
-    const close = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "Reviewed receipt and inward freight source invoices", landedCostsBooked: true });
+    const close = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "Reviewed receipt and inward freight source invoices", });
     expect(close.status, JSON.stringify(close.body)).toBe(200);
     const afterClose = await get(`/reports/stock-ledger-reconciliation?asOf=${today}`);
     expect(afterClose.body).toMatchObject({ stockSubledgerValue: "562.50", stockInHandLedgerValue: "562.50", difference: "0.00", status: "reconciled" });

@@ -14,6 +14,8 @@ import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLe
 import { parsePatch } from "../lib/patch.js";
 import { generateBarcodes } from "../services/styles.js";
 import { availability } from "../services/availability.js";
+import { lotMargins } from "../services/lots.js";
+import { changeValuationMethod, linkChargeToBill, reconciliationItems, restockSuggestions, unlinkedLandedCharges, valuationLog } from "../services/stockcontrol.js";
 import { archiveBin, binMoves, binOverview, cancelPickList, completePickList, createBin, createPickList, getPickList, listPickLists, moveBetweenBins, putAway, resolvePickException, scanPick, stockByBin } from "../services/picking.js";
 import { closePackBox, packBalance, packFromPick } from "../services/packingboxes.js";
 
@@ -46,6 +48,8 @@ const ItemBody = z.object({
   shortCode: z.string().trim().min(1).max(12).regex(/^[A-Za-z0-9]+$/, "invalid_short_code").nullish(),
   trackBatches: z.boolean().default(false),
   leadTimeDays: z.number().int().min(0).max(365).default(0),
+  weightG: z.string().trim().regex(/^\d{1,11}(\.\d{1,3})?$/, "invalid_weight").nullish(),
+  volumeCc: z.string().trim().regex(/^\d{1,11}(\.\d{1,3})?$/, "invalid_volume").nullish(),
 });
 
 const UnitsBody = z.object({ units: z.array(z.object({ uomId: z.uuid(), factor: z.union([z.string().regex(/^\d+(\.\d{1,4})?$/), z.number().positive()]).transform(String) })).max(10) });
@@ -77,17 +81,14 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
 
   app.patch("/inventory/valuation-method", { preHandler: can("inventory.approve") }, async (req) => {
     const auth = requireTenant(req);
-    const body = CompanyQuery.extend({ method: z.enum(["average", "fifo"]) }).parse(req.body);
-    return withTenant(db, auth.tenantId, async (tx) => {
-      const company = await resolveCompany(tx, body.companyId);
-      if (body.method !== company.valuationMethod) {
-        const [history] = await tx.select({ id: tables.stockLedger.id }).from(tables.stockLedger).where(eq(tables.stockLedger.companyId, company.id)).limit(1);
-        if (history) throw conflict("valuation_method_locked");
-      }
-      await tx.update(tables.companies).set({ valuationMethod: body.method }).where(eq(tables.companies.id, company.id));
-      await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "company", entityId: company.id, before: { valuationMethod: company.valuationMethod }, after: { valuationMethod: body.method }, ip: req.ip });
-      return { method: body.method };
-    });
+    const body = CompanyQuery.extend({ method: z.enum(["average", "fifo"]), reason: z.string().trim().max(300).optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => changeValuationMethod(tx, actor(auth, req.ip), body));
+  });
+
+  app.get("/inventory/valuation-method/log", { preHandler: can("inventory.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { companyId } = CompanyQuery.parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => valuationLog(tx, companyId));
   });
 
   app.post("/warehouses", { preHandler: can("inventory.create") }, async (req, reply) => {
@@ -317,7 +318,9 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
         .from(tables.vouchers)
         .where(and(eq(tables.vouchers.companyId, company.id), eq(tables.vouchers.type, "journal"), sql`${tables.vouchers.narration} like 'Stock register reconciliation as of %'`))
         .orderBy(desc(tables.vouchers.date), desc(tables.vouchers.createdAt)).limit(50);
+      const landedChargesWithoutBill = await unlinkedLandedCharges(tx, company.id, q.asOf);
       return {
+        landedChargesWithoutBill,
         asOf: q.asOf, accountingMethod: "periodic", valuationMethod: stock.method,
         stockSubledgerValue: money(stockValue), stockInHandLedgerValue: money(ledgerValue), difference: money(difference),
         status: difference.isZero() ? "reconciled" : "review_required",
@@ -329,11 +332,40 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     });
   });
 
+  app.get("/reports/stock-ledger-reconciliation/items", { preHandler: can("inventory.view") }, async (req) => {
+    const auth = requireTenant(req);
+    if (auth.warehouseScope) throw badRequest("full_company_access_required");
+    const q = CompanyQuery.extend({ asOf: IsoDate.default(today) }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => reconciliationItems(tx, q.companyId, q.asOf));
+  });
+
+  app.put("/goods-receipts/landed-charges/:id/link", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z.object({ billId: z.uuid().nullish(), voucherId: z.uuid().nullish() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => linkChargeToBill(tx, actor(auth, req.ip), id, body));
+  });
+
+  app.get("/reports/lot-margins", { preHandler: can("reports.view") }, async (req) => {
+    const auth = requireTenant(req);
+    if (auth.warehouseScope) throw badRequest("full_company_access_required");
+    const q = z.object({ from: IsoDate, to: IsoDate, itemId: z.uuid().optional(), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(200).default(50) }).parse(req.query);
+    if (q.from > q.to) throw badRequest("invalid_range");
+    return withTenant(db, auth.tenantId, (tx) => lotMargins(tx, q.from, q.to, q));
+  });
+
+  app.get("/reports/restock-suggestions", { preHandler: can("inventory.view") }, async (req) => {
+    const auth = requireTenant(req);
+    if (auth.warehouseScope) throw badRequest("full_company_access_required");
+    const q = CompanyQuery.extend({ asOf: IsoDate.default(today), coverDays: z.coerce.number().int().min(1).max(365).default(30), windowDays: z.coerce.number().int().min(7).max(365).default(30) }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => restockSuggestions(tx, q.companyId, q));
+  });
+
   app.post("/inventory/stock-ledger-reconciliations", { preHandler: can("inventory.approve") }, async (req) => {
     const auth = requireTenant(req);
     if (auth.warehouseScope) throw badRequest("full_company_access_required");
     if (!stockCloseJournalEnabled()) throw conflict("stock_close_disabled");
-    const body = CompanyQuery.extend({ asOf: IsoDate, reason: z.string().trim().min(3).max(250), landedCostsBooked: z.boolean().default(false) }).parse(req.body);
+    const body = CompanyQuery.extend({ asOf: IsoDate, reason: z.string().trim().min(3).max(250), acknowledgeUnlinked: z.boolean().default(false) }).parse(req.body);
     assertDateRight(auth, body.asOf);
     return withTenant(db, auth.tenantId, (tx) => postStockLedgerReconciliation(tx, actor(auth, req.ip), body));
   });

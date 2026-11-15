@@ -1,11 +1,12 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { computeInvoiceTax, dec, lineGstRate, money, type InvoiceTax, type TaxContext } from "@varchasv/domain";
+import { LandedCostError, allocateCharge, businessDate, computeInvoiceTax, dec, lineGstRate, money, type InvoiceTax, type LandedBasis, type TaxContext } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountIds } from "./ledgerparameters.js";
-import { documentNumber, ensureInventory, postMoves, reverseMoves, type Move } from "./inventory.js";
+import { rebuildLots } from "./lots.js";
+import { currentRate, documentNumber, ensureInventory, postMoves, reverseMoves, stockPositions, type Move } from "./inventory.js";
 import { normalizeSerials, registerSerials, removeReceiptSerials } from "./serials.js";
 
 export const PURCHASE_SERIES = {
@@ -205,7 +206,7 @@ export interface ReceiptInput {
   companyId?: string | undefined; supplierId: string; orderId?: string | undefined; warehouseId?: string | undefined;
   date: string; supplierChallan?: string | undefined; narration?: string | undefined;
   transporter?: string | undefined; lrNumber?: string | undefined; lrDate?: string | undefined;
-  landedCharges?: { description: string; sourceDocument: string; grossAmount: string; recoverableGst?: string | undefined; allocationBasis: "direct" | "weight" | "volume" | "net_value" | "units"; allocations: { lineIndex: number; amount: string }[] }[] | undefined;
+  landedCharges?: { description: string; sourceDocument: string; grossAmount: string; recoverableGst?: string | undefined; allocationBasis: LandedBasis; allocations?: { lineIndex: number; amount: string }[] | undefined }[] | undefined;
   /** mrp: the printed price for the piece; the item's MRP is set to it (labels print it). qty is what is accepted into stock; challanQty what the challan said; short, damaged and hold what did not go into stock (hold waits in the Quality hold warehouse for inspection). */
   lines: { itemId: string; qty: string; rate?: string | undefined; landedCostPerUnit?: string | undefined; landedCostNote?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; saleRate?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; defectCode?: string | undefined; hold?: string | undefined; serials?: string[] | undefined }[];
 }
@@ -246,24 +247,17 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
   });
   const chargeAllocations: { chargeIndex: number; lineIndex: number; amount: string }[] = [];
   const landedCostByLine = prepared.map(() => dec(0));
+  const itemMeta = new Map((await tx.select({ id: tables.items.id, weightG: tables.items.weightG, volumeCc: tables.items.volumeCc }).from(tables.items).where(inArray(tables.items.id, prepared.map((l) => l.itemId)))).map((m) => [m.id, m]));
   for (const [chargeIndex, charge] of (input.landedCharges ?? []).entries()) {
-    if (charge.allocations.length === 0) throw badRequest("landed_cost_allocation_required");
     const gross = dec(charge.grossAmount);
     const recoverableGst = dec(charge.recoverableGst ?? "0");
     const net = gross.minus(recoverableGst);
     if (!gross.gt(0) || recoverableGst.lt(0) || recoverableGst.gt(gross) || !net.gt(0)) throw badRequest("landed_cost_amount_invalid");
-    if (charge.allocationBasis === "direct" && charge.allocations.length !== 1) throw badRequest("landed_cost_direct_single_line");
-    const seen = new Set<number>();
-    let allocated = dec(0);
-    for (const allocation of charge.allocations) {
-      const line = prepared[allocation.lineIndex];
-      if (!line || seen.has(allocation.lineIndex) || !dec(allocation.amount).gt(0) || !dec(line.qty).plus(line.holdQty).gt(0)) throw badRequest("landed_cost_allocation_invalid");
-      seen.add(allocation.lineIndex);
-      allocated = allocated.plus(allocation.amount);
-      landedCostByLine[allocation.lineIndex] = landedCostByLine[allocation.lineIndex]!.plus(allocation.amount);
-      chargeAllocations.push({ chargeIndex, lineIndex: allocation.lineIndex, amount: allocation.amount });
+    const split = splitCharge(charge, net, prepared.map((l, i) => ({ index: i, qty: dec(l.qty).plus(l.holdQty), rate: l.rate, itemId: l.itemId })), itemMeta);
+    for (const x of split) {
+      landedCostByLine[x.key] = landedCostByLine[x.key]!.plus(x.amount);
+      chargeAllocations.push({ chargeIndex, lineIndex: x.key, amount: x.amount });
     }
-    if (!allocated.eq(net)) throw badRequest("landed_cost_allocation_mismatch");
   }
   if (input.landedCharges?.length && prepared.some((line) => dec(line.landedCostPerUnit).gt(0))) throw badRequest("landed_cost_method_conflict");
   if (input.landedCharges?.length) {
@@ -272,6 +266,8 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
       if (qty.gt(0)) line.landedCostPerUnit = landedCostByLine[lineIndex]!.div(qty).toDecimalPlaces(4).toFixed(4);
       if (dec(line.landedCostPerUnit).gt(0)) line.landedCostNote = "Landed cost allocation worksheet";
     }
+  } else {
+    for (const [lineIndex, line] of prepared.entries()) landedCostByLine[lineIndex] = dec(line.landedCostPerUnit).times(dec(line.qty).plus(line.holdQty));
   }
   const holdWarehouse = prepared.some((l) => l.holdQty.gt(0)) ? await qualityHoldWarehouse(tx, company) : null;
   // Items tracked by serial: the accepted pieces come in by name, one serial for each.
@@ -294,6 +290,7 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
     qty: q4(l.qty), rate: l.rate, landedCostPerUnit: l.landedCostPerUnit, landedCostNote: l.landedCostNote?.trim() || null,
     mrp: l.mrp ? money(l.mrp) : null, batchNo: l.batchNo ?? null, expiry: l.expiry ?? null,
     challanQty: q4(l.challan), shortQty: q4(l.shortQty), damagedQty: q4(l.damagedQty), defectCode: l.defectCode ?? null, holdQty: q4(l.holdQty),
+    landedTotal: money(landedCostByLine[i]!),
   }))).returning();
   if (input.landedCharges?.length) {
     const savedCharges = await tx.insert(tables.goodsReceiptLandedCharges).values(input.landedCharges.map((charge) => {
@@ -333,14 +330,16 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
       await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "item", entityId: it.id, before: { saleRate: it.saleRate }, after: { saleRate, receipt: number }, ip: actor.ip });
     }
   }
-  const { warnings } = await postMoves(tx, company, "grn", receipt!.id, prepared.filter((l) => dec(l.qty).gt(0)).map((l) => ({
-    itemId: l.itemId, warehouseId, date: input.date, qtyIn: q4(l.qty), rate: dec(l.rate).plus(l.landedCostPerUnit).toFixed(4), batchNo: l.batchNo, expiry: l.expiry,
+  const { warnings } = await postMoves(tx, company, "grn", receipt!.id, prepared.map((l, i) => ({ l, i })).filter(({ l }) => dec(l.qty).gt(0)).map(({ l, i }) => ({
+    itemId: l.itemId, warehouseId, date: input.date, qtyIn: q4(l.qty), rate: dec(l.rate).plus(l.landedCostPerUnit).toFixed(4), batchNo: l.batchNo, expiry: l.expiry, sourceLineId: savedLines[i]!.id,
   })));
   for (const sl of serialLines) await registerSerials(tx, actor, { itemId: sl.itemId, warehouseId, serials: sl.serials, date: input.date, source: { kind: "receipt", id: receipt!.id } });
   if (holdWarehouse) {
-    await postMoves(tx, company, "grn_hold", receipt!.id, prepared.filter((l) => l.holdQty.gt(0)).map((l) => ({
-      itemId: l.itemId, warehouseId: holdWarehouse, date: input.date, qtyIn: q4(l.holdQty), rate: dec(l.rate).plus(l.landedCostPerUnit).toFixed(4), batchNo: l.batchNo, expiry: l.expiry,
+    await postMoves(tx, company, "grn_hold", receipt!.id, prepared.map((l, i) => ({ l, i })).filter(({ l }) => l.holdQty.gt(0)).map(({ l, i }) => ({
+      itemId: l.itemId, warehouseId: holdWarehouse, date: input.date, qtyIn: q4(l.holdQty), rate: dec(l.rate).plus(l.landedCostPerUnit).toFixed(4), batchNo: l.batchNo, expiry: l.expiry, sourceLineId: savedLines[i]!.id,
     })));
+    // The stock lots were first built before the hold rows existed; rebuild them so each line's charge is shared between the two.
+    await rebuildLots(tx, company, prepared.filter((l) => dec(l.qty).gt(0)).map((l) => ({ itemId: l.itemId, warehouseId })));
   }
   // Goods on hold are in the building, so they count against the order; short and damaged goods do not.
   for (const l of prepared) {
@@ -357,6 +356,117 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
     })),
   }, ip: actor.ip });
   return { receipt: receipt!, warnings };
+}
+
+type ChargeInput = NonNullable<ReceiptInput["landedCharges"]>[number];
+type ItemMeta = Map<string, { weightG: string | null; volumeCc: string | null }>;
+
+/**
+ * The split of one landed charge over the lines that carry it, worked out from the basis (weight and volume from the item master, net value
+ * from the rate, units from the pieces). A split typed in by the caller is checked against it and refused if it differs. Lines with
+ * nothing to carry (no pieces) take no share.
+ */
+function splitCharge(charge: ChargeInput, net: ReturnType<typeof dec>, lines: { index: number; qty: ReturnType<typeof dec>; rate: string; itemId: string }[], meta: ItemMeta) {
+  const typed = charge.allocations ?? [];
+  if (charge.allocationBasis === "direct" && typed.length === 0) throw badRequest("landed_cost_allocation_required");
+  if (charge.allocationBasis === "direct" && typed.length !== 1) throw badRequest("landed_cost_direct_single_line");
+  const seen = new Set<number>();
+  let typedTotal = dec(0);
+  for (const allocation of typed) {
+    const line = lines.find((l) => l.index === allocation.lineIndex);
+    if (!line || seen.has(allocation.lineIndex) || !dec(allocation.amount).gt(0) || !line.qty.gt(0)) throw badRequest("landed_cost_allocation_invalid");
+    seen.add(allocation.lineIndex);
+    typedTotal = typedTotal.plus(allocation.amount);
+  }
+  if (typed.length && !typedTotal.eq(net)) throw badRequest("landed_cost_allocation_mismatch");
+  const targets = charge.allocationBasis === "direct" ? lines.filter((l) => l.index === typed[0]!.lineIndex) : lines.filter((l) => l.qty.gt(0));
+  let computed: { key: number; amount: string }[];
+  try {
+    computed = allocateCharge(charge.allocationBasis, targets.map((l) => ({ key: l.index, qty: l.qty, rate: l.rate, weightG: meta.get(l.itemId)?.weightG ?? null, volumeCc: meta.get(l.itemId)?.volumeCc ?? null })), net);
+  } catch (e) {
+    if (e instanceof LandedCostError) throw badRequest(e.code);
+    throw e;
+  }
+  const split = computed.filter((x) => dec(x.amount).gt(0));
+  if (typed.length) {
+    const typedByLine = new Map(typed.map((x) => [x.lineIndex, dec(x.amount)]));
+    if (typedByLine.size !== split.length || split.some((x) => !typedByLine.get(x.key)?.eq(x.amount))) throw badRequest("landed_cost_allocation_differs");
+  }
+  return split;
+}
+
+/**
+ * A freight or loading bill that arrives after the goods were received. It is split over the lines the same way, added to each line's landed
+ * cost, and the stock ledger rows of the receipt are re-costed, so the stock value, the lots and the margin reports all pick it up. Needs a
+ * posted receipt (not cancelled) in an open period; a receipt whose cost was typed per piece cannot also take charges.
+ */
+export async function addLandedCharges(tx: Tx, actor: Actor, receiptId: string, charges: ChargeInput[]) {
+  if (!charges.length) throw badRequest("landed_cost_allocation_required");
+  const [r] = await tx.select().from(tables.goodsReceipts).where(eq(tables.goodsReceipts.id, receiptId)).for("update");
+  if (!r) throw notFound();
+  if (r.status === "cancelled") throw conflict("already_cancelled");
+  const company = await resolveCompany(tx, r.companyId);
+  assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, r.date), r.date);
+  const lines = await tx.select().from(tables.goodsReceiptLines).where(eq(tables.goodsReceiptLines.receiptId, receiptId)).orderBy(asc(tables.goodsReceiptLines.lineNo)).for("update");
+  const existing = await tx.select({ id: tables.goodsReceiptLandedCharges.id }).from(tables.goodsReceiptLandedCharges).where(eq(tables.goodsReceiptLandedCharges.receiptId, receiptId)).limit(1);
+  if (!existing.length && lines.some((l) => dec(l.landedCostPerUnit).gt(0))) throw badRequest("landed_cost_method_conflict");
+  const meta: ItemMeta = new Map((await tx.select({ id: tables.items.id, weightG: tables.items.weightG, volumeCc: tables.items.volumeCc }).from(tables.items).where(inArray(tables.items.id, lines.map((l) => l.itemId)))).map((m) => [m.id, m]));
+  const carrying = lines.map((l, i) => ({ index: i, qty: dec(l.qty).plus(l.holdQty), rate: l.rate, itemId: l.itemId }));
+  const added = lines.map(() => dec(0));
+  const saved: { chargeId: string; allocations: { lineNo: number; amount: string }[] }[] = [];
+  for (const charge of charges) {
+    const gross = dec(charge.grossAmount), recoverableGst = dec(charge.recoverableGst ?? "0"), net = gross.minus(recoverableGst);
+    if (!gross.gt(0) || recoverableGst.lt(0) || recoverableGst.gt(gross) || !net.gt(0)) throw badRequest("landed_cost_amount_invalid");
+    const split = splitCharge(charge, net, carrying, meta);
+    if (!split.length) throw badRequest("landed_cost_allocation_required");
+    const [row] = await tx.insert(tables.goodsReceiptLandedCharges).values({
+      tenantId: actor.tenantId, companyId: company.id, receiptId, description: charge.description.trim(), sourceDocument: charge.sourceDocument.trim(),
+      grossAmount: money(gross), recoverableGst: money(recoverableGst), netAmount: money(net), allocationBasis: charge.allocationBasis, addedLate: true,
+    }).returning();
+    await tx.insert(tables.goodsReceiptLandedAllocations).values(split.map((x) => ({ tenantId: actor.tenantId, chargeId: row!.id, receiptLineId: lines[x.key]!.id, allocatedAmount: money(x.amount) })));
+    for (const x of split) added[x.key] = added[x.key]!.plus(x.amount);
+    saved.push({ chargeId: row!.id, allocations: split.map((x) => ({ lineNo: lines[x.key]!.lineNo, amount: money(x.amount) })) });
+  }
+  // The stock ledger is append-only, so the late cost goes in as a revaluation dated today: the pieces still on hand come out at their cost and go
+  // back in at that cost plus their share of the charge. Pieces already sold or sent back keep the cost they left at; their share is reported, not hidden.
+  const today = businessDate();
+  assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, today), today);
+  const holdWh = lines.some((l) => dec(l.holdQty).gt(0)) ? await qualityHoldWarehouse(tx, company) : null;
+  const moves: Move[] = [];
+  let revalued = dec(0);
+  for (const [i, l] of lines.entries()) {
+    if (!added[i]!.gt(0)) continue;
+    const landedTotal = dec(l.landedTotal).plus(added[i]!);
+    const base = carrying[i]!.qty;
+    const perUnit = landedTotal.div(base).toDecimalPlaces(4).toFixed(4);
+    await tx.update(tables.goodsReceiptLines).set({ landedTotal: money(landedTotal), landedCostPerUnit: perUnit, landedCostNote: "Landed cost allocation worksheet" }).where(eq(tables.goodsReceiptLines.id, l.id));
+    const stockShare = money(added[i]!.times(l.qty).div(base)), holdShare = money(added[i]!.minus(stockShare));
+    for (const part of [{ wh: r.warehouseId, qty: dec(l.qty), share: stockShare }, ...(holdWh ? [{ wh: holdWh, qty: dec(l.holdQty), share: holdShare }] : [])]) {
+      if (!part.qty.gt(0) || !dec(part.share).gt(0)) continue;
+      const [pos] = await stockPositions(tx, company, "9999-12-31", { itemIds: [l.itemId], warehouseId: part.wh });
+      const onHand = pos && dec(pos.qty).gt(0) ? dec(pos.qty) : dec(0);
+      const q = onHand.lt(part.qty) ? onHand : part.qty;
+      if (!q.gt(0)) continue;
+      const cost = await currentRate(tx, company, l.itemId, part.wh, "9999-12-31");
+      const share = dec(part.share).times(q).div(part.qty);
+      revalued = revalued.plus(share);
+      moves.push({ itemId: l.itemId, warehouseId: part.wh, date: today, qtyOut: q4(q), rate: cost, batchNo: l.batchNo, expiry: l.expiry, sourceLineId: l.id });
+      moves.push({ itemId: l.itemId, warehouseId: part.wh, date: today, qtyIn: q4(q), rate: dec(cost).plus(share.div(q)).toFixed(4), batchNo: l.batchNo, expiry: l.expiry, sourceLineId: l.id });
+    }
+  }
+  if (moves.length) await postMoves(tx, company, "grn_cost", receiptId, moves);
+  const total = added.reduce((t, x) => t.plus(x), dec(0));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "goods_receipt", entityId: receiptId, after: {
+    landedChargesAdded: charges.map((c, i) => ({ description: c.description.trim(), sourceDocument: c.sourceDocument.trim(), grossAmount: money(c.grossAmount), recoverableGst: money(c.recoverableGst ?? "0"), allocationBasis: c.allocationBasis, allocations: saved[i]!.allocations })),
+  }, ip: actor.ip });
+  return { added: saved.length, charged: money(total), revalued: money(revalued), notInStock: money(total.minus(revalued)) };
+}
+
+/** Landed charges that count: those of receipts that have not been cancelled. Cancelling a receipt takes its charges out of every report built on this. */
+export async function activeLandedCharges(tx: Tx, companyId: string) {
+  return tx.select({ charge: tables.goodsReceiptLandedCharges, number: tables.goodsReceipts.number, date: tables.goodsReceipts.date })
+    .from(tables.goodsReceiptLandedCharges).innerJoin(tables.goodsReceipts, eq(tables.goodsReceipts.id, tables.goodsReceiptLandedCharges.receiptId))
+    .where(and(eq(tables.goodsReceiptLandedCharges.companyId, companyId), sql`${tables.goodsReceipts.status} <> 'cancelled'`));
 }
 
 /**
@@ -649,8 +759,8 @@ export async function releaseHold(tx: Tx, actor: Actor, receiptId: string, input
     if (accept.lt(0) || reject.lt(0) || !accept.plus(reject).gt(0)) throw badRequest("qty_must_be_positive");
     if (accept.plus(reject).gt(l.holdQty)) throw badRequest("more_than_on_hold");
     const landedRate = dec(l.rate).plus(l.landedCostPerUnit).toFixed(4);
-    moves.push({ itemId: l.itemId, warehouseId: holdWh, date: input.date, qtyOut: q4(accept.plus(reject)), rate: landedRate, batchNo: l.batchNo, expiry: l.expiry });
-    if (accept.gt(0)) moves.push({ itemId: l.itemId, warehouseId: r.warehouseId, date: input.date, qtyIn: q4(accept), rate: landedRate, batchNo: l.batchNo, expiry: l.expiry });
+    moves.push({ itemId: l.itemId, warehouseId: holdWh, date: input.date, qtyOut: q4(accept.plus(reject)), rate: landedRate, batchNo: l.batchNo, expiry: l.expiry, sourceLineId: l.id });
+    if (accept.gt(0)) moves.push({ itemId: l.itemId, warehouseId: r.warehouseId, date: input.date, qtyIn: q4(accept), rate: landedRate, batchNo: l.batchNo, expiry: l.expiry, sourceLineId: l.id });
     await tx.update(tables.goodsReceiptLines).set({ holdQty: q4(dec(l.holdQty).minus(accept).minus(reject)), qty: q4(dec(l.qty).plus(accept)), returnedQty: q4(dec(l.returnedQty).plus(reject)) }).where(eq(tables.goodsReceiptLines.id, l.id));
     if (reject.gt(0) && l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${q4(reject)}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
   }
@@ -675,7 +785,7 @@ export async function returnToSupplier(tx: Tx, actor: Actor, receiptId: string, 
     const qty = dec(x.qty);
     if (!qty.gt(0)) throw badRequest("qty_must_be_positive");
     if (qty.gt(dec(l.qty).minus(l.billedQty))) throw badRequest("more_than_unbilled");
-    moves.push({ itemId: l.itemId, warehouseId: r.warehouseId, date: input.date, qtyOut: q4(qty), rate: dec(l.rate).plus(l.landedCostPerUnit).toFixed(4), batchNo: l.batchNo, expiry: l.expiry });
+    moves.push({ itemId: l.itemId, warehouseId: r.warehouseId, date: input.date, qtyOut: q4(qty), rate: dec(l.rate).plus(l.landedCostPerUnit).toFixed(4), batchNo: l.batchNo, expiry: l.expiry, sourceLineId: l.id });
     await tx.update(tables.goodsReceiptLines).set({ qty: q4(dec(l.qty).minus(qty)), returnedQty: q4(dec(l.returnedQty).plus(qty)) }).where(eq(tables.goodsReceiptLines.id, l.id));
     if (l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${q4(qty)}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
   }

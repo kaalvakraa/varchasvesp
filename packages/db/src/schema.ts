@@ -498,6 +498,9 @@ export const items = pgTable("items", {
   /** Every piece has its own serial number: they are entered when the goods come in and named when the piece is sold. */
   trackSerials: boolean("track_serials").notNull().default(false),
   leadTimeDays: integer("lead_time_days").notNull().default(0),
+  /** Weight in grams and volume in cubic centimetres of one piece; a freight charge is split by them when the basis is weight or volume. */
+  weightG: numeric("weight_g", { precision: 14, scale: 3 }),
+  volumeCc: numeric("volume_cc", { precision: 14, scale: 3 }),
   /** Apparel variant: the style it belongs to and its colour, size and fit. */
   styleId: uuid("style_id").references(() => styles.id),
   color: text("color"),
@@ -722,6 +725,8 @@ export const stockLedger = pgTable("stock_ledger", {
   expiry: date("expiry"),
   sourceType: varchar("source_type", { length: 20 }).notNull(), // stock_journal | grn | purchase_bill | purchase_return
   sourceId: uuid("source_id").notNull(),
+  /** The document line behind this row (a receipt line, for goods received), so a lot can be tied to its landed cost. */
+  sourceLineId: uuid("source_line_id"),
   isReversal: boolean("is_reversal").notNull().default(false),
   postedAt: timestamp("posted_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
@@ -901,6 +906,8 @@ export const goodsReceiptLines = pgTable("goods_receipt_lines", {
   defectCode: varchar("defect_code", { length: 20 }),
   holdQty: qtyCol("hold_qty").notNull().default("0"),
   returnedQty: qtyCol("returned_qty").notNull().default("0"),
+  /** Everything allocated to this line from landed charges, to the paisa. The lots on this line add up to it. */
+  landedTotal: moneyCol("landed_total").notNull().default("0"),
 });
 
 export const goodsReceiptLandedCharges = pgTable("goods_receipt_landed_charges", {
@@ -914,6 +921,12 @@ export const goodsReceiptLandedCharges = pgTable("goods_receipt_landed_charges",
   recoverableGst: moneyCol("recoverable_gst").notNull().default("0"),
   netAmount: moneyCol("net_amount").notNull(),
   allocationBasis: varchar("allocation_basis", { length: 16 }).notNull(), // direct | weight | volume | net_value | units
+  /** The supplier or freight bill that carries this charge once it is entered, so a charge with no bill can be listed. */
+  billId: uuid("bill_id").references((): AnyPgColumn => purchaseBills.id, { onDelete: "set null" }),
+  /** Or the journal voucher the freight was booked with, when it was not entered as a purchase bill. */
+  voucherId: uuid("voucher_id").references((): AnyPgColumn => vouchers.id, { onDelete: "set null" }),
+  /** Added to the receipt after it was posted (a late freight bill). */
+  addedLate: boolean("added_late").notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [index("goods_receipt_landed_charges_receipt_idx").on(t.receiptId), index("goods_receipt_landed_charges_tenant_idx").on(t.tenantId)]);
 
@@ -4157,3 +4170,61 @@ export const companyPreferences = pgTable("company_preferences", {
   updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex("company_preferences_company").on(t.companyId)]);
+
+
+/**
+ * One row for every receipt of stock: each incoming ledger row is a lot, with what it cost to the paisa. Rebuilt from the
+ * stock ledger whenever stock moves for an item and warehouse, so a back-dated entry or a cancelled document corrects the lots too.
+ */
+export const stockLots = pgTable("stock_lots", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id),
+  ledgerId: bigint("ledger_id", { mode: "number" }).notNull(),
+  receiptLineId: uuid("receipt_line_id"),
+  sourceType: varchar("source_type", { length: 20 }).notNull(),
+  sourceId: uuid("source_id").notNull(),
+  batchNo: varchar("batch_no", { length: 40 }),
+  receivedOn: date("received_on").notNull(),
+  qtyReceived: qtyCol("qty_received").notNull(),
+  totalCost: moneyCol("total_cost").notNull(),
+  unitCost: numeric("unit_cost", { precision: 18, scale: 4 }).notNull(),
+  landedTotal: moneyCol("landed_total").notNull().default("0"),
+  qtyRemaining: qtyCol("qty_remaining").notNull(),
+}, (t) => [
+  uniqueIndex("stock_lots_ledger").on(t.ledgerId),
+  index("stock_lots_item_wh").on(t.itemId, t.warehouseId, t.receivedOn),
+  index("stock_lots_tenant_idx").on(t.tenantId),
+]);
+
+/** Which lots an outgoing ledger row used, and what that cost. A row with no lot behind it (stock went below zero) is marked uncosted. */
+export const lotConsumptions = pgTable("lot_consumptions", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull(),
+  warehouseId: uuid("warehouse_id").notNull(),
+  lotId: uuid("lot_id").references(() => stockLots.id, { onDelete: "cascade" }),
+  ledgerId: bigint("ledger_id", { mode: "number" }).notNull(),
+  qty: qtyCol("qty").notNull(),
+  cost: moneyCol("cost").notNull(),
+  uncosted: boolean("uncosted").notNull().default(false),
+}, (t) => [
+  index("lot_consumptions_ledger").on(t.ledgerId),
+  index("lot_consumptions_item_wh").on(t.companyId, t.itemId, t.warehouseId),
+  index("lot_consumptions_tenant_idx").on(t.tenantId),
+]);
+
+/** Every change of the stock valuation method, with the reason given. */
+export const valuationPolicyLog = pgTable("valuation_policy_log", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  fromMethod: varchar("from_method", { length: 8 }).notNull(),
+  toMethod: varchar("to_method", { length: 8 }).notNull(),
+  reason: varchar("reason", { length: 300 }).notNull(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("valuation_policy_log_company").on(t.companyId, t.at), index("valuation_policy_log_tenant_idx").on(t.tenantId)]);

@@ -25,7 +25,7 @@ beforeAll(async () => {
   ids.covered = (await post("/items", { name: "Costed stock", uomId: setup.uoms[0].id, purchaseRate: "12" })).body.id;
   ids.uncovered = (await post("/items", { name: "Zero value stock", uomId: setup.uoms[0].id, purchaseRate: "12" })).body.id;
   ids.soldOut = (await post("/items", { name: "Sold out stock", uomId: setup.uoms[0].id })).body.id;
-  await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "fifo" });
+  await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "fifo", reason: "Test setup uses FIFO" });
   await post("/stock-journals", { kind: "opening", lines: [
     { itemId: ids.covered, warehouseId: ids.warehouse, qty: "5", rate: "12" },
     { itemId: ids.uncovered, warehouseId: ids.warehouse, qty: "3", rate: "0" },
@@ -72,7 +72,7 @@ describe("stock cost coverage report", () => {
 
   it("posts a reviewed closing-stock journal and makes an unchanged repeat idempotent", async () => {
     const initialTieout = await get(`/reports/stock-ledger-reconciliation?asOf=${today}`);
-    const unbalancedOpening = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "Opening mismatch check", landedCostsBooked: true });
+    const unbalancedOpening = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "Opening mismatch check", });
     expect(unbalancedOpening.status).toBe(409);
     expect(unbalancedOpening.body.error).toBe("opening_stock_balance_mismatch");
     const accountsResponse = await t.call(owner, "GET", "/accounts");
@@ -87,10 +87,8 @@ describe("stock cost coverage report", () => {
     const movement = await post("/stock-journals", { kind: "adjustment", date: today, lines: [{ itemId: ids.covered, warehouseId: ids.warehouse, qty: "1", direction: "in", rate: "12" }] });
     expect(movement.status).toBe(201);
     expect(initialTieout.body.stockSubledgerValue).toBe("60.00");
-    const unconfirmed = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "Month-end stock count reviewed", landedCostsBooked: false });
-    expect(unconfirmed.status).toBe(400);
-    expect(unconfirmed.body.error).toBe("landed_costs_not_booked");
-    const posted = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "Month-end stock count reviewed", landedCostsBooked: true });
+    expect(initialTieout.body.landedChargesWithoutBill).toMatchObject({ count: 0, total: "0.00" });
+    const posted = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "Month-end stock count reviewed", });
     expect(posted.status, JSON.stringify(posted.body)).toBe(200);
     expect(posted.body).toMatchObject({ difference: "12.00", ledgerValueBefore: "60.00", ledgerValueAfter: "72.00" });
     expect(posted.body.voucherId).toBeTruthy();
@@ -103,7 +101,7 @@ describe("stock cost coverage report", () => {
     const trialBalance = await get(`/reports/trial-balance?asOf=${today}`);
     expect(trialBalance.body.totalDebit).toBe(trialBalance.body.totalCredit);
 
-    const repeated = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "No change since prior review", landedCostsBooked: true });
+    const repeated = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "No change since prior review", });
     expect(repeated.status).toBe(200);
     expect(repeated.body).toMatchObject({ noChange: true, voucherId: null, difference: "0.00" });
 
@@ -122,7 +120,7 @@ describe("stock cost coverage report", () => {
 
   it("prevents changing the cost formula after stock transactions exist", async () => {
     expect((await get("/inventory/setup")).body.valuationMethodLocked).toBe(true);
-    const response = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "average" });
+    const response = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "average", reason: "Trying to switch back" });
     expect(response.status).toBe(409);
     expect(response.body.error).toBe("valuation_method_locked");
   });
