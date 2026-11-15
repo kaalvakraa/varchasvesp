@@ -6,13 +6,14 @@ import { GST_RATES, GST_SLABS, checkHsn, businessDate, dec, money } from "@varch
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { inScope } from "../plugins/storescope.js";
-import { can, requireTenant } from "../plugins/auth.js";
+import { can, canAny, requireTenant } from "../plugins/auth.js";
 import { assertDateRight } from "../lib/rights.js";
 import { accountBalances, resolveCompany } from "../services/accounting.js";
 import { ALIAS_KINDS, addAlias, itemByCode, listAliases, removeAlias } from "../services/barcodes.js";
 import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, postStockLedgerReconciliation, stockCostCoverage, stockPositions, stockSummary } from "../services/inventory.js";
 import { parsePatch } from "../lib/patch.js";
 import { generateBarcodes } from "../services/styles.js";
+import { availability } from "../services/availability.js";
 import { archiveBin, binOverview, cancelPickList, completePickList, createBin, createPickList, getPickList, listPickLists, moveBetweenBins, putAway, scanPick } from "../services/picking.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -276,6 +277,18 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     if (q.includeCommitments && (auth.warehouseScope || q.warehouseId)) throw badRequest("full_company_access_required");
     if (q.includeCommitments && q.asOf !== today()) throw badRequest("commitments_current_only");
     return withTenant(db, auth.tenantId, async (tx) => stockSummary(tx, await resolveCompany(tx, q.companyId), q.asOf, q.warehouseId, q.includeCommitments));
+  });
+
+  /** What can be promised for a style's variants, or for chosen items, on a date: on hand, held, reserved, free, and incoming by day. */
+  app.get("/availability", { preHandler: canAny("inventory.view", "sales.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = CompanyQuery.extend({
+      styleId: z.uuid().optional(), asOf: IsoDate.optional(),
+      itemIds: z.string().optional().transform((v) => (v ? v.split(",").map((x) => x.trim()).filter(Boolean) : undefined)).pipe(z.array(z.uuid()).max(500).optional()),
+    }).parse(req.query);
+    // Reserved and incoming quantities are company-wide, so someone limited to certain stores cannot be shown them.
+    if (auth.warehouseScope) throw badRequest("full_company_access_required");
+    return withTenant(db, auth.tenantId, (tx) => availability(tx, q));
   });
 
   app.get("/reports/stock-cost-coverage", { preHandler: can("inventory.view") }, async (req) => {

@@ -10,6 +10,7 @@ import { Alert, Button } from "../ui";
 export interface ReservationData {
   orderId: string; status: string;
   lines: { lineId: string; item: string; color: string | null; size: string | null; ordered: string; done: string; held: string; toGet: string; freeNow: string;
+    promises?: { promisedOn: string; source: string; qty: string; note: string | null }[];
     substitutes: { itemId: string; name: string; free: string; covers: boolean }[] }[];
 }
 const q = (v: string) => Number(v).toLocaleString("en-IN", { maximumFractionDigits: 3 });
@@ -33,6 +34,15 @@ export function OrderReservations({ data, canEdit, canPick = false, warehouses =
     catch (err) { setError(errorText(t, err, ["picking.errors"])); setBusy(false); }
   }
 
+  async function substitute(lineId: string, itemId: string) {
+    setBusy(true); setError(null);
+    try { await api(`/sales-orders/${data.orderId}/lines/${lineId}/substitute`, { body: { itemId } }); router.refresh(); } catch (err) { setError(errorText(t, err, ["reservations.errors"])); } finally { setBusy(false); }
+  }
+  async function workOutDates() {
+    setBusy(true); setError(null);
+    try { await api(`/sales-orders/${data.orderId}/promise`, { body: {} }); router.refresh(); } catch (err) { setError(errorText(t, err, ["reservations.errors"])); } finally { setBusy(false); }
+  }
+
   async function act(path: "reserve" | "release") {
     setBusy(true); setError(null);
     try { await api(`/sales-orders/${data.orderId}/${path}`, { body: {} }); router.refresh(); } catch (err) { setError(errorText(t, err, ["reservations.errors"])); } finally { setBusy(false); }
@@ -47,6 +57,7 @@ export function OrderReservations({ data, canEdit, canPick = false, warehouses =
         {canEdit ? (
           <div className="flex gap-2">
             {anyShort ? <Button onClick={() => void act("reserve")} disabled={busy}>{t("reservations.reserve")}</Button> : null}
+            {anyShort ? <Button variant="outline" onClick={() => void workOutDates()} disabled={busy}>{t("reservations.workOutDates")}</Button> : null}
             {anyHeld && canPick && warehouses.length ? (
               <>
                 {warehouses.length > 1 ? <select value={godown} onChange={(e) => setGodown(e.target.value)} aria-label={t("picking.godown")} className="h-10 rounded-lg border border-border-input bg-surface px-2 text-sm">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select> : null}
@@ -77,7 +88,18 @@ export function OrderReservations({ data, canEdit, canPick = false, warehouses =
                   <span className="font-medium">{l.item}</span>
                   {l.substitutes.length ? (
                     <span className="mt-1 block text-xs text-muted">
-                      {t("reservations.instead")} {l.substitutes.map((s) => `${s.name} (${q(s.free)}${s.covers ? ", " + t("reservations.covers") : ""})`).join("; ")}
+                      {t("reservations.instead")}{" "}
+                      {l.substitutes.map((sub, i) => (
+                        <span key={sub.itemId}>
+                          {i ? "; " : ""}{sub.name} ({q(sub.free)}{sub.covers ? ", " + t("reservations.covers") : ""})
+                          {canEdit && Number(l.done) === 0 ? <button type="button" disabled={busy} onClick={() => void substitute(l.lineId, sub.itemId)} className="ml-1 text-primary hover:underline disabled:opacity-50">{t("reservations.use")}</button> : null}
+                        </span>
+                      ))}
+                    </span>
+                  ) : null}
+                  {l.promises?.length ? (
+                    <span className="mt-1 block text-xs text-muted">
+                      {l.promises.map((p) => `${p.source === "manual" ? t("reservations.promisedByHand") : t("reservations.promisedFrom", { source: t(`reservations.source.${p.source}`) })} ${p.promisedOn}${p.source === "manual" ? "" : ` (${q(p.qty)})`}${p.note ? `: ${p.note}` : ""}`).join("; ")}
                     </span>
                   ) : null}
                 </td>

@@ -1,9 +1,10 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { tables, type Tx } from "@varchasv/db";
-import { businessDate, dec, heldQty, planReservation, suggestSubstitutes, type Dec, type Substitute } from "@varchasv/domain";
+import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
+import { allocateIncoming, businessDate, dec, heldQty, incomingDate, planReservation, suggestSubstitutes, type Dec, type PromiseDemand, type Substitute, type PromiseSupply } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
+import { incomingLots, liveIncoming, sumByItem } from "./incoming.js";
 import { reservedByItem, stockSummary } from "./inventory.js";
 
 /**
@@ -28,17 +29,9 @@ async function freeToReserve(tx: Tx, company: Awaited<ReturnType<typeof resolveC
   return free;
 }
 
-/** Goods still to arrive on approved purchase orders that are open, by item. Same basis as the backorder list. */
+/** Goods still to arrive on approved purchase orders that are open, by item, leaving out orders that are overdue and unconfirmed. Same basis as the backorder list. */
 async function incomingByItem(tx: Tx, companyId: string, itemIds: string[]) {
-  const m = new Map<string, Dec>();
-  if (!itemIds.length) return m;
-  const rows = [...await tx.execute<{ item_id: string; qty: string }>(sql`
-    select pol.item_id, sum(greatest(pol.qty - pol.received_qty, 0))::text as qty
-    from purchase_order_lines pol join purchase_orders po on po.id = pol.order_id
-    where po.company_id = ${companyId} and po.status in ('open', 'partial') and po.approval_status = 'approved' and pol.item_id in (${sql.join(itemIds.map((i) => sql`${i}::uuid`), sql`, `)})
-    group by 1`)];
-  for (const r of rows) m.set(r.item_id, dec(r.qty));
-  return m;
+  return sumByItem(liveIncoming(await incomingLots(tx, companyId, itemIds), businessDate()));
 }
 
 /** What a salesperson can promise for these items: free to reserve now, and what is on order from suppliers. */
@@ -66,8 +59,8 @@ async function orderLines(tx: Tx, orderId: string) {
 
 const live = (status: string) => status === "open" || status === "partial";
 
-type EventKind = "reserved" | "confirmed" | "released" | "short_pick" | "picked" | "hold_lapsed" | "credit_hold_set" | "credit_hold_cleared";
-async function logEvent(tx: Tx, actor: Actor, o: { id: string; companyId: string }, kind: EventKind, e: { lineId?: string | null; qty?: string | null; reason?: string | null } = {}) {
+type EventKind = "reserved" | "confirmed" | "released" | "short_pick" | "picked" | "hold_lapsed" | "credit_hold_set" | "credit_hold_cleared" | "substituted" | "promised";
+async function logEvent(tx: Tx, actor: { tenantId: string; userId: string | null }, o: { id: string; companyId: string }, kind: EventKind, e: { lineId?: string | null; qty?: string | null; reason?: string | null } = {}) {
   await tx.insert(tables.reservationEvents).values({
     tenantId: actor.tenantId, companyId: o.companyId, orderId: o.id, orderLineId: e.lineId ?? null, kind, qty: e.qty ?? null, reason: e.reason?.trim() || null, actorId: actor.userId,
   });
@@ -95,6 +88,8 @@ export async function orderReservations(tx: Tx, orderId: string) {
   const company = await resolveCompany(tx, o.companyId);
   const rows = await orderLines(tx, orderId);
   const free = await freeToReserve(tx, company);
+  const lineIds = rows.map((r) => r.line.id);
+  const stored = lineIds.length ? await tx.select().from(tables.orderLinePromises).where(inArray(tables.orderLinePromises.orderLineId, lineIds)).orderBy(tables.orderLinePromises.promisedOn) : [];
   const lines = [];
   for (const r of rows) {
     const done = dec(r.line.deliveredQty).gt(r.line.invoicedQty) ? dec(r.line.deliveredQty) : dec(r.line.invoicedQty);
@@ -104,6 +99,7 @@ export async function orderReservations(tx: Tx, orderId: string) {
     lines.push({
       lineId: r.line.id, itemId: r.line.itemId, item: r.name, color: r.color, size: r.size, ordered: dec(r.line.qty).toFixed(4), done: done.toFixed(4),
       held: held.toFixed(4), toGet: toGet.toFixed(4), freeNow: (free.get(r.line.itemId) ?? dec(0)).toFixed(4),
+      promises: stored.filter((x) => x.orderLineId === r.line.id).map((x) => ({ promisedOn: x.promisedOn, source: x.source, qty: dec(x.qty).toFixed(4), note: x.note })),
       substitutes: live(o.status) && toGet.gt(0) ? await substitutesFor(tx, company.id, { itemId: r.line.itemId, styleId: r.styleId }, toGet, free) : [],
     });
   }
@@ -176,8 +172,17 @@ export async function releaseOrder(tx: Tx, actor: Actor, orderId: string, lineId
   return orderReservations(tx, o.id);
 }
 
+/** Called by the scheduler: finds the businesses with a lapsed hold and lets those holds go, with no signed-in user. Returns how many lapsed. */
+export async function runLapsedHoldSweep(db: Db, now = new Date(), onlyTenantId?: string) {
+  const today = businessDate(now);
+  const due = await db.execute<{ tenant_id: string }>(sql`select tenant_id from tenants_with_lapsed_holds(${today}::date) ${onlyTenantId ? sql`where tenant_id = ${onlyTenantId}::uuid` : sql``}`);
+  let lapsed = 0;
+  for (const { tenant_id } of due) lapsed += (await withTenant(db, tenant_id, (tx) => releaseExpiredHolds(tx, { tenantId: tenant_id, userId: null }, today))).lapsed;
+  return lapsed;
+}
+
 /** Releases every hold whose date has passed on an order that is still open. Returns how many reservations lapsed. */
-export async function releaseExpiredHolds(tx: Tx, actor: Actor, asOf = businessDate()) {
+export async function releaseExpiredHolds(tx: Tx, actor: { tenantId: string; userId: string | null }, asOf = businessDate()) {
   const lapsed = [...await tx.execute<{ id: string; order_id: string; company_id: string; order_line_id: string; qty: string }>(sql`
     select r.id, l.order_id, r.company_id, r.order_line_id, least(r.qty, greatest(l.qty - greatest(l.delivered_qty, l.invoiced_qty), 0))::text as qty
     from stock_reservations r join sales_order_lines l on l.id = r.order_line_id join sales_orders o on o.id = l.order_id
@@ -221,40 +226,159 @@ export async function recordPickOutcome(tx: Tx, actor: Actor, orderId: string, l
   }
 }
 
+type ShortLine = { line_id: string; order_id: string; number: string; customer_id: string; customer: string | null; item_id: string; name: string; color: string | null; size: string | null; deliver_by: string | null; short: string }
+
+/** Open order lines that still want pieces nothing has been set aside for. */
+async function shortLines(tx: Tx, companyId: string, orderId?: string): Promise<ShortLine[]> {
+  const rows = [...await tx.execute<ShortLine>(sql`
+    select l.id as line_id, o.id as order_id, o.number, o.customer_id, a.name as customer, l.item_id, i.name, i.color, i.size, o.deliver_by::text as deliver_by,
+      (greatest(l.qty - greatest(l.delivered_qty, l.invoiced_qty), 0)
+        - case when r.id is null or r.released then 0 else least(r.qty, greatest(l.qty - greatest(l.delivered_qty, l.invoiced_qty), 0)) end)::text as short
+    from sales_order_lines l join sales_orders o on o.id = l.order_id join items i on i.id = l.item_id
+    left join accounts a on a.id = o.customer_id
+    left join stock_reservations r on r.order_line_id = l.id
+    where o.company_id = ${companyId} and o.status in ('open', 'partial') and i.kind = 'goods'
+      ${orderId ? sql`and o.id = ${orderId}::uuid` : sql``}`)];
+  return rows.filter((r) => dec(r.short).gt(0));
+}
+
+/** Free stock and the incoming purchase-order lines that still count, as lots to hand out. */
+async function supplyFor(tx: Tx, company: Awaited<ReturnType<typeof resolveCompany>>, itemIds: string[]) {
+  const today = businessDate();
+  const free = await freeToReserve(tx, company);
+  const lots = liveIncoming(await incomingLots(tx, company.id, itemIds), today);
+  const supplies: PromiseSupply[] = [
+    ...itemIds.map((i) => ({ id: `stock:${i}`, itemId: i, qty: (free.get(i) ?? dec(0)).toFixed(4), date: today, source: "stock" as const })),
+    ...lots.map((l) => ({ id: l.id, itemId: l.itemId, qty: dec(l.qty).toFixed(4), date: incomingDate(l), source: "po" as const })),
+  ];
+  return { free, lots, supplies };
+}
+
 /**
  * Items that open orders want and nothing has been set aside for, with what is free, what is on order from suppliers and the
- * earliest date anyone needs it. Most urgent first.
+ * earliest date anyone needs it. Most urgent first. Free stock and each purchase order quantity are handed out once, earliest delivery
+ * date first, so the same incoming pieces are never counted as covering two orders; every order line shows the date it can be promised.
  */
 export async function backorders(tx: Tx, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
-  const rows = [...await tx.execute<{ item_id: string; name: string; color: string | null; size: string | null; wanted: string; customers: number; earliest: string | null }>(sql`
-    select l.item_id, i.name, i.color, i.size,
-      sum(greatest(l.qty - greatest(l.delivered_qty, l.invoiced_qty), 0)
-        - case when r.id is null or r.released then 0 else least(r.qty, greatest(l.qty - greatest(l.delivered_qty, l.invoiced_qty), 0)) end)::text as wanted,
-      count(distinct o.customer_id)::int as customers, min(o.deliver_by)::text as earliest
-    from sales_order_lines l join sales_orders o on o.id = l.order_id join items i on i.id = l.item_id
-    left join stock_reservations r on r.order_line_id = l.id
-    where o.company_id = ${company.id} and o.status in ('open', 'partial') and i.kind = 'goods'
-    group by l.item_id, i.name, i.color, i.size`)];
-  const open = rows.filter((r) => dec(r.wanted).gt(0));
-  if (!open.length) return { items: [] };
-  const free = await freeToReserve(tx, company);
-  const incoming = [...await tx.execute<{ item_id: string; qty: string; first: string | null }>(sql`
-    select pol.item_id, sum(greatest(pol.qty - pol.received_qty, 0))::text as qty, min(po.expected_on)::text as first
-    from purchase_order_lines pol join purchase_orders po on po.id = pol.order_id
-    where po.company_id = ${company.id} and po.status in ('open', 'partial') and po.approval_status = 'approved' group by 1`)];
+  const short = await shortLines(tx, company.id);
+  if (!short.length) return { items: [] };
+  const itemIds = [...new Set(short.map((r) => r.item_id))];
+  const { free, lots, supplies } = await supplyFor(tx, company, itemIds);
+  const demands: PromiseDemand[] = short.map((r) => ({ lineId: r.line_id, orderId: r.order_id, itemId: r.item_id, deliverBy: r.deliver_by, short: r.short }));
+  const plan = allocateIncoming(demands, supplies);
+  const lineIds = short.map((r) => r.line_id);
+  const manual = lineIds.length ? await tx.select().from(tables.orderLinePromises).where(and(inArray(tables.orderLinePromises.orderLineId, lineIds), eq(tables.orderLinePromises.source, "manual"))) : [];
+  const bySource = (lineId: string) => {
+    const kinds = new Set(plan.allocations.filter((a) => a.lineId === lineId).map((a) => a.source));
+    return kinds.size === 0 ? null : kinds.size === 2 ? "mixed" : [...kinds][0]!;
+  };
   return {
-    items: open.map((r) => {
-      const f = free.get(r.item_id) ?? dec(0);
-      const inc = incoming.find((x) => x.item_id === r.item_id);
-      const wanted = dec(r.wanted);
+    items: itemIds.map((itemId) => {
+      const rows = short.filter((r) => r.item_id === itemId);
+      const first = rows[0]!;
+      const wanted = rows.reduce((t, r) => t.plus(r.short), dec(0));
+      const f = free.get(itemId) ?? dec(0);
+      const itemLots = lots.filter((l) => l.itemId === itemId);
+      const incoming = itemLots.reduce((t, l) => t.plus(l.qty), dec(0));
+      const dates = itemLots.map((l) => incomingDate(l)).filter((d): d is string => !!d).sort();
+      const lines = rows.map((r) => {
+        const o = plan.lines.find((l) => l.lineId === r.line_id)!;
+        const m = manual.filter((x) => x.orderLineId === r.line_id).sort((a, b) => b.at.getTime() - a.at.getTime())[0];
+        return {
+          lineId: r.line_id, orderId: r.order_id, orderNumber: r.number, customerId: r.customer_id, customer: r.customer, deliverBy: r.deliver_by,
+          short: o.short, covered: o.covered, unmet: o.unmet, promisedOn: o.promisedOn, undated: o.undated, source: bySource(r.line_id),
+          manualPromise: m ? { promisedOn: m.promisedOn, note: m.note } : null,
+        };
+      }).sort((a, b) => (a.deliverBy ?? "9999").localeCompare(b.deliverBy ?? "9999") || a.orderNumber.localeCompare(b.orderNumber));
+      const unmet = lines.reduce((t, l) => t.plus(l.unmet), dec(0));
       return {
-        itemId: r.item_id, item: r.name, color: r.color, size: r.size, wanted: wanted.toFixed(4), customers: r.customers, neededBy: r.earliest,
-        freeNow: f.toFixed(4), incoming: dec(inc?.qty ?? 0).toFixed(4), incomingFrom: inc?.first ?? null,
+        itemId, item: first.name, color: first.color, size: first.size, wanted: wanted.toFixed(4), customers: new Set(rows.map((r) => r.customer_id)).size,
+        neededBy: rows.map((r) => r.deliver_by).filter((d): d is string => !!d).sort()[0] ?? null,
+        freeNow: f.toFixed(4), incoming: incoming.toFixed(4), incomingFrom: dates[0] ?? null,
         // Free stock should have been reserved already; what is wanted beyond it can only be met by what is on order.
         shortAfterFree: wanted.minus(f).gt(0) ? wanted.minus(f).toFixed(4) : "0.0000",
-        coveredByIncoming: wanted.minus(f).lte(dec(inc?.qty ?? 0)),
+        coveredByIncoming: unmet.lte(0), unmet: unmet.toFixed(4), lines,
       };
     }).sort((a, b) => (a.neededBy ?? "9999").localeCompare(b.neededBy ?? "9999") || a.item.localeCompare(b.item)),
   };
+}
+
+/**
+ * Works out, for one order, the date each short line can be promised and stores it: the quantity from free stock or from which purchase
+ * order line, and the day. Earlier computed rows for the order are replaced; dates given by hand are kept.
+ */
+export async function recordPromises(tx: Tx, actor: Actor, orderId: string) {
+  const o = await loadOrder(tx, orderId);
+  if (!live(o.status)) throw conflict("order_not_open");
+  const company = await resolveCompany(tx, o.companyId);
+  // The order is planned against every open order's shortage, so earlier-dated orders get their goods first.
+  const all = await shortLines(tx, company.id);
+  const mine = all.filter((r) => r.order_id === orderId);
+  const lineIds = (await tx.select({ id: tables.salesOrderLines.id }).from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, orderId))).map((l) => l.id);
+  if (lineIds.length) await tx.delete(tables.orderLinePromises).where(and(inArray(tables.orderLinePromises.orderLineId, lineIds), sql`${tables.orderLinePromises.source} <> 'manual'`));
+  if (!mine.length) return { orderId, promises: [] };
+  const itemIds = [...new Set(all.map((r) => r.item_id))];
+  const { supplies } = await supplyFor(tx, company, itemIds);
+  const plan = allocateIncoming(all.map((r) => ({ lineId: r.line_id, orderId: r.order_id, itemId: r.item_id, deliverBy: r.deliver_by, short: r.short })), supplies);
+  const mineIds = new Set(mine.map((r) => r.line_id));
+  const rows = plan.allocations.filter((a) => mineIds.has(a.lineId) && a.date).map((a) => ({
+    tenantId: actor.tenantId, companyId: company.id, orderLineId: a.lineId, promisedOn: a.date!, source: a.source, poLineId: a.source === "po" ? a.supplyId : null, qty: a.qty, by: actor.userId,
+  }));
+  if (rows.length) await tx.insert(tables.orderLinePromises).values(rows);
+  await logEvent(tx, actor, o, "promised", { qty: rows.reduce((t, r) => t.plus(r.qty), dec(0)).toFixed(4) });
+  return { orderId, promises: rows.map((r) => ({ lineId: r.orderLineId, promisedOn: r.promisedOn, source: r.source, qty: r.qty })) };
+}
+
+/** A date someone gave the customer by hand for one line. It is kept beside the computed dates and shown first. */
+export async function setManualPromise(tx: Tx, actor: Actor, orderId: string, lineId: string, input: { promisedOn: string; note?: string | undefined }) {
+  const o = await loadOrder(tx, orderId);
+  if (!live(o.status)) throw conflict("order_not_open");
+  const [line] = await tx.select().from(tables.salesOrderLines).where(and(eq(tables.salesOrderLines.id, lineId), eq(tables.salesOrderLines.orderId, orderId)));
+  if (!line) throw notFound();
+  await tx.delete(tables.orderLinePromises).where(and(eq(tables.orderLinePromises.orderLineId, lineId), eq(tables.orderLinePromises.source, "manual")));
+  const left = dec(line.qty).minus(dec(line.deliveredQty).gt(line.invoicedQty) ? line.deliveredQty : line.invoicedQty);
+  await tx.insert(tables.orderLinePromises).values({
+    tenantId: actor.tenantId, companyId: o.companyId, orderLineId: lineId, promisedOn: input.promisedOn, source: "manual", qty: (left.gt(0) ? left : dec(1)).toFixed(4), note: input.note?.trim() || null, by: actor.userId,
+  });
+  await logEvent(tx, actor, o, "promised", { lineId, reason: `${input.promisedOn}${input.note?.trim() ? `: ${input.note.trim()}` : ""}` });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId, after: { promise: { lineId, promisedOn: input.promisedOn } }, ip: actor.ip });
+  return { orderId, lineId, promisedOn: input.promisedOn };
+}
+
+/**
+ * Swaps the item on one order line for another item of the same style that has free stock. Allowed only while nothing on the line has
+ * been delivered or invoiced, and only for an item with the same tax rate, so the line's tax figures stay right. Whatever was held for the
+ * old item is let go, then the new item is held as far as its free stock allows.
+ */
+export async function substituteLine(tx: Tx, actor: Actor, orderId: string, lineId: string, substituteItemId: string, reason?: string) {
+  const o = await loadOrder(tx, orderId);
+  if (!live(o.status)) throw conflict("order_not_open");
+  const [line] = await tx.select().from(tables.salesOrderLines).where(and(eq(tables.salesOrderLines.id, lineId), eq(tables.salesOrderLines.orderId, orderId))).for("update");
+  if (!line) throw notFound();
+  if (dec(line.deliveredQty).gt(0) || dec(line.invoicedQty).gt(0)) throw conflict("line_already_delivered");
+  if (substituteItemId === line.itemId) throw badRequest("substitute_same_item");
+  const [cur] = await tx.select().from(tables.items).where(eq(tables.items.id, line.itemId));
+  const [sub] = await tx.select().from(tables.items).where(and(eq(tables.items.id, substituteItemId), eq(tables.items.companyId, o.companyId)));
+  if (!cur || !sub) throw notFound();
+  if (!cur.styleId || sub.styleId !== cur.styleId) throw badRequest("substitute_other_style");
+  if (sub.archived || sub.kind !== "goods") throw badRequest("substitute_not_available");
+  if (!dec(sub.gstRate).eq(line.gstRate)) throw badRequest("substitute_tax_differs");
+  const company = await resolveCompany(tx, o.companyId);
+  await lockItems(tx, actor.tenantId, [line.itemId, substituteItemId]);
+  const free = (await freeToReserve(tx, company)).get(substituteItemId) ?? dec(0);
+  if (!free.gt(0)) throw conflict("substitute_no_stock");
+  const [res] = await tx.select().from(tables.stockReservations).where(eq(tables.stockReservations.orderLineId, lineId)).for("update");
+  const wasHeld = res && !res.released ? dec(res.qty) : dec(0);
+  const give = free.lt(line.qty) ? free : dec(line.qty);
+  await tx.update(tables.salesOrderLines).set({ itemId: substituteItemId }).where(eq(tables.salesOrderLines.id, lineId));
+  if (res) {
+    await tx.update(tables.stockReservations).set({ itemId: substituteItemId, qty: give.toFixed(4), released: false, status: "held", releaseReason: null, releasedAt: null, pickedQty: "0", reservedBy: actor.userId, updatedAt: new Date() }).where(eq(tables.stockReservations.id, res.id));
+  } else {
+    await tx.insert(tables.stockReservations).values({ tenantId: actor.tenantId, companyId: company.id, orderLineId: lineId, itemId: substituteItemId, qty: give.toFixed(4), reservedBy: actor.userId });
+  }
+  await tx.delete(tables.orderLinePromises).where(eq(tables.orderLinePromises.orderLineId, lineId));
+  await logEvent(tx, actor, o, "substituted", { lineId, qty: give.toFixed(4), reason: `${cur.name} -> ${sub.name}${reason?.trim() ? `: ${reason.trim()}` : ""}${wasHeld.gt(0) ? ` (released ${wasHeld.toFixed(4)})` : ""}` });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId, after: { substituted: { lineId, from: line.itemId, to: substituteItemId, held: give.toFixed(4) } }, ip: actor.ip });
+  return orderReservations(tx, orderId);
 }

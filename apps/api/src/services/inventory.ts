@@ -1,11 +1,12 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { UQC, dec, money, valueStock, type ValuationMethod } from "@varchasv/domain";
+import { UQC, businessDate, dec, money, valueStock, type ValuationMethod } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { assertProcessOpen } from "./processlocks.js";
 import { readPrefs } from "./prefsread.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { accountBalances, allocateNumber, assertPeriodOpen, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { incomingLots, liveIncoming, sumByItem } from "./incoming.js";
 
 export const STOCK_JOURNAL_SERIES = { docType: "stock_journal", name: "Stock journals", pattern: "SJ/{FY}/{SEQ:5}" };
 
@@ -255,22 +256,14 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
   const commitments = includeCommitments
     ? await tx.select({
       itemId: tables.salesOrderLines.itemId,
-      qty: sql<string>`coalesce(sum(${tables.salesOrderLines.qty} - ${tables.salesOrderLines.deliveredQty}), 0)::text`,
+      qty: sql<string>`coalesce(sum(greatest(${tables.salesOrderLines.qty} - greatest(${tables.salesOrderLines.deliveredQty}, ${tables.salesOrderLines.invoicedQty}), 0)), 0)::text`,
     }).from(tables.salesOrderLines)
       .innerJoin(tables.salesOrders, eq(tables.salesOrders.id, tables.salesOrderLines.orderId))
       .where(and(eq(tables.salesOrders.companyId, company.id), sql`${tables.salesOrders.status} in ('open', 'partial')`))
       .groupBy(tables.salesOrderLines.itemId)
     : [];
-  // Goods still to arrive on open purchase orders, for the "available to promise" view.
-  const incoming = includeCommitments
-    ? await tx.select({
-      itemId: tables.purchaseOrderLines.itemId,
-      qty: sql<string>`coalesce(sum(greatest(${tables.purchaseOrderLines.qty} - ${tables.purchaseOrderLines.receivedQty}, 0)), 0)::text`,
-    }).from(tables.purchaseOrderLines)
-      .innerJoin(tables.purchaseOrders, eq(tables.purchaseOrders.id, tables.purchaseOrderLines.orderId))
-      .where(and(eq(tables.purchaseOrders.companyId, company.id), sql`${tables.purchaseOrders.status} in ('open', 'partial')`))
-      .groupBy(tables.purchaseOrderLines.itemId)
-    : [];
+  // Goods still to arrive on approved, open purchase orders, less any that are overdue and were never confirmed.
+  const incoming = includeCommitments ? sumByItem(liveIncoming(await incomingLots(tx, company.id), businessDate())) : new Map<string, ReturnType<typeof dec>>();
   const reserved = includeCommitments ? await reservedByItem(tx, company.id) : new Map<string, ReturnType<typeof dec>>();
   const itemRows = await tx
     .select({ item: tables.items, uom: tables.uoms.code })
@@ -293,7 +286,7 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
       ...(includeCommitments ? {
         openOrderCommitmentQty: promised.toDecimalPlaces(4).toFixed(4),
         heldQty: held.toDecimalPlaces(4).toFixed(4),
-        incomingQty: dec(incoming.find((c) => c.itemId === item.id)?.qty ?? 0).toDecimalPlaces(4).toFixed(4),
+        incomingQty: (incoming.get(item.id) ?? dec(0)).toDecimalPlaces(4).toFixed(4),
         availableQty: available.toDecimalPlaces(4).toFixed(4),
         reservedQty: (reserved.get(item.id) ?? dec(0)).toDecimalPlaces(4).toFixed(4),
         freeToReserveQty: (qty.minus(held).minus(reserved.get(item.id) ?? 0).gt(0) ? qty.minus(held).minus(reserved.get(item.id) ?? 0) : dec(0)).toDecimalPlaces(4).toFixed(4),

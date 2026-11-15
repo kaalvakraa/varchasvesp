@@ -9,6 +9,7 @@ import { badRequest, notFound } from "../lib/errors.js";
 import { addQuote, archiveQuote, billShortages, purchaseMatch, quoteComparison, receivingAgainstOrder, supplierScorecard } from "../services/purchasereports.js";
 import { resolveCompany } from "../services/accounting.js";
 import { purchaseFlow } from "../services/purchaseflow.js";
+import { setConfirmedDate } from "../services/poconfirm.js";
 import {
   cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
   createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, setOrderStatus, setPurchaseApprovalLimit,
@@ -155,6 +156,12 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     return withTenant(db, auth.tenantId, (tx) => setPurchaseApprovalLimit(tx, actor(auth, req.ip), b.limit));
   });
 
+  /** The date the supplier has confirmed for an open order; null clears it. */
+  app.put("/purchase-orders/:id/confirmed-date", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ confirmedOn: IsoDate.nullable() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => setConfirmedDate(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b.confirmedOn));
+  });
   app.post("/purchase-orders/:id/close", { preHandler: can("purchase.edit") }, async (req) => {
     const auth = requireTenant(req);
     await withTenant(db, auth.tenantId, (tx) => setOrderStatus(tx, actor(auth, req.ip), IdParam.parse(req.params).id, "closed"));

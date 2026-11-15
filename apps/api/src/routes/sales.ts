@@ -10,7 +10,8 @@ import { forbidden, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { fiscalYearForDate, peekNumber, resolveCompany } from "../services/accounting.js";
 import { salesFlow } from "../services/salesflow.js";
-import { backorders, confirmOrder, orderReservations, releaseExpiredHolds, releaseOrder, reserveOrder, setCreditHold } from "../services/reservations.js";
+import { backorders, confirmOrder, orderReservations, recordPromises, releaseExpiredHolds, releaseOrder, reserveOrder, setCreditHold, setManualPromise, substituteLine } from "../services/reservations.js";
+import { PROMISE_CHANNELS, PROMISE_STATUSES, createPromise, listPromises, updatePromise } from "../services/promises.js";
 import { orderTimeline } from "../services/ordertimeline.js";
 import { customerExposure } from "../services/workingcap.js";
 import { closeClaim, deliveryExceptions, getProof, recordProof } from "../services/deliveryproof.js";
@@ -203,6 +204,46 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     const b = z.object({ hold: z.boolean(), reason: z.string().trim().min(3).max(200).optional() }).parse(req.body);
     return withTenant(db, auth.tenantId, (tx) => setCreditHold(tx, stockActor(auth, req.ip), IdParam.parse(req.params).id, b.hold, b.reason));
+  });
+  /** Swaps a line's item for another of the same style that has free stock, while nothing on the line has been delivered or invoiced. */
+  app.post("/sales-orders/:id/lines/:lineId/substitute", { preHandler: can("sales.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const p = z.object({ id: z.uuid(), lineId: z.uuid() }).parse(req.params);
+    const b = z.object({ itemId: z.uuid(), reason: z.string().trim().max(200).optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => substituteLine(tx, stockActor(auth, req.ip), p.id, p.lineId, b.itemId, b.reason));
+  });
+  /** Works out and stores the date each short line on the order can be promised, from free stock and the purchase orders that will arrive. */
+  app.post("/sales-orders/:id/promise", { preHandler: can("sales.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, (tx) => recordPromises(tx, stockActor(auth, req.ip), IdParam.parse(req.params).id));
+  });
+  /** A date given to the customer by hand for one line. */
+  app.put("/sales-orders/:id/lines/:lineId/promise", { preHandler: can("sales.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const p = z.object({ id: z.uuid(), lineId: z.uuid() }).parse(req.params);
+    const b = z.object({ promisedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date"), note: z.string().trim().max(200).optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => setManualPromise(tx, stockActor(auth, req.ip), p.id, p.lineId, b));
+  });
+  // ---- what was promised to customers (WhatsApp, phone, in person) ---------------------------------
+  app.get("/promises", { preHandler: can("sales.view") }, async (req) => {
+    const q = z.object({ orderId: z.uuid().optional(), customerId: z.uuid().optional(), status: z.enum(PROMISE_STATUSES).optional() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => listPromises(tx, q));
+  });
+  app.post("/promises", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      customerId: z.uuid(), orderId: z.uuid().optional(), channel: z.enum(PROMISE_CHANNELS),
+      promisedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date").optional(), text: z.string().trim().min(3).max(500),
+    }).parse(req.body);
+    const row = await withTenant(db, auth.tenantId, (tx) => createPromise(tx, stockActor(auth, req.ip), b));
+    return reply.status(201).send(row);
+  });
+  app.patch("/promises/:id", { preHandler: can("sales.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      status: z.enum(PROMISE_STATUSES).optional(), promisedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date").optional(), text: z.string().trim().min(3).max(500).optional(),
+    }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => updatePromise(tx, stockActor(auth, req.ip), IdParam.parse(req.params).id, b));
   });
   app.get("/sales-orders/:id/timeline", { preHandler: can("sales.view") }, async (req) =>
     withTenant(db, requireTenant(req).tenantId, (tx) => orderTimeline(tx, IdParam.parse(req.params).id)));

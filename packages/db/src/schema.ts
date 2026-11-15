@@ -827,6 +827,8 @@ export const purchaseOrders = pgTable("purchase_orders", {
   number: varchar("number", { length: 16 }).notNull(),
   date: date("date").notNull(),
   expectedOn: date("expected_on"),
+  /** The date the supplier has confirmed. Preferred over `expectedOn` when working out what can be promised. */
+  confirmedOn: date("confirmed_on"),
   status: varchar("status", { length: 12 }).notNull().default("open"), // open | partial | received | closed | cancelled
   /** approved (within the limit, or approved by someone with the right) | pending | rejected. Goods cannot be received or billed on an order that is not approved. */
   approvalStatus: varchar("approval_status", { length: 10 }).notNull().default("approved"),
@@ -1121,6 +1123,37 @@ export const reservationEvents = pgTable("reservation_events", {
   actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("reservation_events_order").on(t.orderId, t.at), index("reservation_events_tenant_idx").on(t.tenantId)]);
+
+/** The date an order line was promised and from what: free stock, a purchase order line, or a date someone gave by hand. */
+export const orderLinePromises = pgTable("order_line_promises", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  orderLineId: uuid("order_line_id").notNull().references(() => salesOrderLines.id, { onDelete: "cascade" }),
+  promisedOn: date("promised_on").notNull(),
+  source: varchar("source", { length: 8 }).notNull(), // stock | po | manual
+  poLineId: uuid("po_line_id").references(() => purchaseOrderLines.id, { onDelete: "set null" }),
+  qty: qtyCol("qty").notNull(),
+  note: text("note"),
+  by: uuid("by").references(() => users.id, { onDelete: "set null" }),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("order_line_promises_line").on(t.orderLineId), index("order_line_promises_tenant_idx").on(t.tenantId)]);
+
+/** What was said to a customer by WhatsApp, phone or in person ("I will send it Friday"), kept so it can be checked later. */
+export const promises = pgTable("promises", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull().references(() => accounts.id),
+  orderId: uuid("order_id").references(() => salesOrders.id, { onDelete: "set null" }),
+  channel: varchar("channel", { length: 10 }).notNull(), // whatsapp | phone | visit | other
+  promisedOn: date("promised_on"),
+  text: text("text").notNull(),
+  status: varchar("status", { length: 6 }).notNull().default("open"), // open | kept | broken
+  by: uuid("by").references(() => users.id, { onDelete: "set null" }),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("promises_customer").on(t.customerId, t.at), index("promises_order").on(t.orderId), index("promises_tenant_idx").on(t.tenantId)]);
 
 /** A shelf, rack or bay inside a godown, named by its own short code ("A-03-2"). Bins say where pieces sit; they are not a second stock ledger. */
 export const warehouseBins = pgTable("warehouse_bins", {

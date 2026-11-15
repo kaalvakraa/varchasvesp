@@ -9,6 +9,7 @@ import { messenger } from "./integrations/messaging.js";
 import { runDueComms } from "./services/comms.js";
 import { runDueReminders } from "./services/commreminders.js";
 import { runDueConsigneeStatements } from "./services/consignment.js";
+import { runLapsedHoldSweep } from "./services/reservations.js";
 
 const { app, db, mailer, close } = await createRuntime();
 
@@ -22,6 +23,8 @@ const scheduler = setInterval(async () => {
     if (sent) app.log.info({ sent }, "scheduled reports sent");
     const changed = await runDueScheduledChanges(db);
     if (changed) app.log.info({ changed }, "scheduled changes applied");
+    const lapsed = await runLapsedHoldSweep(db);
+    if (lapsed) app.log.info({ lapsed }, "stock holds released");
     const backed = await runDueBackups(db, mailer);
     if (backed) app.log.info({ backed }, "scheduled backups run");
     const texted = await runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer });
