@@ -25,10 +25,17 @@ The updated main already includes parts of the GST work. Verify each item agains
 | IDs | Work | State |
 | --- | --- | --- |
 | B10 | ERP/portal/accountant 3B comparison | Existing five-line comparison hardened in source and demo: live Decimal differences, validation preventing silent amount loss, CSV export. Domain4/API16 tests passed; demo phone edit/save/rejection/download verified. Broader table coverage follows B12-B15. |
-| B11-B15 | ERP/portal/accountant 3B comparison; 2B-driven ITC; 3.1.1; composition/UIN 3.2; 6.1 detail; 5.1 interest | Implementation inventory and real-file/accountant acceptance required. |
-| B16-B17 | GSTR-1 amendments/GSTR-1A; broader 2B sections and IMS | Existing amendment/import code needs gap review and end-to-end acceptance. |
-| B18 | Manual filing setting | Existing manual default/simulator gating must remain explicit and be regression-checked. |
-| B19 | GSTR-9/9C, GSTR-4, approval workflow | Partial existing annual/approval work; verify applicability and missing workflows. |
+| B11 | 2B-driven ITC | Delivered in source: saved 2B basis, per-row accept/reject decisions, review blocked without an imported statement, reviewed bill-of-entry and eligible accepted ISD rows feed separate ITC tables. Tests: gst3b-details, gstwork, gstr2b-sections. Needs a real portal file (A6) for acceptance. |
+| B12 | 3.1.1 ECO supplies | Delivered in source: operator and supplier-through-ECO taxable values with evidence reference; ECO tax is cash-only. Appears on the 3B page and in the detailed workpaper export. |
+| B13 | 3.2 composition and UIN split | Delivered in source: per-customer category (regular, composition, UIN) classified from posted documents, separate rows. |
+| B14 | 6.1 payment detail | Delivered in source: by tax head, credit by source, forward cash, reverse-charge, ECO, ITC shortfall, interest, late fee, captured cash ledger and additional cash required. IGST credit is applied to deficits first. Captured cash balances are typed figures, not a live portal ledger. |
+| B15 | 5.1 interest | Delivered in source: actual delayed days, January 2026 minimum-cash benefit, portal floor, validation of dates and duplicate periods. Rule basis taken from current guidance at the time of build; accountant to confirm for the period. |
+| B16 | GSTR-1 amendments and GSTR-1A | Delivered in source: B2BA, CDNRA, B2CSA, B2CL, exports, unregistered notes and cess; same-month sources refused; additions frozen after filing; separate GSTR-1A record with working JSON and signed liability difference. Migration 0150 adds the amendment kinds. |
+| B17 | Broader 2B sections and IMS | Delivered in source: amendments, ISD, SEZ and bill-of-entry sections retained; IMS action captured by hand (nothing sent to the portal); rejected or pending bills cannot enter automatic ITC; unimplemented populated sections are reported. Real-file acceptance is A6. |
+| B18 | Manual filing setting | Verified: defaults to manual, simulator only when chosen, unknown methods rejected; ARN, date and evidence required; figures lock once filed; reopening needs a reason. |
+| B19 | GSTR-9, 9C, GSTR-4, approvals | Delivered in source: annual workpapers labelled as incomplete estimates, captured schedules and payment references, independent review, stale-data controls, filing record with lock and audited reopen, approvals re-checked at EVC request and filing. GSTR-4 is a composition estimate, not a filing-ready return. |
+
+Verification on 16 November 2026 after merging into main (c36ad42): typecheck 6 of 6; domain 419 tests; web 46; API 820 of 822, the two failures being load timeouts that pass alone. Live check against the demo database: every B endpoint returns 200 and the GST returns page renders the 3.1.1, 6.1, 5.1, amendments, GSTR-1A and manual filing sections. The demo company has no invoices in the checked months, so calculations are evidenced by the synthetic-fixture tests only. Not claimed: accountant acceptance (A5), real GSTR-2B files (A6), or that any figure matches the live GST portal.
 
 ## C: distributor phases
 
