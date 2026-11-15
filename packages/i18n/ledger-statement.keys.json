@@ -1,0 +1,32 @@
+{
+  "en": {
+    "ledger": {
+      "view": {
+        "title": "Ledger statement",
+        "subtitle": "Trace the opening balance through bills, receipts, returns and adjustments to the closing balance.",
+        "exportCsv": "Export CSV",
+        "searchHint": "Voucher, narration or counterpart",
+        "voucherType": "Voucher type",
+        "allTypes": "All voucher types",
+        "entrySide": "Entry side",
+        "bothSides": "Debit and credit",
+        "periodSummary": "Full-period balances and movements",
+        "periodEntries": "{count} entries in the period",
+        "balanceEquation": "Opening balance + debits - credits = closing balance. Dr and Cr identify the balance side.",
+        "showing": "Showing {shown} of {total} entries",
+        "clearFilters": "Clear entry filters",
+        "filteredNote": "Only matching entries are shown. Their running balances remain the original book balances; the summary above always covers the full period. CSV and print use the current entry filters.",
+        "tableCaption": "Ledger entries for {account}",
+        "shownSubtotal": "Subtotal of shown entries",
+        "filteredTotal": "Filtered movements",
+        "fullClosingAbove": "Full closing shown above",
+        "noMatches": "No entries match these filters. Clear the entry filters to see the full period.",
+        "noParticulars": "No counterpart recorded",
+        "reversal": "Reversal entry",
+        "invalidPeriod": "Choose real dates with From on or before To.",
+        "balanceMismatch": "The opening balance and period movements do not add up to the closing balance. Ask an accountant to check the ledger before using this statement.",
+        "backToLedgers": "Back to all ledgers"
+      }
+    }
+  }
+}

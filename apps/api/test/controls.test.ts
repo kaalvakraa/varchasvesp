@@ -27,7 +27,10 @@ beforeAll(async () => {
   while (d.getUTCDay() !== 0) d = new Date(d.getTime() + 86_400_000);
   const sunday = d.toISOString().slice(0, 10);
   for (let i = 0; i < 2; i++) await t.call(owner, "POST", "/vouchers", { type: "journal", date: sunday, lines: [{ accountId: id.cash, debit: "20000" }, { accountId: id.cap, credit: "20000" }] });
-  await t.call(owner, "POST", "/vouchers", { type: "journal", date: today, lines: [{ accountId: id.exp, debit: "137.50" }, { accountId: id.cap, credit: "137.50" }] });
+  // Keep the comparison recent and off Sunday, including at the start of a year.
+  const plain = new Date(`${today}T00:00:00Z`);
+  if (plain.getUTCDay() === 0) plain.setUTCDate(plain.getUTCDate() + (plain.getUTCDate() === 1 ? 1 : -1));
+  await t.call(owner, "POST", "/vouchers", { type: "journal", date: plain.toISOString().slice(0, 10), lines: [{ accountId: id.exp, debit: "137.50" }, { accountId: id.cap, credit: "137.50" }] });
 });
 afterAll(() => t.close());
 

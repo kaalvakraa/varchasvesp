@@ -141,7 +141,7 @@
 - [x] **Step 5: Add create/repack/reopen screens and printable box labels**, using variant search and quantity entry.
 - [x] **Step 6a: Link both actions under Transaction > Other and Inventory > Stock; verify menu route coverage.**
 - [ ] **Step 6b: Verify the complete flow at 375px with authorized and read-only roles in the browser.** Attempted; the local app returns 500 at `/` because the Next/Turbopack CSS worker exits before connection. Inventory-only permission coverage passes in API tests; retry the visual flow when the server starts cleanly.
-- [ ] **Step 7: Commit Re-pack Box and Re-open Box** with the focused tests and migration.
+- [x] **Step 7: Commit Re-pack Box and Re-open Box** with the focused tests and migrations. Commit `e89b87e` is pushed to `origin/codex/ledger-posting-defaults`.
 
 ### Task 5: Whole feature verification and documentation
 
@@ -152,8 +152,8 @@
 - Update: `graphify-out/` through Graphify's updater
 
 - [x] **Step 1: Run focused API tests** for barcode, ledger defaults, TCS section settings, and packing boxes; record the exact results (6, 8, 6, and 5 tests passed, respectively).
-- [ ] **Step 2: Run the repository test suite, database migration/build checks, API and web typechecks/builds, and `npm run i18n:check`.**
-- [ ] **Step 3: Exercise all six routes in the browser** at desktop and 375px widths; check permissions, saved records, print output, labels, and no console errors.
+- [ ] **Step 2: Run the repository test suite, database migration/build checks, API and web typechecks/builds, and `npm run i18n:check`.** The full suite, migrations, DB/API builds, all three typechecks, and i18n check pass. The web production build still fails before route compilation because the Turbopack PostCSS worker exits; this aggregate step remains open until that environment failure is resolved.
+- [ ] **Step 3: Exercise all six routes in the browser** at desktop and 375px widths; check permissions, saved records, print output, labels, and no console errors. Fixed Barcode is verified at 375px (1/6); the local server currently returns 500 at `/` from the same CSS worker failure, so the other five routes remain unverified.
 - [ ] **Step 4: Run `graphify update .`** after code changes and verify the new routes, services, and tables appear in graph queries.
 - [ ] **Step 5: Update the status inventory and distributor mapping**, and append the build-log entry with tests, verified behavior, limitations, and the next roadmap gate.
 - [ ] **Step 6: Review the final diff, commit the feature changes, and push the authorized branch.**

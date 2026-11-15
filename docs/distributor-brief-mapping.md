@@ -4,7 +4,7 @@ Source: the 6 November 2026 product discovery brief (all of it, including the ar
 
 Status words: **present** (built and tested), **partial**, **demo** (simulator or no keys), **missing**, **unverified**.
 
-Nothing below is committed or pushed. The only code written from this work is the GST manual-filing pack described in section 2.
+Updated on 6 November 2026. The approved six-menu work is being completed on `codex/ledger-posting-defaults`; earlier Phase 0 GST and navigation changes are committed. Section 2 remains the evidence record for the GST manual-filing pack.
 
 ## 1. Where the build stands
 
@@ -36,7 +36,7 @@ Nothing below is committed or pushed. The only code written from this work is th
 | | One reconciliation workbench across sources | partial | Bank, GST, gateway, consignment and job-worker each have their own screen (pack item D1) |
 | | Import and conversion studio | partial | See the source-to-destination map in section 5 |
 | | Close cockpit with owners and sign-off | partial | Checklist and period locks exist |
-| Navigation | One billing destination, fewer headers | partly built | `apps/web/lib/modules-nav.ts` assigns repeated routes one home tab. Browser check confirmed `/pos/billing` appears once under Sales plus the launchpad shortcut. Other repeated routes and staff acceptance remain open |
+| Navigation | One billing destination, fewer headers | partly built | `apps/web/lib/modules-nav.ts` assigns repeated routes one home tab. Browser check confirmed `/pos/billing` appears once under Sales plus the launchpad shortcut. All six approved menu destinations now have pages; only Fixed Barcode has browser acceptance so far (1/6). Staff acceptance remains open |
 | GST | Manual preparation and filing record | built, partly verified | Section 2; manual filing is now the company default, with the simulator available only as an explicitly labeled demo mode |
 
 ### Audit run on 6 November 2026 (seven modules, 146 screens)
@@ -57,6 +57,7 @@ Method: every screen reached from the Masters, Transactions, Sales, Purchase, In
 - GST settings and returns pages fit a 375px viewport. The pass found and fixed a long export button that caused horizontal overflow and duplicate IDs that left one manual notes field without an accessible label.
 - The integrity page's two untranslated check labels were reproduced and fixed. The production page now shows the GST and payroll check labels without raw translation keys.
 - This verifies representative screens only. Staff acceptance, the complete sale and purchase path, the other menu routes and accountant review remain open.
+- The six approved menu destinations are implemented as English-only routes and their focused API/menu checks pass. Fixed Barcode is the only one browser-checked at 375px; the local Next/Turbopack CSS worker is currently exiting before the app becomes reachable, so the other five route/role/phone checks remain pending.
 
 ## 2. GST manual-filing pack: what is built, with evidence
 
@@ -111,7 +112,9 @@ Built and written on 6 November 2026. Not committed.
 
 The accounting priority from the brief is stock valuation and stock-to-ledger first. Margin and reorder advice are only as good as the cost and stock figures under them, so the foundation runs first or in parallel, not last.
 
-**Phase 0: honest and simple (small).** One billing destination. A company setting "filing method: manual" that hides the simulator GSP card. Nothing in the app implies a return was filed without recorded evidence.
+**Phase 0: honest and simple (small).** One billing destination. A company setting "filing method: manual" that hides the simulator GSP card. Nothing in the app implies a return was filed without recorded evidence. The six approved menu-destination additions are a parallel navigation slice, now implemented 6/6; this does not close the Phase 0 acceptance gate.
+
+**Phase F pipeline note (owner's 6 November message).** The separate backlog has 76 numbered entries (IDs 71–146): 39 F1 / never started and 37 F2 / started with work remaining. The entries are outside the current Phase 0 implementation scope and remain English-only. Some unnumbered references still need mapping to `docs/apparel-plan.md` before scheduling; this work does not mark any F entries complete.
 
 **Phase A: trustworthy cost and stock (foundation, in parallel with Phase 1).**
 1. Decide the policy with the client's CA: keep the trading-account method with a reconciliation, or post stock to a control account (perpetual). The brief says valuation policy must be configurable.
@@ -172,7 +175,7 @@ Support only the formats the client or the accountant can show a real sample of.
 ## 6. Acceptance criteria before coding each phase
 
 - **Phase 0:** each billing function is reachable from exactly one menu entry plus shortcuts; no screen says "filed" without a recorded ARN and date; the simulator is labelled wherever it remains.
-- **Phase 0 implementation state:** The web mega-menu gives repeated routes one home tab, with `/pos/billing` under Sales, and a browser check verified one entry plus a launchpad shortcut. A static check covered 187 active menu destinations with no duplicate hrefs or missing pages. Manual filing is the default; provider mode is explicitly simulator-only. The 375px GST screens and integrity labels were verified. Staff acceptance, a reviewed sample sale and purchase, the owner's decision on disabled `Soon` tiles, and accountant acceptance of current GST files remain open.
+- **Phase 0 implementation state:** The web mega-menu gives repeated routes one home tab, with `/pos/billing` under Sales, and a browser check verified one entry plus a launchpad shortcut. A static check covered 187 active menu destinations with no duplicate hrefs or missing pages. Manual filing is the default; provider mode is explicitly simulator-only. The 375px GST screens and integrity labels were verified. The owner approved the six former `Soon` destinations; all six now have English-only pages, with focused API/menu checks passing. Browser acceptance is 1/6 (Fixed Barcode); the local CSS worker issue currently blocks the remaining screens. Staff still need to complete a reviewed sample sale and purchase, and the accountant still needs to accept current GST exports/workpapers against real files and the GSTN offline tool. These are the remaining Phase 0 gates.
 - **Phase A:** a report shows stock value from records, the ledger balance and the difference, and the difference is zero on test data; a purchase with freight raises the unit cost of its lot; the margin report reproduces cost of goods from lots in a hand-calculated example.
 - **Phase 1:** two orders for the last unit cannot both be confirmed; each event in the table in section 4 has a test; incoming stock counts only up to the date asked for.
 - **Phase 2:** a wrong scan is refused with the reason; a short pick is visible on the order and on the backorder list; proof of delivery needs an attachment or a recorded reason.

@@ -4,6 +4,7 @@ import { testApp } from "./helpers.js";
 
 let t: Awaited<ReturnType<typeof testApp>>;
 let c: string;
+let tenantId: string;
 const id: Record<string, string> = {};
 
 const get = async (url: string) => (await t.call(c, "GET", url)).body;
@@ -16,6 +17,7 @@ const schedule = (body: Record<string, unknown>) => post("/config/changes", { en
 beforeAll(async () => {
   t = await testApp();
   c = (await t.signup("sched")).cookie;
+  tenantId = (await get("/auth/me")).tenantId;
   const setup = await get("/inventory/setup");
   id.item = (await post("/items", { name: "Rate Change Shirt", hsn: "6205", gstRate: "12", uomId: setup.uoms.find((u: { code: string }) => u.code === "PCS").id, saleRate: "1000" })).body.id;
   const groups: { id: string; key: string }[] = await get("/accounts/groups");
@@ -41,15 +43,15 @@ describe("changes dated ahead", () => {
     expect((await schedule({ field: "gstRate", value: "18" })).body.error).toBe("change_already_scheduled");
     expect(await item()).toMatchObject({ gstRate: "12.00", saleRate: "1000.0000" });
     // Today and tomorrow: nothing due yet.
-    expect(await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 86_400_000))).toBe(0);
+    expect(await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 86_400_000), tenantId)).toBe(0);
     expect(await item()).toMatchObject({ gstRate: "12.00" });
     // Two days on: both apply.
-    expect(await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000))).toBeGreaterThanOrEqual(2);
+    expect(await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000), tenantId)).toBeGreaterThanOrEqual(2);
     expect(await item()).toMatchObject({ gstRate: "5.00", saleRate: "1100.0000" });
     const history = (await get(`/config/changes?entityId=${id.item}`)) as { field: string; status: string; previous: string | null }[];
     expect(history.map((h) => [h.field, h.status, h.previous]).sort()).toEqual([["gstRate", "applied", "12.00"], ["saleRate", "applied", "1000.0000"]]);
     // A repeat run changes nothing.
-    expect(await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000))).toBe(0);
+    expect(await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000), tenantId)).toBe(0);
   });
 
   it("a cancelled change never applies, and credit terms can be dated too", async () => {
@@ -57,7 +59,7 @@ describe("changes dated ahead", () => {
     const y = await post("/config/changes", { entity: "account", entityId: id.shop, field: "creditLimit", value: "50000", effectiveFrom: plus(2) });
     expect((await post(`/config/changes/${x.body.id}/cancel`, {})).status).toBe(200);
     expect((await post(`/config/changes/${x.body.id}/cancel`, {})).body.error).toBe("change_not_pending");
-    await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000));
+    await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000), tenantId);
     expect(await shop()).toMatchObject({ creditDays: 15, creditLimit: "50000.00" });
     expect(y.status).toBe(201);
   });
@@ -84,7 +86,7 @@ describe("dating a role's permissions and a numbering series", () => {
     expect((await post("/config/changes", { entity: "role", entityId: owner.id, field: "permissions", value: JSON.stringify(["sales.view"]), effectiveFrom: plus(2) })).body.error).toBe("owner_role_fixed");
     expect((await set(["sales.view"])).status).toBe(201);
     expect((await roles()).find((r) => r.id === role)!.permissions).toContain("sales.create"); // not yet
-    await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000));
+    await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000), tenantId);
     expect((await roles()).find((r) => r.id === role)!.permissions).toEqual(["sales.view"]);
     const history = (await get(`/config/changes?entityId=${role}`)) as { status: string; previous: string | null }[];
     expect(history[0]).toMatchObject({ status: "applied" });
@@ -98,7 +100,7 @@ describe("dating a role's permissions and a numbering series", () => {
     expect((await set("INVOICE-NUMBER-WAY-TOO-LONG/{FY}/{SEQ:5}")).body.error).toBe("invalid_value");
     expect((await set("INV/{FY}/{SEQ:5}")).status).toBe(201);
     expect((await series()).find((x) => x.id === s.id)!.pattern).toBe(s.pattern);
-    await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000));
+    await runDueScheduledChanges(t.appDb.db, new Date(Date.now() + 3 * 86_400_000), tenantId);
     expect((await series()).find((x) => x.id === s.id)!.pattern).toBe("INV/{FY}/{SEQ:5}");
   });
 });

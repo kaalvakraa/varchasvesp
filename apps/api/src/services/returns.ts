@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { amendmentSections, b2bInvoiceType, dec, gstSetOff, gstr1Section, itcFrom2b, money, taxPeriod, type Dec } from "@varchasv/domain";
+import { amendmentSections, b2bInvoiceType, computeInterest, dec, gstSetOff, gstr1Section, itcFrom2b, money, paymentDetail, taxPeriod, type AmendmentKind, type Dec } from "@varchasv/domain";
+import type { ThreeBControlInput } from "./gst3binputs.js";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 
@@ -192,7 +193,7 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     doc_issue: { doc_det: docDetails() },
     // Corrections to earlier months' supplies recorded for this return: B2BA, CDNRA and B2CSA.
     ...amendmentSections(amendments.map((a) => ({
-      kind: a.kind as "b2b" | "cdn" | "b2cs", period: a.period, ctin: a.ctin, originalNumber: a.originalNumber, originalDate: a.originalDate, originalPeriod: a.originalPeriod,
+      kind: a.kind as AmendmentKind, period: a.period, ctin: a.ctin, originalNumber: a.originalNumber, originalDate: a.originalDate, originalPeriod: a.originalPeriod,
       number: a.number, docDate: a.docDate, noteType: a.noteType, pos: a.pos, intra: a.intra, reverseCharge: a.reverseCharge, invoiceType: a.invoiceType, value: a.value, lines: a.lines,
     }))),
   };
@@ -221,6 +222,8 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
 export interface TaxHeadsIn { igst?: string | undefined; cgst?: string | undefined; sgst?: string | undefined; cess?: string | undefined }
 /** Figures an accountant types for the return because the books cannot know them (kept in `gst_workpapers.manual`). */
 export interface Manual3b {
+  itcBasis?: "books" | "2b" | undefined;
+  controls?: ThreeBControlInput | undefined;
   importGoods?: TaxHeadsIn | undefined; importServices?: TaxHeadsIn | undefined; isd?: TaxHeadsIn | undefined;
   /** 4(B)(1): ITC reversed under rules 38, 42, 43 and section 17(5). */
   reversalRules?: TaxHeadsIn | undefined;
@@ -238,8 +241,9 @@ export interface Manual3b {
  * GSTR-3B: outward tax (3.1), inter-state supplies to unregistered buyers (3.2), ITC with reversals (4), inward exempt
  * supplies (5), interest and late fee (5.1) and how credit pays the tax (6.1). `manualIn` carries what only the accountant knows.
  */
-export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, manualIn?: Manual3b, itcBasis: "books" | "2b" = "books") {
+export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, manualIn?: Manual3b, selectedBasis?: "books" | "2b") {
   const manual = manualIn ?? {};
+  const itcBasis=selectedBasis??manual.itcBasis??"books";
   const { from, to } = taxPeriod(fp);
   const company = await resolveCompany(tx, companyId);
   const totals = async (table: "sales_invoices" | "credit_notes" | "purchase_bills" | "purchase_returns", where: ReturnType<typeof sql>) => {
@@ -261,6 +265,11 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   const invoicesOut = minus(await totals("sales_invoices", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) > 0`),
     await totals("credit_notes", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) > 0`));
   const taxableOut = Object.fromEntries((["taxable", "igst", "cgst", "sgst", "cess"] as const).map((k) => [k, money(dec(invoicesOut[k]).plus(pos![k]).minus(posRet![k]))])) as typeof invoicesOut;
+  const controls=manual.controls;
+  // Supplies declared here are separated from ordinary outward liability if already in the books.
+  if(controls?.ecoOperatorIncludedInBooks) for(const k of ["taxable","igst","cgst","sgst","cess"] as const) taxableOut[k]=money(dec(taxableOut[k]).minus(controls.ecoOperator[k]));
+  if(controls?.ecoSupplierIncludedInBooks) taxableOut.taxable=money(dec(taxableOut.taxable).minus(controls.ecoSupplierTaxable));
+  if((controls?.ecoOperatorIncludedInBooks||controls?.ecoSupplierIncludedInBooks)&&Object.values(taxableOut).some(v=>dec(v).lt(0)))throw badRequest("eco_control_exceeds_books");
   const zeroRated = minus(await totals("sales_invoices", sql`supply_kind in ('export','sez')`), await totals("credit_notes", sql`supply_kind in ('export','sez')`));
   const nilRated = minus(await totals("sales_invoices", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) = 0`),
     await totals("credit_notes", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) = 0`));
@@ -276,7 +285,7 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   const bills = await tx.execute<{ id: string; igst: string; cgst: string; sgst: string; utgst: string; cess: string }>(sql`
     select id, igst, cgst, sgst, utgst, cess from purchase_bills where company_id = ${company.id} and status = 'posted' and not reverse_charge and date between ${from}::date and ${to}::date`);
   const fromStatement = imp ? itcFrom2b(
-    stmtRows.map((r) => ({ kind: r.kind === "invoice" ? "invoice" as const : "note" as const, itcAvailable: r.itcAvailable, decision: r.decision, billId: r.billId, igst: r.igst, cgst: r.cgst, sgst: r.sgst, cess: r.cess })),
+    stmtRows.map((r) => ({ kind: r.kind === "invoice" ? "invoice" as const : "note" as const, itcAvailable: r.itcAvailable, decision: r.decision, reviewRequired:r.match==="amount_diff", billId: r.billId, igst: r.igst, cgst: r.cgst, sgst: r.sgst, cess: r.cess, ...((r.metadata??{}) as {section?:string;imsAction?:string;noteType?:"credit"|"debit";amendmentDelta?:{igst:string;cgst:string;sgst:string;cess:string}}) })),
     new Map([...bills].map((b) => [b.id, { igst: money(b.igst), cgst: money(b.cgst), sgst: money(dec(b.sgst).plus(b.utgst)), cess: money(b.cess) }])),
   ) : null;
   const useStatement = itcBasis === "2b" && !!fromStatement;
@@ -294,7 +303,22 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
     return h4(r);
   };
   const reversedOthers = await sumReversals("reversed_on"), reclaimed = await sumReversals("reclaimed_on");
-  const importGoods = h4(manual.importGoods), importServices = h4(manual.importServices), isdItc = h4(manual.isd);
+  let importGoods = h4(manual.importGoods), isdItc = h4(manual.isd);
+  const importServices = h4(manual.importServices);
+  if(useStatement&&!manual.isd){
+    for(const r of stmtRows){const meta=r.metadata??{},section=String(meta.section??"");if(!["isd","isda"].includes(section)||!r.itcAvailable||r.decision!=="accepted"||["pending","rejected"].includes(String(meta.imsAction??"")))continue;
+      if(section==="isda"){if(meta.amendmentDelta)isdItc=add(isdItc,h4(meta.amendmentDelta as TaxHeadsIn));}
+      else isdItc=Object.fromEntries((["igst","cgst","sgst","cess"] as const).map(h=>[h,money(dec(isdItc[h]).plus(dec(r[h]).times(r.kind==="note"?-1:1)))])) as H4;
+    }
+  }
+  if(controls?.useStatementImports){
+    if(!imp)throw badRequest("gstr2b_import_required");
+    const docs=(imp.metadata?.importDocuments??[]) as Record<string,unknown>[];
+    if(docs.some(d=>["impga","impgseza"].includes(String(d.section))))throw badRequest("import_amendment_review_required");
+    if(!controls.evidenceReference)throw badRequest("statement_reference_required");
+    importGoods=h4();
+    for(const d of docs){if(String(d.itcavl??"Y")==="N"||["pending","rejected"].includes(String(d.imsAction??d.ims_action??"")))continue;importGoods=add(importGoods,h4({igst:String(d.iamt??0),cess:String(d.csamt??0)}));}
+  }
   const itcAvailable = [importGoods, importServices, rcmInward as H4, isdItc, itcAll as H4, reclaimed].reduce(add);
   const reversalRules = h4(manual.reversalRules);
   const itcReversed = add(reversalRules, reversedOthers);
@@ -321,6 +345,22 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   }
   const unregistered = [...unregMap.entries()].filter(([, v]) => !v.taxable.isZero() || !v.igst.isZero())
     .sort(([a], [b]) => a.localeCompare(b)).map(([pos, v]) => ({ pos, taxable: money(v.taxable), igst: money(v.igst) }));
+  const recipientRows=await tx.execute<{customerId:string;pos:string;taxable:string;igst:string;unregisteredTaxable:string;unregisteredIgst:string}>(sql`
+    select customer_id as "customerId",place_of_supply as pos,sum(taxable) as taxable,sum(igst) as igst,
+      sum(case when coalesce(customer_gstin,'')='' then taxable else 0 end) as "unregisteredTaxable",sum(case when coalesce(customer_gstin,'')='' then igst else 0 end) as "unregisteredIgst" from (
+      select customer_id,place_of_supply,customer_gstin,taxable,igst from sales_invoices where company_id=${company.id} and status='posted' and supply_kind='inter' and igst > 0 and date between ${from}::date and ${to}::date
+      union all select s.customer_id,s.place_of_supply,s.customer_gstin,-c.taxable,-c.igst from credit_notes c join sales_invoices s on s.id=c.invoice_id where c.company_id=${company.id} and c.status='posted' and s.supply_kind='inter' and c.igst > 0 and c.date between ${from}::date and ${to}::date
+    ) x group by 1,2`);
+  const classified=(type:"composition"|"uin")=>{
+    const groups=new Map<string,{taxable:Dec;igst:Dec}>();
+    for(const r of recipientRows)if(controls?.customerTypes[r.customerId]===type){const cur=groups.get(r.pos)??{taxable:dec(0),igst:dec(0)};groups.set(r.pos,{taxable:cur.taxable.plus(r.taxable),igst:cur.igst.plus(r.igst)});}
+    return [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([pos,r])=>({pos,taxable:money(r.taxable),igst:money(r.igst)}));
+  };
+  const composition=classified("composition"),uin=classified("uin");
+  // A classified recipient must not remain in the unregistered category.
+  for(const r of recipientRows)if(controls?.customerTypes[r.customerId]==="composition"||controls?.customerTypes[r.customerId]==="uin"){
+    const u=unregistered.find(u=>u.pos===r.pos);if(u){u.taxable=money(dec(u.taxable).minus(r.unregisteredTaxable));u.igst=money(dec(u.igst).minus(r.unregisteredIgst));}
+  }
 
   // ITC per books against the imported GSTR-2B for the period: what the portal says is available, and what the books hold that it does not.
   let comparison: Record<string, unknown> = { imported: false };
@@ -349,7 +389,11 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   const liability = add(add(heads(taxableOut), heads(zeroRated)), heads(rcmInward));
   // Reverse-charge tax must be paid in cash, so only the forward-charge liability is set off against credit.
   const setOff = gstSetOff(add(heads(taxableOut), heads(zeroRated)), credit);
-  const interest = h4(manual.interest), lateFee = h4(manual.lateFee);
+  const interestCalculation=computeInterest(controls?.interestPeriods??[],controls?.portalInterestMinimum??{},manual.interest??{});
+  const interest = interestCalculation.payable, lateFee = h4(manual.lateFee);
+  const ecoOperator=controls?.ecoOperator??{taxable:"0.00",...h4()},ecoSupplierTaxable=money(controls?.ecoSupplierTaxable??0);
+  const totalLiability=add(liability,h4(ecoOperator));
+  const payment=paymentDetail(totalLiability,setOff.paidByCredit,setOff.cashPayable,heads(rcmInward),h4(ecoOperator),shortfall,interest,lateFee,controls?.cashLedgerBalance??{});
   const inward = {
     exemptInter: money(manual.exemptInwardInter || "0"), exemptIntra: money(manual.exemptInwardIntra || "0"),
     nonGstInter: money(manual.nonGstInwardInter || "0"), nonGstIntra: money(manual.nonGstInwardIntra || "0"),
@@ -361,6 +405,7 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   const zero = { iamt: 0, camt: 0, samt: 0, csamt: 0 };
   const json = {
     gstin: branch?.gstin ?? null, ret_period: fp,
+    eco_dtls:{eco_sup:{txval:n(ecoOperator.taxable),...amt(ecoOperator)},eco_reg_sup:{txval:n(ecoSupplierTaxable)}},
     sup_details: {
       osup_det: { txval: n(taxableOut.taxable), ...amt(taxableOut) },
       osup_zero: { txval: n(zeroRated.taxable), iamt: n(zeroRated.igst), csamt: n(zeroRated.cess) },
@@ -369,7 +414,7 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
       osup_nongst: { txval: n(manual.nonGstOutward || "0") },
     },
     // Not yet checked against the current portal schema: 3.2, 5 and 5.1 keys follow the published GSTR-3B JSON names.
-    inter_sup: { unreg_details: unregistered.map((u) => ({ pos: u.pos, txval: n(u.taxable), iamt: n(u.igst) })) },
+    inter_sup: { unreg_details: unregistered.map((u) => ({ pos: u.pos, txval: n(u.taxable), iamt: n(u.igst) })), comp_details:composition.map(u=>({pos:u.pos,txval:n(u.taxable),iamt:n(u.igst)})),uin_details:uin.map(u=>({pos:u.pos,txval:n(u.taxable),iamt:n(u.igst)})) },
     itc_elg: {
       itc_avl: [
         { ty: "IMPG", ...amt(importGoods) }, { ty: "IMPS", ...amt(importServices) }, { ty: "ISRC", ...amt(rcmInward) }, { ty: "ISD", ...amt(isdItc) }, { ty: "OTH", ...amt(add(itcAll, reclaimed)) },
@@ -390,7 +435,9 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
     period: { fp, from, to },
     json,
     "3.1": { a_taxable: taxableOut, b_zeroRated: zeroRated, c_nilExempt: nilRated, d_inwardReverseCharge: rcmInward, e_nonGst: money(manual.nonGstOutward || "0") },
-    "3.2": { unregistered },
+    "3.1.1": { operator:ecoOperator,supplier:{taxable:ecoSupplierTaxable},source:"workpaper",reference:controls?.evidenceReference??"" },
+    "3.2": { unregistered,composition,uin },
+    "6.1":payment,
     "4": {
       a1_importGoods: importGoods, a2_importServices: importServices, a3_reverseCharge: heads(rcmInward), a4_isd: isdItc,
       a5_allOther: heads(itcAll), a5_reclaimed: reclaimed,
@@ -400,9 +447,9 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
       d_ineligible: ineligible, netItc: credit, shortfall,
     },
     "5": inward,
-    "5.1": { interest, lateFee },
+    "5.1": { interest, lateFee,calculation:interestCalculation },
     comparison,
-    liability,
+    liability:totalLiability,
     setOff: { ...setOff, reverseChargeCash: heads(rcmInward) },
   };
 }

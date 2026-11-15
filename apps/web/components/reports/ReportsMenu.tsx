@@ -4,6 +4,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { activeEntry, REPORTS_MENU } from "@/lib/reports-menu";
 
 /** The report list on the left of every Reports screen: grey group headings, the open report marked with a bar. */
@@ -13,9 +14,14 @@ export function ReportsMenu({ allowed }: { allowed: string[] }) {
   const params = useSearchParams();
   const open = activeEntry(path, params);
   const ok = new Set(allowed);
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <nav aria-label={t("title")} className="print:hidden lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto">
+      <button type="button" className="reports-menu-toggle" aria-expanded={expanded} aria-controls="reports-menu-links" onClick={() => setExpanded(!expanded)}>
+        <span>{open ? t(`i.${open.key}`) : t("title")}</span><span>{expanded ? "Hide reports" : "Browse reports"}</span>
+      </button>
+      <div id="reports-menu-links" className="reports-menu-links" data-expanded={expanded} onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setExpanded(false); }}>
       {REPORTS_MENU.map((g) => {
         const items = g.items.filter((e) => ok.has(e.href));
         if (!items.length) return null;
@@ -38,6 +44,7 @@ export function ReportsMenu({ allowed }: { allowed: string[] }) {
           </section>
         );
       })}
+      </div>
     </nav>
   );
 }

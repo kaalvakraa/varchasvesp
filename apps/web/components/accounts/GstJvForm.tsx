@@ -75,7 +75,7 @@ export function GstJvForm({ accounts }: { accounts: { id: string; name: string }
       {kind === "setoff" ? (
         <div className="flex flex-col gap-2">
           {pairs.map((p, i) => (
-            <div key={i} className="grid grid-cols-[1fr_1fr_8rem_2rem] items-end gap-2">
+            <div key={i} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem_2rem]">
               <Field label={t("gstjv.pay")} htmlFor={`gj-l${i}`}>
                 <Select id={`gj-l${i}`} value={p.liability} onChange={(e) => setPair(i, { liability: e.target.value as GstHead })}>
                   {GST_HEADS.map((h) => <option key={h} value={h}>{t(`gstjv.head.${h}`)}</option>)}

@@ -60,7 +60,7 @@ export function SalaryEditor({ rows, onChange }: { rows: ComponentRow[]; onChang
           ))}
         </tbody>
       </table>
-      <div className="mt-2 flex items-center justify-between">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <Button type="button" variant="ghost" className="-ml-3" onClick={() => onChange([...rows, newRow({ code: "", name: "", monthly: "" })])}><Plus className="size-4" aria-hidden />{t("hr.salary.add")}</Button>
         <p className="text-sm"><span className="text-muted">{t("hr.salary.gross")}:</span> <span className="num font-semibold">{rupees(gross.toFixed(2))}</span>
           <span className="ml-3 text-muted">{t("hr.salary.annual")}:</span> <span className="num">{rupees((gross * 12).toFixed(2))}</span></p>

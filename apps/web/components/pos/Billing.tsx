@@ -80,7 +80,7 @@ function ShiftBar({ terminal }: { terminal: Terminal }) {
         </>
       ) : null}
       {closing ? (
-        <form onSubmit={close} className="flex items-center gap-2">
+        <form onSubmit={close} className="flex flex-wrap items-center gap-2">
           <Input value={counted} onChange={(e) => setCounted(e.target.value)} placeholder={t("pos.billing.countedCash")} aria-label={t("pos.billing.countedCash")} inputMode="decimal" className="num h-9 w-40" required autoFocus />
           <Button type="submit" variant="danger" className="h-9">{t("pos.billing.closeShift")}</Button>
           <Button type="button" variant="ghost" className="h-9" onClick={() => setClosing(false)}>{t("common.cancel")}</Button>

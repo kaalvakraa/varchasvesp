@@ -213,8 +213,8 @@ export async function deleteReport(tx: Tx, actor: Actor, id: string) {
  * Sends every scheduled report that is due, each as a CSV to its recipients, with the rights of the
  * user who saved it. Called every minute by the server (and directly by tests).
  */
-export async function runDueReports(db: Db, mailer: Mailer, now = new Date()) {
-  const due = await db.execute<{ tenant_id: string; report_id: string }>(sql`select tenant_id, report_id from due_saved_reports(${now.toISOString()}::timestamptz)`);
+export async function runDueReports(db: Db, mailer: Mailer, now = new Date(), onlyTenantId?: string) {
+  const due = await db.execute<{ tenant_id: string; report_id: string }>(sql`select tenant_id, report_id from due_saved_reports(${now.toISOString()}::timestamptz) ${onlyTenantId ? sql`where tenant_id = ${onlyTenantId}::uuid` : sql``}`);
   let sent = 0;
   for (const { tenant_id: tenantId, report_id: id } of due) {
     await withTenant(db, tenantId, async (tx) => {

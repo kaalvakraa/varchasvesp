@@ -16,10 +16,10 @@ export function PhoneTables() {
     const apply = () => {
       if (!mq.matches) return;
       for (const table of main.querySelectorAll<HTMLTableElement>("table:not([data-no-stack])")) {
-        if (table.hasAttribute("data-phone")) continue;
+        if (table.dataset.phone === "skip") continue;
         // A table already turned into blocks by its own phone classes, or one with fewer than three columns, is shown as it is.
         // Every table is marked once seen: until then CSS keeps a wide one out of sight so it is never painted before it is stacked.
-        if (getComputedStyle(table).display === "block") { table.setAttribute("data-phone", "skip"); continue; }
+        if (!table.hasAttribute("data-stack") && getComputedStyle(table).display === "block") { table.setAttribute("data-phone", "skip"); continue; }
         const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
         if (heads.length < 3) { table.setAttribute("data-phone", "skip"); continue; }
         const labels: string[] = [];

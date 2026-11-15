@@ -4,7 +4,7 @@ import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
-import { VOUCHER_TYPES, isValidStateCode, money, validateGstin, businessDate } from "@varchasv/domain";
+import { VOUCHER_TYPES, isValidStateCode, money, validateGstin, businessDate, ledgerCsv } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
@@ -286,11 +286,14 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
     });
   });
 
-  app.get("/reports/ledger/:accountId", { preHandler: can("reports.view") }, async (req) => {
+  app.get("/reports/ledger/:accountId", { preHandler: can("reports.view") }, async (req, reply) => {
     const auth = requireTenant(req);
     const { accountId } = z.object({ accountId: z.uuid() }).parse(req.params);
-    const q = z.object({ from: IsoDate, to: IsoDate }).parse(req.query);
-    return withTenant(db, auth.tenantId, (tx) => ledgerStatement(tx, accountId, q.from, q.to));
+    const q = z.object({ from: z.iso.date(), to: z.iso.date(), format: z.literal("csv").optional(), q: z.string().max(160).optional(), type: z.string().max(40).optional(), side: z.enum(["all", "debit", "credit"]).optional() }).parse(req.query);
+    if (q.from > q.to) throw badRequest("invalid_period");
+    const statement = await withTenant(db, auth.tenantId, (tx) => ledgerStatement(tx, accountId, q.from, q.to));
+    if (q.format === "csv") return reply.header("content-disposition", `attachment; filename="ledger-${accountId}-${q.from}-${q.to}.csv"`).type("text/csv; charset=utf-8").send(`\uFEFF${ledgerCsv(statement, q)}`);
+    return statement;
   });
 
   /** Where the books must agree with something else, each area with its two figures and the difference. */

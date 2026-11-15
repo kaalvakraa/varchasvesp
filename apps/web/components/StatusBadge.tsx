@@ -22,5 +22,5 @@ const TONE: Record<string, string> = {
 };
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {
-  return <span className={clsx("inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", TONE[status] ?? "bg-surface-2 text-muted")}>{label}</span>;
+  return <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap before:size-1.5 before:rounded-full before:bg-current before:opacity-80 before:content-['']", TONE[status] ?? "bg-surface-2 text-muted")}>{label}</span>;
 }

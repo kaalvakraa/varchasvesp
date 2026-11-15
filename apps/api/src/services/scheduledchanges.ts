@@ -124,9 +124,9 @@ export async function applyDueChanges(tx: Tx, today = businessDate()) {
 }
 
 /** Called by the scheduler: finds the businesses with something due and applies it inside each one. */
-export async function runDueScheduledChanges(db: Db, now = new Date()) {
+export async function runDueScheduledChanges(db: Db, now = new Date(), onlyTenantId?: string) {
   const today = businessDate(now);
-  const due = await db.execute<{ tenant_id: string }>(sql`select tenant_id from due_scheduled_changes(${today}::date)`);
+  const due = await db.execute<{ tenant_id: string }>(sql`select tenant_id from due_scheduled_changes(${today}::date) ${onlyTenantId ? sql`where tenant_id = ${onlyTenantId}::uuid` : sql``}`);
   let applied = 0;
   for (const { tenant_id } of due) applied += await withTenant(db, tenant_id, (tx) => applyDueChanges(tx, today));
   return applied;

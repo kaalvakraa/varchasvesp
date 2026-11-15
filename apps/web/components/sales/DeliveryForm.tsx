@@ -92,7 +92,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
           <Field label={t("sales.deliveries.vehicleNo")} htmlFor="d-veh"><Input id="d-veh" value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} maxLength={16} className="font-mono" /></Field>
         </div>
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full text-sm max-lg:block lg:min-w-[640px]">
+          <table data-no-stack className="w-full text-sm max-lg:block lg:min-w-[640px]">
             <thead className="text-left text-muted max-lg:hidden">
               <tr className="border-b border-border">
                 <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>

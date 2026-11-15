@@ -281,9 +281,9 @@ Sync: status; Sync: rejections; Devices.
 | R23 | Payroll extras from GRetail. Done 2 Nov 2026: employee documents and KYC with expiry (card | Plan marks in progress. Left: see plan text Corroborated: /hr/documents. |
 | R24 | Report extras. Done 2 Nov 2026: fast, slow and non-moving stock analysis with a changeable | Plan marks in progress. Left: PDF and WhatsApp delivery, a filter panel on every attribute. Corroborated: /reports/discounts, /reports/sales-order-register, /reports/stock-movement. |
 | R25 | Dashboards. Done 2 Nov 2026: Owner's view (/reports/cfo): revenue, cost of goods, gross pr | Plan marks in progress. Left: interest and tax lines (no such accounts in the standard chart). Corroborated: /reports/cfo, /reports/daily-sales. |
-| R26 | Menu masters (Soon tiles under Masters, 29 Oct 2026). Done 30 Oct 2026: 26 simple lists on | Plan marks in progress. Left: ledger parameters, TDS and TCS masters as editable lists (the rates live in the shared domain package). Corroborated: /inventory/stock-limits, /masters/hsn. |
-| R27 | Menu transactions (Soon tiles under Transaction). Done 2 Nov 2026: bill-wise receipt and p | Plan marks in progress. Left: delivery order, GST journal voucher, sample issue and receive, LR and transport entry, repacking a box and reopening a box. Corroborated: /accounts/bill-receipt, /sales/lr, /sales/samples. |
-| R28 | Menu account and payroll reports (Soon tiles; extends R23 and R24). Done 2 Nov 2026: cash | Plan marks in progress. Left: TCS report as a salary-style register is not needed (TCS has its own report). Corroborated: /accounts/tds, /reports/books, /reports/msme. |
+| R26 | Menu masters (Soon tiles under Masters, 29 Oct 2026). Done 30 Oct 2026: 26 simple lists on | Plan marks in progress. This follow-up added Ledger Posting Defaults and the TCS Tax Master; an editable TDS master remains. Corroborated: /masters/ledger-parameters, /masters/tcs-tax, /inventory/stock-limits. |
+| R27 | Menu transactions (Soon tiles under Transaction). Done 2 Nov 2026: bill-wise receipt and p | Plan marks in progress. Re-pack Box and Re-open Box now have packaging-only records; delivery order, GST journal voucher, sample issue/receive and LR entry remain separate work. Corroborated: /inventory/repack-box, /inventory/reopen-box, /accounts/bill-receipt, /sales/lr. |
+| R28 | Menu account and payroll reports (Soon tiles; extends R23 and R24). Done 2 Nov 2026: cash | Plan marks in progress. A standalone TCS report now exists at /reports/tcs; remaining report gaps are elsewhere in the plan. Corroborated: /reports/tcs, /reports/books, /reports/msme. |
 | R29 | Menu utilities. Done 3 Nov 2026: rate updation (/inventory/rate-update): by brand, categor | Plan marks in progress. Left: the rest. Corroborated: /inventory/barcode-search, /inventory/rate-update. |
 | W4 | Counting: cycle counts by value, velocity, risk or ABC class, blind counts. | Blind counts exist (apps/api/src/services/stockcount.ts:102); cycle counts by value, velocity, risk or ABC class were not found. |
 | C6 | Quality: incoming, in-process and final inspection; defect codes, severity, operation, sup | Goods on hold wait for inspection and are passed or rejected (services/purchasing.ts:514); defect codes, in-process and final inspection were not found. |
@@ -355,7 +355,16 @@ Sync: status; Sync: rejections; Devices.
 - The web mega-menu assigns repeated screen routes to one home tab, prioritizing the owning module. `/pos/billing` is listed under Sales only. A synthetic owner browser session confirmed one menu entry plus a launchpad shortcut; a sample sale, other roles and staff review remain open.
 - GST filing method is stored per company and defaults to `manual`. Manual mode hides the portal connection and filing actions. The optional provider mode is visibly labeled as a simulator and demo-only. API tests and both browser modes pass; accountant review of the exports and owner acceptance remain open.
 
+### Phase 0 six-menu destinations: implemented, acceptance still open
+- All six owner-approved destinations now have English-only routes: Fixed Barcode (`/inventory/fixed-barcode`), Ledger Posting Defaults (`/masters/ledger-parameters`), TCS Tax Master (`/masters/tcs-tax`), Re-pack Box (`/inventory/repack-box`), Re-open Box (`/inventory/reopen-box`) and TCS Report (`/reports/tcs`). The box screens record packaging contents and history without posting stock or accounting changes.
+- Focused API and menu tests pass for all six. Fixed Barcode is the only destination browser-checked at 375px so far (1/6); the other five still need phone, desktop and role acceptance. The local app currently fails to load because its Next/Turbopack CSS worker exits before connection.
+- Phase 0 is not accepted: staff still need to complete a reviewed sample sale and purchase, and the accountant still needs to accept the current GST exports/workpapers against real files and the current GSTN offline tool. The owner’s decision to build these six destinations is resolved.
+
 These changes do not alter the original pack feature counts. Phase 0 is not accepted yet.
+
+### Phase F pipeline note (from the owner's 6 November message)
+- The separate F backlog has 76 numbered entries (71–146): 39 marked F1 / never started and 37 marked F2 / started with work remaining. It is future backlog, not part of this six-destination Phase 0 slice.
+- Keep it English-only. The unnumbered discovery-pack references still need to be mapped to `docs/apparel-plan.md` before sequencing or counting them as additional features. No Phase F items are claimed complete by the work above.
 
 ### Made and tested
 - GST workpaper table `gst_workpapers` with migration 0127 and row level security.
@@ -448,9 +457,9 @@ Status for each is **not started** unless marked.
 ## 9. Open housekeeping
 
 - Ledger redesign (deferred); choice of one of five navigation bar designs (deferred); phone layouts for the other editors and the POS.
-- Translations for the new English-only strings (see `packages/i18n/messages/NEEDS-TRANSLATION.txt`).
-- G-Retail connector and importers, blocked until the owner brings the demo database backup; `docs/migration/` is still untracked.
-- Three tests failed in the full run and pass alone (scheduled changes; insights and CRM email).
+- The six menu destinations intentionally have English-only copy; no locale-file work is planned for them per the owner's instruction.
+- G-Retail connector and importers remain blocked until the owner brings the demo database backup. The two `docs/migration/` documents were committed on main as `1ef9445` on 15 November 2026.
+- Scheduler tests now use explicit business scope after cross-business interference was reproduced. The affected suites and the 15 November full API run pass; the date-sensitive journal-control fixture was also corrected.
 
 ## 10. Phase 0 and Phase F status update (6 November 2026)
 
@@ -466,3 +475,9 @@ Status for each is **not started** unless marked.
 - The foundation also includes a valuation-method lock after stock activity, stock cost-coverage report, periodic stock-register-to-Stock-in-Hand tie-out, and approval-gated audited closing-stock journal with opening-balance checks. Existing count variance, quality-hold, and transfer-in-transit records remain in place. Today's stock summary shows company-wide open-order commitment quantity for visibility; it does not reserve or allocate by warehouse or promised date, and historical reports do not mix in current commitments.
 - **Phase boundary:** warehouse/date reservation allocation and conflict rules remain in the later retailer-order phase. Lot-cost margin bridge, the full stock identity check, and entity-specific policy/opening-balance review are also remaining work or release safeguards; this status does not claim the entire retailer roadmap or live accounting sign-off is complete. Phase 0 remains a separate open acceptance gate.
 - Verification on 7 November: migration `0134_receipt_landed_charge_allocations.sql` applied locally; full API suite passed (125 files, 702 tests) with four Vitest workers; the other root test tasks passed (including 305 domain tests and the i18n catalog check, 6,686 keys across 12 locales); the web menu test passed (6 tests); all five workspace typechecks and the production build passed. The six approved menu destinations rendered at 375px and 1536px with document widths matching the viewport. The browser's screen lock prevented save-flow and role-specific UI interaction checks; API permission tests remain the evidence for those controls. No staff acceptance or CA review of a live entity has been performed.
+
+### 15 November 2026: ledger statement delivery
+A1 statement slice is implemented in main and installed demo: search/date/type/side filters, full-period balance equation, monthly movement totals, formula-safe CSV, print and phone cards. Original running balances survive filtering. Account creation is unchanged. Ledger/reconciliation 61-key translation slice covers all 11 additional languages. Broader phone editors/POS, translation backlog and accountant acceptance remain open. See `feature-delivery-A-F.md`.
+
+### 15 November 2026: Part A readiness update
+Navigation choice was already approved in the 7 November UI handoff (cc134a0); the older deferred entry is superseded. Audited phone editor/POS work is delivered in source and demo, with 57 layout checks each and synthetic split-payment posting verified. Further translation is deferred: English only. Accountant GST acceptance, actual GSTR-2B files and G-Retail backup remain open. Exact coverage and checklist: `part-a-acceptance.md`.

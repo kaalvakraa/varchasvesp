@@ -31,7 +31,7 @@ export function ThemeSwitch({ variant = "plain" }: { variant?: "plain" | "rail" 
   ];
 
   return (
-    <div role="radiogroup" aria-label={t("theme")} className={`inline-flex rounded-lg border p-0.5 ${variant === "rail" ? "border-white/10" : "border-border"}`}>
+    <div role="radiogroup" aria-label={t("theme")} className="neu-inset inline-flex gap-0.5 rounded-full p-1">
       {options.map((o) => (
         <button
           key={o.mode}
@@ -39,7 +39,7 @@ export function ThemeSwitch({ variant = "plain" }: { variant?: "plain" | "rail" 
           aria-checked={mode === o.mode}
           title={o.label}
           onClick={() => apply(o.mode)}
-          className={`grid size-7 place-items-center rounded-md ${mode === o.mode ? "bg-primary-soft text-primary" : variant === "rail" ? "text-rail-muted hover:text-rail-text" : "text-muted hover:text-text"}`}
+          className={`grid size-7 place-items-center rounded-full transition ${mode === o.mode ? "neu-sm text-primary" : "text-muted hover:text-text"}`}
         >
           <o.icon className="size-4" aria-hidden />
           <span className="sr-only">{o.label}</span>

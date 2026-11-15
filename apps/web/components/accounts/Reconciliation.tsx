@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { createActionQueue } from "@/lib/action-queue";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { fyStart, todayIso } from "@/lib/format";
@@ -14,6 +15,8 @@ interface Detail {
   id: string; kind: string; party: string | null; from: string; to: string; status: "open" | "closed";
   totals: { ours: string; theirs: string; difference: string; unmatchedOurs: string; unmatchedTheirs: string; exceptions: number };
   ageing: { d0_30: number; d31_60: number; d61_90: number; over90: number };
+  balance: ReturnType<typeof import("@varchasv/domain").reconciliationBalance> | null;
+  preparedBy: string | null; preparedById: string | null; preparedAt: string | null; reviewedBy: string | null; reviewedAt: string | null;
   items: Item[]; events: { id: number; action: string; detail: Record<string, unknown>; by: string | null; at: string }[];
   writeoffs: { id: string; itemIds: string[]; amount: string; reasonCode: string; note: string | null; status: "pending" | "approved" | "rejected"; requestedBy: string | null }[];
 }
@@ -44,14 +47,19 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
   const [from, setFrom] = useState(() => fyStart(todayIso()));
   const [to, setTo] = useState(() => todayIso());
   const [text, setText] = useState("");
+  const [theirOpening, setTheirOpening] = useState("");
+  const [theirClosing, setTheirClosing] = useState("");
+  const [dateWindowDays, setDateWindowDays] = useState(7);
+  const [tolerance, setTolerance] = useState("0.50");
   const [detail, setDetail] = useState<Detail | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const enqueue = useMemo(() => createActionQueue(setBusy), []);
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
   const fail = useCallback((err: unknown) => setError(errorText(t, err, NS)), [t]);
   const open = async (id: string) => { setError(null); setPicked([]); try { setDetail(await api<Detail>(`/recon/runs/${id}`)); } catch (err) { fail(err); } };
-  const act = async (fn: () => Promise<unknown>) => { setBusy(true); setError(null); try { await fn(); if (detail) await open(detail.id); router.refresh(); } catch (err) { fail(err); } finally { setBusy(false); } };
+  const act = (fn: () => Promise<unknown>) => enqueue(async () => { setError(null); try { await fn(); if (detail) await open(detail.id); router.refresh(); } catch (err) { fail(err); } });
   const rows = parseStatement(text);
   const parties = kind === "customer_statement" ? customers : suppliers;
   const exceptions = detail?.items.filter((i) => i.status === "unmatched") ?? [];
@@ -66,15 +74,22 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
           {canCreate ? (
             <Card>
               <p className="mb-3 text-sm text-muted">{t("recon.help")}</p>
-              <form method="post" className="flex flex-col gap-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(null); try { const r = await api<Detail>("/recon/runs", { body: { kind, partyId, from, to, theirs: rows } }); setDetail(r); setText(""); router.refresh(); } catch (err) { fail(err); } finally { setBusy(false); } }}>
+              <form method="post" className="flex flex-col gap-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(null); try { const r = await api<Detail>("/recon/runs", { body: { kind, partyId, from, to, theirOpening, theirClosing, theirs: rows, rules: { tolerance, dateWindowDays } } }); setDetail(r); setText(""); router.refresh(); } catch (err) { fail(err); } finally { setBusy(false); } }}>
                 <div className="flex flex-wrap items-end gap-3">
                   <Field label={t("recon.kind")} htmlFor="rc-kind"><Select id="rc-kind" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setPartyId(""); }} className="w-48"><option value="customer_statement">{t("recon.customer")}</option><option value="supplier_statement">{t("recon.supplier")}</option></Select></Field>
                   <Field label={t("recon.party")} htmlFor="rc-party"><Select id="rc-party" value={partyId} onChange={(e) => setPartyId(e.target.value)} required className="w-64"><option value="" />{parties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
                   <Field label={t("recon.from")} htmlFor="rc-from"><Input id="rc-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} required /></Field>
                   <Field label={t("recon.to")} htmlFor="rc-to"><Input id="rc-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} required /></Field>
                 </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <Field label={t("recon.balance.statementOpening")} htmlFor="rc-opening"><Input id="rc-opening" type="number" step="0.01" value={theirOpening} onChange={(e) => setTheirOpening(e.target.value)} required disabled={busy} /></Field>
+                  <Field label={t("recon.balance.statementClosing")} htmlFor="rc-closing"><Input id="rc-closing" type="number" step="0.01" value={theirClosing} onChange={(e) => setTheirClosing(e.target.value)} required disabled={busy} /></Field>
+                  <Field label={t("recon.balance.dateWindow")} htmlFor="rc-window"><Input id="rc-window" type="number" min={0} max={60} step={1} value={dateWindowDays} onChange={(e) => setDateWindowDays(Number(e.target.value))} required disabled={busy} /></Field>
+                  <Field label={t("recon.balance.tolerance")} htmlFor="rc-tolerance"><Input id="rc-tolerance" type="number" min={0} step="0.01" value={tolerance} onChange={(e) => setTolerance(e.target.value)} required disabled={busy} /></Field>
+                </div>
+                <p className="text-xs text-muted">{t("recon.balance.inputHint")}</p>
                 <Field label={t("recon.paste")} htmlFor="rc-text" hint={t("recon.pasteHint")}><textarea id="rc-text" value={text} onChange={(e) => setText(e.target.value)} rows={6} className="w-full rounded-md border border-border bg-surface p-2 font-mono text-xs" placeholder="2026-10-02, INV-101, 5000, Goods" /></Field>
-                <div className="flex items-center gap-3"><Button type="submit" disabled={busy || !partyId || !rows.length}>{t("recon.start")}</Button><span className="text-xs text-muted">{t("recon.rows", { n: rows.length })}</span></div>
+                <div className="flex items-center gap-3"><Button type="submit" disabled={busy || !partyId || !theirOpening || !theirClosing}>{t("recon.start")}</Button><span className="text-xs text-muted">{t("recon.rows", { n: rows.length })}</span></div>
               </form>
             </Card>
           ) : null}
@@ -91,17 +106,27 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
         <>
           <Card>
             <div className="flex flex-wrap items-center gap-4">
-              <button type="button" className="text-primary hover:underline" onClick={() => { setDetail(null); router.refresh(); }}>{t("recon.back")}</button>
+              <button type="button" disabled={busy} className="text-primary hover:underline print:hidden" onClick={() => { setDetail(null); router.refresh(); }}>{t("recon.back")}</button>
+              <Button variant="outline" disabled={busy} className="print:hidden" onClick={() => window.print()}>{t("common.print")}</Button>
               <h2 className="font-semibold">{detail.party}</h2><span className="text-muted">{detail.from} – {detail.to}</span>
               <Badge tone={detail.status === "closed" ? "success" : "warning"}>{detail.status === "closed" ? t("recon.closed") : t("recon.openStatus")}</Badge>
-              {canApprove && detail.status === "open" ? <Button className="ml-auto" disabled={busy} onClick={() => act(() => api(`/recon/runs/${detail.id}/close`, { body: {} }))}>{t("recon.close")}</Button> : null}
+              {canApprove && detail.status === "open" ? <Button className="ml-auto" disabled={busy || (detail.balance?.status !== "transaction_only" && Boolean(detail.balance) && (detail.preparedById === userId || ["needs_review", "books_changed"].includes(detail.balance!.status)))} onClick={() => act(() => api(`/recon/runs/${detail.id}/close`, { body: {} }))}>{t("recon.close")}</Button> : null}
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-4">
-              <div><p className="text-xs text-muted">{t("recon.oursTotal")}</p><p className="num font-semibold">{money(detail.totals.ours)}</p></div>
-              <div><p className="text-xs text-muted">{t("recon.theirsTotal")}</p><p className="num font-semibold">{money(detail.totals.theirs)}</p></div>
-              <div><p className="text-xs text-muted">{t("recon.difference")}</p><p className={`num font-semibold ${Number(detail.totals.difference) ? "text-warning" : "text-success"}`}>{money(detail.totals.difference)}</p></div>
+              <div><p className="text-xs text-muted">{t("recon.balance.ledgerMovement")}</p><p className="num font-semibold">{money(detail.totals.ours)}</p></div>
+              <div><p className="text-xs text-muted">{t("recon.balance.statementMovement")}</p><p className="num font-semibold">{money(detail.totals.theirs)}</p></div>
+              <div><p className="text-xs text-muted">{t("recon.balance.movementDifference")}</p><p className={`num font-semibold ${Number(detail.totals.difference) ? "text-warning" : "text-success"}`}>{money(detail.totals.difference)}</p></div>
               <div><p className="text-xs text-muted">{t("recon.ageing")}</p><p className="text-sm">{detail.ageing.d0_30} / {detail.ageing.d31_60} / {detail.ageing.d61_90} / {detail.ageing.over90}</p></div>
             </div>
+          </Card>
+
+          <Card>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">{t("recon.balance.title")}</h2><Badge tone={detail.balance?.status === "agreed" ? "success" : "warning"}>{t(`recon.balance.status.${detail.balance?.status ?? "transaction_only"}`)}</Badge></div>
+            {detail.balance ? <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">{(["ledgerOpening", "ledgerClosing", "statementOpening", "statementClosing", "openingDifference", "balanceDifference", "timingAdjustment", "proposedAdjustment", "approvedAdjustment", "matchingDifference", "explainedClosing", "unexplained"] as const).map((key) => <div key={key} className={`flex min-w-0 items-baseline justify-between gap-3 border-b border-rule py-2 ${key === "unexplained" ? "font-semibold" : "text-sm"}`}><dt>{t(`recon.balance.${key}`)}</dt><dd className="num shrink-0">{detail.balance![key] == null ? t("recon.balance.notProvided") : money(detail.balance![key]!)}</dd></div>)}</dl> : null}
+            <p className="mt-3 text-sm text-muted">{t("recon.balance.reviewHint")}</p>
+            {detail.balance?.status === "books_changed" ? <p role="alert" className="mt-2 text-sm text-danger">{t("recon.errors.recon_books_changed")}</p> : null}
+            {detail.balance && detail.balance.status !== "transaction_only" && detail.preparedById === userId && detail.status === "open" ? <p className="mt-2 text-sm text-muted">{t("recon.errors.cannot_review_own_reconciliation")}</p> : null}
+            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted"><span>{t("recon.balance.preparedBy")}: {detail.preparedBy ?? t("recon.balance.notProvided")}{detail.preparedAt ? `, ${format.dateTime(new Date(detail.preparedAt), { dateStyle: "medium", timeStyle: "short" })}` : ""}</span><span>{t("recon.balance.reviewedBy")}: {detail.reviewedBy ?? t("recon.balance.notProvided")}{detail.reviewedAt ? `, ${format.dateTime(new Date(detail.reviewedAt), { dateStyle: "medium", timeStyle: "short" })}` : ""}</span></div>
           </Card>
 
           <Card className="p-0">
@@ -113,13 +138,13 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
             </div>
             {exceptions.length ? <ul>{exceptions.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule px-4 py-2 text-sm last:border-0">
-                {canCreate && detail.status === "open" ? <input type="checkbox" checked={picked.includes(i.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, i.id] : picked.filter((x) => x !== i.id))} aria-label={i.ref} /> : null}
+                {canCreate && detail.status === "open" ? <input type="checkbox" disabled={busy} checked={picked.includes(i.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, i.id] : picked.filter((x) => x !== i.id))} aria-label={i.ref} /> : null}
                 <Badge tone={i.side === "ours" ? "neutral" : "warning"}>{t(`recon.side.${i.side}`)}</Badge><span className="whitespace-nowrap text-muted">{i.date}</span><span className="font-mono text-xs">{i.ref}</span><span className="num font-medium">{money(i.amount)}</span><span className="text-xs text-muted">{t("recon.age", { n: i.ageDays })}</span>
                 {canCreate && detail.status === "open" ? <>
-                  <Select value={i.reasonCode ?? ""} onChange={(e) => void act(() => api(`/recon/items/${i.id}`, { method: "PATCH", body: { reasonCode: e.target.value || null } }))} className="w-44" aria-label={t("recon.reason")}><option value="">{t("recon.reason")}</option>{REASONS.map((r) => <option key={r} value={r}>{t(`recon.reasons.${r}`)}</option>)}</Select>
-                  <Select value={i.ownerId ?? ""} onChange={(e) => void act(() => api(`/recon/items/${i.id}`, { method: "PATCH", body: { ownerId: e.target.value || null } }))} className="w-40" aria-label={t("recon.owner")}><option value="">{t("recon.owner")}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
+                  <Select disabled={busy} value={i.reasonCode ?? ""} onChange={(e) => { const value = e.target.value || null; void act(() => api(`/recon/items/${i.id}`, { method: "PATCH", body: { reasonCode: value } })); }} className="w-full sm:w-44" aria-label={t("recon.reason")}><option value="">{t("recon.reason")}</option>{REASONS.map((r) => <option key={r} value={r}>{t(`recon.reasons.${r}`)}</option>)}</Select>
+                  <Select disabled={busy} value={i.ownerId ?? ""} onChange={(e) => { const value = e.target.value || null; void act(() => api(`/recon/items/${i.id}`, { method: "PATCH", body: { ownerId: value } })); }} className="w-full sm:w-40" aria-label={t("recon.owner")}><option value="">{t("recon.owner")}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
                 </> : <span className="text-xs text-muted">{i.reasonCode ? t(`recon.reasons.${i.reasonCode}`) : ""} {i.owner ?? ""}</span>}
-                {i.note ? <span className="text-xs text-muted">{i.note}</span> : null}
+                {canCreate && detail.status === "open" ? <Input key={`${i.id}-${i.note ?? ""}`} disabled={busy} className="w-full" defaultValue={i.note ?? ""} maxLength={200} aria-label={t("recon.balance.note")} placeholder={t("recon.balance.note")} onBlur={(e) => { const note = e.target.value.trim() || null; if (note !== i.note) void act(() => api(`/recon/items/${i.id}`, { method: "PATCH", body: { note } })); }} /> : i.note ? <span className="text-xs text-muted">{i.note}</span> : null}
               </li>
             ))}</ul> : <p className="px-4 py-6 text-center text-muted">{t("recon.noExceptions")}</p>}
           </Card>

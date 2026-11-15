@@ -103,7 +103,7 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
   const gross = lines.reduce((n, l) => n + Number(l.qty || 0) * Number(l.price ?? items.find((x) => x.id === l.itemId)?.saleRate ?? 0), 0);
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[0.9286rem] max-lg:block lg:min-w-[640px]">
+      <table data-no-stack className="w-full text-[0.9286rem] max-lg:block lg:min-w-[640px]">
         <thead className="max-lg:hidden">
           <tr className="border-b border-border-strong text-left">
             <th className="w-7 px-2 py-1.5">#</th>
@@ -133,7 +133,7 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
                     <span className="num">{Number(it?.gstRate ?? 0)}%</span>
                   </span>
                 </td>
-                <td data-label={t("pos.billing.qty")} className={`px-2 py-1.5 max-lg:order-1 ${M}`}>
+                <td data-label={t("pos.billing.qty")} className={`px-2 py-1.5 max-lg:order-1 max-lg:col-span-2 ${M}`}>
                   <div className="flex items-center justify-center max-lg:justify-start">
                     <button type="button" className="grid size-7 place-items-center rounded-l-md border border-border hover:bg-surface-2 max-lg:size-11" onClick={() => (Number(l.qty) <= 1 ? onChange(lines.filter((_, j) => j !== i)) : set(i, { qty: String(Number(l.qty) - 1) }))} aria-label="−">−</button>
                     <Input value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} inputMode="decimal" className="num h-7 w-11 rounded-none border-x-0 px-1 text-center max-lg:h-11 max-lg:w-14" aria-label={t("pos.billing.qty")} />
@@ -480,14 +480,13 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
         </div>
         <div className="flex flex-col gap-2">
           {payments.map((p, i) => (
-            <div key={i} className="grid grid-cols-[96px_1fr_1fr_auto] items-center gap-1.5">
+            <div key={i} className="pos-payment-row grid grid-cols-2 items-center gap-1.5 sm:grid-cols-[96px_minmax(0,1fr)_minmax(0,1fr)_auto]">
               <Select value={p.mode} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, mode: e.target.value as PayMode } : x)))} aria-label={t("pos.billing.payments")}>
                 {(["cash", "upi", "card", "credit"] as const).map((m) => <option key={m} value={m}>{t(`pos.billing.modes.${m}`)}</option>)}
               </Select>
               <Input value={p.amount} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} placeholder={b ? String(toPay - paid + Number(p.amount || 0)) : ""} inputMode="decimal" className="num text-right" aria-label={t("pos.billing.amount")}
-                onFocus={() => { if (!p.amount && b) setPayments(payments.map((x, j) => (j === i ? { ...x, amount: String(Math.max(0, toPay - paid)) } : x))); }}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void pay(); } }} />
-              <Input value={p.reference} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, reference: e.target.value } : x)))} placeholder={t("pos.billing.reference")} maxLength={40} disabled={p.mode === "cash"} />
+              <Input value={p.reference} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, reference: e.target.value } : x)))} placeholder={t("pos.billing.reference")} aria-label={t("pos.billing.reference")} maxLength={40} disabled={p.mode === "cash"} />
               {payments.length > 1 ? <button type="button" onClick={() => setPayments(payments.filter((_, j) => j !== i))} className="rounded-md p-1.5 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button> : <span />}
             </div>
           ))}

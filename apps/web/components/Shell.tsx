@@ -181,38 +181,39 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     </nav>
   );
 
-  const shellButton = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.9rem] text-muted hover:bg-surface-2 hover:text-text";
+  const shellButton = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.9286rem] text-white/90 hover:bg-white/10 hover:text-white";
 
   return (
-    <div className="min-h-dvh bg-bg text-text">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/95 px-3 shadow-raised backdrop-blur-xl sm:gap-3 sm:px-4 print:hidden">
-        <button onClick={() => setDrawer(true)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 lg:hidden" aria-label={t("shell.menu")}>
+    <div className="min-h-dvh">
+      <header className="glass-shell sticky top-0 z-30 flex h-14 items-center gap-2 px-3 text-white shadow-[0_10px_30px_-14px_rgb(10_14_40/0.6)] sm:gap-3 sm:px-4 print:hidden">
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,rgb(142_162_255/0.65),rgb(79_209_193/0.55),transparent)]" />
+        <button onClick={() => setDrawer(true)} className="rounded-md p-1.5 hover:bg-white/10 lg:hidden" aria-label={t("shell.menu")}>
           <Menu className="size-5" />
         </button>
-        <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5 pr-1">
-          <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-primary text-[1rem] font-bold text-on-primary shadow-raised">V</span>
+        <Link href="/my-menu" className="flex shrink-0 items-center gap-2.5 pr-1">
+          <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-grad-brand text-[1rem] font-bold shadow-[0_4px_14px_-2px_rgb(99_102_241/0.75),inset_0_1px_0_rgb(255_255_255/0.35)]">V</span>
           <span className="hidden leading-tight xl:block">
-            <span className="block text-[0.9286rem] font-bold text-text">{t("brand.full")}</span>
+            <span className="block text-[0.9286rem] font-bold">{t("brand.full")}</span>
           </span>
         </Link>
-        <div className="hidden h-7 w-px bg-border md:block" />
-        <div className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-44 xl:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} /></div>
-        {today ? <span className="hidden shrink-0 rounded-md bg-surface-2 px-2.5 py-1.5 text-[0.82rem] font-semibold text-muted 2xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
+        <div className="hidden h-7 w-px bg-white/15 md:block" />
+        <div className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-44 xl:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} tone="shell" /></div>
+        {today ? <span className="hidden shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[0.8571rem] font-medium ring-1 ring-white/15 xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
         <button type="button" onClick={() => setGoTo(true)}
-          className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface text-[0.9rem] text-muted shadow-inset hover:border-primary/45 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[16rem] lg:max-w-none lg:flex-none xl:w-[17rem] 2xl:w-[26rem]">
+          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center gap-2.5 rounded-full bg-white/10 text-[0.9286rem] text-white/75 ring-1 ring-white/15 transition-colors hover:bg-white/15 hover:text-white hover:ring-white/30 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[14rem] lg:max-w-none lg:flex-none xl:w-[18rem] 2xl:w-[26rem]">
           <Search className="size-4 shrink-0" aria-hidden />
           <span className="sr-only truncate sm:not-sr-only sm:flex-1 sm:text-left">{t("shell.goTo")}</span>
-          <span className="hidden shrink-0 gap-1 sm:flex"><kbd>Ctrl K</kbd><kbd>F2</kbd></span>
+          <span className="hidden shrink-0 gap-1 sm:flex"><kbd className="!border-white/20 !bg-white/10 !text-white/85 !shadow-none">Ctrl K</kbd><kbd className="!border-white/20 !bg-white/10 !text-white/85 !shadow-none">F2</kbd></span>
         </button>
         <div className="flex-1 max-lg:hidden" />
         {creatable.length ? (
           <div ref={createRef} className="relative shrink-0">
             <button type="button" onClick={() => setCreating((c) => !c)} aria-expanded={creating} aria-haspopup="menu"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-[0.9rem] font-semibold text-on-primary shadow-raised hover:bg-primary-hover">
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-grad-primary px-3.5 text-[0.9286rem] font-semibold text-white shadow-[0_6px_18px_-4px_rgb(79_99_245/0.75),inset_0_1px_0_rgb(255_255_255/0.25)] transition hover:brightness-110">
               <Plus className="size-4" aria-hidden /><span>{t("shell.create")}</span>
             </button>
             {creating ? (
-              <ul role="menu" className="absolute right-0 top-full z-40 mt-1.5 w-72 rounded-lg border border-border-strong bg-surface p-1 text-text shadow-card motion-safe:animate-[rise_120ms_ease-out]">
+              <ul role="menu" className="absolute right-0 top-full z-40 mt-1.5 w-72 rounded-xl border border-border-strong bg-surface p-1.5 text-text shadow-card motion-safe:animate-[rise_120ms_ease-out]">
                 {creatable.map((c) => (
                   <li key={c.href} role="none">
                     <Link role="menuitem" href={c.href} onClick={() => setCreating(false)} className="flex items-center gap-3 rounded-md px-2.5 py-2 text-[0.9286rem] hover:bg-surface-2">
@@ -231,7 +232,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           <Sparkles className="size-4" aria-hidden /><span className="hidden xl:inline">{t("nav.assistant")}</span>
         </Link>
         <Link href="/account" title={t("account.title")} className={clsx(shellButton, "pl-1.5")}>
-          <span className="grid size-7 place-items-center rounded-full bg-primary-soft text-[0.8571rem] font-bold text-primary">{userName.charAt(0).toUpperCase()}</span>
+          <span className="grid size-7 place-items-center rounded-full bg-grad-brand text-[0.8571rem] font-bold ring-2 ring-white/20">{userName.charAt(0).toUpperCase()}</span>
           <span className="hidden max-w-36 truncate xl:inline">{userName}</span>
         </Link>
         <StepUpDialog />
@@ -248,7 +249,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
         {drawer ? (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 bg-[rgb(11_22_38/0.5)]" onClick={() => setDrawer(false)} />
-            <aside className="absolute inset-y-0 left-0 flex w-[min(92vw,38rem)] max-w-[92vw] flex-col overflow-hidden bg-surface shadow-overlay">
+            <aside className="absolute inset-y-0 left-0 flex w-[min(92vw,38rem)] max-w-[92vw] flex-col overflow-hidden glass-strong shadow-overlay">
               <div className="flex items-center gap-2 border-b border-white/10 p-3">
                 <div className="min-w-0 flex-1"><BusinessSwitcher current={tenantId} tenants={tenants} tone="shell" /></div>
                 <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-rail-muted hover:bg-rail-hover" aria-label={t("common.close")}>

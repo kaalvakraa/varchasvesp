@@ -1,10 +1,10 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { DEFAULT_RULES, businessDate, dec, matchRecords, money, type ReconRules } from "@varchasv/domain";
+import { DEFAULT_RULES, businessDate, dec, matchRecords, money, reconciliationBalance, type ReconRules } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
-import { postVoucher, resolveCompany } from "./accounting.js";
+import { ledgerStatement, postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountId } from "./ledgerparameters.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -24,12 +24,17 @@ async function log(tx: Tx, actor: Actor, runId: string, action: string, detail: 
  * their side is the rows of the statement they sent. Both are signed so that a positive amount adds to what the party owes us (customers) or what we owe
  * them (suppliers). The records are paired by the matching rules and the rest are left as exceptions.
  */
-export async function startRun(tx: Tx, actor: Actor, input: { kind: Kind; partyId: string; from: string; to: string; theirs: { ref?: string | undefined; date: string; amount: string; description?: string | undefined }[]; theirClosing?: string | null | undefined; rules?: Partial<ReconRules> | undefined }) {
+export async function startRun(tx: Tx, actor: Actor, input: { kind: Kind; partyId: string; from: string; to: string; theirs: { ref?: string | undefined; date: string; amount: string; description?: string | undefined }[]; theirOpening?: string | null | undefined; theirClosing?: string | null | undefined; rules?: Partial<ReconRules> | undefined }) {
   if (!(KINDS as readonly string[]).includes(input.kind)) throw badRequest("invalid_kind");
   if (input.to < input.from) throw badRequest("invalid_period");
+  if (input.theirs.some((r) => r.date < input.from || r.date > input.to)) throw badRequest("statement_outside_period");
+  if (input.theirOpening != null && input.theirClosing != null && !dec(input.theirOpening).plus(input.theirs.reduce((s, i) => s.plus(i.amount), dec(0))).eq(input.theirClosing)) throw badRequest("statement_totals_mismatch");
   const company = await resolveCompany(tx);
   const [party] = await tx.select().from(tables.accounts).where(and(eq(tables.accounts.id, input.partyId), eq(tables.accounts.companyId, company.id)));
   if (!party) throw badRequest("unknown_account");
+  const ledger = await ledgerStatement(tx, party.id, input.from, input.to);
+  const sign = input.kind === "supplier_statement" ? -1 : 1;
+  const balanceBasis = { ledgerOpening: money(dec(ledger.opening).mul(sign)), ledgerClosing: money(dec(ledger.closing).mul(sign)), statementOpening: input.theirOpening ?? null, statementClosing: input.theirClosing ?? null, ledgerHash: ledgerHash(ledger) };
   const rules: ReconRules = { ...DEFAULT_RULES, ...(input.rules ?? {}) };
   const [run] = await tx.insert(tables.reconRuns).values({
     tenantId: actor.tenantId, companyId: company.id, kind: input.kind, partyId: party.id, fromDate: input.from, toDate: input.to, rules, theirClosing: input.theirClosing ? money(input.theirClosing) : null, createdBy: actor.userId,
@@ -54,7 +59,7 @@ export async function startRun(tx: Tx, actor: Actor, input: { kind: Kind; partyI
     status: group.has(r.id) ? "matched" : "unmatched", groupId: group.get(r.id)?.group ?? null, rule: group.get(r.id)?.rule ?? null, matchedBy: group.has(r.id) ? "auto" : null,
   }));
   if (rows.length) await tx.insert(tables.reconItems).values(rows);
-  await log(tx, actor, run!.id, "started", { kind: input.kind, party: party.name, ours: ours.length, theirs: theirs.length, matchedGroups: result.matches.length });
+  await log(tx, actor, run!.id, "started", { kind: input.kind, party: party.name, ours: ours.length, theirs: theirs.length, matchedGroups: result.matches.length, balanceBasis });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "recon_run", entityId: run!.id, after: { kind: input.kind, party: party.name }, ip: actor.ip });
   return getRun(tx, run!.id);
 }
@@ -83,13 +88,37 @@ export async function getRun(tx: Tx, id: string, today = businessDate()) {
   const bucket = (lo: number, hi: number) => open.filter((i) => i.ageDays >= lo && i.ageDays <= hi).length;
   const ours = sum(list.filter((i) => i.side === "ours"));
   const theirs = sum(list.filter((i) => i.side === "theirs"));
+  const prepared = events.find((e) => e.e.action === "started");
+  const basis = prepared?.e.detail.balanceBasis as { ledgerOpening: string; ledgerClosing: string; statementOpening: string | null; statementClosing: string | null; ledgerHash: string } | undefined;
+  const current = basis && r.r.partyId ? await ledgerStatement(tx, r.r.partyId, r.r.fromDate, r.r.toDate) : null;
+  let comparison = current;
+  let invalidApprovedPosting = false;
+  const ownVoucherIds = writeoffs.flatMap((w) => w.status === "approved" && w.voucherId ? [w.voucherId] : []);
+  if (current && ownVoucherIds.length) {
+    const entries = await tx.select().from(tables.glEntries).where(and(eq(tables.glEntries.accountId, r.r.partyId!), inArray(tables.glEntries.voucherId, ownVoucherIds)));
+    const sign = r.r.kind === "supplier_statement" ? -1 : 1;
+    for (const w of writeoffs.filter((w) => w.status === "approved" && w.voucherId)) {
+      const net = entries.filter((e) => e.voucherId === w.voucherId).reduce((s, e) => s.plus(e.debit).minus(e.credit), dec(0));
+      // A cancelled, removed or altered adjustment must not keep its approved status in the bridge.
+      if (!net.mul(sign).eq(dec(w.amount).neg())) invalidApprovedPosting = true;
+    }
+    const openingAdjustment = entries.filter((e) => e.date < r.r.fromDate).reduce((s, e) => s.plus(e.debit).minus(e.credit), dec(0));
+    const opening = dec(current.opening).minus(openingAdjustment);
+    const rows = current.rows.filter((e) => !ownVoucherIds.includes(e.voucherId));
+    comparison = { ...current, opening: money(opening), rows, closing: money(rows.reduce((s, e) => s.plus(e.debit).minus(e.credit), opening)) };
+  }
+  const balance = basis ? reconciliationBalance({ ...basis, statementMovement: money(theirs), items: list.map((i) => ({ ...i, side: i.side === "ours" ? "ours" as const : "theirs" as const })), ledgerChanged: invalidApprovedPosting || Boolean(comparison && ledgerHash(comparison) !== basis.ledgerHash) }) : null;
+  const reviewed = events.findLast((e) => e.e.action === "closed");
   return {
     id: r.r.id, kind: r.r.kind, party: r.party, partyId: r.r.partyId, from: r.r.fromDate, to: r.r.toDate, status: r.r.status, rules: r.r.rules, theirClosing: r.r.theirClosing,
     totals: { ours: money(ours), theirs: money(theirs), difference: money(ours.minus(theirs)), unmatchedOurs: money(sum(open.filter((i) => i.side === "ours"))), unmatchedTheirs: money(sum(open.filter((i) => i.side === "theirs"))), exceptions: open.length },
     ageing: { d0_30: bucket(0, 30), d31_60: bucket(31, 60), d61_90: bucket(61, 90), over90: bucket(91, 99999) },
     items: list,
+    balance,
+    preparedBy: prepared?.by ?? null, preparedById: prepared?.e.by ?? null, preparedAt: prepared?.e.at.toISOString() ?? null,
+    reviewedBy: reviewed?.by ?? null, reviewedAt: reviewed?.e.at.toISOString() ?? null,
     events: events.map((e) => ({ id: e.e.id, action: e.e.action, detail: e.e.detail, by: e.by, at: e.e.at.toISOString(), itemId: e.e.itemId })),
-    writeoffs: writeoffs.map((w) => ({ id: w.id, itemIds: w.itemIds, amount: w.amount, reasonCode: w.reasonCode, note: w.note, status: w.status, requestedBy: w.requestedBy, createdAt: w.createdAt.toISOString() })),
+    writeoffs: writeoffs.map((w) => ({ id: w.id, itemIds: w.itemIds, amount: w.amount, reasonCode: w.reasonCode, note: w.note, status: w.status, requestedBy: w.requestedBy, createdAt: w.createdAt.toISOString(), voucherId: w.voucherId })),
   };
 }
 
@@ -127,6 +156,10 @@ export async function annotate(tx: Tx, actor: Actor, itemId: string, input: { re
   if (!item) throw notFound();
   await openRun(tx, item.runId);
   if (input.reasonCode && !(REASON_CODES as readonly string[]).includes(input.reasonCode)) throw badRequest("invalid_reason");
+  if (input.ownerId) {
+    const [member] = await tx.select({ id: tables.memberships.id }).from(tables.memberships).where(and(eq(tables.memberships.userId, input.ownerId), eq(tables.memberships.status, "active")));
+    if (!member) throw badRequest("invalid_owner");
+  }
   const set: Partial<typeof tables.reconItems.$inferInsert> = {};
   if (input.reasonCode !== undefined) set.reasonCode = input.reasonCode;
   if (input.ownerId !== undefined) set.ownerId = input.ownerId;
@@ -180,8 +213,18 @@ export async function decideWriteOff(tx: Tx, actor: Actor, writeoffId: string, d
 /** Finishes the run. Every exception must have a reason and an owner, or have been written off. */
 export async function closeRun(tx: Tx, actor: Actor, runId: string) {
   await openRun(tx, runId);
+  const detail = await getRun(tx, runId);
+  if (detail.balance?.status === "books_changed") throw conflict("recon_books_changed");
+  if (detail.balance?.status === "needs_review") throw conflict("recon_balance_not_ready");
+  if (detail.writeoffs.some((w) => w.status === "pending")) throw conflict("recon_writeoffs_pending");
+  if (detail.balance && detail.balance.status !== "transaction_only" && detail.preparedById === actor.userId) throw forbidden("cannot_review_own_reconciliation");
   const open = await tx.select().from(tables.reconItems).where(and(eq(tables.reconItems.runId, runId), eq(tables.reconItems.status, "unmatched")));
   if (open.some((i) => !i.reasonCode || !i.ownerId)) throw conflict("exceptions_need_owner");
   await tx.update(tables.reconRuns).set({ status: "closed", closedAt: new Date() }).where(eq(tables.reconRuns.id, runId));
-  await log(tx, actor, runId, "closed", { exceptions: open.length });
+  await log(tx, actor, runId, "closed", { exceptions: open.length, balance: detail.balance });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "recon_run", entityId: runId, after: { status: "closed", balance: detail.balance }, ip: actor.ip });
+}
+
+function ledgerHash(ledger: Awaited<ReturnType<typeof ledgerStatement>>) {
+  return createHash("sha256").update(JSON.stringify({ opening: ledger.opening, closing: ledger.closing, rows: ledger.rows.map((r) => [r.id, r.date, r.debit, r.credit, r.isReversal]) })).digest("hex");
 }

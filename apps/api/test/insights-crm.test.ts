@@ -84,7 +84,7 @@ describe("report builder", () => {
     expect(saved.status).toBe(201);
     expect((await post("/reports/saved", { name: "Bad", config, schedule: { frequency: "monthly", hour: 9, day: 31, recipients: ["a@b.in"] } })).body.error).toBe("invalid_day");
     const due = new Date(new Date(saved.body.nextRunAt).getTime() + 60_000);
-    await runDueReports(t.appDb.db, t.mailer, due);
+    await runDueReports(t.appDb.db, t.mailer, due, tenantId);
     const mail = t.mailer.sent.find((m) => m.subject.startsWith(name));
     expect(mail).toMatchObject({ to: "owner@example.test", attachments: [expect.objectContaining({ contentType: "text/csv" })] });
     const after = (await get("/reports/saved")).find((r: { id: string }) => r.id === saved.body.id);

@@ -147,9 +147,9 @@ export function TabStrip({ scope = "default" }: { scope?: string }) {
   const itemCls = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[0.9286rem] hover:bg-surface-2 disabled:text-faint disabled:hover:bg-transparent";
 
   return (
-    <div ref={strip} className="relative flex w-full max-w-full min-w-0 items-end gap-0.5 overflow-x-auto border-b border-border-strong bg-surface-2 px-2 pt-1.5 print:hidden" role="tablist" aria-label={t("menu.openScreens")} title={t("ws.nextPrev")}>
+    <div ref={strip} className="relative flex w-full max-w-full min-w-0 items-center gap-1 overflow-x-auto border-b glass-strong px-2 py-1.5 print:hidden" role="tablist" aria-label={t("menu.openScreens")} title={t("ws.nextPrev")}>
       <Link href={HOME} role="tab" aria-selected={pathname === HOME}
-        className={clsx("flex shrink-0 items-center gap-1.5 rounded-t-md border border-b-0 px-3 py-1.5 text-[0.9286rem] font-semibold", pathname === HOME ? "border-border-strong bg-bg text-text" : "border-transparent text-muted hover:bg-surface hover:text-text")}>
+        className={clsx("flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[0.9286rem] font-semibold transition", pathname === HOME ? "neu-sm border-transparent text-text" : "border-transparent text-muted hover:bg-surface/70 hover:text-text")}>
         <Home className="size-4 text-[#ea580c]" aria-hidden />{t("menu.home")}
       </Link>
       {tabs.map((x) => {
@@ -157,10 +157,10 @@ export function TabStrip({ scope = "default" }: { scope?: string }) {
         return (
           <div key={x.href} role="tab" aria-selected={isActive(x.href)}
             onContextMenu={(e) => { e.preventDefault(); setMenu({ href: x.href, x: e.clientX, y: e.clientY }); }}
-            className={clsx("group flex max-w-60 shrink-0 items-center gap-1 rounded-t-md border border-b-0 pr-1 pl-2.5 text-[0.9286rem]",
-              isActive(x.href) ? "border-border-strong bg-bg font-semibold text-text" : "border-transparent text-muted hover:bg-surface hover:text-text")}>
+            className={clsx("group flex max-w-60 shrink-0 items-center gap-1 rounded-full border pr-1 pl-3 text-[0.9286rem] transition",
+              isActive(x.href) ? "neu-sm border-transparent font-semibold text-primary" : "border-transparent text-muted hover:bg-surface/70 hover:text-text")}>
             {x.pinned ? <Pin className="size-3 shrink-0 text-primary" aria-label={t("ws.pinned")} /> : null}
-            <Link href={x.href} className="truncate py-1.5" title={x.title}
+            <Link href={x.href} className="truncate py-1" title={x.title}
               onKeyDown={(e) => { if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ href: x.href, x: r.left, y: r.bottom }); } }}>
               {x.title}
             </Link>
@@ -179,7 +179,7 @@ export function TabStrip({ scope = "default" }: { scope?: string }) {
       })}
       {menu && target ? (
         <ul ref={menuEl} role="menu" aria-label={t("ws.actions")} style={{ left: Math.min(menu.x, window.innerWidth - 240), top: menu.y + 4 }}
-          className="fixed z-50 w-56 rounded-lg border border-border-strong bg-surface p-1 shadow-card" onMouseDown={(e) => e.stopPropagation()}>
+          className="fixed z-50 w-56 rounded-xl border border-border-strong bg-surface p-1.5 shadow-card" onMouseDown={(e) => e.stopPropagation()}>
           <li role="none"><button role="menuitem" className={itemCls} onClick={() => { togglePin(target.href); setMenu(null); }}>
             {target.pinned ? <PinOff className="size-4 text-muted" aria-hidden /> : <Pin className="size-4 text-muted" aria-hidden />}{target.pinned ? t("ws.unpin") : t("ws.pin")}</button></li>
           <li role="none"><button role="menuitem" className={itemCls} disabled={target.pinned} onClick={() => { close(target.href); setMenu(null); }}><X className="size-4 text-muted" aria-hidden />{t("ws.close")}</button></li>

@@ -435,3 +435,45 @@ Not verified: Other users' permission behavior and a physical label printer; exi
 Decisions: Continue to use the existing barcode generator and label editor; preserve selection in same-tab session storage.
 Inventory updated: no; six-feature implementation is in progress.
 Next step: Implement Ledger Posting Defaults, then TCS settings/report, then packaging-only box records.
+# 2026-11-15 Codex: reconciliation saves and balance review
+
+Changed: Reproduced the reason/owner error by delaying the owner PATCH while the reason PATCH finished. Serialized reconciliation actions, kept controls disabled until saves finish, and captured selected values before queued work. Delayed-save browser checks passed in source and installed demo.
+
+Accounting format: Added statement opening/closing controls, configurable matching date window and amount tolerance, immutable preparation balances and ledger fingerprint in the started event, decimal-safe balance bridge, separate timing/proposed/approved adjustments, unexplained residual, period movement labels, explanation/reference notes, print action, preparer/reviewer history and independent review of balance-backed runs. Statement control totals and out-of-period lines are checked. Approved journals belonging to the run are verified and excluded from stale-books comparison; unrelated changes, altered or cancelled adjustments invalidate the preparation. Legacy runs without statement balance evidence remain transaction-only. Reasons and owners never silently post accounting entries.
+
+Demo: Updated only reconciliation modules, related new labels and optional scheduler scope in `E:\Varchasv Demo`, preserving other installed modules and original-file backups. `scripts/build-demo-reconciliation.mjs` compiles from the same source and checks this installed build's module identities. A content-hashed client asset and route manifest update prevent immutable browser caches from retaining the old screen. This is a version-specific maintenance tool, not a general installer builder. Final verification used the installed demo on normal ports 4100/3100 with caching enabled: the new asset loaded, the balance view and Print action rendered, no JavaScript errors occurred, and viewport/document width were both 375px. Temporary verification servers were stopped.
+
+Tests: Full API suite passed, 149 files and 784 tests, before the review correction. After review, focused reconciliation, scheduler, CRM and control suites passed, 6 files and 31 tests; the balance tests also verify within-period approved write-offs and cancellation. Web/domain focused checks and API/web typechecks passed. Production web build passed with webpack, 208 pages. Catalogue check passed, 7,800 keys across 12 locales. Source and installed demo balance screens fit at 375px, document width 375px. Separate-reviewer and signed supplier-payable behavior are API-tested.
+
+Test stability: Reproduced shared-database scheduler interference, where a run for one QA business processed three changes. Added optional business scope and used it in scheduler tests; unscoped cron behavior remains unchanged. Fixed the journal-control test's date fixture so Sunday execution does not falsely flag its plain comparison entry, while keeping that entry recent.
+
+Delivery: Main checkout was fast-forwarded to the already fetched origin/main after owner approval. Existing UI edits were preserved and conflicts resolved; the safety stash remains available. Recorded the owner's main-checkout/main-branch and source/demo synchronization rule in AGENTS.md. Only the explicitly requested migration documents were committed, `1ef9445`. No push was made. Application changes remain uncommitted.
+
+Limits and remaining work: This is a customer/supplier balance reconciliation slice, not completion of the entire module backlog or accountant certification. New accounting labels have English fallbacks in other locales and remain on NEEDS-TRANSLATION.txt. Real statement/GST files, entity-specific CA review, ledger redesign, final navigation choice, other editor/POS phone layouts, the remaining distributor/accounting/WhatsApp modules and parked F work remain open. G-Retail still needs the owner's demo backup; Mulltiply still needs API answers. No real customer records or external messages were used in verification.
+
+## 2026-11-15 Codex: ledger statement redesign
+Roadmap item: A1; ledger portion of A3; new-string portion of A4.
+Changed: ledger date/search/type/side filters, full-period opening/debit/credit/closing control, monthly totals, original running balances under filtering, CSV and phone cards. Account creation and posting rules retained. Added scoped demo deployment script preserving unrelated installed features and making digest backups. Translated 61 ledger/reconciliation keys across 11 additional languages.
+Files: packages/domain/src/ledger-statement.ts; apps/web/components/accounts/LedgerStatement.tsx; ledger page; accounting route; ledger tests; i18n catalogues; scripts/build-demo-ledger.mjs.
+Migrations: none.
+Tests run: domain ledger 5 passed; ledger-export/accounting API regression 13 passed; API and web typechecks passed; i18n 7824 keys x 12 languages passed; exact translated key/ICU parity passed.
+Verified: installed demo CSV HTTP 200 with full closing 23250.30 and filtered Freight movement 1250.20 retaining original running balance 38250.30. Widths 375/768/1024/1440 without horizontal overflow; print table and hidden phone cards. Deployment second dry run produces no changes.
+Not verified: accountant acceptance, native-speaker review, real customer data, full production rebuild in this slice. Existing reports navigation precedes content on phones and remains part of A3.
+Decisions: main checkout and main branch only. No commit or push in this slice.
+Inventory updated: A-F tracker and product inventory.
+Next step: A2 candidate review and A3 compact phone report navigation, then remaining editors/POS.
+
+## 2026-11-15 Codex: Part A phone completion and navigation reconciliation
+Changed: retained previously approved navigation from cc134a0; fixed dynamic phone row labels, excluded hand-built responsive tables, added collapsible report navigation, wrapped GST/HR/sales/shift fields, made POS split payment readable and quantity controls full-width. Removed payment focus autofill after browser reproduction of 50 becoming 10550; corrected source/demo bill stores cash50 + UPI55 for total105 and zero change. Fixed demo sales action margin overflow.
+Verification: 57 route/width checks in source and 57 in installed demo passed (19 routes, widths375/768/1440). Voucher added-row labels, report toggle and synthetic POS saved bill checked. 43 focused API tests and14 web tests passed; web typecheck passed; production webpack build passed208 pages after sandbox EPERM rerun. No real GST files or accountant acceptance.
+Demo: scripts/build-demo-part-a.mjs preserves unrelated modules, verifies versions/hashes, backs up originals and updates immutable client/CSS assets and references. IPv6 Docker/WSL port overlap diagnosed; demo source/installed launcher pinned to127.0.0.1 with IPv4-first Node resolution. Unrelated listeners left running.
+Inventory updated: feature-delivery-A-F.md, part-a-acceptance.md, product-status-inventory.md. English only; LLM deferred.
+Delivery: main checkout/main branch, no application commit or push. A5/A6/A8 remain external gates. Next: obtain accountant review, actual2B Excel/JSON and authorized G-Retail backup; continue B only under roadmap direction.
+
+## 2026-11-15 Codex: begin Part B, comparison hardening
+Owner direction: A5/A6/A8 on hold, proceed with B, English only, LLM deferred. Automation remains a roadmap requirement; financial amounts use deterministic controls.
+Changed: existing five-line ERP/portal/accountant 3B comparison recalculates differences as values are edited, rejects malformed submitted amounts before any database update, preserves blank vs zero, and exports current comparison CSV. Source and installed demo synchronized via scripts/build-demo-gst-compare.mjs with original backups and new client asset.
+Verification: domain4 tests passed (new validator test failed before implementation); API gstamend/gstmanual16 tests passed; API/web typechecks passed. Demo375px: invalid abc disabled save;0.01 immediately showed Portal+0.01, saved and read back; invalid API request400 retained saved data; downloaded gstr3b-comparison-102026.csv and inspected columns. Synthetic GST-registered QA business only.
+Research: GST primary guide https://tutorial.gst.gov.in/userguide/returns/Create_and_Submit_GSTR3B.htm consulted. Captured portal comparison never updates portal figures. Accountant acceptance remains held.
+Remaining B: B11 needs deeper tests for per-bill cumulative ITC caps and note direction; current helper treats all notes as reductions, a B17 gap. B12-B15 missing tables/details/calculation still open; B16/B17 coverage incomplete; B18/B19 pending verification/completion. Do not claim entire B finished.
+Delivery: no schema migration, commit or push. Main checkout and branch maintained.

@@ -21,7 +21,7 @@ export async function reconRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/recon/runs", { preHandler: can("accounts.create"), bodyLimit: 5 * 1024 * 1024 }, async (req, reply) => {
     const body = z.object({
-      kind: z.enum(KINDS), partyId: z.uuid(), from: Day, to: Day, theirClosing: Money.nullish(),
+      kind: z.enum(KINDS), partyId: z.uuid(), from: Day, to: Day, theirOpening: Money.nullish(), theirClosing: Money.nullish(),
       theirs: z.array(z.object({ ref: z.string().max(60).optional(), date: Day, amount: Money, description: z.string().max(160).optional() })).max(5000),
       rules: z.object({ tolerance: z.string().regex(/^\d+(\.\d{1,2})?$/), dateWindowDays: z.number().int().min(0).max(60), maxGroup: z.number().int().min(2).max(6) }).partial().optional(),
     }).parse(req.body);

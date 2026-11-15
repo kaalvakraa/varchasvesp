@@ -151,7 +151,7 @@ export function MegaMenu({ permissions, onExit, right }: { permissions: string[]
   };
 
   return (
-    <div ref={root} className="relative border-b border-border bg-surface print:hidden" onPointerLeave={hoverClose}
+    <div ref={root} className="glass-strong relative border-b print:hidden" onPointerLeave={hoverClose}
       onBlur={(e) => { if (!pinned && open && !root.current?.contains(e.relatedTarget as Node)) setOpen(null); }}>
       <nav aria-label={t("mega.modules")} className="flex items-center gap-0.5 overflow-x-auto px-2 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
         {tabs.map((tab, idx) => {
@@ -161,12 +161,12 @@ export function MegaMenu({ permissions, onExit, right }: { permissions: string[]
               title={`${t(`mega.tab.${tab.key}`)} (Alt+${tab.letter})`}
               onPointerEnter={(e) => hoverOpen(tab.key, e)} onClick={() => click(tab.key)} onKeyDown={(e) => onTabKey(e, tab.key, idx)}
               onFocus={(e) => { if (!pinned && e.currentTarget.matches(":focus-visible")) setOpen(tab.key); }}
-              className={clsx("relative flex shrink-0 items-center gap-1.5 px-2.5 py-2.5 text-[0.9286rem] font-medium whitespace-nowrap transition-colors",
-                active ? "text-primary" : "text-text/85 hover:text-text")}>
+              className={clsx("relative my-1 flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[0.9286rem] font-medium whitespace-nowrap transition-colors",
+                active ? "bg-primary-soft/70 text-primary" : "text-text/85 hover:bg-surface-2/70 hover:text-text")}>
               <tab.icon className={clsx("size-4", active ? "text-primary" : "text-muted")} aria-hidden />
               {t(`mega.tab.${tab.key}`)}
               <ChevronDown className={clsx("size-3.5 text-faint transition-transform", active && "rotate-180")} aria-hidden />
-              <span aria-hidden className={clsx("absolute inset-x-2 bottom-0 h-0.5 rounded-full", active ? "bg-primary" : "bg-transparent")} />
+              <span aria-hidden className={clsx("absolute inset-x-3 -bottom-1 h-[3px] rounded-full", active ? "bg-grad-primary shadow-[0_0_10px_rgb(79_99_245/0.7)]" : "bg-transparent")} />
             </button>
           );
         })}
@@ -178,12 +178,12 @@ export function MegaMenu({ permissions, onExit, right }: { permissions: string[]
 
       {current ? (
         <div id="mega-panel" ref={panel} role="menu" aria-label={t(`mega.tab.${current.key}`)} onPointerEnter={keepOpen} onKeyDown={onPanelKey}
-          className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-9rem)] overflow-y-auto border-b border-border-strong bg-glass shadow-overlay backdrop-blur-xl motion-safe:animate-[rise_120ms_ease-out]">
+          className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-b-2xl border-b border-border-strong bg-glass shadow-overlay backdrop-blur-xl motion-safe:animate-[rise_120ms_ease-out]">
           <div className="mx-auto max-w-[1440px] px-4 pt-3 pb-2">
             <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {columns.map((c) => (
                 <section key={c.key} aria-label={t(`mega.col.${current.key}.${c.key}`)} className={clsx(c.items.length > 14 && "xl:col-span-2")}>
-                  <h2 className="mb-1 border-b border-border px-2 pb-1 text-[0.8571rem] font-semibold text-muted">{t(`mega.col.${current.key}.${c.key}`)}</h2>
+                  <h2 className="mb-1.5 px-2 pb-1 text-[0.75rem] font-bold tracking-[0.08em] text-faint uppercase">{t(`mega.col.${current.key}.${c.key}`)}</h2>
                   <ul className={clsx("grid gap-px", c.items.length > 14 && "xl:grid-cols-2")} role="none">
                     {c.items.map((i) => <li key={`${i.href ?? i.label}`} role="none">{entry(i)}</li>)}
                   </ul>
@@ -196,7 +196,7 @@ export function MegaMenu({ permissions, onExit, right }: { permissions: string[]
             onSubmit={(e) => { e.preventDefault(); if (firstLink?.href) { close(); window.location.assign(firstLink.href); } }}>
             <label htmlFor="mega-filter" className="flex items-center gap-1.5 text-[0.8571rem] font-semibold text-muted"><Search className="size-3.5" aria-hidden />{t("menu.filter")}</label>
             <input ref={filter} id="mega-filter" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
-              className="h-8 w-56 rounded-md border border-border-strong bg-surface px-2 text-[0.9286rem] text-text focus:border-primary focus:outline-none" />
+              className="h-8 w-56 rounded-full border border-border-input/70 bg-bg px-3 text-[0.9286rem] shadow-neu-inset text-text focus:border-primary focus:outline-none" />
             <p className="ml-auto hidden text-[0.8571rem] text-muted md:block">{t("mega.hint")}</p>
           </form>
         </div>

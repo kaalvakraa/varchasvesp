@@ -8,3 +8,8 @@ Read `docs/README.md` inside that installed package first, then read the relevan
 
 This block is written and re-added by `turbo` before repository-scoped commands when an AI agent is detected. In the Turborepo source repository, its template is defined in `crates/turborepo-cli/src/cli/agent_guidance.rs`. Removing the managed block while updates are enabled means a later qualifying invocation will add it again. Set `"agentGuidance": false` in the root `turbo.json` or `turbo.jsonc` to opt out; this does not remove an existing block. Keep the block committed with your work to avoid an uncommitted change on the next agent invocation.
 <!-- END:turborepo-agent-rules -->
+
+# Development and delivery
+- Implement changes in the main checkout, `E:\varchasverp`, on branch `main`. Preserve existing local work when updating it.
+- Apply and verify changes affecting the installed demo in `E:\Varchasv Demo` as well as the source checkout.
+- Authorized commits and pushes must target `main`. Do not create or push feature branches unless the owner explicitly changes this rule.

@@ -1,0 +1,49 @@
+{
+  "en": {
+    "recon": {
+      "balance": {
+        "title": "Balance reconciliation",
+        "statementOpening": "Their statement opening balance",
+        "statementClosing": "Their statement closing balance",
+        "ledgerOpening": "Ledger opening balance at preparation",
+        "ledgerClosing": "Ledger closing balance at preparation",
+        "openingDifference": "Opening balance difference",
+        "balanceDifference": "Closing balance difference (theirs less yours)",
+        "timingAdjustment": "Add / deduct: explained timing items",
+        "proposedAdjustment": "Add / deduct: proposed book corrections",
+        "approvedAdjustment": "Add / deduct: approved write-offs",
+        "matchingDifference": "Difference within matched groups",
+        "unexplained": "Unexplained balance difference",
+        "dateWindow": "Matching date window (days)",
+        "tolerance": "Matching amount tolerance (INR)",
+        "inputHint": "Enter the opening and closing balances printed on their statement, including zero where appropriate. Use positive amounts for customer receivables or supplier payables, negative for advances. Opening plus all pasted movements must equal closing. The date window and tolerance propose matches only; they do not approve differences.",
+        "reviewHint": "A reason and owner explain responsibility, not balance agreement. Timing items remain outstanding. Proposed corrections do not change the books. Approved write-offs have separate journal approvals. If books change after preparation, start a fresh reconciliation. A separate reviewer signs off balance reconciliations.",
+        "notProvided": "Not recorded",
+        "preparedBy": "Prepared by",
+        "reviewedBy": "Reviewed by",
+        "note": "Explanation / bill, return, claim or freight reference",
+        "status": {
+          "transaction_only": "Transaction matching only: balance not confirmed",
+          "books_changed": "Books changed: prepare again",
+          "needs_review": "Differences need review",
+          "timing_differences": "Explained timing differences remain",
+          "agreed": "Balances agree",
+          "adjustments_approved": "Adjustments approved: verify posting period"
+        },
+        "ledgerMovement": "Ledger movements in period",
+        "statementMovement": "Statement movements in period",
+        "movementDifference": "Movement difference (yours less theirs)",
+        "explainedClosing": "Explained closing, including proposed items"
+      },
+      "errors": {
+        "statement_outside_period": "A statement line falls outside the selected reconciliation period.",
+        "statement_totals_mismatch": "Statement opening plus the pasted movements does not equal its closing balance. Check the signs and missing lines.",
+        "recon_books_changed": "The ledger changed after this reconciliation was prepared. Start a fresh reconciliation using the current books.",
+        "recon_balance_not_ready": "Resolve unexplained balances and proposed corrections before review.",
+        "recon_writeoffs_pending": "Approve or reject every pending write-off before closing.",
+        "cannot_review_own_reconciliation": "Another authorised accountant or owner must review this balance reconciliation. You prepared it.",
+        "invalid_owner": "Choose an active member of this business as the exception owner."
+      }
+    }
+  }
+}

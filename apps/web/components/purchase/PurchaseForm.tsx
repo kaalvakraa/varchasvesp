@@ -161,7 +161,7 @@ export function PurchaseForm({
         </div>
 
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full text-sm max-lg:block lg:min-w-[900px]">
+          <table data-no-stack className="w-full text-sm max-lg:block lg:min-w-[900px]">
             <thead className="text-left text-muted max-lg:hidden">
               <tr className="border-b border-border">
                 <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>

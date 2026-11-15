@@ -184,7 +184,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
         </div>
         <Card>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm max-lg:block lg:min-w-[820px]">
+            <table data-no-stack className="w-full text-sm max-lg:block lg:min-w-[820px]">
               <thead className="text-left text-muted max-lg:hidden">
                 <tr className="border-b border-border">
                   <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>

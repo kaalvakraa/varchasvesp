@@ -95,7 +95,7 @@ export function GoTo({ items, open, onOpenChange }: { items: GoToItem[]; open: b
         aria-modal="true"
         aria-label={t("goTo")}
         onMouseDown={(e) => e.stopPropagation()}
-        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card motion-safe:animate-[rise_160ms_ease-out]"
+        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-card motion-safe:animate-[rise_160ms_ease-out]"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search className="size-4 shrink-0 text-muted" aria-hidden />

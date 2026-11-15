@@ -65,7 +65,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
 
   return (
     <div className="lg:hidden print:hidden">
-      <nav aria-label={t("mobile.nav")} className="fixed inset-x-0 bottom-0 z-40 grid border-t border-border-strong bg-surface pb-[env(safe-area-inset-bottom)]" style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }}>
+      <nav aria-label={t("mobile.nav")} className="glass-strong fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid overflow-hidden rounded-2xl border" style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }}>
         {bar.map((b) => b.tab ? (
           <button key={b.key} type="button" aria-expanded={sheet === b.tab} onClick={() => { setSheet(sheet === b.tab ? null : b.tab!); setQ(""); }}
             className={clsx(barBtn, active(b.tab) || sheet === b.tab ? "text-primary" : "text-muted")}>
@@ -84,7 +84,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
       {sheet ? (
         <div className="fixed inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={title}>
           <button type="button" aria-label={t("common.close")} className="absolute inset-0 bg-[rgb(11_22_38/0.5)]" onClick={() => setSheet(null)} />
-          <div className="relative flex max-h-[88dvh] flex-col rounded-t-xl border-t border-border-strong bg-surface shadow-overlay">
+          <div className="relative flex max-h-[88dvh] flex-col rounded-t-3xl border-t border-border-strong bg-surface shadow-overlay">
             <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">
               <h2 className="flex-1 text-[1.0714rem] font-semibold">{title}</h2>
               <button type="button" onClick={() => setSheet(null)} className="grid size-11 place-items-center rounded-md text-muted active:bg-surface-2" aria-label={t("common.close")}><X className="size-5" aria-hidden /></button>
@@ -93,7 +93,7 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
               <label className="relative mx-4 mt-3 block">
                 <span className="sr-only">{t("menu.filter")}</span>
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("menu.filter")} type="search" className="h-11 w-full rounded-md border border-border-input bg-surface pr-3 pl-9 text-[1rem] text-text placeholder:text-faint focus:border-ring focus:outline-none" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("menu.filter")} type="search" className="h-11 w-full rounded-full border border-border-input/70 bg-bg pr-3 pl-9 shadow-neu-inset text-[1rem] text-text placeholder:text-faint focus:border-ring focus:outline-none" />
               </label>
             ) : null}
             <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">

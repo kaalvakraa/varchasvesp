@@ -245,7 +245,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
               <Field label={t("sales.specialDiscount")} htmlFor="s-spec" hint={t("sales.billDiscountHint")}><Input id="s-spec" inputMode="decimal" value={special} onChange={(e) => setSpecial(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} className="num w-24 text-right" /></Field>
               <Field label={t("sales.cashDiscount")} htmlFor="s-cash"><Input id="s-cash" inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} className="num w-24 text-right" /></Field>
               <Field label={t("sales.earlyPay")} htmlFor="s-early" hint={t("sales.earlyPayHint")}>
-                <span className="flex items-center gap-2"><Input id="s-early" inputMode="decimal" value={earlyPct} onChange={(e) => setEarlyPct(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} className="num w-20 text-right" aria-label={t("sales.earlyPayPct")} /><span className="text-sm text-muted">%</span><Input inputMode="numeric" value={earlyDays} onChange={(e) => setEarlyDays(e.target.value.replace(/\D/g, "").slice(0, 3))} className="num w-16 text-right" aria-label={t("sales.earlyPayDays")} /><span className="text-sm text-muted">{t("sales.days")}</span></span>
+                <span className="flex flex-wrap items-center gap-2"><Input id="s-early" inputMode="decimal" value={earlyPct} onChange={(e) => setEarlyPct(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} className="num w-20 text-right" aria-label={t("sales.earlyPayPct")} /><span className="text-sm text-muted">%</span><Input inputMode="numeric" value={earlyDays} onChange={(e) => setEarlyDays(e.target.value.replace(/\D/g, "").slice(0, 3))} className="num w-16 text-right" aria-label={t("sales.earlyPayDays")} /><span className="text-sm text-muted">{t("sales.days")}</span></span>
               </Field>
             </>
           ) : null}
@@ -258,7 +258,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
         </div>
 
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full text-sm max-lg:block lg:min-w-[900px]">
+          <table data-no-stack className="w-full text-sm max-lg:block lg:min-w-[900px]">
             <thead className="text-left text-muted max-lg:hidden">
               <tr className="border-b border-border">
                 <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
@@ -349,7 +349,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           {blocked ? <Button type="button" variant="outline" disabled={busy} onClick={() => void send(true)} className="ml-3 h-8">{t("sales.overrideCredit")}</Button> : null}
         </Alert>
       ) : null}
-      <div className="flex gap-3 max-lg:sticky max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:-mx-4 max-lg:border-t max-lg:border-border-strong max-lg:bg-surface max-lg:px-4 max-lg:py-2.5">
+      <div className="flex flex-wrap gap-3 max-lg:sticky max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:border-t max-lg:border-border-strong max-lg:bg-surface max-lg:px-4 max-lg:py-2.5">
         <Button type="submit" disabled={busy || !customerId || !valid.length}>{mode === "quotation" ? t("sales.quotations.save") : mode === "proforma" ? t("sales.proformas.save") : mode === "order" ? t("sales.orders.new") : t("sales.invoices.post")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>
