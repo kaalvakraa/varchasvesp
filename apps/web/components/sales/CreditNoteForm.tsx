@@ -7,6 +7,7 @@ import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
+import { voucherKeys } from "@/lib/voucher-keys";
 
 /** Credit note against an invoice: goods returned (same price) or a price reduction (credit per unit). */
 export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string; rate: string }[] }) {
@@ -46,14 +47,14 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
   return (
     <Card className="mt-6">
       <h2 className="font-semibold">{t("sales.creditNotes.new")}</h2>
-      <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
+      <form onKeyDown={voucherKeys} onSubmit={submit} className="mt-4 flex flex-col gap-4">
         {error ? <Alert>{error}</Alert> : null}
         <div role="radiogroup" className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2"><input type="radio" checked={goodsReturned} onChange={() => setGoodsReturned(true)} className="accent-[var(--primary)]" />{t("sales.creditNotes.goodsReturned")}</label>
           {goodsReturned ? <label className="flex items-center gap-2"><input type="checkbox" checked={inspect} onChange={(e) => setInspect(e.target.checked)} className="size-4 accent-[var(--primary)]" />{t("inspection.inspectFirst")}</label> : null}
           <label className="flex items-center gap-2"><input type="radio" checked={!goodsReturned} onChange={() => setGoodsReturned(false)} className="accent-[var(--primary)]" />{t("sales.creditNotes.priceReduction")}</label>
         </div>
-        <table className="w-full max-w-3xl text-sm">
+        <table data-grid data-voucher className="w-full max-w-3xl text-sm">
           <thead className="text-left text-muted">
             <tr className="border-b border-border">
               <th className="py-2 pr-4 font-medium">{t("purchase.item")}</th>
@@ -76,8 +77,8 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
           <Field label={t("sales.creditNotes.reason")} htmlFor="cn-reason"><Input id="cn-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={300} /></Field>
         </div>
         <div className="flex gap-3">
-          <Button type="submit">{t("sales.creditNotes.post")}</Button>
-          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
+          <Button type="submit">{t("sales.creditNotes.post")}<kbd>Ctrl+S</kbd></Button>
+          <Button type="button" variant="ghost" data-cancel onClick={() => setOpen(false)}>{t("common.cancel")}<kbd>Esc</kbd></Button>
         </div>
       </form>
     </Card>

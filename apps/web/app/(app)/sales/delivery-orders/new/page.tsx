@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { dec } from "@varchasv/domain";
 import type { Doc } from "@/components/purchase/DocDetail";
 import { DeliveryOrderForm } from "@/components/sales/DeliveryOrderForm";
-import { PageHeader } from "@/components/ui";
+import { FitScreen, PageHeader } from "@/components/ui";
 import { customers, items } from "@/lib/masters";
 import { serverApi } from "@/lib/server-api";
 
@@ -25,9 +25,9 @@ export default async function NewDeliveryOrderPage({ searchParams }: { searchPar
       .map(({ l, due }) => ({ itemId: l.itemId, qty: due.toString(), maxQty: due.toString(), orderLineId: l.id })),
   } : undefined;
   return (
-    <>
+    <FitScreen>
       <PageHeader icon={ClipboardList} title={t("new")} />
       <DeliveryOrderForm customers={c} items={i} {...(initial ? { initial } : {})} />
-    </>
+    </FitScreen>
   );
 }

@@ -45,7 +45,9 @@
     "view": "দেখুন",
     "archived": "আর্কাইভ",
     "print": "প্রিন্ট",
-    "listCapped": "সর্বশেষ {count}টি নথি দেখানো হচ্ছে। পুরনোগুলো দেখতে তারিখ বেছে নিন।"
+    "listCapped": "সর্বশেষ {count}টি নথি দেখানো হচ্ছে। পুরনোগুলো দেখতে তারিখ বেছে নিন।",
+    "clear": "Clear",
+    "nothingFound": "Nothing found"
   },
   "auth": {
     "loginTitle": "আপনার ব্যবসায় সাইন ইন করুন",
@@ -3125,7 +3127,51 @@
     "earlyPayHint": "Printed as terms. Given at payment, not taken off the tax.",
     "earlyPayPct": "Early payment discount percent",
     "earlyPayDays": "Days to pay within",
-    "days": "days"
+    "days": "days",
+    "moreOptions": "More options",
+    "discounts": "Discounts",
+    "voucher": {
+      "quotation": "Quotation",
+      "proforma": "Proforma invoice",
+      "order": "Sales order",
+      "invoice": "Sales invoice"
+    },
+    "numberOnSave": "Number assigned on save",
+    "dispatchTerms": "Dispatch and terms",
+    "nSet": "{count} set",
+    "drawerTeam": "Sales team",
+    "drawerDispatch": "Dispatch",
+    "drawerTerms": "Terms",
+    "drawerDone": "Done",
+    "transporter": "Transporter",
+    "vehicleNo": "Vehicle number",
+    "lrNumber": "LR number",
+    "lrDate": "LR date",
+    "ewbNo": "E-way bill number",
+    "ewbHint": "12 digits, if made on the portal",
+    "dispatchFrom": "Dispatch from godown",
+    "defaultGodown": "Default godown",
+    "owes": "Owes {amount}",
+    "nothingDue": "Nothing due",
+    "overdueAmount": "{amount} overdue",
+    "unregistered": "Unregistered customer",
+    "noAddress": "No address on file",
+    "pickCustomer": "Choose a customer to see what they owe",
+    "shipElsewhere": "Ship to another address",
+    "shipSame": "Goods go to the billing address",
+    "shipLine": "Address",
+    "shipCity": "City",
+    "shipPin": "Pincode",
+    "saveAndPrint": "Save and print",
+    "saveAndNew": "Save and new",
+    "savedToast": "{doc} saved",
+    "openIt": "Open it",
+    "colHsn": "HSN",
+    "colUnit": "Unit",
+    "colDiscPct": "Disc %",
+    "colTaxable": "Taxable value",
+    "narrationCount": "{n} of 300",
+    "numberMayChange": "The next number. It changes if someone else saves first."
   },
   "einvoice": {
     "title": "ই-ইনভয়েস",
@@ -3266,7 +3312,32 @@
       "special": "Special discount {pct}% (included above)",
       "cash": "Cash discount {pct}% (included above)"
     },
-    "earlyPay": "{pct}% discount if paid within {days} days of the bill date."
+    "earlyPay": "{pct}% discount if paid within {days} days of the bill date.",
+    "taxAmount": "Tax",
+    "phone": "Phone",
+    "email": "Email",
+    "mrp": "MRP",
+    "size": "Size",
+    "colour": "Colour",
+    "received": "Received",
+    "balance": "Balance",
+    "currentBalance": "Current balance",
+    "youSaved": "You saved",
+    "description": "Description",
+    "totalQty": "Qty",
+    "items": "Items",
+    "subTotal": "Sub total",
+    "tax": "Tax",
+    "finalAmount": "Final amount",
+    "batch": "Batch",
+    "expiry": "Exp. date",
+    "model": "Model",
+    "serial": "Serial",
+    "payNow": "Pay now (UPI)",
+    "direct": "Print to receipt printer",
+    "sent": "Sent to the printer.",
+    "agentDown": "The print agent is not running on this computer. Start it (see tools/print-agent) and try again.",
+    "useRegular": "Print on the regular printer instead"
   },
   "outstanding": {
     "receivablesTitle": "পাওনা",
@@ -6607,7 +6678,9 @@
       "cash": "Cash and bank",
       "receivableDays": "Days to collect",
       "payableDays": "Days to pay",
-      "stockDays": "Days of stock"
+      "stockDays": "Days of stock",
+      "grossMarginPct": "Gross margin",
+      "workingCapitalDays": "Working capital days"
     },
     "addChange": "Add a change",
     "empty": "Add one or more changes, give each a worst, expected and best value, then run the numbers.",
@@ -6666,6 +6739,31 @@
     "errors": {
       "invalid_adjustments": "Add between 1 and 20 valid changes.",
       "scenario_name_taken": "A scenario with that name already exists."
+    },
+    "scenario": "Scenario",
+    "unsaved": "Unsaved scenario",
+    "new": "New",
+    "duplicate": "Duplicate",
+    "compare": "Compare",
+    "export": "Export",
+    "saveScenario": "Save scenario",
+    "nameHint": "Give it a name to save it",
+    "copyOf": "Copy of {name}",
+    "row": "Item",
+    "input": "Input",
+    "difference": "Difference",
+    "profitWord": "profit",
+    "groups": {
+      "workforce": "Workforce",
+      "pricing": "Pricing and demand",
+      "costs": "Costs",
+      "finance": "Finance",
+      "growth": "Growth"
+    },
+    "units": {
+      "people": "people",
+      "month": "month",
+      "days": "days"
     }
   },
   "exports": {
@@ -8185,7 +8283,8 @@
       }
     },
     "groups": "Groups",
-    "openPage": "Open as a page"
+    "openPage": "Open as a page",
+    "all": "All"
   },
   "salesFlow": {
     "trail": "Where this sale stands",
@@ -9080,7 +9179,13 @@
       "party": "Customers, suppliers, price lists and loyalty.",
       "item": "Sizes and colours, items, margins and stock limits.",
       "service": "Repairs, alterations and service follow-ups.",
-      "accounting": "The chart of accounts, posting defaults and closing the period."
+      "accounting": "The chart of accounts, posting defaults and closing the period.",
+      "amountDecimal": "For example 0.00",
+      "defaultPrinter": "A tax invoice goes to this printer first.",
+      "direct": "Works when printing directly to the printer.",
+      "agent": "The print agent runs on the counter computer (see tools/print-agent). Printer address: 192.168.1.50:9100 for a network printer, or usb:ShareName for a USB printer shared on Windows.",
+      "names": "Give each kind of document the name your business uses. Leave a box empty to keep the standard name.",
+      "upi": "Shown on the invoice when an amount is still due."
     },
     "group": {
       "business": "Business",
@@ -9108,7 +9213,8 @@
       "security": "Security",
       "amounts": "Amounts",
       "roll": "Counter receipt: paper",
-      "receipt": "Counter receipt: what shows"
+      "receipt": "Counter receipt: what shows",
+      "items": "Item table"
     },
     "pref": {
       "showCompany": "Company name",
@@ -9130,13 +9236,49 @@
       "theme": "Layout",
       "extraLines": "Blank lines at the end",
       "showCustomer": "Customer",
-      "showTaxTable": "Tax by rate"
+      "showTaxTable": "Tax by rate",
+      "showLogo": "Company logo",
+      "showEmail": "Email",
+      "showPhone": "Phone number",
+      "repeatHeader": "Print repeat header in all pages",
+      "companyNameSize": "Company name text size",
+      "showSno": "S.No",
+      "showHsn": "HSN/SAC code",
+      "showUom": "Units of measurement",
+      "showMrp": "MRP",
+      "showSize": "Size and colour",
+      "showTotalQty": "Total item quantity",
+      "amountDecimal": "Amount with decimal",
+      "showReceived": "Received amount",
+      "showBalance": "Balance amount",
+      "showCurrentBalance": "Current balance of party",
+      "showTaxDetails": "Tax details",
+      "showYouSaved": "You saved",
+      "amountGrouping": "Print amount with grouping",
+      "wordsStyle": "Amount in words",
+      "showDescription": "Print description",
+      "size": "Page size",
+      "bold": "Use text styling (bold)",
+      "copies": "Number of copies",
+      "defaultRegular": "Make regular printer default",
+      "defaultThermal": "Make thermal printer default",
+      "printType": "Printing type",
+      "autoCut": "Auto cut paper after printing",
+      "cashDrawer": "Open cash drawer after printing",
+      "showBatch": "Batch no.",
+      "showExpiry": "Exp. date",
+      "showModel": "Model no.",
+      "showSerial": "Serial no.",
+      "showUpiQr": "Print UPI pay-now QR code"
     },
     "option": {
       "A4": "A4",
       "A5": "A5",
       "portrait": "Portrait",
-      "landscape": "Landscape"
+      "landscape": "Landscape",
+      "A3": "A3",
+      "Letter": "Letter",
+      "Legal": "Legal"
     },
     "accent": {
       "none": "Black and white",
@@ -9145,12 +9287,31 @@
       "green": "Green",
       "maroon": "Maroon",
       "purple": "Purple",
-      "orange": "Orange"
+      "orange": "Orange",
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "olive": "Olive",
+      "amber": "Amber",
+      "red": "Red",
+      "pink": "Pink",
+      "magenta": "Magenta",
+      "brown": "Brown",
+      "slate": "Slate",
+      "sky": "Sky",
+      "lime": "Lime",
+      "gold": "Gold",
+      "coral": "Coral",
+      "rose": "Rose",
+      "violet": "Violet",
+      "cocoa": "Cocoa",
+      "steel": "Steel",
+      "mint": "Mint"
     },
     "preview": "Sample invoice",
     "errors": {
       "invalid_preferences": "That setting could not be saved.",
-      "set_passcode_first": "Set a passcode first, then turn this on."
+      "set_passcode_first": "Set a passcode first, then turn this on.",
+      "logo": "That picture could not be used. Choose a PNG or JPEG file that is not very large."
     },
     "sample": {
       "company": "Your company",
@@ -9193,7 +9354,20 @@
         "classic": "Classic",
         "clean": "Clean",
         "compact": "Compact",
-        "detailed": "Detailed"
+        "detailed": "Detailed",
+        "gst": "GST style",
+        "landscape1": "Landscape 1",
+        "landscape2": "Landscape 2",
+        "tabular": "Table",
+        "bold": "Bold",
+        "tally": "Tally Theme",
+        "gst1": "GST Theme 1",
+        "gst2": "GST Theme 2",
+        "theme1": "Theme 1",
+        "theme2": "Theme 2",
+        "theme3": "Theme 3",
+        "theme4": "Theme 4",
+        "theme5": "Theme 5"
       },
       "paper": {
         "58": "2 inch roll (58 mm)",
@@ -9205,6 +9379,70 @@
         "2": "2",
         "3": "3",
         "5": "5"
+      },
+      "companyNameSize": {
+        "large": "Large",
+        "medium": "Medium",
+        "small": "Small"
+      },
+      "wordsStyle": {
+        "indian": "Indian",
+        "international": "International"
+      },
+      "printType": {
+        "browser": "Browser print",
+        "direct": "Direct to printer (print agent)"
+      }
+    },
+    "layout": {
+      "invoiceTitle": "Change layout",
+      "colourTitle": "Change colours",
+      "receiptTitle": "Receipt layout",
+      "landscapeNote": "Landscape layouts print on a wide page, so the page turns to landscape.",
+      "rollTitle": "Paper roll",
+      "receiptOptions": "On the receipt",
+      "preview": "Sample receipt",
+      "chosen": "Selected",
+      "regular": "Regular printer",
+      "thermal": "Thermal printer",
+      "change": "Change",
+      "remove": "Remove",
+      "previous": "Previous layouts",
+      "next": "More layouts",
+      "testPrint": "Send a test print",
+      "names": "Change transaction names"
+    },
+    "sample2": {
+      "qty": "Qty",
+      "rate": "Rate",
+      "tax": "Tax",
+      "gst": "GST",
+      "customer": "Billed to: A. Sharma",
+      "item2": "Denim jeans, size 32",
+      "thanks": "Thank you, visit again",
+      "receipt": "Cash memo"
+    },
+    "size": {
+      "58": "2 inch",
+      "68": "3 inch",
+      "88": "4 inch",
+      "custom": "Custom",
+      "chars": "chars"
+    },
+    "field": {
+      "company": "Company name",
+      "address": "Address",
+      "email": "Email",
+      "phone": "Phone number",
+      "gstin": "GSTIN on sale",
+      "agentUrl": "Print agent address",
+      "printerTarget": "Printer address",
+      "upiId": "UPI ID (for the pay-now QR code)",
+      "name": {
+        "invoice": "Sale invoice",
+        "quotation": "Quotation",
+        "proforma": "Proforma invoice",
+        "receipt": "Counter receipt"
       }
     }
   },

@@ -1,14 +1,16 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: varchasv-postgres
+    # A separate container and port from the standalone dev Postgres (varchasv-postgres on 5433), so the demo
+    # gets its own clean database instead of colliding with, or sharing, whatever is in the dev one.
+    container_name: varchasv-postgres-demo
     restart: unless-stopped
     environment:
       POSTGRES_USER: varchasv_owner
       POSTGRES_PASSWORD: varchasv_owner_dev
       POSTGRES_DB: varchasv
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
       - varchasv-pg:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro

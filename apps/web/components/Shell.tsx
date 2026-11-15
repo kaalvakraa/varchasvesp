@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronRight, LogOut, Menu, Plus, Search, Sparkles, X } from "lucide-react";
+import { ChevronRight, Compass, LogOut, Menu, Plus, Search, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -24,6 +24,15 @@ import { MODULE_TABS, REPORT_GROUP, groupLabel, moduleTitle, tidyLabel } from "@
 import { ModuleFlyout } from "./nav/ModuleFlyout";
 import { ModuleRail } from "./nav/ModuleRail";
 import { usePins } from "./nav/usePins";
+import { tourAlreadySeen, useTour, type TourStep } from "./Tour";
+
+/** The short walk-through: four stops, all in the header, so it works from any page without navigating. */
+const SHELL_TOUR_STEPS: TourStep[] = [
+  { target: "business", title: "This is your business", body: "A ready-made demo business is loaded with two years of real-looking activity. Switch to another business here, or create a fresh one of your own from the sign-in page's \"Create an account\" link." },
+  { target: "goto", title: "Jump to anything", body: "Press Ctrl K (or F2) from anywhere, type a few letters, and go straight to any of the 260+ screens by name." },
+  { target: "create", title: "Start any voucher from here", body: "An invoice, a purchase bill, a customer, an item: every voucher and master record can be started from this one button, wherever you are." },
+  { target: "assistant", title: "Ask in plain language", body: "Not sure where something lives? Ask the assistant and it will point you there." },
+];
 
 /** Indian financial year (April to March) for a date, e.g. "2026-27". */
 const fiscalYear = (d: Date) => {
@@ -59,10 +68,21 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   const [today, setToday] = useState<Date | null>(null);
   const createRef = useRef<HTMLDivElement>(null);
   const allowed = (i: { permission?: string }) => !i.permission || permissions.includes(i.permission);
+  const { start: startTourSteps } = useTour();
+  const startTour = () => startTourSteps(SHELL_TOUR_STEPS);
 
   // The date is read on the client so it is the user's own day.
   useEffect(() => {
     setToday(new Date());
+  }, []);
+
+  // The first time anyone opens the app on this browser, walk them through it once, unasked.
+  useEffect(() => {
+    if (!tourAlreadySeen()) {
+      const id = setTimeout(() => startTourSteps(SHELL_TOUR_STEPS), 700);
+      return () => clearTimeout(id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -190,24 +210,24 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
         <button onClick={() => setDrawer(true)} className="rounded-md p-1.5 hover:bg-white/10 lg:hidden" aria-label={t("shell.menu")}>
           <Menu className="size-5" />
         </button>
-        <Link href="/my-menu" className="flex shrink-0 items-center gap-2.5 pr-1">
-          <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-grad-brand text-[1rem] font-bold shadow-[0_4px_14px_-2px_rgb(99_102_241/0.75),inset_0_1px_0_rgb(255_255_255/0.35)]">V</span>
+        <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5 pr-1">
+          <img src="/varchasv-v.png" alt="" aria-hidden className="size-8 shrink-0" />
           <span className="hidden leading-tight xl:block">
             <span className="block text-[0.9286rem] font-bold">{t("brand.full")}</span>
           </span>
         </Link>
-        <div className="hidden h-7 w-px bg-white/15 md:block" />
-        <div className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-44 xl:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} tone="shell" /></div>
-        {today ? <span className="hidden shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[0.8571rem] font-medium ring-1 ring-white/15 xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
-        <button type="button" onClick={() => setGoTo(true)}
-          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center gap-2.5 rounded-full bg-white/10 text-[0.9286rem] text-white/75 ring-1 ring-white/15 transition-colors hover:bg-white/15 hover:text-white hover:ring-white/30 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[14rem] lg:max-w-none lg:flex-none xl:w-[18rem] 2xl:w-[26rem]">
+        <div className="hidden h-7 w-px bg-border md:block" />
+        <div data-tour="business" className="min-w-0 max-w-[9.5rem] flex-1 md:w-44 md:max-w-none md:flex-none lg:w-44 xl:w-56"><BusinessSwitcher current={tenantId} tenants={tenants} /></div>
+        {today ? <span className="hidden shrink-0 rounded-md bg-surface-2 px-2.5 py-1.5 text-[0.82rem] font-semibold text-muted 2xl:inline">{t("shell.fy", { years: fiscalYear(today) })}</span> : null}
+        <button type="button" data-tour="goto" onClick={() => setGoTo(true)}
+          className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface text-[0.9rem] text-muted shadow-inset hover:border-primary/45 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[16rem] lg:max-w-none lg:flex-none xl:w-[17rem] 2xl:w-[26rem]">
           <Search className="size-4 shrink-0" aria-hidden />
           <span className="sr-only truncate sm:not-sr-only sm:flex-1 sm:text-left">{t("shell.goTo")}</span>
           <span className="hidden shrink-0 gap-1 sm:flex"><kbd className="!border-white/20 !bg-white/10 !text-white/85 !shadow-none">Ctrl K</kbd><kbd className="!border-white/20 !bg-white/10 !text-white/85 !shadow-none">F2</kbd></span>
         </button>
         <div className="flex-1 max-lg:hidden" />
         {creatable.length ? (
-          <div ref={createRef} className="relative shrink-0">
+          <div data-tour="create" ref={createRef} className="relative shrink-0">
             <button type="button" onClick={() => setCreating((c) => !c)} aria-expanded={creating} aria-haspopup="menu"
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-grad-primary px-3.5 text-[0.9286rem] font-semibold text-white shadow-[0_6px_18px_-4px_rgb(79_99_245/0.75),inset_0_1px_0_rgb(255_255_255/0.25)] transition hover:brightness-110">
               <Plus className="size-4" aria-hidden /><span>{t("shell.create")}</span>
@@ -228,7 +248,10 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           </div>
         ) : null}
         <div className="flex items-center gap-1 max-lg:hidden"><LanguageSwitch signedIn /><span className="max-2xl:hidden"><ThemeSwitch /></span></div>
-        <Link href="/assistant" className={clsx(shellButton, "max-sm:hidden")} title={t("nav.assistant")}>
+        <button type="button" onClick={() => startTour()} title="Take a tour" className={clsx(shellButton, "max-sm:hidden")}>
+          <Compass className="size-4" aria-hidden /><span className="hidden xl:inline">Take a tour</span>
+        </button>
+        <Link href="/assistant" data-tour="assistant" className={clsx(shellButton, "max-sm:hidden")} title={t("nav.assistant")}>
           <Sparkles className="size-4" aria-hidden /><span className="hidden xl:inline">{t("nav.assistant")}</span>
         </Link>
         <Link href="/account" title={t("account.title")} className={clsx(shellButton, "pl-1.5")}>

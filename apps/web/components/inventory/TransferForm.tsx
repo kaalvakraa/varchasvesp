@@ -54,7 +54,7 @@ export function TransferForm({ warehouses, items }: { warehouses: WarehouseOptio
   );
 
   return (
-    <form onSubmit={submit} method="post" className="flex flex-col gap-4">
+    <form onSubmit={submit} method="post" data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       {error ? <Alert>{error}</Alert> : null}
       <Card>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -65,14 +65,14 @@ export function TransferForm({ warehouses, items }: { warehouses: WarehouseOptio
           <Field label={t("transfers.vehicle")} htmlFor="tr-veh"><Input id="tr-veh" value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value)} maxLength={16} /></Field>
         </div>
       </Card>
-      <Card className="p-0">
+      <Card className="relative p-0 lg:min-h-0 lg:flex-1 lg:overflow-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-muted"><tr className="border-b border-border"><th className="px-4 py-2 font-medium">{t("transfers.item")}</th><th className="w-32 px-4 py-2 text-right font-medium">{t("transfers.qty")}</th><th className="w-10" /></tr></thead>
+          <thead className="sticky top-0 z-10 bg-surface text-left text-muted"><tr className="border-b border-border"><th className="px-4 py-1 font-medium">{t("transfers.item")}</th><th className="w-32 px-4 py-1 text-right font-medium">{t("transfers.qty")}</th><th className="w-10" /></tr></thead>
           <tbody>
             {lines.map((l) => (
               <tr key={l.key} className="border-b border-border last:border-0">
-                <td className="px-4 py-2"><Select aria-label={t("transfers.item")} value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value })}><option value="">{t("transfers.chooseItem")}</option>{goods.map((i) => <option key={i.id} value={i.id}>{localName(i, locale)}</option>)}</Select></td>
-                <td className="px-4 py-2"><Input aria-label={t("transfers.qty")} inputMode="decimal" value={l.qty} onChange={(e) => /^\d*\.?\d{0,4}$/.test(e.target.value) && update(l.key, { qty: e.target.value })} className="num text-right" /></td>
+                <td className="px-4 py-1"><Select aria-label={t("transfers.item")} value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value })}><option value="">{t("transfers.chooseItem")}</option>{goods.map((i) => <option key={i.id} value={i.id}>{localName(i, locale)}</option>)}</Select></td>
+                <td className="px-4 py-1"><Input aria-label={t("transfers.qty")} inputMode="decimal" value={l.qty} onChange={(e) => /^\d*\.?\d{0,4}$/.test(e.target.value) && update(l.key, { qty: e.target.value })} className="num text-right" /></td>
                 <td className="px-2"><button type="button" aria-label={t("transfers.removeLine")} disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-surface-2 disabled:opacity-40"><Trash2 className="size-4" aria-hidden /></button></td>
               </tr>
             ))}
@@ -80,7 +80,7 @@ export function TransferForm({ warehouses, items }: { warehouses: WarehouseOptio
         </table>
         <div className="p-3"><Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "" }])}><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button></div>
       </Card>
-      <div><Button type="submit" disabled={busy || !from || !to}>{busy ? t("common.saving") : t("transfers.send")}</Button></div>
+      <div className="shrink-0"><Button type="submit" disabled={busy || !from || !to}>{busy ? t("common.saving") : t("transfers.send")}</Button></div>
     </form>
   );
 }

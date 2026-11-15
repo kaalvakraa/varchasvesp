@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, formatIndian, money, normalizeIndianMobile } from "@varchasv/domain";
 import { hashToken } from "../lib/session.js";
@@ -23,18 +23,33 @@ export async function invoicePrintData(tx: Tx, id: string) {
     .innerJoin(tables.accounts, eq(tables.accounts.id, tables.salesInvoices.customerId)).where(eq(tables.salesInvoices.id, id));
   if (!doc) throw notFound();
   const lt = tables.salesInvoiceLines;
-  const lines = await tx.select({ line: lt, itemName: tables.items.name, itemNameHi: tables.items.nameHi, hsn: tables.items.hsn, uom: tables.uoms.code, kind: tables.items.kind })
-    .from(lt).innerJoin(tables.items, eq(tables.items.id, lt.itemId)).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
+  const lines = await tx.select({ line: lt, itemName: tables.items.name, itemNameHi: tables.items.nameHi, hsn: tables.items.hsn, uom: tables.uoms.code, kind: tables.items.kind, mrp: tables.items.mrp, size: tables.items.size, colour: tables.items.color, model: tables.styles.code })
+    .from(lt).innerJoin(tables.items, eq(tables.items.id, lt.itemId)).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId)).leftJoin(tables.styles, eq(tables.styles.id, tables.items.styleId))
     .where(eq(lt.invoiceId, id)).orderBy(asc(lt.lineNo));
   const i = doc.doc;
+  // The expiry of each batch sold, from the stock book.
+  const batched = lines.filter((l) => l.line.batchNo);
+  const expiries = new Map<string, string>();
+  if (batched.length) {
+    const rows = await tx.select({ itemId: tables.stockLedger.itemId, batchNo: tables.stockLedger.batchNo, expiry: tables.stockLedger.expiry }).from(tables.stockLedger)
+      .where(and(inArray(tables.stockLedger.itemId, batched.map((l) => l.line.itemId)), isNotNull(tables.stockLedger.expiry)));
+    for (const r of rows) if (r.expiry) expiries.set(`${r.itemId}|${r.batchNo}`, String(r.expiry));
+  }
   const invoice = {
     ...i, customerName: (i as { customerName?: string }).customerName ?? doc.customerName, supplierGstin: doc.customerGstin,
-    lines: lines.map((l) => ({ ...l.line, itemName: l.itemName, itemNameHi: l.itemNameHi, hsn: l.hsn, uom: l.uom, kind: l.kind })),
+    lines: lines.map((l) => ({ ...l.line, itemName: l.itemName, itemNameHi: l.itemNameHi, hsn: l.hsn, uom: l.uom, kind: l.kind, mrp: l.mrp, size: l.size, colour: l.colour, model: l.model, expiry: expiries.get(`${l.line.itemId}|${l.line.batchNo}`) ?? null })),
   };
   const company = await resolveCompany(tx, i.companyId);
   const [branch] = await tx.select().from(tables.branches).where(eq(tables.branches.id, i.branchId));
   const [settings] = await tx.select().from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
-  return { invoice, company: { name: company.name, legalName: company.legalName, pan: company.pan }, branch, settings: settings ?? defaultSettings };
+  // What the customer has paid of this bill and what they owe in all, for the lines at the foot of the invoice.
+  const today = new Date().toISOString().slice(0, 10);
+  const owed = await outstanding(tx, company.id, "receivable", today, i.customerId);
+  const row = owed.rows[0];
+  const open = row?.openItems.find((o) => o.voucherId === i.voucherId);
+  const balance = i.status === "cancelled" ? "0.00" : open?.amount ?? "0.00";
+  const account = { received: money(dec(i.total).minus(balance)), balance, partyBalance: row?.balance ?? "0.00" };
+  return { invoice: { ...invoice, ...account }, company: { name: company.name, legalName: company.legalName, pan: company.pan }, branch, settings: settings ?? defaultSettings };
 }
 
 /** A new link that opens one document without signing in. Only the token's hash is kept. */

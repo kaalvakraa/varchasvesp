@@ -1343,6 +1343,10 @@ export const salesInvoices = pgTable("sales_invoices", {
   earlyPayPct: numeric("early_pay_pct", { precision: 5, scale: 2 }),
   earlyPayDays: integer("early_pay_days"),
   cartons: integer("cartons"),
+  /** Who carried the goods and their lorry receipt, typed on the invoice. */
+  transporter: varchar("transporter", { length: 80 }),
+  lrNumber: varchar("lr_number", { length: 30 }),
+  lrDate: date("lr_date"),
   agentId: uuid("agent_id").references(() => accounts.id),
   agentPct: numeric("agent_pct", { precision: 5, scale: 2 }),
   salesmanId: uuid("salesman_id").references(() => employees.id),

@@ -12,6 +12,7 @@ import { StyleGridPicker } from "../inventory/StyleGridPicker";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { ReadBill, type ReadBillResult } from "./ReadBill";
 import { useWorkDate } from "@/components/WorkingDate";
+import { voucherKeys } from "@/lib/voucher-keys";
 
 export interface DraftLine {
   itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
@@ -131,9 +132,9 @@ export function PurchaseForm({
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
+    <form onKeyDown={voucherKeys} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       {mode === "bill" && !initial ? <ReadBill onRead={applyRead} /> : null}
-      <Card>
+      <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Field label={t("purchase.supplier")} htmlFor="p-supplier" hint={supplier?.gstin ?? supplyNote}>
             <Select id="p-supplier" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} required disabled={!!initial?.supplierId}>
@@ -160,17 +161,17 @@ export function PurchaseForm({
           ) : null}
         </div>
 
-        <div className="mt-6 overflow-x-auto">
-          <table data-no-stack className="w-full text-sm max-lg:block lg:min-w-[900px]">
-            <thead className="text-left text-muted max-lg:hidden">
+        <div className="relative mt-2 min-h-0 overflow-auto lg:flex-1">
+          <table data-no-stack data-grid data-voucher className="w-full text-sm max-lg:block lg:min-w-[900px]">
+            <thead className="sticky top-0 z-10 bg-surface text-left text-muted max-lg:hidden">
               <tr className="border-b border-border">
-                <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
-                <th className="w-28 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
-                <th className="w-32 py-2 pr-3 text-right font-medium">{t("purchase.rate")}</th>
-                <th className="w-28 py-2 pr-3 text-right font-medium">{t("purchase.discount")}</th>
-                <th className="w-24 py-2 pr-3 font-medium">{t("purchase.gst")}</th>
-                {mode === "bill" ? <th className="w-40 py-2 pr-3 font-medium">{t("stock.warehouse")}</th> : null}
-                <th className="w-32 py-2 pr-3 text-right font-medium">{t("purchase.amount")}</th>
+                <th className="py-1 pr-3 font-medium">{t("purchase.item")}</th>
+                <th className="w-28 py-1 pr-3 text-right font-medium">{t("purchase.qty")}</th>
+                <th className="w-32 py-1 pr-3 text-right font-medium">{t("purchase.rate")}</th>
+                <th className="w-28 py-1 pr-3 text-right font-medium">{t("purchase.discount")}</th>
+                <th className="w-24 py-1 pr-3 font-medium">{t("purchase.gst")}</th>
+                {mode === "bill" ? <th className="w-40 py-1 pr-3 font-medium">{t("stock.warehouse")}</th> : null}
+                <th className="w-32 py-1 pr-3 text-right font-medium">{t("purchase.amount")}</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -180,7 +181,7 @@ export function PurchaseForm({
                 const lineTax = tax?.lines[valid.indexOf(l)];
                 return (
                   <tr key={l.key} className="border-b border-border align-top max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3">
-                    <td data-label={t("purchase.item")} className={`py-2 pr-3 max-lg:col-span-2 ${M}`}>
+                    <td data-label={t("purchase.item")} className={`py-1 pr-3 max-lg:col-span-2 ${M}`}>
                       <Select value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`}
                         onChange={(e) => { const it = byId.get(e.target.value); update(l.key, { itemId: e.target.value, rate: l.rate || (it && Number(it.purchaseRate) ? String(Number(it.purchaseRate)) : ""), gstRate: undefined, per: undefined }); }}>
                         <option value="">{t("purchase.chooseItem")}</option>
@@ -190,22 +191,22 @@ export function PurchaseForm({
                         <Input value={l.batchNo ?? ""} onChange={(e) => update(l.key, { batchNo: e.target.value })} placeholder={t("sj.batch")} maxLength={40} className="mt-1 h-8" required />
                       ) : null}
                     </td>
-                    <td data-label={t("purchase.qty")} className={`py-2 pr-3 ${M}`}><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} aria-invalid={!!l.qty && !QTY.test(l.qty)} />{item?.units?.length ? (
+                    <td data-label={t("purchase.qty")} className={`py-1 pr-3 ${M}`}><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} aria-invalid={!!l.qty && !QTY.test(l.qty)} />{item?.units?.length ? (
                       <select value={l.per?.code ?? ""} onChange={(e) => { const u = item.units!.find((x) => x.code === e.target.value); update(l.key, { per: u ? { code: u.code, factor: u.factor } : undefined }); }}
                         className="mt-0.5 block w-full bg-transparent text-right text-xs text-muted" aria-label={t("items.uom")}>
                         <option value="">{item.uom}</option>
                         {item.units.map((u) => <option key={u.code} value={u.code}>{u.code} ({Number(u.factor)} {item.uom})</option>)}
                       </select>
                     ) : item ? <span className="block pt-0.5 text-right text-xs text-muted">{item.uom}</span> : null}</td>
-                    <td data-label={t("purchase.rate")} className={`py-2 pr-3 ${M}`}><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.rate")} aria-invalid={!!l.rate && !AMT.test(l.rate)} /></td>
-                    <td data-label={t("purchase.discount")} className={`py-2 pr-3 ${M}`}><Input value={l.discount ?? ""} onChange={(e) => update(l.key, { discount: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.discount")} /></td>
-                    <td data-label={t("purchase.gst")} className={`py-2 pr-3 ${M}`}>
+                    <td data-label={t("purchase.rate")} className={`py-1 pr-3 ${M}`}><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.rate")} aria-invalid={!!l.rate && !AMT.test(l.rate)} /></td>
+                    <td data-label={t("purchase.discount")} className={`py-1 pr-3 ${M}`}><Input value={l.discount ?? ""} onChange={(e) => update(l.key, { discount: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.discount")} /></td>
+                    <td data-label={t("purchase.gst")} className={`py-1 pr-3 ${M}`}>
                       <Select value={String(Number(gstOf(l)))} onChange={(e) => update(l.key, { gstRate: e.target.value })} aria-label={t("purchase.gst")}>
                         {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
                       </Select>
                     </td>
                     {mode === "bill" ? (
-                      <td data-label={t("stock.warehouse")} className={`py-2 pr-3 ${M}`}>
+                      <td data-label={t("stock.warehouse")} className={`py-1 pr-3 ${M}`}>
                         {item?.kind === "goods" && !l.receiptLineId ? (
                           <Select value={l.warehouseId ?? defaultWh} onChange={(e) => update(l.key, { warehouseId: e.target.value })} aria-label={t("stock.warehouse")}>
                             {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -213,7 +214,7 @@ export function PurchaseForm({
                         ) : <span className="block pt-2 text-xs text-muted">{l.receiptLineId ? t("purchase.statuses.received") : "-"}</span>}
                       </td>
                     ) : null}
-                    <td data-label={t("purchase.amount")} className={`num py-2 pr-3 pt-4 text-right max-lg:pt-0 max-lg:text-left ${M}`}>{lineTax ? rupees(lineTax.total) : ""}</td>
+                    <td data-label={t("purchase.amount")} className={`num py-1 pr-3 pt-4 text-right max-lg:pt-0 max-lg:text-left ${M}`}>{lineTax ? rupees(lineTax.total) : ""}</td>
                     <td className="py-2 text-right max-lg:flex max-lg:items-end max-lg:justify-end max-lg:py-0">
                       {lines.length > 1 ? (
                         <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-lg:size-11" title={t("common.remove")}>
@@ -233,7 +234,7 @@ export function PurchaseForm({
         </div>
 
         {tax ? (
-          <dl className="mt-4 ml-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+          <dl className="mt-2 ml-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
             <dt className="text-muted">{t("purchase.taxable")}</dt><dd className="num text-right">{rupees(tax.taxableValue)}</dd>
             {(["cgst", "sgst", "utgst", "igst", "cess"] as const).filter((k) => !dec(tax[k]).isZero()).map((k) => (
               <div key={k} className="contents"><dt className="text-muted">{t(`calc.${k}`)}{mode === "bill" && reverseCharge ? " · RCM" : ""}</dt><dd className="num text-right">{rupees(tax[k])}</dd></div>
@@ -246,8 +247,8 @@ export function PurchaseForm({
       </Card>
       {error ? <Alert>{error}</Alert> : null}
       <div className="sticky bottom-2 z-20 -mx-1 flex flex-wrap gap-3 rounded-xl border border-border bg-surface/95 p-2 shadow-overlay backdrop-blur-xl print:hidden max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))]">
-        <Button type="submit" disabled={busy || !supplierId || !valid.length}>{mode === "order" ? t("purchase.orders.new") : t("purchase.bills.post")}</Button>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
+        <Button type="submit" disabled={busy || !supplierId || !valid.length}>{mode === "order" ? t("purchase.orders.new") : t("purchase.bills.post")}<kbd>Ctrl+S</kbd></Button>
+        <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}<kbd>Esc</kbd></Button>
       </div>
     </form>
   );

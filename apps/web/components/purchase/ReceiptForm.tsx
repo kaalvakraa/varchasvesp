@@ -126,9 +126,9 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
   const avgMarkup = marked.length ? (marked.reduce((s, l) => s + Number(l.qty) * Number(l.mrp), 0) / marked.reduce((s, l) => s + Number(l.qty) * (Number(l.rate) + Number(l.landedCostPerUnit) + allocatedPerUnit(l)), 0) - 1) * 100 : null;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 pb-20">
+    <form onSubmit={submit} data-density="compact" className="flex flex-col gap-3 pb-20 lg:min-h-0 lg:flex-1 lg:pb-14">
       {initial ? <p className="text-sm text-muted">{t("purchase.receipts.fromOrder", { number: initial.orderNumber })}</p> : null}
-      <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-[1fr_1.2fr_1fr_0.9fr]">
+      <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-[1fr_1.2fr_1fr_0.9fr]">
         <Card className="grid content-start gap-3 p-3 sm:grid-cols-2">
           <h2 className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase sm:col-span-2">{t("inward.document")}</h2>
           <Field label={t("common.date")} htmlFor="r-date"><Input id="r-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
@@ -177,15 +177,15 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
         </Card>
       </div>
 
-      <div className="grid items-start gap-3 xl:grid-cols-[300px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3 xl:sticky xl:top-[4.5rem] xl:order-first">
+      <div className="grid items-start gap-3 lg:min-h-0 lg:flex-1 xl:grid-cols-[300px_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+        <div className="flex flex-col gap-3 xl:order-first xl:min-h-0 xl:overflow-auto">
           <LastPurchases item={items.find((x) => x.id === focus)} />
           <SizeCurve lines={lines} items={items} />
         </div>
-        <Card>
-          <div className="overflow-x-auto">
+        <Card className="relative p-3 lg:min-h-0 lg:overflow-auto">
+          <div className="overflow-x-auto lg:overflow-visible">
             <table data-no-stack className="w-full text-sm max-lg:block lg:min-w-[820px]">
-              <thead className="text-left text-muted max-lg:hidden">
+              <thead className="sticky top-0 z-10 bg-surface text-left text-muted max-lg:hidden">
                 <tr className="border-b border-border">
                   <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>

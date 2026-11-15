@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { dec } from "@varchasv/domain";
 import type { Doc } from "@/components/purchase/DocDetail";
 import { PurchaseForm, type DraftLine } from "@/components/purchase/PurchaseForm";
-import { PageHeader } from "@/components/ui";
+import { FitScreen, PageHeader } from "@/components/ui";
 import { homeState, inventorySetup, items, suppliers } from "@/lib/masters";
 import { serverApi } from "@/lib/server-api";
 
@@ -55,9 +55,9 @@ export default async function NewBillPage({ searchParams }: { searchParams: Prom
     };
   }
   return (
-    <>
+    <FitScreen>
       <PageHeader title={t("new")} />
       <PurchaseForm mode="bill" suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} homeState={home} {...(initial ? { initial } : {})} />
-    </>
+    </FitScreen>
   );
 }

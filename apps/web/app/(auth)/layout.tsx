@@ -50,9 +50,5 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
 }
 
 function Logo() {
-  return (
-    <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-grad-brand text-lg font-semibold text-white shadow-[0_8px_22px_-6px_rgb(91_94_240/0.75),inset_0_1px_0_rgb(255_255_255/0.35)]">
-      व
-    </span>
-  );
+  return <img src="/varchasv-v.png" alt="" aria-hidden className="size-9 shrink-0" />;
 }

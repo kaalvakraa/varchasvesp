@@ -36,7 +36,7 @@ describe("preferences on the server", () => {
 
   it("refuses an unknown key, an invalid value and an empty request", async () => {
     expect((await t.call(c, "PUT", "/settings/preferences", { "print.nothing": true })).body.error).toBe("invalid_preferences");
-    expect((await t.call(c, "PUT", "/settings/preferences", { "print.paper": "A3" })).status).toBe(400);
+    expect((await t.call(c, "PUT", "/settings/preferences", { "print.paper": "A9" })).status).toBe(400);
     expect((await t.call(c, "PUT", "/settings/preferences", {})).status).toBe(400);
   });
 

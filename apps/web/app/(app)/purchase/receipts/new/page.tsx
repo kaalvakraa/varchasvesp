@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { dec } from "@varchasv/domain";
 import type { Doc } from "@/components/purchase/DocDetail";
 import { ReceiptForm } from "@/components/purchase/ReceiptForm";
-import { PageHeader } from "@/components/ui";
+import { FitScreen, PageHeader } from "@/components/ui";
 import { inventorySetup, items, suppliers } from "@/lib/masters";
 import { serverApi } from "@/lib/server-api";
 
@@ -27,9 +27,9 @@ export default async function NewReceiptPage({ searchParams }: { searchParams: P
       .map(({ l, due }) => ({ itemId: l.itemId, qty: due.toString(), maxQty: due.toString(), orderLineId: l.id, rate: dec(l.taxable ?? "0").div(l.qty).toDecimalPlaces(4).toString() })),
   } : undefined;
   return (
-    <>
+    <FitScreen>
       <PageHeader title={t("new")} />
       <ReceiptForm bands={await serverApi<{ fromRate: string; markupPct: string; markdown1Pct: string; markdown2Pct: string }[]>("/margin-bands")} suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} {...(initial ? { initial } : {})} />
-    </>
+    </FitScreen>
   );
 }

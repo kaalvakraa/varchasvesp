@@ -7,6 +7,7 @@ import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
+import { voucherKeys } from "@/lib/voucher-keys";
 
 /** Debit note against a bill: pick quantities to send back; price and GST follow the bill. */
 export function ReturnForm({ billId, lines, shortage = false }: { billId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string }[]; shortage?: boolean }) {
@@ -41,9 +42,9 @@ export function ReturnForm({ billId, lines, shortage = false }: { billId: string
     <Card className="mt-6">
       <h2 className="font-semibold">{t(shortage ? "purchase.returns.shortageTitle" : "purchase.returns.new")}</h2>
       {shortage ? <p className="mt-1 max-w-2xl text-sm text-muted">{t("purchase.returns.shortageHelp")}</p> : null}
-      <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
+      <form onKeyDown={voucherKeys} onSubmit={submit} className="mt-4 flex flex-col gap-4">
         {error ? <Alert>{error}</Alert> : null}
-        <table className="w-full max-w-2xl text-sm">
+        <table data-grid data-voucher className="w-full max-w-2xl text-sm">
           <tbody>
             {lines.map((l) => (
               <tr key={l.id} className="border-b border-border">
@@ -60,8 +61,8 @@ export function ReturnForm({ billId, lines, shortage = false }: { billId: string
           <Field label={t("purchase.returns.reason")} htmlFor="ret-reason"><Input id="ret-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={300} /></Field>
         </div>
         <div className="flex gap-3">
-          <Button type="submit">{t("purchase.returns.post")}</Button>
-          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
+          <Button type="submit">{t("purchase.returns.post")}<kbd>Ctrl+S</kbd></Button>
+          <Button type="button" variant="ghost" data-cancel onClick={() => setOpen(false)}>{t("common.cancel")}<kbd>Esc</kbd></Button>
         </div>
       </form>
     </Card>
