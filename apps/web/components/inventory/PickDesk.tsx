@@ -8,10 +8,11 @@ import { useRef, useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { Alert, Button, Card, Input } from "../ui";
+import { PackScan } from "./PackScan";
 
 export interface PickData {
   id: string; number: string; status: "open" | "done" | "cancelled"; orderId: string; orderNumber: string; customer: string; warehouse: string;
-  exceptions: { kind: string; code: string; at: string }[]; acceptedShort: boolean; unplaced: number;
+  exceptions: { kind: string; code: string; at: string; scanId?: string; resolved?: boolean; resolution?: string | null }[]; acceptedShort: boolean; unplaced: number;
   lines: { id: string; item: string; color: string | null; size: string | null; bin: string | null; toPick: string; picked: string }[];
   missing: { lineId: string; missing: string }[];
 }
@@ -26,7 +27,9 @@ export function PickDesk({ data, canEdit }: { data: PickData; canEdit: boolean }
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
-  const [last, setLast] = useState<{ result: "ok" | "wrong" | "extra"; code: string } | null>(null);
+  const [binCode, setBinCode] = useState("");
+  const [resolving, setResolving] = useState<string | null>(null);
+  const [last, setLast] = useState<{ result: "ok" | "wrong" | "extra" | "wrong_bin"; code: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmShort, setConfirmShort] = useState(false);
@@ -39,8 +42,8 @@ export function PickDesk({ data, canEdit }: { data: PickData; canEdit: boolean }
     if (!c) return;
     setBusy(true); setError(null);
     try {
-      const r = await api<{ result: "ok" | "wrong" | "extra" }>(`/pick-lists/${data.id}/scan`, { body: { code: c } });
-      setLast({ result: r.result, code: c }); setCode(""); router.refresh();
+      const r = await api<{ result: "ok" | "wrong" | "extra"; binOk: boolean | null }>(`/pick-lists/${data.id}/scan`, { body: { code: c, ...(binCode.trim() ? { binCode: binCode.trim() } : {}) } });
+      setLast({ result: r.result === "ok" && r.binOk === false ? "wrong_bin" : r.result, code: c }); setCode(""); router.refresh();
     } catch (err) { setError(errorText(t, err, ["picking.errors"])); } finally { setBusy(false); input.current?.focus(); }
   }
   async function finish(acceptShort: boolean) {
@@ -53,7 +56,13 @@ export function PickDesk({ data, canEdit }: { data: PickData; canEdit: boolean }
     setBusy(true); setError(null);
     try { await api(`/pick-lists/${data.id}/cancel`, { body: {} }); router.refresh(); } catch (err) { setError(errorText(t, err, ["picking.errors"])); } finally { setBusy(false); }
   }
-  const tone = { ok: "bg-success-soft text-success", wrong: "bg-danger-soft text-danger", extra: "bg-accent-soft text-accent" } as const;
+  async function resolve(e: React.FormEvent<HTMLFormElement>, scanId: string) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try { await api(`/pick-lists/${data.id}/exceptions/${scanId}/resolve`, { body: { resolution: String(new FormData(e.currentTarget).get("resolution") ?? "") } }); setResolving(null); router.refresh(); }
+    catch (err) { setError(errorText(t, err, ["picking.errors"])); } finally { setBusy(false); }
+  }
+  const tone = { ok: "bg-success-soft text-success", wrong: "bg-danger-soft text-danger", extra: "bg-accent-soft text-accent", wrong_bin: "bg-accent-soft text-accent" } as const;
 
   return (
     <div className="flex flex-col gap-4">
@@ -69,8 +78,12 @@ export function PickDesk({ data, canEdit }: { data: PickData; canEdit: boolean }
             <label className="flex flex-col gap-1 text-sm"><span className="text-muted">{t("picking.scan")}</span>
               <Input ref={input} value={code} onChange={(e) => setCode(e.target.value)} autoFocus autoComplete="off" spellCheck={false} className="w-72 max-w-full font-mono" aria-describedby="scan-result" />
             </label>
+            <label className="flex flex-col gap-1 text-sm"><span className="text-muted">{t("picking.binCode")}</span>
+              <Input value={binCode} onChange={(e) => setBinCode(e.target.value)} autoComplete="off" spellCheck={false} className="w-32 font-mono uppercase" aria-describedby="bin-hint" />
+            </label>
             <Button type="submit" disabled={busy || !code.trim()}>{t("picking.count")}</Button>
           </form>
+          <p id="bin-hint" className="mt-2 text-xs text-muted">{t("picking.binHint")}</p>
           <p id="scan-result" role="status" className={clsx("mt-3 min-h-6 rounded px-2 py-1 text-sm", last && tone[last.result])}>
             {last ? t(`picking.result.${last.result}`, { code: last.code }) : ""}
           </p>
@@ -99,7 +112,24 @@ export function PickDesk({ data, canEdit }: { data: PickData; canEdit: boolean }
         </div>
       </Card>
       {data.exceptions.length ? (
-        <Card><h2 className="font-semibold">{t("picking.exceptions")}</h2><ul className="mt-1 text-sm text-danger">{data.exceptions.map((e, i) => <li key={i}>{t(`picking.result.${e.kind}`, { code: e.code })}</li>)}</ul></Card>
+        <Card>
+          <h2 className="font-semibold">{t("picking.exceptions")}</h2>
+          <ul className="mt-1 flex flex-col gap-1 text-sm">
+            {data.exceptions.map((e, i) => (
+              <li key={e.scanId ?? i} className={clsx("flex flex-wrap items-center gap-x-3 gap-y-1", e.resolved ? "text-muted" : "text-danger")}>
+                <span>{t(`picking.result.${e.kind}`, { code: e.code })}</span>
+                {e.resolved ? <span>{t("picking.resolvedAs", { text: e.resolution ?? "" })}</span> : canEdit && e.scanId ? (
+                  resolving === e.scanId ? (
+                    <form className="flex items-center gap-2" onSubmit={(ev) => void resolve(ev, e.scanId!)}>
+                      <Input name="resolution" required minLength={3} maxLength={300} autoFocus aria-label={t("picking.resolveAsk")} placeholder={t("picking.resolveAsk")} className="h-8 w-72 max-w-full text-text" />
+                      <Button type="submit" disabled={busy}>{t("picking.save")}</Button>
+                    </form>
+                  ) : <button type="button" onClick={() => setResolving(e.scanId!)} className="text-primary underline">{t("picking.resolve")}</button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : null}
       {confirmShort ? (
         <Alert>
@@ -113,6 +143,7 @@ export function PickDesk({ data, canEdit }: { data: PickData; canEdit: boolean }
           <Button variant="ghost" onClick={() => void cancel()} disabled={busy}>{t("picking.cancel")}</Button>
         </div>
       ) : null}
+      {data.status === "done" && canEdit ? <PackScan listId={data.id} /> : null}
       {data.status === "done" ? (
         <p className="text-sm">{data.acceptedShort ? t("picking.doneShort") : t("picking.done")} <Link href={`/sales/deliveries/new?orderId=${data.orderId}`} className="text-primary hover:underline">{t("picking.makeChallan")}</Link></p>
       ) : null}

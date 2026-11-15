@@ -1,8 +1,8 @@
 import { and, desc, eq, gte, ilike, lte, or, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { businessDate } from "@varchasv/domain";
+import { businessDate, dec, money, reconcileFreight } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
-import { badRequest, notFound } from "../lib/errors.js";
+import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -14,6 +14,7 @@ export interface LrInput {
   date?: string | undefined; transporter?: string | undefined; lrNumber?: string | undefined;
   invoiceId?: string | null | undefined; customerId?: string | null | undefined; destination?: string | null | undefined;
   packages?: number | undefined; weightKg?: string | null | undefined; freight?: string | undefined; freightBy?: "paid" | "to_pay" | undefined;
+  deliveryNoteId?: string | null | undefined; freightBilled?: string | undefined; freightBilledTo?: "customer" | "transporter" | undefined; transporterBill?: string | null | undefined;
   status?: LrStatus | undefined; deliveredOn?: string | null | undefined; note?: string | null | undefined;
 }
 
@@ -24,7 +25,7 @@ export async function listLr(tx: Tx, q: { from?: string | undefined; to?: string
   const like = q.search ? `%${q.search.trim()}%` : null;
   return tx.select({
     id: l.id, date: l.date, transporter: l.transporter, lrNumber: l.lrNumber, destination: l.destination, packages: l.packages, weightKg: l.weightKg,
-    freight: l.freight, freightBy: l.freightBy, status: l.status, deliveredOn: l.deliveredOn, note: l.note, invoiceId: l.invoiceId, customerId: l.customerId,
+    freight: l.freight, freightBy: l.freightBy, deliveryNoteId: l.deliveryNoteId, freightBilled: l.freightBilled, freightBilledTo: l.freightBilledTo, transporterBill: l.transporterBill, status: l.status, deliveredOn: l.deliveredOn, note: l.note, invoiceId: l.invoiceId, customerId: l.customerId,
     invoiceNumber: tables.salesInvoices.number, customer: tables.accounts.name,
     daysOut: sql<number | null>`case when ${l.status} = 'delivered' then null else (${businessDate()}::date - ${l.date})::int end`,
   }).from(l)
@@ -44,10 +45,21 @@ export async function saveLr(tx: Tx, actor: Actor, input: LrInput, id?: string) 
   const l = tables.lrEntries;
   let customerId = input.customerId;
   if (input.invoiceId) {
-    const [inv] = await tx.select({ customerId: tables.salesInvoices.customerId }).from(tables.salesInvoices)
+    const [inv] = await tx.select({ customerId: tables.salesInvoices.customerId, status: tables.salesInvoices.status }).from(tables.salesInvoices)
       .where(and(eq(tables.salesInvoices.id, input.invoiceId), eq(tables.salesInvoices.companyId, company.id)));
     if (!inv) throw badRequest("unknown_invoice");
+    if (inv.status === "cancelled") throw conflict("invoice_cancelled");
     customerId ??= inv.customerId;
+  }
+  if (input.deliveryNoteId) {
+    const [note] = await tx.select({ customerId: tables.deliveryNotes.customerId, status: tables.deliveryNotes.status }).from(tables.deliveryNotes)
+      .where(and(eq(tables.deliveryNotes.id, input.deliveryNoteId), eq(tables.deliveryNotes.companyId, company.id)));
+    if (!note) throw badRequest("unknown_delivery_note");
+    if (note.status === "cancelled") throw conflict("note_cancelled");
+    customerId ??= note.customerId;
+  }
+  for (const [k, v] of [["freightBilled", input.freightBilled], ["transporterBill", input.transporterBill], ["freight", input.freight]] as const) {
+    if (v != null && v !== "" && !dec(v).gte(0)) throw badRequest(`${k}_invalid`);
   }
   if (customerId) {
     const [a] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.id, customerId), eq(tables.accounts.companyId, company.id)));
@@ -65,6 +77,10 @@ export async function saveLr(tx: Tx, actor: Actor, input: LrInput, id?: string) 
     ...(input.weightKg !== undefined ? { weightKg: input.weightKg || null } : {}),
     ...(input.freight !== undefined ? { freight: input.freight } : {}),
     ...(input.freightBy !== undefined ? { freightBy: input.freightBy } : {}),
+    ...(input.deliveryNoteId !== undefined ? { deliveryNoteId: input.deliveryNoteId } : {}),
+    ...(input.freightBilled !== undefined ? { freightBilled: money(input.freightBilled || "0") } : {}),
+    ...(input.freightBilledTo !== undefined ? { freightBilledTo: input.freightBilledTo } : {}),
+    ...(input.transporterBill !== undefined ? { transporterBill: input.transporterBill ? money(input.transporterBill) : null } : {}),
     ...(input.status !== undefined ? { status: input.status, deliveredOn: input.status === "delivered" ? input.deliveredOn ?? businessDate() : null } : {}),
     ...(input.note !== undefined ? { note: input.note || null } : {}),
   };
@@ -75,4 +91,37 @@ export async function saveLr(tx: Tx, actor: Actor, input: LrInput, id?: string) 
   if (!row) throw notFound();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: id ? "update" : "create", entity: "lr_entry", entityId: row.id, after: values, ip: actor.ip ?? null });
   return row;
+}
+
+/** The consignment's freight three ways (recorded, charged on, the transporter's bill) and its cartons against its packages. */
+export async function reconcileLr(tx: Tx, id: string) {
+  const [l] = await tx.select().from(tables.lrEntries).where(eq(tables.lrEntries.id, id));
+  if (!l) throw notFound();
+  return reconciliationOf(tx, l);
+}
+
+async function reconciliationOf(tx: Tx, l: typeof tables.lrEntries.$inferSelect) {
+  let boxCount: number | null = null;
+  let challanFreight: string | null = null;
+  if (l.deliveryNoteId) {
+    const [c] = await tx.select({ n: sql<number>`count(*)::int` }).from(tables.packingBoxes).where(eq(tables.packingBoxes.deliveryNoteId, l.deliveryNoteId));
+    boxCount = c?.n ? c.n : null;
+    const [note] = await tx.select({ f: tables.deliveryNotes.freightCharges }).from(tables.deliveryNotes).where(eq(tables.deliveryNotes.id, l.deliveryNoteId));
+    challanFreight = note ? dec(note.f).toFixed(2) : null;
+  }
+  const r = reconcileFreight({
+    recorded: l.freight, billed: l.freightBilled, freightBy: l.freightBy as "paid" | "to_pay", transporterBill: l.transporterBill, packages: l.packages, boxCount,
+  });
+  return { id: l.id, lrNumber: l.lrNumber, transporter: l.transporter, date: l.date, billedTo: l.freightBilledTo, deliveryNoteId: l.deliveryNoteId, challanFreight, ...r };
+}
+
+/** Consignments in a period with their freight reconciliation, the ones that disagree first. */
+export async function lrReconciliation(tx: Tx, q: { from?: string | undefined; to?: string | undefined }) {
+  const company = await resolveCompany(tx);
+  const rows = await tx.select().from(tables.lrEntries)
+    .where(and(eq(tables.lrEntries.companyId, company.id), q.from ? gte(tables.lrEntries.date, q.from) : undefined, q.to ? lte(tables.lrEntries.date, q.to) : undefined))
+    .orderBy(desc(tables.lrEntries.date)).limit(500);
+  const out = [];
+  for (const l of rows) out.push(await reconciliationOf(tx, l));
+  return out.sort((a, b) => Number(a.ok) - Number(b.ok));
 }

@@ -16,8 +16,8 @@ export interface LrRow {
 const STATUS = ["booked", "in_transit", "delivered"] as const;
 
 /** Add a consignment on the top form, change its status in the row, filter by status or search. */
-export function LrBoard({ rows, invoices, transporters, status, q, canCreate, canEdit }: {
-  rows: LrRow[]; invoices: { id: string; label: string }[]; transporters: string[]; status: string; q: string; canCreate: boolean; canEdit: boolean;
+export function LrBoard({ rows, invoices, challans, transporters, status, q, canCreate, canEdit }: {
+  rows: LrRow[]; invoices: { id: string; label: string }[]; challans: { id: string; label: string }[]; transporters: string[]; status: string; q: string; canCreate: boolean; canEdit: boolean;
 }) {
   const t = useTranslations();
   const format = useFormatter();
@@ -46,6 +46,7 @@ export function LrBoard({ rows, invoices, transporters, status, q, canCreate, ca
             const ok = await send("/lr-entries", "POST", {
               date: v("date"), transporter: v("transporter"), lrNumber: v("lrNumber"), invoiceId: v("invoiceId") || null, destination: v("destination") || null,
               packages: Number(v("packages")) || 1, weightKg: v("weightKg") || null, freight: v("freight") || "0", freightBy: v("freightBy") || "paid",
+              deliveryNoteId: v("deliveryNoteId") || null, freightBilled: v("freightBilled") || "0", transporterBill: v("transporterBill") || null,
             });
             if (ok) form.reset();
           }}>
@@ -55,12 +56,17 @@ export function LrBoard({ rows, invoices, transporters, status, q, canCreate, ca
           <Field label={t("lr.invoice")} htmlFor="lr-inv">
             <Select id="lr-inv" name="invoiceId" defaultValue=""><option value="">{t("lr.noInvoice")}</option>{invoices.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</Select>
           </Field>
+          <Field label={t("lr.challan")} htmlFor="lr-dn">
+            <Select id="lr-dn" name="deliveryNoteId" defaultValue=""><option value="">{t("lr.noChallan")}</option>{challans.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select>
+          </Field>
           <Field label={t("lr.destination")} htmlFor="lr-dest"><Input id="lr-dest" name="destination" maxLength={120} /></Field>
           <Field label={t("lr.packages")} htmlFor="lr-pk"><Input id="lr-pk" name="packages" inputMode="numeric" defaultValue="1" className="num text-right" /></Field>
           <Field label={t("lr.weight")} htmlFor="lr-wt"><Input id="lr-wt" name="weightKg" inputMode="decimal" className="num text-right" /></Field>
           <Field label={t("lr.freight")} htmlFor="lr-fr">
             <div className="flex gap-2"><Input id="lr-fr" name="freight" inputMode="decimal" className="num text-right" /><Select name="freightBy" defaultValue="paid" aria-label={t("lr.freightBy")} className="w-36"><option value="paid">{t("lr.paid")}</option><option value="to_pay">{t("lr.toPay")}</option></Select></div>
           </Field>
+          <Field label={t("lr.freightBilled")} htmlFor="lr-fb"><Input id="lr-fb" name="freightBilled" inputMode="decimal" className="num text-right" /></Field>
+          <Field label={t("lr.transporterBill")} htmlFor="lr-tb"><Input id="lr-tb" name="transporterBill" inputMode="decimal" className="num text-right" /></Field>
           <div className="sm:col-span-2 lg:col-span-4"><Button type="submit" disabled={busy}><Plus className="size-4" aria-hidden />{t("lr.add")}</Button></div>
         </form>
       ) : null}

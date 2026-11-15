@@ -14,7 +14,8 @@ import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLe
 import { parsePatch } from "../lib/patch.js";
 import { generateBarcodes } from "../services/styles.js";
 import { availability } from "../services/availability.js";
-import { archiveBin, binOverview, cancelPickList, completePickList, createBin, createPickList, getPickList, listPickLists, moveBetweenBins, putAway, scanPick } from "../services/picking.js";
+import { archiveBin, binMoves, binOverview, cancelPickList, completePickList, createBin, createPickList, getPickList, listPickLists, moveBetweenBins, putAway, resolvePickException, scanPick, stockByBin } from "../services/picking.js";
+import { closePackBox, packBalance, packFromPick } from "../services/packingboxes.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
@@ -409,8 +410,39 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
   });
   app.post("/pick-lists/:id/scan", { preHandler: can("inventory.edit") }, async (req) => {
     const { auth, a } = who(req);
-    const b = z.object({ code: z.string().trim().min(1).max(60), qty: z.number().int().min(1).max(1000).default(1) }).parse(req.body);
-    return withTenant(db, auth.tenantId, (tx) => scanPick(tx, a, z.object({ id: z.uuid() }).parse(req.params).id, b.code, b.qty));
+    const b = z.object({ code: z.string().trim().min(1).max(60), qty: z.number().int().min(1).max(1000).default(1), binCode: z.string().trim().min(1).max(20).optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => scanPick(tx, a, z.object({ id: z.uuid() }).parse(req.params).id, b.code, b.qty, b.binCode));
+  });
+  /** Records what was decided about a wrong item, an extra or a wrong-bin scan. */
+  app.post("/pick-lists/:id/exceptions/:scanId/resolve", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    const p = z.object({ id: z.uuid(), scanId: z.uuid() }).parse(req.params);
+    const b = z.object({ resolution: z.string().trim().min(3).max(300) }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => resolvePickException(tx, a, p.id, p.scanId, b.resolution));
+  });
+  // ---- packing from a pick list: scan picked pieces into a carton --------------------------------
+  app.get("/pick-lists/:id/pack", { preHandler: can("inventory.view") }, async (req) => {
+    const { auth } = who(req);
+    return withTenant(db, auth.tenantId, (tx) => packBalance(tx, z.object({ id: z.uuid() }).parse(req.params).id));
+  });
+  app.post("/pick-lists/:id/pack-scan", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    const b = z.object({ boxId: z.uuid(), code: z.string().trim().min(1).max(60), qty: Qty.default("1") }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => packFromPick(tx, a, z.object({ id: z.uuid() }).parse(req.params).id, b.boxId, b.code, b.qty));
+  });
+  app.post("/pick-lists/:id/pack/:boxId/close", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    const p = z.object({ id: z.uuid(), boxId: z.uuid() }).parse(req.params);
+    return withTenant(db, auth.tenantId, (tx) => closePackBox(tx, a, p.id, p.boxId));
+  });
+  app.get("/reports/stock-by-bin", { preHandler: can("inventory.view") }, async (req) => {
+    const { auth } = who(req);
+    const q = z.object({ warehouseId: z.uuid().optional(), companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => stockByBin(tx, q));
+  });
+  app.get("/bins/:id/moves", { preHandler: can("inventory.view") }, async (req) => {
+    const { auth } = who(req);
+    return withTenant(db, auth.tenantId, (tx) => binMoves(tx, z.object({ id: z.uuid() }).parse(req.params).id));
   });
   app.post("/pick-lists/:id/complete", { preHandler: can("inventory.edit") }, async (req) => {
     const { auth, a } = who(req);

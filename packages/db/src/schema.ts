@@ -645,11 +645,18 @@ export const packingBoxes = pgTable("packing_boxes", {
   status: varchar("status", { length: 8 }).notNull().default("open"), // open | packed
   /** The delivery challan this carton travels with, once it is on a packing list. */
   deliveryNoteId: uuid("delivery_note_id").references(() => deliveryNotes.id, { onDelete: "set null" }),
+  /** The pick list this carton was packed from by scanning, and its order; null for a carton filled by hand. */
+  pickListId: uuid("pick_list_id").references(() => pickLists.id, { onDelete: "set null" }),
+  orderId: uuid("order_id").references(() => salesOrders.id, { onDelete: "set null" }),
+  /** Set when the carton was closed while the pick list still had pieces left to pack (the rest travel in another carton). */
+  partial: boolean("partial").notNull().default(false),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
   uniqueIndex("packing_boxes_company_code").on(t.companyId, t.code),
+  index("packing_boxes_pick_list").on(t.pickListId),
+  index("packing_boxes_order").on(t.orderId),
   index("packing_boxes_note").on(t.deliveryNoteId),
   index("packing_boxes_company_status").on(t.companyId, t.status, t.createdAt),
   index("packing_boxes_tenant_idx").on(t.tenantId),
@@ -1186,7 +1193,7 @@ export const pickLists = pgTable("pick_lists", {
   number: varchar("number", { length: 16 }).notNull(),
   status: varchar("status", { length: 10 }).notNull().default("open"), // open | done | cancelled
   /** Scans that did not belong: { kind: wrong | extra, code, at }. */
-  exceptions: jsonb("exceptions").$type<{ kind: string; code: string; at: string }[]>().notNull().default([]),
+  exceptions: jsonb("exceptions").$type<{ kind: string; code: string; at: string; scanId?: string }[]>().notNull().default([]),
   /** Lines the picker accepted as short when finishing. */
   acceptedShort: boolean("accepted_short").notNull().default(false),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -1206,6 +1213,53 @@ export const pickListLines = pgTable("pick_list_lines", {
   toPick: qtyCol("to_pick").notNull(),
   picked: qtyCol("picked").notNull().default("0"),
 }, (t) => [index("pick_list_lines_list").on(t.listId), index("pick_list_lines_tenant_idx").on(t.tenantId)]);
+
+/** One row per scan at the pick list: what was scanned, how many, and whether it counted, was not on the list, or was one too many. */
+export const pickScans = pgTable("pick_scans", {
+  id: id(),
+  tenantId: tenantId(),
+  listId: uuid("list_id").notNull().references(() => pickLists.id, { onDelete: "cascade" }),
+  lineId: uuid("line_id").references(() => pickListLines.id, { onDelete: "set null" }),
+  itemId: uuid("item_id").references(() => items.id, { onDelete: "set null" }),
+  code: varchar("code", { length: 60 }).notNull(),
+  qty: qtyCol("qty").notNull(),
+  result: varchar("result", { length: 5 }).notNull(), // ok | wrong | extra
+  /** The bin code the picker scanned, when they scanned one, and whether it was the bin the line said. */
+  binCode: varchar("bin_code", { length: 20 }),
+  binOk: boolean("bin_ok"),
+  scannedBy: uuid("scanned_by").references(() => users.id, { onDelete: "set null" }),
+  scannedAt: timestamp("scanned_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Who dealt with a scan that did not belong, and what they decided. */
+  resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  resolution: varchar("resolution", { length: 300 }),
+}, (t) => [index("pick_scans_list").on(t.listId, t.scannedAt), index("pick_scans_tenant_idx").on(t.tenantId)]);
+
+/** Every change to what a bin holds: put away, moved in or out, or taken by a finished pick list. Signed: out is negative. */
+export const binStockMoves = pgTable("bin_stock_moves", {
+  id: id(),
+  tenantId: tenantId(),
+  binId: uuid("bin_id").notNull().references(() => warehouseBins.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  qty: qtyCol("qty").notNull(),
+  kind: varchar("kind", { length: 10 }).notNull(), // put_away | move_in | move_out | pick
+  refType: varchar("ref_type", { length: 16 }),
+  refId: uuid("ref_id"),
+  by: uuid("by").references(() => users.id, { onDelete: "set null" }),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("bin_stock_moves_bin").on(t.binId, t.at), index("bin_stock_moves_item").on(t.itemId), index("bin_stock_moves_tenant_idx").on(t.tenantId)]);
+
+/** How much of each pick line went into which carton, so a carton is tied to what was actually picked rather than typed in. */
+export const packAllocations = pgTable("pack_allocations", {
+  id: id(),
+  tenantId: tenantId(),
+  boxId: uuid("box_id").notNull().references(() => packingBoxes.id, { onDelete: "cascade" }),
+  pickLineId: uuid("pick_line_id").notNull().references(() => pickListLines.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  qty: qtyCol("qty").notNull(),
+  by: uuid("by").references(() => users.id, { onDelete: "set null" }),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("pack_allocations_box").on(t.boxId), index("pack_allocations_line").on(t.pickLineId), index("pack_allocations_tenant_idx").on(t.tenantId)]);
 
 /**
  * A delivery order: the instruction to dispatch, between the sales order and the challan. It moves no stock
@@ -1258,6 +1312,8 @@ export const deliveryNotes = pgTable("delivery_notes", {
   supplyKind: varchar("supply_kind", { length: 8 }),
   transporter: varchar("transporter", { length: 80 }),
   vehicleNo: varchar("vehicle_no", { length: 16 }),
+  /** Freight the customer is to be charged for this dispatch. Informational: it is compared with the LR freight, not posted. */
+  freightCharges: moneyCol("freight_charges").notNull().default("0"),
   ...taxCols(),
   narration: text("narration"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -1327,9 +1383,24 @@ export const deliveryProofs = pgTable("delivery_proofs", {
   claimStatus: varchar("claim_status", { length: 8 }).notNull().default("open"), // open | settled | waived
   claimNote: varchar("claim_note", { length: 300 }),
   claimClosedAt: timestamp("claim_closed_at", { withTimezone: true }),
+  /** The goods-back record made from this claim, and the credit note that settled it, when there is one. */
+  returnNoteId: uuid("return_note_id").references(() => deliveryReturns.id, { onDelete: "set null" }),
+  creditNoteId: uuid("credit_note_id").references(() => creditNotes.id, { onDelete: "set null" }),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("delivery_proofs_note").on(t.noteId), index("delivery_proofs_claim").on(t.companyId, t.claimStatus, t.claimDeadline)]);
+
+/** Photos and signed copies for a proof: any number, each for the whole delivery or for one short or damaged line. */
+export const deliveryProofFiles = pgTable("delivery_proof_files", {
+  id: id(),
+  tenantId: tenantId(),
+  proofId: uuid("proof_id").notNull().references(() => deliveryProofs.id, { onDelete: "cascade" }),
+  proofLineId: uuid("proof_line_id").references(() => deliveryProofLines.id, { onDelete: "set null" }),
+  fileId: uuid("file_id").notNull().references(() => files.id, { onDelete: "restrict" }),
+  note: varchar("note", { length: 200 }),
+  by: uuid("by").references(() => users.id, { onDelete: "set null" }),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("delivery_proof_files_proof").on(t.proofId), index("delivery_proof_files_tenant_idx").on(t.tenantId)]);
 
 export const deliveryProofLines = pgTable("delivery_proof_lines", {
   id: id(),
@@ -4039,6 +4110,13 @@ export const lrEntries = pgTable("lr_entries", {
   freight: moneyCol("freight").notNull().default("0"),
   /** paid: we paid the freight; to_pay: the customer pays the transporter on delivery. */
   freightBy: varchar("freight_by", { length: 7 }).notNull().default("paid"),
+  /** The challan this consignment carries, so its cartons, freight and proof of delivery can be read together. */
+  deliveryNoteId: uuid("delivery_note_id").references(() => deliveryNotes.id, { onDelete: "set null" }),
+  /** What was charged on to the customer (or left for the transporter to collect) for this freight. */
+  freightBilled: moneyCol("freight_billed").notNull().default("0"),
+  freightBilledTo: varchar("freight_billed_to", { length: 11 }).notNull().default("customer"), // customer | transporter
+  /** The amount on the transporter's own bill for this LR, once it arrives. */
+  transporterBill: moneyCol("transporter_bill"),
   status: varchar("status", { length: 10 }).notNull().default("booked"), // booked | in_transit | delivered
   deliveredOn: date("delivered_on"),
   note: text("note"),

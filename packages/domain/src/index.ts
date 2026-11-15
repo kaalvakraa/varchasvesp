@@ -41,6 +41,7 @@ export * from "./reconoverview.js";
 export * from "./recurring.js";
 export * from "./reservation.js";
 export * from "./picking.js";
+export * from "./freight.js";
 export * from "./deliveryproof.js";
 export * from "./returninspection.js";
 export * from "./gstr9.js";

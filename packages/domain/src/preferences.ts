@@ -50,6 +50,7 @@ export const PREFS: readonly PrefDef[] = [
   { key: "general.amountDecimals", tab: "general", section: "amounts", type: "enum", default: "2", options: ["0", "1", "2", "3", "4"] },
   // Rules for documents.
   bool("txn.blockNegativeStock", "transaction", "stock", false),
+  bool("txn.allowDispatchWithoutPack", "transaction", "stock", false),
   bool("txn.roundOff", "transaction", "totals", true),
   bool("security.passcodeOnCancel", "transaction", "security", false),
 

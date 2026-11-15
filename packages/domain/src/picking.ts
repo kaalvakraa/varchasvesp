@@ -62,3 +62,55 @@ export function binDrift(holdings: { itemId: string; qty: DecimalInput }[], stoc
     return a.gt(s) ? [{ itemId, assigned: a.toFixed(4), inStock: s.toFixed(4), over: a.minus(s).toFixed(4) }] : [];
   });
 }
+
+export interface ScanLine extends PickLine { binId?: string | null }
+export interface ScanPlan { takes: { lineId: string; qty: string }[]; result: "ok" | "wrong" | "extra"; overflow: string }
+
+/**
+ * What a scan of `qty` pieces of one item does to the list, in exact decimals. Open lines of the item are filled in order, the line
+ * whose bin was scanned first; pieces beyond what the lines still want are an extra, and an item not on the list at all is wrong.
+ */
+export function planScan(lines: ScanLine[], itemId: string, qty: DecimalInput, preferBinId?: string | null): ScanPlan {
+  const mine = lines.filter((l) => l.itemId === itemId);
+  if (!mine.length) return { takes: [], result: "wrong", overflow: dec(qty).toFixed(4) };
+  const open = mine.filter((l) => dec(l.picked).lt(l.toPick))
+    .sort((a, b) => Number(preferBinId != null && b.binId === preferBinId) - Number(preferBinId != null && a.binId === preferBinId));
+  let left = dec(qty);
+  const takes: { lineId: string; qty: string }[] = [];
+  for (const l of open) {
+    if (!left.gt(0)) break;
+    const room = dec(l.toPick).minus(l.picked);
+    const take = room.lt(left) ? room : left;
+    takes.push({ lineId: l.id, qty: take.toFixed(4) });
+    left = left.minus(take);
+  }
+  return { takes, result: left.gt(0) ? "extra" : "ok", overflow: left.toFixed(4) };
+}
+
+export interface PackLine { id: string; itemId: string; picked: DecimalInput; packed: DecimalInput }
+export type PackPlan =
+  | { ok: true; takes: { lineId: string; qty: string }[] }
+  | { ok: false; error: "item_not_on_pick_list" | "nothing_left_to_pack" | "over_pack"; left: string };
+
+/** Pieces picked on a line and not yet in any carton. */
+export const toPack = (l: PackLine): Dec => dec(l.picked).minus(l.packed);
+
+/** Where scanned pieces go when packed: against the picked-but-unpacked balance of that item's lines. All or nothing, so a carton never over-claims a pick. */
+export function planPack(lines: PackLine[], itemId: string, qty: DecimalInput): PackPlan {
+  const mine = lines.filter((l) => l.itemId === itemId);
+  if (!mine.length) return { ok: false, error: "item_not_on_pick_list", left: "0.0000" };
+  const balance = mine.reduce((s, l) => (toPack(l).gt(0) ? s.plus(toPack(l)) : s), dec(0));
+  if (!balance.gt(0)) return { ok: false, error: "nothing_left_to_pack", left: "0.0000" };
+  if (dec(qty).gt(balance)) return { ok: false, error: "over_pack", left: balance.toFixed(4) };
+  let left = dec(qty);
+  const takes: { lineId: string; qty: string }[] = [];
+  for (const l of mine) {
+    const room = toPack(l);
+    if (!room.gt(0)) continue;
+    if (!left.gt(0)) break;
+    const take = room.lt(left) ? room : left;
+    takes.push({ lineId: l.id, qty: take.toFixed(4) });
+    left = left.minus(take);
+  }
+  return { ok: true, takes };
+}

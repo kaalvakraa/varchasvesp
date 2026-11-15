@@ -1072,6 +1072,13 @@
       "when": 1794740000003,
       "tag": "0152_availability_promises",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1794740000004,
+      "tag": "0153_warehouse_chain",
+      "breakpoints": true
     }
   ]
 }

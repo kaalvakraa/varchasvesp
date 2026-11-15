@@ -5,6 +5,7 @@ import {
 } from "@varchasv/domain";
 import { GspError, gsp, type EwbCancelReason, type EwbExtendReason, type EwbVehicleReason } from "../integrations/gsp.js";
 import { readPrefs } from "./prefsread.js";
+import { assertPackedForDispatch, attachPackedBoxes } from "./packingboxes.js";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
@@ -320,6 +321,10 @@ const TAXED_REASONS: readonly ChallanReason[] = ["supply", "approval", "lots"];
 export interface DeliveryInput {
   companyId?: string | undefined; customerId: string; orderId?: string | undefined; warehouseId?: string | undefined; date: string; narration?: string | undefined;
   reason?: ChallanReason | undefined; transporter?: string | undefined; vehicleNo?: string | undefined; overrideCredit?: boolean | undefined; overrideReason?: string | undefined;
+  /** Freight to charge the customer for this dispatch (compared with the LR freight; not posted). */
+  freightCharges?: string | undefined;
+  /** Dispatch ahead of packing: only where the business allows it, and always with a reason. */
+  packOverride?: boolean | undefined; packOverrideReason?: string | undefined;
   lines: { itemId: string; qty: string; orderLineId?: string | undefined; deliveryOrderLineId?: string | undefined; batchNo?: string | undefined; rate?: string | undefined }[];
 }
 
@@ -352,6 +357,9 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     if (ol && dec(l.qty).gt(dec(ol.qty).minus(ol.deliveredQty))) throw badRequest("over_delivery");
   }
   await checkDeliveryOrderLines(tx, customer.id, input.lines);
+  const guard = input.orderId
+    ? await assertPackedForDispatch(tx, actor, { orderId: input.orderId, companyId: company.id, lines: input.lines, packOverride: input.packOverride, packOverrideReason: input.packOverrideReason })
+    : { overridden: false };
   // Rule 55: the challan carries the value (the order's rate, else the item's sale rate) and, for a supply, the tax.
   const reason = input.reason ?? "supply";
   const taxed = TAXED_REASONS.includes(reason);
@@ -370,6 +378,7 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     tenantId: actor.tenantId, companyId: company.id, customerId: customer.id, orderId: input.orderId ?? null, warehouseId, number, date: input.date,
     reason, placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, transporter: input.transporter ?? null, vehicleNo: input.vehicleNo ?? null,
     ...taxFields(tax), total: tax.grandTotal, narration: input.narration ?? null, createdBy: actor.userId,
+    ...(input.freightCharges !== undefined ? { freightCharges: money(input.freightCharges) } : {}),
   }).returning();
   await tx.insert(tables.deliveryNoteLines).values(input.lines.map((l, i) => ({
     tenantId: actor.tenantId, noteId: note!.id, lineNo: i + 1, itemId: l.itemId, orderLineId: l.orderLineId ?? null, deliveryOrderLineId: l.deliveryOrderLineId ?? null, qty: q4(l.qty), batchNo: l.batchNo ?? null,
@@ -380,6 +389,8 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     if (l.orderLineId) await tx.update(tables.salesOrderLines).set({ deliveredQty: sql`${tables.salesOrderLines.deliveredQty} + ${q4(l.qty)}` }).where(eq(tables.salesOrderLines.id, l.orderLineId));
   }
   if (input.orderId) await refreshOrderStatus(tx, input.orderId);
+  if (input.orderId) await attachPackedBoxes(tx, actor, note!.id, input.orderId, input.lines);
+  if (guard.overridden) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_note", entityId: note!.id, after: { dispatchBeforePack: true, reason: guard.reason }, ip: actor.ip });
   await autoEmit(tx, actor, "order_dispatched", { event: "delivery", accountId: customer.id, params: { name: customer.name, shop: company.name, number, tracking: input.vehicleNo ? `Vehicle ${input.vehicleNo}.` : "" }, dedupeKey: `delivery:${note!.id}`, channels: ["whatsapp", "sms"] });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "delivery_note", entityId: note!.id, after: { number, customer: customer.name }, ip: actor.ip });
   return { note: note!, warnings: [...creditWarnings, ...warnings.map((w) => ({ code: "negative_stock", detail: w.itemId }))] };
@@ -399,6 +410,8 @@ export async function cancelDeliveryNote(tx: Tx, actor: Actor, id: string, reaso
     if (l.orderLineId) await tx.update(tables.salesOrderLines).set({ deliveredQty: sql`${tables.salesOrderLines.deliveredQty} - ${l.qty}` }).where(eq(tables.salesOrderLines.id, l.orderLineId));
   }
   await tx.update(tables.deliveryNotes).set({ status: "cancelled" }).where(eq(tables.deliveryNotes.id, id));
+  // The cartons that travelled with it are free again for another challan.
+  await tx.update(tables.packingBoxes).set({ deliveryNoteId: null, updatedAt: new Date() }).where(eq(tables.packingBoxes.deliveryNoteId, id));
   if (n.orderId) await refreshOrderStatus(tx, n.orderId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "delivery_note", entityId: id, after: { reason }, ip: actor.ip });
 }

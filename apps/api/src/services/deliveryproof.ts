@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { awaitingProof, businessDate, claimDeadline, claimState, dec, hasDiscrepancy, proofProblems, CLAIM_DAYS } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
-import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { HttpError, badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
+import { returnDeliveryGoods } from "./sales.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -57,7 +58,12 @@ export async function getProof(tx: Tx, noteId: string) {
   const lines = await tx.select({ line: tables.deliveryProofLines, item: tables.items.name, qty: tables.deliveryNoteLines.qty })
     .from(tables.deliveryProofLines).innerJoin(tables.deliveryNoteLines, eq(tables.deliveryNoteLines.id, tables.deliveryProofLines.noteLineId))
     .innerJoin(tables.items, eq(tables.items.id, tables.deliveryNoteLines.itemId)).where(eq(tables.deliveryProofLines.proofId, p.proof.id));
+  const evidence = await tx.select({ e: tables.deliveryProofFiles, name: tables.files.name })
+    .from(tables.deliveryProofFiles).innerJoin(tables.files, eq(tables.files.id, tables.deliveryProofFiles.fileId))
+    .where(eq(tables.deliveryProofFiles.proofId, p.proof.id)).orderBy(asc(tables.deliveryProofFiles.at));
   return {
+    returnNoteId: p.proof.returnNoteId, creditNoteId: p.proof.creditNoteId,
+    evidence: evidence.map((x) => ({ id: x.e.id, fileId: x.e.fileId, fileName: x.name, proofLineId: x.e.proofLineId, note: x.e.note, at: x.e.at })),
     id: p.proof.id, noteId, receivedOn: p.proof.receivedOn, receivedBy: p.proof.receivedBy, note: p.proof.note, fileId: p.proof.fileId, fileName: p.file,
     discrepancy: p.proof.discrepancy, claimOwner: p.owner, claimOwnerId: p.proof.claimOwnerId, claimDeadline: p.proof.claimDeadline, claimStatus: p.proof.claimStatus, claimNote: p.proof.claimNote,
     state: claimState({ discrepancy: p.proof.discrepancy, status: p.proof.claimStatus as "open", deadline: p.proof.claimDeadline, today: businessDate() }),
@@ -66,14 +72,21 @@ export async function getProof(tx: Tx, noteId: string) {
 }
 
 /** Closes a claim as settled (the buyer was credited or the goods replaced) or waived (written off), with a note. */
-export async function closeClaim(tx: Tx, actor: Actor, proofId: string, status: "settled" | "waived", note: string) {
+export async function closeClaim(tx: Tx, actor: Actor, proofId: string, status: "settled" | "waived", note: string, creditNoteId?: string) {
   const [p] = await tx.select().from(tables.deliveryProofs).where(eq(tables.deliveryProofs.id, proofId)).for("update");
   if (!p) throw notFound();
   if (!p.discrepancy) throw conflict("no_claim");
   if (p.claimStatus !== "open") throw conflict("claim_closed");
   if (!note.trim()) throw badRequest("note_required");
-  await tx.update(tables.deliveryProofs).set({ claimStatus: status, claimNote: note.trim().slice(0, 300), claimClosedAt: new Date() }).where(eq(tables.deliveryProofs.id, proofId));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_proof", entityId: proofId, after: { claim: status, note }, ip: actor.ip });
+  if (creditNoteId) {
+    if (status !== "settled") throw badRequest("credit_note_needs_settled");
+    const [cn] = await tx.select({ id: tables.creditNotes.id, customerId: tables.creditNotes.customerId }).from(tables.creditNotes)
+      .where(and(eq(tables.creditNotes.id, creditNoteId), eq(tables.creditNotes.companyId, p.companyId)));
+    const [dn] = await tx.select({ customerId: tables.deliveryNotes.customerId }).from(tables.deliveryNotes).where(eq(tables.deliveryNotes.id, p.noteId));
+    if (!cn || !dn || cn.customerId !== dn.customerId) throw badRequest("credit_note_not_found");
+  }
+  await tx.update(tables.deliveryProofs).set({ claimStatus: status, claimNote: note.trim().slice(0, 300), claimClosedAt: new Date(), ...(creditNoteId ? { creditNoteId } : {}) }).where(eq(tables.deliveryProofs.id, proofId));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_proof", entityId: proofId, after: { claim: status, note, ...(creditNoteId ? { creditNoteId } : {}) }, ip: actor.ip });
 }
 
 /** Claims still open (most urgent first) and challans sent more than a few days ago with no proof recorded. */
@@ -98,4 +111,48 @@ export async function deliveryExceptions(tx: Tx, companyId?: string) {
     })),
     awaitingProof: sent.filter((n) => awaitingProof(n.date, today)).map((n) => ({ noteId: n.id, number: n.number, date: n.date, customer: n.customer, transporter: n.transporter })),
   };
+}
+
+/** Attaches photos or signed copies to a proof, each for the whole delivery or for one short or damaged line. */
+export async function addEvidence(tx: Tx, actor: Actor, proofId: string, items: { fileId: string; proofLineId?: string | undefined; note?: string | undefined }[]) {
+  if (!items.length || items.length > 10) throw badRequest("evidence_count");
+  const [p] = await tx.select().from(tables.deliveryProofs).where(eq(tables.deliveryProofs.id, proofId)).for("update");
+  if (!p) throw notFound();
+  const files = await tx.select({ id: tables.files.id }).from(tables.files).where(and(inArray(tables.files.id, items.map((i) => i.fileId)), eq(tables.files.companyId, p.companyId)));
+  if (new Set(items.map((i) => i.fileId)).size !== files.length) throw badRequest("evidence_file_not_found");
+  const lineIds = items.flatMap((i) => (i.proofLineId ? [i.proofLineId] : []));
+  if (lineIds.length) {
+    const own = await tx.select({ id: tables.deliveryProofLines.id }).from(tables.deliveryProofLines).where(and(eq(tables.deliveryProofLines.proofId, proofId), inArray(tables.deliveryProofLines.id, lineIds)));
+    if (new Set(lineIds).size !== own.length) throw badRequest("unknown_proof_line");
+  }
+  await tx.insert(tables.deliveryProofFiles).values(items.map((i) => ({ tenantId: actor.tenantId, proofId, proofLineId: i.proofLineId ?? null, fileId: i.fileId, note: i.note?.trim().slice(0, 200) || null, by: actor.userId })));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_proof", entityId: proofId, after: { evidenceAdded: items.length }, ip: actor.ip });
+  const [n] = await tx.select({ noteId: tables.deliveryProofs.noteId }).from(tables.deliveryProofs).where(eq(tables.deliveryProofs.id, proofId));
+  return getProof(tx, n!.noteId);
+}
+
+/**
+ * Takes the damaged pieces of a claim back into the Quality hold godown to be inspected, through the same goods-back record a challan return makes.
+ * Pieces that never arrived (short) did not come back, so they are not restocked. A challan already invoiced needs a credit note instead.
+ */
+export async function createReturnFromClaim(tx: Tx, actor: Actor, proofId: string, date: string) {
+  const [p] = await tx.select().from(tables.deliveryProofs).where(eq(tables.deliveryProofs.id, proofId)).for("update");
+  if (!p) throw notFound();
+  if (!p.discrepancy) throw conflict("no_claim");
+  if (p.claimStatus !== "open") throw conflict("claim_closed");
+  if (p.returnNoteId) throw conflict("return_exists");
+  const lines = await tx.select().from(tables.deliveryProofLines).where(eq(tables.deliveryProofLines.proofId, proofId));
+  const back = lines.filter((l) => dec(l.damagedQty).gt(0)).map((l) => ({ lineId: l.noteLineId, qty: dec(l.damagedQty).toFixed(4) }));
+  if (!back.length) throw conflict("nothing_to_return");
+  let ret;
+  try {
+    ret = await returnDeliveryGoods(tx, actor, p.noteId, { date, narration: "Damaged on delivery (claim)", inspect: true, lines: back });
+  } catch (e) {
+    if (e instanceof HttpError && e.code === "over_return") throw conflict("claim_goods_invoiced");
+    throw e;
+  }
+  await tx.update(tables.deliveryProofs).set({ returnNoteId: ret.id }).where(eq(tables.deliveryProofs.id, proofId));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_proof", entityId: proofId, after: { returnNoteId: ret.id, lines: back.length }, ip: actor.ip });
+  const [n] = await tx.select({ noteId: tables.deliveryProofs.noteId }).from(tables.deliveryProofs).where(eq(tables.deliveryProofs.id, proofId));
+  return getProof(tx, n!.noteId);
 }

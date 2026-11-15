@@ -14,6 +14,8 @@ export interface Proof {
   id: string; receivedOn: string; receivedBy: string; note: string | null; fileId: string | null; fileName: string | null; discrepancy: boolean;
   claimOwner: string | null; claimDeadline: string | null; claimStatus: "open" | "settled" | "waived"; claimNote: string | null;
   state: "none" | "open" | "due_soon" | "overdue" | "settled" | "waived";
+  returnNoteId?: string | null; creditNoteId?: string | null;
+  evidence?: { id: string; fileId: string; fileName: string; proofLineId: string | null; note: string | null }[];
   lines: { lineId: string; item: string; delivered: string; short: string; damaged: string }[];
 }
 const q = (v: string) => Number(v).toLocaleString("en-IN", { maximumFractionDigits: 3 });
@@ -49,6 +51,20 @@ export function DeliveryProofPanel({ noteId, lines, proof, canEdit }: { noteId: 
       setOpen(false); router.refresh();
     } catch (err) { setError(errorText(t, err, ["deliveryProof.errors"])); } finally { setBusy(false); }
   }
+  async function addPhotos(files: FileList | null) {
+    if (!files?.length) return;
+    setBusy(true); setError(null);
+    try {
+      const ids: { fileId: string }[] = [];
+      for (const file of Array.from(files).slice(0, 10)) ids.push({ fileId: (await api<{ id: string }>("/files", { body: { name: file.name, contentType: file.type === "image/jpg" ? "image/jpeg" : file.type, base64: await toBase64(file) } })).id });
+      await api(`/delivery-proofs/${proof!.id}/evidence`, { body: { files: ids } });
+      router.refresh();
+    } catch (err) { setError(errorText(t, err, ["deliveryProof.errors"])); } finally { setBusy(false); }
+  }
+  async function takeBack() {
+    setBusy(true); setError(null);
+    try { await api(`/delivery-proofs/${proof!.id}/return`, { body: { date: todayIso() } }); router.refresh(); } catch (err) { setError(errorText(t, err, ["deliveryProof.errors"])); } finally { setBusy(false); }
+  }
   async function close(status: "settled" | "waived", note: string) {
     setBusy(true); setError(null);
     try { await api(`/delivery-proofs/${proof!.id}/close`, { body: { status, note } }); setClosing(null); router.refresh(); } catch (err) { setError(errorText(t, err, ["deliveryProof.errors"])); } finally { setBusy(false); }
@@ -67,6 +83,16 @@ export function DeliveryProofPanel({ noteId, lines, proof, canEdit }: { noteId: 
           <p>{t("deliveryProof.receivedLine", { by: proof.receivedBy, date: proof.receivedOn })}</p>
           {proof.fileId ? <a href={`/api/files/${proof.fileId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><Paperclip className="size-3.5" aria-hidden />{proof.fileName}</a> : null}
           {proof.note ? <p className="text-muted">{proof.note}</p> : null}
+          <div>
+            <p className="font-medium">{t("deliveryProof.evidence")}</p>
+            {proof.evidence?.length ? (
+              <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                {proof.evidence.map((e) => <li key={e.id}><a href={`/api/files/${e.fileId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><Paperclip className="size-3.5" aria-hidden />{e.fileName}</a>{e.note ? <span className="text-muted">, {e.note}</span> : null}</li>)}
+              </ul>
+            ) : <p className="text-muted">{t("deliveryProof.evidenceNone")}</p>}
+            {canEdit ? <label className="mt-2 inline-flex cursor-pointer items-center gap-1 text-primary hover:underline"><Paperclip className="size-3.5" aria-hidden />{t("deliveryProof.addEvidence")}
+              <input type="file" multiple accept="image/png,image/jpeg,application/pdf" className="sr-only" disabled={busy} onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} /></label> : null}
+          </div>
           {proof.discrepancy ? (
             <>
               <table className="w-full max-w-xl text-sm">
@@ -75,6 +101,9 @@ export function DeliveryProofPanel({ noteId, lines, proof, canEdit }: { noteId: 
               </table>
               <p>{t("deliveryProof.claimLine", { owner: proof.claimOwner ?? "-", deadline: proof.claimDeadline ?? "-" })}</p>
               {proof.claimNote ? <p className="text-muted">{proof.claimNote}</p> : null}
+              {proof.returnNoteId ? <p className="text-success">{t("deliveryProof.returned")}</p> : proof.claimStatus === "open" && canEdit && proof.lines.some((l) => Number(l.damaged) > 0) ? (
+                <div><Button variant="outline" onClick={() => void takeBack()} disabled={busy}>{t("deliveryProof.returnDamaged")}</Button></div>
+              ) : null}
               {proof.claimStatus === "open" && canEdit ? (
                 closing ? (
                   <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void close(closing, String(new FormData(e.currentTarget).get("note") ?? "")); }}>

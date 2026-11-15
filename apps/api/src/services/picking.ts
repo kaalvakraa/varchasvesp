@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { binDrift, businessDate, dec, missingLines, planPick, scanResult, type Dec } from "@varchasv/domain";
+import { binDrift, businessDate, dec, missingLines, planPick, planScan, type Dec } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -35,7 +35,39 @@ async function holdingsOf(tx: Tx, binIds: string[]) {
     .where(inArray(tables.binStock.binId, binIds));
 }
 
+async function logBinMove(tx: Tx, actor: Actor, moves: { binId: string; itemId: string; qty: string; kind: "put_away" | "move_in" | "move_out" | "pick"; refType?: string; refId?: string }[]) {
+  if (!moves.length) return;
+  await tx.insert(tables.binStockMoves).values(moves.map((m) => ({ tenantId: actor.tenantId, binId: m.binId, itemId: m.itemId, qty: m.qty, kind: m.kind, refType: m.refType ?? null, refId: m.refId ?? null, by: actor.userId })));
+}
+
 // ---- bins ------------------------------------------------------------------------------------------
+
+/** What every bin holds, across all the godowns (or one), with the last time it moved. */
+export async function stockByBin(tx: Tx, q: { warehouseId?: string | undefined; companyId?: string | undefined }) {
+  const company = await resolveCompany(tx, q.companyId);
+  const last = tx.select({ binId: tables.binStockMoves.binId, itemId: tables.binStockMoves.itemId, at: sql<Date>`max(${tables.binStockMoves.at})`.as("last_at") })
+    .from(tables.binStockMoves).groupBy(tables.binStockMoves.binId, tables.binStockMoves.itemId).as("last_moves");
+  const rows = await tx.select({
+    warehouseId: tables.warehouses.id, warehouse: tables.warehouses.name, binId: tables.warehouseBins.id, bin: tables.warehouseBins.code,
+    itemId: tables.items.id, item: tables.items.name, color: tables.items.color, size: tables.items.size, qty: tables.binStock.qty, lastMovedAt: last.at,
+  }).from(tables.binStock)
+    .innerJoin(tables.warehouseBins, eq(tables.warehouseBins.id, tables.binStock.binId)).innerJoin(tables.warehouses, eq(tables.warehouses.id, tables.warehouseBins.warehouseId))
+    .innerJoin(tables.items, eq(tables.items.id, tables.binStock.itemId))
+    .leftJoin(last, and(eq(last.binId, tables.binStock.binId), eq(last.itemId, tables.binStock.itemId)))
+    .where(and(eq(tables.warehouseBins.companyId, company.id), q.warehouseId ? eq(tables.warehouseBins.warehouseId, q.warehouseId) : undefined))
+    .orderBy(asc(tables.warehouses.name), asc(tables.warehouseBins.code), asc(tables.items.name));
+  return rows.map((r) => ({ ...r, qty: dec(r.qty).toFixed(4) }));
+}
+
+/** The movement history of one bin, newest first. */
+export async function binMoves(tx: Tx, binId: string) {
+  const [bin] = await tx.select().from(tables.warehouseBins).where(eq(tables.warehouseBins.id, binId));
+  if (!bin) throw notFound();
+  const rows = await tx.select({ move: tables.binStockMoves, item: tables.items.name, user: tables.users.name })
+    .from(tables.binStockMoves).innerJoin(tables.items, eq(tables.items.id, tables.binStockMoves.itemId)).leftJoin(tables.users, eq(tables.users.id, tables.binStockMoves.by))
+    .where(eq(tables.binStockMoves.binId, binId)).orderBy(desc(tables.binStockMoves.at)).limit(200);
+  return { bin: { id: bin.id, code: bin.code }, moves: rows.map((r) => ({ id: r.move.id, at: r.move.at, kind: r.move.kind, item: r.item, qty: dec(r.move.qty).toFixed(4), by: r.user, refType: r.move.refType, refId: r.move.refId })) };
+}
 
 export async function createBin(tx: Tx, actor: Actor, b: { warehouseId: string; code: string; note?: string | undefined; companyId?: string | undefined }) {
   const company = await resolveCompany(tx, b.companyId);
@@ -87,6 +119,8 @@ export async function putAway(tx: Tx, actor: Actor, b: { binId: string; itemId: 
   const [bin] = await tx.select().from(tables.warehouseBins).where(eq(tables.warehouseBins.id, b.binId));
   if (!bin || bin.archived) throw notFound();
   if (!dec(b.qty).gt(0)) throw badRequest("qty_must_be_positive");
+  // Two people putting the same item away at once must not both see the same unplaced pieces.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`putaway:${actor.tenantId}:${bin.warehouseId}:${b.itemId}`}, 0))`);
   const stock = (await stockInWarehouse(tx, bin.companyId, bin.warehouseId, [b.itemId])).get(b.itemId) ?? dec(0);
   const [placed] = await tx.select({ q: sql<string>`coalesce(sum(${tables.binStock.qty}), 0)::text` }).from(tables.binStock)
     .innerJoin(tables.warehouseBins, eq(tables.warehouseBins.id, tables.binStock.binId))
@@ -94,6 +128,7 @@ export async function putAway(tx: Tx, actor: Actor, b: { binId: string; itemId: 
   if (dec(b.qty).gt(stock.minus(placed?.q ?? 0))) throw badRequest("more_than_unplaced");
   await tx.insert(tables.binStock).values({ tenantId: actor.tenantId, binId: b.binId, itemId: b.itemId, qty: dec(b.qty).toFixed(4) })
     .onConflictDoUpdate({ target: [tables.binStock.binId, tables.binStock.itemId], set: { qty: sql`${tables.binStock.qty} + ${dec(b.qty).toFixed(4)}` } });
+  await logBinMove(tx, actor, [{ binId: b.binId, itemId: b.itemId, qty: dec(b.qty).toFixed(4), kind: "put_away" }]);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "warehouse_bin", entityId: b.binId, after: { putAway: { itemId: b.itemId, qty: b.qty } }, ip: actor.ip });
 }
 
@@ -110,6 +145,10 @@ export async function moveBetweenBins(tx: Tx, actor: Actor, b: { fromBinId: stri
   else await tx.delete(tables.binStock).where(eq(tables.binStock.id, row.id));
   await tx.insert(tables.binStock).values({ tenantId: actor.tenantId, binId: to.id, itemId: b.itemId, qty: dec(b.qty).toFixed(4) })
     .onConflictDoUpdate({ target: [tables.binStock.binId, tables.binStock.itemId], set: { qty: sql`${tables.binStock.qty} + ${dec(b.qty).toFixed(4)}` } });
+  await logBinMove(tx, actor, [
+    { binId: from.id, itemId: b.itemId, qty: dec(b.qty).negated().toFixed(4), kind: "move_out" },
+    { binId: to.id, itemId: b.itemId, qty: dec(b.qty).toFixed(4), kind: "move_in" },
+  ]);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "warehouse_bin", entityId: from.id, after: { moveTo: to.code, itemId: b.itemId, qty: b.qty }, ip: actor.ip });
 }
 
@@ -162,9 +201,15 @@ export async function getPickList(tx: Tx, id: string) {
     .leftJoin(tables.warehouseBins, eq(tables.warehouseBins.id, tables.pickListLines.binId))
     .where(eq(tables.pickListLines.listId, id)).orderBy(asc(tables.warehouseBins.code), asc(tables.pickListLines.lineNo));
   const lines = rows.map((r) => ({ id: r.line.id, itemId: r.line.itemId, item: r.item, color: r.color, size: r.size, bin: r.bin, toPick: dec(r.line.toPick).toFixed(4), picked: dec(r.line.picked).toFixed(4) }));
+  const scans = await tx.select().from(tables.pickScans).where(eq(tables.pickScans.listId, id));
+  const scanById = new Map(scans.map((x) => [x.id, x]));
+  const exceptions = h.list.exceptions.map((e) => {
+    const sc = e.scanId ? scanById.get(e.scanId) : undefined;
+    return { ...e, resolved: !!sc?.resolvedAt, resolution: sc?.resolution ?? null, resolvedAt: sc?.resolvedAt ?? null };
+  });
   return {
     id: h.list.id, number: h.list.number, status: h.list.status, orderId: h.list.orderId, orderNumber: h.orderNumber, customer: h.customer, warehouse: h.warehouse,
-    exceptions: h.list.exceptions, acceptedShort: h.list.acceptedShort, createdAt: h.list.createdAt, completedAt: h.list.completedAt,
+    exceptions, scanCount: scans.length, acceptedShort: h.list.acceptedShort, createdAt: h.list.createdAt, completedAt: h.list.completedAt,
     lines, missing: missingLines(lines), unplaced: lines.filter((l) => l.bin === null).length,
   };
 }
@@ -177,32 +222,67 @@ export async function listPickLists(tx: Tx, status?: string, companyId?: string)
   return rows.map((r) => ({ id: r.list.id, number: r.list.number, status: r.list.status, orderNumber: r.orderNumber, customer: r.customer, createdAt: r.list.createdAt, exceptions: r.list.exceptions.length }));
 }
 
-/** A scanned code: counts toward the first open line of that item, or is recorded as a wrong item or an extra. */
-export async function scanPick(tx: Tx, actor: Actor, id: string, code: string, qty = 1) {
+/**
+ * A scanned code: counts toward the first open line of that item (the line in the scanned bin first), or is recorded as a wrong item or
+ * an extra. Every scan is kept as a row; one that does not belong is also noted on the list for someone to deal with. A scanned bin
+ * that is not the one the line named is flagged too, though the piece still counts.
+ */
+export async function scanPick(tx: Tx, actor: Actor, id: string, code: string, qty: number | string = 1, binCode?: string) {
+  const want = dec(qty);
+  if (!want.gt(0)) throw badRequest("qty_must_be_positive");
   const [list] = await tx.select().from(tables.pickLists).where(eq(tables.pickLists.id, id)).for("update");
   if (!list) throw notFound();
   if (list.status !== "open") throw conflict("pick_list_not_open");
   const lines = await tx.select().from(tables.pickListLines).where(eq(tables.pickListLines.listId, id)).for("update");
+  const trimmed = code.trim().slice(0, 40);
+  const scannedBin = binCode?.trim() ? binCode.trim().toUpperCase().slice(0, 20) : null;
+  const bin = scannedBin ? (await tx.select().from(tables.warehouseBins).where(and(eq(tables.warehouseBins.warehouseId, list.warehouseId), eq(tables.warehouseBins.code, scannedBin))))[0] : undefined;
+  const exceptions = [...list.exceptions];
+  const noteException = (kind: string, scanId: string) => exceptions.push({ kind, code: trimmed, at: new Date().toISOString(), scanId });
   const itemId = await itemByCode(tx, list.companyId, code);
-  const note = (kind: "wrong" | "extra") => tx.update(tables.pickLists).set({ exceptions: [...list.exceptions, { kind, code: code.trim().slice(0, 40), at: new Date().toISOString() }] }).where(eq(tables.pickLists.id, id));
-  if (!itemId) { await note("wrong"); return { result: "wrong" as const, list: await getPickList(tx, id) }; }
-  let left = qty;
+  const record = async (r: { lineId?: string | null; itemId: string | null; qty: string; result: "ok" | "wrong" | "extra"; binOk?: boolean | null }) =>
+    (await tx.insert(tables.pickScans).values({
+      tenantId: actor.tenantId, listId: id, lineId: r.lineId ?? null, itemId: r.itemId, code: trimmed, qty: r.qty, result: r.result,
+      binCode: scannedBin, binOk: r.binOk ?? null, scannedBy: actor.userId,
+    }).returning({ id: tables.pickScans.id }))[0]!.id;
   let result: "ok" | "wrong" | "extra" = "ok";
-  const working = lines.map((l) => ({ id: l.id, itemId: l.itemId, toPick: l.toPick, picked: dec(l.picked) as Dec }));
-  while (left > 0) {
-    const s = scanResult(working, itemId);
-    if (s.kind === "ok") {
-      const l = working.find((x) => x.id === s.lineId)!;
-      const room = dec(l.toPick).minus(l.picked);
-      const take = room.lt(left) ? room : dec(left);
-      l.picked = l.picked.plus(take);
-      left -= Number(take);
-      await tx.update(tables.pickListLines).set({ picked: l.picked.toFixed(4) }).where(eq(tables.pickListLines.id, l.id));
-    } else {
-      result = s.kind; await note(s.kind === "extra" ? "extra" : "wrong"); break;
+  let binOk: boolean | null = null;
+  if (!itemId) {
+    result = "wrong";
+    noteException("wrong", await record({ itemId: null, qty: want.toFixed(4), result: "wrong" }));
+  } else {
+    const plan = planScan(lines.map((l) => ({ id: l.id, itemId: l.itemId, toPick: l.toPick, picked: l.picked, binId: l.binId })), itemId, want, bin?.id ?? null);
+    result = plan.result;
+    for (const take of plan.takes) {
+      const l = lines.find((x) => x.id === take.lineId)!;
+      l.picked = dec(l.picked).plus(take.qty).toFixed(4);
+      await tx.update(tables.pickListLines).set({ picked: l.picked }).where(eq(tables.pickListLines.id, l.id));
+      // Right item, wrong bin: it counts, but someone should know the shelf and the list disagree.
+      const rightBin = scannedBin && l.binId ? bin?.id === l.binId : null;
+      if (rightBin === false) binOk = false;
+      else if (rightBin === true && binOk === null) binOk = true;
+      const scanId = await record({ lineId: l.id, itemId, qty: take.qty, result: "ok", binOk: rightBin });
+      if (rightBin === false) noteException("wrong_bin", scanId);
+    }
+    if (dec(plan.overflow).gt(0)) {
+      const scanId = await record({ itemId: plan.result === "wrong" ? null : itemId, qty: plan.overflow, result: plan.result === "wrong" ? "wrong" : "extra" });
+      noteException(plan.result === "wrong" ? "wrong" : "extra", scanId);
     }
   }
-  return { result, list: await getPickList(tx, id) };
+  if (exceptions.length !== list.exceptions.length) await tx.update(tables.pickLists).set({ exceptions }).where(eq(tables.pickLists.id, id));
+  return { result, binOk, list: await getPickList(tx, id) };
+}
+
+/** Records what was decided about a scan that did not belong (a wrong item, an extra, or the wrong bin). */
+export async function resolvePickException(tx: Tx, actor: Actor, listId: string, scanId: string, resolution: string) {
+  const text = resolution.trim();
+  if (text.length < 3) throw badRequest("reason_required");
+  const [scan] = await tx.select().from(tables.pickScans).where(and(eq(tables.pickScans.id, scanId), eq(tables.pickScans.listId, listId))).for("update");
+  if (!scan || (scan.result === "ok" && scan.binOk !== false)) throw notFound();
+  if (scan.resolvedAt) throw conflict("exception_resolved");
+  await tx.update(tables.pickScans).set({ resolvedBy: actor.userId, resolvedAt: new Date(), resolution: text.slice(0, 300) }).where(eq(tables.pickScans.id, scanId));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "pick_list", entityId: listId, after: { resolved: scanId, resolution: text }, ip: actor.ip });
+  return getPickList(tx, listId);
 }
 
 /** Finishes the list. Lines still short need the short accepted; picked pieces leave their bins. */
@@ -220,6 +300,8 @@ export async function completePickList(tx: Tx, actor: Actor, id: string, acceptS
     const left = dec(row.qty).minus(l.picked);
     if (left.gt(0)) await tx.update(tables.binStock).set({ qty: left.toFixed(4) }).where(eq(tables.binStock.id, row.id));
     else await tx.delete(tables.binStock).where(eq(tables.binStock.id, row.id));
+    const taken = dec(l.picked).lt(row.qty) ? dec(l.picked) : dec(row.qty);
+    await logBinMove(tx, actor, [{ binId: l.binId, itemId: l.itemId, qty: taken.negated().toFixed(4), kind: "pick", refType: "pick_list", refId: id }]);
   }
   await recordPickOutcome(tx, actor, list.orderId, lines.map((l) => ({ orderLineId: l.orderLineId, toPick: l.toPick, picked: l.picked })));
   await tx.update(tables.pickLists).set({ status: "done", acceptedShort: missing.length > 0, completedAt: new Date() }).where(eq(tables.pickLists.id, id));

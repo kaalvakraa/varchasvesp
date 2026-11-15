@@ -43,6 +43,8 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines.length ? initial.lines : [{ itemId: "", qty: "" }]).map((l) => ({ ...l, key: nextKey++, batchNo: "" })));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [needPack, setNeedPack] = useState(false);
+  const [packReason, setPackReason] = useState("");
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const goods = items.filter((i) => i.kind === "goods" && !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale)));
 
@@ -54,6 +56,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
       const r = await api<{ id: string }>("/delivery-notes", {
         body: {
           customerId, orderId: initial?.orderId, warehouseId, date, reason, transporter: transporter || undefined, vehicleNo: vehicleNo || undefined,
+          ...(needPack && packReason.trim().length >= 3 ? { packOverride: true, packOverrideReason: packReason.trim() } : {}),
           lines: lines.filter((l) => l.itemId && Number(l.qty) > 0).map((l) => ({
             itemId: l.itemId, qty: l.qty, ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}), ...(l.deliveryOrderLineId ? { deliveryOrderLineId: l.deliveryOrderLineId } : {}), ...(l.batchNo ? { batchNo: l.batchNo } : {}), ...(l.rate && RATE.test(l.rate) ? { rate: l.rate } : {}),
           })),
@@ -63,6 +66,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";
+      if (code === "dispatch_before_pack") setNeedPack(true);
       const key = [`sales.errors.${code}`, `sj.errors.${code}`, `vouchers.errors.${code}`].find((k) => t.has(k));
       setError(key ? t(key) : t("auth.errors.generic"));
       setBusy(false);
@@ -138,6 +142,13 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
         {!initial ? <Button type="button" variant="ghost" onClick={() => setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "", batchNo: "" }])} className="-ml-3 mt-2"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button> : null}
       </Card>
       {error ? <Alert>{error}</Alert> : null}
+      {needPack ? (
+        <Card className="p-3">
+          <Field label={t("sales.deliveries.packOverrideReason")} htmlFor="d-pack-reason" hint={t("sales.deliveries.packOverride")}>
+            <Input id="d-pack-reason" value={packReason} onChange={(e) => setPackReason(e.target.value)} maxLength={200} className="max-w-xl" />
+          </Field>
+        </Card>
+      ) : null}
       <div className="flex shrink-0 gap-3">
         <Button type="submit" disabled={busy || !customerId}>{t("sales.deliveries.new")}<kbd>Ctrl+S</kbd></Button>
         <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}<kbd>Esc</kbd></Button>

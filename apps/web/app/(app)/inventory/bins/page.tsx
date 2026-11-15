@@ -1,4 +1,5 @@
 import { Grid3x3 } from "lucide-react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BinBoard, type BinData } from "@/components/inventory/BinBoard";
 import { Button, PageHeader, Select } from "@/components/ui";
@@ -25,6 +26,7 @@ export default async function BinsPage({ searchParams }: { searchParams: Promise
           <Select name="warehouseId" defaultValue={warehouseId} className="w-64">{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>
         </label>
         <Button type="submit" variant="outline">{t("show")}</Button>
+        <Link href="/inventory/stock-by-bin" className="pb-2 text-sm text-primary hover:underline">{t("seeByBin")}</Link>
       </form>
       {data ? <BinBoard key={warehouseId} data={data} canEdit={me.permissions.includes("inventory.edit")} /> : <p className="text-sm text-muted">{t("noGodown")}</p>}
     </>

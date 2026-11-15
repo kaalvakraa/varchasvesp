@@ -14,7 +14,7 @@ import { backorders, confirmOrder, orderReservations, recordPromises, releaseExp
 import { PROMISE_CHANNELS, PROMISE_STATUSES, createPromise, listPromises, updatePromise } from "../services/promises.js";
 import { orderTimeline } from "../services/ordertimeline.js";
 import { customerExposure } from "../services/workingcap.js";
-import { closeClaim, deliveryExceptions, getProof, recordProof } from "../services/deliveryproof.js";
+import { addEvidence, closeClaim, createReturnFromClaim, deliveryExceptions, getProof, recordProof } from "../services/deliveryproof.js";
 import { decideInspection, listInspections } from "../services/returninspection.js";
 import { invoicePrintData } from "../services/sharing.js";
 import {
@@ -165,9 +165,22 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/delivery-proofs/:id/close", { preHandler: can("sales.edit") }, async (req) => {
     const auth = requireTenant(req);
-    const b = z.object({ status: z.enum(["settled", "waived"]), note: z.string().trim().min(1).max(300) }).parse(req.body);
-    await withTenant(db, auth.tenantId, (tx) => closeClaim(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b.status, b.note));
+    const b = z.object({ status: z.enum(["settled", "waived"]), note: z.string().trim().min(1).max(300), creditNoteId: z.uuid().optional() }).parse(req.body);
+    // Writing a claim off is the business giving up money it was owed, so it needs an approver, not just whoever follows the claim up.
+    if (b.status === "waived" && !auth.permissions.has("sales.approve")) throw forbidden("waive_needs_approval");
+    await withTenant(db, auth.tenantId, (tx) => closeClaim(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b.status, b.note, b.creditNoteId));
     return { ok: true };
+  });
+  app.post("/delivery-proofs/:id/evidence", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({ files: z.array(z.object({ fileId: z.uuid(), proofLineId: z.uuid().optional(), note: z.string().trim().max(200).optional() })).min(1).max(10) }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => addEvidence(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b.files)));
+  });
+  /** Takes the damaged pieces of a claim back for inspection, through the same goods-back record a challan return makes. */
+  app.post("/delivery-proofs/:id/return", { preHandler: can("sales.create") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ date: IsoDate }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => createReturnFromClaim(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b.date));
   });
   /** Open claims for short or damaged goods, and challans sent a few days ago with no proof recorded. */
   app.get("/reports/delivery-proofs", { preHandler: can("sales.view") }, async (req) =>
@@ -340,6 +353,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       companyId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), warehouseId: z.uuid().optional(), date: IsoDate, narration: z.string().max(300).optional(),
       reason: z.enum(CHALLAN_REASONS).optional(), transporter: z.string().trim().max(80).optional(), vehicleNo: z.string().trim().toUpperCase().max(16).optional(),
+      freightCharges: Money.optional(), packOverride: z.boolean().optional(), packOverrideReason: z.string().trim().min(3).max(200).optional(),
       lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, orderLineId: z.uuid().optional(), deliveryOrderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), rate: Rate.optional() })).min(1).max(300), ...Override,
     }).parse(req.body);
     mayOverride(auth, body);

@@ -198,6 +198,12 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
     const [c] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from expense_claims where company_id = ${company.id} and status = 'submitted' and submitted_at < now() - interval '3 days'`);
     if (c!.n) out.push({ key: "claimsWaiting", level: "info", params: { count: c!.n }, href: "/expenses?status=submitted" });
   }
+  if (can("sales.view")) {
+    const [d] = await tx.execute<{ due: number; late: number }>(sql`
+      select count(*) filter (where claim_deadline >= ${today}::date)::int as due, count(*) filter (where claim_deadline < ${today}::date)::int as late
+      from delivery_proofs where company_id = ${company.id} and discrepancy and claim_status = 'open' and claim_deadline <= ${addDays(today, 2)}::date`);
+    if (d!.due + d!.late) out.push({ key: "deliveryClaimsDue", level: d!.late ? "danger" : "warning", params: { due: d!.due, late: d!.late }, href: "/sales/delivery-proofs" });
+  }
   if (can("crm.view")) {
     const [f] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from crm_activities where company_id = ${company.id} and done_at is null and due_at < now()`);
     if (f!.n) out.push({ key: "followUpsLate", level: "warning", params: { count: f!.n }, href: "/crm/activities" });

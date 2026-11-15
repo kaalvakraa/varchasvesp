@@ -2972,6 +2972,8 @@
       "close": "Close order"
     },
     "deliveries": {
+      "packOverride": "Send before packing",
+      "packOverrideReason": "Why is it going out before it is packed?",
       "title": "Delivery challans",
       "subtitle": "Goods sent out before (or without) an invoice. Stock goes down on delivery.",
       "new": "New delivery challan",
@@ -3040,6 +3042,9 @@
       "againstInvoice": "Against invoice {number}"
     },
     "errors": {
+      "dispatch_before_pack": "This order has a pick list, and its pieces are not all packed in sealed cartons yet. Pack them first.",
+      "pack_override_not_allowed": "This business does not allow sending before packing. Turn on Allow dispatch before packing in Settings, or pack the order.",
+      "reason_required": "Give a reason for sending before packing.",
       "not_a_customer": "Choose an account under Sundry Debtors.",
       "unknown_customer": "Choose a customer.",
       "over_delivery": "That's more than is still due on the order.",
@@ -4910,6 +4915,7 @@
     "lowStock": "{count, plural, one {{count} item is} other {{count} items are}} below reorder level",
     "unmatchedBank": "{count} bank statement lines have waited over a week to be matched",
     "claimsWaiting": "{count} expense claims have waited over 3 days for approval",
+    "deliveryClaimsDue": "{late, plural, =0 {} one {1 delivery claim is past its deadline. } other {{late} delivery claims are past their deadline. }}{due, plural, =0 {} one {1 delivery claim is due within 2 days} other {{due} delivery claims are due within 2 days}}",
     "followUpsLate": "{count, plural, one {{count} follow-up is} other {{count} follow-ups are}} late",
     "negativeCash": "{name} shows a negative balance ({amount}): an entry is missing or wrong",
     "approvalInvoiceDue": "{count, plural, one {{count} approval memo is} other {{count} approval memos are}} near the six-month invoicing limit",
@@ -5414,10 +5420,38 @@
     "deliveredOn": "Delivered on {date}",
     "daysOut": "{n, plural, one {{n} day since it was sent} other {{n} days since it was sent}}",
     "empty": "No consignments yet. Add the first one above.",
+    "challan": "Challan",
+    "noChallan": "No challan",
+    "freightBilled": "Charged to customer",
+    "transporterBill": "Transporter's bill",
+    "reconcile": {
+      "title": "Freight check",
+      "hint": "What the LR says the freight cost, what was charged on to the customer, and what the transporter billed. Cartons are counted against the packages.",
+      "cost": "Cost on LR",
+      "expected": "Should be charged",
+      "billed": "Charged",
+      "difference": "Difference",
+      "bill": "Transporter's bill",
+      "cartons": "Cartons / packages",
+      "allClear": "Every consignment agrees.",
+      "ok": "Agrees",
+      "flags": {
+        "unrecovered": "Freight not fully charged on",
+        "over_recovered": "More charged than the freight cost",
+        "transporter_bill_differs": "Transporter's bill differs from the LR",
+        "packages_differ": "Cartons packed differ from the packages on the LR"
+      }
+    },
     "errors": {
       "lr_taken": "This transporter already has an entry with that LR number.",
       "unknown_invoice": "That invoice was not found.",
-      "delivered_before_sent": "The delivery date is before the date it was sent."
+      "delivered_before_sent": "The delivery date is before the date it was sent.",
+      "unknown_delivery_note": "That challan was not found.",
+      "note_cancelled": "That challan is cancelled.",
+      "invoice_cancelled": "That invoice is cancelled.",
+      "freightBilled_invalid": "The freight charged on cannot be negative.",
+      "transporterBill_invalid": "The transporter's bill cannot be negative.",
+      "freight_invalid": "The freight cannot be negative."
     }
   },
   "hsn": {
@@ -8795,6 +8829,11 @@
     "moveTo": "Move to",
     "unplacedTitle": "In stock, not in any bin",
     "allPlaced": "Everything in stock has a bin.",
+    "byBinTitle": "Stock by bin",
+    "byBinSubtitle": "What every bin holds across all godowns, and when it last moved.",
+    "byBinEmpty": "Nothing has been put away in a bin yet.",
+    "lastMoved": "Last moved",
+    "seeByBin": "See stock in every bin",
     "driftTitle": "Bins hold more than the godown does",
     "driftOne": "{item}: {assigned} shelved in bins, {stock} in stock. Recount and correct the bins.",
     "errors": {
@@ -8827,6 +8866,8 @@
     "progress": "Picked {done} of {total}",
     "unplaced": "Lines with no bin: {count}. The picker has to find them in the godown.",
     "scan": "Scan or type a barcode",
+    "binCode": "Bin (optional)",
+    "binHint": "Scan the shelf label too and a piece taken from the wrong bin is flagged.",
     "count": "Count it",
     "bin": "Bin",
     "item": "Item",
@@ -8836,9 +8877,14 @@
     "result": {
       "ok": "Counted {code}.",
       "wrong": "{code} is not on this list. Put it back.",
-      "extra": "{code} is already complete on this list. That is one too many."
+      "extra": "{code} is already complete on this list. That is one too many.",
+      "wrong_bin": "{code} was counted, but it came from a different bin than the list says."
     },
     "exceptions": "Scans that did not belong",
+    "resolve": "Resolve",
+    "resolveAsk": "What was decided about this?",
+    "resolvedAs": "Resolved: {text}",
+    "save": "Save",
     "finish": "Finish picking",
     "cancel": "Cancel list",
     "shortAsk": "Some lines are still short.",
@@ -8851,7 +8897,41 @@
       "order_not_open": "This order is closed or cancelled.",
       "lines_missing": "Some lines are still short.",
       "pick_list_not_open": "This list is already finished or cancelled.",
-      "unknown_warehouse": "Choose a godown from the list."
+      "unknown_warehouse": "Choose a godown from the list.",
+      "exception_resolved": "That scan problem is already resolved.",
+      "reason_required": "Write what was decided, at least a few words.",
+      "qty_must_be_positive": "The quantity must be more than zero.",
+      "item_not_on_pick_list": "That item is not on this pick list.",
+      "nothing_left_to_pack": "Everything picked for that item is already in a carton, or nothing has been picked yet.",
+      "over_pack": "That is more than was picked and is not yet in a carton.",
+      "packing_box_not_open": "That carton is already sealed. Reopen it to add more.",
+      "box_for_other_list": "That carton is being packed from a different pick list.",
+      "packing_box_not_empty": "That carton was filled by hand. Use an empty carton.",
+      "packing_box_empty": "Pack something into the carton before sealing it.",
+      "packing_box_from_pick": "This carton holds what was scanned from a pick list. Change it by scanning.",
+      "pick_list_cancelled": "This pick list was cancelled."
+    },
+    "pack": {
+      "title": "Pack into cartons",
+      "hint": "Scan each picked piece into a carton. A carton can only hold what was picked and is not yet packed.",
+      "carton": "Carton",
+      "newCarton": "New carton",
+      "scan": "Scan or type a barcode",
+      "qty": "Pieces",
+      "add": "Pack it",
+      "seal": "Seal carton",
+      "item": "Item",
+      "picked": "Picked",
+      "packed": "Packed",
+      "toPack": "To pack",
+      "allPacked": "Everything picked is in a sealed or open carton.",
+      "left": "{count} pieces still to pack.",
+      "cartons": "Cartons from this list",
+      "pieces": "{count} pieces",
+      "open": "Open",
+      "sealed": "Sealed",
+      "partial": "Sealed, more to come",
+      "none": "No cartons yet."
     }
   },
   "deliveryProof": {
@@ -8908,8 +8988,22 @@
       "evidence_file_not_found": "The photo could not be found. Attach it again.",
       "note_required": "Write how it was settled.",
       "claim_closed": "This claim is already closed.",
-      "note_cancelled": "This challan is cancelled."
-    }
+      "note_cancelled": "This challan is cancelled.",
+      "unknown_proof_line": "That line is not part of this proof.",
+      "evidence_count": "Add between one and ten files at a time.",
+      "return_exists": "The damaged pieces were already taken back for this claim.",
+      "nothing_to_return": "No pieces were marked damaged, so there is nothing to take back.",
+      "claim_goods_invoiced": "This challan is already invoiced. Raise a credit note instead.",
+      "waive_needs_approval": "Only someone who can approve sales may write a claim off.",
+      "credit_note_needs_settled": "A credit note can only be linked when the claim is settled.",
+      "credit_note_not_found": "That credit note was not found for this customer.",
+      "no_claim": "There is no claim on this delivery."
+    },
+    "evidence": "Photos and signed copies",
+    "evidenceNone": "No photos added yet.",
+    "addEvidence": "Add photos",
+    "returnDamaged": "Take the damaged pieces back",
+    "returned": "The damaged pieces were taken back for inspection."
   },
   "inspection": {
     "title": "Return inspection",
@@ -9304,6 +9398,7 @@
       "orientation": "Orientation",
       "accent": "Colour",
       "blockNegativeStock": "Stop sale on negative stock",
+      "allowDispatchWithoutPack": "Allow dispatch before packing",
       "roundOff": "Round off the total to the nearest rupee",
       "passcodeOnCancel": "Passcode to cancel documents",
       "amountDecimals": "Decimal places for amounts",
@@ -9411,6 +9506,7 @@
     },
     "prefHint": {
       "blockNegativeStock": "A sale invoice, delivery challan or counter bill that would take an item below zero is refused, and nothing is saved.",
+      "allowDispatchWithoutPack": "A challan for an order that has a pick list is refused until its pieces are packed in sealed cartons. With this on, a challan can go out first if the person making it gives a reason, which is kept in the audit trail.",
       "roundOff": "Sale invoices are rounded to a whole rupee, with the difference shown as Round off. Turn off to keep the paise.",
       "passcodeOnCancel": "Cancelling a sale, purchase, stock or accounts document asks for the business passcode. Set the passcode below first.",
       "amountDecimals": "Used for amounts on printed documents and in report lists. Books keep paise whatever is shown.",
