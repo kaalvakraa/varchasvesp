@@ -14,6 +14,44 @@ const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00
 
 // ---- credit exposure ---------------------------------------------------------------------------------------
 
+/** Order value accepted but not yet invoiced, by customer. One order can be left out (the invoice that is replacing it). */
+async function pendingOrderValue(tx: Tx, companyId: string, customerId?: string, excludeOrderId?: string) {
+  const rows = await tx.execute<{ customer_id: string; pending: string }>(sql`
+    select o.customer_id, sum(o.total * (1 - least(1, coalesce(l.invoiced, 0) / nullif(l.qty, 0))))::text as pending
+    from sales_orders o
+    join (select order_id, sum(qty) as qty, sum(invoiced_qty) as invoiced from sales_order_lines group by order_id) l on l.order_id = o.id
+    where o.company_id = ${companyId} and o.status in ('open', 'partial', 'delivered')
+      ${customerId ? sql`and o.customer_id = ${customerId}` : sql``}
+      ${excludeOrderId ? sql`and o.id <> ${excludeOrderId}` : sql``}
+    group by o.customer_id`);
+  return new Map([...rows].map((o) => [o.customer_id, dec(o.pending)]));
+}
+
+type ReceivableRow = Awaited<ReturnType<typeof outstanding>>["rows"][number];
+
+/** The one definition of credit exposure: bills owed, less receipts not set against a bill, plus orders not yet invoiced, against the limit. */
+function exposureParts(r: ReceivableRow | undefined, open: ReturnType<typeof dec>, limit: string | null) {
+  const owed = dec(r?.balance ?? 0);
+  const advance = dec(r?.advance ?? 0);
+  const overdue = r ? dec(r.balance).minus(r.buckets.notDue ?? "0") : dec(0);
+  const exposure = owed.minus(advance).plus(open);
+  return {
+    owed, advance, overdue: overdue.gt(0) ? overdue : dec(0), open, exposure,
+    limit: limit ? dec(limit) : null, headroom: limit ? dec(limit).minus(exposure) : null,
+    oldestOverdueDays: Math.max(0, ...(r?.openItems ?? []).map((o) => o.daysOverdue)),
+  };
+}
+
+/** One customer's credit position. `creditControl` and `blockOverdueDays` come from the customer record. */
+export async function customerExposure(tx: Tx, companyId: string, customerId: string, asOf = businessDate(), opts: { excludeOrderId?: string | undefined } = {}) {
+  const [cust] = await tx.execute<{ id: string; name: string; credit_limit: string | null; credit_control: string; block_overdue_days: number | null }>(
+    sql`select id, name, credit_limit::text, credit_control, block_overdue_days from accounts where id = ${customerId} and company_id = ${companyId}`);
+  if (!cust) throw notFound("customer");
+  const [row] = (await outstanding(tx, companyId, "receivable", asOf, customerId)).rows;
+  const pending = (await pendingOrderValue(tx, companyId, customerId, opts.excludeOrderId)).get(customerId) ?? dec(0);
+  return { customerId, name: cust.name, creditControl: cust.credit_control, blockOverdueDays: cust.block_overdue_days, asOf, ...exposureParts(row, pending, cust.credit_limit) };
+}
+
 /**
  * What each customer could owe us: the bills they owe, less receipts not yet set against a bill, plus orders accepted but not yet invoiced,
  * against their credit limit. Sorted by how far over the limit they are.
@@ -21,26 +59,16 @@ const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00
 export async function creditExposure(tx: Tx, asOf = businessDate()) {
   const company = await resolveCompany(tx);
   const rec = await outstanding(tx, company.id, "receivable", asOf);
-  const orders = await tx.execute<{ customer_id: string; pending: string }>(sql`
-    select o.customer_id, sum(o.total * (1 - least(1, coalesce(l.invoiced, 0) / nullif(l.qty, 0))))::text as pending
-    from sales_orders o
-    join (select order_id, sum(qty) as qty, sum(invoiced_qty) as invoiced from sales_order_lines group by order_id) l on l.order_id = o.id
-    where o.company_id = ${company.id} and o.status in ('open', 'partial', 'delivered') group by o.customer_id`);
+  const pending = await pendingOrderValue(tx, company.id);
   const limits = await tx.execute<{ id: string; name: string; credit_limit: string | null }>(sql`select id, name, credit_limit::text from accounts where company_id = ${company.id} and credit_limit is not null`);
-  const pending = new Map([...orders].map((o) => [o.customer_id, dec(o.pending)]));
   const limitOf = new Map([...limits].map((l) => [l.id, l]));
   const ids = new Set<string>([...rec.rows.map((r) => r.partyId), ...pending.keys()]);
   const rows = [...ids].map((id) => {
     const r = rec.rows.find((x) => x.partyId === id);
-    const owed = dec(r?.balance ?? 0);
-    const advance = dec(r?.advance ?? 0);
-    const overdue = r ? dec(r.balance).minus((r.buckets.notDue ?? "0")) : dec(0);
-    const open = pending.get(id) ?? dec(0);
-    const exposure = owed.minus(advance).plus(open);
-    const limit = limitOf.get(id)?.credit_limit ?? null;
+    const p = exposureParts(r, pending.get(id) ?? dec(0), limitOf.get(id)?.credit_limit ?? null);
     return {
-      partyId: id, name: r?.name ?? limitOf.get(id)?.name ?? "", owed: money(owed), overdue: money(overdue.gt(0) ? overdue : 0), unappliedReceipts: money(advance), pendingOrders: money(open), exposure: money(exposure),
-      limit: limit ? money(limit) : null, headroom: limit ? money(dec(limit).minus(exposure)) : null, over: limit ? exposure.gt(limit) : false,
+      partyId: id, name: r?.name ?? limitOf.get(id)?.name ?? "", owed: money(p.owed), overdue: money(p.overdue), unappliedReceipts: money(p.advance), pendingOrders: money(p.open), exposure: money(p.exposure),
+      limit: p.limit ? money(p.limit) : null, headroom: p.headroom ? money(p.headroom) : null, over: p.limit ? p.exposure.gt(p.limit) : false,
     };
   }).filter((r) => Number(r.exposure) !== 0 || Number(r.owed) !== 0);
   rows.sort((a, b) => Number(a.headroom ?? 1e15) - Number(b.headroom ?? 1e15));

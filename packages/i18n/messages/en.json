@@ -1485,6 +1485,7 @@
     "addBySize": "Add by size",
     "addPieces": "{count, plural, one {Add {count} piece} other {Add {count} pieces}}",
     "stockUnder": "The small number under each box is the stock in hand.",
+    "freeUnder": "Under each box: pieces free to promise, then pieces on order from suppliers (+).",
     "stockGrid": "Stock by colour and size",
     "allWarehouses": "All warehouses",
     "details": "Style details",
@@ -3120,6 +3121,10 @@
     "importUnknown": "{n, plural, one {{n} code is not an item: {list}.} other {{n} codes are not items: {list}.}}",
     "importBad": "{n, plural, one {{n} line could not be read (line {list}).} other {{n} lines could not be read (lines {list}).}}",
     "overrideReasonPrompt": "Why is this sale being let through the credit block? The reason is kept in the audit trail.",
+    "overrideReasonLabel": "Why is this being let through the credit block?",
+    "overrideReasonHint": "Kept on the order and in the audit trail. Needs the approve right.",
+    "creditRoom": "Limit {limit} · counted {exposure} · room {room}",
+    "creditBreakdown": "Bills owed {owed}, orders not yet invoiced {orders}, less receipts not yet set against a bill.",
     "specialDiscount": "Special discount %",
     "cashDiscount": "Cash discount %",
     "billDiscountHint": "Taken off every line before tax and shown as its own line on the bill.",
@@ -8681,7 +8686,36 @@
     "instead": "Same style in stock:",
     "covers": "covers it",
     "errors": {
-      "order_not_open": "This order is closed or cancelled, so no stock can be set aside for it."
+      "order_not_open": "This order is closed or cancelled, so no stock can be set aside for it.",
+      "credit_hold": "This order is on credit hold. An approver must clear the hold before stock can be set aside.",
+      "override_reason_required": "Give a reason of at least three letters."
+    }
+  },
+  "orderTimeline": {
+    "title": "Order history",
+    "onHold": "On credit hold",
+    "pieces": "{n} pcs",
+    "codes": {
+      "order_created": "Order created",
+      "order_closed": "Order closed",
+      "order_cancelled": "Order cancelled",
+      "credit_override": "Credit block overridden",
+      "credit_hold_set": "Put on credit hold",
+      "credit_hold_cleared": "Credit hold cleared",
+      "reserved": "Stock set aside",
+      "confirmed": "Order confirmed",
+      "released": "Stock released",
+      "hold_lapsed": "Hold lapsed, stock released",
+      "picked": "Pieces picked",
+      "short_pick": "Short pick, pieces not found",
+      "pick_list_created": "Pick list made",
+      "pick_list_done": "Pick list finished",
+      "pick_list_done_short": "Pick list finished short",
+      "pick_list_cancelled": "Pick list cancelled",
+      "challan_posted": "Challan made",
+      "challan_cancelled": "Challan cancelled",
+      "invoice_posted": "Invoice made",
+      "invoice_cancelled": "Invoice cancelled"
     }
   },
   "backorders": {

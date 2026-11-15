@@ -1068,6 +1068,11 @@ export const salesOrders = pgTable("sales_orders", {
   agentId: uuid("agent_id").references(() => accounts.id),
   agentPct: numeric("agent_pct", { precision: 5, scale: 2 }),
   salesmanId: uuid("salesman_id").references(() => employees.id),
+  /** Why an owner let this order through a credit block; set only when an override was used. */
+  creditOverrideReason: text("credit_override_reason"),
+  creditOverrideBy: uuid("credit_override_by").references(() => users.id, { onDelete: "set null" }),
+  /** Over the limit or past the overdue allowance without an override: stock cannot be set aside until an approver clears it. */
+  creditHold: boolean("credit_hold").notNull().default(false),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("sales_orders_number").on(t.companyId, t.number)]);
@@ -1091,10 +1096,31 @@ export const stockReservations = pgTable("stock_reservations", {
   itemId: uuid("item_id").notNull().references(() => items.id),
   qty: qtyCol("qty").notNull(),
   released: boolean("released").notNull().default(false),
+  /** held | picked | released. `released` stays the flag the stock figures read; status says why. */
+  status: varchar("status", { length: 8 }).notNull().default("held"),
+  pickedQty: qtyCol("picked_qty").notNull().default("0"),
+  releaseReason: text("release_reason"),
+  releasedAt: timestamp("released_at", { withTimezone: true }),
+  /** A hold that lapses on this date unless the order is delivered or the hold is renewed. */
+  holdUntil: date("hold_until"),
   reservedBy: uuid("reserved_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("stock_reservations_line").on(t.orderLineId), index("stock_reservations_item").on(t.companyId, t.itemId), index("stock_reservations_tenant_idx").on(t.tenantId)]);
+
+/** What happened to the stock set aside for an order: reserved, confirmed, released, short-picked, hold lapsed. Read by the order timeline. */
+export const reservationEvents = pgTable("reservation_events", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  orderId: uuid("order_id").notNull().references(() => salesOrders.id, { onDelete: "cascade" }),
+  orderLineId: uuid("order_line_id").references(() => salesOrderLines.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 24 }).notNull(),
+  qty: qtyCol("qty"),
+  reason: text("reason"),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("reservation_events_order").on(t.orderId, t.at), index("reservation_events_tenant_idx").on(t.tenantId)]);
 
 /** A shelf, rack or bay inside a godown, named by its own short code ("A-03-2"). Bins say where pieces sit; they are not a second stock ledger. */
 export const warehouseBins = pgTable("warehouse_bins", {

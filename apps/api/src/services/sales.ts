@@ -15,6 +15,7 @@ import { autoEmit } from "./comms.js";
 import { assertGstr1Open } from "./filing.js";
 import { saleMoves } from "./manufacturing.js";
 import { outstanding } from "./returns.js";
+import { customerExposure } from "./workingcap.js";
 import { currentRate, documentNumber, ensureInventory, postMoves, reverseMoves, type Move } from "./inventory.js";
 import type { PriceLine } from "./purchasing.js";
 
@@ -155,47 +156,44 @@ async function gstSettings(tx: Tx, company: Company) {
   return s ?? { einvoiceEnabled: false, ewayBillThreshold: "50000", bilingualPrint: true, printLanguage: "hi", invoiceTerms: null, bankDetails: null };
 }
 
-/** Customer's outstanding balance (positive = they owe us), for the credit-limit check. */
-async function partyBalance(tx: Tx, accountId: string) {
-  const [r] = await tx.execute<{ bal: string }>(sql`
-    select a.opening_balance + coalesce((select sum(debit - credit) from gl_entries where account_id = a.id), 0) as bal
-    from accounts a where a.id = ${accountId}`);
-  return dec(r?.bal ?? 0);
-}
-
 type Customer = Awaited<ReturnType<typeof loadCustomer>>;
 export type Warning = { code: string; lineNo?: number; detail?: string };
 
 /**
- * Wholesale credit control: a sale that takes the customer over the credit limit, or to a customer with
- * a bill overdue longer than allowed, is a warning, or with "block" is refused unless an owner or admin
- * overrides it (the override is recorded in the audit log).
+ * Wholesale credit control: a sale that takes the customer's exposure (bills owed, less receipts not yet set against a bill, plus orders
+ * not yet invoiced) over the credit limit, or to a customer with a bill overdue longer than allowed, is a warning, or with "block" is
+ * refused unless an owner or admin overrides it with a reason. `held` is true when the breach was let through without an override, so the
+ * order is placed on credit hold. `excludeOrderId` leaves out the order an invoice is replacing, so it is not counted twice.
  */
-async function checkCredit(tx: Tx, actor: Actor, customer: Customer, amount: string, date: string, override: boolean | "warn" | undefined, doc: string, reason?: string | undefined) {
+async function checkCredit(tx: Tx, actor: Actor, customer: Customer, amount: string, date: string, override: boolean | "warn" | undefined, doc: string, reason?: string | undefined, excludeOrderId?: string | undefined) {
   const warnings: Warning[] = [];
   const reasons: string[] = [];
-  if (customer.creditLimit !== null) {
-    const after = (await partyBalance(tx, customer.id)).plus(amount);
+  const exposure = customer.creditLimit !== null || customer.blockOverdueDays !== null
+    ? await customerExposure(tx, customer.companyId, customer.id, date, { excludeOrderId })
+    : null;
+  if (customer.creditLimit !== null && exposure) {
+    const after = exposure.exposure.plus(amount);
     if (after.gt(customer.creditLimit)) {
       warnings.push({ code: "credit_limit_exceeded", detail: money(after) });
       reasons.push(`limit ${customer.creditLimit}, after ${money(after)}`);
     }
   }
-  if (customer.blockOverdueDays !== null) {
-    const [row] = (await outstanding(tx, customer.companyId, "receivable", date, customer.id)).rows;
-    const oldest = Math.max(0, ...(row?.openItems ?? []).map((o) => o.daysOverdue));
+  if (customer.blockOverdueDays !== null && exposure) {
+    const oldest = exposure.oldestOverdueDays;
     if (oldest > customer.blockOverdueDays) {
       warnings.push({ code: "overdue_bills", detail: String(oldest) });
       reasons.push(`bill overdue ${oldest} days`);
     }
   }
+  let overridden = false;
   if (reasons.length && customer.creditControl === "block" && override !== "warn") {
     if (!override) throw conflict(warnings[0]!.code === "credit_limit_exceeded" ? "credit_blocked" : "overdue_blocked");
     if (!reason?.trim()) throw badRequest("override_reason_required");
+    overridden = true;
     await autoEmit(tx, actor, "credit_exception", { event: "credit_exception", params: { name: customer.name, shop: (await resolveCompany(tx, customer.companyId)).name, amount: money(amount), number: doc }, dedupeKey: `credit:${customer.id}:${doc}:${date}:${money(amount)}` });
     await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "credit_override", entityId: customer.id, after: { customer: customer.name, doc, amount, reasons, overrideReason: reason!.trim() }, ip: actor.ip });
   }
-  return warnings;
+  return { warnings, overridden, held: reasons.length > 0 && !overridden };
 }
 
 const addDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -279,7 +277,8 @@ export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) 
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const ctx = salesContext(customer, branch, input.supply);
   const tax = computeInvoiceTax(lines, ctx);
-  const warnings = await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_order", input.overrideReason);
+  const credit = await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_order", input.overrideReason);
+  const warnings = credit.warnings;
   const people = await salesPeople(tx, company.id, customer, input);
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.order);
   const [order] = await tx.insert(tables.salesOrders).values({
@@ -287,6 +286,7 @@ export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) 
     tenantId: actor.tenantId, companyId: company.id, branchId: branch.id, customerId: customer.id, quotationId: input.quotationId ?? null, number, date: input.date, deliverBy: input.deliverBy ?? null,
     placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, customerReference: input.customerReference ?? null, narration: input.narration ?? null,
     ...taxFields(tax), total: tax.grandTotal, ...people, createdBy: actor.userId,
+    creditHold: credit.held, ...(credit.overridden ? { creditOverrideReason: input.overrideReason!.trim(), creditOverrideBy: actor.userId } : {}),
   }).returning();
   await tx.insert(tables.salesOrderLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, orderId: order!.id, lineNo: i + 1, itemId: l.itemId, description: l.description ?? null,
@@ -364,7 +364,7 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
   }), input.date);
   const tax = computeInvoiceTax(taxed ? priced : priced.map((l) => ({ ...l, gstRate: "0", cessRate: "0" })), ctx);
   // Goods sent ahead of the invoice are credit given; challans against an order were checked with the order.
-  const creditWarnings = taxed && !input.orderId ? await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "delivery_note", input.overrideReason) : [];
+  const creditWarnings = taxed && !input.orderId ? (await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "delivery_note", input.overrideReason)).warnings : [];
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.delivery);
   const [note] = await tx.insert(tables.deliveryNotes).values({
     tenantId: actor.tenantId, companyId: company.id, customerId: customer.id, orderId: input.orderId ?? null, warehouseId, number, date: input.date,
@@ -587,7 +587,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
 
   // Goods already out on a challan were credit-checked then; the rest of the bill is checked now.
   const fresh = tax.lines.reduce((s, lt, i) => (lines[i]!.deliveryLineId ? s : s.plus(lt.total)), dec(0));
-  if (fresh.gt(0) || !deliveryLineIds.length) warnings.push(...(await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_invoice", input.overrideReason)));
+  if (fresh.gt(0) || !deliveryLineIds.length) warnings.push(...(await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_invoice", input.overrideReason, input.orderId)).warnings);
   const goodsValue = tax.lines.reduce((s, lt, i) => (lines[i]!.item.kind === "goods" ? s.plus(lt.total) : s), dec(0));
   if (goodsValue.gt(settings.ewayBillThreshold)) warnings.push({ code: "eway_bill_required", detail: money(goodsValue) });
 

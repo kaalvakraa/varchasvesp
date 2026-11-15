@@ -5,12 +5,14 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { outstanding } from "../services/returns.js";
 import { tables, withTenant, type Db } from "@varchasv/db";
-import { isValidStateCode, businessDate } from "@varchasv/domain";
+import { isValidStateCode, businessDate, money } from "@varchasv/domain";
 import { forbidden, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { fiscalYearForDate, peekNumber, resolveCompany } from "../services/accounting.js";
 import { salesFlow } from "../services/salesflow.js";
-import { backorders, orderReservations, releaseOrder, reserveOrder } from "../services/reservations.js";
+import { backorders, confirmOrder, orderReservations, releaseExpiredHolds, releaseOrder, reserveOrder, setCreditHold } from "../services/reservations.js";
+import { orderTimeline } from "../services/ordertimeline.js";
+import { customerExposure } from "../services/workingcap.js";
 import { closeClaim, deliveryExceptions, getProof, recordProof } from "../services/deliveryproof.js";
 import { decideInspection, listInspections } from "../services/returninspection.js";
 import { invoicePrintData } from "../services/sharing.js";
@@ -173,15 +175,48 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   // ---- stock set aside for orders ---------------------------------------------------------------
   app.get("/sales-orders/:id/reservations", { preHandler: can("sales.view") }, async (req) =>
     withTenant(db, requireTenant(req).tenantId, (tx) => orderReservations(tx, IdParam.parse(req.params).id)));
+  const stockActor = (auth: ReturnType<typeof requireTenant>, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
+  const HoldBody = z.object({ holdDays: z.number().int().min(1).max(60).optional() });
   app.post("/sales-orders/:id/reserve", { preHandler: can("sales.create") }, async (req) => {
     const auth = requireTenant(req);
-    return withTenant(db, auth.tenantId, (tx) => reserveOrder(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id));
+    const b = HoldBody.parse(req.body ?? {});
+    return withTenant(db, auth.tenantId, (tx) => reserveOrder(tx, stockActor(auth, req.ip), IdParam.parse(req.params).id, b));
+  });
+  /** Confirms the order: stock is set aside and the confirmation is written to the order's history. */
+  app.post("/sales-orders/:id/confirm", { preHandler: can("sales.create") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = HoldBody.parse(req.body ?? {});
+    return withTenant(db, auth.tenantId, (tx) => confirmOrder(tx, stockActor(auth, req.ip), IdParam.parse(req.params).id, b));
   });
   app.post("/sales-orders/:id/release", { preHandler: can("sales.edit") }, async (req) => {
     const auth = requireTenant(req);
-    const b = z.object({ lineId: z.uuid().optional() }).parse(req.body ?? {});
-    return withTenant(db, auth.tenantId, (tx) => releaseOrder(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b.lineId));
+    const b = z.object({ lineId: z.uuid().optional(), reason: z.string().trim().max(200).optional() }).parse(req.body ?? {});
+    return withTenant(db, auth.tenantId, (tx) => releaseOrder(tx, stockActor(auth, req.ip), IdParam.parse(req.params).id, b.lineId, b.reason));
   });
+  /** Releases the holds whose date has passed on open orders. */
+  app.post("/sales-orders/release-expired", { preHandler: can("sales.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, (tx) => releaseExpiredHolds(tx, stockActor(auth, req.ip)));
+  });
+  /** An approver puts an order on credit hold, or clears it with a reason. */
+  app.post("/sales-orders/:id/credit-hold", { preHandler: can("sales.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ hold: z.boolean(), reason: z.string().trim().min(3).max(200).optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => setCreditHold(tx, stockActor(auth, req.ip), IdParam.parse(req.params).id, b.hold, b.reason));
+  });
+  app.get("/sales-orders/:id/timeline", { preHandler: can("sales.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => orderTimeline(tx, IdParam.parse(req.params).id)));
+  /** A customer's credit position: the limit, what they owe, receipts not yet set against a bill, orders not yet invoiced, and the headroom. */
+  app.get("/customers/:id/credit", { preHandler: can("sales.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, async (tx) => {
+      const company = await resolveCompany(tx);
+      const e = await customerExposure(tx, company.id, IdParam.parse(req.params).id);
+      return {
+        customerId: e.customerId, name: e.name, creditControl: e.creditControl, blockOverdueDays: e.blockOverdueDays, asOf: e.asOf,
+        limit: e.limit ? money(e.limit) : null, owed: money(e.owed), unappliedReceipts: money(e.advance), pendingOrders: money(e.open), exposure: money(e.exposure),
+        headroom: e.headroom ? money(e.headroom) : null, overdue: money(e.overdue), oldestOverdueDays: e.oldestOverdueDays, over: e.limit ? e.exposure.gt(e.limit) : false,
+      };
+    }));
   /** What open orders want that nothing has been set aside for, with free stock and what is on order from suppliers. */
   app.get("/reports/backorders", { preHandler: can("sales.view") }, async (req) =>
     withTenant(db, requireTenant(req).tenantId, (tx) => backorders(tx)));

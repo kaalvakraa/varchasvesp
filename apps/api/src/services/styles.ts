@@ -1,3 +1,4 @@
+import { availabilityFor } from "./reservations.js";
 import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money } from "@varchasv/domain";
@@ -247,11 +248,12 @@ export async function getStyle(tx: Tx, id: string, warehouseId?: string) {
   const sizes = [...new Map(singles.map((v) => [v.size!, v.sizeOrder])).entries()].sort((a, b) => a[1] - b[1]).map(([s]) => s);
   const colors = [...new Set(singles.map((v) => v.color!))];
   const fits = [...new Set(singles.map((v) => v.fit))];
+  const avail = await availabilityFor(tx, company.id, singles.map((v) => v.id));
   const packs = variants.filter((v) => v.isPack);
   const packLines = packs.length ? await tx.select().from(tables.itemPackLines).where(inArray(tables.itemPackLines.packItemId, packs.map((p) => p.id))) : [];
   return {
     ...style, sizes, colors, fits,
-    variants: singles.map((v) => ({ ...v, stockQty: stockOf(v.id).toString() })),
+    variants: singles.map((v) => ({ ...v, stockQty: stockOf(v.id).toString(), freeQty: avail.get(v.id)!.free, incomingQty: avail.get(v.id)!.incoming })),
     packs: packs.map((p) => ({ ...p, lines: packLines.filter((l) => l.packItemId === p.id).map((l) => ({ itemId: l.itemId, qty: l.qty })) })),
   };
 }

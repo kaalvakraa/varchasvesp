@@ -6,7 +6,7 @@ import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { itemByCode } from "./barcodes.js";
 import { documentNumber, stockPositions } from "./inventory.js";
-import { orderReservations } from "./reservations.js";
+import { orderReservations, recordPickOutcome } from "./reservations.js";
 
 /**
  * Bins say where pieces sit inside a godown; they are a register of locations, not a second stock ledger. Pick lists turn the
@@ -221,6 +221,7 @@ export async function completePickList(tx: Tx, actor: Actor, id: string, acceptS
     if (left.gt(0)) await tx.update(tables.binStock).set({ qty: left.toFixed(4) }).where(eq(tables.binStock.id, row.id));
     else await tx.delete(tables.binStock).where(eq(tables.binStock.id, row.id));
   }
+  await recordPickOutcome(tx, actor, list.orderId, lines.map((l) => ({ orderLineId: l.orderLineId, toPick: l.toPick, picked: l.picked })));
   await tx.update(tables.pickLists).set({ status: "done", acceptedShort: missing.length > 0, completedAt: new Date() }).where(eq(tables.pickLists.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "pick_list", entityId: id, after: { status: "done", missing, exceptions: list.exceptions.length }, ip: actor.ip });
   return getPickList(tx, id);

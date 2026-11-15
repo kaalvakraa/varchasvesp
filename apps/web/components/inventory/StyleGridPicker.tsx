@@ -7,7 +7,7 @@ import { api } from "@/lib/client-api";
 import { Button, Input } from "../ui";
 
 interface StyleRow { id: string; code: string; name: string; brand: string | null; variants: number }
-interface Variant { id: string; color: string; size: string; fit: string | null; saleRate: string; purchaseRate: string; stockQty: string; archived: boolean }
+interface Variant { id: string; color: string; size: string; fit: string | null; saleRate: string; purchaseRate: string; stockQty: string; freeQty: string; incomingQty: string; archived: boolean }
 interface StyleDetail { id: string; code: string; name: string; sizes: string[]; colors: string[]; fits: (string | null)[]; variants: Variant[] }
 
 export interface GridLine { itemId: string; qty: string; rate: string }
@@ -115,7 +115,11 @@ export function StyleGridPicker({ kind, onAdd }: { kind: "sale" | "purchase" | "
                             <>
                               <Input value={qty[v.id] ?? ""} onChange={(e) => setQty((q) => ({ ...q, [v.id]: e.target.value }))} inputMode="decimal"
                                 className="num h-8 w-16 px-2 text-center" aria-label={`${r.color} ${s}`} aria-invalid={!!qty[v.id] && !QTY.test(qty[v.id]!)} />
-                              {kind !== "purchase" ? <span className="block text-center text-[0.6875rem] text-muted">{Number(v.stockQty)}</span> : null}
+                              {kind === "sale" ? (
+                                <span className="block text-center text-[0.6875rem] text-muted" title={t("styles.freeUnder")}>
+                                  {Number(v.freeQty)}{Number(v.incomingQty) > 0 ? <span className="text-primary"> +{Number(v.incomingQty)}</span> : null}
+                                </span>
+                              ) : kind !== "purchase" ? <span className="block text-center text-[0.6875rem] text-muted">{Number(v.stockQty)}</span> : null}
                             </>
                           ) : <span className="block text-center text-muted">·</span>}
                         </td>
@@ -129,7 +133,7 @@ export function StyleGridPicker({ kind, onAdd }: { kind: "sale" | "purchase" | "
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Button type="button" onClick={add} disabled={!filled.length}>{t("styles.addPieces", { count: total })}</Button>
             <Button type="button" variant="ghost" onClick={() => { setStyle(null); setQty({}); }}>{t("styles.otherStyle")}</Button>
-            {kind !== "purchase" ? <span className="text-xs text-muted">{t("styles.stockUnder")}</span> : null}
+            {kind !== "purchase" ? <span className="text-xs text-muted">{t(kind === "sale" ? "styles.freeUnder" : "styles.stockUnder")}</span> : null}
           </div>
         </>
       )}

@@ -88,6 +88,8 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const [shipPin, setShipPin] = useState("");
   const [drawer, setDrawer] = useState(false);
   const [balance, setBalance] = useState<{ balance: string; overdue: string; advance: string } | null>(null);
+  const [credit, setCredit] = useState<{ limit: string | null; owed: string; pendingOrders: string; exposure: string; headroom: string | null; over: boolean } | null>(null);
+  const [overrideReason, setOverrideReason] = useState("");
   // The number the invoice will get and the bank details and terms printed on it, shown before saving.
   const [info, setInfo] = useState<{ number: string; bankDetails: string | null; terms: string | null } | null>(null);
   const quoteLike = mode === "quotation" || mode === "proforma";
@@ -114,8 +116,9 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     api<typeof info>(`/sales-invoices/form-info?date=${date}`).then(setInfo).catch(() => setInfo(null));
   }, [mode, date]);
   useEffect(() => {
-    if (!customerId) { setBalance(null); return; }
+    if (!customerId) { setBalance(null); setCredit(null); return; }
     api<{ balance: string; overdue: string; advance: string }>(`/customers/${customerId}/balance`).then(setBalance).catch(() => setBalance(null));
+    api<NonNullable<typeof credit>>(`/customers/${customerId}/credit`).then(setCredit).catch(() => setCredit(null));
   }, [customerId]);
   const chooseCustomer = (id: string) => {
     const c = customers.find((x) => x.id === id);
@@ -171,7 +174,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   async function send(overrideCredit: boolean, then: Then) {
     let reason = "";
     if (overrideCredit) {
-      reason = (window.prompt(t("sales.overrideReasonPrompt")) ?? "").trim();
+      reason = overrideReason.trim();
       if (reason.length < 3) return;
     }
     if (busy || !customerId || !valid.length) return;
@@ -361,6 +364,14 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                       {gstin?.valid ? <CheckCircle2 className="size-3" aria-hidden /> : <AlertCircle className="size-3" aria-hidden />}{customer.gstin}
                     </span>
                   ) : <span className="text-xs text-muted">{t("sales.unregistered")}</span>}
+                  {credit?.limit ? (
+                    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums",
+                      credit.over ? "border-danger/30 bg-danger-soft text-danger" : "border-border bg-surface-2 text-text-secondary")}
+                      title={t("sales.creditBreakdown", { owed: rupees(credit.owed), orders: rupees(credit.pendingOrders) })}>
+                      {credit.over ? <AlertCircle className="size-3" aria-hidden /> : null}
+                      {t("sales.creditRoom", { limit: rupees(credit.limit), exposure: rupees(credit.exposure), room: rupees(credit.headroom ?? "0") })}
+                    </span>
+                  ) : null}
                 </div>
                 <p className="truncate text-[13px] leading-[18px] text-muted" title={addr}>{addr || t("sales.noAddress")}</p>
               </>
@@ -493,7 +504,15 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
       {error ? (
         <Alert>
           {error}
-          {blocked ? <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void send(true, "view")} className="ml-3">{t("sales.overrideCredit")}</Button> : null}
+          {blocked ? (
+            <span className="mt-2 flex flex-wrap items-end gap-2">
+              <span className="min-w-64 flex-1">
+                <label htmlFor="s-override" className="block text-xs font-medium">{t("sales.overrideReasonLabel")}</label>
+                <Input id="s-override" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} maxLength={200} placeholder={t("sales.overrideReasonHint")} />
+              </span>
+              <Button type="button" variant="outline" size="sm" disabled={busy || overrideReason.trim().length < 3} onClick={() => void send(true, "view")}>{t("sales.overrideCredit")}</Button>
+            </span>
+          ) : null}
         </Alert>
       ) : null}
 
