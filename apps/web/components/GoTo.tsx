@@ -5,6 +5,7 @@ import { CornerDownLeft, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useOverlay, useShortcut } from "./shortcuts/ShortcutProvider";
 
 export interface GoToItem {
   href: string;
@@ -26,12 +27,9 @@ function score(label: string, q: string) {
   return initials.startsWith(q) ? 1.5 : initials.includes(q) ? 1 : 0;
 }
 
-const typing = (el: EventTarget | null) =>
-  el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-
 /**
- * Tally's "Go To" for the web: Ctrl+K (or Alt+G) opens it from anywhere. Tally's voucher keys work
- * outside text fields: F4 contra, F5 payment, F6 receipt, F7 journal, F8 sales, F9 purchase.
+ * Tally's "Go To" for the web: Ctrl+K (or Alt+G) opens it from anywhere. Its keys come from the shortcut catalogue
+ * (lib/shortcuts/catalog.ts); the voucher keys F4 to F9 are bound in the Shell.
  */
 export function GoTo({ items, open, onOpenChange }: { items: GoToItem[]; open: boolean; onOpenChange: (o: boolean) => void }) {
   const t = useTranslations("shell");
@@ -50,24 +48,9 @@ export function GoTo({ items, open, onOpenChange }: { items: GoToItem[]; open: b
       .map((r) => r.it);
   }, [items, query]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "g" && e.altKey)) {
-        e.preventDefault();
-        onOpenChange(!open);
-        return;
-      }
-      // A screen with its own function keys (the billing counter) claims them first.
-      if (e.defaultPrevented || open || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-      const hit = items.find((it) => it.key === e.key);
-      if (hit) {
-        e.preventDefault();
-        router.push(hit.href);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [items, open, onOpenChange, router]);
+  // Ctrl+K or Alt+G toggles it from anywhere; Esc closes it, and while it is open nothing behind it takes keys. The voucher keys (F4 to F9) live in the Shell.
+  useShortcut("global.goto", () => onOpenChange(!open));
+  useOverlay(open, () => onOpenChange(false), true);
 
   useEffect(() => {
     if (!open) return;
@@ -107,7 +90,6 @@ export function GoTo({ items, open, onOpenChange }: { items: GoToItem[]; open: b
               if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
               else if (e.key === "Enter") { e.preventDefault(); go(results[active]); }
-              else if (e.key === "Escape") onOpenChange(false);
             }}
             placeholder={t("goToPlaceholder")}
             aria-label={t("goTo")}

@@ -2,7 +2,8 @@
 
 import { ArrowLeftRight, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useShortcut } from "../shortcuts/ShortcutProvider";
 import { returnCredit } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { rupees } from "@/lib/format";
@@ -29,16 +30,10 @@ export function ExchangePanel({ value, onChange }: { value: Exchange | null; onC
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "F5") return;
-      e.preventDefault();
-      setOpen(true);
-      requestAnimationFrame(() => input.current?.focus());
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  useShortcut("pos.exchange", () => {
+    setOpen(true);
+    requestAnimationFrame(() => input.current?.focus());
+  });
 
   const find = async () => {
     setError(null);

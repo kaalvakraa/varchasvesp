@@ -4,6 +4,7 @@ import { CheckCircle2, ListRestart, PauseCircle, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useShortcutSet } from "../shortcuts/ShortcutProvider";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees } from "@/lib/format";
@@ -259,19 +260,15 @@ function HeldBills({ terminalId, cart, onResume, onHeld }: { terminalId: string;
     } catch (err) { setError(errorText(t, err, POS_NS)); }
     void load();
   };
-  const keys = useRef({ cart, setNaming, setOpen });
-  keys.current = { cart, setNaming, setOpen };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "F3") { e.preventDefault(); if (keys.current.cart.length) keys.current.setNaming(true); }
-      else if (e.key === "F4") { e.preventDefault(); keys.current.setOpen((o) => !o); void load(); }
-      else if (e.key === "F2") { e.preventDefault(); document.getElementById("pos-search")?.focus(); }
-      // The rest of F5 to F10 belong to the bill here, even before anything is scanned.
-      else if (/^F([5-9]|10)$/.test(e.key)) e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey, true); // capture: before the app-wide shortcuts
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  // F2 search, F3 hold, F4 held bills. The rest of F5 to F10 belong to the bill here, even before anything is scanned (a low priority
+  // fallback swallows them; the exchange box and the payment panel register the real handlers). This is a screen scope, so it wins over the app-wide keys.
+  const swallow = () => undefined;
+  useShortcutSet([
+    { id: "pos.hold", handler: () => { if (cart.length) setNaming(true); } },
+    { id: "pos.held", handler: () => { setOpen((o) => !o); void load(); } },
+    { id: "pos.search", handler: () => { document.getElementById("pos-search")?.focus(); } },
+    ...["pos.exchange", "pos.customer", "pos.discount", "pos.payCash", "pos.payUpi", "pos.payCard"].map((id) => ({ id, handler: swallow, priority: -1 })),
+  ]);
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { menuLabelText } from "@/lib/menu";
 import { groupTitleKey, hintKey, moduleTitle, tidyLabel, type ModTab } from "@/lib/modules-nav";
+import { useOverlay } from "../shortcuts/ShortcutProvider";
 import type { usePins } from "./usePins";
 
 const ALL = "__all";
@@ -70,10 +71,12 @@ export function ModuleFlyout({ tab, pathname, permissions, pins, onClose, onSear
   const groupButtons = () => [...(panel.current?.querySelectorAll<HTMLElement>("[data-grp]") ?? [])];
   const focusGroupButton = () => (groupButtons().find((b) => b.getAttribute("aria-selected") === "true") ?? groupButtons()[0])?.focus();
 
+  // Esc clears the search first, then closes the panel (focus goes back to its rail button).
+  useOverlay(true, () => { if (q) { setQuery(""); search.current?.focus(); return; } onClose(); });
+
   function onKeyDown(e: React.KeyboardEvent) {
     const el = document.activeElement as HTMLElement | null;
     const inSearch = el === search.current;
-    if (e.key === "Escape" && q) { e.preventDefault(); e.stopPropagation(); setQuery(""); search.current?.focus(); return; }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       const down = e.key === "ArrowDown";
       if (el?.hasAttribute("data-grp")) {

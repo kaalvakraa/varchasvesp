@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Card } from "../ui";
+import { useOverlay } from "../shortcuts/ShortcutProvider";
 import { ReportBar, type BarFilter } from "./ReportBar";
 import { useReportDecimals } from "./ReportDecimals";
 
@@ -26,6 +27,7 @@ export function ReportList({ title, from, to, today, singleDate, filters, column
   const [query, setQuery] = useState("");
   const [colFilter, setColFilter] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string | null>(null);
+  useOverlay(open !== null, () => setOpen(null));
 
   const decimals = useReportDecimals();
   const money = (v: unknown) => format.number(Number(v), { style: "currency", currency: "INR", minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -80,7 +82,7 @@ export function ReportList({ title, from, to, today, singleDate, filters, column
                       </button>
                     </span>
                     {open === c.key ? (
-                      <input autoFocus value={colFilter[c.key] ?? ""} onChange={(e) => setColFilter((f) => ({ ...f, [c.key]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Escape" || e.key === "Enter") setOpen(null); }}
+                      <input autoFocus value={colFilter[c.key] ?? ""} onChange={(e) => setColFilter((f) => ({ ...f, [c.key]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") setOpen(null); }}
                         aria-label={t("filterColumn", { column: c.label })} className="mt-1 block w-full rounded border border-border-input bg-surface px-2 py-1 text-xs font-normal normal-case text-text" />
                     ) : null}
                   </th>

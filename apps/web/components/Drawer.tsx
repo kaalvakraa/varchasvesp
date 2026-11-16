@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
+import { useOverlay } from "./shortcuts/ShortcutProvider";
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
@@ -16,6 +17,8 @@ export function Drawer({ title, subtitle, onClose, dirty = false, children }: { 
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const askClose = () => { if (!dirty || window.confirm(t("drawer.discard"))) onClose(); };
+  // Esc asks first when there is unsaved work; while the panel is open no shortcut behind it fires.
+  useOverlay(true, askClose, true);
 
   useEffect(() => {
     opener.current = document.activeElement as HTMLElement | null;
@@ -27,7 +30,6 @@ export function Drawer({ title, subtitle, onClose, dirty = false, children }: { 
   }, []);
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Escape") { e.stopPropagation(); askClose(); return; }
     if (e.key !== "Tab") return;
     const nodes = [...(panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
     if (!nodes.length) return;

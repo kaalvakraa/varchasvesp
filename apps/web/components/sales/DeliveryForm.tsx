@@ -3,13 +3,13 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
-import { voucherKeys } from "@/lib/voucher-keys";
+import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 
 export interface DeliveryDraftLine { itemId: string; qty: string; orderLineId?: string; deliveryOrderLineId?: string; maxQty?: string }
 interface Line extends DeliveryDraftLine { key: number; batchNo: string; rate?: string }
@@ -33,6 +33,8 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  useDocumentFormShortcuts({ formRef });
   const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
   const [warehouseId, setWarehouseId] = useState(warehouses.find((w) => w.isDefault)?.id ?? warehouses[0]?.id ?? "");
   const workDate = useWorkDate();
@@ -74,7 +76,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   }
 
   return (
-    <form onKeyDown={voucherKeys} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <form ref={formRef} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         {initial ? <p className="mb-4 text-sm text-muted">{t(initial.fromDeliveryOrder ? "deliveryOrders.fromDeliveryOrder" : "sales.deliveries.fromOrder", { number: initial.orderNumber })}</p> : null}
         <div className="grid gap-4 md:grid-cols-3">

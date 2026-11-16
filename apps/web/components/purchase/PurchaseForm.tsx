@@ -3,7 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { GST_RATES, amountInWords, computeInvoiceTax, dec, lineGstRate, findState, wordsLang, devanagari } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
@@ -12,7 +12,7 @@ import { StyleGridPicker } from "../inventory/StyleGridPicker";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { ReadBill, type ReadBillResult } from "./ReadBill";
 import { useWorkDate } from "@/components/WorkingDate";
-import { voucherKeys } from "@/lib/voucher-keys";
+import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 
 export interface DraftLine {
   itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
@@ -45,6 +45,8 @@ export function PurchaseForm({
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  useDocumentFormShortcuts({ formRef });
   const [supplierId, setSupplierId] = useState(initial?.supplierId ?? "");
   const workDate = useWorkDate();
   const [date, setDate] = useState(workDate);
@@ -132,7 +134,7 @@ export function PurchaseForm({
   };
 
   return (
-    <form onKeyDown={voucherKeys} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <form ref={formRef} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       {mode === "bill" && !initial ? <ReadBill onRead={applyRead} /> : null}
       <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

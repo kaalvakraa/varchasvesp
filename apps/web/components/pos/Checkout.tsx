@@ -3,6 +3,7 @@
 import { Banknote, ChevronDown, CreditCard, LayoutGrid, Lock, Plus, QrCode, ScanLine, Trash2, User } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useShortcutSet } from "../shortcuts/ShortcutProvider";
 import { applySchemes, businessTime, schemesAllowed, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
@@ -341,18 +342,14 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   }
   // Function keys: one tender takes the whole amount; F6 and F7 jump to the customer and discount.
   const payAll = (mode: PayMode) => setPayments([{ mode, amount: toPay.toFixed(2), reference: "" }]);
-  const keys = useRef({ payAll, pay });
-  keys.current = { payAll, pay };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const k = e.key;
-      if (k === "F6" || k === "F7") { e.preventDefault(); document.getElementById(k === "F6" ? "co-phone" : "co-disc")?.focus(); }
-      else if (k === "F8" || k === "F9" || k === "F10") { e.preventDefault(); keys.current.payAll(k === "F8" ? "cash" : k === "F9" ? "upi" : "card"); }
-      else if (k === "Enter" && e.ctrlKey) { e.preventDefault(); void keys.current.pay(); }
-    };
-    window.addEventListener("keydown", onKey, true); // capture: before the app-wide shortcuts
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  useShortcutSet([
+    { id: "pos.customer", handler: () => { document.getElementById("co-phone")?.focus(); } },
+    { id: "pos.discount", handler: () => { document.getElementById("co-disc")?.focus(); } },
+    { id: "pos.payCash", handler: () => payAll("cash") },
+    { id: "pos.payUpi", handler: () => payAll("upi") },
+    { id: "pos.payCard", handler: () => payAll("card") },
+    { id: "pos.pay", handler: () => { void pay(); } },
+  ]);
 
   const row = (label: string, v: string, tone = "") => (
     <div className={`flex justify-between gap-3 text-[0.9286rem] ${tone}`}><span className={tone ? "" : "text-muted"}>{label}</span><span className="num">{v}</span></div>

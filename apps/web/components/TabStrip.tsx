@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DIRTY_EVENT } from "@/lib/workspace-dirty";
+import { useOverlay, useShortcutSet } from "./shortcuts/ShortcutProvider";
 
 interface Tab { href: string; title: string; pinned?: boolean }
 const HOME = "/dashboard";
@@ -92,13 +93,12 @@ export function TabStrip({ scope = "default" }: { scope?: string }) {
     if (!menu) return;
     // A press inside the menu is for one of its items, so only a press elsewhere closes it.
     const off = (e?: Event) => { if (e && menuEl.current?.contains(e.target as Node)) return; setMenu(null); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") off(); };
     document.addEventListener("mousedown", off);
-    document.addEventListener("keydown", esc);
     const closeOnScroll = () => setMenu(null);
     window.addEventListener("scroll", closeOnScroll, true);
-    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc); window.removeEventListener("scroll", closeOnScroll, true); };
+    return () => { document.removeEventListener("mousedown", off); window.removeEventListener("scroll", closeOnScroll, true); };
   }, [menu]);
+  useOverlay(!!menu, () => setMenu(null));
 
   const isActive = (href: string) => pathOf(href) === pathname;
   const sure = (list: Tab[]) => !list.some((x) => dirty[pathOf(x.href)]) || window.confirm(t("ws.confirmClose"));
@@ -126,22 +126,23 @@ export function TabStrip({ scope = "default" }: { scope?: string }) {
   };
 
   const order = useMemo(() => [HOME, ...tabs.map((x) => x.href)], [tabs]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!e.ctrlKey || !e.altKey || e.metaKey) return;
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        const i = Math.max(0, order.findIndex((h) => pathOf(h) === pathname));
-        router.push(order[(i + (e.key === "ArrowRight" ? 1 : -1) + order.length) % order.length]!);
-      } else if (e.key.toLowerCase() === "w") {
-        const cur = tabs.find((x) => isActive(x.href));
-        if (cur && !cur.pinned) { e.preventDefault(); closeSet([cur]); }
-      } else if (e.key.toLowerCase() === "t") { e.preventDefault(); reopen(); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order, pathname, tabs, closed, dirty]);
+  // Next and previous tab, close this tab (pinned ones stay), reopen the last closed one, and the tab menu from the keyboard.
+  const step = (by: number) => {
+    const i = Math.max(0, order.findIndex((h) => pathOf(h) === pathname));
+    router.push(order[(i + by + order.length) % order.length]!);
+  };
+  useShortcutSet([
+    { id: "tabs.next", handler: () => step(1) },
+    { id: "tabs.prev", handler: () => step(-1) },
+    { id: "tabs.close", handler: () => { const cur = tabs.find((x) => isActive(x.href)); if (!cur || cur.pinned) return false; closeSet([cur]); } },
+    { id: "tabs.reopen", handler: () => reopen() },
+    { id: "tabs.menu", handler: () => {
+      const link = (document.activeElement as HTMLElement | null)?.closest?.("[data-tab-href]") as HTMLElement | null;
+      if (!link) return false;
+      const r = link.getBoundingClientRect();
+      setMenu({ href: link.dataset.tabHref ?? "", x: r.left, y: r.bottom });
+    } },
+  ]);
 
   const target = menu ? tabs.find((x) => x.href === menu.href) : undefined;
   const itemCls = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[0.9286rem] hover:bg-surface-2 disabled:text-faint disabled:hover:bg-transparent";
@@ -160,8 +161,7 @@ export function TabStrip({ scope = "default" }: { scope?: string }) {
             className={clsx("group flex max-w-60 shrink-0 items-center gap-1 rounded-full border pr-1 pl-3 text-[0.9286rem] transition",
               isActive(x.href) ? "neu-sm border-transparent font-semibold text-primary" : "border-transparent text-muted hover:bg-surface/70 hover:text-text")}>
             {x.pinned ? <Pin className="size-3 shrink-0 text-primary" aria-label={t("ws.pinned")} /> : null}
-            <Link href={x.href} className="truncate py-1" title={x.title}
-              onKeyDown={(e) => { if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ href: x.href, x: r.left, y: r.bottom }); } }}>
+            <Link href={x.href} className="truncate py-1" title={x.title} data-tab-href={x.href}>
               {x.title}
             </Link>
             {unsaved ? <span className="size-2 shrink-0 rounded-full bg-accent" role="img" aria-label={t("ws.unsaved")} title={t("ws.unsaved")} /> : null}

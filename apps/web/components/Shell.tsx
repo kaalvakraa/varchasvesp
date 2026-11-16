@@ -25,6 +25,7 @@ import { ModuleFlyout } from "./nav/ModuleFlyout";
 import { ModuleRail } from "./nav/ModuleRail";
 import { usePins } from "./nav/usePins";
 import { tourAlreadySeen, useTour, type TourStep } from "./Tour";
+import { useOverlay, useShortcut, useShortcutSet } from "./shortcuts/ShortcutProvider";
 
 /** The short walk-through: four stops, all in the header, so it works from any page without navigating. */
 const SHELL_TOUR_STEPS: TourStep[] = [
@@ -33,6 +34,11 @@ const SHELL_TOUR_STEPS: TourStep[] = [
   { target: "create", title: "Start any voucher from here", body: "An invoice, a purchase bill, a customer, an item: every voucher and master record can be started from this one button, wherever you are." },
   { target: "assistant", title: "Ask in plain language", body: "Not sure where something lives? Ask the assistant and it will point you there." },
 ];
+
+/** Which catalogue binding each voucher key opens (the entry itself comes from CREATE in lib/nav.tsx, which is permission checked). */
+const VOUCHER_KEY_IDS: Record<string, string> = {
+  F4: "global.new.contra", F5: "global.new.payment", F6: "global.new.receipt", F7: "global.new.journal", F8: "global.new.sales", F9: "global.new.purchase",
+};
 
 /** Indian financial year (April to March) for a date, e.g. "2026-27". */
 const fiscalYear = (d: Date) => {
@@ -88,21 +94,12 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   useEffect(() => {
     if (!creating) return;
     const close = (e: MouseEvent) => { if (!createRef.current?.contains(e.target as Node)) setCreating(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setCreating(false); };
     document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+    return () => document.removeEventListener("mousedown", close);
   }, [creating]);
-  // F2 opens search too (the design's omni-search key), outside text fields.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      const typing = !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-      if (e.key === "F2" && !typing && !e.defaultPrevented) { e.preventDefault(); setGoTo(true); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  // Esc closes the New menu. F2 opens search too (the design's omni-search key), outside text fields.
+  useOverlay(creating, () => setCreating(false));
+  useShortcut("global.search", () => setGoTo(true));
 
   // The section panel closes on Esc (focus goes back to its rail button) and whenever the page changes.
   const closeMenu = (restoreFocus = false) => {
@@ -111,13 +108,6 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
     setMenuFocus(undefined);
     if (restoreFocus && was) requestAnimationFrame(() => railButtons.current[was]?.focus());
   };
-  useEffect(() => {
-    if (!menuOpen) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); closeMenu(true); } };
-    document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [menuOpen]);
   useEffect(() => { setMenuOpen(null); setMenuFocus(undefined); }, [pathname]);
 
   // Remember the page for My Menu's "recently opened", once its title is set.
@@ -127,6 +117,11 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
   }, [pathname]);
 
   const creatable = CREATE.filter(allowed);
+  // Tally's voucher keys: F4 contra, F5 payment, F6 receipt, F7 journal, F8 sales invoice, F9 purchase bill. Only the ones this user may create are bound.
+  useShortcutSet(Object.entries(VOUCHER_KEY_IDS).map(([key, id]) => {
+    const hit = creatable.find((c) => c.key === key);
+    return { id, enabled: !!hit, handler: () => { if (hit) router.push(hit.href); } };
+  }));
 
   const goToItems = useMemo<GoToItem[]>(() => [
     ...MENU_LINKS.filter((x) => allowed(x) && !ALL_HREFS.includes(x.href!) && !CREATE.some((c) => c.href === x.href)).map((x) => ({

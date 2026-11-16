@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
+import { useShortcut, useTrap } from "./shortcuts/ShortcutProvider";
 import { Alert, Button, Field, Input } from "./ui";
 
 const KEY = "varchasv.locked";
@@ -35,10 +36,11 @@ export function LockScreen({ className, onSignOut }: { className?: string; onSig
     const keys = ["keydown", "pointerdown", "pointermove", "wheel"] as const;
     for (const k of keys) window.addEventListener(k, arm, { passive: true });
     arm();
-    const onKey = (e: KeyboardEvent) => { if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "l") { e.preventDefault(); lock(); } };
-    window.addEventListener("keydown", onKey);
-    return () => { for (const k of keys) window.removeEventListener(k, arm); window.removeEventListener("keydown", onKey); if (idle.current) clearTimeout(idle.current); };
+    return () => { for (const k of keys) window.removeEventListener(k, arm); if (idle.current) clearTimeout(idle.current); };
   }, [locked, lock]);
+  // Ctrl+Alt+L (or Alt+L) locks; while the lock screen is up no other shortcut works behind it.
+  useShortcut("global.lock", () => lock(), !locked);
+  useTrap(locked);
 
   async function unlock(e: React.FormEvent) {
     e.preventDefault();

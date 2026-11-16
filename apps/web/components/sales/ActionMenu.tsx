@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useOverlay } from "../shortcuts/ShortcutProvider";
 
 export interface ActionMenuItem { href: string; label: string; newTab?: boolean }
 
@@ -20,9 +21,10 @@ export function ActionMenu({ label, items, icon }: { label: string; items: Actio
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
 
+  useOverlay(open, () => { setOpen(false); button.current?.focus(); });
   if (!items.length) return null;
   return (
-    <div ref={root} className="relative" onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); button.current?.focus(); } }}>
+    <div ref={root} className="relative">
       <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
         className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary">
         {icon}{label}<ChevronDown className={clsx("size-4 text-muted transition-transform", open ? "rotate-180" : "")} aria-hidden />

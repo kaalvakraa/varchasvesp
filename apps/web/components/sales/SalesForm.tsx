@@ -13,6 +13,7 @@ import { StyleGridPicker } from "../inventory/StyleGridPicker";
 import { useToast } from "../Toast";
 import { ImportLinesButton } from "./ImportLinesButton";
 import { Combobox, DateField, MoneyField, NumberField, type ComboOption } from "../fields";
+import { useDocumentFormShortcuts } from "../shortcuts/useDocumentFormShortcuts";
 import { Alert, Button, Field, Input, Select, cn } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
@@ -268,23 +269,21 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   function cancel() {
     if (!dirty || window.confirm(t("drawer.discard"))) router.back();
   }
-  /** The voucher's shortcut keys: Ctrl+S saves, Ctrl+Enter saves and starts another, Ctrl+P saves and prints, F3 adds a line, F12 opens dispatch and terms, Ctrl+Delete removes the line, Esc cancels. */
-  function onKey(e: React.KeyboardEvent<HTMLFormElement>) {
-    if (drawer) return;
-    const mod = e.ctrlKey || e.metaKey;
-    const k = e.key;
-    const target = e.target as HTMLElement;
-    if (mod && k.toLowerCase() === "s") { e.preventDefault(); void send(false, "view"); }
-    else if (mod && k === "Enter" && mode === "invoice") { e.preventDefault(); void send(false, "new"); }
-    else if (mod && k.toLowerCase() === "p" && mode === "invoice") { e.preventDefault(); void send(false, "print"); }
-    else if (k === "F3") { e.preventDefault(); addLine(true); }
-    else if (k === "F12" && showDrawer) { e.preventDefault(); setDrawer(true); }
-    else if (mod && k === "Delete") { const row = target.closest("tr[data-key]"); if (row) { e.preventDefault(); removeLine(Number(row.getAttribute("data-key"))); } }
-    else if (k === "Escape" && !(target.getAttribute("role") === "combobox" && target.getAttribute("aria-expanded") === "true")) { e.preventDefault(); cancel(); }
-  }
-
   const stateName = (code: string) => { const s = GST_STATES.find((x) => x.code === code); return s ? `${code} · ${devanagari(locale) ? s.nameHi : s.name}` : code; };
   const showDrawer = people;
+  // The voucher's shortcut keys (see the doc.* bindings): Ctrl+S saves, Ctrl+Enter saves and starts another and Ctrl+P saves and prints (invoices),
+  // F3 adds a line, F12 opens dispatch and terms, Ctrl+Delete removes the line, Esc cancels. An open dispatch panel traps them.
+  const formRef = useRef<HTMLFormElement>(null);
+  useDocumentFormShortcuts({
+    formRef,
+    onSave: () => void send(false, "view"),
+    onSaveNew: mode === "invoice" ? () => void send(false, "new") : undefined,
+    onSavePrint: mode === "invoice" ? () => void send(false, "print") : undefined,
+    onAddRow: () => addLine(true),
+    onDispatch: showDrawer ? () => setDrawer(true) : undefined,
+    onRemoveRow: removeLine,
+    onCancel: cancel,
+  });
   const setCount = [agentId, salesmanId, agentPct, transporter, vehicleNo, lrNumber, lrDate, ewbNo, cartons, dispatchWh, special, cash, earlyPct].filter(Boolean).length;
   const gstin = customer?.gstin ? validateGstin(customer.gstin) : null;
   const overdue = balance ? Number(balance.overdue) > 0 : false;
@@ -292,7 +291,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const intra = tax ? dec(tax.igst).isZero() : true;
 
   return (
-    <form onSubmit={submit} onKeyDown={onKey} data-density="compact" className="flex flex-col gap-2 lg:min-h-0 lg:flex-1">
+    <form ref={formRef} onSubmit={submit} data-density="compact" className="flex flex-col gap-2 lg:min-h-0 lg:flex-1">
       <div className="flex min-h-0 flex-col rounded-lg border border-border bg-surface shadow-[0_1px_3px_0_rgb(15_23_42/0.06)] lg:flex-1">
         {/* Header strip: what this is, its number, the dates, the place of supply and the rate basis. */}
         <div className="grid shrink-0 grid-cols-2 items-end gap-x-3 gap-y-2 border-b border-border bg-surface-3 px-3 py-2 md:grid-cols-4 xl:grid-cols-[1.1fr_1fr_1fr_1.4fr_1fr_auto_auto]">

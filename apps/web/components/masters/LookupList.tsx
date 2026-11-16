@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { Alert, Badge, Button, Input } from "../ui";
+import { useOverlay } from "../shortcuts/ShortcutProvider";
 
 export interface LookupRow { id: string; name: string; code: string | null; note: string | null; startsOn: string | null; endsOn: string | null; archived: boolean }
 
@@ -28,6 +29,7 @@ export function LookupList({ kind, rows, counts, rail, canCreate, canEdit }: {
   const [q, setQ] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  useOverlay(editing !== null, () => setEditing(null));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -114,8 +116,7 @@ export function LookupList({ kind, rows, counts, rail, canCreate, canEdit }: {
 
           {shown.map((r) => editing === r.id ? (
             <form key={r.id} role="row" className={clsx("grid grid-cols-1 gap-2 border-b border-rule bg-accent-soft/40 px-3 py-2", cols)}
-              onSubmit={async (e) => { e.preventDefault(); if (await send(`/lookups/${kind}/${r.id}`, "PATCH", fields(new FormData(e.currentTarget)))) setEditing(null); }}
-              onKeyDown={(e) => { if (e.key === "Escape") setEditing(null); }}>
+              onSubmit={async (e) => { e.preventDefault(); if (await send(`/lookups/${kind}/${r.id}`, "PATCH", fields(new FormData(e.currentTarget)))) setEditing(null); }}>
               <Input name="name" required maxLength={80} defaultValue={r.name} aria-label={t("lists.name")} className="h-8" autoFocus />
               <Input name="code" maxLength={12} defaultValue={r.code ?? ""} aria-label={t("lists.code")} className="h-8 font-mono uppercase" />
               {dated ? <><Input name="startsOn" type="date" defaultValue={r.startsOn ?? ""} aria-label={t("common.from")} className="h-8" /><Input name="endsOn" type="date" defaultValue={r.endsOn ?? ""} aria-label={t("common.to")} className="h-8" /></> : null}

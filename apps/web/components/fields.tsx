@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { createPortal } from "react-dom";
 import { amountInWords } from "@varchasv/domain";
 import { cleanAmount, finishAmount, formatDateText, groupTyping, monthGrid, numberOnBlur, numberOnFocus, parseDateText, toIso } from "@/lib/field-format";
+import { useShortcut } from "./shortcuts/ShortcutProvider";
 import { cn, fieldClass } from "./ui";
 
 /**
@@ -131,6 +132,7 @@ export function DateField({ value, onValueChange, today, labels, className, disa
   const [text, setText] = useState(value ? formatDateText(value) : "");
   const [bad, setBad] = useState(false);
   const [open, setOpen] = useState(false);
+  useShortcut("overlay.close", () => setOpen(false), open);
   const [view, setView] = useState(() => { const [y, m] = (value || now).split("-").map(Number) as [number, number]; return { y, m }; });
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { setText(value ? formatDateText(value) : ""); setBad(false); }, [value]);
@@ -149,7 +151,7 @@ export function DateField({ value, onValueChange, today, labels, className, disa
   const { days, first } = monthGrid(view.y, view.m);
   const shift = (n: number) => setView(({ y, m }) => { const k = y * 12 + (m - 1) + n; return { y: Math.floor(k / 12), m: (k % 12) + 1 }; });
   return (
-    <div ref={box} className="relative" onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); } }}>
+    <div ref={box} className="relative">
       <input
         value={text} disabled={disabled} autoComplete="off" aria-invalid={invalid || bad || undefined}
         onChange={(e) => { setText(e.target.value); setBad(false); }}
@@ -207,6 +209,7 @@ export function Combobox({ value, onValueChange, options, load, selected, placeh
   const [rows, setRows] = useState<ComboOption[]>(options ?? []);
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(0);
+  useShortcut("overlay.close", () => setOpen(false), open);
   const box = useRef<HTMLDivElement>(null);
   const known = useMemo(() => selected ?? options?.find((o) => o.value === value) ?? null, [selected, options, value]);
   useEffect(() => {
@@ -239,7 +242,6 @@ export function Combobox({ value, onValueChange, options, load, selected, placeh
           if (e.key === "ArrowDown") { e.preventDefault(); if (!open) setOpen(true); else setActive((a) => Math.min(a + 1, Math.max(total - 1, 0))); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
           else if (e.key === "Enter" && open && total) { e.preventDefault(); choose(active); }
-          else if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); }
           else if (e.key === "Tab") setOpen(false);
         }}
         className={cn(fieldClass, "pr-16", className)} {...rest}

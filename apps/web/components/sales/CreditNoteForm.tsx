@@ -2,18 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
-import { voucherKeys } from "@/lib/voucher-keys";
+import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 
 /** Credit note against an invoice: goods returned (same price) or a price reduction (credit per unit). */
 export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string; rate: string }[] }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  useDocumentFormShortcuts({ formRef });
   const [open, setOpen] = useState(false);
   const [goodsReturned, setGoodsReturned] = useState(true);
   const [inspect, setInspect] = useState(false);
@@ -47,7 +49,7 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
   return (
     <Card className="mt-6">
       <h2 className="font-semibold">{t("sales.creditNotes.new")}</h2>
-      <form onKeyDown={voucherKeys} onSubmit={submit} className="mt-4 flex flex-col gap-4">
+      <form ref={formRef} onSubmit={submit} className="mt-4 flex flex-col gap-4">
         {error ? <Alert>{error}</Alert> : null}
         <div role="radiogroup" className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2"><input type="radio" checked={goodsReturned} onChange={() => setGoodsReturned(true)} className="accent-[var(--primary)]" />{t("sales.creditNotes.goodsReturned")}</label>

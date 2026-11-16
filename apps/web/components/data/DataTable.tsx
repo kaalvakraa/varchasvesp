@@ -9,6 +9,7 @@ import { downloadCsv } from "@/lib/csv";
 import { rupees } from "@/lib/format";
 import { downloadXlsx } from "@/lib/xlsx-export";
 import { Badge } from "../ui";
+import { useOverlay } from "../shortcuts/ShortcutProvider";
 import { EmptyState } from "./states";
 
 /** What a cell can hold. Plain data only, so a server page can hand a whole register to this component. */
@@ -63,11 +64,10 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
   useEffect(() => {
     if (!chooser && !menu) return;
     const off = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) { setChooser(false); setMenu(false); } };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setChooser(false); setMenu(false); } };
     document.addEventListener("mousedown", off);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc); };
+    return () => document.removeEventListener("mousedown", off);
   }, [chooser, menu]);
+  useOverlay(chooser || menu, () => { setChooser(false); setMenu(false); });
 
   const shown = columns.filter((c) => !hidden.includes(c.key));
   // Status chips: one per status that appears in the rows, with how many, so "show me only the unpaid ones" is one click.

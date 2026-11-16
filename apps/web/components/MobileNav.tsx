@@ -10,6 +10,7 @@ import { MODULE_TABS, groupLabel, moduleTitle, tidyLabel, type ModItem } from "@
 import { menuLabelText } from "@/lib/menu";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { useOverlay } from "./shortcuts/ShortcutProvider";
 
 /**
  * The phone's navigation: a bar of five at the thumb (Home, Sell, Stock, Money, More) in place of the module row and
@@ -34,11 +35,10 @@ export function MobileNav({ permissions, onExit, userName }: { permissions: stri
   useEffect(() => { setSheet(null); setQ(""); }, [pathname]);
   useEffect(() => {
     if (!sheet) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setSheet(null); };
-    document.addEventListener("keydown", esc);
     document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+    return () => { document.body.style.overflow = ""; };
   }, [sheet]);
+  useOverlay(!!sheet, () => setSheet(null));
 
   const active = (tab?: string) => (tab ? tabs.find((x) => x.key === tab)?.columns.some((c) => c.items.some((i) => i.href && (pathname === i.href || pathname.startsWith(`${i.href}/`)))) : pathname === "/dashboard");
   const s = q.trim().toLowerCase();

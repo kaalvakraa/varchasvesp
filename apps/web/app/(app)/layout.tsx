@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { Shell } from "@/components/Shell";
 import { ScreenScaleApplier } from "@/components/settings/ScreenScale";
 import { NumericFocus } from "@/components/NumericFocus";
+import { ShortcutProvider } from "@/components/shortcuts/ShortcutProvider";
 import { ToastProvider } from "@/components/Toast";
 import { TourProvider } from "@/components/Tour";
 import { WorkingDateProvider } from "@/components/WorkingDate";
@@ -25,12 +26,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const today = todayIso();
   const chosen = workingDate((await cookies()).get(WORKING_DATE_COOKIE)?.value, today, me.permissions);
   return (
-    <ToastProvider><TourProvider><WorkingDateProvider date={chosen} today={today} canSet={me.permissions.includes("special.changeDate") || me.permissions.includes("special.futureDate")}>
+    <ToastProvider><ShortcutProvider><TourProvider><WorkingDateProvider date={chosen} today={today} canSet={me.permissions.includes("special.changeDate") || me.permissions.includes("special.futureDate")}>
       <ScreenScaleApplier />
       <NumericFocus />
       <Shell userName={me.user.name} tenantId={me.tenantId} tenants={me.tenants} permissions={me.permissions}>
         {children}
       </Shell>
-    </WorkingDateProvider></TourProvider></ToastProvider>
+    </WorkingDateProvider></TourProvider></ShortcutProvider></ToastProvider>
   );
 }
