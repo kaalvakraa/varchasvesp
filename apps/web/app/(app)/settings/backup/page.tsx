@@ -32,7 +32,7 @@ export default async function BackupPage() {
         </div>
         {canExport ? (
           <div className="flex flex-wrap items-center gap-3">
-            <a href="/api/export/business.zip" download className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-[0.9286rem] font-semibold text-white hover:bg-primary-hover">
+            <a href="/api/export/business.zip" download className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-[0.9286rem] font-semibold text-on-primary hover:bg-primary-hover">
               <Download className="size-4" aria-hidden />{t("download")}
             </a>
             <span className="text-[0.8571rem] text-muted">{t("slow")}</span>

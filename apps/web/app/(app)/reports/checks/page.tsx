@@ -29,7 +29,7 @@ export default async function ChecksPage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader icon={ShieldAlert} print title={t("checks.title")} subtitle={t("checks.subtitle")}
         actions={(
-          <form className="flex items-end gap-3">
+          <form className="flex flex-wrap items-end gap-3">
             <Input type="date" name="from" defaultValue={from} aria-label={t("common.from")} className="w-44" />
             <Input type="date" name="to" defaultValue={to} aria-label={t("common.to")} className="w-44" />
             <Button type="submit" variant="outline">{t("common.apply")}</Button>

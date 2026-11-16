@@ -70,7 +70,7 @@ export function LrBoard({ rows, invoices, challans, transporters, status, q, can
           <Field label={t("lr.packages")} htmlFor="lr-pk"><Input id="lr-pk" name="packages" inputMode="numeric" defaultValue="1" className="num text-right" /></Field>
           <Field label={t("lr.weight")} htmlFor="lr-wt"><Input id="lr-wt" name="weightKg" inputMode="decimal" className="num text-right" /></Field>
           <Field label={t("lr.freight")} htmlFor="lr-fr">
-            <div className="flex gap-2"><Input id="lr-fr" name="freight" inputMode="decimal" className="num text-right" /><Select name="freightBy" defaultValue="paid" aria-label={t("lr.freightBy")} className="w-36"><option value="paid">{t("lr.paid")}</option><option value="to_pay">{t("lr.toPay")}</option></Select></div>
+            <div className="flex gap-2"><Input id="lr-fr" name="freight" inputMode="decimal" className="num text-right" /><Select name="freightBy" defaultValue="paid" aria-label={t("lr.freightBy")} className="w-44"><option value="paid">{t("lr.paid")}</option><option value="to_pay">{t("lr.toPay")}</option></Select></div>
           </Field>
           <Field label={t("lr.freightBilled")} htmlFor="lr-fb"><Input id="lr-fb" name="freightBilled" inputMode="decimal" className="num text-right" /></Field>
           <Field label={t("lr.transporterBill")} htmlFor="lr-tb"><Input id="lr-tb" name="transporterBill" inputMode="decimal" className="num text-right" /></Field>

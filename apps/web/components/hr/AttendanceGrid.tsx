@@ -23,7 +23,7 @@ const TONE: Record<string, string> = {
   absent: "bg-danger-soft text-danger font-semibold",
   half_day: "bg-accent-soft text-accent font-semibold",
   leave: "bg-primary-soft text-primary font-semibold",
-  off: "bg-surface-2 text-muted/60",
+  off: "bg-surface-2 text-muted",
   out: "bg-transparent text-muted/30",
 };
 

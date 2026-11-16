@@ -33,7 +33,7 @@ export function ModuleWindow({ tabKey, permissions, findLabel }: { tabKey: strin
 
   return (
     <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]" style={{ "--tone": `var(--mod-${tabKey})` } as React.CSSProperties}>
-      <aside className="lg:sticky lg:top-20 lg:self-start">
+      <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
         <label className="flex h-10 items-center gap-2 rounded-lg border border-border-input bg-surface px-3 text-[0.9286rem] focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
           <Search className="size-4 shrink-0 text-muted" aria-hidden />
           <span className="sr-only">{findLabel}</span>

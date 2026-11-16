@@ -33,7 +33,7 @@ function Amount({ value, className = "" }: { value: string; className?: string }
   const text = rupees(value.replace(/^-/, "")).replace(/^₹\s?/, "");
   return (
     <span className={`num whitespace-nowrap ${negative ? "text-danger" : ""} ${className}`}>
-      {negative ? "−" : ""}<span className="mr-0.5 font-normal opacity-55">₹</span>{text}
+      {negative ? "−" : ""}<span className="mr-0.5 font-normal opacity-75">₹</span>{text}
     </span>
   );
 }
@@ -137,11 +137,11 @@ export default async function Dashboard() {
   const list = (title: string, rows: { key: string; name: string; href?: string; extra?: string; amount: string }[]) => {
     const top = Math.max(1, ...rows.map((r) => Math.abs(Number(r.amount))));
     return (
-      <section key={title} className="neu flex flex-col rounded-2xl p-5">
+      <section key={title} className="neu flex min-w-0 flex-col rounded-2xl p-5">
         <h2 className="mb-3 text-[0.9375rem] font-semibold">{title}</h2>
         <ol className="flex flex-col gap-2.5 text-sm">
           {rows.map((r, i) => (
-            <li key={r.key} className="flex flex-col gap-1">
+            <li key={r.key} className="flex min-w-0 flex-col gap-1">
               <div className="flex items-baseline gap-3">
                 <span className="num grid size-5 shrink-0 place-items-center rounded-md bg-surface-2 text-[0.7rem] font-bold text-muted">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate">
@@ -261,7 +261,7 @@ export default async function Dashboard() {
         <section className="neu flex flex-col rounded-2xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-[0.9375rem] font-semibold">
             {t("dashboard.k.alerts")}
-            {alerts.length ? <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1.5 text-[0.75rem] font-bold text-white">{alerts.length}</span> : null}
+            {alerts.length ? <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1.5 text-[0.75rem] font-bold text-on-danger">{alerts.length}</span> : null}
           </h2>
           {alerts.length ? (
             <ul className="flex flex-col gap-1.5 text-sm">

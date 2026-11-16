@@ -26,7 +26,7 @@ export function Button({ variant = "primary", size = "md", loading = false, done
         variant === "outline" && "border border-border-input bg-surface text-text hover:border-border-input-hover hover:bg-surface-3",
         variant === "ghost" && "text-text-secondary hover:bg-surface-2 hover:text-text",
         variant === "danger" && "bg-danger text-on-danger hover:opacity-90",
-        done && "bg-success text-white hover:bg-success",
+        done && "bg-success text-on-primary hover:bg-success",
         className,
       )}
       {...props}

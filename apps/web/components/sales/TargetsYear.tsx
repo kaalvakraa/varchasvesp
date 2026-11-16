@@ -14,7 +14,7 @@ export async function TargetsYear({ year, rows }: { year: number; rows: YearRow[
       <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">{t("yearTitle", { year })}</h2>
       <div className="flex flex-col divide-y divide-rule">
         {rows.map((r) => (
-          <div key={r.employeeId} className="grid gap-2 px-4 py-3 md:grid-cols-[12rem_1fr_14rem] md:items-center">
+          <div key={r.employeeId} className="grid gap-2 px-4 py-3 md:grid-cols-[12rem_1fr_minmax(14rem,auto)] md:items-center">
             <span className="font-medium">{r.name}</span>
             <div className="flex h-12 items-end gap-1" role="img" aria-label={t("yearChart", { name: r.name })}>
               {r.months.map((m) => (

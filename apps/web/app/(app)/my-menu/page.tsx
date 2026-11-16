@@ -79,7 +79,7 @@ export default async function MyMenuPage() {
           <section className="rounded-lg border border-border bg-surface p-4" aria-labelledby="mm-wait">
             <h2 id="mm-wait" className="mb-2 flex items-center gap-2 text-[1rem] font-semibold">
               {t("launcher.waiting")}
-              {alerts.length ? <span className="grid size-5 place-items-center rounded-full bg-danger text-[0.7857rem] font-bold text-white">{alerts.length}</span> : null}
+              {alerts.length ? <span className="grid size-5 place-items-center rounded-full bg-danger text-[0.7857rem] font-bold text-on-danger">{alerts.length}</span> : null}
             </h2>
             {alerts.length ? (
               <ul className="flex flex-col gap-1.5 text-[0.9286rem]">

@@ -119,7 +119,7 @@ export function ModuleFlyout({ tab, pathname, permissions, pins, onClose, onSear
 
   return (
     <>
-      <button type="button" tabIndex={-1} aria-hidden onClick={onClose} className="fixed top-14 right-0 bottom-0 left-[5.5rem] z-30 cursor-default bg-[rgb(15_23_42/0.45)] backdrop-blur-[2px] print:hidden" />
+      <button type="button" tabIndex={-1} aria-hidden onClick={onClose} className="fixed top-14 right-0 bottom-0 left-[5.5rem] z-30 cursor-default bg-[rgb(15_23_42/0.4)] print:hidden" />
       <div ref={panel} role="dialog" aria-label={t("navmenu.panel", { module: title })} onKeyDown={onKeyDown}
         style={{ "--tone": `var(--mod-${tab.key})` } as React.CSSProperties}
         className="fixed top-14 bottom-0 left-[5.5rem] z-40 flex w-[min(40rem,calc(100vw-5.5rem))] flex-col rounded-r-xl border-r border-border bg-surface text-text shadow-flyout motion-safe:animate-pop-in origin-left print:hidden">

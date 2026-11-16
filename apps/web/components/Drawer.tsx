@@ -38,7 +38,7 @@ export function Drawer({ title, subtitle, onClose, dirty = false, children }: { 
 
   return (
     <>
-      <button type="button" tabIndex={-1} aria-hidden onClick={askClose} className="fixed inset-0 z-40 cursor-default bg-[rgb(15_23_42/0.45)] backdrop-blur-[2px] motion-safe:animate-[fade-in_180ms_ease-out] print:hidden" />
+      <button type="button" tabIndex={-1} aria-hidden onClick={askClose} className="fixed inset-0 z-40 cursor-default bg-[rgb(15_23_42/0.4)] motion-safe:animate-[fade-in_180ms_ease-out] print:hidden" />
       <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={onKeyDown}
         className="fixed top-0 right-0 bottom-0 z-50 flex w-[min(34rem,100vw)] flex-col rounded-l-xl border-l border-border bg-surface text-text shadow-flyout motion-safe:animate-slide-in-right print:hidden">
         <div className="flex items-start gap-3 border-b border-border px-5 py-4">

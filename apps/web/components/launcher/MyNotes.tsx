@@ -56,7 +56,7 @@ export function MyNotes({ notes }: { notes: Note[] }) {
         }}>
         <input name="body" required maxLength={500} placeholder={t("notes.placeholder")} aria-label={t("notes.placeholder")} className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-[0.9286rem]" />
         <input name="dueOn" type="date" aria-label={t("notes.remindOn")} className="h-8 rounded-md border border-border bg-surface px-1.5 text-[0.8571rem]" />
-        <button type="submit" disabled={busy} className="h-8 rounded-md bg-primary px-3 text-[0.9286rem] font-semibold text-white hover:bg-primary-hover">{t("notes.add")}</button>
+        <button type="submit" disabled={busy} className="h-8 rounded-md bg-primary px-3 text-[0.9286rem] font-semibold text-on-primary hover:bg-primary-hover">{t("notes.add")}</button>
       </form>
     </section>
   );

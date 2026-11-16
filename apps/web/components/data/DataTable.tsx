@@ -115,9 +115,9 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
   const btn = "inline-flex h-11 items-center md:h-8 gap-1.5 rounded-lg border border-border-input bg-surface px-2.5 text-[0.8571rem] font-medium text-text shadow-raised hover:bg-surface-2";
 
   return (
-    <section aria-label={title} className="overflow-hidden border border-[#dce0e7] bg-white shadow-none">
-      {filters ? <div className="flex min-h-[4.5rem] flex-wrap items-center gap-3 border-b border-[#e0e3e8] bg-white px-3 py-3 print:hidden">{filters}</div> : null}
-      <div ref={box} className="relative flex min-h-[3.5rem] flex-wrap items-center gap-2 border-b border-[#e0e3e8] bg-white px-3 py-2.5">
+    <section aria-label={title} className="overflow-hidden border border-border bg-surface shadow-none">
+      {filters ? <div className="flex min-h-[4.5rem] flex-wrap items-center gap-3 border-b border-border bg-surface px-3 py-3 print:hidden">{filters}</div> : null}
+      <div ref={box} className="relative flex min-h-[3.5rem] flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2.5">
         <label className="relative">
           <span className="sr-only">{t("search")}</span>
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" aria-hidden />
@@ -152,14 +152,14 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
       </div>
 
       {statusCounts.length > 1 ? (
-        <div role="group" aria-label={t("status")} className="flex flex-wrap items-center gap-1.5 border-b border-[#e0e3e8] bg-white px-3 py-2 print:hidden">
+        <div role="group" aria-label={t("status")} className="flex flex-wrap items-center gap-1.5 border-b border-border bg-surface px-3 py-2 print:hidden">
           {[[null, rows.length] as const, ...statusCounts].map(([s, n]) => {
             const on = (s ?? null) === activeStatus;
             return (
               <button key={s ?? "all"} type="button" aria-pressed={on} onClick={() => setStatusPick(s)}
                 className={clsx("inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8571rem] font-medium focus-visible:outline-2 focus-visible:outline-primary pointer-coarse:h-10",
                   on ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-muted hover:bg-surface-2 hover:text-text")}>
-                {s ?? t("all")}<span className="num text-[0.78rem] opacity-80">{n}</span>
+                {s ?? t("all")}<span className="num text-[0.78rem]">{n}</span>
               </button>
             );
           })}
@@ -170,19 +170,19 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[0.9286rem]">
           <thead>
             <tr>
-              <th scope="col" className="sticky top-0 z-10 h-10 w-10 border-b border-[#d7dbe2] bg-[#f4f4f5] px-3 text-left text-[0.78rem] font-semibold text-[#596579]">#</th>
+              <th scope="col" className="sticky top-0 z-10 h-10 w-10 border-b border-border-strong bg-surface-3 px-3 text-left text-[0.78rem] font-semibold text-muted">#</th>
               {shown.map((c, i) => {
                 const on = sort?.key === c.key;
                 return (
                   <th key={c.key} scope="col" aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : "none"}
-                    className={clsx("sticky top-0 z-10 h-10 border-b border-[#d7dbe2] bg-[#f4f4f5] px-3 text-[0.78rem] font-semibold text-[#596579]", align(c), i === 0 && "pl-4")}>
+                    className={clsx("sticky top-0 z-10 h-10 border-b border-border-strong bg-surface-3 px-3 text-[0.78rem] font-semibold text-muted", align(c), i === 0 && "pl-4")}>
                     <div className={clsx("relative flex items-center gap-2", (c.type === "money" || c.type === "count") && "justify-end")}>
                       <button type="button" onClick={() => toggleSort(c.key)} className="inline-flex items-center gap-1 hover:text-text focus-visible:text-text">
                         <span className={on ? "font-medium text-text" : undefined}>{c.label}</span>
                         {on ? (sort!.dir === 1 ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />) : null}
                       </button>
-                      <button type="button" aria-label={`Filter ${c.label}`} aria-expanded={filterKey === c.key} onClick={() => setFilterKey((current) => current === c.key ? null : c.key)} className={clsx("shrink-0 text-[#77808d] hover:text-primary", columnFilters[c.key] && "text-primary")}><Filter className="size-3.5" aria-hidden /></button>
-                      {filterKey === c.key ? <input autoFocus aria-label={`Filter ${c.label}`} value={columnFilters[c.key] ?? ""} onChange={(e) => setColumnFilters((current) => ({ ...current, [c.key]: e.target.value }))} placeholder={`Filter ${c.label}`} className="absolute top-full right-0 z-30 mt-1 h-8 w-40 rounded border border-border-input bg-white px-2 text-left text-xs font-normal text-text shadow-overlay" /> : null}
+                      <button type="button" aria-label={`Filter ${c.label}`} aria-expanded={filterKey === c.key} onClick={() => setFilterKey((current) => current === c.key ? null : c.key)} className={clsx("shrink-0 text-muted hover:text-primary", columnFilters[c.key] && "text-primary")}><Filter className="size-3.5" aria-hidden /></button>
+                      {filterKey === c.key ? <input autoFocus aria-label={`Filter ${c.label}`} value={columnFilters[c.key] ?? ""} onChange={(e) => setColumnFilters((current) => ({ ...current, [c.key]: e.target.value }))} placeholder={`Filter ${c.label}`} className="absolute top-full right-0 z-30 mt-1 h-8 w-40 rounded border border-border-input bg-surface px-2 text-left text-xs font-normal text-text shadow-overlay" /> : null}
                     </div>
                   </th>
                 );
@@ -191,11 +191,11 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
           </thead>
           <tbody>
             {view.map((r) => (
-              <tr key={r.id} className="group hover:bg-[#f5f7fa]">
-                <td className="h-10 border-b border-[#e0e3e8] px-3 text-left text-[#647084]">{view.indexOf(r) + 1}</td>
+              <tr key={r.id} className="group hover:bg-surface-2">
+                <td className="h-10 border-b border-border px-3 text-left text-muted">{view.indexOf(r) + 1}</td>
                 {shown.map((c, i) => {
                   const v = r[c.key];
-                  const cls = clsx("h-10 border-b border-[#e0e3e8] px-3 whitespace-nowrap group-last:border-b-0", align(c), i === 0 && "pl-4", (c.type === "money" || c.type === "count") && "num");
+                  const cls = clsx("h-10 border-b border-border px-3 whitespace-nowrap group-last:border-b-0", align(c), i === 0 && "pl-4", (c.type === "money" || c.type === "count") && "num");
                   if (c.type === "link") return <td key={c.key} className={cls}>{r.href ? <Link href={r.href} className="font-medium text-primary hover:underline">{text(v)}</Link> : text(v)}</td>;
                   if (c.type === "date") return <td key={c.key} className={cls}>{v ? day(String(v)) : <span className="text-faint">-</span>}</td>;
                   if (c.type === "money" || c.type === "count") return <td key={c.key} className={cls}>{v === null || v === undefined || v === "" ? <span className="text-faint">-</span> : c.type === "money" ? rupees(num(v)) : num(v).toLocaleString("en-IN")}</td>;
@@ -208,7 +208,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
           {view.length && totals.length ? (
             <tfoot>
               <tr>
-                <td className="sticky bottom-0 h-10 border-t border-[#d7dbe2] bg-white px-3" />
+                <td className="sticky bottom-0 h-10 border-t border-border-strong bg-surface px-3" />
                 {shown.map((c, i) => {
                   const tot = totals.find((x) => x.key === c.key);
                   const cls = clsx("sticky bottom-0 h-10 border-t border-border-strong bg-surface px-3 font-medium", align(c), i === 0 && "pl-4", tot && "num");
@@ -242,7 +242,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     {first ? (r.href && first.type === "link" ? <Link href={r.href} className="block min-h-6 text-[1rem] font-medium text-primary">{text(r[first.key])}</Link> : <p className="text-[1rem] font-medium">{text(r[first.key])}</p>) : null}
-                    {body.length ? <p className="mt-0.5 text-[0.9286rem] text-muted">{body.map((c) => (c.type === "date" ? day(String(r[c.key])) : text(r[c.key]))).join("  ·  ")}</p> : null}
+                    {body.length ? <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[0.9286rem]">{body.map((c) => <div key={c.key} className="min-w-0"><dt className="text-[0.8rem] text-muted">{c.label}</dt><dd className={clsx("break-words", (c.type === "money" || c.type === "count") && "num")}>{c.type === "date" ? day(String(r[c.key])) : text(r[c.key])}</dd></div>)}</dl> : null}
                   </div>
                   <div className="shrink-0 text-right">
                     {money ? <p className="num text-[1rem] font-medium">{r[money.key] === null || r[money.key] === undefined ? <span className="text-faint">-</span> : rupees(num(r[money.key]))}</p> : null}

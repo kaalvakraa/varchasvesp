@@ -146,7 +146,7 @@ export function ActivityList({ items, showWho }: { items: Activity[]; showWho?: 
           <li key={a.id} className="flex items-start gap-3 py-2">
             {a.kind !== "note" && a.kind !== "whatsapp" ? (
               <button type="button" title={a.doneAt ? t("crm.activities.reopen") : t("crm.activities.done")} onClick={async () => { await api(`/crm/activities/${a.id}/done`, { body: { done: !a.doneAt } }); router.refresh(); }}
-                className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border ${a.doneAt ? "border-success bg-success text-white" : "border-border"}`}>{a.doneAt ? <Check className="size-3" aria-hidden /> : null}</button>
+                className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border ${a.doneAt ? "border-success bg-success text-on-primary" : "border-border"}`}>{a.doneAt ? <Check className="size-3" aria-hidden /> : null}</button>
             ) : <MessageCircle className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />}
             <div className="min-w-0 flex-1">
               <div className={a.doneAt && a.kind !== "note" && a.kind !== "whatsapp" ? "text-muted line-through" : ""}>

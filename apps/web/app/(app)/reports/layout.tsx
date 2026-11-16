@@ -17,7 +17,7 @@ export default async function ReportsLayout({ children }: { children: React.Reac
   }).map((e) => e.href);
   return (
     <div className="grid gap-5 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <aside className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface print:hidden">
+      <aside className="min-w-0 overflow-clip rounded-lg border border-border bg-surface print:hidden">
         <Suspense fallback={null}><ReportsMenu allowed={allowed} /></Suspense>
       </aside>
       <div className="min-w-0"><ReportDecimals value={decimals}>{children}</ReportDecimals></div>

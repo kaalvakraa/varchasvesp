@@ -214,7 +214,7 @@ export function PrintWorkspace({ initial, canEdit }: { initial: Prefs; canEdit: 
                 <div role="radiogroup" aria-label={s("pref.size")} className="flex overflow-hidden rounded-md border border-border">
                   {THERMAL_SIZES.map((z) => (
                     <button key={z} type="button" role="radio" aria-checked={str("size") === z} disabled={!canEdit} onClick={() => void set("size", z)}
-                      className={clsx("flex min-w-[4.2rem] flex-col items-center px-2.5 py-1.5 text-xs leading-tight", str("size") === z ? "bg-primary text-white" : "bg-surface hover:bg-surface-2")}>
+                      className={clsx("flex min-w-[4.2rem] flex-col items-center px-2.5 py-1.5 text-xs leading-tight", str("size") === z ? "bg-primary text-on-primary" : "bg-surface hover:bg-surface-2")}>
                       <span className="text-[0.8rem]">{s(`size.${z}`)}</span>
                       {z === "custom" ? (
                         <input type="number" min={24} max={96} aria-label={s("size.chars")} value={str("chars")} disabled={!canEdit} onClick={(e) => e.stopPropagation()} onChange={(e) => setPrefs({ ...prefs, "thermal.chars": e.target.value })}

@@ -334,7 +334,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
             {exportSale || sez ? <label className="flex cursor-pointer items-center gap-1.5"><input type="checkbox" checked={lut} onChange={(e) => setLut(e.target.checked)} className="size-4 accent-[var(--primary)]" />{t("sales.lut")}</label> : null}
           </div>
           {showDrawer ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => setDrawer(true)} className="self-end">
+            <Button type="button" variant="outline" size="sm" onClick={() => setDrawer(true)} className="shrink-0 self-end whitespace-nowrap">
               <SlidersHorizontal className="size-4" aria-hidden />{t("sales.dispatchTerms")}<kbd>F12</kbd>
               {setCount ? <span className="rounded-full bg-primary-soft px-1.5 text-xs font-semibold text-primary">{t("sales.nSet", { count: setCount })}</span> : null}
             </Button>

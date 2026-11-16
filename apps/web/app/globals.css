@@ -1,15 +1,7 @@
 @import "tailwindcss";
 
-/* "Varchasv Aurora": soft-UI (neumorphic) work surfaces that rise out of one calm canvas, and frosted glass
-   for everything that floats above the work (top bar, module bar, tabs, menus, palettes, sheets, dialogs).
-   Rules of the system:
-   - Neumorphism is for surfaces and controls you touch: cards rise, fields sink, pressed buttons sink.
-   - Glass is only for layers above the page, never behind a table or a form you type into.
-   - Every field keeps a real edge (3:1 against its surface, WCAG 1.4.11); depth is never the only cue.
-   - Colour carries meaning only alongside text or an icon.
-   Light is the default; dark applies with the OS setting unless the user picked light, or whenever the user
-   picked dark. Components use only these tokens, never raw colours. */
-
+/* Varchasv ERP: a deep navy feature rail, light work surfaces, clear blue actions, and teal for posted/verified.
+   Glass and soft elevation are limited to overlays and a few summary surfaces; tables and forms stay opaque. */
 :root {
   --bg: #f8fafc;          /* canvas */
   --surface: #ffffff;     /* work surface */
@@ -20,8 +12,8 @@
   --rule: #f1f5f9;        /* rows inside tables */
   --text: #0f172a;
   --text-secondary: #334155; /* field labels, table text */
-  --muted: #64748b;
-  --faint: #66758b;
+  --muted: #586a7f;       /* 5.1:1 on the grey surfaces as well as on white */
+  --faint: #5e6e83;
   --primary: #1d4ed8;     /* interactive blue; 5.9:1 on white */
   --primary-hover: #1e40af;
   --on-primary: #ffffff;
@@ -34,12 +26,15 @@
   --rail-active: #1e3a5f;
   --rail-text: #f5f8fc;
   --rail-muted: #b5c2d2;
+  --khata: #173b63;       /* brand mark */
+  --teal: #0f766e;        /* posted, verified, synced; 5.5:1 as text on white */
+  --teal-soft: #ccfbf1;
   --accent: #b45309;      /* warning */
-  --accent-soft: #fdf0d2;
-  --success: #15803d;
-  --success-soft: #d7f5e1;
-  --danger: #c0262d;
-  --danger-soft: #fde2e2;
+  --accent-soft: #fef3c7;
+  --success: #166f37;
+  --success-soft: #dcfce7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
   --on-danger: #ffffff;
   --ring: #1d4ed8;
   --focus-halo: rgb(29 78 216 / 0.2);
@@ -55,38 +50,19 @@
   --shadow-flyout: 0 12px 28px -4px rgb(15 23 42 / 0.16), 0 4px 12px -2px rgb(15 23 42 / 0.08);
   /* Elevation: two steps only. Cards sit on a rule, not a shadow; overlays (menus, palettes, dialogs) take the second. */
   --shadow-1: 0 1px 2px rgb(15 23 42 / 0.06);
-  --shadow-2: 0 18px 50px rgb(31 45 90 / 0.18);
-
-  /* Soft-UI depth: a light from the top left. */
-  --neu-hi: rgb(255 255 255 / 0.92);
-  --neu-lo: rgb(146 162 190 / 0.5);
-  --neu-raised: 8px 8px 20px var(--neu-lo), -8px -8px 20px var(--neu-hi);
-  --neu-raised-sm: 4px 4px 10px var(--neu-lo), -4px -4px 10px var(--neu-hi);
-  --neu-inset: inset 2.5px 2.5px 6px var(--neu-lo), inset -2.5px -2.5px 6px var(--neu-hi);
-  --neu-pressed: inset 4px 4px 10px var(--neu-lo), inset -4px -4px 10px var(--neu-hi);
-
-  /* Glass: translucent over the aurora, for layers above the work. */
-  --glass: rgb(255 255 255 / 0.62);
-  --glass-strong: rgb(248 250 253 / 0.82);
-  --glass-edge: rgb(255 255 255 / 0.75);
-  --glass-shadow: 0 12px 40px rgb(31 45 90 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.6);
-  --shell-glass: rgb(16 22 52 / 0.86);
-
-  /* Brand gradient (white text stays above 4.5:1 across its whole length) and the aurora behind the page. */
-  --grad-primary: linear-gradient(135deg, #4f63f5 0%, #3b55e6 50%, #3347d6 100%);
-  --grad-brand: linear-gradient(135deg, #5b5ef0 0%, #3b55e6 45%, #0e7c7b 100%);
-  --aurora-1: rgb(99 102 241 / 0.22);
-  --aurora-2: rgb(20 184 166 / 0.16);
-  --aurora-3: rgb(245 158 11 / 0.12);
-
-  /* Chart series, in this fixed order (validated palette; every chart carries direct labels or a table view). */
+  --shadow-2: 0 8px 24px rgb(15 23 42 / 0.14);
   --shadow-neu: 3px 4px 12px rgb(15 39 66 / 0.07), -2px -2px 8px rgb(255 255 255 / 0.8);
   --inset-neu: inset 1px 1px 3px rgb(15 39 66 / 0.08), inset -1px -1px 3px rgb(255 255 255 / 0.75);
+  /* Glass, for overlays and dashboard summary cards only; never behind dense tables or form fields. */
+  --glass: rgb(255 255 255 / 0.88);
+  --glass-edge: rgb(255 255 255 / 0.72);
+  /* Chart series, in this fixed order: the dataviz reference palette, run through its validator on our surfaces (light #ffffff, dark #10203a): lightness band, chroma floor, adjacent colour-blind separation (worst 9.1 light, 8.4 dark) and normal-vision separation (worst 19.6, 19.3) all pass. Three light colours sit under 3:1 on white, so every chart carries direct labels or a table view; colour is never the only carrier. */
   --chart-1: #2a78d6; --chart-2: #eb6834; --chart-3: #1baf7a; --chart-4: #eda100; --chart-5: #e87ba4; --chart-6: #008300;
   /* One tone per section: its icon chip, create icons and tab dot. Never used for text. */
   --mod-workspace: #2068b4; --mod-masters: #0f766e; --mod-inventory: #b45309; --mod-procurement: #7c3aed; --mod-sales: #15803d; --mod-accounting: #0e7490; --mod-gst: #4338ca; --mod-crm: #0369a1; --mod-finance: #a16207; --mod-admin: #475569; --mod-reports: #be185d; --mod-utilities: #78716c;
   /* The same tones for the dark rail: light enough for 3:1 on the rail in both themes. */
   --modr-workspace: #5da2fd; --modr-masters: #44b5a8; --modr-inventory: #fb923c; --modr-procurement: #a78bfa; --modr-sales: #4ade80; --modr-accounting: #22d3ee; --modr-gst: #818cf8; --modr-crm: #38bdf8; --modr-finance: #facc15; --modr-admin: #94a3b8; --modr-reports: #f472b6; --modr-utilities: #a8a29e;
+  --glass-strong: var(--surface);
   color-scheme: light;
 }
 
@@ -103,7 +79,7 @@
     --text-secondary: #cbd5e1;
     --muted: #94a3b8;
     --faint: #8696ac;
-    --primary: #3b82f6;
+    --primary: #4d90f7;
     --primary-hover: #2563eb;
     --on-primary: #090d16;
     --primary-soft: #1e293b;
@@ -114,8 +90,11 @@
     --rail-active: #132338;
     --rail-text: #e2e8f0;
     --rail-muted: #a6b4c7;
+    --khata: #5da2fd;
+    --teal: #44b5a8;
+    --teal-soft: #0f3a37;
     --accent: #f5b544;
-    --accent-soft: #3a2c10;
+    --accent-soft: #3a2c0f;
     --success: #4ade80;
     --success-soft: #12301f;
     --danger: #f87171;
@@ -130,19 +109,11 @@
     --border-input: #6b7a90;
     --border-input-hover: #94a3b8;
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-2: 0 18px 50px rgb(0 0 0 / 0.6);
-    --neu-hi: rgb(255 255 255 / 0.045);
-    --neu-lo: rgb(0 0 0 / 0.55);
-    --glass: rgb(22 28 39 / 0.6);
-    --glass-strong: rgb(24 30 43 / 0.84);
-    --glass-edge: rgb(255 255 255 / 0.09);
-    --glass-shadow: 0 16px 48px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
-    --shell-glass: rgb(10 14 30 / 0.72);
-    --aurora-1: rgb(99 102 241 / 0.2);
-    --aurora-2: rgb(20 184 166 / 0.12);
-    --aurora-3: rgb(245 158 11 / 0.07);
+    --shadow-2: 0 8px 28px rgb(0 0 0 / 0.55);
     --shadow-neu: 2px 3px 10px rgb(0 0 0 / 0.3), -1px -1px 5px rgb(255 255 255 / 0.035);
     --inset-neu: inset 1px 1px 3px rgb(0 0 0 / 0.28), inset -1px -1px 2px rgb(255 255 255 / 0.035);
+    --glass: rgb(16 32 58 / 0.92);
+    --glass-edge: rgb(255 255 255 / 0.08);
     --chart-1: #3987e5; --chart-2: #d95926; --chart-3: #199e70; --chart-4: #c98500; --chart-5: #d55181; --chart-6: #008300;
     /* One tone per section: its icon chip, create icons and tab dot. Never used for text. */
     --mod-workspace: #5da2fd; --mod-masters: #44b5a8; --mod-inventory: #fb923c; --mod-procurement: #a78bfa; --mod-sales: #4ade80; --mod-accounting: #22d3ee; --mod-gst: #818cf8; --mod-crm: #38bdf8; --mod-finance: #facc15; --mod-admin: #94a3b8; --mod-reports: #f472b6; --mod-utilities: #a8a29e;
@@ -162,7 +133,7 @@
   --text-secondary: #cbd5e1;
   --muted: #94a3b8;
   --faint: #8696ac;
-  --primary: #3b82f6;
+  --primary: #4d90f7;
   --primary-hover: #2563eb;
   --on-primary: #090d16;
   --primary-soft: #1e293b;
@@ -173,8 +144,11 @@
   --rail-active: #132338;
   --rail-text: #e2e8f0;
   --rail-muted: #a6b4c7;
+  --khata: #5da2fd;
+  --teal: #44b5a8;
+  --teal-soft: #0f3a37;
   --accent: #f5b544;
-  --accent-soft: #3a2c10;
+  --accent-soft: #3a2c0f;
   --success: #4ade80;
   --success-soft: #12301f;
   --danger: #f87171;
@@ -189,19 +163,11 @@
   --border-input: #6b7a90;
   --border-input-hover: #94a3b8;
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-2: 0 18px 50px rgb(0 0 0 / 0.6);
-  --neu-hi: rgb(255 255 255 / 0.045);
-  --neu-lo: rgb(0 0 0 / 0.55);
-  --glass: rgb(22 28 39 / 0.6);
-  --glass-strong: rgb(24 30 43 / 0.84);
-  --glass-edge: rgb(255 255 255 / 0.09);
-  --glass-shadow: 0 16px 48px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --shell-glass: rgb(10 14 30 / 0.72);
-  --aurora-1: rgb(99 102 241 / 0.2);
-  --aurora-2: rgb(20 184 166 / 0.12);
-  --aurora-3: rgb(245 158 11 / 0.07);
+  --shadow-2: 0 8px 28px rgb(0 0 0 / 0.55);
   --shadow-neu: 2px 3px 10px rgb(0 0 0 / 0.3), -1px -1px 5px rgb(255 255 255 / 0.035);
   --inset-neu: inset 1px 1px 3px rgb(0 0 0 / 0.28), inset -1px -1px 2px rgb(255 255 255 / 0.035);
+  --glass: rgb(16 32 58 / 0.92);
+  --glass-edge: rgb(255 255 255 / 0.08);
   --chart-1: #3987e5; --chart-2: #d95926; --chart-3: #199e70; --chart-4: #c98500; --chart-5: #d55181; --chart-6: #008300;
   /* One tone per section: its icon chip, create icons and tab dot. Never used for text. */
   --mod-workspace: #5da2fd; --mod-masters: #44b5a8; --mod-inventory: #fb923c; --mod-procurement: #a78bfa; --mod-sales: #4ade80; --mod-accounting: #22d3ee; --mod-gst: #818cf8; --mod-crm: #38bdf8; --mod-finance: #facc15; --mod-admin: #94a3b8; --mod-reports: #f472b6; --mod-utilities: #a8a29e;
@@ -244,11 +210,11 @@
   --color-ring: var(--ring);
   --color-border-input: var(--border-input);
   --color-glass: var(--glass);
-  --color-glass-strong: var(--glass-strong);
   --color-glass-edge: var(--glass-edge);
+  --color-glass-strong: var(--glass-strong);
   --color-chart-1: var(--chart-1); --color-chart-2: var(--chart-2); --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4); --color-chart-5: var(--chart-5); --color-chart-6: var(--chart-6);
-  --shadow-raised: var(--neu-raised-sm);
+  --shadow-raised: var(--shadow-1);
   --shadow-overlay: var(--shadow-2);
   --shadow-soft: var(--shadow-neu);
   --shadow-inset: var(--inset-neu);
@@ -310,6 +276,46 @@
   }
 }
 
+/* ---- Utilities that screens and the shell still reference. Flat: an edge and at most one soft shadow, never a raised or glass effect. ---- */
+@utility neu {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
+}
+@utility neu-sm {
+  background-color: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+@utility neu-inset {
+  background-color: var(--surface-2);
+  box-shadow: none;
+}
+@utility neu-pressed {
+  box-shadow: none;
+  background-color: var(--surface-2);
+}
+@utility glass {
+  background-color: var(--surface);
+  border-color: var(--border);
+}
+@utility glass-strong {
+  background-color: var(--surface);
+  border-color: var(--border);
+}
+/* The top bar is the navy shell in both themes, so its white text always has a dark ground. */
+@utility glass-shell {
+  background-color: var(--navy);
+}
+@utility bg-grad-primary {
+  background-color: #1d4ed8; /* white text is 6.7:1 on it in both themes */
+}
+@utility bg-grad-brand {
+  background-color: var(--navy);
+}
+@utility text-grad-brand {
+  color: var(--primary);
+}
+
 /* Dense by default: the whole interface is set from a 14px root on a desk screen, 15px on phones so
    fields stay readable and do not zoom. */
 html {
@@ -321,26 +327,22 @@ html {
   }
 }
 
-/* The dark glass panel (sign-in story panel). Components inside read the same token names. */
+/* The navy shell (top bar, sign-in panel). Components inside read the same token names. */
 .cover {
   --surface: rgb(255 255 255 / 0.08);
   --surface-2: rgb(255 255 255 / 0.12);
   --border: rgb(255 255 255 / 0.16);
   --text: #ffffff;
-  --muted: #c3cdf5;
+  --muted: #a8c8f8;
   --primary: #ffffff;
   --primary-soft: rgb(255 255 255 / 0.1);
   --primary-hover: #ffffff;
-  --on-primary: #131c3a;
-  --ring: #c3cdf5;
+  --on-primary: #173b63;
+  --ring: #a8c8f8;
   --kbd-bg: rgb(255 255 255 / 0.1);
   --kbd-border: rgb(255 255 255 / 0.22);
-  --kbd-text: #e0e6ff;
-  background:
-    radial-gradient(700px 420px at 15% 10%, rgb(99 102 241 / 0.55), transparent 60%),
-    radial-gradient(600px 420px at 90% 80%, rgb(20 184 166 / 0.4), transparent 60%),
-    radial-gradient(500px 300px at 70% 20%, rgb(245 158 11 / 0.18), transparent 60%),
-    #0d1330;
+  --kbd-text: #d3e3ff;
+  background: var(--navy);
   color: var(--text);
   /* One tone per section: its icon chip, create icons and tab dot. Never used for text. */
   --mod-workspace: #5da2fd; --mod-masters: #44b5a8; --mod-inventory: #fb923c; --mod-procurement: #a78bfa; --mod-sales: #4ade80; --mod-accounting: #22d3ee; --mod-gst: #818cf8; --mod-crm: #38bdf8; --mod-finance: #facc15; --mod-admin: #94a3b8; --mod-reports: #f472b6; --mod-utilities: #a8a29e;
@@ -348,28 +350,22 @@ html {
 }
 
 .margin-rule {
-  border-right: 1px solid rgb(255 255 255 / 0.08);
+  border-right: 1px solid var(--navy-deep);
 }
 
-/* The canvas: one calm colour with a faint aurora that the glass layers pick up. */
 body {
-  background:
-    radial-gradient(1100px 560px at 6% -8%, var(--aurora-1), transparent 62%),
-    radial-gradient(900px 520px at 96% -4%, var(--aurora-2), transparent 60%),
-    radial-gradient(900px 640px at 50% 112%, var(--aurora-3), transparent 62%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   font-size: 0.9286rem;
   line-height: 1.45;
-  font-feature-settings: "cv05" 1, "cv11" 1, "ss01" 1;
+  font-feature-settings: "cv05" 1;
 }
 
 h1,
 h2,
 h3 {
   text-wrap: balance;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 
 /* Money, quantities and codes: aligned digits and a slashed zero wherever they appear. */
@@ -380,27 +376,26 @@ kbd {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "zero" 1, "cv05" 1;
 }
+/* An amount never breaks across lines (the rupee sign stays with its figure). */
 .num {
   white-space: nowrap;
 }
 
-/* ---- Data tables: a frosted head, single-pixel row rules, an indigo wash on hover. ---- */
+/* Data tables: quiet heads on a tint, single-pixel row rules. */
 table thead tr {
-  background: color-mix(in oklab, var(--primary-soft) 38%, var(--surface-3));
+  background: var(--surface-3);
 }
 table th {
   font-weight: 600;
-  font-size: 0.78em;
+  font-size: 0.8125em;
   color: var(--muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 tbody tr {
   border-color: var(--rule);
-  transition: background-color 120ms ease;
 }
 tbody tr:hover {
-  background: color-mix(in oklab, var(--primary-soft) 45%, transparent);
+  background: color-mix(in oklab, var(--surface-2) 70%, transparent);
 }
 
 /* Keycaps: the function key belongs on the button it presses. */
@@ -410,107 +405,13 @@ kbd {
   border: 1px solid var(--kbd-border);
   background: var(--kbd-bg);
   color: var(--kbd-text);
-  border-radius: 5px;
-  box-shadow: 0 1px 0 var(--kbd-border);
-  padding: 0 0.35em;
+  border-radius: 3px;
+  padding: 0 0.3em;
   font-size: 0.72rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.35;
   letter-spacing: 0.03em;
   font-family: inherit;
-}
-
-/* ===================================================================================================
-   System-wide upgrade. Screens across the app were written with the flat card recipe
-   ("rounded-lg border border-border bg-surface"); these rules give every one of them the soft-UI depth
-   without touching each screen. They are unlayered on purpose, so they win over the old utilities.
-   =================================================================================================== */
-
-/* Cards and panels rise. */
-main :is(.rounded-lg, .rounded-xl, .rounded-2xl).border.bg-surface:not(:is(input, select, textarea, .shadow-card, .shadow-overlay, .border-dashed)) {
-  border-color: transparent;
-  box-shadow: var(--neu-raised);
-}
-/* Small framed controls and chips rise a little. */
-main :is(a, button, label, div, span, li).rounded-md.border.bg-surface:not(:is(.shadow-card, .shadow-overlay, .border-dashed)) {
-  border-color: transparent;
-  box-shadow: var(--neu-raised-sm);
-}
-/* Inner tiles (inside a card) sit as soft buttons and lift on hover. */
-main :is(.rounded-md, .rounded-lg).border.bg-surface-3:not(:is(input, select, textarea, .border-dashed)) {
-  border-color: transparent;
-  background-color: var(--surface);
-  box-shadow: var(--neu-raised-sm);
-  transition: box-shadow 160ms ease, transform 160ms ease;
-}
-main :is(a, button).rounded-md.border.bg-surface-3:hover,
-main :is(a, button).rounded-lg.border.bg-surface-3:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--neu-raised-sm), 0 0 0 1.5px color-mix(in oklab, var(--primary) 45%, transparent);
-}
-main :is(a, button).rounded-md.border.bg-surface-3:active,
-main :is(a, button).rounded-lg.border.bg-surface-3:active {
-  transform: none;
-  box-shadow: var(--neu-pressed);
-}
-/* Outlined buttons that were not built from <Button>: rise, and sink when pressed. */
-main :is(a, button).border.border-border:not(.bg-surface, .bg-surface-3, [class*="bg-primary"], [class*="bg-danger"], [class*="bg-accent"], [class*="bg-success"], [class*="bg-teal"]):is(.rounded-md, .rounded-lg, .rounded-full) {
-  border-color: transparent;
-  background-color: var(--surface);
-  box-shadow: var(--neu-raised-sm);
-}
-main :is(a, button).border.border-border:is(.rounded-md, .rounded-lg, .rounded-full):active {
-  box-shadow: var(--neu-pressed);
-}
-
-/* Fields sink into the surface. Their edge stays (3:1); the inset shadow adds depth, never replaces it. */
-main :is(input, select, textarea).border:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]) {
-  background-color: var(--bg);
-  box-shadow: var(--neu-inset);
-  border-color: color-mix(in oklab, var(--border-input) 80%, transparent);
-  transition: box-shadow 140ms ease, border-color 140ms ease;
-}
-main :is(input, select, textarea).border:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]):focus {
-  border-color: var(--ring);
-  box-shadow: var(--neu-inset), 0 0 0 3px color-mix(in oklab, var(--ring) 28%, transparent);
-}
-main :is(input, select, textarea).border[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-main :is(input, select, textarea):disabled {
-  box-shadow: none;
-  opacity: 0.75;
-}
-:is(input[type="checkbox"], input[type="radio"]) {
-  accent-color: var(--primary);
-}
-
-/* Everything that floats above the work is glass: menus, pop-overs, the Go to palette, dialogs. */
-:is(.shadow-card, .shadow-overlay):is(.bg-surface, .bg-glass) {
-  background-color: var(--glass-strong);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border-color: var(--glass-edge);
-  box-shadow: var(--glass-shadow);
-}
-/* Scrims behind dialogs and sheets frost what is underneath. */
-[class*="bg-[rgb(10_13_27"],
-[class*="bg-[rgb(11_22_38"],
-[class*="bg-black/"] {
-  backdrop-filter: blur(6px) saturate(120%);
-  -webkit-backdrop-filter: blur(6px) saturate(120%);
-}
-
-/* Without backdrop-filter, or for people who ask for less transparency, glass becomes solid. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --glass: var(--surface); --glass-strong: var(--surface); --shell-glass: var(--navy); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root { --glass: var(--surface); --glass-strong: var(--surface); --shell-glass: var(--navy); }
-}
-/* Windows high contrast: drop the illusions, keep the edges. */
-@media (forced-colors: active) {
-  * { box-shadow: none !important; backdrop-filter: none !important; }
 }
 
 /* No scrollbars anywhere. Everything still scrolls (wheel, trackpad, touch, keyboard, Page keys); only the bar is hidden. */
@@ -544,14 +445,11 @@ body,
     left: 0;
     background: var(--surface);
   }
-  /* Phones get gentler depth: big shadows crowd a narrow screen. */
-  main :is(.rounded-lg, .rounded-xl, .rounded-2xl).border.bg-surface:not(:is(input, select, textarea, .shadow-card, .shadow-overlay, .border-dashed)) {
-    box-shadow: var(--neu-raised-sm);
-  }
 }
 
 /* Phone: a table that PhoneTables marked becomes a stack of cards, one per row, with each cell under its column name. */
 @media (max-width: 767px) {
+  /* Until PhoneTables has seen a table with three or more columns it stays invisible, so the wide layout never flashes. */
   main table:has(thead tr > :nth-child(3)):not([data-phone]):not([data-no-stack]) { visibility: hidden; }
   table[data-stack] { display: block; min-width: 0 !important; width: 100%; }
   table[data-stack] thead { display: none; }
@@ -560,13 +458,11 @@ body,
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem 0.75rem;
-    padding: 0.875rem;
-    margin-bottom: 0.625rem;
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--neu-raised-sm);
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--rule);
+    background: transparent;
   }
-  table[data-stack] tfoot tr { font-weight: 600; box-shadow: var(--neu-inset); }
+  table[data-stack] tfoot tr { border-top: 1px solid var(--border-strong); font-weight: 600; }
   table[data-stack] td, table[data-stack] th {
     display: block;
     min-width: 0;
@@ -584,6 +480,7 @@ body,
     font-weight: 400;
     color: var(--muted);
   }
+  /* The first cell is the card's title; a cell with nothing in it is left out. */
   table[data-stack] td:first-child { grid-column: 1 / -1; font-weight: 600; font-size: 1rem; }
   table[data-stack] td:first-child[data-label]::before { display: none; }
   table[data-stack] td[data-label=""] { grid-column: 1 / -1; }
@@ -599,14 +496,10 @@ body,
   .reports-menu-links[data-expanded="true"] { max-height: 60dvh; overflow-y: auto; }
 }
 
-/* Any screen printed straight from the app goes on A4 with an even margin, flat and white: no depth, no glass. */
+/* Any screen printed straight from the app (a report, a register) goes on A4 with an even margin; print pages set their own paper. */
 @page {
   size: A4;
   margin: 12mm;
-}
-@media print {
-  body { background: #fff !important; }
-  *, *::before, *::after { box-shadow: none !important; backdrop-filter: none !important; text-shadow: none !important; }
 }
 
 ::selection {
@@ -654,27 +547,20 @@ td:focus-visible,
   }
 }
 
-/* Overlays rise into place; page content fades up once. */
+/* The one orchestrated moment: the Go to palette rises into place. */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.995);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-main > * {
-  animation: fade-up 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
 
 .wordmark {
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 /* Line tables ("ghost until focused"): a cell reads as plain text, a faint dashed edge appears when the row is hovered, and the cell becomes a field when it is entered. */
