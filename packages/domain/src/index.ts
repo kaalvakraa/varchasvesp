@@ -37,6 +37,7 @@ export * from "./gstr3bcompare.js";
 export * from "./gstr3b-details.js";
 export * from "./purchasematch.js";
 export * from "./quotes.js";
+export * from "./supplierclaims.js";
 export * from "./reconoverview.js";
 export * from "./recurring.js";
 export * from "./reservation.js";

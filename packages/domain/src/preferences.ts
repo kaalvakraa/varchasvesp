@@ -53,6 +53,11 @@ export const PREFS: readonly PrefDef[] = [
   bool("txn.allowDispatchWithoutPack", "transaction", "stock", false),
   bool("txn.roundOff", "transaction", "totals", true),
   bool("security.passcodeOnCancel", "transaction", "security", false),
+  // How far a supplier bill may differ from the order and the goods received before it is flagged, and whether a flagged bill is held for payment.
+  { key: "txn.matchQtyTolerancePct", tab: "transaction", section: "purchase", type: "number", default: "0", min: 0, max: 50 },
+  { key: "txn.matchRateTolerancePct", tab: "transaction", section: "purchase", type: "number", default: "0", min: 0, max: 50 },
+  { key: "txn.matchAmountTolerance", tab: "transaction", section: "purchase", type: "number", default: "0", min: 0, max: 100000 },
+  bool("txn.holdMismatchedBills", "transaction", "purchase", true),
 
   // The regular printer: the tax invoice, quotation and proforma.
   ...shared("print"),

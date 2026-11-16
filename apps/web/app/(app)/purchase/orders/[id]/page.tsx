@@ -4,6 +4,7 @@ import { CancelDocument } from "@/components/CancelDocument";
 import { CloseOrder } from "@/components/purchase/CloseOrder";
 import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { OrderApproval } from "@/components/purchase/OrderApproval";
+import { OrderDates, type OrderDatesDoc } from "@/components/purchase/OrderDates";
 import { OrderMatch } from "@/components/purchase/OrderMatch";
 import { loadPurchaseFlow, PurchaseFlowBar } from "@/components/purchase/PurchaseFlowBar";
 import { ActionMenu } from "@/components/sales/ActionMenu";
@@ -12,7 +13,7 @@ import { serverApi, type Me } from "@/lib/server-api";
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = await getTranslations();
-  const [doc, me, flow] = await Promise.all([serverApi<Doc & { approvalStatus: string; approvalNote: string | null }>(`/purchase-orders/${id}`), serverApi<Me>("/auth/me"), loadPurchaseFlow("order", id)]);
+  const [doc, me, flow] = await Promise.all([serverApi<Doc & OrderDatesDoc & { approvalStatus: string; approvalNote: string | null }>(`/purchase-orders/${id}`), serverApi<Me>("/auth/me"), loadPurchaseFlow("order", id)]);
   const waiting = doc.approvalStatus === "pending" || doc.approvalStatus === "rejected";
   const open = (doc.status === "open" || doc.status === "partial") && !waiting;
   const anyReceived = doc.lines.some((l) => Number(l.receivedQty) > 0);
@@ -29,6 +30,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           {me.permissions.includes("purchase.edit") ? <CloseOrder id={doc.id} /> : null}
         </div>
       ) : null}
+      {open || doc.expectedOn || doc.confirmedOn ? <OrderDates doc={doc} canEdit={open && me.permissions.includes("purchase.edit")} /> : null}
       <OrderMatch orderId={doc.id} />
       {open && !anyReceived && me.permissions.includes("purchase.cancel") ? <CancelDocument path={`/purchase-orders/${doc.id}/cancel`} label={t("common.cancel")} /> : null}
     </DocDetail>

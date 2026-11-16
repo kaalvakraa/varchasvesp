@@ -5,6 +5,8 @@ import type { Tx } from "@varchasv/db";
 import { STAGE_PROBABILITY, dec, fiscalYearOf, money, type LeadStage } from "@varchasv/domain";
 import { profitAndLoss, resolveCompany } from "./accounting.js";
 import { attendanceAlerts } from "./attendancealerts.js";
+import { lateOrderCount } from "./poconfirm.js";
+import { overdueClaimCount } from "./supplierclaims.js";
 import { getBackupSettings } from "./backups.js";
 import { stockSummary } from "./inventory.js";
 import { outstanding } from "./returns.js";
@@ -164,6 +166,14 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
       const below = s.rows.filter((r) => r.belowReorder && !r.archived).length;
       if (below) out.push({ key: "lowStock", level: "warning", params: { count: below }, href: "/inventory/stock#reorder" });
     }
+  }
+  if (can("purchase.view")) {
+    const late = await lateOrderCount(tx, company.id, today);
+    if (late) out.push({ key: "latePurchaseOrders", level: "warning", params: { count: late }, href: "/purchase/late-orders" });
+    const claims = await overdueClaimCount(tx, company.id, today);
+    if (claims) out.push({ key: "supplierClaimsOverdue", level: "warning", params: { count: claims }, href: "/purchase/claims" });
+    const [held] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from purchase_bills where company_id = ${company.id} and status = 'posted' and payment_hold`);
+    if (held!.n) out.push({ key: "billsOnHold", level: "warning", params: { count: held!.n }, href: "/purchase/match-exceptions" });
   }
   if (can("sales.view")) {
     // Sale on approval: chase goods out over 30 days; the invoice is due by law six months after they left.

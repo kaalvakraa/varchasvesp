@@ -4911,11 +4911,150 @@
       "unknown_employee": "Choose an employee."
     }
   },
+  "supplierCycle": {
+    "errors": {
+      "claim_closed": "This claim is already settled or written off.",
+      "claim_not_billed": "These goods have not been billed yet, so there is no bill to raise a debit note against.",
+      "claim_needs_goods_debit_note": "Goods sent back are credited with a debit note from the bill. Settle this claim when the supplier's credit arrives.",
+      "unknown_owner": "Pick someone who works in this business.",
+      "bill_not_on_hold": "This bill is not on hold.",
+      "reason_required": "Give a reason of at least three letters.",
+      "above_your_approval_limit": "This order is above the most your role may approve. Someone with a higher limit must approve it.",
+      "over_receipt_needs_approval": "More than was ordered can only be accepted by someone with the approve right.",
+      "substitute_needs_approval": "A different item in place of the one ordered can only be accepted by someone with the approve right.",
+      "order_line_item_mismatch": "That is not the item ordered on this line. To accept it instead, add a note saying why.",
+      "confirmation_needs_reference_or_date": "Enter the supplier's reference or the date they confirmed.",
+      "confirmed_before_order": "The confirmed date cannot be before the order date.",
+      "promised_before_order": "The promised date cannot be before the order date.",
+      "eta_before_order": "The new date cannot be before the order date.",
+      "order_not_approved": "This order is waiting for approval, or was rejected.",
+      "quote_expired": "This quote has expired.",
+      "quote_archived": "This quote was removed.",
+      "below_quote_moq": "The quantity is below the minimum this quote allows.",
+      "unknown_role": "That role does not exist in this business.",
+      "not_a_supplier": "This account is not a supplier."
+    },
+    "profile": {
+      "title": "Terms with this supplier",
+      "edit": "Edit terms",
+      "leadDays": "Usual lead time (days)",
+      "leadHint": "New orders take their expected date from this.",
+      "paymentTermsDays": "Payment terms (days)",
+      "termsHint": "New bills take their due date from this.",
+      "minOrderValue": "Minimum order value",
+      "moq": "Minimum order quantity",
+      "freightTerms": "Freight",
+      "freight": {
+        "paid": "Supplier pays",
+        "to_pay": "We pay on delivery",
+        "included": "Included in the rate"
+      },
+      "freightPerUnit": "Usual freight per piece",
+      "freightHint": "Used to estimate the landed cost of a quote that does not give any.",
+      "defaultWarehouse": "Usual store",
+      "notes": "Notes"
+    },
+    "dates": {
+      "title": "When it is due",
+      "expected": "Asked for",
+      "confirmed": "Supplier confirmed",
+      "promised": "Supplier promised",
+      "supplierRef": "Supplier's reference",
+      "confirm": "Record confirmation",
+      "revise": "Change the date",
+      "confirmedOn": "Confirmed for",
+      "newDate": "New date",
+      "reason": "Why the date moved",
+      "late": "This order was due on {date} and goods are still to come.",
+      "history": "Changes",
+      "kind": {
+        "expected": "Date asked for",
+        "confirmed": "Confirmed date",
+        "promised": "Promised date"
+      }
+    },
+    "claims": {
+      "title": "Supplier claims",
+      "subtitle": "What suppliers owe us for goods that came short or damaged or were sent back.",
+      "summary": "{count, plural, =0 {Nothing is open.} one {1 claim is open, worth {value}.} other {{count} claims are open, worth {value}.}} {overdue, plural, =0 {} one {1 is past its deadline.} other {{overdue} are past their deadline.}}",
+      "status": "Show",
+      "statusName": {
+        "open": "Open",
+        "settled": "Settled",
+        "waived": "Written off"
+      },
+      "empty": "No claims here.",
+      "supplier": "Supplier",
+      "receipt": "Receipt",
+      "item": "Item",
+      "kind": "What",
+      "kindName": {
+        "short": "Short",
+        "damaged": "Damaged",
+        "returned": "Sent back"
+      },
+      "qty": "Pieces",
+      "value": "With GST",
+      "deadline": "Claim by",
+      "owner": "Chasing",
+      "state": {
+        "open": "Open",
+        "due_soon": "Due soon",
+        "overdue": "Overdue",
+        "closed": "Closed"
+      },
+      "debitNote": "Raise debit note",
+      "settle": "Settled",
+      "waive": "Write off",
+      "settlePrompt": "How was it settled? (a note is optional)",
+      "waivePrompt": "Why is this claim being written off?"
+    },
+    "late": {
+      "title": "Late purchase orders",
+      "subtitle": "Open orders whose date has passed with goods still to come.",
+      "empty": "No order is late.",
+      "number": "Order",
+      "supplier": "Supplier",
+      "due": "Due on",
+      "daysLate": "Days late",
+      "openQty": "Pieces to come",
+      "openValue": "Value to come",
+      "revisions": "Date changes",
+      "orders": "All orders"
+    },
+    "match": {
+      "title": "Bills that do not match",
+      "subtitle": "Supplier bills that differ from the order or the goods received.",
+      "empty": "Every bill in this period agrees with its order and receipt.",
+      "heldSummary": "{count, plural, =0 {No bill is on hold.} one {1 bill is on hold for payment, worth {total}.} other {{count} bills are on hold for payment, worth {total}.}}",
+      "onHold": "On hold",
+      "releasedBadge": "Released",
+      "released": "Released for payment: {reason}",
+      "release": "Release for payment",
+      "releasePrompt": "Why is this bill being released for payment?",
+      "recheck": "Check again",
+      "line": "Line {n}",
+      "status": {
+        "unchecked": "Not checked",
+        "matched": "Agrees with order and receipt",
+        "exception": "Does not match"
+      },
+      "flag": {
+        "billed_more_than_received": "Billed for more than was received",
+        "rate_differs": "Rate differs from the order",
+        "rate_differs_from_receipt": "Rate differs from the receipt",
+        "tax_rate_differs": "Tax rate differs from the order"
+      }
+    }
+  },
   "alerts": {
     "overdue60": "{count, plural, one {{count} customer is} other {{count} customers are}} more than 60 days late paying: {amount}",
     "gstOverdue": "{form} for {period} is {days} days late",
     "gstDue": "{form} for {period} is due in {days} days",
     "lowStock": "{count, plural, one {{count} item is} other {{count} items are}} below reorder level",
+    "latePurchaseOrders": "{count, plural, one {{count} purchase order is} other {{count} purchase orders are}} past the date the goods were due",
+    "supplierClaimsOverdue": "{count, plural, one {{count} supplier claim is} other {{count} supplier claims are}} past the deadline",
+    "billsOnHold": "{count, plural, one {{count} supplier bill is} other {{count} supplier bills are}} on hold for payment because they do not match the order",
     "unmatchedBank": "{count} bank statement lines have waited over a week to be matched",
     "claimsWaiting": "{count} expense claims have waited over 3 days for approval",
     "deliveryClaimsDue": "{late, plural, =0 {} one {1 delivery claim is past its deadline. } other {{late} delivery claims are past their deadline. }}{due, plural, =0 {} one {1 delivery claim is due within 2 days} other {{due} delivery claims are due within 2 days}}",
@@ -6164,6 +6303,9 @@
       "goodsInTransit": "Stock transfers still in transit",
       "receivedNotBilled": "Goods received but not billed",
       "dispatchedNotBilled": "Goods sent but not invoiced",
+      "latePurchaseOrders": "Purchase orders past their due date with goods still to come",
+      "supplierClaimsOverdue": "Supplier claims past their deadline",
+      "billsOnHold": "Supplier bills on hold because they do not match",
       "negativeStock": "Stock below zero",
       "integrity": "Books checks that fail",
       "depreciation": "Depreciation not run for the month"
@@ -7139,6 +7281,8 @@
     }
   },
   "receiving": {
+    "claimsMoved": "Short and damaged goods are now chased from the claims board, with an owner and a deadline for each.",
+    "claimsOpen": "Open supplier claims",
     "title": "Receiving and inspection",
     "subtitle": "Goods waiting to be passed, and what suppliers owe for goods that came short, damaged or went back.",
     "short": "Short",
@@ -8563,6 +8707,13 @@
     }
   },
   "scorecard": {
+    "damaged": "Damaged %",
+    "leadSpread": "Lead time spread (days)",
+    "firstLead": "Days to first receipt",
+    "leadVsTarget": "Days over the usual lead time",
+    "landedVsQuote": "Landed cost against quote %",
+    "openClaims": "Open claims",
+    "oldestClaim": "Oldest claim (days)",
     "title": "Supplier scorecard",
     "subtitle": "How each supplier did on orders in the range: on time, in full, short and damaged goods, and billed against ordered rates.",
     "supplier": "Supplier",
@@ -8602,6 +8753,9 @@
     }
   },
   "quotes": {
+    "wantedQty": "Quantity wanted",
+    "belowMoq": "Minimum {n}",
+    "freightEstimated": "with the usual freight",
     "title": "Quote comparison",
     "subtitle": "Prices suppliers have quoted for one item, side by side, cheapest landed cost first.",
     "item": "Item",
@@ -9171,6 +9325,12 @@
     }
   },
   "scanReceive": {
+    "damaged": "Damaged",
+    "hold": "Hold for inspection",
+    "notSent": "Not sent",
+    "overAccepted": "More than was ordered is counted. It will be accepted and listed with the receipt as over-delivery.",
+    "overNeedsApprover": "More than was ordered is counted. Only someone with the approve right can accept it; ask them to make this receipt.",
+    "notOnOrderRecorded": "They will be recorded with the receipt, not received.",
     "title": "Receive order {number} by scanning",
     "subtitle": "Scan each piece or type a code and a count. Short and extra goods show as you go; nothing is saved until you make the receipt.",
     "action": "Receive by scanning",
@@ -9399,6 +9559,7 @@
       "paper": "Paper",
       "stock": "Stock",
       "security": "Security",
+      "purchase": "Supplier bill checks",
       "amounts": "Amounts",
       "roll": "Receipt options",
       "receipt": "Counter receipt: what shows",
@@ -9421,6 +9582,10 @@
       "allowDispatchWithoutPack": "Allow dispatch before packing",
       "roundOff": "Round off the total to the nearest rupee",
       "passcodeOnCancel": "Passcode to cancel documents",
+      "matchQtyTolerancePct": "Quantity billed above received, allowed (%)",
+      "matchRateTolerancePct": "Rate difference allowed (%)",
+      "matchAmountTolerance": "Rate difference allowed, in rupees on the bill line",
+      "holdMismatchedBills": "Hold a supplier bill that does not match for payment",
       "amountDecimals": "Decimal places for amounts",
       "theme": "Layout",
       "extraLines": "Extra lines at the end",
@@ -9529,6 +9694,10 @@
       "allowDispatchWithoutPack": "A challan for an order that has a pick list is refused until its pieces are packed in sealed cartons. With this on, a challan can go out first if the person making it gives a reason, which is kept in the audit trail.",
       "roundOff": "Sale invoices are rounded to a whole rupee, with the difference shown as Round off. Turn off to keep the paise.",
       "passcodeOnCancel": "Cancelling a sale, purchase, stock or accounts document asks for the business passcode. Set the passcode below first.",
+      "matchQtyTolerancePct": "A bill is flagged when it charges for more than was received. Allow this much over, as a percent of the quantity received. Zero means exact.",
+      "matchRateTolerancePct": "A bill is flagged when its rate differs from the order or the receipt. Allow this much, as a percent of that rate. Zero means exact, to the half paisa.",
+      "matchAmountTolerance": "A rate difference is let through when it adds up to no more than this on the bill line.",
+      "holdMismatchedBills": "A bill that does not match the order and receipt is marked on hold for payment until someone with the approve right releases it with a reason.",
       "amountDecimals": "Used for amounts on printed documents and in report lists. Books keep paise whatever is shown.",
       "theme": "The tax invoice layout, or the counter receipt layout on the paper roll."
     },

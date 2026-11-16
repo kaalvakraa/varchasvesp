@@ -1,7 +1,8 @@
 import { LedgerStatementView } from "@/components/accounts/LedgerStatement";
 import type { LedgerStatementData, LedgerViewFilters } from "@varchasv/domain";
+import { SupplierProfilePanel, type SupplierProfile } from "@/components/purchase/SupplierProfilePanel";
 import { fyStart, todayIso } from "@/lib/format";
-import { serverApi } from "@/lib/server-api";
+import { serverApi, type Me } from "@/lib/server-api";
 
 /** GET filters keep the report shareable and usable without client JavaScript. */
 export default async function LedgerPage({ params, searchParams }: {
@@ -16,5 +17,13 @@ export default async function LedgerPage({ params, searchParams }: {
   const valid = validDate(from) && validDate(to) && from <= to;
   const query = new URLSearchParams({ from, to });
   const statement = valid ? await serverApi<LedgerStatementData>(`/reports/ledger/${id}?${query}`) : null;
-  return <LedgerStatementView statement={statement} from={from} to={to} filters={filters} invalidPeriod={!valid} />;
+  // A supplier's ledger also shows what has been agreed with them; any other account has no profile.
+  const profile = await serverApi<SupplierProfile>(`/suppliers/${id}/profile`).catch(() => null);
+  const me = profile ? await serverApi<Me>("/auth/me") : null;
+  return (
+    <>
+      {profile && me ? <SupplierProfilePanel profile={profile} canEdit={me.permissions.includes("purchase.edit")} /> : null}
+      <LedgerStatementView statement={statement} from={from} to={to} filters={filters} invalidPeriod={!valid} />
+    </>
+  );
 }

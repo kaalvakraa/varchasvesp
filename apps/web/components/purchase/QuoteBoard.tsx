@@ -1,7 +1,6 @@
 "use client";
 
 import clsx from "clsx";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -12,9 +11,9 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export interface RankedQuote {
   id: string; supplier: string; supplierId: string; rate: string; extraCost: string; landed: string; minQty: string | null; leadDays: number | null;
-  validUntil: string | null; quotedOn: string; note: string | null; expired: boolean; cheapest: boolean; overCheapestPct: string | null; vsLastPaidPct: string | null;
+  validUntil: string | null; quotedOn: string; note: string | null; expired: boolean; belowMoq: boolean; freightEstimated: boolean; cheapest: boolean; overCheapestPct: string | null; vsLastPaidPct: string | null;
 }
-export interface QuoteData { itemId: string; lastPaid: { rate: string; supplier: string; date: string } | null; quotes: RankedQuote[] }
+export interface QuoteData { itemId: string; wantedQty: string | null; lastPaid: { rate: string; supplier: string; date: string } | null; quotes: RankedQuote[] }
 
 /** Quotes for one item side by side, cheapest landed cost first, with the last price paid for it and a form to record another quote. */
 export function QuoteBoard({ data, suppliers, canEdit }: { data: QuoteData; suppliers: { id: string; name: string }[]; canEdit: boolean }) {
@@ -37,6 +36,14 @@ export function QuoteBoard({ data, suppliers, canEdit }: { data: QuoteData; supp
       } });
       setOpen(false); router.refresh();
     } catch (err) { setError(errorText(t, err, ["quotes.errors", "purchase.errors"])); } finally { setBusy(false); }
+  }
+  async function order(q: RankedQuote) {
+    setBusy(true); setError(null);
+    try {
+      const qty = data.wantedQty ?? q.minQty ?? "1";
+      const o = await api<{ id: string }>(`/purchase/quotes/${q.id}/order`, { body: { qty: String(Number(qty)), date: todayIso() } });
+      router.push(`/purchase/orders/${o.id}`);
+    } catch (err) { setError(errorText(t, err, ["quotes.errors", "purchase.errors", "supplierCycle.errors"])); setBusy(false); }
   }
   async function archive(id: string) {
     setBusy(true); setError(null);
@@ -92,16 +99,17 @@ export function QuoteBoard({ data, suppliers, canEdit }: { data: QuoteData; supp
                       {q.supplier}
                       {q.cheapest ? <span className="ml-2 rounded bg-success-soft px-1.5 text-xs font-normal text-success">{t("quotes.cheapest")}</span> : null}
                       {q.expired ? <span className="ml-2 rounded bg-surface-2 px-1.5 text-xs font-normal text-muted">{t("quotes.expired")}</span> : null}
+                      {q.belowMoq ? <span className="ml-2 rounded bg-accent-soft px-1.5 text-xs font-normal text-accent">{t("quotes.belowMoq", { n: Number(q.minQty) })}</span> : null}
                       {q.note ? <span className="block text-xs font-normal text-muted">{q.note}</span> : null}
                     </td>
                     <td className="num px-3 py-2 text-right">{rupees(q.rate)}</td>
                     <td className="num px-3 py-2 text-right">{Number(q.extraCost) ? rupees(q.extraCost) : "-"}</td>
-                    <td className="num px-3 py-2 text-right font-semibold">{rupees(q.landed)}</td>
+                    <td className="num px-3 py-2 text-right font-semibold">{rupees(q.landed)}{q.freightEstimated ? <span className="block text-xs font-normal text-muted">{t("quotes.freightEstimated")}</span> : null}</td>
                     <td className="num px-3 py-2 text-right">{pct(q.overCheapestPct)}</td>
                     <td className={clsx("num px-3 py-2 text-right", q.vsLastPaidPct !== null && Number(q.vsLastPaidPct) < 0 && "text-success", q.vsLastPaidPct !== null && Number(q.vsLastPaidPct) > 0 && "text-danger")}>{pct(q.vsLastPaidPct)}</td>
                     <td className="num px-3 py-2 text-right">{q.leadDays ?? "-"}</td>
                     <td className="px-3 py-2">{q.validUntil ?? "-"}</td>
-                    <td className="whitespace-nowrap pr-3 text-right">{canEdit && !q.expired ? <Link href={`/purchase/orders/new?supplierId=${q.supplierId}&itemId=${data.itemId}&rate=${q.rate}${q.minQty ? `&qty=${q.minQty}` : ""}`} className="mr-2 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary">{t("quotes.order")}</Link> : null}{canEdit ? <button type="button" onClick={() => void archive(q.id)} disabled={busy} className="rounded px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary">{t("quotes.remove")}</button> : null}</td>
+                    <td className="whitespace-nowrap pr-3 text-right">{canEdit && !q.expired ? <button type="button" onClick={() => void order(q)} disabled={busy || q.belowMoq} className="mr-2 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50">{t("quotes.order")}</button> : null}{canEdit ? <button type="button" onClick={() => void archive(q.id)} disabled={busy} className="rounded px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary">{t("quotes.remove")}</button> : null}</td>
                   </tr>
                 ))}
               </tbody>

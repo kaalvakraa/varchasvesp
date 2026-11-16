@@ -1093,6 +1093,13 @@
       "when": 1794740000006,
       "tag": "0155_landed_charge_voucher",
       "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1794740000007,
+      "tag": "0156_purchase_supplier_cycle",
+      "breakpoints": true
     }
   ]
 }

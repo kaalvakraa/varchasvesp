@@ -1,36 +1,29 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
-import { Alert, Button, Card, Field, Input } from "../ui";
+import { Alert, Button, Card, Input } from "../ui";
 
 interface Hold { receipt_id: string; number: string; date: string; supplier: string; line_id: string; item: string; hold: string; rate: string }
-interface Claims { total: string; suppliers: { supplierId: string; supplier: string; value: string; lines: { receipt: string; date: string; item: string; short: string; damaged: string; defectCode: string | null; returned: string; value: string }[] }[] }
 
 const NS = ["receiving.errors", "purchase.errors"];
 
 /** Goods waiting for inspection (pass or reject each line) and what suppliers owe for goods that came short, damaged or went back. */
 export function ReceivingDesk({ canApprove }: { canApprove: boolean }) {
   const t = useTranslations();
-  const format = useFormatter();
   const [holds, setHolds] = useState<Hold[]>([]);
-  const [claims, setClaims] = useState<Claims | null>(null);
   const [entry, setEntry] = useState<Record<string, { accept: string; reject: string }>>({});
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
-  useEffect(() => { const d = todayIso(); setTo(d); setFrom(`${d.slice(0, 4)}-01-01`); }, []);
 
   const fail = useCallback((err: unknown) => setError(errorText(t, err, NS)), [t]);
   const load = useCallback(() => {
     api<Hold[]>("/goods-receipts/holds").then(setHolds).catch(fail);
-    if (from && to) api<Claims>(`/reports/supplier-claims?from=${from}&to=${to}`).then(setClaims).catch(fail);
-  }, [from, to, fail]);
+  }, [fail]);
   useEffect(() => { load(); }, [load]);
 
   async function release(h: Hold) {
@@ -68,22 +61,9 @@ export function ReceivingDesk({ canApprove }: { canApprove: boolean }) {
         )}
       </Card>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label={t("receiving.from")}><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label={t("receiving.to")}><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-      </div>
-      <Card className="p-0">
-        <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">{t("receiving.claimsTitle", { total: claims ? money(claims.total) : "" })}</h2>
-        <p className="px-4 py-2 text-sm text-muted">{t("receiving.claimsHelp")}</p>
-        {claims && claims.suppliers.length === 0 ? <p className="px-4 pb-4 text-sm text-muted">{t("receiving.noClaims")}</p> : null}
-        {claims?.suppliers.map((s) => (
-          <div key={s.supplierId} className="border-t border-rule">
-            <div className="flex justify-between px-4 py-2 font-medium"><span>{s.supplier}</span><span className="num">{money(s.value)}</span></div>
-            <table className="w-full text-sm">
-              <tbody>{s.lines.map((l, i) => <tr key={i} className="border-t border-rule text-muted"><td className="px-4 py-1">{l.receipt} · {l.date}</td><td className="px-4 py-1">{l.item}</td><td className="num px-4 py-1 text-right">{t("receiving.shortN", { n: l.short })}</td><td className="num px-4 py-1 text-right">{t("receiving.damagedN", { n: l.damaged })}{l.defectCode ? <span className="block text-xs">{t(`receiving.defects.${l.defectCode}`)}</span> : null}</td><td className="num px-4 py-1 text-right">{t("receiving.returnedN", { n: l.returned })}</td><td className="num px-4 py-1 text-right">{money(l.value)}</td></tr>)}</tbody>
-            </table>
-          </div>
-        ))}
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm">{t("receiving.claimsMoved")}</p>
+        <Link href="/purchase/claims" className="text-sm font-medium text-primary hover:underline">{t("receiving.claimsOpen")}</Link>
       </Card>
     </div>
   );

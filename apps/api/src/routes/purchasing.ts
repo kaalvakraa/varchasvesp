@@ -2,17 +2,20 @@ import { assertDateRight } from "../lib/rights.js";
 import { and, asc, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { DEFECT_CODES } from "@varchasv/domain";
+import { DEFECT_CODES, businessDate } from "@varchasv/domain";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { badRequest, notFound } from "../lib/errors.js";
-import { addQuote, archiveQuote, billShortages, purchaseMatch, quoteComparison, receivingAgainstOrder, supplierScorecard } from "../services/purchasereports.js";
+import { addQuote, archiveQuote, billShortages, createOrderFromQuote, purchaseMatch, quoteComparison, receivingAgainstOrder, supplierScorecard } from "../services/purchasereports.js";
+import { checkBill, matchExceptions, releaseBillHold } from "../services/billmatch.js";
+import { debitNoteForClaim, listClaims, setClaimOwner, settleClaim, waiveClaim } from "../services/supplierclaims.js";
+import { getSupplierProfile, upsertSupplierProfile } from "../services/supplierprofile.js";
 import { resolveCompany } from "../services/accounting.js";
 import { purchaseFlow } from "../services/purchaseflow.js";
-import { setConfirmedDate } from "../services/poconfirm.js";
+import { confirmPurchaseOrder, etaHistory, lateOrders, reviseEta, setConfirmedDate } from "../services/poconfirm.js";
 import {
   addLandedCharges, cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
-  createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, setOrderStatus, setPurchaseApprovalLimit,
+  createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, roleApprovalLimits, setOrderStatus, setPurchaseApprovalLimit, setRoleApprovalLimit,
 } from "../services/purchasing.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -86,7 +89,8 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
         .where(inArray(tables.goodsReceiptLandedAllocations.chargeId, charges.map((charge) => charge.id)));
       return charges.map((charge) => ({ ...charge, allocations: allocations.filter((row) => row.allocation.chargeId === charge.id).map((row) => ({ ...row.allocation, lineNo: row.lineNo, itemId: row.itemId })) }));
     });
-    return { ...receipt, landedCharges };
+    const exceptions = await withTenant(db, tenantId, (tx) => tx.select().from(tables.goodsReceiptExceptions).where(eq(tables.goodsReceiptExceptions.receiptId, id)).orderBy(asc(tables.goodsReceiptExceptions.at)));
+    return { ...receipt, landedCharges, exceptions };
   });
   app.get("/items/:id/purchase-history", { preHandler: can("purchase.view") }, async (req) => {
     const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(20).default(5) }).parse(req.query);
@@ -118,8 +122,8 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
   });
   /** Quotes for one item side by side, cheapest landed cost first. */
   app.get("/purchase/quotes", { preHandler: can("purchase.view") }, async (req) => {
-    const q = z.object({ itemId: z.uuid(), companyId: z.uuid().optional() }).parse(req.query);
-    return withTenant(db, requireTenant(req).tenantId, (tx) => quoteComparison(tx, q.itemId, q.companyId));
+    const q = z.object({ itemId: z.uuid(), companyId: z.uuid().optional(), qty: Qty.optional() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => quoteComparison(tx, q.itemId, q.companyId, q.qty));
   });
   app.post("/purchase/quotes", { preHandler: can("purchase.create") }, async (req, reply) => {
     const auth = requireTenant(req);
@@ -133,6 +137,13 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     const auth = requireTenant(req);
     await withTenant(db, auth.tenantId, (tx) => archiveQuote(tx, actor(auth, req.ip), IdParam.parse(req.params).id));
     return { ok: true };
+  });
+  /** A purchase order from a quote: the quoted item at the quoted rate, the quote's lead time as the expected date. */
+  app.post("/purchase/quotes/:id/order", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({ qty: Qty, date: IsoDate, branchId: z.uuid().optional(), companyId: z.uuid().optional() }).parse(req.body);
+    assertDateRight(auth, b.date);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createOrderFromQuote(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b, auth.permissions.has("purchase.approve"), auth.role)));
   });
   app.get("/purchase-bills/:id/shortages", { preHandler: can("purchase.view") }, async (req) =>
     withTenant(db, requireTenant(req).tenantId, (tx) => billShortages(tx, IdParam.parse(req.params).id)));
@@ -148,12 +159,12 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       narration: z.string().max(300).optional(), lines: z.array(PriceLine).min(1).max(300),
     }).parse(req.body);
     // Above the company's limit an order waits for someone with the purchase approve right, unless that is who raised it.
-    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createPurchaseOrder(tx, actor(auth, req.ip), body, auth.permissions.has("purchase.approve"))));
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createPurchaseOrder(tx, actor(auth, req.ip), body, auth.permissions.has("purchase.approve"), auth.role)));
   });
   app.post("/purchase-orders/:id/decide", { preHandler: can("purchase.approve") }, async (req) => {
     const auth = requireTenant(req);
     const b = z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(200).optional() }).parse(req.body);
-    await withTenant(db, auth.tenantId, (tx) => decidePurchaseOrder(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b.decision, b.note));
+    await withTenant(db, auth.tenantId, (tx) => decidePurchaseOrder(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b.decision, b.note, auth.role));
     return { ok: true };
   });
   app.get("/settings/purchase-approval", { preHandler: can("settings.view") }, async (req) => withTenant(db, requireTenant(req).tenantId, (tx) => purchaseApprovalLimit(tx)));
@@ -161,6 +172,93 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     const auth = requireTenant(req);
     const b = z.object({ limit: Money.nullable() }).parse(req.body);
     return withTenant(db, auth.tenantId, (tx) => setPurchaseApprovalLimit(tx, actor(auth, req.ip), b.limit));
+  });
+
+  /** The most each role may approve on one order, on top of the company limit. */
+  app.get("/settings/purchase-approval-limits", { preHandler: can("settings.view") }, async (req) => withTenant(db, requireTenant(req).tenantId, (tx) => roleApprovalLimits(tx)));
+  app.put("/settings/purchase-approval-limits", { preHandler: can("settings.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ role: z.string().trim().min(1).max(40), limit: Money.nullable() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => setRoleApprovalLimit(tx, actor(auth, req.ip), b.role, b.limit));
+  });
+
+  /** What has been agreed with a supplier: lead time, minimum order, payment terms, freight, usual store. */
+  app.get("/suppliers/:id/profile", { preHandler: can("purchase.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => getSupplierProfile(tx, IdParam.parse(req.params).id)));
+  app.put("/suppliers/:id/profile", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      leadDays: z.number().int().min(0).max(365).nullable().optional(), minOrderValue: Money.nullable().optional(), moq: Qty.nullable().optional(),
+      paymentTermsDays: z.number().int().min(0).max(365).nullable().optional(), freightTerms: z.enum(["paid", "to_pay", "included"]).nullable().optional(),
+      freightPerUnit: Rate.nullable().optional(), defaultWarehouseId: z.uuid().nullable().optional(), notes: z.string().max(500).nullable().optional(),
+    }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => upsertSupplierProfile(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b));
+  });
+
+  /** The supplier has acknowledged the order. */
+  app.post("/purchase-orders/:id/confirm", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ supplierRef: z.string().trim().max(40).optional(), confirmedOn: IsoDate.optional(), promisedOn: IsoDate.optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => confirmPurchaseOrder(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b));
+  });
+  /** The date an open order is expected has moved. */
+  app.post("/purchase-orders/:id/eta", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ newDate: IsoDate, reason: z.string().trim().min(3).max(200), kind: z.enum(["expected", "confirmed"]).optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => reviseEta(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b));
+  });
+  app.get("/purchase-orders/:id/eta-history", { preHandler: can("purchase.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => etaHistory(tx, IdParam.parse(req.params).id)));
+  /** Open orders whose date has passed with goods still to come. */
+  app.get("/purchase/late-orders", { preHandler: can("purchase.view") }, async (req) => {
+    const q = z.object({ asOf: IsoDate.optional(), companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => lateOrders(tx, q.asOf ?? businessDate(), q.companyId));
+  });
+
+  /** Supplier bills that do not match the order and receipt, with the lines at fault. */
+  app.get("/purchase/match-exceptions", { preHandler: can("purchase.view") }, async (req) => {
+    const q = z.object({ from: IsoDate, to: IsoDate, companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => matchExceptions(tx, q.from, q.to, q.companyId));
+  });
+  app.post("/purchase-bills/:id/recheck", { preHandler: can("purchase.edit") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => checkBill(tx, IdParam.parse(req.params).id)));
+  /** Lets a bill on hold go to payment; needs the approve right and a reason. */
+  app.post("/purchase-bills/:id/release-hold", { preHandler: can("purchase.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const { reason } = Reason.parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => releaseBillHold(tx, actor(auth, req.ip), IdParam.parse(req.params).id, reason));
+    return { ok: true };
+  });
+
+  /** What suppliers owe us for short and damaged goods: who is chasing each claim, by when, and how it ended. */
+  app.get("/supplier-claims", { preHandler: can("purchase.view") }, async (req) => {
+    const q = z.object({ status: z.enum(["open", "settled", "waived"]).optional(), supplierId: z.uuid().optional(), companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => listClaims(tx, q));
+  });
+  app.post("/supplier-claims/:id/owner", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ ownerId: z.uuid().nullable() }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => setClaimOwner(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b.ownerId));
+    return { ok: true };
+  });
+  app.post("/supplier-claims/:id/settle", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ note: z.string().trim().max(300).optional(), debitNoteId: z.uuid().optional(), settledOn: IsoDate.optional() }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => settleClaim(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b));
+    return { ok: true };
+  });
+  app.post("/supplier-claims/:id/waive", { preHandler: can("purchase.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const { reason } = Reason.parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => waiveClaim(tx, actor(auth, req.ip), IdParam.parse(req.params).id, reason));
+    return { ok: true };
+  });
+  /** Raises the debit note for a short or damaged claim against the bill that billed those goods, and settles the claim with it. */
+  app.post("/supplier-claims/:id/debit-note", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({ date: IsoDate, billId: z.uuid().optional() }).parse(req.body);
+    assertDateRight(auth, b.date);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => debitNoteForClaim(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b)));
   });
 
   /** The date the supplier has confirmed for an open order; null clears it. */
@@ -188,7 +286,9 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       supplierChallan: z.string().max(40).optional(), narration: z.string().max(300).optional(),
       transporter: z.string().max(80).optional(), lrNumber: z.string().max(30).optional(), lrDate: IsoDate.optional(),
       landedCharges: z.array(LandedCharge).max(100).optional(),
+      exceptions: z.array(z.object({ kind: z.literal("not_on_order"), itemId: z.uuid(), qty: Qty, note: z.string().trim().max(200).optional() })).max(100).optional(),
       lines: z.array(z.object({
+        acceptOver: z.boolean().optional(), substituteNote: z.string().trim().min(3).max(200).optional(),
         itemId: z.uuid(), qty: Qty, rate: Rate.optional(), landedCostPerUnit: Rate.optional(), landedCostNote: z.string().trim().min(3).max(160).optional(), mrp: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
         orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
         saleRate: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
@@ -196,7 +296,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       })).min(1).max(300),
     }).parse(req.body);
     assertDateRight(auth, body.date);
-    const r = await withTenant(db, auth.tenantId, (tx) => createGoodsReceipt(tx, actor(auth, req.ip), body));
+    const r = await withTenant(db, auth.tenantId, (tx) => createGoodsReceipt(tx, actor(auth, req.ip), body, auth.permissions.has("purchase.approve")));
     return reply.code(201).send({ ...r.receipt, warnings: r.warnings });
   });
 
@@ -258,7 +358,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
   app.post("/purchase-returns", { preHandler: can("purchase.create") }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({
-      billId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), warehouseId: z.uuid().optional(), shortage: z.boolean().optional(),
+      billId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), warehouseId: z.uuid().optional(), shortage: z.boolean().optional(), kind: z.enum(["goods", "shortage", "damaged"]).optional(),
       lines: z.array(z.object({ billLineId: z.uuid(), qty: Qty })).min(1).max(300),
     }).parse(req.body);
     const r = await withTenant(db, auth.tenantId, (tx) => createPurchaseReturn(tx, actor(auth, req.ip), body));

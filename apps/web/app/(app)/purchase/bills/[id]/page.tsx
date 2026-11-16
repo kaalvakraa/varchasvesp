@@ -2,13 +2,14 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { dec } from "@varchasv/domain";
 import { CancelDocument } from "@/components/CancelDocument";
+import { BillMatchStatus } from "@/components/purchase/BillMatchStatus";
 import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { loadPurchaseFlow, PurchaseFlowBar } from "@/components/purchase/PurchaseFlowBar";
 import { ReturnForm } from "@/components/purchase/ReturnForm";
 import { paySupplierHref } from "@/lib/purchase-flow";
 import { serverApi, type Me } from "@/lib/server-api";
 
-type Bill = Doc & { supplierInvoiceNo: string; supplierInvoiceDate: string; reverseCharge: boolean; voucherId: string | null };
+type Bill = Doc & { supplierInvoiceNo: string; supplierInvoiceDate: string; reverseCharge: boolean; voucherId: string | null; matchStatus: "unchecked" | "matched" | "exception"; paymentHold: boolean; holdReason: string | null; holdOverrideReason: string | null };
 
 export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -20,6 +21,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
   return (
     <DocDetail doc={bill} kind="bills" back="/purchase/bills" extraColumns={["returnedQty"]} flow={<PurchaseFlowBar flow={flow} kind="bill" docId={bill.id} permissions={me.permissions} />}
       subtitle={`${t("purchase.bills.invoiceNo")} ${bill.supplierInvoiceNo}${bill.reverseCharge ? " · RCM" : ""}`}>
+      {posted ? <BillMatchStatus bill={{ id: bill.id, matchStatus: bill.matchStatus, paymentHold: bill.paymentHold, holdReason: bill.holdReason, holdOverrideReason: bill.holdOverrideReason }} canRelease={me.permissions.includes("purchase.approve")} /> : null}
       {posted && payHref && me.permissions.includes("accounts.create") ? (
         <div className="mt-4">
           <Link href={payHref} className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover">{t("purchaseFlow.action.paySupplier")}</Link>

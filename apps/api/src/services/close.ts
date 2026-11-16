@@ -79,6 +79,17 @@ export async function closeChecklist(tx: Tx, period: string) {
   const dispatched = await rowsOf<{ number: string; date: string }>(sql`
     select number, date::text from delivery_notes where company_id = ${cid} and status = 'posted' and reason = 'supply' and date <= ${end}::date order by date`);
   add("dispatchedNotBilled", "warn", "cutoff", dispatched.map((r) => ({ ref: r.number, detail: r.date })));
+  const lateOrders = await rowsOf<{ number: string; eta: string }>(sql`
+    select o.number, coalesce(o.confirmed_on, o.expected_on)::text as eta from purchase_orders o
+    where o.company_id = ${cid} and o.status in ('open', 'partial') and o.approval_status = 'approved' and coalesce(o.confirmed_on, o.expected_on) < ${end}::date
+      and exists (select 1 from purchase_order_lines l where l.order_id = o.id and l.qty > l.received_qty) order by 2 limit 200`);
+  add("latePurchaseOrders", "warn", "cutoff", lateOrders.map((r) => ({ ref: r.number, detail: `due ${r.eta}` })));
+  const claimsLate = await rowsOf<{ number: string; deadline: string }>(sql`
+    select r.number, c.deadline::text from supplier_claims c join goods_receipts r on r.id = c.receipt_id where c.company_id = ${cid} and c.status = 'open' and c.deadline < ${end}::date order by c.deadline limit 200`);
+  add("supplierClaimsOverdue", "warn", "cutoff", claimsLate.map((r) => ({ ref: r.number, detail: `claim due ${r.deadline}` })));
+  const onHold = await rowsOf<{ number: string; reason: string | null }>(sql`
+    select number, hold_reason as reason from purchase_bills where company_id = ${cid} and status = 'posted' and payment_hold and date <= ${end}::date order by date limit 200`);
+  add("billsOnHold", "warn", "cutoff", onHold.map((r) => ({ ref: r.number, detail: r.reason ?? "does not match" })));
 
   // Books.
   const neg = await rowsOf<{ item: string; warehouse: string; qty: string }>(sql`

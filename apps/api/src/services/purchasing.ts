@@ -1,13 +1,16 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { LandedCostError, allocateCharge, businessDate, computeInvoiceTax, dec, lineGstRate, money, type InvoiceTax, type LandedBasis, type TaxContext } from "@varchasv/domain";
+import { LandedCostError, allocateCharge, businessDate, computeInvoiceTax, dec, lineGstRate, money, withinApprovalLimit, type InvoiceTax, type LandedBasis, type TaxContext } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
-import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { rebuildLots } from "./lots.js";
 import { currentRate, documentNumber, ensureInventory, postMoves, reverseMoves, stockPositions, type Move } from "./inventory.js";
 import { normalizeSerials, registerSerials, removeReceiptSerials } from "./serials.js";
+import { checkBill } from "./billmatch.js";
+import { dropReceiptClaims, recordReceiptClaims, recordReturnClaim } from "./supplierclaims.js";
+import { dueFromTerms, expectedFromLead, profileDefaults } from "./supplierprofile.js";
 
 export const PURCHASE_SERIES = {
   order: { docType: "purchase_order", name: "Purchase orders", pattern: "PO/{FY}/{SEQ:5}" },
@@ -132,21 +135,33 @@ async function refreshOrderStatus(tx: Tx, orderId: string) {
 
 // ---- purchase orders ----------------------------------------------------------------------------
 
-export interface OrderInput { companyId?: string | undefined; branchId?: string | undefined; supplierId: string; date: string; expectedOn?: string | undefined; narration?: string | undefined; lines: PriceLine[] }
+export interface OrderInput { companyId?: string | undefined; branchId?: string | undefined; supplierId: string; date: string; expectedOn?: string | undefined; narration?: string | undefined; quoteId?: string | undefined; lines: PriceLine[] }
 
-export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInput, canApprove = true) {
+/** The most a role may approve on one order, or null when the role has no limit of its own. */
+export async function roleApprovalLimit(tx: Tx, companyId: string, role: string | null) {
+  if (!role) return null;
+  const [r] = await tx.select({ limit: tables.purchaseApprovalLimits.limitAmount }).from(tables.purchaseApprovalLimits)
+    .where(and(eq(tables.purchaseApprovalLimits.companyId, companyId), eq(tables.purchaseApprovalLimits.roleKey, role)));
+  return r?.limit ?? null;
+}
+
+export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInput, canApprove = true, role: string | null = null) {
   const company = await resolveCompany(tx, input.companyId);
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
   const branch = await loadBranch(tx, company.id, input.branchId);
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const tax = computeInvoiceTax(lines, purchaseContext(supplier, branch));
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.order);
-  // An order above the company's limit waits for someone with the purchase approve right, unless that is who raised it.
-  const pending = !canApprove && company.purchaseApprovalLimit !== null && dec(tax.grandTotal).gt(company.purchaseApprovalLimit);
+  // An order above the company's limit waits for someone with the purchase approve right, unless that is who raised it. Someone who can approve is held to
+  // the limit set for their own role too: above it, the order waits for someone else.
+  const roleLimit = canApprove ? await roleApprovalLimit(tx, company.id, role) : null;
+  const pending = (!canApprove && company.purchaseApprovalLimit !== null && dec(tax.grandTotal).gt(company.purchaseApprovalLimit)) || (canApprove && !withinApprovalLimit(tax.grandTotal, roleLimit));
+  // When the buyer gives no date, the supplier's usual lead time sets one.
+  const profile = await profileDefaults(tx, company.id, supplier.id);
   const [order] = await tx.insert(tables.purchaseOrders).values({
     approvalStatus: pending ? "pending" : "approved", approvedBy: pending ? null : actor.userId, approvedAt: pending ? null : new Date(),
     tenantId: actor.tenantId, companyId: company.id, branchId: branch.id, supplierId: supplier.id, number, date: input.date,
-    expectedOn: input.expectedOn ?? null, supplyKind: tax.supplyKind, narration: input.narration ?? null, ...taxFields(tax), total: tax.grandTotal, createdBy: actor.userId,
+    expectedOn: input.expectedOn ?? expectedFromLead(input.date, profile?.leadDays), quoteId: input.quoteId ?? null, supplyKind: tax.supplyKind, narration: input.narration ?? null, ...taxFields(tax), total: tax.grandTotal, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.purchaseOrderLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, orderId: order!.id, lineNo: i + 1, itemId: l.itemId, description: l.description ?? null,
@@ -157,11 +172,12 @@ export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInpu
 }
 
 /** Approves or rejects an order that is waiting. A rejected order is cancelled; nothing could have been received on it. */
-export async function decidePurchaseOrder(tx: Tx, actor: Actor, orderId: string, decision: "approve" | "reject", note?: string) {
+export async function decidePurchaseOrder(tx: Tx, actor: Actor, orderId: string, decision: "approve" | "reject", note?: string, role: string | null = null) {
   const [o] = await tx.select().from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, orderId)).for("update");
   if (!o) throw notFound();
   if (o.approvalStatus !== "pending") throw conflict("order_not_waiting");
   if (decision === "reject" && !note?.trim()) throw badRequest("reason_required");
+  if (decision === "approve" && !withinApprovalLimit(o.total, await roleApprovalLimit(tx, o.companyId, role))) throw forbidden("above_your_approval_limit");
   await tx.update(tables.purchaseOrders).set({
     approvalStatus: decision === "approve" ? "approved" : "rejected", approvedBy: actor.userId, approvedAt: new Date(), approvalNote: note?.trim().slice(0, 200) || null,
     ...(decision === "reject" ? { status: "cancelled" } : {}),
@@ -187,6 +203,28 @@ export async function setPurchaseApprovalLimit(tx: Tx, actor: Actor, limit: stri
   return { limit: limit === null ? null : money(limit) };
 }
 
+/** The limits set per role, for the settings screen. */
+export async function roleApprovalLimits(tx: Tx, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const rows = await tx.select().from(tables.purchaseApprovalLimits).where(eq(tables.purchaseApprovalLimits.companyId, company.id)).orderBy(asc(tables.purchaseApprovalLimits.roleKey));
+  return rows.map((r) => ({ role: r.roleKey, limit: r.limitAmount }));
+}
+
+/** Sets the most a role may approve on one order; null removes it. The role must exist in this business. */
+export async function setRoleApprovalLimit(tx: Tx, actor: Actor, roleKey: string, limit: string | null) {
+  const company = await resolveCompany(tx);
+  const [role] = await tx.select({ id: tables.roles.id }).from(tables.roles).where(and(eq(tables.roles.tenantId, actor.tenantId), eq(tables.roles.key, roleKey)));
+  if (!role) throw badRequest("unknown_role");
+  if (limit === null) {
+    await tx.delete(tables.purchaseApprovalLimits).where(and(eq(tables.purchaseApprovalLimits.companyId, company.id), eq(tables.purchaseApprovalLimits.roleKey, roleKey)));
+  } else {
+    await tx.insert(tables.purchaseApprovalLimits).values({ tenantId: actor.tenantId, companyId: company.id, roleKey, limitAmount: money(limit), updatedBy: actor.userId })
+      .onConflictDoUpdate({ target: [tables.purchaseApprovalLimits.companyId, tables.purchaseApprovalLimits.roleKey], set: { limitAmount: money(limit), updatedBy: actor.userId, updatedAt: new Date() } });
+  }
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "purchase_approval_limit", entityId: company.id, after: { role: roleKey, limit }, ip: actor.ip });
+  return { role: roleKey, limit: limit === null ? null : money(limit) };
+}
+
 export async function setOrderStatus(tx: Tx, actor: Actor, orderId: string, status: "closed" | "cancelled") {
   const [o] = await tx.select().from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, orderId)).for("update");
   if (!o) throw notFound();
@@ -207,14 +245,20 @@ export interface ReceiptInput {
   date: string; supplierChallan?: string | undefined; narration?: string | undefined;
   transporter?: string | undefined; lrNumber?: string | undefined; lrDate?: string | undefined;
   landedCharges?: { description: string; sourceDocument: string; grossAmount: string; recoverableGst?: string | undefined; allocationBasis: LandedBasis; allocations?: { lineIndex: number; amount: string }[] | undefined }[] | undefined;
+  /** Goods at the gate that are not on the order at all; recorded, not received. */
+  exceptions?: { kind: "not_on_order"; itemId: string; qty: string; note?: string | undefined }[] | undefined;
   /** mrp: the printed price for the piece; the item's MRP is set to it (labels print it). qty is what is accepted into stock; challanQty what the challan said; short, damaged and hold what did not go into stock (hold waits in the Quality hold warehouse for inspection). */
-  lines: { itemId: string; qty: string; rate?: string | undefined; landedCostPerUnit?: string | undefined; landedCostNote?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; saleRate?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; defectCode?: string | undefined; hold?: string | undefined; serials?: string[] | undefined }[];
+  lines: { itemId: string; qty: string; rate?: string | undefined; landedCostPerUnit?: string | undefined; landedCostNote?: string | undefined; mrp?: string | undefined; orderLineId?: string | undefined; batchNo?: string | undefined; expiry?: string | undefined; saleRate?: string | undefined; challanQty?: string | undefined; short?: string | undefined; damaged?: string | undefined; defectCode?: string | undefined; hold?: string | undefined; serials?: string[] | undefined; acceptOver?: boolean | undefined; substituteNote?: string | undefined }[];
 }
 
-export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInput) {
+/**
+ * `canApprove` is whether the person has the purchase approve right: only they may accept more than was ordered, or a different item in place of the one ordered.
+ */
+export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInput, canApprove = true) {
   const company = await resolveCompany(tx, input.companyId);
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
-  const warehouseId = input.warehouseId ?? (await defaultWarehouse(tx, company));
+  const profile = await profileDefaults(tx, company.id, supplier.id);
+  const warehouseId = input.warehouseId ?? profile?.defaultWarehouseId ?? (await defaultWarehouse(tx, company));
   if (!input.lines.length) throw badRequest("no_lines");
 
   let orderLines: (typeof tables.purchaseOrderLines.$inferSelect)[] = [];
@@ -236,15 +280,34 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
     if (!challan.eq(dec(l.qty).plus(hold).plus(short).plus(damaged))) throw badRequest("challan_mismatch");
     const ol = l.orderLineId ? orderLines.find((x) => x.id === l.orderLineId) : undefined;
     if (l.orderLineId && !ol) throw badRequest("unknown_order_line");
-    if (ol && ol.itemId !== l.itemId) throw badRequest("order_line_item_mismatch");
-    if (ol && dec(l.qty).plus(hold).gt(dec(ol.qty).minus(ol.receivedQty))) throw badRequest("over_receipt");
+    // A different item in place of the one ordered is a substitute: it needs a note and someone with the approve right.
+    const substitute = !!(ol && ol.itemId !== l.itemId);
+    if (substitute) {
+      if (!l.substituteNote?.trim()) throw badRequest("order_line_item_mismatch");
+      if (!canApprove) throw forbidden("substitute_needs_approval");
+    }
+    // More than was ordered is refused unless the line says it is accepted, by someone with the approve right.
+    const open = ol ? dec(ol.qty).minus(ol.receivedQty) : dec(0);
+    const incoming = dec(l.qty).plus(hold);
+    let over = dec(0);
+    if (ol && incoming.gt(open)) {
+      if (!l.acceptOver) throw badRequest("over_receipt");
+      if (!canApprove) throw forbidden("over_receipt_needs_approval");
+      over = incoming.minus(open.gt(0) ? open : 0);
+    }
     // Cost per unit net of discount (GST is claimed as input credit, so it isn't part of cost).
     const rate = l.rate ?? (ol ? dec(ol.taxable).div(ol.qty).toDecimalPlaces(4).toFixed(4) : undefined);
     if (rate === undefined) throw badRequest("rate_required");
     const landedCostPerUnit = l.landedCostPerUnit ?? "0";
     if (dec(landedCostPerUnit).gt(0) && !l.landedCostNote?.trim()) throw badRequest("landed_cost_source_required");
-    return { ...l, rate, landedCostPerUnit, ol, holdQty: hold, shortQty: short, damagedQty: damaged, challan };
+    return { ...l, rate, landedCostPerUnit, ol, holdQty: hold, shortQty: short, damagedQty: damaged, challan, substitute, over };
   });
+  const strays = input.exceptions ?? [];
+  if (strays.length) {
+    const known = await tx.select({ id: tables.items.id }).from(tables.items).where(and(inArray(tables.items.id, strays.map((x) => x.itemId)), eq(tables.items.companyId, company.id)));
+    if (known.length !== new Set(strays.map((x) => x.itemId)).size) throw badRequest("unknown_item");
+    if (strays.some((x) => !dec(x.qty).gt(0))) throw badRequest("qty_must_be_positive");
+  }
   const chargeAllocations: { chargeIndex: number; lineIndex: number; amount: string }[] = [];
   const landedCostByLine = prepared.map(() => dec(0));
   const itemMeta = new Map((await tx.select({ id: tables.items.id, weightG: tables.items.weightG, volumeCc: tables.items.volumeCc }).from(tables.items).where(inArray(tables.items.id, prepared.map((l) => l.itemId)))).map((m) => [m.id, m]));
@@ -291,7 +354,18 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
     mrp: l.mrp ? money(l.mrp) : null, batchNo: l.batchNo ?? null, expiry: l.expiry ?? null,
     challanQty: q4(l.challan), shortQty: q4(l.shortQty), damagedQty: q4(l.damagedQty), defectCode: l.defectCode ?? null, holdQty: q4(l.holdQty),
     landedTotal: money(landedCostByLine[i]!),
+    orderedItemId: l.substitute ? l.ol!.itemId : null, substituteNote: l.substitute ? l.substituteNote!.trim().slice(0, 200) : null,
   }))).returning();
+  // What was wrong at the gate: short and damaged pieces become claims on the supplier; over-delivery, substitutes and strays are listed with the receipt.
+  await recordReceiptClaims(tx, actor, { id: receipt!.id, companyId: company.id, supplierId: supplier.id, date: input.date }, savedLines.map((sl) => ({ id: sl.id, itemId: sl.itemId, rate: sl.rate, shortQty: sl.shortQty, damagedQty: sl.damagedQty })));
+  const gateRows = [
+    ...prepared.flatMap((l, i) => [
+      ...(l.over.gt(0) ? [{ kind: "over", lineId: savedLines[i]!.id, itemId: l.itemId, qty: q4(l.over), note: "Accepted over the order" }] : []),
+      ...(l.substitute ? [{ kind: "substitute", lineId: savedLines[i]!.id, itemId: l.itemId, qty: q4(dec(l.qty).plus(l.holdQty)), note: l.substituteNote!.trim().slice(0, 200) }] : []),
+    ]),
+    ...strays.map((x) => ({ kind: x.kind, lineId: null as string | null, itemId: x.itemId, qty: q4(x.qty), note: x.note?.trim() || null })),
+  ];
+  if (gateRows.length) await tx.insert(tables.goodsReceiptExceptions).values(gateRows.map((g) => ({ tenantId: actor.tenantId, receiptId: receipt!.id, lineId: g.lineId, kind: g.kind, itemId: g.itemId, qty: g.qty, note: g.note, by: actor.userId })));
   if (input.landedCharges?.length) {
     const savedCharges = await tx.insert(tables.goodsReceiptLandedCharges).values(input.landedCharges.map((charge) => {
       const recoverableGst = dec(charge.recoverableGst ?? "0");
@@ -503,6 +577,7 @@ export async function cancelGoodsReceipt(tx: Tx, actor: Actor, id: string, reaso
     if (l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${l.qty} - ${l.holdQty}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
   }
   await tx.update(tables.goodsReceipts).set({ status: "cancelled" }).where(eq(tables.goodsReceipts.id, id));
+  await dropReceiptClaims(tx, id);
   if (r.orderId) await refreshOrderStatus(tx, r.orderId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "goods_receipt", entityId: id, after: { reason }, ip: actor.ip });
 }
@@ -532,6 +607,7 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   }
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const tax = computeInvoiceTax(lines, purchaseContext(supplier, branch, input.reverseCharge));
+  const terms = await profileDefaults(tx, company.id, supplier.id);
 
   // Link checks: a received line can be billed once, up to the quantity received.
   const receiptLineIds = lines.flatMap((l) => (l.receiptLineId ? [l.receiptLineId] : []));
@@ -552,8 +628,8 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
       if (rl.receipt.status === "cancelled") throw conflict("receipt_cancelled");
       if (rl.receipt.supplierId !== supplier.id) throw badRequest("receipt_supplier_mismatch");
       if (rl.line.itemId !== l.itemId) throw badRequest("receipt_line_item_mismatch");
-      // A supplier bills what its challan said, so goods that were short on arrival can still be billed (and then debited as a shortage).
-      if (dec(l.qty).gt(dec(rl.line.qty).plus(rl.line.shortQty).minus(rl.line.billedQty))) throw badRequest("over_billing");
+      // A supplier bills what its challan said, so goods that were short or broken on arrival can still be billed (and then debited as a shortage or damage).
+      if (dec(l.qty).gt(dec(rl.line.qty).plus(rl.line.shortQty).plus(rl.line.damagedQty).minus(rl.line.billedQty))) throw badRequest("over_billing");
       // Stock was valued at the receipt rate; a different bill rate is flagged for the accountant.
       if (!cost.equals(dec(rl.line.rate))) warnings.push({ code: "rate_differs_from_receipt", lineNo: i + 1 });
     } else if (l.item.kind === "goods") {
@@ -569,7 +645,7 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   });
   const [bill] = await tx.insert(tables.purchaseBills).values({
     tenantId: actor.tenantId, companyId: company.id, branchId: branch.id, supplierId: supplier.id, orderId: input.orderId ?? null, projectId: input.projectId ?? null, voucherId: voucher.id,
-    number, date: input.date, supplierInvoiceNo: input.supplierInvoiceNo, supplierInvoiceDate: input.supplierInvoiceDate, dueOn: input.dueOn ?? null,
+    number, date: input.date, supplierInvoiceNo: input.supplierInvoiceNo, supplierInvoiceDate: input.supplierInvoiceDate, dueOn: input.dueOn ?? dueFromTerms(input.supplierInvoiceDate, terms?.paymentTermsDays),
     supplyKind: tax.supplyKind, reverseCharge: !!input.reverseCharge, ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal,
     narration: input.narration ?? null, createdBy: actor.userId,
   }).returning().catch((e) => {
@@ -605,8 +681,11 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   const orderIds = new Set([input.orderId, ...receiptLines.map((r) => r.receipt.orderId)].filter((x): x is string => !!x));
   for (const oid of orderIds) await refreshOrderStatus(tx, oid);
 
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "purchase_bill", entityId: bill!.id, after: { number, supplier: supplier.name, invoice: input.supplierInvoiceNo, total: tax.grandTotal }, ip: actor.ip });
-  return { bill: bill!, warnings: [...warnings, ...stockWarnings.map((w) => ({ code: "negative_stock", ...w }))] };
+  // Ordered, received and billed: a bill that does not match the order and the receipt is flagged, and held for payment unless the business turned that off.
+  const checked = await checkBill(tx, bill!.id);
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "purchase_bill", entityId: bill!.id, after: { number, supplier: supplier.name, invoice: input.supplierInvoiceNo, total: tax.grandTotal, match: checked.matchStatus }, ip: actor.ip });
+  const [saved] = await tx.select().from(tables.purchaseBills).where(eq(tables.purchaseBills.id, bill!.id));
+  return { bill: saved!, warnings: [...warnings, ...stockWarnings.map((w) => ({ code: "negative_stock", ...w }))] };
 }
 
 export async function cancelPurchaseBill(tx: Tx, actor: Actor, id: string, reason: string) {
@@ -647,6 +726,8 @@ export interface ReturnInput {
   billId: string; date: string; reason: string; warehouseId?: string | undefined;
   /** A debit note for goods billed but never received: no stock moves, and each line is capped by the shortage recorded on its receipt. */
   shortage?: boolean | undefined;
+  /** goods: stock goes back. shortage: pieces billed but never sent. damaged: pieces sent broken that never went into stock. The last two move no stock. */
+  kind?: "goods" | "shortage" | "damaged" | undefined;
   lines: { billLineId: string; qty: string }[];
 }
 
@@ -663,17 +744,18 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
     .where(eq(tables.purchaseBillLines.billId, bill.id)).for("update", { of: tables.purchaseBillLines });
   if (!input.lines.length) throw badRequest("no_lines");
 
-  // Shortage debit notes: what each bill line can still be debited is the shortage recorded on its receipt line, less earlier shortage notes.
+  const kind = input.kind ?? (input.shortage ? "shortage" : "goods");
+  // Shortage and damage debit notes: what each bill line can still be debited is the shortage (or damage) recorded on its receipt line, less earlier notes of that kind.
   const shortCap = new Map<string, ReturnType<typeof dec>>();
-  if (input.shortage) {
+  if (kind !== "goods") {
     const rlIds = billLines.flatMap((b) => (b.line.receiptLineId ? [b.line.receiptLineId] : []));
-    const rls = rlIds.length ? await tx.select({ id: tables.goodsReceiptLines.id, shortQty: tables.goodsReceiptLines.shortQty }).from(tables.goodsReceiptLines).where(inArray(tables.goodsReceiptLines.id, rlIds)) : [];
+    const rls = rlIds.length ? await tx.select({ id: tables.goodsReceiptLines.id, shortQty: tables.goodsReceiptLines.shortQty, damagedQty: tables.goodsReceiptLines.damagedQty }).from(tables.goodsReceiptLines).where(inArray(tables.goodsReceiptLines.id, rlIds)) : [];
     const prior = await tx.execute<{ bill_line_id: string; qty: string }>(sql`
       select l.bill_line_id, sum(l.qty)::text as qty from purchase_return_lines l join purchase_returns r on r.id = l.return_id
-      where r.bill_id = ${bill.id} and r.kind = 'shortage' and r.status = 'posted' group by 1`);
+      where r.bill_id = ${bill.id} and r.kind = ${kind} and r.status = 'posted' group by 1`);
     for (const b of billLines) {
       const rl = rls.find((x) => x.id === b.line.receiptLineId);
-      if (rl) shortCap.set(b.line.id, dec(rl.shortQty).minus([...prior].find((p) => p.bill_line_id === b.line.id)?.qty ?? 0));
+      if (rl) shortCap.set(b.line.id, dec(kind === "damaged" ? rl.damagedQty : rl.shortQty).minus([...prior].find((p) => p.bill_line_id === b.line.id)?.qty ?? 0));
     }
   }
 
@@ -682,7 +764,7 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
     if (!bl) throw badRequest("unknown_bill_line");
     if (!dec(l.qty).gt(0)) throw badRequest("qty_must_be_positive");
     if (dec(l.qty).gt(dec(bl.line.qty).minus(bl.line.returnedQty))) throw badRequest("over_return");
-    if (input.shortage && dec(l.qty).gt(shortCap.get(bl.line.id) ?? 0)) throw badRequest("over_shortage");
+    if (kind !== "goods" && dec(l.qty).gt(shortCap.get(bl.line.id) ?? 0)) throw badRequest("over_shortage");
     // Same price and tax rate as billed; the discount is returned in proportion.
     const discount = money(dec(bl.line.discount).times(l.qty).div(bl.line.qty));
     return { ...l, bl, price: { itemId: bl.line.itemId, qty: l.qty, rate: bl.line.rate, discount, gstRate: bl.line.gstRate, cessRate: bl.line.cessRate } };
@@ -697,19 +779,21 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
   const warehouseId = input.warehouseId ?? whDefault;
   const [ret] = await tx.insert(tables.purchaseReturns).values({
     tenantId: actor.tenantId, companyId: company.id, billId: bill.id, supplierId: supplier.id, voucherId: voucher.id, warehouseId,
-    number, date: input.date, reason: input.reason, kind: input.shortage ? "shortage" : "goods", supplyKind: tax.supplyKind, ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, createdBy: actor.userId,
+    number, date: input.date, reason: input.reason, kind, supplyKind: tax.supplyKind, ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.purchaseReturnLines).values(prepared.map((p, i) => ({
     tenantId: actor.tenantId, returnId: ret!.id, billLineId: p.billLineId, lineNo: i + 1, itemId: p.bl.line.itemId,
     qty: q4(p.qty), rate: p.bl.line.rate, discount: p.price.discount, gstRate: p.bl.line.gstRate, cessRate: p.bl.line.cessRate,
     ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
   })));
-  const { warnings } = await postMoves(tx, company, "purchase_return", ret!.id, prepared.filter((p) => p.bl.kind === "goods" && !input.shortage).map((p) => ({
+  const { warnings } = await postMoves(tx, company, "purchase_return", ret!.id, prepared.filter((p) => p.bl.kind === "goods" && kind === "goods").map((p) => ({
     itemId: p.bl.line.itemId, warehouseId: input.warehouseId ?? p.bl.line.warehouseId ?? whDefault, date: input.date, qtyOut: q4(p.qty), batchNo: p.bl.line.batchNo,
   })));
   for (const p of prepared) {
     await tx.update(tables.purchaseBillLines).set({ returnedQty: sql`${tables.purchaseBillLines.returnedQty} + ${q4(p.qty)}` }).where(eq(tables.purchaseBillLines.id, p.billLineId));
   }
+  // A debit note changes what is billed net of returns, so the bill is checked again: a short or damaged line that is now debited stops being an exception.
+  await checkBill(tx, bill.id);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "purchase_return", entityId: ret!.id, after: { number, bill: bill.number, total: tax.grandTotal }, ip: actor.ip });
   return { purchaseReturn: ret!, warnings };
 }
@@ -725,6 +809,7 @@ export async function cancelPurchaseReturn(tx: Tx, actor: Actor, id: string, rea
     await tx.update(tables.purchaseBillLines).set({ returnedQty: sql`${tables.purchaseBillLines.returnedQty} - ${l.qty}` }).where(eq(tables.purchaseBillLines.id, l.billLineId));
   }
   await tx.update(tables.purchaseReturns).set({ status: "cancelled" }).where(eq(tables.purchaseReturns.id, id));
+  await checkBill(tx, r.billId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "purchase_return", entityId: id, after: { reason }, ip: actor.ip });
 }
 
@@ -788,6 +873,7 @@ export async function returnToSupplier(tx: Tx, actor: Actor, receiptId: string, 
     moves.push({ itemId: l.itemId, warehouseId: r.warehouseId, date: input.date, qtyOut: q4(qty), rate: dec(l.rate).plus(l.landedCostPerUnit).toFixed(4), batchNo: l.batchNo, expiry: l.expiry, sourceLineId: l.id });
     await tx.update(tables.goodsReceiptLines).set({ qty: q4(dec(l.qty).minus(qty)), returnedQty: q4(dec(l.returnedQty).plus(qty)) }).where(eq(tables.goodsReceiptLines.id, l.id));
     if (l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${q4(qty)}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
+    await recordReturnClaim(tx, actor, { id: r.id, companyId: r.companyId, supplierId: r.supplierId, date: input.date }, { id: l.id, itemId: l.itemId, rate: l.rate }, q4(qty));
   }
   const { warnings } = await postMoves(tx, company, "grn_return", receiptId, moves);
   if (r.orderId) await refreshOrderStatus(tx, r.orderId);
