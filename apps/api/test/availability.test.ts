@@ -123,6 +123,7 @@ describe("dated availability (C25)", () => {
     const clerk = await person("scoped", ["inventory.view", "sales.view"]);
     const member = ((await get(owner, "/members")).body as { id: string; email: string }[]).find((m) => m.email === clerk.email)!;
     expect((await t.call(owner, "PATCH", `/members/${member.id}`, { warehouseScope: [id.main] })).status).toBe(200);
+    expect((await get(clerk.cookie, "/auth/me")).body.warehouseScope).toEqual([id.main]);
     expect((await get(clerk.cookie, `/availability?styleId=${id.style}`)).body.error).toBe("full_company_access_required");
   });
 

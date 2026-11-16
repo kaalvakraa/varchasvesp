@@ -50,6 +50,14 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 describe("C37 supplier profile", () => {
+  it("enforces both supplier minimums before GST, including the exact boundary", async () => {
+    const sid = await supplier(owner, "Minimum Supplier");
+    expect((await call(owner, "PUT", `/suppliers/${sid}/profile`, { minOrderValue: "1000", moq: "10" })).status).toBe(200);
+    const make = (qty: string, rate: string) => call(owner, "POST", "/purchase-orders", { supplierId: sid, date: "2026-07-01", lines: [{ itemId: id.shirt, qty, rate }] });
+    expect((await make("10", "99.99")).body.error).toBe("supplier_minimum_not_met");
+    expect((await make("9", "200")).body.error).toBe("supplier_minimum_not_met");
+    expect((await make("10", "100")).status).toBe(201);
+  });
   it("is empty until set, takes terms from a buyer, and refuses a viewer, bad terms and another business's supplier", async () => {
     expect((await call(owner, "GET", `/suppliers/${id.sup}/profile`)).body).toMatchObject({ leadDays: null, paymentTermsDays: null, freightTerms: null });
     const put = await call(buyer, "PUT", `/suppliers/${id.sup}/profile`, { leadDays: 10, paymentTermsDays: 30, freightTerms: "paid", freightPerUnit: "4", minOrderValue: "5000", moq: "50", notes: "Net 30" });
@@ -62,6 +70,11 @@ describe("C37 supplier profile", () => {
   });
 
   it("sets the expected date of an order from the lead time and the due date of a bill from the payment terms, unless one is typed", async () => {
+    const small = await call(buyer, "POST", "/purchase-orders", { supplierId: id.sup, date: "2026-07-01", lines: [{ itemId: id.shirt, qty: "10", rate: "300" }] });
+    expect(small.status).toBe(400);
+    expect(small.body.error).toBe("supplier_minimum_not_met");
+    // The remaining scenarios exercise dates and approvals, with no supplier minimum.
+    expect((await call(buyer, "PUT", `/suppliers/${id.sup}/profile`, { leadDays: 10, paymentTermsDays: 30, freightTerms: "paid", freightPerUnit: "4" })).status).toBe(200);
     const o = await order(buyer, id.sup, id.shirt, "10", "2026-07-01");
     expect(o.body.expectedOn).toBe("2026-07-11");
     const typed = await order(buyer, id.sup, id.shirt, "10", "2026-07-01", { expectedOn: "2026-07-03" });

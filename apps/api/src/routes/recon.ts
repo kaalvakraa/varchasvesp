@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { KINDS, REASON_CODES, annotate, closeRun, decideWriteOff, getRun, listRuns, manualMatch, requestWriteOff, startRun, unmatch } from "../services/recon.js";
+import { KINDS, REASON_CODES, annotate, assignOpenExceptions, closeRun, decideWriteOff, getRun, listRuns, manualMatch, requestWriteOff, startRun, unmatch } from "../services/recon.js";
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Money = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/, "invalid_amount"), z.number()]).transform(String);
@@ -31,6 +31,11 @@ export async function reconRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const body = z.object({ itemIds: z.array(z.uuid()).min(2).max(50) }).parse(req.body);
     return run(req, (tx, a) => manualMatch(tx, a, id, body.itemIds));
+  });
+  app.post("/recon/runs/:id/assign", { preHandler: can("accounts.create") }, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z.object({ reasonCode: z.enum(REASON_CODES), ownerId: z.uuid() }).parse(req.body);
+    return run(req, (tx, a) => assignOpenExceptions(tx, a, id, body));
   });
   app.post("/recon/runs/:id/unmatch", { preHandler: can("accounts.create") }, async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);

@@ -257,7 +257,8 @@
     },
     "integrity": "সামঞ্জস্য পৰীক্ষা",
     "cfoView": "মালিকৰ দৃষ্টিভংগী",
-    "stockMovement": "দ্ৰুত আৰু লাহে বিক্ৰী হোৱা সামগ্ৰী"
+    "stockMovement": "দ্ৰুত আৰু লাহে বিক্ৰী হোৱা সামগ্ৰী",
+    "datedAvailability": "Dated availability"
   },
   "dashboard": {
     "greeting": "নমস্কাৰ, {name}",
@@ -2920,7 +2921,9 @@
       "invoice_after_posting_date": "যোগানধাৰীৰ চালানৰ তাৰিখ পোষ্টিঙৰ তাৰিখৰ পিছত হ'ব নোৱাৰে।",
       "no_lines": "অন্ততঃ এটা শাৰী যোগ কৰক।",
       "item_archived": "এটা সামগ্ৰী আৰ্কাইভ কৰা আছে।",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "বিল পঢ়ক",
@@ -6614,7 +6617,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6631,7 +6635,8 @@
       "recon_balance_not_ready": "পৰ্যালোচনাৰ আগতে অব্যাখ্যাত বাকী আৰু প্ৰস্তাৱিত সংশোধনৰ নিষ্পত্তি কৰক।",
       "recon_writeoffs_pending": "বন্ধ কৰাৰ আগতে প্ৰতিটো বাকী থকা অৱলোপন অনুমোদন বা নাকচ কৰক।",
       "cannot_review_own_reconciliation": "আন এজন অনুমোদিত হিচাপৰক্ষক বা মালিকে এই বাকীৰ মিলকৰণ পৰ্যালোচনা কৰিব লাগিব। এইটো আপুনি প্ৰস্তুত কৰিছে।",
-      "invalid_owner": "ব্যতিক্ৰমৰ দায়িত্ব দিবলৈ এই ব্যৱসায়ৰ এজন সক্ৰিয় সদস্য বাছক।"
+      "invalid_owner": "ব্যতিক্ৰমৰ দায়িত্ব দিবলৈ এই ব্যৱসায়ৰ এজন সক্ৰিয় সদস্য বাছক।",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "বাকীৰ মিলকৰণ",
@@ -6666,7 +6671,10 @@
       "statementMovement": "সময়ছোৱাত বিৱৰণীৰ লেনদেন",
       "movementDifference": "লেনদেনৰ পাৰ্থক্য (আপোনাৰ বিয়োগ তেওঁলোকৰ)",
       "explainedClosing": "প্ৰস্তাৱিত বিষয়সহ ব্যাখ্যা কৰা শেষৰ বাকী"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9614,8 +9622,12 @@
     "codes": {
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "orderEdit": {
     "open": "Edit lines",

@@ -257,7 +257,8 @@
     },
     "integrity": "ಸಮಗ್ರತೆ ಪರಿಶೀಲನೆ",
     "cfoView": "ಮಾಲೀಕರ ನೋಟ",
-    "stockMovement": "ವೇಗವಾಗಿ ಮತ್ತು ನಿಧಾನವಾಗಿ ಮಾರಾಟವಾಗುವವು"
+    "stockMovement": "ವೇಗವಾಗಿ ಮತ್ತು ನಿಧಾನವಾಗಿ ಮಾರಾಟವಾಗುವವು",
+    "datedAvailability": "Dated availability"
   },
   "dashboard": {
     "greeting": "ನಮಸ್ಕಾರ, {name}",
@@ -2920,7 +2921,9 @@
       "invoice_after_posting_date": "ಪೂರೈಕೆದಾರರ ಇನ್‌ವಾಯ್ಸ್ ದಿನಾಂಕ ಪೋಸ್ಟಿಂಗ್ ದಿನಾಂಕದ ನಂತರ ಇರಬಾರದು.",
       "no_lines": "ಕನಿಷ್ಠ ಒಂದು ಸಾಲು ಸೇರಿಸಿ.",
       "item_archived": "ಒಂದು ವಸ್ತು ಆರ್ಕೈವ್ ಆಗಿದೆ.",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "ಬಿಲ್ ಓದಿ",
@@ -6614,7 +6617,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6631,7 +6635,8 @@
       "recon_balance_not_ready": "ಪರಿಶೀಲನೆಗೆ ಮೊದಲು ವಿವರಿಸದ ಬಾಕಿಗಳು ಮತ್ತು ಪ್ರಸ್ತಾಪಿತ ತಿದ್ದುಪಡಿಗಳನ್ನು ಪರಿಹರಿಸಿ.",
       "recon_writeoffs_pending": "ಮುಚ್ಚುವ ಮೊದಲು ಬಾಕಿಯಿರುವ ಪ್ರತಿ ವಜಾವನ್ನು ಅನುಮೋದಿಸಿ ಅಥವಾ ತಿರಸ್ಕರಿಸಿ.",
       "cannot_review_own_reconciliation": "ಈ ಬಾಕಿ ಸಮನ್ವಯವನ್ನು ಬೇರೊಬ್ಬ ಅಧಿಕೃತ ಲೆಕ್ಕಿಗರು ಅಥವಾ ಮಾಲೀಕರು ಪರಿಶೀಲಿಸಬೇಕು. ಇದನ್ನು ನೀವು ತಯಾರಿಸಿದ್ದೀರಿ.",
-      "invalid_owner": "ಈ ವ್ಯತ್ಯಾಸದ ಜವಾಬ್ದಾರ ವ್ಯಕ್ತಿಯಾಗಿ ವ್ಯವಹಾರದಲ್ಲಿ ಸಕ್ರಿಯವಾಗಿರುವ ಸದಸ್ಯರನ್ನು ಆಯ್ಕೆಮಾಡಿ."
+      "invalid_owner": "ಈ ವ್ಯತ್ಯಾಸದ ಜವಾಬ್ದಾರ ವ್ಯಕ್ತಿಯಾಗಿ ವ್ಯವಹಾರದಲ್ಲಿ ಸಕ್ರಿಯವಾಗಿರುವ ಸದಸ್ಯರನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "ಬಾಕಿ ಸಮನ್ವಯ",
@@ -6666,7 +6671,10 @@
       "statementMovement": "ಅವಧಿಯಲ್ಲಿನ ವಿವರಪತ್ರದ ವಹಿವಾಟುಗಳು",
       "movementDifference": "ವಹಿವಾಟಿನ ವ್ಯತ್ಯಾಸ (ನಿಮ್ಮ ಮೊತ್ತದಿಂದ ಅವರ ಮೊತ್ತ ಕಳೆದದ್ದು)",
       "explainedClosing": "ಪ್ರಸ್ತಾಪಿತ ಅಂಶಗಳೂ ಸೇರಿದಂತೆ ವಿವರಿಸಿದ ಅಂತಿಮ ಬಾಕಿ"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9614,8 +9622,12 @@
     "codes": {
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "orderEdit": {
     "open": "Edit lines",

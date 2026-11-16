@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { createActionQueue } from "@/lib/action-queue";
-import { api } from "@/lib/client-api";
+import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { fyStart, todayIso } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
@@ -53,13 +53,22 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
   const [tolerance, setTolerance] = useState("0.50");
   const [detail, setDetail] = useState<Detail | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [bulkReason, setBulkReason] = useState("");
+  const [bulkOwnerId, setBulkOwnerId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const enqueue = useMemo(() => createActionQueue(setBusy), []);
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
   const fail = useCallback((err: unknown) => setError(errorText(t, err, NS)), [t]);
   const open = async (id: string) => { setError(null); setPicked([]); try { setDetail(await api<Detail>(`/recon/runs/${id}`)); } catch (err) { fail(err); } };
-  const act = (fn: () => Promise<unknown>) => enqueue(async () => { setError(null); try { await fn(); if (detail) await open(detail.id); router.refresh(); } catch (err) { fail(err); } });
+  const act = (fn: () => Promise<unknown>) => enqueue(async () => { setError(null); try { await fn(); if (detail) await open(detail.id); router.refresh(); } catch (err) {
+    if (err instanceof ApiError && err.code === "exceptions_need_owner" && detail) {
+      const fresh = await api<Detail>(`/recon/runs/${detail.id}`).catch(() => detail);
+      setDetail(fresh);
+      const openItems = fresh.items.filter((i) => i.status === "unmatched");
+      setError(t("recon.errors.exceptionsNeedOwnerCount", { missing: openItems.filter((i) => !i.reasonCode || !i.ownerId).length, total: openItems.length }));
+    } else fail(err);
+  } });
   const rows = parseStatement(text);
   const parties = kind === "customer_statement" ? customers : suppliers;
   const exceptions = detail?.items.filter((i) => i.status === "unmatched") ?? [];
@@ -132,6 +141,9 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
           <Card className="p-0">
             <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2"><h2 className="text-sm font-semibold">{t("recon.exceptions", { n: exceptions.length })}</h2>
               {canCreate && detail.status === "open" ? <>
+                <Select value={bulkReason} onChange={(e) => setBulkReason(e.target.value)} disabled={busy || !exceptions.length} className="w-full sm:w-44" aria-label={t("recon.bulkReason")}><option value="">{t("recon.reason")}</option>{REASONS.map((r) => <option key={r} value={r}>{t(`recon.reasons.${r}`)}</option>)}</Select>
+                <Select value={bulkOwnerId} onChange={(e) => setBulkOwnerId(e.target.value)} disabled={busy || !exceptions.length} className="w-full sm:w-40" aria-label={t("recon.bulkOwner")}><option value="">{t("recon.owner")}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
+                <Button variant="outline" disabled={busy || !exceptions.length || !bulkReason || !bulkOwnerId} onClick={() => act(() => api(`/recon/runs/${detail.id}/assign`, { body: { reasonCode: bulkReason, ownerId: bulkOwnerId } }))}>{t("recon.applyAllOpen")}</Button>
                 <Button variant="outline" disabled={busy || picked.length < 2} onClick={() => act(() => api(`/recon/runs/${detail.id}/match`, { body: { itemIds: picked } }))}>{t("recon.matchPicked")}</Button>
                 <Button variant="outline" disabled={busy || !picked.length} onClick={() => { const reasonCode = window.prompt(t("recon.reasonPrompt"), "other"); const note = reasonCode ? window.prompt(t("recon.writeoffNote")) : null; if (reasonCode && note && note.trim().length >= 3) void act(() => api(`/recon/runs/${detail.id}/writeoffs`, { body: { itemIds: picked, reasonCode, note: note.trim() } })); }}>{t("recon.requestWriteoff")}</Button>
               </> : null}

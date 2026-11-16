@@ -87,7 +87,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       if (!charges.length) return [];
       const allocations = await tx.select({ allocation: tables.goodsReceiptLandedAllocations, lineNo: tables.goodsReceiptLines.lineNo, itemId: tables.goodsReceiptLines.itemId })
         .from(tables.goodsReceiptLandedAllocations).innerJoin(tables.goodsReceiptLines, eq(tables.goodsReceiptLines.id, tables.goodsReceiptLandedAllocations.receiptLineId))
-        .where(inArray(tables.goodsReceiptLandedAllocations.chargeId, charges.map((charge) => charge.id)));
+        .where(inArray(tables.goodsReceiptLandedAllocations.chargeId, charges.map((charge) => charge.id))).orderBy(asc(tables.goodsReceiptLines.lineNo));
       return charges.map((charge) => ({ ...charge, allocations: allocations.filter((row) => row.allocation.chargeId === charge.id).map((row) => ({ ...row.allocation, lineNo: row.lineNo, itemId: row.itemId })) }));
     });
     const exceptions = await withTenant(db, tenantId, (tx) => tx.select().from(tables.goodsReceiptExceptions).where(eq(tables.goodsReceiptExceptions.receiptId, id)).orderBy(asc(tables.goodsReceiptExceptions.at)));

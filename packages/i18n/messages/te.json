@@ -257,7 +257,8 @@
     },
     "integrity": "సమగ్రత తనిఖీ",
     "cfoView": "యజమాని వీక్షణ",
-    "stockMovement": "వేగంగా మరియు నెమ్మదిగా అమ్ముడయ్యేవి"
+    "stockMovement": "వేగంగా మరియు నెమ్మదిగా అమ్ముడయ్యేవి",
+    "datedAvailability": "Dated availability"
   },
   "dashboard": {
     "greeting": "నమస్తే, {name}",
@@ -2920,7 +2921,9 @@
       "invoice_after_posting_date": "సరఫరాదారు ఇన్‌వాయిస్ తేదీ పోస్టింగ్ తేదీ తర్వాత ఉండకూడదు.",
       "no_lines": "కనీసం ఒక లైన్ జోడించండి.",
       "item_archived": "ఒక వస్తువు ఆర్కైవ్ చేయబడింది.",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "బిల్లు చదవండి",
@@ -6614,7 +6617,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6631,7 +6635,8 @@
       "recon_balance_not_ready": "సమీక్షకు ముందు వివరణ లేని బ్యాలెన్స్‌లను, ప్రతిపాదిత సవరణలను పరిష్కరించండి.",
       "recon_writeoffs_pending": "ముగించే ముందు పెండింగ్‌లో ఉన్న ప్రతి రైట్‌ఆఫ్‌ను ఆమోదించండి లేదా తిరస్కరించండి.",
       "cannot_review_own_reconciliation": "ఈ బ్యాలెన్స్ సయోధ్యను వేరొక అధీకృత అకౌంటెంట్ లేదా యజమాని సమీక్షించాలి. దీన్ని మీరు తయారు చేశారు.",
-      "invalid_owner": "ఈ వ్యత్యాసానికి బాధ్యుడిగా వ్యాపారంలో క్రియాశీలంగా ఉన్న సభ్యుడిని ఎంచుకోండి."
+      "invalid_owner": "ఈ వ్యత్యాసానికి బాధ్యుడిగా వ్యాపారంలో క్రియాశీలంగా ఉన్న సభ్యుడిని ఎంచుకోండి.",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "బ్యాలెన్స్ సయోధ్య",
@@ -6666,7 +6671,10 @@
       "statementMovement": "ఈ కాలంలో స్టేట్‌మెంట్ లావాదేవీలు",
       "movementDifference": "లావాదేవీల తేడా (మీది నుంచి వారిది తీసివేస్తే)",
       "explainedClosing": "ప్రతిపాదిత అంశాలతో సహా వివరించిన ముగింపు బ్యాలెన్స్"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9614,8 +9622,12 @@
     "codes": {
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "orderEdit": {
     "open": "Edit lines",

@@ -18,5 +18,6 @@ export interface Me {
   tenantId: string | null;
   role: string | null;
   permissions: string[];
+  warehouseScope?: string[] | null;
   tenants: { tenantId: string; name: string; role: string }[];
 }

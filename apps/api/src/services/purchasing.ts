@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { LandedCostError, allocateCharge, businessDate, computeInvoiceTax, dec, lineGstRate, money, withinApprovalLimit, type InvoiceTax, type LandedBasis, type TaxContext } from "@varchasv/domain";
+import { LandedCostError, allocateCharge, businessDate, computeInvoiceTax, dec, lineGstRate, money, supplierMinimumVerdict, withinApprovalLimit, type InvoiceTax, type LandedBasis, type TaxContext } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
@@ -151,13 +151,16 @@ export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInpu
   const branch = await loadBranch(tx, company.id, input.branchId);
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const tax = computeInvoiceTax(lines, purchaseContext(supplier, branch));
+  const profile = await profileDefaults(tx, company.id, supplier.id);
+  if (profile?.moq && dec(profile.moq).gt(0) && new Set(lines.map((l) => l.item.uomId)).size > 1) throw badRequest("supplier_minimum_mixed_units");
+  const minimum = supplierMinimumVerdict({ netValue: tax.taxableValue, quantity: lines.reduce((sum, l) => sum.plus(l.qty), dec(0)), minValue: profile?.minOrderValue ?? null, minQuantity: profile?.moq ?? null });
+  if (!minimum.allowed) throw badRequest("supplier_minimum_not_met", `Supplier minimum not met: net value short ${minimum.valueShort}, quantity short ${minimum.quantityShort}`);
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.order);
   // An order above the company's limit waits for someone with the purchase approve right, unless that is who raised it. Someone who can approve is held to
   // the limit set for their own role too: above it, the order waits for someone else.
   const roleLimit = canApprove ? await roleApprovalLimit(tx, company.id, role) : null;
   const pending = (!canApprove && company.purchaseApprovalLimit !== null && dec(tax.grandTotal).gt(company.purchaseApprovalLimit)) || (canApprove && !withinApprovalLimit(tax.grandTotal, roleLimit));
   // When the buyer gives no date, the supplier's usual lead time sets one.
-  const profile = await profileDefaults(tx, company.id, supplier.id);
   const [order] = await tx.insert(tables.purchaseOrders).values({
     approvalStatus: pending ? "pending" : "approved", approvedBy: pending ? null : actor.userId, approvedAt: pending ? null : new Date(),
     tenantId: actor.tenantId, companyId: company.id, branchId: branch.id, supplierId: supplier.id, number, date: input.date,

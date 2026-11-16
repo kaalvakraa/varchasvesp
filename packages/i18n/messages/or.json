@@ -257,7 +257,8 @@
     },
     "integrity": "ଅଖଣ୍ଡତା ଯାଞ୍ଚ",
     "cfoView": "ମାଲିକଙ୍କ ଦୃଷ୍ଟି",
-    "stockMovement": "ଦ୍ରୁତ ଓ ଧୀର ବିକ୍ରି ହେଉଥିବା ସାମଗ୍ରୀ"
+    "stockMovement": "ଦ୍ରୁତ ଓ ଧୀର ବିକ୍ରି ହେଉଥିବା ସାମଗ୍ରୀ",
+    "datedAvailability": "Dated availability"
   },
   "dashboard": {
     "greeting": "ନମସ୍କାର, {name}",
@@ -2920,7 +2921,9 @@
       "invoice_after_posting_date": "ଯୋଗାଣକାରୀ ଇନଭଏସ୍ ତାରିଖ ପୋଷ୍ଟିଂ ତାରିଖ ପରେ ହୋଇପାରିବ ନାହିଁ।",
       "no_lines": "ଅତି କମରେ ଗୋଟିଏ ଧାଡ଼ି ଯୋଗ କରନ୍ତୁ।",
       "item_archived": "ଗୋଟିଏ ସାମଗ୍ରୀ ଆର୍କାଇଭ୍ ହୋଇଛି।",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "ବିଲ୍ ପଢ଼ନ୍ତୁ",
@@ -6614,7 +6617,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6631,7 +6635,8 @@
       "recon_balance_not_ready": "ସମୀକ୍ଷା ପୂର୍ବରୁ ବ୍ୟାଖ୍ୟା ହୋଇନଥିବା ବାକି ଓ ପ୍ରସ୍ତାବିତ ସଂଶୋଧନର ସମାଧାନ କରନ୍ତୁ।",
       "recon_writeoffs_pending": "ବନ୍ଦ କରିବା ପୂର୍ବରୁ ପ୍ରତ୍ୟେକ ବକେୟା ରାଇଟ୍-ଅଫ୍ ଅନୁମୋଦନ କିମ୍ବା ପ୍ରତ୍ୟାଖ୍ୟାନ କରନ୍ତୁ।",
       "cannot_review_own_reconciliation": "ଏହି ବାକି ସମନ୍ୱୟକୁ ଅନ୍ୟ ଜଣେ ଅଧିକୃତ ହିସାବରକ୍ଷକ କିମ୍ବା ମାଲିକ ସମୀକ୍ଷା କରିବା ଦରକାର। ଏହା ଆପଣ ପ୍ରସ୍ତୁତ କରିଛନ୍ତି।",
-      "invalid_owner": "ଏହି ବ୍ୟତିକ୍ରମର ଦାୟିତ୍ୱ ପାଇଁ ବ୍ୟବସାୟର ଜଣେ ସକ୍ରିୟ ସଦସ୍ୟ ବାଛନ୍ତୁ।"
+      "invalid_owner": "ଏହି ବ୍ୟତିକ୍ରମର ଦାୟିତ୍ୱ ପାଇଁ ବ୍ୟବସାୟର ଜଣେ ସକ୍ରିୟ ସଦସ୍ୟ ବାଛନ୍ତୁ।",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "ବାକି ସମନ୍ୱୟ",
@@ -6666,7 +6671,10 @@
       "statementMovement": "ଅବଧିରେ ବିବରଣୀର କାରବାର",
       "movementDifference": "କାରବାର ପାର୍ଥକ୍ୟ (ଆପଣଙ୍କରୁ ସେମାନଙ୍କର ବିୟୋଗ)",
       "explainedClosing": "ପ୍ରସ୍ତାବିତ ଆଇଟମ୍ ସମେତ ବ୍ୟାଖ୍ୟା କରାଯାଇଥିବା ଶେଷ ବାକି"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9614,8 +9622,12 @@
     "codes": {
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "orderEdit": {
     "open": "Edit lines",

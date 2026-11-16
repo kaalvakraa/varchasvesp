@@ -257,7 +257,8 @@
     },
     "integrity": "Integrity check",
     "cfoView": "Owner's view",
-    "stockMovement": "Fast and slow movers"
+    "stockMovement": "Fast and slow movers",
+    "datedAvailability": "Dated availability"
   },
   "workQueue": {
     "title": "Waiting for you",
@@ -2950,7 +2951,9 @@
       "invoice_after_posting_date": "The supplier's invoice date can't be after the posting date.",
       "no_lines": "Add at least one line.",
       "item_archived": "One of the items is archived.",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "Read bill",
@@ -6904,7 +6907,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6921,7 +6925,8 @@
       "recon_balance_not_ready": "Resolve unexplained balances and proposed corrections before review.",
       "recon_writeoffs_pending": "Approve or reject every pending write-off before closing.",
       "cannot_review_own_reconciliation": "Another authorised accountant or owner must review this balance reconciliation. You prepared it.",
-      "invalid_owner": "Choose an active member of this business as the exception owner."
+      "invalid_owner": "Choose an active member of this business as the exception owner.",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "Balance reconciliation",
@@ -6956,7 +6961,10 @@
       "statementMovement": "Statement movements in period",
       "movementDifference": "Movement difference (yours less theirs)",
       "explainedClosing": "Explained closing, including proposed items"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9037,8 +9045,12 @@
       "invoice_cancelled": "Invoice cancelled",
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "backorders": {
     "title": "Backorders",

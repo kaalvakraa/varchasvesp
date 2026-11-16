@@ -257,7 +257,8 @@
     },
     "integrity": "ஒருமைப்பாட்டுச் சோதனை",
     "cfoView": "உரிமையாளர் பார்வை",
-    "stockMovement": "வேகமாகவும் மெதுவாகவும் விற்கும் பொருட்கள்"
+    "stockMovement": "வேகமாகவும் மெதுவாகவும் விற்கும் பொருட்கள்",
+    "datedAvailability": "Dated availability"
   },
   "dashboard": {
     "greeting": "வணக்கம், {name}",
@@ -2920,7 +2921,9 @@
       "invoice_after_posting_date": "சப்ளையர் விலைப்பட்டியல் தேதி பதிவுத் தேதிக்குப் பின் இருக்க முடியாது.",
       "no_lines": "குறைந்தது ஒரு வரி சேர்க்கவும்.",
       "item_archived": "ஒரு பொருள் காப்பகத்தில் உள்ளது.",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "பில்லைப் படி",
@@ -6614,7 +6617,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6631,7 +6635,8 @@
       "recon_balance_not_ready": "மதிப்பாய்வுக்கு முன் விளக்கப்படாத இருப்புகளையும் முன்மொழியப்பட்ட திருத்தங்களையும் தீர்க்கவும்.",
       "recon_writeoffs_pending": "முடிக்கும் முன் நிலுவையில் உள்ள ஒவ்வொரு கணக்கு நீக்கத்திற்கும் (write-off) ஒப்புதல் அளிக்கவும் அல்லது நிராகரிக்கவும்.",
       "cannot_review_own_reconciliation": "இந்த இருப்பு ஒப்பிணைவை வேறொரு அங்கீகரிக்கப்பட்ட கணக்காளர் அல்லது உரிமையாளர் மதிப்பாய்வு செய்ய வேண்டும். இதை நீங்கள் தயாரித்துள்ளீர்கள்.",
-      "invalid_owner": "இந்த விதிவிலக்கின் பொறுப்பாளராக வணிகத்தில் செயலில் உள்ள உறுப்பினரைத் தேர்ந்தெடுக்கவும்."
+      "invalid_owner": "இந்த விதிவிலக்கின் பொறுப்பாளராக வணிகத்தில் செயலில் உள்ள உறுப்பினரைத் தேர்ந்தெடுக்கவும்.",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "இருப்பு ஒப்பிணைவு",
@@ -6666,7 +6671,10 @@
       "statementMovement": "இந்தக் காலத்தில் அறிக்கையின் பரிவர்த்தனைகள்",
       "movementDifference": "பரிவர்த்தனை வேறுபாடு (உங்களுடையது கழித்து அவர்களுடையது)",
       "explainedClosing": "முன்மொழியப்பட்ட இனங்கள் உட்பட விளக்கப்பட்ட இறுதி இருப்பு"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9614,8 +9622,12 @@
     "codes": {
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "orderEdit": {
     "open": "Edit lines",

@@ -3,6 +3,11 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { MASTER_SHORTCUTS, MODULE_HREFS, MODULE_TABS, tidyLabel } from "../lib/modules-nav";
 
+test("dated availability is reachable from the inventory menu", () => {
+  expect(MODULE_HREFS.has("/inventory/availability")).toBe(true);
+  expect(MODULE_TABS.find((tab) => tab.key === "inventory")?.columns.flatMap((column) => column.items).some((item) => item.href === "/inventory/availability")).toBe(true);
+});
+
 test("fixed barcode is reachable from a module menu", () => {
   expect(MODULE_HREFS.has("/inventory/fixed-barcode")).toBe(true);
 });

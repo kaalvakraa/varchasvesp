@@ -317,8 +317,15 @@ export async function recordPromises(tx: Tx, actor: Actor, orderId: string) {
   const all = await shortLines(tx, company.id);
   const mine = all.filter((r) => r.order_id === orderId);
   const lineIds = (await tx.select({ id: tables.salesOrderLines.id }).from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, orderId))).map((l) => l.id);
+  const previous = lineIds.length ? await tx.select().from(tables.orderLinePromises).where(and(inArray(tables.orderLinePromises.orderLineId, lineIds), sql`${tables.orderLinePromises.source} <> 'manual'`)) : [];
+  const labels = new Map((await orderLines(tx, orderId)).map((r) => [r.line.id, `${r.line.lineNo}. ${r.name}${r.color || r.size ? ` (${[r.color, r.size].filter(Boolean).join(" / ")})` : ""}`]));
+  const keepSchedule = async (rows: { orderLineId: string; promisedOn: string; source: string; poLineId: string | null; qty: string }[]) => {
+    const snapshot = (rs: typeof rows) => rs.map((r) => ({ lineId: r.orderLineId, lineRef: labels.get(r.orderLineId) ?? r.orderLineId, promisedOn: r.promisedOn, source: r.source, poLineId: r.poLineId, qty: r.qty })).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    const before = snapshot(previous), after = snapshot(rows);
+    if (JSON.stringify(before) !== JSON.stringify(after)) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId, before: { promiseSchedule: before }, after: { promiseSchedule: after }, ip: actor.ip });
+  };
   if (lineIds.length) await tx.delete(tables.orderLinePromises).where(and(inArray(tables.orderLinePromises.orderLineId, lineIds), sql`${tables.orderLinePromises.source} <> 'manual'`));
-  if (!mine.length) return { orderId, promises: [] };
+  if (!mine.length) { await keepSchedule([]); return { orderId, promises: [] }; }
   const itemIds = [...new Set(all.map((r) => r.item_id))];
   const { supplies } = await supplyFor(tx, company, itemIds);
   const plan = allocateIncoming(all.map((r) => ({ lineId: r.line_id, orderId: r.order_id, itemId: r.item_id, deliverBy: r.deliver_by, short: r.short })), supplies);
@@ -327,6 +334,7 @@ export async function recordPromises(tx: Tx, actor: Actor, orderId: string) {
     tenantId: actor.tenantId, companyId: company.id, orderLineId: a.lineId, promisedOn: a.date!, source: a.source, poLineId: a.source === "po" ? a.supplyId : null, qty: a.qty, by: actor.userId,
   }));
   if (rows.length) await tx.insert(tables.orderLinePromises).values(rows);
+  await keepSchedule(rows);
   await logOrderEvent(tx, actor, o, "promised", { qty: rows.reduce((t, r) => t.plus(r.qty), dec(0)).toFixed(4) });
   return { orderId, promises: rows.map((r) => ({ lineId: r.orderLineId, promisedOn: r.promisedOn, source: r.source, qty: r.qty })) };
 }
@@ -337,13 +345,17 @@ export async function setManualPromise(tx: Tx, actor: Actor, orderId: string, li
   if (!live(o.status)) throw conflict("order_not_open");
   const [line] = await tx.select().from(tables.salesOrderLines).where(and(eq(tables.salesOrderLines.id, lineId), eq(tables.salesOrderLines.orderId, orderId)));
   if (!line) throw notFound();
+  const [previous] = await tx.select().from(tables.orderLinePromises).where(and(eq(tables.orderLinePromises.orderLineId, lineId), eq(tables.orderLinePromises.source, "manual")));
+  const [item] = await tx.select().from(tables.items).where(eq(tables.items.id, line.itemId));
+  const lineRef = `${line.lineNo}. ${item?.name ?? line.itemId}${item?.color || item?.size ? ` (${[item.color, item.size].filter(Boolean).join(" / ")})` : ""}`;
   await tx.delete(tables.orderLinePromises).where(and(eq(tables.orderLinePromises.orderLineId, lineId), eq(tables.orderLinePromises.source, "manual")));
   const left = dec(line.qty).minus(dec(line.deliveredQty).gt(line.invoicedQty) ? line.deliveredQty : line.invoicedQty);
   await tx.insert(tables.orderLinePromises).values({
     tenantId: actor.tenantId, companyId: o.companyId, orderLineId: lineId, promisedOn: input.promisedOn, source: "manual", qty: (left.gt(0) ? left : dec(1)).toFixed(4), note: input.note?.trim() || null, by: actor.userId,
   });
-  await logOrderEvent(tx, actor, o, "promised", { lineId, reason: `${input.promisedOn}${input.note?.trim() ? `: ${input.note.trim()}` : ""}` });
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId, after: { promise: { lineId, promisedOn: input.promisedOn } }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId,
+    before: { promise: { lineId, promisedOn: previous?.promisedOn ?? null, note: previous?.note ?? null } },
+    after: { promise: { lineId, lineRef, promisedOn: input.promisedOn, note: input.note?.trim() || null } }, ip: actor.ip });
   return { orderId, lineId, promisedOn: input.promisedOn };
 }
 

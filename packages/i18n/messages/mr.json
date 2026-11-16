@@ -257,7 +257,8 @@
     },
     "integrity": "अखंडता तपासणी",
     "cfoView": "मालकाचा दृष्टिकोन",
-    "stockMovement": "वेगाने आणि हळू विकणारा माल"
+    "stockMovement": "वेगाने आणि हळू विकणारा माल",
+    "datedAvailability": "Dated availability"
   },
   "dashboard": {
     "greeting": "नमस्कार, {name}",
@@ -2920,7 +2921,9 @@
       "invoice_after_posting_date": "पुरवठादाराच्या बीजकाची तारीख नोंदीच्या तारखेनंतरची असू शकत नाही.",
       "no_lines": "किमान एक ओळ जोडा.",
       "item_archived": "एखादी वस्तू संग्रहित आहे.",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "बिल वाचा",
@@ -6614,7 +6617,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6631,7 +6635,8 @@
       "recon_balance_not_ready": "पुनरावलोकनापूर्वी अस्पष्ट शिल्लक आणि प्रस्तावित दुरुस्त्यांचा निपटारा करा.",
       "recon_writeoffs_pending": "बंद करण्यापूर्वी प्रत्येक प्रलंबित निर्लेखन मंजूर किंवा नामंजूर करा.",
       "cannot_review_own_reconciliation": "या शिलकीच्या ताळमेळाचे पुनरावलोकन दुसऱ्या अधिकृत लेखापालाने किंवा मालकाने करावे. तो तुम्ही तयार केला आहे.",
-      "invalid_owner": "अपवादाची जबाबदारी देण्यासाठी या व्यवसायातील सक्रिय सदस्य निवडा."
+      "invalid_owner": "अपवादाची जबाबदारी देण्यासाठी या व्यवसायातील सक्रिय सदस्य निवडा.",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "शिलकीचा ताळमेळ",
@@ -6666,7 +6671,10 @@
       "statementMovement": "कालावधीतील विवरणाचे व्यवहार",
       "movementDifference": "व्यवहारातील फरक (तुमचे वजा त्यांचे)",
       "explainedClosing": "प्रस्तावित बाबींसह स्पष्ट केलेली अखेरची शिल्लक"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9614,8 +9622,12 @@
     "codes": {
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "orderEdit": {
     "open": "Edit lines",

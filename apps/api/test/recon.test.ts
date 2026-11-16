@@ -66,6 +66,22 @@ describe("reconciliation workbench", () => {
     expect(run.events.map((e: { action: string }) => e.action)).toEqual(expect.arrayContaining(["matched", "unmatched"]));
   });
 
+  it("assigns all open exceptions atomically, rejects an unknown owner and isolates tenants", async () => {
+    const bad = await t.call(owner, "POST", `/recon/runs/${id.run}/assign`, { reasonCode: "missing_document", ownerId: "00000000-0000-4000-8000-000000000000" });
+    expect(bad.status).toBe(400);
+    expect((await get(owner, `/recon/runs/${id.run}`)).items.filter((i: { status: string }) => i.status === "unmatched").every((i: { ownerId: string | null }) => i.ownerId === null)).toBe(true);
+    const other = (await t.signup("recon-bulk-other")).cookie;
+    expect((await t.call(other, "POST", `/recon/runs/${id.run}/assign`, { reasonCode: "missing_document", ownerId: adminId })).status).toBe(404);
+    const ok = await t.call(owner, "POST", `/recon/runs/${id.run}/assign`, { reasonCode: "missing_document", ownerId: adminId });
+    expect(ok.status).toBe(200);
+    expect(ok.body.updated).toBe(2);
+    const detail = await get(owner, `/recon/runs/${id.run}`);
+    expect(detail.items.filter((i: { status: string }) => i.status === "unmatched").every((i: { ownerId: string; reasonCode: string }) => i.ownerId === adminId && i.reasonCode === "missing_document")).toBe(true);
+    expect(detail.items.filter((i: { status: string }) => i.status === "matched").every((i: { ownerId: string | null }) => i.ownerId === null)).toBe(true);
+    // Restore unassigned state so the close-validation test remains independent of this feature.
+    for (const item of [id.ours700, id.theirs150]) await t.call(owner, "PATCH", `/recon/items/${item}`, { ownerId: null, reasonCode: null });
+  });
+
   it("will not close with exceptions that have no reason and owner, then writes the difference off with a second person's approval", async () => {
     expect((await t.call(admin, "POST", `/recon/runs/${id.run}/close`, {})).body.error).toBe("exceptions_need_owner");
     expect((await t.call(owner, "PATCH", `/recon/items/${id.ours700}`, { reasonCode: "mystery" })).status).toBe(400);

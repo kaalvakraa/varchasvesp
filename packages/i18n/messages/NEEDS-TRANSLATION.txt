@@ -1794,6 +1794,7 @@ msmeReport.pastLimit
 msmeReport.payBy
 msmeReport.subtitle
 msmeReport.title
+nav.datedAvailability
 navmenu.all
 navmenu.close
 navmenu.create.asset
@@ -1933,6 +1934,10 @@ orderRegister.value
 orderTimeline.codes.line_added
 orderTimeline.codes.line_changed
 orderTimeline.codes.line_removed
+orderTimeline.codes.promise_changed
+orderTimeline.codes.receipt_allocated
+orderTimeline.codes.receipt_cancelled
+orderTimeline.noPreviousDate
 ownerReports.percentOfSales
 ownerreg.asOf
 ownerreg.cols.actualDays
@@ -2261,6 +2266,8 @@ profit.pieces
 profit.subtitle
 profit.title
 purchase.errors.over_shortage
+purchase.errors.supplier_minimum_mixed_units
+purchase.errors.supplier_minimum_not_met
 purchase.returns.shortageButton
 purchase.returns.shortageHelp
 purchase.returns.shortageTitle
@@ -2398,13 +2405,17 @@ receiving.to
 receiving.useBands
 recon.age
 recon.ageing
+recon.applyAllOpen
 recon.approve
 recon.back
+recon.bulkOwner
+recon.bulkReason
 recon.close
 recon.closed
 recon.customer
 recon.difference
 recon.errors.cannot_approve_own_writeoff
+recon.errors.exceptionsNeedOwnerCount
 recon.errors.exceptions_need_owner
 recon.errors.invalid_reason
 recon.errors.items_changed
@@ -2413,6 +2424,7 @@ recon.errors.need_both_sides
 recon.errors.run_closed
 recon.errors.writeoff_already_decided
 recon.events.annotated
+recon.events.bulk_assigned
 recon.events.closed
 recon.events.matched
 recon.events.started

@@ -152,7 +152,8 @@ export async function unmatch(tx: Tx, actor: Actor, runId: string, groupId: stri
 
 /** Gives an exception a reason, an owner who will chase it, a note and evidence. */
 export async function annotate(tx: Tx, actor: Actor, itemId: string, input: { reasonCode?: string | null | undefined; ownerId?: string | null | undefined; note?: string | null | undefined; evidenceFileId?: string | null | undefined }) {
-  const [item] = await tx.select().from(tables.reconItems).where(eq(tables.reconItems.id, itemId)).for("update");
+  // Resolve the immutable run identity first, then lock run before item, as bulk assignment and matching do.
+  const [item] = await tx.select().from(tables.reconItems).where(eq(tables.reconItems.id, itemId));
   if (!item) throw notFound();
   await openRun(tx, item.runId);
   if (input.reasonCode && !(REASON_CODES as readonly string[]).includes(input.reasonCode)) throw badRequest("invalid_reason");
@@ -167,6 +168,19 @@ export async function annotate(tx: Tx, actor: Actor, itemId: string, input: { re
   if (input.evidenceFileId !== undefined) set.evidenceFileId = input.evidenceFileId;
   await tx.update(tables.reconItems).set(set).where(eq(tables.reconItems.id, itemId));
   await log(tx, actor, item.runId, "annotated", { ...input }, itemId);
+}
+
+/** Assigns the complete open exception queue in one transaction; matched rows remain unchanged. */
+export async function assignOpenExceptions(tx: Tx, actor: Actor, runId: string, input: { reasonCode: string; ownerId: string }) {
+  await openRun(tx, runId);
+  if (!(REASON_CODES as readonly string[]).includes(input.reasonCode)) throw badRequest("invalid_reason");
+  const [member] = await tx.select({ id: tables.memberships.id }).from(tables.memberships).where(and(eq(tables.memberships.userId, input.ownerId), eq(tables.memberships.status, "active")));
+  if (!member) throw badRequest("invalid_owner");
+  const changed = await tx.update(tables.reconItems).set({ reasonCode: input.reasonCode, ownerId: input.ownerId })
+    .where(and(eq(tables.reconItems.runId, runId), eq(tables.reconItems.status, "unmatched"))).returning({ id: tables.reconItems.id });
+  await log(tx, actor, runId, "bulk_assigned", { ...input, items: changed.map((i) => i.id) });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "recon_run", entityId: runId, after: { action: "bulk_assigned", ...input, count: changed.length }, ip: actor.ip });
+  return { updated: changed.length };
 }
 
 /** Asks for the chosen exceptions to be written off. Someone else with the approve right decides; approving books the difference. */

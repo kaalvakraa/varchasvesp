@@ -257,7 +257,8 @@
     },
     "integrity": "ਇਕਸਾਰਤਾ ਜਾਂਚ",
     "cfoView": "ਮਾਲਕ ਦਾ ਨਜ਼ਰੀਆ",
-    "stockMovement": "ਤੇਜ਼ ਅਤੇ ਹੌਲੀ ਵਿਕਣ ਵਾਲਾ ਮਾਲ"
+    "stockMovement": "ਤੇਜ਼ ਅਤੇ ਹੌਲੀ ਵਿਕਣ ਵਾਲਾ ਮਾਲ",
+    "datedAvailability": "Dated availability"
   },
   "dashboard": {
     "greeting": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ, {name}",
@@ -2920,7 +2921,9 @@
       "invoice_after_posting_date": "ਸਪਲਾਇਰ ਇਨਵੌਇਸ ਮਿਤੀ ਪੋਸਟਿੰਗ ਮਿਤੀ ਤੋਂ ਬਾਅਦ ਨਹੀਂ ਹੋ ਸਕਦੀ।",
       "no_lines": "ਘੱਟੋ-ਘੱਟ ਇੱਕ ਲਾਈਨ ਜੋੜੋ।",
       "item_archived": "ਇੱਕ ਆਈਟਮ ਆਰਕਾਈਵ ਹੈ।",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "ਬਿੱਲ ਪੜ੍ਹੋ",
@@ -6614,7 +6617,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6631,7 +6635,8 @@
       "recon_balance_not_ready": "ਸਮੀਖਿਆ ਤੋਂ ਪਹਿਲਾਂ ਅਸਪਸ਼ਟ ਬਕਾਏ ਅਤੇ ਪ੍ਰਸਤਾਵਿਤ ਸੁਧਾਰਾਂ ਦਾ ਨਿਪਟਾਰਾ ਕਰੋ।",
       "recon_writeoffs_pending": "ਬੰਦ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਵੱਟੇ ਖਾਤੇ ਦੇ ਹਰ ਬਕਾਇਆ ਮਾਮਲੇ ਨੂੰ ਮਨਜ਼ੂਰ ਜਾਂ ਰੱਦ ਕਰੋ।",
       "cannot_review_own_reconciliation": "ਕਿਸੇ ਹੋਰ ਅਧਿਕਾਰਤ ਲੇਖਾਕਾਰ ਜਾਂ ਮਾਲਕ ਨੂੰ ਇਸ ਬਕਾਏ ਦੇ ਮਿਲਾਣ ਦੀ ਸਮੀਖਿਆ ਕਰਨੀ ਹੋਵੇਗੀ। ਇਹ ਤੁਸੀਂ ਤਿਆਰ ਕੀਤਾ ਹੈ।",
-      "invalid_owner": "ਅਪਵਾਦ ਦੀ ਜ਼ਿੰਮੇਵਾਰੀ ਲਈ ਇਸ ਕਾਰੋਬਾਰ ਦਾ ਸਰਗਰਮ ਮੈਂਬਰ ਚੁਣੋ।"
+      "invalid_owner": "ਅਪਵਾਦ ਦੀ ਜ਼ਿੰਮੇਵਾਰੀ ਲਈ ਇਸ ਕਾਰੋਬਾਰ ਦਾ ਸਰਗਰਮ ਮੈਂਬਰ ਚੁਣੋ।",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "ਬਕਾਏ ਦਾ ਮਿਲਾਣ",
@@ -6666,7 +6671,10 @@
       "statementMovement": "ਮਿਆਦ ਵਿੱਚ ਸਟੇਟਮੈਂਟ ਦੇ ਲੈਣ-ਦੇਣ",
       "movementDifference": "ਲੈਣ-ਦੇਣ ਦਾ ਫ਼ਰਕ (ਤੁਹਾਡਾ ਘਟਾਓ ਉਨ੍ਹਾਂ ਦਾ)",
       "explainedClosing": "ਪ੍ਰਸਤਾਵਿਤ ਮੱਦਾਂ ਸਮੇਤ ਸਮਝਾਇਆ ਅੰਤਿਮ ਬਕਾਇਆ"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9614,8 +9622,12 @@
     "codes": {
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "orderEdit": {
     "open": "Edit lines",

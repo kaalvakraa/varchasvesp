@@ -53,6 +53,7 @@ const RULES: [string, string, string[]][] = [
 
   ["inventory", "stock", ["/inventory/stock", "/inventory/bins", "/inventory/pick-lists", "/inventory/styles", "/inventory/items", "/inventory/journals", "/inventory/transfers", "/inventory/distribution", "/inventory/serials", "/inventory/repack-box", "/inventory/reopen-box"]],
   ["inventory", "counting", ["/inventory/counts", "/inventory/counts/audit", "/inventory/losses", "/inventory/reset-stock"]],
+  ["inventory", "reports", ["/inventory/availability"]],
   ["inventory", "catalogue", ["/inventory/catalogue", "/inventory/labels", "/inventory/fixed-barcode", "/inventory/barcode-search", "/inventory/relabel", "/inventory/rate-update", "/inventory/margin-bands", "/inventory/stock-limits"]],
   ["inventory", "reports", ["/inventory/stock-finance", "/reports/stock-cost-coverage", "/reports/stock-ledger-reconciliation", "/reports/lot-margins", "/inventory/restock", "/reports/stock-ageing", "/reports/stock-movement", "/reports/stock-posting-check", "/reports/colour-size"]],
 
@@ -81,6 +82,7 @@ const RULES: [string, string, string[]][] = [
 
 /** Screens added after the menus were written; they have no entry in MENU or SECTIONS yet. */
 const EXTRA: Record<string, Found> = {
+  "/inventory/availability": { label: "en:Dated availability", icon: Boxes, permission: "inventory.view" },
   "/bi": { label: "mega.item.bi", icon: BarChart3, permission: "reports.view" },
   "/bi/kpis": { label: "mega.item.kpis", icon: Library, permission: "reports.view" },
   "/reports/cash-flow-statement": { label: "mega.item.cashFlowStatement", icon: BarChart3, permission: "reports.view" },

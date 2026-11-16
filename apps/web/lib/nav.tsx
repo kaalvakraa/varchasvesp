@@ -74,6 +74,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
     title: "inventory",
     items: [
       { href: "/inventory/stock", key: "stock", icon: Warehouse, permission: "inventory.view" },
+      { href: "/inventory/availability", key: "datedAvailability", icon: Boxes, permission: "inventory.view" },
       { href: "/inventory/styles", key: "styles", icon: Shirt, permission: "inventory.view" },
       { href: "/inventory/items", key: "items", icon: Package, permission: "inventory.view" },
       { href: "/inventory/catalogue", key: "catalogue", icon: Images, permission: "inventory.view" },

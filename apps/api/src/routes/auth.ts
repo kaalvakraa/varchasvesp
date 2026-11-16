@@ -96,6 +96,7 @@ export async function authRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
       tenantId: req.auth.tenantId,
       role: req.auth.role,
       permissions: [...req.auth.permissions].sort(),
+      warehouseScope: req.auth.warehouseScope,
       tenants,
     };
   });

@@ -257,7 +257,8 @@
     },
     "integrity": "અખંડિતતા તપાસ",
     "cfoView": "માલિકનો દૃષ્ટિકોણ",
-    "stockMovement": "ઝડપી અને ધીમા વેચાતા માલ"
+    "stockMovement": "ઝડપી અને ધીમા વેચાતા માલ",
+    "datedAvailability": "Dated availability"
   },
   "dashboard": {
     "greeting": "નમસ્તે, {name}",
@@ -2920,7 +2921,9 @@
       "invoice_after_posting_date": "સપ્લાયરના બિલની તારીખ નોંધની તારીખ પછીની ન હોઈ શકે.",
       "no_lines": "ઓછામાં ઓછી એક લાઇન ઉમેરો.",
       "item_archived": "એક વસ્તુ આર્કાઇવ છે.",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "બિલ વાંચો",
@@ -6614,7 +6617,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6631,7 +6635,8 @@
       "recon_balance_not_ready": "સમીક્ષા પહેલાં અસ્પષ્ટ બાકી અને સૂચિત સુધારાનો નિકાલ કરો.",
       "recon_writeoffs_pending": "બંધ કરતાં પહેલાં દરેક બાકી માંડવાળ મંજૂર કે નામંજૂર કરો.",
       "cannot_review_own_reconciliation": "આ બાકીના મેળની સમીક્ષા બીજા અધિકૃત હિસાબનીશે અથવા માલિકે કરવી જોઈએ. તે તમે તૈયાર કર્યો છે.",
-      "invalid_owner": "અપવાદની જવાબદારી માટે આ વ્યવસાયના સક્રિય સભ્યને પસંદ કરો."
+      "invalid_owner": "અપવાદની જવાબદારી માટે આ વ્યવસાયના સક્રિય સભ્યને પસંદ કરો.",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "બાકીનો મેળ",
@@ -6666,7 +6671,10 @@
       "statementMovement": "સમયગાળામાં સ્ટેટમેન્ટના વ્યવહારો",
       "movementDifference": "વ્યવહારોનો તફાવત (તમારા બાદ તેમના)",
       "explainedClosing": "સૂચિત બાબતો સહિત સમજાવેલી આખરની બાકી"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9614,8 +9622,12 @@
     "codes": {
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "orderEdit": {
     "open": "Edit lines",

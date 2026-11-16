@@ -12,6 +12,12 @@ export interface TimelineEntry {
   ref?: string | null;
   amount?: string | null;
   by: string | null;
+  lineId?: string | null;
+  previousPromisedOn?: string | null;
+  promisedOn?: string | null;
+  invoiceRef?: string | null;
+  source?: string;
+  lineRef?: string;
 }
 
 /**
@@ -55,10 +61,38 @@ export async function orderTimeline(tx: Tx, orderId: string) {
   }
   const invoices = await tx.select().from(tables.salesInvoices).where(eq(tables.salesInvoices.orderId, orderId));
   for (const i of invoices) entries.push({ at: i.createdAt.toISOString(), kind: "invoice", code: i.status === "cancelled" ? "invoice_cancelled" : "invoice_posted", ref: i.number, amount: i.total, by: who(i.createdBy) });
+  const invoiceVoucherIds = invoices.flatMap((i) => i.voucherId ? [i.voucherId] : []);
+  if (invoiceVoucherIds.length) {
+    const receipts = await tx.select({ allocation: tables.billAllocations, voucher: tables.vouchers })
+      .from(tables.billAllocations).innerJoin(tables.vouchers, eq(tables.vouchers.id, tables.billAllocations.voucherId))
+      .where(and(inArray(tables.billAllocations.billVoucherId, invoiceVoucherIds), eq(tables.vouchers.type, "receipt")));
+    for (const { allocation, voucher } of receipts) {
+      const invoiceRef = invoices.find((i) => i.voucherId === allocation.billVoucherId)?.number ?? null;
+      entries.push({ at: voucher.createdAt.toISOString(), kind: "receipt", code: "receipt_allocated", ref: voucher.number, invoiceRef, amount: allocation.amount, by: who(voucher.createdBy) });
+      if (voucher.status === "cancelled" && voucher.cancelledAt) entries.push({ at: voucher.cancelledAt.toISOString(), kind: "receipt", code: "receipt_cancelled", ref: voucher.number, invoiceRef, amount: allocation.amount, reason: voucher.cancelReason, by: who(voucher.cancelledBy) });
+    }
+  }
 
   const own = await tx.select().from(tables.auditLog).where(and(eq(tables.auditLog.entity, "sales_order"), eq(tables.auditLog.entityId, orderId)));
   for (const a of own) {
-    const after = (a.after ?? {}) as { status?: string };
+    type Schedule = { lineId: string; lineRef?: string; promisedOn: string; source: string; poLineId: string | null; qty: string };
+    const after = (a.after ?? {}) as { status?: string; promise?: { lineId: string; lineRef?: string; promisedOn: string; note?: string | null } };
+    const before = (a.before ?? {}) as { promise?: { promisedOn?: string | null } };
+    if (after.promise) entries.push({ at: a.at.toISOString(), kind: "promise", code: "promise_changed", lineId: after.promise.lineId, lineRef: after.promise.lineRef ?? after.promise.lineId,
+      previousPromisedOn: before.promise?.promisedOn ?? null, promisedOn: after.promise.promisedOn, reason: after.promise.note ?? null, by: who(a.userId) });
+    const oldSchedule = ((a.before ?? {}) as { promiseSchedule?: Schedule[] }).promiseSchedule ?? [];
+    const newSchedule = ((a.after ?? {}) as { promiseSchedule?: Schedule[] }).promiseSchedule;
+    if (newSchedule) {
+      const key = (s: Schedule) => `${s.lineId}:${s.source}:${s.poLineId ?? ""}`;
+      const old = new Map(oldSchedule.map((s) => [key(s), s])), next = new Map(newSchedule.map((s) => [key(s), s]));
+      for (const k of new Set([...old.keys(), ...next.keys()])) {
+        const prev = old.get(k), current = next.get(k);
+        if (JSON.stringify(prev) === JSON.stringify(current)) continue;
+        entries.push({ at: a.at.toISOString(), kind: "promise", code: "promise_changed", lineId: (current ?? prev)!.lineId,
+          lineRef: (current ?? prev)!.lineRef ?? (current ?? prev)!.lineId,
+          previousPromisedOn: prev?.promisedOn ?? null, promisedOn: current?.promisedOn ?? null, qty: current?.qty ?? "0.0000", source: (current ?? prev)!.source, by: who(a.userId) });
+      }
+    }
     if ((a.action === "update" || a.action === "cancel") && (after.status === "closed" || after.status === "cancelled")) entries.push({ at: a.at.toISOString(), kind: "order", code: `order_${after.status}`, by: who(a.userId) });
   }
 

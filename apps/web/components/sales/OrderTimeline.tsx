@@ -3,7 +3,7 @@ import { Badge, Card } from "../ui";
 
 export interface TimelineData {
   orderId: string; number: string; status: string; creditHold: boolean; deliverBy: string | null;
-  entries: { at: string; kind: string; code: string; qty?: string | null; reason?: string | null; ref?: string | null; amount?: string | null; by: string | null }[];
+  entries: { at: string; kind: string; code: string; qty?: string | null; reason?: string | null; ref?: string | null; amount?: string | null; by: string | null; previousPromisedOn?: string | null; promisedOn?: string | null; invoiceRef?: string | null; lineRef?: string }[];
 }
 
 /** What happened to an order, oldest first: created, credit decisions, stock set aside or released, picking, challans and invoices. */
@@ -23,6 +23,9 @@ export async function OrderTimeline({ data }: { data: TimelineData }) {
             <div className="flex flex-wrap items-baseline gap-x-3">
               <span className="font-medium">{t(`orderTimeline.codes.${e.code}`)}</span>
               {e.ref ? <span className="font-mono text-xs text-muted">{e.ref}</span> : null}
+              {e.invoiceRef ? <span className="font-mono text-xs text-muted">{e.invoiceRef}</span> : null}
+              {e.lineRef ? <span className="text-xs text-muted">{e.lineRef}</span> : null}
+              {e.promisedOn || e.previousPromisedOn ? <span className="text-xs text-muted">{e.previousPromisedOn ?? t("orderTimeline.noPreviousDate")} → {e.promisedOn ?? t("orderTimeline.noPreviousDate")}</span> : null}
               {e.qty ? <span className="num text-muted">{t("orderTimeline.pieces", { n: Number(e.qty) })}</span> : null}
               {e.amount ? <span className="num text-muted">{f.number(Number(e.amount), { style: "currency", currency: "INR" })}</span> : null}
               <span className="text-xs text-muted">{f.dateTime(new Date(e.at), { dateStyle: "medium", timeStyle: "short" })}{e.by ? ` · ${e.by}` : ""}</span>

@@ -257,7 +257,8 @@
     },
     "integrity": "സമഗ്രത പരിശോധന",
     "cfoView": "ഉടമയുടെ കാഴ്ച",
-    "stockMovement": "വേഗത്തിലും സാവധാനത്തിലും വിൽക്കുന്നവ"
+    "stockMovement": "വേഗത്തിലും സാവധാനത്തിലും വിൽക്കുന്നവ",
+    "datedAvailability": "Dated availability"
   },
   "dashboard": {
     "greeting": "നമസ്കാരം, {name}",
@@ -2920,7 +2921,9 @@
       "invoice_after_posting_date": "വിതരണക്കാരന്റെ ഇൻവോയ്സ് തീയതി പോസ്റ്റിംഗ് തീയതിക്ക് ശേഷമാകാൻ പാടില്ല.",
       "no_lines": "കുറഞ്ഞത് ഒരു വരി ചേർക്കുക.",
       "item_archived": "ഒരു ഇനം ആർക്കൈവ് ചെയ്തു.",
-      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes."
+      "over_shortage": "That is more than the shortage recorded on the receipt, less earlier shortage notes.",
+      "supplier_minimum_not_met": "This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.",
+      "supplier_minimum_mixed_units": "This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."
     },
     "read": {
       "button": "ബിൽ വായിക്കുക",
@@ -6614,7 +6617,8 @@
       "writeoff_requested": "Write-off asked",
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bulk_assigned": "Assigned all open exceptions"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6631,7 +6635,8 @@
       "recon_balance_not_ready": "പരിശോധനയ്ക്ക് മുമ്പ് വിശദീകരിക്കാത്ത ബാക്കികളും നിർദേശിച്ച തിരുത്തലുകളും തീർപ്പാക്കുക.",
       "recon_writeoffs_pending": "അവസാനിപ്പിക്കുന്നതിന് മുമ്പ് തീർപ്പാകാത്ത ഓരോ എഴുതിത്തള്ളലും അംഗീകരിക്കുകയോ നിരസിക്കുകയോ ചെയ്യുക.",
       "cannot_review_own_reconciliation": "ഈ ബാക്കി അനുരഞ്ജനം മറ്റൊരു അധികാരപ്പെട്ട അക്കൗണ്ടന്റോ ഉടമയോ പരിശോധിക്കണം. ഇത് തയ്യാറാക്കിയത് നിങ്ങളാണ്.",
-      "invalid_owner": "ഈ വ്യത്യാസത്തിന്റെ ഉത്തരവാദിയായി സ്ഥാപനത്തിലെ സജീവ അംഗത്തെ തിരഞ്ഞെടുക്കുക."
+      "invalid_owner": "ഈ വ്യത്യാസത്തിന്റെ ഉത്തരവാദിയായി സ്ഥാപനത്തിലെ സജീവ അംഗത്തെ തിരഞ്ഞെടുക്കുക.",
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
     },
     "balance": {
       "title": "ബാക്കി അനുരഞ്ജനം",
@@ -6666,7 +6671,10 @@
       "statementMovement": "കാലയളവിലെ സ്റ്റേറ്റ്മെന്റ് ഇടപാടുകൾ",
       "movementDifference": "ഇടപാട് വ്യത്യാസം (നിങ്ങളുടേതിൽ നിന്ന് അവരുടേത് കുറച്ചത്)",
       "explainedClosing": "നിർദേശിച്ച ഇനങ്ങൾ ഉൾപ്പെടെ വിശദീകരിച്ച അവസാന ബാക്കി"
-    }
+    },
+    "bulkReason": "Reason for all open exceptions",
+    "bulkOwner": "Owner for all open exceptions",
+    "applyAllOpen": "Assign all open exceptions"
   },
   "scen": {
     "title": "What-if planning",
@@ -9614,8 +9622,12 @@
     "codes": {
       "line_added": "Line added",
       "line_changed": "Line changed",
-      "line_removed": "Line removed"
-    }
+      "line_removed": "Line removed",
+      "promise_changed": "Promised date changed",
+      "receipt_allocated": "Customer receipt allocated",
+      "receipt_cancelled": "Customer receipt cancelled"
+    },
+    "noPreviousDate": "No previous date"
   },
   "orderEdit": {
     "open": "Edit lines",
