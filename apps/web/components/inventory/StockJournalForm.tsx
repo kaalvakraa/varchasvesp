@@ -40,7 +40,7 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
   const { takeIntent, finish } = useDocumentFormShortcuts({
     formRef, onSaveNew: true,
     onAddRow: () => { setLines((ls) => [...ls, blank()]); focusLastRow(formRef.current); },
-    onRemoveRow: (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+    rows: { lines, setLines },
   });
   async function submit(e: React.FormEvent) {
     e.preventDefault();

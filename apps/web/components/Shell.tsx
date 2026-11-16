@@ -19,12 +19,14 @@ import { PhoneTables } from "./PhoneTables";
 import { TabStrip } from "./TabStrip";
 import { noteVisit } from "./launcher/recent";
 import { MENU_LINKS, menuLabelText } from "@/lib/menu";
-import { ALL_HREFS, CREATE, SECTIONS } from "@/lib/nav";
+import { ALL_HREFS, CREATE, OTHER_VOUCHERS, SECTIONS } from "@/lib/nav";
+import { isWorkspaceDirty } from "@/lib/workspace-dirty";
 import { MODULE_TABS, REPORT_GROUP, groupLabel, moduleTitle, tidyLabel } from "@/lib/modules-nav";
 import { ModuleFlyout } from "./nav/ModuleFlyout";
 import { ModuleRail } from "./nav/ModuleRail";
 import { usePins } from "./nav/usePins";
 import { tourAlreadySeen, useTour, type TourStep } from "./Tour";
+import { DocumentPageKeys } from "./shortcuts/DocumentPageKeys";
 import { useOverlay, useShortcut, useShortcutSet } from "./shortcuts/ShortcutProvider";
 
 /** The short walk-through: four stops, all in the header, so it works from any page without navigating. */
@@ -118,10 +120,25 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
 
   const creatable = CREATE.filter(allowed);
   // Tally's voucher keys: F4 contra, F5 payment, F6 receipt, F7 journal, F8 sales invoice, F9 purchase bill. Only the ones this user may create are bound.
-  useShortcutSet(Object.entries(VOUCHER_KEY_IDS).map(([key, id]) => {
-    const hit = creatable.find((c) => c.key === key);
-    return { id, enabled: !!hit, handler: () => { if (hit) router.push(hit.href); } };
-  }));
+  // They work from inside a box too, so leaving a form with unsaved work asks first; pressing the key of the screen you are already on does nothing.
+  const leaveTo = (href: string) => {
+    if (href === window.location.pathname + window.location.search) return;
+    if (isWorkspaceDirty() && !window.confirm(t("shortcuts.leaveAsk"))) return;
+    router.push(href);
+  };
+  const [other, setOther] = useState(false);
+  useShortcutSet([
+    ...Object.entries(VOUCHER_KEY_IDS).map(([key, id]) => {
+      const hit = creatable.find((c) => c.key === key);
+      return { id, enabled: !!hit, handler: () => { if (hit) leaveTo(hit.href); } };
+    }),
+    { id: "global.new.credit", enabled: allowed({ permission: "sales.create" }), handler: () => leaveTo("/sales/credit-notes") },
+    { id: "global.new.debit", enabled: allowed({ permission: "purchase.create" }), handler: () => leaveTo("/purchase/returns") },
+    { id: "global.other", handler: () => setOther(true) },
+  ]);
+  const otherItems = useMemo<GoToItem[]>(() => OTHER_VOUCHERS.filter(allowed).map((o) => ({ href: o.href, label: o.label(t), group: t("shortcuts.otherVouchers"), icon: o.icon })),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [permissions, t]);
 
   const goToItems = useMemo<GoToItem[]>(() => [
     ...MENU_LINKS.filter((x) => allowed(x) && !ALL_HREFS.includes(x.href!) && !CREATE.some((c) => c.href === x.href)).map((x) => ({
@@ -305,6 +322,8 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
         <MobileNav permissions={permissions} onExit={logout} userName={userName} />
       </div>
       <GoTo items={goToItems} open={goTo} onOpenChange={setGoTo} />
+      <DocumentPageKeys />
+      <GoTo items={otherItems} open={other} onOpenChange={setOther} toggleKey={false} label={t("shortcuts.otherVouchers")} placeholder={t("shortcuts.otherPlaceholder")} />
     </div>
   );
 }

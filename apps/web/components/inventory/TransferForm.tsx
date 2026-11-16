@@ -38,7 +38,7 @@ export function TransferForm({ warehouses, items }: { warehouses: WarehouseOptio
   const { takeIntent, finish } = useDocumentFormShortcuts({
     formRef, onSaveNew: true,
     onAddRow: () => { setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "" }]); focusLastRow(formRef.current); },
-    onRemoveRow: (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+    rows: { lines, setLines },
   });
   async function submit(e: React.FormEvent) {
     e.preventDefault();

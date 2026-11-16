@@ -3555,6 +3555,12 @@ settingsUi.tab.service
 settingsUi.tab.taxes
 settingsUi.tab.transaction
 settingsUi.title
+shortcuts.duplicateVoucher
+shortcuts.leaveAsk
+shortcuts.otherPlaceholder
+shortcuts.otherVouchers
+shortcuts.rowRemoved
+shortcuts.undo
 slabCheck.charged
 slabCheck.clean
 slabCheck.difference

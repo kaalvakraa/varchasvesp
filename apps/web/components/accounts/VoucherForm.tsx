@@ -22,16 +22,16 @@ const AMOUNT = /^\d+(\.\d{1,2})?$/;
 let nextKey = 1;
 const blank = (): Line => ({ key: nextKey++, accountId: "", debit: "", credit: "" });
 
-export function VoucherForm({ accounts, initialType, canOverrideHold = false }: { accounts: AccountOption[]; initialType: VoucherType; canOverrideHold?: boolean }) {
+export function VoucherForm({ accounts, initialType, initial, canOverrideHold = false }: { accounts: AccountOption[]; initialType: VoucherType; initial?: { narration: string; reference: string; lines: { accountId: string; debit: string; credit: string }[] }; canOverrideHold?: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
   const [type, setType] = useState<VoucherType>(initialType);
   const workDate = useWorkDate();
   const [date, setDate] = useState(workDate);
-  const [narration, setNarration] = useState("");
-  const [reference, setReference] = useState("");
-  const [lines, setLines] = useState<Line[]>([blank(), blank()]);
+  const [narration, setNarration] = useState(initial?.narration ?? "");
+  const [reference, setReference] = useState(initial?.reference ?? "");
+  const [lines, setLines] = useState<Line[]>(() => (initial?.lines.length ? initial.lines.map((l) => ({ ...l, key: nextKey++ })) : [blank(), blank()]));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [held, setHeld] = useState(false);
@@ -82,7 +82,7 @@ export function VoucherForm({ accounts, initialType, canOverrideHold = false }: 
   const { takeIntent, finish } = useDocumentFormShortcuts({
     formRef, onSaveNew: true,
     onAddRow: () => { addLine(); focusLastRow(formRef.current); },
-    onRemoveRow: (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+    rows: { lines, setLines },
   });
   async function submit(e: React.FormEvent, overrideReason?: string) {
     e.preventDefault();

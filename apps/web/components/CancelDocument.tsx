@@ -28,7 +28,7 @@ export function CancelDocument({ path, label }: { path: string; label: string })
     }
   }
 
-  if (!open) return <div className="mt-4"><Button variant="outline" onClick={() => setOpen(true)} className="text-danger">{label}</Button></div>;
+  if (!open) return <div className="mt-4"><Button variant="outline" data-doc-action="cancel" onClick={() => setOpen(true)} className="text-danger">{label}</Button></div>;
   return (
     <form onSubmit={cancel} className="mt-4 flex max-w-xl flex-col gap-3">
       {error ? <Alert>{error}</Alert> : null}

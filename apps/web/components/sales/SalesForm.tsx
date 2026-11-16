@@ -14,6 +14,7 @@ import { useToast } from "../Toast";
 import { ImportLinesButton } from "./ImportLinesButton";
 import { Combobox, DateField, MoneyField, NumberField, type ComboOption } from "../fields";
 import { useDocumentFormShortcuts } from "../shortcuts/useDocumentFormShortcuts";
+import { MASTER_HREF, openMaster } from "@/lib/shortcuts/open-master";
 import { Alert, Button, Field, Input, Select, cn } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
@@ -271,7 +272,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     onSavePrint: mode === "invoice" ? () => void send(false, "print") : undefined,
     onAddRow: () => addLine(true),
     onDispatch: showDrawer ? () => setDrawer(true) : undefined,
-    onRemoveRow: removeLine,
+    rows: { lines, setLines },
     onCancel: cancel,
   });
   const setCount = [agentId, salesmanId, agentPct, transporter, vehicleNo, lrNumber, lrDate, ewbNo, cartons, dispatchWh, special, cash, earlyPct].filter(Boolean).length;
@@ -333,7 +334,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
         {/* Party block: the customer, what they owe, their address and where the goods go. */}
         <div className="grid shrink-0 grid-cols-1 gap-x-4 gap-y-2 border-b border-border px-3 py-2 md:grid-cols-[minmax(16rem,1.2fr)_1.4fr_1.2fr]">
           <Field label={t("sales.customer")} htmlFor="s-customer">
-            <Combobox id="s-customer" value={customerId} onValueChange={(v) => chooseCustomer(v)} options={customerOptions} placeholder={t("sales.chooseCustomer")} disabled={!!initial?.customerId}
+            <Combobox id="s-customer" value={customerId} onValueChange={(v) => chooseCustomer(v)} options={customerOptions} quickCreate={() => openMaster(`${MASTER_HREF.customer}?new=1`, () => router.refresh())} onAlter={() => openMaster(MASTER_HREF.customer, () => router.refresh())} placeholder={t("sales.chooseCustomer")} disabled={!!initial?.customerId}
               labels={{ empty: t("common.nothingFound"), clear: t("common.clear") }} />
           </Field>
           <div className="min-w-0 self-end pb-0.5 text-sm">
@@ -409,7 +410,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
                   <tr key={l.key} data-key={l.key} suppressHydrationWarning className={cn("hover:bg-surface-3 max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-2 max-lg:gap-y-1 max-lg:rounded-lg max-lg:border max-lg:border-border max-lg:p-2", fresh === l.key && "animate-row-enter motion-reduce:animate-none")}>
                     <td className={cn(td, "text-center text-xs text-muted tabular-nums max-lg:hidden")}>{i + 1}</td>
                     <td className={cn(td, "max-lg:col-span-2")} data-label={t("purchase.item")}>
-                      <Combobox value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`} options={itemOptions} placeholder={t("purchase.chooseItem")} className={cellInput}
+                      <Combobox value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`} options={itemOptions} quickCreate={() => openMaster(`${MASTER_HREF.item}?new=1`, () => router.refresh())} onAlter={() => openMaster(MASTER_HREF.item, () => router.refresh())} placeholder={t("purchase.chooseItem")} className={cellInput}
                         labels={{ empty: t("common.nothingFound"), clear: t("common.clear") }}
                         onValueChange={(v) => {
                           const it = byId.get(v) as (ItemOption & { saleRate?: string }) | undefined;

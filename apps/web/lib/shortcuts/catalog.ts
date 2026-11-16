@@ -12,12 +12,16 @@ export const BINDINGS: BindingDef[] = [
   // ---------------------------------------------------------------- global
   { id: "global.goto", keys: [k("Ctrl+K"), k("Alt+G")], scope: "global", scopeName: "global", group: "Navigation", label: "Go To", description: "Open or close the Go To search from anywhere.", allowInInput: true, trapExempt: true },
   { id: "global.search", keys: [k("F2")], scope: "global", scopeName: "global", group: "Navigation", label: "Search", description: "Open Go To when you are not typing in a box.", allowInInput: false },
-  { id: "global.new.contra", keys: [k("F4")], scope: "global", scopeName: "global", group: "Create", label: "New contra voucher", permission: "accounts.create", allowInInput: false },
-  { id: "global.new.payment", keys: [k("F5")], scope: "global", scopeName: "global", group: "Create", label: "New payment voucher", permission: "accounts.create", allowInInput: false },
-  { id: "global.new.receipt", keys: [k("F6")], scope: "global", scopeName: "global", group: "Create", label: "New receipt voucher", permission: "accounts.create", allowInInput: false },
-  { id: "global.new.journal", keys: [k("F7")], scope: "global", scopeName: "global", group: "Create", label: "New journal voucher", permission: "accounts.create", allowInInput: false },
-  { id: "global.new.sales", keys: [k("F8")], scope: "global", scopeName: "global", group: "Create", label: "New sales invoice", permission: "sales.create", allowInInput: false },
-  { id: "global.new.purchase", keys: [k("F9")], scope: "global", scopeName: "global", group: "Create", label: "New purchase bill", permission: "purchase.create", allowInInput: false },
+  { id: "global.new.contra", keys: [k("F4")], scope: "global", scopeName: "global", group: "Create", label: "New contra voucher", permission: "accounts.create", allowInInput: true },
+  { id: "global.new.payment", keys: [k("F5")], scope: "global", scopeName: "global", group: "Create", label: "New payment voucher", permission: "accounts.create", allowInInput: true },
+  { id: "global.new.receipt", keys: [k("F6")], scope: "global", scopeName: "global", group: "Create", label: "New receipt voucher", permission: "accounts.create", allowInInput: true },
+  { id: "global.new.journal", keys: [k("F7")], scope: "global", scopeName: "global", group: "Create", label: "New journal voucher", permission: "accounts.create", allowInInput: true },
+  { id: "global.new.sales", keys: [k("F8")], scope: "global", scopeName: "global", group: "Create", label: "New sales invoice", permission: "sales.create", allowInInput: true },
+  { id: "global.new.purchase", keys: [k("F9")], scope: "global", scopeName: "global", group: "Create", label: "New purchase bill", permission: "purchase.create", allowInInput: true },
+  { id: "global.new.credit", keys: [k("Ctrl+F8")], scope: "global", scopeName: "global", group: "Create", label: "Credit notes", description: "Opens the credit notes list. A credit note is raised from the sales invoice it corrects.", permission: "sales.create", allowInInput: true },
+  { id: "global.new.debit", keys: [k("Ctrl+F9")], scope: "global", scopeName: "global", group: "Create", label: "Purchase returns (debit notes)", description: "Opens the purchase returns list. A return is raised from the purchase bill it corrects.", permission: "purchase.create", allowInInput: true },
+  { id: "global.other", keys: [k("F10")], scope: "global", scopeName: "global", group: "Create", label: "Other vouchers", description: "Pick from orders, challans, stock journals, transfers and more.", allowInInput: true },
+  { id: "global.workDate", keys: [k("Alt+F2")], scope: "global", scopeName: "global", group: "Navigation", label: "Change the working date", permission: "special.changeDate", allowInInput: true, note: "Alt+F2 opens the run dialog on some Linux desktops." },
   {
     id: "global.lock", keys: [k("Ctrl+Alt+L"), k("Alt+L")], scope: "global", scopeName: "global", group: "Session", label: "Lock the screen", allowInInput: true, trapExempt: true,
     note: "Ctrl+Alt+L locks the session on many Linux desktops, so Alt+L is the alternate.",
@@ -43,6 +47,16 @@ export const BINDINGS: BindingDef[] = [
   { id: "doc.nextField", keys: [k("Enter")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Next field", description: "After the last cell of the item grid it adds a row. A text area keeps Enter as a new line, and an open picker keeps it to choose.", allowInInput: true },
   { id: "doc.prevField", keys: [k("Shift+Enter")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Previous field", allowInInput: true },
   { id: "doc.cancel", keys: [k("Escape")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Cancel or go back", description: "Asks first when the form has unsaved work.", allowInInput: true, fixed: true },
+
+  { id: "doc.restoreRow", keys: [k("Ctrl+Z")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Bring back the row just removed", description: "Only when the cursor is not in a text box (a text box keeps its own undo). A toast also offers Undo.", allowInInput: false },
+
+  // ---------------------------------------------------------------- a posted document's page
+  { id: "page.cancel", keys: [k("Alt+X")], scope: "screen", scopeName: "document-page", group: "Document page", label: "Cancel this document", description: "Opens the cancel form, which asks for a reason. Only where the page offers Cancel and you may use it.", allowInInput: true, destructive: true },
+  { id: "page.duplicate", keys: [k("Alt+2")], scope: "screen", scopeName: "document-page", group: "Document page", label: "Duplicate into a new draft", description: "Only where the page offers Duplicate.", allowInInput: true, note: "Alt+number switches browser tabs on Linux Chrome and Firefox." },
+
+  // ---------------------------------------------------------------- pickers
+  { id: "picker.create", keys: [k("Alt+C")], scope: "modal", scopeName: "picker", group: "Pickers and menus", label: "Create a new master from the picker", description: "Party, item or ledger. Opens it in a new tab so your draft stays; the picker refreshes when you come back.", allowInInput: true },
+  { id: "picker.alter", keys: [k("Alt+A")], scope: "modal", scopeName: "picker", group: "Pickers and menus", label: "Alter the master behind the picker", description: "Opens its master list in a new tab.", allowInInput: true },
 
   // ---------------------------------------------------------------- counter billing (POS): these keys replace the global F2 to F10 on this screen
   { id: "pos.search", keys: [k("F2")], scope: "screen", scopeName: "pos", group: "Counter billing", label: "Item or barcode search", allowInInput: true },

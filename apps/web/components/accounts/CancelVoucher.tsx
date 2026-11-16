@@ -26,7 +26,7 @@ export function CancelVoucher({ id }: { id: string }) {
     }
   }
 
-  if (!open) return <div className="mt-4"><Button variant="outline" onClick={() => setOpen(true)} className="text-danger">{t("cancel")}</Button></div>;
+  if (!open) return <div className="mt-4"><Button variant="outline" data-doc-action="cancel" onClick={() => setOpen(true)} className="text-danger">{t("cancel")}</Button></div>;
   return (
     <form onSubmit={cancel} className="mt-4 flex max-w-xl flex-col gap-3">
       {error ? <Alert>{error}</Alert> : null}

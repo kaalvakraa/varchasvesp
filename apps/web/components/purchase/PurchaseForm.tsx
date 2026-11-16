@@ -93,7 +93,7 @@ export function PurchaseForm({
   const { takeIntent, finish } = useDocumentFormShortcuts({
     formRef, onSaveNew: true,
     onAddRow: () => { setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "", rate: "" }]); focusLastRow(formRef.current); },
-    onRemoveRow: (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+    rows: { lines, setLines },
   });
   async function submit(e: React.FormEvent) {
     e.preventDefault();

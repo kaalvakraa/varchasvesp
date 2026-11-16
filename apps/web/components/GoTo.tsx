@@ -31,7 +31,13 @@ function score(label: string, q: string) {
  * Tally's "Go To" for the web: Ctrl+K (or Alt+G) opens it from anywhere. Its keys come from the shortcut catalogue
  * (lib/shortcuts/catalog.ts); the voucher keys F4 to F9 are bound in the Shell.
  */
-export function GoTo({ items, open, onOpenChange }: { items: GoToItem[]; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function GoTo({ items, open, onOpenChange, label, placeholder, toggleKey = true }: {
+  items: GoToItem[]; open: boolean; onOpenChange: (o: boolean) => void;
+  /** Another use of the same panel (the "Other vouchers" picker) names itself and says what to type. */
+  label?: string; placeholder?: string;
+  /** Only the main Go To answers Ctrl+K and Alt+G. */
+  toggleKey?: boolean;
+}) {
   const t = useTranslations("shell");
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -49,7 +55,7 @@ export function GoTo({ items, open, onOpenChange }: { items: GoToItem[]; open: b
   }, [items, query]);
 
   // Ctrl+K or Alt+G toggles it from anywhere; Esc closes it, and while it is open nothing behind it takes keys. The voucher keys (F4 to F9) live in the Shell.
-  useShortcut("global.goto", () => onOpenChange(!open));
+  useShortcut("global.goto", () => onOpenChange(!open), toggleKey);
   useOverlay(open, () => onOpenChange(false), true);
 
   useEffect(() => {
@@ -76,7 +82,7 @@ export function GoTo({ items, open, onOpenChange }: { items: GoToItem[]; open: b
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={t("goTo")}
+        aria-label={label ?? t("goTo")}
         onMouseDown={(e) => e.stopPropagation()}
         className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-card motion-safe:animate-[rise_160ms_ease-out]"
       >
@@ -91,8 +97,8 @@ export function GoTo({ items, open, onOpenChange }: { items: GoToItem[]; open: b
               else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
               else if (e.key === "Enter") { e.preventDefault(); go(results[active]); }
             }}
-            placeholder={t("goToPlaceholder")}
-            aria-label={t("goTo")}
+            placeholder={placeholder ?? t("goToPlaceholder")}
+            aria-label={label ?? t("goTo")}
             role="combobox"
             aria-expanded="true"
             aria-controls="goto-list"

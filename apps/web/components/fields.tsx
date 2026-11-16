@@ -197,9 +197,13 @@ export interface ComboOption { value: string; label: string; sub?: string; right
  * A picker that is searched by typing: for parties, items, ledgers. Give it `options` (filtered here) or `load` (asked for each search, after a short pause). Each row can
  * carry a second line and a right-hand figure (a balance, the stock on hand). Up and Down move, Enter chooses, Escape closes; `onCreate` adds a last row to make a new one.
  */
-export function Combobox({ value, onValueChange, options, load, selected, placeholder, onCreate, labels, className, disabled, invalid, ...rest }: Base & {
+export function Combobox({ value, onValueChange, options, load, selected, placeholder, onCreate, quickCreate, onAlter, labels, className, disabled, invalid, ...rest }: Base & {
   value: string; onValueChange: (value: string, option: ComboOption | null) => void; options?: ComboOption[]; load?: (query: string) => Promise<ComboOption[]>;
   selected?: ComboOption | null; onCreate?: (query: string) => void; invalid?: boolean;
+  /** Alt+C: make a new master from the keyboard, without adding a row to the list (use onCreate for the row). */
+  quickCreate?: (query: string) => void;
+  /** Alt+A: alter the master behind the highlighted result, or the chosen one. */
+  onAlter?: (value: string) => void;
   labels?: { empty?: string; loading?: string; clear?: string; create?: (q: string) => string };
 }) {
   const t = { empty: "Nothing found", loading: "Searching", clear: "Clear", create: (q: string) => (q ? `Add "${q}"` : "Add new"), ...labels };
@@ -209,7 +213,10 @@ export function Combobox({ value, onValueChange, options, load, selected, placeh
   const [rows, setRows] = useState<ComboOption[]>(options ?? []);
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(0);
+  const [focused, setFocused] = useState(false);
   useShortcut("overlay.close", () => setOpen(false), open);
+  useShortcut("picker.create", () => { (quickCreate ?? onCreate)?.(query.trim()); setOpen(false); }, focused && !!(quickCreate ?? onCreate));
+  useShortcut("picker.alter", () => { const v = open && rows[active] ? rows[active]!.value : value; if (!v) return false; onAlter?.(v); }, focused && !!onAlter);
   const box = useRef<HTMLDivElement>(null);
   const known = useMemo(() => selected ?? options?.find((o) => o.value === value) ?? null, [selected, options, value]);
   useEffect(() => {
@@ -236,7 +243,8 @@ export function Combobox({ value, onValueChange, options, load, selected, placeh
         role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={open && total ? `${id}-${active}` : undefined}
         aria-invalid={invalid || undefined} autoComplete="off" disabled={disabled} placeholder={placeholder}
         value={open ? query : known?.label ?? ""}
-        onFocus={() => { setOpen(true); setQuery(""); }}
+        onFocus={() => { setOpen(true); setQuery(""); setFocused(true); }}
+        onBlur={() => setFocused(false)}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); if (!open) setOpen(true); else setActive((a) => Math.min(a + 1, Math.max(total - 1, 0))); }

@@ -181,6 +181,20 @@ export const CREATE: { href: string; key?: string; label: (t: ReturnType<typeof 
   { href: "/accounts/vouchers/new?type=journal", key: "F7", label: (t) => t("shell.newVoucher", { type: t("vouchers.types.journal") }), icon: NotebookPen, permission: "accounts.create" },
 ];
 
+/** The F10 "Other vouchers" picker: the documents that are not on a function key. Each is a screen that already exists. */
+export const OTHER_VOUCHERS: { href: string; label: (t: ReturnType<typeof useTranslations>) => string; icon: typeof Plus; permission: string }[] = [
+  { href: "/sales/orders/new", label: (t) => t("sales.orders.new"), icon: ClipboardList, permission: "sales.create" },
+  { href: "/sales/quotations/new", label: (t) => t("sales.quotations.new"), icon: FileText, permission: "sales.create" },
+  { href: "/sales/proformas/new", label: (t) => t("sales.proformas.new"), icon: FileText, permission: "sales.create" },
+  { href: "/sales/delivery-orders/new", label: (t) => t("deliveryOrders.new"), icon: PackageCheck, permission: "sales.create" },
+  { href: "/sales/deliveries/new", label: (t) => t("sales.deliveries.new"), icon: PackageCheck, permission: "sales.create" },
+  { href: "/purchase/orders/new", label: (t) => t("purchase.orders.new"), icon: ShoppingCart, permission: "purchase.create" },
+  { href: "/inventory/journals/new", label: (t) => t("sj.new"), icon: NotebookPen, permission: "inventory.create" },
+  { href: "/inventory/transfers/new", label: (t) => t("transfers.new"), icon: ArrowLeftRight, permission: "inventory.create" },
+  { href: "/sales/credit-notes", label: (t) => t("sales.creditNotes.title"), icon: Receipt, permission: "sales.create" },
+  { href: "/purchase/returns", label: (t) => t("purchase.returns.title"), icon: ShoppingCart, permission: "purchase.create" },
+];
+
 /** The sidebar's bands: sections grouped the way a garment business thinks about its work. */
 export const BANDS: { key: string; sections: string[] }[] = [
   { key: "workspace", sections: ["workspace"] },

@@ -119,7 +119,9 @@ describe("parity with the shortcuts that existed before the registry", () => {
     has("global.new.contra", "F4"); has("global.new.payment", "F5"); has("global.new.receipt", "F6");
     has("global.new.journal", "F7"); has("global.new.sales", "F8"); has("global.new.purchase", "F9");
     has("global.lock", "Ctrl+Alt+L");
-    for (const id of ["global.search", "global.new.contra", "global.new.payment", "global.new.receipt", "global.new.journal", "global.new.sales", "global.new.purchase"]) expect(def(id).allowInInput, id).toBe(false);
+    // F2 still waits for you to stop typing. The voucher keys F4 to F9 now also work from inside a box (phase 3 of the keyboard work), with a guard for unsaved forms.
+    expect(def("global.search").allowInInput).toBe(false);
+    for (const id of ["global.new.contra", "global.new.payment", "global.new.receipt", "global.new.journal", "global.new.sales", "global.new.purchase"]) expect(def(id).allowInInput, id).toBe(true);
     expect(def("global.goto").allowInInput).toBe(true);
   });
   test("workspace tabs", () => {
@@ -157,14 +159,22 @@ describe("the dispatcher", () => {
     s.dispatch(ev("F8", { target: button }), false);
     expect(global).toHaveBeenCalledTimes(2);
   });
-  test("the counter's own F8 works inside a box, the global one does not", () => {
+  test("F8 works inside a box: a new sales invoice elsewhere, cash at the counter", () => {
     const s = store(); const global = vi.fn(); const pos = vi.fn();
     s.register("global.new.sales", global);
     s.dispatch(ev("F8", { target: input }), false);
-    expect(global).not.toHaveBeenCalled();
+    expect(global).toHaveBeenCalledTimes(1);
     s.register("pos.payCash", pos);
     s.dispatch(ev("F8", { target: input }), false);
     expect(pos).toHaveBeenCalledTimes(1);
+    expect(global).toHaveBeenCalledTimes(1);
+  });
+  test("F2 (search) still waits until you are not typing", () => {
+    const s = store(); const search = vi.fn(); s.register("global.search", search);
+    s.dispatch(ev("F2", { target: input }), false);
+    expect(search).not.toHaveBeenCalled();
+    s.dispatch(ev("F2", { target: button }), false);
+    expect(search).toHaveBeenCalledTimes(1);
   });
   test("a fallback registered at low priority loses to the real handler and still swallows the key when it is alone", () => {
     const s = store(); const fallback = vi.fn(); const real = vi.fn();
@@ -343,6 +353,44 @@ describe("entry forms", () => {
   });
   test("forms that offer save and start another remount blank because their page keys the form", () => {
     const pages = ["accounts/vouchers", "purchase/bills", "purchase/orders", "purchase/receipts", "sales/deliveries", "sales/delivery-orders", "inventory/journals", "inventory/transfers", "sales/invoices"];
-    for (const p of pages) expect(readFileSync(join(__dirname, "..", "app", "(app)", p, "new", "page.tsx"), "utf8"), p).toMatch(/key=\{(n|sp\.n) \?\? "new"\}/);
+    for (const p of pages) expect(readFileSync(join(__dirname, "..", "app", "(app)", p, "new", "page.tsx"), "utf8"), p).toMatch(/key=\{[^}]*"new"\}/);
+  });
+});
+
+describe("phase 3 bindings", () => {
+  const def = (id: string) => BINDINGS.find((b) => b.id === id)!;
+  test("the new function and Ctrl keys are bound, permission gated and usable from a box", () => {
+    expect(def("global.new.credit").keys).toEqual([k("Ctrl+F8")]); expect(def("global.new.credit").permission).toBe("sales.create");
+    expect(def("global.new.debit").keys).toEqual([k("Ctrl+F9")]); expect(def("global.new.debit").permission).toBe("purchase.create");
+    expect(def("global.other").keys).toEqual([k("F10")]);
+    expect(def("global.workDate").keys).toEqual([k("Alt+F2")]); expect(def("global.workDate").permission).toBe("special.changeDate");
+    for (const id of ["global.new.credit", "global.new.debit", "global.other", "global.workDate"]) expect(def(id).allowInInput, id).toBe(true);
+  });
+  test("the Alt keys for pickers and document pages", () => {
+    expect(def("picker.create").keys).toEqual([k("Alt+C")]); expect(def("picker.alter").keys).toEqual([k("Alt+A")]);
+    expect(def("page.cancel").keys).toEqual([k("Alt+X")]); expect(def("page.cancel").destructive).toBe(true);
+    expect(def("page.duplicate").keys).toEqual([k("Alt+2")]);
+    expect(BINDINGS.some((b) => b.keys.includes(k("Alt+Delete")))).toBe(false); // deleting a posted voucher is not offered; cancel is
+    for (const id of ["picker.create", "picker.alter", "page.cancel", "page.duplicate"]) expect(def(id).allowInInput, id).toBe(true);
+  });
+  test("Ctrl+Z brings a removed row back, but never from a text box (it keeps its own undo)", () => {
+    const s = store(); const restore = vi.fn(); s.register("doc.restoreRow", restore);
+    s.dispatch(ev("Ctrl+Z", { target: input }), false);
+    expect(restore).not.toHaveBeenCalled();
+    s.dispatch(ev("Ctrl+Z", { target: { tagName: "BODY" } }), false);
+    expect(restore).toHaveBeenCalledTimes(1);
+  });
+  test("a key with no matching control on the page leaves the browser alone", () => {
+    const s = store(); s.register("page.cancel", () => false);
+    const e = ev("Alt+X", { target: { tagName: "BODY" } });
+    expect(s.dispatch(e, false)).toBe(false);
+    expect(e.preventDefault).not.toHaveBeenCalled();
+  });
+  test("picker keys beat the form's keys inside a picker, and Alt+C does nothing without a handler", () => {
+    const s = store(); const make = vi.fn();
+    expect(s.dispatch(ev("Alt+C", { target: input }), false)).toBe(false);
+    s.register("picker.create", make);
+    expect(s.dispatch(ev("Alt+C", { target: input }), false)).toBe(true);
+    expect(make).toHaveBeenCalledTimes(1);
   });
 });

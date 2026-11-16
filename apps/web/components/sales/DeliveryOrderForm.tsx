@@ -41,7 +41,7 @@ export function DeliveryOrderForm({ customers, items, initial }: {
   const { takeIntent, finish } = useDocumentFormShortcuts({
     formRef, onSaveNew: true,
     onAddRow: initial ? undefined : () => { setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "" }]); focusLastRow(formRef.current); },
-    onRemoveRow: initial ? undefined : (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+    rows: initial ? undefined : { lines, setLines },
   });
   async function submit(e: React.FormEvent) {
     e.preventDefault();

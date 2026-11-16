@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useRef, type RefObject } from "react";
+import { useCallback, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { isWorkspaceDirty } from "@/lib/workspace-dirty";
 import { useToast } from "../Toast";
 import { useShortcutSet } from "./ShortcutProvider";
 
 export type SaveIntent = "view" | "new" | "print";
 
-export interface DocumentFormKeys {
+export interface DocumentFormKeys<T extends { key: number } = { key: number }> {
   /** The entry form. Save falls back to submitting it, Cancel to the button marked data-cancel, and row removal looks inside it. */
   formRef: RefObject<HTMLFormElement | null>;
   /** Ctrl+S. Default: submit the form. */
@@ -22,8 +22,11 @@ export interface DocumentFormKeys {
   onAddRow?: (() => void) | undefined;
   /** F12 (or Alt+K): the dispatch and terms panel, for forms that have one. */
   onDispatch?: (() => void) | undefined;
-  /** Ctrl+Delete: receives the data-key of the row holding the cursor. */
-  onRemoveRow?: ((rowKey: number) => void) | undefined;
+  /**
+   * The item rows. Ctrl+Delete removes the row holding the cursor (never the only row), a toast offers Undo, and Ctrl+Z brings the row back
+   * when the cursor is not in a text box. Rows need a data-key attribute equal to their key.
+   */
+  rows?: { lines: T[]; setLines: Dispatch<SetStateAction<T[]>> } | undefined;
   /** Esc. Default: press the button marked data-cancel, after asking when the screen holds unsaved work. */
   onCancel?: (() => void) | undefined;
   /** Enter and Shift+Enter move between fields. Default true; a form that wants Enter to submit sets false. */
@@ -55,7 +58,7 @@ export function focusLastRow(form: HTMLElement | null) {
  * Returns takeIntent() (a form calls it when it saves; it says whether the save was asked for with Ctrl+Enter, "new", or the plain way, "view")
  * and finish(), which sends the saved form to its document page or to a fresh blank form.
  */
-export function useDocumentFormShortcuts(o: DocumentFormKeys) {
+export function useDocumentFormShortcuts<T extends { key: number }>(o: DocumentFormKeys<T>) {
   const t = useTranslations();
   const router = useRouter();
   const { toast } = useToast();
@@ -67,6 +70,23 @@ export function useDocumentFormShortcuts(o: DocumentFormKeys) {
       toast({ title: t("common.saved"), detail: to.doc, action: { label: t("sales.openIt"), href: to.detail } });
       router.push(`${to.fresh}${to.fresh.includes("?") ? "&" : "?"}n=${Date.now()}`);
     } else router.push(to.detail);
+  };
+  const removed = useRef<{ row: T; index: number } | null>(null);
+  const restore = () => {
+    const r = removed.current;
+    if (!r || !o.rows) return false;
+    removed.current = null;
+    o.rows.setLines((ls) => { const next = [...ls]; next.splice(Math.min(r.index, next.length), 0, r.row); return next; });
+    focusLastRow(null);
+  };
+  const removeRow = (key: number) => {
+    const rows = o.rows;
+    if (!rows || rows.lines.length <= 1) return false;
+    const index = rows.lines.findIndex((l) => l.key === key);
+    if (index < 0) return false;
+    removed.current = { row: rows.lines[index]!, index };
+    rows.setLines((ls) => ls.filter((l) => l.key !== key));
+    toast({ title: t("shortcuts.rowRemoved"), action: { label: t("shortcuts.undo"), onClick: () => { restore(); } } });
   };
   const submit = (kind: SaveIntent) => { intent.current = kind; o.formRef.current?.requestSubmit(); };
   const saveNew = o.onSaveNew === true ? () => submit("new") : o.onSaveNew;
@@ -99,11 +119,19 @@ export function useDocumentFormShortcuts(o: DocumentFormKeys) {
     { id: "doc.addRow", enabled: !!o.onAddRow, handler: () => o.onAddRow?.() },
     { id: "doc.dispatch", enabled: !!o.onDispatch, handler: () => o.onDispatch?.() },
     {
-      id: "doc.removeRow", enabled: !!o.onRemoveRow,
+      id: "doc.removeRow", enabled: !!o.rows,
       handler: () => {
         const row = (document.activeElement as HTMLElement | null)?.closest?.("tr[data-key]");
         if (!row || !o.formRef.current?.contains(row)) return false;
-        o.onRemoveRow?.(Number(row.getAttribute("data-key")));
+        return removeRow(Number(row.getAttribute("data-key"))) === false ? false : undefined;
+      },
+    },
+    {
+      id: "doc.restoreRow", enabled: !!o.rows,
+      handler: () => {
+        const a = document.activeElement;
+        if (!removed.current || (a && a !== document.body && !o.formRef.current?.contains(a))) return false;
+        return restore() === false ? false : undefined;
       },
     },
     { id: "doc.nextField", enabled: o.enterMoves !== false, handler: move(1) },

@@ -19,13 +19,22 @@ function proRata(discount: string | undefined, qty: string, orderedQty: string) 
   return dec(discount).times(qty).div(orderedQty).toDecimalPlaces(2).toString();
 }
 
-export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ orderId?: string; deliveryId?: string; quotationId?: string; n?: string }> }) {
-  const { orderId, deliveryId, quotationId, n } = await searchParams;
+export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ orderId?: string; deliveryId?: string; quotationId?: string; copyId?: string; n?: string }> }) {
+  const { orderId, deliveryId, quotationId, copyId, n } = await searchParams;
   const t = await getTranslations("sales.invoices");
   const [c, i, setup, home] = await Promise.all([customers(), items(), inventorySetup(), homeState()]);
 
   let initial: { customerId: string; orderId?: string; agentId?: string | null; agentPct?: string | null; salesmanId?: string | null; lines: SalesDraftLine[] } | Awaited<ReturnType<typeof quotationDraft>> | undefined;
-  if (quotationId) {
+  if (copyId) {
+    // Duplicate: the same customer and lines as an earlier invoice, as a new draft. Nothing links it to the old one's order or challan.
+    const old = await serverApi<Linked>(`/sales-invoices/${copyId}`);
+    initial = {
+      customerId: old.customerId,
+      lines: old.lines.map((l) => ({
+        itemId: l.itemId, qty: String(Number(l.qty)), rate: String(Number(l.rate)), ...(l.gstRate ? { gstRate: String(Number(l.gstRate)) } : {}), ...(Number(l.discount) ? { discount: String(Number(l.discount)) } : {}),
+      })),
+    };
+  } else if (quotationId) {
     initial = await quotationDraft(quotationId);
   } else if (deliveryId) {
     // Invoice what went out on the challan and isn't invoiced yet, at the order's price when there was one.

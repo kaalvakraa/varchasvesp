@@ -41,6 +41,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           { href: `/print/box-label/${inv.id}`, label: t("boxLabel.link"), newTab: true },
         ]} />
         {posted && me.permissions.includes("sales.create") ? <SendWhatsApp endpoint={`/sales-invoices/${inv.id}/send`} phone={inv.customerPhone} /> : null}
+        {me.permissions.includes("sales.create") ? <Link href={`/sales/invoices/new?copyId=${inv.id}`} data-doc-action="duplicate" className="text-sm text-primary hover:underline">{t("shortcuts.duplicateVoucher")}</Link> : null}
         {inv.voucherId ? <Link href={`/accounts/vouchers/${inv.voucherId}`} className="text-sm text-primary hover:underline">{t("nav.vouchers")} →</Link> : null}
       </div>
       <EinvoicePanel invoice={inv} canSubmit={me.permissions.includes("gst.submit")} canCancel={me.permissions.includes("gst.cancel")} hasGoods={inv.lines.some((l) => l.kind === "goods")} />
