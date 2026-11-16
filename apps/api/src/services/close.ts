@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, money } from "@varchasv/domain";
+import { dec, money, runChecks } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
-import { accountBalances, balanceSheet, profitAndLoss, resolveCompany, trialBalance } from "./accounting.js";
-import { integrityChecks } from "./integrity.js";
+import { balanceSheet, profitAndLoss, resolveCompany, trialBalance } from "./accounting.js";
+import { CLOSE_CHECKS, checkContext } from "./checks.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -35,74 +35,17 @@ const LIST = 8;
  * Each line is worked out from the books and can be signed off with a note when the owner has looked and accepts it.
  */
 export async function closeChecklist(tx: Tx, period: string) {
-  const company = await resolveCompany(tx);
-  const cid = company.id;
   const { start, end } = bounds(period);
+  const ctx = await checkContext(tx, end, { from: start, to: end });
+  const cid = ctx.companyId;
   const signed = new Map((await tx.select({ s: tables.closeSignoffs, name: tables.users.name }).from(tables.closeSignoffs)
     .leftJoin(tables.users, eq(tables.users.id, tables.closeSignoffs.signedBy)).where(and(eq(tables.closeSignoffs.companyId, cid), eq(tables.closeSignoffs.period, period))))
     .map((r) => [r.s.key, { by: r.name, at: r.s.signedAt.toISOString(), note: r.s.note }]));
-  const items: CloseItem[] = [];
-  const add = (key: string, severity: CloseItem["severity"], group: CloseItem["group"], rows: { ref: string; detail: string }[], amount: string | null = null, count = rows.length) => {
-    const s = signed.get(key) ?? null;
-    items.push({ key, severity, group, count, amount, items: rows.slice(0, LIST), signed: s, clear: count === 0 || !!s });
-  };
-  const rowsOf = async <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) => [...(await tx.execute<T>(q))];
-
-  // Documents left half-done.
-  const draftPayroll = await rowsOf<{ period: string }>(sql`select period from payroll_runs where company_id = ${cid} and status = 'draft' and period <= ${period}`);
-  add("draftPayroll", "error", "documents", draftPayroll.map((r) => ({ ref: r.period, detail: "draft" })));
-  const claims = await rowsOf<{ number: string; title: string }>(sql`select number, title from expense_claims where company_id = ${cid} and status in ('draft', 'submitted') and date <= ${end}::date`);
-  add("openClaims", "warn", "documents", claims.map((r) => ({ ref: r.number, detail: r.title })));
-  const noVoucher = await rowsOf<{ number: string }>(sql`
-    select number from sales_invoices where company_id = ${cid} and status = 'posted' and voucher_id is null and date between ${start}::date and ${end}::date`);
-  add("unpostedInvoices", "error", "documents", noVoucher.map((r) => ({ ref: r.number, detail: "no voucher" })));
-
-  // Reconciliation.
-  const bank = await rowsOf<{ date: string; narration: string | null; amount: string }>(sql`
-    select date::text, description as narration, (credit + debit)::text as amount from bank_lines where company_id = ${cid} and status = 'unmatched' and date <= ${end}::date order by date desc limit 200`);
-  add("unmatchedBank", "warn", "reconcile", bank.map((r) => ({ ref: r.date, detail: `${r.narration ?? ""} ${money(r.amount)}`.trim() })));
-  const suspense = (await accountBalances(tx, cid, null, end)).filter((r) => r.groupName.toLowerCase().includes("suspense") && !dec(r.closing).isZero());
-  add("suspense", "error", "reconcile", suspense.map((r) => ({ ref: r.name, detail: money(r.closing) })), suspense.length ? money(suspense.reduce((t, r) => t.plus(r.closing), dec(0))) : null);
-  const sessions = await rowsOf<{ code: string; day: string; difference: string }>(sql`
-    select t.code, (s.opened_at at time zone 'Asia/Kolkata')::date::text as day, s.difference::text from pos_sessions s join pos_terminals t on t.id = s.terminal_id
-    where t.company_id = ${cid} and s.status = 'closed' and s.difference <> 0 and s.variance_signed_by is null and (s.opened_at at time zone 'Asia/Kolkata')::date <= ${end}::date`);
-  add("cashVariance", "error", "reconcile", sessions.map((r) => ({ ref: `${r.code} ${r.day}`, detail: money(r.difference) })));
-  const openShifts = await rowsOf<{ code: string; day: string }>(sql`
-    select t.code, (s.opened_at at time zone 'Asia/Kolkata')::date::text as day from pos_sessions s join pos_terminals t on t.id = s.terminal_id where t.company_id = ${cid} and s.status = 'open' and (s.opened_at at time zone 'Asia/Kolkata')::date < ${end}::date`);
-  add("openShifts", "warn", "reconcile", openShifts.map((r) => ({ ref: r.code, detail: `open since ${r.day}` })));
-
-  // Cut-off: goods and bills that sit on the wrong side of the month end.
-  const transit = await rowsOf<{ number: string; date: string }>(sql`select number, date::text from stock_transfers where company_id = ${cid} and status = 'in_transit' and date <= ${end}::date order by date`);
-  add("goodsInTransit", "warn", "cutoff", transit.map((r) => ({ ref: r.number, detail: r.date })));
-  const received = await rowsOf<{ number: string; date: string }>(sql`select number, date::text from goods_receipts where company_id = ${cid} and status = 'posted' and date <= ${end}::date order by date`);
-  add("receivedNotBilled", "warn", "cutoff", received.map((r) => ({ ref: r.number, detail: r.date })));
-  const dispatched = await rowsOf<{ number: string; date: string }>(sql`
-    select number, date::text from delivery_notes where company_id = ${cid} and status = 'posted' and reason = 'supply' and date <= ${end}::date order by date`);
-  add("dispatchedNotBilled", "warn", "cutoff", dispatched.map((r) => ({ ref: r.number, detail: r.date })));
-  const lateOrders = await rowsOf<{ number: string; eta: string }>(sql`
-    select o.number, coalesce(o.confirmed_on, o.expected_on)::text as eta from purchase_orders o
-    where o.company_id = ${cid} and o.status in ('open', 'partial') and o.approval_status = 'approved' and coalesce(o.confirmed_on, o.expected_on) < ${end}::date
-      and exists (select 1 from purchase_order_lines l where l.order_id = o.id and l.qty > l.received_qty) order by 2 limit 200`);
-  add("latePurchaseOrders", "warn", "cutoff", lateOrders.map((r) => ({ ref: r.number, detail: `due ${r.eta}` })));
-  const claimsLate = await rowsOf<{ number: string; deadline: string }>(sql`
-    select r.number, c.deadline::text from supplier_claims c join goods_receipts r on r.id = c.receipt_id where c.company_id = ${cid} and c.status = 'open' and c.deadline < ${end}::date order by c.deadline limit 200`);
-  add("supplierClaimsOverdue", "warn", "cutoff", claimsLate.map((r) => ({ ref: r.number, detail: `claim due ${r.deadline}` })));
-  const onHold = await rowsOf<{ number: string; reason: string | null }>(sql`
-    select number, hold_reason as reason from purchase_bills where company_id = ${cid} and status = 'posted' and payment_hold and date <= ${end}::date order by date limit 200`);
-  add("billsOnHold", "warn", "cutoff", onHold.map((r) => ({ ref: r.number, detail: r.reason ?? "does not match" })));
-
-  // Books.
-  const neg = await rowsOf<{ item: string; warehouse: string; qty: string }>(sql`
-    select i.name as item, w.name as warehouse, sum(s.qty_in - s.qty_out)::text as qty from stock_ledger s join items i on i.id = s.item_id join warehouses w on w.id = s.warehouse_id
-    where s.company_id = ${cid} and s.date <= ${end}::date group by i.id, w.id having sum(s.qty_in - s.qty_out) < 0 limit 200`);
-  add("negativeStock", "warn", "books", neg.map((r) => ({ ref: r.item, detail: `${r.warehouse}: ${Number(r.qty)}` })));
-  const integrity = await integrityChecks(tx, end);
-  const broken = integrity.checks.filter((c) => !c.ok && c.severity === "error");
-  add("integrity", "error", "books", broken.map((c) => ({ ref: c.key, detail: c.difference ?? String(c.count) })));
-  const [dep] = await rowsOf<{ n: number; due: number }>(sql`
-    select (select count(*)::int from assets where company_id = ${cid} and status = 'active') as n,
-           (select count(*)::int from depreciation_runs where company_id = ${cid} and status = 'posted' and to_date >= ${end}::date) as due`);
-  add("depreciation", "warn", "books", dep && dep.n > 0 && dep.due === 0 ? [{ ref: period, detail: "no depreciation run reaches this month end" }] : []);
+  const results = await runChecks(CLOSE_CHECKS, ctx, { limit: LIST });
+  const items: CloseItem[] = results.map((r) => {
+    const s = signed.get(r.key) ?? null;
+    return { key: r.key, severity: r.severity, group: r.group as CloseItem["group"], count: r.count, amount: r.amount, items: r.items.map((i) => ({ ref: i.ref, detail: i.detail })), signed: s, clear: r.count === 0 || !!s };
+  });
 
   const [closed] = await tx.select().from(tables.monthCloses).where(and(eq(tables.monthCloses.companyId, cid), eq(tables.monthCloses.period, period)));
   return {

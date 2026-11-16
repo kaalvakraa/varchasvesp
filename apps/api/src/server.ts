@@ -10,6 +10,7 @@ import { runDueComms } from "./services/comms.js";
 import { runDueReminders } from "./services/commreminders.js";
 import { runDueConsigneeStatements } from "./services/consignment.js";
 import { runLapsedHoldSweep } from "./services/reservations.js";
+import { runDueChecks } from "./services/checkruns.js";
 
 const { app, db, mailer, close } = await createRuntime();
 
@@ -25,6 +26,11 @@ const scheduler = setInterval(async () => {
     if (changed) app.log.info({ changed }, "scheduled changes applied");
     const lapsed = await runLapsedHoldSweep(db);
     if (lapsed) app.log.info({ lapsed }, "stock holds released");
+    // The record checks run once a night, in the 3 o'clock hour (Indian time); a business already run in the last day is skipped.
+    if (new Date(Date.now() + 330 * 60_000).getUTCHours() === 3) {
+      const checked = await runDueChecks(db);
+      if (checked) app.log.info({ checked }, "record checks run");
+    }
     const backed = await runDueBackups(db, mailer);
     if (backed) app.log.info({ backed }, "scheduled backups run");
     const texted = await runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer });

@@ -38,6 +38,12 @@ export const SYSTEM_ROLES = {
   sales: [...work("sales"), "sales.reprint", ...view("inventory", "company", "reports"), ...work("projects"), ...work("crm"), "special.changeSaleRate"],
   purchase: [...work("purchase"), ...view("inventory", "company", "reports"), "special.changeDate"],
   storekeeper: [...work("inventory"), ...view("sales", "purchase", "company")],
+  // Billing counter: sells and prints, sees stock, cannot change rates, approve or reprint.
+  counter: [...work("sales"), ...view("inventory", "company")],
+  // Godown: picks, packs and sends. Inventory work, and enough of sales to make the challan, the LR and the proof of delivery.
+  godown: [...work("inventory"), "sales.view", "sales.create", "sales.edit", "sales.print", ...view("purchase", "company")],
+  // Sales coordinator: runs orders end to end (reserve, promise, release) but cannot clear a credit hold, which needs the approve right.
+  coordinator: [...work("sales"), ...view("inventory", "purchase", "company", "reports"), ...work("crm")],
   hr: [...all("hr"), ...work("payroll"), ...view("company"), ...work("expenses")],
   viewer: MODULES.map((m) => `${m}.view` as Permission),
 } satisfies Record<string, Permission[]>;

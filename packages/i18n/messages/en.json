@@ -259,6 +259,28 @@
     "cfoView": "Owner's view",
     "stockMovement": "Fast and slow movers"
   },
+  "workQueue": {
+    "title": "Waiting for you",
+    "subtitle": "The work that is open for your role. Each line opens the screen where it is done.",
+    "empty": "Nothing is waiting.",
+    "urgency": { "error": "Urgent", "warn": "Soon", "info": "To do" },
+    "items": {
+      "ordersToPick": "{count, plural, one {# order is ready to pick} other {# orders are ready to pick}}",
+      "ordersShort": "{count, plural, one {# order is short of stock} other {# orders are short of stock}}",
+      "creditHeldOrders": "{count, plural, one {# order is on credit hold} other {# orders are on credit hold}}",
+      "openPickLists": "{count, plural, one {# pick list is being picked} other {# pick lists are being picked}}",
+      "pickedNotPacked": "{count, plural, one {# picked list has not been packed} other {# picked lists have not been packed}}",
+      "challansNoProof": "{count, plural, one {# challan has no proof of delivery} other {# challans have no proof of delivery}}",
+      "claimsDue": "{count, plural, one {# delivery claim is open} other {# delivery claims are open}}",
+      "latePurchaseOrders": "{count, plural, one {# purchase order is late} other {# purchase orders are late}}",
+      "supplierClaimsOpen": "{count, plural, one {# supplier claim is open} other {# supplier claims are open}}",
+      "billsOnHold": "{count, plural, one {# supplier bill is held for payment} other {# supplier bills are held for payment}}",
+      "receivablesOverdue": "{count, plural, one {# customer owes past the due date} other {# customers owe past the due date}}",
+      "checkFailures": "{count, plural, one {# record check is failing} other {# record checks are failing}}",
+      "unmatchedBank": "{count, plural, one {# bank line is not matched} other {# bank lines are not matched}}",
+      "gstNotFiled": "GSTR-3B for last month is not recorded as filed"
+    }
+  },
   "dashboard": {
     "greeting": "Namaste, {name}",
     "subtitle": "Here's where {business} stands today.",
@@ -5068,6 +5090,39 @@
     "backupProblem": "The scheduled backup is failing or overdue. Open Backup to see why."
   },
   "checks": {
+    "record": {
+      "title": "Record checks",
+      "subtitle": "Do the books, the stock and the documents agree with each other? Each check only reads; a person fixes what it finds.",
+      "runNow": "Run and keep this result",
+      "running": "Running",
+      "allClear": "Every record check agrees.",
+      "failing": "{count, plural, one {# check needs a look} other {# checks need a look}}",
+      "passing": "{count, plural, one {# check agrees} other {# checks agree}}",
+      "difference": "Difference {value}",
+      "more": "{count, plural, one {and # more} other {and # more}}",
+      "error": "Wrong",
+      "warn": "Look",
+      "trend": "Recent runs",
+      "trendEmpty": "No run has been kept yet. The checks run by themselves each night, or you can run one now.",
+      "trendRow": "{failing, plural, =0 {Everything agreed} one {# check needed a look} other {# checks needed a look}}",
+      "trendErrors": "{count, plural, one {# wrong} other {# wrong}}",
+      "source": { "nightly": "Overnight", "manual": "Run by hand" },
+      "groups": { "books": "Books", "documents": "Documents", "reconcile": "Reconciliation", "cutoff": "Month end", "supply": "Orders, stock and suppliers" },
+      "keys": {
+        "vouchersBalance": "Every voucher balances", "trialBalance": "Trial balance balances", "invoicesMatchLedger": "Sales invoices match the ledger",
+        "billsMatchLedger": "Purchase bills match the ledger", "documentsPosted": "Posted documents have a voucher", "cancelledReversed": "Cancelled vouchers net to nothing",
+        "receivablesMatch": "Customer balances match the ledger", "payablesMatch": "Supplier balances match the ledger", "giftVoucherLiability": "Gift voucher liability matches unspent vouchers",
+        "gstMatchesInvoices": "GST on invoices matches the tax accounts", "payrollMatchesLedger": "Payroll matches the ledger", "negativeStock": "Stock below zero",
+        "draftPayroll": "Payroll runs still in draft", "openClaims": "Expense claims not settled", "unpostedInvoices": "Invoices without a voucher", "unmatchedBank": "Bank lines not matched",
+        "suspense": "Balance left in suspense", "cashVariance": "Counter cash differences not signed", "openShifts": "Shifts left open", "goodsInTransit": "Transfers still on the road",
+        "receivedNotBilled": "Goods received and not billed", "dispatchedNotBilled": "Goods sent and not billed", "latePurchaseOrders": "Purchase orders past their date",
+        "supplierClaimsOverdue": "Supplier claims past their deadline", "billsOnHold": "Supplier bills held for payment", "integrity": "Books agree with themselves", "depreciation": "Depreciation run for the month",
+        "doublePromises": "Stock promised twice", "reservationIdentity": "Stock adds up by place", "staleAvailability": "Dates given that no longer hold",
+        "pickPackVariance": "Picked and packed pieces agree", "freightMismatch": "Freight charged, recorded and billed agree", "unbilledDispatchQty": "Pieces sent and not billed",
+        "billedNotDispatched": "Billed for more than was sent", "threeWayBreaks": "Supplier bills that do not match the order", "stockPosting": "Stock movements match their documents",
+        "stockVsLedger": "Stock register matches the stock accounts"
+      }
+    },
     "title": "Checks",
     "subtitle": "Entries worth a second look before your CA sees them: cash limits under the Income-tax Act, possible duplicate bills, sales below cost, stock below zero.",
     "none": "Nothing unusual found.",

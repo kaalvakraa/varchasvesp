@@ -18,7 +18,7 @@ export const DEFAULT_SERIES: { docType: string; name: string; pattern: string }[
 
 const ROLE_NAMES: Record<keyof typeof SYSTEM_ROLES, string> = {
   owner: "Owner", admin: "Administrator", accountant: "Accountant", sales: "Sales", purchase: "Purchase",
-  storekeeper: "Storekeeper", hr: "HR", viewer: "Viewer",
+  storekeeper: "Storekeeper", counter: "Counter", godown: "Godown", coordinator: "Sales coordinator", hr: "HR", viewer: "Viewer",
 };
 
 export interface BusinessInput {

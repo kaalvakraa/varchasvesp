@@ -93,6 +93,8 @@ import { lrRoutes } from "./routes/lr.js";
 import { hsnRoutes } from "./routes/hsn.js";
 import { noteRoutes } from "./routes/notes.js";
 import { accountBookRoutes } from "./routes/accountbooks.js";
+import { checkRoutes } from "./routes/checks.js";
+import { workQueueRoutes } from "./routes/workqueues.js";
 import { syncRoutes } from "./routes/sync.js";
 import { teamRoutes } from "./routes/team.js";
 import { toolRoutes } from "./routes/tools.js";
@@ -229,6 +231,8 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(hsnRoutes, { db });
   await app.register(noteRoutes, { db });
   await app.register(accountBookRoutes, { db });
+  await app.register(checkRoutes, { db });
+  await app.register(workQueueRoutes, { db });
   await app.register(priceListRoutes, { db });
   await app.register(commissionRoutes, { db });
   await app.register(voucherRoutes, { db });

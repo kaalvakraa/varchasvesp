@@ -16,6 +16,8 @@ const SKIP = new Set([
   "backup_settings", "backup_runs", "sync_changes", "gst_sessions", "invitations", "sessions", "password_resets",
   // Lots are worked out from the stock ledger and keyed to its row numbers, which are new in the copy; they are rebuilt when the copy is first read.
   "stock_lots", "lot_consumptions",
+  // The run history of the original business: the copy starts its own trend.
+  "check_runs",
 ]);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

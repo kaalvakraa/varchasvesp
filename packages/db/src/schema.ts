@@ -4234,6 +4234,20 @@ export const lrEntries = pgTable("lr_entries", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("lr_entries_transporter_lr").on(t.companyId, sql`lower(${t.transporter})`, t.lrNumber), index("lr_entries_company_date").on(t.companyId, t.date)]);
 
+/** One run of every check, kept so a business can see whether things are getting better or worse. `results` holds each check's outcome (the first few rows of each). */
+export const checkRuns = pgTable("check_runs", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  ranAt: timestamp("ran_at", { withTimezone: true }).notNull().defaultNow(),
+  asOf: date("as_of").notNull(),
+  source: varchar("source", { length: 8 }).notNull().default("nightly"), // nightly | manual
+  checks: integer("checks").notNull().default(0),
+  failing: integer("failing").notNull().default(0),
+  errors: integer("errors").notNull().default(0),
+  results: jsonb("results").$type<{ key: string; severity: string; group: string; ok: boolean; count: number; difference: string | null; items: { ref: string; detail: string; amount?: string }[] }[]>().notNull().default([]),
+}, (t) => [index("check_runs_company_ran").on(t.companyId, t.ranAt), index("check_runs_tenant_idx").on(t.tenantId)]);
+
 export const TENANT_TABLES = [
   "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
   "account_groups", "accounts", "ledger_posting_defaults", "vouchers", "voucher_lines", "gl_entries",

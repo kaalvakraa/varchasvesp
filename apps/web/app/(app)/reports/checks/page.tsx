@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Button, Card, Input, PageHeader } from "@/components/ui";
 import { fyStart, rupees, todayIso } from "@/lib/format";
+import { RecordChecks, type CheckResult, type CheckRun } from "@/components/reports/RecordChecks";
 import { serverApi } from "@/lib/server-api";
 
 export async function generateMetadata() {
@@ -19,7 +20,11 @@ export default async function ChecksPage({ searchParams }: { searchParams: Promi
   const from = valid(sp.from) ?? fyStart(to);
   const t = await getTranslations();
   const format = await getFormatter();
-  const r = await serverApi<{ rows: Row[] }>(`/analytics/checks?from=${from}&to=${to}`);
+  const [r, record, runs] = await Promise.all([
+    serverApi<{ rows: Row[] }>(`/analytics/checks?from=${from}&to=${to}`),
+    serverApi<{ checks: CheckResult[] }>("/reports/checks"),
+    serverApi<CheckRun[]>("/reports/checks/runs?limit=15"),
+  ]);
   return (
     <>
       <PageHeader icon={ShieldAlert} print title={t("checks.title")} subtitle={t("checks.subtitle")}
@@ -46,6 +51,7 @@ export default async function ChecksPage({ searchParams }: { searchParams: Promi
           {!r.rows.length ? <li className="px-5 py-10 text-center text-success">{t("checks.none")}</li> : null}
         </ul>
       </Card>
+      <RecordChecks checks={record.checks} runs={runs} />
     </>
   );
 }

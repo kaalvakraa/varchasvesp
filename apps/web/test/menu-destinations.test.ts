@@ -70,3 +70,19 @@ test("Create new shortcut keys are the real ones and not reused", () => {
   expect(new Set(keys).size).toBe(keys.length);
   expect(keys.sort()).toEqual(["F4", "F5", "F6", "F7", "F8", "F9"]);
 });
+
+test("no two entries share a screen, counting Create new beside the lists, apart from the everyday masters", () => {
+  const entries = MODULE_TABS.flatMap((tab) => [...tab.columns.flatMap((c) => c.items.map((i) => i.href)), ...tab.create.map((c) => c.href)]).filter((h): h is string => !!h);
+  // Receipt, payment, contra and journal share one screen and differ by the type in the link, so the whole link is compared.
+  const links = entries.filter((h) => !MASTER_SHORTCUTS.includes(h.split("?")[0]!));
+  const twice = links.filter((p, i) => links.indexOf(p) !== i);
+  expect(twice).toEqual([]);
+});
+
+test("billing has one destination, in Sales", () => {
+  const billing = MODULE_TABS.flatMap((tab) => [
+    ...tab.columns.flatMap((c) => c.items.map((i) => ({ tab: tab.key, href: i.href ?? "" }))),
+    ...tab.create.map((c) => ({ tab: tab.key, href: c.href })),
+  ]).filter((e) => e.href.split("?")[0] === "/pos/billing");
+  expect(billing).toEqual([{ tab: "sales", href: "/pos/billing" }]);
+});

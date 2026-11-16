@@ -4,6 +4,7 @@ import {
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { HomeShortcuts } from "@/components/launcher/HomeShortcuts";
+import { WorkQueue, type WorkQueueData } from "@/components/WorkQueue";
 import { GstCalculator } from "@/components/GstCalculator";
 import { rupees, todayIso } from "@/lib/format";
 import { CREATE } from "@/lib/nav";
@@ -97,6 +98,7 @@ export default async function Dashboard() {
   const t = await getTranslations();
   const format = await getFormatter();
   const [me, companies, d, pins] = await Promise.all([serverApi<Me>("/auth/me"), serverApi<Company[]>("/companies"), serverApi<Dashboard>(`/analytics/dashboard?date=${todayIso()}`), serverApi<{ items: string[] | null }>("/me/menu")]);
+  const queue = await serverApi<WorkQueueData>("/work-queues/mine").catch(() => null);
   const business = me.tenants.find((x) => x.tenantId === me.tenantId)?.name ?? "";
   const company = companies[0];
   const setup = [
@@ -204,6 +206,7 @@ export default async function Dashboard() {
       </section>
 
       <HomeShortcuts permissions={me.permissions} menu={pins.items} />
+      <WorkQueue queue={queue} />
       {setup.some((s) => !s.done) ? (
         <section className="glass flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border px-5 py-3.5">
           <h2 className="font-semibold">{t("dashboard.setupTitle")}</h2>
