@@ -58,19 +58,21 @@ export function parseDateText(text: string, today: string): string | null {
   const off = s.match(/^([+-])(\d{1,3})$/);
   if (off) return addDays(today, (off[1] === "-" ? -1 : 1) * Number(off[2]));
   const year = (v: string) => (v.length === 2 ? 2000 + Number(v) : Number(v));
+  // A date typed without a year means that day in the financial year (April to March) that today is in: 5/3 in November 2026 is 5 March 2027.
+  const fy = (month: number) => (tm >= 4 ? (month >= 4 ? ty : ty + 1) : (month >= 4 ? ty - 1 : ty));
   const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (iso) return valid(Number(iso[1]), Number(iso[2]), Number(iso[3]));
   const named = s.match(/^(\d{1,2})[\s/.-]*([a-z]{3,9})[\s/.,-]*(\d{2}|\d{4})?$/);
   if (named) {
     const m = MONTHS.indexOf(named[2]!.slice(0, 3)) + 1;
-    return m ? valid(named[3] ? year(named[3]) : ty, m, Number(named[1])) : null;
+    return m ? valid(named[3] ? year(named[3]) : fy(m), m, Number(named[1])) : null;
   }
   const parts = s.split(/[\s/.-]+/).filter(Boolean);
-  if (parts.length >= 2 && parts.every((p) => /^\d+$/.test(p))) return valid(parts[2] ? year(parts[2]) : ty, Number(parts[1]), Number(parts[0]));
+  if (parts.length >= 2 && parts.every((p) => /^\d+$/.test(p))) return valid(parts[2] ? year(parts[2]) : fy(Number(parts[1])), Number(parts[1]), Number(parts[0]));
   const digits = s.match(/^\d+$/)?.[0];
   if (digits) {
     if (digits.length <= 2) return valid(ty, tm, Number(digits));
-    if (digits.length === 4) return valid(ty, Number(digits.slice(2)), Number(digits.slice(0, 2)));
+    if (digits.length === 4) return valid(fy(Number(digits.slice(2))), Number(digits.slice(2)), Number(digits.slice(0, 2)));
     if (digits.length === 6) return valid(year(digits.slice(4)), Number(digits.slice(2, 4)), Number(digits.slice(0, 2)));
     if (digits.length === 8) return valid(Number(digits.slice(4)), Number(digits.slice(2, 4)), Number(digits.slice(0, 2)));
   }

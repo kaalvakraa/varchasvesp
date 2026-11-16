@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 import { useCallback, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { isWorkspaceDirty } from "@/lib/workspace-dirty";
 import { useToast } from "../Toast";
+import { focusLastRow, formFields } from "@/lib/shortcuts/field-nav";
 import { useShortcutSet } from "./ShortcutProvider";
+
+export { focusLastRow };
 
 export type SaveIntent = "view" | "new" | "print";
 
@@ -31,22 +34,6 @@ export interface DocumentFormKeys<T extends { key: number } = { key: number }> {
   onCancel?: (() => void) | undefined;
   /** Enter and Shift+Enter move between fields. Default true; a form that wants Enter to submit sets false. */
   enterMoves?: boolean | undefined;
-}
-
-/** Fields Enter walks through, in page order: text, number, date and search boxes, picker boxes and selects (not buttons, checkboxes or hidden boxes). */
-const FIELD = "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([disabled]):not([readonly]):not([data-enter-skip]), select:not([disabled]):not([data-enter-skip])";
-const visible = (el: HTMLElement) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
-
-export function formFields(form: HTMLElement): HTMLElement[] {
-  return [...form.querySelectorAll<HTMLElement>(FIELD)].filter(visible);
-}
-
-/** After a row is added, the cursor goes to its first field. Runs once the new row is on screen. */
-export function focusLastRow(form: HTMLElement | null) {
-  requestAnimationFrame(() => {
-    const rows = form?.querySelectorAll<HTMLElement>("tr[data-key]");
-    rows?.[rows.length - 1]?.querySelector<HTMLElement>(FIELD)?.focus();
-  });
 }
 
 /**
@@ -88,8 +75,20 @@ export function useDocumentFormShortcuts<T extends { key: number }>(o: DocumentF
     rows.setLines((ls) => ls.filter((l) => l.key !== key));
     toast({ title: t("shortcuts.rowRemoved"), action: { label: t("shortcuts.undo"), onClick: () => { restore(); } } });
   };
-  const submit = (kind: SaveIntent) => { intent.current = kind; o.formRef.current?.requestSubmit(); };
-  const saveNew = o.onSaveNew === true ? () => submit("new") : o.onSaveNew;
+  const latest = useRef(o);
+  latest.current = o;
+  /** A number box holding a calculation (12*4+3) is worked out first, so the save sees its result and not the sum. */
+  const settled = (fn: () => void) => {
+    const a = document.activeElement as HTMLElement | null;
+    if (a?.matches?.("input[data-numeric=managed]")) {
+      // Leaving the box is what works the sum out. The explicit focusout makes sure of it even when the window itself is not focused.
+      a.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+      a.blur();
+      setTimeout(fn, 0);
+    } else fn();
+  };
+  const submit = (kind: SaveIntent) => settled(() => { intent.current = kind; latest.current.formRef.current?.requestSubmit(); });
+  const saveNew = o.onSaveNew;
 
   /** Enter moves to the next field, Shift+Enter to the previous one; after the last cell of the item grid Enter adds a row. */
   const move = (dir: 1 | -1) => (e: KeyboardEvent) => {
@@ -97,7 +96,8 @@ export function useDocumentFormShortcuts<T extends { key: number }>(o: DocumentF
     const el = document.activeElement as HTMLElement | null;
     if (o.enterMoves === false || !form || !el || !form.contains(el)) return false;
     if (el.tagName === "TEXTAREA" || el.tagName === "BUTTON" || el.tagName === "A" || (el as HTMLInputElement).type === "submit") return false;
-    if (el.getAttribute("role") === "combobox" && el.getAttribute("aria-expanded") === "true") return false;
+    // A picker handles Enter itself: it opens when closed and, when open, chooses the highlighted result and moves on.
+    if (el.getAttribute("role") === "combobox") return false;
     if (e.defaultPrevented) return false;
     const all = formFields(form);
     const at = all.indexOf(el);
@@ -113,9 +113,9 @@ export function useDocumentFormShortcuts<T extends { key: number }>(o: DocumentF
   };
 
   useShortcutSet([
-    { id: "doc.save", handler: () => { if (o.onSave) o.onSave(); else submit("view"); } },
-    { id: "doc.saveNew", enabled: !!saveNew, handler: () => saveNew?.() },
-    { id: "doc.savePrint", enabled: !!o.onSavePrint, handler: () => o.onSavePrint?.() },
+    { id: "doc.save", handler: () => { if (o.onSave) settled(() => latest.current.onSave?.()); else submit("view"); } },
+    { id: "doc.saveNew", enabled: !!saveNew, handler: () => { if (o.onSaveNew === true) submit("new"); else settled(() => { const f = latest.current.onSaveNew; if (typeof f === "function") f(); }); } },
+    { id: "doc.savePrint", enabled: !!o.onSavePrint, handler: () => settled(() => latest.current.onSavePrint?.()) },
     { id: "doc.addRow", enabled: !!o.onAddRow, handler: () => o.onAddRow?.() },
     { id: "doc.dispatch", enabled: !!o.onDispatch, handler: () => o.onDispatch?.() },
     {

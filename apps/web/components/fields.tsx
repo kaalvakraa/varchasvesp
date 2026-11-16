@@ -5,6 +5,8 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { createPortal } from "react-dom";
 import { amountInWords } from "@varchasv/domain";
 import { cleanAmount, finishAmount, formatDateText, groupTyping, monthGrid, numberOnBlur, numberOnFocus, parseDateText, toIso } from "@/lib/field-format";
+import { cleanExpression, evaluateExpression, hasOperator } from "@/lib/expression";
+import { focusNextField } from "@/lib/shortcuts/field-nav";
 import { useShortcut } from "./shortcuts/ShortcutProvider";
 import { cn, fieldClass } from "./ui";
 
@@ -37,6 +39,25 @@ const inside = (box: HTMLElement | null, target: EventTarget | null) => !!box?.c
 
 type Base = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "defaultValue" | "type">;
 
+/** The calculator behind number and money boxes: while a calculation is typed it is held here, and on leaving the box (or Enter) it becomes its result. */
+function useCalculator(decimals: number, finish: (result: string) => string) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
+  const last = useRef<{ text: string; result: string } | null>(null);
+  /** Returns true when the box was holding a calculation (so the caller has nothing more to do). */
+  const settle = (): boolean => {
+    if (draft === null) return false;
+    const r = evaluateExpression(draft, decimals);
+    if (r === null) { setBad(true); return true; }
+    setBad(false); setDraft(null);
+    last.current = { text: draft, result: finish(r) };
+    return true;
+  };
+  return { draft, bad, last, setDraft, setBad, settle };
+}
+const CALC_ERROR = "Not a valid calculation";
+
+
 /**
  * A money box. A rupee sign sits inside the left edge, the figures are right aligned and grouped the Indian way as they are typed (12,34,567.50), a pasted "₹ 12,500.00"
  * is understood, the whole number is selected on entry so typing replaces it, and the decimals are filled in when the person leaves the box. `value` is the plain
@@ -50,6 +71,8 @@ export function MoneyField({ value, onValueChange, decimals = 2, allowNegative =
   const caret = useRef<number | null>(null);
   const [text, setText] = useState(() => groupTyping(value));
   useEffect(() => { if (!focused.current) setText(groupTyping(value)); }, [value]);
+  // 12*4+3 or (100+18)/2 works in the box: it is worked out when you leave it, and the calculation comes back when you return.
+  const calc = useCalculator(decimals, (r) => { const done = finishAmount(cleanAmount(r, { decimals, negative: allowNegative }), decimals); setText(groupTyping(done)); onValueChange(done); return done; });
   // Keep the caret next to the same digit after the grouping commas change.
   useLayoutEffect(() => {
     if (caret.current === null || !ref.current) return;
@@ -67,16 +90,20 @@ export function MoneyField({ value, onValueChange, decimals = 2, allowNegative =
       <div className="relative">
         {currency ? <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-muted">₹</span> : null}
         <input
-          ref={ref} inputMode="decimal" autoComplete="off" value={text}
+          ref={ref} inputMode="decimal" autoComplete="off" value={calc.draft ?? text} aria-invalid={calc.bad || undefined}
           data-numeric="managed" data-decimals={decimals}
+          onKeyDown={(e) => { if (e.key === "Enter" && calc.draft !== null) { e.preventDefault(); calc.settle(); } }}
           onFocus={(e) => {
             focused.current = true;
+            if (calc.last.current && calc.last.current.result === text) { calc.setDraft(calc.last.current.text); e.currentTarget.select(); return; }
             const f = numberOnFocus(text);
             if (f.select) e.currentTarget.select();
             else if (text !== "") { setText(""); onValueChange(""); }
           }}
           onChange={(e) => {
             const raw = e.target.value;
+            if (hasOperator(raw)) { calc.setDraft(cleanExpression(raw)); calc.setBad(false); return; }
+            calc.setDraft(null); calc.setBad(false);
             const before = raw.slice(0, e.target.selectionStart ?? raw.length);
             caret.current = (before.match(/[0-9.]/g) ?? []).length;
             const clean = cleanAmount(raw, { decimals, negative: allowNegative });
@@ -85,6 +112,7 @@ export function MoneyField({ value, onValueChange, decimals = 2, allowNegative =
           }}
           onBlur={() => {
             focused.current = false;
+            if (calc.settle()) return;
             const clean = cleanAmount(text, { decimals, negative: allowNegative });
             const done = clean === "" || clean === "-" || clean === "." ? numberOnBlur("", { required: !!rest.required, decimals }) : finishAmount(clean, decimals);
             setText(groupTyping(done));
@@ -93,6 +121,7 @@ export function MoneyField({ value, onValueChange, decimals = 2, allowNegative =
           className={cn(fieldClass, "text-right tabular-nums", currency && "pl-8", className)} {...rest}
         />
       </div>
+      {calc.bad ? <p role="alert" className="mt-1 text-[13px] leading-[18px] text-danger">{CALC_ERROR}</p> : null}
       {spoken ? <p className="mt-1 animate-count-up text-[13px] leading-[18px] text-muted motion-reduce:animate-none">{spoken}</p> : null}
     </div>
   );
@@ -103,14 +132,28 @@ export function MoneyField({ value, onValueChange, decimals = 2, allowNegative =
  * typing starts straight away, any other value is selected so typing replaces it, and on leaving an empty required box goes back to 0 (an optional one stays empty).
  */
 export function NumberField({ value, onValueChange, decimals = 0, negative = false, className, ...rest }: Base & { value: string; onValueChange: (value: string) => void; decimals?: number; negative?: boolean }) {
+  // 12*4+3 or (100+18)/2 works here too: worked out when you leave the box or press Enter, and the calculation comes back when you return.
+  const calc = useCalculator(decimals, (r) => { const done = String(Number(r)); onValueChange(done); return done; });
   return (
-    <input
-      inputMode={decimals > 0 ? "decimal" : "numeric"} autoComplete="off" value={value} data-numeric="managed" data-decimals={decimals}
-      onFocus={(e) => { const f = numberOnFocus(value); if (f.select) e.currentTarget.select(); else if (value !== "") onValueChange(""); }}
-      onChange={(e) => onValueChange(cleanAmount(e.target.value, { decimals, negative }))}
-      onBlur={() => { const done = numberOnBlur(value, { required: !!rest.required, decimals }); if (done !== value) onValueChange(done); }}
-      className={cn(fieldClass, "text-right tabular-nums", className)} {...rest}
-    />
+    <>
+      <input
+        inputMode={decimals > 0 ? "decimal" : "numeric"} autoComplete="off" value={calc.draft ?? value} aria-invalid={calc.bad || undefined} data-numeric="managed" data-decimals={decimals}
+        onKeyDown={(e) => { if (e.key === "Enter" && calc.draft !== null) { e.preventDefault(); calc.settle(); } }}
+        onFocus={(e) => {
+          if (calc.last.current && calc.last.current.result === value) { calc.setDraft(calc.last.current.text); e.currentTarget.select(); return; }
+          const f = numberOnFocus(value); if (f.select) e.currentTarget.select(); else if (value !== "") onValueChange("");
+        }}
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (hasOperator(raw)) { calc.setDraft(cleanExpression(raw)); calc.setBad(false); return; }
+          calc.setDraft(null); calc.setBad(false);
+          onValueChange(cleanAmount(raw, { decimals, negative }));
+        }}
+        onBlur={() => { if (calc.settle()) return; const done = numberOnBlur(value, { required: !!rest.required, decimals }); if (done !== value) onValueChange(done); }}
+        className={cn(fieldClass, "text-right tabular-nums", className)} {...rest}
+      />
+      {calc.bad ? <p role="alert" className="mt-1 text-right text-[13px] leading-[18px] text-danger">{CALC_ERROR}</p> : null}
+    </>
   );
 }
 
@@ -156,7 +199,16 @@ export function DateField({ value, onValueChange, today, labels, className, disa
         value={text} disabled={disabled} autoComplete="off" aria-invalid={invalid || bad || undefined}
         onChange={(e) => { setText(e.target.value); setBad(false); }}
         onFocus={(e) => e.currentTarget.select()} onBlur={commit}
-        onKeyDown={(e) => { if (e.key === "Enter") commit(); if (e.key === "ArrowDown" && !open) setOpen(true); }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+          if (e.key === "ArrowDown" && !open) setOpen(true);
+          // + and - step the date by a day while the box shows a date (or is empty); typed as part of "+3" they are left alone.
+          if ((e.key === "+" || e.key === "-") && !e.ctrlKey && !e.altKey && !e.metaKey && (!text.trim() || text === (value ? formatDateText(value) : ""))) {
+            e.preventDefault();
+            const next = parseDateText(e.key === "+" ? "+1" : "-1", value || now);
+            if (next) { onValueChange(next); setText(formatDateText(next)); setBad(false); }
+          }
+        }}
         className={cn(fieldClass, "pr-11", className)} {...rest}
       />
       <button type="button" aria-label={t.calendar} aria-expanded={open} disabled={disabled} onClick={() => { setOpen((o) => !o); const [y, m] = (value || now).split("-").map(Number) as [number, number]; setView({ y, m }); }}
@@ -221,7 +273,14 @@ export function Combobox({ value, onValueChange, options, load, selected, placeh
   const known = useMemo(() => selected ?? options?.find((o) => o.value === value) ?? null, [selected, options, value]);
   useEffect(() => {
     if (!open) return;
-    if (!load) { const q = query.trim().toLowerCase(); setRows((options ?? []).filter((o) => !q || `${o.label} ${o.sub ?? ""}`.toLowerCase().includes(q))); setActive(0); return; }
+    if (!load) {
+      const q = query.trim().toLowerCase();
+      const shown = (options ?? []).filter((o) => !q || `${o.label} ${o.sub ?? ""}`.toLowerCase().includes(q));
+      setRows(shown);
+      // With nothing typed, the highlight starts on the value already chosen, so Enter keeps it rather than taking the first row.
+      setActive(q ? 0 : Math.max(0, shown.findIndex((o) => o.value === value)));
+      return;
+    }
     setBusy(true);
     const handle = setTimeout(() => { void load(query).then((r) => { setRows(r); setActive(0); }).finally(() => setBusy(false)); }, 180);
     return () => clearTimeout(handle);
@@ -249,7 +308,11 @@ export function Combobox({ value, onValueChange, options, load, selected, placeh
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); if (!open) setOpen(true); else setActive((a) => Math.min(a + 1, Math.max(total - 1, 0))); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-          else if (e.key === "Enter" && open && total) { e.preventDefault(); choose(active); }
+          else if (e.key === "Enter") {
+            // Closed: Enter opens it. Open: Enter chooses the highlighted result and moves on to the next field.
+            if (!open) { e.preventDefault(); setOpen(true); }
+            else if (total) { e.preventDefault(); const from = e.currentTarget; choose(active); requestAnimationFrame(() => focusNextField(from)); }
+          }
           else if (e.key === "Tab") setOpen(false);
         }}
         className={cn(fieldClass, "pr-16", className)} {...rest}
