@@ -3,6 +3,7 @@ import { tables, type Tx } from "@varchasv/db";
 import { dec, replayLots, round2, type LotConsumption, type LotEvent } from "@varchasv/domain";
 import { effectiveLedger, type LedgerRow } from "./inventory.js";
 import { resolveCompany } from "./accounting.js";
+import { invoiceFreightSql } from "./freightcost.js";
 
 /**
  * Lots (see packages/domain lots.ts) kept in step with the stock ledger. The ledger stays the one record of what moved; the lot tables are
@@ -164,7 +165,8 @@ export async function lotUnitCosts(tx: Tx, company: Company) {
 
 /**
  * Margin by lot: each lot received, what is left, and what the goods sold out of it cost and earned in the period. Revenue is the taxable
- * value of the sale, shared over the lots it drew from in proportion to the pieces. Returns are not netted off here.
+ * value of the sale, shared over the lots it drew from in proportion to the pieces, and the freight we paid to send it is shared the same way and
+ * deducted from the margin. Returns are not netted off here.
  */
 export async function lotMargins(tx: Tx, from: string, to: string, opts: { itemId?: string | undefined; page: number; pageSize: number }) {
   const company = await resolveCompany(tx);
@@ -175,20 +177,26 @@ export async function lotMargins(tx: Tx, from: string, to: string, opts: { itemI
     from stock_lots s join items i on i.id = s.item_id join warehouses w on w.id = s.warehouse_id
     left join goods_receipts r on r.id = s.source_id and s.source_type in ('grn', 'grn_hold', 'grn_cost')
     left join (
-      select u.lot_id, sum(u.qty) as qty, sum(u.cost) as cost, sum(coalesce(rev.taxable, 0) * u.qty / nullif(outs.q, 0)) as revenue
+      select u.lot_id, sum(u.qty) as qty, sum(u.cost) as cost, sum(coalesce(rev.taxable, 0) * u.qty / nullif(outs.q, 0)) as revenue, sum(coalesce(rev.freight, 0) * u.qty / nullif(outs.q, 0)) as freight
       from (
         select c.lot_id, c.qty, c.cost, l.source_type, l.source_id, c.item_id
         from lot_consumptions c join stock_ledger l on l.id = c.ledger_id
         where c.company_id = ${co.id} and c.lot_id is not null and l.date between ${from}::date and ${to}::date and l.source_type = any(${`{${SALE_SOURCES.join(",")}}`}::text[])
       ) u
       left join (
-        select 'sales_invoice' as st, l.invoice_id as sid, l.item_id, sum(l.taxable) as taxable from sales_invoice_lines l join sales_invoices x on x.id = l.invoice_id
+        select 'sales_invoice' as st, l.invoice_id as sid, l.item_id, sum(l.taxable) as taxable, sum(coalesce(ifr.freight, 0) * l.taxable / nullif(tot.t, 0)) as freight
+          from sales_invoice_lines l join sales_invoices x on x.id = l.invoice_id
+          join (select invoice_id, sum(taxable) as t from sales_invoice_lines group by invoice_id) tot on tot.invoice_id = l.invoice_id
+          left join ${invoiceFreightSql(co.id)} ifr on ifr.invoice_id = l.invoice_id
           where x.company_id = ${co.id} and x.status <> 'cancelled' and l.delivery_line_id is null group by l.invoice_id, l.item_id
         union all
-        select 'delivery_note', dl.note_id, l.item_id, sum(l.taxable) from sales_invoice_lines l join sales_invoices x on x.id = l.invoice_id join delivery_note_lines dl on dl.id = l.delivery_line_id
+        select 'delivery_note', dl.note_id, l.item_id, sum(l.taxable), sum(coalesce(ifr.freight, 0) * l.taxable / nullif(tot.t, 0))
+          from sales_invoice_lines l join sales_invoices x on x.id = l.invoice_id join delivery_note_lines dl on dl.id = l.delivery_line_id
+          join (select invoice_id, sum(taxable) as t from sales_invoice_lines group by invoice_id) tot on tot.invoice_id = l.invoice_id
+          left join ${invoiceFreightSql(co.id)} ifr on ifr.invoice_id = l.invoice_id
           where x.company_id = ${co.id} and x.status <> 'cancelled' group by dl.note_id, l.item_id
         union all
-        select 'pos_bill', b.id, l.item_id, sum(l.taxable) from pos_bill_lines l join pos_bills b on b.id = l.bill_id where b.company_id = ${co.id} and b.status = 'paid' group by b.id, l.item_id
+        select 'pos_bill', b.id, l.item_id, sum(l.taxable), 0::numeric from pos_bill_lines l join pos_bills b on b.id = l.bill_id where b.company_id = ${co.id} and b.status = 'paid' group by b.id, l.item_id
       ) rev on rev.st = u.source_type and rev.sid = u.source_id and rev.item_id = u.item_id
       left join (
         select source_type, source_id, item_id, sum(qty_out) as q from stock_ledger where company_id = ${co.id} and not is_reversal and qty_out > 0 group by source_type, source_id, item_id
@@ -199,10 +207,10 @@ export async function lotMargins(tx: Tx, from: string, to: string, opts: { itemI
   const [count] = await tx.execute<{ n: string }>(sql`select count(*)::text as n ${base}`);
   const rows = await tx.execute<{
     id: string; item_id: string; item: string; warehouse: string; received_on: string; batch_no: string | null; receipt: string | null; source_type: string;
-    qty_received: string; unit_cost: string; landed_total: string; total_cost: string; qty_remaining: string; sold_qty: string | null; sold_cost: string | null; revenue: string | null;
+    qty_received: string; unit_cost: string; landed_total: string; total_cost: string; qty_remaining: string; sold_qty: string | null; sold_cost: string | null; revenue: string | null; freight: string | null;
   }>(sql`
     select s.id::text as id, s.item_id::text as item_id, i.name as item, w.name as warehouse, s.received_on::text as received_on, s.batch_no, r.number as receipt, s.source_type,
-      s.qty_received::text, s.unit_cost::text, s.landed_total::text, s.total_cost::text, s.qty_remaining::text, u.qty::text as sold_qty, u.cost::text as sold_cost, u.revenue::text as revenue
+      s.qty_received::text, s.unit_cost::text, s.landed_total::text, s.total_cost::text, s.qty_remaining::text, u.qty::text as sold_qty, u.cost::text as sold_cost, u.revenue::text as revenue, u.freight::text as freight
     ${base} order by s.received_on desc, s.id limit ${opts.pageSize} offset ${(opts.page - 1) * opts.pageSize}`);
   const [unc] = await tx.execute<{ q: string }>(sql`
     select coalesce(sum(c.qty), 0)::text as q from lot_consumptions c join stock_ledger l on l.id = c.ledger_id
@@ -210,11 +218,11 @@ export async function lotMargins(tx: Tx, from: string, to: string, opts: { itemI
   return {
     from, to, page: opts.page, pageSize: opts.pageSize, total: Number(count?.n ?? 0), uncostedQty: dec(unc?.q ?? 0).toFixed(4),
     rows: [...rows].map((r) => {
-      const revenue = dec(r.revenue ?? 0), cost = dec(r.sold_cost ?? 0), margin = revenue.minus(cost);
+      const revenue = dec(r.revenue ?? 0), cost = dec(r.sold_cost ?? 0), freight = dec(r.freight ?? 0), margin = revenue.minus(cost).minus(freight);
       return {
         lotId: r.id, itemId: r.item_id, item: r.item, warehouse: r.warehouse, receivedOn: r.received_on, batchNo: r.batch_no, receipt: r.receipt, sourceType: r.source_type,
         qtyReceived: r.qty_received, unitCost: r.unit_cost, landedTotal: r.landed_total, totalCost: r.total_cost, qtyRemaining: r.qty_remaining,
-        soldQty: dec(r.sold_qty ?? 0).toFixed(4), costOfSold: cost.toFixed(2), revenue: revenue.toFixed(2), margin: margin.toFixed(2),
+        soldQty: dec(r.sold_qty ?? 0).toFixed(4), costOfSold: cost.toFixed(2), revenue: revenue.toFixed(2), freight: freight.toFixed(2), margin: margin.toFixed(2),
         marginPct: revenue.gt(0) ? margin.div(revenue).times(100).toFixed(1) : null,
       };
     }),

@@ -13,6 +13,7 @@ import {
   accountBalances, balanceSheet, cancelVoucher, ensureChart, ledgerStatement, postVoucher, profitAndLoss, resolveCompany, trialBalance,
 } from "../services/accounting.js";
 import { listLedgerParameters, saveLedgerParameters } from "../services/ledgerparameters.js";
+import { assertPaymentNotHeld, supplierDebits } from "../services/paymenthold.js";
 import { reconciliationOverview } from "../services/reconoverview.js";
 import { createRecurring, listRecurring, runDueRecurring, setRecurringActive } from "../services/recurring.js";
 
@@ -229,9 +230,21 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       lines: z.array(z.object({
         accountId: z.uuid(), debit: Amount.optional(), credit: Amount.optional(), narration: z.string().max(200).optional(),
       })).min(2).max(200),
+      /** Pays a supplier whose bill is on hold, with a reason; needs the approve right. */
+      overrideHold: z.object({ reason: z.string().trim().min(3).max(200) }).optional(),
     }).parse(req.body);
     assertDateRight(auth, body.date);
-    const result = await withTenant(db, auth.tenantId, (tx) => postVoucher(tx, actor(auth, req.ip), body));
+    const { overrideHold, ...voucher } = body;
+    const result = await withTenant(db, auth.tenantId, async (tx) => {
+      const replay = voucher.clientId ? (await tx.select({ id: tables.vouchers.id }).from(tables.vouchers).where(eq(tables.vouchers.clientId, voucher.clientId))).length > 0 : false;
+      if (voucher.type === "payment" && !replay) {
+        const company = await resolveCompany(tx, voucher.companyId);
+        for (const d of await supplierDebits(tx, company.id, voucher.lines)) {
+          await assertPaymentNotHeld(tx, actor(auth, req.ip), { partyId: d.partyId, amount: d.amount, date: voucher.date, override: overrideHold ? { reason: overrideHold.reason, allowed: auth.permissions.has("purchase.approve") } : undefined, doc: voucher.reference ?? "payment_voucher" });
+        }
+      }
+      return postVoucher(tx, actor(auth, req.ip), voucher);
+    });
     return reply.code(result.replayed ? 200 : 201).send(result.voucher);
   });
 

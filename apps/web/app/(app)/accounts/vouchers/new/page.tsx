@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { Account, Group } from "@/components/accounts/ChartOfAccounts";
 import { VoucherForm } from "@/components/accounts/VoucherForm";
 import { FitScreen, PageHeader } from "@/components/ui";
-import { serverApi } from "@/lib/server-api";
+import { serverApi, type Me } from "@/lib/server-api";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("vouchers"))("new") };
@@ -11,7 +11,7 @@ export async function generateMetadata() {
 export default async function NewVoucherPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const { type } = await searchParams;
   const t = await getTranslations("vouchers");
-  const [accounts, groups] = await Promise.all([serverApi<Account[]>("/accounts"), serverApi<Group[]>("/accounts/groups")]);
+  const [accounts, groups, me] = await Promise.all([serverApi<Account[]>("/accounts"), serverApi<Group[]>("/accounts/groups"), serverApi<Me>("/auth/me")]);
   // Which accounts count as cash/bank, so the form can apply the same voucher rules the API does.
   const cashBankGroupIds = new Set<string>();
   for (const g of groups) {
@@ -22,7 +22,7 @@ export default async function NewVoucherPage({ searchParams }: { searchParams: P
   return (
     <FitScreen>
       <PageHeader title={t("new")} />
-      <VoucherForm accounts={options} initialType={(["journal", "payment", "receipt", "contra"] as const).find((x) => x === type) ?? "payment"} />
+      <VoucherForm accounts={options} initialType={(["journal", "payment", "receipt", "contra"] as const).find((x) => x === type) ?? "payment"} canOverrideHold={me.permissions.includes("purchase.approve")} />
     </FitScreen>
   );
 }

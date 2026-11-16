@@ -8,6 +8,7 @@ import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { accountBalances, allocateNumber, assertPeriodOpen, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { incomingLots, liveIncoming, sumByItem } from "./incoming.js";
 import { rebuildLots } from "./lots.js";
+import { syncBins } from "./binsync.js";
 import { unlinkedLandedCharges } from "./stockcontrol.js";
 
 export const STOCK_JOURNAL_SERIES = { docType: "stock_journal", name: "Stock journals", pattern: "SJ/{FY}/{SEQ:5}" };
@@ -141,6 +142,7 @@ export async function postMoves(tx: Tx, company: Company, sourceType: string, so
     sourceType, sourceId, sourceLineId: m.sourceLineId ?? null,
   })));
   await rebuildLots(tx, company, moves);
+  await syncBins(tx, company.tenantId, sourceType, sourceId, moves);
   // Negative-stock warnings, checked at the latest date touched.
   const outs = moves.filter((m) => m.qtyOut && dec(m.qtyOut).gt(0));
   const warnings: { itemId: string; warehouseId: string; qty: string }[] = [];
@@ -169,6 +171,7 @@ export async function reverseMoves(tx: Tx, sourceType: string, sourceId: string)
   })));
   const [any] = rows;
   await rebuildLots(tx, { id: any!.companyId, tenantId: any!.tenantId }, rows);
+  await syncBins(tx, any!.tenantId, sourceType, sourceId, rows.map((r) => ({ itemId: r.itemId, warehouseId: r.warehouseId, qtyIn: r.qtyOut, qtyOut: r.qtyIn })), true);
 }
 
 /** Number for a document dated `date`, from the company's series for that financial year. */

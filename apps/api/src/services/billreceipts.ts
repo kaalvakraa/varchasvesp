@@ -5,6 +5,7 @@ import { badRequest } from "../lib/errors.js";
 import { resolveCompany, postVoucher } from "./accounting.js";
 import { autoEmit } from "./comms.js";
 import { outstanding } from "./returns.js";
+import { assertPaymentNotHeld, type HoldOverride } from "./paymenthold.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -19,6 +20,8 @@ export interface BillReceiptInput {
   narration?: string | undefined;
   reference?: string | undefined;
   clientId?: string | undefined;
+  /** Lets a payment go to a supplier whose bill is on hold: the person must hold the approve right and give a reason. */
+  overrideHold?: HoldOverride | undefined;
 }
 
 /** The party's open bills, as bill-wise settlement sees them (earlier allocations already taken off). */
@@ -49,6 +52,9 @@ export async function postBillReceipt(tx: Tx, actor: Actor, input: BillReceiptIn
     if (dec(a.amount).gt(left)) throw badRequest("over_bill");
   }
 
+  if (input.kind === "payable") {
+    await assertPaymentNotHeld(tx, actor, { partyId: input.partyId, amount: total.toFixed(2), date: input.date, allocations: input.allocations, override: input.overrideHold, doc: input.reference ?? "bill_payment" });
+  }
   const money2 = money(total);
   const receipt = input.kind === "receivable";
   const { voucher, replayed } = await postVoucher(tx, actor, {

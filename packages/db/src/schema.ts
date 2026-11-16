@@ -653,6 +653,10 @@ export const packingBoxes = pgTable("packing_boxes", {
   orderId: uuid("order_id").references(() => salesOrders.id, { onDelete: "set null" }),
   /** Set when the carton was closed while the pick list still had pieces left to pack (the rest travel in another carton). */
   partial: boolean("partial").notNull().default(false),
+  weightKg: numeric("weight_kg", { precision: 10, scale: 3 }),
+  lengthCm: numeric("length_cm", { precision: 8, scale: 1 }),
+  widthCm: numeric("width_cm", { precision: 8, scale: 1 }),
+  heightCm: numeric("height_cm", { precision: 8, scale: 1 }),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -1281,8 +1285,10 @@ export const warehouseBins = pgTable("warehouse_bins", {
   code: varchar("code", { length: 20 }).notNull(),
   note: varchar("note", { length: 80 }),
   archived: boolean("archived").notNull().default(false),
+  /** Where received and returned pieces land in this godown. One per godown. */
+  isReceiving: boolean("is_receiving").notNull().default(false),
   createdAt: createdAt(),
-}, (t) => [uniqueIndex("warehouse_bins_code").on(t.warehouseId, t.code), index("warehouse_bins_tenant_idx").on(t.tenantId)]);
+}, (t) => [uniqueIndex("warehouse_bins_code").on(t.warehouseId, t.code), uniqueIndex("warehouse_bins_receiving").on(t.warehouseId).where(sql`${t.isReceiving} and not ${t.archived}`), index("warehouse_bins_tenant_idx").on(t.tenantId)]);
 
 /** How many pieces of an item have been put away in a bin. The sum over a godown's bins should not exceed what the godown holds. */
 export const binStock = pgTable("bin_stock", {
@@ -1322,6 +1328,8 @@ export const pickListLines = pgTable("pick_list_lines", {
   binId: uuid("bin_id").references(() => warehouseBins.id),
   toPick: qtyCol("to_pick").notNull(),
   picked: qtyCol("picked").notNull().default("0"),
+  /** Of what was picked, how much has left on a challan or invoice. Picked pieces leave their bin when the list is finished, so this stops them leaving twice. */
+  dispatchedQty: qtyCol("dispatched_qty").notNull().default("0"),
 }, (t) => [index("pick_list_lines_list").on(t.listId), index("pick_list_lines_tenant_idx").on(t.tenantId)]);
 
 /** One row per scan at the pick list: what was scanned, how many, and whether it counted, was not on the list, or was one too many. */
@@ -1352,7 +1360,7 @@ export const binStockMoves = pgTable("bin_stock_moves", {
   binId: uuid("bin_id").notNull().references(() => warehouseBins.id, { onDelete: "cascade" }),
   itemId: uuid("item_id").notNull().references(() => items.id),
   qty: qtyCol("qty").notNull(),
-  kind: varchar("kind", { length: 10 }).notNull(), // put_away | move_in | move_out | pick
+  kind: varchar("kind", { length: 10 }).notNull(), // put_away | move_in | move_out | pick | receive | dispatch
   refType: varchar("ref_type", { length: 16 }),
   refId: uuid("ref_id"),
   by: uuid("by").references(() => users.id, { onDelete: "set null" }),
@@ -4225,6 +4233,8 @@ export const lrEntries = pgTable("lr_entries", {
   /** What was charged on to the customer (or left for the transporter to collect) for this freight. */
   freightBilled: moneyCol("freight_billed").notNull().default("0"),
   freightBilledTo: varchar("freight_billed_to", { length: 11 }).notNull().default("customer"), // customer | transporter
+  /** The journal that booked this freight to the ledger, once posted. */
+  voucherId: uuid("voucher_id").references(() => vouchers.id, { onDelete: "set null" }),
   /** The amount on the transporter's own bill for this LR, once it arrives. */
   transporterBill: moneyCol("transporter_bill"),
   status: varchar("status", { length: 10 }).notNull().default("booked"), // booked | in_transit | delivered
@@ -4339,3 +4349,65 @@ export const valuationPolicyLog = pgTable("valuation_policy_log", {
   userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("valuation_policy_log_company").on(t.companyId, t.at), index("valuation_policy_log_tenant_idx").on(t.tenantId)]);
+
+/** A request for quotation: several lines asked of several suppliers at once. Each supplier's answer per line is kept, and the buyer awards lines (or the whole request) and turns the awards into purchase orders. */
+export const rfqs = pgTable("rfqs", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  number: varchar("number", { length: 20 }).notNull(),
+  date: date("date", { mode: "string" }).notNull(),
+  respondBy: date("respond_by", { mode: "string" }),
+  status: varchar("status", { length: 10 }).notNull().default("open"), // open | awarded | closed | cancelled
+  narration: text("narration"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("rfqs_number").on(t.companyId, t.number), index("rfqs_tenant_idx").on(t.tenantId)]);
+
+export const rfqLines = pgTable("rfq_lines", {
+  id: id(),
+  tenantId: tenantId(),
+  rfqId: uuid("rfq_id").notNull().references(() => rfqs.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: uuid("item_id").notNull().references(() => items.id),
+  qty: qtyCol("qty").notNull(),
+  note: varchar("note", { length: 200 }),
+}, (t) => [index("rfq_lines_rfq").on(t.rfqId), index("rfq_lines_tenant_idx").on(t.tenantId)]);
+
+export const rfqSuppliers = pgTable("rfq_suppliers", {
+  id: id(),
+  tenantId: tenantId(),
+  rfqId: uuid("rfq_id").notNull().references(() => rfqs.id, { onDelete: "cascade" }),
+  supplierId: uuid("supplier_id").notNull().references(() => accounts.id),
+}, (t) => [uniqueIndex("rfq_suppliers_unique").on(t.rfqId, t.supplierId), index("rfq_suppliers_tenant_idx").on(t.tenantId)]);
+
+/** One supplier's answer for one line. Each answer is also written to supplier_quotes, so the quote comparison and the order-from-quote path see it. */
+export const rfqResponses = pgTable("rfq_responses", {
+  id: id(),
+  tenantId: tenantId(),
+  rfqId: uuid("rfq_id").notNull().references(() => rfqs.id, { onDelete: "cascade" }),
+  rfqLineId: uuid("rfq_line_id").notNull().references(() => rfqLines.id, { onDelete: "cascade" }),
+  supplierId: uuid("supplier_id").notNull().references(() => accounts.id),
+  rate: numeric("rate", { precision: 18, scale: 4 }).notNull(),
+  extraCost: numeric("extra_cost", { precision: 18, scale: 4 }).notNull().default("0"),
+  minQty: qtyCol("min_qty"),
+  leadDays: integer("lead_days"),
+  validUntil: date("valid_until", { mode: "string" }),
+  note: varchar("note", { length: 200 }),
+  supplierQuoteId: uuid("supplier_quote_id").references(() => supplierQuotes.id, { onDelete: "set null" }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("rfq_responses_unique").on(t.rfqLineId, t.supplierId), index("rfq_responses_rfq").on(t.rfqId), index("rfq_responses_tenant_idx").on(t.tenantId)]);
+
+export const rfqAwards = pgTable("rfq_awards", {
+  id: id(),
+  tenantId: tenantId(),
+  rfqId: uuid("rfq_id").notNull().references(() => rfqs.id, { onDelete: "cascade" }),
+  rfqLineId: uuid("rfq_line_id").notNull().references(() => rfqLines.id, { onDelete: "cascade" }),
+  responseId: uuid("response_id").notNull().references(() => rfqResponses.id, { onDelete: "cascade" }),
+  supplierId: uuid("supplier_id").notNull().references(() => accounts.id),
+  qty: qtyCol("qty").notNull(),
+  purchaseOrderId: uuid("purchase_order_id").references(() => purchaseOrders.id, { onDelete: "set null" }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("rfq_awards_unique").on(t.rfqLineId, t.responseId), index("rfq_awards_rfq").on(t.rfqId), index("rfq_awards_tenant_idx").on(t.tenantId)]);

@@ -87,6 +87,22 @@ export async function getPackingBox(tx: Tx, id: string, companyId?: string) {
   return { ...box, company, lines, events };
 }
 
+/** Weight and size of a carton, as measured at the packing bench. They feed the LR weight and the freight check. Any may be cleared with null. */
+export async function setCartonSize(tx: Tx, actor: Actor, id: string, input: { companyId?: string | undefined; weightKg?: string | null | undefined; lengthCm?: string | null | undefined; widthCm?: string | null | undefined; heightCm?: string | null | undefined }) {
+  const box = await loadBox(tx, id, input.companyId, true);
+  const v = (k: "weightKg" | "lengthCm" | "widthCm" | "heightCm") => {
+    const x = input[k];
+    if (x === undefined) return {};
+    if (x !== null && !dec(x).gte(0)) throw badRequest("size_invalid");
+    return { [k]: x === null ? null : dec(x).toFixed(k === "weightKg" ? 3 : 1) };
+  };
+  const set = { ...v("weightKg"), ...v("lengthCm"), ...v("widthCm"), ...v("heightCm") };
+  if (!Object.keys(set).length) throw badRequest("nothing_to_change");
+  await tx.update(tables.packingBoxes).set({ ...set, updatedAt: new Date() }).where(eq(tables.packingBoxes.id, box.id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "packing_box", entityId: box.id, after: set, ip: actor.ip });
+  return getPackingBox(tx, box.id, box.companyId);
+}
+
 /** Replaces an open box's contents, packs it, and records the before/after snapshot atomically. */
 export async function repackBox(tx: Tx, actor: Actor, id: string, input: { companyId?: string | undefined; lines: PackingBoxLineInput[]; reason?: string | undefined }) {
   const box = await loadBox(tx, id, input.companyId, true);
@@ -186,7 +202,7 @@ export async function packingList(tx: Tx, noteId: string) {
   const cmp = comparePacking(lines.map((l) => ({ itemId: l.itemId, qty: l.qty })), boxes.map((b) => ({ id: b.id, code: b.code, lines: boxLines.filter((l) => l.boxId === b.id).map((l) => ({ itemId: l.itemId, qty: l.qty })) })));
   return {
     note: { id: note.id, number: note.number, date: note.date, status: note.status, customer: customer?.name ?? null },
-    boxes: boxes.map((b) => ({ id: b.id, code: b.code, lines: boxLines.filter((l) => l.boxId === b.id).map((l) => ({ itemId: l.itemId, item: names.get(l.itemId) ?? "", qty: l.qty })) })),
+    boxes: boxes.map((b) => ({ id: b.id, code: b.code, weightKg: b.weightKg, lengthCm: b.lengthCm, widthCm: b.widthCm, heightCm: b.heightCm, lines: boxLines.filter((l) => l.boxId === b.id).map((l) => ({ itemId: l.itemId, item: names.get(l.itemId) ?? "", qty: l.qty })) })),
     comparison: { ...cmp, rows: cmp.rows.map((r) => ({ ...r, item: names.get(r.itemId) ?? "" })) },
     availableBoxes: free,
   };

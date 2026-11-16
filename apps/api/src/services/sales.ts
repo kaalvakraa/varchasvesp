@@ -1,13 +1,13 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  checkEinvoice, computeInvoiceTax, dec, lineGstRate, einvoicePayload, fiscalYearOf, money, type EinvoiceDoc, type InvoiceTax, type TaxContext,
+  checkEinvoice, computeInvoiceTax, dec, lineGstRate, einvoicePayload, planOrderEdit, fiscalYearOf, money, type EinvoiceDoc, type InvoiceTax, type TaxContext,
 } from "@varchasv/domain";
 import { GspError, gsp, type EwbCancelReason, type EwbExtendReason, type EwbVehicleReason } from "../integrations/gsp.js";
 import { readPrefs } from "./prefsread.js";
 import { assertPackedForDispatch, attachPackedBoxes } from "./packingboxes.js";
 import { audit } from "../lib/audit.js";
-import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { HttpError, badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { qualityHoldWarehouse } from "./purchasing.js";
 import { resolvePostingAccountIds } from "./ledgerparameters.js";
@@ -17,6 +17,7 @@ import { assertGstr1Open } from "./filing.js";
 import { saleMoves } from "./manufacturing.js";
 import { outstanding } from "./returns.js";
 import { customerExposure } from "./workingcap.js";
+import { lockItems, logOrderEvent, reserveOrder } from "./reservations.js";
 import { currentRate, documentNumber, ensureInventory, postMoves, reverseMoves, type Move } from "./inventory.js";
 import type { PriceLine } from "./purchasing.js";
 
@@ -296,6 +297,146 @@ export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) 
   if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "order", order!.id);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "sales_order", entityId: order!.id, after: { number, customer: customer.name, total: tax.grandTotal }, ip: actor.ip });
   return Object.assign(order!, { warnings });
+}
+
+export interface OrderLineEditInput {
+  /** Lines as they should be after the edit. A line with an id is changed; one without is added; an existing line left out is removed. */
+  lines: (PriceLine & { id?: string | undefined })[];
+  /** Why the order was changed, kept in the order's history. */
+  reason?: string | undefined;
+  overrideCredit?: boolean | "warn" | undefined; overrideReason?: string | undefined;
+}
+
+/**
+ * Changes the lines of an order that is still open: quantity, rate and discount of a line, a line taken out, a line added. A line cannot go below
+ * what has been delivered or invoiced or is on a pick list, and cannot be removed once anything points at it (see `planOrderEdit`). The order's tax
+ * and total are worked out again from the lines, the credit check is made again for what the order still has to invoice (a rise over the limit puts
+ * the order on credit hold unless an approver overrides it), and the stock set aside follows: less quantity gives the surplus back, more quantity or
+ * a new line is set aside again when the order was reserved before and is not on credit hold. Every change is written to the order's history.
+ */
+export async function updateSalesOrderLines(tx: Tx, actor: Actor, orderId: string, input: OrderLineEditInput) {
+  const [order] = await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, orderId)).for("update");
+  if (!order) throw notFound();
+  if (order.status !== "open" && order.status !== "partial") throw conflict("order_not_open");
+  const company = await resolveCompany(tx, order.companyId);
+  const customer = await loadCustomer(tx, company.id, order.customerId);
+  const branch = await loadBranch(tx, company.id, order.branchId);
+  const existing = await tx.select().from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, orderId)).orderBy(tables.salesOrderLines.lineNo).for("update");
+  const lineIds = existing.map((l) => l.id);
+  const doneOf = (l: typeof existing[number]) => (dec(l.deliveredQty).gt(l.invoicedQty) ? dec(l.deliveredQty) : dec(l.invoicedQty));
+
+  // What pick lists already cover and what points at each line.
+  const picks = await tx.select({
+    orderLineId: tables.pickListLines.orderLineId,
+    openQty: sql<string>`coalesce(sum(case when ${tables.pickLists.status} = 'open' then ${tables.pickListLines.toPick} else 0 end), 0)::text`,
+    doneQty: sql<string>`coalesce(sum(case when ${tables.pickLists.status} = 'done' then ${tables.pickListLines.picked} else 0 end), 0)::text`,
+  }).from(tables.pickListLines).innerJoin(tables.pickLists, eq(tables.pickLists.id, tables.pickListLines.listId))
+    .where(inArray(tables.pickListLines.orderLineId, lineIds)).groupBy(tables.pickListLines.orderLineId);
+  const refd = new Set<string>();
+  for (const [tbl, col] of [[tables.pickListLines, tables.pickListLines.orderLineId], [tables.deliveryOrderLines, tables.deliveryOrderLines.orderLineId], [tables.deliveryNoteLines, tables.deliveryNoteLines.orderLineId], [tables.salesInvoiceLines, tables.salesInvoiceLines.orderLineId]] as const) {
+    for (const r of await tx.select({ id: col }).from(tbl).where(inArray(col, lineIds))) if (r.id) refd.add(r.id);
+  }
+  const editable = existing.map((l) => {
+    const p = picks.find((x) => x.orderLineId === l.id);
+    const waiting = dec(p?.doneQty ?? 0).minus(doneOf(l));
+    return { id: l.id, itemId: l.itemId, qty: l.qty, rate: l.rate, discount: l.discount, delivered: l.deliveredQty, invoiced: l.invoicedQty, onPickLists: dec(p?.openQty ?? 0).plus(waiting.gt(0) ? waiting : 0).toFixed(4), referenced: refd.has(l.id) };
+  });
+  const plan = planOrderEdit(editable, input.lines.map((l) => ({ id: l.id, itemId: l.itemId, qty: l.qty, rate: l.rate, discount: l.discount })));
+  if (plan.errors.length) throw new HttpError(400, plan.errors[0]!.code, JSON.stringify(plan.errors));
+  if (plan.changes.every((c) => c.kind === "same")) return { orderId, changed: false, total: order.total, warnings: [] as Warning[] };
+
+  // Price the whole order again. A line whose rate is unchanged keeps its tax rate; one whose rate changed takes the item's rate for that price.
+  const byId = new Map(existing.map((l) => [l.id, l]));
+  const wanted = input.lines.map((l) => {
+    const cur = l.id ? byId.get(l.id) : undefined;
+    const keepTax = !!cur && dec(cur.rate).eq(l.rate);
+    return { ...l, gstRate: l.gstRate ?? (keepTax ? cur!.gstRate : undefined), cessRate: l.cessRate ?? (keepTax ? cur!.cessRate : undefined), description: l.description ?? cur?.description ?? undefined };
+  });
+  const priced = await priceLines(tx, company.id, wanted, order.date);
+  // The order keeps its own tax treatment: its place of supply, and SEZ or LUT as they were (a zero-tax SEZ or export order was under LUT).
+  const wasZeroTax = dec(order.igst).isZero() && dec(order.cgst).isZero() && dec(order.sgst).isZero() && dec(order.utgst).isZero();
+  const ctx = salesContext(customer, branch, { placeOfSupply: order.placeOfSupply, export: order.placeOfSupply === "96", sez: order.supplyKind === "sez", lut: (order.supplyKind === "export" || order.supplyKind === "sez") && wasZeroTax });
+  const tax = computeInvoiceTax(priced, ctx);
+
+  // Credit: what the order still has to invoice, after the edit, against the customer's room (this order left out of the exposure).
+  const shareInvoiced = (lines: { qty: string; invoicedQty: string }[]) => {
+    const q = lines.reduce((t, l) => t.plus(l.qty), dec(0));
+    const inv = lines.reduce((t, l) => t.plus(dec(l.invoicedQty).gt(l.qty) ? l.qty : l.invoicedQty), dec(0));
+    return q.gt(0) ? dec(Math.min(1, inv.div(q).toNumber())) : dec(1);
+  };
+  const newPending = dec(tax.grandTotal).times(dec(1).minus(shareInvoiced(wanted.map((l) => ({ qty: String(l.qty), invoicedQty: l.id ? byId.get(l.id)!.invoicedQty : "0" })))));
+  const oldPending = dec(order.total).times(dec(1).minus(shareInvoiced(existing)));
+  let warnings: Warning[] = [];
+  let heldNow = false;
+  let overridden = false;
+  if (newPending.gt(oldPending)) {
+    const credit = await checkCredit(tx, actor, customer, money(newPending), order.date, input.overrideCredit, "sales_order", input.overrideReason, orderId);
+    warnings = credit.warnings;
+    heldNow = credit.held;
+    overridden = credit.overridden;
+  }
+
+  const itemIds = [...new Set([...existing.map((l) => l.itemId), ...priced.map((l) => l.itemId)])];
+  const names = new Map((await tx.select({ id: tables.items.id, name: tables.items.name, color: tables.items.color, size: tables.items.size }).from(tables.items).where(inArray(tables.items.id, itemIds))).map((i) => [i.id, [i.name, i.color, i.size].filter(Boolean).join(" ")]));
+  await lockItems(tx, actor.tenantId, [...new Set(plan.changes.filter((c) => c.kind !== "same").map((c) => c.itemId))]);
+
+  // Write: changed lines in place, new lines inserted, removed lines deleted. Line numbers follow the order given.
+  const addedIds: string[] = [];
+  const increased: string[] = [];
+  for (let i = 0; i < priced.length; i++) {
+    const l = priced[i]!;
+    const row = { lineNo: i + 1, description: l.description ?? null, qty: q4(l.qty), rate: l.rate, discount: money(l.discount), gstRate: l.gstRate, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total };
+    const id = input.lines[i]!.id;
+    if (id) {
+      await tx.update(tables.salesOrderLines).set(row).where(eq(tables.salesOrderLines.id, id));
+      if (dec(l.qty).gt(byId.get(id)!.qty)) increased.push(id);
+    } else {
+      const [ins] = await tx.insert(tables.salesOrderLines).values({ tenantId: actor.tenantId, orderId, itemId: l.itemId, ...row }).returning({ id: tables.salesOrderLines.id });
+      addedIds.push(ins!.id);
+    }
+  }
+  const removed = plan.changes.filter((c) => c.kind === "removed");
+
+  // Stock set aside: give back what a lower quantity no longer needs, drop what a removed line held, and top up the lines that grew.
+  const reservations = lineIds.length ? await tx.select().from(tables.stockReservations).where(and(inArray(tables.stockReservations.orderLineId, lineIds), eq(tables.stockReservations.released, false))) : [];
+  const wasReserved = reservations.length > 0;
+  const why = input.reason?.trim() ? `. ${input.reason.trim()}` : "";
+  for (const c of plan.changes) {
+    const label = names.get(c.itemId) ?? "";
+    if (c.kind === "changed") {
+      const r = reservations.find((x) => x.orderLineId === c.lineId);
+      const cur = byId.get(c.lineId!)!;
+      const stillToGet = dec(c.after!.qty).minus(doneOf(cur));
+      if (r && dec(r.qty).gt(stillToGet)) {
+        const keep = stillToGet.gt(0) ? stillToGet : dec(0);
+        await tx.update(tables.stockReservations).set({ qty: keep.toFixed(4), updatedAt: new Date() }).where(eq(tables.stockReservations.id, r.id));
+        await logOrderEvent(tx, actor, order, "released", { lineId: c.lineId!, qty: dec(r.qty).minus(keep).toFixed(4), reason: "order_edited" });
+      }
+      await logOrderEvent(tx, actor, order, "line_changed", { lineId: c.lineId!, qty: c.after!.qty, reason: `${label}: qty ${dec(c.before!.qty).toFixed(0)} to ${dec(c.after!.qty).toFixed(0)}, rate ${dec(c.before!.rate).toFixed(2)} to ${dec(c.after!.rate).toFixed(2)}${why}` });
+    } else if (c.kind === "removed") {
+      await logOrderEvent(tx, actor, order, "line_removed", { qty: c.before!.qty, reason: `${label}${why}` });
+    } else if (c.kind === "added") {
+      await logOrderEvent(tx, actor, order, "line_added", { qty: c.after!.qty, reason: `${label} at ${dec(c.after!.rate).toFixed(2)}${why}` });
+    }
+  }
+  // A removed line takes its reservation with it (the reservation row goes with the line).
+  if (removed.length) await tx.delete(tables.salesOrderLines).where(inArray(tables.salesOrderLines.id, removed.map((c) => c.lineId!)));
+
+  await tx.update(tables.salesOrders).set({
+    ...taxFields(tax), total: tax.grandTotal,
+    ...(heldNow ? { creditHold: true } : {}), ...(overridden ? { creditOverrideReason: input.overrideReason!.trim(), creditOverrideBy: actor.userId } : {}),
+  }).where(eq(tables.salesOrders.id, orderId));
+  if (heldNow && !order.creditHold) await logOrderEvent(tx, actor, order, "credit_hold_set", { reason: "order_edited" });
+  await refreshOrderStatus(tx, orderId);
+  const stillHeld = heldNow || order.creditHold;
+  if (wasReserved && !stillHeld && (increased.length || addedIds.length)) await reserveOrder(tx, actor, orderId, { onlyLines: [...increased, ...addedIds] });
+  await audit(tx, {
+    tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId,
+    before: { total: order.total, lines: existing.length },
+    after: { total: tax.grandTotal, lines: priced.length, changes: plan.changes.filter((c) => c.kind !== "same").map((c) => ({ kind: c.kind, item: names.get(c.itemId), before: c.before, after: c.after })), reason: input.reason ?? null },
+    ip: actor.ip,
+  });
+  return { orderId, changed: true, total: tax.grandTotal, creditHold: stillHeld, added: addedIds.length, removed: removed.length, warnings };
 }
 
 export async function setSalesOrderStatus(tx: Tx, actor: Actor, id: string, status: "closed" | "cancelled") {

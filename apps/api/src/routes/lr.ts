@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
-import { LR_STATUS, listLr, lrReconciliation, reconcileLr, saveLr } from "../services/lr.js";
+import { LR_STATUS, listLr, lrReconciliation, postLrFreight, reconcileLr, saveLr, unpostLrFreight } from "../services/lr.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
@@ -47,5 +47,19 @@ export async function lrRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = Body.partial().parse(req.body);
     const { a, actor } = ctx(req);
     return withTenant(db, a.tenantId, (tx) => saveLr(tx, actor, body, id));
+  });
+  /** Books the freight we paid on this LR to the ledger (Freight Outward / Freight Payable); `includeRecovery` also books what was charged on to the customer. */
+  app.post("/lr-entries/:id/post-freight", { preHandler: can("accounts.create") }, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z.object({ includeRecovery: z.boolean().optional() }).parse(req.body ?? {});
+    const { a, actor } = ctx(req);
+    return withTenant(db, a.tenantId, (tx) => postLrFreight(tx, actor, id, body));
+  });
+  app.post("/lr-entries/:id/unpost-freight", { preHandler: can("accounts.cancel") }, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { reason } = z.object({ reason: z.string().trim().min(3).max(300) }).parse(req.body);
+    const { a, actor } = ctx(req);
+    await withTenant(db, a.tenantId, (tx) => unpostLrFreight(tx, actor, id, reason));
+    return { ok: true };
   });
 }

@@ -34,7 +34,8 @@ describe("profitability waterfall", () => {
     const r = await get(`/reports/profitability?from=${today.slice(0, 4)}-01-01&to=${today}&by=style`);
     expect(r.total).toMatchObject({ grossSales: "10000.00", discounts: "500.00", returns: "0.00", netSales: "9500.00", costOfGoods: "6000.00", grossMargin: "3500.00", commission: "0.00", contribution: "3500.00", overhead: "950.00", operatingProfit: "2550.00", marginPct: "36.8" });
     expect(r.basis).toMatchObject({ grossSales: "direct", costOfGoods: "estimated", overhead: "allocated" });
-    expect(r.notCaptured).toContain("freight");
+    expect(r.notCaptured).not.toContain("freight");
+    expect(r.total.freight).toBe("0.00");
   });
 
   it("splits the same figures by customer, channel and item, adding back to the total", async () => {

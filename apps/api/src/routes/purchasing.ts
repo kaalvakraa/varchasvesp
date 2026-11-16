@@ -6,6 +6,7 @@ import { DEFECT_CODES, businessDate } from "@varchasv/domain";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { badRequest, notFound } from "../lib/errors.js";
+import { awardRfq, cancelRfq, convertRfq, createRfq, getRfq, listRfqs, recordRfqResponse } from "../services/rfq.js";
 import { addQuote, archiveQuote, billShortages, createOrderFromQuote, purchaseMatch, quoteComparison, receivingAgainstOrder, supplierScorecard } from "../services/purchasereports.js";
 import { checkBill, matchExceptions, releaseBillHold } from "../services/billmatch.js";
 import { debitNoteForClaim, listClaims, setClaimOwner, settleClaim, waiveClaim } from "../services/supplierclaims.js";
@@ -144,6 +145,47 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     const b = z.object({ qty: Qty, date: IsoDate, branchId: z.uuid().optional(), companyId: z.uuid().optional() }).parse(req.body);
     assertDateRight(auth, b.date);
     return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createOrderFromQuote(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b, auth.permissions.has("purchase.approve"), auth.role)));
+  });
+  // ---- requests for quotation ----------------------------------------------------------------
+
+  app.get("/purchase/rfqs", { preHandler: can("purchase.view") }, async (req) => {
+    const q = z.object({ companyId: z.uuid().optional() }).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, (tx) => listRfqs(tx, q.companyId));
+  });
+  app.post("/purchase/rfqs", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      companyId: z.uuid().optional(), date: IsoDate, respondBy: IsoDate.optional(), narration: z.string().max(300).optional(),
+      supplierIds: z.array(z.uuid()).min(1).max(30), lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, note: z.string().max(200).optional() })).min(1).max(200),
+    }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createRfq(tx, actor(auth, req.ip), b)));
+  });
+  app.get("/purchase/rfqs/:id", { preHandler: can("purchase.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => getRfq(tx, IdParam.parse(req.params).id)));
+  app.post("/purchase/rfqs/:id/responses", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({
+      supplierId: z.uuid(), lineId: z.uuid(), rate: Rate, extraCost: Rate.optional(), minQty: Qty.optional(), leadDays: z.number().int().min(0).max(365).optional(),
+      validUntil: IsoDate.optional(), note: z.string().max(160).optional(),
+    }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => recordRfqResponse(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b)));
+  });
+  app.post("/purchase/rfqs/:id/award", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ awards: z.array(z.object({ lineId: z.uuid(), responseId: z.uuid(), qty: Qty.optional() })).max(400).optional(), wholeSupplierId: z.uuid().optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => awardRfq(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b));
+  });
+  app.post("/purchase/rfqs/:id/convert", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({ date: IsoDate, branchId: z.uuid().optional() }).parse(req.body);
+    assertDateRight(auth, b.date);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => convertRfq(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b, auth.permissions.has("purchase.approve"), auth.role)));
+  });
+  app.post("/purchase/rfqs/:id/cancel", { preHandler: can("purchase.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { reason } = z.object({ reason: z.string().trim().min(3).max(300) }).parse(req.body);
+    await withTenant(db, auth.tenantId, (tx) => cancelRfq(tx, actor(auth, req.ip), IdParam.parse(req.params).id, reason));
+    return { ok: true };
   });
   app.get("/purchase-bills/:id/shortages", { preHandler: can("purchase.view") }, async (req) =>
     withTenant(db, requireTenant(req).tenantId, (tx) => billShortages(tx, IdParam.parse(req.params).id)));

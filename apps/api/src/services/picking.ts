@@ -35,7 +35,7 @@ async function holdingsOf(tx: Tx, binIds: string[]) {
     .where(inArray(tables.binStock.binId, binIds));
 }
 
-async function logBinMove(tx: Tx, actor: Actor, moves: { binId: string; itemId: string; qty: string; kind: "put_away" | "move_in" | "move_out" | "pick"; refType?: string; refId?: string }[]) {
+async function logBinMove(tx: Tx, actor: Actor, moves: { binId: string; itemId: string; qty: string; kind: "put_away" | "move_in" | "move_out" | "pick" | "receive" | "dispatch"; refType?: string; refId?: string }[]) {
   if (!moves.length) return;
   await tx.insert(tables.binStockMoves).values(moves.map((m) => ({ tenantId: actor.tenantId, binId: m.binId, itemId: m.itemId, qty: m.qty, kind: m.kind, refType: m.refType ?? null, refId: m.refId ?? null, by: actor.userId })));
 }
@@ -76,7 +76,8 @@ export async function createBin(tx: Tx, actor: Actor, b: { warehouseId: string; 
   const code = b.code.trim().toUpperCase();
   const [dup] = await tx.select({ id: tables.warehouseBins.id }).from(tables.warehouseBins).where(and(eq(tables.warehouseBins.warehouseId, b.warehouseId), eq(tables.warehouseBins.code, code)));
   if (dup) throw conflict("bin_exists");
-  const [row] = await tx.insert(tables.warehouseBins).values({ tenantId: actor.tenantId, companyId: company.id, warehouseId: b.warehouseId, code, note: b.note?.trim() || null }).returning();
+  const [anyBin] = await tx.select({ id: tables.warehouseBins.id }).from(tables.warehouseBins).where(and(eq(tables.warehouseBins.warehouseId, b.warehouseId), eq(tables.warehouseBins.archived, false))).limit(1);
+  const [row] = await tx.insert(tables.warehouseBins).values({ tenantId: actor.tenantId, companyId: company.id, warehouseId: b.warehouseId, code, note: b.note?.trim() || null, isReceiving: !anyBin }).returning();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "warehouse_bin", entityId: row!.id, after: { code }, ip: actor.ip });
   return row!;
 }
@@ -86,8 +87,46 @@ export async function archiveBin(tx: Tx, actor: Actor, id: string) {
   if (!bin) throw notFound();
   const [held] = await tx.select({ id: tables.binStock.id }).from(tables.binStock).where(eq(tables.binStock.binId, id)).limit(1);
   if (held) throw conflict("bin_not_empty");
-  await tx.update(tables.warehouseBins).set({ archived: true }).where(eq(tables.warehouseBins.id, id));
+  await tx.update(tables.warehouseBins).set({ archived: true, isReceiving: false }).where(eq(tables.warehouseBins.id, id));
+  if (bin.isReceiving) {
+    // Received pieces still need somewhere to land: the next bin by code takes over.
+    const [next] = await tx.select({ id: tables.warehouseBins.id }).from(tables.warehouseBins).where(and(eq(tables.warehouseBins.warehouseId, bin.warehouseId), eq(tables.warehouseBins.archived, false))).orderBy(asc(tables.warehouseBins.code)).limit(1);
+    if (next) await tx.update(tables.warehouseBins).set({ isReceiving: true }).where(eq(tables.warehouseBins.id, next.id));
+  }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "warehouse_bin", entityId: id, after: { archived: true }, ip: actor.ip });
+}
+
+/** Chooses the bin where received and returned pieces of this godown land. */
+export async function setReceivingBin(tx: Tx, actor: Actor, id: string) {
+  const [bin] = await tx.select().from(tables.warehouseBins).where(eq(tables.warehouseBins.id, id)).for("update");
+  if (!bin || bin.archived) throw notFound();
+  if (bin.isReceiving) return;
+  await tx.update(tables.warehouseBins).set({ isReceiving: false }).where(and(eq(tables.warehouseBins.warehouseId, bin.warehouseId), eq(tables.warehouseBins.isReceiving, true)));
+  await tx.update(tables.warehouseBins).set({ isReceiving: true }).where(eq(tables.warehouseBins.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "warehouse_bin", entityId: id, after: { receiving: true }, ip: actor.ip });
+}
+
+/**
+ * Stock that was in the godown before bins were set up has no bin. This puts all of it in the receiving bin so the bins add up to the stock;
+ * from then on receipts and dispatches keep them level. Returns how many items were placed and how many pieces.
+ */
+export async function placeUnplacedStock(tx: Tx, actor: Actor, warehouseId: string) {
+  const [w] = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.id, warehouseId));
+  if (!w) throw notFound();
+  const bins = await binsOfWarehouse(tx, warehouseId);
+  const receiving = bins.find((b) => b.isReceiving) ?? bins[0];
+  if (!receiving) throw badRequest("no_bins");
+  const overview = await binOverview(tx, warehouseId);
+  let pieces = dec(0);
+  for (const u of overview.unplaced) {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`putaway:${actor.tenantId}:${warehouseId}:${u.itemId}`}, 0))`);
+    await tx.insert(tables.binStock).values({ tenantId: actor.tenantId, binId: receiving.id, itemId: u.itemId, qty: u.qty })
+      .onConflictDoUpdate({ target: [tables.binStock.binId, tables.binStock.itemId], set: { qty: sql`${tables.binStock.qty} + ${u.qty}` } });
+    await logBinMove(tx, actor, [{ binId: receiving.id, itemId: u.itemId, qty: u.qty, kind: "put_away" }]);
+    pieces = pieces.plus(u.qty);
+  }
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "warehouse_bin", entityId: receiving.id, after: { placedUnplaced: { items: overview.unplaced.length, pieces: pieces.toFixed(4) } }, ip: actor.ip });
+  return { items: overview.unplaced.length, pieces: pieces.toFixed(4), bin: receiving.code };
 }
 
 /** The godown's bins with what is in each, what is in stock but not yet put in any bin, and any item shelved beyond the stock. */
@@ -109,7 +148,7 @@ export async function binOverview(tx: Tx, warehouseId: string) {
     .map((d) => ({ ...d, item: holdings.find((h) => h.itemId === d.itemId)?.name ?? "" }));
   return {
     warehouse: { id: w.id, name: w.name },
-    bins: bins.map((b) => ({ id: b.id, code: b.code, note: b.note, items: holdings.filter((h) => h.binId === b.id).map((h) => ({ itemId: h.itemId, item: h.name, qty: dec(h.qty).toFixed(4) })) })),
+    bins: bins.map((b) => ({ id: b.id, code: b.code, note: b.note, receiving: b.isReceiving, items: holdings.filter((h) => h.binId === b.id).map((h) => ({ itemId: h.itemId, item: h.name, qty: dec(h.qty).toFixed(4) })) })),
     unplaced, drift,
   };
 }

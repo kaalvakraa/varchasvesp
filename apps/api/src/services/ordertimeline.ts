@@ -31,7 +31,7 @@ export async function orderTimeline(tx: Tx, orderId: string) {
   if (o.creditOverrideReason) entries.push({ at: o.createdAt.toISOString(), kind: "credit", code: "credit_override", reason: o.creditOverrideReason, by: who(o.creditOverrideBy) });
 
   const events = await tx.select().from(tables.reservationEvents).where(eq(tables.reservationEvents.orderId, orderId)).orderBy(asc(tables.reservationEvents.at));
-  for (const e of events) entries.push({ at: e.at.toISOString(), kind: e.kind.startsWith("credit") ? "credit" : "stock", code: e.kind, qty: e.qty, reason: e.reason, by: who(e.actorId) });
+  for (const e of events) entries.push({ at: e.at.toISOString(), kind: e.kind.startsWith("credit") ? "credit" : e.kind.startsWith("line_") ? "order" : "stock", code: e.kind, qty: e.qty, reason: e.reason, by: who(e.actorId) });
 
   const lists = await tx.select().from(tables.pickLists).where(eq(tables.pickLists.orderId, orderId));
   for (const l of lists) {

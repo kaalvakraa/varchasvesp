@@ -3,7 +3,8 @@ import { tables, type Tx } from "@varchasv/db";
 import { businessDate, dec, money, reconcileFreight } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { resolveCompany } from "./accounting.js";
+import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -25,7 +26,7 @@ export async function listLr(tx: Tx, q: { from?: string | undefined; to?: string
   const like = q.search ? `%${q.search.trim()}%` : null;
   return tx.select({
     id: l.id, date: l.date, transporter: l.transporter, lrNumber: l.lrNumber, destination: l.destination, packages: l.packages, weightKg: l.weightKg,
-    freight: l.freight, freightBy: l.freightBy, deliveryNoteId: l.deliveryNoteId, freightBilled: l.freightBilled, freightBilledTo: l.freightBilledTo, transporterBill: l.transporterBill, status: l.status, deliveredOn: l.deliveredOn, note: l.note, invoiceId: l.invoiceId, customerId: l.customerId,
+    freight: l.freight, freightBy: l.freightBy, voucherId: l.voucherId, deliveryNoteId: l.deliveryNoteId, freightBilled: l.freightBilled, freightBilledTo: l.freightBilledTo, transporterBill: l.transporterBill, status: l.status, deliveredOn: l.deliveredOn, note: l.note, invoiceId: l.invoiceId, customerId: l.customerId,
     invoiceNumber: tables.salesInvoices.number, customer: tables.accounts.name,
     daysOut: sql<number | null>`case when ${l.status} = 'delivered' then null else (${businessDate()}::date - ${l.date})::int end`,
   }).from(l)
@@ -66,6 +67,14 @@ export async function saveLr(tx: Tx, actor: Actor, input: LrInput, id?: string) 
     if (!a) throw badRequest("unknown_account");
   }
   if (input.deliveredOn && input.date && input.deliveredOn < input.date) throw badRequest("delivered_before_sent");
+  if (id) {
+    const [cur] = await tx.select({ voucherId: l.voucherId }).from(l).where(and(eq(l.id, id), eq(l.companyId, company.id)));
+    // Freight that is in the ledger changes only by taking it out first, so the books and the LR never disagree.
+    if (cur?.voucherId && (input.freight !== undefined || input.freightBy !== undefined || input.freightBilled !== undefined || input.freightBilledTo !== undefined || input.date !== undefined)) throw conflict("freight_posted");
+  }
+  // A new LR for a challan whose cartons have been weighed takes the weight from them.
+  let weightKg = input.weightKg;
+  if (!id && weightKg === undefined && input.deliveryNoteId) weightKg = await cartonWeight(tx, input.deliveryNoteId);
   const values = {
     ...(input.date !== undefined ? { date: input.date } : {}),
     ...(input.transporter !== undefined ? { transporter: input.transporter.trim() } : {}),
@@ -74,7 +83,7 @@ export async function saveLr(tx: Tx, actor: Actor, input: LrInput, id?: string) 
     ...(customerId !== undefined ? { customerId } : {}),
     ...(input.destination !== undefined ? { destination: input.destination || null } : {}),
     ...(input.packages !== undefined ? { packages: input.packages } : {}),
-    ...(input.weightKg !== undefined ? { weightKg: input.weightKg || null } : {}),
+    ...(weightKg !== undefined ? { weightKg: weightKg || null } : {}),
     ...(input.freight !== undefined ? { freight: input.freight } : {}),
     ...(input.freightBy !== undefined ? { freightBy: input.freightBy } : {}),
     ...(input.deliveryNoteId !== undefined ? { deliveryNoteId: input.deliveryNoteId } : {}),
@@ -124,4 +133,49 @@ export async function lrReconciliation(tx: Tx, q: { from?: string | undefined; t
   const out = [];
   for (const l of rows) out.push(await reconciliationOf(tx, l));
   return out.sort((a, b) => Number(a.ok) - Number(b.ok));
+}
+
+/** The weight of a challan's cartons, when every carton has been weighed. */
+export async function cartonWeight(tx: Tx, deliveryNoteId: string): Promise<string | undefined> {
+  const [w] = await tx.select({ n: sql<number>`count(*)::int`, weighed: sql<number>`count(${tables.packingBoxes.weightKg})::int`, kg: sql<string>`coalesce(sum(${tables.packingBoxes.weightKg}), 0)::text` })
+    .from(tables.packingBoxes).where(eq(tables.packingBoxes.deliveryNoteId, deliveryNoteId));
+  return w && w.n > 0 && w.weighed === w.n ? dec(w.kg).toFixed(3) : undefined;
+}
+
+/**
+ * Books the freight of one LR. When we paid the freight (`paid`): Dr Freight Outward, Cr Freight Payable (settled when the transporter is paid). When the
+ * customer pays the transporter on delivery (`to_pay`) there is nothing to book. With `includeRecovery`, freight charged on to the customer is also
+ * booked: Dr the customer, Cr Freight Recovered; use that only when the freight is not already a line on the customer's invoice. Margin reports
+ * deduct the freight we paid whether or not it has been posted here, so the books and the reports never depend on each other.
+ */
+export async function postLrFreight(tx: Tx, actor: Actor, id: string, opts: { includeRecovery?: boolean | undefined } = {}) {
+  const company = await resolveCompany(tx);
+  const [lr] = await tx.select().from(tables.lrEntries).where(and(eq(tables.lrEntries.id, id), eq(tables.lrEntries.companyId, company.id))).for("update");
+  if (!lr) throw notFound();
+  if (lr.voucherId) throw conflict("freight_already_posted");
+  if (lr.freightBy !== "paid" || !dec(lr.freight).gt(0)) throw badRequest("no_freight_to_post");
+  const recover = !!opts.includeRecovery && dec(lr.freightBilled).gt(0) && lr.freightBilledTo === "customer";
+  if (opts.includeRecovery && recover && !lr.customerId) throw badRequest("recovery_needs_customer");
+  const keys = ["freight_outward", "freight_payable", ...(recover ? ["freight_recovered"] : [])];
+  const acc = await resolvePostingAccountIds(tx, company.id, keys);
+  const lines = [
+    { accountId: acc.freight_outward!, debit: money(lr.freight), narration: `LR ${lr.lrNumber}` },
+    { accountId: acc.freight_payable!, credit: money(lr.freight), narration: lr.transporter },
+    ...(recover ? [{ accountId: lr.customerId!, debit: money(lr.freightBilled), narration: `Freight on LR ${lr.lrNumber}` }, { accountId: acc.freight_recovered!, credit: money(lr.freightBilled), narration: `LR ${lr.lrNumber}` }] : []),
+  ];
+  const { voucher } = await postVoucher(tx, actor, { type: "journal", date: lr.date, narration: `Freight on LR ${lr.lrNumber} (${lr.transporter})`, reference: lr.lrNumber, lines });
+  await tx.update(tables.lrEntries).set({ voucherId: voucher.id }).where(eq(tables.lrEntries.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "lr_entry", entityId: id, after: { freightPosted: voucher.number, amount: money(lr.freight), recovery: recover ? money(lr.freightBilled) : null }, ip: actor.ip ?? null });
+  return { voucherId: voucher.id, number: voucher.number, freight: money(lr.freight), recovery: recover ? money(lr.freightBilled) : null };
+}
+
+/** Takes the freight out of the ledger again (the voucher is cancelled with a reason) so the LR can be changed. */
+export async function unpostLrFreight(tx: Tx, actor: Actor, id: string, reason: string) {
+  const company = await resolveCompany(tx);
+  const [lr] = await tx.select().from(tables.lrEntries).where(and(eq(tables.lrEntries.id, id), eq(tables.lrEntries.companyId, company.id))).for("update");
+  if (!lr) throw notFound();
+  if (!lr.voucherId) throw conflict("freight_not_posted");
+  await cancelVoucher(tx, actor, lr.voucherId, reason);
+  await tx.update(tables.lrEntries).set({ voucherId: null }).where(eq(tables.lrEntries.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "lr_entry", entityId: id, after: { freightPosted: null, reason }, ip: actor.ip ?? null });
 }

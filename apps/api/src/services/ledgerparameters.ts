@@ -15,6 +15,7 @@ export const POSTING_ACCOUNT_KEYS = [
   "salaries", "employer_contributions", "gratuity_leave", "salary_payable", "pf_payable", "esi_payable", "lwf_payable", "pt_payable", "salary_advances", "stipend",
   "reimbursements_payable",
   "gateway_charges", "brokerage", "depreciation", "profit_on_sale_of_assets", "loss_on_sale_of_assets",
+  "freight_outward", "freight_payable", "freight_recovered",
   "alteration_labour", "stock_writedown", "stock_provision", "recon_differences", "repair_deposits", "repair_income",
 ] as const;
 

@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { dec, formatIndian, sum, validateVoucher, type VoucherType } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
+import { HoldOverride } from "./HoldOverride";
 import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
@@ -20,7 +21,7 @@ const AMOUNT = /^\d+(\.\d{1,2})?$/;
 let nextKey = 1;
 const blank = (): Line => ({ key: nextKey++, accountId: "", debit: "", credit: "" });
 
-export function VoucherForm({ accounts, initialType }: { accounts: AccountOption[]; initialType: VoucherType }) {
+export function VoucherForm({ accounts, initialType, canOverrideHold = false }: { accounts: AccountOption[]; initialType: VoucherType; canOverrideHold?: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -32,6 +33,7 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
   const [lines, setLines] = useState<Line[]>([blank(), blank()]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [held, setHeld] = useState(false);
   // Generated once per form, so a double-click or a retry never posts the voucher twice.
   const [clientId] = useState(() => crypto.randomUUID());
 
@@ -75,8 +77,9 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
     setLines((ls) => [...ls, line]);
   }
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent, overrideReason?: string) {
     e.preventDefault();
+    setHeld(false);
     if (problems.length) {
       setError(errorText(problems[0]!.code));
       return;
@@ -88,18 +91,20 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
         body: {
           type, date, clientId, narration: narration || undefined, reference: reference || undefined,
           lines: filled.map((l) => ({ accountId: l.accountId, debit: AMOUNT.test(l.debit) ? l.debit : undefined, credit: AMOUNT.test(l.credit) ? l.credit : undefined })),
+          ...(overrideReason ? { overrideHold: { reason: overrideReason } } : {}),
         },
       });
       router.push(`/accounts/vouchers/${v.id}`);
       router.refresh();
     } catch (err) {
+      if (err instanceof ApiError && err.code === "payment_on_hold") setHeld(true);
       setError(errorText(err instanceof ApiError ? err.code : "generic"));
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <form onSubmit={(e) => void submit(e)} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       <div role="tablist" aria-label="Voucher type" className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {TYPES.map((x) => (
           <button key={x} type="button" role="tab" aria-selected={type === x} onClick={() => setType(x)}
@@ -180,7 +185,8 @@ export function VoucherForm({ accounts, initialType }: { accounts: AccountOption
           ⚠ {t("vouchers.negativeWarning", { account: localName(a, locale), amount: `−₹ ${formatIndian(after.abs())}` })}
         </p>
       ))}
-      {error ? <Alert>{error}</Alert> : null}
+      {error && !held ? <Alert>{error}</Alert> : null}
+      {held ? <HoldOverride canOverride={canOverrideHold} busy={busy} onOverride={(reason) => void submit({ preventDefault() {} } as React.FormEvent, reason)} /> : null}
       <div className="sticky bottom-2 z-10 -mx-1 flex flex-wrap gap-3 rounded-xl border border-border bg-surface/95 p-2 shadow-overlay backdrop-blur-xl print:hidden">
         <Button type="submit" disabled={busy || filled.length < 2}>{t("vouchers.post")}</Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>

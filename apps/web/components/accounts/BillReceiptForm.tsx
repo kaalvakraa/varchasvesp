@@ -9,6 +9,8 @@ import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees, todayIso } from "@/lib/format";
 import { Alert, Button, Field, Input, Select } from "../ui";
+import { ApiError } from "@/lib/client-api";
+import { HoldOverride } from "./HoldOverride";
 import { useWorkDate } from "@/components/WorkingDate";
 
 export interface OpenBill { voucherId: string; number: string; date: string; dueOn: string; amount: string; daysOverdue: number }
@@ -21,8 +23,8 @@ const fromCents = (c: number) => (c / 100).toFixed(2);
  * One receipt or payment that names the bills it settles. Type the amount, press "Fill oldest first" or
  * type against each bill. What is not placed on a bill stays on account and clears the oldest bills.
  */
-export function BillReceiptForm({ kind, parties, accounts, partyId, open }: {
-  kind: "receivable" | "payable"; parties: { id: string; name: string }[]; accounts: { id: string; name: string }[]; partyId: string; open: OpenBills | null;
+export function BillReceiptForm({ kind, parties, accounts, partyId, open, canOverrideHold = false }: {
+  kind: "receivable" | "payable"; parties: { id: string; name: string }[]; accounts: { id: string; name: string }[]; partyId: string; open: OpenBills | null; canOverrideHold?: boolean;
 }) {
   const t = useTranslations();
   const format = useFormatter();
@@ -39,6 +41,7 @@ export function BillReceiptForm({ kind, parties, accounts, partyId, open }: {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [held, setHeld] = useState(false);
 
   const total = cents(amount);
   const allocated = Object.values(pay).reduce((s, v) => s + cents(v), 0);
@@ -69,9 +72,10 @@ export function BillReceiptForm({ kind, parties, accounts, partyId, open }: {
     router.push(`/accounts/bill-receipt?kind=${kind}${id ? `&party=${id}` : ""}`);
   }
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent, overrideReason?: string) {
     e.preventDefault();
     setError(null);
+    setHeld(false);
     setBusy(true);
     try {
       const r = await api<{ voucher: { number: string } }>("/bill-receipts", {
@@ -79,12 +83,16 @@ export function BillReceiptForm({ kind, parties, accounts, partyId, open }: {
         body: {
           kind, partyId, accountId, date, amount: fromCents(total), narration: narration || undefined, reference: reference || undefined,
           allocations: Object.entries(pay).map(([billVoucherId, v]) => ({ billVoucherId, amount: v })),
+          ...(overrideReason ? { overrideHold: { reason: overrideReason } } : {}),
         },
       });
       setDone(r.voucher.number);
       setAmount(""); setPay({}); setNarration(""); setReference("");
       router.refresh();
-    } catch (err) { setError(errorText(t, err, ["billReceipt.errors"])); } finally { setBusy(false); }
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "payment_on_hold") setHeld(true);
+      setError(errorText(t, err, ["billReceipt.errors", "paymentHold.errors"]));
+    } finally { setBusy(false); }
   }
 
   const tab = (k: "receivable" | "payable", label: string) => (
@@ -93,9 +101,10 @@ export function BillReceiptForm({ kind, parties, accounts, partyId, open }: {
   );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
       <div className="flex gap-1">{tab("receivable", t("billReceipt.tabReceipt"))}{tab("payable", t("billReceipt.tabPayment"))}</div>
-      {error ? <Alert>{error}</Alert> : null}
+      {error && !held ? <Alert>{error}</Alert> : null}
+      {held ? <HoldOverride canOverride={canOverrideHold} busy={busy} onOverride={(reason) => void submit({ preventDefault() {} } as React.FormEvent, reason)} /> : null}
       {done ? <div role="status" className="rounded-md border border-success/30 bg-success-soft px-3 py-2 text-[0.9286rem] text-success">{t("billReceipt.saved", { number: done })}</div> : null}
 
       <div className="grid gap-3 rounded-md border border-border bg-surface p-3 sm:grid-cols-2 lg:grid-cols-4">

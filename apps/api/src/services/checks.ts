@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
 import { assertUniqueKeys, compareFigures, compareOutcome, dec, defineCheck, money, rowsOutcome, runChecks, type Check, type CheckItem } from "@varchasv/domain";
 import { accountBalances, resolveCompany } from "./accounting.js";
-import { reservedByItem, stockSummary } from "./inventory.js";
+import { reservedByItem, stockPositions, stockSummary } from "./inventory.js";
 import { lrReconciliation } from "./lr.js";
 import { outstanding } from "./returns.js";
 import { stockPostingCheck } from "./stockreset.js";
@@ -382,8 +382,37 @@ const stockVsLedger = defineCheck<CheckCtx>("stockVsLedger", "warn", "reconcile"
   return compareOutcome(row.state === "ok" ? null : row.difference, row.state === "ok" ? [] : [{ ref: "Stock in hand", detail: `register ${row.left}, ledger ${row.right}`, amount: row.difference ?? undefined }]);
 });
 
+/** In a godown that has bins, what the bins hold of an item should equal what the stock register says is there. */
+const binsMatchStock = defineCheck<CheckCtx>("binsMatchStock", "warn", "supply", async (c) => {
+  const withBins = await q<{ warehouse_id: string; name: string }>(c, sql`
+    select distinct w.id::text as warehouse_id, w.name from warehouse_bins b join warehouses w on w.id = b.warehouse_id where b.company_id = ${c.companyId} and not b.archived`);
+  if (!withBins.length) return rowsOutcome([]);
+  const held = await q<{ warehouse_id: string; item_id: string; name: string; qty: string }>(c, sql`
+    select b.warehouse_id::text as warehouse_id, s.item_id::text as item_id, i.name, sum(s.qty)::text as qty
+    from bin_stock s join warehouse_bins b on b.id = s.bin_id join items i on i.id = s.item_id where b.company_id = ${c.companyId} group by b.warehouse_id, s.item_id, i.name`);
+  const stock = (await stockPositions(c.tx, c.company, c.asOf, {})).filter((p) => withBins.some((w) => w.warehouse_id === p.warehouseId));
+  const names = new Map(withBins.map((w) => [w.warehouse_id, w.name]));
+  const itemNames = new Map((await q<{ id: string; name: string }>(c, sql`select id::text, name from items where company_id = ${c.companyId}`)).map((i) => [i.id, i.name]));
+  const key = (w: string, i: string) => `${w}|${i}`;
+  const inBins = new Map(held.map((h) => [key(h.warehouse_id, h.item_id), h]));
+  const items: CheckItem[] = [];
+  const seen = new Set<string>();
+  for (const p of stock) {
+    const k = key(p.warehouseId, p.itemId);
+    seen.add(k);
+    const have = dec(inBins.get(k)?.qty ?? 0);
+    const diff = have.minus(p.qty);
+    if (!diff.isZero()) items.push({ ref: `${names.get(p.warehouseId) ?? ""}`, detail: `${itemNames.get(p.itemId) ?? p.itemId}: stock ${dec(p.qty).toFixed(0)}, bins ${have.toFixed(0)}`, amount: diff.toFixed(4) });
+  }
+  for (const h of held) {
+    if (seen.has(key(h.warehouse_id, h.item_id))) continue;
+    items.push({ ref: `${names.get(h.warehouse_id) ?? ""}`, detail: `${h.name}: stock 0, bins ${dec(h.qty).toFixed(0)}`, amount: dec(h.qty).toFixed(4) });
+  }
+  return rowsOutcome(items.slice(0, 200));
+});
+
 export const SUPPLY_CHECKS: readonly Def[] = [
-  doublePromises, reservationIdentity, staleAvailability, pickPackVariance, freightMismatch, unbilledDispatchQty, billedNotDispatched, threeWayBreaks, stockPosting, stockVsLedger,
+  doublePromises, reservationIdentity, staleAvailability, pickPackVariance, binsMatchStock, freightMismatch, unbilledDispatchQty, billedNotDispatched, threeWayBreaks, stockPosting, stockVsLedger,
 ];
 
 /** Everything, once each. The month-end copies of negativeStock and the embedded integrity line are left out; their own checks stand in. */

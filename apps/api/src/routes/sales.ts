@@ -20,7 +20,7 @@ import { invoicePrintData } from "../services/sharing.js";
 import {
   CHALLAN_REASONS, SALES_SERIES, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
   createQuotation, createSalesInvoice, createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, pendingApprovals, returnDeliveryGoods, setQuotationStatus,
-  setSalesOrderStatus, updateEwayBillVehicle,
+  setSalesOrderStatus, updateEwayBillVehicle, updateSalesOrderLines,
   earlyDiscount,
 } from "../services/sales.js";
 
@@ -336,6 +336,15 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     }).parse(req.body);
     mayOverride(auth, body);
     return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createSalesOrder(tx, actor(auth, req.ip), body)));
+  });
+  /** Edits the lines of an open order: the lines as they should be after the edit (an id changes a line, none adds one, a missing one is removed). */
+  app.put("/sales-orders/:id/lines", { preHandler: can("sales.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object({
+      lines: z.array(PriceLine.extend({ id: z.uuid().optional() })).min(1).max(300), reason: z.string().trim().max(200).optional(), ...Override,
+    }).parse(req.body);
+    mayOverride(auth, body);
+    return withTenant(db, auth.tenantId, (tx) => updateSalesOrderLines(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body));
   });
   app.post("/sales-orders/:id/close", { preHandler: can("sales.edit") }, async (req) => {
     const auth = requireTenant(req);

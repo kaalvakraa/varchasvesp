@@ -59,8 +59,8 @@ async function orderLines(tx: Tx, orderId: string) {
 
 const live = (status: string) => status === "open" || status === "partial";
 
-type EventKind = "reserved" | "confirmed" | "released" | "short_pick" | "picked" | "hold_lapsed" | "credit_hold_set" | "credit_hold_cleared" | "substituted" | "promised";
-async function logEvent(tx: Tx, actor: { tenantId: string; userId: string | null }, o: { id: string; companyId: string }, kind: EventKind, e: { lineId?: string | null; qty?: string | null; reason?: string | null } = {}) {
+export type EventKind = "line_added" | "line_changed" | "line_removed" | "reserved" | "confirmed" | "released" | "short_pick" | "picked" | "hold_lapsed" | "credit_hold_set" | "credit_hold_cleared" | "substituted" | "promised";
+export async function logOrderEvent(tx: Tx, actor: { tenantId: string; userId: string | null }, o: { id: string; companyId: string }, kind: EventKind, e: { lineId?: string | null; qty?: string | null; reason?: string | null } = {}) {
   await tx.insert(tables.reservationEvents).values({
     tenantId: actor.tenantId, companyId: o.companyId, orderId: o.id, orderLineId: e.lineId ?? null, kind, qty: e.qty ?? null, reason: e.reason?.trim() || null, actorId: actor.userId,
   });
@@ -70,7 +70,7 @@ async function logEvent(tx: Tx, actor: { tenantId: string; userId: string | null
  * Two orders asking for the last pieces at once must not both get them. Each takes a transaction-scoped lock per item, in a fixed
  * order so two requests never wait on each other, and only then reads what is free.
  */
-async function lockItems(tx: Tx, tenantId: string, itemIds: string[]) {
+export async function lockItems(tx: Tx, tenantId: string, itemIds: string[]) {
   for (const itemId of [...new Set(itemIds)].sort()) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`reserve:${tenantId}:${itemId}`}, 0))`);
 }
 
@@ -110,12 +110,13 @@ export async function orderReservations(tx: Tx, orderId: string) {
  * Sets aside what is free for each line of the order, in line order, and returns the lines with what is still short. An order on credit
  * hold sets nothing aside until an approver clears the hold. `holdDays` makes the hold lapse on that date unless the order is delivered.
  */
-export async function reserveOrder(tx: Tx, actor: Actor, orderId: string, opts: { holdDays?: number | undefined } = {}) {
+export async function reserveOrder(tx: Tx, actor: Actor, orderId: string, opts: { holdDays?: number | undefined; onlyLines?: string[] | undefined } = {}) {
   const o = await loadOrder(tx, orderId);
   if (!live(o.status)) throw conflict("order_not_open");
   if (o.creditHold) throw conflict("credit_hold");
   const company = await resolveCompany(tx, o.companyId);
-  const rows = await orderLines(tx, orderId);
+  const all = await orderLines(tx, orderId);
+  const rows = opts.onlyLines ? all.filter((r) => opts.onlyLines!.includes(r.line.id)) : all;
   await lockItems(tx, actor.tenantId, rows.map((r) => r.line.itemId));
   const free = await freeToReserve(tx, company);
   const plan = planReservation(rows.map((r) => ({
@@ -135,7 +136,7 @@ export async function reserveOrder(tx: Tx, actor: Actor, orderId: string, opts: 
     } else {
       await tx.insert(tables.stockReservations).values({ tenantId: actor.tenantId, companyId: company.id, orderLineId: a.lineId, itemId: a.itemId, qty, holdUntil, reservedBy: actor.userId });
     }
-    await logEvent(tx, actor, o, "reserved", { lineId: a.lineId, qty: dec(a.give).toFixed(4) });
+    await logOrderEvent(tx, actor, o, "reserved", { lineId: a.lineId, qty: dec(a.give).toFixed(4) });
     reserved++;
   }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId, after: { reserved: plan.map((a) => ({ line: a.lineId, give: a.give, short: a.short })) }, ip: actor.ip });
@@ -147,7 +148,7 @@ export async function confirmOrder(tx: Tx, actor: Actor, orderId: string, opts: 
   const result = await reserveOrder(tx, actor, orderId, opts);
   const o = await loadOrder(tx, orderId);
   const held = result.lines.reduce((t, l) => t.plus(l.held), dec(0));
-  await logEvent(tx, actor, o, "confirmed", { qty: held.toFixed(4) });
+  await logOrderEvent(tx, actor, o, "confirmed", { qty: held.toFixed(4) });
   return result;
 }
 
@@ -165,7 +166,7 @@ export async function releaseOrder(tx: Tx, actor: Actor, orderId: string, lineId
       const done = dec(line.deliveredQty).gt(line.invoicedQty) ? line.deliveredQty : line.invoicedQty;
       const held = heldQty({ reserved: r.qty, ordered: line.qty, done, orderLive: true, released: false });
       await tx.update(tables.stockReservations).set({ released: true, status: "released", releaseReason: reason?.trim() || null, releasedAt: new Date(), updatedAt: new Date() }).where(eq(tables.stockReservations.id, r.id));
-      await logEvent(tx, actor, o, "released", { lineId: r.orderLineId, qty: held.toFixed(4), reason });
+      await logOrderEvent(tx, actor, o, "released", { lineId: r.orderLineId, qty: held.toFixed(4), reason });
     }
   }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId, after: { released: lineId ?? "all", reason: reason ?? null }, ip: actor.ip });
@@ -189,7 +190,7 @@ export async function releaseExpiredHolds(tx: Tx, actor: { tenantId: string; use
     where not r.released and r.hold_until is not null and r.hold_until < ${asOf}::date and o.status in ('open', 'partial') for update of r`)];
   for (const r of lapsed) {
     await tx.update(tables.stockReservations).set({ released: true, status: "released", releaseReason: "hold_lapsed", releasedAt: new Date(), updatedAt: new Date() }).where(eq(tables.stockReservations.id, r.id));
-    await logEvent(tx, actor, { id: r.order_id, companyId: r.company_id }, "hold_lapsed", { lineId: r.order_line_id, qty: dec(r.qty).toFixed(4), reason: "hold_lapsed" });
+    await logOrderEvent(tx, actor, { id: r.order_id, companyId: r.company_id }, "hold_lapsed", { lineId: r.order_line_id, qty: dec(r.qty).toFixed(4), reason: "hold_lapsed" });
   }
   return { lapsed: lapsed.length };
 }
@@ -201,7 +202,7 @@ export async function setCreditHold(tx: Tx, actor: Actor, orderId: string, hold:
   if (!hold && !reason?.trim()) throw badRequest("override_reason_required");
   if (o.creditHold === hold) return { orderId, creditHold: hold };
   await tx.update(tables.salesOrders).set({ creditHold: hold }).where(eq(tables.salesOrders.id, orderId));
-  await logEvent(tx, actor, o, hold ? "credit_hold_set" : "credit_hold_cleared", { reason });
+  await logOrderEvent(tx, actor, o, hold ? "credit_hold_set" : "credit_hold_cleared", { reason });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId, after: { creditHold: hold, reason: reason ?? null }, ip: actor.ip });
   return { orderId, creditHold: hold };
 }
@@ -221,8 +222,8 @@ export async function recordPickOutcome(tx: Tx, actor: Actor, orderId: string, l
     await tx.update(tables.stockReservations).set({
       qty: (next.gt(0) ? next : dec(0)).toFixed(4), pickedQty: dec(r.pickedQty).plus(picked).toFixed(4), status: picked.gt(0) || dec(r.pickedQty).gt(0) ? "picked" : "held", updatedAt: new Date(),
     }).where(eq(tables.stockReservations.id, r.id));
-    if (picked.gt(0)) await logEvent(tx, actor, o, "picked", { lineId: l.orderLineId, qty: picked.toFixed(4) });
-    if (short.gt(0)) await logEvent(tx, actor, o, "short_pick", { lineId: l.orderLineId, qty: short.toFixed(4), reason: "short_pick" });
+    if (picked.gt(0)) await logOrderEvent(tx, actor, o, "picked", { lineId: l.orderLineId, qty: picked.toFixed(4) });
+    if (short.gt(0)) await logOrderEvent(tx, actor, o, "short_pick", { lineId: l.orderLineId, qty: short.toFixed(4), reason: "short_pick" });
   }
 }
 
@@ -326,7 +327,7 @@ export async function recordPromises(tx: Tx, actor: Actor, orderId: string) {
     tenantId: actor.tenantId, companyId: company.id, orderLineId: a.lineId, promisedOn: a.date!, source: a.source, poLineId: a.source === "po" ? a.supplyId : null, qty: a.qty, by: actor.userId,
   }));
   if (rows.length) await tx.insert(tables.orderLinePromises).values(rows);
-  await logEvent(tx, actor, o, "promised", { qty: rows.reduce((t, r) => t.plus(r.qty), dec(0)).toFixed(4) });
+  await logOrderEvent(tx, actor, o, "promised", { qty: rows.reduce((t, r) => t.plus(r.qty), dec(0)).toFixed(4) });
   return { orderId, promises: rows.map((r) => ({ lineId: r.orderLineId, promisedOn: r.promisedOn, source: r.source, qty: r.qty })) };
 }
 
@@ -341,7 +342,7 @@ export async function setManualPromise(tx: Tx, actor: Actor, orderId: string, li
   await tx.insert(tables.orderLinePromises).values({
     tenantId: actor.tenantId, companyId: o.companyId, orderLineId: lineId, promisedOn: input.promisedOn, source: "manual", qty: (left.gt(0) ? left : dec(1)).toFixed(4), note: input.note?.trim() || null, by: actor.userId,
   });
-  await logEvent(tx, actor, o, "promised", { lineId, reason: `${input.promisedOn}${input.note?.trim() ? `: ${input.note.trim()}` : ""}` });
+  await logOrderEvent(tx, actor, o, "promised", { lineId, reason: `${input.promisedOn}${input.note?.trim() ? `: ${input.note.trim()}` : ""}` });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId, after: { promise: { lineId, promisedOn: input.promisedOn } }, ip: actor.ip });
   return { orderId, lineId, promisedOn: input.promisedOn };
 }
@@ -378,7 +379,7 @@ export async function substituteLine(tx: Tx, actor: Actor, orderId: string, line
     await tx.insert(tables.stockReservations).values({ tenantId: actor.tenantId, companyId: company.id, orderLineId: lineId, itemId: substituteItemId, qty: give.toFixed(4), reservedBy: actor.userId });
   }
   await tx.delete(tables.orderLinePromises).where(eq(tables.orderLinePromises.orderLineId, lineId));
-  await logEvent(tx, actor, o, "substituted", { lineId, qty: give.toFixed(4), reason: `${cur.name} -> ${sub.name}${reason?.trim() ? `: ${reason.trim()}` : ""}${wasHeld.gt(0) ? ` (released ${wasHeld.toFixed(4)})` : ""}` });
+  await logOrderEvent(tx, actor, o, "substituted", { lineId, qty: give.toFixed(4), reason: `${cur.name} -> ${sub.name}${reason?.trim() ? `: ${reason.trim()}` : ""}${wasHeld.gt(0) ? ` (released ${wasHeld.toFixed(4)})` : ""}` });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "sales_order", entityId: orderId, after: { substituted: { lineId, from: line.itemId, to: substituteItemId, held: give.toFixed(4) } }, ip: actor.ip });
   return orderReservations(tx, orderId);
 }

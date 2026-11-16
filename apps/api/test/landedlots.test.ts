@@ -267,7 +267,7 @@ describe("C44 the margin bridge says what is booked and what is estimated", () =
     expect(Number(r.total.cogsActual) + Number(r.total.cogsEstimated)).toBeCloseTo(Number(r.total.costOfGoods), 2);
     expect(r.costCoverage).toBeLessThan(100);
     expect(r.basis.costOfGoods).toBe("estimated");
-    expect(r.bridge.map((s: { key: string }) => s.key)).toEqual(["grossSales", "discounts", "returns", "netSales", "cogsActual", "cogsEstimated", "grossMargin", "commission", "contribution", "overhead", "operatingProfit"]);
+    expect(r.bridge.map((s: { key: string }) => s.key)).toEqual(["grossSales", "discounts", "returns", "netSales", "cogsActual", "cogsEstimated", "grossMargin", "freight", "commission", "contribution", "overhead", "operatingProfit"]);
     const std = await profit("standard");
     expect(std.costCoverage).toBeNull();
     expect(std.total.cogsActual).toBe("0.00");
@@ -285,11 +285,15 @@ describe("C44 the margin bridge says what is booked and what is estimated", () =
     const solo = await post("/lr-entries", { date: today, transporter: "Lot Carrier", lrNumber: `LC-${t.run}`, invoiceId: one.body.id, packages: 1, freight: "120", freightBy: "paid" });
     expect(solo.status, JSON.stringify(solo.body)).toBe(201);
     const r = await get(`/reports/profitability?from=${today}&to=${today}&by=item&costing=standard`);
-    expect(r.freight.deducted).toBe(false);
+    expect(r.freight.deducted).toBe(true);
     expect(Number(r.freight.recorded)).toBeGreaterThanOrEqual(120);
     expect(r.freight.coveragePct).toBeGreaterThan(0);
     expect(r.freight.coveragePct).toBeLessThan(100);
-    expect(r.notCaptured).toContain("freight");
+    expect(r.notCaptured).not.toContain("freight");
+    // The freight we paid comes off the contribution: the bridge carries it between gross margin and commission.
+    expect(Number(r.total.freight)).toBeGreaterThanOrEqual(120);
+    expect(r.bridge.find((s: { key: string }) => s.key === "freight").amount).toBe(r.total.freight);
+    expect(Number(r.total.contribution)).toBeCloseTo(Number(r.total.grossMargin) - Number(r.total.commission) - Number(r.total.freight), 2);
   });
 
   it("nets returns off the sales and keeps another business's figures apart", async () => {

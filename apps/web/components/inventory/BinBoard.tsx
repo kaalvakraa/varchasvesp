@@ -10,7 +10,7 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export interface BinData {
   warehouse: { id: string; name: string };
-  bins: { id: string; code: string; note: string | null; items: { itemId: string; item: string; qty: string }[] }[];
+  bins: { id: string; code: string; note: string | null; receiving?: boolean; items: { itemId: string; item: string; qty: string }[] }[];
   unplaced: { itemId: string; item: string; qty: string }[];
   drift: { itemId: string; item: string; assigned: string; inStock: string; over: string }[];
 }
@@ -60,7 +60,11 @@ export function BinBoard({ data, canEdit }: { data: BinData; canEdit: boolean })
         {data.bins.map((b) => (
           <Card key={b.id} className="flex flex-col gap-2">
             <div className="flex items-start justify-between gap-2">
-              <div><h2 className="font-mono text-base font-semibold">{b.code}</h2>{b.note ? <p className="text-xs text-muted">{b.note}</p> : null}</div>
+              <div>
+                <h2 className="font-mono text-base font-semibold">{b.code}{b.receiving ? <span className="ml-2 rounded bg-primary-soft px-1.5 font-sans text-xs font-normal text-primary">{t("binsAuto.receiving")}</span> : null}</h2>
+                {b.note ? <p className="text-xs text-muted">{b.note}</p> : null}
+                {canEdit && !b.receiving ? <button type="button" onClick={() => void call(`/bins/${b.id}/receiving`, {})} disabled={busy} className="mt-0.5 text-xs text-primary hover:underline disabled:opacity-50">{t("binsAuto.makeReceiving")}</button> : null}
+              </div>
               {canEdit && !b.items.length ? (
                 <button type="button" onClick={() => void call(`/bins/${b.id}/archive`, {})} disabled={busy} aria-label={`${t("bins.archive")} ${b.code}`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary"><Archive className="size-4" aria-hidden /></button>
               ) : null}
@@ -89,7 +93,11 @@ export function BinBoard({ data, canEdit }: { data: BinData; canEdit: boolean })
         {!data.bins.length ? <p className="text-sm text-muted">{t("bins.none")}</p> : null}
       </div>
       <Card>
-        <h2 className="font-semibold">{t("bins.unplacedTitle")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold">{t("bins.unplacedTitle")}</h2>
+          {canEdit && data.unplaced.length && data.bins.length ? <Button variant="outline" className="h-8" disabled={busy} onClick={() => void call(`/warehouses/${data.warehouse.id}/place-unplaced`, {})}>{t("binsAuto.placeAll")}</Button> : null}
+        </div>
+        <p className="mt-1 text-xs text-muted">{t("binsAuto.rule")}</p>
         {data.unplaced.length ? (
           <ul className="mt-2 grid gap-x-6 text-sm sm:grid-cols-2">{data.unplaced.map((u) => <li key={u.itemId} className="flex justify-between border-b border-rule py-1.5"><span className="truncate">{u.item}</span><span className="num">{q(u.qty)}</span></li>)}</ul>
         ) : <p className="mt-1 text-sm text-muted">{t("bins.allPlaced")}</p>}

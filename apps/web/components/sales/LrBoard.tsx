@@ -12,12 +12,15 @@ import { Alert, Badge, Button, Field, Input, Select } from "../ui";
 export interface LrRow {
   id: string; date: string; transporter: string; lrNumber: string; destination: string | null; packages: number; weightKg: string | null; freight: string; freightBy: "paid" | "to_pay";
   status: "booked" | "in_transit" | "delivered"; deliveredOn: string | null; note: string | null; invoiceNumber: string | null; customer: string | null; daysOut: number | null;
+  voucherId?: string | null; freightBilled?: string; freightBilledTo?: "customer" | "transporter";
 }
 const STATUS = ["booked", "in_transit", "delivered"] as const;
 
 /** Add a consignment on the top form, change its status in the row, filter by status or search. */
-export function LrBoard({ rows, invoices, challans, transporters, status, q, canCreate, canEdit }: {
+export function LrBoard({ rows, invoices, challans, transporters, status, q, canCreate, canEdit, canPost = false, canUnpost = false }: {
   rows: LrRow[]; invoices: { id: string; label: string }[]; challans: { id: string; label: string }[]; transporters: string[]; status: string; q: string; canCreate: boolean; canEdit: boolean;
+  /** May book freight to the ledger (accounts.create) and take it out again (accounts.cancel). */
+  canPost?: boolean; canUnpost?: boolean;
 }) {
   const t = useTranslations();
   const format = useFormatter();
@@ -29,7 +32,11 @@ export function LrBoard({ rows, invoices, challans, transporters, status, q, can
   async function send(path: string, method: "POST" | "PATCH", body: Record<string, unknown>) {
     setError(null);
     setBusy(true);
-    try { await api(path, { method, body }); router.refresh(); return true; } catch (err) { setError(errorText(t, err, ["lr.errors"])); return false; } finally { setBusy(false); }
+    try { await api(path, { method, body }); router.refresh(); return true; } catch (err) { setError(errorText(t, err, ["lr.errors", "lrPost.errors"])); return false; } finally { setBusy(false); }
+  }
+  async function unpost(id: string) {
+    const reason = window.prompt(t("lrPost.unpostPrompt"));
+    if (reason && reason.trim().length >= 3) await send(`/lr-entries/${id}/unpost-freight`, "POST", { reason: reason.trim() });
   }
   const tone = (s: LrRow["status"]) => (s === "delivered" ? "success" : s === "in_transit" ? "info" : "warning");
 
@@ -92,7 +99,18 @@ export function LrBoard({ rows, invoices, challans, transporters, status, q, can
                   <td className="px-3 py-2 font-mono text-xs">{r.lrNumber}</td>
                   <td className="px-3 py-2">{r.invoiceNumber ? <span className="font-mono text-xs">{r.invoiceNumber}</span> : null}{r.customer ? <div className="text-xs text-muted">{r.customer}</div> : null}</td>
                   <td className="num px-3 py-2 text-right">{r.packages}</td>
-                  <td className="num px-3 py-2 text-right">{rupees(r.freight)}<div className="text-xs text-muted">{t(r.freightBy === "to_pay" ? "lr.toPay" : "lr.paid")}</div></td>
+                  <td className="num px-3 py-2 text-right">{rupees(r.freight)}<div className="text-xs text-muted">{t(r.freightBy === "to_pay" ? "lr.toPay" : "lr.paid")}</div>
+                    {r.freightBy === "paid" && Number(r.freight) > 0 ? (
+                      r.voucherId ? (
+                        <div className="mt-1 flex items-center gap-2 text-xs"><Badge tone="success">{t("lrPost.posted")}</Badge>{canUnpost ? <button type="button" disabled={busy} onClick={() => void unpost(r.id)} className="text-primary hover:underline disabled:opacity-50">{t("lrPost.unpost")}</button> : null}</div>
+                      ) : canPost ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          <button type="button" disabled={busy} onClick={() => void send(`/lr-entries/${r.id}/post-freight`, "POST", {})} className="text-primary hover:underline disabled:opacity-50">{t("lrPost.post")}</button>
+                          {Number(r.freightBilled ?? 0) > 0 && r.freightBilledTo !== "transporter" ? <button type="button" disabled={busy} onClick={() => void send(`/lr-entries/${r.id}/post-freight`, "POST", { includeRecovery: true })} title={t("lrPost.withRecoveryHint")} className="text-primary hover:underline disabled:opacity-50">{t("lrPost.withRecovery")}</button> : null}
+                        </div>
+                      ) : null
+                    ) : null}
+                  </td>
                   <td className="px-3 py-2">
                     {canEdit ? (
                       <Select aria-label={t("lr.status")} value={r.status} disabled={busy} onChange={(e) => void send(`/lr-entries/${r.id}`, "PATCH", { status: e.target.value })} className="h-8 w-36">

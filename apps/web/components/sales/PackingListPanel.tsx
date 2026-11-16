@@ -10,7 +10,7 @@ import { Alert, Button, Card } from "../ui";
 
 export interface PackingListData {
   note: { id: string; number: string };
-  boxes: { id: string; code: string; lines: { itemId: string; item: string; qty: string }[] }[];
+  boxes: { id: string; code: string; weightKg?: string | null; lengthCm?: string | null; widthCm?: string | null; heightCm?: string | null; lines: { itemId: string; item: string; qty: string }[] }[];
   comparison: { rows: { itemId: string; item: string; challanQty: string; packedQty: string; difference: string; state: "ok" | "short" | "extra" }[]; boxCount: number; packedPieces: string; complete: boolean; problems: number };
   availableBoxes: { id: string; code: string }[];
 }
@@ -24,9 +24,9 @@ export function PackingListPanel({ data, canEdit }: { data: PackingListData; can
   const [error, setError] = useState<string | null>(null);
   const qty = (v: string) => String(Number(v));
 
-  async function call(path: string, body: unknown) {
+  async function call(path: string, body: unknown, method?: "PATCH") {
     setBusy(true); setError(null);
-    try { await api(path, { body }); setPicked([]); router.refresh(); } catch (err) { setError(errorText(t, err, ["packingList.errors"])); } finally { setBusy(false); }
+    try { await api(path, { body, ...(method ? { method } : {}) }); setPicked([]); router.refresh(); } catch (err) { setError(errorText(t, err, ["packingList.errors", "packingList.size.errors"])); } finally { setBusy(false); }
   }
   const { comparison: c } = data;
   return (
@@ -56,6 +56,21 @@ export function PackingListPanel({ data, canEdit }: { data: PackingListData; can
                 <div className="mb-1 flex items-center justify-between"><span className="font-mono font-medium">{b.code}</span>
                   {canEdit ? <button type="button" disabled={busy} onClick={() => void call(`/delivery-notes/${data.note.id}/packing-list/${b.id}/remove`, {})} className="text-xs text-muted hover:text-text print:hidden">{t("packingList.remove")}</button> : null}</div>
                 <ul>{b.lines.map((l) => <li key={l.itemId} className="flex justify-between gap-2"><span>{l.item}</span><span className="num">{qty(l.qty)}</span></li>)}</ul>
+                {canEdit ? (
+                  <form className="mt-2 flex flex-wrap items-end gap-1.5 border-t border-rule pt-2 print:hidden" onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    const v = (k: string) => { const x = String(f.get(k) ?? "").trim(); return x === "" ? null : x; };
+                    void call(`/packing-boxes/${b.id}/size`, { weightKg: v("weightKg"), lengthCm: v("lengthCm"), widthCm: v("widthCm"), heightCm: v("heightCm") }, "PATCH");
+                  }}>
+                    {(["weightKg", "lengthCm", "widthCm", "heightCm"] as const).map((k) => (
+                      <label key={k} className="flex flex-col text-xs text-muted">{t(`packingList.size.${k}`)}
+                        <input name={k} inputMode="decimal" defaultValue={b[k] ? String(Number(b[k])) : ""} className="num h-7 w-16 rounded border border-border-input bg-surface px-1.5 text-right text-sm text-text" />
+                      </label>
+                    ))}
+                    <Button type="submit" variant="outline" className="h-7 px-2 text-xs" disabled={busy}>{t("packingList.size.save")}</Button>
+                  </form>
+                ) : b.weightKg ? <p className="mt-1 text-xs text-muted">{t("packingList.size.weighs", { kg: Number(b.weightKg) })}</p> : null}
               </div>
             ))}
           </div>

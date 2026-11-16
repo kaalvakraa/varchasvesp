@@ -30,7 +30,7 @@ export default async function LrPage({ searchParams }: Props) {
       <PageHeader icon={Truck} title={t("title")} subtitle={t("subtitle")} print />
       <LrBoard rows={rows} invoices={invoices.slice(0, 200).map((i) => ({ id: i.id, label: `${i.number}: ${i.customerName}` }))}
         challans={challans.filter((c) => c.status !== "cancelled").slice(0, 200).map((c) => ({ id: c.id, label: `${c.number}: ${c.customerName}` }))} transporters={transporters.map((x) => x.name)}
-        status={status ?? ""} q={sp.q ?? ""} canCreate={me.permissions.includes("sales.create")} canEdit={me.permissions.includes("sales.edit")} />
+        status={status ?? ""} q={sp.q ?? ""} canCreate={me.permissions.includes("sales.create")} canEdit={me.permissions.includes("sales.edit")} canPost={me.permissions.includes("accounts.create")} canUnpost={me.permissions.includes("accounts.cancel")} />
       <div className="mt-4"><FreightReconcile rows={reconcile} /></div>
     </>
   );

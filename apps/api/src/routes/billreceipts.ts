@@ -13,6 +13,8 @@ const Body = z.object({
   kind: Kind, partyId: z.uuid(), accountId: z.uuid(), date: IsoDate, amount: Money,
   allocations: z.array(z.object({ billVoucherId: z.uuid(), amount: Money })).max(200).default([]),
   narration: z.string().trim().max(300).optional(), reference: z.string().trim().max(60).optional(), clientId: z.uuid().optional(),
+  /** Pays a supplier whose bill is on hold, with a reason; needs the approve right. */
+  overrideHold: z.object({ reason: z.string().trim().min(3).max(200) }).optional(),
 });
 
 /** Bill-wise receipt and payment: pick the bills a customer's (or supplier's) money settles. */
@@ -25,7 +27,7 @@ export async function billReceiptRoutes(app: FastifyInstance, { db }: { db: Db }
   app.post("/bill-receipts", { preHandler: can("accounts.create") }, async (req, reply) => {
     const body = Body.parse(req.body);
     const auth = requireTenant(req);
-    const out = await withTenant(db, auth.tenantId, (tx) => postBillReceipt(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, body));
+    const out = await withTenant(db, auth.tenantId, (tx) => postBillReceipt(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, { ...body, overrideHold: body.overrideHold ? { reason: body.overrideHold.reason, allowed: auth.permissions.has("purchase.approve") } : undefined }));
     return reply.code(201).send(out);
   });
 }

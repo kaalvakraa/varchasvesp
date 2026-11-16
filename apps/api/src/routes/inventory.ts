@@ -16,7 +16,7 @@ import { generateBarcodes } from "../services/styles.js";
 import { availability } from "../services/availability.js";
 import { lotMargins } from "../services/lots.js";
 import { changeValuationMethod, linkChargeToBill, reconciliationItems, restockSuggestions, unlinkedLandedCharges, valuationLog } from "../services/stockcontrol.js";
-import { archiveBin, binMoves, binOverview, cancelPickList, completePickList, createBin, createPickList, getPickList, listPickLists, moveBetweenBins, putAway, resolvePickException, scanPick, stockByBin } from "../services/picking.js";
+import { archiveBin, binMoves, binOverview, cancelPickList, completePickList, createBin, createPickList, getPickList, listPickLists, moveBetweenBins, placeUnplacedStock, putAway, resolvePickException, scanPick, setReceivingBin, stockByBin } from "../services/picking.js";
 import { closePackBox, packBalance, packFromPick } from "../services/packingboxes.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -412,6 +412,15 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     const { auth, a } = who(req);
     await withTenant(db, auth.tenantId, (tx) => archiveBin(tx, a, z.object({ id: z.uuid() }).parse(req.params).id));
     return { ok: true };
+  });
+  app.post("/bins/:id/receiving", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    await withTenant(db, auth.tenantId, (tx) => setReceivingBin(tx, a, z.object({ id: z.uuid() }).parse(req.params).id));
+    return { ok: true };
+  });
+  app.post("/warehouses/:id/place-unplaced", { preHandler: can("inventory.edit") }, async (req) => {
+    const { auth, a } = who(req);
+    return withTenant(db, auth.tenantId, (tx) => placeUnplacedStock(tx, a, z.object({ id: z.uuid() }).parse(req.params).id));
   });
   app.post("/bins/put-away", { preHandler: can("inventory.edit") }, async (req) => {
     const { auth, a } = who(req);

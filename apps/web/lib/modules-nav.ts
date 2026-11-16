@@ -48,7 +48,7 @@ const RULES: [string, string, string[]][] = [
   ["sales", "reports", ["/reports/sales-register", "/reports/daily-sales", "/reports/discounts", "/reports/receivables", "/reports/interest", "/reports/sales-order-register", "/reports/consignment-sales"]],
 
   ["procurement", "documents", ["/purchase/orders", "/purchase/receipts", "/purchase/receiving", "/purchase/bills", "/purchase/returns"]],
-  ["procurement", "suppliers", ["/purchase/quotes", "/purchase/supplier-scorecard", "/purchase/late-orders", "/purchase/claims", "/purchase/match-exceptions"]],
+  ["procurement", "suppliers", ["/purchase/rfqs", "/purchase/quotes", "/purchase/supplier-scorecard", "/purchase/late-orders", "/purchase/claims", "/purchase/match-exceptions"]],
   ["procurement", "reports", ["/reports/payables"]],
 
   ["inventory", "stock", ["/inventory/stock", "/inventory/bins", "/inventory/pick-lists", "/inventory/styles", "/inventory/items", "/inventory/journals", "/inventory/transfers", "/inventory/distribution", "/inventory/serials", "/inventory/repack-box", "/inventory/reopen-box"]],
@@ -92,6 +92,7 @@ const EXTRA: Record<string, Found> = {
   "/sales/backorders": { label: "en:Backorders", icon: Store, permission: "sales.view" },
   "/accounts/recurring": { label: "en:Recurring entries", icon: Landmark, permission: "accounts.view" },
   "/accounts/reconciliation-overview": { label: "en:Reconciliation overview", icon: Landmark, permission: "accounts.view" },
+  "/purchase/rfqs": { label: "en:Requests for quotation", icon: Library, permission: "purchase.view" },
   "/purchase/quotes": { label: "en:Quote comparison", icon: Library, permission: "purchase.view" },
   "/purchase/late-orders": { label: "en:Late purchase orders", icon: Truck, permission: "purchase.view" },
   "/purchase/claims": { label: "en:Supplier claims", icon: Truck, permission: "purchase.view" },

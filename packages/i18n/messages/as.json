@@ -4924,6 +4924,11 @@
       "duplicateBill": "{supplier}এ এসপ্তাহৰ ভিতৰত দুবাৰ {amount}ৰ বিল দিছে ({first} আৰু {second})। এখন ডুপ্লিকেট নেকি?",
       "belowCost": "{number}: {item} {rate}ত বিক্ৰী, ক্ৰয় দৰ {cost}তকৈ কম।",
       "negativeStock": "{item} {qty} {uom}ত আছে: মজুততকৈ বেছি বিক্ৰী বা প্ৰদান কৰা হৈছে।"
+    },
+    "record": {
+      "keys": {
+        "binsMatchStock": "Bins hold what the stock register says"
+      }
     }
   },
   "assistant": {
@@ -8980,6 +8985,18 @@
       "packing_box_on_other_challan": "This carton is already on another challan's packing list.",
       "challan_cancelled": "This challan is cancelled.",
       "unknown_box": "That carton was not found."
+    },
+    "size": {
+      "weightKg": "Kg",
+      "lengthCm": "L cm",
+      "widthCm": "W cm",
+      "heightCm": "H cm",
+      "save": "Save size",
+      "weighs": "{kg} kg",
+      "errors": {
+        "size_invalid": "Weight and size must be numbers of zero or more.",
+        "nothing_to_change": "Type a weight or a size."
+      }
     }
   },
   "scanReceive": {
@@ -9591,6 +9608,162 @@
       "invalid_passcode": "The passcode must be four to eight digits.",
       "passcode_wrong": "The current passcode is not right.",
       "step_up_required": "Confirm your password first."
+    }
+  },
+  "orderTimeline": {
+    "codes": {
+      "line_added": "Line added",
+      "line_changed": "Line changed",
+      "line_removed": "Line removed"
+    }
+  },
+  "orderEdit": {
+    "open": "Edit lines",
+    "title": "Edit the lines of this order",
+    "help": "Change a quantity, rate or discount, take a line out, or add one. Tax and total are worked out again, the credit check is made again, and the stock set aside follows. A line cannot go below what has been sent or billed, or what a pick list still covers.",
+    "item": "Item",
+    "sent": "Sent",
+    "qty": "Quantity",
+    "rate": "Rate",
+    "discount": "Discount",
+    "newLine": "new",
+    "remove": "Remove",
+    "cannotRemove": "Something has been sent or billed against this line",
+    "addItem": "Add an item",
+    "add": "Add line",
+    "reason": "Why it changed (kept in the order history)",
+    "override": "Let it through the credit block",
+    "overrideReason": "Reason for letting it through",
+    "save": "Save changes",
+    "errors": {
+      "no_lines": "An order needs at least one line.",
+      "qty_must_be_positive": "Each quantity must be more than zero.",
+      "unknown_line": "One of the lines is not on this order any more. Reload and try again.",
+      "item_cannot_change": "A line's item cannot be changed. Take the line out and add the new item.",
+      "below_delivered": "A line cannot go below what has already been sent or billed.",
+      "below_pick_list": "A pick list still covers more of this line than the new quantity. Cancel or finish the pick list first.",
+      "line_has_activity": "A line that has been sent, billed or put on a pick list cannot be taken out.",
+      "order_not_open": "Only an open order can be edited.",
+      "credit_blocked": "The new total takes the customer over their credit limit, and their account is set to block.",
+      "overdue_blocked": "This customer has a bill overdue longer than allowed, and their account is set to block.",
+      "override_not_allowed": "Only an owner or admin can override a credit block.",
+      "override_reason_required": "Give a reason for letting it through.",
+      "unknown_item": "One of the items was not found.",
+      "item_archived": "One of the items is archived."
+    }
+  },
+  "rfq": {
+    "title": "Requests for quotation",
+    "subtitle": "Ask several suppliers for prices on several items at once, compare them side by side, award each line, and turn the awards into orders.",
+    "detail": "Request for quotation",
+    "intro": "One request can carry many items and go to many suppliers. Each answer is kept against its line.",
+    "new": "New request",
+    "create": "Send request",
+    "addLine": "Add line",
+    "askSuppliers": "Suppliers to ask",
+    "respondByLabel": "Answers wanted by",
+    "respondBy": "answers by {date}",
+    "number": "Number",
+    "statusLabel": "Status",
+    "lines": "Items",
+    "suppliers": "Suppliers",
+    "answers": "Answers",
+    "ordersMade": "Orders",
+    "item": "Item",
+    "qty": "Quantity",
+    "supplier": "Supplier",
+    "none": "No request has been made yet.",
+    "status": {
+      "open": "Open",
+      "awarded": "Awarded",
+      "closed": "Ordered",
+      "cancelled": "Cancelled"
+    },
+    "compare": "Answers side by side",
+    "wanted": "{n} wanted",
+    "awardedQty": "{n} awarded",
+    "days": "{n} days",
+    "awardQty": "Award qty",
+    "ordered": "{n} ordered on {po}",
+    "cheapestEach": "Pick the cheapest on each line",
+    "award": "Save awards",
+    "awardAll": "Award everything",
+    "makeOrders": "Make purchase orders",
+    "made": "Purchase orders made:",
+    "baskets": "Each supplier's whole request",
+    "basket": "Total if everything goes to them",
+    "coverage": "Lines quoted",
+    "allLines": "All lines",
+    "someLines": "{n} of {of} lines",
+    "cheapestWhole": "Cheapest for the whole request",
+    "basketNote": "A total counts only when the supplier quoted every line with an answer that is still valid and whose minimum is within the quantity wanted. Costs are before GST and include the freight the supplier quoted or their usual freight.",
+    "record": "Record a supplier's answer",
+    "recordOpen": "Record an answer",
+    "recordHelp": "Type each answer as it comes in. Answering again for the same supplier and line replaces the earlier answer until it has been awarded.",
+    "cancel": "Cancel request",
+    "cancelReason": "Why it is cancelled",
+    "errors": {
+      "no_lines": "Add at least one item.",
+      "no_suppliers": "Choose at least one supplier.",
+      "supplier_twice": "A supplier is chosen twice.",
+      "qty_must_be_positive": "Each quantity must be more than zero.",
+      "respond_by_before_date": "The answer date cannot be before today.",
+      "unknown_item": "One of the items was not found.",
+      "item_archived": "One of the items is archived.",
+      "unknown_supplier": "One of the suppliers was not found.",
+      "account_archived": "One of the suppliers is archived.",
+      "rfq_not_open": "This request is closed or cancelled.",
+      "supplier_not_asked": "That supplier was not asked in this request.",
+      "unknown_line": "That line is not on this request.",
+      "rate_invalid": "The rate is not valid.",
+      "valid_before_quoted": "The validity date has already passed.",
+      "response_awarded": "That answer has been awarded and cannot be changed.",
+      "nothing_to_award": "Choose a quantity against at least one answer.",
+      "award_one_way": "Award line by line, or the whole request, not both.",
+      "supplier_not_complete": "That supplier did not quote every line with an answer that can be used.",
+      "unknown_response": "That answer is not for this line.",
+      "quote_expired": "That answer is past its validity date.",
+      "award_twice": "The same answer is awarded twice on one line.",
+      "over_awarded": "More is awarded on a line than was asked for.",
+      "below_quote_moq": "An award is below the supplier's minimum quantity.",
+      "line_already_ordered": "A line that is already on a purchase order cannot be awarded again.",
+      "nothing_to_order": "Nothing has been awarded yet.",
+      "rfq_has_orders": "Orders have already been made from this request, so it cannot be cancelled.",
+      "reason_required": "Give a reason of at least three characters.",
+      "order_not_approved": "The order is waiting for approval."
+    }
+  },
+  "lrPost": {
+    "post": "Post freight",
+    "posted": "In the books",
+    "unpost": "Take out",
+    "withRecovery": "Post with recovery",
+    "withRecoveryHint": "Also books what was charged on to the customer. Use it only when the freight is not already a line on their invoice.",
+    "unpostPrompt": "Why is the freight being taken out of the books?",
+    "errors": {
+      "freight_already_posted": "The freight on this LR is already in the books.",
+      "freight_not_posted": "The freight on this LR is not in the books.",
+      "freight_posted": "The freight on this LR is in the books. Take it out first to change the freight, the amounts or the date.",
+      "no_freight_to_post": "There is no freight we paid to post. Freight the customer pays on delivery is not our cost.",
+      "recovery_needs_customer": "Choose the customer on this LR before posting what was charged to them."
+    }
+  },
+  "binsAuto": {
+    "receiving": "Receiving bin",
+    "makeReceiving": "Receive here",
+    "placeAll": "Put all unplaced stock in the receiving bin",
+    "rule": "Goods received and returned land in the receiving bin by themselves, and challans and bills take pieces out of the bins, so the bins stay level with the stock. Stock from before bins were set up stays unplaced until you place it."
+  },
+  "paymentHold": {
+    "title": "A bill of this supplier is on payment hold",
+    "body": "This payment would settle bills that are held, because it does not name the bills it pays or it names a held one. Pay the bills that are not held by name on the bill-wise payment screen, release the hold on the bill, or have someone with the approve right pay it anyway.",
+    "reason": "Why pay anyway",
+    "payAnyway": "Pay anyway",
+    "needApprover": "Only someone with the approve right can pay past a hold.",
+    "errors": {
+      "payment_on_hold": "A bill of this supplier is on payment hold. Name only bills that are not held, release the hold, or have an approver pay it anyway.",
+      "hold_override_not_allowed": "Only someone with the approve right can pay past a payment hold.",
+      "override_reason_required": "Give a reason of at least three characters."
     }
   }
 }
