@@ -91,7 +91,7 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: 
                 <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} className="size-4 accent-[var(--primary)]" />
                 {t("common.archived")}
               </label>
-              {canCreate && !editing ? <Button onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t(only ? `accounts.new.${only}` : "accounts.newAccount")}</Button> : null}
+              {canCreate && !editing ? <Button data-new-record onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t(only ? `accounts.new.${only}` : "accounts.newAccount")}</Button> : null}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
               <p className="font-semibold">{groupFilter ? localName(sortedGroups.find((g) => g.id === groupFilter) ?? { name: "", nameHi: null }, locale) : t("accounts.allGroups")}</p>

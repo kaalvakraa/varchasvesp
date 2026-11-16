@@ -50,6 +50,21 @@ export const BINDINGS: BindingDef[] = [
 
   { id: "doc.restoreRow", keys: [k("Ctrl+Z")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Bring back the row just removed", description: "Only when the cursor is not in a text box (a text box keeps its own undo). A toast also offers Undo.", allowInInput: false },
 
+  // ---------------------------------------------------------------- lists and reports
+  { id: "list.down", keys: [k("ArrowDown")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Next row", allowInInput: false, allowRepeat: true },
+  { id: "list.up", keys: [k("ArrowUp")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Previous row", allowInInput: false, allowRepeat: true },
+  { id: "list.pageDown", keys: [k("PageDown")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Down one page", allowInInput: false, allowRepeat: true },
+  { id: "list.pageUp", keys: [k("PageUp")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Up one page", allowInInput: false, allowRepeat: true },
+  { id: "list.home", keys: [k("Home")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "First row", allowInInput: false },
+  { id: "list.end", keys: [k("End")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Last row", allowInInput: false },
+  { id: "list.open", keys: [k("Enter")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Open the highlighted row", description: "A ledger opens its vouchers, a voucher opens its page.", allowInInput: false },
+  { id: "list.back", keys: [k("Escape")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Back up one level", description: "The list you return to keeps its highlighted row and position.", allowInInput: false, fixed: true },
+  { id: "list.filter", keys: [k("Slash")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Go to the filter", description: "Esc clears the filter, then returns to the list." },
+  { id: "list.new", keys: [k("Alt+N")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "New record", description: "In a list or master, starts a new one.", allowInInput: true },
+  { id: "list.print", keys: [k("Ctrl+P")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Print this report", description: "In an entry form Ctrl+P is Save and print instead.", allowInInput: true },
+  { id: "list.export", keys: [k("Alt+E")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Export", description: "Opens the export menu where the report has one.", allowInInput: true, note: "Alt+E opens the browser menu on Chrome and Edge for Windows; remap it if the menu opens." },
+  { id: "list.email", keys: [k("Alt+M")], scope: "screen", scopeName: "list", group: "Lists and reports", label: "Email", description: "Only where a report offers it (none do yet).", allowInInput: true },
+
   // ---------------------------------------------------------------- a posted document's page
   { id: "page.cancel", keys: [k("Alt+X")], scope: "screen", scopeName: "document-page", group: "Document page", label: "Cancel this document", description: "Opens the cancel form, which asks for a reason. Only where the page offers Cancel and you may use it.", allowInInput: true, destructive: true },
   { id: "page.duplicate", keys: [k("Alt+2")], scope: "screen", scopeName: "document-page", group: "Document page", label: "Duplicate into a new draft", description: "Only where the page offers Duplicate.", allowInInput: true, note: "Alt+number switches browser tabs on Linux Chrome and Firefox." },

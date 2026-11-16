@@ -27,6 +27,7 @@ import { ModuleRail } from "./nav/ModuleRail";
 import { usePins } from "./nav/usePins";
 import { tourAlreadySeen, useTour, type TourStep } from "./Tour";
 import { DocumentPageKeys } from "./shortcuts/DocumentPageKeys";
+import { ListKeys } from "./shortcuts/ListKeys";
 import { useOverlay, useShortcut, useShortcutSet } from "./shortcuts/ShortcutProvider";
 
 /** The short walk-through: four stops, all in the header, so it works from any page without navigating. */
@@ -323,6 +324,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
       </div>
       <GoTo items={goToItems} open={goTo} onOpenChange={setGoTo} />
       <DocumentPageKeys />
+      <Suspense fallback={null}><ListKeys /></Suspense>
       <GoTo items={otherItems} open={other} onOpenChange={setOther} toggleKey={false} label={t("shortcuts.otherVouchers")} placeholder={t("shortcuts.otherPlaceholder")} />
     </div>
   );

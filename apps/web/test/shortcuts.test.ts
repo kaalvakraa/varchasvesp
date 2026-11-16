@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { BINDINGS } from "../lib/shortcuts/catalog";
 import { eventToCombo, formatCombo, isEditableTarget, isPrintableSingle, isReserved, k, parseCombo, shouldIgnoreEvent, type KeyEventLike } from "../lib/shortcuts/keys";
+import { nextIndex } from "../lib/shortcuts/list-nav";
 import { sanitiseOverrides } from "../lib/shortcuts/overrides";
 import { conflictsFor, ShortcutStore, validateDefs, type BindingDef } from "../lib/shortcuts/registry";
 
@@ -392,5 +393,41 @@ describe("phase 3 bindings", () => {
     s.register("picker.create", make);
     expect(s.dispatch(ev("Alt+C", { target: input }), false)).toBe(true);
     expect(make).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("lists and reports", () => {
+  const def = (id: string) => BINDINGS.find((b) => b.id === id)!;
+  test("the list keys exist and never fire from a text box (a list key must not take Home or the arrows from a field)", () => {
+    const want: [string, string][] = [["list.down", "ArrowDown"], ["list.up", "ArrowUp"], ["list.pageDown", "PageDown"], ["list.pageUp", "PageUp"], ["list.home", "Home"], ["list.end", "End"], ["list.open", "Enter"], ["list.back", "Escape"], ["list.filter", "Slash"]];
+    for (const [id, key] of want) { expect(def(id).keys, id).toEqual([k(key)]); expect(allowsInputFor(id), id).toBe(false); }
+    expect(def("list.new").keys).toEqual([k("Alt+N")]); expect(def("list.print").keys).toEqual([k("Ctrl+P")]);
+    expect(def("list.export").keys).toEqual([k("Alt+E")]); expect(def("list.email").keys).toEqual([k("Alt+M")]);
+  });
+  function allowsInputFor(id: string) { const d = def(id); return d.allowInInput ?? !isPrintableSingle(d.keys[0]!); }
+  test("holding an arrow key keeps moving, but a held Home does not repeat", () => {
+    expect(def("list.down").allowRepeat).toBe(true); expect(def("list.pageDown").allowRepeat).toBe(true); expect(def("list.home").allowRepeat).toBeFalsy();
+  });
+  test("Ctrl+P prints a list but the entry form's Save and print wins on a form", () => {
+    const s = store(); const form = vi.fn(); const list = vi.fn();
+    s.register("list.print", list, { priority: -1 }); s.register("doc.savePrint", form);
+    s.dispatch(ev("Ctrl+P", { target: { tagName: "BODY" } }), false);
+    expect(form).toHaveBeenCalledTimes(1); expect(list).not.toHaveBeenCalled();
+  });
+  test("Esc on a list steps back, but an open layer or an entry form takes it first", () => {
+    const s = store(); const back = vi.fn(); const form = vi.fn(); const layer = vi.fn();
+    s.register("list.back", back, { priority: -1 });
+    s.dispatch(ev("Escape", { target: { tagName: "BODY" } }), false); expect(back).toHaveBeenCalledTimes(1);
+    s.register("doc.cancel", form); s.dispatch(ev("Escape", { target: { tagName: "BODY" } }), false); expect(form).toHaveBeenCalledTimes(1);
+    const off = s.register("overlay.close", layer); s.dispatch(ev("Escape", { target: { tagName: "BODY" } }), false); expect(layer).toHaveBeenCalledTimes(1);
+    off(); expect(back).toHaveBeenCalledTimes(1);
+  });
+  test("moving the highlighted row", () => {
+    expect(nextIndex(-1, 5, "down")).toBe(0); expect(nextIndex(-1, 5, "up")).toBe(4);
+    expect(nextIndex(2, 5, "down")).toBe(3); expect(nextIndex(4, 5, "down")).toBe(4); expect(nextIndex(0, 5, "up")).toBe(0);
+    expect(nextIndex(1, 30, "pageDown", 10)).toBe(11); expect(nextIndex(25, 30, "pageDown", 10)).toBe(29); expect(nextIndex(3, 30, "pageUp", 10)).toBe(0);
+    expect(nextIndex(7, 30, "home")).toBe(0); expect(nextIndex(7, 30, "end")).toBe(29);
+    expect(nextIndex(0, 0, "down")).toBe(-1); expect(nextIndex(-1, 3, "pageDown")).toBe(0);
+    expect(nextIndex(2, 5, "pageDown", 0)).toBe(3);
   });
 });

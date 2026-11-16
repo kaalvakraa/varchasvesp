@@ -140,7 +140,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
             ) : null}
           </div>
           <div className="relative">
-            <button type="button" className={btn} aria-expanded={menu} aria-haspopup="menu" disabled={!view.length || exporting} onClick={() => { setMenu((o) => !o); setChooser(false); }}><Download className="size-3.5 text-muted" aria-hidden />{exporting ? t("exporting") : "Excel Report"}</button>
+            <button type="button" data-list-action="export" className={btn} aria-expanded={menu} aria-haspopup="menu" disabled={!view.length || exporting} onClick={() => { setMenu((o) => !o); setChooser(false); }}><Download className="size-3.5 text-muted" aria-hidden />{exporting ? t("exporting") : "Excel Report"}</button>
             {menu ? (
               <ul role="menu" className="absolute right-0 z-30 mt-1 w-48 rounded-lg border border-border-strong bg-surface p-1 shadow-overlay">
                 <li role="none"><button role="menuitem" className="w-full rounded-md px-2.5 py-1.5 text-left text-[0.9286rem] hover:bg-surface-2" onClick={toExcel}>{t("excel")}</button></li>

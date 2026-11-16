@@ -33,7 +33,7 @@ export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="pl-9" aria-label={t("common.search")} />
         </div>
-        {canCreate && !editing ? <Button onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("items.new")}</Button> : null}
+        {canCreate && !editing ? <Button data-new-record onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("items.new")}</Button> : null}
       </div>
       {editing ? (
         <Drawer title={editing === "new" ? t("items.new") : editing.name} subtitle={editing === "new" ? undefined : [editing.hsn, editing.sku].filter(Boolean).join(" · ") || undefined} dirty={dirty} onClose={closeDrawer}>

@@ -66,7 +66,7 @@ export function ReportBar({ from, to, today, filters = [], onExcel, singleDate =
       </div>
       <div className="flex items-start gap-4">
         {onExcel ? (
-          <button type="button" onClick={onExcel} className="flex flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[0.75rem] text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary">
+          <button type="button" data-list-action="export" onClick={onExcel} className="flex flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[0.75rem] text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary">
             <FileSpreadsheet className="size-6 text-success" aria-hidden />{t("excel")}
           </button>
         ) : null}
