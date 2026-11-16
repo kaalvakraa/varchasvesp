@@ -40,6 +40,8 @@ export const BINDINGS: BindingDef[] = [
   { id: "doc.addRow", keys: [k("F3")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Add an item row", allowInInput: true },
   { id: "doc.dispatch", keys: [k("F12"), k("Alt+K")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Dispatch and terms", description: "Where the form has a dispatch and terms panel.", allowInInput: true, note: "F12 opens the browser developer tools unless the page takes it first, so Alt+K is the alternate." },
   { id: "doc.removeRow", keys: [k("Ctrl+Delete")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Remove the row with the cursor", allowInInput: true, destructive: true, note: "Fires from inside a cell, where Ctrl+Delete would otherwise delete a word." },
+  { id: "doc.nextField", keys: [k("Enter")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Next field", description: "After the last cell of the item grid it adds a row. A text area keeps Enter as a new line, and an open picker keeps it to choose.", allowInInput: true },
+  { id: "doc.prevField", keys: [k("Shift+Enter")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Previous field", allowInInput: true },
   { id: "doc.cancel", keys: [k("Escape")], scope: "screen", scopeName: "document", group: "Entry forms", label: "Cancel or go back", description: "Asks first when the form has unsaved work.", allowInInput: true, fixed: true },
 
   // ---------------------------------------------------------------- counter billing (POS): these keys replace the global F2 to F10 on this screen
@@ -64,7 +66,6 @@ export const BINDINGS: BindingDef[] = [
   { id: "w.pos.search", keys: [k("Enter")], scope: "screen", scopeName: "pos-search", group: "Counter billing", label: "In item search: add the exact match, or the first match", widget: true, fixed: true },
   { id: "w.pos.searchClear", keys: [k("Escape")], scope: "screen", scopeName: "pos-search", group: "Counter billing", label: "In item search: clear the search", widget: true, fixed: true },
   { id: "w.pos.validate", keys: [k("Enter")], scope: "screen", scopeName: "pos-codes", group: "Counter billing", label: "In a coupon or card field: check the code", widget: true, fixed: true },
-  { id: "w.grid.next", keys: [k("Enter")], scope: "screen", scopeName: "document-grid", group: "Entry forms", label: "Move to the next item field; after the last field, add a row", widget: true, fixed: true },
 ];
 
 export const BINDING_BY_ID: ReadonlyMap<string, BindingDef> = new Map(BINDINGS.map((b) => [b.id, b]));

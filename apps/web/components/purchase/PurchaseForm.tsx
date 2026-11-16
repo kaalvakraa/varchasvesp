@@ -12,7 +12,8 @@ import { StyleGridPicker } from "../inventory/StyleGridPicker";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { ReadBill, type ReadBillResult } from "./ReadBill";
 import { useWorkDate } from "@/components/WorkingDate";
-import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { useWorkspaceDirty } from "@/lib/workspace-dirty";
 
 export interface DraftLine {
   itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
@@ -45,8 +46,6 @@ export function PurchaseForm({
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
-  const formRef = useRef<HTMLFormElement>(null);
-  useDocumentFormShortcuts({ formRef });
   const [supplierId, setSupplierId] = useState(initial?.supplierId ?? "");
   const workDate = useWorkDate();
   const [date, setDate] = useState(workDate);
@@ -89,8 +88,16 @@ export function PurchaseForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(valid), supplier?.stateCode, homeState, reverseCharge, date]);
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useWorkspaceDirty(!!supplierId || lines.some((l) => l.itemId));
+  const { takeIntent, finish } = useDocumentFormShortcuts({
+    formRef, onSaveNew: true,
+    onAddRow: () => { setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "", rate: "" }]); focusLastRow(formRef.current); },
+    onRemoveRow: (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+  });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const intent = takeIntent();
     setBusy(true);
     setError(null);
     const payloadLines = valid.map((l) => ({
@@ -110,7 +117,7 @@ export function PurchaseForm({
             reverseCharge, orderId: initial?.orderId, narration: narration || undefined, lines: payloadLines,
           },
         });
-      router.push(`/purchase/${mode === "order" ? "orders" : "bills"}/${doc.id}?saved=1`);
+      finish(intent, { detail: `/purchase/${mode === "order" ? "orders" : "bills"}/${doc.id}?saved=1`, fresh: `/purchase/${mode === "order" ? "orders" : "bills"}/new`, doc: t(mode === "order" ? "purchase.orders.title" : "purchase.bills.title") });
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
@@ -182,7 +189,7 @@ export function PurchaseForm({
                 const item = byId.get(l.itemId);
                 const lineTax = tax?.lines[valid.indexOf(l)];
                 return (
-                  <tr key={l.key} className="border-b border-border align-top max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3">
+                  <tr key={l.key} data-key={l.key} className="border-b border-border align-top max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3">
                     <td data-label={t("purchase.item")} className={`py-1 pr-3 max-lg:col-span-2 ${M}`}>
                       <Select value={l.itemId} disabled={l.locked} aria-label={`${t("purchase.item")} ${i + 1}`}
                         onChange={(e) => { const it = byId.get(e.target.value); update(l.key, { itemId: e.target.value, rate: l.rate || (it && Number(it.purchaseRate) ? String(Number(it.purchaseRate)) : ""), gstRate: undefined, per: undefined }); }}>

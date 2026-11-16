@@ -4,7 +4,8 @@ import clsx from "clsx";
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { dec, formatIndian, sum, validateVoucher, type VoucherType } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { HoldOverride } from "./HoldOverride";
@@ -77,8 +78,15 @@ export function VoucherForm({ accounts, initialType, canOverrideHold = false }: 
     setLines((ls) => [...ls, line]);
   }
 
+  const formRef = useRef<HTMLFormElement>(null);
+  const { takeIntent, finish } = useDocumentFormShortcuts({
+    formRef, onSaveNew: true,
+    onAddRow: () => { addLine(); focusLastRow(formRef.current); },
+    onRemoveRow: (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+  });
   async function submit(e: React.FormEvent, overrideReason?: string) {
     e.preventDefault();
+    const intent = takeIntent();
     setHeld(false);
     if (problems.length) {
       setError(errorText(problems[0]!.code));
@@ -94,7 +102,7 @@ export function VoucherForm({ accounts, initialType, canOverrideHold = false }: 
           ...(overrideReason ? { overrideHold: { reason: overrideReason } } : {}),
         },
       });
-      router.push(`/accounts/vouchers/${v.id}`);
+      finish(intent, { detail: `/accounts/vouchers/${v.id}`, fresh: `/accounts/vouchers/new?type=${type}`, doc: t(`vouchers.types.${type}`) });
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError && err.code === "payment_on_hold") setHeld(true);
@@ -104,7 +112,7 @@ export function VoucherForm({ accounts, initialType, canOverrideHold = false }: 
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <form ref={formRef} onSubmit={(e) => void submit(e)} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       <div role="tablist" aria-label="Voucher type" className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {TYPES.map((x) => (
           <button key={x} type="button" role="tab" aria-selected={type === x} onClick={() => setType(x)}
@@ -140,7 +148,7 @@ export function VoucherForm({ accounts, initialType, canOverrideHold = false }: 
             </thead>
             <tbody>
               {lines.map((l, i) => (
-                <tr key={l.key} className="border-b border-border">
+                <tr key={l.key} data-key={l.key} className="border-b border-border">
                   <td className="py-1 pr-3">
                     <Select value={l.accountId} onChange={(e) => update(l.key, { accountId: e.target.value })} aria-label={`${t("vouchers.account")} ${i + 1}`}>
                       <option value="">{t("vouchers.chooseAccount")}</option>
@@ -189,7 +197,7 @@ export function VoucherForm({ accounts, initialType, canOverrideHold = false }: 
       {held ? <HoldOverride canOverride={canOverrideHold} busy={busy} onOverride={(reason) => void submit({ preventDefault() {} } as React.FormEvent, reason)} /> : null}
       <div className="sticky bottom-2 z-10 -mx-1 flex flex-wrap gap-3 rounded-xl border border-border bg-surface/95 p-2 shadow-overlay backdrop-blur-xl print:hidden">
         <Button type="submit" disabled={busy || filled.length < 2}>{t("vouchers.post")}</Button>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
+        <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>
     </form>
   );

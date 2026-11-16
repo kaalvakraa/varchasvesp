@@ -9,11 +9,18 @@ import { useEffect } from "react";
  */
 export const DIRTY_EVENT = "varchasv:dirty";
 
+const dirtyPaths = new Set<string>();
+/** Whether the screen showing now holds unsaved work. The shortcut keys ask this before they leave a form (Esc, F8 and so on). */
+export function isWorkspaceDirty(path: string = typeof window === "undefined" ? "" : window.location.pathname): boolean {
+  return dirtyPaths.has(path);
+}
+
 export function useWorkspaceDirty(dirty: boolean) {
   useEffect(() => {
     const path = window.location.pathname;
+    if (dirty) dirtyPaths.add(path); else dirtyPaths.delete(path);
     window.dispatchEvent(new CustomEvent(DIRTY_EVENT, { detail: { path, dirty } }));
-    return () => { window.dispatchEvent(new CustomEvent(DIRTY_EVENT, { detail: { path, dirty: false } })); };
+    return () => { dirtyPaths.delete(path); window.dispatchEvent(new CustomEvent(DIRTY_EVENT, { detail: { path, dirty: false } })); };
   }, [dirty]);
   useEffect(() => {
     if (!dirty) return;

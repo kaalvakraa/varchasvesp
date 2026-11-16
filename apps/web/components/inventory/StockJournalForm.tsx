@@ -4,7 +4,9 @@ import clsx from "clsx";
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { useWorkspaceDirty } from "@/lib/workspace-dirty";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, todayIso } from "@/lib/format";
 import type { ItemOption, WarehouseOption } from "@/lib/masters";
@@ -33,8 +35,16 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
   const sorted = [...items].sort((a, b) => localName(a, locale).localeCompare(localName(b, locale)));
   const needsRate = (l: Line) => kind === "opening" || (kind === "adjustment" && l.direction === "in");
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useWorkspaceDirty(lines.some((l) => l.itemId));
+  const { takeIntent, finish } = useDocumentFormShortcuts({
+    formRef, onSaveNew: true,
+    onAddRow: () => { setLines((ls) => [...ls, blank()]); focusLastRow(formRef.current); },
+    onRemoveRow: (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+  });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const intent = takeIntent();
     setBusy(true);
     setError(null);
     try {
@@ -50,7 +60,7 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
           })),
         },
       });
-      router.push("/inventory/journals");
+      finish(intent, { detail: "/inventory/journals", fresh: "/inventory/journals/new", doc: t("sj.title") });
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";
@@ -61,7 +71,7 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
   }
 
   return (
-    <form onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <form ref={formRef} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       <div role="tablist" className="flex flex-wrap gap-2">
         {(["adjustment", "transfer", "issue", "opening"] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
@@ -94,7 +104,7 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
               {lines.map((l, i) => {
                 const item = items.find((x) => x.id === l.itemId);
                 return (
-                  <tr key={l.key} className="border-b border-border">
+                  <tr key={l.key} data-key={l.key} className="border-b border-border">
                     <td className="py-1 pr-3">
                       <Select value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value, rate: l.rate || (items.find((x) => x.id === e.target.value)?.purchaseRate ?? "") })} aria-label={`${t("purchase.item")} ${i + 1}`}>
                         <option value="">{t("purchase.chooseItem")}</option>
@@ -152,7 +162,7 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex shrink-0 gap-3">
         <Button type="submit" disabled={busy}>{t("sj.post")}</Button>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
+        <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>
     </form>
   );

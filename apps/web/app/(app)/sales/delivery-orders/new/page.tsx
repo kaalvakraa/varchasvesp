@@ -11,8 +11,8 @@ export async function generateMetadata() {
   return { title: (await getTranslations("deliveryOrders"))("new") };
 }
 
-export default async function NewDeliveryOrderPage({ searchParams }: { searchParams: Promise<{ orderId?: string }> }) {
-  const { orderId } = await searchParams;
+export default async function NewDeliveryOrderPage({ searchParams }: { searchParams: Promise<{ orderId?: string; n?: string }> }) {
+  const { orderId, n } = await searchParams;
   const t = await getTranslations("deliveryOrders");
   const [c, i, order] = await Promise.all([customers(), items(), orderId ? serverApi<Doc & { customerId: string }>(`/sales-orders/${orderId}`) : Promise.resolve(null)]);
   // From a sales order: the goods lines still to go out, which the delivery order may not exceed.
@@ -27,7 +27,7 @@ export default async function NewDeliveryOrderPage({ searchParams }: { searchPar
   return (
     <FitScreen>
       <PageHeader icon={ClipboardList} title={t("new")} />
-      <DeliveryOrderForm customers={c} items={i} {...(initial ? { initial } : {})} />
+      <DeliveryOrderForm key={n ?? "new"} customers={c} items={i} {...(initial ? { initial } : {})} />
     </FitScreen>
   );
 }

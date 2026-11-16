@@ -127,7 +127,7 @@ describe("parity with the shortcuts that existed before the registry", () => {
   });
   test("entry forms", () => {
     has("doc.save", "Ctrl+S"); has("doc.saveNew", "Ctrl+Enter"); has("doc.savePrint", "Ctrl+P"); has("doc.addRow", "F3"); has("doc.dispatch", "F12");
-    has("doc.removeRow", "Ctrl+Delete"); has("doc.cancel", "Esc");
+    has("doc.removeRow", "Ctrl+Delete"); has("doc.cancel", "Esc"); has("doc.nextField", "Enter"); has("doc.prevField", "Shift+Enter");
     expect(def("doc.removeRow").allowInInput).toBe(true);
   });
   test("counter billing replaces F2 to F10 on that screen", () => {
@@ -135,7 +135,7 @@ describe("parity with the shortcuts that existed before the registry", () => {
     for (const [id, c] of keys) { has(id, c); expect(def(id).scope).toBe("screen"); expect(def(id).scopeName).toBe("pos"); }
   });
   test("keys handled inside a control are documented", () => {
-    for (const id of ["w.picker.move", "w.picker.choose", "w.panel.panes", "w.panel.search", "w.chart.move", "w.chart.clear", "w.pos.search", "w.pos.searchClear", "w.pos.validate", "w.grid.next"]) expect(def(id).widget, id).toBe(true);
+    for (const id of ["w.picker.move", "w.picker.choose", "w.panel.panes", "w.panel.search", "w.chart.move", "w.chart.clear", "w.pos.search", "w.pos.searchClear", "w.pos.validate"]) expect(def(id).widget, id).toBe(true);
   });
 });
 
@@ -323,5 +323,26 @@ describe("one dispatcher", () => {
       .filter((f) => !ALLOWED.has(f))
       .filter((f) => /addEventListener\(\s*["'`]key(down|up)["'`]/.test(readFileSync(join(root, f), "utf8")));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("entry forms", () => {
+  const DOC_FORMS = [
+    "sales/SalesForm.tsx", "purchase/PurchaseForm.tsx", "purchase/ReturnForm.tsx", "sales/CreditNoteForm.tsx", "sales/DeliveryForm.tsx", "accounts/VoucherForm.tsx",
+    "purchase/ReceiptForm.tsx", "sales/DeliveryOrderForm.tsx", "inventory/StockJournalForm.tsx", "inventory/TransferForm.tsx", "accounts/BillReceiptForm.tsx", "accounts/GstJvForm.tsx",
+  ];
+  const text = (f: string) => readFileSync(join(__dirname, "..", "components", f), "utf8");
+  test("every entry form takes its keys from the shared hook", () => {
+    for (const f of DOC_FORMS) {
+      expect(text(f), f).toContain("useDocumentFormShortcuts(");
+      expect(text(f), f).toContain("ref={formRef}");
+    }
+  });
+  test("no entry form keeps a key handler of its own", () => {
+    for (const f of DOC_FORMS) expect(text(f), f).not.toMatch(/onKeyDown=\{(voucherKeys|onKey|gridKey)\}/);
+  });
+  test("forms that offer save and start another remount blank because their page keys the form", () => {
+    const pages = ["accounts/vouchers", "purchase/bills", "purchase/orders", "purchase/receipts", "sales/deliveries", "sales/delivery-orders", "inventory/journals", "inventory/transfers", "sales/invoices"];
+    for (const p of pages) expect(readFileSync(join(__dirname, "..", "app", "(app)", p, "new", "page.tsx"), "utf8"), p).toMatch(/key=\{(n|sp\.n) \?\? "new"\}/);
   });
 });

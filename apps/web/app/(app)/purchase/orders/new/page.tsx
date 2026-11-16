@@ -7,7 +7,7 @@ export async function generateMetadata() {
   return { title: (await getTranslations("purchase.orders"))("new") };
 }
 
-export default async function NewOrderPage({ searchParams }: { searchParams: Promise<{ supplierId?: string; itemId?: string; rate?: string; qty?: string; lines?: string }> }) {
+export default async function NewOrderPage({ searchParams }: { searchParams: Promise<{ supplierId?: string; itemId?: string; rate?: string; qty?: string; lines?: string; n?: string }> }) {
   const sp = await searchParams;
   const t = await getTranslations("purchase.orders");
   const [s, i, setup, home] = await Promise.all([suppliers(), items(), inventorySetup(), homeState()]);
@@ -21,7 +21,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
   return (
     <FitScreen>
       <PageHeader title={t("new")} />
-      <PurchaseForm mode="order" suppliers={s} items={i} warehouses={setup.warehouses} homeState={home} {...(initial ? { initial } : {})} />
+      <PurchaseForm key={sp.n ?? "new"} mode="order" suppliers={s} items={i} warehouses={setup.warehouses} homeState={home} {...(initial ? { initial } : {})} />
     </FitScreen>
   );
 }

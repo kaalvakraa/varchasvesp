@@ -3,7 +3,9 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { useWorkspaceDirty } from "@/lib/workspace-dirty";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, todayIso } from "@/lib/format";
@@ -31,15 +33,23 @@ export function TransferForm({ warehouses, items }: { warehouses: WarehouseOptio
   const goods = items.filter((i) => i.kind === "goods" && !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale)));
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useWorkspaceDirty(lines.some((l) => l.itemId));
+  const { takeIntent, finish } = useDocumentFormShortcuts({
+    formRef, onSaveNew: true,
+    onAddRow: () => { setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "" }]); focusLastRow(formRef.current); },
+    onRemoveRow: (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+  });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const intent = takeIntent();
     setBusy(true);
     setError(null);
     try {
       const r = await api<{ id: string }>("/stock-transfers", {
         body: { fromWarehouseId: from, toWarehouseId: to, date, transporter: transporter || undefined, vehicleNo: vehicleNo || undefined, lines: lines.filter((l) => l.itemId && Number(l.qty) > 0).map((l) => ({ itemId: l.itemId, qty: l.qty })) },
       });
-      router.push(`/inventory/transfers/${r.id}`);
+      finish(intent, { detail: `/inventory/transfers/${r.id}`, fresh: "/inventory/transfers/new", doc: t("transfers.title") });
       router.refresh();
     } catch (err) { setError(errorText(t, err, ["transfers.errors", "sj.errors"])); } finally { setBusy(false); }
   }
@@ -54,7 +64,7 @@ export function TransferForm({ warehouses, items }: { warehouses: WarehouseOptio
   );
 
   return (
-    <form onSubmit={submit} method="post" data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <form ref={formRef} onSubmit={submit} method="post" data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       {error ? <Alert>{error}</Alert> : null}
       <Card>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -70,7 +80,7 @@ export function TransferForm({ warehouses, items }: { warehouses: WarehouseOptio
           <thead className="sticky top-0 z-10 bg-surface text-left text-muted"><tr className="border-b border-border"><th className="px-4 py-1 font-medium">{t("transfers.item")}</th><th className="w-32 px-4 py-1 text-right font-medium">{t("transfers.qty")}</th><th className="w-10" /></tr></thead>
           <tbody>
             {lines.map((l) => (
-              <tr key={l.key} className="border-b border-border last:border-0">
+              <tr key={l.key} data-key={l.key} className="border-b border-border last:border-0">
                 <td className="px-4 py-1"><Select aria-label={t("transfers.item")} value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value })}><option value="">{t("transfers.chooseItem")}</option>{goods.map((i) => <option key={i.id} value={i.id}>{localName(i, locale)}</option>)}</Select></td>
                 <td className="px-4 py-1"><Input aria-label={t("transfers.qty")} inputMode="decimal" value={l.qty} onChange={(e) => /^\d*\.?\d{0,4}$/.test(e.target.value) && update(l.key, { qty: e.target.value })} className="num text-right" /></td>
                 <td className="px-2"><button type="button" aria-label={t("transfers.removeLine")} disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-surface-2 disabled:opacity-40"><Trash2 className="size-4" aria-hidden /></button></td>

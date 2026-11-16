@@ -235,7 +235,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     value: it.id, label: localName(it, locale), ...([it.size, it.color].filter(Boolean).length ? { sub: [it.size, it.color].filter(Boolean).join(" / ") } : {}),
     ...(it.kind === "goods" ? { right: `${Number(it.stockQty).toLocaleString("en-IN")} ${it.uom}` } : {}),
   })), [sorted, locale]);
-  // The line grid works from the keyboard: Enter moves across the cells and, on the last cell of the last line, adds a line.
+  // The line grid works from the keyboard: Enter and Shift+Enter move across the fields and, after the last cell of the last line, Enter adds a line (the shared form keys).
   const grid = useRef<HTMLTableElement>(null);
   const [fresh, setFresh] = useState<number | null>(null);
   // Focus is asked for here and given once the new state is on screen (no timers, so it never lags).
@@ -246,7 +246,6 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     wantFocus.current = null;
     grid.current?.querySelectorAll<HTMLElement>(`tr[data-key="${w.key}"] input`)[w.nth]?.focus();
   });
-  const controls = () => [...(grid.current?.querySelectorAll<HTMLElement>("tbody input:not([disabled]), tbody select:not([disabled]):not([data-enter-skip])") ?? [])];
   function addLine(focus = false) {
     const key = nextKey++;
     setLines((ls) => [...ls, { key, itemId: "", qty: "", rate: "" }]);
@@ -255,15 +254,6 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   }
   function removeLine(key: number) {
     setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls));
-  }
-  function gridKey(e: React.KeyboardEvent) {
-    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey) return;
-    const el = e.target as HTMLElement;
-    if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement) || (el.getAttribute("role") === "combobox" && el.getAttribute("aria-expanded") === "true")) return;
-    e.preventDefault();
-    const all = controls();
-    const at = all.indexOf(el);
-    if (at < all.length - 1) all[at + 1]!.focus(); else addLine(true);
   }
   const dirty = !!customerId || lines.some((l) => l.itemId);
   function cancel() {
@@ -277,7 +267,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   useDocumentFormShortcuts({
     formRef,
     onSave: () => void send(false, "view"),
-    onSaveNew: mode === "invoice" ? () => void send(false, "new") : undefined,
+    onSaveNew: () => void send(false, "new"),
     onSavePrint: mode === "invoice" ? () => void send(false, "print") : undefined,
     onAddRow: () => addLine(true),
     onDispatch: showDrawer ? () => setDrawer(true) : undefined,
@@ -395,7 +385,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
 
         {/* The ruled line grid. */}
         <div className="relative min-h-0 overflow-auto px-3 pt-2 lg:flex-1">
-          <table ref={grid} data-grid data-no-stack suppressHydrationWarning onKeyDown={gridKey} className="w-full border-collapse text-sm max-lg:block lg:min-w-[980px]">
+          <table ref={grid} data-grid data-no-stack suppressHydrationWarning className="w-full border-collapse text-sm max-lg:block lg:min-w-[980px]">
             <thead className="sticky top-0 z-10 max-lg:hidden">
               <tr>
                 <th className={cn(th, "w-10 text-center")}>#</th>

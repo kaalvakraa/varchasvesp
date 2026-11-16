@@ -7,13 +7,14 @@ export async function generateMetadata() {
   return { title: (await getTranslations("sj"))("new") };
 }
 
-export default async function NewStockJournalPage() {
+export default async function NewStockJournalPage({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
+  const { n } = await searchParams;
   const t = await getTranslations("sj");
   const [list, setup] = await Promise.all([items(), inventorySetup()]);
   return (
     <FitScreen>
       <PageHeader title={t("new")} />
-      <StockJournalForm items={list.filter((i) => i.kind === "goods" && !i.archived)} warehouses={setup.warehouses.filter((w) => !w.archived)} />
+      <StockJournalForm key={n ?? "new"} items={list.filter((i) => i.kind === "goods" && !i.archived)} warehouses={setup.warehouses.filter((w) => !w.archived)} />
     </FitScreen>
   );
 }

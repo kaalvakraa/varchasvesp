@@ -8,13 +8,14 @@ export async function generateMetadata() {
   return { title: (await getTranslations("transfers"))("new") };
 }
 
-export default async function NewTransferPage() {
+export default async function NewTransferPage({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
+  const { n } = await searchParams;
   const t = await getTranslations("transfers");
   const [setup, i] = await Promise.all([inventorySetup(), items()]);
   return (
     <FitScreen>
       <PageHeader icon={Truck} title={t("new")} />
-      <TransferForm warehouses={setup.warehouses.filter((w) => !w.archived && w.name !== "In transit")} items={i} />
+      <TransferForm key={n ?? "new"} warehouses={setup.warehouses.filter((w) => !w.archived && w.name !== "In transit")} items={i} />
     </FitScreen>
   );
 }

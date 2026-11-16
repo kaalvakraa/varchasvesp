@@ -8,8 +8,8 @@ export async function generateMetadata() {
   return { title: (await getTranslations("vouchers"))("new") };
 }
 
-export default async function NewVoucherPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const { type } = await searchParams;
+export default async function NewVoucherPage({ searchParams }: { searchParams: Promise<{ type?: string; n?: string }> }) {
+  const { type, n } = await searchParams;
   const t = await getTranslations("vouchers");
   const [accounts, groups, me] = await Promise.all([serverApi<Account[]>("/accounts"), serverApi<Group[]>("/accounts/groups"), serverApi<Me>("/auth/me")]);
   // Which accounts count as cash/bank, so the form can apply the same voucher rules the API does.
@@ -22,7 +22,7 @@ export default async function NewVoucherPage({ searchParams }: { searchParams: P
   return (
     <FitScreen>
       <PageHeader title={t("new")} />
-      <VoucherForm accounts={options} initialType={(["journal", "payment", "receipt", "contra"] as const).find((x) => x === type) ?? "payment"} canOverrideHold={me.permissions.includes("purchase.approve")} />
+      <VoucherForm key={n ?? "new"} accounts={options} initialType={(["journal", "payment", "receipt", "contra"] as const).find((x) => x === type) ?? "payment"} canOverrideHold={me.permissions.includes("purchase.approve")} />
     </FitScreen>
   );
 }

@@ -12,8 +12,8 @@ export async function generateMetadata() {
 
 type OrderDoc = Doc & { supplierId: string; lines: (Doc["lines"][number] & { itemId: string })[] };
 
-export default async function NewReceiptPage({ searchParams }: { searchParams: Promise<{ orderId?: string }> }) {
-  const { orderId } = await searchParams;
+export default async function NewReceiptPage({ searchParams }: { searchParams: Promise<{ orderId?: string; n?: string }> }) {
+  const { orderId, n } = await searchParams;
   const t = await getTranslations("purchase.receipts");
   const [s, i, setup, order] = await Promise.all([
     suppliers(), items(), inventorySetup(), orderId ? serverApi<OrderDoc>(`/purchase-orders/${orderId}`) : Promise.resolve(null),
@@ -29,7 +29,7 @@ export default async function NewReceiptPage({ searchParams }: { searchParams: P
   return (
     <FitScreen>
       <PageHeader title={t("new")} />
-      <ReceiptForm bands={await serverApi<{ fromRate: string; markupPct: string; markdown1Pct: string; markdown2Pct: string }[]>("/margin-bands")} suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} {...(initial ? { initial } : {})} />
+      <ReceiptForm key={n ?? "new"} bands={await serverApi<{ fromRate: string; markupPct: string; markdown1Pct: string; markdown2Pct: string }[]>("/margin-bands")} suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} {...(initial ? { initial } : {})} />
     </FitScreen>
   );
 }

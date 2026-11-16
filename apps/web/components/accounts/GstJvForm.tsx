@@ -3,7 +3,8 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { GST_HEADS, GST_JV_KINDS, SETOFF_ALLOWED, type GstHead, type GstJvKind } from "@varchasv/domain";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
@@ -40,6 +41,8 @@ export function GstJvForm({ accounts }: { accounts: { id: string; name: string }
     return next;
   }));
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useDocumentFormShortcuts({ formRef });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -59,7 +62,7 @@ export function GstJvForm({ accounts }: { accounts: { id: string; name: string }
   }
 
   return (
-    <form onSubmit={submit} method="post" className="flex max-w-3xl flex-col gap-4 rounded-md border border-border bg-surface p-4">
+    <form ref={formRef} onSubmit={submit} method="post" className="flex max-w-3xl flex-col gap-4 rounded-md border border-border bg-surface p-4">
       {error ? <Alert>{error}</Alert> : null}
       {done ? <div role="status" className="rounded-md border border-success/30 bg-success-soft px-3 py-2 text-[0.9286rem] text-success">{t("gstjv.posted", { number: done })}</div> : null}
       <div className="grid gap-3 sm:grid-cols-2">

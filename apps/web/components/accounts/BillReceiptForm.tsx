@@ -4,7 +4,8 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees, todayIso } from "@/lib/format";
@@ -72,6 +73,8 @@ export function BillReceiptForm({ kind, parties, accounts, partyId, open, canOve
     router.push(`/accounts/bill-receipt?kind=${kind}${id ? `&party=${id}` : ""}`);
   }
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useDocumentFormShortcuts({ formRef });
   async function submit(e: React.FormEvent, overrideReason?: string) {
     e.preventDefault();
     setError(null);
@@ -101,7 +104,7 @@ export function BillReceiptForm({ kind, parties, accounts, partyId, open, canOve
   );
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
       <div className="flex gap-1">{tab("receivable", t("billReceipt.tabReceipt"))}{tab("payable", t("billReceipt.tabPayment"))}</div>
       {error && !held ? <Alert>{error}</Alert> : null}
       {held ? <HoldOverride canOverride={canOverrideHold} busy={busy} onOverride={(reason) => void submit({ preventDefault() {} } as React.FormEvent, reason)} /> : null}

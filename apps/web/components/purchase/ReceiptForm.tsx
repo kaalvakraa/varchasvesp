@@ -4,7 +4,9 @@ import { DEFECT_CODES } from "@varchasv/domain";
 import { History, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { useWorkspaceDirty } from "@/lib/workspace-dirty";
 import { bandFor, priceFromBand, type MarginBand } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName, rupees, todayIso } from "@/lib/format";
@@ -85,8 +87,16 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? withMrp({ ...l, ...patch }) : l)));
   const applyMarkup = (m: string, r: Rounding) => { setMarkup(m); setRounding(r); setLines((ls) => ls.map((l) => withMrp(l, m, r))); };
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useWorkspaceDirty(!!supplierId || lines.some((l) => l.itemId));
+  const { takeIntent, finish } = useDocumentFormShortcuts({
+    formRef, onSaveNew: true,
+    onAddRow: () => { setLines((ls) => [...ls, blank({ itemId: "", qty: "", rate: "" })]); focusLastRow(formRef.current); },
+    onRemoveRow: (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+  });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const intent = takeIntent();
     setBusy(true);
     setError(null);
     try {
@@ -108,7 +118,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
           })) } : {}),
         },
       });
-      router.push(`/purchase/receipts/${r.id}?saved=1`);
+      finish(intent, { detail: `/purchase/receipts/${r.id}?saved=1`, fresh: "/purchase/receipts/new", doc: t("purchase.receipts.title") });
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";
@@ -126,7 +136,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
   const avgMarkup = marked.length ? (marked.reduce((s, l) => s + Number(l.qty) * Number(l.mrp), 0) / marked.reduce((s, l) => s + Number(l.qty) * (Number(l.rate) + Number(l.landedCostPerUnit) + allocatedPerUnit(l)), 0) - 1) * 100 : null;
 
   return (
-    <form onSubmit={submit} data-density="compact" className="flex flex-col gap-3 pb-20 lg:min-h-0 lg:flex-1 lg:pb-14">
+    <form ref={formRef} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 pb-20 lg:min-h-0 lg:flex-1 lg:pb-14">
       {initial ? <p className="text-sm text-muted">{t("purchase.receipts.fromOrder", { number: initial.orderNumber })}</p> : null}
       <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-[1fr_1.2fr_1fr_0.9fr]">
         <Card className="grid content-start gap-3 p-3 sm:grid-cols-2">
@@ -208,7 +218,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
                   const item = items.find((x) => x.id === l.itemId);
                   const rate = Number(l.rate) + (Number(l.landedCostPerUnit) || 0) + allocatedPerUnit(l), mrp = Number(l.mrp);
                   return (
-                    <tr key={l.key} className={`border-b border-border max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3 ${focus === l.itemId && l.itemId ? "bg-surface-2/60" : ""}`} onFocusCapture={() => setFocus(l.itemId)}>
+                    <tr key={l.key} data-key={l.key} className={`border-b border-border max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3 ${focus === l.itemId && l.itemId ? "bg-surface-2/60" : ""}`} onFocusCapture={() => setFocus(l.itemId)}>
                       <td data-label={t("purchase.item")} className={`py-2 pr-3 max-lg:col-span-2 ${M}`}>
                         <Select value={l.itemId} disabled={!!l.orderLineId} onChange={(e) => { const id = e.target.value; update(l.key, { itemId: id, rate: l.rate || String(Number(items.find((x) => x.id === id)?.purchaseRate ?? "")), mrp: itemMrp(id), mrpSet: false }); setFocus(id); }} aria-label={`${t("purchase.item")} ${i + 1}`}>
                           <option value="">{t("purchase.chooseItem")}</option>
@@ -286,7 +296,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
           <span className="text-[0.8571rem] text-muted">{t("inward.atCost")}<b className="num ml-1.5 text-[1.05rem] text-text">{rupees(value.toFixed(2))}</b></span>
           {avgMarkup !== null ? <span className="text-[0.8571rem] text-muted">{t("inward.avgMarkup")}<b className="num ml-1.5 text-[1.05rem] text-text">{Math.round(avgMarkup)}%</b></span> : null}
           <div className="ml-auto flex gap-2">
-            <Button type="button" variant="ghost" onClick={() => router.back()}>{t("common.cancel")}</Button>
+            <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}</Button>
             <Button type="submit" disabled={busy || !supplierId} className="bg-navy hover:bg-navy-deep">{t("purchase.receipts.new")}</Button>
           </div>
         </div>

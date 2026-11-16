@@ -3,7 +3,9 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { useWorkspaceDirty } from "@/lib/workspace-dirty";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, todayIso } from "@/lib/format";
@@ -34,8 +36,16 @@ export function DeliveryOrderForm({ customers, items, initial }: {
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const goods = items.filter((i) => i.kind === "goods" && !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale)));
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useWorkspaceDirty(!!customerId || lines.some((l) => l.itemId));
+  const { takeIntent, finish } = useDocumentFormShortcuts({
+    formRef, onSaveNew: true,
+    onAddRow: initial ? undefined : () => { setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "" }]); focusLastRow(formRef.current); },
+    onRemoveRow: initial ? undefined : (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+  });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const intent = takeIntent();
     setBusy(true);
     setError(null);
     try {
@@ -45,13 +55,13 @@ export function DeliveryOrderForm({ customers, items, initial }: {
           lines: lines.filter((l) => l.itemId && Number(l.qty) > 0).map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.orderLineId ? { orderLineId: l.orderLineId } : {}) })),
         },
       });
-      router.push(`/sales/delivery-orders/${r.id}`);
+      finish(intent, { detail: `/sales/delivery-orders/${r.id}`, fresh: "/sales/delivery-orders/new", doc: t("deliveryOrders.title") });
       router.refresh();
     } catch (err) { setError(errorText(t, err, ["deliveryOrders.errors", "sales.errors", "sj.errors"])); } finally { setBusy(false); }
   }
 
   return (
-    <form onSubmit={submit} method="post" data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <form ref={formRef} onSubmit={submit} method="post" data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       {error ? <Alert>{error}</Alert> : null}
       <Card>
         {initial ? <p className="mb-4 text-sm text-muted">{t("deliveryOrders.fromOrder", { number: initial.orderNumber })}</p> : null}
@@ -72,7 +82,7 @@ export function DeliveryOrderForm({ customers, items, initial }: {
           <thead className="sticky top-0 z-10 bg-surface text-left text-muted"><tr className="border-b border-border"><th className="px-4 py-1 font-medium">{t("deliveryOrders.item")}</th><th className="w-32 px-4 py-1 text-right font-medium">{t("deliveryOrders.qty")}</th><th className="w-10" /></tr></thead>
           <tbody>
             {lines.map((l) => (
-              <tr key={l.key} className="border-b border-border last:border-0">
+              <tr key={l.key} data-key={l.key} className="border-b border-border last:border-0">
                 <td className="px-4 py-1">
                   <Select aria-label={t("deliveryOrders.item")} value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value })} disabled={!!l.orderLineId}>
                     <option value="">{t("deliveryOrders.chooseItem")}</option>

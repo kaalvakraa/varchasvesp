@@ -9,7 +9,8 @@ import { localName, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
-import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { useWorkspaceDirty } from "@/lib/workspace-dirty";
 
 export interface DeliveryDraftLine { itemId: string; qty: string; orderLineId?: string; deliveryOrderLineId?: string; maxQty?: string }
 interface Line extends DeliveryDraftLine { key: number; batchNo: string; rate?: string }
@@ -33,8 +34,6 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
-  const formRef = useRef<HTMLFormElement>(null);
-  useDocumentFormShortcuts({ formRef });
   const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
   const [warehouseId, setWarehouseId] = useState(warehouses.find((w) => w.isDefault)?.id ?? warehouses[0]?.id ?? "");
   const workDate = useWorkDate();
@@ -50,8 +49,16 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const goods = items.filter((i) => i.kind === "goods" && !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale)));
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useWorkspaceDirty(!!customerId || lines.some((l) => l.itemId));
+  const { takeIntent, finish } = useDocumentFormShortcuts({
+    formRef, onSaveNew: true,
+    onAddRow: initial ? undefined : () => { setLines((ls) => [...ls, { key: nextKey++, itemId: "", qty: "", batchNo: "" }]); focusLastRow(formRef.current); },
+    onRemoveRow: initial ? undefined : (key) => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== key) : ls)),
+  });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const intent = takeIntent();
     setBusy(true);
     setError(null);
     try {
@@ -64,7 +71,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
           })),
         },
       });
-      router.push(`/sales/deliveries/${r.id}`);
+      finish(intent, { detail: `/sales/deliveries/${r.id}`, fresh: "/sales/deliveries/new", doc: t("sales.deliveries.title") });
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";
@@ -113,7 +120,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
               {lines.map((l, i) => {
                 const item = items.find((x) => x.id === l.itemId);
                 return (
-                  <tr key={l.key} className="border-b border-border max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3">
+                  <tr key={l.key} data-key={l.key} className="border-b border-border max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3">
                     <td data-label={t("purchase.item")} className={`py-1 pr-3 max-lg:col-span-2 ${M}`}>
                       <Select value={l.itemId} disabled={!!l.orderLineId} onChange={(e) => update(l.key, { itemId: e.target.value })} aria-label={`${t("purchase.item")} ${i + 1}`}>
                         <option value="">{t("purchase.chooseItem")}</option>

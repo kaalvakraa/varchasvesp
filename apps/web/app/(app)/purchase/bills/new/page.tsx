@@ -18,8 +18,8 @@ function proRata(discount: string | undefined, qty: string, orderedQty: string) 
 
 type Linked =Doc & { supplierId: string; orderId?: string | null; lines: (Doc["lines"][number] & { itemId: string; orderLineId?: string | null })[] };
 
-export default async function NewBillPage({ searchParams }: { searchParams: Promise<{ orderId?: string; receiptId?: string }> }) {
-  const { orderId, receiptId } = await searchParams;
+export default async function NewBillPage({ searchParams }: { searchParams: Promise<{ orderId?: string; receiptId?: string; n?: string }> }) {
+  const { orderId, receiptId, n } = await searchParams;
   const t = await getTranslations("purchase.bills");
   const [s, i, setup, home] = await Promise.all([suppliers(), items(), inventorySetup(), homeState()]);
 
@@ -57,7 +57,7 @@ export default async function NewBillPage({ searchParams }: { searchParams: Prom
   return (
     <FitScreen>
       <PageHeader title={t("new")} />
-      <PurchaseForm mode="bill" suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} homeState={home} {...(initial ? { initial } : {})} />
+      <PurchaseForm key={n ?? "new"} mode="bill" suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} homeState={home} {...(initial ? { initial } : {})} />
     </FitScreen>
   );
 }
