@@ -11,6 +11,7 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { useWorkspaceDirty } from "@/lib/workspace-dirty";
+import { Kbd, useAriaKeys } from "@/components/shortcuts/ShortcutProvider";
 
 export interface DeliveryDraftLine { itemId: string; qty: string; orderLineId?: string; deliveryOrderLineId?: string; maxQty?: string }
 interface Line extends DeliveryDraftLine { key: number; batchNo: string; rate?: string }
@@ -32,6 +33,8 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
   reason?: string | undefined;
 }) {
   const t = useTranslations();
+  const saveKeys = useAriaKeys("doc.save");
+  const cancelKeys = useAriaKeys("doc.cancel");
   const locale = useLocale();
   const router = useRouter();
   const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
@@ -159,8 +162,8 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
         </Card>
       ) : null}
       <div className="flex shrink-0 gap-3">
-        <Button type="submit" disabled={busy || !customerId}>{t("sales.deliveries.new")}<kbd>Ctrl+S</kbd></Button>
-        <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}<kbd>Esc</kbd></Button>
+        <Button type="submit" aria-keyshortcuts={saveKeys} disabled={busy || !customerId}>{t("sales.deliveries.new")}<Kbd id="doc.save" /></Button>
+        <Button type="button" aria-keyshortcuts={cancelKeys} variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}<Kbd id="doc.cancel" /></Button>
       </div>
     </form>
   );

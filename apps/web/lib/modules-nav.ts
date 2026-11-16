@@ -74,7 +74,7 @@ const RULES: [string, string, string[]][] = [
   ["analytics", "bi", ["/bi", "/bi/kpis"]],
 
   ["admin", "access", ["/settings", "/settings/team", "/settings/approvals", "/settings/sensitive-changes", "/settings/controls", "/settings/process-locks", "/settings/dated-changes"]],
-  ["admin", "records", ["/settings/audit-log", "/reports/user-activity", "/settings/devices", "/settings/backup", "/settings/import"]],
+  ["admin", "records", ["/settings/audit-log", "/reports/user-activity", "/settings/devices", "/settings/backup", "/settings/import", "/settings/shortcuts"]],
 
   ["crm", "relationships", ["/crm/leads", "/crm/activities", "/crm/communications", "/crm/messages", "/crm/templates"]],
   ["projects", "delivery", ["/projects", "/projects/timesheets"]],
@@ -190,7 +190,7 @@ const NAMES: Record<string, string> = {
   "/accounts/vouchers": "Vouchers", "/banking/settlements": "Card and gateway settlements", "/accounts/bill-receipt": "Bill-wise receipt",
   "/settings/gst": "GST settings", "/gst/returns": "GST returns", "/accounts/gst-jv": "GST journal voucher", "/inventory/styles/setup": "Sizes and colours", "/inventory/styles": "Styles", "/inventory/items": "Items", "/assets/depreciation": "Depreciation", "/accounts/close": "Close the books", "/settings/team": "Users", "/settings/audit-log": "Audit log", "/settings/controls": "Internal controls",
   "/reports/receivables": "Receivables", "/reports/payables": "Payables", "/reports/books": "Cash book", "/reports/profit-loss": "Profit and loss", "/reports/cfo": "Owner's view", "/reports/year-end": "Year-end check",
-  "/reports/user-activity": "User activity", "/settings/devices": "My devices", "/settings/backup": "Database backup", "/settings/import": "Import data", "/settings/number-series": "Number series",
+  "/reports/user-activity": "User activity", "/settings/devices": "My devices", "/settings/backup": "Database backup", "/settings/import": "Import data", "/settings/number-series": "Number series", "/settings/shortcuts": "Keyboard shortcuts",
 };
 
 /** Words kept as they are when a title-case catalogue label is turned into sentence case. */
@@ -232,7 +232,7 @@ function build(): ModTab[] {
         dest = to!;
       }
       if (route.startsWith("/reports")) { column = REPORT_GROUP[dest] ?? "other"; dest = "reports"; }
-      else if (["/settings/backup", "/settings/import", "/settings/devices", "/settings/number-series"].includes(route)) dest = "utilities";
+      else if (["/settings/backup", "/settings/import", "/settings/devices", "/settings/number-series", "/settings/shortcuts"].includes(route)) dest = "utilities";
       put(dest, column, itemOf(route, h, f));
     }
   }

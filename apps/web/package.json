@@ -7,7 +7,9 @@
     "dev": "next dev --port 3100",
     "build": "next build",
     "start": "next start --port 3100",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "shortcuts:doc": "tsx scripts/generate-shortcuts-doc.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@fontsource-variable/anek-bangla": "^5.3.0",

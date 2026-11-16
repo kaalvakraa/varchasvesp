@@ -2,6 +2,7 @@
 import {
   Briefcase, FileChartColumn, Library, Palette, Grid2x2Plus, LayoutGrid, ScanBarcode, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, BarChart3, BookOpen, Boxes, Building2, CalendarCheck, CalendarClock, CalendarClock as Scheduled, CalendarRange, ClipboardList, Contact, CreditCard, Factory, FileBadge, Handshake, FileCheck2, FileClock, FileText, Filter, FolderKanban, Gift, HandCoins, Hash, Hourglass, Images, IndianRupee, Landmark, Layers, LayoutDashboard, ListTree, MessageSquareText, Monitor, NotebookPen, Package, PackageCheck, Percent, PhoneCall, Plane, Plus, Receipt, ReceiptText, Repeat, Ruler, Scale, Scissors, ScrollText, Send, Settings2, ShieldAlert, Shirt, ShoppingCart, Sparkles, Store, Table2, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog, Users, Wallet, Warehouse,
 } from "lucide-react";
+import { Keyboard } from "lucide-react";
 import type { useTranslations } from "next-intl";
 
 export interface NavItem {
@@ -163,6 +164,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       { href: "/crm/templates", key: "messageTemplates", icon: MessageSquareText, permission: "crm.view" },
       { href: "/settings/import", key: "import", icon: Upload, permission: "accounts.create" },
       { href: "/settings/number-series", key: "numberSeries", icon: Hash, permission: "settings.view" },
+      { href: "/settings/shortcuts", key: "shortcuts", icon: Keyboard },
       { href: "/settings/audit-log", key: "auditLog", icon: FileClock, permission: "settings.view" },
     ],
   },

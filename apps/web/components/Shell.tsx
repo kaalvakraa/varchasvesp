@@ -28,7 +28,8 @@ import { usePins } from "./nav/usePins";
 import { tourAlreadySeen, useTour, type TourStep } from "./Tour";
 import { DocumentPageKeys } from "./shortcuts/DocumentPageKeys";
 import { ListKeys } from "./shortcuts/ListKeys";
-import { useOverlay, useShortcut, useShortcutSet } from "./shortcuts/ShortcutProvider";
+import { ShortcutHelp } from "./shortcuts/ShortcutHelp";
+import { useOverlay, useShortcut, useShortcutSet, Kbd, KbdFor } from "./shortcuts/ShortcutProvider";
 
 /** The short walk-through: four stops, all in the header, so it works from any page without navigating. */
 const SHELL_TOUR_STEPS: TourStep[] = [
@@ -236,7 +237,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
           className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface text-[0.9rem] text-muted shadow-inset hover:border-primary/45 sm:h-9 sm:min-w-0 sm:flex-1 sm:max-w-80 sm:justify-start sm:px-2.5 lg:ml-2 lg:w-[16rem] lg:max-w-none lg:flex-none xl:w-[17rem] 2xl:w-[26rem]">
           <Search className="size-4 shrink-0" aria-hidden />
           <span className="sr-only truncate sm:not-sr-only sm:flex-1 sm:text-left">{t("shell.goTo")}</span>
-          <span className="hidden shrink-0 gap-1 sm:flex"><kbd>Ctrl K</kbd><kbd>F2</kbd></span>
+          <span className="hidden shrink-0 gap-1 sm:flex"><Kbd id="global.goto" /><Kbd id="global.search" /></span>
         </button>
         <div className="flex-1 max-lg:hidden" />
         {creatable.length ? (
@@ -252,7 +253,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
                     <Link role="menuitem" href={c.href} onClick={() => setCreating(false)} className="flex items-center gap-3 rounded-md px-2.5 py-2 text-[0.9286rem] hover:bg-surface-2">
                       <c.icon className="size-4 text-muted" aria-hidden />
                       <span className="flex-1">{c.label(t)}</span>
-                      {c.key ? <kbd>{c.key}</kbd> : null}
+                      {c.key ? <KbdFor combo={c.key} /> : null}
                     </Link>
                   </li>
                 ))}
@@ -324,6 +325,7 @@ export function Shell({ userName, tenantId, tenants, permissions, children }: Sh
       </div>
       <GoTo items={goToItems} open={goTo} onOpenChange={setGoTo} />
       <DocumentPageKeys />
+      <ShortcutHelp />
       <Suspense fallback={null}><ListKeys /></Suspense>
       <GoTo items={otherItems} open={other} onOpenChange={setOther} toggleKey={false} label={t("shortcuts.otherVouchers")} placeholder={t("shortcuts.otherPlaceholder")} />
     </div>

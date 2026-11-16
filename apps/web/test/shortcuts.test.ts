@@ -431,3 +431,40 @@ describe("lists and reports", () => {
     expect(nextIndex(2, 5, "pageDown", 0)).toBe(3);
   });
 });
+
+describe("generated documents and hints", () => {
+  const root = join(__dirname, "..");
+  const read = (p: string) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
+  test("docs/SHORTCUTS.md matches the catalogue (run npm run shortcuts:doc -w @varchasv/web after changing a key)", async () => {
+    const { renderShortcutsMarkdown } = await import("../lib/shortcuts/doc");
+    expect(read(join(root, "..", "..", "docs", "SHORTCUTS.md"))).toBe(renderShortcutsMarkdown(BINDINGS));
+  });
+  test("no em dash in the generated document or in any binding text", async () => {
+    const { renderShortcutsMarkdown } = await import("../lib/shortcuts/doc");
+    expect(renderShortcutsMarkdown(BINDINGS)).not.toContain("—");
+    for (const b of BINDINGS) expect(`${b.label}${b.description ?? ""}${b.note ?? ""}`, b.id).not.toContain("—");
+  });
+  function walk(dir: string, out: string[] = []) {
+    for (const name of readdirSync(dir)) {
+      if (name === "node_modules" || name === ".next" || name === "dev-keys") continue;
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p, out); else if (/\.(ts|tsx)$/.test(name)) out.push(p);
+    }
+    return out;
+  }
+  test("every id a screen registers or shows a hint for exists in the catalogue", () => {
+    const ids = new Set(BINDINGS.map((b) => b.id));
+    const seen: string[] = [];
+    for (const f of [...walk(join(root, "components")), ...walk(join(root, "app")), ...walk(join(root, "lib"))]) {
+      if (f.endsWith("catalog.ts") || f.endsWith("shortcuts.test.ts")) continue;
+      const text = readFileSync(f, "utf8");
+      for (const m of text.matchAll(/(?:useShortcut|useAriaKeys|useShortcutKeys|useOverlay)\(\s*"([a-z.A-Z]+)"|<Kbd id="([a-zA-Z.]+)"|\bid: "((?:global|tabs|doc|pos|list|page|picker|overlay)\.[A-Za-z.]+)"/g)) seen.push(m[1] ?? m[2] ?? m[3]!);
+    }
+    expect(seen.length).toBeGreaterThan(30);
+    expect(seen.filter((id) => !ids.has(id))).toEqual([]);
+  });
+  test("the Kbd hints in the counter name real ids", () => {
+    const text = readFileSync(join(root, "components", "pos", "Billing.tsx"), "utf8");
+    for (const m of text.matchAll(/\["(pos\.[A-Za-z]+)", "/g)) expect(BINDINGS.some((b) => b.id === m[1]), m[1]).toBe(true);
+  });
+});

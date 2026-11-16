@@ -3,7 +3,7 @@
 import { Banknote, ChevronDown, CreditCard, LayoutGrid, Lock, Plus, QrCode, ScanLine, Trash2, User } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useShortcutSet } from "../shortcuts/ShortcutProvider";
+import { useShortcutSet, Kbd } from "../shortcuts/ShortcutProvider";
 import { applySchemes, businessTime, schemesAllowed, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
@@ -70,7 +70,7 @@ export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd
             const hit = exact ?? matches[0];
             if (hit) add(hit.id);
           }} />
-        <kbd className="absolute top-1/2 right-3 -translate-y-1/2">F2</kbd>
+        <Kbd id="pos.search" className="absolute top-1/2 right-3 -translate-y-1/2" />
         {s ? (
           <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-lg border border-border-strong bg-surface p-1.5 shadow-card">
             {matches.length ? <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{matches.slice(0, 30).map(tile)}</div> : <p className="px-2 py-3 text-sm text-muted">{t("launcher.noMatch")}</p>}
@@ -359,16 +359,16 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
     <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase">{label}</h3>{extra}</div>
   );
   const b = calc.bill;
-  const tender = (mode: PayMode, Icon: typeof Banknote, key: string) => (
+  const tender = (mode: PayMode, Icon: typeof Banknote, keyId: string) => (
     <button type="button" onClick={() => payAll(mode)} disabled={!b}
       className={`flex h-9 items-center justify-center gap-1.5 rounded-md border px-2 text-[0.9286rem] font-semibold ${payments.length === 1 && payments[0]!.mode === mode && Number(payments[0]!.amount) > 0 ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface hover:bg-surface-3"} disabled:opacity-50`}>
-      <Icon className="size-4" aria-hidden />{t(`pos.billing.modes.${mode}`)}<kbd>{key}</kbd>
+      <Icon className="size-4" aria-hidden />{t(`pos.billing.modes.${mode}`)}<Kbd id={keyId} />
     </button>
   );
   return (
     <div className="flex flex-col gap-3">
       <section className={box} aria-label={t("pos.billing.customer")}>
-        {head(t("pos.billing.customer"), <kbd>F6</kbd>)}
+        {head(t("pos.billing.customer"), <Kbd id="pos.customer" />)}
         <div className="grid gap-2 sm:grid-cols-2">
           <Field label={t("pos.billing.customer")} htmlFor="co-phone" hint={balance !== null ? t("pos.billing.points", { points: balance }) : undefined}>
             <div className="relative">
@@ -398,7 +398,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
       </section>
 
       <section className={box} aria-label={t("pos.counter.offers")}>
-        {head(t("pos.counter.offers"), <kbd>F7</kbd>)}
+        {head(t("pos.counter.offers"), <Kbd id="pos.discount" />)}
         <div className="grid gap-2 sm:grid-cols-2">
           <Field label={t("pos.billing.discount")} htmlFor="co-disc"><Input id="co-disc" value={discount} onChange={(e) => setDiscount(e.target.value)} inputMode="decimal" className="num" /></Field>
           <Field label={t("pos.promo.coupon")} htmlFor="co-coupon" hint={coupon ? t("pos.promo.couponOk", { off: coupon.kind === "percent" ? `${Number(coupon.value)}%` : rupees(String(coupon.value)) }) : undefined}>
@@ -471,9 +471,9 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
       <section className={box} aria-label={t("pos.billing.payments")}>
         {head(t("pos.billing.payments"))}
         <div className="mb-2 grid grid-cols-3 gap-1.5">
-          {tender("cash", Banknote, "F8")}
-          {tender("upi", QrCode, "F9")}
-          {tender("card", CreditCard, "F10")}
+          {tender("cash", Banknote, "pos.payCash")}
+          {tender("upi", QrCode, "pos.payUpi")}
+          {tender("card", CreditCard, "pos.payCard")}
         </div>
         <div className="flex flex-col gap-2">
           {payments.map((p, i) => (
@@ -510,7 +510,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
       </section>
       {error ? <Alert>{error}</Alert> : null}
       <Button onClick={pay} disabled={!canPay} className="h-12 justify-between px-4 text-[1.05rem]">
-        <span>{t("pos.billing.pay")}{b ? ` · ${rupees(b.total)}` : ""}</span><kbd className="!border-white/30 !bg-white/15 !text-white">Ctrl Enter</kbd>
+        <span>{t("pos.billing.pay")}{b ? ` · ${rupees(b.total)}` : ""}</span><Kbd id="pos.pay" className="!border-white/30 !bg-white/15 !text-white" />
       </Button>
     </div>
   );

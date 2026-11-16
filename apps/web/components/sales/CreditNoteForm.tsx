@@ -8,10 +8,13 @@ import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { Kbd, useAriaKeys } from "@/components/shortcuts/ShortcutProvider";
 
 /** Credit note against an invoice: goods returned (same price) or a price reduction (credit per unit). */
 export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string; rate: string }[] }) {
   const t = useTranslations();
+  const saveKeys = useAriaKeys("doc.save");
+  const cancelKeys = useAriaKeys("doc.cancel");
   const locale = useLocale();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -79,8 +82,8 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
           <Field label={t("sales.creditNotes.reason")} htmlFor="cn-reason"><Input id="cn-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={300} /></Field>
         </div>
         <div className="flex gap-3">
-          <Button type="submit">{t("sales.creditNotes.post")}<kbd>Ctrl+S</kbd></Button>
-          <Button type="button" variant="ghost" data-cancel onClick={() => setOpen(false)}>{t("common.cancel")}<kbd>Esc</kbd></Button>
+          <Button type="submit" aria-keyshortcuts={saveKeys}>{t("sales.creditNotes.post")}<Kbd id="doc.save" /></Button>
+          <Button type="button" aria-keyshortcuts={cancelKeys} variant="ghost" data-cancel onClick={() => setOpen(false)}>{t("common.cancel")}<Kbd id="doc.cancel" /></Button>
         </div>
       </form>
     </Card>

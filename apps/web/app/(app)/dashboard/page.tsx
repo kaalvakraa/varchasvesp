@@ -9,6 +9,7 @@ import { GstCalculator } from "@/components/GstCalculator";
 import { rupees, todayIso } from "@/lib/format";
 import { CREATE } from "@/lib/nav";
 import { serverApi, type Me } from "@/lib/server-api";
+import { KbdFor } from "@/components/shortcuts/ShortcutProvider";
 
 interface Company { id: string; pan: string | null; legalName: string | null; branches: { gstin: string | null; stateCode: string }[] }
 interface Dashboard {
@@ -180,7 +181,7 @@ export default async function Dashboard() {
             <div className="mt-5 flex flex-wrap gap-2">
               {quick.map((c) => (
                 <Link key={c.href} href={c.href} className="inline-flex h-9 items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3.5 text-sm font-semibold backdrop-blur-md transition hover:bg-white/25">
-                  <c.icon className="size-4" aria-hidden />{c.label(t as never)}{c.key ? <kbd className="!border-white/25 !bg-white/10 !text-white/90 !shadow-none">{c.key}</kbd> : null}
+                  <c.icon className="size-4" aria-hidden />{c.label(t as never)}{c.key ? <KbdFor combo={c.key} className="!border-white/25 !bg-white/10 !text-white/90 !shadow-none" /> : null}
                 </Link>
               ))}
               <Link href="/assistant" className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-3.5 text-sm font-semibold text-[#3347d6] shadow-[0_8px_20px_-8px_rgb(0_0_0/0.4)] transition hover:bg-white/90">

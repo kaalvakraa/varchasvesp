@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { BINDINGS } from "@/lib/shortcuts/catalog";
-import { detectPlatform, formatCombo, type Platform } from "@/lib/shortcuts/keys";
+import { detectPlatform, formatCombo, parseCombo, type Platform } from "@/lib/shortcuts/keys";
 import { effectiveKeys, ShortcutStore, type ShortcutHandler } from "@/lib/shortcuts/registry";
 import { loadOverrides } from "@/lib/shortcuts/overrides";
 
@@ -79,9 +79,36 @@ export function useShortcutKeys(id: string): string[] {
   return effectiveKeys(def, shortcutStore.overrides).map((c) => formatCombo(c, platform));
 }
 
-/** A key hint for buttons and menu items. It reads the catalogue, so a remapped key shows its new name. */
+/** A key hint for buttons and menu items. It reads the catalogue, so a remapped key shows its new name. Bare by default: the app's own kbd style applies. */
 export function Kbd({ id, className }: { id: string; className?: string }) {
   const keys = useShortcutKeys(id);
   if (!keys.length) return null;
-  return <kbd className={className ?? "rounded border border-border px-1 text-xs"}>{keys[0]}</kbd>;
+  return <kbd aria-hidden {...(className ? { className } : {})}>{keys[0]}</kbd>;
+}
+
+/**
+ * The hint for a key that menu data still writes as text ("F8"): it finds the global binding whose default key that is and shows the key it has now,
+ * so a remapped voucher key changes on the menu tiles too. A text with no binding (a key that is not in the catalogue) is shown as written.
+ */
+export function KbdFor({ combo, className }: { combo: string; className?: string }) {
+  const platform = usePlatform();
+  useSyncExternalStore(shortcutStore.subscribe, shortcutStore.getVersion, shortcutStore.getVersion);
+  const canonical = parseCombo(combo);
+  const def = canonical ? shortcutStore.allDefs().find((d) => d.scope === "global" && d.keys[0] === canonical) : undefined;
+  const shown = def ? formatCombo(effectiveKeys(def, shortcutStore.overrides)[0] ?? canonical!, platform) : combo;
+  return <kbd aria-hidden {...(className ? { className } : {})}>{shown}</kbd>;
+}
+
+const ARIA_MAIN: Record<string, string> = { Escape: "Escape", Delete: "Delete", PageUp: "PageUp", PageDown: "PageDown", Slash: "/", Space: "Space" };
+/** aria-keyshortcuts for a control: "Control+S" or, with alternates, "Control+S Alt+K". */
+export function useAriaKeys(id: string): string | undefined {
+  useSyncExternalStore(shortcutStore.subscribe, shortcutStore.getVersion, shortcutStore.getVersion);
+  const def = shortcutStore.def(id);
+  if (!def) return undefined;
+  return effectiveKeys(def, shortcutStore.overrides).map((c) => {
+    const parts = c.split("+");
+    const main = parts.pop()!;
+    const label = /^Key[A-Z]$/.test(main) ? main.slice(3) : /^Digit[0-9]$/.test(main) ? main.slice(5) : (ARIA_MAIN[main] ?? main);
+    return [...parts.map((m) => (m === "Ctrl" ? "Control" : m)), label].join("+");
+  }).join(" ");
 }

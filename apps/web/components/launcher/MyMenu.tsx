@@ -8,6 +8,7 @@ import { api } from "@/lib/client-api";
 import { Button } from "../ui";
 import { DEFAULT_MENU, TileIcon, useActions } from "./actions";
 import { readRecent, type RecentPage } from "./recent";
+import { KbdFor } from "@/components/shortcuts/ShortcutProvider";
 
 /**
  * Each user's launchpad: compact cards with the screen's name, its section and its function key, in the
@@ -60,7 +61,7 @@ export function MyMenu({ permissions, menu }: { permissions: string[]; menu: str
               <>
                 <div className="flex items-start justify-between gap-2">
                   <TileIcon action={a} />
-                  {a.shortcut ? <kbd>{a.shortcut}</kbd> : null}
+                  {a.shortcut ? <KbdFor combo={a.shortcut} /> : null}
                 </div>
                 <span className="mt-3 block text-[1rem] leading-snug font-semibold">{a.label}</span>
                 <span className="mt-0.5 block truncate text-[0.8571rem] text-muted">{a.group}</span>

@@ -258,7 +258,8 @@
     "integrity": "ਇਕਸਾਰਤਾ ਜਾਂਚ",
     "cfoView": "ਮਾਲਕ ਦਾ ਨਜ਼ਰੀਆ",
     "stockMovement": "ਤੇਜ਼ ਅਤੇ ਹੌਲੀ ਵਿਕਣ ਵਾਲਾ ਮਾਲ",
-    "datedAvailability": "Dated availability"
+    "datedAvailability": "Dated availability",
+    "shortcuts": "Keyboard shortcuts"
   },
   "dashboard": {
     "greeting": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ, {name}",
@@ -9784,6 +9785,29 @@
     "otherVouchers": "Other vouchers",
     "otherPlaceholder": "Find a voucher or document to start",
     "duplicateVoucher": "Duplicate",
-    "leaveAsk": "Leave this form? What you typed will be lost."
+    "leaveAsk": "Leave this form? What you typed will be lost.",
+    "help": {
+      "title": "Keyboard shortcuts",
+      "search": "Find a shortcut",
+      "here": "On this screen",
+      "everywhere": "Everywhere",
+      "elsewhere": "Elsewhere in the app",
+      "change": "Change keys",
+      "none": "No shortcut matches"
+    },
+    "settings": {
+      "title": "Keyboard shortcuts",
+      "subtitle": "Change the keys on this computer. Your changes are kept in this browser.",
+      "change": "Change",
+      "press": "Press the new key, or Esc to stop",
+      "resetOne": "Reset",
+      "resetAll": "Reset all keys",
+      "reserved": "{key} belongs to the browser and cannot be used.",
+      "conflict": "{key} is already used for {label}. Change that one first.",
+      "unreadable": "That key cannot be used.",
+      "saved": "Keys saved",
+      "fixed": "Fixed",
+      "default": "Default: {keys}"
+    }
   }
 }

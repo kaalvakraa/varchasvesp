@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { menuLabelText } from "@/lib/menu";
 import { groupTitleKey, hintKey, moduleTitle, tidyLabel, type ModTab } from "@/lib/modules-nav";
-import { useOverlay } from "../shortcuts/ShortcutProvider";
+import { useOverlay, KbdFor } from "../shortcuts/ShortcutProvider";
 import type { usePins } from "./usePins";
 
 const ALL = "__all";
@@ -174,7 +174,7 @@ export function ModuleFlyout({ tab, pathname, permissions, pins, onClose, onSear
                       className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-input bg-surface px-2.5 text-sm font-medium transition-colors duration-[120ms] hover:border-border-input-hover hover:bg-surface-2 pointer-coarse:h-10">
                       <c.icon className="size-3.5 shrink-0 text-[var(--tone)]" aria-hidden />
                       <span><Marked text={c.text} query={q} /></span>
-                      {c.key ? <kbd>{c.key}</kbd> : null}
+                      {c.key ? <KbdFor combo={c.key} /> : null}
                     </Link>
                   ))}
                 </div>
@@ -195,7 +195,7 @@ export function ModuleFlyout({ tab, pathname, permissions, pins, onClose, onSear
                             current ? "bg-primary-soft font-medium text-primary" : "text-text hover:bg-surface-2")}>
                           <item.icon className="size-4 shrink-0 text-muted" aria-hidden />
                           <span className="min-w-0 flex-1"><Marked text={item.text} query={q} /></span>
-                          {item.key ? <kbd>{item.key}</kbd> : null}
+                          {item.key ? <KbdFor combo={item.key} /> : null}
                         </Link>
                         {pinStar(item.href!, item.text)}
                       </li>

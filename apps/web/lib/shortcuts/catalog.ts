@@ -11,6 +11,7 @@ import type { BindingDef } from "./registry";
 export const BINDINGS: BindingDef[] = [
   // ---------------------------------------------------------------- global
   { id: "global.goto", keys: [k("Ctrl+K"), k("Alt+G")], scope: "global", scopeName: "global", group: "Navigation", label: "Go To", description: "Open or close the Go To search from anywhere.", allowInInput: true, trapExempt: true },
+  { id: "global.help", keys: [k("Shift+Slash"), k("Ctrl+Slash")], scope: "global", scopeName: "global", group: "Navigation", label: "Show the keyboard shortcuts", description: "The keys that work on this screen first, then the rest. ? works when you are not typing.", trapExempt: true },
   { id: "global.search", keys: [k("F2")], scope: "global", scopeName: "global", group: "Navigation", label: "Search", description: "Open Go To when you are not typing in a box.", allowInInput: false },
   { id: "global.new.contra", keys: [k("F4")], scope: "global", scopeName: "global", group: "Create", label: "New contra voucher", permission: "accounts.create", allowInInput: true },
   { id: "global.new.payment", keys: [k("F5")], scope: "global", scopeName: "global", group: "Create", label: "New payment voucher", permission: "accounts.create", allowInInput: true },

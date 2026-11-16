@@ -115,6 +115,16 @@ export class ShortcutStore {
     return this.regs.length;
   }
 
+  private captureFn: ((combo: string | null, e: KeyEventLike) => boolean) | null = null;
+  /** While set, every key press goes to this first (the remap screen listening for the new key). Return true to consume the press. */
+  setCapture(fn: ((combo: string | null, e: KeyEventLike) => boolean) | null) { this.captureFn = fn; }
+  /** Ids that have a listener right now and are enabled: what is "on this screen". */
+  activeIds(): Set<string> {
+    const ids = new Set<string>();
+    for (const r of this.regs) if (!r.enabled || r.enabled()) ids.add(r.id);
+    return ids;
+  }
+
   /** Listeners that answer to this combo, best first. Pure apart from `enabled()` calls. */
   candidates(combo: string): { reg: Registration; def: BindingDef }[] {
     const out: { reg: Registration; def: BindingDef }[] = [];
@@ -137,6 +147,7 @@ export class ShortcutStore {
     const ev = e as KeyEventLike & { target?: unknown; preventDefault: () => void; stopPropagation: () => void };
     if (shouldIgnoreEvent(ev, ev.target)) return false;
     const combo = eventToCombo(ev, metaAsCtrl);
+    if (this.captureFn && this.captureFn(combo, ev)) { ev.preventDefault(); ev.stopPropagation(); return true; }
     if (!combo) return false;
     const editable = isEditableTarget(ev.target);
     for (const { reg, def } of this.candidates(combo)) {

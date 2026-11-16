@@ -14,6 +14,7 @@ import { ReadBill, type ReadBillResult } from "./ReadBill";
 import { useWorkDate } from "@/components/WorkingDate";
 import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { useWorkspaceDirty } from "@/lib/workspace-dirty";
+import { Kbd, useAriaKeys } from "@/components/shortcuts/ShortcutProvider";
 
 export interface DraftLine {
   itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
@@ -44,6 +45,8 @@ export function PurchaseForm({
   initial?: { supplierId?: string; orderId?: string; lines?: DraftLine[]; reference?: string };
 }) {
   const t = useTranslations();
+  const saveKeys = useAriaKeys("doc.save");
+  const cancelKeys = useAriaKeys("doc.cancel");
   const locale = useLocale();
   const router = useRouter();
   const [supplierId, setSupplierId] = useState(initial?.supplierId ?? "");
@@ -256,8 +259,8 @@ export function PurchaseForm({
       </Card>
       {error ? <Alert>{error}</Alert> : null}
       <div className="sticky bottom-2 z-20 -mx-1 flex flex-wrap gap-3 rounded-xl border border-border bg-surface/95 p-2 shadow-overlay backdrop-blur-xl print:hidden max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))]">
-        <Button type="submit" disabled={busy || !supplierId || !valid.length}>{mode === "order" ? t("purchase.orders.new") : t("purchase.bills.post")}<kbd>Ctrl+S</kbd></Button>
-        <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}<kbd>Esc</kbd></Button>
+        <Button type="submit" aria-keyshortcuts={saveKeys} disabled={busy || !supplierId || !valid.length}>{mode === "order" ? t("purchase.orders.new") : t("purchase.bills.post")}<Kbd id="doc.save" /></Button>
+        <Button type="button" aria-keyshortcuts={cancelKeys} variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}<Kbd id="doc.cancel" /></Button>
       </div>
     </form>
   );

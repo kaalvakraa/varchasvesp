@@ -8,10 +8,13 @@ import { localName, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { Kbd, useAriaKeys } from "@/components/shortcuts/ShortcutProvider";
 
 /** Debit note against a bill: pick quantities to send back; price and GST follow the bill. */
 export function ReturnForm({ billId, lines, shortage = false }: { billId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string }[]; shortage?: boolean }) {
   const t = useTranslations();
+  const saveKeys = useAriaKeys("doc.save");
+  const cancelKeys = useAriaKeys("doc.cancel");
   const locale = useLocale();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -63,8 +66,8 @@ export function ReturnForm({ billId, lines, shortage = false }: { billId: string
           <Field label={t("purchase.returns.reason")} htmlFor="ret-reason"><Input id="ret-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={300} /></Field>
         </div>
         <div className="flex gap-3">
-          <Button type="submit">{t("purchase.returns.post")}<kbd>Ctrl+S</kbd></Button>
-          <Button type="button" variant="ghost" data-cancel onClick={() => setOpen(false)}>{t("common.cancel")}<kbd>Esc</kbd></Button>
+          <Button type="submit" aria-keyshortcuts={saveKeys}>{t("purchase.returns.post")}<Kbd id="doc.save" /></Button>
+          <Button type="button" aria-keyshortcuts={cancelKeys} variant="ghost" data-cancel onClick={() => setOpen(false)}>{t("common.cancel")}<Kbd id="doc.cancel" /></Button>
         </div>
       </form>
     </Card>

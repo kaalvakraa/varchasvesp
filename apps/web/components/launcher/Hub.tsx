@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { TileIcon, useActions } from "./actions";
+import { KbdFor } from "@/components/shortcuts/ShortcutProvider";
 
 /**
  * A hub: the screens of one area (reports, masters) in labelled groups of tiles. Every tile opens an
@@ -26,7 +27,7 @@ export function Hub({ permissions, groups }: { permissions: string[]; groups: { 
                 <Link href={a.href} className="flex h-full items-center gap-3 rounded-lg border border-border bg-surface p-3 hover:border-primary/50 hover:bg-surface-3">
                   <TileIcon action={a} size="sm" />
                   <span className="min-w-0 flex-1 text-[0.9286rem] leading-snug font-medium">{a.label}</span>
-                  {a.shortcut ? <kbd>{a.shortcut}</kbd> : null}
+                  {a.shortcut ? <KbdFor combo={a.shortcut} /> : null}
                 </Link>
               </li>
             ))}

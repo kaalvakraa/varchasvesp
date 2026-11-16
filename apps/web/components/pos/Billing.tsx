@@ -4,7 +4,7 @@ import { CheckCircle2, ListRestart, PauseCircle, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useShortcutSet } from "../shortcuts/ShortcutProvider";
+import { useShortcutSet, Kbd } from "../shortcuts/ShortcutProvider";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees } from "@/lib/format";
@@ -354,10 +354,10 @@ function SizeStock({ item, warehouseId, onAdd }: { item: PosItem; warehouseId: s
 /** The keyboard map, always visible under the counter. */
 function KeyBar() {
   const t = useTranslations();
-  const keys: [string, string][] = [["F2", "search"], ["F3", "hold"], ["F4", "held"], ["F5", "exchange"], ["F6", "customer"], ["F7", "discount"], ["F8", "cash"], ["F9", "upi"], ["F10", "card"], ["Ctrl+Enter", "pay"]];
+  const keys: [string, string][] = [["pos.search", "search"], ["pos.hold", "hold"], ["pos.held", "held"], ["pos.exchange", "exchange"], ["pos.customer", "customer"], ["pos.discount", "discount"], ["pos.payCash", "cash"], ["pos.payUpi", "upi"], ["pos.payCard", "card"], ["pos.pay", "pay"]];
   return (
     <div className="flex flex-wrap gap-x-1.5 gap-y-1.5 rounded-lg border border-border bg-surface px-2 py-1.5 text-[0.8571rem] max-md:hidden">
-      {keys.map(([k, v]) => <span key={k} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-3 px-2 py-1"><kbd>{k}</kbd><span className="text-text">{t(`pos.counter.keys.${v}`)}</span></span>)}
+      {keys.map(([k, v]) => <span key={k} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-3 px-2 py-1"><Kbd id={k} /><span className="text-text">{t(`pos.counter.keys.${v}`)}</span></span>)}
     </div>
   );
 }

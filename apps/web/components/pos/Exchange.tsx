@@ -3,7 +3,7 @@
 import { ArrowLeftRight, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { useShortcut } from "../shortcuts/ShortcutProvider";
+import { useShortcut, Kbd } from "../shortcuts/ShortcutProvider";
 import { returnCredit } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { rupees } from "@/lib/format";
@@ -71,7 +71,7 @@ export function ExchangePanel({ value, onChange }: { value: Exchange | null; onC
     return (
       <button type="button" onClick={() => { setOpen(true); requestAnimationFrame(() => input.current?.focus()); }}
         className="inline-flex items-center gap-2 self-start rounded-lg border border-dashed border-border px-3 py-1.5 text-sm text-muted hover:border-primary/40 hover:text-text">
-        <ArrowLeftRight className="size-4" aria-hidden />{t("exchange.open")}<kbd className="rounded border border-border px-1 text-xs">F5</kbd>
+        <ArrowLeftRight className="size-4" aria-hidden />{t("exchange.open")}<Kbd id="pos.exchange" className="rounded border border-border px-1 text-xs" />
       </button>
     );
   }

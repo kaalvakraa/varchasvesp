@@ -8,6 +8,7 @@ import { api } from "@/lib/client-api";
 import { BANDS } from "@/lib/nav";
 import { Input } from "../ui";
 import { DEFAULT_MENU, GROUPS, TileIcon, useActions } from "./actions";
+import { KbdFor } from "@/components/shortcuts/ShortcutProvider";
 
 const VIEW_KEY = "varchasv.launcher.view";
 
@@ -87,7 +88,7 @@ export function Launcher({ permissions, menu: initialMenu }: { permissions: stri
                     <div className="flex items-start gap-3">
                       <TileIcon action={a} size="sm" />
                       <Link href={a.href} className="min-w-0 flex-1 pt-0.5 text-[0.9286rem] leading-snug font-semibold hover:text-primary">
-                        {a.label}{a.shortcut ? <kbd className="ml-1.5 align-[1px]">{a.shortcut}</kbd> : null}
+                        {a.label}{a.shortcut ? <KbdFor combo={a.shortcut} className="ml-1.5 align-[1px]" /> : null}
                       </Link>
                       {star(a.href, pinned)}
                     </div>
@@ -107,7 +108,7 @@ export function Launcher({ permissions, menu: initialMenu }: { permissions: stri
                   <li key={`${g.key}${a.href}`} className="flex items-center gap-3 px-3 py-1.5 hover:bg-surface-3">
                     <a.icon className="size-4 shrink-0 text-muted" aria-hidden />
                     <Link href={a.href} className="min-w-0 flex-1 truncate text-[0.9286rem] font-medium hover:text-primary">{a.label}</Link>
-                    {a.shortcut ? <kbd>{a.shortcut}</kbd> : null}
+                    {a.shortcut ? <KbdFor combo={a.shortcut} /> : null}
                     {star(a.href, pinned)}
                   </li>
                 );

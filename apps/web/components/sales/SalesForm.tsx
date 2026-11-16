@@ -17,6 +17,7 @@ import { useDocumentFormShortcuts } from "../shortcuts/useDocumentFormShortcuts"
 import { MASTER_HREF, openMaster } from "@/lib/shortcuts/open-master";
 import { Alert, Button, Field, Input, Select, cn } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
+import { Kbd, useAriaKeys } from "@/components/shortcuts/ShortcutProvider";
 
 export interface SalesDraftLine {
   itemId: string; qty: string; rate: string; discount?: string; gstRate?: string;
@@ -57,6 +58,8 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   };
 }) {
   const t = useTranslations();
+  const saveKeys = useAriaKeys("doc.save");
+  const cancelKeys = useAriaKeys("doc.cancel");
   const locale = useLocale();
   const router = useRouter();
   const { toast } = useToast();
@@ -325,7 +328,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
           </div>
           {showDrawer ? (
             <Button type="button" variant="outline" size="sm" onClick={() => setDrawer(true)} className="shrink-0 self-end whitespace-nowrap">
-              <SlidersHorizontal className="size-4" aria-hidden />{t("sales.dispatchTerms")}<kbd>F12</kbd>
+              <SlidersHorizontal className="size-4" aria-hidden />{t("sales.dispatchTerms")}<Kbd id="doc.dispatch" />
               {setCount ? <span className="rounded-full bg-primary-soft px-1.5 text-xs font-semibold text-primary">{t("sales.nSet", { count: setCount })}</span> : null}
             </Button>
           ) : <div />}
@@ -454,7 +457,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-1 border-t border-border px-2 py-1">
-          <Button type="button" variant="ghost" size="sm" onClick={() => addLine(true)}><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}<kbd>F3</kbd></Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => addLine(true)}><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}<Kbd id="doc.addRow" /></Button>
           <ImportLinesButton items={items} onAdd={(add) => setLines((ls) => [...ls.filter((x) => x.itemId), ...add.map((a) => {
             const it = byId.get(a.itemId);
             const rate = a.rate ?? ((basis === "mrp" && it?.mrp ? String(Number(it.mrp)) : "") || listRates[a.itemId] || (it?.saleRate && Number(it.saleRate) ? String(Number(it.saleRate)) : ""));
@@ -508,10 +511,10 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
 
       {/* Sticky action bar. */}
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-lg:sticky max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:border-t max-lg:border-border-strong max-lg:bg-surface max-lg:px-4 max-lg:py-2.5">
-        <Button type="button" variant="ghost" onClick={cancel}>{t("common.cancel")}<kbd>Esc</kbd></Button>
-        {mode === "invoice" ? <Button type="button" variant="outline" disabled={busy || !customerId || !valid.length} onClick={() => void send(false, "print")}>{t("sales.saveAndPrint")}<kbd>Ctrl+P</kbd></Button> : null}
-        {mode === "invoice" ? <Button type="button" variant="outline" disabled={busy || !customerId || !valid.length} onClick={() => void send(false, "new")}>{t("sales.saveAndNew")}<kbd>Ctrl+Enter</kbd></Button> : null}
-        <Button type="submit" loading={busy} disabled={!customerId || !valid.length}>{mode === "quotation" ? t("sales.quotations.save") : mode === "proforma" ? t("sales.proformas.save") : mode === "order" ? t("sales.orders.new") : t("sales.invoices.post")}<kbd>Ctrl+S</kbd></Button>
+        <Button type="button" aria-keyshortcuts={cancelKeys} variant="ghost" onClick={cancel}>{t("common.cancel")}<Kbd id="doc.cancel" /></Button>
+        {mode === "invoice" ? <Button type="button" variant="outline" disabled={busy || !customerId || !valid.length} onClick={() => void send(false, "print")}>{t("sales.saveAndPrint")}<Kbd id="doc.savePrint" /></Button> : null}
+        {mode === "invoice" ? <Button type="button" variant="outline" disabled={busy || !customerId || !valid.length} onClick={() => void send(false, "new")}>{t("sales.saveAndNew")}<Kbd id="doc.saveNew" /></Button> : null}
+        <Button type="submit" aria-keyshortcuts={saveKeys} loading={busy} disabled={!customerId || !valid.length}>{mode === "quotation" ? t("sales.quotations.save") : mode === "proforma" ? t("sales.proformas.save") : mode === "order" ? t("sales.orders.new") : t("sales.invoices.post")}<Kbd id="doc.save" /></Button>
       </div>
 
       {drawer ? (

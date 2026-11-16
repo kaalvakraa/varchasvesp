@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { DEFAULT_MENU, TileIcon, useActions } from "./actions";
 import { readRecent, type RecentPage } from "./recent";
+import { KbdFor } from "@/components/shortcuts/ShortcutProvider";
 
 /**
  * The top of Home: the screens this person pinned (a star in any menu panel pins one) and the pages they opened lately
@@ -37,7 +38,7 @@ export function HomeShortcuts({ permissions, menu }: { permissions: string[]; me
                     <span className="block truncate text-[0.9286rem] leading-tight font-medium">{a.label}</span>
                     <span className="block truncate text-[0.8571rem] text-muted">{a.group}</span>
                   </span>
-                  {a.shortcut ? <kbd>{a.shortcut}</kbd> : null}
+                  {a.shortcut ? <KbdFor combo={a.shortcut} /> : null}
                 </Link>
               </li>
             ))}
