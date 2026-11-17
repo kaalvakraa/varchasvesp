@@ -59,7 +59,7 @@ const RULES: [string, string, string[]][] = [
 
   ["manufacturing", "planning", ["/manufacturing/boms", "/manufacturing/mrp", "/manufacturing/orders", "/manufacturing/job-work"]],
 
-  ["accounting", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/accounts/recurring", "/accounts/accruals", "/accounts/voucher-templates", "/accounts/reconciliation-overview", "/reports/books", "/reports/transactions", "/reports/day-book", "/reports/bill-profit", "/reports/gst-rate", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement", "/reports/tcs"]],
+  ["accounting", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/accounts/inbox", "/accounts/recurring", "/accounts/accruals", "/accounts/voucher-templates", "/accounts/reconciliation-overview", "/reports/books", "/reports/transactions", "/reports/day-book", "/reports/bill-profit", "/reports/gst-rate", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement", "/reports/tcs"]],
   ["accounting", "banking", ["/banking", "/banking/exceptions", "/banking/settlements", "/banking/rules", "/accounts/reconciliation"]],
   ["finance", "planning", ["/accounts/working-capital", "/accounts/scenarios", "/accounts/loan-forecast", "/reports/cfo"]],
   ["finance", "period", ["/accounts/close", "/accounts/close/cockpit", "/reports/year-end", "/reports/integrity", "/reports/checks"]],
@@ -98,6 +98,7 @@ const EXTRA: Record<string, Found> = {
   "/accounts/accruals": { label: "en:Accruals and prepayments", icon: Landmark, permission: "accounts.view" },
   "/accounts/voucher-templates": { label: "en:Voucher templates", icon: Landmark, permission: "accounts.view" },
   "/accounts/loan-forecast": { label: "en:Loans and capital spending", icon: Landmark, permission: "reports.view" },
+  "/accounts/inbox": { label: "en:Document inbox", icon: Landmark, permission: "accounts.view" },
   "/banking/exceptions": { label: "en:Bank exception queue", icon: Landmark, permission: "banking.view" },
   "/purchase/rfqs": { label: "en:Requests for quotation", icon: Library, permission: "purchase.view" },
   "/purchase/quotes": { label: "en:Quote comparison", icon: Library, permission: "purchase.view" },

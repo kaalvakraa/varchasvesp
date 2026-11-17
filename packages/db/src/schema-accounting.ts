@@ -172,3 +172,24 @@ export const capexPlans = pgTable("capex_plans", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("capex_plans_company").on(t.companyId, t.status, t.plannedOn), index("capex_plans_tenant_idx").on(t.tenantId)]);
+
+// ---- Document inbox -------------------------------------------------------------------------------------------------
+
+/** Papers that have arrived and still need someone to deal with them: a bill to enter, a receipt to match, a notice to answer. */
+export const documentInbox = pgTable("document_inbox", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  fileId: uuid("file_id").notNull().references(() => files.id),
+  kind: varchar("kind", { length: 16 }).notNull(), // purchase_bill | receipt | bank_statement | notice | other
+  status: varchar("status", { length: 9 }).notNull().default("new"), // new | assigned | filed | rejected
+  ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
+  note: varchar("note", { length: 300 }),
+  filedAs: varchar("filed_as", { length: 120 }), // the voucher or bill number it was entered as
+  reason: varchar("reason", { length: 300 }), // why it was rejected
+  documentDate: date("document_date", { mode: "string" }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("document_inbox_file").on(t.companyId, t.fileId), index("document_inbox_status").on(t.companyId, t.status, t.createdAt), index("document_inbox_tenant_idx").on(t.tenantId)]);

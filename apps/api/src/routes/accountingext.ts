@@ -4,6 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
+  actOnPaper, addToInbox, listInbox, removeFromInbox,
+} from "../services/docinbox.js";
+import {
   closeLoan, commitmentForecast, createCapex, createLoan, listCapex, listLoans, setCapexStatus,
 } from "../services/forecast.js";
 import {
@@ -180,5 +183,27 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
   app.get("/forecast/commitments", { preHandler: can("reports.view") }, async (req) => {
     const q = z.object({ months: z.coerce.number().int().min(1).max(60).optional(), from: z.string().regex(/^\d{4}-\d{2}$/, "invalid_period").optional() }).parse(req.query);
     return run(req, (tx) => commitmentForecast(tx, q.months, q.from));
+  });
+
+  // ---- document inbox --------------------------------------------------------------------------------------
+  app.get("/inbox", { preHandler: can("accounts.view") }, async (req) => {
+    const q = z.object({ status: z.string().max(10).optional(), kind: z.string().max(16).optional(), ownerId: z.union([z.uuid(), z.literal("none"), z.literal("me")]).optional() }).parse(req.query);
+    const auth = requireTenant(req);
+    return run(req, (tx) => listInbox(tx, { status: q.status, kind: q.kind, ownerId: q.ownerId === "me" ? auth.user.id : q.ownerId }));
+  });
+  const NewInboxPaper = z.object({ fileId: z.uuid(), kind: z.string().max(16), note: z.string().max(300).nullable().optional(), documentDate: IsoDate.nullable().optional(), ownerId: z.uuid().nullable().optional() });
+  app.post("/inbox", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const b = NewInboxPaper.parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => addToInbox(tx, a, b)));
+  });
+  const PaperAct = z.object({ action: z.enum(["assign", "file", "reject", "reopen"]), ownerId: z.uuid().optional(), filedAs: z.string().max(120).optional(), reason: z.string().max(300).optional(), note: z.string().max(300).optional() });
+  app.post("/inbox/:id/act", { preHandler: can("accounts.edit") }, async (req) => {
+    const b = PaperAct.parse(req.body);
+    await run(req, (tx, a) => actOnPaper(tx, a, IdParam.parse(req.params).id, b.action, b));
+    return { ok: true };
+  });
+  app.delete("/inbox/:id", { preHandler: can("accounts.edit") }, async (req) => {
+    await run(req, (tx, a) => removeFromInbox(tx, a, IdParam.parse(req.params).id));
+    return { ok: true };
   });
 }

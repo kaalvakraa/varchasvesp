@@ -10129,5 +10129,67 @@
       "already_closed": "This loan is already closed.",
       "invalid_amount": "Enter the amount in rupees and paise."
     }
+  },
+  "docInbox": {
+    "title": "Document inbox",
+    "subtitle": "Bills, receipts, statements and notices that have arrived and still need someone to deal with them.",
+    "status": {
+      "new": "New",
+      "assigned": "Assigned",
+      "filed": "Filed",
+      "rejected": "Rejected"
+    },
+    "kinds": {
+      "purchase_bill": "Purchase bill",
+      "receipt": "Receipt",
+      "bank_statement": "Bank statement",
+      "notice": "Notice",
+      "other": "Other"
+    },
+    "file": "File",
+    "kind": "Kind",
+    "owner": "Owner",
+    "noOwner": "No owner",
+    "mine": "Mine",
+    "note": "Note",
+    "add": "Add to inbox",
+    "added": "Added to the inbox.",
+    "statusLabel": "Status",
+    "any": "Any",
+    "show": "Show",
+    "filtered": "Showing a filtered list.",
+    "arrived": "Arrived {date}",
+    "waiting": "{count, plural, =0 {Arrived today} one {Waiting # day} other {Waiting # days}}",
+    "ownedBy": "Owner: {name}",
+    "filedAs": "Entered as {number}",
+    "duplicate": "Same file as an earlier paper",
+    "deal": "Deal with this",
+    "assignTo": "Give to",
+    "assign": "Assign",
+    "enteredAs": "Entered as (voucher or bill number)",
+    "markFiled": "Mark filed",
+    "rejectReason": "Why is it rejected?",
+    "reject": "Reject",
+    "reopen": "Open again",
+    "reopenWhy": "Why is this paper opened again?",
+    "remove": "Remove",
+    "none": "Nothing here. Add a paper above.",
+    "footnote": "Adding a paper does not enter it into the books. Enter it as a bill or voucher, then mark it filed with the number it was entered as. A paper with the same content as an earlier one is marked, not refused.",
+    "errors": {
+      "invalid_kind": "Choose what kind of paper it is.",
+      "invalid_status": "That status does not exist.",
+      "unknown_file": "That file was not found.",
+      "already_in_inbox": "That file is already in the inbox.",
+      "invalid_owner": "That person is not an active member of this business.",
+      "owner_required": "Choose who it goes to.",
+      "filed_as_required": "Say which voucher or bill it was entered as.",
+      "reason_required": "Say why it is rejected.",
+      "note_required": "A note is needed.",
+      "wrong_status": "That cannot be done in its present status.",
+      "filed_paper_kept": "A filed paper is kept. Open it again first.",
+      "file_type": "Only PDF, PNG, JPEG and WebP files can be added.",
+      "file_too_large": "The file is over 5 MB.",
+      "file_empty": "The file is empty."
+    }
   }
 }
