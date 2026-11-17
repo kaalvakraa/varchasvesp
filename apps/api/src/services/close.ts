@@ -5,6 +5,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { balanceSheet, profitAndLoss, resolveCompany, trialBalance } from "./accounting.js";
 import { CLOSE_CHECKS, checkContext } from "./checks.js";
+import { cockpitBlockers } from "./closecockpit.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -105,6 +106,8 @@ export async function closeMonth(tx: Tx, actor: Actor, period: string) {
   const list = await closeChecklist(tx, period);
   if (list.closed && !list.closed.reopened) throw conflict("already_closed");
   if (!list.ready) throw conflict("checklist_open");
+  // Steps and papers the business marked required in the close cockpit; none set up means nothing extra to wait for.
+  if (!(await cockpitBlockers(tx, period)).ready) throw conflict("cockpit_open");
   const snapshots = await takeSnapshots(tx, actor, period);
   await tx.insert(tables.monthCloses).values({ tenantId: actor.tenantId, companyId: company.id, period, closedBy: actor.userId })
     .onConflictDoUpdate({ target: [tables.monthCloses.companyId, tables.monthCloses.period], set: { closedBy: actor.userId, closedAt: new Date(), reopenedAt: null, reopenReason: null } });

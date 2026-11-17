@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { date, index, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
-import { accounts, bankLines, companies, tenants, users, vouchers } from "./schema.js";
+import { boolean, date, index, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { accounts, bankLines, companies, files, tenants, users, vouchers } from "./schema.js";
 
 /**
  * Part D accounting extensions. These tables live in their own file so that work on them does not collide with
@@ -50,5 +50,42 @@ export const bankProposals = pgTable("bank_proposals", {
   index("bank_proposals_status").on(t.companyId, t.status), index("bank_proposals_tenant_idx").on(t.tenantId),
 ]);
 
-export const PART_D_TABLES = ["bank_line_reviews", "bank_proposals"] as const;
+// ---- Month-end close cockpit: tasks and workpapers -------------------------------------------------------------------
 
+/** A step of the month-end close that a person does and ticks off (the books themselves are checked by the close checklist). */
+export const closeTasks = pgTable("close_tasks", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  period: varchar("period", { length: 7 }).notNull(), // YYYY-MM
+  key: varchar("key", { length: 48 }).notNull(), // a standard key, or custom:<uuid>
+  title: varchar("title", { length: 120 }).notNull(),
+  required: boolean("required").notNull().default(true),
+  ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
+  dueOn: date("due_on", { mode: "string" }),
+  status: varchar("status", { length: 8 }).notNull().default("open"), // open | done | skipped
+  note: varchar("note", { length: 300 }),
+  completedBy: uuid("completed_by").references(() => users.id, { onDelete: "set null" }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("close_tasks_key").on(t.companyId, t.period, t.key), index("close_tasks_tenant_idx").on(t.tenantId)]);
+
+/** A schedule or working paper kept for the close: prepared by one person, reviewed by another. Replacing the file after review sends it back to prepared. */
+export const closeWorkpapers = pgTable("close_workpapers", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  period: varchar("period", { length: 7 }).notNull(),
+  taskId: uuid("task_id").references(() => closeTasks.id, { onDelete: "set null" }),
+  title: varchar("title", { length: 120 }).notNull(),
+  reference: varchar("reference", { length: 200 }),
+  fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
+  required: boolean("required").notNull().default(true),
+  status: varchar("status", { length: 8 }).notNull().default("prepared"), // prepared | reviewed
+  preparedBy: uuid("prepared_by").references(() => users.id, { onDelete: "set null" }),
+  preparedAt: timestamp("prepared_at", { withTimezone: true }).notNull().defaultNow(),
+  reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  reviewNote: varchar("review_note", { length: 300 }),
+}, (t) => [index("close_workpapers_period").on(t.companyId, t.period), index("close_workpapers_tenant_idx").on(t.tenantId)]);

@@ -62,7 +62,7 @@ const RULES: [string, string, string[]][] = [
   ["accounting", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/accounts/recurring", "/accounts/reconciliation-overview", "/reports/books", "/reports/transactions", "/reports/day-book", "/reports/bill-profit", "/reports/gst-rate", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement", "/reports/tcs"]],
   ["accounting", "banking", ["/banking", "/banking/exceptions", "/banking/settlements", "/banking/rules", "/accounts/reconciliation"]],
   ["finance", "planning", ["/accounts/working-capital", "/accounts/scenarios", "/reports/cfo"]],
-  ["finance", "period", ["/accounts/close", "/reports/year-end", "/reports/integrity", "/reports/checks"]],
+  ["finance", "period", ["/accounts/close", "/accounts/close/cockpit", "/reports/year-end", "/reports/integrity", "/reports/checks"]],
   ["finance", "assetsExpenses", ["/assets", "/assets/depreciation", "/assets/income-tax", "/expenses", "/expenses/travel"]],
 
   ["gst", "returns", ["/gst/workspace", "/gst/returns", "/gst/compliance", "/gst/exports", "/gst/slab-exceptions", "/settings/gst"]],
@@ -94,6 +94,7 @@ const EXTRA: Record<string, Found> = {
   "/sales/backorders": { label: "en:Backorders", icon: Store, permission: "sales.view" },
   "/accounts/recurring": { label: "en:Recurring entries", icon: Landmark, permission: "accounts.view" },
   "/accounts/reconciliation-overview": { label: "en:Reconciliation overview", icon: Landmark, permission: "accounts.view" },
+  "/accounts/close/cockpit": { label: "en:Month-end close cockpit", icon: Landmark, permission: "reports.view" },
   "/banking/exceptions": { label: "en:Bank exception queue", icon: Landmark, permission: "banking.view" },
   "/purchase/rfqs": { label: "en:Requests for quotation", icon: Library, permission: "purchase.view" },
   "/purchase/quotes": { label: "en:Quote comparison", icon: Library, permission: "purchase.view" },

@@ -4,6 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
+  addTask, addWorkpaper, cockpit, deleteTask, deleteWorkpaper, reviewWorkpaper, seedTasks, updateTask, updateWorkpaper,
+} from "../services/closecockpit.js";
+import {
   assignLines, decideProposal, exceptionQueue, exceptionQueueCsv, generateProposals, listProposals, proposeForLine, reconciliationCsv, reviewLine,
 } from "../services/bankqueue.js";
 
@@ -59,5 +62,52 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
     const q = z.object({ asOf: IsoDate.optional() }).parse(req.query);
     const asOf = q.asOf ?? businessDate();
     return csv(reply, `bank-reconciliation-${asOf}`, await run(req, (tx) => reconciliationCsv(tx, IdParam.parse(req.params).id, asOf)));
+  });
+
+  // ---- month-end close cockpit -----------------------------------------------------------------------------
+  const Period = z.string().regex(/^\d{4}-\d{2}$/, "invalid_period");
+  app.get("/close/cockpit", { preHandler: can("reports.view") }, async (req) => {
+    const q = z.object({ period: Period }).parse(req.query);
+    return run(req, (tx) => cockpit(tx, q.period));
+  });
+  app.post("/close/cockpit/seed", { preHandler: can("accounts.edit") }, async (req) => {
+    const b = z.object({ period: Period }).parse(req.body);
+    return run(req, (tx, a) => seedTasks(tx, a, b.period));
+  });
+  const NewTask = z.object({ period: Period, title: z.string().min(1).max(120), required: z.boolean().optional(), ownerId: z.uuid().nullable().optional(), dueOn: IsoDate.nullable().optional() });
+  app.post("/close/tasks", { preHandler: can("accounts.edit") }, async (req, reply) => {
+    const b = NewTask.parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => addTask(tx, a, b.period, b)));
+  });
+  const TaskPatch = z.object({
+    title: z.string().max(120).optional(), required: z.boolean().optional(), ownerId: z.uuid().nullable().optional(), dueOn: IsoDate.nullable().optional(),
+    note: z.string().max(300).nullable().optional(), status: z.enum(["open", "done", "skipped"]).optional(),
+  });
+  app.patch("/close/tasks/:id", { preHandler: can("accounts.edit") }, async (req) => {
+    await run(req, (tx, a) => updateTask(tx, a, IdParam.parse(req.params).id, TaskPatch.parse(req.body)));
+    return { ok: true };
+  });
+  app.delete("/close/tasks/:id", { preHandler: can("accounts.edit") }, async (req) => {
+    await run(req, (tx, a) => deleteTask(tx, a, IdParam.parse(req.params).id));
+    return { ok: true };
+  });
+  const NewPaper = z.object({ period: Period, title: z.string().min(1).max(120), reference: z.string().max(200).nullable().optional(), fileId: z.uuid().nullable().optional(), taskId: z.uuid().nullable().optional(), required: z.boolean().optional() });
+  app.post("/close/workpapers", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const b = NewPaper.parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => addWorkpaper(tx, a, b.period, b)));
+  });
+  const PaperPatch = z.object({ title: z.string().max(120).optional(), reference: z.string().max(200).nullable().optional(), fileId: z.uuid().nullable().optional(), required: z.boolean().optional() });
+  app.patch("/close/workpapers/:id", { preHandler: can("accounts.create") }, async (req) => {
+    await run(req, (tx, a) => updateWorkpaper(tx, a, IdParam.parse(req.params).id, PaperPatch.parse(req.body)));
+    return { ok: true };
+  });
+  app.post("/close/workpapers/:id/review", { preHandler: can("accounts.approve") }, async (req) => {
+    const b = z.object({ decision: z.enum(["review", "unreview"]), note: z.string().max(300).nullable().optional() }).parse(req.body);
+    await run(req, (tx, a) => reviewWorkpaper(tx, a, IdParam.parse(req.params).id, b.decision, b.note));
+    return { ok: true };
+  });
+  app.delete("/close/workpapers/:id", { preHandler: can("accounts.create") }, async (req) => {
+    await run(req, (tx, a) => deleteWorkpaper(tx, a, IdParam.parse(req.params).id));
+    return { ok: true };
   });
 }
