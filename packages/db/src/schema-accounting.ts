@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, index, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 import { accounts, bankLines, companies, files, tenants, users, vouchers } from "./schema.js";
 
 /**
@@ -89,3 +89,51 @@ export const closeWorkpapers = pgTable("close_workpapers", {
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   reviewNote: varchar("review_note", { length: 300 }),
 }, (t) => [index("close_workpapers_period").on(t.companyId, t.period), index("close_workpapers_tenant_idx").on(t.tenantId)]);
+
+// ---- Accruals, prepayments and voucher templates --------------------------------------------------------------------
+
+/** An expense accrued at a month end (and reversed on the first of the next month), or a prepayment spread over months. The postings are worked out when it is created. */
+export const accrualSchedules = pgTable("accrual_schedules", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  kind: varchar("kind", { length: 8 }).notNull(), // accrual | prepaid
+  name: varchar("name", { length: 80 }).notNull(),
+  expenseAccountId: uuid("expense_account_id").notNull().references(() => accounts.id),
+  balanceAccountId: uuid("balance_account_id").notNull().references(() => accounts.id), // accrued liability, or the prepaid asset
+  total: numeric("total", { precision: 18, scale: 2 }).notNull(),
+  startDate: date("start_date", { mode: "string" }).notNull(),
+  months: integer("months").notNull().default(1),
+  reverses: boolean("reverses").notNull().default(true),
+  narration: varchar("narration", { length: 200 }),
+  status: varchar("status", { length: 9 }).notNull().default("active"), // active | finished | cancelled
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("accrual_schedules_company").on(t.companyId, t.status), index("accrual_schedules_tenant_idx").on(t.tenantId)]);
+
+export const accrualPostings = pgTable("accrual_postings", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  scheduleId: uuid("schedule_id").notNull().references(() => accrualSchedules.id, { onDelete: "cascade" }),
+  seq: integer("seq").notNull(),
+  role: varchar("role", { length: 8 }).notNull(), // accrue | reverse | amortise
+  postOn: date("post_on", { mode: "string" }).notNull(),
+  amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
+  status: varchar("status", { length: 9 }).notNull().default("scheduled"), // scheduled | posted | cancelled
+  voucherId: uuid("voucher_id").references(() => vouchers.id, { onDelete: "set null" }),
+  postedAt: timestamp("posted_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("accrual_postings_seq").on(t.scheduleId, t.seq), index("accrual_postings_due").on(t.companyId, t.status, t.postOn), index("accrual_postings_tenant_idx").on(t.tenantId)]);
+
+/** A voucher worked out once and reused: the ledgers and, where they never change, the amounts. */
+export const voucherTemplates = pgTable("voucher_templates", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  name: varchar("name", { length: 80 }).notNull(),
+  type: varchar("type", { length: 8 }).notNull(), // journal | payment | receipt | contra
+  narration: varchar("narration", { length: 200 }),
+  lines: jsonb("lines").$type<{ accountId: string; debit?: string; credit?: string }[]>().notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("voucher_templates_name").on(t.companyId, t.name), index("voucher_templates_tenant_idx").on(t.tenantId)]);

@@ -1,0 +1,66 @@
+{
+  "en": {
+    "accruals": {
+      "title": "Accruals and prepayments",
+      "subtitle": "Book an expense at a month end before the bill arrives and reverse it next month, or spread a prepaid amount over the months it covers.",
+      "dueCount": "{count, plural, one {# posting is due} other {# postings are due}}",
+      "nothingDue": "Nothing is due to post.",
+      "postDue": "Post due entries",
+      "add": "New schedule",
+      "posted": "{count, plural, =0 {Nothing was posted} one {# voucher posted} other {# vouchers posted}}",
+      "failedOne": "{name}, {date}: could not post ({error}). It stays due.",
+      "kind": "Type",
+      "kinds": { "accrual": "Accrued expense", "prepaid": "Prepaid expense" },
+      "name": "Name",
+      "expense": "Expense ledger",
+      "liability": "Accrued liability ledger",
+      "prepaidAsset": "Prepaid asset ledger",
+      "total": "Amount",
+      "accrueOn": "Accrue on",
+      "startMonth": "First month",
+      "months": "Months",
+      "reverses": "Reverse on the first of next month",
+      "narration": "Narration",
+      "save": "Create schedule",
+      "status": { "active": "Active", "finished": "Finished", "cancelled": "Cancelled" },
+      "posting": { "scheduled": "Scheduled", "posted": "Posted", "cancelled": "Cancelled" },
+      "role": { "accrue": "Accrue the expense", "reverse": "Reverse the accrual", "amortise": "Charge to expense" },
+      "summary": "{expense} against {balance}, {total} in all.",
+      "remaining": "Still to charge: {amount}.",
+      "cancel": "Cancel what is left",
+      "none": "No schedules yet.",
+      "note": "Entries are posted as ordinary journal vouchers when you press Post due entries. A prepaid amount is assumed to be booked to the prepaid ledger already; this only charges it to expense month by month.",
+      "errors": {
+        "same_account": "Choose two different ledgers.", "amount_required": "Enter an amount above zero.", "unknown_account": "That ledger does not exist or is archived.", "name_taken": "A schedule with this name is already active.",
+        "invalid_months": "Months must be between 1 and 120.", "not_active": "This schedule is not active.", "invalid_amount": "Enter the amount in rupees and paise."
+      }
+    },
+    "voucherTemplates": {
+      "title": "Voucher templates",
+      "subtitle": "A voucher worked out once and reused. Choose a date and an amount and post.",
+      "intro": "Rent, a regular payment, a standard adjustment: save it once, post it whenever it comes up.",
+      "add": "New template",
+      "name": "Template name",
+      "type": "Voucher type",
+      "types": { "payment": "Payment", "receipt": "Receipt", "journal": "Journal", "contra": "Contra" },
+      "debit": "Debit ledger",
+      "credit": "Credit ledger",
+      "usualAmount": "Usual amount",
+      "usualHint": "Leave empty to enter an amount each time.",
+      "narration": "Narration",
+      "save": "Save template",
+      "to": "to",
+      "date": "Date",
+      "amount": "Amount",
+      "post": "Post voucher",
+      "posted": "Voucher {number} posted.",
+      "remove": "Remove",
+      "none": "No templates yet.",
+      "errors": {
+        "at_least_two_lines": "A template needs at least two lines.", "voucher_not_balanced": "Debits and credits must be equal.", "unknown_account": "That ledger does not exist or is archived.",
+        "name_taken": "A template with this name already exists.", "amount_required": "Enter an amount above zero.", "amount_needs_two_lines": "An amount can be set only on a template with two lines.",
+        "type_not_supported": "Only journal, payment, receipt and contra vouchers can be saved as templates.", "invalid_amount": "Enter the amount in rupees and paise."
+      }
+    }
+  }
+}

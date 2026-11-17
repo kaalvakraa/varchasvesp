@@ -1135,6 +1135,13 @@
       "when": 1794899213512,
       "tag": "0171_close_cockpit",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1794899596075,
+      "tag": "0172_accruals_templates",
+      "breakpoints": true
     }
   ]
 }

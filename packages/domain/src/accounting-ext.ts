@@ -1,3 +1,4 @@
 /** Part D accounting extensions, gathered here so the package index needs one line for all of them. */
 export * from "./bankqueue.js";
 export * from "./closecockpit.js";
+export * from "./accruals.js";

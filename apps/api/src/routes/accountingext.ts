@@ -4,6 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
+  cancelSchedule, createSchedule, createTemplate, deleteTemplate, listSchedules, listTemplates, postDue, postFromTemplate, templateFromVoucher,
+} from "../services/accruals.js";
+import {
   addTask, addWorkpaper, cockpit, deleteTask, deleteWorkpaper, reviewWorkpaper, seedTasks, updateTask, updateWorkpaper,
 } from "../services/closecockpit.js";
 import {
@@ -108,6 +111,43 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
   });
   app.delete("/close/workpapers/:id", { preHandler: can("accounts.create") }, async (req) => {
     await run(req, (tx, a) => deleteWorkpaper(tx, a, IdParam.parse(req.params).id));
+    return { ok: true };
+  });
+
+  // ---- accruals, prepayments and voucher templates ---------------------------------------------------------
+  const Amt = z.string().regex(/^\d{1,13}(\.\d{1,2})?$/, "invalid_amount");
+  app.get("/accruals", { preHandler: can("accounts.view") }, async (req) => run(req, (tx) => listSchedules(tx)));
+  const NewSchedule = z.object({
+    kind: z.enum(["accrual", "prepaid"]), name: z.string().trim().min(2).max(80), expenseAccountId: z.uuid(), balanceAccountId: z.uuid(), total: Amt, startDate: IsoDate,
+    months: z.number().int().min(1).max(120).optional(), reverses: z.boolean().optional(), narration: z.string().max(200).optional(),
+  });
+  app.post("/accruals", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const b = NewSchedule.parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => createSchedule(tx, a, b)));
+  });
+  app.post("/accruals/:id/cancel", { preHandler: can("accounts.edit") }, async (req) => {
+    await run(req, (tx, a) => cancelSchedule(tx, a, IdParam.parse(req.params).id));
+    return { ok: true };
+  });
+  app.post("/accruals/post-due", { preHandler: can("accounts.create") }, async (req) => run(req, (tx, a) => postDue(tx, a)));
+
+  app.get("/voucher-templates", { preHandler: can("accounts.view") }, async (req) => run(req, (tx) => listTemplates(tx)));
+  const TplLine = z.object({ accountId: z.uuid(), debit: Amt.optional(), credit: Amt.optional() });
+  const NewTemplate = z.object({ name: z.string().trim().min(2).max(80), type: z.enum(["journal", "payment", "receipt", "contra"]), narration: z.string().max(200).optional(), lines: z.array(TplLine).min(2).max(20) });
+  app.post("/voucher-templates", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const b = NewTemplate.parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => createTemplate(tx, a, b)));
+  });
+  app.post("/voucher-templates/from-voucher", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const b = z.object({ voucherId: z.uuid(), name: z.string().trim().min(2).max(80) }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => templateFromVoucher(tx, a, b.voucherId, b.name)));
+  });
+  app.post("/voucher-templates/:id/post", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const b = z.object({ date: IsoDate, amount: Amt.optional(), narration: z.string().max(200).optional() }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => postFromTemplate(tx, a, IdParam.parse(req.params).id, b)));
+  });
+  app.delete("/voucher-templates/:id", { preHandler: can("accounts.edit") }, async (req) => {
+    await run(req, (tx, a) => deleteTemplate(tx, a, IdParam.parse(req.params).id));
     return { ok: true };
   });
 }
