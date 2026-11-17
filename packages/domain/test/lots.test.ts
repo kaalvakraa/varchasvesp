@@ -49,3 +49,35 @@ describe("replayLots", () => {
     expect(back.consumptions[0]!.cost).toBe("35.00");
   });
 });
+
+describe("replayLots: a return goes back into the lots its goods were sold from", () => {
+  it("restores each lot's pieces and cost, in the order they were taken, and leaves no lot of its own", () => {
+    const r = replayLots([
+      inn(1, "10", "100"), inn(2, "10", "200"), out(3, "12"),
+      inn(4, "3", "100", { restore: [{ lotLedgerId: 1, qty: "3", cost: "300" }] }),
+    ]);
+    expect(r.lots.map((l) => [l.ledgerId, l.qtyRemaining])).toEqual([[1, "3.0000"], [2, "8.0000"]]);
+    expect(r.lots.find((l) => l.ledgerId === 1)!.totalCost).toBe("1000.00");
+    expect(r.restored).toEqual([{ returnLedgerId: 4, lotLedgerId: 1, qty: "3.0000", cost: "300.00" }]);
+    // The restored cost is back in the lot: selling all of it again costs what it did.
+    const again = replayLots([inn(1, "10", "100"), out(3, "10"), inn(4, "3", "100", { restore: [{ lotLedgerId: 1, qty: "3", cost: "300" }] }), out(5, "3")]);
+    expect(again.consumptions.reduce((s, c) => s + Number(c.cost), 0).toFixed(2)).toBe("1300.00");
+  });
+
+  it("never puts back more than the lot gave, and the rest becomes a lot of its own at the cost it left at", () => {
+    const r = replayLots([
+      inn(1, "10", "100"), out(2, "4"),
+      inn(3, "6", "100", { totalCost: "600.00", restore: [{ lotLedgerId: 1, qty: "6", cost: "600" }] }),
+    ]);
+    // Only 4 had left the lot, so only 4 fit back; the other 2 make a lot.
+    expect(r.lots.find((l) => l.ledgerId === 1)!.qtyRemaining).toBe("10.0000");
+    expect(r.restored[0]).toMatchObject({ qty: "4.0000" });
+    expect(r.lots.find((l) => l.ledgerId === 3)).toMatchObject({ qtyReceived: "2.0000", qtyRemaining: "2.0000" });
+  });
+
+  it("makes a lot when the lot named is not in this store", () => {
+    const r = replayLots([inn(3, "2", "100", { restore: [{ lotLedgerId: 99, qty: "2", cost: "200" }] })]);
+    expect(r.restored).toEqual([]);
+    expect(r.lots).toHaveLength(1);
+  });
+});

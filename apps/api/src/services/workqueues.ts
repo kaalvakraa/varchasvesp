@@ -17,10 +17,12 @@ export type QueueProfile = (typeof QUEUE_PROFILES)[number];
 export const profileFor = (roleKey: string | null): QueueProfile => ((QUEUE_PROFILES as readonly string[]).includes(roleKey ?? "") ? (roleKey as QueueProfile) : "owner");
 
 export interface QueueItem { key: string; count: number; amount: string | null; severity: "info" | "warn" | "error"; href: string }
-interface Ctx { tx: Tx; companyId: string; today: string }
+interface Ctx { tx: Tx; companyId: string; today: string; userId: string | null }
 interface Source {
   key: string;
   permission: Permission;
+  /** Belongs to the person, not to a kind of person: shown in every queue to whoever it is owed to (a claim they own), and only to them. */
+  personal?: boolean;
   /** The queues this item belongs to; the owner's queue has every item, so an item only the owner and administrators can act on lists none. */
   profiles: readonly QueueProfile[];
   href: string;
@@ -107,6 +109,28 @@ const SOURCES: readonly Source[] = [
     },
   },
   {
+    // A reminder to the person who owns a claim: theirs that fall due within three days, or are late. No message goes out; it is waiting in their own queue.
+    key: "myDeliveryClaims", permission: "sales.view", personal: true, profiles: [], href: "/sales/delivery-proofs",
+    async find(c) {
+      if (!c.userId) return null;
+      const r = await one<{ n: number; late: number }>(c, sql`
+        select count(*)::int as n, count(*) filter (where p.claim_deadline < ${c.today}::date)::int as late
+        from delivery_proofs p where p.company_id = ${c.companyId} and p.discrepancy and p.claim_status = 'open' and p.claim_owner_id = ${c.userId}
+          and p.claim_deadline <= (${c.today}::date + 3)`);
+      return r?.n ? { count: r.n, severity: r.late ? "error" : "warn" } : null;
+    },
+  },
+  {
+    key: "mySupplierClaims", permission: "purchase.view", personal: true, profiles: [], href: "/purchase/claims",
+    async find(c) {
+      if (!c.userId) return null;
+      const r = await one<{ n: number; value: string; late: number }>(c, sql`
+        select count(*)::int as n, coalesce(sum(value), 0)::text as value, count(*) filter (where deadline < ${c.today}::date)::int as late
+        from supplier_claims where company_id = ${c.companyId} and status = 'open' and owner_id = ${c.userId} and deadline <= (${c.today}::date + 3)`);
+      return r?.n ? { count: r.n, amount: money(r.value), severity: r.late ? "error" : "warn" } : null;
+    },
+  },
+  {
     key: "billsOnHold", permission: "purchase.view", profiles: ["purchase", "accountant"], href: "/purchase/match-exceptions",
     async find(c) {
       const r = await one<{ n: number; total: string }>(c, sql`select count(*)::int as n, coalesce(sum(total), 0)::text as total from purchase_bills where company_id = ${c.companyId} and status = 'posted' and payment_hold`);
@@ -158,13 +182,14 @@ const SOURCES: readonly Source[] = [
  * The work waiting for a queue, filtered by what the caller may open. `granted` is the caller's permissions; an item the caller cannot open is
  * left out even if the queue asked for would include it, so asking for another role's queue shows only what you are allowed to see.
  */
-export async function workQueue(tx: Tx, profile: QueueProfile, granted: ReadonlySet<string>, today = businessDate()) {
+export async function workQueue(tx: Tx, profile: QueueProfile, granted: ReadonlySet<string>, today = businessDate(), userId: string | null = null) {
   const company = await resolveCompany(tx);
-  const ctx: Ctx = { tx, companyId: company.id, today };
+  const ctx: Ctx = { tx, companyId: company.id, today, userId };
   const items: QueueItem[] = [];
   for (const s of SOURCES) {
     if (!granted.has(s.permission)) continue;
-    if (profile !== "owner" && !s.profiles.includes(profile)) continue;
+    // A person's own items (claims they own) are in whatever queue they open, whoever they are, so a role with no queue of its own still gets its reminders.
+    if (!s.personal && profile !== "owner" && !s.profiles.includes(profile)) continue;
     const found = await s.find(ctx);
     if (found) items.push({ key: s.key, count: found.count, amount: found.amount ?? null, severity: found.severity ?? "info", href: s.href });
   }

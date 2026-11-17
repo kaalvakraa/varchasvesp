@@ -4237,12 +4237,51 @@ export const lrEntries = pgTable("lr_entries", {
   voucherId: uuid("voucher_id").references(() => vouchers.id, { onDelete: "set null" }),
   /** The amount on the transporter's own bill for this LR, once it arrives. */
   transporterBill: moneyCol("transporter_bill"),
+  /** GST charged on the freight, the state the freight is supplied from (decides CGST+SGST or IGST), the tax booked with it, and the rate card it was suggested from. */
+  freightGstRate: numeric("freight_gst_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  freightStateCode: char("freight_state_code", { length: 2 }),
+  freightTax: moneyCol("freight_tax").notNull().default("0"),
+  rateCardId: uuid("rate_card_id"),
   status: varchar("status", { length: 10 }).notNull().default("booked"), // booked | in_transit | delivered
   deliveredOn: date("delivered_on"),
   note: text("note"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("lr_entries_transporter_lr").on(t.companyId, sql`lower(${t.transporter})`, t.lrNumber), index("lr_entries_company_date").on(t.companyId, t.date)]);
+
+/** What a transporter charges for a destination or zone: per kg, per carton or a flat rate for the consignment, by weight or carton band, with a minimum charge and the GST on it. */
+export const transporterRateCards = pgTable("transporter_rate_cards", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  transporter: varchar("transporter", { length: 80 }).notNull(),
+  /** A destination or a zone name; empty means any destination. */
+  zone: varchar("zone", { length: 120 }),
+  basis: varchar("basis", { length: 8 }).notNull(), // kg | carton | flat
+  /** The band this rate applies to: total kg for kg and flat rates, cartons for carton rates. */
+  minQty: numeric("min_qty", { precision: 12, scale: 3 }).notNull().default("0"),
+  maxQty: numeric("max_qty", { precision: 12, scale: 3 }),
+  rate: numeric("rate", { precision: 18, scale: 4 }).notNull(),
+  minCharge: moneyCol("min_charge").notNull().default("0"),
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  validFrom: date("valid_from", { mode: "string" }),
+  validTo: date("valid_to", { mode: "string" }),
+  archived: boolean("archived").notNull().default(false),
+  note: varchar("note", { length: 200 }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("transporter_rate_cards_lookup").on(t.companyId, sql`lower(${t.transporter})`), index("transporter_rate_cards_tenant_idx").on(t.tenantId)]);
+
+/** The most one person may approve on a purchase order. It overrides the limit of their role. */
+export const purchaseUserApprovalLimits = pgTable("purchase_user_approval_limits", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  limitAmount: moneyCol("limit_amount").notNull(),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("purchase_user_approval_limits_user").on(t.companyId, t.userId), index("purchase_user_approval_limits_tenant_idx").on(t.tenantId)]);
 
 /** One run of every check, kept so a business can see whether things are getting better or worse. `results` holds each check's outcome (the first few rows of each). */
 export const checkRuns = pgTable("check_runs", {
@@ -4314,11 +4353,27 @@ export const stockLots = pgTable("stock_lots", {
   unitCost: numeric("unit_cost", { precision: 18, scale: 4 }).notNull(),
   landedTotal: moneyCol("landed_total").notNull().default("0"),
   qtyRemaining: qtyCol("qty_remaining").notNull(),
+  /** A return's lot points at the lot its goods were sold from (the stock ledger row that made that lot), or says why it cannot. */
+  originLedgerId: bigint("origin_ledger_id", { mode: "number" }),
+  originNote: varchar("origin_note", { length: 80 }),
 }, (t) => [
   uniqueIndex("stock_lots_ledger").on(t.ledgerId),
   index("stock_lots_item_wh").on(t.itemId, t.warehouseId, t.receivedOn),
   index("stock_lots_tenant_idx").on(t.tenantId),
 ]);
+
+/** What a return put back into which lot, so a lot's quantity left and the pieces that came back to it can be read together. */
+export const lotReturns = pgTable("lot_returns", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull(),
+  warehouseId: uuid("warehouse_id").notNull(),
+  lotId: uuid("lot_id").notNull().references(() => stockLots.id, { onDelete: "cascade" }),
+  returnLedgerId: bigint("return_ledger_id", { mode: "number" }).notNull(),
+  qty: qtyCol("qty").notNull(),
+  cost: moneyCol("cost").notNull(),
+}, (t) => [index("lot_returns_lot").on(t.lotId), index("lot_returns_tenant_idx").on(t.tenantId)]);
 
 /** Which lots an outgoing ledger row used, and what that cost. A row with no lot behind it (stock went below zero) is marked uncosted. */
 export const lotConsumptions = pgTable("lot_consumptions", {
@@ -4395,9 +4450,25 @@ export const rfqResponses = pgTable("rfq_responses", {
   validUntil: date("valid_until", { mode: "string" }),
   note: varchar("note", { length: 200 }),
   supplierQuoteId: uuid("supplier_quote_id").references(() => supplierQuotes.id, { onDelete: "set null" }),
+  /** buyer: typed in by the buyer; online: the supplier answered on their own link. */
+  source: varchar("source", { length: 6 }).notNull().default("buyer"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("rfq_responses_unique").on(t.rfqLineId, t.supplierId), index("rfq_responses_rfq").on(t.rfqId), index("rfq_responses_tenant_idx").on(t.tenantId)]);
+
+/** A supplier's own link to answer a request for quotation: one per supplier, expiring, used once. Only a hash of the token is kept. */
+export const rfqInvites = pgTable("rfq_invites", {
+  id: id(),
+  tenantId: tenantId(),
+  rfqId: uuid("rfq_id").notNull().references(() => rfqs.id, { onDelete: "cascade" }),
+  supplierId: uuid("supplier_id").notNull().references(() => accounts.id),
+  tokenHash: text("token_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  openedAt: timestamp("opened_at", { withTimezone: true }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("rfq_invites_token").on(t.tokenHash), uniqueIndex("rfq_invites_unique").on(t.rfqId, t.supplierId), index("rfq_invites_tenant_idx").on(t.tenantId)]);
 
 export const rfqAwards = pgTable("rfq_awards", {
   id: id(),

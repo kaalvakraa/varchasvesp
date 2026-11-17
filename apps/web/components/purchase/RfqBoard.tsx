@@ -4,7 +4,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees, todayIso } from "@/lib/format";
@@ -17,6 +17,8 @@ export interface RfqQuote {
 export interface RfqData {
   id: string; number: string; date: string; respondBy: string | null; status: string; narration: string | null;
   suppliers: { supplierId: string; name: string }[];
+  /** How each answer arrived, by answer id: typed in by the buyer, or received online from the supplier's own link. */
+  responseSources?: Record<string, "buyer" | "online">;
   lines: { lineId: string; lineNo: number; itemId: string; item: string; qty: string; note: string | null; awardedQty: string }[];
   grid: {
     rows: { lineId: string; qty: string; quotes: RfqQuote[]; cheapestId: string | null }[];
@@ -27,6 +29,8 @@ export interface RfqData {
 }
 const q = (v: string) => Number(v).toLocaleString("en-IN", { maximumFractionDigits: 3 });
 const NUM = /^\d*\.?\d{0,4}$/;
+interface InviteState { supplierId: string; supplier: string; sentAt: string; expiresAt: string; openedAt: string | null; usedAt: string | null; state: "sent" | "opened" | "answered" | "expired" }
+interface MadeLink { supplierId: string; supplier: string; url: string; expiresAt: string }
 
 /**
  * One request for quotation: what each supplier answered per line side by side, each supplier's whole-basket total, the awards (a line may be split
@@ -44,6 +48,19 @@ export function RfqBoard({ data, canEdit, canOrder }: { data: RfqData; canEdit: 
   const [made, setMade] = useState<{ id: string; number: string }[]>([]);
   const [answerOpen, setAnswerOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
+  const [invites, setInvites] = useState<InviteState[]>([]);
+  const [links, setLinks] = useState<MadeLink[]>([]);
+  const [copied, setCopied] = useState<string | null>(null);
+  const loadInvites = useCallback(() => { api<InviteState[]>(`/purchase/rfqs/${data.id}/invites`).then(setInvites).catch(() => setInvites([])); }, [data.id]);
+  useEffect(() => { loadInvites(); }, [loadInvites, data.grid.rows]);
+  const makeLinks = () => run(async () => {
+    const r = await api<{ links: MadeLink[] }>(`/purchase/rfqs/${data.id}/invites`, { body: {} });
+    setLinks(r.links);
+    loadInvites();
+  });
+  async function copy(url: string) {
+    try { await navigator.clipboard.writeText(url); setCopied(url); } catch { setCopied(null); }
+  }
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError(null);
@@ -136,6 +153,7 @@ export function RfqBoard({ data, canEdit, canOrder }: { data: RfqData; canEdit: 
                           <span className="num block text-xs text-muted">{rupees(x.rate)}{Number(x.extraCost) ? ` + ${rupees(x.extraCost)}` : ""}{x.leadDays !== null ? ` · ${t("rfq.days", { n: x.leadDays })}` : ""}</span>
                           <span className="flex flex-wrap gap-1 pt-0.5">
                             {x.cheapest ? <span className="rounded bg-success-soft px-1.5 text-xs text-success">{t("quotes.cheapest")}</span> : null}
+                            {data.responseSources?.[x.id] === "online" ? <span className="rounded bg-surface-2 px-1.5 text-xs text-muted">{t("rfq.receivedOnline")}</span> : null}
                             {x.expired ? <span className="rounded bg-surface-2 px-1.5 text-xs text-muted">{t("quotes.expired")}</span> : null}
                             {x.belowMoq ? <span className="rounded bg-accent-soft px-1.5 text-xs text-accent">{t("quotes.belowMoq", { n: Number(x.minQty) })}</span> : null}
                           </span>
@@ -173,6 +191,44 @@ export function RfqBoard({ data, canEdit, canOrder }: { data: RfqData; canEdit: 
             </table>
           </div>
           <p className="px-4 py-2 text-xs text-muted">{t("rfq.basketNote")}</p>
+        </Card>
+      ) : null}
+
+      {canEdit && live ? (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold">{t("rfq.linksTitle")}</h3>
+            <Button variant="outline" className="h-8" onClick={() => void makeLinks()} disabled={busy}>{invites.length ? t("rfq.linksRemake") : t("rfq.linksMake")}</Button>
+          </div>
+          <p className="mt-1 text-sm text-muted">{t("rfq.linksHelp")}</p>
+          {links.length ? (
+            <ul className="mt-3 flex flex-col gap-2">
+              {links.map((l) => (
+                <li key={l.supplierId} className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
+                  <span className="font-medium">{l.supplier}</span>
+                  <input readOnly value={l.url} aria-label={`${l.supplier}: ${t("rfq.linkOf")}`} onFocus={(e) => e.currentTarget.select()} className="num min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1 text-xs" />
+                  <Button variant="outline" className="h-8" onClick={() => void copy(l.url)}>{copied === l.url ? t("rfq.linkCopied") : t("rfq.linkCopy")}</Button>
+                </li>
+              ))}
+              <li className="text-xs text-muted">{t("rfq.linksOnce")}</li>
+            </ul>
+          ) : null}
+          {invites.length ? (
+            <div data-no-stack className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[420px] text-sm">
+                <thead className="text-left text-muted"><tr className="border-b border-border"><th className="py-1.5 pr-3 font-medium">{t("rfq.supplier")}</th><th className="px-3 py-1.5 font-medium">{t("rfq.linkState")}</th><th className="px-3 py-1.5 font-medium">{t("rfq.linkExpires")}</th></tr></thead>
+                <tbody>
+                  {invites.map((i) => (
+                    <tr key={i.supplierId} className="border-b border-border last:border-0">
+                      <td className="py-1.5 pr-3 font-medium">{i.supplier}</td>
+                      <td className="px-3 py-1.5"><Badge tone={i.state === "answered" ? "success" : i.state === "expired" ? "danger" : "neutral"}>{t(`rfq.linkStates.${i.state}`)}</Badge></td>
+                      <td className="num px-3 py-1.5 text-muted">{i.expiresAt.slice(0, 10)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </Card>
       ) : null}
 

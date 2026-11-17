@@ -3,6 +3,7 @@ import { businessDate } from "@varchasv/domain";
 import { Badge, Button, Card, Field, Input, PageHeader } from "@/components/ui";
 import { serverApi } from "@/lib/server-api";
 import { StockLedgerClose } from "@/components/inventory/StockLedgerClose";
+import { CancelStockClose } from "@/components/inventory/CancelStockClose";
 
 interface Tieout {
   asOf: string;
@@ -29,6 +30,10 @@ export default async function StockLedgerReconciliationPage({ searchParams }: { 
   const data = await serverApi<Tieout>(`/reports/stock-ledger-reconciliation?asOf=${asOf}`);
   const me = await serverApi<CurrentUser>("/auth/me");
   const moved = await serverApi<Moved>(`/reports/stock-ledger-reconciliation/items?asOf=${asOf}`);
+  // Which closing-stock journal may still be cancelled: only the newest one that is still posted.
+  const cancellable = me.permissions.includes("inventory.approve")
+    ? new Set((await serverApi<{ id: string; canCancel: boolean }[]>("/inventory/stock-ledger-reconciliations").catch(() => [])).filter((c) => c.canCancel).map((c) => c.id))
+    : new Set<string>();
 
   return <>
     <PageHeader icon={Scale} print title="Stock-to-ledger tie-out" subtitle={`Periodic inventory valuation as of ${data.asOf}.`} />
@@ -58,7 +63,7 @@ export default async function StockLedgerReconciliationPage({ searchParams }: { 
     </Card>
     <Card className="mt-4 p-0">
       <h2 className="px-4 py-3 font-semibold">Closing-stock journal history</h2>
-      {data.recentReconciliations.length ? <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-sm"><thead><tr className="border-y border-border bg-surface-2 text-left text-xs text-muted"><th className="px-4 py-2">Date</th><th className="px-4 py-2">Journal</th><th className="px-4 py-2">Review reason</th><th className="px-4 py-2">Status</th><th className="px-4 py-2 text-right">Amount</th></tr></thead><tbody>{data.recentReconciliations.map((journal) => <tr key={journal.id} className="border-b border-rule"><td className="px-4 py-2">{journal.date}</td><td className="px-4 py-2 font-mono">{journal.number}</td><td className="px-4 py-2">{journal.narration}</td><td className="px-4 py-2">{journal.status}</td><td className="num px-4 py-2 text-right">{rupees(journal.total)}</td></tr>)}</tbody></table></div> : <p className="px-4 pb-4 text-sm text-muted">No closing-stock journals have been posted.</p>}
+      {data.recentReconciliations.length ? <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-sm"><thead><tr className="border-y border-border bg-surface-2 text-left text-xs text-muted"><th className="px-4 py-2">Date</th><th className="px-4 py-2">Journal</th><th className="px-4 py-2">Review reason</th><th className="px-4 py-2">Status</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2 print:hidden" /></tr></thead><tbody>{data.recentReconciliations.map((journal) => <tr key={journal.id} className="border-b border-rule"><td className="px-4 py-2">{journal.date}</td><td className="px-4 py-2 font-mono">{journal.number}</td><td className="px-4 py-2">{journal.narration}</td><td className="px-4 py-2">{journal.status}</td><td className="num px-4 py-2 text-right">{rupees(journal.total)}</td><td className="px-4 py-2 print:hidden">{cancellable.has(journal.id) && journal.status !== "cancelled" ? <CancelStockClose id={journal.id} number={journal.number} /> : null}</td></tr>)}</tbody></table></div> : <p className="px-4 pb-4 text-sm text-muted">No closing-stock journals have been posted.</p>}
     </Card>
   </>;
 }

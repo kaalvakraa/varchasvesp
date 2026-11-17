@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { OrderSizeGrid } from "./OrderSizeGrid";
 
 export interface EditorLine { id: string; itemId: string; item: string; qty: string; rate: string; discount: string; delivered: string; invoiced: string }
 interface Row { key: string; id?: string; itemId: string; item: string; qty: string; rate: string; discount: string; fixed: boolean; floor: number }
@@ -35,7 +36,21 @@ export function OrderEditor({ orderId, lines, items, canOverrideCredit }: { orde
 
   const set = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const num = (key: string, field: "qty" | "rate" | "discount", v: string) => { if (NUM.test(v)) set(key, { [field]: v }); };
-  const invalid = rows.some((r) => !(Number(r.qty) > 0) || r.qty === "" || r.rate === "" || Number(r.qty) < r.floor);
+  const invalid = rows.length === 0 || rows.some((r) => !(Number(r.qty) > 0) || r.qty === "" || r.rate === "" || Number(r.qty) < r.floor);
+
+  /** A box in the colour-size grid: changes the line for that item, takes it off when emptied (never one that has been sent or billed), or adds one. */
+  function setCell(itemId: string, v: string, variant: { name: string; rate: string }) {
+    setRows((rs) => {
+      const cur = rs.find((r) => r.itemId === itemId);
+      const empty = v === "" || Number(v) === 0;
+      if (cur) {
+        if (empty && !cur.fixed && cur.floor === 0) return rs.filter((r) => r.itemId !== itemId);
+        return rs.map((r) => (r.itemId === itemId ? { ...r, qty: v } : r));
+      }
+      if (empty) return rs;
+      return [...rs, { key: `new-${seq++}`, itemId, item: variant.name, qty: v, rate: variant.rate, discount: "0", fixed: false, floor: 0 }];
+    });
+  }
 
   function addLine() {
     const it = items.find((i) => i.id === add);
@@ -104,6 +119,7 @@ export function OrderEditor({ orderId, lines, items, canOverrideCredit }: { orde
         </Field>
         <Button type="button" variant="outline" onClick={addLine} disabled={!add}>{t("orderEdit.add")}</Button>
       </div>
+      <OrderSizeGrid rows={rows} onSet={setCell} />
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label={t("orderEdit.reason")} htmlFor="oe-reason"><Input id="oe-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} /></Field>
         {blocked && canOverrideCredit ? (

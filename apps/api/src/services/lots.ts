@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, replayLots, round2, type LotConsumption, type LotEvent } from "@varchasv/domain";
+import { allocateCharge, dec, replayLots, round2, type LotConsumption, type LotEvent, type LotRestore } from "@varchasv/domain";
 import { effectiveLedger, type LedgerRow } from "./inventory.js";
 import { resolveCompany } from "./accounting.js";
 import { invoiceFreightSql } from "./freightcost.js";
@@ -16,30 +16,45 @@ export async function rebuildLots(tx: Tx, company: Company, pairs: { itemId: str
   const unique = new Map(pairs.map((p) => [`${p.itemId}|${p.warehouseId}`, p]));
   for (const p of unique.values()) {
     const rows = await effectiveLedger(tx, company.id, { itemIds: [p.itemId], warehouseId: p.warehouseId });
-    const landed = await landedShares(tx, rows);
+    const landed = await landedShares(tx, company.id, rows);
     const byLedger = new Map(rows.map((r) => [r.id, r]));
-    const events = (origin: Map<number, string>): LotEvent[] => rows.map((r) => {
+    const events = (origin: Map<number, string>, restoring: Map<number, LotRestore[]>): LotEvent[] => rows.map((r) => {
       const exact = landed.get(r.id);
       const unit = origin.get(r.id);
       return {
         id: r.id, qtyIn: r.qtyIn, qtyOut: r.qtyOut, batchNo: r.batchNo, unitCost: unit ?? r.rate,
         totalCost: exact ? exact.total : unit ? round2(dec(r.qtyIn).times(unit)).toFixed(2) : null,
+        ...(restoring.has(r.id) ? { restore: restoring.get(r.id)! } : {}),
       };
     });
-    // Two passes: the sales are costed first, then each return takes the cost its sale had (from this replay, or from another store's lots).
-    let result = replayLots(events(new Map()));
+    // The sales are costed first, then each return takes the cost its sale had (from this replay, or from another store's lots). A POS return also goes back
+    // into the lots its goods were sold from; those lots are only known after a replay, so the plan is made from the last replay and repeated until it settles.
+    let result = replayLots(events(new Map(), new Map()));
     const origin = await returnCosts(tx, company, rows, result.consumptions);
-    if (origin.size) result = replayLots(events(origin));
+    let plan = new Map<number, LotRestore[]>();
+    let notes = new Map<number, string>();
+    if (origin.size || rows.some((r) => r.sourceType === "pos_return")) {
+      result = replayLots(events(origin, plan));
+      for (let pass = 0; pass < 3; pass++) {
+        const next = await planRestores(tx, rows, origin, result.consumptions);
+        notes = next.notes;
+        if (JSON.stringify([...next.plan]) === JSON.stringify([...plan])) break;
+        plan = next.plan;
+        result = replayLots(events(origin, plan));
+      }
+    }
     await tx.delete(tables.lotConsumptions).where(and(eq(tables.lotConsumptions.companyId, company.id), eq(tables.lotConsumptions.itemId, p.itemId), eq(tables.lotConsumptions.warehouseId, p.warehouseId)));
     await tx.delete(tables.stockLots).where(and(eq(tables.stockLots.companyId, company.id), eq(tables.stockLots.itemId, p.itemId), eq(tables.stockLots.warehouseId, p.warehouseId)));
-    const { lots, consumptions } = result;
+    const { lots, consumptions, restored } = result;
     if (!lots.length) continue;
     const saved = await tx.insert(tables.stockLots).values(lots.map((l) => {
       const r = byLedger.get(l.ledgerId)!;
+      const restoredHere = plan.get(l.ledgerId)?.[0]?.lotLedgerId ?? null;
       return {
         tenantId: company.tenantId, companyId: company.id, itemId: p.itemId, warehouseId: p.warehouseId, ledgerId: l.ledgerId, receiptLineId: r.sourceLineId,
         sourceType: r.sourceType, sourceId: r.sourceId, batchNo: l.batchNo, receivedOn: r.date, qtyReceived: l.qtyReceived, totalCost: l.totalCost, unitCost: l.unitCost,
         landedTotal: landed.get(l.ledgerId)?.share ?? "0", qtyRemaining: l.qtyRemaining,
+        originLedgerId: restoredHere, originNote: notes.get(l.ledgerId) ?? null,
       };
     })).returning({ id: tables.stockLots.id, ledgerId: tables.stockLots.ledgerId });
     const lotId = new Map(saved.map((s) => [s.ledgerId, s.id]));
@@ -49,40 +64,85 @@ export async function rebuildLots(tx: Tx, company: Company, pairs: { itemId: str
         ledgerId: c.outLedgerId, qty: c.qty, cost: c.cost, uncosted: c.uncosted,
       })));
     }
+    if (restored.length) {
+      await tx.insert(tables.lotReturns).values(restored.map((x) => ({
+        tenantId: company.tenantId, companyId: company.id, itemId: p.itemId, warehouseId: p.warehouseId, lotId: lotId.get(x.lotLedgerId)!, returnLedgerId: x.returnLedgerId, qty: x.qty, cost: x.cost,
+      })));
+    }
   }
 }
 
-/** Receipt-time lots take their landed cost to the paisa: a line's allocated charges are shared between its stock lot and its hold lot, the last one taking the remainder. */
-async function landedShares(tx: Tx, rows: LedgerRow[]) {
+/**
+ * Where each POS return goes back. A return of goods sold from lots in this store is put back into those lots, up to what each gave to that sale, so the lot's
+ * quantity left and its cost are what they would have been had the sale never happened. A return whose sale left no lot behind (it came before lots existed, or the
+ * goods were sold from another store) makes a lot of its own at the cost the goods left at, and says why in the lot's note.
+ */
+async function planRestores(tx: Tx, rows: LedgerRow[], origin: Map<number, string>, consumptions: LotConsumption[]) {
+  const plan = new Map<number, LotRestore[]>();
+  const notes = new Map<number, string>();
+  const byOut = new Map<number, LotConsumption[]>();
+  for (const c of consumptions) if (!c.uncosted && c.lotLedgerId !== null) byOut.set(c.outLedgerId, [...(byOut.get(c.outLedgerId) ?? []), c]);
+  const outsOfBill = new Map<string, number[]>();
+  for (const r of rows) if (r.sourceType === "pos_bill" && dec(r.qtyOut).gt(0)) outsOfBill.set(r.sourceId, [...(outsOfBill.get(r.sourceId) ?? []), r.id]);
+  const used = new Map<string, ReturnType<typeof dec>>();
+  for (const r of rows) {
+    if (r.sourceType !== "pos_return" || !dec(r.qtyIn).gt(0)) continue;
+    const [bill] = await originDocuments(tx, "pos_return", r.sourceId);
+    const outs = bill ? (outsOfBill.get(bill.id) ?? []) : [];
+    let need = dec(r.qtyIn);
+    const put: LotRestore[] = [];
+    for (const out of outs) {
+      for (const c of byOut.get(out) ?? []) {
+        if (!need.gt(0)) break;
+        const key = `${out}|${c.lotLedgerId}`;
+        const left = dec(c.qty).minus(used.get(key) ?? 0);
+        if (!left.gt(0)) continue;
+        const take = left.lte(need) ? left : need;
+        put.push({ lotLedgerId: c.lotLedgerId!, qty: take.toFixed(4), cost: round2(dec(c.cost).times(take).div(c.qty)).toFixed(2) });
+        used.set(key, (used.get(key) ?? dec(0)).plus(take));
+        need = need.minus(take);
+      }
+    }
+    if (put.length) plan.set(r.id, put);
+    if (need.gt(0)) notes.set(r.id, put.length ? "part went back to its lots" : outs.length ? "sale was not costed from a lot" : origin.has(r.id) ? "sold from another store" : "sale predates lots");
+  }
+  return { plan, notes };
+}
+
+/**
+ * Receipt-time lots take their landed cost to the paisa. A line's charges are shared over the pieces that carry them now: the pieces in stock (what was received
+ * into stock and what was later passed from hold), and the pieces still on hold. Pieces rejected from hold went back to the supplier, so they carry nothing: their
+ * share goes to the pieces that stayed. Within the line the shares are cut by whole paise and the odd paise go to the lots with the largest remainders, so the lots
+ * always add up to the charge, however many times goods were released or rejected.
+ */
+async function landedShares(tx: Tx, companyId: string, rows: LedgerRow[]) {
   const out = new Map<number, { total: string; share: string }>();
   const lineIds = [...new Set(rows.filter((r) => r.sourceLineId && (r.sourceType === "grn" || r.sourceType === "grn_hold") && dec(r.qtyIn).gt(0)).map((r) => r.sourceLineId!))];
   if (!lineIds.length) return out;
   const lines = await tx.select({ id: tables.goodsReceiptLines.id, itemId: tables.goodsReceiptLines.itemId, rate: tables.goodsReceiptLines.rate, landed: tables.goodsReceiptLines.landedTotal })
     .from(tables.goodsReceiptLines).where(inArray(tables.goodsReceiptLines.id, lineIds));
-  const split = await tx.execute<{ line: string; grn: string; hold: string }>(sql`
-    select l.source_line_id::text as line,
-      coalesce(sum(case when l.source_type = 'grn' then l.qty_in end), 0)::text as grn,
-      coalesce(sum(case when l.source_type = 'grn_hold' and w.quality_hold then l.qty_in end), 0)::text as hold
-    from stock_ledger l join warehouses w on w.id = l.warehouse_id
-    where l.source_line_id = any(${`{${lineIds.join(",")}}`}::uuid[]) and not l.is_reversal and l.qty_in > 0
-    group by l.source_line_id`);
-  const sums = new Map([...split].map((s) => [s.line, { grn: dec(s.grn), hold: dec(s.hold) }]));
+  // Every row of these lines in every store (a line's pieces are in the stock store and the hold store), without cancelled documents.
+  const whole = (await effectiveLedger(tx, companyId, { itemIds: [...new Set(lines.map((l) => l.itemId))] })).filter((r) => r.sourceLineId && lineIds.includes(r.sourceLineId));
   const holdWarehouses = new Set((await tx.select({ id: tables.warehouses.id }).from(tables.warehouses).where(eq(tables.warehouses.qualityHold, true))).map((w) => w.id));
-  for (const r of rows) {
-    if (!r.sourceLineId || dec(r.qtyIn).lte(0)) continue;
-    const line = lines.find((l) => l.id === r.sourceLineId);
-    const s = sums.get(r.sourceLineId);
-    if (!line || !s || line.itemId !== r.itemId || !dec(line.landed).gt(0)) continue;
-    const isStock = r.sourceType === "grn";
-    const isHold = r.sourceType === "grn_hold" && holdWarehouses.has(r.warehouseId);
-    if (!isStock && !isHold) continue;
-    const all = s.grn.plus(s.hold);
-    if (!all.gt(0)) continue;
-    const stockShare = round2(dec(line.landed).times(s.grn).div(all));
-    const pool = isStock ? stockShare : dec(line.landed).minus(stockShare);
-    const poolQty = isStock ? s.grn : s.hold;
-    const share = round2(pool.times(r.qtyIn).div(poolQty));
-    out.set(r.id, { share: share.toFixed(2), total: round2(dec(r.qtyIn).times(line.rate)).plus(share).toFixed(2) });
+  for (const line of lines) {
+    if (!dec(line.landed).gt(0)) continue;
+    const mine = whole.filter((r) => r.sourceLineId === line.id && r.itemId === line.itemId && (r.sourceType === "grn" || r.sourceType === "grn_hold"));
+    const holdRows = mine.filter((r) => r.sourceType === "grn_hold" && holdWarehouses.has(r.warehouseId));
+    const holdIn = holdRows.reduce((t, r) => t.plus(r.qtyIn), dec(0));
+    const holdOut = holdRows.reduce((t, r) => t.plus(r.qtyOut), dec(0));
+    const stillOnHold = holdIn.minus(holdOut);
+    // The pieces that carry the charge: what is (or was received into) stock, and what is still on hold. Rejected pieces went back and carry nothing.
+    const members = mine.filter((r) => dec(r.qtyIn).gt(0)).map((r) => {
+      const isHold = r.sourceType === "grn_hold" && holdWarehouses.has(r.warehouseId);
+      const weight = isHold ? (stillOnHold.gt(0) && holdIn.gt(0) ? stillOnHold.times(r.qtyIn).div(holdIn) : dec(0)) : dec(r.qtyIn);
+      return { id: r.id, weight, qtyIn: r.qtyIn };
+    });
+    if (!members.some((m) => m.weight.gt(0))) continue;
+    const shares = allocateCharge("units", members.map((m) => ({ key: m.id, qty: m.weight })), line.landed);
+    for (const m of members) {
+      const share = shares.find((x) => x.key === m.id)!.amount;
+      out.set(m.id, { share, total: round2(dec(m.qtyIn).times(line.rate)).plus(share).toFixed(2) });
+    }
   }
   return out;
 }

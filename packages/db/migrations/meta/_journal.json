@@ -1121,6 +1121,20 @@
       "when": 1794740000010,
       "tag": "0159_slice7_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1794740000011,
+      "tag": "0160_slice9_open_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1794740000012,
+      "tag": "0161_lot_returns",
+      "breakpoints": true
     }
   ]
 }

@@ -14,7 +14,7 @@ import { backorders, confirmOrder, orderReservations, recordPromises, releaseExp
 import { PROMISE_CHANNELS, PROMISE_STATUSES, createPromise, listPromises, updatePromise } from "../services/promises.js";
 import { orderTimeline } from "../services/ordertimeline.js";
 import { customerExposure } from "../services/workingcap.js";
-import { addEvidence, closeClaim, createReturnFromClaim, deliveryExceptions, getProof, recordProof } from "../services/deliveryproof.js";
+import { addEvidence, closeClaim, createReturnFromClaim, creditNoteForClaim, deliveryExceptions, getProof, previewClaimCredit, recordProof } from "../services/deliveryproof.js";
 import { decideInspection, listInspections } from "../services/returninspection.js";
 import { invoicePrintData } from "../services/sharing.js";
 import {
@@ -181,6 +181,15 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     const b = z.object({ date: IsoDate }).parse(req.body);
     return withTenant(db, auth.tenantId, (tx) => createReturnFromClaim(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b.date));
+  });
+  /** What a credit note for this claim would be (the invoice, the pieces, the value), so the person can confirm before it is made. */
+  app.get("/delivery-proofs/:id/credit-note", { preHandler: can("sales.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => previewClaimCredit(tx, IdParam.parse(req.params).id)));
+  /** Raises the credit note for the short or damaged pieces and settles the claim with it. `confirm` must be true: it posts to the ledger. */
+  app.post("/delivery-proofs/:id/credit-note", { preHandler: can("sales.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({ date: IsoDate, confirm: z.literal(true) }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => creditNoteForClaim(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, { date: b.date })));
   });
   /** Open claims for short or damaged goods, and challans sent a few days ago with no proof recorded. */
   app.get("/reports/delivery-proofs", { preHandler: can("sales.view") }, async (req) =>

@@ -3,8 +3,9 @@ import { and, asc, eq, lte } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { businessDate, dec, dueRecurringDates, firstRecurringDate, nextRecurringDate, money, type RecurringFrequency } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
-import { badRequest, notFound } from "../lib/errors.js";
+import { HttpError, badRequest, notFound } from "../lib/errors.js";
 import { postVoucher, resolveCompany } from "./accounting.js";
+import { assertPaymentNotHeld, supplierDebits } from "./paymenthold.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -55,11 +56,24 @@ export async function runDueRecurring(tx: Tx, actor: Actor, today = businessDate
     .where(and(eq(tables.recurringVouchers.companyId, company.id), eq(tables.recurringVouchers.active, true), lte(tables.recurringVouchers.nextOn, today))).for("update");
   const posted: { name: string; date: string; voucherId: string }[] = [];
   const failed: { name: string; date: string; error: string }[] = [];
+  const skipped: { name: string; date: string; reason: string }[] = [];
   for (const t of templates) {
     let next = t.nextOn;
     let last = t.lastRunOn;
     for (const date of dueRecurringDates(t.nextOn, t.endsOn, today, t.frequency as RecurringFrequency, t.dayOfMonth)) {
       try {
+        // A template that pays a supplier is not posted for a date on which one of their bills is on hold: that date is skipped, with the reason kept, and the next one is tried.
+        if (t.type === "payment" || t.type === "journal") {
+          try {
+            for (const d of await supplierDebits(tx, company.id, t.lines)) await assertPaymentNotHeld(tx, actor, { partyId: d.partyId, amount: d.amount, date, doc: `Recurring: ${t.name}` });
+          } catch (e) {
+            if (!(e instanceof HttpError) || e.code !== "payment_on_hold") throw e;
+            skipped.push({ name: t.name, date, reason: e.message });
+            await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "recurring_skipped", entityId: t.id, after: { name: t.name, date, reason: e.message }, ip: actor.ip });
+            next = nextRecurringDate(date, t.frequency as RecurringFrequency, t.dayOfMonth);
+            continue;
+          }
+        }
         const v = await tx.transaction(async (sp) => postVoucher(sp, actor, {
           companyId: company.id, type: t.type as "journal", date, narration: t.narration ?? t.name, reference: `Recurring: ${t.name}`, clientId: runId(t.id, date), lines: t.lines,
         }));
@@ -75,5 +89,5 @@ export async function runDueRecurring(tx: Tx, actor: Actor, today = businessDate
     await tx.update(tables.recurringVouchers).set({ nextOn: next, lastRunOn: last, ...(finished ? { active: false } : {}) }).where(eq(tables.recurringVouchers.id, t.id));
   }
   if (posted.length) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "recurring_run", entityId: company.id, after: { posted: posted.length, failed: failed.length, today }, ip: actor.ip });
-  return { posted, failed };
+  return { posted, failed, skipped };
 }

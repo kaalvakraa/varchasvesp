@@ -139,12 +139,14 @@ export async function billShortages(tx: Tx, billId: string) {
 // ---- supplier quotes -----------------------------------------------------------------------------
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
+/** Someone who may not be a signed-in user: a supplier answering on their own link has no user, and their answer is attributed to nobody. */
+interface AnswerActor { tenantId: string; userId: string | null; ip?: string | undefined }
 export interface QuoteInput {
   supplierId: string; itemId: string; rate: string; extraCost?: string | undefined; minQty?: string | undefined; leadDays?: number | undefined;
   quotedOn: string; validUntil?: string | undefined; note?: string | undefined; companyId?: string | undefined;
 }
 
-export async function addQuote(tx: Tx, actor: Actor, b: QuoteInput) {
+export async function addQuote(tx: Tx, actor: AnswerActor, b: QuoteInput) {
   const company = await resolveCompany(tx, b.companyId);
   if (b.validUntil && b.validUntil < b.quotedOn) throw badRequest("valid_before_quoted");
   const [sup] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.id, b.supplierId), eq(tables.accounts.companyId, company.id)));
@@ -159,7 +161,7 @@ export async function addQuote(tx: Tx, actor: Actor, b: QuoteInput) {
   return row!;
 }
 
-export async function archiveQuote(tx: Tx, actor: Actor, id: string, companyId?: string) {
+export async function archiveQuote(tx: Tx, actor: AnswerActor, id: string, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
   const [row] = await tx.update(tables.supplierQuotes).set({ archived: true }).where(and(eq(tables.supplierQuotes.id, id), eq(tables.supplierQuotes.companyId, company.id))).returning({ id: tables.supplierQuotes.id });
   if (!row) throw notFound();

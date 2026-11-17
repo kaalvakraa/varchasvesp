@@ -10,7 +10,7 @@ import { can, canAny, requireTenant } from "../plugins/auth.js";
 import { assertDateRight } from "../lib/rights.js";
 import { accountBalances, resolveCompany } from "../services/accounting.js";
 import { ALIAS_KINDS, addAlias, itemByCode, listAliases, removeAlias } from "../services/barcodes.js";
-import { cancelStockJournal, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, postStockLedgerReconciliation, stockCostCoverage, stockPositions, stockSummary } from "../services/inventory.js";
+import { cancelStockJournal, cancelStockLedgerReconciliation, listStockCloses, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, postStockLedgerReconciliation, stockCostCoverage, stockPositions, stockSummary } from "../services/inventory.js";
 import { parsePatch } from "../lib/patch.js";
 import { generateBarcodes } from "../services/styles.js";
 import { availability } from "../services/availability.js";
@@ -368,6 +368,22 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     const body = CompanyQuery.extend({ asOf: IsoDate, reason: z.string().trim().min(3).max(250), acknowledgeUnlinked: z.boolean().default(false) }).parse(req.body);
     assertDateRight(auth, body.asOf);
     return withTenant(db, auth.tenantId, (tx) => postStockLedgerReconciliation(tx, actor(auth, req.ip), body));
+  });
+
+  /** The closing-stock journals made so far, and which one may be cancelled. */
+  app.get("/inventory/stock-ledger-reconciliations", { preHandler: can("inventory.view") }, async (req) => {
+    const auth = requireTenant(req);
+    if (auth.warehouseScope) throw badRequest("full_company_access_required");
+    const q = CompanyQuery.parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => listStockCloses(tx, q.companyId));
+  });
+  /** Cancels the latest closing-stock journal, with a reason. Needs the approve right; a locked period refuses it. */
+  app.post("/inventory/stock-ledger-reconciliations/:id/cancel", { preHandler: can("inventory.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    if (auth.warehouseScope) throw badRequest("full_company_access_required");
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { reason } = z.object({ reason: z.string().trim().min(3).max(250) }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => cancelStockLedgerReconciliation(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, id, reason));
   });
 
   app.get("/reports/item-ledger/:itemId", { preHandler: can("inventory.view") }, async (req) => {

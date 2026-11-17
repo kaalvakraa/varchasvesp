@@ -237,7 +237,8 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
     const { overrideHold, ...voucher } = body;
     const result = await withTenant(db, auth.tenantId, async (tx) => {
       const replay = voucher.clientId ? (await tx.select({ id: tables.vouchers.id }).from(tables.vouchers).where(eq(tables.vouchers.clientId, voucher.clientId))).length > 0 : false;
-      if (voucher.type === "payment" && !replay) {
+      // A payment, or a journal that debits a supplier (which settles what is owed to them just as a payment does), cannot pay a bill that is on hold.
+      if ((voucher.type === "payment" || voucher.type === "journal") && !replay) {
         const company = await resolveCompany(tx, voucher.companyId);
         for (const d of await supplierDebits(tx, company.id, voucher.lines)) {
           await assertPaymentNotHeld(tx, actor(auth, req.ip), { partyId: d.partyId, amount: d.amount, date: voucher.date, override: overrideHold ? { reason: overrideHold.reason, allowed: auth.permissions.has("purchase.approve") } : undefined, doc: voucher.reference ?? "payment_voucher" });

@@ -6,7 +6,10 @@ import { DEFECT_CODES, businessDate } from "@varchasv/domain";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { badRequest, notFound } from "../lib/errors.js";
-import { awardRfq, cancelRfq, convertRfq, createRfq, getRfq, listRfqs, recordRfqResponse } from "../services/rfq.js";
+import { sql } from "drizzle-orm";
+import { env } from "../env.js";
+import { hashToken } from "../lib/session.js";
+import { awardRfq, cancelRfq, convertRfq, createRfq, createRfqInvites, getRfq, listRfqs, publicRfqView, recordRfqResponse, rfqInviteStatus, submitPublicRfq } from "../services/rfq.js";
 import { addQuote, archiveQuote, billShortages, createOrderFromQuote, purchaseMatch, quoteComparison, receivingAgainstOrder, supplierScorecard } from "../services/purchasereports.js";
 import { checkBill, matchExceptions, releaseBillHold } from "../services/billmatch.js";
 import { debitNoteForClaim, listClaims, setClaimOwner, settleClaim, waiveClaim } from "../services/supplierclaims.js";
@@ -16,7 +19,7 @@ import { purchaseFlow } from "../services/purchaseflow.js";
 import { confirmPurchaseOrder, etaHistory, lateOrders, reviseEta, setConfirmedDate } from "../services/poconfirm.js";
 import {
   addLandedCharges, cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
-  createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, roleApprovalLimits, setOrderStatus, setPurchaseApprovalLimit, setRoleApprovalLimit,
+  createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, roleApprovalLimits, setOrderStatus, setPurchaseApprovalLimit, setRoleApprovalLimit, setUserApprovalLimit, userApprovalLimits,
 } from "../services/purchasing.js";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
@@ -170,6 +173,36 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     }).parse(req.body);
     return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => recordRfqResponse(tx, actor(auth, req.ip), IdParam.parse(req.params).id, b)));
   });
+  /** Links for the suppliers to answer on their own, without signing in. The links are shown once; making new ones cancels the old. */
+  app.post("/purchase/rfqs/:id/invites", { preHandler: can("purchase.edit") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const b = z.object({ supplierIds: z.array(z.uuid()).max(100).optional() }).parse(req.body ?? {});
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createRfqInvites(tx, actor(auth, req.ip), IdParam.parse(req.params).id, { origin: env.WEB_ORIGIN, supplierIds: b.supplierIds })));
+  });
+  app.get("/purchase/rfqs/:id/invites", { preHandler: can("purchase.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => rfqInviteStatus(tx, IdParam.parse(req.params).id)));
+
+  // ---- public: a supplier's own link to answer one request (see public-routes.ts) ------------------------------------
+  const Token = z.object({ token: z.string().min(20).max(64).regex(/^[A-Za-z0-9_-]+$/) });
+  const lookup = async (token: string) => {
+    const rows = await db.execute<{ tenant_id: string; invite_id: string; rfq_id: string; supplier_id: string; used_at: string | null }>(sql`select * from rfq_invite_by_token(${hashToken(token)})`);
+    const r = rows[0];
+    if (!r) throw notFound("link_expired");
+    return { tenantId: r.tenant_id, inviteId: r.invite_id, rfqId: r.rfq_id, supplierId: r.supplier_id, usedAt: r.used_at ? new Date(r.used_at) : null };
+  };
+  app.get("/public/rfq/:token", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (req) => {
+    const inv = await lookup(Token.parse(req.params).token);
+    return withTenant(db, inv.tenantId, (tx) => publicRfqView(tx, inv));
+  });
+  app.post("/public/rfq/:token", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const inv = await lookup(Token.parse(req.params).token);
+    const b = z.object({ answers: z.array(z.object({
+      lineId: z.uuid(), rate: Rate, extraCost: Rate.optional(), minQty: Qty.optional(), leadDays: z.number().int().min(0).max(365).optional(),
+      validUntil: IsoDate.optional(), note: z.string().trim().max(200).optional(),
+    })).min(1).max(300) }).parse(req.body);
+    return reply.code(201).send(await withTenant(db, inv.tenantId, (tx) => submitPublicRfq(tx, inv, b.answers, req.ip)));
+  });
+
   app.post("/purchase/rfqs/:id/award", { preHandler: can("purchase.edit") }, async (req) => {
     const auth = requireTenant(req);
     const b = z.object({ awards: z.array(z.object({ lineId: z.uuid(), responseId: z.uuid(), qty: Qty.optional() })).max(400).optional(), wholeSupplierId: z.uuid().optional() }).parse(req.body);
@@ -222,6 +255,14 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     const auth = requireTenant(req);
     const b = z.object({ role: z.string().trim().min(1).max(40), limit: Money.nullable() }).parse(req.body);
     return withTenant(db, auth.tenantId, (tx) => setRoleApprovalLimit(tx, actor(auth, req.ip), b.role, b.limit));
+  });
+
+  /** The most one person may approve on one order; it replaces the limit of their role. */
+  app.get("/settings/purchase-approval-limits/people", { preHandler: can("settings.view") }, async (req) => withTenant(db, requireTenant(req).tenantId, (tx) => userApprovalLimits(tx)));
+  app.put("/settings/purchase-approval-limits/people", { preHandler: can("settings.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ userId: z.uuid(), limit: Money.nullable() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => setUserApprovalLimit(tx, actor(auth, req.ip), b.userId, b.limit));
   });
 
   /** What has been agreed with a supplier: lead time, minimum order, payment terms, freight, usual store. */

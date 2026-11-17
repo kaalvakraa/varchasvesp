@@ -5,7 +5,7 @@ import { audit } from "../lib/audit.js";
 import { assertProcessOpen } from "./processlocks.js";
 import { readPrefs } from "./prefsread.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { accountBalances, allocateNumber, assertPeriodOpen, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { accountBalances, allocateNumber, assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { incomingLots, liveIncoming, sumByItem } from "./incoming.js";
 import { rebuildLots } from "./lots.js";
 import { syncBins } from "./binsync.js";
@@ -354,6 +354,33 @@ export async function postStockLedgerReconciliation(tx: Tx, actor: Actor, input:
     noChange: false, voucherId: voucher.id, voucherNumber: voucher.number, difference: money(difference),
     ledgerValueBefore: money(ledgerValueBefore), ledgerValueAfter: money(ledgerValueBefore.plus(difference)),
   };
+}
+
+/** The stock-close journals made so far, newest first, and which one may still be cancelled (the latest that is still posted). */
+export async function listStockCloses(tx: Tx, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const rows = await tx.select({ id: tables.vouchers.id, number: tables.vouchers.number, date: tables.vouchers.date, narration: tables.vouchers.narration, status: tables.vouchers.status, cancelReason: tables.vouchers.cancelReason, cancelledAt: tables.vouchers.cancelledAt })
+    .from(tables.vouchers).where(and(eq(tables.vouchers.companyId, company.id), eq(tables.vouchers.type, "journal"), eq(tables.vouchers.reference, "Stock close")))
+    .orderBy(sql`${tables.vouchers.date} desc, ${tables.vouchers.createdAt} desc`);
+  const latest = rows.find((r) => r.status !== "cancelled")?.id ?? null;
+  return rows.map((r) => ({ ...r, canCancel: r.id === latest }));
+}
+
+/**
+ * Cancels a closing-stock journal, with a reason: its entries are reversed and the voucher is marked cancelled, as for any voucher, so a locked period refuses it. Only the latest
+ * one that is still posted can be cancelled, because each journal is the difference from the ledger as the one before it left it: cancelling an earlier one would leave the
+ * later ones wrong. To undo several, cancel them from the newest back. The caller needs the stock approve right (checked by the route).
+ */
+export async function cancelStockLedgerReconciliation(tx: Tx, actor: Actor, voucherId: string, reason: string) {
+  const [v] = await tx.select().from(tables.vouchers).where(eq(tables.vouchers.id, voucherId));
+  if (!v || v.type !== "journal" || v.reference !== "Stock close") throw notFound();
+  if (reason.trim().length < 3) throw badRequest("reason_required");
+  if (v.status === "cancelled") throw conflict("already_cancelled");
+  const closes = await listStockCloses(tx, v.companyId);
+  if (!closes.find((c) => c.id === voucherId)?.canCancel) throw conflict("not_latest_stock_close");
+  await cancelVoucher(tx, actor, voucherId, `Stock close cancelled: ${reason.trim()}`.slice(0, 300));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "stock_close", entityId: voucherId, after: { number: v.number, date: v.date, reason: reason.trim() }, ip: actor.ip });
+  return { voucherId, number: v.number, cancelled: true as const };
 }
 
 /** Read-only position-level check for positive stock that has no positive carrying value. */

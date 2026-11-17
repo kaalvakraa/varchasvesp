@@ -42,7 +42,7 @@ const RULES: [string, string, string[]][] = [
   ["transactions", "stock", ["/inventory/journals/new", "/inventory/transfers", "/inventory/relabel", "/inventory/rate-update"]],
 
   ["sales", "operations", ["/sales/quotations", "/sales/proformas", "/sales/orders", "/sales/backorders", "/sales/delivery-proofs", "/sales/return-inspection", "/sales/delivery-orders", "/sales/deliveries", "/sales/invoices", "/sales/credit-notes",
-    "/sales/approvals", "/sales/approval-memos", "/sales/samples", "/sales/consignment", "/sales/lr"]],
+    "/sales/approvals", "/sales/approval-memos", "/sales/samples", "/sales/consignment", "/sales/lr", "/sales/rate-cards"]],
   ["sales", "counter", ["/pos/billing", "/pos/bills", "/pos/returns", "/pos/alterations", "/pos/tailoring", "/sales/repairs", "/sales/inquiries", "/sales/service-customers"]],
   ["sales", "commercial", ["/pos/schemes", "/pos/vouchers", "/pos/loyalty", "/sales/price-lists", "/inventory/branch-prices", "/sales/targets", "/sales/commission-rules", "/sales/commission"]],
   ["sales", "reports", ["/reports/sales-register", "/reports/daily-sales", "/reports/discounts", "/reports/receivables", "/reports/interest", "/reports/sales-order-register", "/reports/consignment-sales"]],
@@ -94,6 +94,7 @@ const EXTRA: Record<string, Found> = {
   "/sales/backorders": { label: "en:Backorders", icon: Store, permission: "sales.view" },
   "/accounts/recurring": { label: "en:Recurring entries", icon: Landmark, permission: "accounts.view" },
   "/accounts/reconciliation-overview": { label: "en:Reconciliation overview", icon: Landmark, permission: "accounts.view" },
+  "/sales/rate-cards": { label: "en:Transporter rate cards", icon: Truck, permission: "sales.view" },
   "/purchase/rfqs": { label: "en:Requests for quotation", icon: Library, permission: "purchase.view" },
   "/purchase/quotes": { label: "en:Quote comparison", icon: Library, permission: "purchase.view" },
   "/purchase/late-orders": { label: "en:Late purchase orders", icon: Truck, permission: "purchase.view" },

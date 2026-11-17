@@ -13,16 +13,26 @@ export interface LotEvent {
   /** Incoming rows: the exact cost of the whole lot, when it is known (landed cost to the paisa). Otherwise qty x unitCost. */
   totalCost?: DecimalInput | null | undefined;
   unitCost?: DecimalInput | undefined;
+  /**
+   * Incoming rows that are a return: the lots the goods were sold from, and how much of the return goes back into each (quantity and the cost
+   * that left with it). What does not fit (a lot that is not in this store, or already full) becomes a lot of its own at the cost it left at.
+   */
+  restore?: LotRestore[] | undefined;
 }
+
+export interface LotRestore { lotLedgerId: number; qty: DecimalInput; cost: DecimalInput }
+/** What a return put back into which lot. */
+export interface LotRestored { returnLedgerId: number; lotLedgerId: number; qty: string; cost: string }
 
 export interface LotState { ledgerId: number; batchNo: string | null; qtyReceived: string; totalCost: string; unitCost: string; qtyRemaining: string }
 export interface LotConsumption { lotLedgerId: number | null; outLedgerId: number; qty: string; cost: string; uncosted: boolean }
 
 interface Live { ledgerId: number; batchNo: string | null; qty: Dec; cost: Dec; left: Dec; costLeft: Dec }
 
-export function replayLots(events: LotEvent[]): { lots: LotState[]; consumptions: LotConsumption[] } {
+export function replayLots(events: LotEvent[]): { lots: LotState[]; consumptions: LotConsumption[]; restored: LotRestored[] } {
   const lots: Live[] = [];
   const consumptions: LotConsumption[] = [];
+  const restored: LotRestored[] = [];
   const deficits: { outId: number; qty: Dec }[] = [];
 
   const take = (lot: Live, want: Dec, outId: number) => {
@@ -37,8 +47,25 @@ export function replayLots(events: LotEvent[]): { lots: LotState[]; consumptions
   for (const e of events) {
     const qIn = dec(e.qtyIn).toDecimalPlaces(4), qOut = dec(e.qtyOut).toDecimalPlaces(4);
     if (qIn.gt(0)) {
-      const total = e.totalCost !== null && e.totalCost !== undefined ? round2(e.totalCost) : round2(qIn.times(e.unitCost ?? 0));
-      const lot: Live = { ledgerId: e.id, batchNo: e.batchNo ?? null, qty: qIn, cost: total, left: qIn, costLeft: total };
+      let total = e.totalCost !== null && e.totalCost !== undefined ? round2(e.totalCost) : round2(qIn.times(e.unitCost ?? 0));
+      let inQty = qIn;
+      // A return goes back into the lots its goods were sold from, so those lots show what is really left of them.
+      for (const r of e.restore ?? []) {
+        const lot = lots.find((l) => l.ledgerId === r.lotLedgerId);
+        if (!lot || inQty.lte(0)) continue;
+        const room = lot.qty.minus(lot.left);
+        const put = dec(r.qty).toDecimalPlaces(4);
+        const qty = put.lte(room) ? put : room;
+        if (!qty.gt(0) || qty.gt(inQty)) continue;
+        const cost = qty.eq(put) ? round2(r.cost) : round2(dec(r.cost).times(qty).div(put));
+        lot.left = lot.left.plus(qty);
+        lot.costLeft = lot.costLeft.plus(cost);
+        inQty = inQty.minus(qty);
+        total = total.minus(cost);
+        restored.push({ returnLedgerId: e.id, lotLedgerId: lot.ledgerId, qty: qty.toFixed(4), cost: cost.toFixed(2) });
+      }
+      if (!inQty.gt(0)) continue;
+      const lot: Live = { ledgerId: e.id, batchNo: e.batchNo ?? null, qty: inQty, cost: total, left: inQty, costLeft: total };
       lots.push(lot);
       // Stock that went out before this came in is now covered by it.
       while (deficits.length && lot.left.gt(0)) {
@@ -80,5 +107,6 @@ export function replayLots(events: LotEvent[]): { lots: LotState[]; consumptions
       unitCost: l.qty.gt(0) ? l.cost.div(l.qty).toFixed(4) : "0.0000", qtyRemaining: l.left.toFixed(4),
     })),
     consumptions,
+    restored,
   };
 }

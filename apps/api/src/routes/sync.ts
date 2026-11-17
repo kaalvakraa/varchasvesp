@@ -8,6 +8,7 @@ import { requireStepUp } from "../lib/stepup.js";
 import { badRequest, forbidden, HttpError, notFound } from "../lib/errors.js";
 import { can, requireTenant, type TenantAuth } from "../plugins/auth.js";
 import { DEVICE_SERIES, cancelVoucher, ensureChart, postVoucher, resolveCompany } from "../services/accounting.js";
+import { assertPaymentNotHeld, supplierDebits } from "../services/paymenthold.js";
 import { markAttendance, requestLeave } from "../services/hr.js";
 import { createBill, posSettings } from "../services/pos.js";
 import { activeRates } from "../services/branchprices.js";
@@ -133,6 +134,14 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
     case "voucher.create": {
       need("accounts.create");
       const p = op.payload;
+      // A payment made on a device while offline is checked here, when it reaches the server: a bill that was put on hold in the meantime is not paid by it. The
+      // device is told "payment_on_hold" and the entry is kept in the rejections list, so an approver can see it and decide. A replay of one already posted is let through.
+      if ((p.type === "payment" || p.type === "journal") && !(await tx.select({ id: tables.vouchers.id }).from(tables.vouchers).where(eq(tables.vouchers.id, p.id))).length) {
+        const company = await resolveCompany(tx, p.companyId);
+        for (const d of await supplierDebits(tx, company.id, p.lines)) {
+          await assertPaymentNotHeld(tx, actor, { partyId: d.partyId, amount: d.amount, date: p.date, doc: p.reference ?? "device_payment" });
+        }
+      }
       const r = await postVoucher(tx, actor, {
         id: p.id, companyId: p.companyId, type: p.type, date: p.date, narration: p.narration ?? undefined, reference: p.reference ?? undefined,
         lines: p.lines, device: { id: deviceId, number: p.number, seq: p.seq },

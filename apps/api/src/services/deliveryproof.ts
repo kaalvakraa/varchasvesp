@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { awaitingProof, businessDate, claimDeadline, claimState, dec, hasDiscrepancy, proofProblems, CLAIM_DAYS } from "@varchasv/domain";
+import { awaitingProof, businessDate, claimDeadline, claimState, dec, hasDiscrepancy, money, proofProblems, CLAIM_DAYS } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { HttpError, badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
-import { returnDeliveryGoods } from "./sales.js";
+import { createCreditNote, returnDeliveryGoods } from "./sales.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -155,4 +155,77 @@ export async function createReturnFromClaim(tx: Tx, actor: Actor, proofId: strin
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_proof", entityId: proofId, after: { returnNoteId: ret.id, lines: back.length }, ip: actor.ip });
   const [n] = await tx.select({ noteId: tables.deliveryProofs.noteId }).from(tables.deliveryProofs).where(eq(tables.deliveryProofs.id, proofId));
   return getProof(tx, n!.noteId);
+}
+
+/** The pieces a claim is about, set against the invoice lines that billed them, and what each is still owed back per piece (the billed rate less the line's discount). */
+async function claimInvoiceLines(tx: Tx, proofId: string) {
+  const flagged = await tx.select().from(tables.deliveryProofLines).where(eq(tables.deliveryProofLines.proofId, proofId));
+  const billed = flagged.length ? await tx.select({ line: tables.salesInvoiceLines, invoice: tables.salesInvoices, item: tables.items.name }).from(tables.salesInvoiceLines)
+    .innerJoin(tables.salesInvoices, eq(tables.salesInvoices.id, tables.salesInvoiceLines.invoiceId)).innerJoin(tables.items, eq(tables.items.id, tables.salesInvoiceLines.itemId))
+    .where(and(inArray(tables.salesInvoiceLines.deliveryLineId, flagged.map((f) => f.noteLineId)), eq(tables.salesInvoices.status, "posted"))) : [];
+  return { flagged, billed };
+}
+const paidPerPiece = (l: { rate: string; discount: string; qty: string }) => dec(l.rate).minus(dec(l.discount).div(l.qty)).toDecimalPlaces(4);
+
+/**
+ * Raises the customer's credit note for the pieces that came short or damaged on a challan, against the invoice that billed them, and settles the claim with it. It is
+ * a price credit at what the customer paid per piece (after discount): damaged pieces that came back are restocked by the goods-back record, not by this note.
+ * A challan not yet invoiced has nothing to credit, and a piece already credited on an earlier note is not credited twice. One note per invoice when the challan was
+ * billed on several. The caller must have shown the person what will be credited and had it confirmed.
+ */
+export async function creditNoteForClaim(tx: Tx, actor: Actor, proofId: string, b: { date: string }) {
+  const [p] = await tx.select().from(tables.deliveryProofs).where(eq(tables.deliveryProofs.id, proofId)).for("update");
+  if (!p) throw notFound();
+  if (!p.discrepancy) throw conflict("no_claim");
+  if (p.claimStatus !== "open") throw conflict("claim_closed");
+  const { flagged, billed } = await claimInvoiceLines(tx, proofId);
+  if (!flagged.length) throw conflict("nothing_to_credit");
+  if (!billed.length) throw conflict("claim_not_invoiced");
+  const earlier = await tx.execute<{ invoice_line_id: string; qty: string }>(sql`
+    select l.invoice_line_id::text as invoice_line_id, sum(l.qty)::text as qty from credit_note_lines l join credit_notes n on n.id = l.note_id
+    where n.company_id = ${p.companyId} and n.status = 'posted' and l.invoice_line_id = any(${`{${billed.map((x) => x.line.id).join(",")}}`}::uuid[]) group by 1`);
+  const creditedBefore = new Map([...earlier].map((e) => [e.invoice_line_id, dec(e.qty)]));
+  const perInvoice = new Map<string, { number: string; lines: { invoiceLineId: string; qty: string; rate: string }[] }>();
+  for (const f of flagged) {
+    let left = dec(f.shortQty).plus(f.damagedQty);
+    for (const x of billed.filter((y) => y.line.deliveryLineId === f.noteLineId)) {
+      if (!left.gt(0)) break;
+      const room = dec(x.line.qty).minus(creditedBefore.get(x.line.id) ?? 0);
+      const qty = room.lt(left) ? room : left;
+      const rate = paidPerPiece(x.line);
+      if (!qty.gt(0) || !rate.gt(0)) continue;
+      const entry = perInvoice.get(x.invoice.id) ?? { number: x.invoice.number, lines: [] };
+      entry.lines.push({ invoiceLineId: x.line.id, qty: qty.toFixed(4), rate: rate.toFixed(4) });
+      perInvoice.set(x.invoice.id, entry);
+      creditedBefore.set(x.line.id, (creditedBefore.get(x.line.id) ?? dec(0)).plus(qty));
+      left = left.minus(qty);
+    }
+  }
+  if (!perInvoice.size) throw conflict("nothing_to_credit");
+  const [note] = await tx.select({ number: tables.deliveryNotes.number }).from(tables.deliveryNotes).where(eq(tables.deliveryNotes.id, p.noteId));
+  const made: { id: string; number: string; total: string; invoice: string }[] = [];
+  for (const [invoiceId, e] of perInvoice) {
+    const cn = await createCreditNote(tx, actor, { invoiceId, date: b.date, reason: `Delivery claim on challan ${note?.number ?? ""}: short or damaged on arrival`.trim(), goodsReturned: false, lines: e.lines });
+    made.push({ id: cn.creditNote.id, number: cn.creditNote.number, total: cn.creditNote.total, invoice: e.number });
+  }
+  const total = money(made.reduce((t, m) => t.plus(m.total), dec(0)));
+  await tx.update(tables.deliveryProofs).set({ claimStatus: "settled", claimNote: `Credit note ${made.map((m) => m.number).join(", ")}`.slice(0, 300), claimClosedAt: new Date(), creditNoteId: made[0]!.id }).where(eq(tables.deliveryProofs.id, proofId));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_proof", entityId: proofId, after: { claim: "settled", creditNotes: made.map((m) => m.number), total }, ip: actor.ip });
+  return { notes: made, total };
+}
+
+/** What a credit note for this claim would be, without making it: the invoice and the value of each line. */
+export async function previewClaimCredit(tx: Tx, proofId: string) {
+  const [p] = await tx.select().from(tables.deliveryProofs).where(eq(tables.deliveryProofs.id, proofId));
+  if (!p) throw notFound();
+  const { flagged, billed } = await claimInvoiceLines(tx, proofId);
+  return {
+    open: p.claimStatus === "open" && p.discrepancy, invoiced: billed.length > 0,
+    lines: flagged.map((f) => {
+      const x = billed.find((y) => y.line.deliveryLineId === f.noteLineId);
+      const qty = dec(f.shortQty).plus(f.damagedQty);
+      const rate = x ? paidPerPiece(x.line) : null;
+      return { noteLineId: f.noteLineId, item: x?.item ?? null, invoice: x?.invoice.number ?? null, qty: qty.toFixed(4), rate: rate?.toFixed(4) ?? null, taxable: rate ? money(rate.times(qty)) : null };
+    }),
+  };
 }

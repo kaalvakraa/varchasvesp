@@ -15,7 +15,9 @@ const SKIP = new Set([
   "memberships", "audit_log", "devices", "attendance_devices", "attendance_punches", "sync_rejections", "comm_outbox", "scheduled_changes", "saved_reports",
   "backup_settings", "backup_runs", "sync_changes", "gst_sessions", "invitations", "sessions", "password_resets",
   // Lots are worked out from the stock ledger and keyed to its row numbers, which are new in the copy; they are rebuilt when the copy is first read.
-  "stock_lots", "lot_consumptions",
+  "stock_lots", "lot_consumptions", "lot_returns",
+  // A supplier's answer link belongs to the original business: a copy must not have live links out in the world.
+  "rfq_invites",
   // The run history of the original business: the copy starts its own trend.
   "check_runs",
 ]);

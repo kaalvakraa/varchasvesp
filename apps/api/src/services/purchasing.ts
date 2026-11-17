@@ -9,7 +9,7 @@ import { rebuildLots } from "./lots.js";
 import { currentRate, documentNumber, ensureInventory, postMoves, reverseMoves, stockPositions, type Move } from "./inventory.js";
 import { normalizeSerials, registerSerials, removeReceiptSerials } from "./serials.js";
 import { checkBill } from "./billmatch.js";
-import { dropReceiptClaims, recordReceiptClaims, recordReturnClaim } from "./supplierclaims.js";
+import { dropReceiptClaims, recordReceiptClaims, recordReturnClaim, reopenClaimsOfDebitNote, settleClaimsFromDebitNote } from "./supplierclaims.js";
 import { dueFromTerms, expectedFromLead, profileDefaults } from "./supplierprofile.js";
 
 export const PURCHASE_SERIES = {
@@ -145,6 +145,42 @@ export async function roleApprovalLimit(tx: Tx, companyId: string, role: string 
   return r?.limit ?? null;
 }
 
+/**
+ * The most this person may approve on one order: the limit set for them personally when there is one (it replaces the limit of their role, whether higher or
+ * lower), otherwise the limit of their role, otherwise none.
+ */
+export async function approvalLimitFor(tx: Tx, companyId: string, userId: string, role: string | null) {
+  const [mine] = await tx.select({ limit: tables.purchaseUserApprovalLimits.limitAmount }).from(tables.purchaseUserApprovalLimits)
+    .where(and(eq(tables.purchaseUserApprovalLimits.companyId, companyId), eq(tables.purchaseUserApprovalLimits.userId, userId)));
+  return mine ? mine.limit : roleApprovalLimit(tx, companyId, role);
+}
+
+/** The limits set for single people, for the settings screen. */
+export async function userApprovalLimits(tx: Tx, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  const rows = await tx.select({ userId: tables.purchaseUserApprovalLimits.userId, limit: tables.purchaseUserApprovalLimits.limitAmount, name: tables.users.name })
+    .from(tables.purchaseUserApprovalLimits).innerJoin(tables.users, eq(tables.users.id, tables.purchaseUserApprovalLimits.userId))
+    .where(eq(tables.purchaseUserApprovalLimits.companyId, company.id)).orderBy(asc(tables.users.name));
+  return rows.map((r) => ({ userId: r.userId, name: r.name, limit: r.limit }));
+}
+
+/** Sets the most one person may approve on one order, overriding their role's limit; null removes it, and they fall back to their role's. The person must belong to this business. */
+export async function setUserApprovalLimit(tx: Tx, actor: Actor, userId: string, limit: string | null) {
+  const company = await resolveCompany(tx);
+  const [m] = await tx.select({ userId: tables.memberships.userId }).from(tables.memberships).where(and(eq(tables.memberships.userId, userId), eq(tables.memberships.tenantId, actor.tenantId)));
+  if (!m) throw badRequest("unknown_user");
+  const [before] = await tx.select({ limit: tables.purchaseUserApprovalLimits.limitAmount }).from(tables.purchaseUserApprovalLimits)
+    .where(and(eq(tables.purchaseUserApprovalLimits.companyId, company.id), eq(tables.purchaseUserApprovalLimits.userId, userId)));
+  if (limit === null) {
+    await tx.delete(tables.purchaseUserApprovalLimits).where(and(eq(tables.purchaseUserApprovalLimits.companyId, company.id), eq(tables.purchaseUserApprovalLimits.userId, userId)));
+  } else {
+    await tx.insert(tables.purchaseUserApprovalLimits).values({ tenantId: actor.tenantId, companyId: company.id, userId, limitAmount: money(limit), updatedBy: actor.userId })
+      .onConflictDoUpdate({ target: [tables.purchaseUserApprovalLimits.companyId, tables.purchaseUserApprovalLimits.userId], set: { limitAmount: money(limit), updatedBy: actor.userId, updatedAt: new Date() } });
+  }
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "purchase_user_approval_limit", entityId: userId, before: { limit: before?.limit ?? null }, after: { limit: limit === null ? null : money(limit) }, ip: actor.ip });
+  return { userId, limit: limit === null ? null : money(limit) };
+}
+
 export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInput, canApprove = true, role: string | null = null) {
   const company = await resolveCompany(tx, input.companyId);
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
@@ -158,7 +194,7 @@ export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInpu
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.order);
   // An order above the company's limit waits for someone with the purchase approve right, unless that is who raised it. Someone who can approve is held to
   // the limit set for their own role too: above it, the order waits for someone else.
-  const roleLimit = canApprove ? await roleApprovalLimit(tx, company.id, role) : null;
+  const roleLimit = canApprove ? await approvalLimitFor(tx, company.id, actor.userId, role) : null;
   const pending = (!canApprove && company.purchaseApprovalLimit !== null && dec(tax.grandTotal).gt(company.purchaseApprovalLimit)) || (canApprove && !withinApprovalLimit(tax.grandTotal, roleLimit));
   // When the buyer gives no date, the supplier's usual lead time sets one.
   const [order] = await tx.insert(tables.purchaseOrders).values({
@@ -180,7 +216,7 @@ export async function decidePurchaseOrder(tx: Tx, actor: Actor, orderId: string,
   if (!o) throw notFound();
   if (o.approvalStatus !== "pending") throw conflict("order_not_waiting");
   if (decision === "reject" && !note?.trim()) throw badRequest("reason_required");
-  if (decision === "approve" && !withinApprovalLimit(o.total, await roleApprovalLimit(tx, o.companyId, role))) throw forbidden("above_your_approval_limit");
+  if (decision === "approve" && !withinApprovalLimit(o.total, await approvalLimitFor(tx, o.companyId, actor.userId, role))) throw forbidden("above_your_approval_limit");
   await tx.update(tables.purchaseOrders).set({
     approvalStatus: decision === "approve" ? "approved" : "rejected", approvedBy: actor.userId, approvedAt: new Date(), approvalNote: note?.trim().slice(0, 200) || null,
     ...(decision === "reject" ? { status: "cancelled" } : {}),
@@ -797,6 +833,8 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
   }
   // A debit note changes what is billed net of returns, so the bill is checked again: a short or damaged line that is now debited stops being an exception.
   await checkBill(tx, bill.id);
+  // A claim whose goods this debit note covers in full is settled by it, without anyone having to close it by hand.
+  await settleClaimsFromDebitNote(tx, actor, { id: ret!.id, date: input.date }, kind, prepared.map((p) => ({ receiptLineId: p.bl.line.receiptLineId, qty: p.qty })));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "purchase_return", entityId: ret!.id, after: { number, bill: bill.number, total: tax.grandTotal }, ip: actor.ip });
   return { purchaseReturn: ret!, warnings };
 }
@@ -812,6 +850,7 @@ export async function cancelPurchaseReturn(tx: Tx, actor: Actor, id: string, rea
     await tx.update(tables.purchaseBillLines).set({ returnedQty: sql`${tables.purchaseBillLines.returnedQty} - ${l.qty}` }).where(eq(tables.purchaseBillLines.id, l.billLineId));
   }
   await tx.update(tables.purchaseReturns).set({ status: "cancelled" }).where(eq(tables.purchaseReturns.id, id));
+  await reopenClaimsOfDebitNote(tx, actor, id);
   await checkBill(tx, r.billId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "purchase_return", entityId: id, after: { reason }, ip: actor.ip });
 }

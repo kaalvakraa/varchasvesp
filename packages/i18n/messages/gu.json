@@ -5421,8 +5421,16 @@
     "errors": {
       "lr_taken": "આ ટ્રાન્સપોર્ટરનો આ એલઆર નંબર પહેલેથી નોંધાયેલો છે.",
       "unknown_invoice": "તે બિલ મળ્યું નથી.",
-      "delivered_before_sent": "પહોંચવાની તારીખ મોકલવાની તારીખ પહેલાંની છે."
-    }
+      "delivered_before_sent": "પહોંચવાની તારીખ મોકલવાની તારીખ પહેલાંની છે.",
+      "freight_gst_rate_invalid": "The GST rate on freight must be between 0 and 40."
+    },
+    "gstRate": "GST on freight (%)",
+    "stateCode": "Transporter state code",
+    "suggest": "Suggest freight from rate cards",
+    "suggested": "Rate card says {amount}. Change it if the transporter charged something else.",
+    "noRateCard": "No rate card fits this transporter, destination and load.",
+    "suggestNeedsTransporter": "Type the transporter first.",
+    "plusGst": "plus {rate}% GST"
   },
   "hsn": {
     "title": "એચએસએન અને એસએસી કોડ",
@@ -8848,8 +8856,18 @@
       "evidence_file_not_found": "The photo could not be found. Attach it again.",
       "note_required": "Write how it was settled.",
       "claim_closed": "This claim is already closed.",
-      "note_cancelled": "This challan is cancelled."
-    }
+      "note_cancelled": "This challan is cancelled.",
+      "claim_not_invoiced": "These goods have not been invoiced yet, so there is nothing to credit.",
+      "nothing_to_credit": "Nothing is left to credit: the pieces are already credited or have no value."
+    },
+    "creditNote": "Raise credit note",
+    "creditTitle": "Credit note for the short and damaged pieces",
+    "invoice": "Invoice",
+    "creditQty": "Pieces",
+    "creditValue": "Value before GST",
+    "creditHelp": "The customer is credited what they paid per piece, with GST as on the invoice. Damaged pieces that came back are restocked by the goods-back record, not by this note. Confirming posts the credit note and settles the claim.",
+    "creditConfirm": "Confirm and raise credit note",
+    "creditNotInvoiced": "These goods have not been invoiced yet, so there is nothing to credit. Settle the claim when the invoice is made."
   },
   "inspection": {
     "title": "Return inspection",
@@ -9663,7 +9681,11 @@
       "override_reason_required": "Give a reason for letting it through.",
       "unknown_item": "One of the items was not found.",
       "item_archived": "One of the items is archived."
-    }
+    },
+    "bySize": "Change by colour and size",
+    "sizeHelp": "The pieces already on this order are in their boxes. Change a box, empty one to take its line off, or fill an empty one to add a line at the sale rate. Nothing is saved until you save the order.",
+    "sizeSent": "{n} sent",
+    "sizeBelowSent": "{n} already sent or billed; this box cannot go below that"
   },
   "rfq": {
     "title": "Requests for quotation",
@@ -9744,6 +9766,23 @@
       "rfq_has_orders": "Orders have already been made from this request, so it cannot be cancelled.",
       "reason_required": "Give a reason of at least three characters.",
       "order_not_approved": "The order is waiting for approval."
+    },
+    "receivedOnline": "received online",
+    "linksTitle": "Links for suppliers",
+    "linksMake": "Make links",
+    "linksRemake": "Make new links",
+    "linksHelp": "Each supplier gets their own link to answer this request without signing in. It shows only this request, works once, and stops working on the answer date. Making new links cancels the old ones.",
+    "linkOf": "link",
+    "linkCopy": "Copy",
+    "linkCopied": "Copied",
+    "linksOnce": "These links are shown only now. If you lose one, make new links.",
+    "linkState": "Link",
+    "linkExpires": "Works until",
+    "linkStates": {
+      "sent": "Sent",
+      "opened": "Opened",
+      "answered": "Answered",
+      "expired": "Expired"
     }
   },
   "lrPost": {
@@ -9808,6 +9847,83 @@
       "saved": "Keys saved",
       "fixed": "Fixed",
       "default": "Default: {keys}"
+    }
+  },
+  "rateCards": {
+    "title": "Transporter rate cards",
+    "subtitle": "What each transporter charges, so a new LR can suggest its freight.",
+    "help": "A new LR with no freight typed takes it from the card that fits: the transporter, the destination (a card for that destination first, then one for anywhere), the weight or cartons, and the date. What you type on the LR always wins. To change a rate, archive the card and add a new one.",
+    "zone": "Destination or zone",
+    "zoneHint": "Leave empty for any destination.",
+    "basis": "Charged",
+    "bases": {
+      "kg": "Per kg",
+      "carton": "Per carton",
+      "flat": "Flat per consignment"
+    },
+    "rate": "Rate",
+    "minQty": "Band from",
+    "maxQty": "Band up to",
+    "minCharge": "Minimum charge",
+    "validFrom": "Valid from",
+    "validTo": "Valid to",
+    "note": "Note",
+    "add": "Add rate card",
+    "band": "Band",
+    "validity": "Valid",
+    "anywhere": "Anywhere",
+    "archived": "Archived",
+    "archive": "Archive",
+    "restore": "Restore",
+    "empty": "No rate cards yet.",
+    "kg": "kg",
+    "cartons": "cartons",
+    "errors": {
+      "rate_invalid": "Enter the rate as a number.",
+      "band_invalid": "The band must start at zero or more and end above where it starts.",
+      "gst_rate_invalid": "The GST rate must be between 0 and 40.",
+      "dates_invalid": "The last day cannot be before the first.",
+      "transporter_required": "Enter the transporter.",
+      "nothing_to_change": "Nothing to change."
+    }
+  },
+  "rfqPublic": {
+    "title": "Request for quotation",
+    "expiredTitle": "This link has expired",
+    "expired": "This link is no longer valid. Ask the buyer to send you a new one.",
+    "closedTitle": "This request is closed",
+    "closed": "This request is no longer taking answers.",
+    "thanksTitle": "Thank you",
+    "thanks": "Your answer to {number} has been sent to {company}.",
+    "to": "For {supplier}",
+    "respondBy": "answer by {date}",
+    "help": "Give a rate for each line you can supply. Leave a line empty to skip it. You can send your answer once.",
+    "wanted": "{n} wanted",
+    "rate": "Rate per piece",
+    "extra": "Extra cost per piece",
+    "minQty": "Minimum quantity",
+    "lead": "Days to deliver",
+    "validUntil": "Rate valid until",
+    "note": "Note",
+    "send": "Send answer",
+    "quotedCount": "{n} of {of} lines answered",
+    "errors": {
+      "generic": "Your answer could not be sent. Check the figures and try again.",
+      "link_used": "This link has already been used to answer. Ask the buyer for a new one.",
+      "link_expired": "This link has expired. Ask the buyer for a new one.",
+      "rfq_not_open": "This request is no longer taking answers.",
+      "valid_before_quoted": "The valid-until date has already passed.",
+      "response_awarded": "An earlier answer to this line has already been accepted.",
+      "rate_invalid": "Enter each rate as a number.",
+      "nothing_to_answer": "Answer at least one line.",
+      "line_twice": "A line was answered twice.",
+      "unknown_line": "A line is not part of this request."
+    }
+  },
+  "workQueue": {
+    "items": {
+      "myDeliveryClaims": "{count, plural, one {# delivery claim of yours is due within three days or late} other {# delivery claims of yours are due within three days or late}}",
+      "mySupplierClaims": "{count, plural, one {# supplier claim of yours is due within three days or late} other {# supplier claims of yours are due within three days or late}}"
     }
   }
 }

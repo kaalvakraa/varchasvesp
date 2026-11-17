@@ -142,6 +142,30 @@ export async function debitNoteForClaim(tx: Tx, actor: Actor, id: string, b: { d
   return { debitNoteId: r.purchaseReturn.id, number: r.purchaseReturn.number };
 }
 
+/**
+ * A debit note that takes back (or writes off) the goods a claim is about, in full, settles that claim. The note's kind says which claim it answers: a shortage note the
+ * "short" claim, a damaged note the "damaged" claim, a goods return the "returned" claim. A note for less than the claim leaves it open, since the supplier still owes the rest.
+ */
+export async function settleClaimsFromDebitNote(tx: Tx, actor: Actor, note: { id: string; date: string }, kind: "goods" | "shortage" | "damaged", lines: { receiptLineId: string | null; qty: string }[]) {
+  const want = kind === "shortage" ? "short" : kind === "damaged" ? "damaged" : "returned";
+  const byLine = new Map<string, ReturnType<typeof dec>>();
+  for (const l of lines) if (l.receiptLineId) byLine.set(l.receiptLineId, (byLine.get(l.receiptLineId) ?? dec(0)).plus(l.qty));
+  for (const [receiptLineId, qty] of byLine) {
+    const [c] = await tx.select().from(tables.supplierClaims)
+      .where(and(eq(tables.supplierClaims.receiptLineId, receiptLineId), eq(tables.supplierClaims.kind, want), eq(tables.supplierClaims.status, "open"))).for("update");
+    if (!c || qty.lt(c.qty)) continue;
+    await tx.update(tables.supplierClaims).set({ status: "settled", settledOn: note.date, debitNoteId: note.id, updatedAt: new Date() }).where(eq(tables.supplierClaims.id, c.id));
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "supplier_claim", entityId: c.id, after: { status: "settled", by: "debit_note", debitNoteId: note.id }, ip: actor.ip });
+  }
+}
+
+/** A cancelled debit note no longer answers the claim it settled: that claim is open again. */
+export async function reopenClaimsOfDebitNote(tx: Tx, actor: Actor, debitNoteId: string) {
+  const rows = await tx.update(tables.supplierClaims).set({ status: "open", settledOn: null, debitNoteId: null, updatedAt: new Date() })
+    .where(and(eq(tables.supplierClaims.debitNoteId, debitNoteId), eq(tables.supplierClaims.status, "settled"))).returning({ id: tables.supplierClaims.id });
+  for (const r of rows) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "supplier_claim", entityId: r.id, after: { status: "open", reason: "debit_note_cancelled" }, ip: actor.ip });
+}
+
 /** Open claims past their deadline, for the dashboard and the period close. */
 export async function overdueClaimCount(tx: Tx, companyId: string, today: string) {
   const [r] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from supplier_claims where company_id = ${companyId} and status = 'open' and deadline < ${today}::date`);

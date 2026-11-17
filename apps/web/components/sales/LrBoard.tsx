@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees, todayIso } from "@/lib/format";
@@ -13,6 +13,8 @@ export interface LrRow {
   id: string; date: string; transporter: string; lrNumber: string; destination: string | null; packages: number; weightKg: string | null; freight: string; freightBy: "paid" | "to_pay";
   status: "booked" | "in_transit" | "delivered"; deliveredOn: string | null; note: string | null; invoiceNumber: string | null; customer: string | null; daysOut: number | null;
   voucherId?: string | null; freightBilled?: string; freightBilledTo?: "customer" | "transporter";
+  /** GST charged on the freight (a percentage), and the tax booked with it once posted. */
+  freightGstRate?: string; freightTax?: string;
 }
 const STATUS = ["booked", "in_transit", "delivered"] as const;
 
@@ -28,6 +30,26 @@ export function LrBoard({ rows, invoices, challans, transporters, status, q, can
   const day = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [hint, setHint] = useState<string | null>(null);
+
+  /** Asks the rate cards what this consignment should cost and fills the freight and its GST; what is typed afterwards still wins. */
+  async function suggest() {
+    const form = formRef.current;
+    if (!form) return;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | null;
+    const q = new URLSearchParams({ transporter: field("transporter")?.value.trim() ?? "", date: field("date")?.value ?? todayIso() });
+    if (!q.get("transporter")) { setHint(t("lr.suggestNeedsTransporter")); return; }
+    for (const [param, name] of [["destination", "destination"], ["weightKg", "weightKg"], ["packages", "packages"]] as const) { const v = field(name)?.value.trim(); if (v) q.set(param, v); }
+    try {
+      const r = await api<{ suggestion: { freight: string; gstRate: string } | null }>(`/lr-entries/suggest-freight?${q.toString()}`);
+      if (!r.suggestion) { setHint(t("lr.noRateCard")); return; }
+      const fr = field("freight"), gst = field("freightGstRate");
+      if (fr) fr.value = r.suggestion.freight;
+      if (gst) gst.value = Number(r.suggestion.gstRate) ? String(Number(r.suggestion.gstRate)) : "";
+      setHint(t("lr.suggested", { amount: rupees(r.suggestion.freight) }));
+    } catch (err) { setError(errorText(t, err, ["lr.errors"])); }
+  }
 
   async function send(path: string, method: "POST" | "PATCH", body: Record<string, unknown>) {
     setError(null);
@@ -44,7 +66,7 @@ export function LrBoard({ rows, invoices, challans, transporters, status, q, can
     <div className="flex flex-col gap-4">
       {error ? <Alert>{error}</Alert> : null}
       {canCreate ? (
-        <form className="grid gap-3 rounded-md border border-border bg-surface p-3 sm:grid-cols-2 lg:grid-cols-4"
+        <form ref={formRef} className="grid gap-3 rounded-md border border-border bg-surface p-3 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={async (e) => {
             e.preventDefault();
             const form = e.currentTarget;
@@ -52,10 +74,11 @@ export function LrBoard({ rows, invoices, challans, transporters, status, q, can
             const v = (k: string) => String(f.get(k) ?? "").trim();
             const ok = await send("/lr-entries", "POST", {
               date: v("date"), transporter: v("transporter"), lrNumber: v("lrNumber"), invoiceId: v("invoiceId") || null, destination: v("destination") || null,
-              packages: Number(v("packages")) || 1, weightKg: v("weightKg") || null, freight: v("freight") || "0", freightBy: v("freightBy") || "paid",
+              packages: Number(v("packages")) || 1, weightKg: v("weightKg") || null, ...(v("freight") ? { freight: v("freight") } : {}), freightBy: v("freightBy") || "paid",
+              ...(v("freightGstRate") ? { freightGstRate: v("freightGstRate") } : {}), freightStateCode: v("freightStateCode") || null,
               deliveryNoteId: v("deliveryNoteId") || null, freightBilled: v("freightBilled") || "0", transporterBill: v("transporterBill") || null,
             });
-            if (ok) form.reset();
+            if (ok) { form.reset(); setHint(null); }
           }}>
           <Field label={t("common.date")} htmlFor="lr-date"><Input id="lr-date" type="date" name="date" defaultValue={todayIso()} required /></Field>
           <Field label={t("lr.transporter")} htmlFor="lr-tr"><Input id="lr-tr" name="transporter" required maxLength={80} list="lr-transporters" /><datalist id="lr-transporters">{transporters.map((n) => <option key={n} value={n} />)}</datalist></Field>
@@ -72,6 +95,12 @@ export function LrBoard({ rows, invoices, challans, transporters, status, q, can
           <Field label={t("lr.freight")} htmlFor="lr-fr">
             <div className="flex gap-2"><Input id="lr-fr" name="freight" inputMode="decimal" className="num text-right" /><Select name="freightBy" defaultValue="paid" aria-label={t("lr.freightBy")} className="w-44"><option value="paid">{t("lr.paid")}</option><option value="to_pay">{t("lr.toPay")}</option></Select></div>
           </Field>
+          <Field label={t("lr.gstRate")} htmlFor="lr-gst"><Input id="lr-gst" name="freightGstRate" inputMode="decimal" className="num text-right" placeholder="0" /></Field>
+          <Field label={t("lr.stateCode")} htmlFor="lr-state"><Input id="lr-state" name="freightStateCode" inputMode="numeric" maxLength={2} className="num text-right" placeholder="27" /></Field>
+          <div className="flex flex-wrap items-end gap-3 sm:col-span-2">
+            <Button type="button" variant="outline" onClick={() => void suggest()} disabled={busy}>{t("lr.suggest")}</Button>
+            {hint ? <p className="text-sm text-muted" role="status">{hint}</p> : null}
+          </div>
           <Field label={t("lr.freightBilled")} htmlFor="lr-fb"><Input id="lr-fb" name="freightBilled" inputMode="decimal" className="num text-right" /></Field>
           <Field label={t("lr.transporterBill")} htmlFor="lr-tb"><Input id="lr-tb" name="transporterBill" inputMode="decimal" className="num text-right" /></Field>
           <div className="sm:col-span-2 lg:col-span-4"><Button type="submit" disabled={busy}><Plus className="size-4" aria-hidden />{t("lr.add")}</Button></div>
@@ -100,6 +129,7 @@ export function LrBoard({ rows, invoices, challans, transporters, status, q, can
                   <td className="px-3 py-2">{r.invoiceNumber ? <span className="font-mono text-xs">{r.invoiceNumber}</span> : null}{r.customer ? <div className="text-xs text-muted">{r.customer}</div> : null}</td>
                   <td className="num px-3 py-2 text-right">{r.packages}</td>
                   <td className="num px-3 py-2 text-right">{rupees(r.freight)}<div className="text-xs text-muted">{t(r.freightBy === "to_pay" ? "lr.toPay" : "lr.paid")}</div>
+                    {Number(r.freightGstRate ?? 0) > 0 ? <div className="text-xs text-muted">{t("lr.plusGst", { rate: Number(r.freightGstRate) })}</div> : null}
                     {r.freightBy === "paid" && Number(r.freight) > 0 ? (
                       r.voucherId ? (
                         <div className="mt-1 flex items-center gap-2 text-xs"><Badge tone="success">{t("lrPost.posted")}</Badge>{canUnpost ? <button type="button" disabled={busy} onClick={() => void unpost(r.id)} className="text-primary hover:underline disabled:opacity-50">{t("lrPost.unpost")}</button> : null}</div>

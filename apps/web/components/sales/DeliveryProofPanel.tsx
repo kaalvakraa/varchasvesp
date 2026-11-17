@@ -33,6 +33,7 @@ export function DeliveryProofPanel({ noteId, lines, proof, canEdit }: { noteId: 
   const [error, setError] = useState<string | null>(null);
   const [bad, setBad] = useState<Record<string, { short: string; damaged: string }>>({});
   const [closing, setClosing] = useState<"settled" | "waived" | null>(null);
+  const [credit, setCredit] = useState<{ invoiced: boolean; lines: { noteLineId: string; item: string | null; invoice: string | null; qty: string; rate: string | null; taxable: string | null }[] } | null>(null);
   const tone = { none: "", open: "bg-surface-2 text-muted", due_soon: "bg-accent-soft text-accent", overdue: "bg-danger-soft text-danger", settled: "bg-success-soft text-success", waived: "bg-surface-2 text-muted" } as const;
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
@@ -64,6 +65,15 @@ export function DeliveryProofPanel({ noteId, lines, proof, canEdit }: { noteId: 
   async function takeBack() {
     setBusy(true); setError(null);
     try { await api(`/delivery-proofs/${proof!.id}/return`, { body: { date: todayIso() } }); router.refresh(); } catch (err) { setError(errorText(t, err, ["deliveryProof.errors"])); } finally { setBusy(false); }
+  }
+  /** Shows what the credit note would be (invoice, pieces, value) before anything is posted. */
+  async function previewCredit() {
+    setBusy(true); setError(null);
+    try { setCredit(await api(`/delivery-proofs/${proof!.id}/credit-note`)); } catch (err) { setError(errorText(t, err, ["deliveryProof.errors"])); } finally { setBusy(false); }
+  }
+  async function raiseCredit() {
+    setBusy(true); setError(null);
+    try { await api(`/delivery-proofs/${proof!.id}/credit-note`, { body: { date: todayIso(), confirm: true } }); setCredit(null); router.refresh(); } catch (err) { setError(errorText(t, err, ["deliveryProof.errors"])); } finally { setBusy(false); }
   }
   async function close(status: "settled" | "waived", note: string) {
     setBusy(true); setError(null);
@@ -111,8 +121,23 @@ export function DeliveryProofPanel({ noteId, lines, proof, canEdit }: { noteId: 
                     <Button type="submit" disabled={busy}>{t("common.save")}</Button><Button type="button" variant="ghost" onClick={() => setClosing(null)}>{t("common.cancel")}</Button>
                   </form>
                 ) : (
-                  <div className="flex gap-2"><Button variant="outline" onClick={() => setClosing("settled")}>{t("deliveryProof.settle")}</Button><Button variant="ghost" onClick={() => setClosing("waived")}>{t("deliveryProof.waive")}</Button></div>
+                  <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void previewCredit()} disabled={busy}>{t("deliveryProof.creditNote")}</Button><Button variant="outline" onClick={() => setClosing("settled")}>{t("deliveryProof.settle")}</Button><Button variant="ghost" onClick={() => setClosing("waived")}>{t("deliveryProof.waive")}</Button></div>
                 )
+              ) : null}
+              {credit ? (
+                <div className="rounded-md border border-border p-3" role="region" aria-label={t("deliveryProof.creditNote")}>
+                  <p className="font-medium">{t("deliveryProof.creditTitle")}</p>
+                  {credit.invoiced ? (
+                    <>
+                      <div data-no-stack className="overflow-x-auto"><table className="mt-1 w-full max-w-xl text-sm">
+                        <thead className="text-left text-muted"><tr className="border-b border-border"><th className="py-1 pr-3 font-medium">{t("deliveryProof.item")}</th><th className="py-1 pr-3 font-medium">{t("deliveryProof.invoice")}</th><th className="py-1 text-right font-medium">{t("deliveryProof.creditQty")}</th><th className="py-1 text-right font-medium">{t("deliveryProof.creditValue")}</th></tr></thead>
+                        <tbody>{credit.lines.map((l) => <tr key={l.noteLineId} className="border-b border-border last:border-0"><td className="py-1 pr-3">{l.item ?? "-"}</td><td className="py-1 pr-3 font-mono text-xs">{l.invoice ?? "-"}</td><td className="num py-1 text-right">{q(l.qty)}</td><td className="num py-1 text-right">{l.taxable ?? "-"}</td></tr>)}</tbody>
+                      </table></div>
+                      <p className="mt-1 text-xs text-muted">{t("deliveryProof.creditNote_help")}</p>
+                      <div className="mt-2 flex gap-2"><Button onClick={() => void raiseCredit()} disabled={busy}>{t("deliveryProof.creditConfirm")}</Button><Button variant="ghost" onClick={() => setCredit(null)} disabled={busy}>{t("common.cancel")}</Button></div>
+                    </>
+                  ) : <><p className="mt-1 text-muted">{t("deliveryProof.creditNotInvoiced")}</p><div className="mt-2"><Button variant="ghost" onClick={() => setCredit(null)}>{t("common.cancel")}</Button></div></>}
+                </div>
               ) : null}
             </>
           ) : <p className="text-success">{t("deliveryProof.clean")}</p>}
