@@ -4,6 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
+  closeLoan, commitmentForecast, createCapex, createLoan, listCapex, listLoans, setCapexStatus,
+} from "../services/forecast.js";
+import {
   cancelSchedule, createSchedule, createTemplate, deleteTemplate, listSchedules, listTemplates, postDue, postFromTemplate, templateFromVoucher,
 } from "../services/accruals.js";
 import {
@@ -149,5 +152,33 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
   app.delete("/voucher-templates/:id", { preHandler: can("accounts.edit") }, async (req) => {
     await run(req, (tx, a) => deleteTemplate(tx, a, IdParam.parse(req.params).id));
     return { ok: true };
+  });
+
+  // ---- loans and capital spending forecast -----------------------------------------------------------------
+  const Rate = z.string().regex(/^\d{1,3}(\.\d{1,4})?$/, "invalid_rate");
+  app.get("/loans", { preHandler: can("accounts.view") }, async (req) => run(req, (tx) => listLoans(tx)));
+  const NewLoan = z.object({ name: z.string().trim().min(2).max(80), lenderAccountId: z.uuid().nullable().optional(), principal: Amt, annualRate: Rate, firstEmiOn: IsoDate, months: z.number().int().min(1).max(600), note: z.string().max(200).optional() });
+  app.post("/loans", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const b = NewLoan.parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => createLoan(tx, a, b)));
+  });
+  app.post("/loans/:id/close", { preHandler: can("accounts.edit") }, async (req) => {
+    await run(req, (tx, a) => closeLoan(tx, a, IdParam.parse(req.params).id));
+    return { ok: true };
+  });
+  app.get("/capex-plans", { preHandler: can("accounts.view") }, async (req) => run(req, (tx) => listCapex(tx)));
+  const NewCapex = z.object({ name: z.string().trim().min(2).max(80), plannedOn: IsoDate, amount: Amt, usefulLifeMonths: z.number().int().min(1).max(600).nullable().optional(), fundedByLoanId: z.uuid().nullable().optional(), note: z.string().max(200).optional() });
+  app.post("/capex-plans", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const b = NewCapex.parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => createCapex(tx, a, b)));
+  });
+  app.post("/capex-plans/:id/status", { preHandler: can("accounts.edit") }, async (req) => {
+    const b = z.object({ status: z.enum(["planned", "done", "cancelled"]) }).parse(req.body);
+    await run(req, (tx, a) => setCapexStatus(tx, a, IdParam.parse(req.params).id, b.status));
+    return { ok: true };
+  });
+  app.get("/forecast/commitments", { preHandler: can("reports.view") }, async (req) => {
+    const q = z.object({ months: z.coerce.number().int().min(1).max(60).optional(), from: z.string().regex(/^\d{4}-\d{2}$/, "invalid_period").optional() }).parse(req.query);
+    return run(req, (tx) => commitmentForecast(tx, q.months, q.from));
   });
 }

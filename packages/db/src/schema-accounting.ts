@@ -137,3 +137,38 @@ export const voucherTemplates = pgTable("voucher_templates", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("voucher_templates_name").on(t.companyId, t.name), index("voucher_templates_tenant_idx").on(t.tenantId)]);
+
+// ---- Loans and capital spending forecast ---------------------------------------------------------------------------------
+
+/** A loan the business has taken. The repayment schedule is worked out from these terms; nothing here posts to the books. */
+export const loanPlans = pgTable("loan_plans", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  name: varchar("name", { length: 80 }).notNull(),
+  lenderAccountId: uuid("lender_account_id").references(() => accounts.id, { onDelete: "set null" }),
+  principal: numeric("principal", { precision: 18, scale: 2 }).notNull(),
+  annualRate: numeric("annual_rate", { precision: 7, scale: 4 }).notNull(), // percent a year, reducing balance
+  firstEmiOn: date("first_emi_on", { mode: "string" }).notNull(),
+  months: integer("months").notNull(),
+  status: varchar("status", { length: 9 }).notNull().default("active"), // active | closed
+  note: varchar("note", { length: 200 }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("loan_plans_company").on(t.companyId, t.status), index("loan_plans_tenant_idx").on(t.tenantId)]);
+
+/** Machinery, a vehicle, a fit-out: money the business means to spend on something it will keep, and when. */
+export const capexPlans = pgTable("capex_plans", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  name: varchar("name", { length: 80 }).notNull(),
+  plannedOn: date("planned_on", { mode: "string" }).notNull(),
+  amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
+  usefulLifeMonths: integer("useful_life_months"),
+  fundedByLoanId: uuid("funded_by_loan_id").references(() => loanPlans.id, { onDelete: "set null" }),
+  note: varchar("note", { length: 200 }),
+  status: varchar("status", { length: 9 }).notNull().default("planned"), // planned | done | cancelled
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("capex_plans_company").on(t.companyId, t.status, t.plannedOn), index("capex_plans_tenant_idx").on(t.tenantId)]);

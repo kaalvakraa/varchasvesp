@@ -61,7 +61,7 @@ const RULES: [string, string, string[]][] = [
 
   ["accounting", "books", ["/accounts/vouchers", "/accounts/chart", "/accounts/bill-receipt", "/accounts/recurring", "/accounts/accruals", "/accounts/voucher-templates", "/accounts/reconciliation-overview", "/reports/books", "/reports/transactions", "/reports/day-book", "/reports/bill-profit", "/reports/gst-rate", "/reports/trial-balance", "/reports/profit-loss", "/reports/balance-sheet", "/reports/cash-flow-statement", "/reports/tcs"]],
   ["accounting", "banking", ["/banking", "/banking/exceptions", "/banking/settlements", "/banking/rules", "/accounts/reconciliation"]],
-  ["finance", "planning", ["/accounts/working-capital", "/accounts/scenarios", "/reports/cfo"]],
+  ["finance", "planning", ["/accounts/working-capital", "/accounts/scenarios", "/accounts/loan-forecast", "/reports/cfo"]],
   ["finance", "period", ["/accounts/close", "/accounts/close/cockpit", "/reports/year-end", "/reports/integrity", "/reports/checks"]],
   ["finance", "assetsExpenses", ["/assets", "/assets/depreciation", "/assets/income-tax", "/expenses", "/expenses/travel"]],
 
@@ -97,6 +97,7 @@ const EXTRA: Record<string, Found> = {
   "/accounts/close/cockpit": { label: "en:Month-end close cockpit", icon: Landmark, permission: "reports.view" },
   "/accounts/accruals": { label: "en:Accruals and prepayments", icon: Landmark, permission: "accounts.view" },
   "/accounts/voucher-templates": { label: "en:Voucher templates", icon: Landmark, permission: "accounts.view" },
+  "/accounts/loan-forecast": { label: "en:Loans and capital spending", icon: Landmark, permission: "reports.view" },
   "/banking/exceptions": { label: "en:Bank exception queue", icon: Landmark, permission: "banking.view" },
   "/purchase/rfqs": { label: "en:Requests for quotation", icon: Library, permission: "purchase.view" },
   "/purchase/quotes": { label: "en:Quote comparison", icon: Library, permission: "purchase.view" },

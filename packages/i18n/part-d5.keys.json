@@ -1,0 +1,51 @@
+{
+  "en": {
+    "forecast": {
+      "title": "Loans and capital spending",
+      "subtitle": "Loan instalments and planned purchases of things the business will keep, and the cash they take each month. Nothing here posts to the books.",
+      "totalOut": "Cash out, next {months} months",
+      "principal": "Loan principal",
+      "interest": "Loan interest",
+      "capex": "Capital spending",
+      "byMonth": "Month by month",
+      "split": "Principal {principal}, interest {interest}, capital spending {capex}",
+      "loansTitle": "Loans",
+      "addLoan": "Add a loan",
+      "name": "Name",
+      "principalAmount": "Amount borrowed",
+      "rate": "Interest, % a year",
+      "months": "Months",
+      "firstEmi": "First instalment on",
+      "lender": "Lender ledger",
+      "noLender": "None",
+      "note": "Note",
+      "saveLoan": "Save loan",
+      "status": { "active": "Active", "closed": "Closed" },
+      "terms": "{principal} at {rate}% for {months} months: {emi} a month, {interest} interest in all.",
+      "owed": "Owed now: {amount}. Instalments due so far: {paid}.",
+      "nextEmi": "Next: {amount} on {date}.",
+      "closeLoan": "Mark closed",
+      "noLoans": "No loans yet.",
+      "capexTitle": "Planned capital spending",
+      "addCapex": "Add a plan",
+      "plannedOn": "Planned for",
+      "amount": "Amount",
+      "life": "Useful life, months",
+      "fundedBy": "Paid for by",
+      "ownCash": "The business's own cash",
+      "saveCapex": "Save plan",
+      "capexStatus": { "planned": "Planned", "done": "Done", "cancelled": "Cancelled" },
+      "capexLine": "{amount} on {date}.",
+      "paidByLoan": "Paid for by {loan}, so it is not counted as cash out.",
+      "depreciation": "About {amount} a month of depreciation once in use.",
+      "markDone": "Mark done",
+      "cancelPlan": "Cancel plan",
+      "noCapex": "No plans yet.",
+      "note2": "Instalments use equal monthly payments on a reducing balance, worked out from the terms you enter. They may differ from the lender's schedule by a few paise; check against the lender's statement.",
+      "errors": {
+        "amount_required": "Enter an amount above zero.", "invalid_rate": "Enter a rate between 0 and 100.", "invalid_months": "Months must be between 1 and 600.", "unknown_account": "That ledger was not found.",
+        "name_taken": "A loan with this name is already active.", "unknown_loan": "That loan was not found.", "already_closed": "This loan is already closed.", "invalid_amount": "Enter the amount in rupees and paise."
+      }
+    }
+  }
+}
