@@ -5246,7 +5246,12 @@
         "threeWayBreaks": "Supplier bills that do not match the order",
         "stockPosting": "Stock movements match their documents",
         "stockVsLedger": "Stock register matches the stock accounts",
-        "binsMatchStock": "Bins hold what the stock register says"
+        "binsMatchStock": "Bins hold what the stock register says",
+        "duplicatePayments": "Possible duplicate payments or receipts",
+        "backdatedEntries": "Entries made long after their date",
+        "numberGaps": "Numbers missing from a voucher series",
+        "amountOutliers": "Expenses far above the usual",
+        "negativeCash": "Cash balance below zero"
       }
     },
     "title": "Checks",

@@ -17,6 +17,7 @@ const FIX: Record<string, string> = {
   unbilledDispatchQty: "/sales/deliveries", billedNotDispatched: "/sales/orders", threeWayBreaks: "/purchase/match-exceptions", billsOnHold: "/purchase/match-exceptions",
   latePurchaseOrders: "/purchase/late-orders", supplierClaimsOverdue: "/purchase/claims", stockPosting: "/reports/stock-posting-check", stockVsLedger: "/reports/stock-ledger-reconciliation",
   unmatchedBank: "/banking", negativeStock: "/inventory/stock", goodsInTransit: "/inventory/transfers",
+  duplicatePayments: "/reports/day-book", backdatedEntries: "/reports/day-book", numberGaps: "/reports/day-book", amountOutliers: "/reports/day-book", negativeCash: "/reports/books",
 };
 
 /** Every record check, the ones that need a look first, and the recent runs kept for comparing one day with another. */

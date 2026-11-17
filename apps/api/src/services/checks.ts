@@ -6,6 +6,7 @@ import { reservedByItem, stockPositions, stockSummary } from "./inventory.js";
 import { lrReconciliation } from "./lr.js";
 import { outstanding } from "./returns.js";
 import { stockPostingCheck } from "./stockreset.js";
+import { ANOMALY_CHECKS } from "./anomalychecks.js";
 
 /**
  * Every check the system knows how to run, in one registry. The integrity page, the month-end checklist and the nightly run all read
@@ -420,9 +421,10 @@ export const ALL_CHECKS: readonly Def[] = [
   ...INTEGRITY_CHECKS,
   ...CLOSE_CHECKS.filter((c) => c.key !== "negativeStock" && c.key !== "integrity"),
   ...SUPPLY_CHECKS,
+  ...ANOMALY_CHECKS,
 ];
 
-for (const set of [INTEGRITY_CHECKS, CLOSE_CHECKS, SUPPLY_CHECKS, ALL_CHECKS]) assertUniqueKeys(set);
+for (const set of [INTEGRITY_CHECKS, CLOSE_CHECKS, SUPPLY_CHECKS, ANOMALY_CHECKS, ALL_CHECKS]) assertUniqueKeys(set);
 
 /** The month-end "integrity" line runs the integrity set; it is defined above and called only when the checklist runs. */
 export const runIntegrity = (ctx: CheckCtx) => runChecks(INTEGRITY_CHECKS, ctx, { limit: 20 });

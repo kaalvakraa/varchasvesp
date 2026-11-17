@@ -5014,7 +5014,12 @@
     },
     "record": {
       "keys": {
-        "binsMatchStock": "Bins hold what the stock register says"
+        "binsMatchStock": "Bins hold what the stock register says",
+        "duplicatePayments": "Possible duplicate payments or receipts",
+        "backdatedEntries": "Entries made long after their date",
+        "numberGaps": "Numbers missing from a voucher series",
+        "amountOutliers": "Expenses far above the usual",
+        "negativeCash": "Cash balance below zero"
       }
     }
   },

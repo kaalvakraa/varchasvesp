@@ -497,7 +497,12 @@ chat.send
 chat.subtitle
 chat.title
 chat.unread
+checks.record.keys.amountOutliers
+checks.record.keys.backdatedEntries
 checks.record.keys.binsMatchStock
+checks.record.keys.duplicatePayments
+checks.record.keys.negativeCash
+checks.record.keys.numberGaps
 chequePrint.adjust
 chequePrint.help
 chequePrint.link
