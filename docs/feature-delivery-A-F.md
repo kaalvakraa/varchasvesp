@@ -109,6 +109,14 @@ Availability follow-up, 16 November 2026, in progress: source now has `/inventor
 
 Slice 8: atomic bulk owner/reason assignment and count-specific close errors are implemented in main's Reconciliation component without dropping the save queue or balance review. Initial existing-module audit is in `accounting-gap-audit-2026-11-16.md`. This is not completion of D; the other accounting requests below remain open.
 
+### Part D build status (branch part-d-accounting, built in an isolated worktree; not yet merged to main)
+
+"Built" means code, tests and a look at the screen on a running copy; it is not an accountant's acceptance. English only.
+
+| Slice | Item | State |
+| --- | --- | --- |
+| D1 | BRS exception queue, proposed vouchers from bank lines, BRS exports | Built (migration 0170, `bankqueue` domain and service, routes under `/banking/exceptions` and `/banking/proposals`, screen `/banking/exceptions`). Queue by age band with reason, owner, due date and note per unmatched line, bulk assign, CSV of the queue and of the reconciliation statement. Suggestions come from bank rules or from two or more earlier lines with the same words posted to one ledger; nothing posts until a person with the approve right approves, and nobody approves their own manual suggestion. Not built: PDF export, email of the statement, a suggestion for lines that match several vouchers. |
+
 Reconciliation workbench: save race and balance review slice implemented in the previous turn. Continue BRS exception queue, proposed vouchers, BRS exports, import/conversion studio, document inbox, close cockpit, CA workpapers, templates/recurring/accruals, supplier statements, loans/capex forecasts, anomaly checks and scenarios. Existing recurring, close, banking and scenario modules require gap review before new work. Do not claim accountant approval from software tests.
 
 ## E: WhatsApp and AI

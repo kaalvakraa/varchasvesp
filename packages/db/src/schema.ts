@@ -3,6 +3,8 @@ import {
   type AnyPgColumn, bigint, bigserial, boolean, char, customType, date, index, inet, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar,
 } from "drizzle-orm/pg-core";
 
+export * from "./schema-accounting.js";
+
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 /**

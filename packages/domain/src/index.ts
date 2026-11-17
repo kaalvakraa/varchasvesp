@@ -32,6 +32,7 @@ export * from "./lineimport.js";
 export * from "./tds.js";
 export * from "./recon.js";
 export * from "./scenarios.js";
+export * from "./accounting-ext.js";
 export * from "./gstr1amend.js";
 export * from "./gstr3bcompare.js";
 export * from "./gstr3b-details.js";
