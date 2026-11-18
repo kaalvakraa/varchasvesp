@@ -264,3 +264,20 @@ export const importBatches = pgTable("import_batches", {
   undoneAt: timestamp("undone_at", { withTimezone: true }),
   undoReason: varchar("undo_reason", { length: 300 }),
 }, (t) => [index("import_batches_company").on(t.companyId, t.target, t.createdAt), index("import_batches_tenant_idx").on(t.tenantId)]);
+
+// ---- Thirteen week cash view: saved what-ifs ----------------------------------------------------------------------------
+
+/**
+ * A named set of assumptions for the thirteen week cash view (customers pay later, a new loan, planned equipment). Only the assumptions are kept:
+ * the weeks are worked out from the books as they are when the scenario is opened, so a saved scenario always compares against today's position.
+ */
+export const cashScenarios = pgTable("cash_scenarios", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  name: varchar("name", { length: 80 }).notNull(),
+  assumptions: jsonb("assumptions").$type<Record<string, unknown>>().notNull(),
+  note: varchar("note", { length: 300 }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("cash_scenarios_name").on(t.companyId, sql`lower(${t.name})`), index("cash_scenarios_tenant_idx").on(t.tenantId)]);

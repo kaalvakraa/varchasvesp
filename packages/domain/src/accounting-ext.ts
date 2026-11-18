@@ -7,3 +7,4 @@ export * from "./loans.js";
 export * from "./docinbox.js";
 export * from "./supplierstatement.js";
 export * from "./importstudio.js";
+export * from "./cashweeks.js";

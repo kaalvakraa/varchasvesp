@@ -1184,6 +1184,13 @@
       "when": 1795015996985,
       "tag": "0176_import_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1795016732560,
+      "tag": "0177_cash_scenarios",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,9 @@ import {
   actOnPaper, addToInbox, listInbox, removeFromInbox,
 } from "../services/docinbox.js";
 import {
+  deleteCashScenario, listCashScenarios, runCash, saveCashScenario,
+} from "../services/cashforecast.js";
+import {
   batchTarget, commitImport, deleteImportTemplate, listBatches, listImportTemplates, previewImport, rejectedRowsCsv, saveImportTemplate, undoBatch,
 } from "../services/importstudio.js";
 import {
@@ -270,6 +273,29 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
   });
   app.delete("/import/studio/templates/:id", { preHandler: can("special.importData") }, async (req) => {
     await run(req, (tx, a) => deleteImportTemplate(tx, a, IdParam.parse(req.params).id));
+    return { ok: true };
+  });
+
+  // ---- thirteen week cash view -----------------------------------------------------------------------------
+  const Money = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount");
+  const CashAssumptions = z.object({
+    collectionDelayDays: z.number().int().min(-60).max(180), paymentDelayDays: z.number().int().min(-60).max(180), salesGrowthPct: z.number().min(-100).max(300),
+    gstShiftDays: z.number().int().min(-30).max(60), includeCommitments: z.boolean(), overdueReceiptWeek: z.number().int().min(1).max(13), overduePaymentWeek: z.number().int().min(1).max(13),
+    newLoan: z.object({ amount: Money, annualRatePercent: z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_rate"), months: z.number().int().min(1).max(360), startDate: IsoDate }),
+    newCapex: z.object({ amount: Money, date: IsoDate }),
+  }).partial();
+  const CashRun = z.object({ scenarios: z.array(z.object({ name: z.string().min(1).max(80), assumptions: CashAssumptions })).max(6).default([]) });
+  app.post("/forecast/cash-weeks", { preHandler: can("reports.view") }, async (req) => {
+    const b = CashRun.parse(req.body ?? {});
+    return run(req, (tx) => runCash(tx, b.scenarios));
+  });
+  app.get("/forecast/cash-scenarios", { preHandler: can("reports.view") }, async (req) => run(req, (tx) => listCashScenarios(tx)));
+  app.post("/forecast/cash-scenarios", { preHandler: can("accounts.create") }, async (req, reply) => {
+    const b = z.object({ name: z.string().min(1).max(80), assumptions: CashAssumptions, note: z.string().max(300).nullable().optional() }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => saveCashScenario(tx, a, b)));
+  });
+  app.delete("/forecast/cash-scenarios/:id", { preHandler: can("accounts.create") }, async (req) => {
+    await run(req, (tx, a) => deleteCashScenario(tx, a, IdParam.parse(req.params).id));
     return { ok: true };
   });
 }
