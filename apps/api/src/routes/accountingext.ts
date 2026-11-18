@@ -7,6 +7,9 @@ import {
   actOnPaper, addToInbox, listInbox, removeFromInbox,
 } from "../services/docinbox.js";
 import {
+  decideReconProposal, differences, generateReconProposals, reconHistory, runCsv,
+} from "../services/reconext.js";
+import {
   closeLoan, commitmentForecast, createCapex, createLoan, listCapex, listLoans, setCapexStatus,
 } from "../services/forecast.js";
 import {
@@ -205,5 +208,20 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
   app.delete("/inbox/:id", { preHandler: can("accounts.edit") }, async (req) => {
     await run(req, (tx, a) => removeFromInbox(tx, a, IdParam.parse(req.params).id));
     return { ok: true };
+  });
+
+  // ---- supplier statement reconciliation (extends the reconciliation workbench) ------------------------------------
+  app.get("/recon/runs/:id/differences", { preHandler: can("accounts.view") }, async (req) => run(req, (tx) => differences(tx, IdParam.parse(req.params).id)));
+  app.post("/recon/runs/:id/proposals/generate", { preHandler: can("accounts.create") }, async (req) => run(req, (tx, a) => generateReconProposals(tx, a, IdParam.parse(req.params).id)));
+  const ProposalDecision = z.object({ status: z.enum(["draft", "accepted", "dismissed"]), filedAs: z.string().max(60).optional(), reason: z.string().max(300).optional() });
+  app.patch("/recon/proposals/:id", { preHandler: can("accounts.create") }, async (req) => {
+    const b = ProposalDecision.parse(req.body);
+    await run(req, (tx, a) => decideReconProposal(tx, a, IdParam.parse(req.params).id, b));
+    return { ok: true };
+  });
+  app.get("/recon/runs/:id/csv", { preHandler: can("accounts.export") }, async (req, reply) => csv(reply, `supplier-reconciliation-${businessDate()}`, await run(req, (tx) => runCsv(tx, IdParam.parse(req.params).id))));
+  app.get("/recon/supplier-history", { preHandler: can("accounts.view") }, async (req) => {
+    const q = z.object({ partyId: z.uuid().optional() }).parse(req.query);
+    return run(req, (tx) => reconHistory(tx, { partyId: q.partyId }));
   });
 }

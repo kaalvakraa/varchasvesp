@@ -19,7 +19,7 @@ export default async function ReconciliationPage() {
   return (
     <>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      <Reconciliation runs={runs} customers={cs.map((c) => ({ id: c.id, name: c.name }))} suppliers={ss.map((s) => ({ id: s.id, name: s.name }))} people={people} userId={me.user.id} canCreate={me.permissions.includes("accounts.create")} canApprove={me.permissions.includes("accounts.approve")} />
+      <Reconciliation runs={runs} customers={cs.map((c) => ({ id: c.id, name: c.name }))} suppliers={ss.map((s) => ({ id: s.id, name: s.name }))} people={people} userId={me.user.id} canCreate={me.permissions.includes("accounts.create")} canApprove={me.permissions.includes("accounts.approve")} canExport={me.permissions.includes("accounts.export")} />
     </>
   );
 }

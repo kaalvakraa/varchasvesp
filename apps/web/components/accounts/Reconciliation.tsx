@@ -2,12 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import { parseSupplierStatement } from "@varchasv/domain";
 import { useCallback, useMemo, useState } from "react";
 import { createActionQueue } from "@/lib/action-queue";
 import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { fyStart, todayIso } from "@/lib/format";
+import { sheetToCsv } from "@/lib/sheet-to-csv";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
+import { SupplierDifferences, SupplierHistory } from "./SupplierStatementTools";
 
 export interface RunRow { id: string; kind: string; party: string | null; from: string; to: string; status: "open" | "closed"; exceptions: number }
 interface Item { id: string; side: "ours" | "theirs"; ref: string; date: string; amount: string; description: string | null; status: "unmatched" | "matched" | "written_off"; groupId: string | null; rule: string | null; matchedBy: string | null; reasonCode: string | null; ownerId: string | null; owner: string | null; note: string | null; ageDays: number }
@@ -24,21 +27,8 @@ interface Detail {
 const REASONS = ["timing", "missing_document", "wrong_amount", "duplicate", "disputed", "bank_charge", "other"] as const;
 const NS = ["recon.errors", "hr.errors"];
 
-/** Parses pasted statement lines: date, reference, amount, description (comma or tab separated). */
-function parseStatement(text: string) {
-  const rows: { date: string; ref: string; amount: string; description?: string }[] = [];
-  for (const line of text.split(/\r?\n/)) {
-    const cells = line.split(/[\t,]/).map((c) => c.trim());
-    if (cells.length < 3 || !/^\d{4}-\d{2}-\d{2}$/.test(cells[0]!)) continue;
-    const amount = cells[2]!.replace(/[^\d.-]/g, "");
-    if (!/^-?\d+(\.\d{1,2})?$/.test(amount)) continue;
-    rows.push({ date: cells[0]!, ref: cells[1]!, amount, ...(cells[3] ? { description: cells.slice(3).join(", ") } : {}) });
-  }
-  return rows;
-}
-
 /** Statements against the ledger: start a run, see what matched, work the exceptions, and write off differences with a second person's approval. */
-export function Reconciliation({ runs, customers, suppliers, people, userId, canCreate, canApprove }: { runs: RunRow[]; customers: { id: string; name: string }[]; suppliers: { id: string; name: string }[]; people: { id: string; name: string }[]; userId: string; canCreate: boolean; canApprove: boolean }) {
+export function Reconciliation({ runs, customers, suppliers, people, userId, canCreate, canApprove, canExport = false }: { runs: RunRow[]; customers: { id: string; name: string }[]; suppliers: { id: string; name: string }[]; people: { id: string; name: string }[]; userId: string; canCreate: boolean; canApprove: boolean; canExport?: boolean }) {
   const t = useTranslations();
   const format = useFormatter();
   const router = useRouter();
@@ -47,6 +37,9 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
   const [from, setFrom] = useState(() => fyStart(todayIso()));
   const [to, setTo] = useState(() => todayIso());
   const [text, setText] = useState("");
+  const [perspective, setPerspective] = useState<"supplier" | "ours">("supplier");
+  const [fileError, setFileError] = useState(false);
+  const [diffKey, setDiffKey] = useState(0);
   const [theirOpening, setTheirOpening] = useState("");
   const [theirClosing, setTheirClosing] = useState("");
   const [dateWindowDays, setDateWindowDays] = useState(7);
@@ -60,7 +53,7 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
   const enqueue = useMemo(() => createActionQueue(setBusy), []);
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
   const fail = useCallback((err: unknown) => setError(errorText(t, err, NS)), [t]);
-  const open = async (id: string) => { setError(null); setPicked([]); try { setDetail(await api<Detail>(`/recon/runs/${id}`)); } catch (err) { fail(err); } };
+  const open = async (id: string) => { setError(null); setPicked([]); setDiffKey((k) => k + 1); try { setDetail(await api<Detail>(`/recon/runs/${id}`)); } catch (err) { fail(err); } };
   const act = (fn: () => Promise<unknown>) => enqueue(async () => { setError(null); try { await fn(); if (detail) await open(detail.id); router.refresh(); } catch (err) {
     if (err instanceof ApiError && err.code === "exceptions_need_owner" && detail) {
       const fresh = await api<Detail>(`/recon/runs/${detail.id}`).catch(() => detail);
@@ -69,7 +62,10 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
       setError(t("recon.errors.exceptionsNeedOwnerCount", { missing: openItems.filter((i) => !i.reasonCode || !i.ownerId).length, total: openItems.length }));
     } else fail(err);
   } });
-  const rows = parseStatement(text);
+  const parsed = useMemo(() => parseSupplierStatement(text, { perspective: kind === "supplier_statement" ? perspective : "supplier" }), [text, kind, perspective]);
+  const rows = parsed.rows.map((r) => ({ date: r.date, ref: r.ref, amount: r.amount, ...(r.description ? { description: r.description } : {}) }));
+  const opening = theirOpening || parsed.opening || "";
+  const closing = theirClosing || parsed.closing || "";
   const parties = kind === "customer_statement" ? customers : suppliers;
   const exceptions = detail?.items.filter((i) => i.status === "unmatched") ?? [];
   const groups = new Map<string, Item[]>();
@@ -83,7 +79,7 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
           {canCreate ? (
             <Card>
               <p className="mb-3 text-sm text-muted">{t("recon.help")}</p>
-              <form method="post" className="flex flex-col gap-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(null); try { const r = await api<Detail>("/recon/runs", { body: { kind, partyId, from, to, theirOpening, theirClosing, theirs: rows, rules: { tolerance, dateWindowDays } } }); setDetail(r); setText(""); router.refresh(); } catch (err) { fail(err); } finally { setBusy(false); } }}>
+              <form method="post" className="flex flex-col gap-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(null); try { const r = await api<Detail>("/recon/runs", { body: { kind, partyId, from, to, theirOpening: opening, theirClosing: closing, theirs: rows, rules: { tolerance, dateWindowDays } } }); setDetail(r); setText(""); router.refresh(); } catch (err) { fail(err); } finally { setBusy(false); } }}>
                 <div className="flex flex-wrap items-end gap-3">
                   <Field label={t("recon.kind")} htmlFor="rc-kind"><Select id="rc-kind" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setPartyId(""); }} className="w-48"><option value="customer_statement">{t("recon.customer")}</option><option value="supplier_statement">{t("recon.supplier")}</option></Select></Field>
                   <Field label={t("recon.party")} htmlFor="rc-party"><Select id="rc-party" value={partyId} onChange={(e) => setPartyId(e.target.value)} required className="w-64"><option value="" />{parties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
@@ -91,14 +87,25 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
                   <Field label={t("recon.to")} htmlFor="rc-to"><Input id="rc-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} required /></Field>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <Field label={t("recon.balance.statementOpening")} htmlFor="rc-opening"><Input id="rc-opening" type="number" step="0.01" value={theirOpening} onChange={(e) => setTheirOpening(e.target.value)} required disabled={busy} /></Field>
-                  <Field label={t("recon.balance.statementClosing")} htmlFor="rc-closing"><Input id="rc-closing" type="number" step="0.01" value={theirClosing} onChange={(e) => setTheirClosing(e.target.value)} required disabled={busy} /></Field>
+                  <Field label={t("recon.balance.statementOpening")} htmlFor="rc-opening"><Input id="rc-opening" type="number" step="0.01" value={opening} onChange={(e) => setTheirOpening(e.target.value)} required disabled={busy} /></Field>
+                  <Field label={t("recon.balance.statementClosing")} htmlFor="rc-closing"><Input id="rc-closing" type="number" step="0.01" value={closing} onChange={(e) => setTheirClosing(e.target.value)} required disabled={busy} /></Field>
                   <Field label={t("recon.balance.dateWindow")} htmlFor="rc-window"><Input id="rc-window" type="number" min={0} max={60} step={1} value={dateWindowDays} onChange={(e) => setDateWindowDays(Number(e.target.value))} required disabled={busy} /></Field>
                   <Field label={t("recon.balance.tolerance")} htmlFor="rc-tolerance"><Input id="rc-tolerance" type="number" min={0} step="0.01" value={tolerance} onChange={(e) => setTolerance(e.target.value)} required disabled={busy} /></Field>
                 </div>
                 <p className="text-xs text-muted">{t("recon.balance.inputHint")}</p>
+                <div className="flex flex-wrap items-end gap-3">
+                  <Field label={t("supplierStatement.import.file")} htmlFor="rc-file"><input id="rc-file" type="file" accept=".csv,.tsv,.txt,.xlsx" disabled={busy} className="block w-full text-sm" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setFileError(false); try { setText(/\.xlsx$/i.test(f.name) ? await sheetToCsv(f) : await f.text()); } catch { setFileError(true); } }} /></Field>
+                  {kind === "supplier_statement" ? <Field label={t("supplierStatement.import.perspective")} htmlFor="rc-perspective"><Select id="rc-perspective" value={perspective} onChange={(e) => setPerspective(e.target.value as typeof perspective)} className="w-full sm:w-96"><option value="supplier">{t("supplierStatement.import.supplier")}</option><option value="ours">{t("supplierStatement.import.ours")}</option></Select></Field> : null}
+                </div>
+                {fileError ? <Alert>{t("supplierStatement.import.unreadable")}</Alert> : null}
                 <Field label={t("recon.paste")} htmlFor="rc-text" hint={t("recon.pasteHint")}><textarea id="rc-text" value={text} onChange={(e) => setText(e.target.value)} rows={6} className="w-full rounded-md border border-border bg-surface p-2 font-mono text-xs" placeholder="2026-10-02, INV-101, 5000, Goods" /></Field>
-                <div className="flex items-center gap-3"><Button type="submit" disabled={busy || !partyId || !theirOpening || !theirClosing}>{t("recon.start")}</Button><span className="text-xs text-muted">{t("recon.rows", { n: rows.length })}</span></div>
+                <div className="flex items-center gap-3"><Button type="submit" disabled={busy || !partyId || !opening || !closing}>{t("recon.start")}</Button><span className="text-xs text-muted">{t("recon.rows", { n: rows.length })}</span></div>
+                {text.trim() ? <div className="flex flex-col gap-1 text-xs text-muted" role="status">
+                  {parsed.errors.length ? <span>{t("supplierStatement.import.skipped", { count: parsed.errors.length })}</span> : null}
+                  {parsed.errors.slice(0, 5).map((er) => <span key={`${er.rowNo}-${er.code}`} className="text-warning">{t(`supplierStatement.import.codes.${er.code}`, { row: er.rowNo })}</span>)}
+                  {parsed.warnings.some((w) => w.code === "balance_chain_break") ? <span className="text-warning">{t("supplierStatement.import.chain", { count: parsed.warnings.filter((w) => w.code === "balance_chain_break").length })}</span> : null}
+                  {parsed.opening !== null || parsed.closing !== null ? <span>{t("supplierStatement.import.balances")}</span> : null}
+                </div> : null}
               </form>
             </Card>
           ) : null}
@@ -110,6 +117,7 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
                 <button type="button" className="ml-auto text-primary hover:underline" onClick={() => void open(r.id)}>{t("recon.open")}</button></li>
             ))}</ul> : <p className="px-4 py-6 text-center text-muted">{t("recon.none")}</p>}
           </Card>
+          <SupplierHistory onOpen={(id) => void open(id)} />
         </>
       ) : (
         <>
@@ -160,6 +168,8 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
               </li>
             ))}</ul> : <p className="px-4 py-6 text-center text-muted">{t("recon.noExceptions")}</p>}
           </Card>
+
+          {detail.kind === "supplier_statement" ? <SupplierDifferences runId={detail.id} canCreate={canCreate} canExport={canExport} refreshKey={diffKey} onChanged={() => setDiffKey((k) => k + 1)} /> : null}
 
           {detail.writeoffs.length ? (
             <Card className="p-0">

@@ -39,11 +39,17 @@ export async function startRun(tx: Tx, actor: Actor, input: { kind: Kind; partyI
   const [run] = await tx.insert(tables.reconRuns).values({
     tenantId: actor.tenantId, companyId: company.id, kind: input.kind, partyId: party.id, fromDate: input.from, toDate: input.to, rules, theirClosing: input.theirClosing ? money(input.theirClosing) : null, createdBy: actor.userId,
   }).returning();
-  const entries = await tx.execute<{ voucher_id: string; number: string; date: string; amount: string; narration: string | null }>(sql`
-    select e.voucher_id, v.number, e.date::text, ${input.kind === "customer_statement" ? sql`(e.debit - e.credit)` : sql`(e.credit - e.debit)`}::text as amount, v.narration
+  const supplierRun = input.kind === "supplier_statement";
+  // A supplier names a bill by their own invoice number and a payment by its cheque or transfer reference, so that is what a supplier run compares
+  // on; our voucher number moves to the description. Customers' statements keep our voucher number, which is what we sent them.
+  const entries = await tx.execute<{ voucher_id: string; number: string; ref: string; date: string; amount: string; narration: string | null }>(sql`
+    select e.voucher_id, v.number, ${supplierRun ? sql`coalesce(nullif(pb.supplier_invoice_no, ''), nullif(v.reference, ''), v.number)` : sql`v.number`} as ref,
+      e.date::text, ${input.kind === "customer_statement" ? sql`(e.debit - e.credit)` : sql`(e.credit - e.debit)`}::text as amount, v.narration
     from gl_entries e join vouchers v on v.id = e.voucher_id and v.status = 'posted'
+      ${supplierRun ? sql`left join purchase_bills pb on pb.voucher_id = v.id` : sql``}
     where e.account_id = ${party.id} and not e.is_reversal and e.date between ${input.from}::date and ${input.to}::date order by e.date, e.id`);
-  const ours = [...entries].map((e) => ({ id: randomUUID(), ref: e.number, date: e.date, amount: money(e.amount), description: e.narration?.slice(0, 160) ?? null, sourceVoucherId: e.voucher_id }));
+  const ours = [...entries].map((e) => ({ id: randomUUID(), ref: e.ref.slice(0, 60), date: e.date, amount: money(e.amount),
+    description: (supplierRun && e.ref !== e.number ? `${e.number}${e.narration ? ` ${e.narration}` : ""}` : e.narration)?.slice(0, 160) ?? null, sourceVoucherId: e.voucher_id }));
   const theirs = input.theirs.map((r) => ({ id: randomUUID(), ref: (r.ref ?? "").slice(0, 60), date: r.date, amount: money(r.amount), description: r.description?.slice(0, 160) ?? null }));
   const result = matchRecords(ours.map((o) => ({ id: o.id, ref: o.ref, date: o.date, amount: o.amount })), theirs.map((t) => ({ id: t.id, ref: t.ref, date: t.date, amount: t.amount })), rules);
   const group = new Map<string, { group: string; rule: string }>();

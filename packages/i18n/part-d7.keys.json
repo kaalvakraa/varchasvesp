@@ -1,0 +1,80 @@
+{
+  "en": {
+    "workQueue": { "items": { "supplierStatementDiffs": "{count, plural, one {{count} difference with a supplier statement is open} other {{count} differences with supplier statements are open}}" } },
+    "checks": { "record": { "keys": { "supplierDifferencesOpen": "Supplier statement differences open for over 30 days" } } },
+    "recon": {
+      "errors": {
+        "supplier_runs_only": "Draft entries are made for supplier reconciliations only.",
+        "done_note_required": "Say how it was done: a voucher number or a short note.",
+        "reason_required": "Give a reason for dismissing it."
+      },
+      "events": {
+        "proposals": "Draft entries made",
+        "proposal_accepted": "Draft entry marked done",
+        "proposal_dismissed": "Draft entry dismissed",
+        "proposal_draft": "Draft entry put back"
+      }
+    },
+    "supplierStatement": {
+      "title": "Differences to work through",
+      "help": "What is left after matching, sorted by what each one needs. Drafts are suggestions only: nothing is posted. Enter each voucher yourself, then mark the draft done.",
+      "missingInOurBooks": "On their statement, not in our books",
+      "missingInTheirStatement": "In our books, not on their statement",
+      "amountDifferences": "Same document, different amount",
+      "nothing": "Nothing here.",
+      "ours": "Ours",
+      "theirs": "Theirs",
+      "difference": "Difference",
+      "draftEntries": "Draft entries",
+      "drafts": "Drafts",
+      "draftsMade": "Drafts made: {created} new, {removed} removed.",
+      "exportCsv": "Download CSV",
+      "doneNote": "Voucher number or note",
+      "markDone": "Mark done",
+      "dismiss": "Dismiss",
+      "putBack": "Put back",
+      "enterIt": "Open the screen",
+      "noDrafts": "No drafts yet. Make drafts to see what each difference needs.",
+      "doneAs": "Done: {note}",
+      "dismissedFor": "Dismissed: {note}",
+      "kind": {
+        "enter_bill": "Enter bill",
+        "enter_payment": "Record payment",
+        "enter_credit_note": "Enter credit note",
+        "ask_supplier_bill": "Ask the supplier",
+        "ask_supplier_payment": "Send proof of payment",
+        "fix_amount": "Check the amount"
+      },
+      "status": { "draft": "Draft", "accepted": "Done", "dismissed": "Dismissed" },
+      "history": {
+        "title": "Supplier reconciliation history",
+        "empty": "No supplier has been reconciled yet.",
+        "lastSignedOff": "Signed off up to {date}",
+        "never": "Never signed off",
+        "openDifferences": "{count, plural, one {{count} open difference} other {{count} open differences}}",
+        "preparedBy": "Prepared by",
+        "reviewedBy": "Signed off by",
+        "runs": "Reconciliations",
+        "show": "Show history",
+        "hide": "Hide history"
+      },
+      "import": {
+        "file": "Upload a statement (CSV or Excel)",
+        "perspective": "The statement is written from",
+        "supplier": "The supplier's side (a debit is a bill they raised)",
+        "ours": "Our side (a debit is a payment we made)",
+        "read": "{count, plural, one {{count} line read} other {{count} lines read}}",
+        "skipped": "{count, plural, one {{count} line skipped} other {{count} lines skipped}}",
+        "chain": "{count, plural, one {The running balance does not follow on {count} line} other {The running balance does not follow on {count} lines}}; check them.",
+        "balances": "Opening and closing balance were read from the balance column.",
+        "unreadable": "That file could not be read.",
+        "codes": {
+          "bad_date": "line {row}: the date is not understood",
+          "bad_amount": "line {row}: the amount is not a number",
+          "no_amount": "line {row}: there is no amount",
+          "both_sides": "line {row}: debit and credit are both filled"
+        }
+      }
+    }
+  }
+}

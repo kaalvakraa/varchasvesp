@@ -4990,7 +4990,8 @@
         "billedNotDispatched": "Billed for more than was sent",
         "threeWayBreaks": "Supplier bills that do not match the order",
         "stockPosting": "Stock movements match their documents",
-        "stockVsLedger": "Stock register matches the stock accounts"
+        "stockVsLedger": "Stock register matches the stock accounts",
+        "supplierDifferencesOpen": "Supplier statement differences open for over 30 days"
       },
       "title": "Record checks",
       "subtitle": "Do the books, the stock and the documents agree with each other? Each check only reads; a person fixes what it finds.",
@@ -6760,7 +6761,11 @@
       "writeoff_approved": "Write-off approved",
       "writeoff_rejected": "Write-off rejected",
       "closed": "Closed",
-      "bulk_assigned": "Assigned all open exceptions"
+      "bulk_assigned": "Assigned all open exceptions",
+      "proposals": "Draft entries made",
+      "proposal_accepted": "Draft entry marked done",
+      "proposal_dismissed": "Draft entry dismissed",
+      "proposal_draft": "Draft entry put back"
     },
     "errors": {
       "items_not_open": "Some of those records are already matched or written off.",
@@ -6778,7 +6783,10 @@
       "recon_writeoffs_pending": "முடிக்கும் முன் நிலுவையில் உள்ள ஒவ்வொரு கணக்கு நீக்கத்திற்கும் (write-off) ஒப்புதல் அளிக்கவும் அல்லது நிராகரிக்கவும்.",
       "cannot_review_own_reconciliation": "இந்த இருப்பு ஒப்பிணைவை வேறொரு அங்கீகரிக்கப்பட்ட கணக்காளர் அல்லது உரிமையாளர் மதிப்பாய்வு செய்ய வேண்டும். இதை நீங்கள் தயாரித்துள்ளீர்கள்.",
       "invalid_owner": "இந்த விதிவிலக்கின் பொறுப்பாளராக வணிகத்தில் செயலில் உள்ள உறுப்பினரைத் தேர்ந்தெடுக்கவும்.",
-      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."
+      "exceptionsNeedOwnerCount": "{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions.",
+      "supplier_runs_only": "Draft entries are made for supplier reconciliations only.",
+      "done_note_required": "Say how it was done: a voucher number or a short note.",
+      "reason_required": "Give a reason for dismissing it."
     },
     "balance": {
       "title": "இருப்பு ஒப்பிணைவு",
@@ -10209,7 +10217,8 @@
       "receivablesOverdue": "{count, plural, one {{count} customer owes past the due date} other {{count} customers owe past the due date}}",
       "checkFailures": "{count, plural, one {{count} record check is failing} other {{count} record checks are failing}}",
       "unmatchedBank": "{count, plural, one {{count} bank line is not matched} other {{count} bank lines are not matched}}",
-      "gstNotFiled": "GSTR-3B for last month is not recorded as filed"
+      "gstNotFiled": "GSTR-3B for last month is not recorded as filed",
+      "supplierStatementDiffs": "{count, plural, one {{count} difference with a supplier statement is open} other {{count} differences with supplier statements are open}}"
     },
     "title": "Waiting for you",
     "subtitle": "The work that is open for your role. Each line opens the screen where it is done.",
@@ -10759,6 +10768,70 @@
     "errors": {
       "order_other_customer": "That order belongs to a different customer.",
       "validation": "Give the channel and at least three letters of what was said."
+    }
+  },
+  "supplierStatement": {
+    "title": "Differences to work through",
+    "help": "What is left after matching, sorted by what each one needs. Drafts are suggestions only: nothing is posted. Enter each voucher yourself, then mark the draft done.",
+    "missingInOurBooks": "On their statement, not in our books",
+    "missingInTheirStatement": "In our books, not on their statement",
+    "amountDifferences": "Same document, different amount",
+    "nothing": "Nothing here.",
+    "ours": "Ours",
+    "theirs": "Theirs",
+    "difference": "Difference",
+    "draftEntries": "Draft entries",
+    "drafts": "Drafts",
+    "draftsMade": "Drafts made: {created} new, {removed} removed.",
+    "exportCsv": "Download CSV",
+    "doneNote": "Voucher number or note",
+    "markDone": "Mark done",
+    "dismiss": "Dismiss",
+    "putBack": "Put back",
+    "enterIt": "Open the screen",
+    "noDrafts": "No drafts yet. Make drafts to see what each difference needs.",
+    "doneAs": "Done: {note}",
+    "dismissedFor": "Dismissed: {note}",
+    "kind": {
+      "enter_bill": "Enter bill",
+      "enter_payment": "Record payment",
+      "enter_credit_note": "Enter credit note",
+      "ask_supplier_bill": "Ask the supplier",
+      "ask_supplier_payment": "Send proof of payment",
+      "fix_amount": "Check the amount"
+    },
+    "status": {
+      "draft": "Draft",
+      "accepted": "Done",
+      "dismissed": "Dismissed"
+    },
+    "history": {
+      "title": "Supplier reconciliation history",
+      "empty": "No supplier has been reconciled yet.",
+      "lastSignedOff": "Signed off up to {date}",
+      "never": "Never signed off",
+      "openDifferences": "{count, plural, one {{count} open difference} other {{count} open differences}}",
+      "preparedBy": "Prepared by",
+      "reviewedBy": "Signed off by",
+      "runs": "Reconciliations",
+      "show": "Show history",
+      "hide": "Hide history"
+    },
+    "import": {
+      "file": "Upload a statement (CSV or Excel)",
+      "perspective": "The statement is written from",
+      "supplier": "The supplier's side (a debit is a bill they raised)",
+      "ours": "Our side (a debit is a payment we made)",
+      "skipped": "{count, plural, one {{count} line skipped} other {{count} lines skipped}}",
+      "chain": "{count, plural, one {The running balance does not follow on {count} line} other {The running balance does not follow on {count} lines}}; check them.",
+      "balances": "Opening and closing balance were read from the balance column.",
+      "unreadable": "That file could not be read.",
+      "codes": {
+        "bad_date": "line {row}: the date is not understood",
+        "bad_amount": "line {row}: the amount is not a number",
+        "no_amount": "line {row}: there is no amount",
+        "both_sides": "line {row}: debit and credit are both filled"
+      }
     }
   }
 }

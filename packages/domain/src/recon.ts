@@ -16,6 +16,8 @@ export interface ReconMatch { ours: string[]; theirs: string[]; rule: "reference
 export const DEFAULT_RULES: ReconRules = { tolerance: "0.50", dateWindowDays: 7, maxGroup: 4 };
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^0+/, "").replace(/([A-Z])0+(?=\d)/g, "$1");
+/** The reference as it is compared: letters and digits only, upper case, leading zeros ignored. */
+export const refKey = norm;
 const dayNo = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 
 export function matchRecords(ours: ReconRecord[], theirs: ReconRecord[], rules: ReconRules = DEFAULT_RULES): { matches: ReconMatch[]; ours: ReconRecord[]; theirs: ReconRecord[] } {

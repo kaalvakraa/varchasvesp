@@ -1170,6 +1170,13 @@
       "when": 1794900979408,
       "tag": "0174_document_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1795014732035,
+      "tag": "0175_recon_proposals",
+      "breakpoints": true
     }
   ]
 }

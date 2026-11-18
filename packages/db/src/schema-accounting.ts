@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, date, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
-import { accounts, bankLines, companies, files, tenants, users, vouchers } from "./schema.js";
+import { accounts, bankLines, companies, files, reconItems, reconRuns, tenants, users, vouchers } from "./schema.js";
 
 /**
  * Part D accounting extensions. These tables live in their own file so that work on them does not collide with
@@ -193,3 +193,31 @@ export const documentInbox = pgTable("document_inbox", {
   decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
 }, (t) => [uniqueIndex("document_inbox_file").on(t.companyId, t.fileId), index("document_inbox_status").on(t.companyId, t.status, t.createdAt), index("document_inbox_tenant_idx").on(t.tenantId)]);
+
+// ---- Supplier statement reconciliation: proposed corrective entries ----------------------------------------------------
+
+/**
+ * A corrective entry suggested for a difference found when a supplier's statement was set against our ledger: a bill to enter, a payment
+ * or credit note to record, a question to put to the supplier, or an amount to correct. Nothing here is ever posted by the system. A person
+ * enters the voucher through its own screen and then marks the proposal accepted with the number it was entered as, or dismisses it with a reason.
+ */
+export const reconProposals = pgTable("recon_proposals", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  runId: uuid("run_id").notNull().references(() => reconRuns.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id").notNull().references(() => reconItems.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 24 }).notNull(), // enter_bill | enter_payment | enter_credit_note | ask_supplier_bill | ask_supplier_payment | fix_amount
+  voucherType: varchar("voucher_type", { length: 16 }),
+  date: date("date", { mode: "string" }).notNull(),
+  amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
+  reference: varchar("reference", { length: 60 }).notNull().default(""),
+  narration: varchar("narration", { length: 300 }).notNull(),
+  status: varchar("status", { length: 9 }).notNull().default("draft"), // draft | accepted | dismissed
+  filedAs: varchar("filed_as", { length: 60 }),
+  reason: varchar("reason", { length: 300 }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("recon_proposals_item_kind").on(t.runId, t.itemId, t.kind), index("recon_proposals_status").on(t.companyId, t.status), index("recon_proposals_tenant_idx").on(t.tenantId)]);

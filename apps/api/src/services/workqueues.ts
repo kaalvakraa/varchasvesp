@@ -3,6 +3,7 @@ import { tables, type Tx } from "@varchasv/db";
 import { businessDate, dec, money, type Permission } from "@varchasv/domain";
 import { resolveCompany } from "./accounting.js";
 import { deliveryExceptions } from "./deliveryproof.js";
+import { openSupplierDifferences } from "./reconext.js";
 import { outstanding } from "./returns.js";
 
 /**
@@ -162,6 +163,15 @@ const SOURCES: readonly Source[] = [
     async find(c) {
       const r = await one<{ n: number }>(c, sql`select count(*)::int as n from bank_lines where company_id = ${c.companyId} and status = 'unmatched' and date <= ${c.today}::date`);
       return r?.n ? { count: r.n, severity: "warn" } : null;
+    },
+  },
+  {
+    key: "supplierStatementDiffs", permission: "accounts.view", profiles: ["accountant", "purchase"], href: "/accounts/reconciliation",
+    async find(c) {
+      const rows = await openSupplierDifferences(c.tx, c.companyId, c.today, 0);
+      if (!rows.length) return null;
+      const stale = (await openSupplierDifferences(c.tx, c.companyId, c.today, 30)).length > 0;
+      return { count: rows.reduce((s, r) => s + r.count, 0), amount: money(rows.reduce((s, r) => s.plus(r.amount), dec(0))), severity: stale ? "warn" : "info" };
     },
   },
   {
