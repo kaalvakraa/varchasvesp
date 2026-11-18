@@ -1,0 +1,52 @@
+{
+  "en": {
+    "bankQueue": {
+      "title": "Bank exception queue",
+      "subtitle": "Statement lines the books do not explain yet. Give each one a reason and an owner, or approve the voucher suggested for it.",
+      "bands": { "0-7": "Up to 7 days", "8-30": "8 to 30 days", "31-90": "31 to 90 days", "90+": "Over 90 days" },
+      "filter": { "bank": "Bank account", "allBanks": "All bank accounts", "owner": "Owner", "anyone": "Anyone", "mine": "Mine", "nobody": "Nobody yet", "band": "Days open", "anyAge": "Any age", "apply": "Show" },
+      "summary": "Open lines: {count}. With no owner: {unassigned}.",
+      "exportQueue": "Download this list",
+      "exportBrs": "Download reconciliation statement",
+      "suggest": "Suggest vouchers",
+      "suggested": "{count, plural, =0 {No new suggestions} one {# suggestion made} other {# suggestions made}} from {of, plural, one {# open line} other {# open lines}}. Nothing is posted until it is approved.",
+      "picked": "{count, plural, one {# line chosen} other {# lines chosen}}",
+      "pick": "Choose {text}",
+      "assign": "Assign to all chosen",
+      "assigned": "{count, plural, one {# line assigned} other {# lines assigned}}",
+      "reason": "Reason",
+      "owner": "Owner",
+      "due": "Sort out by",
+      "note": "Note",
+      "noReason": "No reason yet",
+      "noOwner": "No owner",
+      "ownedBy": "Owner: {name}",
+      "dueOn": "Due {date}",
+      "days": "{count, plural, =0 {Today} one {# day} other {# days}}",
+      "in": "In {amount}",
+      "out": "Out {amount}",
+      "work": "Work on this",
+      "proposal": "Suggested: post to {ledger}",
+      "basis": { "rule": "From a bank rule", "history": "From similar lines", "manual": "Suggested by a person" },
+      "approve": "Approve and post",
+      "reject": "Reject",
+      "rejectWhy": "Why is this suggestion wrong?",
+      "decided": { "posted": "Posted, and the line is cleared.", "rejected": "Suggestion rejected. The line stays open.", "superseded": "The line was already cleared another way, so nothing was posted." },
+      "proposeLedger": "Suggest a ledger",
+      "narration": "Narration",
+      "propose": "Suggest",
+      "none": "Every statement line is matched. Nothing to chase.",
+      "footnote": "A suggestion comes from a bank rule, or from two or more earlier lines with the same words that were posted to one ledger. A person cannot approve their own suggestion.",
+      "reasons": {
+        "timing": "Timing difference", "missing_document": "Document missing", "unknown_party": "Party not known", "bank_charge": "Bank charge or interest",
+        "duplicate": "Possible duplicate", "disputed": "Disputed with the bank", "wrong_amount": "Amount differs", "other": "Other"
+      },
+      "errors": {
+        "invalid_reason": "Choose a reason from the list.", "invalid_owner": "That person is not an active member of this business.", "invalid_bucket": "That age band does not exist.",
+        "line_already_matched": "This line has already been cleared.", "nothing_selected": "Choose at least one line.", "same_account": "Choose a ledger other than the bank account itself.",
+        "unknown_account": "That ledger does not exist or is archived.", "proposal_decided": "This suggestion has already been decided.", "own_proposal": "You cannot approve your own suggestion. Ask someone else with the approve right.",
+        "note_required": "Say why the suggestion is rejected."
+      }
+    }
+  }
+}

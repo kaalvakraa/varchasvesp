@@ -15,6 +15,7 @@ import { guardPermissions } from "./plugins/auth.js";
 import { accountingRoutes } from "./routes/accounting.js";
 import { assetRoutes } from "./routes/assets.js";
 import { bankingRoutes } from "./routes/banking.js";
+import { accountingExtRoutes } from "./routes/accountingext.js";
 import { crmRoutes } from "./routes/crm.js";
 import { cronRoutes } from "./routes/cron.js";
 import { insightRoutes } from "./routes/insights.js";
@@ -249,6 +250,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(manufacturingRoutes, { db });
   await app.register(posRoutes, { db });
   await app.register(bankingRoutes, { db });
+  await app.register(accountingExtRoutes, { db });
   await app.register(assetRoutes, { db });
   await app.register(expenseRoutes, { db });
   await app.register(projectRoutes, { db });

@@ -1135,6 +1135,41 @@
       "when": 1794740000012,
       "tag": "0161_lot_returns",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1794838698681,
+      "tag": "0170_bank_exceptions_proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1794899213512,
+      "tag": "0171_close_cockpit",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1794899596075,
+      "tag": "0172_accruals_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1794900655449,
+      "tag": "0173_loans_capex",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1794900979408,
+      "tag": "0174_document_inbox",
+      "breakpoints": true
     }
   ]
 }

@@ -1450,7 +1450,10 @@
     "defaultQtyHint": "A pack sold as six: each scan or tap at the counter adds this many. Empty means one.",
     "shortCode": "Short code",
     "shortCodeHint": "Letters and numbers, up to 12; typed or scanned in place of the barcode",
-    "trackSerials": "Track each piece by serial number"
+    "trackSerials": "Track each piece by serial number",
+    "weightG": "Weight of one piece (grams)",
+    "volumeCc": "Volume of one piece (cubic cm)",
+    "weightVolumeHint": "Used to share freight over a delivery by weight or volume."
   },
   "styles": {
     "title": "స్టైల్స్",
@@ -1542,7 +1545,8 @@
       "noPhotos": "ఇంకా ఫొటోలు లేవు.",
       "managePhotos": "ఫొటోలు చేర్చండి లేదా మార్చండి"
     },
-    "attributes": "స్టైల్ వివరణ (మీ జాబితాల నుండి)"
+    "attributes": "స్టైల్ వివరణ (మీ జాబితాల నుండి)",
+    "freeUnder": "Under each box: pieces free to promise, then pieces on order from suppliers (+)."
   },
   "catalogue": {
     "title": "చిత్ర కేటలాగ్",
@@ -3011,7 +3015,9 @@
         "exhibition": "ప్రదర్శనలో చూపబడింది; అమ్ముడుపోనిది తిరిగి వస్తుంది.",
         "other": "సరుకు ఇతర ఏ రవాణా అయినా.",
         "sample": "చూపడానికి లేదా ప్రయత్నించడానికి పంపినది; అమ్మకం కాదు కాబట్టి పన్ను చూపబడదు. ఉంచుకోనివి రిటర్న్‌పై తిరిగి వస్తాయి."
-      }
+      },
+      "packOverride": "Send before packing",
+      "packOverrideReason": "Why is it going out before it is packed?"
     },
     "invoices": {
       "title": "అమ్మకపు ఇన్‌వాయిస్‌లు",
@@ -3073,7 +3079,10 @@
       "unknown_order": "ఆ ఆర్డర్ దొరకలేదు.",
       "override_reason_required": "Give a reason for letting this sale through the credit block.",
       "invalid_early_pay": "The early payment discount needs a percent above 0 and a number of days.",
-      "invalid_percent": "A discount percent must be between 0 and 100."
+      "invalid_percent": "A discount percent must be between 0 and 100.",
+      "dispatch_before_pack": "This order has a pick list, and its pieces are not all packed in sealed cartons yet. Pack them first.",
+      "pack_override_not_allowed": "This business does not allow sending before packing. Turn on Allow dispatch before packing in Settings, or pack the order.",
+      "reason_required": "Give a reason for sending before packing."
     },
     "quotations": {
       "title": "కొటేషన్లు",
@@ -3175,7 +3184,11 @@
     "colDiscPct": "Disc %",
     "colTaxable": "Taxable value",
     "narrationCount": "{n} of 300",
-    "numberMayChange": "The next number. It changes if someone else saves first."
+    "numberMayChange": "The next number. It changes if someone else saves first.",
+    "overrideReasonLabel": "Why is this being let through the credit block?",
+    "overrideReasonHint": "Kept on the order and in the audit trail. Needs the approve right.",
+    "creditRoom": "Limit {limit} · counted {exposure} · room {room}",
+    "creditBreakdown": "Bills owed {owed}, orders not yet invoiced {orders}, less receipts not yet set against a bill."
   },
   "einvoice": {
     "title": "ఇ-ఇన్‌వాయిస్",
@@ -4916,7 +4929,11 @@
     "sensitiveChanges": "గత 7 రోజుల్లో {count, plural, one {{count} సున్నితమైన మార్పు} other {{count} సున్నితమైన మార్పులు}} (బ్యాంకు వివరాలు, క్రెడిట్ నిబంధనలు, పన్ను సెట్టింగ్‌లు లేదా హక్కులు)",
     "kycExpiring": "{count, plural, one {{count} ఉద్యోగి పత్రం} other {{count} ఉద్యోగి పత్రాలు}} ముగిసాయి లేదా 30 రోజుల్లో ముగుస్తాయి",
     "attendanceToday": "Attendance today: {absent} absent, {late} came in late",
-    "backupProblem": "The scheduled backup is failing or overdue. Open Backup to see why."
+    "backupProblem": "The scheduled backup is failing or overdue. Open Backup to see why.",
+    "latePurchaseOrders": "{count, plural, one {{count} purchase order is} other {{count} purchase orders are}} past the date the goods were due",
+    "supplierClaimsOverdue": "{count, plural, one {{count} supplier claim is} other {{count} supplier claims are}} past the deadline",
+    "billsOnHold": "{count, plural, one {{count} supplier bill is} other {{count} supplier bills are}} on hold for payment because they do not match the order",
+    "deliveryClaimsDue": "{late, plural, =0 {} one {1 delivery claim is past its deadline. } other {{late} delivery claims are past their deadline. }}{due, plural, =0 {} one {1 delivery claim is due within 2 days} other {{due} delivery claims are due within 2 days}}"
   },
   "checks": {
     "title": "తనిఖీలు",
@@ -4931,7 +4948,75 @@
     },
     "record": {
       "keys": {
-        "binsMatchStock": "Bins hold what the stock register says"
+        "binsMatchStock": "Bins hold what the stock register says",
+        "duplicatePayments": "Possible duplicate payments or receipts",
+        "backdatedEntries": "Entries made long after their date",
+        "numberGaps": "Numbers missing from a voucher series",
+        "amountOutliers": "Expenses far above the usual",
+        "negativeCash": "Cash balance below zero",
+        "vouchersBalance": "Every voucher balances",
+        "trialBalance": "Trial balance balances",
+        "invoicesMatchLedger": "Sales invoices match the ledger",
+        "billsMatchLedger": "Purchase bills match the ledger",
+        "documentsPosted": "Posted documents have a voucher",
+        "cancelledReversed": "Cancelled vouchers net to nothing",
+        "receivablesMatch": "Customer balances match the ledger",
+        "payablesMatch": "Supplier balances match the ledger",
+        "giftVoucherLiability": "Gift voucher liability matches unspent vouchers",
+        "gstMatchesInvoices": "GST on invoices matches the tax accounts",
+        "payrollMatchesLedger": "Payroll matches the ledger",
+        "negativeStock": "Stock below zero",
+        "draftPayroll": "Payroll runs still in draft",
+        "openClaims": "Expense claims not settled",
+        "unpostedInvoices": "Invoices without a voucher",
+        "unmatchedBank": "Bank lines not matched",
+        "suspense": "Balance left in suspense",
+        "cashVariance": "Counter cash differences not signed",
+        "openShifts": "Shifts left open",
+        "goodsInTransit": "Transfers still on the road",
+        "receivedNotBilled": "Goods received and not billed",
+        "dispatchedNotBilled": "Goods sent and not billed",
+        "latePurchaseOrders": "Purchase orders past their date",
+        "supplierClaimsOverdue": "Supplier claims past their deadline",
+        "billsOnHold": "Supplier bills held for payment",
+        "integrity": "Books agree with themselves",
+        "depreciation": "Depreciation run for the month",
+        "doublePromises": "Stock promised twice",
+        "reservationIdentity": "Stock adds up by place",
+        "staleAvailability": "Dates given that no longer hold",
+        "pickPackVariance": "Picked and packed pieces agree",
+        "freightMismatch": "Freight charged, recorded and billed agree",
+        "unbilledDispatchQty": "Pieces sent and not billed",
+        "billedNotDispatched": "Billed for more than was sent",
+        "threeWayBreaks": "Supplier bills that do not match the order",
+        "stockPosting": "Stock movements match their documents",
+        "stockVsLedger": "Stock register matches the stock accounts"
+      },
+      "title": "Record checks",
+      "subtitle": "Do the books, the stock and the documents agree with each other? Each check only reads; a person fixes what it finds.",
+      "runNow": "Run and keep this result",
+      "running": "Running",
+      "allClear": "Every record check agrees.",
+      "failing": "{count, plural, one {{count} check needs a look} other {{count} checks need a look}}",
+      "passing": "{count, plural, one {{count} check agrees} other {{count} checks agree}}",
+      "difference": "Difference {value}",
+      "more": "{count, plural, one {and {count} more} other {and {count} more}}",
+      "error": "Wrong",
+      "warn": "Look",
+      "trend": "Recent runs",
+      "trendEmpty": "No run has been kept yet. The checks run by themselves each night, or you can run one now.",
+      "trendRow": "{failing, plural, =0 {Everything agreed} one {{failing} check needed a look} other {{failing} checks needed a look}}",
+      "trendErrors": "{count, plural, one {{count} wrong} other {{count} wrong}}",
+      "source": {
+        "nightly": "Overnight",
+        "manual": "Run by hand"
+      },
+      "groups": {
+        "books": "Books",
+        "documents": "Documents",
+        "reconcile": "Reconciliation",
+        "cutoff": "Month end",
+        "supply": "Orders, stock and suppliers"
       }
     }
   },
@@ -5422,7 +5507,13 @@
       "lr_taken": "ఈ ట్రాన్స్‌పోర్టర్‌కు ఈ ఎల్‌ఆర్ నంబర్ ఇప్పటికే ఉంది.",
       "unknown_invoice": "ఆ బిల్లు కనుగొనబడలేదు.",
       "delivered_before_sent": "చేరిన తేదీ పంపిన తేదీ కంటే ముందుంది.",
-      "freight_gst_rate_invalid": "The GST rate on freight must be between 0 and 40."
+      "freight_gst_rate_invalid": "The GST rate on freight must be between 0 and 40.",
+      "unknown_delivery_note": "That challan was not found.",
+      "note_cancelled": "That challan is cancelled.",
+      "invoice_cancelled": "That invoice is cancelled.",
+      "freightBilled_invalid": "The freight charged on cannot be negative.",
+      "transporterBill_invalid": "The transporter's bill cannot be negative.",
+      "freight_invalid": "The freight cannot be negative."
     },
     "gstRate": "GST on freight (%)",
     "stateCode": "Transporter state code",
@@ -5430,7 +5521,29 @@
     "suggested": "Rate card says {amount}. Change it if the transporter charged something else.",
     "noRateCard": "No rate card fits this transporter, destination and load.",
     "suggestNeedsTransporter": "Type the transporter first.",
-    "plusGst": "plus {rate}% GST"
+    "plusGst": "plus {rate}% GST",
+    "challan": "Challan",
+    "noChallan": "No challan",
+    "freightBilled": "Charged to customer",
+    "transporterBill": "Transporter's bill",
+    "reconcile": {
+      "title": "Freight check",
+      "hint": "What the LR says the freight cost, what was charged on to the customer, and what the transporter billed. Cartons are counted against the packages.",
+      "cost": "Cost on LR",
+      "expected": "Should be charged",
+      "billed": "Charged",
+      "difference": "Difference",
+      "bill": "Transporter's bill",
+      "cartons": "Cartons / packages",
+      "allClear": "Every consignment agrees.",
+      "ok": "Agrees",
+      "flags": {
+        "unrecovered": "Freight not fully charged on",
+        "over_recovered": "More charged than the freight cost",
+        "transporter_bill_differs": "Transporter's bill differs from the LR",
+        "packages_differ": "Cartons packed differ from the packages on the LR"
+      }
+    }
   },
   "hsn": {
     "title": "హెచ్‌ఎస్‌ఎన్ మరియు ఎస్‌ఏసీ కోడ్‌లు",
@@ -6141,7 +6254,10 @@
       "dispatchedNotBilled": "Goods sent but not invoiced",
       "negativeStock": "Stock below zero",
       "integrity": "Books checks that fail",
-      "depreciation": "Depreciation not run for the month"
+      "depreciation": "Depreciation not run for the month",
+      "latePurchaseOrders": "Purchase orders past their due date with goods still to come",
+      "supplierClaimsOverdue": "Supplier claims past their deadline",
+      "billsOnHold": "Supplier bills on hold because they do not match"
     },
     "dayTitle": "Counter close for a day",
     "day": "Day",
@@ -6477,8 +6593,25 @@
       "title": "Cost of goods from",
       "standard": "Item standard cost",
       "actual": "What the goods cost",
-      "coverage": "{pct}% of sales have a booked cost; the rest use the standard cost."
-    }
+      "coverage": "{pct}% of sales have a booked cost; the rest use the standard cost.",
+      "lot": "Cost of the lots sold"
+    },
+    "bridge": {
+      "title": "From sales to profit, step by step",
+      "grossSales": "Gross sales",
+      "discounts": "Less: discounts",
+      "returns": "Less: returns",
+      "netSales": "Net sales",
+      "cogsActual": "Less: cost of goods, from what the goods cost",
+      "cogsEstimated": "Less: cost of goods, estimated at standard cost",
+      "grossMargin": "Gross margin",
+      "commission": "Less: agent commission",
+      "contribution": "Contribution",
+      "overhead": "Less: overhead",
+      "operatingProfit": "Operating profit"
+    },
+    "freightNone": "No lorry receipt with freight is linked to this period's invoices, so outward freight is not counted.",
+    "freightCoverage": "{pct}% of this period's sales have freight on a lorry receipt ({amount} in all). Freight is shown here and is not taken off the margin."
   },
   "stepUp": {
     "title": "Confirm it is you",
@@ -7143,7 +7276,9 @@
       "print": "Print",
       "packing": "Packing",
       "other": "Other"
-    }
+    },
+    "claimsMoved": "Short and damaged goods are now chased from the claims board, with an owner and a deadline for each.",
+    "claimsOpen": "Open supplier claims"
   },
   "countSheet": {
     "title": "Count sheet",
@@ -8538,7 +8673,14 @@
     "rateGap": "Billed vs ordered rate %",
     "payables": "Payables",
     "empty": "No orders in this range.",
-    "note": "On time counts receipts by the expected date on the order, so orders without one are left out of it. In full is received against ordered. Claim value is short, damaged and returned goods at the receipt rate."
+    "note": "On time counts receipts by the expected date on the order, so orders without one are left out of it. In full is received against ordered. Claim value is short, damaged and returned goods at the receipt rate.",
+    "damaged": "Damaged %",
+    "leadSpread": "Lead time spread (days)",
+    "firstLead": "Days to first receipt",
+    "leadVsTarget": "Days over the usual lead time",
+    "landedVsQuote": "Landed cost against quote %",
+    "openClaims": "Open claims",
+    "oldestClaim": "Oldest claim (days)"
   },
   "poApproval": {
     "waitingTitle": "This order is waiting for approval",
@@ -8597,7 +8739,10 @@
       "unknown_supplier": "Choose a supplier from the list.",
       "unknown_item": "Choose an item from the list."
     },
-    "order": "Order from this supplier"
+    "order": "Order from this supplier",
+    "wantedQty": "Quantity wanted",
+    "belowMoq": "Minimum {n}",
+    "freightEstimated": "with the usual freight"
   },
   "reconOverview": {
     "title": "Reconciliation overview",
@@ -8703,7 +8848,24 @@
     "instead": "Same style in stock:",
     "covers": "covers it",
     "errors": {
-      "order_not_open": "This order is closed or cancelled, so no stock can be set aside for it."
+      "order_not_open": "This order is closed or cancelled, so no stock can be set aside for it.",
+      "substitute_other_style": "That item is from a different style.",
+      "substitute_same_item": "That is the item already on the line.",
+      "substitute_not_available": "That item cannot be used: it is archived or not a stocked item.",
+      "substitute_tax_differs": "That item has a different tax rate, so it cannot replace this line.",
+      "substitute_no_stock": "That item has no free stock.",
+      "line_already_delivered": "Part of this line has already been sent or invoiced, so it cannot be swapped.",
+      "credit_hold": "This order is on credit hold. An approver must clear the hold before stock can be set aside.",
+      "override_reason_required": "Give a reason of at least three letters."
+    },
+    "use": "Use this",
+    "workOutDates": "Work out delivery dates",
+    "promisedByHand": "Promised",
+    "promisedFrom": "Can ship from {source}:",
+    "source": {
+      "stock": "stock in hand",
+      "po": "supplier order",
+      "manual": "a date given by hand"
     }
   },
   "backorders": {
@@ -8720,7 +8882,15 @@
     "covered": "Purchase orders cover it",
     "buy": "Needs buying",
     "empty": "No order is waiting for stock.",
-    "note": "Free stock is normally set aside from the order page, so most of what is left here is stock you do not have. Purchase orders waiting for approval are not counted as arriving."
+    "note": "Free stock is normally set aside from the order page, so most of what is left here is stock you do not have. Purchase orders waiting for approval are not counted as arriving.",
+    "byOrder": "Order by order",
+    "order": "Order",
+    "customer": "Customer",
+    "deliverBy": "Deliver by",
+    "promisedOn": "Can promise",
+    "coveredShort": "Covered",
+    "unmet": "{n} still short",
+    "noDate": "Arrival date unknown"
   },
   "bins": {
     "title": "Bins",
@@ -8752,7 +8922,12 @@
       "bin_not_empty": "Empty the bin before removing it.",
       "different_warehouse": "Bins must be in the same godown.",
       "unknown_warehouse": "Choose a godown from the list."
-    }
+    },
+    "byBinTitle": "Stock by bin",
+    "byBinSubtitle": "What every bin holds across all godowns, and when it last moved.",
+    "byBinEmpty": "Nothing has been put away in a bin yet.",
+    "lastMoved": "Last moved",
+    "seeByBin": "See stock in every bin"
   },
   "picking": {
     "title": "Pick lists",
@@ -8784,7 +8959,8 @@
     "result": {
       "ok": "Counted {code}.",
       "wrong": "{code} is not on this list. Put it back.",
-      "extra": "{code} is already complete on this list. That is one too many."
+      "extra": "{code} is already complete on this list. That is one too many.",
+      "wrong_bin": "{code} was counted, but it came from a different bin than the list says."
     },
     "exceptions": "Scans that did not belong",
     "finish": "Finish picking",
@@ -8799,7 +8975,47 @@
       "order_not_open": "This order is closed or cancelled.",
       "lines_missing": "Some lines are still short.",
       "pick_list_not_open": "This list is already finished or cancelled.",
-      "unknown_warehouse": "Choose a godown from the list."
+      "unknown_warehouse": "Choose a godown from the list.",
+      "exception_resolved": "That scan problem is already resolved.",
+      "reason_required": "Write what was decided, at least a few words.",
+      "qty_must_be_positive": "The quantity must be more than zero.",
+      "item_not_on_pick_list": "That item is not on this pick list.",
+      "nothing_left_to_pack": "Everything picked for that item is already in a carton, or nothing has been picked yet.",
+      "over_pack": "That is more than was picked and is not yet in a carton.",
+      "packing_box_not_open": "That carton is already sealed. Reopen it to add more.",
+      "box_for_other_list": "That carton is being packed from a different pick list.",
+      "packing_box_not_empty": "That carton was filled by hand. Use an empty carton.",
+      "packing_box_empty": "Pack something into the carton before sealing it.",
+      "packing_box_from_pick": "This carton holds what was scanned from a pick list. Change it by scanning.",
+      "pick_list_cancelled": "This pick list was cancelled."
+    },
+    "binCode": "Bin (optional)",
+    "binHint": "Scan the shelf label too and a piece taken from the wrong bin is flagged.",
+    "resolve": "Resolve",
+    "resolveAsk": "What was decided about this?",
+    "resolvedAs": "Resolved: {text}",
+    "save": "Save",
+    "pack": {
+      "title": "Pack into cartons",
+      "hint": "Scan each picked piece into a carton. A carton can only hold what was picked and is not yet packed.",
+      "carton": "Carton",
+      "newCarton": "New carton",
+      "scan": "Scan or type a barcode",
+      "qty": "Pieces",
+      "add": "Pack it",
+      "seal": "Seal carton",
+      "item": "Item",
+      "picked": "Picked",
+      "packed": "Packed",
+      "toPack": "To pack",
+      "allPacked": "Everything picked is in a sealed or open carton.",
+      "left": "{count} pieces still to pack.",
+      "cartons": "Cartons from this list",
+      "pieces": "{count} pieces",
+      "open": "Open",
+      "sealed": "Sealed",
+      "partial": "Sealed, more to come",
+      "none": "No cartons yet."
     }
   },
   "deliveryProof": {
@@ -8858,7 +9074,16 @@
       "claim_closed": "This claim is already closed.",
       "note_cancelled": "This challan is cancelled.",
       "claim_not_invoiced": "These goods have not been invoiced yet, so there is nothing to credit.",
-      "nothing_to_credit": "Nothing is left to credit: the pieces are already credited or have no value."
+      "nothing_to_credit": "Nothing is left to credit: the pieces are already credited or have no value.",
+      "unknown_proof_line": "That line is not part of this proof.",
+      "evidence_count": "Add between one and ten files at a time.",
+      "return_exists": "The damaged pieces were already taken back for this claim.",
+      "nothing_to_return": "No pieces were marked damaged, so there is nothing to take back.",
+      "claim_goods_invoiced": "This challan is already invoiced. Raise a credit note instead.",
+      "waive_needs_approval": "Only someone who can approve sales may write a claim off.",
+      "credit_note_needs_settled": "A credit note can only be linked when the claim is settled.",
+      "credit_note_not_found": "That credit note was not found for this customer.",
+      "no_claim": "There is no claim on this delivery."
     },
     "creditNote": "Raise credit note",
     "creditTitle": "Credit note for the short and damaged pieces",
@@ -8867,7 +9092,12 @@
     "creditValue": "Value before GST",
     "creditHelp": "The customer is credited what they paid per piece, with GST as on the invoice. Damaged pieces that came back are restocked by the goods-back record, not by this note. Confirming posts the credit note and settles the claim.",
     "creditConfirm": "Confirm and raise credit note",
-    "creditNotInvoiced": "These goods have not been invoiced yet, so there is nothing to credit. Settle the claim when the invoice is made."
+    "creditNotInvoiced": "These goods have not been invoiced yet, so there is nothing to credit. Settle the claim when the invoice is made.",
+    "evidence": "Photos and signed copies",
+    "evidenceNone": "No photos added yet.",
+    "addEvidence": "Add photos",
+    "returnDamaged": "Take the damaged pieces back",
+    "returned": "The damaged pieces were taken back for inspection."
   },
   "inspection": {
     "title": "Return inspection",
@@ -9047,7 +9277,13 @@
     "partial": "The order is not fully received; the rest can be received later.",
     "errors": {
       "order_not_open": "This order is cancelled or closed, so nothing can be received against it."
-    }
+    },
+    "damaged": "Damaged",
+    "hold": "Hold for inspection",
+    "notSent": "Not sent",
+    "overAccepted": "More than was ordered is counted. It will be accepted and listed with the receipt as over-delivery.",
+    "overNeedsApprover": "More than was ordered is counted. Only someone with the approve right can accept it; ask them to make this receipt.",
+    "notOnOrderRecorded": "They will be recorded with the receipt, not received."
   },
   "reportBar": {
     "period": "Period",
@@ -9258,7 +9494,8 @@
       "amounts": "Amounts",
       "roll": "Counter receipt: paper",
       "receipt": "Counter receipt: what shows",
-      "items": "Item table"
+      "items": "Item table",
+      "purchase": "Supplier bill checks"
     },
     "pref": {
       "showCompany": "Company name",
@@ -9313,7 +9550,12 @@
       "showExpiry": "Exp. date",
       "showModel": "Model no.",
       "showSerial": "Serial no.",
-      "showUpiQr": "Print UPI pay-now QR code"
+      "showUpiQr": "Print UPI pay-now QR code",
+      "allowDispatchWithoutPack": "Allow dispatch before packing",
+      "matchQtyTolerancePct": "Quantity billed above received, allowed (%)",
+      "matchRateTolerancePct": "Rate difference allowed (%)",
+      "matchAmountTolerance": "Rate difference allowed, in rupees on the bill line",
+      "holdMismatchedBills": "Hold a supplier bill that does not match for payment"
     },
     "option": {
       "A4": "A4",
@@ -9384,7 +9626,12 @@
       "roundOff": "Sale invoices are rounded to a whole rupee, with the difference shown as Round off. Turn off to keep the paise.",
       "passcodeOnCancel": "Cancelling a sale, purchase, stock or accounts document asks for the business passcode. Set the passcode below first.",
       "amountDecimals": "Used for amounts on printed documents and in report lists. Books keep paise whatever is shown.",
-      "theme": "The tax invoice layout, or the counter receipt layout on the paper roll."
+      "theme": "The tax invoice layout, or the counter receipt layout on the paper roll.",
+      "allowDispatchWithoutPack": "A challan for an order that has a pick list is refused until its pieces are packed in sealed cartons. With this on, a challan can go out first if the person making it gives a reason, which is kept in the audit trail.",
+      "matchQtyTolerancePct": "A bill is flagged when it charges for more than was received. Allow this much over, as a percent of the quantity received. Zero means exact.",
+      "matchRateTolerancePct": "A bill is flagged when its rate differs from the order or the receipt. Allow this much, as a percent of that rate. Zero means exact, to the half paisa.",
+      "matchAmountTolerance": "A rate difference is let through when it adds up to no more than this on the bill line.",
+      "holdMismatchedBills": "A bill that does not match the order and receipt is marked on hold for payment until someone with the approve right releases it with a reason."
     },
     "opt": {
       "amountDecimals": {
@@ -9644,9 +9891,34 @@
       "line_removed": "Line removed",
       "promise_changed": "Promised date changed",
       "receipt_allocated": "Customer receipt allocated",
-      "receipt_cancelled": "Customer receipt cancelled"
+      "receipt_cancelled": "Customer receipt cancelled",
+      "order_created": "Order created",
+      "order_closed": "Order closed",
+      "order_cancelled": "Order cancelled",
+      "credit_override": "Credit block overridden",
+      "credit_hold_set": "Put on credit hold",
+      "credit_hold_cleared": "Credit hold cleared",
+      "reserved": "Stock set aside",
+      "confirmed": "Order confirmed",
+      "released": "Stock released",
+      "hold_lapsed": "Hold lapsed, stock released",
+      "picked": "Pieces picked",
+      "short_pick": "Short pick, pieces not found",
+      "substituted": "Line swapped for another item",
+      "promised": "Delivery date promised",
+      "pick_list_created": "Pick list made",
+      "pick_list_done": "Pick list finished",
+      "pick_list_done_short": "Pick list finished short",
+      "pick_list_cancelled": "Pick list cancelled",
+      "challan_posted": "Challan made",
+      "challan_cancelled": "Challan cancelled",
+      "invoice_posted": "Invoice made",
+      "invoice_cancelled": "Invoice cancelled"
     },
-    "noPreviousDate": "No previous date"
+    "noPreviousDate": "No previous date",
+    "title": "Order history",
+    "onHold": "On credit hold",
+    "pieces": "{n} pcs"
   },
   "orderEdit": {
     "open": "Edit lines",
@@ -9922,8 +10194,571 @@
   },
   "workQueue": {
     "items": {
-      "myDeliveryClaims": "{count, plural, one {# delivery claim of yours is due within three days or late} other {# delivery claims of yours are due within three days or late}}",
-      "mySupplierClaims": "{count, plural, one {# supplier claim of yours is due within three days or late} other {# supplier claims of yours are due within three days or late}}"
+      "myDeliveryClaims": "{count, plural, one {{count} delivery claim of yours is due within three days or late} other {{count} delivery claims of yours are due within three days or late}}",
+      "mySupplierClaims": "{count, plural, one {{count} supplier claim of yours is due within three days or late} other {{count} supplier claims of yours are due within three days or late}}",
+      "ordersToPick": "{count, plural, one {{count} order is ready to pick} other {{count} orders are ready to pick}}",
+      "ordersShort": "{count, plural, one {{count} order is short of stock} other {{count} orders are short of stock}}",
+      "creditHeldOrders": "{count, plural, one {{count} order is on credit hold} other {{count} orders are on credit hold}}",
+      "openPickLists": "{count, plural, one {{count} pick list is being picked} other {{count} pick lists are being picked}}",
+      "pickedNotPacked": "{count, plural, one {{count} picked list has not been packed} other {{count} picked lists have not been packed}}",
+      "challansNoProof": "{count, plural, one {{count} challan has no proof of delivery} other {{count} challans have no proof of delivery}}",
+      "claimsDue": "{count, plural, one {{count} delivery claim is open} other {{count} delivery claims are open}}",
+      "latePurchaseOrders": "{count, plural, one {{count} purchase order is late} other {{count} purchase orders are late}}",
+      "supplierClaimsOpen": "{count, plural, one {{count} supplier claim is open} other {{count} supplier claims are open}}",
+      "billsOnHold": "{count, plural, one {{count} supplier bill is held for payment} other {{count} supplier bills are held for payment}}",
+      "receivablesOverdue": "{count, plural, one {{count} customer owes past the due date} other {{count} customers owe past the due date}}",
+      "checkFailures": "{count, plural, one {{count} record check is failing} other {{count} record checks are failing}}",
+      "unmatchedBank": "{count, plural, one {{count} bank line is not matched} other {{count} bank lines are not matched}}",
+      "gstNotFiled": "GSTR-3B for last month is not recorded as filed"
+    },
+    "title": "Waiting for you",
+    "subtitle": "The work that is open for your role. Each line opens the screen where it is done.",
+    "empty": "Nothing is waiting.",
+    "urgency": {
+      "error": "Urgent",
+      "warn": "Soon",
+      "info": "To do"
+    }
+  },
+  "bankQueue": {
+    "title": "Bank exception queue",
+    "subtitle": "Statement lines the books do not explain yet. Give each one a reason and an owner, or approve the voucher suggested for it.",
+    "bands": {
+      "0-7": "Up to 7 days",
+      "8-30": "8 to 30 days",
+      "31-90": "31 to 90 days",
+      "90+": "Over 90 days"
+    },
+    "filter": {
+      "bank": "Bank account",
+      "allBanks": "All bank accounts",
+      "owner": "Owner",
+      "anyone": "Anyone",
+      "mine": "Mine",
+      "nobody": "Nobody yet",
+      "band": "Days open",
+      "anyAge": "Any age",
+      "apply": "Show"
+    },
+    "summary": "Open lines: {count}. With no owner: {unassigned}.",
+    "exportQueue": "Download this list",
+    "exportBrs": "Download reconciliation statement",
+    "suggest": "Suggest vouchers",
+    "suggested": "{count, plural, =0 {No new suggestions} one {{count} suggestion made} other {{count} suggestions made}} from {of, plural, one {{of} open line} other {{of} open lines}}. Nothing is posted until it is approved.",
+    "picked": "{count, plural, one {{count} line chosen} other {{count} lines chosen}}",
+    "pick": "Choose {text}",
+    "assign": "Assign to all chosen",
+    "assigned": "{count, plural, one {{count} line assigned} other {{count} lines assigned}}",
+    "reason": "Reason",
+    "owner": "Owner",
+    "due": "Sort out by",
+    "note": "Note",
+    "noReason": "No reason yet",
+    "noOwner": "No owner",
+    "ownedBy": "Owner: {name}",
+    "dueOn": "Due {date}",
+    "days": "{count, plural, =0 {Today} one {{count} day} other {{count} days}}",
+    "in": "In {amount}",
+    "out": "Out {amount}",
+    "work": "Work on this",
+    "proposal": "Suggested: post to {ledger}",
+    "basis": {
+      "rule": "From a bank rule",
+      "history": "From similar lines",
+      "manual": "Suggested by a person"
+    },
+    "approve": "Approve and post",
+    "reject": "Reject",
+    "rejectWhy": "Why is this suggestion wrong?",
+    "decided": {
+      "posted": "Posted, and the line is cleared.",
+      "rejected": "Suggestion rejected. The line stays open.",
+      "superseded": "The line was already cleared another way, so nothing was posted."
+    },
+    "proposeLedger": "Suggest a ledger",
+    "narration": "Narration",
+    "propose": "Suggest",
+    "none": "Every statement line is matched. Nothing to chase.",
+    "footnote": "A suggestion comes from a bank rule, or from two or more earlier lines with the same words that were posted to one ledger. A person cannot approve their own suggestion.",
+    "reasons": {
+      "timing": "Timing difference",
+      "missing_document": "Document missing",
+      "unknown_party": "Party not known",
+      "bank_charge": "Bank charge or interest",
+      "duplicate": "Possible duplicate",
+      "disputed": "Disputed with the bank",
+      "wrong_amount": "Amount differs",
+      "other": "Other"
+    },
+    "errors": {
+      "invalid_reason": "Choose a reason from the list.",
+      "invalid_owner": "That person is not an active member of this business.",
+      "invalid_bucket": "That age band does not exist.",
+      "line_already_matched": "This line has already been cleared.",
+      "nothing_selected": "Choose at least one line.",
+      "same_account": "Choose a ledger other than the bank account itself.",
+      "unknown_account": "That ledger does not exist or is archived.",
+      "proposal_decided": "This suggestion has already been decided.",
+      "own_proposal": "You cannot approve your own suggestion. Ask someone else with the approve right.",
+      "note_required": "Say why the suggestion is rejected."
+    }
+  },
+  "closeCockpit": {
+    "title": "Month-end close",
+    "subtitle": "The steps people tick off, the working papers kept for the month, and what the books are still waiting on.",
+    "openChecklist": "Open the books checklist",
+    "closed": "Month closed",
+    "ready": "Ready to close",
+    "waitingOn": "{count, plural, one {{count} thing still open} other {{count} things still open}}",
+    "progress": "Progress",
+    "steps": "Steps done",
+    "papers": "Papers reviewed",
+    "books": "Waiting in the books",
+    "booksNote": "Open lines, suggestions, due entries and reconciliations",
+    "openRequired": "{count, plural, =0 {Nothing required is open} one {{count} required still open} other {{count} required still open}}",
+    "stepsTitle": "Steps",
+    "setUp": "{count, plural, one {Add {count} standard step} other {Add {count} standard steps}}",
+    "noSteps": "No steps yet. Add the standard steps to start, or add your own.",
+    "optional": "Optional",
+    "status": {
+      "open": "Open",
+      "done": "Done",
+      "skipped": "Skipped"
+    },
+    "owner": "Owner",
+    "noOwner": "No owner",
+    "ownedBy": "Owner: {name}",
+    "due": "Due date",
+    "dueOn": "Due {date}",
+    "by": "By {name}",
+    "markDone": "Mark done",
+    "reopenStep": "Open again",
+    "skip": "Skip",
+    "skipWhy": "Why is this step skipped this month?",
+    "remove": "Remove",
+    "newStep": "New step",
+    "required": "Required to close",
+    "addStep": "Add step",
+    "papersTitle": "Working papers",
+    "noPapers": "No working papers yet. Attach a schedule, or note where it is kept.",
+    "paper": {
+      "prepared": "Waiting for review",
+      "reviewed": "Reviewed"
+    },
+    "paperTitle": "Paper",
+    "reference": "Where it is kept",
+    "file": "File",
+    "openFile": "Open file",
+    "addPaper": "Add paper",
+    "preparedBy": "Prepared by {name}",
+    "reviewedBy": "Reviewed by {name}",
+    "review": "Mark reviewed",
+    "unreview": "Send back",
+    "unreviewWhy": "Why is this paper sent back?",
+    "otherReviews": "Someone else must review it.",
+    "booksTitle": "What the books are waiting on",
+    "waiting": {
+      "bankLines": "Bank lines not yet matched",
+      "proposals": "Voucher suggestions waiting for approval",
+      "recurringDue": "Recurring entries due and not posted",
+      "reconRuns": "Statement reconciliations still open"
+    },
+    "goFix": "Go and sort it out",
+    "footnote": "Only steps and papers marked required hold the month back. The books checklist is checked separately when you close.",
+    "errors": {
+      "invalid_period": "Choose a month.",
+      "invalid_owner": "That person is not an active member of this business.",
+      "title_required": "Give it a name.",
+      "note_required": "A note is needed.",
+      "standard_title_fixed": "A standard step keeps its name. Skip it or make it optional instead.",
+      "standard_task_fixed": "A standard step cannot be removed. Skip it or make it optional instead.",
+      "file_or_reference": "Attach a file or say where the paper is kept.",
+      "unknown_file": "That file was not found.",
+      "unknown_task": "That step is not in this month.",
+      "own_workpaper": "You prepared this paper, so someone else must review it.",
+      "already_reviewed": "This paper has already been reviewed.",
+      "not_reviewed": "This paper is not reviewed.",
+      "reviewed_paper_kept": "A reviewed paper is kept. Send it back first.",
+      "period_closed": "This month is closed. Reopen it on the books checklist to change anything.",
+      "cockpit_open": "Required steps or papers are still open in the month-end close."
+    }
+  },
+  "accruals": {
+    "title": "Accruals and prepayments",
+    "subtitle": "Book an expense at a month end before the bill arrives and reverse it next month, or spread a prepaid amount over the months it covers.",
+    "dueCount": "{count, plural, one {{count} posting is due} other {{count} postings are due}}",
+    "nothingDue": "Nothing is due to post.",
+    "postDue": "Post due entries",
+    "add": "New schedule",
+    "posted": "{count, plural, =0 {Nothing was posted} one {{count} voucher posted} other {{count} vouchers posted}}",
+    "failedOne": "{name}, {date}: could not post ({error}). It stays due.",
+    "kind": "Type",
+    "kinds": {
+      "accrual": "Accrued expense",
+      "prepaid": "Prepaid expense"
+    },
+    "name": "Name",
+    "expense": "Expense ledger",
+    "liability": "Accrued liability ledger",
+    "prepaidAsset": "Prepaid asset ledger",
+    "total": "Amount",
+    "accrueOn": "Accrue on",
+    "startMonth": "First month",
+    "months": "Months",
+    "reverses": "Reverse on the first of next month",
+    "narration": "Narration",
+    "save": "Create schedule",
+    "status": {
+      "active": "Active",
+      "finished": "Finished",
+      "cancelled": "Cancelled"
+    },
+    "posting": {
+      "scheduled": "Scheduled",
+      "posted": "Posted",
+      "cancelled": "Cancelled"
+    },
+    "role": {
+      "accrue": "Accrue the expense",
+      "reverse": "Reverse the accrual",
+      "amortise": "Charge to expense"
+    },
+    "summary": "{expense} against {balance}, {total} in all.",
+    "remaining": "Still to charge: {amount}.",
+    "cancel": "Cancel what is left",
+    "none": "No schedules yet.",
+    "note": "Entries are posted as ordinary journal vouchers when you press Post due entries. A prepaid amount is assumed to be booked to the prepaid ledger already; this only charges it to expense month by month.",
+    "errors": {
+      "same_account": "Choose two different ledgers.",
+      "amount_required": "Enter an amount above zero.",
+      "unknown_account": "That ledger does not exist or is archived.",
+      "name_taken": "A schedule with this name is already active.",
+      "invalid_months": "Months must be between 1 and 120.",
+      "not_active": "This schedule is not active.",
+      "invalid_amount": "Enter the amount in rupees and paise."
+    }
+  },
+  "voucherTemplates": {
+    "title": "Voucher templates",
+    "subtitle": "A voucher worked out once and reused. Choose a date and an amount and post.",
+    "intro": "Rent, a regular payment, a standard adjustment: save it once, post it whenever it comes up.",
+    "add": "New template",
+    "name": "Template name",
+    "type": "Voucher type",
+    "types": {
+      "payment": "Payment",
+      "receipt": "Receipt",
+      "journal": "Journal",
+      "contra": "Contra"
+    },
+    "debit": "Debit ledger",
+    "credit": "Credit ledger",
+    "usualAmount": "Usual amount",
+    "usualHint": "Leave empty to enter an amount each time.",
+    "narration": "Narration",
+    "save": "Save template",
+    "to": "to",
+    "date": "Date",
+    "amount": "Amount",
+    "post": "Post voucher",
+    "posted": "Voucher {number} posted.",
+    "remove": "Remove",
+    "none": "No templates yet.",
+    "errors": {
+      "at_least_two_lines": "A template needs at least two lines.",
+      "voucher_not_balanced": "Debits and credits must be equal.",
+      "unknown_account": "That ledger does not exist or is archived.",
+      "name_taken": "A template with this name already exists.",
+      "amount_required": "Enter an amount above zero.",
+      "amount_needs_two_lines": "An amount can be set only on a template with two lines.",
+      "type_not_supported": "Only journal, payment, receipt and contra vouchers can be saved as templates.",
+      "invalid_amount": "Enter the amount in rupees and paise."
+    }
+  },
+  "forecast": {
+    "title": "Loans and capital spending",
+    "subtitle": "Loan instalments and planned purchases of things the business will keep, and the cash they take each month. Nothing here posts to the books.",
+    "totalOut": "Cash out, next {months} months",
+    "principal": "Loan principal",
+    "interest": "Loan interest",
+    "capex": "Capital spending",
+    "byMonth": "Month by month",
+    "split": "Principal {principal}, interest {interest}, capital spending {capex}",
+    "loansTitle": "Loans",
+    "addLoan": "Add a loan",
+    "name": "Name",
+    "principalAmount": "Amount borrowed",
+    "rate": "Interest, % a year",
+    "months": "Months",
+    "firstEmi": "First instalment on",
+    "lender": "Lender ledger",
+    "noLender": "None",
+    "note": "Note",
+    "saveLoan": "Save loan",
+    "status": {
+      "active": "Active",
+      "closed": "Closed"
+    },
+    "terms": "{principal} at {rate}% for {months} months: {emi} a month, {interest} interest in all.",
+    "owed": "Owed now: {amount}. Instalments due so far: {paid}.",
+    "nextEmi": "Next: {amount} on {date}.",
+    "closeLoan": "Mark closed",
+    "noLoans": "No loans yet.",
+    "capexTitle": "Planned capital spending",
+    "addCapex": "Add a plan",
+    "plannedOn": "Planned for",
+    "amount": "Amount",
+    "life": "Useful life, months",
+    "fundedBy": "Paid for by",
+    "ownCash": "The business's own cash",
+    "saveCapex": "Save plan",
+    "capexStatus": {
+      "planned": "Planned",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "capexLine": "{amount} on {date}.",
+    "paidByLoan": "Paid for by {loan}, so it is not counted as cash out.",
+    "depreciation": "About {amount} a month of depreciation once in use.",
+    "markDone": "Mark done",
+    "cancelPlan": "Cancel plan",
+    "noCapex": "No plans yet.",
+    "note2": "Instalments use equal monthly payments on a reducing balance, worked out from the terms you enter. They may differ from the lender's schedule by a few paise; check against the lender's statement.",
+    "errors": {
+      "amount_required": "Enter an amount above zero.",
+      "invalid_rate": "Enter a rate between 0 and 100.",
+      "invalid_months": "Months must be between 1 and 600.",
+      "unknown_account": "That ledger was not found.",
+      "name_taken": "A loan with this name is already active.",
+      "unknown_loan": "That loan was not found.",
+      "already_closed": "This loan is already closed.",
+      "invalid_amount": "Enter the amount in rupees and paise."
+    }
+  },
+  "docInbox": {
+    "title": "Document inbox",
+    "subtitle": "Bills, receipts, statements and notices that have arrived and still need someone to deal with them.",
+    "status": {
+      "new": "New",
+      "assigned": "Assigned",
+      "filed": "Filed",
+      "rejected": "Rejected"
+    },
+    "kinds": {
+      "purchase_bill": "Purchase bill",
+      "receipt": "Receipt",
+      "bank_statement": "Bank statement",
+      "notice": "Notice",
+      "other": "Other"
+    },
+    "file": "File",
+    "kind": "Kind",
+    "owner": "Owner",
+    "noOwner": "No owner",
+    "mine": "Mine",
+    "note": "Note",
+    "add": "Add to inbox",
+    "added": "Added to the inbox.",
+    "statusLabel": "Status",
+    "any": "Any",
+    "show": "Show",
+    "filtered": "Showing a filtered list.",
+    "arrived": "Arrived {date}",
+    "waiting": "{count, plural, =0 {Arrived today} one {Waiting {count} day} other {Waiting {count} days}}",
+    "ownedBy": "Owner: {name}",
+    "filedAs": "Entered as {number}",
+    "duplicate": "Same file as an earlier paper",
+    "deal": "Deal with this",
+    "assignTo": "Give to",
+    "assign": "Assign",
+    "enteredAs": "Entered as (voucher or bill number)",
+    "markFiled": "Mark filed",
+    "rejectReason": "Why is it rejected?",
+    "reject": "Reject",
+    "reopen": "Open again",
+    "reopenWhy": "Why is this paper opened again?",
+    "remove": "Remove",
+    "none": "Nothing here. Add a paper above.",
+    "footnote": "Adding a paper does not enter it into the books. Enter it as a bill or voucher, then mark it filed with the number it was entered as. A paper with the same content as an earlier one is marked, not refused.",
+    "errors": {
+      "invalid_kind": "Choose what kind of paper it is.",
+      "invalid_status": "That status does not exist.",
+      "unknown_file": "That file was not found.",
+      "already_in_inbox": "That file is already in the inbox.",
+      "invalid_owner": "That person is not an active member of this business.",
+      "owner_required": "Choose who it goes to.",
+      "filed_as_required": "Say which voucher or bill it was entered as.",
+      "reason_required": "Say why it is rejected.",
+      "note_required": "A note is needed.",
+      "wrong_status": "That cannot be done in its present status.",
+      "filed_paper_kept": "A filed paper is kept. Open it again first.",
+      "file_type": "Only PDF, PNG, JPEG and WebP files can be added.",
+      "file_too_large": "The file is over 5 MB.",
+      "file_empty": "The file is empty."
+    }
+  },
+  "supplierCycle": {
+    "errors": {
+      "claim_closed": "This claim is already settled or written off.",
+      "claim_not_billed": "These goods have not been billed yet, so there is no bill to raise a debit note against.",
+      "claim_needs_goods_debit_note": "Goods sent back are credited with a debit note from the bill. Settle this claim when the supplier's credit arrives.",
+      "unknown_owner": "Pick someone who works in this business.",
+      "bill_not_on_hold": "This bill is not on hold.",
+      "reason_required": "Give a reason of at least three letters.",
+      "above_your_approval_limit": "This order is above the most your role may approve. Someone with a higher limit must approve it.",
+      "over_receipt_needs_approval": "More than was ordered can only be accepted by someone with the approve right.",
+      "substitute_needs_approval": "A different item in place of the one ordered can only be accepted by someone with the approve right.",
+      "order_line_item_mismatch": "That is not the item ordered on this line. To accept it instead, add a note saying why.",
+      "confirmation_needs_reference_or_date": "Enter the supplier's reference or the date they confirmed.",
+      "confirmed_before_order": "The confirmed date cannot be before the order date.",
+      "promised_before_order": "The promised date cannot be before the order date.",
+      "eta_before_order": "The new date cannot be before the order date.",
+      "order_not_approved": "This order is waiting for approval, or was rejected.",
+      "quote_expired": "This quote has expired.",
+      "quote_archived": "This quote was removed.",
+      "below_quote_moq": "The quantity is below the minimum this quote allows.",
+      "unknown_role": "That role does not exist in this business.",
+      "not_a_supplier": "This account is not a supplier."
+    },
+    "profile": {
+      "title": "Terms with this supplier",
+      "edit": "Edit terms",
+      "leadDays": "Usual lead time (days)",
+      "leadHint": "New orders take their expected date from this.",
+      "paymentTermsDays": "Payment terms (days)",
+      "termsHint": "New bills take their due date from this.",
+      "minOrderValue": "Minimum order value",
+      "moq": "Minimum order quantity",
+      "freightTerms": "Freight",
+      "freight": {
+        "paid": "Supplier pays",
+        "to_pay": "We pay on delivery",
+        "included": "Included in the rate"
+      },
+      "freightPerUnit": "Usual freight per piece",
+      "freightHint": "Used to estimate the landed cost of a quote that does not give any.",
+      "defaultWarehouse": "Usual store",
+      "notes": "Notes"
+    },
+    "dates": {
+      "title": "When it is due",
+      "expected": "Asked for",
+      "confirmed": "Supplier confirmed",
+      "promised": "Supplier promised",
+      "supplierRef": "Supplier's reference",
+      "confirm": "Record confirmation",
+      "revise": "Change the date",
+      "confirmedOn": "Confirmed for",
+      "newDate": "New date",
+      "reason": "Why the date moved",
+      "late": "This order was due on {date} and goods are still to come.",
+      "history": "Changes",
+      "kind": {
+        "expected": "Date asked for",
+        "confirmed": "Confirmed date",
+        "promised": "Promised date"
+      }
+    },
+    "claims": {
+      "title": "Supplier claims",
+      "subtitle": "What suppliers owe us for goods that came short or damaged or were sent back.",
+      "summary": "{count, plural, =0 {Nothing is open.} one {1 claim is open, worth {value}.} other {{count} claims are open, worth {value}.}} {overdue, plural, =0 {} one {1 is past its deadline.} other {{overdue} are past their deadline.}}",
+      "status": "Show",
+      "statusName": {
+        "open": "Open",
+        "settled": "Settled",
+        "waived": "Written off"
+      },
+      "empty": "No claims here.",
+      "supplier": "Supplier",
+      "receipt": "Receipt",
+      "item": "Item",
+      "kind": "What",
+      "kindName": {
+        "short": "Short",
+        "damaged": "Damaged",
+        "returned": "Sent back"
+      },
+      "qty": "Pieces",
+      "value": "With GST",
+      "deadline": "Claim by",
+      "owner": "Chasing",
+      "state": {
+        "open": "Open",
+        "due_soon": "Due soon",
+        "overdue": "Overdue",
+        "closed": "Closed"
+      },
+      "debitNote": "Raise debit note",
+      "settle": "Settled",
+      "waive": "Write off",
+      "settlePrompt": "How was it settled? (a note is optional)",
+      "waivePrompt": "Why is this claim being written off?"
+    },
+    "late": {
+      "title": "Late purchase orders",
+      "subtitle": "Open orders whose date has passed with goods still to come.",
+      "empty": "No order is late.",
+      "number": "Order",
+      "supplier": "Supplier",
+      "due": "Due on",
+      "daysLate": "Days late",
+      "openQty": "Pieces to come",
+      "openValue": "Value to come",
+      "revisions": "Date changes",
+      "orders": "All orders"
+    },
+    "match": {
+      "title": "Bills that do not match",
+      "subtitle": "Supplier bills that differ from the order or the goods received.",
+      "empty": "Every bill in this period agrees with its order and receipt.",
+      "heldSummary": "{count, plural, =0 {No bill is on hold.} one {1 bill is on hold for payment, worth {total}.} other {{count} bills are on hold for payment, worth {total}.}}",
+      "onHold": "On hold",
+      "releasedBadge": "Released",
+      "released": "Released for payment: {reason}",
+      "release": "Release for payment",
+      "releasePrompt": "Why is this bill being released for payment?",
+      "recheck": "Check again",
+      "line": "Line {n}",
+      "status": {
+        "unchecked": "Not checked",
+        "matched": "Agrees with order and receipt",
+        "exception": "Does not match"
+      },
+      "flag": {
+        "billed_more_than_received": "Billed for more than was received",
+        "rate_differs": "Rate differs from the order",
+        "rate_differs_from_receipt": "Rate differs from the receipt",
+        "tax_rate_differs": "Tax rate differs from the order"
+      }
+    }
+  },
+  "promises": {
+    "title": "What was promised to the customer",
+    "help": "Write down what was said by WhatsApp, on the phone or in person, so it can be checked against what happened.",
+    "none": "Nothing recorded for this order.",
+    "channelLabel": "How",
+    "dateLabel": "Promised for",
+    "textLabel": "What was said",
+    "placeholder": "For example: said it would leave on Friday",
+    "add": "Add promise",
+    "by": "by {date}",
+    "markKept": "Kept",
+    "markBroken": "Broken",
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "phone": "Phone",
+      "visit": "In person",
+      "other": "Other"
+    },
+    "status": {
+      "open": "Open",
+      "kept": "Kept",
+      "broken": "Broken"
+    },
+    "errors": {
+      "order_other_customer": "That order belongs to a different customer.",
+      "validation": "Give the channel and at least three letters of what was said."
     }
   }
 }

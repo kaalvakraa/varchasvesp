@@ -214,7 +214,15 @@ export async function deleteReport(tx: Tx, actor: Actor, id: string) {
  * user who saved it. Called every minute by the server (and directly by tests).
  */
 export async function runDueReports(db: Db, mailer: Mailer, now = new Date(), onlyTenantId?: string) {
-  const due = await db.execute<{ tenant_id: string; report_id: string }>(sql`select tenant_id, report_id from due_saved_reports(${now.toISOString()}::timestamptz) ${onlyTenantId ? sql`where tenant_id = ${onlyTenantId}::uuid` : sql``}`);
+  // due_saved_reports() returns the 100 oldest due reports across every business, so filtering its result by one
+  // business can find nothing once other businesses have 100 older ones due. A scoped run reads that business's own
+  // reports under its row-level isolation instead.
+  const due = onlyTenantId
+    ? (await withTenant(db, onlyTenantId, (tx) => tx.execute<{ report_id: string }>(sql`
+        select id as report_id from saved_reports
+        where next_run_at is not null and next_run_at <= ${now.toISOString()}::timestamptz order by next_run_at limit 100`)))
+        .map((r) => ({ tenant_id: onlyTenantId, report_id: r.report_id }))
+    : await db.execute<{ tenant_id: string; report_id: string }>(sql`select tenant_id, report_id from due_saved_reports(${now.toISOString()}::timestamptz)`);
   let sent = 0;
   for (const { tenant_id: tenantId, report_id: id } of due) {
     await withTenant(db, tenantId, async (tx) => {

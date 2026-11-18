@@ -1,0 +1,15 @@
+{
+  "en": {
+    "checks": {
+      "record": {
+        "keys": {
+          "duplicatePayments": "Possible duplicate payments or receipts",
+          "backdatedEntries": "Entries made long after their date",
+          "numberGaps": "Numbers missing from a voucher series",
+          "amountOutliers": "Expenses far above the usual",
+          "negativeCash": "Cash balance below zero"
+        }
+      }
+    }
+  }
+}
