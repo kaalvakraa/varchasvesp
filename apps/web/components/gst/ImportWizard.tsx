@@ -71,9 +71,9 @@ function toRecords(kind: "parties" | "items" | "opening", rows: string[][]) {
   });
 }
 
-export function ImportWizard() {
+export function ImportWizard({ kinds = ["parties", "items", "opening", "tally"] }: { kinds?: Kind[] } = {}) {
   const t = useTranslations();
-  const [kind, setKind] = useState<Kind>("parties");
+  const [kind, setKind] = useState<Kind>(kinds[0] ?? "parties");
   const [payload, setPayload] = useState<unknown>(null);
   const [results, setResults] = useState<RowResult[] | null>(null);
   const [done, setDone] = useState(false);
@@ -87,7 +87,7 @@ export function ImportWizard() {
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ results?: RowResult[]; ledgers?: RowResult[]; items?: RowResult[]; totals?: { debit: string; credit: string; difference: string } }>(`/import/${kind}`, { body: { ...(body as object), dryRun } });
+      const r = await api<{ results?: RowResult[]; ledgers?: RowResult[]; items?: RowResult[]; totals?: { debit: string; credit: string; difference: string } }>(`/import/${kind === "opening" ? "opening-balances" : kind}`, { body: { ...(body as object), dryRun } });
       setResults(r.results ?? [...(r.ledgers ?? []), ...(r.items ?? [])]);
       setTotals(r.totals ?? null);
       if (!dryRun) setDone(true);
@@ -112,12 +112,12 @@ export function ImportWizard() {
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       <div role="tablist" className="flex flex-wrap gap-2">
-        {(["parties", "items", "opening", "tally"] as const).map((k) => (
+        {kinds.length > 1 ? kinds.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => reset(k)}
             className={clsx("rounded-lg border px-4 py-2 text-sm font-medium", kind === k ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface hover:bg-surface-2")}>
             {t(`import.${k}`)}
           </button>
-        ))}
+        )) : null}
       </div>
       <Card>
         {kind === "tally" ? <p className="mb-4 text-sm text-muted">{t("import.tallyHint")}</p> : (

@@ -35,8 +35,8 @@ type Column = keyof typeof HEADERS;
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/[._]/g, " ").replace(/\s+/g, " ");
 
-/** Splits delimited text (quoted fields, doubled quotes, CRLF). A tab anywhere in the first lines means tab separated, otherwise commas. */
-export function splitStatement(text: string): string[][] {
+/** Splits delimited text (quoted fields, doubled quotes, CRLF). A tab anywhere in the first lines means tab separated, otherwise commas. `keepBlank` keeps empty lines so row numbers match the file. */
+export function splitStatement(text: string, keepBlank = false): string[][] {
   const src = text.replace(/^﻿/, "");
   const delim = /\t/.test(src.split(/\r?\n/).slice(0, 5).join("\n")) ? "\t" : ",";
   const rows: string[][] = [];
@@ -50,7 +50,7 @@ export function splitStatement(text: string): string[][] {
     else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && src[i + 1] === "\n") i++;
       row.push(field); field = "";
-      if (row.some((c) => c.trim())) rows.push(row);
+      if (keepBlank || row.some((c) => c.trim())) rows.push(row);
       row = [];
     } else field += ch;
   }

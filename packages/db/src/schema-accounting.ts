@@ -221,3 +221,46 @@ export const reconProposals = pgTable("recon_proposals", {
   decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
 }, (t) => [uniqueIndex("recon_proposals_item_kind").on(t.runId, t.itemId, t.kind), index("recon_proposals_status").on(t.companyId, t.status), index("recon_proposals_tenant_idx").on(t.tenantId)]);
+
+// ---- Import studio: saved column mappings and the log of imports ---------------------------------------------------------
+
+/** A column mapping saved under a name, by header text, so the next file from the same source is mapped in one click. */
+export const importTemplates = pgTable("import_templates", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  name: varchar("name", { length: 80 }).notNull(),
+  target: varchar("target", { length: 20 }).notNull(), // parties | items | opening_balances | opening_stock
+  source: varchar("source", { length: 10 }).notNull().default("generic"), // generic | tally | gretail (which header names are tried first)
+  mapping: jsonb("mapping").$type<Record<string, string>>().notNull(),
+  defaultType: varchar("default_type", { length: 10 }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("import_templates_name").on(t.companyId, t.target, t.name), index("import_templates_tenant_idx").on(t.tenantId)]);
+
+/**
+ * One committed import: who ran it, how many rows were created, updated, skipped or rejected (with the rejected rows kept for download), and what
+ * is needed to take it back while it is still the latest of its kind.
+ */
+export const importBatches = pgTable("import_batches", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  target: varchar("target", { length: 20 }).notNull(),
+  templateId: uuid("template_id").references(() => importTemplates.id, { onDelete: "set null" }),
+  fileName: varchar("file_name", { length: 200 }),
+  status: varchar("status", { length: 10 }).notNull().default("committed"), // committed | undone
+  rowsTotal: integer("rows_total").notNull(),
+  createdCount: integer("created_count").notNull().default(0),
+  updatedCount: integer("updated_count").notNull().default(0),
+  skippedCount: integer("skipped_count").notNull().default(0),
+  rejectedCount: integer("rejected_count").notNull().default(0),
+  warningsCount: integer("warnings_count").notNull().default(0),
+  rejected: jsonb("rejected").$type<{ row: number; name: string; error: string; values?: Record<string, unknown> }[]>().notNull().default([]),
+  snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull().default({}),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  undoneBy: uuid("undone_by").references(() => users.id, { onDelete: "set null" }),
+  undoneAt: timestamp("undone_at", { withTimezone: true }),
+  undoReason: varchar("undo_reason", { length: 300 }),
+}, (t) => [index("import_batches_company").on(t.companyId, t.target, t.createdAt), index("import_batches_tenant_idx").on(t.tenantId)]);

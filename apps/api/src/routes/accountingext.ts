@@ -2,10 +2,14 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
-import { can, requireTenant } from "../plugins/auth.js";
+import { can, canAll, requireTenant } from "../plugins/auth.js";
+import { forbidden } from "../lib/errors.js";
 import {
   actOnPaper, addToInbox, listInbox, removeFromInbox,
 } from "../services/docinbox.js";
+import {
+  batchTarget, commitImport, deleteImportTemplate, listBatches, listImportTemplates, previewImport, rejectedRowsCsv, saveImportTemplate, undoBatch,
+} from "../services/importstudio.js";
 import {
   decideReconProposal, differences, generateReconProposals, reconHistory, runCsv,
 } from "../services/reconext.js";
@@ -223,5 +227,49 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
   app.get("/recon/supplier-history", { preHandler: can("accounts.view") }, async (req) => {
     const q = z.object({ partyId: z.uuid().optional() }).parse(req.query);
     return run(req, (tx) => reconHistory(tx, { partyId: q.partyId }));
+  });
+
+  // ---- import studio ---------------------------------------------------------------------------------------
+  // The importers' own rights apply per kind of import, on top of the import-data right every route here needs.
+  const STUDIO_NEEDS: Record<string, string[]> = { parties: ["accounts.create"], items: ["inventory.create"], opening_balances: ["accounts.edit"], opening_stock: ["inventory.create"] };
+  const mayImport = (req: Parameters<typeof requireTenant>[0], target: string) => {
+    const auth = requireTenant(req);
+    if (!(STUDIO_NEEDS[target] ?? ["settings.edit"]).every((p) => (auth.permissions as Set<string>).has(p))) throw forbidden("missing_permission");
+  };
+  const StudioRows = z.array(z.object({ line: z.number().int().min(1), row: z.record(z.string(), z.string().max(300)), extraWarnings: z.array(z.string().max(40)).max(5).optional() })).min(1).max(20000);
+  const StudioTarget = z.enum(["parties", "items", "opening_balances", "opening_stock"]);
+  app.post("/import/studio/preview", { preHandler: can("special.importData"), bodyLimit: 20 * 1024 * 1024 }, async (req) => {
+    const b = z.object({ target: StudioTarget, rows: StudioRows }).parse(req.body);
+    mayImport(req, b.target);
+    return run(req, (tx, a) => previewImport(tx, a, b));
+  });
+  app.post("/import/studio/commit", { preHandler: can("special.importData"), bodyLimit: 20 * 1024 * 1024 }, async (req, reply) => {
+    const b = z.object({ target: StudioTarget, rows: StudioRows, skipErrors: z.boolean().optional(), fileName: z.string().max(200).optional(), templateId: z.uuid().optional() }).parse(req.body);
+    mayImport(req, b.target);
+    return reply.code(201).send(await run(req, (tx, a) => commitImport(tx, a, b)));
+  });
+  app.get("/import/studio/batches", { preHandler: can("special.importData") }, async (req) => run(req, (tx) => listBatches(tx)));
+  app.get("/import/studio/batches/:id/rejected", { preHandler: can("special.importData") }, async (req, reply) => {
+    const r = await run(req, (tx) => rejectedRowsCsv(tx, IdParam.parse(req.params).id));
+    return csv(reply, r.name, r.csv);
+  });
+  app.post("/import/studio/batches/:id/undo", { preHandler: can("special.importData") }, async (req) => {
+    const b = z.object({ reason: z.string().min(3).max(300) }).parse(req.body);
+    const id = IdParam.parse(req.params).id;
+    mayImport(req, await run(req, (tx) => batchTarget(tx, id)));
+    await run(req, (tx, a) => undoBatch(tx, a, id, b.reason));
+    return { ok: true };
+  });
+  app.get("/import/studio/templates", { preHandler: can("special.importData") }, async (req) => {
+    const q = z.object({ target: StudioTarget.optional() }).parse(req.query);
+    return run(req, (tx) => listImportTemplates(tx, q.target));
+  });
+  app.post("/import/studio/templates", { preHandler: can("special.importData") }, async (req, reply) => {
+    const b = z.object({ name: z.string().min(1).max(80), target: StudioTarget, source: z.enum(["generic", "tally", "gretail"]), mapping: z.record(z.string(), z.string().max(120)), defaultType: z.enum(["customer", "supplier"]).nullable().optional() }).parse(req.body);
+    return reply.code(201).send(await run(req, (tx, a) => saveImportTemplate(tx, a, b)));
+  });
+  app.delete("/import/studio/templates/:id", { preHandler: can("special.importData") }, async (req) => {
+    await run(req, (tx, a) => deleteImportTemplate(tx, a, IdParam.parse(req.params).id));
+    return { ok: true };
   });
 }

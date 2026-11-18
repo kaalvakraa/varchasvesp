@@ -1,0 +1,88 @@
+{
+  "en": {
+    "importStudio": {
+      "title": "Import studio",
+      "help": "Bring parties, items, opening balances and opening stock across from a spreadsheet. Check every row before anything is written; the whole import goes in together, and the latest import of each kind can be taken back.",
+      "targets": { "parties": "Parties", "items": "Items", "opening_balances": "Opening balances", "opening_stock": "Opening stock" },
+      "targetHint": {
+        "parties": "Customers and suppliers, with GSTIN, phone and an opening balance.",
+        "items": "Goods and services with HSN, GST rate, rates and optional opening stock.",
+        "opening_balances": "A debit or a credit for ledgers that already exist.",
+        "opening_stock": "Quantity and rate for items that already exist."
+      },
+      "source": "Column names used by",
+      "sources": { "generic": "A plain sheet", "tally": "A Tally export", "gretail": "A G-Retail style sheet" },
+      "sourceHint": "Only the column names differ. Upload a CSV or Excel file; files in other formats are not read.",
+      "defaultType": "A party with no type is a",
+      "customer": "Customer",
+      "supplier": "Supplier",
+      "choose": "Choose a CSV or Excel file",
+      "unreadable": "That file could not be read.",
+      "noHeader": "No header row was found. The first lines of the file should name the columns.",
+      "fileRead": "{count, plural, one {{count} row read from {name}} other {{count} rows read from {name}}}",
+      "template": "Saved mapping",
+      "templateNone": "None",
+      "mappingName": "Name for this mapping",
+      "saveMapping": "Save this mapping",
+      "mappingSaved": "Mapping saved.",
+      "deleteMapping": "Delete this mapping",
+      "matchColumns": "Match the columns",
+      "notInFile": "Not in the file",
+      "required": "required",
+      "example": "Example",
+      "missingRequired": "Match a column for {fields} to continue.",
+      "fields": {
+        "parties": { "name": "Name", "type": "Type or group", "gstin": "GSTIN", "stateCode": "State", "phone": "Phone", "email": "Email", "openingBalance": "Opening balance", "creditDays": "Credit days", "address": "Address", "city": "City", "pincode": "Pincode" },
+        "items": { "name": "Item name", "hsn": "HSN or SAC", "gstRate": "GST rate", "unit": "Unit", "kind": "Goods or service", "purchaseRate": "Purchase rate", "saleRate": "Sale rate", "openingQty": "Opening quantity", "openingRate": "Opening rate" },
+        "opening_balances": { "name": "Ledger", "debit": "Debit", "credit": "Credit", "balance": "Balance (with Dr or Cr)" },
+        "opening_stock": { "name": "Item", "qty": "Quantity", "rate": "Rate", "warehouse": "Godown" }
+      },
+      "check": "Check the rows",
+      "line": "Line",
+      "summary": "{create} to create, {update} to update, {exists} already there, {error} with errors, {warnings} with advice",
+      "controlTotals": "Debits {debit}, credits {credit}, difference {difference}",
+      "warnings": {
+        "no_gstin": "No GSTIN",
+        "state_differs_from_gstin": "State differs from the GSTIN",
+        "phone_not_ten_digits": "Phone is not ten digits",
+        "credit_days_high": "Credit days over a year",
+        "no_hsn": "No HSN",
+        "no_rates": "No rates",
+        "sale_below_purchase": "Sale rate is below the purchase rate",
+        "opening_without_rate": "Opening stock with no rate",
+        "zero_rate": "No rate for the stock",
+        "balance_on_unusual_side": "Balance is on the unusual side; imported as the usual side, so correct it afterwards"
+      },
+      "commit": "{count, plural, one {Import {count} row} other {Import {count} rows}}",
+      "commitGood": "{count, plural, one {Import the good rows and set {count} aside} other {Import the good rows and set {count} aside}}",
+      "done": "Imported: {created} created, {updated} updated, {skipped} already there, {rejected} set aside.",
+      "rejectedFile": "Download the rows set aside",
+      "history": {
+        "title": "Import log",
+        "empty": "Nothing has been imported yet.",
+        "counts": "{created} created, {updated} updated, {rejected} set aside",
+        "undo": "Undo",
+        "undoReason": "Why are you undoing it?",
+        "undone": "Undone: {reason}",
+        "latestOnly": "Only the latest import of each kind can be undone, and only while nothing uses what it made."
+      },
+      "errors": {
+        "fix_errors_first": "Some rows have errors. Fix them, or import only the good rows.",
+        "nothing_to_import": "There is nothing in this file to import.",
+        "undo_not_safe": "Something already uses what this import created, so it cannot be taken back.",
+        "undo_has_opening_stock": "This import brought opening stock, so its items cannot be removed. Cancel its opening stock journal instead.",
+        "not_latest_batch": "A later import of this kind was made. Undo that one first.",
+        "changed_since_import": "Some of these balances were changed after the import, so nothing was put back.",
+        "already_undone": "This import was already undone.",
+        "reason_required": "Give a reason.",
+        "unknown_template": "That saved mapping no longer exists.",
+        "item_not_found": "No item with this name.",
+        "not_goods": "Only goods can have opening stock.",
+        "invalid_qty": "The quantity is not a positive number.",
+        "invalid_rate": "The rate is not a number.",
+        "unknown_warehouse": "No godown with this name.",
+        "duplicate_row": "This item and godown appear twice."
+      }
+    }
+  }
+}

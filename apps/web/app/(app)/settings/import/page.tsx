@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ImportWizard } from "@/components/gst/ImportWizard";
+import { ImportStudio } from "@/components/settings/ImportStudio";
 import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata() {
@@ -11,7 +12,9 @@ export default async function ImportPage() {
   return (
     <>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      <ImportWizard />
+      <ImportStudio />
+      <h2 className="mt-8 text-base font-semibold">{t("tally")}</h2>
+      <ImportWizard kinds={["tally"]} />
     </>
   );
 }

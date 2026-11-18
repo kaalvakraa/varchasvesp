@@ -104,11 +104,57 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
     }).returning({ id: tables.items.id });
     if (oq && dec(oq).gt(0) && kind === "goods") opening.push({ itemId: it!.id, qty: oq, rate: orate ?? cleanNum(r.purchaseRate) ?? "0" });
   }
+  let openingJournalId: string | null = null;
   if (!dryRun && opening.length) {
-    await postStockJournal(tx, actor, { companyId: company.id, kind: "opening", narration: "Imported opening stock", lines: opening.map((o) => ({ itemId: o.itemId, warehouseId: wh!.id, qty: o.qty, rate: o.rate })) });
+    const posted = await postStockJournal(tx, actor, { companyId: company.id, kind: "opening", narration: "Imported opening stock", lines: opening.map((o) => ({ itemId: o.itemId, warehouseId: wh!.id, qty: o.qty, rate: o.rate })) });
+    openingJournalId = posted.journal.id;
   }
   if (!dryRun) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "items", created: results.filter((r) => r.status === "create").length }, ip: actor.ip });
-  return { dryRun, results };
+  return { dryRun, results, openingJournalId };
+}
+
+export interface OpeningStockRow { name: string; qty?: string | undefined; rate?: string | undefined; warehouse?: string | undefined }
+
+/**
+ * Opening stock for items that already exist: each row names an item (matched by name), a quantity, a rate and optionally a godown (the default
+ * one otherwise). All rows go in as one opening stock journal, so it can be seen, and cancelled, as a single document. A dry run reports each row.
+ */
+export async function importOpeningStock(tx: Tx, actor: Actor, rows: OpeningStockRow[], dryRun: boolean, companyId?: string) {
+  const company = await resolveCompany(tx, companyId);
+  await ensureInventory(tx, actor.tenantId, company.id);
+  const items = await tx.select({ id: tables.items.id, name: tables.items.name, kind: tables.items.kind, purchaseRate: tables.items.purchaseRate }).from(tables.items).where(and(eq(tables.items.companyId, company.id), eq(tables.items.archived, false)));
+  const byName = new Map(items.map((i) => [i.name.toLowerCase(), i]));
+  const houses = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.companyId, company.id));
+  const defaultHouse = houses.find((w) => w.isDefault) ?? houses[0];
+  const results: RowResult[] = [];
+  const lines: { itemId: string; warehouseId: string; qty: string; rate: string }[] = [];
+  const seen = new Set<string>();
+  for (const [i, r] of rows.entries()) {
+    const name = (r.name ?? "").trim();
+    const res = (status: RowResult["status"], error?: string) => results.push({ row: i + 1, name, status, ...(error ? { error } : {}) });
+    if (!name) { res("error", "name_required"); continue; }
+    const item = byName.get(name.toLowerCase());
+    if (!item) { res("error", "item_not_found"); continue; }
+    if (item.kind !== "goods") { res("error", "not_goods"); continue; }
+    const qty = cleanNum(r.qty), rate = cleanNum(r.rate);
+    if (!qty || !/^\d+(\.\d{1,4})?$/.test(qty) || dec(qty).lte(0)) { res("error", "invalid_qty"); continue; }
+    if (rate !== undefined && !/^\d+(\.\d{1,4})?$/.test(rate)) { res("error", "invalid_rate"); continue; }
+    const house = r.warehouse?.trim() ? houses.find((w) => w.name.toLowerCase() === r.warehouse!.trim().toLowerCase()) : defaultHouse;
+    if (!house) { res("error", "unknown_warehouse"); continue; }
+    const key = `${item.id}:${house.id}`;
+    if (seen.has(key)) { res("error", "duplicate_row"); continue; }
+    seen.add(key);
+    lines.push({ itemId: item.id, warehouseId: house.id, qty, rate: rate ?? item.purchaseRate ?? "0" });
+    res("create");
+  }
+  let journalId: string | null = null;
+  if (!dryRun && lines.length) {
+    if (results.some((r) => r.status === "error")) throw badRequest("fix_errors_first");
+    const posted = await postStockJournal(tx, actor, { companyId: company.id, kind: "opening", narration: "Imported opening stock", lines });
+    journalId = posted.journal.id;
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "opening_stock", lines: lines.length, journalId }, ip: actor.ip });
+  }
+  return { dryRun, results, journalId };
 }
 
 // ---- Tally ---------------------------------------------------------------------------------------
