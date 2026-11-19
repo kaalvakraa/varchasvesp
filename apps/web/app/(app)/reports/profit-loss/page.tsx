@@ -7,7 +7,7 @@ import { localName, rupees, fyStart, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
 
 interface Line { accountId: string; name: string; nameHi: string | null; amount: string }
-interface PL { stockClose?: { lastCloseOn: string | null; stale: boolean }; tradingIncome: Line[]; tradingExpense: Line[]; otherIncome: Line[]; otherExpense: Line[]; openingStock: string; closingStock: string; grossProfit: string; netProfit: string }
+interface PL { tradingIncome: Line[]; tradingExpense: Line[]; otherIncome: Line[]; otherExpense: Line[]; openingStock: string; closingStock: string; grossProfit: string; netProfit: string }
 type Section = "tradingIncome" | "tradingExpense" | "otherIncome" | "otherExpense";
 
 export async function generateMetadata() {
@@ -106,7 +106,6 @@ export default async function ProfitLossPage({ searchParams }: { searchParams: P
           <Link href={toggle} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link>
         </div>
       } />
-      {pl.stockClose?.stale ? <div role="note" className="mb-4 max-w-3xl rounded-lg border border-accent/25 bg-accent-soft px-3.5 py-2.5 text-sm text-accent">{t("reports.stockStale", { date: pl.stockClose.lastCloseOn ?? "" })}</div> : null}
       <Card className={`${compare ? "max-w-5xl" : "max-w-3xl"} p-0`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
