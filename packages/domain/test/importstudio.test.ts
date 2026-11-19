@@ -94,3 +94,37 @@ describe("rejected rows file", () => {
     expect(rows[2]).toEqual([9, "", "name_required", "", "", "98"]);
   });
 });
+
+describe("item codes and barcodes", () => {
+  it("maps item code and barcode columns from the usual headers, in every source's vocabulary", () => {
+    const headers = ["Item Code", "Bar Code", "Item Name", "Stock Qty"];
+    for (const source of ["generic", "tally", "gretail"] as const) {
+      const map = autoMap("items", headers, source);
+      expect(map).toMatchObject({ sku: 0, barcode: 1, name: 2, openingQty: 3 });
+    }
+  });
+
+  it("lets opening stock name an item by its code or barcode alone", () => {
+    expect(missingRequired("opening_stock", autoMap("opening_stock", ["Qty", "Rate"]))).toEqual(["name"]);
+    expect(missingRequired("opening_stock", autoMap("opening_stock", ["Item Code", "Qty"]))).toEqual([]);
+    expect(missingRequired("opening_stock", autoMap("opening_stock", ["Barcode", "Qty"]))).toEqual([]);
+    expect(missingRequired("items", autoMap("items", ["Item Code", "Rate"]))).toEqual(["name"]);   // items still need a name to be created
+  });
+
+  it("passes the code and barcode on to the importer rows", () => {
+    const rows = toImporterRows("items", [{ rowNo: 2, values: { name: "Kurta", sku: "K-1", barcode: "890123" } }]);
+    expect(rows[0]!.row).toMatchObject({ name: "Kurta", sku: "K-1", barcode: "890123" });
+    expect(toImporterRows("opening_stock", [{ rowNo: 2, values: { sku: "K-1", qty: "4" } }])[0]!.row).toEqual({ name: "", sku: "K-1", qty: "4" });
+  });
+});
+
+describe("G-Retail headers as recorded from the owner's archive", () => {
+  it("maps the stock export's headers to opening stock by barcode, and the tax invoice and sales line headers to items", () => {
+    const stock = ["Brand Name", "Company Barcode", "Design No.", "Color", "Quantity", "Packing Quantity", "Style", "Sleeves", "Neck", "Gender", "WhSales Rate", "MRP"];
+    expect(autoMap("opening_stock", stock, "gretail")).toMatchObject({ barcode: 1, sku: 2, qty: 4, name: null });
+    expect(missingRequired("opening_stock", autoMap("opening_stock", stock, "gretail"))).toEqual([]);
+    const sales = ["Brand Name", "Branch Name", "Voucher Date", "Barcode", "Item ID", "Account Name", "Item Name", "HSNCode", "Qty", "WhSale Rate1", "Mobile1", "GST No", "City Name"];
+    expect(autoMap("items", sales, "gretail")).toMatchObject({ barcode: 3, sku: 4, name: 6, hsn: 7, openingQty: 8, saleRate: 9 });
+    expect(autoMap("parties", sales, "gretail")).toMatchObject({ name: 5, phone: 10, gstin: 11, city: 12 });
+  });
+});

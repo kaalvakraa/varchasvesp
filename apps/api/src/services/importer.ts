@@ -22,6 +22,8 @@ export interface PartyRow {
 export interface ItemRow {
   name: string; hsn?: string | undefined; gstRate?: string | undefined; unit?: string | undefined; kind?: "goods" | "service" | undefined;
   purchaseRate?: string | undefined; saleRate?: string | undefined; openingQty?: string | undefined; openingRate?: string | undefined;
+  /** The item's own code and barcode. A row whose code or barcode is already on an item is that item, whatever it is called in the sheet. */
+  sku?: string | undefined; barcode?: string | undefined;
 }
 
 const cleanNum = (v: string | undefined) => (v === undefined || v.trim() === "" ? undefined : v.replace(/[₹,\s]/g, ""));
@@ -72,7 +74,10 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
   await ensureInventory(tx, actor.tenantId, company.id);
   const uoms = await tx.select().from(tables.uoms).where(eq(tables.uoms.companyId, company.id));
   const [wh] = await tx.select().from(tables.warehouses).where(and(eq(tables.warehouses.companyId, company.id), eq(tables.warehouses.isDefault, true)));
-  const existing = new Set((await tx.select({ name: tables.items.name }).from(tables.items).where(eq(tables.items.companyId, company.id))).map((a) => a.name.toLowerCase()));
+  const have = await tx.select({ name: tables.items.name, sku: tables.items.sku, barcode: tables.items.barcode }).from(tables.items).where(eq(tables.items.companyId, company.id));
+  const existing = new Set(have.map((a) => a.name.toLowerCase()));
+  const skus = new Set(have.flatMap((a) => (a.sku ? [a.sku.toLowerCase()] : [])));
+  const barcodes = new Set([...have.flatMap((a) => (a.barcode ? [a.barcode.toLowerCase()] : [])), ...(await tx.select({ code: tables.itemBarcodes.code }).from(tables.itemBarcodes).where(eq(tables.itemBarcodes.companyId, company.id))).map((b) => b.code.toLowerCase())]);
   const results: RowResult[] = [];
   const opening: { itemId: string; qty: string; rate: string }[] = [];
   const seen = new Set<string>();
@@ -82,7 +87,10 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
     const name = (r.name ?? "").trim();
     const res = (status: RowResult["status"], error?: string) => results.push({ row: i + 1, name, status, ...(error ? { error } : {}) });
     if (!name) { res("error", "name_required"); continue; }
-    if (existing.has(name.toLowerCase()) || seen.has(name.toLowerCase())) { res("exists"); continue; }
+    const sku = r.sku?.trim() || null, barcode = r.barcode?.trim() || null;
+    if ((sku && sku.length > 40) || (barcode && barcode.length > 40)) { res("error", "code_too_long"); continue; }
+    // An item is already there when its name, its code or its barcode is: a sheet from another system often spells the name differently.
+    if (existing.has(name.toLowerCase()) || seen.has(name.toLowerCase()) || (sku && skus.has(sku.toLowerCase())) || (barcode && barcodes.has(barcode.toLowerCase()))) { res("exists"); continue; }
     const kind = r.kind === "service" ? "service" : "goods";
     const hsn = r.hsn?.trim() || null;
     if (hsn && checkHsn(hsn, kind)) { res("error", kind === "service" ? "invalid_sac" : "invalid_hsn"); continue; }
@@ -96,10 +104,12 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
     const orate = cleanNum(r.openingRate);
     if (oq && (!/^\d+(\.\d{1,4})?$/.test(oq) || (orate !== undefined && !/^\d+(\.\d{1,4})?$/.test(orate)))) { res("error", "invalid_opening"); continue; }
     seen.add(name.toLowerCase());
+    if (sku) skus.add(sku.toLowerCase());
+    if (barcode) barcodes.add(barcode.toLowerCase());
     res("create");
     if (dryRun) continue;
     const [it] = await tx.insert(tables.items).values({
-      tenantId: actor.tenantId, companyId: company.id, name, kind, hsn, gstRate: String(Number(rate)), uomId: uom.id,
+      tenantId: actor.tenantId, companyId: company.id, name, kind, hsn, gstRate: String(Number(rate)), uomId: uom.id, sku, barcode,
       purchaseRate: cleanNum(r.purchaseRate) ?? "0", saleRate: cleanNum(r.saleRate) ?? "0",
     }).returning({ id: tables.items.id });
     if (oq && dec(oq).gt(0) && kind === "goods") opening.push({ itemId: it!.id, qty: oq, rate: orate ?? cleanNum(r.purchaseRate) ?? "0" });
@@ -113,27 +123,36 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
   return { dryRun, results, openingJournalId };
 }
 
-export interface OpeningStockRow { name: string; qty?: string | undefined; rate?: string | undefined; warehouse?: string | undefined }
+export interface OpeningStockRow { name?: string | undefined; sku?: string | undefined; barcode?: string | undefined; qty?: string | undefined; rate?: string | undefined; warehouse?: string | undefined }
 
 /**
- * Opening stock for items that already exist: each row names an item (matched by name), a quantity, a rate and optionally a godown (the default
+ * Opening stock for items that already exist: each row names an item (found by its code, its barcode or its name), a quantity, a rate and optionally a godown (the default
  * one otherwise). All rows go in as one opening stock journal, so it can be seen, and cancelled, as a single document. A dry run reports each row.
  */
 export async function importOpeningStock(tx: Tx, actor: Actor, rows: OpeningStockRow[], dryRun: boolean, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
   await ensureInventory(tx, actor.tenantId, company.id);
-  const items = await tx.select({ id: tables.items.id, name: tables.items.name, kind: tables.items.kind, purchaseRate: tables.items.purchaseRate }).from(tables.items).where(and(eq(tables.items.companyId, company.id), eq(tables.items.archived, false)));
+  const items = await tx.select({ id: tables.items.id, name: tables.items.name, kind: tables.items.kind, purchaseRate: tables.items.purchaseRate, sku: tables.items.sku, barcode: tables.items.barcode }).from(tables.items).where(and(eq(tables.items.companyId, company.id), eq(tables.items.archived, false)));
   const byName = new Map(items.map((i) => [i.name.toLowerCase(), i]));
+  const bySku = new Map(items.flatMap((i) => (i.sku ? [[i.sku.toLowerCase(), i] as const] : [])));
+  const byBarcode = new Map(items.flatMap((i) => (i.barcode ? [[i.barcode.toLowerCase(), i] as const] : [])));
+  for (const b of await tx.select({ code: tables.itemBarcodes.code, itemId: tables.itemBarcodes.itemId }).from(tables.itemBarcodes).where(eq(tables.itemBarcodes.companyId, company.id))) {
+    const owner = items.find((i) => i.id === b.itemId);
+    if (owner && !byBarcode.has(b.code.toLowerCase())) byBarcode.set(b.code.toLowerCase(), owner);
+  }
   const houses = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.companyId, company.id));
   const defaultHouse = houses.find((w) => w.isDefault) ?? houses[0];
   const results: RowResult[] = [];
   const lines: { itemId: string; warehouseId: string; qty: string; rate: string }[] = [];
   const seen = new Set<string>();
   for (const [i, r] of rows.entries()) {
-    const name = (r.name ?? "").trim();
-    const res = (status: RowResult["status"], error?: string) => results.push({ row: i + 1, name, status, ...(error ? { error } : {}) });
-    if (!name) { res("error", "name_required"); continue; }
-    const item = byName.get(name.toLowerCase());
+    const name = (r.name ?? "").trim(), sku = (r.sku ?? "").trim(), barcode = (r.barcode ?? "").trim();
+    const res = (status: RowResult["status"], error?: string) => results.push({ row: i + 1, name: name || sku || barcode, status, ...(error ? { error } : {}) });
+    if (!name && !sku && !barcode) { res("error", "name_required"); continue; }
+    // Code, barcode and name each find an item; when two of them are given they have to find the same one.
+    const found = [sku ? bySku.get(sku.toLowerCase()) : undefined, barcode ? byBarcode.get(barcode.toLowerCase()) : undefined, name ? byName.get(name.toLowerCase()) : undefined].filter((x): x is NonNullable<typeof x> => Boolean(x));
+    if (new Set(found.map((x) => x.id)).size > 1) { res("error", "item_ambiguous"); continue; }
+    const item = found[0];
     if (!item) { res("error", "item_not_found"); continue; }
     if (item.kind !== "goods") { res("error", "not_goods"); continue; }
     const qty = cleanNum(r.qty), rate = cleanNum(r.rate);

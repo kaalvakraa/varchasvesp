@@ -1,0 +1,25 @@
+{
+  "en": {
+    "importStudio": {
+      "fields": {
+        "items": {
+          "sku": "Item code (SKU)",
+          "barcode": "Barcode"
+        },
+        "opening_stock": {
+          "sku": "Item code (SKU)",
+          "barcode": "Barcode"
+        }
+      },
+      "errors": {
+        "code_too_long": "The item code or barcode is longer than 40 characters.",
+        "item_ambiguous": "The code, barcode and name point at different items.",
+        "undo_not_safe": "Something other than the opening stock already uses what this import created, so it cannot be taken back."
+      },
+      "history": {
+        "archivedNote": "{count, plural, one {One item had stock history, so it was archived and renamed instead of deleted.} other {{count} items had stock history, so they were archived and renamed instead of deleted.}}",
+        "latestOnly": "Only the latest import of each kind can be undone, and only while nothing but its own opening stock uses what it made."
+      }
+    }
+  }
+}

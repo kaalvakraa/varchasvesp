@@ -441,7 +441,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
   app.post("/purchase-returns", { preHandler: can("purchase.create") }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({
-      billId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), warehouseId: z.uuid().optional(), shortage: z.boolean().optional(), kind: z.enum(["goods", "shortage", "damaged"]).optional(),
+      billId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), supplierNoteNo: z.string().trim().max(60).optional(), warehouseId: z.uuid().optional(), shortage: z.boolean().optional(), kind: z.enum(["goods", "shortage", "damaged"]).optional(),
       lines: z.array(z.object({ billLineId: z.uuid(), qty: Qty })).min(1).max(300),
     }).parse(req.body);
     const r = await withTenant(db, auth.tenantId, (tx) => createPurchaseReturn(tx, actor(auth, req.ip), body));

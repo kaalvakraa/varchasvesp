@@ -9,15 +9,17 @@ import { Alert, Badge, Button, Card, Field, Input } from "../ui";
 
 const NS = ["cashForecast.errors", "hr.errors"];
 
-interface Week { n: number; from: string; to: string; receiptsExisting: string; receiptsNew: string; paymentsExisting: string; paymentsNew: string; costs: string; gst: string; loans: string; capex: string; loanProceeds: string; moneyIn: string; moneyOut: string; net: string; closing: string }
+interface Week { n: number; from: string; to: string; receiptsExisting: string; receiptsNew: string; paymentsExisting: string; paymentsNew: string; costs: string; payroll: string; gst: string; loans: string; capex: string; loanProceeds: string; moneyIn: string; moneyOut: string; net: string; closing: string }
 interface Result { weeks: Week[]; summary: { opening: string; closing: string; lowestClosing: string; lowestWeek: number; weeksBelowZero: number[] } }
 interface Run { asOf: string; basis: Record<string, string | number>; baseline: Result; scenarios: (Result & { name: string; versusBase: { lowestClosing: string; closing: string } })[] }
 type Assumptions = Record<string, unknown>;
 interface Saved { id: string; name: string; note: string | null; assumptions: Assumptions }
-interface Form { collectionDelayDays: string; paymentDelayDays: string; salesGrowthPct: string; gstShiftDays: string; includeCommitments: boolean; overdueReceiptWeek: string; overduePaymentWeek: string; loanAmount: string; loanRate: string; loanMonths: string; loanStart: string; capexAmount: string; capexDate: string }
+interface Form { collectionDelayDays: string; paymentDelayDays: string; salesGrowthPct: string; gstShiftDays: string; includeCommitments: boolean; overdueReceiptWeek: string; overduePaymentWeek: string; salaryPayDay: string; loanAmount: string; loanRate: string; loanMonths: string; loanStart: string; capexAmount: string; capexDate: string }
 
-const BLANK: Form = { collectionDelayDays: "0", paymentDelayDays: "0", salesGrowthPct: "0", gstShiftDays: "0", includeCommitments: true, overdueReceiptWeek: "3", overduePaymentWeek: "2", loanAmount: "", loanRate: "12", loanMonths: "12", loanStart: "", capexAmount: "", capexDate: "" };
+const BLANK: Form = { collectionDelayDays: "0", paymentDelayDays: "0", salesGrowthPct: "0", gstShiftDays: "0", includeCommitments: true, overdueReceiptWeek: "3", overduePaymentWeek: "2", salaryPayDay: "", loanAmount: "", loanRate: "12", loanMonths: "12", loanStart: "", capexAmount: "", capexDate: "" };
 const BASIS_MONEY = ["openingCash", "openReceivables", "openPayables", "weeklyCreditSales", "weeklyCashSales", "weeklyPurchases", "weeklyCosts", "gstPayable", "loanInstalments", "plannedCapex"] as const;
+/** Shown only when they apply: what the books count as running cost but the weeks do not, and the payroll figures that replace it. */
+const BASIS_COSTS = ["runningCostsBooked", "excludedDepreciation", "excludedInterest", "excludedPayroll", "salaryPerMonth", "duesPerMonth"] as const;
 
 /** Only what differs from the plain base case is sent, so a saved what-if is exactly the changes that were made. */
 function toAssumptions(f: Form): Assumptions {
@@ -30,6 +32,7 @@ function toAssumptions(f: Form): Assumptions {
   if (!f.includeCommitments) a.includeCommitments = false;
   if (int(f.overdueReceiptWeek) !== 3) a.overdueReceiptWeek = int(f.overdueReceiptWeek);
   if (int(f.overduePaymentWeek) !== 2) a.overduePaymentWeek = int(f.overduePaymentWeek);
+  if (int(f.salaryPayDay) >= 1) a.salaryPayDay = Math.min(28, int(f.salaryPayDay));
   if (Number(f.loanAmount) > 0 && f.loanStart) a.newLoan = { amount: Number(f.loanAmount).toFixed(2), annualRatePercent: String(Number(f.loanRate) || 0), months: Math.max(1, int(f.loanMonths)), startDate: f.loanStart };
   if (Number(f.capexAmount) > 0 && f.capexDate) a.newCapex = { amount: Number(f.capexAmount).toFixed(2), date: f.capexDate };
   return a;
@@ -39,7 +42,7 @@ function toForm(a: Assumptions): Form {
   const c = a.newCapex as { amount: string; date: string } | undefined;
   return {
     ...BLANK, collectionDelayDays: String(a.collectionDelayDays ?? 0), paymentDelayDays: String(a.paymentDelayDays ?? 0), salesGrowthPct: String(a.salesGrowthPct ?? 0), gstShiftDays: String(a.gstShiftDays ?? 0),
-    includeCommitments: a.includeCommitments !== false, overdueReceiptWeek: String(a.overdueReceiptWeek ?? 3), overduePaymentWeek: String(a.overduePaymentWeek ?? 2),
+    includeCommitments: a.includeCommitments !== false, overdueReceiptWeek: String(a.overdueReceiptWeek ?? 3), overduePaymentWeek: String(a.overduePaymentWeek ?? 2), salaryPayDay: a.salaryPayDay ? String(a.salaryPayDay) : "",
     loanAmount: n?.amount ?? "", loanRate: n?.annualRatePercent ?? "12", loanMonths: String(n?.months ?? 12), loanStart: n?.startDate ?? "", capexAmount: c?.amount ?? "", capexDate: c?.date ?? "",
   };
 }
@@ -97,8 +100,10 @@ export function CashForecast({ canSave }: { canSave: boolean }) {
           <h2 className="mb-3 text-sm font-semibold">{t("cashForecast.basisTitle")}</h2>
           <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
             {BASIS_MONEY.map((k) => <div key={k} className="flex min-w-0 items-baseline justify-between gap-3 border-b border-rule py-1.5 text-sm"><dt>{t(`cashForecast.basis.${k}`)}</dt><dd className="num shrink-0">{money(run.basis[k] as string)}</dd></div>)}
+            {BASIS_COSTS.filter((k) => Number(run.basis[k]) > 0).map((k) => <div key={k} className="flex min-w-0 items-baseline justify-between gap-3 border-b border-rule py-1.5 text-sm"><dt>{t(`cashForecast.basis.${k}`)}</dt><dd className="num shrink-0">{money(run.basis[k] as string)}</dd></div>)}
             {(["receivableDays", "payableDays"] as const).map((k) => <div key={k} className="flex min-w-0 items-baseline justify-between gap-3 border-b border-rule py-1.5 text-sm"><dt>{t(`cashForecast.basis.${k}`)}</dt><dd className="num shrink-0">{String(run.basis[k])}</dd></div>)}
           </dl>
+          {Number(run.basis.payDay) > 0 ? <p className="mt-2 text-xs text-muted">{t(Number(run.basis.payDayObserved) ? "cashForecast.basis.payDayObserved" : "cashForecast.basis.payDayAssumed", { day: Number(run.basis.payDay) })}</p> : null}
         </Card>
       ) : <p className="text-sm text-muted">{t("cashForecast.loading")}</p>}
 
@@ -108,6 +113,7 @@ export function CashForecast({ canSave }: { canSave: boolean }) {
           {num("collectionDelayDays", t("cashForecast.collectionDelayDays"))}{num("paymentDelayDays", t("cashForecast.paymentDelayDays"))}
           {num("salesGrowthPct", t("cashForecast.salesGrowthPct"), "0.1")}{num("gstShiftDays", t("cashForecast.gstShiftDays"))}
           {num("overdueReceiptWeek", t("cashForecast.overdueReceiptWeek"))}{num("overduePaymentWeek", t("cashForecast.overduePaymentWeek"))}
+          {Number(run?.basis.payDay) > 0 ? <Field label={t("cashForecast.salaryPayDay")} htmlFor="cf-salaryPayDay" hint={t("cashForecast.salaryPayDayHint")}><Input id="cf-salaryPayDay" type="number" min={1} max={28} step={1} value={form.salaryPayDay} onChange={(e) => set("salaryPayDay", e.target.value)} disabled={busy} /></Field> : null}
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.includeCommitments} onChange={(e) => set("includeCommitments", e.target.checked)} disabled={busy} />{t("cashForecast.includeCommitments")}</label>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -152,11 +158,11 @@ export function CashForecast({ canSave }: { canSave: boolean }) {
             {columns.length > 1 ? <label className="ml-auto flex items-center gap-2 text-sm">{t("cashForecast.showWeeks")}<select value={showing} onChange={(e) => setShowing(Number(e.target.value))} className="rounded-md border border-border bg-surface px-2 py-1 text-sm">{columns.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}</select></label> : null}</div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-no-stack>
-              <thead className="text-left text-muted"><tr className="border-b border-border">{(["week", "customers", "suppliers", "costs", "gst", "loansAndEquipment", "loanReceived", "net", "closing"] as const).map((k, i) => <th key={k} className={`px-3 py-2 font-medium ${i ? "text-right" : ""}`}>{t(`cashForecast.${k}`)}</th>)}</tr></thead>
+              <thead className="text-left text-muted"><tr className="border-b border-border">{(["week", "customers", "suppliers", "costs", "payroll", "gst", "loansAndEquipment", "loanReceived", "net", "closing"] as const).map((k, i) => <th key={k} className={`px-3 py-2 font-medium ${i ? "text-right" : ""}`}>{t(`cashForecast.${k}`)}</th>)}</tr></thead>
               <tbody>{detail.result.weeks.map((w) => (
                 <tr key={w.n} className="border-b border-rule"><td className="whitespace-nowrap px-3 py-1.5">{w.n} <span className="text-xs text-muted">{w.from}</span></td>
                   <td className="num px-3 py-1.5 text-right">{money(Number(w.receiptsExisting) + Number(w.receiptsNew))}</td><td className="num px-3 py-1.5 text-right">{money(Number(w.paymentsExisting) + Number(w.paymentsNew))}</td>
-                  <td className="num px-3 py-1.5 text-right">{money(w.costs)}</td><td className="num px-3 py-1.5 text-right">{money(w.gst)}</td><td className="num px-3 py-1.5 text-right">{money(Number(w.loans) + Number(w.capex))}</td>
+                  <td className="num px-3 py-1.5 text-right">{money(w.costs)}</td><td className="num px-3 py-1.5 text-right">{money(w.payroll)}</td><td className="num px-3 py-1.5 text-right">{money(w.gst)}</td><td className="num px-3 py-1.5 text-right">{money(Number(w.loans) + Number(w.capex))}</td>
                   <td className="num px-3 py-1.5 text-right">{money(w.loanProceeds)}</td><td className={`num px-3 py-1.5 text-right ${Number(w.net) < 0 ? "text-danger" : ""}`}>{money(w.net)}</td><td className={`num px-3 py-1.5 text-right font-medium ${Number(w.closing) < 0 ? "text-danger" : ""}`}>{money(w.closing)}</td></tr>
               ))}</tbody>
             </table>

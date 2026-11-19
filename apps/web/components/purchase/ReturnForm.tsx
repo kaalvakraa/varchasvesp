@@ -11,7 +11,7 @@ import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentForm
 import { Kbd, useAriaKeys } from "@/components/shortcuts/ShortcutProvider";
 
 /** Debit note against a bill: pick quantities to send back; price and GST follow the bill. */
-export function ReturnForm({ billId, lines, shortage = false }: { billId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string }[]; shortage?: boolean }) {
+export function ReturnForm({ billId, lines, shortage = false, defaultNoteNo = "", defaultOpen = false }: { billId: string; lines: { id: string; itemName: string; itemNameHi: string | null; max: string }[]; shortage?: boolean; defaultNoteNo?: string; defaultOpen?: boolean }) {
   const t = useTranslations();
   const saveKeys = useAriaKeys("doc.save");
   const cancelKeys = useAriaKeys("doc.cancel");
@@ -19,7 +19,8 @@ export function ReturnForm({ billId, lines, shortage = false }: { billId: string
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   useDocumentFormShortcuts({ formRef });
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  const [noteNo, setNoteNo] = useState(defaultNoteNo);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
   const workDate = useWorkDate();
@@ -31,7 +32,7 @@ export function ReturnForm({ billId, lines, shortage = false }: { billId: string
     setError(null);
     try {
       const r = await api<{ id: string }>("/purchase-returns", {
-        body: { billId, date, reason, ...(shortage ? { shortage: true } : {}), lines: Object.entries(qty).filter(([, q]) => Number(q) > 0).map(([billLineId, q]) => ({ billLineId, qty: q })) },
+        body: { billId, date, reason, ...(noteNo.trim() ? { supplierNoteNo: noteNo.trim() } : {}), ...(shortage ? { shortage: true } : {}), lines: Object.entries(qty).filter(([, q]) => Number(q) > 0).map(([billLineId, q]) => ({ billLineId, qty: q })) },
       });
       router.push(`/purchase/returns/${r.id}`);
       router.refresh();
@@ -65,6 +66,7 @@ export function ReturnForm({ billId, lines, shortage = false }: { billId: string
           <Field label={t("common.date")} htmlFor="ret-date"><Input id="ret-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
           <Field label={t("purchase.returns.reason")} htmlFor="ret-reason"><Input id="ret-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={300} /></Field>
         </div>
+        <div className="max-w-sm"><Field label={t("purchase.returns.supplierNoteNo")} htmlFor="ret-note" hint={t("purchase.returns.supplierNoteNoHint")}><Input id="ret-note" value={noteNo} onChange={(e) => setNoteNo(e.target.value)} maxLength={60} className="font-mono" /></Field></div>
         <div className="flex gap-3">
           <Button type="submit" aria-keyshortcuts={saveKeys}>{t("purchase.returns.post")}<Kbd id="doc.save" /></Button>
           <Button type="button" aria-keyshortcuts={cancelKeys} variant="ghost" data-cancel onClick={() => setOpen(false)}>{t("common.cancel")}<Kbd id="doc.cancel" /></Button>

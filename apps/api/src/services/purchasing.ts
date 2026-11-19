@@ -763,6 +763,8 @@ export async function cancelPurchaseBill(tx: Tx, actor: Actor, id: string, reaso
 
 export interface ReturnInput {
   billId: string; date: string; reason: string; warehouseId?: string | undefined;
+  /** The number on the credit note the supplier sent, when there is one; their statement is matched to this return by it. */
+  supplierNoteNo?: string | undefined;
   /** A debit note for goods billed but never received: no stock moves, and each line is capped by the shortage recorded on its receipt. */
   shortage?: boolean | undefined;
   /** goods: stock goes back. shortage: pieces billed but never sent. damaged: pieces sent broken that never went into stock. The last two move no stock. */
@@ -818,7 +820,7 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
   const warehouseId = input.warehouseId ?? whDefault;
   const [ret] = await tx.insert(tables.purchaseReturns).values({
     tenantId: actor.tenantId, companyId: company.id, billId: bill.id, supplierId: supplier.id, voucherId: voucher.id, warehouseId,
-    number, date: input.date, reason: input.reason, kind, supplyKind: tax.supplyKind, ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, createdBy: actor.userId,
+    number, date: input.date, reason: input.reason, supplierNoteNo: input.supplierNoteNo?.trim() || null, kind, supplyKind: tax.supplyKind, ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal, createdBy: actor.userId,
   }).returning();
   await tx.insert(tables.purchaseReturnLines).values(prepared.map((p, i) => ({
     tenantId: actor.tenantId, returnId: ret!.id, billLineId: p.billLineId, lineNo: i + 1, itemId: p.bl.line.itemId,

@@ -1,0 +1,22 @@
+{
+  "en": {
+    "purchase": {
+      "returns": {
+        "supplierNoteNo": "Supplier's credit note number",
+        "supplierNoteNoHint": "If the supplier sent one. Their statement is matched to this return by it."
+      },
+      "bills": {
+        "fromStatement": "From a supplier statement: the bill shows {amount}. The supplier, number and date are filled in; enter the items and check the total against it.",
+        "creditNoteHint": "Choose the bill that credit note {ref} for {amount} is against. The return form opens with its number filled in."
+      }
+    },
+    "supplierStatement": {
+      "pickBill": "Choose the bill"
+    },
+    "recon": {
+      "rules": {
+        "against_bill": "Credit note against the bill"
+      }
+    }
+  }
+}

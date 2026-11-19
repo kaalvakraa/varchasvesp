@@ -18,8 +18,8 @@ function proRata(discount: string | undefined, qty: string, orderedQty: string) 
 
 type Linked =Doc & { supplierId: string; orderId?: string | null; lines: (Doc["lines"][number] & { itemId: string; orderLineId?: string | null })[] };
 
-export default async function NewBillPage({ searchParams }: { searchParams: Promise<{ orderId?: string; receiptId?: string; n?: string }> }) {
-  const { orderId, receiptId, n } = await searchParams;
+export default async function NewBillPage({ searchParams }: { searchParams: Promise<{ orderId?: string; receiptId?: string; n?: string; supplierId?: string; invoiceNo?: string; invoiceDate?: string; statementAmount?: string }> }) {
+  const { orderId, receiptId, n, supplierId, invoiceNo, invoiceDate, statementAmount } = await searchParams;
   const t = await getTranslations("purchase.bills");
   const [s, i, setup, home] = await Promise.all([suppliers(), items(), inventorySetup(), homeState()]);
 
@@ -54,10 +54,17 @@ export default async function NewBillPage({ searchParams }: { searchParams: Prom
       }),
     };
   }
+  // A bill the supplier shows on their statement and we never booked: the supplier, number and date come across; the items are for a person to enter.
+  const prefill = !initial && supplierId && s.some((x) => x.id === supplierId)
+    ? {
+      supplierId, ...(invoiceNo ? { invoiceNo: invoiceNo.slice(0, 16) } : {}), ...(invoiceDate && /^\d{4}-\d{2}-\d{2}$/.test(invoiceDate) ? { invoiceDate } : {}),
+      ...(statementAmount && /^\d+(\.\d{1,2})?$/.test(statementAmount) ? { amount: statementAmount } : {}),
+    }
+    : undefined;
   return (
     <FitScreen>
       <PageHeader title={t("new")} />
-      <PurchaseForm key={n ?? "new"} mode="bill" suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} homeState={home} {...(initial ? { initial } : {})} />
+      <PurchaseForm key={n ?? "new"} mode="bill" suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} homeState={home} {...(initial ? { initial } : {})} {...(prefill ? { prefill } : {})} />
     </FitScreen>
   );
 }

@@ -6,12 +6,19 @@ import { dec, type Dec } from "./money.js";
  * an exact one would have claimed:
  *   1. same reference and the same amount (within the tolerance)
  *   2. the same amount (within the tolerance) and a date within the window, nearest date first
+ *   2a. a credit note on their side that names the bill it is against (their text holds our credit note's bill number) for the same amount
  *   3. one record on one side against several on the other that add up to it (up to four)
  * A record is used once. Whatever is left is an exception for a person to look at.
  */
-export interface ReconRecord { id: string; ref: string; date: string; amount: string }
+export interface ReconRecord {
+  id: string; ref: string; date: string; amount: string;
+  /** Ours, for a credit note: the number of the bill it was raised against. */
+  against?: string | undefined;
+  /** Theirs: the words on their line (reference and description), where a credit note often says which invoice it is for. */
+  text?: string | undefined;
+}
 export interface ReconRules { tolerance: string; dateWindowDays: number; maxGroup: number }
-export interface ReconMatch { ours: string[]; theirs: string[]; rule: "reference" | "amount_date" | "one_to_many" | "many_to_one"; difference: string }
+export interface ReconMatch { ours: string[]; theirs: string[]; rule: "reference" | "against_bill" | "amount_date" | "one_to_many" | "many_to_one"; difference: string }
 
 export const DEFAULT_RULES: ReconRules = { tolerance: "0.50", dateWindowDays: 7, maxGroup: 4 };
 
@@ -41,6 +48,14 @@ export function matchRecords(ours: ReconRecord[], theirs: ReconRecord[], rules: 
     if (!key) continue;
     const hit = freeO.find((o) => norm(o.ref) === key && close(dec(o.amount), dec(t.amount)));
     if (hit) take([hit], [t], "reference");
+  }
+  // 2a. A credit note (a negative amount) that cites the bill we raised ours against, for the same amount, whatever its date or number.
+  for (const t of [...freeT]) {
+    if (!dec(t.amount).isNegative()) continue;
+    const words = norm(t.text ?? "");
+    if (!words) continue;
+    const hit = freeO.find((o) => dec(o.amount).isNegative() && o.against && norm(o.against).length >= 3 && words.includes(norm(o.against)) && close(dec(o.amount), dec(t.amount)));
+    if (hit) take([hit], [t], "against_bill");
   }
   // 2. Same amount, nearby date, nearest first.
   for (const t of [...freeT]) {

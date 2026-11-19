@@ -5,7 +5,9 @@ import { splitStatement } from "./supplierstatement.js";
  * The import studio's pure half: finding the header row of an uploaded sheet, mapping its columns to the fields an import needs (by name, with the
  * spellings other tools use), turning mapped rows into the rows the importers take, and the warnings worth a look before anything is written.
  * Errors are the importers' own (they know the books); warnings are advice and never stop an import. The header vocabularies for Tally and G-Retail
- * style sheets are plain column names; no proprietary file format is read here.
+ * style sheets are plain column names; no proprietary file format is read here. The G-Retail names include the headers recorded from the owner's
+ * archive in docs/migration/GRETAIL_ARCHIVE_FINDINGS.md (its stock, sales line and tax invoice exports); they have been checked against that
+ * record of the headers, not against the export files themselves.
  */
 export const IMPORT_TARGETS = ["parties", "items", "opening_balances", "opening_stock"] as const;
 export type ImportTarget = (typeof IMPORT_TARGETS)[number];
@@ -17,27 +19,29 @@ const f = (key: string, required: boolean, generic: string[], tally: string[] = 
 
 export const IMPORT_FIELDS: Record<ImportTarget, ImportField[]> = {
   parties: [
-    f("name", true, ["name", "party name", "party", "ledger", "ledger name", "customer name", "supplier name"], ["name", "ledger name", "particulars"], ["party name", "customer name", "supplier name", "acc name"]),
+    f("name", true, ["name", "party name", "party", "ledger", "ledger name", "customer name", "supplier name"], ["name", "ledger name", "particulars"], ["party name", "customer name", "supplier name", "acc name", "account name"]),
     f("type", false, ["type", "party type", "kind", "category"], ["under", "parent", "group"], ["party type", "type", "group"]),
     f("gstin", false, ["gstin", "gst no", "gst number", "gstin uin", "gst"], ["gstin uin", "gstin", "gst registration no", "partygstin"], ["gstin", "gst no", "gst number"]),
     f("stateCode", false, ["state code", "state"], ["state", "state name"], ["state", "state code"]),
-    f("phone", false, ["phone", "mobile", "mobile no", "phone no", "contact"], ["mobile", "phone no", "contact"], ["mobile", "phone", "mobile no"]),
+    f("phone", false, ["phone", "mobile", "mobile no", "phone no", "contact"], ["mobile", "phone no", "contact"], ["mobile", "phone", "mobile no", "mobile1"]),
     f("email", false, ["email", "e mail", "email id"], ["email", "e mail"], ["email", "email id"]),
     f("openingBalance", false, ["opening balance", "opening", "balance", "closing balance"], ["opening balance", "closing balance", "balance"], ["opening balance", "balance", "outstanding"]),
     f("creditDays", false, ["credit days", "credit period", "days"], ["credit period", "bill credit period"], ["credit days", "credit period"]),
     f("address", false, ["address", "address 1", "address line 1"], ["address", "address 1", "address1"], ["address", "address 1"]),
-    f("city", false, ["city", "town"], ["city", "town"], ["city", "town"]),
+    f("city", false, ["city", "town"], ["city", "town"], ["city", "town", "city name"]),
     f("pincode", false, ["pincode", "pin code", "pin", "postal code"], ["pincode", "pin code"], ["pincode", "pin", "pin code"]),
   ],
   items: [
     f("name", true, ["name", "item name", "item", "product", "product name", "description"], ["name", "stock item", "item name"], ["item name", "product name", "item desc", "item description"]),
-    f("hsn", false, ["hsn", "hsn code", "hsn sac", "sac", "hsn sac code"], ["hsn sac", "hsn code", "hsn"], ["hsn code", "hsn", "hsn no"]),
+    f("sku", false, ["sku", "item code", "code", "product code", "part no", "part number", "article no", "article code", "style code"], ["part no", "alias", "item code"], ["item id", "design no", "designno", "item code", "icode", "code", "style code"]),
+    f("barcode", false, ["barcode", "bar code", "ean", "upc", "item barcode", "ean code"], ["barcode", "bar code"], ["barcode", "company barcode", "bar code"]),
+    f("hsn", false, ["hsn", "hsn code", "hsn sac", "sac", "hsn sac code"], ["hsn sac", "hsn code", "hsn"], ["hsn code", "hsn", "hsn no", "hsncode"]),
     f("gstRate", false, ["gst rate", "gst", "tax rate", "tax", "gst %", "igst rate"], ["rate of tax", "igst rate", "gst rate", "tax rate"], ["tax %", "gst %", "gst rate", "tax"]),
     f("unit", false, ["unit", "uom", "units", "base unit"], ["units", "base units", "unit"], ["unit", "uom"]),
     f("kind", false, ["kind", "item type", "type"], [], ["item type", "type"]),
     f("purchaseRate", false, ["purchase rate", "cost", "cost price", "purchase price", "buy rate"], ["purchase rate", "cost price", "standard cost"], ["pur rate", "purchase rate", "cost", "cost price"]),
-    f("saleRate", false, ["sale rate", "selling price", "sale price", "rate", "price", "mrp"], ["selling price", "standard price", "sale rate"], ["sale rate", "sales rate", "mrp", "selling price", "retail price"]),
-    f("openingQty", false, ["opening qty", "opening quantity", "qty", "quantity", "stock", "closing stock"], ["opening quantity", "opening qty", "closing quantity", "quantity"], ["stock qty", "qty", "closing stock", "opening stock", "opening qty"]),
+    f("saleRate", false, ["sale rate", "selling price", "sale price", "rate", "price", "mrp"], ["selling price", "standard price", "sale rate"], ["sale rate", "sales rate", "mrp", "selling price", "retail price", "whsale rate1", "whsales rate"]),
+    f("openingQty", false, ["opening qty", "opening quantity", "qty", "quantity", "stock", "closing stock", "stock qty", "stock quantity", "opening stock"], ["opening quantity", "opening qty", "closing quantity", "quantity"], ["stock qty", "qty", "quantity", "closing stock", "opening stock", "opening qty"]),
     f("openingRate", false, ["opening rate", "stock rate", "valuation rate"], ["opening rate", "closing rate", "rate"], ["stock rate", "opening rate", "cost rate"]),
   ],
   opening_balances: [
@@ -47,8 +51,10 @@ export const IMPORT_FIELDS: Record<ImportTarget, ImportField[]> = {
     f("balance", false, ["balance", "opening balance", "closing balance", "amount"], ["closing balance", "opening balance", "balance"], ["balance", "closing balance", "opening balance"]),
   ],
   opening_stock: [
-    f("name", true, ["item", "item name", "name", "product", "product name"], ["name of item", "item name", "particulars"], ["item name", "product name", "item desc"]),
-    f("qty", true, ["qty", "quantity", "opening qty", "opening quantity", "stock", "closing stock"], ["quantity", "closing quantity", "opening quantity"], ["stock qty", "qty", "closing stock"]),
+    f("name", true, ["item", "item name", "name", "product", "product name"], ["name of item", "item name", "particulars"], ["item name", "product name", "item desc", "item", "product"]),
+    f("sku", false, ["sku", "item code", "code", "product code", "part no", "part number", "article no", "article code", "style code"], ["part no", "alias", "item code"], ["item id", "design no", "designno", "item code", "icode", "code", "style code"]),
+    f("barcode", false, ["barcode", "bar code", "ean", "upc", "item barcode", "ean code"], ["barcode", "bar code"], ["barcode", "company barcode", "bar code"]),
+    f("qty", true, ["qty", "quantity", "opening qty", "opening quantity", "stock", "closing stock", "stock qty", "stock quantity", "opening stock"], ["quantity", "closing quantity", "opening quantity"], ["stock qty", "qty", "quantity", "closing stock"]),
     f("rate", false, ["rate", "cost", "cost rate", "stock rate", "valuation rate", "purchase rate"], ["rate", "closing rate"], ["cost rate", "stock rate", "pur rate", "rate"]),
     f("warehouse", false, ["warehouse", "godown", "location", "store"], ["godown", "location"], ["godown", "warehouse", "store", "location"]),
   ],
@@ -100,7 +106,10 @@ export function mapFromNames(saved: Record<string, string>, headers: readonly st
 }
 
 /** Fields the target needs that no column is mapped to. */
-export const missingRequired = (target: ImportTarget, map: ColumnMap) => IMPORT_FIELDS[target].filter((fld) => fld.required && map[fld.key] == null).map((fld) => fld.key);
+export const missingRequired = (target: ImportTarget, map: ColumnMap) =>
+  IMPORT_FIELDS[target].filter((fld) => fld.required && map[fld.key] == null
+    // Opening stock can name an item by its code or barcode instead of its name.
+    && !(target === "opening_stock" && fld.key === "name" && (map.sku != null || map.barcode != null))).map((fld) => fld.key);
 
 export interface MappedRow { rowNo: number; values: Record<string, string> }
 
@@ -158,12 +167,12 @@ export function toImporterRows(target: ImportTarget, rows: readonly MappedRow[],
       return { rowNo, extraWarnings: unusual ? ["balance_on_unusual_side" as const] : [], row: { name: v.name ?? "", type, ...(v.gstin ? { gstin: v.gstin } : {}), ...(v.stateCode ? { stateCode: v.stateCode } : {}), ...(v.phone ? { phone: v.phone } : {}), ...(v.email ? { email: v.email } : {}),
         ...(amount ? { openingBalance: amount } : {}), ...(v.creditDays ? { creditDays: v.creditDays } : {}), ...(v.address ? { address: v.address } : {}), ...(v.city ? { city: v.city } : {}), ...(v.pincode ? { pincode: v.pincode } : {}) } };
     }
-    if (target === "items") return { rowNo, row: { name: v.name ?? "", ...(v.hsn ? { hsn: v.hsn } : {}), ...(v.gstRate ? { gstRate: v.gstRate } : {}), ...(v.unit ? { unit: v.unit } : {}), kind: itemKind(v.kind), ...(v.purchaseRate ? { purchaseRate: v.purchaseRate } : {}), ...(v.saleRate ? { saleRate: v.saleRate } : {}), ...(v.openingQty ? { openingQty: v.openingQty } : {}), ...(v.openingRate ? { openingRate: v.openingRate } : {}) } };
+    if (target === "items") return { rowNo, row: { name: v.name ?? "", ...(v.sku ? { sku: v.sku } : {}), ...(v.barcode ? { barcode: v.barcode } : {}), ...(v.hsn ? { hsn: v.hsn } : {}), ...(v.gstRate ? { gstRate: v.gstRate } : {}), ...(v.unit ? { unit: v.unit } : {}), kind: itemKind(v.kind), ...(v.purchaseRate ? { purchaseRate: v.purchaseRate } : {}), ...(v.saleRate ? { saleRate: v.saleRate } : {}), ...(v.openingQty ? { openingQty: v.openingQty } : {}), ...(v.openingRate ? { openingRate: v.openingRate } : {}) } };
     if (target === "opening_balances") {
       const side = !v.debit && !v.credit && v.balance ? splitDrCr(v.balance) : {};
       return { rowNo, row: { name: v.name ?? "", ...((v.debit ?? side.debit) ? { debit: v.debit ?? side.debit } : {}), ...((v.credit ?? side.credit) ? { credit: v.credit ?? side.credit } : {}) } };
     }
-    return { rowNo, row: { name: v.name ?? "", ...(v.qty ? { qty: v.qty } : {}), ...(v.rate ? { rate: v.rate } : {}), ...(v.warehouse ? { warehouse: v.warehouse } : {}) } };
+    return { rowNo, row: { name: v.name ?? "", ...(v.sku ? { sku: v.sku } : {}), ...(v.barcode ? { barcode: v.barcode } : {}), ...(v.qty ? { qty: v.qty } : {}), ...(v.rate ? { rate: v.rate } : {}), ...(v.warehouse ? { warehouse: v.warehouse } : {}) } };
   });
 }
 

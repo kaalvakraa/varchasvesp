@@ -181,3 +181,67 @@ describe("supplier statement reconciliation", () => {
     expect(early.checks.find((x) => x.key === "supplierDifferencesOpen")!.ok).toBe(true);
   });
 });
+
+describe("credit notes on a supplier statement", () => {
+  const supplier = { id: "" };
+  let bill1 = "", bill2 = "";
+  const sendRun = async (theirs: { date: string; ref: string; amount: string; description?: string }[]) =>
+    post(owner, "/recon/runs", { kind: "supplier_statement", partyId: supplier.id, from: d("09-01"), to: d("10-31"), theirs });
+  type Item = { side: string; ref: string; status: string; rule: string | null; description: string | null; amount: string };
+
+  beforeAll(async () => {
+    const groups: { id: string; key: string }[] = (await get(owner, "/accounts/groups")).body;
+    supplier.id = (await post(owner, "/accounts", { name: "Credit Note Mills", groupId: groups.find((g) => g.key === "sundry_creditors")!.id, stateCode: "27" })).body.id;
+    const setup = (await get(owner, "/inventory/setup")).body as { uoms: { id: string; code: string }[]; warehouses: { id: string }[] };
+    const goods = (await post(owner, "/items", { name: "Mill Cloth", kind: "goods", hsn: "5208", gstRate: "5", uomId: setup.uoms.find((u) => u.code === "NOS")!.id })).body.id;
+    const bill = async (no: string, date: string) => {
+      const b = await post(owner, "/purchase-bills", { supplierId: supplier.id, date, supplierInvoiceNo: no, supplierInvoiceDate: date, lines: [{ itemId: goods, qty: "10", rate: "100" }] });
+      expect(b.status).toBe(201);
+      return b.body as { id: string; total: string };
+    };
+    const b1 = await bill("CM/500", d("09-10")), b2 = await bill("CM/501", d("09-12"));
+    bill1 = b1.total; bill2 = b2.total;
+    const line = async (billId: string) => ((await get(owner, `/purchase-bills/${billId}`)).body.lines as { id: string }[])[0]!.id;
+    // One return carries the number on the supplier's credit note; the other was entered without it.
+    expect((await post(owner, "/purchase-returns", { billId: b1.id, date: d("09-20"), reason: "Faulty cloth", supplierNoteNo: "CNM-77", lines: [{ billLineId: await line(b1.id), qty: "2" }] })).status).toBe(201);
+    expect((await post(owner, "/purchase-returns", { billId: b2.id, date: d("09-22"), reason: "Wrong shade", lines: [{ billLineId: await line(b2.id), qty: "1" }] })).status).toBe(201);
+  });
+
+  it("pairs a credit note by the number the supplier gave it, and one that cites the invoice by that invoice, and never pairs a credit note with the bill", async () => {
+    const r = await sendRun([
+      { date: d("09-10"), ref: "CM/500", amount: bill1, description: "Goods" },
+      { date: d("09-12"), ref: "CM/501", amount: bill2, description: "Goods" },
+      { date: d("09-21"), ref: "CNM-77", amount: "-210.00", description: "Credit note" },
+      { date: d("09-30"), ref: "SCN-12", amount: "-105.00", description: "Credit note against invoice CM/501" },
+    ]);
+    expect(r.status).toBe(201);
+    const items = r.body.items as Item[];
+    expect(items.every((i) => i.status === "matched")).toBe(true);
+    const byRule = (rule: string) => items.filter((i) => i.side === "theirs" && i.rule === rule).map((i) => i.ref).sort();
+    expect(byRule("reference")).toEqual(["CM/500", "CM/501", "CNM-77"]);
+    expect(byRule("against_bill")).toEqual(["SCN-12"]);
+    // Our credit notes are named by the supplier's number when we have it, otherwise by our own debit note number, never by the bill's.
+    const ours = items.filter((i) => i.side === "ours" && Number(i.amount) < 0).map((i) => i.ref);
+    expect(ours).toHaveLength(2);
+    expect(ours).toContain("CNM-77");
+    expect(ours.filter((r) => r !== "CNM-77")[0]).toMatch(/^DN\//);
+  });
+
+  it("leaves a credit note with the wrong amount, or citing no invoice we know, as a difference", async () => {
+    const r = await sendRun([
+      { date: d("09-10"), ref: "CM/500", amount: bill1 }, { date: d("09-12"), ref: "CM/501", amount: bill2 },
+      { date: d("09-21"), ref: "CNM-77", amount: "-210.00" },
+      { date: d("09-30"), ref: "SCN-12", amount: "-999.00", description: "Credit note against invoice CM/501" },
+    ]);
+    const open = (r.body.items as Item[]).filter((i) => i.status === "unmatched");
+    expect(open.map((i) => `${i.side}:${i.ref}`).sort()).toEqual([expect.stringMatching(/^ours:/), "theirs:SCN-12"].sort());
+  });
+
+  it("keeps the supplier's credit note number on the return, and refuses one that is too long", async () => {
+    const list = (await get(owner, "/purchase-returns")).body as { supplierNoteNo: string | null }[];
+    expect(list.map((x) => x.supplierNoteNo).filter((n) => n !== null)).toEqual(["CNM-77"]);
+    expect(list).toHaveLength(2);
+    const tooLong = await post(owner, "/purchase-returns", { billId: "00000000-0000-4000-8000-000000000000", date: d("09-25"), reason: "x long", supplierNoteNo: "N".repeat(61), lines: [{ billLineId: "00000000-0000-4000-8000-000000000000", qty: "1" }] });
+    expect(tooLong.status).toBe(400);
+  });
+});

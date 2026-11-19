@@ -1,0 +1,20 @@
+{
+  "en": {
+    "cashForecast": {
+      "basis": {
+        "weeklyCosts": "Running costs a week, as cash",
+        "runningCostsBooked": "Running costs in the books, last 12 months",
+        "excludedDepreciation": "Left out: depreciation (no cash leaves)",
+        "excludedInterest": "Left out: interest (inside the loan instalments)",
+        "excludedPayroll": "Left out: salaries (dated below instead)",
+        "salaryPerMonth": "Salaries paid each month",
+        "duesPerMonth": "PF, ESI, tax and other dues each month",
+        "payDayObserved": "Salaries are paid on day {day} of the month, as the last paid payroll run was",
+        "payDayAssumed": "Salaries are assumed to be paid on day {day} of the month, since no payroll run has been paid yet"
+      },
+      "payroll": "Payroll",
+      "salaryPayDay": "Salary pay day (1 to 28)",
+      "salaryPayDayHint": "Blank keeps the day from the books"
+    }
+  }
+}

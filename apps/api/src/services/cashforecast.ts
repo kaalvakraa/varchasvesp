@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { WEEKS, businessDate, compareCash, dec, emiSchedule, money, nextGstDates, type CashAssumptions, type CashBase } from "@varchasv/domain";
+import { DEFAULT_PAY_DAY, WEEKS, businessDate, compareCash, dec, emiSchedule, money, nextGstDates, observedPayDay, splitRunningCosts, type CashAssumptions, type CashBase, type PayrollMonth, type RunningCosts } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { accountBalances, resolveCompany } from "./accounting.js";
@@ -17,7 +17,9 @@ interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const GST_KEYS = ["output_cgst", "output_sgst", "output_utgst", "output_igst", "output_cess", "input_cgst", "input_sgst", "input_utgst", "input_igst", "input_cess"];
 
-export async function cashBase(tx: Tx, today = businessDate()): Promise<CashBase & { from: string; to: string; gstBalance: string }> {
+export interface CostBasis { costs: RunningCosts; payDay: number | null; payDayObserved: boolean; salaryPerMonth: string; duesPerMonth: string }
+
+export async function cashBase(tx: Tx, today = businessDate()): Promise<CashBase & { from: string; to: string; gstBalance: string; costBasis: CostBasis }> {
   const company = await resolveCompany(tx);
   const baseline = await scenarioBaseline(tx, today);
   const end = addDays(today, WEEKS * 7 - 1);
@@ -46,10 +48,37 @@ export async function cashBase(tx: Tx, today = businessDate()): Promise<CashBase
   const loanInstalments = loans.flatMap((l) => emiSchedule({ principal: l.principal, annualRatePercent: l.annualRate, months: l.months, firstEmiOn: l.firstEmiOn }).filter((r) => r.date >= today && r.date <= end).map((r) => ({ date: r.date, amount: r.emi })));
   const plannedCapex = capex.map((c) => ({ date: c.plannedOn < today ? today : c.plannedOn, amount: c.amount })).filter((c) => c.date <= end);
 
+  // Running costs as cash. The books' operating expenses include depreciation (nothing leaves), interest (already in the loan instalments) and
+  // salaries (dated below from the payroll runs), so those are taken out of the weekly figure.
+  const movement = (await accountBalances(tx, company.id, baseline.from, today)).filter((r) => r.pl === "operating" && (r.nature === "expense" || r.nature === "income"));
+  const expenseRows = movement.filter((r) => r.nature === "expense" && !dec(r.debit).minus(r.credit).isZero()).map((r) => ({ accountKey: r.accountKey, name: r.name, amount: money(dec(r.debit).minus(r.credit)) }));
+  const otherIncome = movement.filter((r) => r.nature === "income").reduce((t, r) => t.plus(r.credit).minus(r.debit), dec(0));
+
+  const runs = await tx.execute<{ period: string; status: string; net: string; employer: string; withheld: string; tds: string; paid_on: string | null }>(sql`
+    select r.period::text as period, r.status, r.net_pay::text as net, r.employer_contributions::text as employer,
+      coalesce((select sum(s.pf_employee + s.esi_employee + s.pt + s.lwf_employee) from payslips s where s.run_id = r.id), 0)::text as withheld,
+      coalesce((select sum(s.tds) from payslips s where s.run_id = r.id), 0)::text as tds,
+      (select v.date::text from vouchers v where v.id = r.payment_voucher_id) as paid_on
+    from payroll_runs r where r.company_id = ${company.id} and r.status <> 'cancelled' order by r.period desc limit 6`);
+  const months: PayrollMonth[] = [...runs].map((r) => ({
+    period: r.period, status: r.status === "paid" ? "paid" : r.status === "finalized" ? "finalized" : "draft",
+    net: money(r.net), statutory: money(dec(r.withheld).plus(r.employer)), tds: money(r.tds),
+  }));
+  const payrollModelled = months.some((m) => dec(m.net).gt(0));
+  const observed = observedPayDay([...runs].flatMap((r) => (r.status === "paid" && r.paid_on ? [r.paid_on] : [])));
+  const payDay = observed ?? DEFAULT_PAY_DAY;
+  const costs = splitRunningCosts(expenseRows, money(otherIncome.isNegative() ? 0 : otherIncome), { payrollModelled, loansPlanned: loans.length > 0 });
+  const latest = months[0];
+  const costBasis: CostBasis = {
+    costs, payDay: payrollModelled ? payDay : null, payDayObserved: observed !== null,
+    salaryPerMonth: latest && payrollModelled ? latest.net : "0.00", duesPerMonth: latest && payrollModelled ? money(dec(latest.statutory).plus(latest.tds)) : "0.00",
+  };
+
   return {
-    start: today, from: today, to: end, openingCash: baseline.cash, receivables: await items("receivable"), payables: await items("payable"),
-    weeklyCreditSales: weekly(pace?.credit), weeklyCashSales: weekly(pace?.cash), weeklyPurchases: weekly(pace?.purchases), weeklyCosts: money(dec(baseline.operatingCost).div(52)),
+    costBasis, start: today, from: today, to: end, openingCash: baseline.cash, receivables: await items("receivable"), payables: await items("payable"),
+    weeklyCreditSales: weekly(pace?.credit), weeklyCashSales: weekly(pace?.cash), weeklyPurchases: weekly(pace?.purchases), weeklyCosts: money(dec(costs.kept).div(52)),
     receivableDays: baseline.receivableDays, payableDays: baseline.payableDays, gstDue, loanInstalments, plannedCapex, gstBalance: money(payable),
+    ...(payrollModelled ? { payroll: { payDay, observed: observed !== null, months } } : {}),
   };
 }
 
@@ -59,12 +88,14 @@ export type Assumptions = Partial<CashAssumptions>;
 export async function runCash(tx: Tx, scenarios: { name: string; assumptions: Assumptions }[], today = businessDate()) {
   if (scenarios.length > 6) throw badRequest("too_many_scenarios");
   const base = await cashBase(tx, today);
-  const { from, to, gstBalance, ...model } = base;
+  const { from, to, gstBalance, costBasis, ...model } = base;
   return {
     asOf: today, from, to,
     basis: {
       openingCash: base.openingCash, receivableDays: base.receivableDays, payableDays: base.payableDays, weeklyCreditSales: base.weeklyCreditSales, weeklyCashSales: base.weeklyCashSales,
       weeklyPurchases: base.weeklyPurchases, weeklyCosts: base.weeklyCosts, openReceivables: money(base.receivables.reduce((s, r) => s.plus(r.amount), dec(0))), openPayables: money(base.payables.reduce((s, r) => s.plus(r.amount), dec(0))),
+      runningCostsBooked: costBasis.costs.booked, excludedDepreciation: costBasis.costs.excluded.nonCash, excludedInterest: costBasis.costs.excluded.interest, excludedPayroll: costBasis.costs.excluded.payroll,
+      payDay: costBasis.payDay ?? 0, payDayObserved: costBasis.payDayObserved ? 1 : 0, salaryPerMonth: costBasis.salaryPerMonth, duesPerMonth: costBasis.duesPerMonth,
       gstPayable: gstBalance, loanInstalments: money(base.loanInstalments.reduce((s, r) => s.plus(r.amount), dec(0))), plannedCapex: money(base.plannedCapex.reduce((s, r) => s.plus(r.amount), dec(0))),
     },
     ...compareCash(model, scenarios),

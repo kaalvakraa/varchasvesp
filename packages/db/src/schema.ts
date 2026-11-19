@@ -1014,6 +1014,8 @@ export const purchaseReturns = pgTable("purchase_returns", {
   number: varchar("number", { length: 16 }).notNull(),
   date: date("date").notNull(),
   reason: text("reason").notNull(),
+  /** The number on the credit note the supplier sent for this return, so their statement can be matched to it by number. */
+  supplierNoteNo: varchar("supplier_note_no", { length: 60 }),
   /** goods: stock goes back to the supplier. shortage: the goods never arrived, so only the amount owed changes and no stock moves. */
   kind: varchar("kind", { length: 8 }).notNull().default("goods"),
   supplyKind: varchar("supply_kind", { length: 8 }).notNull(),

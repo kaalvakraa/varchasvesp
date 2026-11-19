@@ -1,5 +1,6 @@
 import { dec, money, type Dec } from "./money.js";
 import { addMonthsIso, emiSchedule } from "./loans.js";
+import { payrollOutflows, type PayrollBase } from "./cashcosts.js";
 
 /**
  * A thirteen week cash view. It starts from the cash and bank balance, adds what the books say is still to come in (open customer bills by due date) and
@@ -22,8 +23,10 @@ export interface CashBase {
   weeklyCreditSales: string;
   weeklyCashSales: string;
   weeklyPurchases: string;
-  /** Running costs paid in cash each week. */
+  /** Running costs paid in cash each week, without depreciation, interest the loan plans carry, or payroll when payroll is dated below. */
   weeklyCosts: string;
+  /** Payroll runs, so salaries and the statutory dues fall on their own dates instead of being spread over the weeks. */
+  payroll?: PayrollBase | undefined;
   receivableDays: number;
   payableDays: number;
   /** GST payments known from the books, by date. */
@@ -47,6 +50,8 @@ export interface CashAssumptions {
   /** The week (1 to 13) in which bills already overdue at the start are expected to be paid, by customers and by us. */
   overdueReceiptWeek: number;
   overduePaymentWeek: number;
+  /** The day of the month salaries are paid (1 to 28), when it should differ from the day the last paid run used. */
+  salaryPayDay?: number | undefined;
   newLoan?: { amount: string; annualRatePercent: string; months: number; startDate: string } | undefined;
   newCapex?: { amount: string; date: string } | undefined;
 }
@@ -57,7 +62,7 @@ export const DEFAULT_ASSUMPTIONS: CashAssumptions = {
 
 export interface CashWeek {
   n: number; from: string; to: string;
-  receiptsExisting: string; receiptsNew: string; paymentsExisting: string; paymentsNew: string; costs: string; gst: string; loans: string; capex: string; loanProceeds: string;
+  receiptsExisting: string; receiptsNew: string; paymentsExisting: string; paymentsNew: string; costs: string; payroll: string; gst: string; loans: string; capex: string; loanProceeds: string;
   moneyIn: string; moneyOut: string; net: string; closing: string;
 }
 
@@ -70,7 +75,7 @@ export function runCashWeeks(base: CashBase, input: Partial<CashAssumptions> = {
   const week = (date: string) => Math.floor((dayNo(date) - dayNo(base.start)) / 7) + 1; // 1-based; zero or less is before the start
   const clampWeek = (w: number) => Math.min(WEEKS + 1, Math.max(1, Math.round(w)));
   const z = () => Array.from({ length: WEEKS }, () => dec(0));
-  const recvOld = z(), recvNew = z(), payOld = z(), payNew = z(), costs = z(), gst = z(), loans = z(), capex = z(), proceeds = z();
+  const recvOld = z(), recvNew = z(), payOld = z(), payNew = z(), costs = z(), payroll = z(), gst = z(), loans = z(), capex = z(), proceeds = z();
   const put = (arr: Dec[], w: number, amount: string | Dec) => { if (w >= 1 && w <= WEEKS) arr[w - 1] = arr[w - 1]!.plus(amount); };
 
   // What is already owed, by when it is due. Overdue items fall in the week the assumption names; the delay then moves everything by whole days.
@@ -94,6 +99,10 @@ export function runCashWeeks(base: CashBase, input: Partial<CashAssumptions> = {
     put(payNew, w + payLag, buy);
     put(costs, w, base.weeklyCosts);
   }
+  if (base.payroll) {
+    const out = payrollOutflows(base.start, addDays(base.start, WEEKS * 7 - 1), base.payroll, a.salaryPayDay ?? base.payroll.payDay);
+    for (const s of [...out.salary, ...out.dues]) put(payroll, week(s.date), s.amount);
+  }
   for (const g of base.gstDue) put(gst, week(addDays(g.date, a.gstShiftDays)), g.amount);
   if (a.includeCommitments) {
     for (const l of base.loanInstalments) put(loans, week(l.date), l.amount);
@@ -109,11 +118,11 @@ export function runCashWeeks(base: CashBase, input: Partial<CashAssumptions> = {
   const weeks: CashWeek[] = [];
   for (let i = 0; i < WEEKS; i++) {
     const inflow = recvOld[i]!.plus(recvNew[i]!).plus(proceeds[i]!);
-    const outflow = payOld[i]!.plus(payNew[i]!).plus(costs[i]!).plus(gst[i]!).plus(loans[i]!).plus(capex[i]!);
+    const outflow = payOld[i]!.plus(payNew[i]!).plus(costs[i]!).plus(payroll[i]!).plus(gst[i]!).plus(loans[i]!).plus(capex[i]!);
     closing = closing.plus(inflow).minus(outflow);
     weeks.push({
       n: i + 1, from: addDays(base.start, i * 7), to: addDays(base.start, i * 7 + 6),
-      receiptsExisting: money(recvOld[i]!), receiptsNew: money(recvNew[i]!), paymentsExisting: money(payOld[i]!), paymentsNew: money(payNew[i]!), costs: money(costs[i]!), gst: money(gst[i]!),
+      receiptsExisting: money(recvOld[i]!), receiptsNew: money(recvNew[i]!), paymentsExisting: money(payOld[i]!), paymentsNew: money(payNew[i]!), costs: money(costs[i]!), payroll: money(payroll[i]!), gst: money(gst[i]!),
       loans: money(loans[i]!), capex: money(capex[i]!), loanProceeds: money(proceeds[i]!), moneyIn: money(inflow), moneyOut: money(outflow), net: money(inflow.minus(outflow)), closing: money(closing),
     });
   }

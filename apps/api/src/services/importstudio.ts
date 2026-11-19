@@ -44,22 +44,28 @@ export async function previewImport(tx: Tx, actor: Actor, input: { target: strin
   };
 }
 
-/** The ids of the rows of a table that anything else points at, found from the foreign keys themselves so a table added later is covered too. */
+/**
+ * The rows of a table that anything else points at, with the tables that point at each, found from the foreign keys themselves so a table added later
+ * is covered too.
+ */
 async function referencedIds(tx: Tx, table: "accounts" | "items", ids: string[]) {
   const safe = ids.filter((i) => /^[0-9a-f-]{36}$/i.test(i));
-  if (!safe.length) return new Set<string>();
+  const used = new Map<string, Set<string>>();
+  if (!safe.length) return used;
   const fks = await tx.execute<{ tbl: string; col: string }>(sql`
     select c.conrelid::regclass::text as tbl, a.attname as col from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
     where c.contype = 'f' and c.confrelid = ${table}::regclass and cardinality(c.conkey) = 1`);
-  const used = new Set<string>();
   const list = sql.raw(`'{${safe.join(",")}}'::uuid[]`);
   for (const fk of fks) {
     if (fk.tbl === table) continue;
     const rows = await tx.execute<{ id: string }>(sql`select distinct ${sql.identifier(fk.col)}::text as id from ${sql.raw(fk.tbl)} where ${sql.identifier(fk.col)} = any(${list})`);
-    for (const r of rows) used.add(r.id);
+    for (const r of rows) used.set(r.id, (used.get(r.id) ?? new Set<string>()).add(fk.tbl));
   }
   return used;
 }
+
+/** The tables the opening stock journal itself writes to. Stock history is kept for good (the stock book cannot be edited), so these are what an item can still be pointed at by after its opening stock is cancelled. */
+const STOCK_BOOK_TABLES = new Set(["stock_journal_lines", "stock_ledger", "stock_lots", "bin_stock", "bin_stock_moves"]);
 
 export async function commitImport(tx: Tx, actor: Actor, input: { target: string; rows: StudioRowIn[]; skipErrors?: boolean | undefined; fileName?: string | undefined; templateId?: string | undefined }) {
   const pre = await previewImport(tx, actor, { target: input.target, rows: input.rows });
@@ -138,9 +144,10 @@ export async function rejectedRowsCsv(tx: Tx, id: string) {
 }
 
 /**
- * Takes the latest batch of its kind back, when that is safe: parties and items go only if nothing refers to them any more (items that came with opening
- * stock stay, because stock history refers to them), opening balances go back to what they were only if nobody changed them since, and opening stock is
- * a journal cancelled as one. Anything else is refused with the reason, and nothing is changed.
+ * Takes the latest batch of its kind back, when that is safe: parties and items go only if nothing refers to them any more, opening balances go back to what
+ * they were only if nobody changed them since, and opening stock is a journal cancelled as one. Items that came with opening stock have that journal cancelled
+ * too; the stock book keeps its history, so those items are archived and renamed (and freed of their code and barcode) rather than deleted, as long as nothing
+ * but that journal ever moved them. Anything else is refused with the reason, and nothing is changed.
  */
 export async function undoBatch(tx: Tx, actor: Actor, id: string, reason: string) {
   if (!reason.trim()) throw badRequest("reason_required");
@@ -150,15 +157,31 @@ export async function undoBatch(tx: Tx, actor: Actor, id: string, reason: string
     .where(and(eq(tables.importBatches.companyId, b.companyId), eq(tables.importBatches.target, b.target), eq(tables.importBatches.status, "committed"))).orderBy(desc(tables.importBatches.createdAt)).limit(1);
   if (latest?.id !== b.id) throw conflict("not_latest_batch");
   const snap = b.snapshot as { accountIds?: string[]; itemIds?: string[]; journalId?: string; accounts?: { id: string; before: string; value: string | null }[] };
+  const outcome = { removed: 0, archived: 0 };
   if (b.target === "parties") {
     const ids = snap.accountIds ?? [];
     if ((await referencedIds(tx, "accounts", ids)).size) throw conflict("undo_not_safe");
     if (ids.length) await tx.delete(tables.accounts).where(and(eq(tables.accounts.companyId, b.companyId), inArray(tables.accounts.id, ids)));
+    outcome.removed = ids.length;
   } else if (b.target === "items") {
-    if (snap.journalId) throw conflict("undo_has_opening_stock");
     const ids = snap.itemIds ?? [];
-    if ((await referencedIds(tx, "items", ids)).size) throw conflict("undo_not_safe");
-    if (ids.length) await tx.delete(tables.items).where(and(eq(tables.items.companyId, b.companyId), inArray(tables.items.id, ids)));
+    if (snap.journalId) await cancelStockJournal(tx, actor, snap.journalId, `Import undone: ${reason.trim()}`);
+    const refs = await referencedIds(tx, "items", ids);
+    const keep: string[] = [];
+    for (const [itemId, from] of refs) {
+      // Only the opening stock journal may have touched the item; any other document or movement means it is in use.
+      if (!snap.journalId || [...from].some((t) => !STOCK_BOOK_TABLES.has(t))) throw conflict("undo_not_safe");
+      keep.push(itemId);
+    }
+    if (keep.length) {
+      const [other] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from stock_ledger where item_id = any(${sql.raw(`'{${keep.join(",")}}'::uuid[]`)}) and not (source_type = 'stock_journal' and source_id = ${snap.journalId}::uuid)`);
+      if (other && other.n > 0) throw conflict("undo_not_safe");
+      // Archived, and renamed so the same names can be imported again; the code and barcode are freed for the same reason.
+      await tx.execute(sql`update items set archived = true, sku = null, barcode = null, short_code = null, name = left(name, 60) || ' (import undone ' || ${new Date().toISOString().slice(0, 10)} || ' ' || left(id::text, 4) || ')' where id = any(${sql.raw(`'{${keep.join(",")}}'::uuid[]`)})`);
+    }
+    const gone = ids.filter((i) => !refs.has(i));
+    if (gone.length) await tx.delete(tables.items).where(and(eq(tables.items.companyId, b.companyId), inArray(tables.items.id, gone)));
+    outcome.removed = gone.length; outcome.archived = keep.length;
   } else if (b.target === "opening_balances") {
     const list = snap.accounts ?? [];
     const now = list.length ? await tx.select({ id: tables.accounts.id, opening: tables.accounts.openingBalance }).from(tables.accounts).where(inArray(tables.accounts.id, list.map((a) => a.id))) : [];
@@ -169,7 +192,8 @@ export async function undoBatch(tx: Tx, actor: Actor, id: string, reason: string
     await cancelStockJournal(tx, actor, snap.journalId, `Import undone: ${reason.trim()}`);
   }
   await tx.update(tables.importBatches).set({ status: "undone", undoneBy: actor.userId, undoneAt: new Date(), undoReason: reason.trim().slice(0, 300) }).where(eq(tables.importBatches.id, id));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "import_batch", entityId: id, before: { status: "committed" }, after: { status: "undone", reason: reason.trim() }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "import_batch", entityId: id, before: { status: "committed" }, after: { status: "undone", reason: reason.trim(), ...outcome }, ip: actor.ip });
+  return outcome;
 }
 
 // ---- Saved mappings -----------------------------------------------------------------------------------------------------

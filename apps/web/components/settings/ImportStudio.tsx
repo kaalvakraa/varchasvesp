@@ -83,7 +83,12 @@ export function ImportStudio() {
     const tpl = templates.find((x) => x.id === id);
     if (tpl && header) { setMap(mapFromNames(tpl.mapping, header.headers, target)); if (tpl.defaultType === "customer" || tpl.defaultType === "supplier") setDefaultType(tpl.defaultType); }
   };
-  const undo = (b: Batch) => run(async () => { await api(`/import/studio/batches/${b.id}/undo`, { body: { reason: (reasons[b.id] ?? "").trim() } }); await loadBatches(); });
+  const undo = (b: Batch) => run(async () => {
+    setNotice(null); setDone(null);
+    const r = await api<{ archived?: number }>(`/import/studio/batches/${b.id}/undo`, { body: { reason: (reasons[b.id] ?? "").trim() } });
+    if (r.archived) setNotice(t("importStudio.history.archivedNote", { count: r.archived }));
+    await loadBatches();
+  });
 
   const rowError = (code: string | null) => (code ? [`importStudio.errors.${code}`, `auth.errors.${code}`, `items.errors.${code}`, `accounts.errors.${code}`].find((k) => t.has(k)) : null);
   const hasErrors = (preview?.summary.error ?? 0) > 0;

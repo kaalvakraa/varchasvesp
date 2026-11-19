@@ -42,3 +42,28 @@ describe("reconciliation matching", () => {
     expect(out.theirs).toHaveLength(1);
   });
 });
+
+describe("a credit note that names the bill it is against", () => {
+  const ours = (extra: Partial<ReconRecord> = {}): ReconRecord => ({ id: "o1", ref: "DN/26-27/00002", date: "2026-09-22", amount: "-105.00", against: "CM/501", ...extra });
+  const theirs = (extra: Partial<ReconRecord> = {}): ReconRecord => ({ id: "t1", ref: "SCN-12", date: "2026-10-30", amount: "-105.00", text: "SCN-12 Credit note against invoice CM/501", ...extra });
+
+  it("matches when their line cites the bill and the amount is the same, whatever the date or number", () => {
+    const r = matchRecords([ours()], [theirs()]);
+    expect(r.matches).toEqual([{ ours: ["o1"], theirs: ["t1"], rule: "against_bill", difference: "0.00" }]);
+  });
+  it("ignores the leading zeros and punctuation of the bill number", () => {
+    expect(matchRecords([ours({ against: "cm-0501" })], [theirs({ text: "CN for inv CM/501" })]).matches[0]?.rule).toBe("against_bill");
+  });
+  it("does not match a different amount, a different bill, or a bill with a short or missing number", () => {
+    expect(matchRecords([ours()], [theirs({ amount: "-110.00" })]).matches).toEqual([]);
+    expect(matchRecords([ours()], [theirs({ text: "Credit note against invoice CM/777" })]).matches).toEqual([]);
+    expect(matchRecords([ours({ against: "1" })], [theirs({ text: "against invoice 1" })]).matches).toEqual([]);
+    expect(matchRecords([ours({ against: undefined })], [theirs({ date: "2026-12-30" })]).matches).toEqual([]);
+  });
+  it("is only for credits: a bill that cites another bill's number is not paired this way", () => {
+    expect(matchRecords([ours({ amount: "105.00" })], [theirs({ amount: "105.00" })]).matches).toEqual([]);
+  });
+  it("leaves the exact reference rule first, so a number match is reported as one", () => {
+    expect(matchRecords([ours({ ref: "SCN-12" })], [theirs()]).matches[0]?.rule).toBe("reference");
+  });
+});

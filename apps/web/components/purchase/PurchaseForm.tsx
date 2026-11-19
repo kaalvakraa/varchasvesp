@@ -35,7 +35,7 @@ const AMT = /^\d+(\.\d{1,4})?$/;
 const M = "max-lg:block max-lg:py-0 max-lg:pr-0 max-lg:before:mb-1 max-lg:before:block max-lg:before:text-xs max-lg:before:text-muted max-lg:before:content-[attr(data-label)]";
 
 export function PurchaseForm({
-  mode, suppliers, items, warehouses, homeState, initial,
+  mode, suppliers, items, warehouses, homeState, initial, prefill,
 }: {
   mode: "order" | "bill";
   suppliers: SupplierOption[];
@@ -43,18 +43,20 @@ export function PurchaseForm({
   warehouses: WarehouseOption[];
   homeState: string;
   initial?: { supplierId?: string; orderId?: string; lines?: DraftLine[]; reference?: string };
+  /** From a supplier statement: the supplier and the number and date of the bill on it, and the amount it shows, for a person to check the items against. */
+  prefill?: { supplierId?: string; invoiceNo?: string; invoiceDate?: string; amount?: string };
 }) {
   const t = useTranslations();
   const saveKeys = useAriaKeys("doc.save");
   const cancelKeys = useAriaKeys("doc.cancel");
   const locale = useLocale();
   const router = useRouter();
-  const [supplierId, setSupplierId] = useState(initial?.supplierId ?? "");
+  const [supplierId, setSupplierId] = useState(initial?.supplierId ?? prefill?.supplierId ?? "");
   const workDate = useWorkDate();
   const [date, setDate] = useState(workDate);
   const [expectedOn, setExpectedOn] = useState("");
-  const [invoiceNo, setInvoiceNo] = useState("");
-  const [invoiceDate, setInvoiceDate] = useState(todayIso());
+  const [invoiceNo, setInvoiceNo] = useState(prefill?.invoiceNo?.slice(0, 16) ?? "");
+  const [invoiceDate, setInvoiceDate] = useState(prefill?.invoiceDate ?? todayIso());
   const [dueOn, setDueOn] = useState("");
   const [reverseCharge, setReverseCharge] = useState(false);
   const [narration, setNarration] = useState("");
@@ -145,6 +147,7 @@ export function PurchaseForm({
 
   return (
     <form ref={formRef} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+      {mode === "bill" && prefill?.amount ? <p className="mb-2 text-sm text-muted" role="note">{t("purchase.bills.fromStatement", { amount: rupees(prefill.amount) })}</p> : null}
       {mode === "bill" && !initial ? <ReadBill onRead={applyRead} /> : null}
       <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

@@ -22,13 +22,13 @@ const AMOUNT = /^\d+(\.\d{1,2})?$/;
 let nextKey = 1;
 const blank = (): Line => ({ key: nextKey++, accountId: "", debit: "", credit: "" });
 
-export function VoucherForm({ accounts, initialType, initial, canOverrideHold = false }: { accounts: AccountOption[]; initialType: VoucherType; initial?: { narration: string; reference: string; lines: { accountId: string; debit: string; credit: string }[] }; canOverrideHold?: boolean }) {
+export function VoucherForm({ accounts, initialType, initial, canOverrideHold = false }: { accounts: AccountOption[]; initialType: VoucherType; initial?: { narration: string; reference: string; date?: string; lines: { accountId: string; debit: string; credit: string }[] }; canOverrideHold?: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
   const [type, setType] = useState<VoucherType>(initialType);
   const workDate = useWorkDate();
-  const [date, setDate] = useState(workDate);
+  const [date, setDate] = useState(initial?.date ?? workDate);
   const [narration, setNarration] = useState(initial?.narration ?? "");
   const [reference, setReference] = useState(initial?.reference ?? "");
   const [lines, setLines] = useState<Line[]>(() => (initial?.lines.length ? initial.lines.map((l) => ({ ...l, key: nextKey++ })) : [blank(), blank()]));

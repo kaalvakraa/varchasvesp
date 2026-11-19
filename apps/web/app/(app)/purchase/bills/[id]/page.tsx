@@ -11,8 +11,9 @@ import { serverApi, type Me } from "@/lib/server-api";
 
 type Bill = Doc & { supplierInvoiceNo: string; supplierInvoiceDate: string; reverseCharge: boolean; voucherId: string | null; matchStatus: "unchecked" | "matched" | "exception"; paymentHold: boolean; holdReason: string | null; holdOverrideReason: string | null };
 
-export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function BillPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ creditNote?: string }> }) {
   const { id } = await params;
+  const { creditNote } = await searchParams;
   const t = await getTranslations();
   const [bill, me, flow, shortages] = await Promise.all([serverApi<Bill>(`/purchase-bills/${id}`), serverApi<Me>("/auth/me"), loadPurchaseFlow("bill", id), serverApi<{ billLineId: string; itemName: string; itemNameHi: string | null; available: string }[]>(`/purchase-bills/${id}/shortages`)]);
   const returnable = bill.lines.filter((l) => dec(l.qty).gt(l.returnedQty ?? "0"));
@@ -32,7 +33,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         {posted ? <Link href={`/inventory/labels?bill=${bill.id}`} className="text-primary hover:underline">{t("labels.forBill")} →</Link> : null}
       </p>
       {posted && returnable.length && me.permissions.includes("purchase.create") ? (
-        <ReturnForm billId={bill.id} lines={returnable.map((l) => ({ id: l.id, itemName: l.itemName, itemNameHi: l.itemNameHi, max: dec(l.qty).minus(l.returnedQty ?? "0").toString() }))} />
+        <ReturnForm billId={bill.id} {...(creditNote ? { defaultNoteNo: creditNote.slice(0, 60), defaultOpen: true } : {})} lines={returnable.map((l) => ({ id: l.id, itemName: l.itemName, itemNameHi: l.itemNameHi, max: dec(l.qty).minus(l.returnedQty ?? "0").toString() }))} />
       ) : null}
       {posted && shortages.length && me.permissions.includes("purchase.create") ? (
         <ReturnForm shortage billId={bill.id} lines={shortages.map((x) => ({ id: x.billLineId, itemName: x.itemName, itemNameHi: x.itemNameHi, max: x.available }))} />

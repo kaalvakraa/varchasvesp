@@ -14,12 +14,21 @@ interface AmountDiff { oursId: string; theirsId: string; ref: string; date: stri
 interface Proposal { id: string; itemId: string; kind: string; voucherType: string | null; date: string; amount: string; reference: string; narration: string; status: "draft" | "accepted" | "dismissed"; filedAs: string | null; reason: string | null }
 interface Differences {
   status: "open" | "closed";
+  partyId: string | null; party: string;
   missingInOurBooks: DiffRow[]; missingInTheirStatement: DiffRow[]; amountDifferences: AmountDiff[];
   totals: { missingInOurBooks: string; missingInTheirStatement: string; amountDifferences: string };
   proposals: Proposal[];
 }
 
-const ENTER_HREF: Record<string, string> = { enter_bill: "/purchase/bills/new", enter_payment: "/accounts/vouchers/new?type=payment", enter_credit_note: "/purchase/returns" };
+/** The screen that enters what a draft calls for, with the supplier, number, date and amount from the statement already in place. */
+function enterHref(p: Proposal, partyId: string | null, party: string): string | null {
+  if (!partyId) return null;
+  const q = (o: Record<string, string>) => new URLSearchParams(Object.fromEntries(Object.entries(o).filter(([, v]) => v))).toString();
+  if (p.kind === "enter_bill") return `/purchase/bills/new?${q({ supplierId: partyId, invoiceNo: p.reference, invoiceDate: p.date, statementAmount: p.amount })}`;
+  if (p.kind === "enter_payment") return `/accounts/vouchers/new?${q({ type: "payment", partyId, amount: p.amount, date: p.date, ref: p.reference, note: `Payment to ${party} per supplier statement` })}`;
+  if (p.kind === "enter_credit_note") return `/purchase/bills?${q({ supplierId: partyId, creditNote: p.reference, creditNoteAmount: p.amount })}`;
+  return null;
+}
 
 /**
  * The open differences of a supplier statement reconciliation sorted by what each one needs, with a draft entry for each. A draft is only a suggestion:
@@ -82,7 +91,7 @@ export function SupplierDifferences({ runId, canCreate, canExport, refreshKey, o
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Badge tone={p.status === "accepted" ? "success" : p.status === "dismissed" ? "neutral" : "warning"}>{t(`supplierStatement.status.${p.status}`)}</Badge>
               <span className="font-medium">{t(`supplierStatement.kind.${p.kind}`)}</span><span className="num">{money(p.amount)}</span>
-              {p.status === "draft" && ENTER_HREF[p.kind] ? <Link href={ENTER_HREF[p.kind]!} className="text-primary hover:underline">{t("supplierStatement.enterIt")}</Link> : null}
+              {p.status === "draft" && enterHref(p, data.partyId, data.party) ? <Link href={enterHref(p, data.partyId, data.party)!} className="text-primary hover:underline">{t(p.kind === "enter_credit_note" ? "supplierStatement.pickBill" : "supplierStatement.enterIt")}</Link> : null}
             </div>
             <p className="text-muted">{p.narration}</p>
             {p.status === "accepted" ? <p className="text-xs text-muted">{t("supplierStatement.doneAs", { note: p.filedAs ?? "" })}</p> : null}

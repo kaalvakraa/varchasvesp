@@ -260,8 +260,8 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
     const b = z.object({ reason: z.string().min(3).max(300) }).parse(req.body);
     const id = IdParam.parse(req.params).id;
     mayImport(req, await run(req, (tx) => batchTarget(tx, id)));
-    await run(req, (tx, a) => undoBatch(tx, a, id, b.reason));
-    return { ok: true };
+    const outcome = await run(req, (tx, a) => undoBatch(tx, a, id, b.reason));
+    return { ok: true, ...outcome };
   });
   app.get("/import/studio/templates", { preHandler: can("special.importData") }, async (req) => {
     const q = z.object({ target: StudioTarget.optional() }).parse(req.query);
@@ -280,7 +280,7 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
   const Money = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount");
   const CashAssumptions = z.object({
     collectionDelayDays: z.number().int().min(-60).max(180), paymentDelayDays: z.number().int().min(-60).max(180), salesGrowthPct: z.number().min(-100).max(300),
-    gstShiftDays: z.number().int().min(-30).max(60), includeCommitments: z.boolean(), overdueReceiptWeek: z.number().int().min(1).max(13), overduePaymentWeek: z.number().int().min(1).max(13),
+    gstShiftDays: z.number().int().min(-30).max(60), includeCommitments: z.boolean(), overdueReceiptWeek: z.number().int().min(1).max(13), overduePaymentWeek: z.number().int().min(1).max(13), salaryPayDay: z.number().int().min(1).max(28),
     newLoan: z.object({ amount: Money, annualRatePercent: z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_rate"), months: z.number().int().min(1).max(360), startDate: IsoDate }),
     newCapex: z.object({ amount: Money, date: IsoDate }),
   }).partial();

@@ -98,15 +98,37 @@ describe("parties: preview, atomic commit, rejected rows, undo", () => {
 });
 
 describe("items and opening stock", () => {
-  it("imports items with advice on missing HSN and a sale rate under cost, and cannot undo a batch that brought opening stock", async () => {
-    const r = await commit("items", [
+  it("imports items with advice on missing HSN and a sale rate under cost, and undoes a batch that brought opening stock by cancelling the stock and archiving that item", async () => {
+    const sheet = [
       { name: "Studio Shirt", kind: "goods", hsn: "6105", gstRate: "5", unit: "nos", purchaseRate: "400", saleRate: "300", openingQty: "12", openingRate: "400" },
       { name: "Studio Cap", kind: "goods", purchaseRate: "50", saleRate: "80" },
-    ]);
+    ];
+    const r = await commit("items", sheet);
     expect(r.status).toBe(201);
     expect(r.body.summary).toMatchObject({ create: 2, warnings: 2 }); // sale below purchase on the shirt, no HSN on the cap
+    const shirtQty = async () => ((await get(owner, `/reports/stock-summary?asOf=${new Date().toISOString().slice(0, 10)}`)).body.rows as { name: string; qty: string }[]).find((x) => x.name === "Studio Shirt")?.qty;
+    expect(Number(await shirtQty())).toBe(12);
     const undo = await post(owner, `/import/studio/batches/${r.body.id}/undo`, { reason: "Wrong list" });
-    expect(undo.body.error).toBe("undo_has_opening_stock");
+    expect(undo.status).toBe(200);
+    expect(undo.body).toMatchObject({ removed: 1, archived: 1 });   // the cap had no history and is gone; the shirt keeps its stock history and is archived
+    expect(await shirtQty()).toBeUndefined();
+    // Both names are free again, so the corrected list can go in.
+    const again = await preview("items", sheet);
+    expect(again.body.rows.map((x: { status: string }) => x.status)).toEqual(["create", "create"]);
+  });
+
+  it("refuses to undo when something other than the opening stock has used the item, and changes nothing", async () => {
+    const r = await commit("items", [{ name: "Studio Belt", kind: "goods", hsn: "4203", gstRate: "12", purchaseRate: "100", openingQty: "5", openingRate: "100" }]);
+    expect(r.status).toBe(201);
+    const items = (await get(owner, "/items")).body as { id: string; name: string }[];
+    const belt = items.find((x) => x.name === "Studio Belt")!;
+    const wh = ((await get(owner, "/inventory/setup")).body.warehouses as { id: string; isDefault: boolean }[]).find((w) => w.isDefault)!;
+    expect((await post(owner, "/stock-journals", { kind: "adjustment", date: new Date().toISOString().slice(0, 10), lines: [{ itemId: belt.id, warehouseId: wh.id, qty: "2", direction: "out" }] })).status).toBe(201);
+    const undo = await post(owner, `/import/studio/batches/${r.body.id}/undo`, { reason: "Wrong list" });
+    expect(undo.body.error).toBe("undo_not_safe");
+    expect((await batches()).find((b) => b.id === r.body.id)!.status).toBe("committed");
+    const stock = ((await get(owner, `/reports/stock-summary?asOf=${new Date().toISOString().slice(0, 10)}`)).body.rows as { name: string; qty: string }[]).find((x) => x.name === "Studio Belt");
+    expect(Number(stock?.qty)).toBe(3);                                  // the opening stock was not cancelled
   });
 
   it("imports opening stock for items that already exist, as one journal, and cancels that journal on undo", async () => {
@@ -122,6 +144,36 @@ describe("items and opening stock", () => {
     const latest = (await batches()).find((b) => b.target === "opening_stock" && b.canUndo)!;
     expect((await post(owner, `/import/studio/batches/${latest.id}/undo`, { reason: "Counted wrong" })).status).toBe(200);
     expect(Number(await stock())).toBe(10);
+  });
+});
+
+describe("items found by code and barcode, not only by name", () => {
+  it("treats a row whose code or barcode is already on an item as that item", async () => {
+    expect((await commit("items", [{ name: "Coded Kurta", sku: "KUR-001", barcode: "8901234567890", kind: "goods", hsn: "6104", gstRate: "5", purchaseRate: "300", saleRate: "500" }])).status).toBe(201);
+    const p = await preview("items", [
+      { name: "Kurta (spelt differently)", sku: "kur-001", kind: "goods" },
+      { name: "Another Kurta", barcode: "8901234567890", kind: "goods" },
+      { name: "Fresh Kurta", sku: "KUR-002", barcode: "8901234567891", kind: "goods", hsn: "6104", gstRate: "5" },
+      { name: "Fresh Kurta Twin", sku: "KUR-002", kind: "goods" },
+      { name: "Long Code", sku: "X".repeat(41), kind: "goods" },
+    ]);
+    expect(p.body.rows.map((x: { error: string | null; status: string }) => x.error ?? x.status)).toEqual(["exists", "exists", "create", "exists", "code_too_long"]);
+  });
+
+  it("finds the item for opening stock by code or barcode, and stops when they disagree", async () => {
+    const p = await preview("opening_stock", [
+      { sku: "KUR-001", qty: "5", rate: "300" },
+      { barcode: "8901234567890", qty: "3" },
+      { name: "A Different Name In The Sheet", sku: "KUR-001", qty: "2", rate: "300" },
+      { name: "Studio Scarf", sku: "KUR-001", qty: "1", rate: "300" },
+      { sku: "NOPE-1", qty: "1" },
+      { qty: "1" },
+    ]);
+    expect(p.body.rows.map((x: { error: string | null; status: string }) => x.error ?? x.status)).toEqual(["create", "duplicate_row", "duplicate_row", "item_ambiguous", "item_not_found", "name_required"]);
+    const c = await commit("opening_stock", [{ sku: "KUR-001", qty: "5", rate: "300" }]);
+    expect(c.status).toBe(201);
+    const stock = ((await get(owner, `/reports/stock-summary?asOf=${new Date().toISOString().slice(0, 10)}`)).body.rows as { name: string; qty: string }[]).find((x) => x.name === "Coded Kurta");
+    expect(Number(stock?.qty)).toBe(5);
   });
 });
 

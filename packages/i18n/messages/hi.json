@@ -2899,7 +2899,9 @@
       "return": "माल वापस करें",
       "returned": "वापस किया",
       "post": "बिल पोस्ट करें",
-      "rateWarning": "पंक्ति {line} पर बिल की दर माल प्राप्ति से अलग है। स्टॉक प्राप्ति की दर पर ही रहेगा।"
+      "rateWarning": "पंक्ति {line} पर बिल की दर माल प्राप्ति से अलग है। स्टॉक प्राप्ति की दर पर ही रहेगा।",
+      "fromStatement": "From a supplier statement: the bill shows {amount}. The supplier, number and date are filled in; enter the items and check the total against it.",
+      "creditNoteHint": "Choose the bill that credit note {ref} for {amount} is against. The return form opens with its number filled in."
     },
     "returns": {
       "title": "खरीद वापसी",
@@ -2910,7 +2912,9 @@
       "billNo": "बिल {number} के विरुद्ध",
       "shortageButton": "Debit note for shortage",
       "shortageTitle": "Debit note for goods that never arrived",
-      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in."
+      "shortageHelp": "The bill charged for goods the receipt recorded as short. This lowers what you owe the supplier. No stock moves, because the goods never came in.",
+      "supplierNoteNo": "Supplier's credit note number",
+      "supplierNoteNoHint": "If the supplier sent one. Their statement is matched to this return by it."
     },
     "errors": {
       "not_a_supplier": "विविध लेनदार के अंतर्गत कोई खाता चुनें।",
@@ -6749,7 +6753,8 @@
       "amount_date": "Same amount and date",
       "one_to_many": "One against several",
       "many_to_one": "Several against one",
-      "manual": "By hand"
+      "manual": "By hand",
+      "against_bill": "Credit note against the bill"
     },
     "history": "History",
     "events": {
@@ -10832,7 +10837,8 @@
         "no_amount": "line {row}: there is no amount",
         "both_sides": "line {row}: debit and credit are both filled"
       }
-    }
+    },
+    "pickBill": "Choose the bill"
   },
   "importStudio": {
     "title": "Import studio",
@@ -10897,7 +10903,9 @@
         "purchaseRate": "Purchase rate",
         "saleRate": "Sale rate",
         "openingQty": "Opening quantity",
-        "openingRate": "Opening rate"
+        "openingRate": "Opening rate",
+        "sku": "Item code (SKU)",
+        "barcode": "Barcode"
       },
       "opening_balances": {
         "name": "Ledger",
@@ -10909,7 +10917,9 @@
         "name": "Item",
         "qty": "Quantity",
         "rate": "Rate",
-        "warehouse": "Godown"
+        "warehouse": "Godown",
+        "sku": "Item code (SKU)",
+        "barcode": "Barcode"
       }
     },
     "check": "Check the rows",
@@ -10939,13 +10949,13 @@
       "undo": "Undo",
       "undoReason": "Why are you undoing it?",
       "undone": "Undone: {reason}",
-      "latestOnly": "Only the latest import of each kind can be undone, and only while nothing uses what it made."
+      "latestOnly": "Only the latest import of each kind can be undone, and only while nothing uses what it made.",
+      "archivedNote": "{count, plural, one {One item had stock history, so it was archived and renamed instead of deleted.} other {{count} items had stock history, so they were archived and renamed instead of deleted.}}"
     },
     "errors": {
       "fix_errors_first": "Some rows have errors. Fix them, or import only the good rows.",
       "nothing_to_import": "There is nothing in this file to import.",
       "undo_not_safe": "Something already uses what this import created, so it cannot be taken back.",
-      "undo_has_opening_stock": "This import brought opening stock, so its items cannot be removed. Cancel its opening stock journal instead.",
       "not_latest_batch": "A later import of this kind was made. Undo that one first.",
       "changed_since_import": "Some of these balances were changed after the import, so nothing was put back.",
       "already_undone": "This import was already undone.",
@@ -10956,7 +10966,9 @@
       "invalid_qty": "The quantity is not a positive number.",
       "invalid_rate": "The rate is not a number.",
       "unknown_warehouse": "No godown with this name.",
-      "duplicate_row": "This item and godown appear twice."
+      "duplicate_row": "This item and godown appear twice.",
+      "code_too_long": "The item code or barcode is longer than 40 characters.",
+      "item_ambiguous": "The code, barcode and name point at different items."
     }
   },
   "cashForecast": {
@@ -10976,7 +10988,15 @@
       "payableDays": "Days you take to pay",
       "gstPayable": "GST to pay on the next 20th",
       "loanInstalments": "Loan instalments in the 13 weeks",
-      "plannedCapex": "Planned equipment in the 13 weeks"
+      "plannedCapex": "Planned equipment in the 13 weeks",
+      "runningCostsBooked": "Running costs in the books, last 12 months",
+      "excludedDepreciation": "Left out: depreciation (no cash leaves)",
+      "excludedInterest": "Left out: interest (inside the loan instalments)",
+      "excludedPayroll": "Left out: salaries (dated below instead)",
+      "salaryPerMonth": "Salaries paid each month",
+      "duesPerMonth": "PF, ESI, tax and other dues each month",
+      "payDayObserved": "Salaries are paid on day {day} of the month, as the last paid payroll run was",
+      "payDayAssumed": "Salaries are assumed to be paid on day {day} of the month, since no payroll run has been paid yet"
     },
     "whatIf": "What if",
     "collectionDelayDays": "Customers pay later by (days)",
@@ -11029,6 +11049,9 @@
       "scenario_name_taken": "A what-if with this name already exists.",
       "too_many_scenarios": "Compare at most six what-ifs at a time.",
       "name_required": "Give the what-if a name."
-    }
+    },
+    "payroll": "Payroll",
+    "salaryPayDay": "Salary pay day (1 to 28)",
+    "salaryPayDayHint": "Blank keeps the day from the books"
   }
 }

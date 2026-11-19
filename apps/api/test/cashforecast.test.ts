@@ -134,3 +134,67 @@ describe("saved scenarios, rights and isolation", () => {
     expect((await post("", "/forecast/cash-weeks", { scenarios: [] })).status).toBe(401);
   });
 });
+
+describe("running costs as cash, and payroll on its dates", () => {
+  let c: string;
+  const ids: Record<string, string> = {};
+  const jr = (lines: { accountId: string; debit?: string; credit?: string }[], date = plus(-30)) => t.call(c, "POST", "/vouchers", { type: "journal", date, lines });
+  const run = async () => (await post(c, "/forecast/cash-weeks", { scenarios: [] })).body as Run;
+  const prevMonth = () => { const d = new Date(Date.parse(`${today}T00:00:00Z`)); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
+
+  beforeAll(async () => {
+    c = (await t.signup("cashfcpay", { gstin: "27AAPFU0939F1ZV" })).cookie;
+    const groups = (await get(c, "/accounts/groups")).body as { id: string; key: string }[];
+    const group = (k: string) => groups.find((g) => g.key === k)!.id;
+    const accounts = (await get(c, "/accounts")).body as { id: string; name: string }[];
+    ids.depreciation = accounts.find((a) => a.name === "Depreciation")!.id;
+    ids.bank = (await post(c, "/accounts", { name: "Pay Bank", groupId: group("bank_accounts"), openingBalance: "2000000" })).body.id;
+    ids.rent = (await post(c, "/accounts", { name: "Shop Rent", groupId: group("indirect_expenses") })).body.id;
+    ids.interest = (await post(c, "/accounts", { name: "Interest on Term Loan", groupId: group("indirect_expenses") })).body.id;
+    expect((await jr([
+      { accountId: ids.depreciation!, debit: "52000" }, { accountId: ids.rent!, debit: "52000" }, { accountId: ids.interest!, debit: "26000" }, { accountId: ids.bank!, credit: "130000" },
+    ])).status).toBe(201);
+  });
+
+  it("leaves depreciation out of the weekly cost and keeps interest while no loan plan carries it", async () => {
+    const r = await run();
+    expect(r.basis).toMatchObject({ runningCostsBooked: "130000.00", excludedDepreciation: "52000.00", excludedInterest: "0.00", excludedPayroll: "0.00", weeklyCosts: "1500.00", payDay: 0 });
+  });
+
+  it("leaves interest out once an active loan plan has the instalments", async () => {
+    expect((await post(c, "/loans", { name: "Term loan", principal: "60000", annualRate: "12", firstEmiOn: plus(10), months: 12 })).status).toBe(201);
+    const r = await run();
+    expect(r.basis).toMatchObject({ excludedInterest: "26000.00", weeklyCosts: "1000.00" });
+  });
+
+  it("dates salaries and the statutory dues from the payroll runs and takes salaries out of the weekly cost", async () => {
+    const e = await post(c, "/employees", {
+      name: "Payday Person", gender: "male", dob: "1990-05-10", joinedOn: "2025-01-01", workState: "27", pan: "ABCPK1234F",
+      components: [{ code: "basic", name: "Basic", monthly: "30000", pfWage: true }, { code: "HRA", name: "HRA", monthly: "15000", hra: true }, { code: "SPECIAL", name: "Special", monthly: "25000" }],
+    });
+    expect(e.status).toBe(201);
+    const period = prevMonth();
+    const created = await post(c, "/payroll-runs", { period });
+    expect(created.status).toBe(201);
+    expect((await post(c, `/payroll-runs/${created.body.id}/finalize`, {})).status).toBe(200);
+    const paidOn = plus(-1);
+    expect((await post(c, `/payroll-runs/${created.body.id}/pay`, { accountId: ids.bank, date: paidOn })).status).toBe(200);
+    const net = ((await get(c, `/payroll-runs/${created.body.id}`)).body as { netPay: string }).netPay;
+    const r = await run();
+    expect(r.basis.salaryPerMonth).toBe(net);
+    expect(r.basis.payDay).toBe(Math.min(28, Number(paidOn.slice(8, 10))));
+    expect(r.basis.payDayObserved).toBe(1);
+    expect(Number(r.basis.excludedPayroll)).toBeGreaterThan(0);
+    expect(r.basis.weeklyCosts).toBe("1000.00");                       // rent only: payroll no longer spread over the weeks
+    const payroll = r.baseline.weeks.map((w) => Number((w as unknown as { payroll: string }).payroll));
+    expect(payroll.reduce((s, v) => s + v, 0)).toBeGreaterThanOrEqual(Number(net));
+    expect(payroll.filter((v) => v > 0).length).toBeGreaterThanOrEqual(2);   // salary and the dues fall in different weeks
+  });
+
+  it("lets a scenario move the pay day, and refuses a day that does not exist", async () => {
+    const moved = (await post(c, "/forecast/cash-weeks", { scenarios: [{ name: "Pay on the 25th", assumptions: { salaryPayDay: 25 } }] })).body as Run;
+    const weeks = (r: Result) => r.weeks.map((w) => Number((w as unknown as { payroll: string }).payroll));
+    expect(weeks(moved.scenarios[0]!)).not.toEqual(weeks(moved.baseline));
+    expect((await post(c, "/forecast/cash-weeks", { scenarios: [{ name: "x", assumptions: { salaryPayDay: 31 } }] })).status).toBe(400);
+  });
+});
