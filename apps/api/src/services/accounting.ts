@@ -85,6 +85,40 @@ export async function fiscalYearForDate(tx: Tx, tenantId: string, company: { id:
   return created!;
 }
 
+/**
+ * Whether the opening position of the books is frozen. Opening balances and opening stock are the starting point every later report rests on, so once any
+ * month has been closed (and not reopened), or a financial year is closed or locked, they cannot be changed by editing an account, by an import, by undoing
+ * an import or by changing the opening stock. A correction after that point is made either as a dated journal, or by reopening the month with a reason (which
+ * needs the approve right and the password again, and is audited), changing what is wrong, and closing it again as a new version beside the first.
+ */
+export async function openingFrozen(tx: Tx, companyId: string): Promise<boolean> {
+  const [closed] = await tx.select({ id: tables.monthCloses.id }).from(tables.monthCloses)
+    .where(and(eq(tables.monthCloses.companyId, companyId), sql`${tables.monthCloses.reopenedAt} is null`)).limit(1);
+  if (closed) return true;
+  const [locked] = await tx.select({ id: tables.fiscalYears.id }).from(tables.fiscalYears)
+    .where(and(eq(tables.fiscalYears.companyId, companyId), sql`(${tables.fiscalYears.closed} or ${tables.fiscalYears.lockedUpTo} is not null)`)).limit(1);
+  return Boolean(locked);
+}
+export async function assertOpeningOpen(tx: Tx, companyId: string) {
+  if (await openingFrozen(tx, companyId)) throw conflict("opening_frozen");
+}
+
+/** The advisory-lock key for a company's month; the database trigger (enforce_month_close) computes the same text. */
+export const monthCloseLockKey = (companyId: string, period: string) => `${companyId}:${period}`;
+
+/**
+ * Refuses a posting, a reversal or a stock movement dated in a month that has been closed (and not reopened). It takes the same shared lock the database
+ * trigger does, so a month being closed at this moment is waited for and then seen as closed. The trigger on the ledger and the stock book is the backstop
+ * for every path that does not come through here; this gives the clean error and the early refusal.
+ */
+export async function assertMonthOpen(tx: Tx, companyId: string, isoDate: string) {
+  const period = isoDate.slice(0, 7);
+  await tx.execute(sql`select pg_advisory_xact_lock_shared(hashtextextended(${monthCloseLockKey(companyId, period)}, 0))`);
+  const [row] = await tx.select({ id: tables.monthCloses.id }).from(tables.monthCloses)
+    .where(and(eq(tables.monthCloses.companyId, companyId), eq(tables.monthCloses.period, period), sql`${tables.monthCloses.reopenedAt} is null`));
+  if (row) throw conflict("month_closed");
+}
+
 export function assertPeriodOpen(fy: { closed: boolean; lockedUpTo: string | null }, isoDate: string) {
   if (fy.closed) throw conflict("period_closed");
   if (fy.lockedUpTo && isoDate <= fy.lockedUpTo) throw conflict("period_locked");
@@ -165,6 +199,7 @@ export async function postVoucher(tx: Tx, actor: Actor, input: VoucherInput) {
     if (dup) return { voucher: dup, replayed: true };
   }
   const company = await resolveCompany(tx, input.companyId);
+  await assertMonthOpen(tx, company.id, input.date);
   const accountIds = [...new Set(input.lines.map((l) => l.accountId))];
   const accts = await tx
     .select({ id: tables.accounts.id, archived: tables.accounts.archived, companyId: tables.accounts.companyId, groupKey: tables.accountGroups.key, parentKey: sql<string | null>`(select g2.key from account_groups g2 where g2.id = ${tables.accountGroups.parentId})` })
@@ -232,6 +267,7 @@ export async function cancelVoucher(tx: Tx, actor: Actor, voucherId: string, rea
   if (v.status === "cancelled") throw conflict("already_cancelled");
   const [fy] = await tx.select().from(tables.fiscalYears).where(eq(tables.fiscalYears.id, v.fiscalYearId));
   assertPeriodOpen(fy!, v.date);
+  await assertMonthOpen(tx, v.companyId, v.date);
   const entries = await tx.select().from(tables.glEntries).where(and(eq(tables.glEntries.voucherId, v.id), eq(tables.glEntries.isReversal, false)));
   await tx.insert(tables.glEntries).values(entries.map((e) => ({
     tenantId: e.tenantId, companyId: e.companyId, voucherId: e.voucherId, accountId: e.accountId, date: e.date,
@@ -239,6 +275,47 @@ export async function cancelVoucher(tx: Tx, actor: Actor, voucherId: string, rea
   })));
   await tx.update(tables.vouchers).set({ status: "cancelled", cancelledAt: new Date(), cancelledBy: actor.userId, cancelReason: reason }).where(eq(tables.vouchers.id, v.id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "voucher", entityId: v.id, before: { status: "posted" }, after: { status: "cancelled", reason }, ip: actor.ip });
+}
+
+
+/**
+ * Records that own a voucher: the document the voucher is the ledger entry of. Cancelling such a voucher on its own would reverse the ledger and leave the
+ * document, its stock, its tax and its allocations standing, so it is done through the document's own service, which undoes all of it together. A voucher
+ * that none of these points at was typed in as a voucher and may be cancelled on its own. `VOUCHER_LINKS` are tables that point at a voucher without owning it
+ * (a bill-wise allocation or a bank match refers to a voucher someone entered); a test compares both lists with the database's foreign keys, so a table
+ * added later has to be classified here before it passes.
+ */
+export const VOUCHER_OWNERS: readonly (readonly [table: string, column: string])[] = [
+  ["accrual_postings", "voucher_id"], ["alterations", "labour_voucher_id"], ["assets", "disposal_voucher_id"], ["assets", "voucher_id"], ["bank_proposals", "voucher_id"],
+  ["brokerage_bills", "voucher_id"], ["credit_notes", "voucher_id"], ["depreciation_runs", "voucher_id"], ["employee_loans", "voucher_id"], ["expense_claims", "payment_voucher_id"],
+  ["expense_claims", "voucher_id"], ["gateway_settlements", "voucher_id"], ["gift_vouchers", "expiry_voucher_id"], ["gift_vouchers", "voucher_id"],
+  ["goods_receipt_landed_charges", "voucher_id"], ["itc_reversals", "reclaim_voucher_id"], ["itc_reversals", "voucher_id"], ["loan_receipts", "voucher_id"], ["lr_entries", "voucher_id"],
+  ["payroll_runs", "payment_voucher_id"], ["payroll_runs", "voucher_id"], ["pos_bills", "voucher_id"], ["pos_returns", "voucher_id"], ["pos_sessions", "voucher_id"],
+  ["post_dated_cheques", "voucher_id"], ["purchase_bills", "voucher_id"], ["purchase_returns", "voucher_id"], ["recon_writeoffs", "voucher_id"], ["repair_jobs", "deposit_voucher_id"],
+  ["repair_jobs", "settle_voucher_id"], ["sales_invoices", "voucher_id"], ["settlements", "voucher_id"], ["statutory_payments", "voucher_id"], ["stipend_payments", "voucher_id"],
+  ["stock_writedowns", "voucher_id"], ["tcs_collections", "voucher_id"], ["tds_challans", "voucher_id"], ["tds_deductions", "voucher_id"],
+];
+export const VOUCHER_LINKS: readonly (readonly [table: string, column: string])[] = [["bill_allocations", "voucher_id"], ["bill_allocations", "bill_voucher_id"], ["bank_matches", "voucher_id"]];
+
+/** What owns a voucher (the table that holds its document, or "stock_close" for a closing-stock journal), or null when it is a standalone voucher. */
+export async function voucherOwner(tx: Tx, voucherId: string): Promise<string | null> {
+  const [v] = await tx.select({ type: tables.vouchers.type, reference: tables.vouchers.reference }).from(tables.vouchers).where(eq(tables.vouchers.id, voucherId));
+  if (!v) throw notFound();
+  if (v.type === "journal" && v.reference === "Stock close") return "stock_close";
+  const probes = VOUCHER_OWNERS.map(([t, c]) => sql`select ${t}::text as owner from ${sql.identifier(t)} where ${sql.identifier(c)} = ${voucherId}::uuid`);
+  const rows = await tx.execute<{ owner: string }>(sql.join(probes.map((p) => sql`(${p})`), sql` union all `));
+  return [...rows][0]?.owner ?? null;
+}
+
+/**
+ * Cancels a voucher that was typed in as a voucher. One that belongs to a document (an invoice, a bill, a payroll run, an accrual, a closing-stock journal
+ * and so on) is refused with the name of what owns it, and nothing is changed: it is cancelled from that document, which reverses its stock, tax and
+ * allocations with it and keeps its own approval rules.
+ */
+export async function cancelManualVoucher(tx: Tx, actor: Actor, voucherId: string, reason: string) {
+  const owner = await voucherOwner(tx, voucherId);
+  if (owner) throw conflict("voucher_owned_by_document");
+  return cancelVoucher(tx, actor, voucherId, reason);
 }
 
 // ---- Reports ------------------------------------------------------------------------------------
@@ -314,11 +391,24 @@ export async function trialBalance(tx: Tx, companyId: string, asOf: string) {
   };
 }
 
+/** Whether the business keeps a stock register at all (any stock movement ever recorded). */
+export async function usesStockRegister(tx: Tx, companyId: string) {
+  const [row] = await tx.execute<{ used: boolean }>(sql`select exists (select 1 from stock_ledger where company_id = ${companyId}) as used`);
+  return Boolean(row?.used);
+}
+
+/**
+ * Profit and loss on one stock basis: periodic inventory, valued from the stock register on both dates, whatever closing-stock journals have been posted.
+ * Gross profit = sales − purchases − opening stock + closing stock. The Change in Stock ledger that a closing-stock journal credits is left out of the lines
+ * (it is the ledger's own record of the same movement), so the statement is exact on any date, with a journal posted or not, and the balance sheet that
+ * takes its profit from here balances by construction. See stockCloseState for how far the Stock-in-Hand ledger has kept up.
+ */
 export async function profitAndLoss(tx: Tx, companyId: string, from: string, to: string) {
-  // Periodic inventory, as in Tally: gross profit = sales − purchases − opening stock + closing stock.
-  const openingStock = await stockOn(tx, companyId, dayBefore(from));
-  const closingStock = await stockOn(tx, companyId, to);
-  const rows = (await accountBalances(tx, companyId, from, to)).filter((r) => r.nature === "income" || r.nature === "expense");
+  // A business that keeps no stock register keeps its stock in the ledger alone, and the ledger postings (including Change in Stock) are the whole story.
+  const register = await usesStockRegister(tx, companyId);
+  const openingStock = register ? await stockOn(tx, companyId, dayBefore(from)) : dec(0);
+  const closingStock = register ? await stockOn(tx, companyId, to) : dec(0);
+  const rows = (await accountBalances(tx, companyId, from, to)).filter((r) => (r.nature === "income" || r.nature === "expense") && !(register && r.accountKey === "stock_change"));
   // Period movement only: income is credit-normal, expense debit-normal.
   const amount = (r: BalanceRow) => (r.nature === "income" ? dec(r.credit).minus(r.debit) : dec(r.debit).minus(r.credit));
   const pick = (nature: string, pl: string) => rows.filter((r) => r.nature === nature && r.pl === pl && !amount(r).isZero()).map((r) => ({ ...r, amount: money(amount(r)) }));
@@ -326,34 +416,14 @@ export async function profitAndLoss(tx: Tx, companyId: string, from: string, to:
   const tradingExpense = pick("expense", "trading");
   const otherIncome = pick("income", "operating");
   const otherExpense = pick("expense", "operating");
-  const hasStockChangePosting = rows.some((r) => r.accountKey === "stock_change" && !amount(r).isZero());
-  const openingLedgerStock = hasStockChangePosting
-    ? sum((await accountBalances(tx, companyId, null, dayBefore(from))).filter((r) => r.groupKey === "stock_in_hand").map((r) => r.closing))
-    : dec(0);
   const total = (xs: { amount: string }[]) => sum(xs.map((x) => x.amount));
-  const grossProfit = total(tradingIncome).minus(total(tradingExpense))
-    .minus(openingStock)
-    .plus(hasStockChangePosting ? openingLedgerStock : closingStock);
+  const grossProfit = total(tradingIncome).minus(total(tradingExpense)).minus(openingStock).plus(closingStock);
   const netProfit = grossProfit.plus(total(otherIncome)).minus(total(otherExpense));
   return {
-    from, to, stockClose: await stockCloseState(tx, companyId, to), tradingIncome, tradingExpense, otherIncome, otherExpense,
-    openingStock: money(openingStock), closingStock: money(hasStockChangePosting ? 0 : closingStock),
+    from, to, tradingIncome, tradingExpense, otherIncome, otherExpense,
+    openingStock: money(openingStock), closingStock: money(closingStock),
     grossProfit: money(grossProfit), netProfit: money(netProfit),
   };
-}
-
-/**
- * Whether the statements read stock from a posted closing-stock journal that stock has since moved away from. With no journal posted stock is read
- * from the register and the statements are exact; after one, they are exact on its date and on later dates until stock moves again.
- */
-export async function stockCloseState(tx: Tx, companyId: string, asOf: string) {
-  const [last] = await tx.execute<{ on: string | null }>(sql`
-    select max(date)::text as on from vouchers
-    where company_id = ${companyId} and type = 'journal' and reference = 'Stock close' and status <> 'cancelled' and date <= ${asOf}::date`);
-  if (!last?.on) return { lastCloseOn: null as string | null, stale: false };
-  const register = await stockOn(tx, companyId, asOf);
-  const ledger = sum((await accountBalances(tx, companyId, null, asOf)).filter((r) => r.groupKey === "stock_in_hand").map((r) => r.closing));
-  return { lastCloseOn: last.on as string | null, stale: !dec(ledger).eq(register) };
 }
 
 export async function balanceSheet(tx: Tx, companyId: string, booksBeginOn: string, asOf: string) {
@@ -365,15 +435,15 @@ export async function balanceSheet(tx: Tx, companyId: string, booksBeginOn: stri
   const liabilities = side(["liability", "equity"], -1);
   // Until year-end closing entries exist, profit since books began is carried as one line.
   const pl = await profitAndLoss(tx, companyId, booksBeginOn, asOf);
-  const registerStock = await stockOn(tx, companyId, asOf);
-  const ledgerStock = sum(all.filter((r) => r.groupKey === "stock_in_hand").map((r) => r.closing));
-  const stockIsInLedger = dec(ledgerStock).eq(registerStock);
-  if (!stockIsInLedger) assets = assets.filter((r) => r.groupKey !== "stock_in_hand");
-  const closingStock = stockIsInLedger ? dec(0) : dec(pl.closingStock);
+  // With a stock register, stock is the register's value on this date and the Stock-in-Hand ledger is left out (it is the ledger's own record of the same
+  // stock, as of the last closing-stock journal); the profit above is on the same register basis, so the two sides balance whatever journals exist.
+  const register = await usesStockRegister(tx, companyId);
+  if (register) assets = assets.filter((r) => r.groupKey !== "stock_in_hand");
+  const closingStock = register ? dec(pl.closingStock) : dec(0);
   const totalAssets = sum(assets.map((a) => a.amount)).plus(closingStock);
   const totalLiabilities = sum(liabilities.map((l) => l.amount)).plus(pl.netProfit);
   return {
-    asOf, stockClose: await stockCloseState(tx, companyId, asOf), assets, liabilities, profitAndLoss: pl.netProfit, closingStock: money(stockIsInLedger ? 0 : registerStock),
+    asOf, assets, liabilities, profitAndLoss: pl.netProfit, closingStock: money(closingStock),
     totalAssets: money(totalAssets), totalLiabilities: money(totalLiabilities),
     difference: money(totalAssets.minus(totalLiabilities)),
   };

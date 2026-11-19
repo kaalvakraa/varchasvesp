@@ -96,7 +96,7 @@ describe("statements", () => {
     const brs = await get(`/banking/accounts/${id.hdfc}/reconciliation?asOf=2026-11-30`);
     expect(brs).toMatchObject({ notPresented: { total: "0.00" }, notCredited: { total: "0.00" }, statement: { difference: "0.00" } });
     await post(`/banking/lines/${open[0].id}/unmatch`, {});
-    await post(`/banking/lines/${open[0].id}/ignore`, {});
+    await post(`/banking/lines/${open[0].id}/ignore`, { reason: "Duplicate of an earlier line" });
     expect((await get(`/banking/accounts/${id.hdfc}/lines?status=ignored`)).length).toBe(1);
   });
 });

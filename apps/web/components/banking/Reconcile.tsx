@@ -124,7 +124,7 @@ export function LinesTable({ accountId, lines, ledgers, tab, canEdit }: { accoun
   const locale = useLocale();
   const format = useFormatter();
   const router = useRouter();
-  const [open, setOpen] = useState<{ id: string; mode: "create" | "find" } | null>(null);
+  const [open, setOpen] = useState<{ id: string; mode: "create" | "find" | "ignore" } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const day = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
@@ -171,7 +171,7 @@ export function LinesTable({ accountId, lines, ledgers, tab, canEdit }: { accoun
                     <>
                       <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => setOpen({ id: l.id, mode: "create" })}>{t("banking.lines.create")}</Button>
                       <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => setOpen({ id: l.id, mode: "find" })}><Search className="size-3.5" aria-hidden />{t("banking.lines.byHand")}</Button>
-                      <Button variant="ghost" className="h-7 px-2 text-xs text-muted" onClick={() => act(`/banking/lines/${l.id}/ignore`)}><EyeOff className="size-3.5" aria-hidden />{t("banking.lines.ignore")}</Button>
+                      <Button variant="ghost" className="h-7 px-2 text-xs text-muted" onClick={() => setOpen({ id: l.id, mode: "ignore" })}><EyeOff className="size-3.5" aria-hidden />{t("banking.lines.ignore")}</Button>
                     </>
                   ) : null}
                 </div>
@@ -182,6 +182,7 @@ export function LinesTable({ accountId, lines, ledgers, tab, canEdit }: { accoun
                 </div>
               )}
               {open?.id === l.id && open.mode === "create" ? <CreateEntry line={l} ledgers={ledgers.filter((x) => x.id !== accountId)} locale={locale} onDone={() => { setOpen(null); router.refresh(); }} /> : null}
+              {open?.id === l.id && open.mode === "ignore" ? <IgnoreEntry line={l} onDone={() => { setOpen(null); router.refresh(); }} onCancel={() => setOpen(null)} /> : null}
               {open?.id === l.id && open.mode === "find" ? <FindEntries accountId={accountId} line={l} onDone={() => { setOpen(null); router.refresh(); }} /> : null}
             </li>
           ))}
@@ -189,6 +190,24 @@ export function LinesTable({ accountId, lines, ledgers, tab, canEdit }: { accoun
         </ul>
       </Card>
     </div>
+  );
+}
+
+/** Setting a line aside needs a reason, which is kept with who did it; the line stays a difference in the reconciliation until it is accounted for. */
+function IgnoreEntry({ line, onDone, onCancel }: { line: BankLine; onDone: () => void; onCancel: () => void }) {
+  const t = useTranslations();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form className="grid gap-3 rounded-lg border border-border p-3 sm:ml-28 md:grid-cols-[1fr_auto]" onSubmit={async (e) => {
+      e.preventDefault();
+      setError(null);
+      try { await api(`/banking/lines/${line.id}/ignore`, { body: { reason: reason.trim() } }); onDone(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
+    }}>
+      <Field label={t("banking.lines.ignoreReason")} htmlFor={`ig-r-${line.id}`} hint={t("banking.lines.ignoreHint")}><Input id={`ig-r-${line.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} required minLength={3} /></Field>
+      <div className="flex items-end gap-2"><Button type="submit" disabled={reason.trim().length < 3}>{t("banking.lines.ignoreSubmit")}</Button><Button type="button" variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button></div>
+      {error ? <div className="md:col-span-2"><Alert>{error}</Alert></div> : null}
+    </form>
   );
 }
 

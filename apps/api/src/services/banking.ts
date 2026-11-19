@@ -5,13 +5,14 @@ import {
   type BankLineForMatch, type BookEntryForMatch, type StatementLine,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
-import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { bankFeed } from "../integrations/bankfeed.js";
 import { postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { documentNumber } from "./inventory.js";
 
-interface Actor { tenantId: string; userId: string; ip?: string | undefined }
+/** `directPost` is true only for someone holding the distinct right to post from a bank line without a second person's approval (special.postBankDirect). */
+interface Actor { tenantId: string; userId: string; ip?: string | undefined; directPost?: boolean | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
 type Line = typeof tables.bankLines.$inferSelect;
 
@@ -61,8 +62,13 @@ export async function listBankAccounts(tx: Tx) {
 export async function saveBankProfile(tx: Tx, actor: Actor, accountId: string, input: { bankName?: string | null | undefined; accountLast4?: string | null | undefined; ifsc?: string | null | undefined }) {
   const { company } = await loadBank(tx, accountId);
   const values = { bankName: input.bankName ?? null, accountLast4: input.accountLast4 ?? null, ifsc: input.ifsc?.toUpperCase() ?? null };
+  const [before] = await tx.select().from(tables.bankProfiles).where(eq(tables.bankProfiles.accountId, accountId));
   await tx.insert(tables.bankProfiles).values({ accountId, tenantId: actor.tenantId, companyId: company.id, ...values })
     .onConflictDoUpdate({ target: tables.bankProfiles.accountId, set: values });
+  await audit(tx, {
+    tenantId: actor.tenantId, userId: actor.userId, action: before ? "update" : "create", entity: "bank_profile", entityId: accountId,
+    before: before ? { bankName: before.bankName, accountLast4: before.accountLast4, ifsc: before.ifsc } : null, after: values, ip: actor.ip,
+  });
 }
 
 // ---- statements ------------------------------------------------------------------------------------
@@ -258,10 +264,20 @@ export async function unmatchLine(tx: Tx, actor: Actor, lineId: string) {
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "bank_line", entityId: line.id, after: { status: "unmatched" }, ip: actor.ip });
 }
 
-export async function ignoreLine(tx: Tx, actor: Actor, lineId: string) {
+/**
+ * Sets a statement line aside with a reason and the person who did it. Ignoring does not account for the line: it stays a difference between the bank and the
+ * books (the reconciliation statement still carries it, marked as excluded with its reason) until it is matched to an entry or an entry is made for it.
+ */
+export async function ignoreLine(tx: Tx, actor: Actor, lineId: string, reason: string) {
+  const why = reason.trim();
+  if (why.length < 3) throw badRequest("reason_required");
   const line = await loadLine(tx, lineId);
   if (line.status !== "unmatched") throw conflict("line_already_matched");
-  await tx.update(tables.bankLines).set({ status: "ignored", matchedAt: new Date() }).where(eq(tables.bankLines.id, line.id));
+  await tx.update(tables.bankLines).set({ status: "ignored", matchedAt: new Date(), ignoredReason: why.slice(0, 300), ignoredBy: actor.userId }).where(eq(tables.bankLines.id, line.id));
+  await audit(tx, {
+    tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "bank_line", entityId: line.id,
+    before: { status: "unmatched" }, after: { status: "ignored", reason: why, date: line.date, debit: line.debit, credit: line.credit, description: line.description.slice(0, 200) }, ip: actor.ip,
+  });
 }
 
 /**
@@ -269,7 +285,10 @@ export async function ignoreLine(tx: Tx, actor: Actor, lineId: string) {
  * the line, and clears the line with it: money in is a receipt, money out a payment, and a transfer
  * to or from cash or another bank a contra.
  */
-export async function createFromLine(tx: Tx, actor: Actor, lineId: string, input: { accountId: string; narration?: string | undefined }, by: "created" | "rule" = "created") {
+export async function createFromLine(tx: Tx, actor: Actor, lineId: string, input: { accountId: string; narration?: string | undefined }, by: "created" | "rule" | "approved" = "created") {
+  // Bank postings are maker and checker: a suggestion is approved by someone else (by === "approved"). Posting straight from a line, by hand or from a rule, is the
+  // distinct override right, and is audited as such.
+  if (by !== "approved" && !actor.directPost) throw forbidden("direct_post_not_allowed");
   const line = await loadLine(tx, lineId);
   if (line.status !== "unmatched") throw conflict("line_already_matched");
   if (input.accountId === line.accountId) throw badRequest("same_account");
@@ -286,7 +305,10 @@ export async function createFromLine(tx: Tx, actor: Actor, lineId: string, input
       ? [{ accountId: line.accountId, debit: amount }, { accountId: input.accountId, credit: amount }]
       : [{ accountId: input.accountId, debit: amount }, { accountId: line.accountId, credit: amount }],
   });
-  await recordMatch(tx, actor, line, [{ id: voucher.id, amount }], by);
+  await recordMatch(tx, actor, line, [{ id: voucher.id, amount }], by === "approved" ? "created" : by);
+  if (by !== "approved") {
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "bank_direct_post", entityId: line.id, after: { voucher: voucher.number, by, amount, counterAccountId: input.accountId, date: line.date }, ip: actor.ip });
+  }
   return voucher;
 }
 
@@ -319,11 +341,14 @@ export async function saveRule(tx: Tx, actor: Actor, input: { contains: string; 
   if (!acct || acct.companyId !== company.id) throw badRequest("unknown_account");
   const values = { contains: input.contains.trim(), direction: input.direction, accountId: input.accountId, narration: input.narration ?? null, priority: input.priority ?? 10, archived: input.archived ?? false };
   if (id) {
+    const [prior] = await tx.select().from(tables.bankRules).where(eq(tables.bankRules.id, id));
     const [row] = await tx.update(tables.bankRules).set(values).where(eq(tables.bankRules.id, id)).returning();
     if (!row) throw notFound();
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "bank_rule", entityId: id, before: prior ? { contains: prior.contains, direction: prior.direction, accountId: prior.accountId, priority: prior.priority, archived: prior.archived } : null, after: values, ip: actor.ip });
     return row;
   }
   const [row] = await tx.insert(tables.bankRules).values({ tenantId: actor.tenantId, companyId: company.id, ...values }).returning();
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "bank_rule", entityId: row!.id, after: values, ip: actor.ip });
   return row!;
 }
 
@@ -347,12 +372,27 @@ export async function reconciliation(tx: Tx, accountId: string, asOf: string) {
       and not exists (select 1 from bank_matches m join bank_lines l on l.id = m.bank_line_id where m.account_id = ${accountId} and m.voucher_id = v.id and l.date <= ${asOf}::date)
     group by v.id having sum(g.debit - g.credit) <> 0 order by v.date, v.number`);
   const rows = [...uncleared].map((r) => ({ voucherId: r.id, date: r.date, number: r.number, party: r.party, narration: r.narration, amount: money(dec(r.net).abs()), inflow: dec(r.net).gt(0) }));
-  const bankOnly = await tx.select().from(tables.bankLines).where(and(eq(tables.bankLines.accountId, accountId), eq(tables.bankLines.status, "unmatched"), sql`${tables.bankLines.date} <= ${asOf}`)).orderBy(asc(tables.bankLines.date));
+  // What the bank has that the books did not have on that date: a line dated on or before it, less what was matched to entries that were in the books on that
+  // date (posted, dated on or before it). A line matched later to an entry dated after the date is still a bank-only item as of the date; one matched and then
+  // unmatched, or whose entry was cancelled, is bank-only; an ignored line is bank-only too, marked as excluded with its reason, because setting a line aside does
+  // not put it in the books.
+  const bankLinesAsOf = await tx.execute<{ id: string; date: string; description: string; debit: string; credit: string; status: string; ignored_reason: string | null; ignored_by: string | null; covered: string }>(sql`
+    select l.id, l.date::text, l.description, l.debit::text, l.credit::text, l.status, l.ignored_reason, u.name as ignored_by,
+      coalesce((select sum(m.amount) from bank_matches m join vouchers v on v.id = m.voucher_id where m.bank_line_id = l.id and v.status = 'posted' and v.date <= ${asOf}::date), 0)::text as covered
+    from bank_lines l left join users u on u.id = l.ignored_by
+    where l.account_id = ${accountId} and l.date <= ${asOf}::date order by l.date, l.seq`);
+  const bankOnly = [...bankLinesAsOf].flatMap((l) => {
+    const amount = dec(l.debit).gt(0) ? dec(l.debit) : dec(l.credit);
+    const open = l.status === "ignored" || l.status === "unmatched" ? amount : amount.minus(l.covered);
+    return open.gt("0.004") ? [{ ...l, open: money(open), isDebit: dec(l.debit).gt(0) }] : [];
+  });
   const total = (xs: { amount: string }[]) => xs.reduce((s, x) => s.plus(x.amount), dec(0));
   const notPresented = rows.filter((r) => !r.inflow);
   const notCredited = rows.filter((r) => r.inflow);
-  const bankDebits = bankOnly.filter((l) => dec(l.debit).gt(0)).map((l) => ({ lineId: l.id, date: l.date, description: l.description, amount: l.debit }));
-  const bankCredits = bankOnly.filter((l) => dec(l.credit).gt(0)).map((l) => ({ lineId: l.id, date: l.date, description: l.description, amount: l.credit }));
+  const asItem = (l: (typeof bankOnly)[number]) => ({ lineId: l.id, date: l.date, description: l.description, amount: l.open, ...(l.status === "ignored" ? { excluded: true as const, excludedReason: l.ignored_reason, excludedBy: l.ignored_by } : {}) });
+  const bankDebits = bankOnly.filter((l) => l.isDebit).map(asItem);
+  const bankCredits = bankOnly.filter((l) => !l.isDebit).map(asItem);
+  const excluded = bankOnly.filter((l) => l.status === "ignored").map((l) => ({ lineId: l.id, date: l.date, description: l.description, amount: l.open, side: l.isDebit ? "debit" as const : "credit" as const, reason: l.ignored_reason, by: l.ignored_by }));
   const perBank = dec(books).plus(total(notPresented)).minus(total(notCredited)).minus(total(bankDebits)).plus(total(bankCredits));
   const [last] = await tx.select().from(tables.bankLines).where(and(eq(tables.bankLines.accountId, accountId), sql`${tables.bankLines.date} <= ${asOf}`, sql`${tables.bankLines.balance} is not null`))
     .orderBy(desc(tables.bankLines.date), desc(tables.bankLines.seq)).limit(1);
@@ -362,6 +402,8 @@ export async function reconciliation(tx: Tx, accountId: string, asOf: string) {
     notCredited: { total: money(total(notCredited)), rows: notCredited },
     bankDebits: { total: money(total(bankDebits)), rows: bankDebits },
     bankCredits: { total: money(total(bankCredits)), rows: bankCredits },
+    /** Lines set aside as ignored. They are inside the bank debits and credits above (ignoring does not put them in the books) and listed here with the reason and who did it. */
+    excluded,
     balancePerBank: money(perBank),
     statement: last ? { date: last.date, balance: last.balance, difference: money(dec(last.balance!).minus(perBank)) } : null,
   };

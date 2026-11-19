@@ -34,6 +34,8 @@ const ItemBody = z.object({
   kind: z.enum(["goods", "service"]).default("goods"),
   hsn: z.string().trim().max(8).nullish(),
   gstRate: GstRate.default("18"),
+  /** How a sale at a nil rate is reported on the returns: nil-rated, exempt, or not a GST supply (taxable when GST is charged). */
+  gstTreatment: z.enum(["taxable", "nil_rated", "exempt", "non_gst"]).default("taxable"),
   /** GST by price per piece (apparel, footwear); gstRate is then only the fallback. */
   gstSlab: z.enum(GST_SLABS).nullish(),
   slabPieces: z.number().int().min(1).max(100).default(1),
@@ -187,6 +189,7 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     const { companyId } = CompanyQuery.parse(req.query);
     const body = ItemBody.parse(req.body);
     if (body.hsn && checkHsn(body.hsn, body.kind)) throw badRequest(body.kind === "service" ? "invalid_sac" : "invalid_hsn");
+    if (body.gstTreatment !== "taxable" && Number(body.gstRate) !== 0) throw badRequest("treatment_needs_nil_rate");
     const item = await withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, companyId);
       await ensureInventory(tx, auth.tenantId, company.id);
@@ -208,6 +211,7 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
       const [current] = await tx.select().from(tables.items).where(eq(tables.items.id, id)).for("update");
       if (!current) throw notFound();
       if (body.hsn && checkHsn(body.hsn, current.kind as "goods" | "service")) throw badRequest(current.kind === "service" ? "invalid_sac" : "invalid_hsn");
+      if ((body.gstTreatment ?? current.gstTreatment) !== "taxable" && Number(body.gstRate ?? current.gstRate) !== 0) throw badRequest("treatment_needs_nil_rate");
       const d = diff(current as Record<string, unknown>, body);
       if (!d.changed) return current;
       const [row] = await tx.update(tables.items).set({ ...body, updatedAt: new Date() }).where(eq(tables.items.id, id)).returning()

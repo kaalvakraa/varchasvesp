@@ -166,6 +166,8 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
       return reply.code(400).send({ error: "validation", issues: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
     }
     if (err instanceof HttpError) return reply.code(err.status).send({ error: err.code });
+    // The database refuses a ledger or stock row dated in a closed month (trigger enforce_month_close), however the write reached it.
+    if (/\bmonth_closed\b/.test(`${(err as Error).message} ${(err as { cause?: { message?: string } }).cause?.message ?? ""}`)) return reply.code(409).send({ error: "month_closed" });
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status < 500) return reply.code(status).send({ error: (err as Error).message });
     req.log.error(err);

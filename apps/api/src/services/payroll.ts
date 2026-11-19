@@ -150,7 +150,7 @@ async function computeFor(tx: Tx, settings: Settings, e: Employee, period: strin
     ...(arrears.other.gt(0) ? [{ code: "ARREARS", name: "Arrears (allowances)", amount: money(arrears.other) }] : []),
   ];
   const base: Omit<PayslipInput, "tds"> = {
-    month, daysInMonth: days, lopDays, components: struct.components,
+    month, period, daysInMonth: days, lopDays, components: struct.components,
     pf: { member: e.pfMember, epsEligible: e.epsEligible, onActualWages: e.pfOnActualWages },
     esiCovered: esiCovered(monthlyGross(esiStruct.components), e.disabled), labourCodeWages: settings.labourCodeWages,
     pt: { stateCode: e.workState, gender: e.gender as "male" | "female" | "other" },

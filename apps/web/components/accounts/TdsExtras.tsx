@@ -63,9 +63,9 @@ export function TcsPanel({ fy, sections, companyId, companies, payees, banks, ca
     setPreview(null);
     if (!customerId || !section || !/^\d+(\.\d{1,2})?$/.test(base) || Number(base) <= 0) return;
     let live = true;
-    api<{ rate: string; tcs: string }>(`/tcs/preview?${new URLSearchParams({ customerId, section, base, companyId: selectedCompanyId })}`).then((p) => { if (live) setPreview(p); }).catch(() => undefined);
+    api<{ rate: string; tcs: string }>(`/tcs/preview?${new URLSearchParams({ customerId, section, base, companyId: selectedCompanyId, ...(date ? { date } : {}) })}`).then((p) => { if (live) setPreview(p); }).catch(() => undefined);
     return () => { live = false; };
-  }, [customerId, section, base, selectedCompanyId]);
+  }, [customerId, section, base, date, selectedCompanyId]);
 
   const switchCompany = async (nextCompanyId: string) => {
     setBusy(true);

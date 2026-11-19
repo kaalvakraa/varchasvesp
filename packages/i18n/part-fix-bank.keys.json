@@ -1,0 +1,20 @@
+{
+  "en": {
+    "banking": {
+      "lines": {
+        "ignoreReason": "Why is this line being set aside?",
+        "ignoreHint": "The reason and your name are kept. The line stays a difference in the reconciliation until an entry is made for it.",
+        "ignoreSubmit": "Set aside"
+      },
+      "errors": {
+        "direct_post_not_allowed": "Posting straight from a bank line needs a special right. Suggest the entry instead, and someone with the approve right will post it.",
+        "reason_required": "Give a reason of at least three characters."
+      }
+    },
+    "team": {
+      "special": {
+        "postBankDirect": "Post from a bank line without a second approval"
+      }
+    }
+  }
+}

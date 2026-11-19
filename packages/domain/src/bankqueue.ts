@@ -64,6 +64,8 @@ export interface BrsForCsv {
   bankDebits: { total: string; rows: { date: string; description: string; amount: string }[] };
   bankCredits: { total: string; rows: { date: string; description: string; amount: string }[] };
   statement: { date: string; balance: string | null; difference: string } | null;
+  /** Lines set aside as ignored, with the reason and who did it. */
+  excluded?: { date: string; description: string; amount: string; side: "debit" | "credit"; reason: string | null; by: string | null }[];
 }
 
 type Cell = string | number | null;
@@ -84,6 +86,9 @@ export function brsCsvRows(r: BrsForCsv): Cell[][] {
   section("Less: bank debits not in the books", r.bankDebits.total, r.bankDebits.rows.map((x) => [x.date, "", x.description, money(x.amount)]));
   section("Add: bank credits not in the books", r.bankCredits.total, r.bankCredits.rows.map((x) => [x.date, "", x.description, money(x.amount)]));
   rows.push(["Balance as per bank (worked out)", "", "", "", money(r.balancePerBank)]);
+  // Lines set aside as ignored are already inside the bank debits and credits above (setting a line aside does not put it in the books); they are listed
+  // again here with the reason and who did it, so a reader can see what was excluded from the work and why.
+  for (const x of r.excluded ?? []) rows.push(["Excluded by reviewer (still a difference)", x.date, x.reason ?? "", `${x.description} (${x.side}, by ${x.by ?? "unknown"})`, money(x.amount)]);
   if (r.statement) {
     rows.push(["Closing balance on the statement", r.statement.date, "", "", r.statement.balance === null ? "" : money(r.statement.balance)]);
     rows.push(["Difference", "", "", "", money(r.statement.difference)]);

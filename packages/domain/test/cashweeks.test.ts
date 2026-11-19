@@ -120,3 +120,31 @@ describe("GST dates", () => {
 });
 
 function money(n: number) { return n.toFixed(2); }
+
+describe("assumptions that move a date before the start", () => {
+  const start = "2026-11-19";
+  const b: CashBase = { ...base, start, openingCash: "100000.00", receivables: [], payables: [{ date: "2026-11-20", amount: "30000.00" }], gstDue: [] };
+
+  it("keeps a bill that is still owed when paying earlier moves its date before the start", () => {
+    const normal = runCashWeeks(b);
+    expect(normal.summary.closing).toBe("70000.00");
+    const early = runCashWeeks(b, { paymentDelayDays: -7 });
+    expect(early.summary.closing).toBe("70000.00");                       // cash is conserved: the 30000 is still paid
+    expect(early.weeks[0]!.paymentsExisting).toBe("30000.00");
+    expect(early.movedToWeekOne.payments).toBe("30000.00");
+  });
+  it("does the same for money still to be collected and for GST", () => {
+    const r = runCashWeeks({ ...b, payables: [], receivables: [{ date: "2026-11-22", amount: "8000.00" }], gstDue: [{ date: "2026-11-20", amount: "5000.00" }] }, { collectionDelayDays: -10, gstShiftDays: -10 });
+    expect(r.summary.closing).toBe("103000.00");
+    expect(r.movedToWeekOne).toEqual({ receipts: "8000.00", payments: "0.00", gst: "5000.00" });
+  });
+  it("still drops what moves beyond the thirteen weeks, and moves nothing when no date is early", () => {
+    const late = runCashWeeks(b, { paymentDelayDays: 120 });
+    expect(late.summary.closing).toBe("100000.00");
+    expect(runCashWeeks(b, { paymentDelayDays: 3 }).movedToWeekOne).toEqual({ receipts: "0.00", payments: "0.00", gst: "0.00" });
+  });
+  it("places an overdue item in the week the assumption names even when a negative delay would push it earlier", () => {
+    const r = runCashWeeks({ ...b, payables: [{ date: "2026-11-01", amount: "4000.00" }] }, { overduePaymentWeek: 1, paymentDelayDays: -30 });
+    expect(r.summary.closing).toBe("96000.00");
+  });
+});

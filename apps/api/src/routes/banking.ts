@@ -44,7 +44,10 @@ export async function bankingRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const q = z.object({ from: IsoDate, to: IsoDate }).parse(req.query);
     return run(req, (tx) => openEntries(tx, IdParam.parse(req.params).id, q.from, q.to));
   });
-  app.post("/banking/accounts/:id/apply-rules", { preHandler: can("banking.create") }, async (req) => ({ posted: await run(req, (tx, a) => applyBankRules(tx, a, IdParam.parse(req.params).id)) }));
+  // Posting straight from a line, by hand or from rules, skips the second person's approval, so it needs its own right (special.postBankDirect). Without it a
+  // preparer suggests the entry (POST /banking/lines/:id/propose) and someone else with the approve right posts it.
+  const direct = (req: Parameters<typeof requireTenant>[0]) => requireTenant(req).permissions.has("special.postBankDirect");
+  app.post("/banking/accounts/:id/apply-rules", { preHandler: can("banking.create") }, async (req) => ({ posted: await run(req, (tx, a) => applyBankRules(tx, { ...a, directPost: direct(req) }, IdParam.parse(req.params).id)) }));
   app.get("/banking/accounts/:id/reconciliation", { preHandler: can("banking.view") }, async (req) => {
     const { asOf } = z.object({ asOf: IsoDate.default(today) }).parse(req.query);
     return run(req, (tx) => reconciliation(tx, IdParam.parse(req.params).id, asOf));
@@ -56,10 +59,14 @@ export async function bankingRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return ok;
   });
   app.post("/banking/lines/:id/unmatch", { preHandler: can("banking.edit") }, async (req) => { await run(req, (tx, a) => unmatchLine(tx, a, IdParam.parse(req.params).id)); return ok; });
-  app.post("/banking/lines/:id/ignore", { preHandler: can("banking.edit") }, async (req) => { await run(req, (tx, a) => ignoreLine(tx, a, IdParam.parse(req.params).id)); return ok; });
+  app.post("/banking/lines/:id/ignore", { preHandler: can("banking.edit") }, async (req) => {
+    const body = z.object({ reason: z.string().trim().min(3).max(300) }).parse(req.body ?? {});
+    await run(req, (tx, a) => ignoreLine(tx, a, IdParam.parse(req.params).id, body.reason));
+    return ok;
+  });
   app.post("/banking/lines/:id/create", { preHandler: can("banking.create") }, async (req, reply) => {
     const body = z.object({ accountId: z.uuid(), narration: z.string().trim().max(200).optional() }).parse(req.body);
-    const v = await run(req, (tx, a) => createFromLine(tx, a, IdParam.parse(req.params).id, body));
+    const v = await run(req, (tx, a) => createFromLine(tx, { ...a, directPost: direct(req) }, IdParam.parse(req.params).id, body));
     return reply.code(201).send({ id: v.id, number: v.number });
   });
 

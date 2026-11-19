@@ -94,10 +94,13 @@ export function esiContribution(wages: DecimalInput, paidDays: number, covered: 
 
 type Slab = [upTo: number | null, amount: number];
 interface PtRule { slabs: Slab[]; femaleSlabs?: Slab[]; february?: number }
+/** A rule that applies to salary months from `from` (YYYY-MM) until the next version of the same state. */
+interface PtVersion extends PtRule { from: string }
 
 /**
  * Monthly professional tax by state (GST state code). February carries the extra amount that makes
- * the annual total ₹2,500 where the state law says so. States not listed levy none on salary.
+ * the annual total ₹2,500 where the state law says so. A state that is not listed here is NOT known to levy nothing: it is not implemented,
+ * and `professionalTaxStatus` says so, so a payslip never shows a silent zero for a state whose law has not been checked.
  */
 export const PT_RULES: Record<string, PtRule> = {
   "27": { slabs: [[7500, 0], [10000, 175], [null, 200]], femaleSlabs: [[25000, 0], [null, 200]], february: 300 }, // Maharashtra
@@ -108,8 +111,35 @@ export const PT_RULES: Record<string, PtRule> = {
   "37": { slabs: [[15000, 0], [20000, 150], [null, 200]] }, // Andhra Pradesh
 };
 
-export function professionalTax(stateCode: string, gender: "male" | "female" | "other", monthlyGross: DecimalInput, month: number): string {
-  const rule = PT_RULES[stateCode];
+/**
+ * States whose slabs changed over time, newest last. Assam (state 18, Assam Professions, Trades, Callings and Employment Taxation Act, 1947): the schedule
+ * published by the Assam taxation department gives nil up to Rs 10,000, Rs 150 above that and below Rs 15,000, Rs 180 from Rs 15,000 to below Rs 25,000 and
+ * Rs 208 from Rs 25,000 (with effect from 15 October 2014); a notification dated 1 April 2025 (eCF No. 169350/124, as reported by payroll vendors, not read
+ * from the Gazette) raised the nil band to Rs 15,000 and removed the Rs 150 band from 1 April 2025. The top band is "Rs 25,000 and more" in the published
+ * schedule and worded "above 25,001" by some commentators; the schedule is followed. Check each year against the Assam notifications.
+ */
+export const PT_VERSIONS: Record<string, PtVersion[]> = {
+  "18": [
+    { from: "2014-10", slabs: [[10000, 0], [14999, 150], [24999, 180], [null, 208]] },
+    { from: "2025-04", slabs: [[15000, 0], [24999, 180], [null, 208]] },
+  ],
+};
+
+/** "levied": a rule is implemented for the state; "unsupported": nobody has implemented or verified this state, so the figure of zero means nothing. */
+export const professionalTaxStatus = (stateCode: string): "levied" | "unsupported" => (PT_RULES[stateCode] || PT_VERSIONS[stateCode] ? "levied" : "unsupported");
+
+const ruleFor = (stateCode: string, period?: string): PtRule | undefined => {
+  const versions = PT_VERSIONS[stateCode];
+  if (versions) {
+    // Without a period the newest rule is used; with one, the latest version that had begun. A month before the first version has no rule.
+    if (!period) return versions[versions.length - 1];
+    return [...versions].reverse().find((v) => v.from <= period);
+  }
+  return PT_RULES[stateCode];
+};
+
+export function professionalTax(stateCode: string, gender: "male" | "female" | "other", monthlyGross: DecimalInput, month: number, period?: string): string {
+  const rule = ruleFor(stateCode, period);
   if (!rule) return "0.00";
   const slabs = gender === "female" && rule.femaleSlabs ? rule.femaleSlabs : rule.slabs;
   const g = dec(monthlyGross);
@@ -270,6 +300,8 @@ export interface PayComponent {
 
 export interface PayslipInput {
   month: number; daysInMonth: number; lopDays: DecimalInput;
+  /** The salary month as YYYY-MM, so a state's rule in force at that date is used. */
+  period?: string;
   components: PayComponent[];
   pf: PfSetup; esiCovered: boolean; labourCodeWages: boolean;
   pt: { stateCode: string; gender: "male" | "female" | "other" };
@@ -302,14 +334,14 @@ export function computePayslip(p: PayslipInput) {
   const pfW = pfWages(total((e) => e.pfWage), gross, p.labourCodeWages);
   const pf = pfContribution(pfW, p.pf);
   const esi = esiContribution(total((e) => !e.esiExcluded), paidDays.toNumber(), p.esiCovered);
-  const pt = professionalTax(p.pt.stateCode, p.pt.gender, gross, p.month);
+  const pt = professionalTax(p.pt.stateCode, p.pt.gender, gross, p.month, p.period);
   const lwf = lwfFor(p.lwf, p.month);
   const tds = r(p.tds);
   const others = (p.otherDeductions ?? []).map((o) => ({ name: o.name, amount: r(o.amount) }));
   const deductions = [pf.employee, esi.employee, pt, lwf.employee, tds, ...others.map((o) => o.amount)].reduce((s, v) => s.plus(v), dec(0));
   const employer = dec(pf.eps).plus(pf.employerEpf).plus(pf.edli).plus(pf.admin).plus(esi.employer).plus(lwf.employer);
   return {
-    paidDays: paidDays.toString(), earnings, gross: money(gross), pfWages: pfW, pf, esi, pt, lwf, tds, otherDeductions: others,
+    paidDays: paidDays.toString(), earnings, gross: money(gross), pfWages: pfW, pf, esi, pt, ptStatus: professionalTaxStatus(p.pt.stateCode), lwf, tds, otherDeductions: others,
     totalDeductions: money(deductions), netPay: money(gross.minus(deductions)),
     employerContributions: money(employer), costToCompany: money(gross.plus(employer)),
   };

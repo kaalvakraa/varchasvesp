@@ -73,6 +73,15 @@ export async function decideWritedown(tx: Tx, actor: Actor, id: string, input: {
   if (w.status !== "pending") throw conflict("writedown_already_decided");
   if (w.requestedBy === actor.userId) throw forbidden("cannot_approve_own_writedown");
   let voucherId: string | null = null;
+  if (input.decision === "approve") {
+    // The provision is one balance for the whole business, so approvals take turns on it (the lock on this proposal alone does not stop two proposals from
+    // both adding the same provision). What the proposal asked for was worked out against the provision held when it was made; if the provision has moved
+    // since, the figure is stale and nothing is posted: the approver rejects it and a new review is put forward.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`stock_provision:${w.companyId}`}, 0))`);
+    const accNow = await provisionAccounts(tx, actor, w.companyId);
+    const heldNow = await heldProvision(tx, w.companyId, input.date ?? businessDate(), accNow.stock_provision!);
+    if (!dec(w.required).minus(heldNow).eq(w.change)) throw conflict("writedown_stale");
+  }
   if (input.decision === "approve" && !dec(w.change).isZero()) {
     const acc = await provisionAccounts(tx, actor, w.companyId);
     const amount = money(dec(w.change).abs());

@@ -648,7 +648,8 @@
       "seeAgentCommission": "એજન્ટ કમિશન જોવું",
       "importData": "ડેટા આયાત કરવો",
       "approveBankChange": "Approve bank detail changes",
-      "changeSaleRate": "Change a sale rate at the counter"
+      "changeSaleRate": "Change a sale rate at the counter",
+      "postBankDirect": "Post from a bank line without a second approval"
     },
     "allStores": "All stores",
     "limitStores": "Limit to stores",
@@ -1221,8 +1222,7 @@
     "lastYear": "Same day last year",
     "change": "Change",
     "dr": "Dr",
-    "cr": "Cr",
-    "stockStale": "Stock has moved since the closing-stock journal of {date}, so stock in these figures is as at that date. Post a new stock close to bring them up to date."
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "રંગ અને સાઇઝ રિપોર્ટ",
@@ -4482,7 +4482,10 @@
         "same_day": "તે જ દિવસ",
         "reference": "સરખો સંદર્ભ",
         "party": "પક્ષનું નામ"
-      }
+      },
+      "ignoreReason": "Why is this line being set aside?",
+      "ignoreHint": "The reason and your name are kept. The line stays a difference in the reconciliation until an entry is made for it.",
+      "ignoreSubmit": "Set aside"
     },
     "brs": {
       "asOf": "આ તારીખે",
@@ -4545,7 +4548,9 @@
       "wrong_direction": "આવેલા પૈસા ફક્ત આવક સાથે, ગયેલા ફક્ત ચુકવણી સાથે મેળવી શકાય.",
       "amounts_differ": "નોંધોનો સરવાળો લાઇનની રકમ જેટલો નથી.",
       "same_account": "અલગ ખાતું પસંદ કરો.",
-      "invalid_ifsc": "માન્ય IFSC દાખલ કરો."
+      "invalid_ifsc": "માન્ય IFSC દાખલ કરો.",
+      "direct_post_not_allowed": "Posting straight from a bank line needs a special right. Suggest the entry instead, and someone with the approve right will post it.",
+      "reason_required": "Give a reason of at least three characters."
     },
     "check": {
       "none": "This statement has no balance column, so it could not be checked line by line.",

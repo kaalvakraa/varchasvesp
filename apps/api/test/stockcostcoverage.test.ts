@@ -87,9 +87,9 @@ describe("stock cost coverage report", () => {
     const tieout = await get(`/reports/stock-ledger-reconciliation?asOf=${today}`);
     expect(tieout.body).toMatchObject({ stockSubledgerValue: "72.00", stockInHandLedgerValue: "72.00", difference: "0.00", status: "reconciled" });
     const books = await get(`/reports/profit-loss?from=2026-04-01&to=${today}`);
-    expect(books.body).toMatchObject({ grossProfit: "12.00", netProfit: "12.00", openingStock: "60.00", closingStock: "0.00" });
+    expect(books.body).toMatchObject({ grossProfit: "12.00", netProfit: "12.00", openingStock: "60.00", closingStock: "72.00" });   // always the register's value, journal or not
     const balanceSheet = await get(`/reports/balance-sheet?asOf=${today}`);
-    expect(balanceSheet.body).toMatchObject({ closingStock: "0.00", totalAssets: "72.00", totalLiabilities: "72.00", difference: "0.00" });
+    expect(balanceSheet.body).toMatchObject({ closingStock: "72.00", totalAssets: "72.00", totalLiabilities: "72.00", difference: "0.00" });
     const trialBalance = await get(`/reports/trial-balance?asOf=${today}`);
     expect(trialBalance.body.totalDebit).toBe(trialBalance.body.totalCredit);
 
@@ -97,7 +97,9 @@ describe("stock cost coverage report", () => {
     expect(repeated.status).toBe(200);
     expect(repeated.body).toMatchObject({ noChange: true, voucherId: null, difference: "0.00" });
 
-    const cancelled = await post(`/vouchers/${posted.body.voucherId}/cancel`, { reason: "Closing journal entered in the wrong period" });
+    // A closing-stock journal is cancelled through its own route (approval right, newest first); the generic voucher cancel refuses it.
+    expect((await post(`/vouchers/${posted.body.voucherId}/cancel`, { reason: "Closing journal entered in the wrong period" })).body.error).toBe("voucher_owned_by_document");
+    const cancelled = await post(`/inventory/stock-ledger-reconciliations/${posted.body.voucherId}/cancel`, { reason: "Closing journal entered in the wrong period" });
     expect(cancelled.status).toBe(200);
     const reopenedPl = await get(`/reports/profit-loss?from=2026-04-01&to=${today}`);
     expect(reopenedPl.body.grossProfit).toBe("12.00");

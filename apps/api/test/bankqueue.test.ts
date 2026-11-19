@@ -139,7 +139,7 @@ describe("proposed vouchers", () => {
   it("marks a proposal as overtaken when the line was cleared another way", async () => {
     const sms = await line("SMS CHARGES");
     const p = await post(owner, `/banking/lines/${sms.lineId}/propose`, { accountId: id.bank_charges });
-    expect((await post(owner, `/banking/lines/${sms.lineId}/ignore`, {})).status).toBe(200);
+    expect((await post(owner, `/banking/lines/${sms.lineId}/ignore`, { reason: "Duplicate of an earlier line" })).status).toBe(200);
     expect((await post(admin, `/banking/proposals/${p.body.id}/decide`, { decision: "approve" })).body.status).toBe("superseded");
     expect((await queue()).totals.count).toBe(0);
   });

@@ -210,7 +210,7 @@ export async function decideProposal(tx: Tx, actor: Actor, id: string, decision:
     await tx.update(tables.bankProposals).set({ status: "superseded", ...decided }).where(eq(tables.bankProposals.id, id));
     return { status: "superseded" as const, voucherId: null };
   }
-  const voucher = await createFromLine(tx, actor, p.bankLineId, { accountId: p.counterAccountId, narration: p.narration ?? undefined });
+  const voucher = await createFromLine(tx, actor, p.bankLineId, { accountId: p.counterAccountId, narration: p.narration ?? undefined }, "approved");
   await tx.update(tables.bankProposals).set({ status: "posted", voucherId: voucher.id, ...decided }).where(eq(tables.bankProposals.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "bank_proposal", entityId: id, after: { status: "posted", voucher: voucher.number, basis: p.basis }, ip: actor.ip });
   return { status: "posted" as const, voucherId: voucher.id };

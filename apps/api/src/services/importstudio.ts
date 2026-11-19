@@ -3,7 +3,7 @@ import { tables, type Tx } from "@varchasv/db";
 import { IMPORT_SOURCES, IMPORT_TARGETS, dec, money, rejectedCsvRows, rowWarnings, toCsv, type ImportSource, type ImportTarget, type WarningCode } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { resolveCompany } from "./accounting.js";
+import { assertOpeningOpen, resolveCompany } from "./accounting.js";
 import { importItems, importOpeningBalances, importOpeningStock, importParties, type ItemRow, type OpeningRow, type OpeningStockRow, type PartyRow } from "./importer.js";
 import { cancelStockJournal } from "./inventory.js";
 
@@ -153,6 +153,8 @@ export async function undoBatch(tx: Tx, actor: Actor, id: string, reason: string
   if (!reason.trim()) throw badRequest("reason_required");
   const b = await loadBatch(tx, id);
   if (b.status !== "committed") throw conflict("already_undone");
+  // Taking an import back rewrites the opening position (balances, stock, the parties that carried them), so it follows the same freeze as making one.
+  await assertOpeningOpen(tx, b.companyId);
   const [latest] = await tx.select({ id: tables.importBatches.id }).from(tables.importBatches)
     .where(and(eq(tables.importBatches.companyId, b.companyId), eq(tables.importBatches.target, b.target), eq(tables.importBatches.status, "committed"))).orderBy(desc(tables.importBatches.createdAt)).limit(1);
   if (latest?.id !== b.id) throw conflict("not_latest_batch");

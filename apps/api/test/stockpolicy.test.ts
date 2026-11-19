@@ -63,12 +63,24 @@ describe("month-end closes", () => {
     expect((await close("2026-10-31")).body).toMatchObject({ noChange: true });
   });
 
-  it("tells the statements when stock has moved since the last close", async () => {
-    expect((await get("/reports/profit-loss?from=2026-04-01&to=2026-10-31")).body.stockClose).toEqual({ lastCloseOn: "2026-10-31", stale: false });
+  it("keeps the balance sheet balanced and its stock equal to the register on every date: before a close, on it, after it, and after later movements", async () => {
+    const bs = async (asOf: string) => (await get(`/reports/balance-sheet?asOf=${asOf}`)).body as { closingStock: string; totalAssets: string; totalLiabilities: string; difference: string; assets: { groupKey: string }[] };
+    const pl = async (to: string) => (await get(`/reports/profit-loss?from=2026-04-01&to=${to}`)).body as { openingStock: string; closingStock: string; grossProfit: string; netProfit: string };
+    // 31 August, before any close: opening stock 1000 and nothing else.
+    expect(await bs("2026-08-31")).toMatchObject({ closingStock: "1000.00", totalAssets: "1000.00", totalLiabilities: "1000.00", difference: "0.00" });
+    // 30 September, the day of the first close (register 960).
+    expect(await bs("2026-09-30")).toMatchObject({ closingStock: "960.00", difference: "0.00" });
+    expect(await pl("2026-09-30")).toMatchObject({ openingStock: "1000.00", closingStock: "960.00", grossProfit: "-40.00" });
+    // 31 October, the second close (register 1250), and the first month still reads as it did.
+    expect(await bs("2026-10-31")).toMatchObject({ closingStock: "1250.00", totalAssets: "1250.00", totalLiabilities: "1250.00", difference: "0.00" });
+    expect(await pl("2026-10-31")).toMatchObject({ closingStock: "1250.00", grossProfit: "250.00" });
+    expect(await bs("2026-09-30")).toMatchObject({ closingStock: "960.00", difference: "0.00" });
+    // 10 November, after stock moved again with no new close: the statements follow the register, not the last journal.
     expect((await adjust("2026-11-05", "2", "140")).status).toBe(201);
-    expect((await get("/reports/profit-loss?from=2026-04-01&to=2026-11-10")).body.stockClose).toEqual({ lastCloseOn: "2026-10-31", stale: true });
-    expect((await get("/reports/balance-sheet?asOf=2026-11-10")).body.stockClose).toEqual({ lastCloseOn: "2026-10-31", stale: true });
-    expect((await get("/reports/balance-sheet?asOf=2026-10-31")).body.stockClose).toEqual({ lastCloseOn: "2026-10-31", stale: false });
+    const later = await bs("2026-11-10");
+    expect(later).toMatchObject({ closingStock: "1530.00", difference: "0.00" });
+    expect(later.assets.some((a) => a.groupKey === "stock_in_hand")).toBe(false);   // the ledger's own stock line is not added to the register's
+    expect(await pl("2026-11-10")).toMatchObject({ closingStock: "1530.00", grossProfit: "530.00" });
   });
 
   it("refuses the next close when stock was entered into a month that is already closed", async () => {

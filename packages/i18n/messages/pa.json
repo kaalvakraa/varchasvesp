@@ -648,7 +648,8 @@
       "seeAgentCommission": "ਏਜੰਟ ਕਮਿਸ਼ਨ ਵੇਖਣਾ",
       "importData": "ਡੇਟਾ ਆਯਾਤ ਕਰਨਾ",
       "approveBankChange": "Approve bank detail changes",
-      "changeSaleRate": "Change a sale rate at the counter"
+      "changeSaleRate": "Change a sale rate at the counter",
+      "postBankDirect": "Post from a bank line without a second approval"
     },
     "allStores": "All stores",
     "limitStores": "Limit to stores",
@@ -1221,8 +1222,7 @@
     "lastYear": "Same day last year",
     "change": "Change",
     "dr": "Dr",
-    "cr": "Cr",
-    "stockStale": "Stock has moved since the closing-stock journal of {date}, so stock in these figures is as at that date. Post a new stock close to bring them up to date."
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "ਰੰਗ ਅਤੇ ਸਾਈਜ਼ ਰਿਪੋਰਟ",
@@ -4482,7 +4482,10 @@
         "same_day": "ਇੱਕੋ ਦਿਨ",
         "reference": "ਇੱਕੋ ਹਵਾਲਾ",
         "party": "ਧਿਰ ਦਾ ਨਾਮ"
-      }
+      },
+      "ignoreReason": "Why is this line being set aside?",
+      "ignoreHint": "The reason and your name are kept. The line stays a difference in the reconciliation until an entry is made for it.",
+      "ignoreSubmit": "Set aside"
     },
     "brs": {
       "asOf": "ਇਸ ਮਿਤੀ ਨੂੰ",
@@ -4545,7 +4548,9 @@
       "wrong_direction": "ਆਇਆ ਪੈਸਾ ਸਿਰਫ਼ ਪ੍ਰਾਪਤੀਆਂ ਨਾਲ, ਗਿਆ ਪੈਸਾ ਸਿਰਫ਼ ਭੁਗਤਾਨਾਂ ਨਾਲ ਮਿਲਦਾ ਹੈ।",
       "amounts_differ": "ਐਂਟਰੀਆਂ ਦਾ ਜੋੜ ਲਾਈਨ ਦੀ ਰਕਮ ਦੇ ਬਰਾਬਰ ਨਹੀਂ।",
       "same_account": "ਵੱਖਰਾ ਖਾਤਾ ਚੁਣੋ।",
-      "invalid_ifsc": "ਵੈਧ IFSC ਦਰਜ ਕਰੋ।"
+      "invalid_ifsc": "ਵੈਧ IFSC ਦਰਜ ਕਰੋ।",
+      "direct_post_not_allowed": "Posting straight from a bank line needs a special right. Suggest the entry instead, and someone with the approve right will post it.",
+      "reason_required": "Give a reason of at least three characters."
     },
     "check": {
       "none": "This statement has no balance column, so it could not be checked line by line.",

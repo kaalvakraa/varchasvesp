@@ -4,6 +4,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 export * from "./schema-accounting.js";
+export * from "./schema-comms.js";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -496,6 +497,8 @@ export const items = pgTable("items", {
   defaultQty: qtyCol("default_qty"),
   /** A short code typed or scanned in place of the full barcode. */
   shortCode: varchar("short_code", { length: 12 }),
+  /** How a sale of this item at a GST rate of nil is reported: taxable (charged GST), nil-rated, exempt or not a GST supply at all. Decided per item; a rate above nil always means taxable. */
+  gstTreatment: varchar("gst_treatment", { length: 10 }).notNull().default("taxable"), // taxable | nil_rated | exempt | non_gst
   trackBatches: boolean("track_batches").notNull().default(false),
   /** Every piece has its own serial number: they are entered when the goods come in and named when the piece is sold. */
   trackSerials: boolean("track_serials").notNull().default(false),
@@ -2273,6 +2276,8 @@ export const closeSignoffs = pgTable("close_signoffs", {
   period: char("period", { length: 7 }).notNull(), // YYYY-MM
   key: varchar("key", { length: 30 }).notNull(),
   note: varchar("note", { length: 200 }),
+  /** A hash of the findings that were reviewed (their number, amount and each item). A sign-off counts only while the findings are still exactly these. */
+  fingerprint: varchar("fingerprint", { length: 64 }),
   signedBy: uuid("signed_by").references(() => users.id, { onDelete: "set null" }),
   signedAt: timestamp("signed_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("close_signoffs_once").on(t.companyId, t.period, t.key)]);
@@ -3758,6 +3763,9 @@ export const bankLines = pgTable("bank_lines", {
   status: varchar("status", { length: 10 }).notNull().default("unmatched"), // unmatched | matched | ignored
   matchedBy: varchar("matched_by", { length: 8 }), // auto | manual | rule | created
   matchedAt: timestamp("matched_at", { withTimezone: true }),
+  /** Why a line was set aside as ignored, and by whom. An ignored line is still a difference between the bank and the books until it is accounted for. */
+  ignoredReason: varchar("ignored_reason", { length: 300 }),
+  ignoredBy: uuid("ignored_by").references(() => users.id, { onDelete: "set null" }),
 }, (t) => [uniqueIndex("bank_lines_fingerprint").on(t.accountId, t.fingerprint), index("bank_lines_date").on(t.accountId, t.date)]);
 
 /** A voucher cleared by a statement line (on this bank ledger). A voucher clears once per bank. */
@@ -4181,7 +4189,11 @@ export const commSettings = pgTable("comm_settings", {
   maxAttempts: integer("max_attempts").notNull().default(3),
   /** The flows that message the customer by themselves: invoice_issued, payment_received, order_dispatched, payroll_paid, credit_exception, payment_reminders, approval_due. */
   autoEvents: jsonb("auto_events").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
-}, (t) => [uniqueIndex("comm_settings_company").on(t.companyId)]);
+  /** The id the messaging provider gives the business's own WhatsApp number; inbound messages are matched to the business by it. */
+  whatsappPhoneId: varchar("whatsapp_phone_id", { length: 40 }),
+  /** Whether an availability question from a known customer is answered by itself (off by default: a person reviews every reply). */
+  autoReplyAvailability: boolean("auto_reply_availability").notNull().default(false),
+}, (t) => [uniqueIndex("comm_settings_company").on(t.companyId), uniqueIndex("comm_settings_whatsapp_phone_id").on(t.whatsappPhoneId).where(sql`${t.whatsappPhoneId} is not null`)]);
 
 // ---- Saved and scheduled reports ---------------------------------------------------------------------
 

@@ -53,6 +53,8 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     .where(sql`${tables.creditNoteLines.noteId} in (select id from credit_notes where company_id = ${company.id} and date between ${from}::date and ${to}::date and status = 'posted')`) : [];
 
   const posted = invoices.filter((i) => i.status === "posted");
+  // Lines at a nil rate are reported in Table 8 (nil-rated, exempt and non-GST), not in the invoice and note tables, so nothing is reported twice; exports keep every line.
+  const reportable = <T extends { gstRate: string }>(ls: T[], supplyKind: string) => (supplyKind === "export" || supplyKind === "sez" ? ls : ls.filter((l) => dec(l.gstRate).gt(0)));
   const linesOf = (id: string) => lines.filter((l) => l.line.invoiceId === id).map((l) => l.line);
   const b2b = new Map<string, unknown[]>();
   const b2cl = new Map<string, unknown[]>();
@@ -77,7 +79,8 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
   for (const inv of posted) {
     const section = gstr1Section({ customerGstin: inv.customerGstin, supplyKind: inv.supplyKind as "intra", invoiceValue: inv.total });
     sectionOf.set(inv.id, section);
-    const ls = linesOf(inv.id);
+    const ls = reportable(linesOf(inv.id), inv.supplyKind);
+    if (!ls.length) continue;                       // every line is nil-rated, exempt or non-GST: it is in Table 8
     const row = { inum: inv.number, idt: idt(inv.date), val: n(inv.total), itms: itemsByRate(ls) };
     if (section === "B2B") {
       const list = b2b.get(inv.customerGstin!) ?? [];
@@ -98,7 +101,8 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
   const cdnr = new Map<string, unknown[]>();
   const cdnur: unknown[] = [];
   for (const { note, inv } of notes.filter((x) => x.note.status === "posted")) {
-    const nls = noteLines.filter((l) => l.line.noteId === note.id).map((l) => l.line);
+    const nls = reportable(noteLines.filter((l) => l.line.noteId === note.id).map((l) => l.line), note.supplyKind);
+    if (!nls.length) continue;
     const section = gstr1Section({ customerGstin: inv.customerGstin, supplyKind: inv.supplyKind as "intra", invoiceValue: inv.total });
     const row = { ntty: "C", nt_num: note.number, nt_dt: idt(note.date), val: n(note.total), itms: itemsByRate(nls) };
     if (section === "B2B") {
@@ -120,12 +124,12 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     .innerJoin(tables.items, eq(tables.items.id, tables.posBillLines.itemId)).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
     .where(sql`${tables.posBillLines.billId} in (select id from pos_bills where company_id = ${company.id} and date between ${from}::date and ${to}::date and status = 'paid')`) : [];
   for (const b of paidPos) {
-    addB2cs(branch.stateCode, true, b.taxByRate.map((r) => ({ taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, utgst: "0", igst: "0", cess: r.cess, gstRate: r.rate })), 1);
+    addB2cs(branch.stateCode, true, b.taxByRate.filter((r) => dec(r.rate).gt(0)).map((r) => ({ taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, utgst: "0", igst: "0", cess: r.cess, gstRate: r.rate })), 1);
   }
   // Goods returned at the counter come off B2CS (and the B2C HSN summary) in the month of the return.
   const posRets = await tx.select().from(tables.posReturns)
     .where(and(eq(tables.posReturns.companyId, company.id), gte(tables.posReturns.date, from), lte(tables.posReturns.date, to)));
-  for (const r of posRets) addB2cs(branch.stateCode, true, r.lines.map((l) => ({ ...l, utgst: "0", igst: "0" })), -1);
+  for (const r of posRets) addB2cs(branch.stateCode, true, r.lines.filter((l) => dec(l.gstRate).gt(0)).map((l) => ({ ...l, utgst: "0", igst: "0" })), -1);
   const retItems = posRets.length ? await tx.select({ id: tables.items.id, uom: tables.uoms.code, kind: tables.items.kind }).from(tables.items)
     .innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId)).where(inArray(tables.items.id, [...new Set(posRets.flatMap((r) => r.lines.map((l) => l.itemId)))])) : [];
 
@@ -178,6 +182,7 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     return [...merged, ...notesMerged];
   };
 
+  const nilTable = nilExemptNonGstTable(await outwardNature(tx, company.id, from, to));
   const amendments = await tx.select().from(tables.gstr1Amendments)
     .where(and(eq(tables.gstr1Amendments.companyId, company.id), eq(tables.gstr1Amendments.period, fp))).orderBy(asc(tables.gstr1Amendments.createdAt));
   const json = {
@@ -189,6 +194,8 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     exp: exp.length ? [{ exp_typ: "WPAY", inv: exp.filter((e) => (e as { exp_typ: string }).exp_typ === "WPAY") }, { exp_typ: "WOPAY", inv: exp.filter((e) => (e as { exp_typ: string }).exp_typ === "WOPAY") }].filter((x) => x.inv.length) : [],
     cdnr: [...cdnr.entries()].map(([ctin, nt]) => ({ ctin, nt })),
     cdnur,
+    // Table 8: nil-rated, exempt and non-GST outward supplies, worked out line by line, by inter or intra-state and registered or unregistered buyer.
+    nil: { inv: nilTable },
     hsn: { hsn_b2b: hsnData(true), hsn_b2c: hsnData(false) },
     doc_issue: { doc_det: docDetails() },
     // Corrections to earlier months' supplies recorded for this return: B2BA, CDNRA and B2CSA.
@@ -212,10 +219,65 @@ export async function gstr1(tx: Tx, companyId: string | undefined, fp: string) {
     creditNotes: sum(notes.filter((x) => x.note.status === "posted").map((x) => x.note)),
     POS: sum(paidPos.map((b) => ({ ...b, utgst: "0", igst: "0" }))),
     posReturns: sum(posRets.map((r) => ({ ...r, utgst: "0", igst: "0" }))),
+    nilExemptNonGst: {
+      nilRated: money(nilTable.reduce((t, r) => t.plus(r.nil_amt), dec(0))), exempt: money(nilTable.reduce((t, r) => t.plus(r.expt_amt), dec(0))), nonGst: money(nilTable.reduce((t, r) => t.plus(r.ngsup_amt), dec(0))),
+    },
     cancelledInvoices: invoices.length - posted.length,
     amendments: amendments.length,
   };
   return { period: { fp, from, to }, summary, json };
+}
+
+
+/** The nature of an outward supply for the returns, decided line by line. A rate above nil is taxable whatever else is on the bill; at nil it follows the item (nil-rated, exempt or non-GST); exports and SEZ supplies are zero-rated. */
+export type SupplyNature = "taxable" | "zero_rated" | "nil_rated" | "exempt" | "non_gst";
+export type OutwardRow = { nature: SupplyNature; kind: "intra" | "inter" | "export" | "sez"; registered: boolean; taxable: string; igst: string; cgst: string; sgst: string; cess: string };
+
+/**
+ * Every outward line of the period (invoices, credit notes, counter bills and counter returns) with its nature, the supply kind and whether the buyer is
+ * registered, summed. Credit notes and returns count negative. This is the one place the returns read nature from, so GSTR-3B 3.1 and GSTR-1 Table 8 cannot
+ * disagree and a mixed bill's nil lines are never counted as taxable.
+ */
+export async function outwardNature(tx: Tx, companyId: string, from: string, to: string): Promise<OutwardRow[]> {
+  const rows = await tx.execute<OutwardRow>(sql`
+    with src as (
+      select 1 as sign, d.supply_kind as kind, (d.customer_gstin is not null) as registered, l.gst_rate, l.taxable, l.igst, l.cgst, (l.sgst + l.utgst) as sgst, l.cess, i.gst_treatment as treatment
+      from sales_invoice_lines l join sales_invoices d on d.id = l.invoice_id join items i on i.id = l.item_id
+      where d.company_id = ${companyId} and d.status = 'posted' and d.date between ${from}::date and ${to}::date
+      union all
+      select -1, n.supply_kind, (inv.customer_gstin is not null), l.gst_rate, l.taxable, l.igst, l.cgst, (l.sgst + l.utgst), l.cess, i.gst_treatment
+      from credit_note_lines l join credit_notes n on n.id = l.note_id join sales_invoices inv on inv.id = n.invoice_id join items i on i.id = l.item_id
+      where n.company_id = ${companyId} and n.status = 'posted' and n.date between ${from}::date and ${to}::date
+      union all
+      select 1, 'intra', false, l.gst_rate, l.taxable, 0, l.cgst, l.sgst, l.cess, i.gst_treatment
+      from pos_bill_lines l join pos_bills b on b.id = l.bill_id join items i on i.id = l.item_id
+      where b.company_id = ${companyId} and b.status = 'paid' and b.date between ${from}::date and ${to}::date
+      union all
+      select -1, 'intra', false, x."gstRate"::numeric, x.taxable::numeric, 0, x.cgst::numeric, x.sgst::numeric, x.cess::numeric, i.gst_treatment
+      from pos_returns r cross join lateral jsonb_to_recordset(r.lines) as x("itemId" text, "gstRate" text, taxable text, cgst text, sgst text, cess text)
+      join items i on i.id = x."itemId"::uuid
+      where r.company_id = ${companyId} and r.date between ${from}::date and ${to}::date
+    )
+    select case when kind in ('export', 'sez') then 'zero_rated' when gst_rate > 0 then 'taxable' when treatment = 'exempt' then 'exempt' when treatment = 'non_gst' then 'non_gst' else 'nil_rated' end as nature,
+      kind, registered, sum(sign * taxable)::text as taxable, sum(sign * igst)::text as igst, sum(sign * cgst)::text as cgst, sum(sign * sgst)::text as sgst, sum(sign * cess)::text as cess
+    from src group by 1, 2, 3`);
+  return [...rows].map((r) => ({ ...r, taxable: money(r.taxable), igst: money(r.igst), cgst: money(r.cgst), sgst: money(r.sgst), cess: money(r.cess) }));
+}
+
+const natureTotals = (rows: OutwardRow[], natures: SupplyNature[]) => {
+  const pick = rows.filter((r) => natures.includes(r.nature));
+  const sumOf = (k: "taxable" | "igst" | "cgst" | "sgst" | "cess") => money(pick.reduce((t, r) => t.plus(r[k]), dec(0)));
+  return { taxable: sumOf("taxable"), igst: sumOf("igst"), cgst: sumOf("cgst"), sgst: sumOf("sgst"), cess: sumOf("cess") };
+};
+
+/** GSTR-1 Table 8: nil-rated, exempt and non-GST outward supplies, by inter or intra-state and registered or unregistered buyer. */
+export function nilExemptNonGstTable(rows: OutwardRow[]) {
+  const buckets: { sply_ty: "INTRB2B" | "INTRAB2B" | "INTRB2C" | "INTRAB2C"; inter: boolean; registered: boolean }[] = [
+    { sply_ty: "INTRB2B", inter: true, registered: true }, { sply_ty: "INTRAB2B", inter: false, registered: true },
+    { sply_ty: "INTRB2C", inter: true, registered: false }, { sply_ty: "INTRAB2C", inter: false, registered: false },
+  ];
+  const amount = (b: (typeof buckets)[number], nature: SupplyNature) => money(rows.filter((r) => r.nature === nature && r.kind !== "export" && r.kind !== "sez" && (r.kind === "inter") === b.inter && r.registered === b.registered).reduce((t, r) => t.plus(r.taxable), dec(0)));
+  return buckets.map((b) => ({ sply_ty: b.sply_ty, nil_amt: amount(b, "nil_rated"), expt_amt: amount(b, "exempt"), ngsup_amt: amount(b, "non_gst") }));
 }
 
 /** Rupee amounts per tax head, as strings. */
@@ -256,23 +318,18 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   const minus = (a: Record<string, string>, b: Record<string, string>) =>
     Object.fromEntries(["taxable", "igst", "cgst", "sgst", "cess"].map((k) => [k, money(dec(a[k]!).minus(b[k]!))])) as Record<"taxable" | "igst" | "cgst" | "sgst" | "cess", string>;
 
-  const [pos] = await tx.execute<{ taxable: string; igst: string; cgst: string; sgst: string; cess: string }>(sql`
-    select coalesce(sum(taxable),0) as taxable, 0 as igst, coalesce(sum(cgst),0) as cgst, coalesce(sum(sgst),0) as sgst, coalesce(sum(cess),0) as cess
-    from pos_bills where company_id = ${company.id} and status = 'paid' and date between ${from}::date and ${to}::date and (cgst + sgst) > 0`);
-  const [posRet] = await tx.execute<{ taxable: string; igst: string; cgst: string; sgst: string; cess: string }>(sql`
-    select coalesce(sum(taxable),0) as taxable, 0 as igst, coalesce(sum(cgst),0) as cgst, coalesce(sum(sgst),0) as sgst, coalesce(sum(cess),0) as cess
-    from pos_returns where company_id = ${company.id} and date between ${from}::date and ${to}::date and (cgst + sgst) > 0`);
-  const invoicesOut = minus(await totals("sales_invoices", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) > 0`),
-    await totals("credit_notes", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) > 0`));
-  const taxableOut = Object.fromEntries((["taxable", "igst", "cgst", "sgst", "cess"] as const).map((k) => [k, money(dec(invoicesOut[k]).plus(pos![k]).minus(posRet![k]))])) as typeof invoicesOut;
+  // Nature is decided line by line (invoices, credit notes, counter bills and returns alike): a bill with taxable and nil-rated lines reports each in its own place,
+  // and a counter bill of only nil-rated goods is reported as nil-rated, not left out.
+  const outward = await outwardNature(tx, company.id, from, to);
+  const taxableOut = natureTotals(outward, ["taxable"]);
   const controls=manual.controls;
   // Supplies declared here are separated from ordinary outward liability if already in the books.
   if(controls?.ecoOperatorIncludedInBooks) for(const k of ["taxable","igst","cgst","sgst","cess"] as const) taxableOut[k]=money(dec(taxableOut[k]).minus(controls.ecoOperator[k]));
   if(controls?.ecoSupplierIncludedInBooks) taxableOut.taxable=money(dec(taxableOut.taxable).minus(controls.ecoSupplierTaxable));
   if((controls?.ecoOperatorIncludedInBooks||controls?.ecoSupplierIncludedInBooks)&&Object.values(taxableOut).some(v=>dec(v).lt(0)))throw badRequest("eco_control_exceeds_books");
-  const zeroRated = minus(await totals("sales_invoices", sql`supply_kind in ('export','sez')`), await totals("credit_notes", sql`supply_kind in ('export','sez')`));
-  const nilRated = minus(await totals("sales_invoices", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) = 0`),
-    await totals("credit_notes", sql`supply_kind in ('intra','inter') and (igst + cgst + sgst + utgst) = 0`));
+  const zeroRated = natureTotals(outward, ["zero_rated"]);
+  const nilRated = natureTotals(outward, ["nil_rated", "exempt"]);
+  const nonGstBooks = natureTotals(outward, ["non_gst"]).taxable;
   const rcmInward = await totals("purchase_bills", sql`reverse_charge`);
   const itcPerBooks = minus(await totals("purchase_bills", sql`not reverse_charge`), await totals("purchase_returns", sql`true`));
 
@@ -411,7 +468,7 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
       osup_zero: { txval: n(zeroRated.taxable), iamt: n(zeroRated.igst), csamt: n(zeroRated.cess) },
       osup_nil_exmp: { txval: n(nilRated.taxable) },
       isup_rev: { txval: n(rcmInward.taxable), ...amt(rcmInward) },
-      osup_nongst: { txval: n(manual.nonGstOutward || "0") },
+      osup_nongst: { txval: n(money(dec(nonGstBooks).plus(manual.nonGstOutward || "0"))) },
     },
     // Not yet checked against the current portal schema: 3.2, 5 and 5.1 keys follow the published GSTR-3B JSON names.
     inter_sup: { unreg_details: unregistered.map((u) => ({ pos: u.pos, txval: n(u.taxable), iamt: n(u.igst) })), comp_details:composition.map(u=>({pos:u.pos,txval:n(u.taxable),iamt:n(u.igst)})),uin_details:uin.map(u=>({pos:u.pos,txval:n(u.taxable),iamt:n(u.igst)})) },
@@ -434,7 +491,7 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   return {
     period: { fp, from, to },
     json,
-    "3.1": { a_taxable: taxableOut, b_zeroRated: zeroRated, c_nilExempt: nilRated, d_inwardReverseCharge: rcmInward, e_nonGst: money(manual.nonGstOutward || "0") },
+    "3.1": { a_taxable: taxableOut, b_zeroRated: zeroRated, c_nilExempt: nilRated, d_inwardReverseCharge: rcmInward, e_nonGst: money(dec(nonGstBooks).plus(manual.nonGstOutward || "0")) },
     "3.1.1": { operator:ecoOperator,supplier:{taxable:ecoSupplierTaxable},source:"workpaper",reference:controls?.evidenceReference??"" },
     "3.2": { unregistered,composition,uin },
     "6.1":payment,

@@ -105,18 +105,21 @@ describe("tax collected at source", () => {
   it("collects from a customer, deposits it and builds the 27EQ files", async () => {
     const groups: { id: string; key: string }[] = await get("/accounts/groups");
     const buyer = (await post("/accounts", { name: "Scrap Buyer", groupId: groups.find((g) => g.key === "sundry_debtors")!.id, stateCode: "27", pan: "AAACS1234E" })).body.id;
-    expect((await get(`/tcs/preview?customerId=${buyer}&section=${encodeURIComponent("206C(1) scrap")}&base=200000`))).toMatchObject({ rate: "1.00", tcs: "2000.00" });
+    const scrapUrl = (date: string) => `/tcs/preview?customerId=${buyer}&section=${encodeURIComponent("206C(1) scrap")}&base=200000&date=${date}`;
+    expect(await get(scrapUrl("2026-03-31"))).toMatchObject({ rate: "1.00", tcs: "2000.00" });     // the rate in force the day before
+    expect(await get(scrapUrl("2026-04-01"))).toMatchObject({ rate: "2.00", tcs: "4000.00" });     // and from 1 April 2026
+    expect(await get(`/tcs/preview?customerId=${buyer}&section=${encodeURIComponent("206C(1) scrap")}&base=200000&rate=1&date=2026-11-10`)).toMatchObject({ rate: "2.00", overrideIgnored: "below_statutory" });
     const r = await post("/tcs/collections", { customerId: buyer, section: "206C(1) scrap", date: "2026-11-10", base: "200000" });
     expect(r.status).toBe(201);
-    expect(await closing(buyer)).toBe("-2000.00".replace("-", ""));
+    expect(await closing(buyer)).toBe("4000.00");
     expect((await post("/tcs/collections", { customerId: buyer, section: "nonsense", date: "2026-11-10", base: "100" })).body.error).toBe("unknown_section");
     const before = await get("/tcs/27eq?fy=2026-27&quarter=3");
-    expect(before.totals).toEqual({ collected: "2000.00", deposited: "0.00" });
+    expect(before.totals).toEqual({ collected: "4000.00", deposited: "0.00" });
     expect(before.warnings.map((w: { code: string }) => w.code)).toContain("deposit_mismatch");
-    const ch = await post("/tds/challans", { paidOn: "2026-11-20", amount: "2000", accountId: id.expense, bsrCode: "0510308", challanSerial: "00002", kind: "tcs", deductionIds: [r.body.id] });
+    const ch = await post("/tds/challans", { paidOn: "2026-11-20", amount: "4000", accountId: id.expense, bsrCode: "0510308", challanSerial: "00002", kind: "tcs", deductionIds: [r.body.id] });
     expect(ch.status).toBe(201);
     const after = await get("/tcs/27eq?fy=2026-27&quarter=3");
-    expect(after.totals).toEqual({ collected: "2000.00", deposited: "2000.00" });
+    expect(after.totals).toEqual({ collected: "4000.00", deposited: "4000.00" });
     expect(after.files.collectees.content).toContain("AAACS1234E,Scrap Buyer,206C(1) scrap");
     // The TDS return is unaffected by a TCS challan.
     expect((await get("/tds/26q?fy=2026-27&quarter=3")).challans.some((x: { bsrCode: string; challanSerial: string }) => x.challanSerial === "00002")).toBe(false);
@@ -142,5 +145,58 @@ describe("section 393 numbering", () => {
     expect((await t.call(c, "DELETE", "/tds/section-map/194C")).status).toBe(200);
     expect((await get("/tds/section-map")).find((m: { legacySection: string }) => m.legacySection === "194C").newRef).toBeNull();
     expect((await t.call(c, "PUT", "/tds/section-map", { text: "\n" })).status).toBe(400);
+  });
+});
+
+
+describe("deductions by the rule in force, the no-PAN rate and exceptions", () => {
+  let payee = "", panless = "", plain: string;
+  const preview = (deducteeId: string, section: string, date: string, base: string, extra = "") => get(`/tds/preview?deducteeId=${deducteeId}&section=${encodeURIComponent(section)}&date=${date}&base=${base}${extra}`);
+  beforeAll(async () => {
+    const groups: { id: string; key: string }[] = await get("/accounts/groups");
+    const creditors = groups.find((g) => g.key === "sundry_creditors")!.id;
+    payee = (await post("/accounts", { name: "Rent Landlord Co", groupId: creditors, stateCode: "27", pan: "AAACL1234E" })).body.id;
+    panless = (await post("/accounts", { name: "No PAN Contractor", groupId: creditors, stateCode: "27" })).body.id;
+    plain = "ok";
+  });
+
+  it("taxes a month's building rent of 100000 from 1 April 2026, and keeps the yearly test before it", async () => {
+    expect(plain).toBe("ok");
+    expect(await preview(payee, "194I(b)", "2026-06-10", "100000")).toMatchObject({ rate: "10.00", taxableBase: "100000.00", tds: "10000.00" });
+    expect(await preview(payee, "194I(b)", "2026-03-10", "100000")).toMatchObject({ tds: "0.00" });
+  });
+
+  it("adds the instalments of one month, and a deduction already recorded for that month is not taxed twice", async () => {
+    expect((await post("/tds/deductions", { deducteeId: payee, section: "194I(b)", date: "2026-07-05", base: "30000" })).body).toMatchObject({ tds: "0.00" });
+    const second = await post("/tds/deductions", { deducteeId: payee, section: "194I(b)", date: "2026-07-20", base: "30000" });
+    expect(second.body).toMatchObject({ taxableBase: "60000.00", tds: "6000.00" });
+    expect((await post("/tds/deductions", { deducteeId: payee, section: "194I(b)", date: "2026-07-25", base: "10000" })).body).toMatchObject({ taxableBase: "10000.00", tds: "1000.00" });
+    expect(await preview(payee, "194I(b)", "2026-08-02", "30000")).toMatchObject({ tds: "0.00" });                 // the next month starts again
+  });
+
+  it("taxes a director's fee of 40000 and not a professional fee of 40000", async () => {
+    expect(await preview(payee, "194J(dir)", "2026-06-10", "40000")).toMatchObject({ rate: "10.00", tds: "4000.00" });
+    expect(await preview(payee, "194J(b)", "2026-06-10", "40000")).toMatchObject({ tds: "0.00" });
+  });
+
+  it("deducts at the higher rate with no PAN even when a low rate is typed, and records what was set aside", async () => {
+    expect(await preview(panless, "194C", "2026-06-10", "100000", "&rate=1")).toMatchObject({ rate: "20.00", tds: "20000.00", noPan: true, overrideIgnored: "no_pan" });
+    const r = await post("/tds/deductions", { deducteeId: panless, section: "194C", date: "2026-06-10", base: "100000", rate: "1" });
+    expect(r.body).toMatchObject({ tds: "20000.00", noPan: true });
+    const audited = ((await get("/audit-log?limit=100")) as { entity: string; entityId: string; after: { typedRate?: string; typedRateIgnored?: string } | null }[]).find((e) => e.entity === "tds_deduction" && e.entityId === r.body.id);
+    expect(audited?.after).toMatchObject({ typedRate: "1", typedRateIgnored: "no_pan" });
+  });
+
+  it("accepts a lower rate only from an exception recorded with its authority and validity, and only with the approve right", async () => {
+    const exception = { authority: "Assessing Officer", reference: "LDC/2026/0042", validFrom: "2026-04-01", validTo: "2027-03-31", rate: "0.5" };
+    const withPan = await post("/tds/deductions", { deducteeId: payee, section: "194C", date: "2026-06-12", base: "100000", exception });
+    expect(withPan.status).toBe(201);
+    expect(withPan.body).toMatchObject({ rate: "0.50", tds: "500.00" });
+    const audited = ((await get("/audit-log?limit=100")) as { entity: string; entityId: string; after: { exceptionApplied?: boolean; exception?: { reference: string } } | null }[]).find((e) => e.entity === "tds_deduction" && e.entityId === withPan.body.id);
+    expect(audited?.after).toMatchObject({ exceptionApplied: true, exception: { reference: "LDC/2026/0042" } });
+    const expired = await post("/tds/deductions", { deducteeId: payee, section: "194C", date: "2027-04-02", base: "100000", exception });
+    expect(expired.body).toMatchObject({ rate: "2.00", tds: "2000.00" });
+    expect((await post("/tds/deductions", { deducteeId: panless, section: "194C", date: "2026-06-13", base: "100000", exception })).body).toMatchObject({ rate: "20.00" });
+    expect((await post("/tds/deductions", { deducteeId: payee, section: "194C", date: "2026-06-12", base: "100000", exception: { ...exception, validFrom: "2027-01-01", validTo: "2026-01-01" } })).status).toBe(400);
   });
 });

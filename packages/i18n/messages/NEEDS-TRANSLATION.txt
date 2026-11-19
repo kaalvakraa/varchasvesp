@@ -276,6 +276,11 @@ banking.check.break
 banking.check.continues
 banking.check.gap
 banking.check.none
+banking.errors.direct_post_not_allowed
+banking.errors.reason_required
+banking.lines.ignoreHint
+banking.lines.ignoreReason
+banking.lines.ignoreSubmit
 bi.definitions
 bi.headline
 bi.headlineNote
@@ -3587,7 +3592,6 @@ reports.dr
 reports.errors.invalid_layout
 reports.errors.invalid_recipients
 reports.lastYear
-reports.stockStale
 reportsMenu.g.expenses
 reportsMenu.g.gst
 reportsMenu.g.loans
@@ -4854,6 +4858,7 @@ team.perm.reprint
 team.saveStores
 team.special.approveBankChange
 team.special.changeSaleRate
+team.special.postBankDirect
 team.storesHelp
 transferSlip.item
 transferSlip.packedBy

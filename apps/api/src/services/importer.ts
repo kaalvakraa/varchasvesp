@@ -4,7 +4,7 @@ import { tables, type Tx } from "@varchasv/db";
 import { GST_RATES, UQC, checkHsn, dec, isValidStateCode, money, validateGstin } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest } from "../lib/errors.js";
-import { ensureChart, resolveCompany } from "./accounting.js";
+import { assertOpeningOpen, ensureChart, openingFrozen, resolveCompany } from "./accounting.js";
 import { ensureInventory, postStockJournal } from "./inventory.js";
 
 /**
@@ -36,11 +36,15 @@ export async function importParties(tx: Tx, actor: Actor, rows: PartyRow[], dryR
   const existing = new Set((await tx.select({ name: tables.accounts.name }).from(tables.accounts).where(eq(tables.accounts.companyId, company.id))).map((a) => a.name.toLowerCase()));
   const results: RowResult[] = [];
   const seen = new Set<string>();
+  const frozen = await openingFrozen(tx, company.id);
+  const openings: { name: string; opening: string }[] = [];
   for (const [i, r] of rows.entries()) {
     const name = (r.name ?? "").trim();
     const res = (status: RowResult["status"], error?: string) => results.push({ row: i + 1, name, status, ...(error ? { error } : {}) });
     if (!name) { res("error", "name_required"); continue; }
     if (existing.has(name.toLowerCase()) || seen.has(name.toLowerCase())) { res("exists"); continue; }
+    // Once the opening position is frozen a new party cannot arrive with an opening balance, which would change every closed report.
+    if (frozen && cleanNum(r.openingBalance) && !dec(cleanNum(r.openingBalance)!).isZero()) { res("error", "opening_frozen"); continue; }
     let gstin: string | null = null;
     let stateCode = r.stateCode?.trim() || null;
     if (r.gstin?.trim()) {
@@ -64,8 +68,10 @@ export async function importParties(tx: Tx, actor: Actor, rows: PartyRow[], dryR
       creditDays: r.creditDays ? Number(r.creditDays) : null,
       address: r.address || r.city || r.pincode ? { line1: r.address?.trim(), city: r.city?.trim(), pincode: r.pincode?.trim() } : null,
     });
+    if (signed !== "0") openings.push({ name, opening: signed });
   }
-  if (!dryRun) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "parties", created: results.filter((r) => r.status === "create").length }, ip: actor.ip });
+  // The audit entry keeps the opening amounts the import brought in, not only how many parties there were.
+  if (!dryRun) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "parties", created: results.filter((r) => r.status === "create").length, openings: openings.slice(0, 500) }, ip: actor.ip });
   return { dryRun, results };
 }
 
@@ -101,6 +107,7 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
     const uom = uoms.find((u) => u.code === code);
     if (!uom) { res("error", "unknown_unit"); continue; }
     const oq = cleanNum(r.openingQty);
+    if (oq && dec(oq).gt(0) && (await openingFrozen(tx, company.id))) { res("error", "opening_frozen"); continue; }
     const orate = cleanNum(r.openingRate);
     if (oq && (!/^\d+(\.\d{1,4})?$/.test(oq) || (orate !== undefined && !/^\d+(\.\d{1,4})?$/.test(orate)))) { res("error", "invalid_opening"); continue; }
     seen.add(name.toLowerCase());
@@ -119,7 +126,7 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
     const posted = await postStockJournal(tx, actor, { companyId: company.id, kind: "opening", narration: "Imported opening stock", lines: opening.map((o) => ({ itemId: o.itemId, warehouseId: wh!.id, qty: o.qty, rate: o.rate })) });
     openingJournalId = posted.journal.id;
   }
-  if (!dryRun) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "items", created: results.filter((r) => r.status === "create").length }, ip: actor.ip });
+  if (!dryRun) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "items", created: results.filter((r) => r.status === "create").length, openingStock: opening.slice(0, 500) }, ip: actor.ip });
   return { dryRun, results, openingJournalId };
 }
 
@@ -131,6 +138,7 @@ export interface OpeningStockRow { name?: string | undefined; sku?: string | und
  */
 export async function importOpeningStock(tx: Tx, actor: Actor, rows: OpeningStockRow[], dryRun: boolean, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
+  await assertOpeningOpen(tx, company.id);
   await ensureInventory(tx, actor.tenantId, company.id);
   const items = await tx.select({ id: tables.items.id, name: tables.items.name, kind: tables.items.kind, purchaseRate: tables.items.purchaseRate, sku: tables.items.sku, barcode: tables.items.barcode }).from(tables.items).where(and(eq(tables.items.companyId, company.id), eq(tables.items.archived, false)));
   const byName = new Map(items.map((i) => [i.name.toLowerCase(), i]));
@@ -171,7 +179,7 @@ export async function importOpeningStock(tx: Tx, actor: Actor, rows: OpeningStoc
     if (results.some((r) => r.status === "error")) throw badRequest("fix_errors_first");
     const posted = await postStockJournal(tx, actor, { companyId: company.id, kind: "opening", narration: "Imported opening stock", lines });
     journalId = posted.journal.id;
-    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "opening_stock", lines: lines.length, journalId }, ip: actor.ip });
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "opening_stock", lines: lines.length, journalId, openingStock: lines.slice(0, 500) }, ip: actor.ip });
   }
   return { dryRun, results, journalId };
 }
@@ -287,6 +295,7 @@ export interface OpeningRow { name: string; debit?: string | undefined; credit?:
  */
 export async function importOpeningBalances(tx: Tx, actor: Actor, rows: OpeningRow[], dryRun: boolean, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
+  await assertOpeningOpen(tx, company.id);
   const accounts = await tx.select({ id: tables.accounts.id, name: tables.accounts.name, opening: tables.accounts.openingBalance }).from(tables.accounts).where(eq(tables.accounts.companyId, company.id));
   const byName = new Map(accounts.map((a) => [a.name.toLowerCase(), a]));
   const results: RowResult[] = [];
@@ -313,7 +322,7 @@ export async function importOpeningBalances(tx: Tx, actor: Actor, rows: OpeningR
   const totals = { debit: money(debit), credit: money(credit), difference: money(debit.minus(credit)) };
   if (!dryRun && todo.length && !results.some((r) => r.status === "error")) {
     for (const t of todo) await tx.update(tables.accounts).set({ openingBalance: t.value }).where(eq(tables.accounts.id, t.id));
-    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "import", after: { kind: "opening_balances", ledgers: todo.length, ...totals }, ip: actor.ip });
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "import", after: { kind: "opening_balances", ledgers: todo.length, ...totals, lines: todo.slice(0, 500).map((x) => ({ name: x.name, before: x.before, after: x.value })) }, ip: actor.ip });
   } else if (!dryRun && results.some((r) => r.status === "error")) throw badRequest("fix_errors_first");
   return { dryRun, results, totals };
 }

@@ -77,15 +77,21 @@ export function runCashWeeks(base: CashBase, input: Partial<CashAssumptions> = {
   const z = () => Array.from({ length: WEEKS }, () => dec(0));
   const recvOld = z(), recvNew = z(), payOld = z(), payNew = z(), costs = z(), payroll = z(), gst = z(), loans = z(), capex = z(), proceeds = z();
   const put = (arr: Dec[], w: number, amount: string | Dec) => { if (w >= 1 && w <= WEEKS) arr[w - 1] = arr[w - 1]!.plus(amount); };
+  // Money that is still owed or still to come cannot vanish because an assumption moves its date before the forecast starts (paying seven days early a bill due
+  // tomorrow): it is placed in week 1, and the amount placed that way is reported.
+  const early = { receipts: dec(0), payments: dec(0), gst: dec(0) };
+  const putOpen = (arr: Dec[], w: number, amount: string | Dec, kind: keyof typeof early) => {
+    if (w < 1) { early[kind] = early[kind].plus(amount); put(arr, 1, amount); } else put(arr, w, amount);
+  };
 
   // What is already owed, by when it is due. Overdue items fall in the week the assumption names; the delay then moves everything by whole days.
   for (const r of base.receivables) {
     const due = week(r.date) < 1 ? addDays(base.start, (clampWeek(a.overdueReceiptWeek) - 1) * 7) : r.date;
-    put(recvOld, week(addDays(due, a.collectionDelayDays)), r.amount);
+    putOpen(recvOld, week(addDays(due, a.collectionDelayDays)), r.amount, "receipts");
   }
   for (const p of base.payables) {
     const due = week(p.date) < 1 ? addDays(base.start, (clampWeek(a.overduePaymentWeek) - 1) * 7) : p.date;
-    put(payOld, week(addDays(due, a.paymentDelayDays)), p.amount);
+    putOpen(payOld, week(addDays(due, a.paymentDelayDays)), p.amount, "payments");
   }
 
   // The pace carried forward. Credit sales are collected after the days customers take, counter sales at once; purchases are paid after the days suppliers allow.
@@ -103,7 +109,7 @@ export function runCashWeeks(base: CashBase, input: Partial<CashAssumptions> = {
     const out = payrollOutflows(base.start, addDays(base.start, WEEKS * 7 - 1), base.payroll, a.salaryPayDay ?? base.payroll.payDay);
     for (const s of [...out.salary, ...out.dues]) put(payroll, week(s.date), s.amount);
   }
-  for (const g of base.gstDue) put(gst, week(addDays(g.date, a.gstShiftDays)), g.amount);
+  for (const g of base.gstDue) putOpen(gst, week(addDays(g.date, a.gstShiftDays)), g.amount, "gst");
   if (a.includeCommitments) {
     for (const l of base.loanInstalments) put(loans, week(l.date), l.amount);
     for (const c of base.plannedCapex) put(capex, week(c.date), c.amount);
@@ -130,6 +136,8 @@ export function runCashWeeks(base: CashBase, input: Partial<CashAssumptions> = {
   const sum = (k: "moneyIn" | "moneyOut") => money(weeks.reduce((s, w) => s.plus(w[k]), dec(0)));
   return {
     weeks,
+    /** Amounts an assumption moved to before the start, placed in week 1 instead of being dropped. */
+    movedToWeekOne: { receipts: money(early.receipts), payments: money(early.payments), gst: money(early.gst) },
     summary: { opening: money(base.openingCash), closing: weeks[WEEKS - 1]!.closing, lowestClosing: lowest.closing, lowestWeek: lowest.n, weeksBelowZero: weeks.filter((w) => dec(w.closing).isNegative()).map((w) => w.n), totalIn: sum("moneyIn"), totalOut: sum("moneyOut") },
   };
 }

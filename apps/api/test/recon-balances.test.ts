@@ -54,6 +54,12 @@ test("a different reviewer can sign off explained timing items, while supplier p
   expect((await call("GET", `/recon/runs/${writeoffRun.body.id}`)).body.balance.status).toBe("adjustments_approved");
   expect((await t.call(reviewer.cookie, "POST", `/recon/runs/${writeoffRun.body.id}/close`, {})).status).toBe(200);
   const approved = (await call("GET", `/recon/runs/${writeoffRun.body.id}`)).body;
-  expect((await call("POST", `/vouchers/${approved.writeoffs[0].voucherId}/cancel`, { reason: "Reverse QA adjustment" })).status).toBe(200);
+  // The adjustment's voucher belongs to the write-off, so it cannot be cancelled on its own, and the approval stands.
+  const refused = await call("POST", `/vouchers/${approved.writeoffs[0].voucherId}/cancel`, { reason: "Reverse QA adjustment" });
+  expect([refused.status, refused.body.error]).toEqual([409, "voucher_owned_by_document"]);
+  expect((await call("GET", `/recon/runs/${writeoffRun.body.id}`)).body.balance.status).toBe("adjustments_approved");
+  // Any other change to the supplier's ledger in the period still shows as the books having changed since.
+  const cash = ((await call("GET", "/accounts")).body as { id: string; key: string | null }[]).find((x) => x.key === "cash")!;
+  expect((await call("POST", "/vouchers", { type: "payment", date: "2026-11-20", lines: [{ accountId: supplier.id, debit: "5" }, { accountId: cash.id, credit: "5" }] })).status).toBe(201);
   expect((await call("GET", `/recon/runs/${writeoffRun.body.id}`)).body.balance.status).toBe("books_changed");
 });

@@ -4,13 +4,13 @@ import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
-import { VOUCHER_TYPES, isValidStateCode, money, validateGstin, businessDate, ledgerCsv } from "@varchasv/domain";
+import { VOUCHER_TYPES, dec, isValidStateCode, money, validateGstin, businessDate, ledgerCsv } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
-import { badRequest, notFound } from "../lib/errors.js";
+import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { parsePatch } from "../lib/patch.js";
 import {
-  accountBalances, balanceSheet, cancelVoucher, ensureChart, ledgerStatement, postVoucher, profitAndLoss, resolveCompany, trialBalance,
+  accountBalances, assertOpeningOpen, balanceSheet, cancelManualVoucher, ensureChart, ledgerStatement, openingFrozen, postVoucher, profitAndLoss, resolveCompany, trialBalance,
 } from "../services/accounting.js";
 import { listLedgerParameters, saveLedgerParameters } from "../services/ledgerparameters.js";
 import { assertPaymentNotHeld, supplierDebits } from "../services/paymenthold.js";
@@ -127,6 +127,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       const [group] = await tx.select().from(tables.accountGroups).where(and(eq(tables.accountGroups.id, body.groupId), eq(tables.accountGroups.companyId, company.id)));
       if (!group) throw badRequest("unknown_group");
       await checkSalesPeople(tx, company.id, body);
+      if (body.openingBalance && !dec(body.openingBalance).isZero()) await assertOpeningOpen(tx, company.id);
       const [a] = await tx.insert(tables.accounts).values({
         tenantId: auth.tenantId, companyId: company.id, groupId: group.id, name: body.name, nameHi: body.nameHi ?? null, code: body.code ?? null,
         openingBalance: body.openingBalance ?? "0", stateCode: body.stateCode ?? null, phone: body.phone ?? null, email: body.email ?? null,
@@ -138,7 +139,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
         if (e?.cause?.code === "23505") throw badRequest("account_name_taken");
         throw e;
       });
-      await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "account", entityId: a!.id, after: { name: a!.name, group: group.name }, ip: req.ip });
+      await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "account", entityId: a!.id, after: { name: a!.name, group: group.name, openingBalance: a!.openingBalance }, ip: req.ip });
       return a;
     });
     return reply.code(201).send(account);
@@ -156,7 +157,14 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       if (body.groupId) {
         const [group] = await tx.select().from(tables.accountGroups).where(and(eq(tables.accountGroups.id, body.groupId), eq(tables.accountGroups.companyId, current.companyId)));
         if (!group) throw badRequest("unknown_group");
+        // Moving an account to a group of another nature, or into or out of the trading account, changes how every earlier statement reads it.
+        if (body.groupId !== current.groupId && (await openingFrozen(tx, current.companyId))) {
+          const [from] = await tx.select().from(tables.accountGroups).where(eq(tables.accountGroups.id, current.groupId));
+          const parentPl = async (g: typeof group) => g.pl ?? (g.parentId ? (await tx.select().from(tables.accountGroups).where(eq(tables.accountGroups.id, g.parentId)))[0]?.pl ?? null : null);
+          if (from!.nature !== group.nature || (await parentPl(from!)) !== (await parentPl(group))) throw conflict("account_group_frozen");
+        }
       }
+      if ("openingBalance" in body && body.openingBalance !== undefined && !dec(body.openingBalance).eq(current.openingBalance)) await assertOpeningOpen(tx, current.companyId);
       await checkSalesPeople(tx, current.companyId, body);
       if (body.agentId && body.agentId === id) throw badRequest("not_an_agent");
       const patch: Record<string, unknown> = { ...body, ...party };
@@ -253,7 +261,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const { reason } = z.object({ reason: z.string().trim().min(3).max(300) }).parse(req.body);
-    await withTenant(db, auth.tenantId, (tx) => cancelVoucher(tx, actor(auth, req.ip), id, reason));
+    await withTenant(db, auth.tenantId, (tx) => cancelManualVoucher(tx, actor(auth, req.ip), id, reason));
     return { ok: true };
   });
 

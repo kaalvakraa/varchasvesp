@@ -648,7 +648,8 @@
       "seeAgentCommission": "এজেণ্ট কমিছন চোৱা",
       "importData": "ডেটা আমদানি",
       "approveBankChange": "Approve bank detail changes",
-      "changeSaleRate": "Change a sale rate at the counter"
+      "changeSaleRate": "Change a sale rate at the counter",
+      "postBankDirect": "Post from a bank line without a second approval"
     },
     "allStores": "All stores",
     "limitStores": "Limit to stores",
@@ -1221,8 +1222,7 @@
     "lastYear": "Same day last year",
     "change": "Change",
     "dr": "Dr",
-    "cr": "Cr",
-    "stockStale": "Stock has moved since the closing-stock journal of {date}, so stock in these figures is as at that date. Post a new stock close to bring them up to date."
+    "cr": "Cr"
   },
   "ownerReports": {
     "colourSizeTitle": "ৰং আৰু আকাৰ প্ৰতিবেদন",
@@ -4482,7 +4482,10 @@
         "same_day": "একে দিন",
         "reference": "একে প্ৰসংগ",
         "party": "পক্ষৰ নাম"
-      }
+      },
+      "ignoreReason": "Why is this line being set aside?",
+      "ignoreHint": "The reason and your name are kept. The line stays a difference in the reconciliation until an entry is made for it.",
+      "ignoreSubmit": "Set aside"
     },
     "brs": {
       "asOf": "এই তাৰিখত",
@@ -4545,7 +4548,9 @@
       "wrong_direction": "অহা ধন কেৱল প্ৰাপ্তিৰ সৈতে, যোৱা ধন কেৱল পৰিশোধৰ সৈতে মিলে।",
       "amounts_differ": "প্ৰৱিষ্টিবোৰৰ যোগফল শাৰীৰ পৰিমাণৰ সমান নহয়।",
       "same_account": "বেলেগ খতিয়ান বাছনি কৰক।",
-      "invalid_ifsc": "বৈধ IFSC দিয়ক।"
+      "invalid_ifsc": "বৈধ IFSC দিয়ক।",
+      "direct_post_not_allowed": "Posting straight from a bank line needs a special right. Suggest the entry instead, and someone with the approve right will post it.",
+      "reason_required": "Give a reason of at least three characters."
     },
     "check": {
       "none": "This statement has no balance column, so it could not be checked line by line.",

@@ -1198,6 +1198,41 @@
       "when": 1795100000000,
       "tag": "0178_supplier_note_no",
       "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1795200000000,
+      "tag": "0179_inbound_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1795300000000,
+      "tag": "0180_month_close_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1795400000000,
+      "tag": "0181_bank_ignore_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1795500000000,
+      "tag": "0182_signoff_fingerprint",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1795600000000,
+      "tag": "0183_item_gst_treatment",
+      "breakpoints": true
     }
   ]
 }

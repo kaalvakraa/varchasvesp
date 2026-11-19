@@ -42,8 +42,9 @@ import { tcsOn, tcsSection } from "../src/tds.js";
 describe("tax collected at source", () => {
   it("collects at the section rate, more when the buyer has no PAN, to the rupee", () => {
     const scrap = tcsSection("206C(1) scrap")!;
-    expect(tcsOn(scrap, { base: "100000", hasPan: true })).toEqual({ rate: "1.00", tcs: "1000.00", noPan: false });
-    expect(tcsOn(scrap, { base: "100000", hasPan: false })).toEqual({ rate: "5.00", tcs: "5000.00", noPan: true });
-    expect(tcsOn(scrap, { base: "12345", hasPan: true, rateOverride: "2" }).tcs).toBe("247.00");
+    // For a sale in 2025-26 (the 2026 changes are in tds-rules.test.ts).
+    expect(tcsOn(scrap, { base: "100000", hasPan: true, date: "2025-12-01" })).toMatchObject({ rate: "1.00", tcs: "1000.00", noPan: false });
+    expect(tcsOn(scrap, { base: "100000", hasPan: false, date: "2025-12-01" })).toMatchObject({ rate: "5.00", tcs: "5000.00", noPan: true });
+    expect(tcsOn(scrap, { base: "12345", hasPan: true, date: "2025-12-01", rateOverride: "2" }).tcs).toBe("247.00");
   });
 });

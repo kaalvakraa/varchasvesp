@@ -5,7 +5,7 @@ import { audit } from "../lib/audit.js";
 import { assertProcessOpen } from "./processlocks.js";
 import { readPrefs } from "./prefsread.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { accountBalances, allocateNumber, assertPeriodOpen, cancelVoucher, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
+import { accountBalances, allocateNumber, assertMonthOpen, assertOpeningOpen, assertPeriodOpen, openingFrozen, cancelVoucher, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { incomingLots, liveIncoming, sumByItem } from "./incoming.js";
 import { rebuildLots } from "./lots.js";
 import { syncBins } from "./binsync.js";
@@ -118,6 +118,7 @@ export async function postMoves(tx: Tx, company: Company, sourceType: string, so
   if (!moves.length) return { warnings: [] as { itemId: string; warehouseId: string; qty: string }[] };
   // A shared lock on the company row: the valuation method cannot be changed while stock is being posted (see changeValuationMethod).
   await tx.execute(sql`select 1 from companies where id = ${company.id} for share`);
+  for (const date of new Set(moves.map((m) => m.date))) await assertMonthOpen(tx, company.id, date);
   const itemIds = [...new Set(moves.map((m) => m.itemId))];
   const whIds = [...new Set(moves.map((m) => m.warehouseId))];
   const itemRows = await tx.select().from(tables.items).where(inArray(tables.items.id, itemIds));
@@ -165,6 +166,7 @@ export async function reverseMoves(tx: Tx, sourceType: string, sourceId: string)
   const rows = await tx.select().from(tables.stockLedger)
     .where(and(eq(tables.stockLedger.sourceType, sourceType), eq(tables.stockLedger.sourceId, sourceId), eq(tables.stockLedger.isReversal, false)));
   if (!rows.length) return;
+  for (const date of new Set(rows.map((r) => r.date))) await assertMonthOpen(tx, rows[0]!.companyId, date);
   await tx.insert(tables.stockLedger).values(rows.map((r) => ({
     tenantId: r.tenantId, companyId: r.companyId, itemId: r.itemId, warehouseId: r.warehouseId, date: r.date,
     qtyIn: r.qtyOut, qtyOut: r.qtyIn, rate: r.rate, batchNo: r.batchNo, expiry: r.expiry, sourceType, sourceId, sourceLineId: r.sourceLineId, isReversal: true,
@@ -201,6 +203,7 @@ export async function postStockJournal(tx: Tx, actor: Actor, input: StockJournal
   // Opening stock is dated the day before books begin, so "stock before the first day" includes it.
   const date = input.kind === "opening" ? dayBefore(company.booksBeginOn) : input.date;
   if (!date) throw badRequest("date_required");
+  if (input.kind === "opening") await assertOpeningOpen(tx, company.id);
   if (input.kind !== "opening" && date < company.booksBeginOn) throw badRequest("before_books_begin");
 
   const numberDate = input.kind === "opening" ? company.booksBeginOn : date;
@@ -248,6 +251,7 @@ export async function cancelStockJournal(tx: Tx, actor: Actor, id: string, reaso
   if (!j) throw notFound();
   if (j.status === "cancelled") throw conflict("already_cancelled");
   const company = await resolveCompany(tx, j.companyId);
+  if (j.kind === "opening") await assertOpeningOpen(tx, company.id);
   if (j.kind !== "opening") assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, j.date), j.date);
   await reverseMoves(tx, "stock_journal", id);
   await tx.update(tables.stockJournals).set({ status: "cancelled" }).where(eq(tables.stockJournals.id, id));
@@ -331,7 +335,7 @@ const stockLedgerAt = async (tx: Tx, companyId: string, date: string) =>
  * what that journal measured and is left alone.
  */
 export async function syncStockOpening(tx: Tx, tenantId: string, company: { id: string; booksBeginOn: string; valuationMethod: string }) {
-  if ((await stockCloseDates(tx, company.id)).length) return;
+  if ((await stockCloseDates(tx, company.id)).length || (await openingFrozen(tx, company.id))) return;
   await ensureTemplateAccounts(tx, tenantId, company.id, ["closing_stock"]);
   const value = dec(await stockValue(tx, company, dayBefore(company.booksBeginOn)));
   await tx.update(tables.accounts).set({ openingBalance: money(value) }).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, "closing_stock")));

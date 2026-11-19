@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   arrearsFor, computePayslip, esiContribution, esiCovered, esiPeriodStart, gratuity, incomeTax, leaveEncashment, monthlyTds, monthsLeftInFy, pfContribution, pfWages,
-  professionalTax, salaryTax, type PayslipInput, type PfSetup, type SalaryTaxInput, type TaxRegime,
+  professionalTax, professionalTaxStatus, salaryTax, type PayslipInput, type PfSetup, type SalaryTaxInput, type TaxRegime,
 } from "../src/index.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,5 +54,26 @@ describe("payroll fixtures", () => {
   });
   it("leave encashment", () => {
     for (const c of f.leaveEncashment) expect(leaveEncashment(c.days, c.wages, c.divisor)).toBe(c.expect);
+  });
+});
+
+describe("Assam professional tax, by the rule in force in the salary month", () => {
+  const pt = (gross: number, period: string) => professionalTax("18", "male", gross, Number(period.slice(5, 7)), period);
+  it("follows the published schedule before April 2025: nil to 10000, 150, 180, then 208 from 25000", () => {
+    expect([10000, 10001, 14999, 15000, 24999, 25000, 30000].map((g) => pt(g, "2025-03"))).toEqual(["0.00", "150.00", "150.00", "180.00", "180.00", "208.00", "208.00"]);
+  });
+  it("follows the April 2025 notification after it: nil to 15000, 180 below 25000, 208 from 25000", () => {
+    expect([10001, 14999, 15000, 15001, 24999, 25000, 30000].map((g) => pt(g, "2025-04"))).toEqual(["0.00", "0.00", "0.00", "180.00", "180.00", "208.00", "208.00"]);
+    expect(pt(30000, "2026-11")).toBe("208.00");            // the case from the review: monthly gross 30000 is 208, not nothing
+  });
+  it("uses the newest rule when no month is given, and has no rule for a month before the first version", () => {
+    expect(professionalTax("18", "male", 30000, 6)).toBe("208.00");
+    expect(professionalTax("18", "male", 30000, 6, "2014-09")).toBe("0.00");
+  });
+  it("says whether a state is implemented, so an unimplemented state is not mistaken for no tax", () => {
+    expect(professionalTaxStatus("18")).toBe("levied");
+    expect(professionalTaxStatus("27")).toBe("levied");
+    expect(professionalTaxStatus("07")).toBe("unsupported");
+    expect(professionalTax("07", "male", 50000, 6, "2026-11")).toBe("0.00");
   });
 });
