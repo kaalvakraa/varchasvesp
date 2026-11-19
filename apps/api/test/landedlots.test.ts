@@ -170,12 +170,12 @@ describe("C23 landed charges are split by the server, exact to the paisa", () =>
 });
 
 describe("C24 lots feed the margin", () => {
-  it("costs a sale from the oldest lot, where the average method costs it at the blend", async () => {
+  it("costs a sale from the oldest lot, which is how FIFO costs it, so the actual cost and the lot cost agree", async () => {
     const a = await item("Fifo shirt");
     await receive(a, "10", "100", "2026-09-01");
     await receive(a, "10", "200", "2026-09-15");
     expect((await post("/sales-invoices", { customerId: id.cust, date: today, lines: [{ itemId: a, qty: "10", rate: "500" }] })).status).toBe(201);
-    expect(row(await profit("actual"), "Fifo shirt")).toMatchObject({ costOfGoods: "1500.00" });
+    expect(row(await profit("actual"), "Fifo shirt")).toMatchObject({ costOfGoods: "1000.00" });   // FIFO is the default; the moving average would blend to 1500
     const byLot = row(await profit("lot"), "Fifo shirt");
     expect(byLot).toMatchObject({ costOfGoods: "1000.00", cogsActual: "1000.00", cogsEstimated: "0.00" });
     const found = await lots(a);

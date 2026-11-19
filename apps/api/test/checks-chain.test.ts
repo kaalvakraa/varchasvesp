@@ -42,10 +42,17 @@ afterAll(async () => {
   await t.close();
 });
 
+let openingStockTotal = 0;
 async function item(name: string, barcode: string, stock: string) {
   const r = await post("/items", { name, hsn: "6205", gstRate: "5", uomId: id.uom, saleRate: "500", purchaseRate: "300", barcode });
   expect(r.status, JSON.stringify(r.body)).toBe(201);
-  if (stock !== "0") await post("/stock-journals", { kind: "opening", lines: [{ itemId: r.body.id, warehouseId: id.main, qty: stock, rate: "300" }] });
+  if (stock !== "0") {
+    await post("/stock-journals", { kind: "opening", lines: [{ itemId: r.body.id, warehouseId: id.main, qty: stock, rate: "300" }] });
+    // The opening stock sits in the Closing Stock ledger, so the capital stands behind it for the opening balances to balance.
+    openingStockTotal += Number(stock) * 300;
+    const capital = ((await get("/accounts")) as { id: string; key: string | null }[]).find((a) => a.key === "owners_capital")!;
+    await call(owner, "PATCH", `/accounts/${capital.id}`, { openingBalance: `-${openingStockTotal.toFixed(2)}` });
+  }
   return r.body.id as string;
 }
 

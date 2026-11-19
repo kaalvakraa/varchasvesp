@@ -3587,6 +3587,7 @@ reports.dr
 reports.errors.invalid_layout
 reports.errors.invalid_recipients
 reports.lastYear
+reports.stockStale
 reportsMenu.g.expenses
 reportsMenu.g.gst
 reportsMenu.g.loans

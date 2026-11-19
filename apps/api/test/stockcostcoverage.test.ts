@@ -60,30 +60,22 @@ describe("stock cost coverage report", () => {
     expect(scoped.body.rows.every((row: { warehouseId: string }) => row.warehouseId === ids.warehouse)).toBe(true);
   });
 
-  it("shows the periodic stock-register value beside the actual Stock-in-Hand ledger balance", async () => {
+  it("starts the Stock-in-Hand ledger at the opening stock value and shows it beside the stock register", async () => {
     const response = await get(`/reports/stock-ledger-reconciliation?asOf=${today}`);
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
       accountingMethod: "periodic", valuationMethod: "fifo", stockSubledgerValue: "60.00",
-      stockInHandLedgerValue: "0.00", difference: "60.00", status: "review_required",
+      stockInHandLedgerValue: "60.00", difference: "0.00", status: "reconciled",   // the ledger opens with the opening stock by itself
     });
-    expect(response.body.stockInHandAccounts).toEqual([expect.objectContaining({ name: "Closing Stock", balance: "0.00" })]);
+    expect(response.body.stockInHandAccounts).toEqual([expect.objectContaining({ name: "Closing Stock", balance: "60.00" })]);
   });
 
   it("posts a reviewed closing-stock journal and makes an unchanged repeat idempotent", async () => {
     const initialTieout = await get(`/reports/stock-ledger-reconciliation?asOf=${today}`);
-    const unbalancedOpening = await post("/inventory/stock-ledger-reconciliations", { asOf: today, reason: "Opening mismatch check", });
-    expect(unbalancedOpening.status).toBe(409);
-    expect(unbalancedOpening.body.error).toBe("opening_stock_balance_mismatch");
-    const accountsResponse = await t.call(owner, "GET", "/accounts");
-    expect(accountsResponse.status, JSON.stringify(accountsResponse.body)).toBe(200);
-    const accounts = accountsResponse.body as { id: string; key: string | null }[];
-    const stockLedger = accounts.find((account: { key: string }) => account.key === "closing_stock");
-    const capitalLedger = accounts.find((account: { key: string }) => account.key === "owners_capital");
-    expect(stockLedger).toBeTruthy();
-    expect(capitalLedger).toBeTruthy();
-    await t.call(owner, "PATCH", `/accounts/${stockLedger.id}`, { openingBalance: "60.00" });
-    await t.call(owner, "PATCH", `/accounts/${capitalLedger.id}`, { openingBalance: "-60.00" });
+    // No manual entry of the opening stock in the ledger is needed: it was put there when the opening stock was posted.
+    // The business's capital stands behind its opening stock, as it would in real books; the stock itself needs no manual entry.
+    const accounts = (await t.call(owner, "GET", "/accounts")).body as { id: string; key: string | null }[];
+    await t.call(owner, "PATCH", `/accounts/${accounts.find((account) => account.key === "owners_capital")!.id}`, { openingBalance: "-60.00" });
     const movement = await post("/stock-journals", { kind: "adjustment", date: today, lines: [{ itemId: ids.covered, warehouseId: ids.warehouse, qty: "1", direction: "in", rate: "12" }] });
     expect(movement.status).toBe(201);
     expect(initialTieout.body.stockSubledgerValue).toBe("60.00");
@@ -111,11 +103,14 @@ describe("stock cost coverage report", () => {
     expect(reopenedPl.body.grossProfit).toBe("12.00");
   });
 
-  it("retains synthetic opening stock in trial balance when inventory was sold out without a close journal", async () => {
+  it("carries opening stock once, in the Closing Stock ledger, even when inventory was sold out without a close journal", async () => {
     const emptied = await post("/stock-journals", { kind: "issue", date: today, lines: [{ itemId: ids.covered, warehouseId: ids.warehouse, qty: "6" }] });
     expect(emptied.status).toBe(201);
     const trialBalance = await get(`/reports/trial-balance?asOf=${today}`);
-    expect(trialBalance.body.openingStock).toBe("60.00");
+    expect(trialBalance.body.openingStock).toBe("0.00");                  // no separate opening row: the ledger holds it
+    const stockRow = trialBalance.body.rows.find((r: { accountKey: string | null }) => r.accountKey === "closing_stock");
+    expect(stockRow).toMatchObject({ dr: "60.00" });
+    expect(trialBalance.body.totalDebit).toBe("60.00");
   });
 
   it("prevents changing the cost formula after stock transactions exist", async () => {

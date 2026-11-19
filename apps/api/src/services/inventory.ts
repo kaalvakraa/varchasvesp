@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { UQC, businessDate, dec, money, valueStock, type ValuationMethod } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
@@ -238,6 +238,7 @@ export async function postStockJournal(tx: Tx, actor: Actor, input: StockJournal
   }
   await tx.insert(tables.stockJournalLines).values(lineRows);
   const { warnings } = await postMoves(tx, company, "stock_journal", journal!.id, moves);
+  if (input.kind === "opening") await syncStockOpening(tx, actor.tenantId, company);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "stock_journal", entityId: journal!.id, after: { kind: input.kind, number, date, lines: input.lines.length }, ip: actor.ip });
   return { journal: journal!, warnings };
 }
@@ -250,6 +251,7 @@ export async function cancelStockJournal(tx: Tx, actor: Actor, id: string, reaso
   if (j.kind !== "opening") assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, j.date), j.date);
   await reverseMoves(tx, "stock_journal", id);
   await tx.update(tables.stockJournals).set({ status: "cancelled" }).where(eq(tables.stockJournals.id, id));
+  if (j.kind === "opening") await syncStockOpening(tx, actor.tenantId, company);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "stock_journal", entityId: id, after: { reason }, ip: actor.ip });
 }
 
@@ -312,6 +314,29 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
   return { asOf, method: company.valuationMethod, rows, totalValue: money(rows.reduce((s, r) => s.plus(r.value), dec(0))) };
 }
 
+/** The posted closing-stock journals, as the dates they are made on, newest first. */
+async function stockCloseDates(tx: Tx, companyId: string): Promise<string[]> {
+  const rows = await tx.select({ date: tables.vouchers.date }).from(tables.vouchers)
+    .where(and(eq(tables.vouchers.companyId, companyId), eq(tables.vouchers.type, "journal"), eq(tables.vouchers.reference, "Stock close"), sql`${tables.vouchers.status} <> 'cancelled'`))
+    .orderBy(desc(tables.vouchers.date));
+  return rows.map((r) => r.date);
+}
+
+const stockLedgerAt = async (tx: Tx, companyId: string, date: string) =>
+  dec((await accountBalances(tx, companyId, null, date)).filter((r) => r.groupKey === "stock_in_hand").reduce((s, r) => s.plus(r.closing), dec(0)));
+
+/**
+ * Keeps the opening balance of the Closing Stock ledger equal to the value of the opening stock in the stock register, so the ledger starts where the
+ * register does and the trial balance carries opening stock once, in the ledger. Once a closing-stock journal has been posted the opening is part of
+ * what that journal measured and is left alone.
+ */
+export async function syncStockOpening(tx: Tx, tenantId: string, company: { id: string; booksBeginOn: string; valuationMethod: string }) {
+  if ((await stockCloseDates(tx, company.id)).length) return;
+  await ensureTemplateAccounts(tx, tenantId, company.id, ["closing_stock"]);
+  const value = dec(await stockValue(tx, company, dayBefore(company.booksBeginOn)));
+  await tx.update(tables.accounts).set({ openingBalance: money(value) }).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.key, "closing_stock")));
+}
+
 /** Posts the reviewed periodic closing-stock delta. A repeat with no stock or ledger changes is a no-op. */
 export async function postStockLedgerReconciliation(tx: Tx, actor: Actor, input: { companyId?: string; asOf: string; reason: string; acknowledgeUnlinked?: boolean }) {
   const company = await resolveCompany(tx, input.companyId);
@@ -323,16 +348,15 @@ export async function postStockLedgerReconciliation(tx: Tx, actor: Actor, input:
   if (unlinked.count > 0 && !input.acknowledgeUnlinked) throw conflict("landed_charges_not_booked");
   await ensureTemplateAccounts(tx, actor.tenantId, company.id, ["closing_stock", "stock_change"]);
 
+  // Where the ledger last agreed with the register: the previous closing-stock journal, or the day before the books begin. If the register for that
+  // date has moved since (a backdated stock entry), the difference below would be wrong, so the close is refused until someone looks.
+  await syncStockOpening(tx, actor.tenantId, company);
   const registerValue = dec((await stockSummary(tx, company, input.asOf)).totalValue);
-  const openingRegisterValue = dec((await stockSummary(tx, company, dayBefore(input.asOf))).totalValue);
-  const [currentRows, openingRows] = await Promise.all([
-    accountBalances(tx, company.id, null, input.asOf),
-    accountBalances(tx, company.id, null, dayBefore(input.asOf)),
-  ]);
-  const accountTotal = (rows: Awaited<ReturnType<typeof accountBalances>>) => dec(rows.filter((r) => r.groupKey === "stock_in_hand").reduce((sum, r) => sum.plus(r.closing), dec(0)));
-  const ledgerValueBefore = accountTotal(currentRows);
-  const openingLedgerValue = accountTotal(openingRows);
-  if (!openingLedgerValue.eq(openingRegisterValue)) throw conflict("opening_stock_balance_mismatch");
+  const baseDate = (await stockCloseDates(tx, company.id)).find((d) => d < input.asOf) ?? dayBefore(company.booksBeginOn);
+  const registerAtBase = dec((await stockSummary(tx, company, baseDate)).totalValue);
+  const ledgerAtBase = await stockLedgerAt(tx, company.id, baseDate);
+  if (!ledgerAtBase.eq(registerAtBase)) throw conflict("opening_stock_balance_mismatch");
+  const ledgerValueBefore = await stockLedgerAt(tx, company.id, input.asOf);
 
   const difference = registerValue.minus(ledgerValueBefore).toDecimalPlaces(2);
   if (difference.isZero()) return { noChange: true, voucherId: null, difference: "0.00", ledgerValueBefore: money(ledgerValueBefore), ledgerValueAfter: money(ledgerValueBefore) };

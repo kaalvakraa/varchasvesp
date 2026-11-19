@@ -17,6 +17,9 @@ beforeAll(async () => {
   id.main = setup.warehouses[0].id;
   id.shirt = (await post("/items", { name: "Year Shirt", hsn: "6205", gstRate: "5", uomId: setup.uoms.find((u: { code: string }) => u.code === "PCS").id, saleRate: "500" })).body.id;
   await post("/stock-journals", { kind: "opening", lines: [{ itemId: id.shirt, warehouseId: id.main, qty: "50", rate: "300" }] });
+  // The opening stock sits in the Closing Stock ledger, so the capital stands behind it for the opening balances to balance.
+  const capital = ((await t.call(c, "GET", "/accounts")).body as { id: string; key: string | null }[]).find((a) => a.key === "owners_capital")!;
+  await t.call(c, "PATCH", `/accounts/${capital.id}`, { openingBalance: "-15000.00" });
   const groups: { id: string; key: string }[] = await get("/accounts/groups");
   id.cust = (await post("/accounts", { name: "Year Customer", groupId: groups.find((g) => g.key === "sundry_debtors")!.id, stateCode: "27" })).body.id;
 });
@@ -60,7 +63,6 @@ describe("carry-forward check", () => {
     await post("/sales-invoices", { customerId: id.cust, date: "2026-10-05", lines: [{ itemId: id.shirt, qty: "10", rate: "500" }] });
     const r = await get("/reports/carry-forward?fy=2026-27");
     expect(r).toMatchObject({ fy: "2026-27", from: "2026-04-01", to: "2027-03-31" });
-    // This business has opening stock but no capital entered, so the sheet shows the gap rather than hiding it.
     expect(r.balanced).toBe(Math.abs(Number(r.totalAssets) - Number(r.totalLiabilities)) < 0.01);
     expect(Number(r.difference)).toBeCloseTo(Number(r.totalAssets) - Number(r.totalLiabilities), 1);
     expect(r.assets.some((g: { group: string }) => g.group.length > 0)).toBe(true);

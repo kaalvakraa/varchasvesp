@@ -55,11 +55,11 @@ const ItemBody = z.object({
 const UnitsBody = z.object({ units: z.array(z.object({ uomId: z.uuid(), factor: z.union([z.string().regex(/^\d+(\.\d{1,4})?$/), z.number().positive()]).transform(String) })).max(10) });
 
 /**
- * Posting a closing-stock journal changes how the profit and loss, balance sheet and trial balance read stock, and those statements
- * are only correct on the dates a journal is posted. It stays off until the business's accountant has approved the stock policy.
- * Set ENABLE_STOCK_CLOSE_JOURNAL=true to turn it on.
+ * The stock policy is FIFO valuation with closing stock posted to the trading account by a closing-stock journal at each period end. A posted
+ * journal changes how the profit and loss, balance sheet and trial balance read stock, and those statements are exact on the dates a journal is
+ * posted (the reports say when stock has moved since). It is on by default; set ENABLE_STOCK_CLOSE_JOURNAL=false to switch posting off.
  */
-const stockCloseJournalEnabled = () => process.env.ENABLE_STOCK_CLOSE_JOURNAL === "true";
+const stockCloseJournalEnabled = () => process.env.ENABLE_STOCK_CLOSE_JOURNAL !== "false";
 
 export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });

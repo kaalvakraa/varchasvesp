@@ -22,6 +22,8 @@ beforeAll(async () => {
   id.main = setup.warehouses[0].id;
   id.rice = (await post("/items", { name: "Rice 25kg", hsn: "1006", gstRate: "5", uomId: setup.uoms.find((u: { code: string }) => u.code === "BAG").id, saleRate: "500" })).body.id;
   await post("/stock-journals", { kind: "opening", lines: [{ itemId: id.rice, warehouseId: id.main, qty: "10", rate: "400" }] });
+  // The opening stock sits in the Closing Stock ledger, so the capital stands behind it for the opening balances to balance.
+  await t.call(c, "PATCH", `/accounts/${id.owners_capital}`, { openingBalance: "-4000.00" });
   id.invoice = (await post("/sales-invoices", { customerId: id.shop, date: "2026-09-01", lines: [{ itemId: id.rice, qty: "2", rate: "500" }] })).body.id;
   await post("/vouchers", { type: "receipt", date: "2026-09-05", lines: [{ accountId: id.cash, debit: "300" }, { accountId: id.shop, credit: "300" }] });
 });

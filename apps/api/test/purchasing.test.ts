@@ -27,6 +27,8 @@ beforeAll(async () => {
   for (const a of accounts) if (a.key) id[a.key] = a.id;
 
   setup = await get("/inventory/setup");
+  // The figures in this cycle are worked on the moving average; a new business starts on FIFO, so it is switched before any stock exists.
+  expect((await t.call(c, "PATCH", "/inventory/valuation-method", { method: "average", reason: "Cycle figures use moving average" })).status).toBe(200);
   const uom = (code: string) => setup.uoms.find((u) => u.code === code)!.id;
   id.main = setup.warehouses[0]!.id;
   id.godown = (await post("/warehouses", { name: "Godown 2" })).body.id;
@@ -56,7 +58,8 @@ describe("a purchase cycle", () => {
     expect(r.status).toBe(201);
     expect(r.body.date).toBe("2026-03-31");
     const tb = await get("/reports/trial-balance?asOf=2026-09-30");
-    expect(tb.openingStock).toBe("4000.00");
+    expect(tb.openingStock).toBe("0.00");          // the opening stock is the opening balance of the Closing Stock ledger, not a separate row
+    expect(tb.rows.find((r: { accountKey: string | null }) => r.accountKey === "closing_stock")).toMatchObject({ dr: "4000.00" });
     expect(tb.openingDifference).toBe("4000.00"); // nothing on the capital side yet, exactly as Tally would show
     expect((await post("/stock-journals", { kind: "opening", lines: [{ itemId: id.freight, warehouseId: id.main, qty: "1", rate: "1" }] })).body.error).toBe("service_has_no_stock");
   });

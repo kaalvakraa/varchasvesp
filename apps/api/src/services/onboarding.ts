@@ -74,7 +74,7 @@ export async function createBusiness(tx: Tx, userId: string, input: BusinessInpu
 
   const [company] = await tx
     .insert(tables.companies)
-    .values({ tenantId, name: input.businessName, pan, booksBeginOn })
+    .values({ tenantId, name: input.businessName, pan, booksBeginOn, valuationMethod: "fifo" })
     .returning();
   await tx.insert(tables.branches).values({
     tenantId, companyId: company!.id, name: "Head office", gstin, stateCode: input.stateCode, isHeadOffice: true,

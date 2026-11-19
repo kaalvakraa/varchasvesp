@@ -29,7 +29,7 @@ export function StockLedgerClose({ asOf, canPost, unlinked }: { asOf: string; ca
       setError(code === "landed_charges_not_booked"
         ? "Some inward charges have no bill linked. Link them to their bills, or confirm below that you want to close without them."
         : code === "opening_stock_balance_mismatch"
-        ? "The opening Stock-in-Hand ledger does not match the opening stock register. Reconcile opening balances before posting this close."
+        ? "Stock was entered or changed for a date that is already closed, so the Stock-in-Hand ledger no longer matches the stock register as it stood at the last close. Review that entry before posting this close."
         : code === "period_closed" ? "This date is in a closed accounting period. Reopen it before posting."
           : "The closing-stock journal could not be posted. Check the date, period and account setup.");
     } finally { setBusy(false); }

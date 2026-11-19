@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { businessDate } from "@varchasv/domain";
 import { testApp } from "./helpers.js";
 
-// The closing-stock journal is off unless ENABLE_STOCK_CLOSE_JOURNAL=true (it makes the statements stale between closes).
+// The closing-stock journal is on by default and is switched off with ENABLE_STOCK_CLOSE_JOURNAL=false.
 let t: Awaited<ReturnType<typeof testApp>>;
 let owner: string;
 
-beforeAll(async () => { delete process.env.ENABLE_STOCK_CLOSE_JOURNAL; t = await testApp(); owner = (await t.signup("stockclosedisabled")).cookie; });
+beforeAll(async () => { process.env.ENABLE_STOCK_CLOSE_JOURNAL = "false"; t = await testApp(); owner = (await t.signup("stockclosedisabled")).cookie; });
 afterAll(() => t.close());
 
 describe("closing-stock journal switch", () => {

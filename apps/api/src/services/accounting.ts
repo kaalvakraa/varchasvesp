@@ -297,16 +297,10 @@ export async function trialBalance(tx: Tx, companyId: string, asOf: string) {
   const rows = (await accountBalances(tx, companyId, null, asOf)).filter((r) => !dec(r.closing).isZero());
   // Opening stock (items' opening balances) is a debit, as in Tally's trial balance.
   const openingStock = await stockOn(tx, companyId, dayBefore(company.booksBeginOn));
-  const stockLedgerValue = sum(rows.filter((r) => r.groupKey === "stock_in_hand").map((r) => r.closing));
-  const [closeMarker] = await tx.execute<{ posted: boolean }>(sql`
-    select exists (
-      select 1 from vouchers v
-      join voucher_lines vl on vl.voucher_id = v.id
-      join accounts a on a.id = vl.account_id
-      where v.company_id = ${companyId} and v.type = 'journal' and v.status = 'posted'
-        and v.date <= ${asOf}::date and a.key = 'stock_change'
-    ) as posted`);
-  const trialBalanceOpeningStock = closeMarker?.posted && dec(stockLedgerValue).eq(await stockOn(tx, companyId, asOf)) ? "0.00" : openingStock;
+  // The Closing Stock ledger carries the opening stock as its opening balance (kept in step with the stock register); only what the ledger does not
+  // hold is added here, so opening stock is never counted twice.
+  const ledgerOpening = sum((await accountBalances(tx, companyId, null, asOf)).filter((r) => r.groupKey === "stock_in_hand").map((r) => r.opening));
+  const trialBalanceOpeningStock = money(dec(openingStock).minus(ledgerOpening));
   const totalDr = sum(rows.filter((r) => dec(r.closing).gt(0)).map((r) => r.closing)).plus(trialBalanceOpeningStock);
   const totalCr = sum(rows.filter((r) => dec(r.closing).lt(0)).map((r) => dec(r.closing).neg()));
   return {
@@ -342,10 +336,24 @@ export async function profitAndLoss(tx: Tx, companyId: string, from: string, to:
     .plus(hasStockChangePosting ? openingLedgerStock : closingStock);
   const netProfit = grossProfit.plus(total(otherIncome)).minus(total(otherExpense));
   return {
-    from, to, tradingIncome, tradingExpense, otherIncome, otherExpense,
+    from, to, stockClose: await stockCloseState(tx, companyId, to), tradingIncome, tradingExpense, otherIncome, otherExpense,
     openingStock: money(openingStock), closingStock: money(hasStockChangePosting ? 0 : closingStock),
     grossProfit: money(grossProfit), netProfit: money(netProfit),
   };
+}
+
+/**
+ * Whether the statements read stock from a posted closing-stock journal that stock has since moved away from. With no journal posted stock is read
+ * from the register and the statements are exact; after one, they are exact on its date and on later dates until stock moves again.
+ */
+export async function stockCloseState(tx: Tx, companyId: string, asOf: string) {
+  const [last] = await tx.execute<{ on: string | null }>(sql`
+    select max(date)::text as on from vouchers
+    where company_id = ${companyId} and type = 'journal' and reference = 'Stock close' and status <> 'cancelled' and date <= ${asOf}::date`);
+  if (!last?.on) return { lastCloseOn: null as string | null, stale: false };
+  const register = await stockOn(tx, companyId, asOf);
+  const ledger = sum((await accountBalances(tx, companyId, null, asOf)).filter((r) => r.groupKey === "stock_in_hand").map((r) => r.closing));
+  return { lastCloseOn: last.on as string | null, stale: !dec(ledger).eq(register) };
 }
 
 export async function balanceSheet(tx: Tx, companyId: string, booksBeginOn: string, asOf: string) {
@@ -365,7 +373,7 @@ export async function balanceSheet(tx: Tx, companyId: string, booksBeginOn: stri
   const totalAssets = sum(assets.map((a) => a.amount)).plus(closingStock);
   const totalLiabilities = sum(liabilities.map((l) => l.amount)).plus(pl.netProfit);
   return {
-    asOf, assets, liabilities, profitAndLoss: pl.netProfit, closingStock: money(stockIsInLedger ? 0 : registerStock),
+    asOf, stockClose: await stockCloseState(tx, companyId, asOf), assets, liabilities, profitAndLoss: pl.netProfit, closingStock: money(stockIsInLedger ? 0 : registerStock),
     totalAssets: money(totalAssets), totalLiabilities: money(totalLiabilities),
     difference: money(totalAssets.minus(totalLiabilities)),
   };

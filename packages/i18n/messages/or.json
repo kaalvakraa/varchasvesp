@@ -1221,7 +1221,8 @@
     "lastYear": "Same day last year",
     "change": "Change",
     "dr": "Dr",
-    "cr": "Cr"
+    "cr": "Cr",
+    "stockStale": "Stock has moved since the closing-stock journal of {date}, so stock in these figures is as at that date. Post a new stock close to bring them up to date."
   },
   "ownerReports": {
     "colourSizeTitle": "ରଙ୍ଗ ଓ ସାଇଜ ରିପୋର୍ଟ",
