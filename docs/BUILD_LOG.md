@@ -733,3 +733,14 @@ Not verified: this is the high-risk set, not every one of the ~534 mutating rout
 Decisions: committed to main; not pushed (owner paused pushes). No source change, so the installed bundle is unaffected.
 Inventory updated: concurrency-matrix-2026-11-25.md, two concurrency test files.
 Next step: capacity (seed-and-measure at agreed volume); device acceptance checklist pending the owner's hardware details.
+
+## 2026-11-25 Claude (Opus 4.8): Phase 1 capacity — measured at scale, fixed the stock-summary hotspot
+
+Changed: apps/api/src/services/inventory.ts stockSummary — replaced an O(items x positions) per-item scan of the positions and commitments arrays with Map/Set lookups (behaviour unchanged). Added scripts/capacity-harness.mjs (isolated varchasv_capacity DB, seeds gl/stock/items/invoices via generate_series, times report endpoints, EXPLAINs the heavy queries) and reports/panel-review-2026-11-22/capacity-2026-11-25.md.
+Tests run: stockpolicy, stockcontrol, transfers, reservations, phase6-invariants — 34 passed; API typecheck clean.
+Measured (one company: 400k gl_entries, 300k stock_ledger, 50k items, 40k invoices/lines): raw aggregates are index-backed and fast (gl-by-account 105ms, stock-positions 72ms). Endpoints: GST 3B 122ms, report-builder 184ms, ledger 199ms, P&L 646ms, balance sheet 1.25s, trial balance 1.34s; slow: sales-register 3.5s, items-list 4.9s (unpaginated 50k), stock-summary 5.7s. The stock-summary O(n^2) is fixed (down to ~3.9s service-level for a full 50k-item valuation).
+Verified: the database and its indexes hold at this scale; the slow endpoints were slow in Node, not Postgres. Behaviour of stockSummary preserved.
+Not verified / recommendations: 1M-ledger / 100k-document target not reached (harness is parametrised to go further); the remaining slowness is unbounded list/report payloads (/items, /reports/stock-summary, sales register) that the native UI should paginate/filter — a response-contract change deferred to the rewrite, documented in capacity-2026-11-25.md. The FIFO valuation engine is deliberately not rewritten in SQL. A small-machine Postgres profile is recommended for the single-PC install.
+Decisions: committed to main; not pushed. The installed demo bundle is now one optimisation (stockSummary) behind source until a redelivery is authorised.
+Inventory updated: capacity report, capacity harness.
+Next step: continue Phase 1 — extend concurrency to all mutating paths, and the module-by-module coverage sweep.

@@ -302,12 +302,19 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
     .where(and(eq(tables.items.companyId, company.id), eq(tables.items.kind, "goods")))
     .orderBy(asc(tables.items.name));
   const whs = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.companyId, company.id));
+  // Index positions and commitments by item once, so the per-item loop does O(1) lookups instead of scanning every position for every item
+  // (previously O(items x positions), which dominated the report time at a large catalogue).
+  const byItem = new Map<string, Position[]>();
+  for (const p of positions) { const g = byItem.get(p.itemId); if (g) g.push(p); else byItem.set(p.itemId, [p]); }
+  const commitByItem = new Map(commitments.map((cm) => [cm.itemId, cm.qty]));
+  const holdWh = new Set(whs.filter((w) => w.qualityHold).map((w) => w.id));
+  const whName = new Map(whs.map((w) => [w.id, w.name]));
   const rows = itemRows.map(({ item, uom }) => {
-    const ps = positions.filter((p) => p.itemId === item.id);
+    const ps = byItem.get(item.id) ?? [];
     const qty = ps.reduce((s, p) => s.plus(p.qty), dec(0));
     const value = ps.reduce((s, p) => s.plus(p.value), dec(0));
-    const promised = dec(commitments.find((c) => c.itemId === item.id)?.qty ?? 0);
-    const held = ps.filter((p) => whs.find((w) => w.id === p.warehouseId)?.qualityHold).reduce((s, p) => s.plus(p.qty), dec(0));
+    const promised = dec(commitByItem.get(item.id) ?? 0);
+    const held = ps.filter((p) => holdWh.has(p.warehouseId)).reduce((s, p) => s.plus(p.qty), dec(0));
     // Available to promise: what is in stock, less what is on quality hold, less what open sales orders still need.
     const available = qty.minus(held).minus(promised);
     return {
@@ -323,7 +330,7 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
         oversold: available.lt(0),
       } : {}),
       reorderLevel: item.reorderLevel, belowReorder: item.reorderLevel !== null && qty.lte(item.reorderLevel),
-      warehouses: ps.map((p) => ({ warehouseId: p.warehouseId, name: whs.find((w) => w.id === p.warehouseId)?.name ?? "", qty: p.qty, value: p.value })),
+      warehouses: ps.map((p) => ({ warehouseId: p.warehouseId, name: whName.get(p.warehouseId) ?? "", qty: p.qty, value: p.value })),
     };
   });
   return { asOf, method: company.valuationMethod, rows, totalValue: money(rows.reduce((s, r) => s.plus(r.value), dec(0))) };
