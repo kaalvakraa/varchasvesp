@@ -744,3 +744,16 @@ Not verified / recommendations: 1M-ledger / 100k-document target not reached (ha
 Decisions: committed to main; not pushed. The installed demo bundle is now one optimisation (stockSummary) behind source until a redelivery is authorised.
 Inventory updated: capacity report, capacity harness.
 Next step: continue Phase 1 — extend concurrency to all mutating paths, and the module-by-module coverage sweep.
+
+## 2026-11-25 Claude (Opus 4.8): Phase 1 exhaustive concurrency — races for the remaining distinct lock-guarded families
+
+Added: apps/api/test/concurrency-extended.test.ts (4 real Promise.all races) and extended reports/panel-review-2026-11-22/concurrency-matrix-2026-11-25.md to 31 rows with a Phase-1 extension section.
+Driven by the lock surface, not guesswork: the source takes a row lock in ~75 service files and an advisory lock in ~20 — nearly every mutation is guarded. The 27-row high-risk matrix already covered the top invariant families; this adds a proving parallel race for each remaining DISTINCT double-spend/unique-allocation family that had none:
+  28. Serial-tracked unit — 2 POS bills on one serial: sells to exactly one, other refused serial_not_in_stock, piece ends sold once.
+  29. GST return filing — 2 file calls on one uploaded+OTP'd period: filed once, one ARN, other return_already_filed, register shows one filing.
+  30. Payroll finalize — 2 finalizes of one draft run: finalized once, other refused, loan recovers exactly one instalment (not two).
+  31. Approval-memo billing — 2 bills of 3 against a 5-piece memo: memo contributes at most its 5 pieces, excess falls back to stock.
+Tests run: concurrency-extended (4 passed). No new defect — every distinct family holds under simultaneous access.
+Not a race (justified): the remaining lock-bearing services guard last-writer-wins on a single row, not a conservation invariant; same lock primitive, exercised functionally by their own suites.
+Decisions: committed to main; not pushed.
+Next step: module-by-module complete-path coverage sweep across the 85 route files.
