@@ -3,8 +3,9 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { getMemo, issueMemo, listMemos, memoByNumber, returnFromMemo } from "../services/approvalmemos.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const Day = calendarDate();
 const Qty = z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_quantity");
 
 /** Goods out on approval: issue a memo, take pieces back, and find a memo to bill from the counter. */
@@ -16,15 +17,15 @@ export async function approvalMemoRoutes(app: FastifyInstance, { db }: { db: Db 
 
   app.get("/approval-memos", { preHandler: can("sales.view") }, async (req) => {
     const q = z.object({ status: z.enum(["open", "closed"]).optional() }).parse(req.query);
-    return run(req, (tx) => listMemos(tx, q.status));
+    return run(req, (tx, a) => listMemos(tx, q.status, undefined, a));
   });
   app.get("/approval-memos/by-number", { preHandler: can("sales.view") }, async (req) => {
     const q = z.object({ number: z.string().trim().min(1).max(20) }).parse(req.query);
-    return run(req, (tx) => memoByNumber(tx, q.number));
+    return run(req, (tx, a) => memoByNumber(tx, q.number, a));
   });
   app.get("/approval-memos/:id", { preHandler: can("sales.view") }, async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
-    return run(req, (tx) => getMemo(tx, id));
+    return run(req, (tx, a) => getMemo(tx, id, a));
   });
   app.post("/approval-memos", { preHandler: can("sales.create") }, async (req, reply) => {
     const body = z.object({

@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { withTenant, type Db } from "@varchasv/db";
-import { contactKey, recordOptOut, recordReceipt, type Channel } from "./comms.js";
+import { contactKey, recordOptOut, type Channel } from "./comms.js";
+import { ingestForPhoneId } from "./inbound.js";
 
 /** A signature the provider put on the exact bytes it sent: HMAC-SHA256 with the shared secret, as hex (with or without a "sha256=" prefix). */
 export function signatureOk(secret: string | undefined, raw: string, header: string | undefined): boolean {
@@ -14,15 +15,19 @@ export function signatureOk(secret: string | undefined, raw: string, header: str
 
 const STOP_WORDS = /^\s*(stop|unsubscribe|cancel|end|quit)\s*$/i;
 
-interface Outcome { delivered: number; failed: number; optedOut: number; ignored: number }
-const fresh = (): Outcome => ({ delivered: 0, failed: 0, optedOut: 0, ignored: 0 });
+interface Outcome { delivered: number; failed: number; optedOut: number; ignored: number; received: number }
+const fresh = (): Outcome => ({ delivered: 0, failed: 0, optedOut: 0, ignored: 0, received: 0 });
 
 async function applyReceipt(db: Db, out: Outcome, providerId: string, status: "delivered" | "failed", error?: string) {
+  // Commit signed provider evidence before looking up an outbox row: the send
+  // response (and therefore its provider id) may still be in flight.
+  await db.execute(sql`select retain_comm_receipt(${providerId}, ${status}, ${error ?? null})`);
   const [row] = [...await db.execute<{ t: string | null }>(sql`select comm_tenant_by_provider_id(${providerId}) as t`)];
   if (!row?.t) { out.ignored += 1; return; }
   try {
-    await withTenant(db, row.t, (tx) => recordReceipt(tx, providerId, status, error));
-    out[status] += 1;
+    const [receipt] = [...await withTenant(db, row.t, (tx) => tx.execute<{ status: "delivered" | "failed" | null }>(sql`select reconcile_comm_receipt(${providerId}) as status`))];
+    if (receipt?.status) out[receipt.status] += 1;
+    else out.ignored += 1;
   } catch { out.ignored += 1; }
 }
 
@@ -44,14 +49,26 @@ async function applyStop(db: Db, out: Outcome, from: string, channel: Channel) {
  */
 export async function handleWhatsApp(db: Db, payload: unknown): Promise<Outcome> {
   const out = fresh();
-  const entries = ((payload as { entry?: unknown[] })?.entry ?? []) as { changes?: { value?: { statuses?: { id?: string; status?: string; errors?: { title?: string; message?: string }[] }[]; messages?: { from?: string; type?: string; text?: { body?: string } }[] } }[] }[];
+  type Msg = { id?: string; from?: string; type?: string; text?: { body?: string }; audio?: { id?: string }; image?: { id?: string; caption?: string }; document?: { id?: string; caption?: string } };
+  const entries = ((payload as { entry?: unknown[] })?.entry ?? []) as { changes?: { value?: { metadata?: { phone_number_id?: string }; statuses?: { id?: string; status?: string; errors?: { title?: string; message?: string }[] }[]; messages?: Msg[] } }[] }[];
   for (const e of entries) for (const c of e.changes ?? []) {
     for (const s of c.value?.statuses ?? []) {
       if (!s.id) continue;
       if (s.status === "delivered" || s.status === "read") await applyReceipt(db, out, s.id, "delivered");
       else if (s.status === "failed") await applyReceipt(db, out, s.id, "failed", s.errors?.[0]?.title ?? s.errors?.[0]?.message ?? "whatsapp_failed");
     }
-    for (const m of c.value?.messages ?? []) if (m.from && m.type === "text" && STOP_WORDS.test(m.text?.body ?? "")) await applyStop(db, out, m.from, "whatsapp");
+    for (const m of c.value?.messages ?? []) {
+      if (!m.from) continue;
+      if (m.type === "text" && STOP_WORDS.test(m.text?.body ?? "")) { await applyStop(db, out, m.from, "whatsapp"); continue; }
+      const phoneId = c.value?.metadata?.phone_number_id;
+      if (!m.id || !phoneId) { out.ignored += 1; continue; }
+      // Anything else a customer sends is kept for the business: text is read by rules, a voice note or photo is kept as received.
+      const kind = m.type === "text" ? "text" : m.type === "audio" || m.type === "voice" ? "audio" : m.type === "image" ? "image" : m.type === "document" ? "document" : "other";
+      const media = m.audio?.id ?? m.image?.id ?? m.document?.id ?? null;
+      const body = m.text?.body ?? m.image?.caption ?? m.document?.caption ?? null;
+      const r = await ingestForPhoneId(db, phoneId, { providerId: m.id, from: m.from, kind, body, mediaId: media });
+      if (r === "stored") out.received += 1; else out.ignored += 1;
+    }
   }
   return out;
 }

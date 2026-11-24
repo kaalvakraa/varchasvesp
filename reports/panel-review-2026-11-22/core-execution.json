@@ -1,0 +1,177 @@
+{
+  "snapshot": "83ad256",
+  "cases": [
+    {
+      "id": "CORE-01",
+      "action": "cancel source-owned voucher through device sync",
+      "expected": "Refused, like web endpoint",
+      "actual": {
+        "webStatus": 409,
+        "sync": {
+          "opId": "3809f879-3baf-421d-9475-822b55a61894",
+          "ok": true,
+          "result": {
+            "id": "579bf1d6-fbc8-467b-8ab2-c4ebb7a28a05"
+          }
+        },
+        "voucherStatus": "cancelled",
+        "sourceBillStatus": "posted",
+        "supplierClosing": "0.00"
+      }
+    },
+    {
+      "id": "CORE-02",
+      "action": "change an opening through sync after fiscal lock",
+      "expected": "Refused; locked historical figures unchanged",
+      "actual": {
+        "webStatus": 409,
+        "sync": {
+          "opId": "83136596-7420-4071-b8f6-a3b5bd69f776",
+          "ok": true,
+          "result": {
+            "id": "b0208bb1-f63a-487d-8f6a-fc18744fb035"
+          }
+        },
+        "before": {
+          "debit": "0.00",
+          "credit": "0.00"
+        },
+        "after": {
+          "debit": "999.00",
+          "credit": "0.00"
+        }
+      }
+    },
+    {
+      "id": "CORE-02-TALLY",
+      "action": "change an opening through Tally after fiscal lock",
+      "expected": "Refused; locked figures unchanged",
+      "actual": {
+        "status": 200,
+        "result": {
+          "dryRun": false,
+          "ledgers": [
+            {
+              "row": 1,
+              "name": "Cash",
+              "status": "exists"
+            }
+          ],
+          "items": []
+        },
+        "historicalDebit": "2222.00"
+      }
+    },
+    {
+      "id": "CORE-06",
+      "action": "backdate from a date-restricted device role",
+      "expected": "Same needs_change_date rejection as web",
+      "actual": {
+        "permissions": [
+          "accounts.view",
+          "accounts.create"
+        ],
+        "webStatus": 403,
+        "webError": "needs_change_date",
+        "offline": {
+          "opId": "f4827e14-d8f5-44b4-9176-8fa2ed4a0bda",
+          "ok": true,
+          "result": {
+            "id": "b5ed77b6-718f-4b8e-88ae-5de88b013eaf",
+            "number": "JZ9/26-27/00999",
+            "replayed": false
+          }
+        }
+      }
+    },
+    {
+      "id": "CORE-07",
+      "action": "submit device number that disagrees with device and sequence",
+      "expected": "Reject invalid device series/sequence",
+      "actual": {
+        "assignedDeviceCode": "B1",
+        "submittedNumber": "JZ9/26-27/00999",
+        "submittedSeq": 1,
+        "offline": {
+          "opId": "f4827e14-d8f5-44b4-9176-8fa2ed4a0bda",
+          "ok": true,
+          "result": {
+            "id": "b5ed77b6-718f-4b8e-88ae-5de88b013eaf",
+            "number": "JZ9/26-27/00999",
+            "replayed": false
+          }
+        }
+      }
+    },
+    {
+      "id": "CORE-04",
+      "action": "read ledger-only stock trial balance",
+      "expected": "Debit and credit totals both 100, with no extra negative stock adjustment",
+      "actual": {
+        "rows": [
+          {
+            "name": "Owner's Capital",
+            "dr": "0.00",
+            "cr": "100.00"
+          },
+          {
+            "name": "Closing Stock",
+            "dr": "100.00",
+            "cr": "0.00"
+          }
+        ],
+        "openingStock": "-100.00",
+        "debit": "0.00",
+        "credit": "100.00",
+        "difference": "-100.00"
+      }
+    },
+    {
+      "id": "CORE-03",
+      "action": "add first stock movement after the report date",
+      "expected": "Earlier balance sheet unchanged",
+      "actual": {
+        "before": {
+          "assets": "100.00",
+          "liabilities": "100.00",
+          "difference": "0.00"
+        },
+        "after": {
+          "assets": "0.00",
+          "liabilities": "100.00",
+          "difference": "-100.00"
+        }
+      }
+    },
+    {
+      "id": "CORE-05",
+      "action": "report a mixed cash and credit sale journal",
+      "expected": "Cash in 100, cash out 0, net 100",
+      "actual": {
+        "moneyIn": "150.00",
+        "moneyOut": "50.00",
+        "net": "100.00",
+        "rows": [
+          {
+            "group": "Sundry Debtors",
+            "nature": "asset",
+            "moneyIn": "0.00",
+            "moneyOut": "50.00",
+            "net": "-50.00"
+          },
+          {
+            "group": "Sales Accounts",
+            "nature": "income",
+            "moneyIn": "150.00",
+            "moneyOut": "0.00",
+            "net": "150.00"
+          }
+        ]
+      }
+    }
+  ],
+  "limits": [
+    "UI not executed",
+    "Synthetic local data only"
+  ]
+}

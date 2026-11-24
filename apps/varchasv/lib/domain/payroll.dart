@@ -92,14 +92,28 @@ const Map<String, _PtRule> _ptRules = {
   '37': _PtRule([(15000, 0), (20000, 150), (null, 200)]),
 };
 
-String professionalTax(String stateCode, String gender, Object monthlyGross, int month) {
-  final rule = _ptRules[stateCode];
+String professionalTax(String stateCode, String gender, Object monthlyGross, int month, {String? period}) {
+  final rule = _ptRuleFor(stateCode, period);
   if (rule == null) return '0.00';
   final slabs = gender == 'female' && rule.femaleSlabs != null ? rule.femaleSlabs! : rule.slabs;
   final g = dec(monthlyGross);
   final amount = slabs.firstWhere((s) => s.$1 == null || g <= Decimal.fromInt(s.$1!)).$2;
   return money(Decimal.fromInt(amount > 0 && month == 2 && rule.february != null ? rule.february! : amount));
 }
+
+_PtRule? _ptRuleFor(String stateCode, String? period) {
+  if (stateCode == '18') {
+    if (period != null && period.compareTo('2014-10') < 0) return null;
+    if (period == null || period.compareTo('2025-04') >= 0) {
+      return const _PtRule([(15000, 0), (24999, 180), (null, 208)]);
+    }
+    return const _PtRule([(10000, 0), (14999, 150), (24999, 180), (null, 208)]);
+  }
+  return _ptRules[stateCode];
+}
+
+String professionalTaxStatus(String stateCode, {String? period}) =>
+    _ptRuleFor(stateCode, period) == null ? 'unsupported' : 'levied';
 
 class LwfSetup {
   const LwfSetup({required this.employee, required this.employer, required this.months});
@@ -273,7 +287,7 @@ Map<String, dynamic> computePayslip(Map<String, dynamic> p) {
   final pf = pfContribution(pfW, PfSetup.fromJson(p['pf'] as Map<String, dynamic>));
   final esi = esiContribution(total((e) => !(e['esiExcluded'] as bool)), paidDays.toDouble(), p['esiCovered'] as bool);
   final ptIn = p['pt'] as Map<String, dynamic>;
-  final pt = professionalTax(ptIn['stateCode'] as String, ptIn['gender'] as String, gross, month);
+  final pt = professionalTax(ptIn['stateCode'] as String, ptIn['gender'] as String, gross, month, period: p['period'] as String?);
   final lwf = lwfFor(p['lwf'] == null ? null : LwfSetup.fromJson(p['lwf'] as Map<String, dynamic>), month);
   final tds = _r(p['tds'].toString());
   final others = ((p['otherDeductions'] as List?) ?? const [])
@@ -284,6 +298,7 @@ Map<String, dynamic> computePayslip(Map<String, dynamic> p) {
   final employer = sumOf([pf['eps']!, pf['employerEpf']!, pf['edli']!, pf['admin']!, esi['employer']!, lwf['employer']!]);
   return {
     'paidDays': paidDays.toString(),
+    'ptStatus': professionalTaxStatus(ptIn['stateCode'] as String, period: p['period'] as String?),
     'earnings': earnings,
     'gross': money(gross),
     'pfWages': pfW,

@@ -5,7 +5,9 @@ import { businessDate, dec, toCsv } from "@varchasv/domain";
 import { unzip, zip, type ZipFile } from "../lib/zip.js";
 
 /** Tables that only hold login or integration secrets, and columns that are secrets wherever they appear. */
-const SKIP_TABLES = new Set(["gst_sessions", "invitations", "sessions", "password_resets"]);
+// Operational replay receipts can contain earlier exports; exporting those recursively doubles archives.
+// They remain in database-level disaster recovery backups, not portable test-business copies.
+const SKIP_TABLES = new Set(["gst_sessions", "invitations", "sessions", "password_resets", "mutation_receipts", "provider_attempts"]);
 const SECRET_COLUMN = /password|secret|token|credential|_enc$|api_key/i;
 
 const q = (name: string) => `"${name.replace(/"/g, '""')}"`;

@@ -1,13 +1,15 @@
 /// The app's data: the catalogue kept in memory (so searches and totals never wait for the network), the invoices saved on this device waiting to reach the server,
-/// and the sync between them. Saving an invoice returns as soon as it is written to memory; the server hears about it a moment later.
+/// and the sync between them. Saving an invoice returns after it is written durably; the server hears about it a moment later.
 library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
 import 'api.dart';
+import 'context.dart';
 import 'invoice.dart';
 import 'models.dart';
 import 'perf.dart';
@@ -35,9 +37,12 @@ final OutboxEntry _none = OutboxEntry(
 );
 
 class AppStore extends ChangeNotifier {
-  final ApiPort api;
+  final ContextApi api;
+  final StoreContext context;
   final KeyValue kv;
-  AppStore(this.api, this.kv);
+  AppStore(ApiPort client, KeyValue storage, {required this.context})
+    : api = ContextApi(client),
+      kv = ScopedKv(storage, context);
 
   List<Item> items = [];
   List<Customer> customers = [];
@@ -59,13 +64,33 @@ class AppStore extends ChangeNotifier {
   bool syncing = false;
   String? refreshError;
   DateTime? lastRefresh;
-  int _local = 0;
+  bool _disposed = false;
+  String? syncError;
+  Future<void> _writes = Future<void>.value();
+  Future<T> _serial<T>(Future<T> Function() action) {
+    final next = _writes.then((_) {
+      if (_disposed) throw StateError('This session has ended.');
+      return action();
+    });
+    _writes = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return next;
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void _checkActive() {
+    if (_disposed) throw StateError('This session has ended.');
+  }
+
   Timer? _retry;
 
   // ---- start-up: what was kept from last time --------------------------------------------------------------------------------
 
   Future<void> init() async {
     final cat = await kv.read('catalogue');
+    if (_disposed) return;
     if (cat != null) {
       try {
         _apply(jsonDecode(cat) as Map<String, dynamic>);
@@ -74,6 +99,7 @@ class AppStore extends ChangeNotifier {
       }
     }
     final box = await kv.read('outbox');
+    if (_disposed) return;
     if (box != null) {
       try {
         outbox.addAll([
@@ -83,10 +109,9 @@ class AppStore extends ChangeNotifier {
         for (final e in outbox) {
           if (e.state == SyncState.syncing) e.state = SyncState.unsure;
         }
-        _local = outbox.length;
       } catch (_) {}
     }
-    notifyListeners();
+    _notify();
   }
 
   void _apply(Map<String, dynamic> j) {
@@ -120,10 +145,10 @@ class AppStore extends ChangeNotifier {
   // ---- the catalogue from the server ------------------------------------------------------------------------------------------
 
   Future<void> refresh() async {
-    if (refreshing) return;
+    if (_disposed || refreshing) return;
     refreshing = true;
     refreshError = null;
-    notifyListeners();
+    _notify();
     try {
       final r = await Future.wait<dynamic>([
         api.get('/items'),
@@ -132,6 +157,7 @@ class AppStore extends ChangeNotifier {
         api.get('/companies'),
         api.get('/inventory/setup'),
       ]);
+      if (_disposed) return;
       final groups = [
         for (final g in r[2] as List<dynamic>) g as Map<String, dynamic>,
       ];
@@ -178,104 +204,155 @@ class AppStore extends ChangeNotifier {
         'business': company['name'] ?? '',
         'at': DateTime.now().toIso8601String(),
       };
+      await _serial(() => kv.write('catalogue', jsonEncode(snapshot)));
+      if (_disposed) return;
       _apply(snapshot);
-      unawaited(kv.write('catalogue', jsonEncode(snapshot)));
     } on Object catch (e) {
-      refreshError = e is ApiException ? e.code : 'offline';
+      if (!_disposed) refreshError = e is ApiException ? e.code : 'offline';
     } finally {
       refreshing = false;
-      notifyListeners();
+      _notify();
     }
   }
 
   // ---- saving an invoice ---------------------------------------------------------------------------------------------------------
 
-  /// Puts the invoice in the outbox and returns at once. The time this takes is the time the person waits (recorded as "save").
-  OutboxEntry saveInvoice(InvoiceDraft draft) {
+  /// A successful return means the invoice is durably stored for this identity.
+  Future<OutboxEntry> saveInvoice(InvoiceDraft draft) async {
+    _checkActive();
     final sw = Stopwatch()..start();
     final calc = draft.compute(homeState);
+    final random = Random.secure();
+    final id =
+        'L${List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
     final e = OutboxEntry(
-      localId: 'L${DateTime.now().microsecondsSinceEpoch}-${_local++}',
+      localId: id,
       createdAt: DateTime.now(),
       customerName: draft.customer!.name,
       total: calc.tax?.grandTotalValue ?? '0.00',
-      payload: draft.payload(),
+      payload: {...draft.payload(), 'requestKey': id},
     );
-    outbox.insert(0, e);
-    notifyListeners();
+    await _serial(() async {
+      await _persistEntries([e, ...outbox]);
+      _checkActive();
+      outbox.insert(0, e);
+      _notify();
+    });
     Perf.record('save', sw.elapsedMicroseconds);
-    unawaited(_persistOutbox());
     unawaited(syncOutbox());
     return e;
   }
 
-  /// Each entry remembers its own encoded form, so saving one more invoice does not re-encode the hundreds already waiting.
-  Future<void> _persistOutbox() =>
-      kv.write('outbox', '[${outbox.map((e) => e.encoded()).join(',')}]');
+  Future<void> _persistEntries(List<OutboxEntry> entries) =>
+      kv.write('outbox', '[${entries.map((e) => e.encoded()).join(',')}]');
 
-  /// Sends what is waiting, oldest first. A request that never left the device is tried again later; one that may have reached the server is marked "unsure" and
-  /// left for the person to check, because sending it again could make a second invoice.
+  /// Persist an in-flight marker before sending. Restart never blindly replays
+  /// uncertain acceptance; the stable requestKey survives explicit retries.
   Future<void> syncOutbox() async {
-    if (syncing) return;
+    if (_disposed || syncing) return;
     syncing = true;
+    syncError = null;
     try {
-      // Look again after each send: an invoice saved while this one was going out is picked up in the same run, oldest first.
-      while (true) {
+      while (!_disposed) {
         final e = outbox.lastWhere(
           (x) => x.state == SyncState.pending,
           orElse: () => _none,
         );
         if (identical(e, _none)) break;
-        e.state = SyncState.syncing;
-        notifyListeners();
+        await _serial(() async {
+          e.state = SyncState.syncing;
+          try {
+            await _persistEntries(outbox);
+          } catch (_) {
+            e.state = SyncState.pending;
+            rethrow;
+          }
+          _notify();
+        });
+        if (_disposed) return;
+        var stop = false;
+        var state = SyncState.unsure;
+        String? error, serverId, number;
         try {
           final doc = await api.post(
             '/sales-invoices',
             e.payload,
           ) as Map<String, dynamic>;
-          e.state = SyncState.synced;
-          e.serverId = doc['id'] as String?;
-          e.number = doc['number'] as String?;
-          e.error = null;
+          state = SyncState.synced;
+          serverId = doc['id'] as String?;
+          number = doc['number'] as String?;
         } on ApiException catch (x) {
-          e.state = SyncState.failed;
-          e.error = x.code;
+          state = SyncState.failed;
+          error = x.code;
         } on NetworkException catch (x) {
-          if (x.sent) {
-            e.state = SyncState.unsure;
-            e.error = 'unsure';
-          } else {
-            e.state = SyncState.pending;
-            _retry?.cancel();
-            _retry = Timer(
-              const Duration(seconds: 15),
-              () => unawaited(syncOutbox()),
-            );
-            break;
-          }
+          state = x.sent ? SyncState.unsure : SyncState.pending;
+          error = x.sent ? 'unsure' : 'offline';
+          stop = !x.sent;
+        } on Object {
+          error = 'unsure';
         }
-        await _persistOutbox();
-        notifyListeners();
+        if (_disposed) return;
+        await _serial(() async {
+          e.state = state;
+          e.error = error;
+          e.serverId = serverId;
+          e.number = number;
+          try {
+            await _persistEntries(outbox);
+          } catch (_) {
+            e.state = SyncState.unsure;
+            e.error = 'storage_failed';
+            rethrow;
+          }
+          _notify();
+        });
+        if (stop) {
+          _retry?.cancel();
+          _retry = Timer(
+            const Duration(seconds: 15),
+            () => unawaited(syncOutbox()),
+          );
+          break;
+        }
       }
+    } on Object {
+      if (!_disposed) syncError = 'storage_failed';
     } finally {
       syncing = false;
-      notifyListeners();
+      _notify();
     }
   }
 
-  /// The person has checked the server and wants the unsure invoice sent again, or dropped.
-  void retry(OutboxEntry e) {
-    e.state = SyncState.pending;
-    e.error = null;
-    notifyListeners();
+  Future<void> retry(OutboxEntry e) async {
+    await _serial(() async {
+      if (!outbox.contains(e) ||
+          e.state == SyncState.syncing ||
+          e.state == SyncState.synced)
+        return;
+      final previous = e.state;
+      final previousError = e.error;
+      e.state = SyncState.pending;
+      e.error = null;
+      try {
+        await _persistEntries(outbox);
+      } catch (_) {
+        e.state = previous;
+        e.error = previousError;
+        rethrow;
+      }
+      _notify();
+    });
     unawaited(syncOutbox());
   }
 
-  void discard(OutboxEntry e) {
+  Future<void> discard(OutboxEntry e) => _serial(() async {
+    if (e.state == SyncState.syncing)
+      throw StateError('An invoice is being sent.');
+    await _persistEntries(outbox.where((x) => !identical(x, e)).toList());
+    _checkActive();
     outbox.remove(e);
-    unawaited(_persistOutbox());
-    notifyListeners();
-  }
+    _notify();
+  });
 
   int get waiting => outbox
       .where(
@@ -288,6 +365,8 @@ class AppStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    api.dispose();
     _retry?.cancel();
     super.dispose();
   }

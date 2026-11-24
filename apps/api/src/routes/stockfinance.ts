@@ -6,8 +6,9 @@ import { requireStepUp } from "../lib/stepup.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { removeAllocationRule, setAllocationRule, storeResults } from "../services/expensealloc.js";
 import { DEFAULT_BANDS, costCentres, decideWritedown, listWritedowns, proposeWritedown, reviewStock } from "../services/stockfinance.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const Day = calendarDate();
 const Bands = z.record(z.string(), z.number().min(0).max(100)).optional();
 
 /** Stock finance: slow-stock write-down proposals that need a second person, and the store, GSTIN and channel cost centres. */

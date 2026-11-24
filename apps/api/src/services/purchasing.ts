@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { LandedCostError, allocateCharge, businessDate, computeInvoiceTax, dec, lineGstRate, money, supplierMinimumVerdict, withinApprovalLimit, type InvoiceTax, type LandedBasis, type TaxContext } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
+import { findOrCreateOnce } from "../lib/singleton.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, cancelVoucher, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountIds } from "./ledgerparameters.js";
@@ -301,6 +302,8 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
   if (!input.lines.length) throw badRequest("no_lines");
 
   let orderLines: (typeof tables.purchaseOrderLines.$inferSelect)[] = [];
+  const sourceIds = input.lines.flatMap((l) => l.orderLineId ? [l.orderLineId] : []);
+  if (new Set(sourceIds).size !== sourceIds.length) throw badRequest("duplicate_source_line");
   if (input.orderId) {
     const [o] = await tx.select().from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, input.orderId)).for("update");
     if (!o || o.companyId !== company.id) throw badRequest("unknown_order");
@@ -443,12 +446,12 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
       await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "item", entityId: it.id, before: { saleRate: it.saleRate }, after: { saleRate, receipt: number }, ip: actor.ip });
     }
   }
-  const { warnings } = await postMoves(tx, company, "grn", receipt!.id, prepared.map((l, i) => ({ l, i })).filter(({ l }) => dec(l.qty).gt(0)).map(({ l, i }) => ({
+  const { warnings } = await postMoves(tx, actor, company, "grn", receipt!.id, prepared.map((l, i) => ({ l, i })).filter(({ l }) => dec(l.qty).gt(0)).map(({ l, i }) => ({
     itemId: l.itemId, warehouseId, date: input.date, qtyIn: q4(l.qty), rate: dec(l.rate).plus(l.landedCostPerUnit).toFixed(4), batchNo: l.batchNo, expiry: l.expiry, sourceLineId: savedLines[i]!.id,
   })));
   for (const sl of serialLines) await registerSerials(tx, actor, { itemId: sl.itemId, warehouseId, serials: sl.serials, date: input.date, source: { kind: "receipt", id: receipt!.id } });
   if (holdWarehouse) {
-    await postMoves(tx, company, "grn_hold", receipt!.id, prepared.map((l, i) => ({ l, i })).filter(({ l }) => l.holdQty.gt(0)).map(({ l, i }) => ({
+    await postMoves(tx, actor, company, "grn_hold", receipt!.id, prepared.map((l, i) => ({ l, i })).filter(({ l }) => l.holdQty.gt(0)).map(({ l, i }) => ({
       itemId: l.itemId, warehouseId: holdWarehouse, date: input.date, qtyIn: q4(l.holdQty), rate: dec(l.rate).plus(l.landedCostPerUnit).toFixed(4), batchNo: l.batchNo, expiry: l.expiry, sourceLineId: savedLines[i]!.id,
     })));
     // The stock lots were first built before the hold rows existed; rebuild them so each line's charge is shared between the two.
@@ -567,7 +570,7 @@ export async function addLandedCharges(tx: Tx, actor: Actor, receiptId: string, 
       moves.push({ itemId: l.itemId, warehouseId: part.wh, date: today, qtyIn: q4(q), rate: dec(cost).plus(share.div(q)).toFixed(4), batchNo: l.batchNo, expiry: l.expiry, sourceLineId: l.id });
     }
   }
-  if (moves.length) await postMoves(tx, company, "grn_cost", receiptId, moves);
+  if (moves.length) await postMoves(tx, actor, company, "grn_cost", receiptId, moves);
   const total = added.reduce((t, x) => t.plus(x), dec(0));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "goods_receipt", entityId: receiptId, after: {
     landedChargesAdded: charges.map((c, i) => ({ description: c.description.trim(), sourceDocument: c.sourceDocument.trim(), grossAmount: money(c.grossAmount), recoverableGst: money(c.recoverableGst ?? "0"), allocationBasis: c.allocationBasis, allocations: saved[i]!.allocations })),
@@ -609,8 +612,8 @@ export async function cancelGoodsReceipt(tx: Tx, actor: Actor, id: string, reaso
   if (lines.some((l) => dec(l.returnedQty).gt(0))) throw conflict("receipt_has_returns");
   const company = await resolveCompany(tx, r.companyId);
   assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, r.date), r.date);
-  await reverseMoves(tx, "grn", id);
-  await reverseMoves(tx, "grn_hold", id);
+  await reverseMoves(tx, actor, "grn", id);
+  await reverseMoves(tx, actor, "grn_hold", id);
   await removeReceiptSerials(tx, id);
   for (const l of lines) {
     if (l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${l.qty} - ${l.holdQty}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
@@ -640,16 +643,31 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
   const branch = await loadBranch(tx, company.id, input.branchId);
   if (input.supplierInvoiceDate > input.date) throw badRequest("invoice_after_posting_date");
-  if (input.orderId) {
-    const [o] = await tx.select({ approvalStatus: tables.purchaseOrders.approvalStatus }).from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, input.orderId));
-    if (o) assertOrderApproved(o);
+  const [sourceOrder] = input.orderId ? await tx.select().from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, input.orderId)).for("update") : [];
+  if (input.orderId && (!sourceOrder || sourceOrder.companyId !== company.id)) throw badRequest("unknown_order");
+  if (sourceOrder) {
+    if (sourceOrder.supplierId !== supplier.id) throw badRequest("order_supplier_mismatch");
+    if (sourceOrder.status === "cancelled" || (sourceOrder.status === "closed" && input.lines.some(l => !l.receiptLineId))) throw conflict("order_not_open");
+    assertOrderApproved(sourceOrder);
   }
+  const sourceOrderLines = sourceOrder ? await tx.select().from(tables.purchaseOrderLines).where(eq(tables.purchaseOrderLines.orderId, sourceOrder.id)).for("update") : [];
   const lines = await priceLines(tx, company.id, input.lines, input.date);
+  const orderRefs = lines.flatMap(l => l.orderLineId ? [l.orderLineId] : []);
+  if (lines.some(l => l.orderLineId && !l.receiptLineId) && !sourceOrder) throw badRequest("order_required");
+  if (new Set(orderRefs).size !== orderRefs.length) throw badRequest("duplicate_source_line");
+  for (const line of lines) if (line.orderLineId) {
+    if (line.receiptLineId) continue; // resolved and checked against its locked GRN below
+    const original = sourceOrderLines.find(l => l.id === line.orderLineId);
+    if (!original) throw badRequest("unknown_order_line");
+    if (original.itemId !== line.itemId) throw badRequest("order_line_item_mismatch");
+    if (!line.receiptLineId && dec(line.qty).gt(dec(original.qty).minus(original.receivedQty))) throw badRequest("over_billing");
+  }
   const tax = computeInvoiceTax(lines, purchaseContext(supplier, branch, input.reverseCharge));
   const terms = await profileDefaults(tx, company.id, supplier.id);
 
   // Link checks: a received line can be billed once, up to the quantity received.
   const receiptLineIds = lines.flatMap((l) => (l.receiptLineId ? [l.receiptLineId] : []));
+  if (new Set(receiptLineIds).size !== receiptLineIds.length) throw badRequest("duplicate_source_line");
   const receiptLines = receiptLineIds.length
     ? await tx.select({ line: tables.goodsReceiptLines, receipt: tables.goodsReceipts }).from(tables.goodsReceiptLines)
       .innerJoin(tables.goodsReceipts, eq(tables.goodsReceipts.id, tables.goodsReceiptLines.receiptId))
@@ -666,7 +684,9 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
       if (!rl || rl.receipt.companyId !== company.id) throw badRequest("unknown_receipt_line");
       if (rl.receipt.status === "cancelled") throw conflict("receipt_cancelled");
       if (rl.receipt.supplierId !== supplier.id) throw badRequest("receipt_supplier_mismatch");
+      if (input.orderId && rl.receipt.orderId !== input.orderId) throw badRequest("receipt_order_mismatch");
       if (rl.line.itemId !== l.itemId) throw badRequest("receipt_line_item_mismatch");
+      if (l.orderLineId && rl.line.orderLineId !== l.orderLineId) throw badRequest("receipt_order_line_mismatch");
       // A supplier bills what its challan said, so goods that were short or broken on arrival can still be billed (and then debited as a shortage or damage).
       if (dec(l.qty).gt(dec(rl.line.qty).plus(rl.line.shortQty).plus(rl.line.damagedQty).minus(rl.line.billedQty))) throw badRequest("over_billing");
       // Stock was valued at the receipt rate; a different bill rate is flagged for the accountant.
@@ -699,7 +719,7 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
     warehouseId: l.receiptLineId ? receiptLines.find((r) => r.line.id === l.receiptLineId)!.receipt.warehouseId : l.item.kind === "goods" ? (l.warehouseId ?? whDefault) : null,
     batchNo: l.batchNo ?? null, expiry: l.expiry ?? null,
   }))).returning();
-  const { warnings: stockWarnings } = await postMoves(tx, company, "purchase_bill", bill!.id, stockMoves);
+  const { warnings: stockWarnings } = await postMoves(tx, actor, company, "purchase_bill", bill!.id, stockMoves);
 
   // Keep receipt and order quantities in step.
   for (const row of lineRows) {
@@ -735,7 +755,7 @@ export async function cancelPurchaseBill(tx: Tx, actor: Actor, id: string, reaso
     .where(and(eq(tables.purchaseReturns.billId, id), eq(tables.purchaseReturns.status, "posted"))).limit(1);
   if (ret) throw conflict("bill_has_returns");
   await cancelVoucher(tx, actor, b.voucherId!, reason);
-  await reverseMoves(tx, "purchase_bill", id);
+  await reverseMoves(tx, actor, "purchase_bill", id);
   const lines = await tx.select().from(tables.purchaseBillLines).where(eq(tables.purchaseBillLines.billId, id));
   for (const l of lines) {
     if (l.receiptLineId) {
@@ -784,6 +804,7 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
     .innerJoin(tables.items, eq(tables.items.id, tables.purchaseBillLines.itemId))
     .where(eq(tables.purchaseBillLines.billId, bill.id)).for("update", { of: tables.purchaseBillLines });
   if (!input.lines.length) throw badRequest("no_lines");
+  if (new Set(input.lines.map((l) => l.billLineId)).size !== input.lines.length) throw badRequest("duplicate_source_line");
 
   const kind = input.kind ?? (input.shortage ? "shortage" : "goods");
   // Shortage and damage debit notes: what each bill line can still be debited is the shortage (or damage) recorded on its receipt line, less earlier notes of that kind.
@@ -827,7 +848,7 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
     qty: q4(p.qty), rate: p.bl.line.rate, discount: p.price.discount, gstRate: p.bl.line.gstRate, cessRate: p.bl.line.cessRate,
     ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
   })));
-  const { warnings } = await postMoves(tx, company, "purchase_return", ret!.id, prepared.filter((p) => p.bl.kind === "goods" && kind === "goods").map((p) => ({
+  const { warnings } = await postMoves(tx, actor, company, "purchase_return", ret!.id, prepared.filter((p) => p.bl.kind === "goods" && kind === "goods").map((p) => ({
     itemId: p.bl.line.itemId, warehouseId: input.warehouseId ?? p.bl.line.warehouseId ?? whDefault, date: input.date, qtyOut: q4(p.qty), batchNo: p.bl.line.batchNo,
   })));
   for (const p of prepared) {
@@ -846,7 +867,7 @@ export async function cancelPurchaseReturn(tx: Tx, actor: Actor, id: string, rea
   if (!r) throw notFound();
   if (r.status === "cancelled") throw conflict("already_cancelled");
   await cancelVoucher(tx, actor, r.voucherId!, reason);
-  await reverseMoves(tx, "purchase_return", id);
+  await reverseMoves(tx, actor, "purchase_return", id);
   const lines = await tx.select().from(tables.purchaseReturnLines).where(eq(tables.purchaseReturnLines.returnId, id));
   for (const l of lines) {
     await tx.update(tables.purchaseBillLines).set({ returnedQty: sql`${tables.purchaseBillLines.returnedQty} - ${l.qty}` }).where(eq(tables.purchaseBillLines.id, l.billLineId));
@@ -862,10 +883,10 @@ export async function cancelPurchaseReturn(tx: Tx, actor: Actor, id: string, rea
 
 /** The company's one "Quality hold" warehouse: goods received but not yet passed for sale. Made the first time something is held. */
 export async function qualityHoldWarehouse(tx: Tx, company: Company) {
-  const [w] = await tx.select({ id: tables.warehouses.id }).from(tables.warehouses).where(and(eq(tables.warehouses.companyId, company.id), eq(tables.warehouses.qualityHold, true)));
-  if (w) return w.id;
-  const [made] = await tx.insert(tables.warehouses).values({ tenantId: company.tenantId, companyId: company.id, name: "Quality hold", qualityHold: true }).returning({ id: tables.warehouses.id });
-  return made!.id;
+  const row = await findOrCreateOnce(tx, `${company.id}:warehouse:quality-hold`,
+    async () => (await tx.select({ id: tables.warehouses.id }).from(tables.warehouses).where(and(eq(tables.warehouses.companyId, company.id), eq(tables.warehouses.qualityHold, true))))[0],
+    async () => (await tx.insert(tables.warehouses).values({ tenantId: company.tenantId, companyId: company.id, name: "Quality hold", qualityHold: true }).returning({ id: tables.warehouses.id }))[0]!);
+  return row.id;
 }
 
 /**
@@ -873,6 +894,7 @@ export async function qualityHoldWarehouse(tx: Tx, company: Company) {
  * supplier, so the order is open for it again). What is neither stays on hold.
  */
 export async function releaseHold(tx: Tx, actor: Actor, receiptId: string, input: { date: string; lines: { lineId: string; accept: string; reject: string }[] }) {
+  if (new Set(input.lines.map((l) => l.lineId)).size !== input.lines.length) throw badRequest("duplicate_source_line");
   const [r] = await tx.select().from(tables.goodsReceipts).where(eq(tables.goodsReceipts.id, receiptId)).for("update");
   if (!r) throw notFound();
   if (r.status === "cancelled") throw conflict("already_cancelled");
@@ -893,7 +915,7 @@ export async function releaseHold(tx: Tx, actor: Actor, receiptId: string, input
     await tx.update(tables.goodsReceiptLines).set({ holdQty: q4(dec(l.holdQty).minus(accept).minus(reject)), qty: q4(dec(l.qty).plus(accept)), returnedQty: q4(dec(l.returnedQty).plus(reject)) }).where(eq(tables.goodsReceiptLines.id, l.id));
     if (reject.gt(0) && l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${q4(reject)}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
   }
-  const { warnings } = await postMoves(tx, company, "grn_hold", receiptId, moves);
+  const { warnings } = await postMoves(tx, actor, company, "grn_hold", receiptId, moves);
   if (r.orderId) await refreshOrderStatus(tx, r.orderId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "goods_receipt", entityId: receiptId, after: { released: input.lines }, ip: actor.ip });
   return { warnings };
@@ -901,6 +923,7 @@ export async function releaseHold(tx: Tx, actor: Actor, receiptId: string, input
 
 /** Accepted goods sent back to the supplier before they are billed (damage found later, wrong goods): stock leaves, the order is open for them again. */
 export async function returnToSupplier(tx: Tx, actor: Actor, receiptId: string, input: { date: string; reason: string; lines: { lineId: string; qty: string }[] }) {
+  if (new Set(input.lines.map((l) => l.lineId)).size !== input.lines.length) throw badRequest("duplicate_source_line");
   const [r] = await tx.select().from(tables.goodsReceipts).where(eq(tables.goodsReceipts.id, receiptId)).for("update");
   if (!r) throw notFound();
   if (r.status === "cancelled") throw conflict("already_cancelled");
@@ -919,7 +942,7 @@ export async function returnToSupplier(tx: Tx, actor: Actor, receiptId: string, 
     if (l.orderLineId) await tx.update(tables.purchaseOrderLines).set({ receivedQty: sql`${tables.purchaseOrderLines.receivedQty} - ${q4(qty)}` }).where(eq(tables.purchaseOrderLines.id, l.orderLineId));
     await recordReturnClaim(tx, actor, { id: r.id, companyId: r.companyId, supplierId: r.supplierId, date: input.date }, { id: l.id, itemId: l.itemId, rate: l.rate }, q4(qty));
   }
-  const { warnings } = await postMoves(tx, company, "grn_return", receiptId, moves);
+  const { warnings } = await postMoves(tx, actor, company, "grn_return", receiptId, moves);
   if (r.orderId) await refreshOrderStatus(tx, r.orderId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "goods_receipt", entityId: receiptId, after: { returned: input.lines, reason: input.reason }, ip: actor.ip });
   return { warnings };

@@ -1,0 +1,664 @@
+{
+ "updated": "2026-11-24",
+ "baseline": "83ad256aaa6ac23d2e799d17b3f09f0171c2d82e",
+ "note": "Continues remediation-register.json (R01 to R55, not renumbered). Evidence status words: executed reproduction, proven static path, conditional risk, suspicion, external gate. Classification: A confirmed code defect, B compliance or legal risk, C business-policy ambiguity, D missing verification or external evidence, E environment blocker.",
+ "findings": [
+  {
+   "id": "R56",
+   "title": "A date that does not exist is accepted by the input check and reaches the database",
+   "module": "All API routes (input validation)",
+   "perspectives": [
+    "QA",
+    "ARCH"
+   ],
+   "classification": "A",
+   "severity": "S2",
+   "evidenceStatus": "executed reproduction",
+   "location": "70 sites in 64 files under apps/api/src/routes (pattern-only date schema), apps/api/src/services/close.ts dayClose, apps/api/src/services/stockfinance.ts reviewStock; packages/domain/src/fiscal.ts fiscalYearOf throws a plain Error for a month outside 1 to 12",
+   "preconditions": "Any authenticated caller; a date such as 2026-13-01, 2026-02-30, 2025-02-29 or 0000-01-01 in a body or query.",
+   "expected": "A client error naming the field. A date that is not on the calendar is not a business date; no document or report can mean it.",
+   "actual": "HTTP 500 {error: internal} for 2026-13-01 on a voucher, a sales invoice and a stock journal, and for every impossible date on the trial balance and the profit and loss report; 0000-01-01 also failed the ledger report. Other impossible dates (2026-02-30, 2025-02-29) were refused only by accident, as before_books_begin, because the check compares text before the date is used.",
+   "reproduction": "apps/api/test/input-boundaries.test.ts 'calendar dates that do not exist' (7 cases) and 'amounts and quantities' (4 cases); before the fix 8 of 11 failed.",
+   "impact": "No financial effect: the transaction is rolled back. The caller gets no reason, support cannot tell a bad date from a server fault, and error monitoring is polluted with caller mistakes, which hides real faults.",
+   "rootCause": "Each route file declared its own pattern-only date schema (a regular expression for YYYY-MM-DD), so month 13 and day 30 of February were valid shapes.",
+   "repair": "apps/api/src/lib/validation.ts adds isCalendarDate (real calendar, year 1900 to 9999) and calendarDate(). All 70 pattern-only sites now use it, with the same invalid_date message. close.ts and stockfinance.ts use isCalendarDate. The error handler in app.ts also maps database date errors (SQLSTATE 22007, 22008) to 400 invalid_date for paths that do not go through a route schema (sync, imports).",
+   "alternatePaths": "Device sync payload dates, imports, template and recurring jobs build dates in code and are covered only by the database backstop, not by calendar validation. Not separately probed.",
+   "historicalImpact": "None. No stored data is changed.",
+   "migration": "None.",
+   "tests": [
+    "apps/api/test/input-boundaries.test.ts",
+    "apps/api/test/route-malformed-input.test.ts"
+   ],
+   "beforeAfter": "before: 8 of 11 failed (executed). after: 11 of 11 passed (executed). Route-wide sweep after: 3 of 3 passed.",
+   "status": "fixed and tested (test written after the defect was observed, before the fix)",
+   "limits": "Delivered to the installed demo API on 23 November 2026 (installed-delivery-api-20261123.json; acceptance 11 of 11 on an isolated clone). Years above 9999 or below 1900 are now refused; no existing flow uses them.",
+   "confidence": "high"
+  },
+  {
+   "id": "R57",
+   "title": "An amount or quantity too large for the books returns a server error",
+   "module": "All API routes that take money or quantity",
+   "perspectives": [
+    "QA",
+    "ARCH"
+   ],
+   "classification": "A",
+   "severity": "S3",
+   "evidenceStatus": "executed reproduction",
+   "location": "Money and quantity schemas are digit-pattern checks with no upper bound in about 30 route files; the failure is raised by the database column (SQLSTATE 22003).",
+   "preconditions": "A value of 18 or more digits in a voucher line, a sales rate or a quantity.",
+   "expected": "A client error. No document can carry an amount the ledger cannot hold.",
+   "actual": "HTTP 500 for 999999999999999999 and 99999999999999999999999 on a journal voucher, an invoice rate and an invoice quantity. 1e18 was already refused by the schema.",
+   "reproduction": "apps/api/test/input-boundaries.test.ts 'amounts and quantities'.",
+   "impact": "Rolled back; no financial effect. Same support and monitoring effect as R56.",
+   "rootCause": "No upper bound at the boundary; the database is the only guard.",
+   "repair": "The error handler maps SQLSTATE 22003 to 400 amount_out_of_range. A per-schema upper bound was not added to the 30 schemas: the column limit is the single source of truth for what the books can hold, and a duplicated limit would drift.",
+   "alternatePaths": "Same handler covers sync, imports and jobs.",
+   "historicalImpact": "None.",
+   "migration": "None.",
+   "tests": [
+    "apps/api/test/input-boundaries.test.ts"
+   ],
+   "beforeAfter": "before: failed (executed). after: passed (executed).",
+   "status": "fixed and tested",
+   "limits": "A caller still learns the limit only from the database column; a stated maximum in the schema message is not provided.",
+   "confidence": "high"
+  },
+  {
+   "id": "R58",
+   "title": "A NUL character in text input returns a server error",
+   "module": "All API routes that take text, seen first on the CRM lead search",
+   "perspectives": [
+    "QA",
+    "ARCH"
+   ],
+   "classification": "A",
+   "severity": "S3",
+   "evidenceStatus": "executed reproduction",
+   "location": "GET /crm/leads?q=%00 (apps/api/src/routes/crm.ts); the failing statement is whichever query first binds the text.",
+   "preconditions": "A query or JSON string containing U+0000.",
+   "expected": "A client error; PostgreSQL text cannot hold NUL.",
+   "actual": "HTTP 500 on the route-wide sweep (GET /crm/leads with garbage query).",
+   "reproduction": "apps/api/test/route-malformed-input.test.ts, GET sweep.",
+   "impact": "No financial effect.",
+   "rootCause": "No boundary check for characters the database refuses.",
+   "repair": "A preValidation hook in app.ts refuses any query or plain JSON body containing NUL (keys included) with 400 invalid_input, iteratively so deep nesting cannot exhaust the stack. SQLSTATE 22021 and 22001 are also mapped to 400 invalid_input as a backstop.",
+   "alternatePaths": "Multipart and non-JSON bodies are not scanned; they go to their own parsers.",
+   "historicalImpact": "None.",
+   "migration": "None.",
+   "tests": [
+    "apps/api/test/route-malformed-input.test.ts"
+   ],
+   "beforeAfter": "before: 2 failures on the GET sweep (executed). after: passed (executed).",
+   "status": "fixed and tested",
+   "limits": "The hook walks the whole body once per request; cost grows with body size. Large import bodies were not timed.",
+   "confidence": "high"
+  },
+  {
+   "id": "R59",
+   "title": "A PATCH that changes nothing returns a server error on three routes",
+   "module": "Notes, LR entries, attendance devices",
+   "perspectives": [
+    "QA"
+   ],
+   "classification": "A",
+   "severity": "S3",
+   "evidenceStatus": "executed reproduction",
+   "location": "PATCH /notes/:id (apps/api/src/routes/notes.ts), PATCH /lr-entries/:id (services/lr.ts saveLr), PATCH /attendance/devices/:id (services/devicepunch.ts updateDevice)",
+   "preconditions": "An empty body, or a body whose fields are all absent.",
+   "expected": "A client error or an unchanged record.",
+   "actual": "HTTP 500: the query builder refuses an update with no columns (message 'No values to set').",
+   "reproduction": "apps/api/test/route-malformed-input.test.ts, write sweep.",
+   "impact": "No financial effect. LR entries carry freight facts, but nothing was changed.",
+   "rootCause": "Update statements are built from the fields present and are issued even when none are.",
+   "repair": "The error handler returns 400 nothing_to_change when the builder reports an empty set. This covers the three found routes and any other that builds an update the same way.",
+   "alternatePaths": "A central fix is used instead of three local guards because the same pattern exists in many services and the sweep can only prove the ones it reaches.",
+   "historicalImpact": "None.",
+   "migration": "None.",
+   "tests": [
+    "apps/api/test/route-malformed-input.test.ts"
+   ],
+   "beforeAfter": "before: 7 failing request variants (executed). after: passed (executed).",
+   "status": "fixed and tested",
+   "limits": "The check matches the driver's message text. A driver upgrade that changes the wording would turn these back into 500s; the sweep would catch it.",
+   "confidence": "high"
+  },
+  {
+   "id": "R60",
+   "title": "The first documents of a new financial year fail when made at the same moment",
+   "severity": "S2",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/src/services/accounting.ts fiscalYearForDate (read, then insert, no lock); unique index fiscal_years_company_label",
+   "preconditions": "Two or more documents dated in a financial year that has no row yet, in flight together. Happens to every business on the first morning of April, at every counter.",
+   "expected": "All documents saved, each with its own number.",
+   "actual": "One saved; the others got HTTP 500 after the database stopped the second insert of the same year (unique violation). Four parallel invoices: [201, 500, 500, 500].",
+   "reproduction": "apps/api/test/first-use-races.test.ts 'the first documents of a new financial year'.",
+   "impact": "No duplicate or lost financial data (the failed requests rolled back), but three of four sales at the busiest moment of the year are refused with no reason; a device offline queue would see them as server faults.",
+   "rootCause": "Check-then-insert without serialisation.",
+   "repair": "New apps/api/src/lib/singleton.ts findOrCreateOnce: look first (no lock when the year exists), else take an advisory lock named for the company and year, look again, then create. fiscalYearForDate uses it; creation moved to createFiscalYear unchanged.",
+   "alternatePaths": "Other creators of the same shape fixed in R61 and R62. Device sync and import paths call the same function.",
+   "historicalImpact": "None.",
+   "migration": "None.",
+   "tests": [
+    "apps/api/test/first-use-races.test.ts"
+   ],
+   "beforeAfter": "before: failed [201,500,500,500] (executed). after: passed, 5 of 5 repeated runs (executed). Neighbours transfers, accounting, approvalmemos passed (23 tests).",
+   "status": "fixed and tested (test written after the defect was observed, before the fix)",
+   "limits": "Delivered to the installed demo API on 23 November 2026; full backend command green afterwards.",
+   "confidence": "high",
+   "module": "Numbering and first-use setup",
+   "perspectives": [
+    "QA",
+    "ARCH"
+   ],
+   "classification": "A"
+  },
+  {
+   "id": "R61",
+   "title": "The first transfer, approval memo or quality hold fails when two are made at the same moment",
+   "severity": "S3",
+   "evidenceStatus": "executed reproduction (in transit); proven static path (on approval, quality hold)",
+   "location": "services/transfers.ts transitWarehouse; services/approvalmemos.ts approvalWarehouse; services/purchasing.ts qualityHoldWarehouse",
+   "preconditions": "The business has never used that holding place and two documents need it together.",
+   "expected": "Both documents saved, the holding warehouse made once.",
+   "actual": "HTTP 500 for all but one: unique violation inserting the second 'In transit' warehouse. Four parallel transfers: [201, 500, 500, 500].",
+   "reproduction": "apps/api/test/first-use-races.test.ts 'the first documents of a type nobody has used yet'.",
+   "impact": "Refused requests only; no stock moved on the failed ones.",
+   "rootCause": "Check-then-insert without serialisation.",
+   "repair": "All three use findOrCreateOnce.",
+   "alternatePaths": "ensureInventory, ensureHr and ensureApparel already used onConflictDoNothing and were left alone. ensureServiceItem (services/alterations.ts) has the same read-then-insert shape and was not changed or tested.",
+   "historicalImpact": "None.",
+   "migration": "None.",
+   "tests": [
+    "apps/api/test/first-use-races.test.ts"
+   ],
+   "beforeAfter": "before: failed (executed, in transit). after: passed 5 of 5 (executed). On approval and quality hold: same helper, no separate test.",
+   "status": "fixed and tested for in transit; same fix applied to the other two without their own test",
+   "limits": "ensureServiceItem not reviewed.",
+   "confidence": "high",
+   "module": "Numbering and first-use setup",
+   "perspectives": [
+    "QA",
+    "ARCH"
+   ],
+   "classification": "A"
+  },
+  {
+   "id": "R62",
+   "title": "The first document of a type could take number 1 twice when two start together",
+   "severity": "S2 if real",
+   "evidenceStatus": "proven static path (not isolated by an executed failure: the transfer test failed earlier on R61)",
+   "location": "services/accounting.ts allocateNumber lazy series insert; table number_series has no unique key for a company, year and type",
+   "preconditions": "39 document types are used in code but only 7 are seeded as series at signup (DEFAULT_SERIES), so the rest are made on first use; two first documents of such a type in flight together.",
+   "expected": "Two different numbers.",
+   "actual": "Not observed. By inspection each request inserts its own series row, neither sees the other's uncommitted row, and both take number 1.",
+   "reproduction": "The after-fix transfer test asserts four distinct numbers; before the fix R61 stopped it before numbering.",
+   "impact": "If real: two documents with the same number, which statute requires to be unique for tax invoices.",
+   "rootCause": "Lazy insert with no lock and no unique key.",
+   "repair": "allocateNumber takes an advisory lock named for company, year and type before creating the series, then takes again.",
+   "alternatePaths": "Device series use a separate path (recordDeviceNumber) and were not reviewed.",
+   "historicalImpact": "Existing duplicate series rows, if any, were not searched for.",
+   "migration": "None. A unique index was not added because several series per type are allowed by design (the allocator orders by default flag).",
+   "tests": [
+    "apps/api/test/first-use-races.test.ts (after-fix evidence only)"
+   ],
+   "beforeAfter": "no before result for this cause; after: 4 distinct numbers in 5 of 5 runs (executed).",
+   "status": "fixed on a proven static path; the failure itself was not reproduced",
+   "limits": "Confidence that the defect was real, not that the fix works.",
+   "confidence": "medium",
+   "module": "Numbering and first-use setup",
+   "perspectives": [
+    "QA",
+    "ARCH"
+   ],
+   "classification": "A"
+  },
+  {
+   "id": "R65",
+   "title": "A discount larger than its line returns a server error",
+   "module": "Sales and purchase documents (tax calculation)",
+   "severity": "S3",
+   "evidenceStatus": "executed reproduction",
+   "location": "packages/domain/src/gst.ts computeLineTax threw a plain Error('line discount exceeds line value'); every service that prices a line calls it",
+   "preconditions": "A line discount greater than quantity times rate.",
+   "expected": "A client error naming the problem; nothing saved.",
+   "actual": "HTTP 500 {error: internal} on POST /sales-invoices (qty 1, rate 100, discount 150).",
+   "reproduction": "apps/api/test/business-invalid-input.test.ts 'refuses a discount larger than the line'.",
+   "impact": "No financial effect (nothing saved). The user is told nothing useful.",
+   "rootCause": "A domain rule raised as an untyped error, which the API cannot tell from a defect.",
+   "repair": "packages/domain/src/gst.ts adds TaxInputError (with a code); computeLineTax throws it with code discount_exceeds_line; apps/api/src/app.ts maps it to 400. Every caller is covered because the check sits in the calculation.",
+   "alternatePaths": "POS prices through its own posBill, which already reports discount_exceeds_amount as 400 (read, services/pos.ts posError). Other plain Error throws in the domain package were listed but not each traced to a route.",
+   "tests": [
+    "apps/api/test/business-invalid-input.test.ts"
+   ],
+   "beforeAfter": "before: 500 (executed). after: 400, no invoice left behind (executed).",
+   "status": "fixed and tested (test written after the defect was observed, before the fix)",
+   "limits": "Other untyped domain errors may still escape as 500 where no route or service translates them; the route-wide sweep only reaches those that garbage input triggers.",
+   "confidence": "high",
+   "perspectives": [
+    "QA",
+    "CA",
+    "ARCH"
+   ],
+   "classification": "A",
+   "migration": "None.",
+   "historicalImpact": "Existing stored rates were not scanned for values above 100; none were created by the supported screens."
+  },
+  {
+   "id": "R66",
+   "title": "A line tax rate of 500 percent was accepted and posted",
+   "module": "Sales invoices, purchase bills, styles (tax rate override)",
+   "severity": "S1",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/src/routes/sales.ts and purchasing.ts: Pct was z.union([z.string(), z.number()]).transform(String) with no check; apps/api/src/routes/styles.ts gstRate likewise; packages/domain/src/gst.ts computeLineTax had no bound on the rate",
+   "preconditions": "A user who may create sales invoices or purchase bills, or an API client, sends gstRate on a line.",
+   "expected": "A rate outside 0 to 100 percent is refused. (The upper bound is arithmetic sanity, not a claim about legal slabs; the legal rate table is a separate gate, RULE.)",
+   "actual": "POST /sales-invoices with gstRate 500 returned 201 and posted tax of five times the value to the ledger and the tax liability. The same field accepted text and negative numbers at the schema.",
+   "reproduction": "apps/api/test/business-invalid-input.test.ts 'refuses a tax rate above any statutory slab' and 'tax rates that cannot be real'.",
+   "impact": "Direct misstatement of output tax, receivables and the return. Not a corrupting default: it needs a deliberate or mistaken override, which the screens do not offer, but the API accepts it from any caller with create rights.",
+   "rootCause": "The override field had no validation at the boundary and the calculation had none either.",
+   "repair": "sales.ts, purchasing.ts and styles.ts: gstRate must be 0 to 100 with up to 3 decimals; cessRate gets its own wider bound (0 to 1000). packages/domain/src/gst.ts computeLineTax refuses a rate below 0 or above 100 (TaxInputError gst_rate_invalid), so imports and recalculations are covered too. Rates 0, 0.25, 1.5, 3, 5, 12, 18, 28, 40 are tested as still accepted.",
+   "alternatePaths": "assets.ts, expenses.ts, hsn.ts, pos.ts, vouchers.ts already bound their percent fields to 100 or less (read). sync.ts expense claims accept any number of digits for gstRate: not changed, not probed (needs a registered device).",
+   "tests": [
+    "apps/api/test/business-invalid-input.test.ts"
+   ],
+   "beforeAfter": "before: 201 posted (executed). after: 400 for 500, abc, -5, 100.5; 201 for all real rates (executed).",
+   "status": "fixed and tested (test written after the defect was observed, before the fix)",
+   "limits": "No check that the rate is a legal slab for the item or the date; that is the effective-dated rule register (gate RULE). Delivered to the installed demo API on 23 November 2026.",
+   "confidence": "high",
+   "perspectives": [
+    "QA",
+    "CA",
+    "ARCH"
+   ],
+   "classification": "A",
+   "migration": "None.",
+   "historicalImpact": "Existing stored rates were not scanned for values above 100; none were created by the supported screens."
+  },
+  {
+   "id": "R63",
+   "title": "Posting dates: 30 day window, explicit financial years, supported range",
+   "severity": "S2",
+   "evidenceStatus": "executed: before state observed in the first pass (9999-12-31 posted for the owner and a financial year was made); controls tested",
+   "location": "apps/api/src/services/postingdate.ts assertPostingDate, called from services/accounting.ts fiscalYearForDate and services/inventory.ts postMoves; accounting.ts openFiscalYears; routes/accounting.ts POST /fiscal-years and GET /reports/future-dated-postings; routes/preferences.ts; packages/domain dates.ts, permissions.ts, preferences.ts",
+   "expected": "Owner decision: documents up to 30 calendar days ahead (a company setting, changed only with its own right, audited); beyond that only with a specific permission, a reason and retained audit evidence, never by owner status alone; no silent creation of a financial year; the supported range enforced on every path; planned dates kept separate.",
+   "actual": "Implemented. Default window 30 days from the India business date (the product has no other company time zone). The setting txn.futurePostingDays (0 to 365) needs special.setPostingWindow, held by the built-in owner and administrator roles (migration 0193). Beyond the window needs special.postBeyondWindow, which no built-in role holds (the owner role is built without it), and an x-posting-date-override reason of at least 10 characters; each use writes an audit entry (entity posting_date, action override) with the date, limit, window and reason. The range 2000-01-01 to 2099-12-31 is absolute, override or not. A date in a year that is not open is refused (409 financial_year_not_configured). Years are opened by POST /fiscal-years (audited) and by business set-up, which now opens every year from the start of the books to the current one. Planned dates such as a purchase order expected date are not checked (tested). Follow-up 24 November: explicit financial-year opening is available in the authorized native Tools screen and installed demo financial-year settings; confirmation, role visibility, refresh and offline states tested for native.",
+   "alternatePaths": "All posting funnels through postVoucher and fiscalYearForDate, and postMoves: the only writers of the ledger and the stock book in the static writer map. Screens, device sync, imports and recurring postings meet the same check. Reversals post at the original date and are not re-checked, by design. Opening stock entries ignore the date given and use the day before the books begin.",
+   "tests": [
+    "apps/api/test/postingdate.test.ts (12)",
+    "apps/api/test/accounting.test.ts (explicit opening)",
+    "apps/api/test/first-use-races.test.ts (four people opening a year)"
+   ],
+   "beforeAfter": "after: 12 of 12 pass; on the installed API with a restored copy, 31 days ahead and 9999-12-31 are refused and no year is made (acceptance 14 of 14).",
+   "status": "implemented and tested",
+   "limits": "Plan for this: nobody can post into the next financial year until an administrator opens it, and entries become possible 30 days before 1 April, so open the year by mid-March. There is no screen for it (web excluded); the API exists. Five tests that work at fixed future dates now widen the window to 365 days and open years in their set-up; their assertions are unchanged. Opening-stock and device clock handling were not probed separately.",
+   "confidence": "high",
+   "module": "Posting dates and retry protection",
+   "perspectives": [
+    "QA",
+    "CA",
+    "ARCH"
+   ],
+   "classification": "C, decided by the owner, implemented as controls",
+   "migration": "0193_posting_window_rights (adds special.setPostingWindow to the built-in owner and administrator roles)",
+   "historicalImpact": "Existing documents are untouched. GET /reports/future-dated-postings lists documents beyond the window or outside the range; the installed demo has 18 vouchers and 0 stock rows in that state (read only, unchanged)."
+  },
+  {
+   "id": "R64",
+   "title": "Retry protection for every operation that can duplicate a business effect",
+   "severity": "S2",
+   "evidenceStatus": "executed",
+   "location": "apps/api/src/lib/idempotency.ts, lib/replay-codec.ts, services/provider-receipts.ts, integrations/gsp.ts, services/filing.ts; apps/varchasv/lib/sync/api_client.dart; apps/web/lib/retry-request.ts; apps/mobile/lib/core/api.dart; scripts/demo/start-demo.ps1",
+   "expected": "Owner decision: one shared implementation; a stable client key; scope company, actor and operation; same key and payload returns the original result; changed payload conflicts; concurrent retries give one effect; the operation and its receipt commit together; recognised after later state changes; durable.",
+   "actual": "Shared HTTP tenant-transaction receipts remain in place. ERP native online mutations now persist scoped pending identities before sending, block edits of uncertain submissions and share concurrent identical requests. Installed interface uses durable scoped retry transport including direct POST downloads and validates the displayed session. Counter mobile forwards its existing outbox key as the header. Provider GSP attempts commit independently before send, retain encrypted accepted results across business rollback, and block uncertain resend. Financial recurring/accrual/depreciation runners were proven under concurrent direct service invocation using their existing business identities. Demo mandatory mode is supplied by the corrected launcher; see delivery receipt for activation status.",
+   "alternatePaths": "Device sync retains existing opIds; auth/device/provider callback exemptions remain. GSP protection includes IRN, EWB, portal sessions/OTP, upload and filing. Uploaded return version and GSTIN/type/period identity are bound; portal username cannot bypass fiscal uncertainty. Other cron/email/report/backup/statement delivery paths are not collectively certified by the financial job tests.",
+   "tests": [
+    "apps/api/test/idempotency.test.ts (15)",
+    "apps/api/test/provider-retry.test.ts (8)",
+    "apps/api/test/scheduled-retry.test.ts (3)",
+    "apps/varchasv/test/api_retry_test.dart (5)",
+    "apps/varchasv/test/financial_years_test.dart (3)",
+    "apps/varchasv/test/submission_review_test.dart (2)",
+    "reports/panel-review-2026-11-22/retry-rollout-staged-acceptance.json"
+   ],
+   "beforeAfter": "Changed-content uncertain retry was reproduced sending again, then blocked before send. Binary backup replay reproduced HTTP 500 and then different encrypted bytes; typed receipts and encryption inside the transaction repaired both. Provider/version/context static findings were fixed and independently re-reviewed. See retry-rollout-review.md and final execution receipts.",
+   "status": "Active-client/GSP rollout delivered and verified; financial job concurrency verified. Broader handler/cron/live-provider coverage remains explicitly unaccepted.",
+   "limits": "Not individually certified across every mutating handler. HTTP hook intercepts tenant transactions; raw DB and multi-transaction side effects require the broader path audit. Unknown external outcomes remain blocked for evidence/provider review; no automatic live provider reconciliation claimed. Standard development API remains optional-key compatible; installed launcher requires all covered authenticated mutations after delivery. No browser acceptance. Live provider and broader review gates remain held/unaccepted.",
+   "confidence": "medium-high",
+   "module": "Posting dates and retry protection",
+   "perspectives": [
+    "QA",
+    "CA",
+    "ARCH"
+   ],
+   "classification": "C, decided by the owner, implemented as controls",
+   "migration": "0194_provider_attempts; explicit tenant RLS/grants, durable encrypted external result evidence. 0193 posting-window rights retained.",
+   "historicalImpact": "No prior documents or financial facts rewritten. Operational HTTP/provider replay receipts excluded from portable business exports/test copies to avoid recursive archives and inherited external state; full database backups retain them."
+  },
+  {
+   "id": "R67",
+   "title": "HTTP replay lost binary result types and re-encrypted downloads",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "executed",
+   "location": "apps/api/src/lib/replay-codec.ts; routes/company.ts",
+   "repair": "Typed transaction results and encryption inside the receipt transaction preserve the original encrypted file.",
+   "tests": [
+    "apps/api/test/idempotency.test.ts"
+   ],
+   "status": "fixed; scope-specific evidence in retry-rollout-review.md",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "limits": "No broader module or legal certification implied; browser acceptance excluded.",
+   "confidence": "high"
+  },
+  {
+   "id": "R68",
+   "title": "Editing an uncertain client submission created another request identity",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "executed",
+   "location": "apps/varchasv/lib/sync/api_client.dart; apps/web/lib/retry-request.ts",
+   "repair": "Scope the pending slot to context/method/path, bind payload fingerprint, and block changed uncertain content before sending.",
+   "tests": [
+    "apps/varchasv/test/api_retry_test.dart"
+   ],
+   "status": "fixed; scope-specific evidence in retry-rollout-review.md",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "limits": "No broader module or legal certification implied; browser acceptance excluded.",
+   "confidence": "high"
+  },
+  {
+   "id": "R69",
+   "title": "Accepted filing ARN could be applied to a changed uploaded return",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "proven static path; post-fix regression executed",
+   "location": "apps/api/src/services/filing.ts; integrations/gsp.ts",
+   "repair": "Bind uploaded payload hash and reference to durable filing identity; reject changed accepted resource.",
+   "tests": [
+    "apps/api/test/provider-retry.test.ts"
+   ],
+   "status": "fixed; scope-specific evidence in retry-rollout-review.md",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "limits": "No broader module or legal certification implied; browser acceptance excluded.",
+   "confidence": "high"
+  },
+  {
+   "id": "R70",
+   "title": "Portal username change bypassed fiscal submission uncertainty",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "proven static path; post-fix regression executed",
+   "location": "apps/api/src/services/provider-receipts.ts",
+   "repair": "Fiscal resource is GSTIN/return type/period, independent of portal credentials.",
+   "tests": [
+    "apps/api/test/provider-retry.test.ts"
+   ],
+   "status": "fixed; scope-specific evidence in retry-rollout-review.md",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "limits": "No broader module or legal certification implied; browser acceptance excluded.",
+   "confidence": "high"
+  },
+  {
+   "id": "R71",
+   "title": "A stale displayed business could adopt another tab session",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "proven static path; browser acceptance excluded",
+   "location": "apps/web/components/Shell.tsx; apps/web/lib/retry-request.ts; apps/api/src/lib/idempotency.ts",
+   "repair": "Bind displayed tenant/user; compare live session and validate context headers before mutation.",
+   "tests": [
+    "apps/api/test/idempotency.test.ts; packaged TypeScript build"
+   ],
+   "status": "fixed; scope-specific evidence in retry-rollout-review.md",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "limits": "No broader module or legal certification implied; browser acceptance excluded.",
+   "confidence": "high"
+  },
+  {
+   "id": "R72",
+   "title": "Forecast test assumed two pay dates always occupy different weeks",
+   "severity": "S3",
+   "classification": "test reliability",
+   "evidenceStatus": "executed test failure",
+   "location": "apps/api/test/cashforecast.test.ts",
+   "repair": "Choose the opposite half-month from the independently seeded payment date; retain the weekly-difference assertion.",
+   "tests": [
+    "apps/api/test/cashforecast.test.ts"
+   ],
+   "status": "fixed; scope-specific evidence in retry-rollout-review.md",
+   "perspectives": [
+    "QA"
+   ],
+   "limits": "No broader module or legal certification implied; browser acceptance excluded.",
+   "confidence": "high"
+  },
+  {
+   "id": "R73",
+   "title": "Concurrent first use created two device numbering series",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/src/services/accounting.ts",
+   "repair": "Transaction-scoped device/company/year/document lock; refuse pre-existing ambiguous series.",
+   "tests": [
+    "apps/api/test/remaining-first-use.test.ts"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  },
+  {
+   "id": "R74",
+   "title": "Concurrent first use of an alterations service failed with a uniqueness error",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/src/services/alterations.ts",
+   "repair": "Serialize service-name creation and recover the winning master after a competing generic creator.",
+   "tests": [
+    "apps/api/test/remaining-first-use.test.ts"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  },
+  {
+   "id": "R75",
+   "title": "An existing goods item could be reused as a labour service",
+   "severity": "S2",
+   "classification": "A",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/src/services/alterations.ts",
+   "repair": "Refuse incompatible or archived service-name masters without changing their history.",
+   "tests": [
+    "apps/api/test/remaining-first-use.test.ts"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  },
+  {
+   "id": "R76",
+   "title": "Invitation retries could return an invalid token and resend email",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/src/routes/team.ts",
+   "repair": "Persist encrypted token with mutation receipt, protect email with durable provider attempt, refuse unrecoverable legacy receipts.",
+   "tests": [
+    "apps/api/test/tenant-replay.test.ts"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  },
+  {
+   "id": "R77",
+   "title": "Business creation retry could create another business after changing the active business",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/src/routes/team.ts; apps/api/src/lib/user-mutation-receipt.ts; apps/web/lib/retry-request.ts",
+   "repair": "Actor-scoped atomic receipt and session selection; stable actor-scoped client identity across business changes; retain user-context checks. Migration 0195 adds actor-isolated receipts.",
+   "tests": [
+    "apps/api/test/tenant-replay.test.ts"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  },
+  {
+   "id": "R78",
+   "title": "Missing English fallback and unsafe native catalogue generation",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "executed reproduction",
+   "location": "packages/i18n; apps/web/i18n/request.ts; apps/varchasv/l10n.yaml",
+   "repair": "Explicit fallback preserves translations; validate effective catalogue; keep strict translation audit; parse ICU arguments, handle Dart names/collisions/escaping, preserve 95 native-only messages in a deterministic source.",
+   "tests": [
+    "packages/i18n/test; native generation/analyzer/tests/build"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA",
+    "ARCH"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  },
+  {
+   "id": "R79",
+   "title": "STOP callback fixture reused the same phone across retained test businesses",
+   "severity": "S3",
+   "classification": "test reliability",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/test/commwiring.test.ts",
+   "repair": "Use a per-run synthetic contact rather than revisiting 351 unrelated retained businesses; retain consent assertions and timeouts. High-volume callback performance remains a separate capacity gate.",
+   "tests": [
+    "apps/api/test/commwiring.test.ts"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  },
+  {
+   "id": "R80",
+   "title": "Backup scheduler fixture assumed its scheduled hour could not pass during the test",
+   "severity": "S3",
+   "classification": "test reliability",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/test/backups.test.ts",
+   "repair": "Use fixed scheduler time and only the fixture business settings; verify no early backup, one successful due backup and advancement beyond the fixed instant. Remove global changes to other businesses.",
+   "tests": [
+    "apps/api/test/backups.test.ts"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  },
+  {
+   "id": "R81",
+   "title": "Concurrent scheduler workers could send two backups for one due slot",
+   "severity": "S1",
+   "classification": "A",
+   "evidenceStatus": "executed reproduction",
+   "location": "apps/api/src/services/backups.ts",
+   "repair": "Recheck enabled and due state under the schedule row lock before performing a scheduled backup. Skip stale candidates without counting a run; preserve forced/manual backup behavior and response shape.",
+   "tests": [
+    "apps/api/test/backup-scheduler-concurrency.test.ts; apps/api/test/backups.test.ts"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  },
+  {
+   "id": "R82",
+   "title": "Readiness recorder lacked successful completion gates for auxiliary checks",
+   "severity": "S2",
+   "classification": "A",
+   "evidenceStatus": "independent static review; negative gate verification recorded separately",
+   "location": "scripts/record-readiness-verification.mjs",
+   "repair": "Require successful command exits tied to log digests, positive catalogue and production-build completion summaries; record actual parsed catalogue counts. Reject failed commands and empty logs.",
+   "tests": [
+    "scripts/verify-readiness-checks.mjs; scripts/verify-readiness-evidence-gates.mjs"
+   ],
+   "status": "fixed and verified; applicable demo API/interface changes delivered at 0195; component-specific evidence in readiness-verification.json",
+   "perspectives": [
+    "QA",
+    "ARCH",
+    "CA"
+   ],
+   "confidence": "high",
+   "limits": "Scoped repair; no legal/accountant certification, all-route guarantee or historical data correction implied.",
+   "verification": "readiness-verification.json"
+  }
+ ],
+ "pending": [],
+ "releaseGatesReference": "gate-register.md and readiness-follow-up.md; an empty pending policy-question list does not mean release-ready"
+}

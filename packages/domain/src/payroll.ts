@@ -126,7 +126,7 @@ export const PT_VERSIONS: Record<string, PtVersion[]> = {
 };
 
 /** "levied": a rule is implemented for the state; "unsupported": nobody has implemented or verified this state, so the figure of zero means nothing. */
-export const professionalTaxStatus = (stateCode: string): "levied" | "unsupported" => (PT_RULES[stateCode] || PT_VERSIONS[stateCode] ? "levied" : "unsupported");
+export const professionalTaxStatus = (stateCode: string, period?: string): "levied" | "unsupported" => (ruleFor(stateCode, period) ? "levied" : "unsupported");
 
 const ruleFor = (stateCode: string, period?: string): PtRule | undefined => {
   const versions = PT_VERSIONS[stateCode];
@@ -341,7 +341,7 @@ export function computePayslip(p: PayslipInput) {
   const deductions = [pf.employee, esi.employee, pt, lwf.employee, tds, ...others.map((o) => o.amount)].reduce((s, v) => s.plus(v), dec(0));
   const employer = dec(pf.eps).plus(pf.employerEpf).plus(pf.edli).plus(pf.admin).plus(esi.employer).plus(lwf.employer);
   return {
-    paidDays: paidDays.toString(), earnings, gross: money(gross), pfWages: pfW, pf, esi, pt, ptStatus: professionalTaxStatus(p.pt.stateCode), lwf, tds, otherDeductions: others,
+    paidDays: paidDays.toString(), earnings, gross: money(gross), pfWages: pfW, pf, esi, pt, ptStatus: professionalTaxStatus(p.pt.stateCode, p.period), lwf, tds, otherDeductions: others,
     totalDeductions: money(deductions), netPay: money(gross.minus(deductions)),
     employerContributions: money(employer), costToCompany: money(gross.plus(employer)),
   };

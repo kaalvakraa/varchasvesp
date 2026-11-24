@@ -1,0 +1,836 @@
+{
+  "generatedAt": "2026-11-23T12:52:24.046Z",
+  "branch": "main",
+  "baseline": "83ad256aaa6ac23d2e799d17b3f09f0171c2d82e",
+  "dirty": true,
+  "sourceFingerprint": "cf82f2a49dc03e9a69e54df9b7f14b09d0ce0e5b89e2b7808372348611d9b374",
+  "files": [
+    {
+      "path": "apps/api/package.json",
+      "bytes": 1065,
+      "sha256": "ccfe678d23e7d4bc467c4287eb2ca763f31eae5082bcd5e4cc4b0b2bed4e7e22"
+    },
+    {
+      "path": "apps/api/scripts/test.mjs",
+      "bytes": 935,
+      "sha256": "7bcbc67408bcf0a76d69c0585a245f71390683127432a6d7bc9d46f8be233855"
+    },
+    {
+      "path": "apps/api/src/integrations/channels.ts",
+      "bytes": 1255,
+      "sha256": "3869ceaa75380fa46b96d72d135fa1102007e76770756ad9d8f7b4b4dad7b16a"
+    },
+    {
+      "path": "apps/api/src/lib/evidence.ts",
+      "bytes": 619,
+      "sha256": "83baba07e19c581748252fcb76b0f54d006b54103dd591f560f1c82b3a6c6ca5"
+    },
+    {
+      "path": "apps/api/src/lib/mutation-receipt.ts",
+      "bytes": 1474,
+      "sha256": "713da2cfc6bb219e97b56a44b86403b09f6d5e4230dbe215dc4a0c0da18d8c9c"
+    },
+    {
+      "path": "apps/api/src/lib/warehouse-policy.ts",
+      "bytes": 4349,
+      "sha256": "36d5dd2b65d87c606b8c4210db73eea25fd634aab4eced0dc167b6f464e5cbe1"
+    },
+    {
+      "path": "apps/api/src/plugins/storescope.ts",
+      "bytes": 2259,
+      "sha256": "69929b6f588a829f62c367b795f3fa915149271c66a0a2ceb5991f9052debed8"
+    },
+    {
+      "path": "apps/api/src/routes/accounting.ts",
+      "bytes": 24577,
+      "sha256": "9e76e8b38b553cd153885f526be28bd246d49d3bd684a7c1396b7a43c6f47772"
+    },
+    {
+      "path": "apps/api/src/routes/approvalmemos.ts",
+      "bytes": 2693,
+      "sha256": "add45f8953d31e962ffb4ddb607b3e7f90c0b1802765603e959457885e89c61c"
+    },
+    {
+      "path": "apps/api/src/routes/assets.ts",
+      "bytes": 5954,
+      "sha256": "b3fab99d0df05d4a859c0211d2bcd28774139c72bbc660cced501c227efe48e4"
+    },
+    {
+      "path": "apps/api/src/routes/comms.ts",
+      "bytes": 7415,
+      "sha256": "bf4a8dae5685fb78220611b6d5a81d4c0cfed5bd06803d3720ab7ac2dd16c884"
+    },
+    {
+      "path": "apps/api/src/routes/manufacturing.ts",
+      "bytes": 9012,
+      "sha256": "1c5a08c604460b4124c0a69fc732bb922ca4bbde83a7a7a946090609e368b729"
+    },
+    {
+      "path": "apps/api/src/routes/sales.ts",
+      "bytes": 39833,
+      "sha256": "ac6be14ef6dad6c58076418f6602c7dd8424e5e53660a12a23144e57ca4af091"
+    },
+    {
+      "path": "apps/api/src/routes/stockcount.ts",
+      "bytes": 4750,
+      "sha256": "03a6bbd12f7545dbf4a0f28976ff02ad789aa337a1593aae3ce62c273cf83d85"
+    },
+    {
+      "path": "apps/api/src/routes/sync.ts",
+      "bytes": 35239,
+      "sha256": "23c21617dcca432c5551431c2d3579ca5073f05a6e57f51c6fca2f0331b7005c"
+    },
+    {
+      "path": "apps/api/src/routes/tds.ts",
+      "bytes": 11793,
+      "sha256": "efdff814175115701b8bf8a0e21a5b4715116c415254f165f01695296e24f63c"
+    },
+    {
+      "path": "apps/api/src/services/accountbooks.ts",
+      "bytes": 15213,
+      "sha256": "3f6caedc6ca6aed7594a66c0226ab55ae7dbda09d6ad9f1aa317a086ce352289"
+    },
+    {
+      "path": "apps/api/src/services/accounting-policy.ts",
+      "bytes": 7230,
+      "sha256": "cd7c6a35378285ec1ccfa40ffcceec73535a321a639b5fb75380d400be47eb81"
+    },
+    {
+      "path": "apps/api/src/services/accounting.ts",
+      "bytes": 34971,
+      "sha256": "e37bd9bbb8161f00872f328456f462d91a7b2e5a4c44c27ac1c2dfbfce2b478f"
+    },
+    {
+      "path": "apps/api/src/services/accruals.ts",
+      "bytes": 13744,
+      "sha256": "7b4773b45e48aecfe09d5846668e62a2e59cf49db8c7f61a551b521e02203330"
+    },
+    {
+      "path": "apps/api/src/services/approvalmemos.ts",
+      "bytes": 11650,
+      "sha256": "3736a68cfe79c12f72a64908e5a74918e1601ef76a393eb82b3fb17085061fd9"
+    },
+    {
+      "path": "apps/api/src/services/assets.ts",
+      "bytes": 30874,
+      "sha256": "ee66029881a5a6ec5a43e34ff5c960ba7720152b658322b7b71048d565b8a987"
+    },
+    {
+      "path": "apps/api/src/services/bankqueue.ts",
+      "bytes": 17896,
+      "sha256": "e212dcafe5649bdf8066bb9affce81c96879d7241f35fae700ab9c84b81cb74c"
+    },
+    {
+      "path": "apps/api/src/services/billreceipts.ts",
+      "bytes": 6647,
+      "sha256": "76d46d327db844bc3420373fa15d54bcdf0439586b9da2ae765e9b2af70db4c6"
+    },
+    {
+      "path": "apps/api/src/services/checks.ts",
+      "bytes": 33517,
+      "sha256": "999155912f8af9e9c36894ed42b6bd5c5a417e9d10cdc24c0055cba8a18bf471"
+    },
+    {
+      "path": "apps/api/src/services/close-evidence.ts",
+      "bytes": 2386,
+      "sha256": "c3ce2837890f4b5ddf6c0b845c1133533d0a6866ff676e5adf72d4ed641ceb4c"
+    },
+    {
+      "path": "apps/api/src/services/close.ts",
+      "bytes": 16370,
+      "sha256": "e2834d07ddeeac4bf061c790669b963e5f1e91e27e99e621eb9b2d4ba7d31279"
+    },
+    {
+      "path": "apps/api/src/services/comms.ts",
+      "bytes": 28952,
+      "sha256": "9c7535bde8201528344f316a5f9ea208beba9b7ee6106becee77f19ada7f262d"
+    },
+    {
+      "path": "apps/api/src/services/commwebhooks.ts",
+      "bytes": 5550,
+      "sha256": "351dd8f977ef7bd17a363bf25ebbd2a20fe19fc7cedcc6ae5435395861a0111c"
+    },
+    {
+      "path": "apps/api/src/services/gst-obligations.ts",
+      "bytes": 1038,
+      "sha256": "61c4d982c129dd6aecff73f6ffe7662321d46abb7e5c862b20faf17cd9bb08af"
+    },
+    {
+      "path": "apps/api/src/services/gstwork.ts",
+      "bytes": 40175,
+      "sha256": "6c98c52986f1d8eb304b4e6ada9f10c7cae2dd016d07af49d498631b2262cf87"
+    },
+    {
+      "path": "apps/api/src/services/importer.ts",
+      "bytes": 25993,
+      "sha256": "09031431bef62d4f21091c6d85713b53c83b413584d88e1d89cd4663efd61be7"
+    },
+    {
+      "path": "apps/api/src/services/inbound.ts",
+      "bytes": 11931,
+      "sha256": "60782fcba0487de7a6c5f247e5b313e0d6df38d3b74726e21f1d4e46bc8b1690"
+    },
+    {
+      "path": "apps/api/src/services/inventory.ts",
+      "bytes": 37068,
+      "sha256": "ee7a4a31c43e5a8994fb57846e7b3d513961017d94b852bf1854d9069d166b91"
+    },
+    {
+      "path": "apps/api/src/services/jobwork.ts",
+      "bytes": 12783,
+      "sha256": "21c192a2a9c90e6e89749a5a50e3aac86f64bb41d31958849b624057975756e2"
+    },
+    {
+      "path": "apps/api/src/services/manufacturing.ts",
+      "bytes": 29821,
+      "sha256": "09e249ddae860ca9a750d6cd642a56bfae5039a16d73cb517b1a6d1af566453d"
+    },
+    {
+      "path": "apps/api/src/services/onboarding.ts",
+      "bytes": 5833,
+      "sha256": "7b94ecfcad2562f398f32774e0a745c8e4f709fd28126ec340f83baba727b110"
+    },
+    {
+      "path": "apps/api/src/services/packingboxes.ts",
+      "bytes": 27292,
+      "sha256": "5e17659694bfa44d108a646ae9b0a9f33190a141e9b4e02053b13c9487306174"
+    },
+    {
+      "path": "apps/api/src/services/payroll.ts",
+      "bytes": 38010,
+      "sha256": "10c3a8c8af73f684da046fbfe1aca907c9d78c5e744a10ca1ced160b37e9ec12"
+    },
+    {
+      "path": "apps/api/src/services/pos.ts",
+      "bytes": 57356,
+      "sha256": "72935e8ea57cd754ee83195cf4475e5cf94a32f889542bc3fcc1a53370fc8f4f"
+    },
+    {
+      "path": "apps/api/src/services/purchaseflow.ts",
+      "bytes": 7627,
+      "sha256": "ca772ed8d1224c06f95822112da88f8e7f7e4e813844ccd78d3ab49db4e177cd"
+    },
+    {
+      "path": "apps/api/src/services/purchasing.ts",
+      "bytes": 77365,
+      "sha256": "7d7f03f94f21de78a596f94f70f72d80bb79225893ff741a8b01ded1b73ac17d"
+    },
+    {
+      "path": "apps/api/src/services/restore.ts",
+      "bytes": 10595,
+      "sha256": "acd8210e5fee1bf50044ca821cd177c8e9d84f0b921b124c56024c726d185cc9"
+    },
+    {
+      "path": "apps/api/src/services/returns.ts",
+      "bytes": 49956,
+      "sha256": "f4d9c7b64f143efb74315d6f6854a2b592847b4abe9b53b2be47dc88e000b36e"
+    },
+    {
+      "path": "apps/api/src/services/sales.ts",
+      "bytes": 86031,
+      "sha256": "195309ffb8603c9df84771544e241dc8825992aa4a832fdb576ea1a652b93492"
+    },
+    {
+      "path": "apps/api/src/services/salesflow.ts",
+      "bytes": 11170,
+      "sha256": "7b90151352de53a38c4cca866a3f48d3024495ccd80723816ccaa8cae411b35b"
+    },
+    {
+      "path": "apps/api/src/services/statutory.ts",
+      "bytes": 20840,
+      "sha256": "bda1169c04f34afba78b03c21b85cd6875dbc27f624f3cb9a1b87f9939b38810"
+    },
+    {
+      "path": "apps/api/src/services/stockcount.ts",
+      "bytes": 21289,
+      "sha256": "76dd65919286c86912c71439eb437b3fc774ae973171d6635fa469c8db4743d9"
+    },
+    {
+      "path": "apps/api/src/services/stockfinance.ts",
+      "bytes": 12299,
+      "sha256": "9d4aeb0b982415fecc734a184145baf1c3dbde1bfcbc3ec42b03d39c1bf8e297"
+    },
+    {
+      "path": "apps/api/src/services/tcs.ts",
+      "bytes": 10772,
+      "sha256": "a5f8b579fc368337177d9061be476451064e12b87dcb9141a0fed8c13a631259"
+    },
+    {
+      "path": "apps/api/src/services/tcssections.ts",
+      "bytes": 3627,
+      "sha256": "4a252a90dc8d875018c5434cdb0c08898f2da6c17188325626d9a29d18ed02c1"
+    },
+    {
+      "path": "apps/api/src/services/tds.ts",
+      "bytes": 41288,
+      "sha256": "48e82a030272a13ff9cb8215bfdba1bd12768ac8403437fdcfb4766eab6c6e97"
+    },
+    {
+      "path": "apps/api/src/services/transfers.ts",
+      "bytes": 10206,
+      "sha256": "e0283ba219f81f074549a9fe6b827658cd06bf437295f1be446efbb9d7ebd624"
+    },
+    {
+      "path": "apps/api/src/services/workqueues.ts",
+      "bytes": 13176,
+      "sha256": "ee1fbe887d30bada7c96de5b9c068d8542cc34db0ec92cc635de161da89d312a"
+    },
+    {
+      "path": "apps/api/test/accounting-policy.test.ts",
+      "bytes": 6356,
+      "sha256": "151d314333cce71608b76f184a50b918970c7e2e5adc61d3c33d986ff598659f"
+    },
+    {
+      "path": "apps/api/test/accounting.test.ts",
+      "bytes": 8622,
+      "sha256": "3350130b43a31e984f375ddc3ce7bc84bb9d340641934f39c7d983b08022a366"
+    },
+    {
+      "path": "apps/api/test/asset-acquisition.test.ts",
+      "bytes": 4460,
+      "sha256": "d80f35772f7464b449ea4524b4f312d77dfa5839617b236f2bd5268dd219eac9"
+    },
+    {
+      "path": "apps/api/test/asset-gst-source.test.ts",
+      "bytes": 4168,
+      "sha256": "25ef889cfbcbf2339629957a9968838b3cb3d12a251383bd843e576958995225"
+    },
+    {
+      "path": "apps/api/test/assets.test.ts",
+      "bytes": 7607,
+      "sha256": "632ac0433b8e790ad9504c6d3aa15aa54a414b04f40331e3d6baa11b9a66e94e"
+    },
+    {
+      "path": "apps/api/test/bankqueue.test.ts",
+      "bytes": 10973,
+      "sha256": "d718172ea6799f655c4ded2d514a89c0f7ed8143be89ff86e5f3aedf53d6e153"
+    },
+    {
+      "path": "apps/api/test/billreceipts-replay.test.ts",
+      "bytes": 5846,
+      "sha256": "717d77dfcbba7cfc3188733cd9bbffe4ef3da77e13abc86fee7983989a911327"
+    },
+    {
+      "path": "apps/api/test/cash-flow-evidence.test.ts",
+      "bytes": 4669,
+      "sha256": "5ad1cc1b2158bcc38d2f1d5764d90a70279e29050f6020cb8e957c92bc6cae12"
+    },
+    {
+      "path": "apps/api/test/closesignoff.test.ts",
+      "bytes": 6728,
+      "sha256": "a6dacd6f72ea29258676e1f9daa73a0d198e2d96fe750105b3dd52a174dfee3f"
+    },
+    {
+      "path": "apps/api/test/comms-durability.test.ts",
+      "bytes": 8693,
+      "sha256": "ab83c831d7e55f808cd508f2cb7f7d9ba0d3dd7828e1b6a7297281fcf43ac6a2"
+    },
+    {
+      "path": "apps/api/test/comms.test.ts",
+      "bytes": 10440,
+      "sha256": "4d0ec161af8c0945d113c1621e1dab0b93c0537460386081db575792656f9f06"
+    },
+    {
+      "path": "apps/api/test/gst-obligations.test.ts",
+      "bytes": 875,
+      "sha256": "f05270a8eff109d729ee6bde124e428b218697947ca58550e1cc10957d74c264"
+    },
+    {
+      "path": "apps/api/test/gst-posted-facts.test.ts",
+      "bytes": 3194,
+      "sha256": "03a9440521707655f3fab816c8b352781e2a26ae863df9ef8c19b813353a273d"
+    },
+    {
+      "path": "apps/api/test/gstnature.test.ts",
+      "bytes": 7696,
+      "sha256": "f49ee6301af0d2570f435bf1b8bbd7e31056e7c6fbfc3423d5ae0238441be93d"
+    },
+    {
+      "path": "apps/api/test/import-audit-evidence.test.ts",
+      "bytes": 2774,
+      "sha256": "6cfa655e962926d245446764b22ff4a886b4300def0450272d01b96c291cc2a7"
+    },
+    {
+      "path": "apps/api/test/loanreceipts.test.ts",
+      "bytes": 4736,
+      "sha256": "398d5451ffdfbe31864ad6c5f5ff6b6a7c20ade5c4a611edecebdfb44fe1bed3"
+    },
+    {
+      "path": "apps/api/test/opening-close-race.test.ts",
+      "bytes": 2517,
+      "sha256": "a16c95d051fb0828d9eab0af808d7ab8e59533fab04d38ae3e3bbfafa1c5a0a6"
+    },
+    {
+      "path": "apps/api/test/payroll-extra.test.ts",
+      "bytes": 10305,
+      "sha256": "dbce1518f7ccdfefb3e56fd215c454eba4439403957953da7d3d3171e55ec003"
+    },
+    {
+      "path": "apps/api/test/payroll-jurisdiction.test.ts",
+      "bytes": 1908,
+      "sha256": "39e6181a09abd0ea03585fc0e815e5e8ff90a76625e180117df2aec15402312c"
+    },
+    {
+      "path": "apps/api/test/purchaseflow.test.ts",
+      "bytes": 6526,
+      "sha256": "80769142eef3de4f67345850d7ac90f2af70062552f4d82e92c6ec1a19212881"
+    },
+    {
+      "path": "apps/api/test/remediation-boundaries.test.ts",
+      "bytes": 4183,
+      "sha256": "eb25466fdad0fd0a31b7ce131b853d43e8a8d434f2f2bbc96d2d04cde5e05c3a"
+    },
+    {
+      "path": "apps/api/test/restoretest.test.ts",
+      "bytes": 5498,
+      "sha256": "bde085ea5c917d14337c09c0ac721be836b0e3d95742feed028e0d964ed0c6b2"
+    },
+    {
+      "path": "apps/api/test/sales-replay.test.ts",
+      "bytes": 1595,
+      "sha256": "7f187d421a68ea45256099ee5d81424b2d4fc04c9b1ef3c40bb31e59f2ff75c4"
+    },
+    {
+      "path": "apps/api/test/sales.test.ts",
+      "bytes": 28020,
+      "sha256": "83bfa263e5f3388c3e3c5eb61e220844e9ab49a45c05301846900509b811722b"
+    },
+    {
+      "path": "apps/api/test/salesflow.test.ts",
+      "bytes": 7482,
+      "sha256": "e5d944afba6318ce55dba0743d42d38bd9bb805cbe1138844d5b2cde05dc854d"
+    },
+    {
+      "path": "apps/api/test/slice9.test.ts",
+      "bytes": 45845,
+      "sha256": "1359589290d46ca2aa2f4a0e000ccb74159afceea657a9ef2c07e9a51fc79eaa"
+    },
+    {
+      "path": "apps/api/test/slice9sync.test.ts",
+      "bytes": 4642,
+      "sha256": "a31ce9f5e82c32879f031c8cd3f7a6d217868a74a1256abcb9ef572950c4abeb"
+    },
+    {
+      "path": "apps/api/test/source-conservation.test.ts",
+      "bytes": 16009,
+      "sha256": "25b388c1f9c0e4adb583ee4e8289eb5ffc7a5afb86f3753d53a69771d48a4877"
+    },
+    {
+      "path": "apps/api/test/storescope.test.ts",
+      "bytes": 8653,
+      "sha256": "4ac6181d64dae8244e0fbf3916d21fb4deac09b23bdb54ed154209202c80dd79"
+    },
+    {
+      "path": "apps/api/test/taxevidence.test.ts",
+      "bytes": 10506,
+      "sha256": "56208d76cb1051de0a783d98ed7f899695122916df764afecf72589e233adbfb"
+    },
+    {
+      "path": "apps/api/test/tcssectionsettings.test.ts",
+      "bytes": 11862,
+      "sha256": "c270cac6c042e0efe7f80696cb0d3e1b00bd82afc236ae91f3c1c0f5b7366b53"
+    },
+    {
+      "path": "apps/api/test/tds-cancellation-dependency.test.ts",
+      "bytes": 2380,
+      "sha256": "0d0e54344278165a3a2858e0ea334d10581bc7b19980a4973c9aab435718c12c"
+    },
+    {
+      "path": "apps/api/test/tds.test.ts",
+      "bytes": 16521,
+      "sha256": "69f380d66fc17bcbc0067833a86f1a7cb199d33aeb5cd081b1d4242d57fcfa21"
+    },
+    {
+      "path": "apps/api/test/virtual-warehouse-scope.test.ts",
+      "bytes": 6141,
+      "sha256": "a1c1a622a7413620a6a73fa7936e9ff65d3d6390b052420ce12d5a60d846fc4b"
+    },
+    {
+      "path": "apps/api/test/vouchercancel.test.ts",
+      "bytes": 8052,
+      "sha256": "937f5ad3ad2168a41d7afcd8f9d666f532f1ff083aa91f7bdd0fb6c59e880dfa"
+    },
+    {
+      "path": "apps/api/test/workqueues.test.ts",
+      "bytes": 16843,
+      "sha256": "cc08db39e552915978d9fa61231eed137d2194c249e2285fca96a8dbcffa03f1"
+    },
+    {
+      "path": "apps/api/test/writedownlock.test.ts",
+      "bytes": 6268,
+      "sha256": "4e0acff0942905efeb97b01e75a04ac8b5805c16936349cc4154138c61595130"
+    },
+    {
+      "path": "apps/api/vitest.config.ts",
+      "bytes": 662,
+      "sha256": "448cf0bba08a88e88be387d165f24095c6927c3345fea829a82e82af18725207"
+    },
+    {
+      "path": "apps/mobile/lib/core/api.dart",
+      "bytes": 4730,
+      "sha256": "44827b0e38cfe016e3a031e8a91e5ff46e781f1777dcb173a51dc529f8de1bde"
+    },
+    {
+      "path": "apps/mobile/lib/core/context.dart",
+      "bytes": 2812,
+      "sha256": "5fbc738b5d373e19f260563adcfc99790ac81f4531057055aec2cbe4ccbbc7a1"
+    },
+    {
+      "path": "apps/mobile/lib/core/kv_web.dart",
+      "bytes": 617,
+      "sha256": "e69278b3132061b4cbc00b6e996396aad31f618a2b6b553e5bf8ab3d6ae4146e"
+    },
+    {
+      "path": "apps/mobile/lib/core/store.dart",
+      "bytes": 11409,
+      "sha256": "b1ce05cf027c9a16e451b8291127a77ec1c4ed791bdcb96f410c1484070827fe"
+    },
+    {
+      "path": "apps/mobile/lib/main.dart",
+      "bytes": 9204,
+      "sha256": "3b9a9595493b8ce9395d1a2524ff9dd11ff4b9e9b0490a90c3e97d0f8b45fca3"
+    },
+    {
+      "path": "apps/mobile/lib/ui/home.dart",
+      "bytes": 13823,
+      "sha256": "62bfb51be21eb725679ccc96139d3f8eb3c529d8dab63f868732c6f31c38b80f"
+    },
+    {
+      "path": "apps/mobile/lib/ui/invoice_screen.dart",
+      "bytes": 18473,
+      "sha256": "a51e90e98eb20f3242a07574dc44bca36e893dbe29f663cda6b4924dc6394d44"
+    },
+    {
+      "path": "apps/mobile/lib/ui/login.dart",
+      "bytes": 4738,
+      "sha256": "6a8cf8b144e7466e0f342282c7d8b95daa114a97c5da3cdf505f68e1ea66c87e"
+    },
+    {
+      "path": "apps/mobile/test/isolation_test.dart",
+      "bytes": 9042,
+      "sha256": "8403b5d7cd774a928ed3b64d018785e4a8ddb0affd92672242a91632606e3b6f"
+    },
+    {
+      "path": "apps/mobile/test/session_test.dart",
+      "bytes": 5331,
+      "sha256": "d5783dde92afed71ab21eccb0fafba376137a1651fa345048ccffd308efaf9f3"
+    },
+    {
+      "path": "apps/mobile/test/store_test.dart",
+      "bytes": 6385,
+      "sha256": "91c7c208b1ccb424824bf6a3147d013927022cae73c92690b928ca6a4ffcb2cc"
+    },
+    {
+      "path": "apps/mobile/test/support.dart",
+      "bytes": 3777,
+      "sha256": "4c71d26eaa8fe6970d0542847aa0d6927d26cf11eacb0b268e9796f552b6fed1"
+    },
+    {
+      "path": "apps/mobile/test/ui_test.dart",
+      "bytes": 14584,
+      "sha256": "06065b0525c2ce4479a27918d80f468c6f7b353cacd63a890c82daf0065933c4"
+    },
+    {
+      "path": "apps/mobile/tool/bench_main.dart",
+      "bytes": 3642,
+      "sha256": "b9dbf4cdea601556d05ce8bd82badfce7858ccc69ec02f528d1bc1472b644085"
+    },
+    {
+      "path": "apps/varchasv/lib/domain/payroll.dart",
+      "bytes": 16126,
+      "sha256": "f7e03e2cb639722aa6a60d9146982882f3fd2657b41f1630ff2832ab676c0383"
+    },
+    {
+      "path": "apps/varchasv/test/payroll_fixtures_test.dart",
+      "bytes": 4091,
+      "sha256": "38c74dedde7af17a3717e94ddfadd690324f822b17955df58a0586053a6679e6"
+    },
+    {
+      "path": "apps/web/app/(app)/accounts/tds/page.tsx",
+      "bytes": 1932,
+      "sha256": "7de35145147a0e39d868c860e262d08749a6a94e5b28f61f474b79070f790584"
+    },
+    {
+      "path": "apps/web/app/(app)/assets/[id]/page.tsx",
+      "bytes": 7110,
+      "sha256": "c6ffae548d3761124c2903a5a4314058e9f683b30ee282866e4b447eb1ae9e4f"
+    },
+    {
+      "path": "apps/web/app/(app)/banking/[id]/page.tsx",
+      "bytes": 7663,
+      "sha256": "b1e53bbfe4113152d30988db4219e6787abedaac4794b04814fe8b9120f9e4be"
+    },
+    {
+      "path": "apps/web/app/(app)/gst/returns/page.tsx",
+      "bytes": 30726,
+      "sha256": "1a8ab3d066a48ec85e2c90f894dabaa27c2f3d01e241dfcbe66461b96cf843db"
+    },
+    {
+      "path": "apps/web/app/(app)/reports/balance-sheet/page.tsx",
+      "bytes": 5625,
+      "sha256": "3c167fc779647800a8aec1bbf18225d08da4996a270cc98975a96e06e5d0cf66"
+    },
+    {
+      "path": "apps/web/app/(app)/reports/books/page.tsx",
+      "bytes": 15404,
+      "sha256": "a1e1a215608d37476d77d88a1102c945738c896472d58b824390cdd084fdba5b"
+    },
+    {
+      "path": "apps/web/app/(app)/reports/profit-loss/page.tsx",
+      "bytes": 8315,
+      "sha256": "966e08733599baf9ed64b9c2d65f74287e36a57653b7e52ad5273a391a9893e4"
+    },
+    {
+      "path": "apps/web/app/(app)/reports/trial-balance/page.tsx",
+      "bytes": 7116,
+      "sha256": "6afb0ceb2d35a028449addef94e4f49969d16e75457c85320b5d365b29cd8409"
+    },
+    {
+      "path": "apps/web/app/(app)/settings/financial-years/page.tsx",
+      "bytes": 1070,
+      "sha256": "0253e5c1cde1a35d9bd0f2c0e6007c8812cb2005b3c4b707706da5e138e5d155"
+    },
+    {
+      "path": "apps/web/components/accounts/StockPolicyWarning.tsx",
+      "bytes": 862,
+      "sha256": "8d14ed3a8f03f5ee3a90b96cc38a94fb14c22cc5356761560fdcecea980be689"
+    },
+    {
+      "path": "apps/web/components/accounts/StockReportingPolicy.tsx",
+      "bytes": 5282,
+      "sha256": "fb62cfa516ba7f2dfa25a5a785ad1a3b359eb799841df61b9d8c0d93388d00d6"
+    },
+    {
+      "path": "apps/web/components/accounts/TaxFundingForm.tsx",
+      "bytes": 5490,
+      "sha256": "d762dfa421af13241823580c5626b957e5bdf584045e6b7986677cc32439db79"
+    },
+    {
+      "path": "apps/web/components/accounts/TcsSectionMaster.tsx",
+      "bytes": 7404,
+      "sha256": "cd9de3dde15e11d0a5f0f6e7c60bf6c5734a67658a7c5826f280f84bb86826e4"
+    },
+    {
+      "path": "apps/web/components/accounts/Tds.tsx",
+      "bytes": 21161,
+      "sha256": "4bc3f8a28cb157e41fcc8d9bdafe9b657116fddf59bda265184fd5e52107a4ed"
+    },
+    {
+      "path": "apps/web/components/accounts/TdsExtras.tsx",
+      "bytes": 19584,
+      "sha256": "27f2074f926d59373a3b71c450e65ee68c64d7dede76215f572d47c4f8538a13"
+    },
+    {
+      "path": "apps/web/components/assets/Assets.tsx",
+      "bytes": 19735,
+      "sha256": "d4a508184118b11f1d8ab0ca1d2bca56bcab56474c74baf4cea858559920f24f"
+    },
+    {
+      "path": "apps/web/components/banking/Reconcile.tsx",
+      "bytes": 20956,
+      "sha256": "65f54158eec307796bbb1acaae3564e74ccfc89806d9230547918d293db38cd8"
+    },
+    {
+      "path": "apps/web/components/crm/Communications.tsx",
+      "bytes": 18656,
+      "sha256": "274718d81ba85e75fc6694ab80a5056933947f241734d9c68ae05eb7f3fc0761"
+    },
+    {
+      "path": "apps/web/components/hr/Payroll.tsx",
+      "bytes": 17158,
+      "sha256": "90fa615cc7f804fe74f4d142350b5d80dc0c65f19f9a00f3d741616b8edb479f"
+    },
+    {
+      "path": "apps/web/lib/gstr1-offline.ts",
+      "bytes": 11688,
+      "sha256": "1b8e12a08f089336c4f98c2f959c4fd09af19a5a1406348d4be3503a050b770d"
+    },
+    {
+      "path": "apps/web/lib/server-api.ts",
+      "bytes": 1225,
+      "sha256": "d204084357fcbda66d8277cc80669374733b4dd9bacad3041f3dc3194af13379"
+    },
+    {
+      "path": "apps/web/lib/tax-evidence.ts",
+      "bytes": 2807,
+      "sha256": "13c36d2c0183e84368fb93f21a9be7721274770e838ba76e8eead2b7fe05158e"
+    },
+    {
+      "path": "apps/web/next-env.d.ts",
+      "bytes": 288,
+      "sha256": "1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b"
+    },
+    {
+      "path": "apps/web/test/gstr1-offline.test.ts",
+      "bytes": 3781,
+      "sha256": "4eed53f42c221eb3e845935db70171c39c93daa1694a23199f101ca9c8aad5f5"
+    },
+    {
+      "path": "apps/web/test/tax-evidence.test.ts",
+      "bytes": 1456,
+      "sha256": "66fa59344dfc44367a911da4df7ef636ea0ecfc3d329ef5ce3e7bc08c97ac621"
+    },
+    {
+      "path": "packages/db/migrations/0184_tax_evidence_allocations.sql",
+      "bytes": 4090,
+      "sha256": "64c915d6e46f9f900cff5cf7f454a152b03a589058a889a8feeecdeefec59234"
+    },
+    {
+      "path": "packages/db/migrations/0185_financial_source_facts.sql",
+      "bytes": 1229,
+      "sha256": "425b1c213342f540ea379089222a918f625fde725fdc3c0855e590e2a09d9dcc"
+    },
+    {
+      "path": "packages/db/migrations/0186_comm_delivery_claims.sql",
+      "bytes": 655,
+      "sha256": "bb597cee7ff0a9ee7bb828f90409ce452c9fffd1120262283a5f90b81c964eca"
+    },
+    {
+      "path": "packages/db/migrations/0187_builtin_bank_right.sql",
+      "bytes": 433,
+      "sha256": "b6b97867afbf71127e2292ba376e5fd7413c7e62dc0201733a03b53dfee1a3da"
+    },
+    {
+      "path": "packages/db/migrations/0188_posted_item_facts.sql",
+      "bytes": 227,
+      "sha256": "930957fffbdd0cb385c7d23a6b444e61ddddd525e66143aaaeec20194d7a08d4"
+    },
+    {
+      "path": "packages/db/migrations/0189_comm_receipt_inbox.sql",
+      "bytes": 2165,
+      "sha256": "aab873deee171156417a9aa13c3566baf84f68f8ede1a83db3a8b2f339730eac"
+    },
+    {
+      "path": "packages/db/migrations/0190_pos_posted_unit_facts.sql",
+      "bytes": 143,
+      "sha256": "4e1369a1ce06289b886800784448c0d05bc2ea8aa1647de25a0a2b3537918df4"
+    },
+    {
+      "path": "packages/db/migrations/0191_asset_purchase_facts.sql",
+      "bytes": 519,
+      "sha256": "848e1f45cb6e4eb76ad4e051e84092529b428f4b78a44175d4d0bd57f4ebb19a"
+    },
+    {
+      "path": "packages/db/migrations/0192_stock_reporting_policy.sql",
+      "bytes": 2012,
+      "sha256": "ac0701abc9df6aaf5f24e54c19d8d1e203504446e7e6ff070e3750b4b2aa549f"
+    },
+    {
+      "path": "packages/db/migrations/meta/_journal.json",
+      "bytes": 28188,
+      "sha256": "7974620c176f96b91e4c4b513d7b30fc6a72166d5335bf6fb375fbd53822b56c"
+    },
+    {
+      "path": "packages/db/src/schema.ts",
+      "bytes": 268215,
+      "sha256": "dfed00cb69ad3f0eb68afeae3b2785454399dd48aef9c93f1149bb2782f73e95"
+    },
+    {
+      "path": "packages/domain/src/accounting-ext.ts",
+      "bytes": 460,
+      "sha256": "cd88ea376aa11c96fc672010348a5ed1cefab4e6f0cad0943087539f9f384caa"
+    },
+    {
+      "path": "packages/domain/src/inbound.ts",
+      "bytes": 9809,
+      "sha256": "4413538fbfd8e6c8143f9bbbdc561087cc9b80796aa79cbc654c0aedd184c880"
+    },
+    {
+      "path": "packages/domain/src/payroll.ts",
+      "bytes": 21627,
+      "sha256": "1503cfe524f7cc2c80ea1471b9c4d7e3dc4e3ab20a0d3b77132c71ec0a463353"
+    },
+    {
+      "path": "packages/domain/src/tds.ts",
+      "bytes": 13789,
+      "sha256": "16b0f7f143c3d35e42a5b076b29590d9ba3603a441a0a3beea895a69e710b15a"
+    },
+    {
+      "path": "packages/domain/test/inbound.test.ts",
+      "bytes": 5338,
+      "sha256": "7d14d2fb76c03143bd39da0a888d15fadb4698f7ccfb6f58f3420b36ec98b52c"
+    },
+    {
+      "path": "packages/domain/test/payroll.test.ts",
+      "bytes": 5387,
+      "sha256": "2222eefdda5b0da37ae3e2e58a32c56dcfba210aa6965311b66bfe7958b08b26"
+    },
+    {
+      "path": "packages/domain/test/tds-remediation.test.ts",
+      "bytes": 2747,
+      "sha256": "355e9906c39e04cfae310459e0708bf7c643a11c0cc8b1cbe426b2bb6c05fa6d"
+    },
+    {
+      "path": "packages/domain/test/tds-rules.test.ts",
+      "bytes": 8128,
+      "sha256": "ebcb5b9ed7ce62b718196f2b8d0f19108553cd0fc41608f7114dc96124445000"
+    },
+    {
+      "path": "packages/i18n/messages/en.json",
+      "bytes": 458426,
+      "sha256": "58cdc2cbc67c2667467c4d997c1c2cc2996747e4e561cd9ff1348debc7601283"
+    },
+    {
+      "path": "scripts/audit-historical-evidence.mts",
+      "bytes": 6435,
+      "sha256": "dbba25f4f84326a33b85e17bfec21e8378c723a547b39f8114e891b739c5a97b"
+    },
+    {
+      "path": "scripts/demo/start-demo.ps1",
+      "bytes": 2594,
+      "sha256": "a3d6394dd2a5ecd1ebace7a15332b173797e554a80930f42d5ddf2d3d24c7709"
+    },
+    {
+      "path": "scripts/deploy-demo-remediation.ps1",
+      "bytes": 5802,
+      "sha256": "52a1393f3d6e3df10273f28d387895d6148e323a803da985006e6b1951cf640d"
+    },
+    {
+      "path": "scripts/verify-demo-financial-preservation.mts",
+      "bytes": 2843,
+      "sha256": "db1d49bfcf95ed95d83a0d3423ef443bd433a07d77cd4bad9005fbce43a928f6"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".cache/demo-remediation-stage/server/server.mjs",
+      "bytes": 6200519,
+      "sha256": "7d8571e44244aab0fb0bf128d31e82e732e41772d16aaa9ad0c054d98ebd3fa7"
+    },
+    {
+      "path": ".cache/demo-remediation-stage/migrate/migrate.mjs",
+      "bytes": 541546,
+      "sha256": "be68c94817a33b0c3cd81142fc405e4e27532e5d0ada3a9efc6c22b321237c8c"
+    },
+    {
+      "path": "apps/varchasv/build/windows/x64/runner/Release/varchasv.exe",
+      "bytes": 91648,
+      "sha256": "298452d83cae46cb9c75d8154092e14ce96a1c9a5f0a002dda32e8e6be8a367e"
+    },
+    {
+      "path": "apps/varchasv/build/windows/x64/runner/Release/data/app.so",
+      "bytes": 9470856,
+      "sha256": "e643229c8fda6a252d48b391e4aa29fabaade6ff2cee317ddbcb0fe945742534"
+    },
+    {
+      "path": "apps/varchasv/build/windows/x64/runner/Release/flutter_secure_storage_windows_plugin.dll",
+      "bytes": 159744,
+      "sha256": "151da0be80770b9cc9fffaf3377a931525127f4ec53e33d38c3e13a05f893201"
+    }
+  ],
+  "schema": "0192_stock_reporting_policy",
+  "englishOnly": true,
+  "browserAcceptance": "excluded_by_owner_2026-11-23",
+  "externalAcceptance": {
+    "accountant": "held",
+    "realGstFiles": "held",
+    "gretailBackup": "held",
+    "pilot": "unverified"
+  },
+  "installedDelivery": "verified_synthetic_backend",
+  "deliveryEvidence": [
+    "installed-delivery.json",
+    "artifact-acceptance-installed.json",
+    "installed-financial-preservation.json"
+  ]
+}

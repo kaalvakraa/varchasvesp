@@ -1,4 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lt, lte, ne, sql } from "drizzle-orm";
+import {createHash} from "node:crypto";
+import {canonicalJson} from "../lib/evidence.js";
 import { tables, type Tx } from "@varchasv/db";
 import {
   arrearsFor, computePayslip, dec, esiCovered, esiPeriodStart, fiscalYearOf, money, monthlyTds, monthsLeftInFy, salaryTax, type Dec, type PayslipInput,
@@ -13,6 +15,7 @@ import {
 } from "./hr.js";
 
 type Employee = typeof tables.employees.$inferSelect;
+const employeeFingerprint = (employee: Employee) => createHash("sha256").update(canonicalJson(employee)).digest("hex");
 type Run = typeof tables.payrollRuns.$inferSelect;
 type Settings = Awaited<ReturnType<typeof payrollSettings>>;
 type Extra = { code: string; name: string; amount: string; esiExcluded?: boolean; pfWage?: boolean };
@@ -192,11 +195,16 @@ async function computeFor(tx: Tx, settings: Settings, e: Employee, period: strin
   const room = dec(pre.netPay);
   if (tds.gt(room)) tds = room.gt(0) ? room : dec(0);
   const slip = computePayslip({ ...base, tds: money(tds) });
+  const company = await resolveCompany(tx, e.companyId);
+  const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
   if (dec(slip.netPay).lt(0)) throw badRequest("deductions_exceed_pay");
   return {
     lopDays, slip, manualDeductions: o.otherDeductions ?? [], extraEarnings: o.extraEarnings ?? [], loanRecoveries: loans,
     detail: {
       ...slip, period, basicDa: money(basicDa), hra: money(hra), structureFrom: struct.effectiveFrom, arrears: arrears.items, loanRecoveries: loans,
+      taxFacts: {fy: fy.label, employeeVersion: employeeFingerprint(e), declaration: decl ?? null,
+        employee: {id: e.id, code: e.code, name: e.name, pan: e.pan, designation: e.designation, joinedOn: e.joinedOn, leftOn: e.leftOn, dob: e.dob, metro: e.metro, taxRegime: e.taxRegime, workState: e.workState, gender: e.gender},
+        employer: {name: company.legalName ?? company.name, pan: company.pan, tan: settings.tan, address: branch?.address ?? null, stateCode: branch?.stateCode ?? null}},
       tax: {
         regime: e.taxRegime, annualSalary: money(annual.salary), taxableIncome: tax.taxableIncome, annualTax: tax.total, hraExempt: tax.hraExempt,
         standardDeduction: tax.standardDeduction, chapterVIA: tax.chapterVIA, deductedSoFar: money(deductedSoFar), monthsLeft, estimatedMonths: est.months,
@@ -208,6 +216,8 @@ async function computeFor(tx: Tx, settings: Settings, e: Employee, period: strin
     },
   };
 }
+
+export type PayrollTaxFacts = NonNullable<Awaited<ReturnType<typeof computeFor>>>["detail"]["taxFacts"];
 
 const slipValues = (r: NonNullable<Awaited<ReturnType<typeof computeFor>>>) => ({
   lopDays: r.lopDays, paidDays: r.slip.paidDays, gross: r.slip.gross, pfWages: r.slip.pfWages, pfEmployee: r.slip.pf.employee, esiEmployee: r.slip.esi.employee,
@@ -318,6 +328,28 @@ export async function finalizeRun(tx: Tx, actor: Actor, id: string) {
   assertDraft(run);
   const slips = await tx.select().from(tables.payslips).where(eq(tables.payslips.runId, id));
   if (!slips.length) throw badRequest("run_empty");
+  for (const slip of slips) {
+    const detail = slip.detail as {ptStatus?: string; taxFacts?: PayrollTaxFacts};
+    if (detail.ptStatus === "unsupported") throw conflict("payroll_jurisdiction_unsupported");
+    if (!detail.taxFacts) throw conflict("payroll_tax_facts_review_required");
+    const [employee] = await tx.select().from(tables.employees).where(eq(tables.employees.id, slip.employeeId));
+    if (!employee || employeeFingerprint(employee) !== detail.taxFacts.employeeVersion || canonicalJson(await taxDeclaration(tx, slip.employeeId, detail.taxFacts.fy) ?? null) !== canonicalJson(detail.taxFacts.declaration)) throw conflict("payroll_draft_stale");
+  }
+  const recoveries = new Map<string, {employeeId: string; amount: Dec}>();
+  for (const slip of slips) for (const recovery of slip.loanRecoveries) {
+    if (!dec(recovery.amount).gt(0)) continue;
+    const prior = recoveries.get(recovery.loanId);
+    if (prior && prior.employeeId !== slip.employeeId) throw conflict("loan_recovery_stale");
+    recoveries.set(recovery.loanId, {employeeId: slip.employeeId, amount: (prior?.amount ?? dec(0)).plus(recovery.amount)});
+  }
+  // Lock in stable order, before creating the salary voucher. Cash repayment and
+  // payroll recovery use the same loan rows, so a stale draft cannot over-recover.
+  for (const [loanId, recovery] of [...recoveries].sort(([a], [b]) => a.localeCompare(b))) {
+    const [loan] = await tx.select().from(tables.employeeLoans).where(eq(tables.employeeLoans.id, loanId)).for("update");
+    if (!loan || loan.employeeId !== recovery.employeeId || loan.status !== "active" || recovery.amount.gt(dec(loan.amount).minus(loan.recovered))) throw conflict("loan_recovery_stale");
+    const [employee] = await tx.select({companyId: tables.employees.companyId}).from(tables.employees).where(eq(tables.employees.id, recovery.employeeId));
+    if (employee?.companyId !== run.companyId) throw conflict("loan_recovery_stale");
+  }
   const [earlier] = await tx.select({ id: tables.payrollRuns.id }).from(tables.payrollRuns)
     .where(and(eq(tables.payrollRuns.companyId, run.companyId), lt(tables.payrollRuns.period, run.period), eq(tables.payrollRuns.status, "draft"))).limit(1);
   if (earlier) throw conflict("earlier_run_open");
@@ -389,8 +421,9 @@ async function applyLoanRecoveries(tx: Tx, slips: { loanRecoveries: LoanRecovery
     for (const l of s.loanRecoveries) {
       if (!dec(l.amount).gt(0)) continue;
       const [loan] = await tx.select().from(tables.employeeLoans).where(eq(tables.employeeLoans.id, l.loanId)).for("update");
-      if (!loan) continue;
+      if (!loan) throw conflict("loan_recovery_stale");
       const recovered = dec(loan.recovered).plus(dec(l.amount).times(sign));
+      if (recovered.lt(0) || recovered.gt(loan.amount)) throw conflict("loan_recovery_stale");
       await tx.update(tables.employeeLoans).set({ recovered: money(recovered), status: recovered.gte(loan.amount) ? "closed" : "active" }).where(eq(tables.employeeLoans.id, loan.id));
     }
   }
@@ -411,7 +444,11 @@ export async function getRun(tx: Tx, id: string) {
   const slips = await tx.select({ slip: tables.payslips, code: tables.employees.code, name: tables.employees.name, nameHi: tables.employees.nameHi })
     .from(tables.payslips).innerJoin(tables.employees, eq(tables.employees.id, tables.payslips.employeeId))
     .where(eq(tables.payslips.runId, id)).orderBy(asc(tables.employees.code));
-  return { ...run, payslips: slips.map((s) => ({ ...s.slip, detail: undefined, code: s.code, name: s.name, nameHi: s.nameHi })) };
+  return { ...run, payslips: slips.map((s) => {
+    const d = s.slip.detail as {ptStatus?: string; taxFacts?: PayrollTaxFacts};
+    const approved = run.status === "finalized" || run.status === "paid";
+    return {...s.slip, detail: undefined, ptStatus: d.ptStatus ?? "unsupported", code: approved ? d.taxFacts?.employee.code ?? s.code : s.code, name: approved ? d.taxFacts?.employee.name ?? s.name : s.name, nameHi: s.nameHi, identityReviewRequired: approved && !d.taxFacts};
+  }) };
 }
 
 export async function getPayslip(tx: Tx, id: string) {
@@ -420,7 +457,11 @@ export async function getPayslip(tx: Tx, id: string) {
   if (!row) throw notFound();
   const company = await resolveCompany(tx, row.run.companyId);
   const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
-  return { ...row.slip, run: { id: row.run.id, period: row.run.period, status: row.run.status }, company: { name: company.name, legalName: company.legalName }, branch: branch ? { address: branch.address, stateCode: branch.stateCode } : null };
+  const approved = row.run.status === "finalized" || row.run.status === "paid";
+  const facts = (row.slip.detail as {taxFacts?: PayrollTaxFacts}).taxFacts;
+  return { ...row.slip, run: { id: row.run.id, period: row.run.period, status: row.run.status }, identityReviewRequired: approved && !facts,
+    company: approved && facts ? {name: facts.employer.name, legalName: facts.employer.name} : {name: company.name, legalName: company.legalName},
+    branch: approved && facts ? {address: facts.employer.address, stateCode: facts.employer.stateCode} : branch ? { address: branch.address, stateCode: branch.stateCode } : null };
 }
 
 /** Payslips of one employee (newest first), final runs only. */

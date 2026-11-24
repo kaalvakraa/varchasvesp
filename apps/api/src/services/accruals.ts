@@ -5,6 +5,7 @@ import { businessDate, dec, money, plannedPostings, postingLegs, sumPostings, ty
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { postVoucher, resolveCompany } from "./accounting.js";
+import { assertPaymentNotHeld, supplierDebits } from "./paymenthold.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -162,7 +163,11 @@ export async function postFromTemplate(tx: Tx, actor: Actor, id: string, input: 
     if (lines.length !== 2) throw badRequest("amount_needs_two_lines");
     lines = lines.map((l) => ({ accountId: l.accountId, ...(l.debit ? { debit: money(input.amount!) } : {}), ...(l.credit ? { credit: money(input.amount!) } : {}) }));
   }
-  const { voucher } = await postVoucher(tx, actor, { type: t.type as "journal", date: input.date, narration: input.narration ?? t.narration ?? t.name, reference: `Template: ${t.name}`, lines });
+  const company = await resolveCompany(tx, t.companyId);
+  if (t.type === "payment" || t.type === "journal") {
+    for (const d of await supplierDebits(tx, company.id, lines)) await assertPaymentNotHeld(tx, actor, {partyId: d.partyId, amount: d.amount, date: input.date, doc: `Template: ${t.name}`});
+  }
+  const { voucher } = await postVoucher(tx, actor, { companyId: company.id, type: t.type as "journal", date: input.date, narration: input.narration ?? t.narration ?? t.name, reference: `Template: ${t.name}`, lines });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "voucher_template_use", entityId: id, after: { voucher: voucher.number, date: input.date }, ip: actor.ip });
   return voucher;
 }

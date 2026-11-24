@@ -1,0 +1,218 @@
+{
+  "en": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "@appDeviceRevoked": {
+      "description": "Sync screen"
+    },
+    "appOfflineRulesTitle": "What works without internet",
+    "@appOfflineRulesTitle": {
+      "description": "Sync screen"
+    },
+    "conflictsTitle": "Refused changes",
+    "@conflictsTitle": {
+      "description": "Refused changes screen"
+    },
+    "conflictsHelp": "The server did not accept these changes made on this device. Put the cause right and try again, or set the change aside.",
+    "conflictsEmpty": "Nothing was refused.",
+    "conflictsReview": "Review refused changes",
+    "conflictKindVoucher": "Voucher",
+    "conflictKindCancelVoucher": "Cancelling a voucher",
+    "conflictKindBill": "Counter bill",
+    "conflictKindLeave": "Leave request",
+    "conflictKindAttendance": "Attendance",
+    "conflictKindClaim": "Expense claim",
+    "conflictKindOrder": "Customer order",
+    "conflictKindOther": "Change",
+    "conflictWhy": "Why: {reason}",
+    "@conflictWhy": {
+      "placeholders": {
+        "reason": {
+          "type": "String"
+        }
+      }
+    },
+    "conflictReasonPeriodLocked": "The books for that date are closed.",
+    "conflictReasonGstFiled": "The GST return for that month is already filed.",
+    "conflictReasonUnknownAccount": "An account used here no longer exists.",
+    "conflictReasonUnknownItem": "An item used here no longer exists.",
+    "conflictReasonSessionClosed": "The shift for that counter was closed.",
+    "conflictReasonForbidden": "You no longer have the right to do this.",
+    "conflictReasonDeviceRevoked": "This device was revoked by the owner.",
+    "conflictReasonOther": "The server refused it ({code}).",
+    "@conflictReasonOther": {
+      "placeholders": {
+        "code": {
+          "type": "String"
+        }
+      }
+    },
+    "conflictRetry": "Try again",
+    "conflictDiscard": "Set aside",
+    "conflictDiscardAsk": "Set this change aside?",
+    "conflictDiscardBody": "It will be removed from this device and will never reach the books.",
+    "conflictBillNote": "This bill was already given to the customer. Ask the owner to put it right on the server.",
+    "conflictAmount": "{amount}",
+    "@conflictAmount": {
+      "placeholders": {
+        "amount": {
+          "type": "String"
+        }
+      }
+    },
+    "toolsTitle": "Tools",
+    "toolCashEntry": "Cash and bank entry",
+    "toolStockAudit": "Count stock by scanning",
+    "toolCustomers": "Customers",
+    "toolReports": "Reports",
+    "toolToken": "Token and slips",
+    "cashReceived": "Received",
+    "cashPaid": "Paid",
+    "cashTransfer": "Transfer",
+    "cashAccount": "Cash or bank",
+    "cashFrom": "From",
+    "cashTo": "To",
+    "cashOther": "From or to account",
+    "cashNarration": "Note",
+    "cashSave": "Save entry",
+    "cashSaved": "Entry saved.",
+    "cashSameAccount": "Choose two different accounts.",
+    "auditStore": "Store: {store}",
+    "@auditStore": {
+      "placeholders": {
+        "store": {
+          "type": "String"
+        }
+      }
+    },
+    "auditNoStore": "This device has not been told which store it counts for. Sync once while online.",
+    "auditNameHint": "Name of this count (for example Shelf 3)",
+    "auditStart": "Start counting",
+    "auditScanHint": "Scan or type a barcode or SKU",
+    "auditLastScan": "Counted: {name}",
+    "@auditLastScan": {
+      "placeholders": {
+        "name": {
+          "type": "String"
+        }
+      }
+    },
+    "auditCounted": "{items} items, {pieces} pieces",
+    "@auditCounted": {
+      "placeholders": {
+        "items": {
+          "type": "int"
+        },
+        "pieces": {
+          "type": "int"
+        }
+      }
+    },
+    "auditSubmit": "Send the count",
+    "auditSent": "Count saved. It goes to the books at the next sync.",
+    "auditDiscard": "Discard",
+    "auditDiscardAsk": "Throw away this count?",
+    "auditUnknownCode": "That code matches no item.",
+    "auditNothing": "Nothing has been counted yet.",
+    "auditInProgress": "A count is already in progress.",
+    "auditNotGoods": "That is not a stocked item.",
+    "custSearchHint": "Mobile number or name",
+    "custNone": "Nobody matches. Enter the full mobile number to look them up online.",
+    "custVisits": "Visits",
+    "custSpent": "Spent",
+    "custLastLabel": "Last visit",
+    "custLast": "last visit {date}",
+    "@custLast": {
+      "placeholders": {
+        "date": {
+          "type": "String"
+        }
+      }
+    },
+    "custPoints": "Points",
+    "custReturned": "Returned",
+    "custTop": "Buys most",
+    "custRecent": "Latest bills",
+    "custCloud": "From all counters",
+    "custLocalOnly": "From this device's bills only",
+    "custBack": "Back to the list",
+    "reportDaySales": "Today's sales",
+    "reportStock": "Stock",
+    "reportReceivables": "Owed to us",
+    "reportBills": "Bills",
+    "reportSales": "Sales",
+    "reportItems": "Items",
+    "reportParties": "Parties",
+    "reportNone": "No report yet. Connect once to fetch it.",
+    "reportFetched": "Fetched at {time}",
+    "@reportFetched": {
+      "placeholders": {
+        "time": {
+          "type": "String"
+        }
+      }
+    },
+    "reportOld": "Old copy from {time}. Connect to refresh.",
+    "@reportOld": {
+      "placeholders": {
+        "time": {
+          "type": "String"
+        }
+      }
+    },
+    "tokenPhone": "Customer's mobile (optional)",
+    "tokenNext": "Give the next token",
+    "tokenSent": "Sent to the customer.",
+    "tokenNotSent": "Not sent. Give the number to the customer.",
+    "tokenSlips": "Today's bills",
+    "tokenCopy": "Copy slip",
+    "tokenCopied": "Slip copied.",
+    "photoTake": "Photo of the receipt",
+    "photoRetake": "Take it again",
+    "photoAttached": "Photo attached. It goes up with the claim.",
+    "photoRemove": "Remove photo"
+  },
+  "hi": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "mr": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "gu": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "bn": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "ta": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "te": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "kn": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "ml": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "pa": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "as": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  },
+  "or": {
+    "appDeviceRevoked": "This device was revoked by the business owner. It can no longer sync. Sign out and ask for access again.",
+    "appOfflineRulesTitle": "What works without internet"
+  }
+}

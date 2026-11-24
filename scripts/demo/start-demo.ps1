@@ -27,6 +27,8 @@ if (-not (Listening $cfg.apiPort)) {
     $env:DATABASE_URL = $cfg.appUrl
     $env:DATABASE_OWNER_URL = $cfg.ownerUrl
     $env:API_PORT = "$($cfg.apiPort)"
+    $env:API_HOST = "127.0.0.1"
+    $env:IDEMPOTENCY_REQUIRED = 'all'
     $env:WEB_ORIGIN = "http://127.0.0.1:$($cfg.webPort)"
     $env:SECRETS_KEY = $cfg.secretsKey
     Start-Process -FilePath (Join-Path $root "runtime\node.exe") -ArgumentList ('"' + (Join-Path $root "server\server.mjs") + '"') -WindowStyle Hidden

@@ -223,6 +223,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
   assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, date), date);
   if (!input.lines.length) throw badRequest("no_lines");
   const its = await tx.select().from(tables.items).where(inArray(tables.items.id, [...new Set(input.lines.map((l) => l.itemId))]));
+  const units = await tx.select({id: tables.uoms.id, code: tables.uoms.code}).from(tables.uoms).where(inArray(tables.uoms.id, [...new Set(its.map(it => it.uomId))]));
   // The store's own rates, over the item's usual one (a device bill has no time of day, so hour-limited rates are left out).
   const storeRates = await activeRates(tx, company.id, t.warehouseId, date, t.deviceId ? undefined : businessTime());
   const lines = input.lines.map((l) => {
@@ -396,8 +397,8 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     return list.gt(0) && paidGross.gt(0) ? money(list.times(taxable).div(paidGross)) : "0.00";
   };
   await tx.insert(tables.posBillLines).values(lines.map((l, i) => ({
-    tenantId: actor.tenantId, billId: row!.id, lineNo: i + 1, itemId: l.it.id, name: l.it.name, hsn: l.it.hsn, qty: dec(l.qty).toFixed(4), price: money(l.price),
-    gstRate: b.lines[i]!.gstRate, cessRate: l.cessRate, discount: b.lines[i]!.discount, taxable: b.lines[i]!.taxable, cgst: b.lines[i]!.cgst, sgst: b.lines[i]!.sgst, cess: b.lines[i]!.cess, total: b.lines[i]!.total,
+    tenantId: actor.tenantId, billId: row!.id, lineNo: i + 1, itemId: l.it.id, name: l.it.name, hsn: l.it.hsn, statutoryFacts: {uom: units.find(u => u.id === l.it.uomId)!.code, kind: l.it.kind}, qty: dec(l.qty).toFixed(4), price: money(l.price),
+    gstRate: b.lines[i]!.gstRate, gstTreatment: l.it.gstTreatment, cessRate: l.cessRate, discount: b.lines[i]!.discount, taxable: b.lines[i]!.taxable, cgst: b.lines[i]!.cgst, sgst: b.lines[i]!.sgst, cess: b.lines[i]!.cess, total: b.lines[i]!.total,
     salesmanId: salesmen[i], helperId: helpers[i], commissionAdj: commissionAdj(i), serials: lines[i]!.serials,
   })));
   // Pieces tracked by serial leave stock by name: each must be in this store, and the count must match the quantity.
@@ -410,7 +411,7 @@ export async function createBill(tx: Tx, actor: Actor, input: BillInput) {
     await billFromMemo(tx, actor, input.memoId, t.warehouseId, date, [...byItem].map(([itemId, qty]) => ({ itemId, qty: qty.toFixed(4) })));
   }
   const moves = await saleMoves(tx, company.id, lines.filter((l) => l.it.kind === "goods").map((l) => ({ itemId: l.it.id, qty: dec(l.qty).toFixed(4), warehouseId: t.warehouseId })), date);
-  const { warnings } = await postMoves(tx, company, "pos_bill", row!.id, moves);
+  const { warnings } = await postMoves(tx, actor, company, "pos_bill", row!.id, moves);
   if (gvs.length) await recordRedemptions(tx, actor.tenantId, row!.id, date, gvs);
   if (promos.coupon) await tx.update(tables.coupons).set({ used: sql`${tables.coupons.used} + 1` }).where(eq(tables.coupons.id, promos.coupon.id));
   if (member) {
@@ -431,6 +432,8 @@ export async function voidBill(tx: Tx, actor: Actor, id: string, reason: string)
   const [b] = await tx.select().from(tables.posBills).where(eq(tables.posBills.id, id)).for("update");
   if (!b) throw notFound();
   if (b.status === "void") throw conflict("already_cancelled");
+  const [returned] = await tx.select({ id: tables.posReturns.id }).from(tables.posReturns).where(eq(tables.posReturns.billId, id)).limit(1);
+  if (returned) throw conflict("bill_has_returns");
   if (b.date !== today()) throw conflict("void_same_day_only");
   if (b.sessionId) {
     const [s] = await tx.select().from(tables.posSessions).where(eq(tables.posSessions.id, b.sessionId));
@@ -438,7 +441,7 @@ export async function voidBill(tx: Tx, actor: Actor, id: string, reason: string)
   }
   await assertGstr1Open(tx, b.companyId, b.date);
   if (b.voucherId) await cancelVoucher(tx, actor, b.voucherId, reason);
-  await reverseMoves(tx, "pos_bill", id);
+  await reverseMoves(tx, actor, "pos_bill", id);
   await restoreBillSerials(tx, id);
   await undoPromos(tx, b);
   if (b.customerPhone && (b.loyaltyEarned || b.loyaltyRedeemed)) {
@@ -579,7 +582,7 @@ export async function createPosReturn(tx: Tx, actor: Actor, input: ReturnInput) 
   const credit = returnCredit(picked.map(({ r, l }) => ({ line: l, qty: r.qty })));
   const lines = picked.map(({ r, l }, i) => ({
     line: l, item: its.find((x) => x.id === l.itemId)!, grade: r.grade,
-    row: { billLineId: l.id, itemId: l.itemId, name: l.name, hsn: l.hsn, qty: dec(r.qty).toFixed(4), gstRate: l.gstRate, reason: r.reason, grade: r.grade, ...credit.parts[i]! },
+    row: { billLineId: l.id, itemId: l.itemId, name: l.name, hsn: l.hsn, statutoryFacts: l.statutoryFacts, qty: dec(r.qty).toFixed(4), gstRate: l.gstRate, gstTreatment: l.gstTreatment, reason: r.reason, grade: r.grade, ...credit.parts[i]! },
   }));
   const sum = (k: "taxable" | "cgst" | "sgst" | "cess") => dec(credit[k]);
   const refund = dec(credit.refund);
@@ -624,7 +627,7 @@ export async function createPosReturn(tx: Tx, actor: Actor, input: ReturnInput) 
       .where(and(eq(tables.stockLedger.sourceType, "pos_bill"), eq(tables.stockLedger.sourceId, bill.id), eq(tables.stockLedger.itemId, m.itemId))).limit(1);
     m.rate = out?.rate ?? (await currentRate(tx, company, m.itemId, t.warehouseId, date));
   }
-  await postMoves(tx, company, "pos_return", ret!.id, moves);
+  await postMoves(tx, actor, company, "pos_return", ret!.id, moves);
   for (const { r, l } of picked) {
     const item = its.find((x) => x.id === l.itemId)!;
     if (item.trackSerials) await returnSerials(tx, { billId: bill.id, itemId: item.id, qty: r.qty, named: r.serials, warehouseId: r.grade === "A" ? t.warehouseId : damaged! });

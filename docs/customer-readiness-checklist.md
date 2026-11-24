@@ -1,6 +1,6 @@
 # Customer readiness checklist, by feature (A to D)
 
-Status on 19 November 2026. Use it as a working list: tick a box only when the evidence is attached (a file, a report, a named person's note). A ticked "built and tested" box means code and automated tests exist; it is not a review, an acceptance or a certificate.
+Status reviewed on 23 November 2026. Use it as a working list: tick a box only when the evidence is attached (a file, a report, a named person's note). A ticked "built and tested" box means code and automated tests exist; it is not a review, an acceptance or a certificate.
 
 ## The five gates every feature passes
 
@@ -165,13 +165,13 @@ These came from commentary or the owner's notes, not from the Act's own text, wh
 
 | Rule | In the system | Confirm |
 |---|---|---|
-| Rent TDS from 1 April 2026 | Rs 50,000 per month or part of a month, aggregated by month; 10% building, 2% machinery | Threshold, rate by payer type, which payers it covers |
+| Rent TDS from 1 April 2025 | Rs 50,000 per month or part of a month, aggregated by the recorded rental month; 10% building, 2% machinery | Payer applicability, original allocations and actual payment/credit timing; [official section 194-I](https://wmstatic-prd.incometaxindia.gov.in/web/guest/w/section-194-i-19), [Finance Act 2025 highlights](https://incometaxindia.gov.in/news/highlights-to-finance-act-2025.pdf) |
 | Director fees | No threshold, 10% | Section and rate |
 | TCS scrap, timber under a forest lease, tendu leaves | 2% from 1 April 2026 | Rate, section 394 mapping, the no-PAN rate (twice the rate or 5%, kept) |
 | Higher rate without PAN, lower-deduction certificates | Typed rates cannot lower it; exceptions need authority, reference, validity | Which exceptions the law allows for no-PAN payees |
 | Assam professional tax | Schedule to March 2025; revised slabs from April 2025 | Gazette notification, boundary at Rs 25,000 |
 | Other states' professional tax | Seven implemented; the rest report "unsupported" | State, slabs, due dates per customer |
-| GST nature of supply | Line-level; item treatment decides at nil rate | GSTR-1 Table 8 and 3B JSON against the schema |
+| GST nature of supply | Posted treatment and item facts are retained. Unknown legacy facts block export for review. | Original document evidence, GSTR-1 Table 8 and 3B JSON against the current utility/schema |
 | Interest on late GST | Current guidance as of the build | Period and cash-balance benefit |
 
 ---

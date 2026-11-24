@@ -4,7 +4,7 @@ import { SYSTEM_ROLES, fiscalYearOf, validateGstin, businessDate } from "@varcha
 import { audit } from "../lib/audit.js";
 import { badRequest } from "../lib/errors.js";
 import { hashPassword } from "../lib/password.js";
-import { ensureChart } from "./accounting.js";
+import { ensureChart, openFiscalYears } from "./accounting.js";
 
 export const DEFAULT_SERIES: { docType: string; name: string; pattern: string }[] = [
   { docType: "sales_invoice", name: "Sales invoices", pattern: "INV/{FY}/{SEQ:5}" },
@@ -87,7 +87,11 @@ export async function createBusiness(tx: Tx, userId: string, input: BusinessInpu
     tenantId, companyId: company!.id, fiscalYearId: fiscalYear!.id, isDefault: true, ...s,
   })));
   await tx.insert(tables.numberSeries).values({ tenantId, companyId: company!.id, fiscalYearId: fiscalYear!.id, isDefault: true, docType: "contra", name: "Contra vouchers", pattern: "CV/{FY}/{SEQ:5}" });
+  // Every financial year from the one the books begin in to the current one is opened now, explicitly; none is made later as a side effect of a document.
+  await openFiscalYears(tx, tenantId, { id: company!.id }, Number(fy.start.slice(0, 4)) + 1, Number(fiscalYearOf(today).start.slice(0, 4)));
   await ensureChart(tx, tenantId, company!.id);
+  await tx.execute(sql`insert into stock_reporting_policies(tenant_id,company_id,basis,status,effective_from,evidence,created_by)
+    values(${tenantId}::uuid,${company!.id}::uuid,'ledger','baseline',${booksBeginOn}::date,'{"source":"new_business","baseline":"ledger"}'::jsonb,${userId}::uuid)`);
   await audit(tx, { tenantId, userId, action: "create", entity: "tenant", entityId: tenantId, after: { name: input.businessName } });
 
   return { tenantId, companyId: company!.id, fiscalYearId: fiscalYear!.id };

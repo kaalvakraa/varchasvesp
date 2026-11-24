@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:varchasv_app/core/api.dart';
+import 'package:varchasv_app/core/context.dart';
 import 'package:varchasv_app/core/store.dart';
 import 'package:varchasv_app/main.dart';
 import 'package:varchasv_app/ui/home.dart';
@@ -98,7 +99,11 @@ Future<void> main() async {
         'stateCode': i % 5 == 0 ? '07' : '27',
       },
   ];
-  final store = AppStore(_InstantServer(items, customers), MemoryKv());
+  final store = AppStore(
+    _InstantServer(items, customers),
+    MemoryKv(),
+    context: StoreContext('http://benchmark.invalid', 'benchmark', 'benchmark'),
+  );
   final sw = Stopwatch()..start();
   await store.refresh();
   // ignore: avoid_print

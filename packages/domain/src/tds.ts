@@ -32,7 +32,7 @@ export interface TdsSection extends TdsLimits {
   rateOther: string;
   /** Tax only the part of the year's payments above the annual limit (194Q), not all of it. */
   excessOnly?: boolean;
-  /** % when the payee has no PAN, if the section says so; otherwise twice the rate or 20%, whichever is higher. */
+  /** Substitute for the 20% limb of section 206AA (5% for 194Q). */
   noPanRate?: string;
   /** Changes over time, oldest first. The fields above are the rule before the first version. */
   versions?: TdsVersion[];
@@ -44,10 +44,9 @@ const FROM_2026 = "2026-04-01";
 export const TDS_SECTIONS: TdsSection[] = [
   { code: "194C", nature: "Contractors and job work", rateIndividual: "1", rateOther: "2", singleLimit: "30000", annualLimit: "100000" },
   { code: "194H", nature: "Commission and brokerage", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "20000" },
-  // Plant and machinery: Rs 2.4 lakh a year until 31 March 2025, Rs 6 lakh a year after.
-  { code: "194I(a)", nature: "Rent of plant and machinery", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "240000", versions: [{ from: FROM_2025, annualLimit: "600000" }] },
-  // Land, building or furniture: as above, and from 1 April 2026 the test is the rent for each month or part of a month (Rs 50,000), not a year's total.
-  { code: "194I(b)", nature: "Rent of land, building or furniture", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "240000", versions: [{ from: FROM_2025, annualLimit: "600000" }, { from: FROM_2026, annualLimit: "0", monthlyLimit: "50000" }] },
+  // Finance Act 2025 section 64: both rent categories use the monthly test from April 2025.
+  { code: "194I(a)", nature: "Rent of plant and machinery", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "240000", versions: [{ from: FROM_2025, annualLimit: "0", monthlyLimit: "50000" }] },
+  { code: "194I(b)", nature: "Rent of land, building or furniture", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "240000", versions: [{ from: FROM_2025, annualLimit: "0", monthlyLimit: "50000" }] },
   { code: "194J(a)", nature: "Technical services and call centres", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "50000" },
   { code: "194J(b)", nature: "Professional fees", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "50000" },
   // A director's fee, remuneration or commission that is not salary has no threshold: tax from the first rupee.
@@ -67,7 +66,7 @@ export function sectionOn(section: TdsSection, date?: string): TdsSection {
 
 /**
  * A reason the ordinary no-PAN or minimum rate does not apply, with who allowed it and for how long. A rate typed in by hand is NOT one: it needs this.
- * `allowsNoPan` is for the exceptions the law itself makes for a payee with no PAN; a lower-deduction certificate, for instance, is issued against a PAN.
+ * Unsupported no-PAN exceptions fail closed until their section-specific eligibility and documentary evidence can be validated.
  */
 export interface RateException {
   authority: string;
@@ -75,6 +74,7 @@ export interface RateException {
   validFrom: string;
   validTo: string;
   rate: DecimalInput;
+  /** Legacy input retained for compatibility; cannot establish eligibility. */
   allowsNoPan?: boolean;
 }
 
@@ -82,7 +82,8 @@ export interface RateException {
 export function exceptionApplies(e: RateException | null | undefined, date: string | undefined, hasPan: boolean): e is RateException {
   if (!e || !e.authority.trim() || !e.reference.trim() || !date) return false;
   if (date < e.validFrom || date > e.validTo) return false;
-  return hasPan || e.allowsNoPan === true;
+  // Unsupported no-PAN exceptions fail closed: a checkbox is not legal eligibility evidence.
+  return hasPan;
 }
 
 export interface TdsInput {
@@ -99,6 +100,8 @@ export interface TdsInput {
   periodTaxedBase?: DecimalInput | undefined;
   individual: boolean;
   hasPan: boolean;
+  /** Applicable rate in force, when different from the section's prescribed rate (section 206AA). */
+  ratesInForce?: DecimalInput | undefined;
   /** A rate typed in by hand. Honoured only when the payee has a PAN and it is not below the rate the section prescribes. */
   rateOverride?: DecimalInput | null | undefined;
   exception?: RateException | null | undefined;
@@ -107,10 +110,10 @@ export interface TdsInput {
 export interface TdsResult { rate: string; taxableBase: string; tds: string; noPan: boolean; /** The rate came from a valid exception. */ exceptionApplied: boolean; /** A typed-in rate was set aside, and why. */ overrideIgnored: "no_pan" | "below_statutory" | null }
 
 /** The rate on a payment: the higher no-PAN rate unless a valid exception covers it, and a typed rate only where it cannot lower the deduction below what the law requires. */
-function chosenRate(prescribed: ReturnType<typeof dec>, noPanRate: string | undefined, hasPan: boolean, override: DecimalInput | null | undefined, exception: RateException | null | undefined, date: string | undefined) {
+function chosenRate(prescribed: ReturnType<typeof dec>, noPanRate: string | undefined, hasPan: boolean, override: DecimalInput | null | undefined, exception: RateException | null | undefined, date: string | undefined, ratesInForce?: DecimalInput) {
   if (exceptionApplies(exception, date, hasPan)) return { rate: dec(exception.rate), exceptionApplied: true, overrideIgnored: null as TdsResult["overrideIgnored"] };
   if (!hasPan) {
-    const rate = noPanRate ? dec(noPanRate) : D.max(prescribed.times(2), 20);
+    const rate = D.max(prescribed, ratesInForce ?? prescribed, noPanRate ?? 20);
     return { rate, exceptionApplied: false, overrideIgnored: override != null ? ("no_pan" as const) : null };
   }
   if (override != null) {
@@ -145,7 +148,7 @@ export function tdsOn(rule: TdsSection, input: TdsInput): TdsResult {
     taxable = base;
   }
   const prescribed = dec(input.individual ? section.rateIndividual : section.rateOther);
-  const picked = chosenRate(prescribed, section.noPanRate, input.hasPan, input.rateOverride, input.exception, input.date);
+  const picked = chosenRate(prescribed, section.noPanRate, input.hasPan, input.rateOverride, input.exception, input.date, input.ratesInForce);
   return { rate: picked.rate.toFixed(2), taxableBase: taxable.toFixed(2), tds: taxable.times(picked.rate).div(100).toDecimalPlaces(0, D.ROUND_HALF_UP).toFixed(2), noPan: !input.hasPan, exceptionApplied: picked.exceptionApplied, overrideIgnored: picked.overrideIgnored };
 }
 
@@ -155,7 +158,7 @@ export const tdsQuarter = (isoDate: string) => Math.floor(((Number(isoDate.slice
 // ---- tax collected at source (Form 27EQ) -----------------------------------------------------------------
 
 export interface TcsVersion { from: string; rate: string; noPanRate?: string }
-export interface TcsSection { code: string; nature: string; rate: string; noPanRate: string; note?: string; /** The section of the Income-tax Act, 2025 that carries it from 1 April 2026. */ newRef?: string; versions?: TcsVersion[] }
+export interface TcsSection { withdrawnFrom?: string; code: string; nature: string; rate: string; noPanRate: string; note?: string; /** The section of the Income-tax Act, 2025 that carries it from 1 April 2026. */ newRef?: string; versions?: TcsVersion[] }
 
 /**
  * The common collections a seller makes under section 206C of the 1961 Act (section 394 of the 2025 Act from 1 April 2026). A seller of apparel rarely collects
@@ -163,15 +166,19 @@ export interface TcsSection { code: string; nature: string; rate: string; noPanR
  */
 export const TCS_SECTIONS: TcsSection[] = [
   { code: "206C(1) scrap", nature: "Sale of scrap", rate: "1", noPanRate: "5", newRef: "394(1)", versions: [{ from: FROM_2026, rate: "2" }] },
-  { code: "206C(1) timber", nature: "Timber obtained under a forest lease", rate: "2.5", noPanRate: "5", newRef: "394(1)", versions: [{ from: FROM_2026, rate: "2" }] },
+  { code: "206C(1) timber", nature: "Timber obtained under a forest lease", rate: "2.5", noPanRate: "5", newRef: "394(1)", versions: [{ from: FROM_2025, rate: "2" }] },
   { code: "206C(1) tendu", nature: "Tendu leaves", rate: "5", noPanRate: "5", newRef: "394(1)", versions: [{ from: FROM_2026, rate: "2" }] },
   { code: "206C(1C)", nature: "Parking lot, toll plaza or mining and quarrying lease", rate: "2", noPanRate: "5" },
-  { code: "206C(1H)", nature: "Sale of goods over Rs 50 lakh (omitted from 1 April 2025; for earlier years)", rate: "0.1", noPanRate: "1", note: "Only the part of the year's sales above Rs 50 lakh" },
+  { code: "206C(1H)", withdrawnFrom: FROM_2025, nature: "Sale of goods over Rs 50 lakh (omitted from 1 April 2025; for earlier years)", rate: "0.1", noPanRate: "1", note: "Only the part of the year's sales above Rs 50 lakh" },
 ];
 
 export const tcsSection = (code: string) => TCS_SECTIONS.find((s) => s.code === code);
 
 /** The rate and no-PAN rate in force on a date (the newest when no date is given). */
+export function tcsSectionEffective(section: TcsSection, date?: string): boolean {
+  return !section.withdrawnFrom || (!!date && date < section.withdrawnFrom);
+}
+
 export function tcsRateOn(section: TcsSection, date?: string): { rate: string; noPanRate: string } {
   const live = (section.versions ?? []).filter((v) => !date || v.from <= date);
   const last = live[live.length - 1];
@@ -183,9 +190,11 @@ export function tcsRateOn(section: TcsSection, date?: string): { rate: string; n
  * A rate typed in is honoured only with a PAN and not below the prescribed rate; anything lower needs a valid exception.
  */
 export function tcsOn(section: TcsSection, input: { base: DecimalInput; hasPan: boolean; date?: string | undefined; rateOverride?: DecimalInput | null | undefined; exception?: RateException | null | undefined }) {
+  if (!tcsSectionEffective(section, input.date)) throw new Error("section_not_effective");
   const r = tcsRateOn(section, input.date);
   const picked = chosenRate(dec(r.rate), undefined, input.hasPan, input.rateOverride, input.exception, input.date);
   // The no-PAN rate for collection is the higher of twice the rate and the section's own no-PAN rate.
-  const rate = !input.hasPan && !picked.exceptionApplied ? D.max(dec(r.rate).times(2), r.noPanRate) : picked.rate;
+  let rate = !input.hasPan && !picked.exceptionApplied ? D.max(dec(r.rate).times(2), r.noPanRate) : picked.rate;
+  if (!input.hasPan && !picked.exceptionApplied && (!input.date || input.date >= "2023-07-01")) rate = D.min(rate, 20);
   return { rate: rate.toFixed(2), tcs: dec(input.base).times(rate).div(100).toDecimalPlaces(0, D.ROUND_HALF_UP).toFixed(2), noPan: !input.hasPan, exceptionApplied: picked.exceptionApplied, overrideIgnored: picked.overrideIgnored };
 }

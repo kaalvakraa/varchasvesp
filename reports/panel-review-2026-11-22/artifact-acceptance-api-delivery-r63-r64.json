@@ -1,0 +1,230 @@
+{
+ "at": "2026-11-23T17:52:23.998Z",
+ "stage": "installed api bundle against isolated clone",
+ "syntheticOnly": true,
+ "externalSendersDisabled": true,
+ "checks": [
+  {
+   "name": "synthetic business created",
+   "ok": true,
+   "detail": {
+    "status": 201,
+    "body": {
+     "tenantId": "d2b24e7e-40ba-4bcf-8a87-674af4598210",
+     "companyId": "b936e44c-ce06-437f-bbd4-30b9d67840b6"
+    }
+   }
+  },
+  {
+   "name": "R56 month 13 refused as client error",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "validation",
+     "issues": [
+      {
+       "path": "date",
+       "message": "invalid_date"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "R56 impossible report date refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "validation",
+     "issues": [
+      {
+       "path": "asOf",
+       "message": "invalid_date"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "R57 oversized amount refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "amount_out_of_range"
+    }
+   }
+  },
+  {
+   "name": "R58 NUL character refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "invalid_input"
+    }
+   }
+  },
+  {
+   "name": "R66 rate of 500 percent refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "validation",
+     "issues": [
+      {
+       "path": "lines.0.gstRate",
+       "message": "invalid_percent"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "R65 discount over line refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "discount_exceeds_line"
+    }
+   }
+  },
+  {
+   "name": "normal invoice still saved",
+   "ok": true,
+   "detail": {
+    "status": 201,
+    "body": {
+     "id": "488143fe-efb2-4b6c-a6af-0d6d8ce869ba",
+     "tenantId": "d2b24e7e-40ba-4bcf-8a87-674af4598210",
+     "projectId": null,
+     "companyId": "b936e44c-ce06-437f-bbd4-30b9d67840b6",
+     "branchId": "273816ba-34c9-439d-bf05-c6a5e2898b5e",
+     "customerId": "6d1d1b53-2e09-4b08-96c8-55e01296ddcf",
+     "orderId": null,
+     "quotationId": null,
+     "voucherId": "7dee8256-924b-4528-9152-70687bb12fc7",
+     "number": "INV/26-27/00001",
+     "date": "2026-11-23",
+     "dueOn": null,
+     "customerName": "Acceptance Customer",
+     "customerGstin": null,
+     "billingAddress": {
+      "stateCode": "27"
+     },
+     "shippingAddress": null,
+     "placeOfSupply": "27",
+     "supplyKind": "intra",
+     "lut": false,
+     "reverseCharge": false,
+     "taxable": "100.00",
+     "cgst": "2.50",
+     "sgst": "2.50",
+     "utgst": "0.00",
+     "igst": "0.00",
+     "cess": "0.00",
+     "total": "105.00",
+     "roundOff": "0.00",
+     "status": "posted",
+     "narration": null,
+     "einvoiceStatus": "not_required",
+     "irn": null,
+     "ackNo": null,
+     "ackDate": null,
+     "signedQr": null,
+     "einvoiceError": null,
+     "ewbStatus": "none",
+     "ewbNo": null,
+     "ewbDate": null,
+     "ewbValidUpto": null,
+     "vehicleNo": null,
+     "transportDistanceKm": null,
+     "headerDiscounts": [],
+     "earlyPayPct": null,
+     "earlyPayDays": null,
+     "cartons": null,
+     "transporter": null,
+     "lrNumber": null,
+     "lrDate": null,
+     "agentId": null,
+     "agentPct": null,
+     "salesmanId": null,
+     "helperId": null,
+     "createdBy": "254adf47-a74d-4c86-9e1e-ac4a4070f796",
+     "createdAt": "2026-11-23T17:52:23.202Z",
+     "warnings": []
+    }
+   }
+  },
+  {
+   "name": "R61/R62 four first transfers all saved with distinct numbers",
+   "ok": true,
+   "detail": [
+    [
+     201,
+     "TR/26-27/00001"
+    ],
+    [
+     201,
+     "TR/26-27/00004"
+    ],
+    [
+     201,
+     "TR/26-27/00002"
+    ],
+    [
+     201,
+     "TR/26-27/00003"
+    ]
+   ]
+  },
+  {
+   "name": "balance sheet difference is zero",
+   "ok": true,
+   "detail": "0.00"
+  },
+  {
+   "name": "R63 date 31 days ahead refused for the owner",
+   "ok": true,
+   "detail": {
+    "status": 403,
+    "body": {
+     "error": "beyond_posting_window"
+    }
+   }
+  },
+  {
+   "name": "R63 9999-12-31 refused and no financial year made",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "date_out_of_range"
+    }
+   }
+  },
+  {
+   "name": "R64 two copies of one keyed voucher give one voucher",
+   "ok": true,
+   "detail": [
+    "ee35c5e9-8cfe-4b41-8528-dedfbde50e01",
+    "ee35c5e9-8cfe-4b41-8528-dedfbde50e01"
+   ]
+  },
+  {
+   "name": "R64 same key with other content refused",
+   "ok": true,
+   "detail": {
+    "status": 409,
+    "body": {
+     "error": "idempotency_conflict"
+    }
+   }
+  }
+ ],
+ "failed": 0
+}

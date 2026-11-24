@@ -12,6 +12,9 @@ const closing = async (accountId: string) => (await get(`/reports/ledger/${accou
 beforeAll(async () => {
   t = await testApp();
   c = (await t.signup("tds")).cookie;
+  // These cases work out year-end and later-year figures at fixed dates ahead of today. That is not what they test, so the business opens the years and widens its window.
+  await t.call(c, "PUT", "/settings/preferences", { "txn.futurePostingDays": "365" });
+  await t.call(c, "POST", "/fiscal-years", { fromYear: 2026, toYear: 2028 });
   const groups: { id: string; key: string }[] = await get("/accounts/groups");
   const group = (k: string) => groups.find((g) => g.key === k)!.id;
   id.firm = (await post("/accounts", { name: "Shah Contractors LLP", groupId: group("sundry_creditors"), stateCode: "27", pan: "AAAFS1234C" })).body.id;
@@ -160,10 +163,10 @@ describe("deductions by the rule in force, the no-PAN rate and exceptions", () =
     plain = "ok";
   });
 
-  it("taxes a month's building rent of 100000 from 1 April 2026, and keeps the yearly test before it", async () => {
+  it("taxes monthly building rent in both 2025 and 2026", async () => {
     expect(plain).toBe("ok");
     expect(await preview(payee, "194I(b)", "2026-06-10", "100000")).toMatchObject({ rate: "10.00", taxableBase: "100000.00", tds: "10000.00" });
-    expect(await preview(payee, "194I(b)", "2026-03-10", "100000")).toMatchObject({ tds: "0.00" });
+    expect(await preview(payee, "194I(b)", "2026-03-10", "100000")).toMatchObject({ tds: "10000.00" });
   });
 
   it("adds the instalments of one month, and a deduction already recorded for that month is not taxed twice", async () => {

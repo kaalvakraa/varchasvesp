@@ -123,6 +123,11 @@ describe("statutory payments and returns", () => {
     const f16 = await get(`/employees/${id.arjun}/form16?fy=2026-27`);
     expect(f16).toMatchObject({ assessmentYear: "2027-28", months: 2, gross: "400000.00", employer: { tan: "MUMA12345B" } });
     expect(f16.quarters[1]).toMatchObject({ quarter: 2, tds: "11700.00", challans: [expect.objectContaining({ bsrCode: "0510032" })] });
+    const beforeQ = structuredClone(q2);
+    await patch(`/employees/${id.arjun}`, {name: "Changed after approval", pan: "ABCPK1234F", taxRegime: "old", metro: true});
+    expect(await get(`/employees/${id.arjun}/form16?fy=2026-27`)).toEqual(f16);
+    expect(await get("/tds/24q?fy=2026-27&quarter=2")).toEqual(beforeQ);
+    await patch(`/employees/${id.arjun}`, {name: "Arjun Mehta", pan: "AMZPM4321Q", taxRegime: "new", metro: false});
   });
 
   it("exports the salary register and emails payslips", async () => {

@@ -6,11 +6,22 @@
   "description": "UI string catalogues (ICU). Source of truth for the Next.js app; generates Flutter ARB files.",
   "exports": {
     "./messages/*.json": "./messages/*.json",
-    "./locales": { "types": "./locales.d.ts", "default": "./locales.js" }
+    "./locales": {
+      "types": "./locales.d.ts",
+      "default": "./locales.js"
+    },
+    "./fallback": {
+      "types": "./fallback.d.ts",
+      "default": "./fallback.js"
+    }
   },
   "scripts": {
     "check": "tsx scripts/check.ts",
+    "check:translations": "tsx scripts/check.ts --strict-translations",
     "arb": "tsx scripts/arb.ts",
     "test": "tsx scripts/check.ts"
+  },
+  "dependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.20"
   }
 }

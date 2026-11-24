@@ -1,11 +1,11 @@
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { businessDate, dec, fiscalYearFor, money, tcsOn, tcsSection, type RateException } from "@varchasv/domain";
+import { businessDate, dec, fiscalYearFor, money, tcsOn, tcsSection, tcsSectionEffective, type RateException } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
 import { payrollSettings } from "./hr.js";
-import { assertParty, quarterChallans } from "./tds.js";
+import { assertParty, lockTaxMutation, quarterChallans } from "./tds.js";
 import { resolvePostingAccountId } from "./ledgerparameters.js";
 import { assertTcsSectionEnabled } from "./tcssections.js";
 
@@ -14,6 +14,7 @@ interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 export async function previewCollection(tx: Tx, input: { customerId: string; section: string; base: string; date?: string | undefined; rate?: string | null | undefined; exception?: RateException | null | undefined }, companyId?: string) {
   const sec = tcsSection(input.section);
   if (!sec) throw badRequest("unknown_section");
+  if (!tcsSectionEffective(sec, input.date ?? businessDate())) throw badRequest("section_not_effective");
   const company = await resolveCompany(tx, companyId);
   await assertTcsSectionEnabled(tx, company.id, sec.code);
   if (!dec(input.base).gt(0)) throw badRequest("invalid_amount");
@@ -25,6 +26,7 @@ export async function previewCollection(tx: Tx, input: { customerId: string; sec
 /** Tax collected from a customer on a sale: Dr the customer (they owe it on top of the bill), Cr TCS payable. */
 export async function recordCollection(tx: Tx, actor: Actor, input: { customerId: string; section: string; date: string; base: string; rate?: string | null | undefined; note?: string | null | undefined; exception?: RateException | null | undefined }, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
+  await lockTaxMutation(tx,company.id);
   const p = await previewCollection(tx, input, company.id);
   const customer = await assertParty(tx, input.customerId);
   let voucherId: string | null = null;
@@ -46,10 +48,14 @@ export async function recordCollection(tx: Tx, actor: Actor, input: { customerId
 }
 
 export async function cancelCollection(tx: Tx, actor: Actor, id: string, reason: string, companyId?: string) {
+  const [target] = await tx.select({ companyId: tables.tcsCollections.companyId }).from(tables.tcsCollections).where(and(eq(tables.tcsCollections.id, id), companyId ? eq(tables.tcsCollections.companyId, companyId) : undefined));
+  if (!target) throw notFound();
+  await lockTaxMutation(tx,target.companyId);
   const [c] = await tx.select().from(tables.tcsCollections).where(and(eq(tables.tcsCollections.id, id), companyId ? eq(tables.tcsCollections.companyId, companyId) : undefined)).for("update");
   if (!c) throw notFound();
   if (c.status === "cancelled") throw conflict("already_cancelled");
-  if (c.challanId) throw conflict("tds_deposited");
+  const allocations = await tx.select({ id: tables.taxChallanAllocations.id }).from(tables.taxChallanAllocations).where(eq(tables.taxChallanAllocations.collectionId, id));
+  if (c.challanId || allocations.length) throw conflict("tds_deposited");
   if (c.voucherId) await cancelVoucher(tx, actor, c.voucherId, reason);
   await tx.update(tables.tcsCollections).set({ status: "cancelled" }).where(eq(tables.tcsCollections.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "tcs_collection", entityId: id, after: { reason }, ip: actor.ip });
@@ -61,7 +67,11 @@ export async function listCollections(tx: Tx, fy?: string | undefined, companyId
   const rows = await tx.select({ c: tables.tcsCollections, name: tables.accounts.name, pan: tables.accounts.pan }).from(tables.tcsCollections)
     .innerJoin(tables.accounts, eq(tables.accounts.id, tables.tcsCollections.customerId))
     .where(and(eq(tables.tcsCollections.companyId, company.id), range ? gte(tables.tcsCollections.date, range.start) : undefined, range ? lte(tables.tcsCollections.date, range.end) : undefined)).orderBy(desc(tables.tcsCollections.date), desc(tables.tcsCollections.createdAt));
-  return rows.map((r) => ({ id: r.c.id, customerId: r.c.customerId, customer: r.name, pan: r.pan, section: r.c.section, date: r.c.date, base: r.c.base, rate: r.c.rate, tcs: r.c.tcs, noPan: r.c.noPan, challanId: r.c.challanId, status: r.c.status, note: r.c.note }));
+  const allocations=rows.length?await tx.select().from(tables.taxChallanAllocations).where(inArray(tables.taxChallanAllocations.collectionId,rows.map(r=>r.c.id))):[];
+  return rows.map((r) => {
+    const allocated=allocations.filter(a=>a.collectionId===r.c.id).reduce((n,a)=>n.plus(a.amount),dec(0));
+    return { id: r.c.id, customerId: r.c.customerId, customer: r.name, pan: r.pan, section: r.c.section, date: r.c.date, base: r.c.base, rate: r.c.rate, tcs: r.c.tcs, noPan: r.c.noPan, challanId: r.c.challanId, status: r.c.status, note: r.c.note, allocatedAmount:money(allocated),outstandingAmount:money(dec(r.c.tcs).minus(allocated)),evidenceReviewRequired:!!r.c.challanId&&allocated.isZero()&&dec(r.c.tcs).gt(0) };
+  });
 }
 
 const quarterRange = (fy: string, quarter: number) => {
@@ -82,9 +92,9 @@ export async function form27eq(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compa
   const rows = await tx.select({ c: tables.tcsCollections, name: tables.accounts.name, pan: tables.accounts.pan }).from(tables.tcsCollections)
     .innerJoin(tables.accounts, eq(tables.accounts.id, tables.tcsCollections.customerId))
     .where(and(eq(tables.tcsCollections.companyId, company.id), eq(tables.tcsCollections.status, "posted"), gte(tables.tcsCollections.date, first), lte(tables.tcsCollections.date, last))).orderBy(asc(tables.tcsCollections.date));
-  const { challans, deposited: depositedFor } = await quarterChallans(tx, company.id, "tcs", rows.map((r) => ({ challanId: r.c.challanId, amount: r.c.tcs })), first, last);
+  const { challans, allocations, deposited: depositedFor } = await quarterChallans(tx, company.id, "tcs", rows.map((r) => ({ id: r.c.id, challanId: r.c.challanId, amount: r.c.tcs })), first, last);
   const of = (id: string | null) => challans.find((c) => c.id === id) ?? null;
-  const collectees = rows.filter((r) => dec(r.c.tcs).gt(0)).map((r) => ({ name: r.name, pan: r.pan, section: r.c.section, date: r.c.date, amount: r.c.base, rate: r.c.rate, tcs: r.c.tcs, bsrCode: of(r.c.challanId)?.bsrCode ?? null, challanSerial: of(r.c.challanId)?.challanSerial ?? null, depositedOn: of(r.c.challanId)?.paidOn ?? null }));
+  const collectees = rows.filter((r) => dec(r.c.tcs).gt(0)).map((r) => ({ depositedAmount: money(allocations.filter(a=>a.allocation.collectionId===r.c.id).reduce((n,a)=>n.plus(a.allocation.amount),dec(0))), challanAllocations: allocations.filter(a=>a.allocation.collectionId===r.c.id).map(a=>({challanId:a.challan.id,amount:a.allocation.amount,bsrCode:a.challan.bsrCode,challanSerial:a.challan.challanSerial,paidOn:a.challan.paidOn})), name: r.name, pan: r.pan, section: r.c.section, date: r.c.date, amount: r.c.base, rate: r.c.rate, tcs: r.c.tcs, bsrCode: of(r.c.challanId)?.bsrCode ?? null, challanSerial: of(r.c.challanId)?.challanSerial ?? null, depositedOn: of(r.c.challanId)?.paidOn ?? null }));
   const warnings: { code: string; detail: string }[] = [];
   if (!settings.tan) warnings.push({ code: "tan_missing", detail: "" });
   for (const d of collectees) if (!d.pan) warnings.push({ code: "pan_missing", detail: d.name });
@@ -105,8 +115,8 @@ const csvLine = (cells: (string | number | null | undefined)[]) => cells.map((c)
 
 export function form27eqCsv(r: Awaited<ReturnType<typeof form27eq>>) {
   return {
-    collectees: { filename: `27EQ_${r.fy}_Q${r.quarter}_collectees.csv`, content: [csvLine(["Buyer PAN", "Buyer name", "Section", "Date of collection", "Amount", "Rate %", "TCS", "BSR code", "Challan serial", "Date of deposit"]),
-      ...r.collectees.map((d) => csvLine([d.pan, d.name, d.section, d.date, d.amount, d.rate, d.tcs, d.bsrCode, d.challanSerial, d.depositedOn]))].join("\n") },
+    collectees: { filename: `27EQ_${r.fy}_Q${r.quarter}_collectees.csv`, content: [csvLine(["Buyer PAN", "Buyer name", "Section", "Date of collection", "Amount", "Rate %", "TCS", "BSR code", "Challan serial", "Date of deposit", "Deposited amount", "Deposit allocations"]),
+      ...r.collectees.map((d) => csvLine([d.pan, d.name, d.section, d.date, d.amount, d.rate, d.tcs, d.bsrCode, d.challanSerial, d.depositedOn, d.depositedAmount, JSON.stringify(d.challanAllocations)]))].join("\n") },
     challans: { filename: `27EQ_${r.fy}_Q${r.quarter}_challans.csv`, content: [csvLine(["BSR code", "Challan serial", "Date of deposit", "Amount"]), ...r.challans.map((c) => csvLine([c.bsrCode, c.challanSerial, c.paidOn, c.amount]))].join("\n") },
   };
 }

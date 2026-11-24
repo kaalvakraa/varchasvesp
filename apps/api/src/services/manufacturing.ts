@@ -6,6 +6,7 @@ import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { currentRate, documentNumber, ensureInventory, postMoves, reverseMoves, stockPositions, type Move } from "./inventory.js";
 import { createPurchaseOrder } from "./purchasing.js";
+import { assertActorWarehouses } from "../lib/warehouse-policy.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
@@ -204,6 +205,7 @@ export async function createProductionOrder(tx: Tx, actor: Actor, input: Product
   if (!bom || bom.companyId !== company.id || bom.itemId !== input.itemId) throw badRequest("no_bom");
   if (bom.status !== "active") throw conflict("bom_archived");
   const wh = await defaultWarehouseId(tx, company);
+  await assertActorWarehouses(tx, actor, [input.sourceWarehouseId ?? wh, input.targetWarehouseId ?? wh]);
   const number = await documentNumber(tx, actor, company, input.date, PRODUCTION_SERIES);
   const [order] = await tx.insert(tables.productionOrders).values({
     tenantId: actor.tenantId, companyId: company.id, number, date: input.date, itemId: input.itemId, bomId: bom.id, qty: q4(input.qty),
@@ -222,6 +224,7 @@ async function loadOrder(tx: Tx, id: string) {
 
 export async function releaseProductionOrder(tx: Tx, actor: Actor, id: string) {
   const o = await loadOrder(tx, id);
+  await assertActorWarehouses(tx, actor, [o.sourceWarehouseId, o.targetWarehouseId]);
   if (o.status !== "planned") throw conflict("order_not_planned");
   await tx.update(tables.productionOrders).set({ status: "released" }).where(eq(tables.productionOrders.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "production_order", entityId: id, after: { status: "released" }, ip: actor.ip });
@@ -230,6 +233,7 @@ export async function releaseProductionOrder(tx: Tx, actor: Actor, id: string) {
 /** Extra material issued to the order (beyond the BOM): leaves stock now, its cost goes into the next completion. */
 export async function issueMaterials(tx: Tx, actor: Actor, id: string, input: { date: string; lines: { itemId: string; qty: string }[]; notes?: string | undefined }) {
   const o = await loadOrder(tx, id);
+  await assertActorWarehouses(tx, actor, [o.sourceWarehouseId, o.targetWarehouseId]);
   if (o.status !== "released") throw conflict("order_not_released");
   if (!input.lines.length) throw badRequest("no_lines");
   const company = await resolveCompany(tx, o.companyId);
@@ -244,7 +248,7 @@ export async function issueMaterials(tx: Tx, actor: Actor, id: string, input: { 
   const [entry] = await tx.insert(tables.productionEntries).values({
     tenantId: actor.tenantId, orderId: id, kind: "issue", date: input.date, materialCost: money(cost), lines, notes: input.notes ?? null, createdBy: actor.userId,
   }).returning();
-  const { warnings } = await postMoves(tx, company, "production_entry", entry!.id, lines.map((l) => ({ itemId: l.itemId, warehouseId: o.sourceWarehouseId, date: input.date, qtyOut: l.qty })));
+  const { warnings } = await postMoves(tx, actor, company, "production_entry", entry!.id, lines.map((l) => ({ itemId: l.itemId, warehouseId: o.sourceWarehouseId, date: input.date, qtyOut: l.qty })));
   await tx.update(tables.productionOrders).set({ pendingCost: money(dec(o.pendingCost).plus(cost)), materialCost: money(dec(o.materialCost).plus(cost)) }).where(eq(tables.productionOrders.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "production_order", entityId: id, after: { issued: lines.length, cost: money(cost) }, ip: actor.ip });
   return { entry: entry!, warnings };
@@ -258,6 +262,7 @@ export async function issueMaterials(tx: Tx, actor: Actor, id: string, input: { 
  */
 export async function completeProduction(tx: Tx, actor: Actor, id: string, input: { date: string; goodQty: string; rejectedQty?: string | undefined; close?: boolean | undefined; notes?: string | undefined }) {
   const o = await loadOrder(tx, id);
+  await assertActorWarehouses(tx, actor, [o.sourceWarehouseId, o.targetWarehouseId]);
   if (o.status !== "released") throw conflict("order_not_released");
   const good = dec(input.goodQty);
   const rejected = dec(input.rejectedQty ?? 0);
@@ -281,7 +286,7 @@ export async function completeProduction(tx: Tx, actor: Actor, id: string, input
   }).returning();
   const moves: Move[] = lines.map((l) => ({ itemId: l.itemId, warehouseId: o.sourceWarehouseId, date: input.date, qtyOut: l.qty }));
   if (good.gt(0)) moves.push({ itemId: o.itemId, warehouseId: o.targetWarehouseId, date: input.date, qtyIn: q4(good), rate: unitCost.toFixed(4) });
-  const { warnings } = await postMoves(tx, company, "production_entry", entry!.id, moves);
+  const { warnings } = await postMoves(tx, actor, company, "production_entry", entry!.id, moves);
   const produced = dec(o.producedQty).plus(good);
   const rejectedTotal = dec(o.rejectedQty).plus(rejected);
   const done = input.close || produced.plus(rejectedTotal).gte(o.qty);
@@ -296,9 +301,10 @@ export async function completeProduction(tx: Tx, actor: Actor, id: string, input
 /** Cancelling reverses every issue and completion on the order. */
 export async function cancelProductionOrder(tx: Tx, actor: Actor, id: string, reason: string) {
   const o = await loadOrder(tx, id);
+  await assertActorWarehouses(tx, actor, [o.sourceWarehouseId, o.targetWarehouseId]);
   if (o.status === "cancelled") throw conflict("already_cancelled");
   const entries = await tx.select({ id: tables.productionEntries.id }).from(tables.productionEntries).where(eq(tables.productionEntries.orderId, id));
-  for (const e of entries) await reverseMoves(tx, "production_entry", e.id);
+  for (const e of entries) await reverseMoves(tx, actor, "production_entry", e.id);
   await tx.update(tables.productionOrders).set({ status: "cancelled" }).where(eq(tables.productionOrders.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "production_order", entityId: id, after: { reason, entries: entries.length }, ip: actor.ip });
 }

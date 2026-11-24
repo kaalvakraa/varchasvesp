@@ -94,7 +94,8 @@ export async function purchaseFlow(tx: Tx, kind: PurchaseKind, id: string): Prom
   let paid = dec(0);
   if (live.length) {
     const alloc = await tx.select({ voucherId: tables.billAllocations.voucherId, amount: tables.billAllocations.amount }).from(tables.billAllocations)
-      .where(inArray(tables.billAllocations.billVoucherId, live.map((b) => b.voucherId!)));
+      .innerJoin(tables.vouchers, eq(tables.vouchers.id, tables.billAllocations.voucherId))
+      .where(and(inArray(tables.billAllocations.billVoucherId, live.map((b) => b.voucherId!)), eq(tables.vouchers.status, "posted")));
     paid = alloc.reduce((s, a) => s.plus(a.amount), dec(0));
     const paymentIds = [...new Set(alloc.map((a) => a.voucherId))];
     if (paymentIds.length) {

@@ -3,8 +3,9 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { completeAccessReview, decideMember, journalChecks, listAccessReviews, relatedParties, setRelatedParty, sodConflicts, startAccessReview } from "../services/controls.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const Day = calendarDate();
 
 /** Internal controls: who holds conflicting rights, unusual journals, related-party dealings and the periodic look at who has access. */
 export async function controlsRoutes(app: FastifyInstance, { db }: { db: Db }) {

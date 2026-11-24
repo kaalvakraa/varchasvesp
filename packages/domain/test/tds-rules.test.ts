@@ -5,7 +5,7 @@ const sec = (c: string) => tdsSection(c)!;
 const today = "2026-06-10";
 const rent = (over: Partial<Parameters<typeof tdsOn>[1]> = {}) => tdsOn(sec("194I(b)"), { base: "100000", individual: false, hasPan: true, date: today, ...over });
 
-describe("rent: from 1 April 2026 the test is each month's rent, not the year's total", () => {
+describe("rent: from 1 April 2025 the test is each month's rent, not the year's total", () => {
   it("taxes one month's rent of 100000 at 10%", () => {
     expect(rent()).toMatchObject({ rate: "10.00", taxableBase: "100000.00", tds: "10000.00" });
   });
@@ -23,16 +23,16 @@ describe("rent: from 1 April 2026 the test is each month's rent, not the year's 
     expect(rent({ base: "160000", rentalMonths: 3 }).tds).toBe("16000.00");
     expect(rent({ base: "30000", rentalMonths: 1 }).tds).toBe("0.00");      // ten days of a month is still a month: the limit is not prorated
   });
-  it("keeps the earlier rules for earlier dates: Rs 6 lakh a year in 2025-26 and Rs 2.4 lakh a year before", () => {
-    expect(rent({ date: "2026-03-31", base: "100000" }).tds).toBe("0.00");
-    expect(rent({ date: "2026-03-31", base: "100000", priorBase: "550000" }).tds).toBe("65000.00");
+  it("preserves the annual test before April 2025 and uses the monthly test thereafter", () => {
+    expect(rent({ date: "2026-03-31", base: "100000" }).tds).toBe("10000.00");
+    expect(rent({ date: "2026-03-31", base: "100000", priorBase: "550000" }).tds).toBe("10000.00");
     expect(rent({ date: "2025-03-31", base: "100000", priorBase: "150000" }).tds).toBe("25000.00");
-    expect(sectionOn(sec("194I(b)"), "2026-03-31").monthlyLimit).toBeUndefined();
+    expect(sectionOn(sec("194I(b)"), "2025-03-31").monthlyLimit).toBeUndefined();
     expect(sectionOn(sec("194I(b)"), "2026-04-01").monthlyLimit).toBe("50000");
   });
-  it("leaves plant and machinery rent on the yearly limit and its own 2% rate", () => {
-    expect(tdsOn(sec("194I(a)"), { base: "100000", individual: false, hasPan: true, date: today }).tds).toBe("0.00");
-    expect(tdsOn(sec("194I(a)"), { base: "100000", priorBase: "550000", individual: false, hasPan: true, date: today }).tds).toBe("13000.00");
+  it("applies the monthly threshold to machinery with its own 2% rate", () => {
+    expect(tdsOn(sec("194I(a)"), { base: "100000", individual: false, hasPan: true, date: today }).tds).toBe("2000.00");
+    expect(tdsOn(sec("194I(a)"), { base: "100000", priorBase: "550000", individual: false, hasPan: true, date: today }).tds).toBe("2000.00");
   });
 });
 
@@ -59,13 +59,13 @@ describe("no PAN, typed rates and exceptions", () => {
     expect(contractor({ hasPan: true, rateOverride: "3" })).toMatchObject({ rate: "3.00", tds: "3000.00", overrideIgnored: null });
     expect(contractor({ hasPan: true, rateOverride: "0.5" })).toMatchObject({ rate: "2.00", tds: "2000.00", overrideIgnored: "below_statutory" });
   });
-  it("takes a lower rate only from an exception with its authority, reference and validity, and only with a PAN unless the exception allows none", () => {
+  it("takes a lower rate only from an exception with its authority, reference and validity, and fails closed for unsupported no-PAN exceptions", () => {
     expect(contractor({ hasPan: true, exception: exception() })).toMatchObject({ rate: "0.50", tds: "500.00", exceptionApplied: true });
     expect(contractor({ hasPan: true, exception: exception({ validTo: "2026-05-31" }) })).toMatchObject({ rate: "2.00", exceptionApplied: false });       // expired
     expect(contractor({ hasPan: true, exception: exception({ validFrom: "2026-07-01" }) })).toMatchObject({ rate: "2.00", exceptionApplied: false });     // not yet valid
     expect(contractor({ hasPan: true, exception: exception({ reference: " " }) })).toMatchObject({ exceptionApplied: false });                            // no evidence
     expect(contractor({ exception: exception() })).toMatchObject({ rate: "20.00", exceptionApplied: false });                                             // no PAN, exception needs one
-    expect(contractor({ exception: exception({ allowsNoPan: true, rate: "20" }) })).toMatchObject({ rate: "20.00", exceptionApplied: true });
+    expect(contractor({ exception: exception({ allowsNoPan: true, rate: "20" }) })).toMatchObject({ rate: "20.00", exceptionApplied: false });
   });
 });
 
@@ -77,8 +77,8 @@ describe("tax collected at source, by the rule in force on the date", () => {
     expect(tcsOn(scrap, { base: "100000", hasPan: true, date: "2026-03-31" })).toMatchObject({ rate: "1.00", tcs: "1000.00", noPan: false });
     expect(tcsOn(scrap, { base: "100000", hasPan: true, date: "2026-04-01" })).toMatchObject({ rate: "2.00", tcs: "2000.00" });
   });
-  it("moves timber from 2.5% and tendu leaves from 5% to 2% on the same date", () => {
-    expect([tcsOn(timber, { base: "100000", hasPan: true, date: "2026-03-31" }).tcs, tcsOn(timber, { base: "100000", hasPan: true, date: "2026-04-01" }).tcs]).toEqual(["2500.00", "2000.00"]);
+  it("keeps timber at the amended 2025 rate and changes tendu in April 2026", () => {
+    expect([tcsOn(timber, { base: "100000", hasPan: true, date: "2026-03-31" }).tcs, tcsOn(timber, { base: "100000", hasPan: true, date: "2026-04-01" }).tcs]).toEqual(["2000.00", "2000.00"]);
     expect([tcsOn(tendu, { base: "100000", hasPan: true, date: "2026-03-31" }).tcs, tcsOn(tendu, { base: "100000", hasPan: true, date: "2026-04-01" }).tcs]).toEqual(["5000.00", "2000.00"]);
     expect(tcsRateOn(scrap, "2026-04-01")).toEqual({ rate: "2", noPanRate: "5" });
     expect(tcsRateOn(scrap)).toEqual({ rate: "2", noPanRate: "5" });          // no date: the current rule

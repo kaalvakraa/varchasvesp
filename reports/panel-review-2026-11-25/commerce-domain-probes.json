@@ -1,0 +1,142 @@
+{
+  "evidence": "Executed pure functions from current source; service inputs traced statically; no database or API calls.",
+  "transfer": {
+    "before": "4000.00",
+    "sourceAfter": "3600.00",
+    "destinationAfter": "800.00",
+    "expectedCombined": "4000.00",
+    "actualCombined": "4400.00"
+  },
+  "salesReturn": {
+    "actual": {
+      "moves": [
+        {
+          "valueChange": "1000.00",
+          "rate": "100.00",
+          "balanceQty": "10.0000",
+          "balanceValue": "1000.00"
+        },
+        {
+          "valueChange": "3000.00",
+          "rate": "300.00",
+          "balanceQty": "20.0000",
+          "balanceValue": "4000.00"
+        },
+        {
+          "valueChange": "-400.00",
+          "rate": "100.00",
+          "balanceQty": "16.0000",
+          "balanceValue": "3600.00"
+        },
+        {
+          "valueChange": "450.00",
+          "rate": "225.00",
+          "balanceQty": "18.0000",
+          "balanceValue": "4050.00"
+        }
+      ],
+      "qty": "18.0000",
+      "value": "4050.00"
+    },
+    "expectedValue": "3800.00"
+  },
+  "posReturn": {
+    "actual": {
+      "moves": [
+        {
+          "valueChange": "100.00",
+          "rate": "100.00",
+          "balanceQty": "1.0000",
+          "balanceValue": "100.00"
+        },
+        {
+          "valueChange": "-100.00",
+          "rate": "100.00",
+          "balanceQty": "0.0000",
+          "balanceValue": "0.00"
+        },
+        {
+          "valueChange": "0.00",
+          "rate": "0.00",
+          "balanceQty": "1.0000",
+          "balanceValue": "0.00"
+        }
+      ],
+      "qty": "1.0000",
+      "value": "0.00"
+    },
+    "expectedValue": "100.00"
+  },
+  "purchaseReturns": {
+    "original": {
+      "supplyKind": "intra",
+      "lines": [
+        {
+          "taxableValue": "299.00",
+          "cgst": "7.48",
+          "sgst": "7.48",
+          "utgst": "0.00",
+          "igst": "0.00",
+          "cess": "0.00",
+          "total": "313.96"
+        }
+      ],
+      "taxableValue": "299.00",
+      "cgst": "7.48",
+      "sgst": "7.48",
+      "utgst": "0.00",
+      "igst": "0.00",
+      "cess": "0.00",
+      "taxCharged": "14.96",
+      "roundOff": "0.04",
+      "grandTotal": "314.00"
+    },
+    "eachOfThreeReturns": {
+      "supplyKind": "intra",
+      "lines": [
+        {
+          "taxableValue": "99.67",
+          "cgst": "2.49",
+          "sgst": "2.49",
+          "utgst": "0.00",
+          "igst": "0.00",
+          "cess": "0.00",
+          "total": "104.65"
+        }
+      ],
+      "taxableValue": "99.67",
+      "cgst": "2.49",
+      "sgst": "2.49",
+      "utgst": "0.00",
+      "igst": "0.00",
+      "cess": "0.00",
+      "taxCharged": "4.98",
+      "roundOff": "0.35",
+      "grandTotal": "105.00"
+    },
+    "cumulative": {
+      "taxableValue": "299.01",
+      "cgst": "7.47",
+      "sgst": "7.47",
+      "grandTotal": "315.00"
+    }
+  },
+  "backdatedNegative": {
+    "onSaleDate": "-1.0000",
+    "onFinalDate": "0.0000"
+  },
+  "mrp": {
+    "qualityHoldCounted": [],
+    "unapprovedPoCounted": [],
+    "usableOnly": [
+      {
+        "itemId": "input",
+        "action": "buy",
+        "qty": "10.0000",
+        "needBy": "2026-11-25",
+        "releaseBy": "2026-11-25",
+        "shortage": "10.0000"
+      }
+    ]
+  }
+}

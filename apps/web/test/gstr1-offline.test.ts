@@ -24,3 +24,31 @@ describe("GSTR1 amendment workbook", () => {
     expect(sheet.rows[0]).toContain(12);
   });
 });
+
+describe("GSTR1 Table 8 workbook", () => {
+  it("exports each supply category with numeric nil-rated, exempt and non-GST amounts", () => {
+    const source = { nil: { inv: [
+      { sply_ty: "INTRB2B" as const, nil_amt: "100.25", expt_amt: "200.50", ngsup_amt: "300.75" },
+      { sply_ty: "INTRAB2B" as const, nil_amt: 10, expt_amt: 20, ngsup_amt: 30 },
+      { sply_ty: "INTRB2C" as const, nil_amt: "-1.25", expt_amt: "-2.50", ngsup_amt: "-3.75" },
+      { sply_ty: "INTRAB2C" as const, nil_amt: "0.00", expt_amt: "40.10", ngsup_amt: "50.20" },
+    ] } };
+    const sheet = gstr1OfflineSheets(source, "October 2026").find((s) => s.title === "exemp");
+    expect(sheet).toBeDefined();
+    expect(sheet!.rows).toEqual([
+      ["Inter-State supplies to registered persons", 100.25, 200.5, 300.75],
+      ["Intra-State supplies to registered persons", 10, 20, 30],
+      ["Inter-State supplies to unregistered persons", -1.25, -2.5, -3.75],
+      ["Intra-State supplies to unregistered persons", 0, 40.1, 50.2],
+    ]);
+    expect(sheet!.columns.map((c) => c.label)).toEqual(["Description", "Nil Rated Supplies", "Exempted (other than nil rated/non GST supply)", "Non-GST Supplies"]);
+    expect(sheet!.columns.slice(1).map((c) => c.type)).toEqual(["money", "money", "money"]);
+    for (const row of sheet!.rows) expect(row).toHaveLength(sheet!.columns.length);
+  });
+
+  it("keeps the Table 8 sheet empty when the JSON has no nil supply section", () => {
+    const sheet = gstr1OfflineSheets({}, "October 2026").find((s) => s.title === "exemp");
+    expect(sheet).toBeDefined();
+    expect(sheet!.rows).toEqual([]);
+  });
+});

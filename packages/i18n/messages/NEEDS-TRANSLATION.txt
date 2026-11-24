@@ -4313,6 +4313,7 @@ settingsUi.pref.copies
 settingsUi.pref.defaultRegular
 settingsUi.pref.defaultThermal
 settingsUi.pref.extraLines
+settingsUi.pref.futurePostingDays
 settingsUi.pref.holdMismatchedBills
 settingsUi.pref.matchAmountTolerance
 settingsUi.pref.matchQtyTolerancePct
@@ -4360,6 +4361,7 @@ settingsUi.pref.wordsStyle
 settingsUi.prefHint.allowDispatchWithoutPack
 settingsUi.prefHint.amountDecimals
 settingsUi.prefHint.blockNegativeStock
+settingsUi.prefHint.futurePostingDays
 settingsUi.prefHint.holdMismatchedBills
 settingsUi.prefHint.matchAmountTolerance
 settingsUi.prefHint.matchQtyTolerancePct

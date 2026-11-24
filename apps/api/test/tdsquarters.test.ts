@@ -16,6 +16,9 @@ const challan = async (paidOn: string, amount: string, serial: string, deduction
 beforeAll(async () => {
   t = await testApp();
   c = (await t.signup("tdsquarters")).cookie;
+  // These cases work out year-end and later-year figures at fixed dates ahead of today. That is not what they test, so the business opens the years and widens its window.
+  await t.call(c, "PUT", "/settings/preferences", { "txn.futurePostingDays": "365" });
+  await t.call(c, "POST", "/fiscal-years", { fromYear: 2026, toYear: 2028 });
   const groups: { id: string; key: string }[] = await get("/accounts/groups");
   id.firm = (await post("/accounts", { name: "Quarter Contractors LLP", groupId: groups.find((g) => g.key === "sundry_creditors")!.id, stateCode: "27", pan: "AAAFQ1234C" })).body.id;
   id.cash = (await get("/accounts")).find((a: { key: string | null }) => a.key === "cash")?.id;

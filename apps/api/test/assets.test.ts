@@ -14,6 +14,9 @@ const keys = async () => { for (const a of await get("/accounts") as { id: strin
 beforeAll(async () => {
   t = await testApp();
   c = (await t.signup("assets", { gstin: "27AAPFU0939F1ZV" })).cookie;
+  // These cases work out year-end and later-year figures at fixed dates ahead of today. That is not what they test, so the business opens the years and widens its window.
+  await t.call(c, "PUT", "/settings/preferences", { "txn.futurePostingDays": "365" });
+  await t.call(c, "POST", "/fiscal-years", { fromYear: 2026, toYear: 2028 });
   const groups: { id: string; key: string }[] = await get("/accounts/groups");
   const group = (k: string) => groups.find((g) => g.key === k)!.id;
   id.bank = (await post("/accounts", { name: "HDFC Current", groupId: group("bank_accounts"), openingBalance: "2000000" })).body.id;
@@ -34,7 +37,7 @@ describe("classes and register", () => {
 
   it("buys a laptop on credit (input GST claimed, not capitalised) and registers a car brought forward", async () => {
     const laptop = await post("/assets", {
-      classId: id.computers, name: "Dell Latitude 5450", purchaseDate: "2026-10-01", cost: "60000", acquisition: "supplier", accountId: id.croma, gstRate: "18", invoiceRef: "CR/8812",
+      classId: id.computers, name: "Dell Latitude 5450", purchaseDate: "2026-10-01", cost: "60000", acquisition: "supplier", accountId: id.croma, gstRate: "18", invoiceRef: "CR/8812", itcTreatment:"eligible",itcReason:"Reviewed business computer",itcEvidence:"Invoice CR/8812 review",
     });
     expect(laptop.body).toMatchObject({ code: "FA-00001", putToUseOn: "2026-10-01", cost: "60000.00" });
     id.laptop = laptop.body.id;
@@ -95,4 +98,10 @@ describe("income tax", () => {
     const next = await get("/assets/income-tax?fy=2027-28");
     expect(next.rows).toEqual([expect.objectContaining({ block: "computers", openingWdv: "36000.00", depreciation: "14400.00" })]);
   });
+});
+
+it("serializes overlapping depreciation runs before calculating charges", async () => {
+  const results = await Promise.all([1, 2].map(() => post("/assets/depreciation", {from: "2027-04-01", to: "2027-09-30"})));
+  expect(results.map(r => r.status).sort()).toEqual([201, 400].sort());
+  expect(results.find(r => r.status === 400)?.body.error).toBe("nothing_to_depreciate");
 });

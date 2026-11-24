@@ -4,8 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { assertDateRight } from "../lib/rights.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { cancelTransfer, dispatchTransfer, getTransfer, inTransitStock, listTransfers, receiveTransfer } from "../services/transfers.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative()]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 

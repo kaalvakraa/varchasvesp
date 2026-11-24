@@ -1,0 +1,78 @@
+{
+  "at": "2026-11-23T18:52:32.236Z",
+  "stage": "installed",
+  "syntheticOnly": true,
+  "mandatoryKeys": true,
+  "browserChecks": "excluded",
+  "checks": [
+    {
+      "name": "synthetic tenant created",
+      "ok": true
+    },
+    {
+      "name": "mandatory mode refuses an unkeyed mutation",
+      "ok": true
+    },
+    {
+      "name": "three copies produce the same voucher",
+      "ok": true
+    },
+    {
+      "name": "changed content conflicts",
+      "ok": true
+    },
+    {
+      "name": "replay after cancellation retains original result",
+      "ok": true
+    },
+    {
+      "name": "extreme future date rejected",
+      "ok": true
+    },
+    {
+      "name": "invalid date creates no financial year",
+      "ok": true
+    },
+    {
+      "name": "ordinary owner cannot bypass the 30-day window",
+      "ok": true
+    },
+    {
+      "name": "explicit year opening works",
+      "ok": true
+    },
+    {
+      "name": "opened year appears",
+      "ok": true
+    },
+    {
+      "name": "balance-sheet difference remains zero",
+      "ok": true
+    },
+    {
+      "name": "provider review is available",
+      "ok": true
+    },
+    {
+      "name": "external provider is simulator only",
+      "ok": true
+    },
+    {
+      "name": "simulated portal connection works",
+      "ok": true
+    },
+    {
+      "name": "simulator upload is replayed with original reference",
+      "ok": true
+    },
+    {
+      "name": "encrypted backup replay is byte-identical",
+      "ok": true
+    },
+    {
+      "name": "review list exposes no plaintext provider result",
+      "ok": true
+    }
+  ],
+  "passed": true
+}

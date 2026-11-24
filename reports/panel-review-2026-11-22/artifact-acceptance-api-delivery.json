@@ -1,0 +1,214 @@
+{
+ "at": "2026-11-23T13:58:20.336Z",
+ "stage": "installed api bundle against isolated clone",
+ "syntheticOnly": true,
+ "externalSendersDisabled": true,
+ "checks": [
+  {
+   "name": "synthetic business created",
+   "ok": true,
+   "detail": {
+    "status": 201,
+    "body": {
+     "tenantId": "5e268b81-9315-4043-9b10-c721a3c18465",
+     "companyId": "bdc1e6cc-bdc1-469d-bf52-2d94dc09b392"
+    }
+   }
+  },
+  {
+   "name": "R56 month 13 refused as client error",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "validation",
+     "issues": [
+      {
+       "path": "date",
+       "message": "invalid_date"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "R56 impossible report date refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "validation",
+     "issues": [
+      {
+       "path": "asOf",
+       "message": "invalid_date"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "R57 oversized amount refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "amount_out_of_range"
+    }
+   }
+  },
+  {
+   "name": "R58 NUL character refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "invalid_input"
+    }
+   }
+  },
+  {
+   "name": "R66 rate of 500 percent refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "validation",
+     "issues": [
+      {
+       "path": "lines.0.gstRate",
+       "message": "invalid_percent"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "R65 discount over line refused",
+   "ok": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "error": "discount_exceeds_line"
+    }
+   }
+  },
+  {
+   "name": "normal invoice still saved",
+   "ok": true,
+   "detail": {
+    "status": 201,
+    "body": {
+     "id": "32649ec8-81f3-4937-ac03-85c20f406c72",
+     "tenantId": "5e268b81-9315-4043-9b10-c721a3c18465",
+     "projectId": null,
+     "companyId": "bdc1e6cc-bdc1-469d-bf52-2d94dc09b392",
+     "branchId": "c263a06f-dd36-403e-a4be-0b4efd3a8278",
+     "customerId": "1524932f-d75c-4016-af02-ca8e6c30d6a2",
+     "orderId": null,
+     "quotationId": null,
+     "voucherId": "9c7c1cae-16b8-4232-94ea-c955044a5c9a",
+     "number": "INV/26-27/00001",
+     "date": "2026-11-23",
+     "dueOn": null,
+     "customerName": "Acceptance Customer",
+     "customerGstin": null,
+     "billingAddress": {
+      "stateCode": "27"
+     },
+     "shippingAddress": null,
+     "placeOfSupply": "27",
+     "supplyKind": "intra",
+     "lut": false,
+     "reverseCharge": false,
+     "taxable": "100.00",
+     "cgst": "2.50",
+     "sgst": "2.50",
+     "utgst": "0.00",
+     "igst": "0.00",
+     "cess": "0.00",
+     "total": "105.00",
+     "roundOff": "0.00",
+     "status": "posted",
+     "narration": null,
+     "einvoiceStatus": "not_required",
+     "irn": null,
+     "ackNo": null,
+     "ackDate": null,
+     "signedQr": null,
+     "einvoiceError": null,
+     "ewbStatus": "none",
+     "ewbNo": null,
+     "ewbDate": null,
+     "ewbValidUpto": null,
+     "vehicleNo": null,
+     "transportDistanceKm": null,
+     "headerDiscounts": [],
+     "earlyPayPct": null,
+     "earlyPayDays": null,
+     "cartons": null,
+     "transporter": null,
+     "lrNumber": null,
+     "lrDate": null,
+     "agentId": null,
+     "agentPct": null,
+     "salesmanId": null,
+     "helperId": null,
+     "createdBy": "c9e6b168-2782-4f3a-ac67-59c2b7768474",
+     "createdAt": "2026-11-23T13:58:19.928Z",
+     "warnings": []
+    }
+   }
+  },
+  {
+   "name": "R60 four first invoices of a new year all saved with distinct numbers",
+   "ok": true,
+   "detail": [
+    [
+     201,
+     "INV/27-28/00004"
+    ],
+    [
+     201,
+     "INV/27-28/00001"
+    ],
+    [
+     201,
+     "INV/27-28/00003"
+    ],
+    [
+     201,
+     "INV/27-28/00002"
+    ]
+   ]
+  },
+  {
+   "name": "R61/R62 four first transfers all saved with distinct numbers",
+   "ok": true,
+   "detail": [
+    [
+     201,
+     "TR/26-27/00002"
+    ],
+    [
+     201,
+     "TR/26-27/00003"
+    ],
+    [
+     201,
+     "TR/26-27/00004"
+    ],
+    [
+     201,
+     "TR/26-27/00001"
+    ]
+   ]
+  },
+  {
+   "name": "balance sheet difference is zero",
+   "ok": true,
+   "detail": "0.00"
+  }
+ ],
+ "failed": 0
+}

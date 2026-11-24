@@ -4,8 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { notFound } from "../lib/errors.js";
 import { checkRunDetail, recentCheckRuns, runAllChecks, saveCheckRun } from "../services/checkruns.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Group = z.enum(["books", "documents", "reconcile", "cutoff", "supply"]);
 
 /** Every record check in one place: run now, run and keep, and the history of runs. */

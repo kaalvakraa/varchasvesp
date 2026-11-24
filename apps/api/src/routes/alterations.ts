@@ -9,8 +9,9 @@ import {
 } from "../services/alterations.js";
 import { Payment } from "./pos.js";
 import { businessDate } from "@varchasv/domain";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
 const IdParam = z.object({ id: z.uuid() });

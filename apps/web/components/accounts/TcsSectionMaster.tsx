@@ -11,6 +11,7 @@ export interface TcsSectionSetting {
   noPanRate: string;
   note?: string;
   enabled: boolean;
+  withdrawnFrom?: string;
 }
 export interface TcsSectionSettingsResponse { companyId: string; companies: Company[]; sections: TcsSectionSetting[] }
 interface Company { id: string; name: string }
@@ -105,6 +106,7 @@ export function TcsSectionMaster({ initial, canEdit }: {
                 <div className="min-w-0 flex-1 basis-56">
                   <h2 className="font-semibold">{section.code}</h2>
                   <p className="mt-0.5 text-sm text-muted">{section.nature}</p>
+                  {section.withdrawnFrom?<p className="mt-1 text-xs text-warning">Withdrawn from {section.withdrawnFrom}; historical records only.</p>:null}
                   {section.note ? <p className="mt-1 text-xs text-muted">{section.note}</p> : null}
                 </div>
                 <div className="grid min-w-40 gap-1 text-sm sm:min-w-48">
@@ -115,7 +117,7 @@ export function TcsSectionMaster({ initial, canEdit }: {
                   <input
                     type="checkbox"
                     checked={enabled}
-                    disabled={!canEdit || busy || reviewing}
+                    disabled={!canEdit || busy || reviewing || !!section.withdrawnFrom}
                     onChange={(event) => { setNotice(""); setDraft((current) => ({ ...current, [section.code]: event.target.checked })); }}
                   />
                   Applicable

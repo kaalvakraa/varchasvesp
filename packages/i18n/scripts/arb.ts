@@ -1,6 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { LOCALES, READY_LOCALES } from "../locales.js";
+import {resolveMessages} from '../fallback.js';
+import {buildResourceNames,extractArguments,flutterMessage} from './arb-tools.js';
 
 /**
  * Generates Flutter ARB files from the JSON catalogues, so the offline app and the web app
@@ -10,27 +12,43 @@ type Tree = { [k: string]: string | Tree };
 const outDir = fileURLToPath(new URL("../../../apps/varchasv/lib/l10n/", import.meta.url));
 mkdirSync(outDir, { recursive: true });
 
-const camel = (parts: string[]) =>
-  parts.flatMap((p) => p.split("_")).map((p, i) => (i === 0 ? p : p.charAt(0).toUpperCase() + p.slice(1))).join("");
+const english=JSON.parse(readFileSync(new URL('../messages/en.json',import.meta.url),'utf8'));
+const names=buildResourceNames(english);
+const nativeMessages=JSON.parse(readFileSync(new URL('../native-messages.json',import.meta.url),'utf8')) as Record<string,Record<string,unknown>>;
 
 function flatten(t: Tree, path: string[] = [], out: Record<string, string> = {}) {
   for (const [k, v] of Object.entries(t)) {
-    if (typeof v === "string") out[camel([...path, k])] = v;
+    if (typeof v === "string") {
+      const key=names.get([...path,k].join('.'));
+      if(!key)throw Error(`Unknown catalogue path ${[...path,k].join('.')}`);
+      out[key]=v;
+    }
     else flatten(v, [...path, k], out);
   }
   return out;
 }
 
 for (const code of READY_LOCALES) {
-  const flat = flatten(JSON.parse(readFileSync(new URL(`../messages/${code}.json`, import.meta.url), "utf8")));
+  const flat = flatten(resolveMessages(english,JSON.parse(readFileSync(new URL(`../messages/${code}.json`, import.meta.url), "utf8"))));
   const arb: Record<string, unknown> = { "@@locale": code };
   for (const [k, v] of Object.entries(flat)) {
-    arb[k] = v;
+    arb[k] = flutterMessage(v);
     // Plural selectors are numbers; every other argument (select selectors included) is a string.
-    const plural = new Set([...v.matchAll(/\{(\w+)\s*,\s*plural\s*,/g)].map((m) => m[1]!));
-    const params = new Set([...v.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!));
-    if (code === "en" && params.size) {
-      arb[`@${k}`] = { placeholders: Object.fromEntries([...params].map((p) => [p, { type: plural.has(p) ? "num" : "String" }])) };
+    const params = code==='en'?extractArguments(v):{};
+    if (code === "en" && Object.keys(params).length) {
+      arb[`@${k}`] = { placeholders: Object.fromEntries(Object.entries(params).map(([p,type])=>[p,{type}])) };
+    }
+  }
+  // Offline-specific screens predate the shared catalogue. Keep their explicit source rather than overwriting them on regeneration.
+  const native={...nativeMessages.en,...nativeMessages[code]};
+  for(const [key,value] of Object.entries(native)){
+    if(key.startsWith('@')||key in arb)continue;
+    if(typeof value!=='string')throw Error(`Invalid native message ${key}`);
+    arb[key]=flutterMessage(value);
+    if(code==='en'){
+      const args=extractArguments(value);
+      const meta=nativeMessages.en?.['@'+key] as Record<string,unknown>|undefined;
+      if(meta||Object.keys(args).length)arb['@'+key]={...meta,...(!meta?.placeholders&&Object.keys(args).length?{placeholders:Object.fromEntries(Object.entries(args).map(([p,type])=>[p,{type}]))}:{})};
     }
   }
   writeFileSync(`${outDir}app_${code}.arb`, JSON.stringify(arb, null, 2) + "\n");

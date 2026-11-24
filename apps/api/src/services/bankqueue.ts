@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
   AGE_BUCKETS, BANK_REASON_CODES, ageBucket, applyRules, brsCsvRows, businessDate, dec, exceptionCsvRows, lineAgeDays, proposeFromHistory, queueTotals, toCsv,
@@ -141,10 +141,19 @@ export async function generateProposals(tx: Tx, actor: Actor, accountId: string)
     const fromHistory = rule ? null : proposeFromHistory({ description: l.description, direction: dec(l.credit).gt(0) ? "in" : "out" }, history);
     const counter = rule?.accountId ?? fromHistory?.accountId;
     if (!counter || counter === accountId) continue;
+    let proposedBy = actor.userId;
+    if (rule) {
+      const [maker] = await tx.select({userId: tables.auditLog.userId}).from(tables.auditLog)
+        .where(and(eq(tables.auditLog.entity, "bank_rule"), eq(tables.auditLog.entityId, rule.id), inArray(tables.auditLog.action, ["create", "update"])))
+        .orderBy(desc(tables.auditLog.id)).limit(1);
+      if (!maker?.userId) throw conflict("bank_rule_review_required");
+      proposedBy = maker.userId;
+    }
     await tx.insert(tables.bankProposals).values({
       tenantId: actor.tenantId, companyId: company.id, bankLineId: l.id, accountId, counterAccountId: counter,
       narration: rule ? rules.find((r) => r.id === rule.id)?.narration ?? null : null,
       basis: rule ? "rule" : "history", basisDetail: rule ? rules.find((r) => r.id === rule.id)?.contains ?? null : `${fromHistory!.similar} similar, ${fromHistory!.score}`,
+      proposedBy,
     }).onConflictDoNothing();
     if (rule) byRule++; else byHistory++;
   }
@@ -204,7 +213,7 @@ export async function decideProposal(tx: Tx, actor: Actor, id: string, decision:
     await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "bank_proposal", entityId: id, after: { status: "rejected", note: note.trim() }, ip: actor.ip });
     return { status: "rejected" as const, voucherId: null };
   }
-  if (p.basis === "manual" && p.proposedBy === actor.userId) throw forbidden("own_proposal");
+  if (p.proposedBy === actor.userId) throw forbidden("own_proposal");
   const [line] = await tx.select({ status: tables.bankLines.status }).from(tables.bankLines).where(eq(tables.bankLines.id, p.bankLineId)).for("update");
   if (!line || line.status !== "unmatched") {
     await tx.update(tables.bankProposals).set({ status: "superseded", ...decided }).where(eq(tables.bankProposals.id, id));

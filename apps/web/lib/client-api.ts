@@ -1,3 +1,4 @@
+import { retryRequest } from "./retry-request";
 /** Browser-side API calls go through the same-origin /api rewrite (see next.config.ts). */
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public issues?: { path: string; message: string }[]) {
@@ -14,7 +15,7 @@ let askPasscode: ((wrong: boolean) => Promise<string | null>) | null = null;
 export const setPasscodeAsker = (fn: ((wrong: boolean) => Promise<string | null>) | null) => { askPasscode = fn; };
 
 export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}, retried = false, passcode?: string): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const res = await retryRequest(`/api${path}`, {
     method: init.method ?? (init.body ? "POST" : "GET"),
     headers: { ...(init.body ? { "content-type": "application/json" } : {}), ...(passcode ? { "x-passcode": passcode } : {}) },
     body: init.body ? JSON.stringify(init.body) : undefined,

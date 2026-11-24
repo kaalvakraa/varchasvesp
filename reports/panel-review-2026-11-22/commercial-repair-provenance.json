@@ -1,0 +1,30 @@
+{
+ "generatedAt": "2026-11-24T13:24:52.147Z",
+ "baseline": "83ad256aaa6ac23d2e799d17b3f09f0171c2d82e",
+ "previousFingerprint": "a37687188947fd344097a276d96547d3f36ba42509747192c5f1e462531eef16",
+ "sourceFingerprint": "f50c96b15f8aa644ccca527f2e93f07cac10b0ca24b642b725013965938fbbcf",
+ "sourceFiles": 328,
+ "fixFiles": [
+  "apps/api/src/lib/idempotency.ts",
+  "apps/api/src/services/reportbuilder.ts",
+  "apps/api/src/services/backups.ts",
+  "apps/api/src/services/consignment.ts",
+  "apps/api/src/server.ts",
+  "apps/api/src/services/assets.ts",
+  "packages/domain/src/depreciation.ts"
+ ],
+ "schema": "0195_user_mutation_receipts",
+ "artifacts": {
+  "stagedApi": "29ade65c27a99959124eff822106dc9ed15810a98d055b35e3dd08c7d077a0cc",
+  "installedApi": "29ade65c27a99959124eff822106dc9ed15810a98d055b35e3dd08c7d077a0cc"
+ },
+ "parity": "installed equals staged",
+ "tests": {
+  "backendOrdinary": "220 files, 1379 passed",
+  "security": 11,
+  "stress": 5,
+  "domain": "59 files, 640 passed",
+  "typecheck": "6 of 6",
+  "acceptance": "6 of 6 synthetic (C01-C07) on an isolated clone"
+ }
+}

@@ -8,8 +8,12 @@ import { badRequest } from "../lib/errors.js";
 import type { Mailer } from "../lib/mailer.js";
 import { decryptSecret, encryptSecret } from "../lib/secrets.js";
 import { businessExport, verifyBackup } from "./export.js";
+import { durableProviderCall } from "./provider-receipts.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
+
+/** A mail error we can be sure is permanent (a bad address, a rejected message) may be retried; an unknown failure (timeout, dropped connection) must not be resent blindly. */
+const isPermanentMailError = (e: unknown): boolean => (e as { permanent?: boolean })?.permanent === true || /rejected|invalid.?recipient|no.?such.?user|mailbox.?unavailable|\b5\d\d\b/i.test((e as Error)?.message ?? "");
 
 /** Larger than this and email providers refuse the message: the run is recorded as failed so it is not mistaken for a safe copy. */
 export const MAX_EMAIL_BYTES = 15 * 1024 * 1024;
@@ -62,8 +66,18 @@ export async function saveBackupSettings(tx: Tx, actor: Actor, input: BackupSett
  * recorded as failed and the people named are told, so a silent gap in backups cannot build up.
  */
 export async function runBackup(db: Db, tenantId: string, trigger: "schedule" | "manual", mailer: Mailer, now = new Date()) {
+  const { skipped: _skipped, ...result } = await makeBackup(db, tenantId, trigger, mailer, now, false);
+  return result;
+}
+
+async function makeBackup(db: Db, tenantId: string, trigger: "schedule" | "manual", mailer: Mailer, now: Date, onlyIfDue: boolean) {
   return withTenant(db, tenantId, async (tx) => {
     const [s] = await tx.select().from(tables.backupSettings).for("update");
+    // The global candidate query is a snapshot. Another worker or a settings
+    // edit may have handled/disabled/rescheduled it before this row lock.
+    if (onlyIfDue && (!s?.enabled || !s.nextRunAt || s.nextRunAt.getTime() > now.getTime())) {
+      return { ok: true, error: null, filename: null, bytes: null, skipped: true };
+    }
     if (!s?.passphraseEnc || !s.recipients.length) throw badRequest("backup_not_set_up");
     const [tenant] = await tx.select({ name: tables.tenants.name }).from(tables.tenants).where(eq(tables.tenants.id, tenantId));
     const business = tenant?.name ?? "Business";
@@ -77,13 +91,18 @@ export async function runBackup(db: Db, tenantId: string, trigger: "schedule" | 
       const filename = made.filename.replace(/\.zip$/, ".vbk");
       if (sealed.length > MAX_EMAIL_BYTES) throw new Error("too_large_to_email");
       const attachment = { filename, contentType: "application/octet-stream", content: sealed.toString("base64"), encoding: "base64" as const };
+      // The email is an external effect that can be accepted by the provider and then lost if this transaction rolls back before it commits (the run row would
+      // vanish and a retry would re-send). Each delivery is a durable claim keyed to its schedule slot and recipient, committed in its own transaction: a retry of
+      // the same slot replays the accepted outcome instead of sending again, and an unknown outcome blocks a blind resend. The logical identity is the slot and
+      // recipient, not the (randomly encrypted, freshly timestamped) bytes, so a remade backup for the same slot is still recognised as the same delivery.
+      const slot = trigger === "schedule" ? (s.nextRunAt?.toISOString() ?? now.toISOString()) : `manual:${now.toISOString()}`;
       for (const to of s.recipients) {
-        await mailer.send({
+        await durableProviderCall(db, tenantId, "backup", "email", { slot, to }, () => mailer.send({
           to, subject: `${business}: backup of ${filename.slice(16, 26)}`,
           text: [`The scheduled backup of ${business} is attached (${(sealed.length / 1024).toFixed(0)} KB, ${made.tables} tables, ${made.rows} rows).`, "",
             "It is locked with the backup passphrase set in Varchasv. Keep this email, or save the file somewhere safe. You will need the passphrase to open it.", "", "Varchasv ERP Systems"].join("\n"),
           attachments: [attachment],
-        });
+        }), { resource: [slot, to], immutableResource: true, definitelyRejected: isPermanentMailError });
       }
       outcome = { filename, bytes: sealed.length, tableCount: made.tables, rowCount: made.rows, sha256: createHash("sha256").update(sealed).digest("hex") };
     } catch (e) {
@@ -105,7 +124,7 @@ export async function runBackup(db: Db, tenantId: string, trigger: "schedule" | 
       }
     }
     await audit(tx, { tenantId, userId: null, action: "export", entity: "business_backup", after: { trigger, ok: !error, bytes: outcome?.bytes ?? null, error }, ip: undefined });
-    return { ok: !error, error, filename: outcome?.filename ?? null, bytes: outcome?.bytes ?? null };
+    return { ok: !error, error, filename: outcome?.filename ?? null, bytes: outcome?.bytes ?? null, skipped: false };
   });
 }
 
@@ -114,7 +133,10 @@ export async function runDueBackups(db: Db, mailer: Mailer, now = new Date()) {
   const due = await db.execute<{ tenant_id: string }>(sql`select tenant_id from due_backups(${now.toISOString()}::timestamptz)`);
   let done = 0;
   for (const { tenant_id } of due) {
-    try { await runBackup(db, tenant_id, "schedule", mailer, now); done += 1; } catch { /* set up wrongly: left for the owner to see on the backup page */ }
+    try {
+      const result = await makeBackup(db, tenant_id, "schedule", mailer, now, true);
+      if (!result.skipped) done += 1;
+    } catch { /* set up wrongly: left for the owner to see on the backup page */ }
   }
   return done;
 }

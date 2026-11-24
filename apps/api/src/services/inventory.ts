@@ -2,8 +2,11 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { UQC, businessDate, dec, money, valueStock, type ValuationMethod } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
+import { assertActorStockWarehouses } from "../lib/warehouse-policy.js";
+import { establishStockPolicy } from "./accounting-policy.js";
 import { assertProcessOpen } from "./processlocks.js";
 import { readPrefs } from "./prefsread.js";
+import { assertPostingDate } from "./postingdate.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { accountBalances, allocateNumber, assertMonthOpen, assertOpeningOpen, assertPeriodOpen, openingFrozen, cancelVoucher, ensureTemplateAccounts, fiscalYearForDate, postVoucher, resolveCompany } from "./accounting.js";
 import { incomingLots, liveIncoming, sumByItem } from "./incoming.js";
@@ -112,15 +115,17 @@ export interface Move {
  * Posts stock movements for one source document. Checks items and warehouses belong to the company
  * and returns warnings for items that go below zero (allowed, as in Tally, but surfaced).
  */
-export async function postMoves(tx: Tx, company: Company, sourceType: string, sourceId: string, input: Move[]) {
+export async function postMoves(tx: Tx, actor: Actor, company: Company, sourceType: string, sourceId: string, input: Move[]) {
   // A set (ratio pack) moves as its pieces, whatever the document.
   const moves = await explodePacks(tx, input);
   if (!moves.length) return { warnings: [] as { itemId: string; warehouseId: string; qty: string }[] };
   // A shared lock on the company row: the valuation method cannot be changed while stock is being posted (see changeValuationMethod).
   await tx.execute(sql`select 1 from companies where id = ${company.id} for share`);
-  for (const date of new Set(moves.map((m) => m.date))) await assertMonthOpen(tx, company.id, date);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${company.id}:stock-reporting-policy`},0))`);
+  for (const date of new Set(moves.map((m) => m.date))) { await assertPostingDate(tx, company.id, date); await assertMonthOpen(tx, company.id, date); }
   const itemIds = [...new Set(moves.map((m) => m.itemId))];
   const whIds = [...new Set(moves.map((m) => m.warehouseId))];
+  await assertActorStockWarehouses(tx, actor, company.id, sourceType, sourceId, whIds);
   const itemRows = await tx.select().from(tables.items).where(inArray(tables.items.id, itemIds));
   const whRows = await tx.select().from(tables.warehouses).where(inArray(tables.warehouses.id, whIds));
   for (const id of itemIds) {
@@ -155,6 +160,8 @@ export async function postMoves(tx: Tx, company: Company, sourceType: string, so
   }
   // A business can choose to refuse a sale that would take an item below zero; the whole document is then not saved.
   if (warnings.length && BLOCKS_AT_ZERO.has(sourceType) && (await readPrefs(tx, company.id))["txn.blockNegativeStock"] === true) throw badRequest("insufficient_stock");
+  const [openingSource] = sourceType === "stock_journal" ? await tx.select({kind: tables.stockJournals.kind}).from(tables.stockJournals).where(eq(tables.stockJournals.id, sourceId)) : [];
+  if (openingSource?.kind !== "opening") await establishStockPolicy(tx, actor, company.id, sourceId, moves.map(m => m.date).sort()[0]!);
   return { warnings };
 }
 
@@ -162,10 +169,11 @@ export async function postMoves(tx: Tx, company: Company, sourceType: string, so
 const BLOCKS_AT_ZERO = new Set(["sales_invoice", "delivery_note", "pos_bill"]);
 
 /** Cancels a source document's stock effect by posting mirror rows (see effectiveLedger). */
-export async function reverseMoves(tx: Tx, sourceType: string, sourceId: string) {
+export async function reverseMoves(tx: Tx, actor: Actor, sourceType: string, sourceId: string) {
   const rows = await tx.select().from(tables.stockLedger)
     .where(and(eq(tables.stockLedger.sourceType, sourceType), eq(tables.stockLedger.sourceId, sourceId), eq(tables.stockLedger.isReversal, false)));
   if (!rows.length) return;
+  await assertActorStockWarehouses(tx, actor, rows[0]!.companyId, sourceType, sourceId, [...new Set(rows.map(r => r.warehouseId))]);
   for (const date of new Set(rows.map((r) => r.date))) await assertMonthOpen(tx, rows[0]!.companyId, date);
   await tx.insert(tables.stockLedger).values(rows.map((r) => ({
     tenantId: r.tenantId, companyId: r.companyId, itemId: r.itemId, warehouseId: r.warehouseId, date: r.date,
@@ -240,8 +248,11 @@ export async function postStockJournal(tx: Tx, actor: Actor, input: StockJournal
     });
   }
   await tx.insert(tables.stockJournalLines).values(lineRows);
-  const { warnings } = await postMoves(tx, company, "stock_journal", journal!.id, moves);
-  if (input.kind === "opening") await syncStockOpening(tx, actor.tenantId, company);
+  const { warnings } = await postMoves(tx, actor, company, "stock_journal", journal!.id, moves);
+  if (input.kind === "opening") {
+    await syncStockOpening(tx, actor.tenantId, company);
+    await establishStockPolicy(tx, actor, company.id, journal!.id, company.booksBeginOn, true);
+  }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "stock_journal", entityId: journal!.id, after: { kind: input.kind, number, date, lines: input.lines.length }, ip: actor.ip });
   return { journal: journal!, warnings };
 }
@@ -253,7 +264,7 @@ export async function cancelStockJournal(tx: Tx, actor: Actor, id: string, reaso
   const company = await resolveCompany(tx, j.companyId);
   if (j.kind === "opening") await assertOpeningOpen(tx, company.id);
   if (j.kind !== "opening") assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, j.date), j.date);
-  await reverseMoves(tx, "stock_journal", id);
+  await reverseMoves(tx, actor, "stock_journal", id);
   await tx.update(tables.stockJournals).set({ status: "cancelled" }).where(eq(tables.stockJournals.id, id));
   if (j.kind === "opening") await syncStockOpening(tx, actor.tenantId, company);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "stock_journal", entityId: id, after: { reason }, ip: actor.ip });

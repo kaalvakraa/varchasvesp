@@ -4,6 +4,7 @@ import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { requireStepUp } from "../lib/stepup.js";
 import { closeChecklist, closeMonth, dayClose, getSnapshot, removeSignOff, reopenMonth, signOff, signVariance, snapshotsFor } from "../services/close.js";
+import { calendarDate } from "../lib/validation.js";
 
 const Period = z.string().regex(/^\d{4}-\d{2}$/, "invalid_period");
 const Note = z.string().trim().min(3).max(200);
@@ -49,7 +50,7 @@ export async function closeRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
 
   app.get("/pos/day-close", { preHandler: can("sales.view") }, async (req) => {
-    const q = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date") }).parse(req.query);
+    const q = z.object({ date: calendarDate() }).parse(req.query);
     return run(req, (tx) => dayClose(tx, q.date));
   });
   app.post("/pos/sessions/:id/sign-variance", { preHandler: can("sales.approve") }, async (req) => {

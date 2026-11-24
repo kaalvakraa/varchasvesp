@@ -49,6 +49,8 @@ export const PREFS: readonly PrefDef[] = [
   // How amounts are written on printed documents and in report lists.
   { key: "general.amountDecimals", tab: "general", section: "amounts", type: "enum", default: "2", options: ["0", "1", "2", "3", "4"] },
   // Rules for documents.
+  // How many days ahead of today a financial document may be dated. Changing it needs its own right (special.setPostingWindow); going beyond needs another (special.postBeyondWindow).
+  { key: "txn.futurePostingDays", tab: "transaction", section: "dates", type: "number", default: "30", min: 0, max: 365 },
   bool("txn.blockNegativeStock", "transaction", "stock", false),
   bool("txn.allowDispatchWithoutPack", "transaction", "stock", false),
   bool("txn.roundOff", "transaction", "totals", true),

@@ -1,0 +1,60 @@
+{
+  "at": "2026-11-23T18:54:20.045Z",
+  "sourceFingerprint": "b527230c56cefcd21ffa420b493c6b4bacfe1f69f026dd8df5c0f8178dd7e798",
+  "branch": "main",
+  "backend": {
+    "exit": 0,
+    "files": 213,
+    "passed": 1364,
+    "batches": [
+      {
+        "files": 211,
+        "totalFiles": 211,
+        "passed": 1348,
+        "total": 1348
+      },
+      {
+        "files": 1,
+        "totalFiles": 1,
+        "passed": 11,
+        "total": 11
+      },
+      {
+        "files": 1,
+        "totalFiles": 1,
+        "passed": 5,
+        "total": 5
+      }
+    ]
+  },
+  "domain": 636,
+  "erpNative": {
+    "passed": 265,
+    "skipped": 3,
+    "analyzer": "clean",
+    "windowsRelease": "passed"
+  },
+  "counterMobile": 69,
+  "backendTypesBuilds": "passed",
+  "installedAcceptance": {
+    "passed": 17,
+    "total": 17,
+    "mandatoryKeys": true
+  },
+  "historicalFinancialPreservation": {
+    "checks": 17,
+    "allMatch": true
+  },
+  "artifactParity": [
+    "API",
+    "migrator",
+    "journal",
+    "launcher",
+    "interface build"
+  ],
+  "schema": "0194_provider_attempts",
+  "browserChecks": "excluded",
+  "committed": false,
+  "pushed": false,
+  "hosted": "unchanged"
+}

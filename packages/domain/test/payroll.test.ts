@@ -26,7 +26,7 @@ describe("payroll fixtures", () => {
   });
   it.each(f.pt.map((c: { state: string; gender: string; gross: string; month: number }) => [`${c.state} ${c.gender} ${c.gross} m${c.month}`, c]))(
     "PT: %s", (_n, c: { state: string; gender: "male" | "female"; gross: string; month: number; expect: string }) => {
-      expect(professionalTax(c.state, c.gender, c.gross, c.month)).toBe(c.expect);
+      expect(professionalTax(c.state, c.gender, c.gross, c.month, c.period)).toBe(c.expect);
     });
   it.each(named(f.incomeTax))("income tax: %s", (_n, c: { fy: string; regime: TaxRegime; income: string; age: number; expect: object }) => {
     expect(incomeTax(c.fy, c.regime, c.income, c.age)).toEqual(c.expect);

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "./helpers.js";
+import { sql } from "drizzle-orm";
 
 // A sign-off is a review of particular findings. It stops counting when the findings change, and the earlier review stays on record.
 let t: Awaited<ReturnType<typeof testApp>>;
@@ -25,6 +26,8 @@ beforeAll(async () => {
   id.suspense3 = (await post("/accounts", { name: "Unidentified Transfers", groupId: suspenseGroup })).body.id;
   id.cash = ((await get("/accounts")) as { id: string; key: string | null }[]).find((a) => a.key === "cash")!.id;
 });
+
+
 afterAll(() => t.close());
 
 describe("a sign-off holds only for the findings it was given for", () => {
@@ -67,4 +70,17 @@ describe("a sign-off holds only for the findings it was given for", () => {
     expect(await ready()).toBe(true);
     expect((await post("/close/month", { period: PERIOD })).status).toBe(200);
   });
+});
+
+it("binds signoff to every bank exception beyond display and former query limits", async () => {
+  await t.call(c, "POST", "/close/reopen", {period: PERIOD, reason: "Full evidence regression"});
+  const [company] = await t.ownerDb.db.execute<{id: string; tenant_id: string}>(sql`select company_id as id, tenant_id from accounts where id = ${id.cash}`);
+  const statement = crypto.randomUUID();
+  await t.ownerDb.db.execute(sql`insert into bank_statements(id, tenant_id, company_id, account_id, source, from_date, to_date, line_count) values (${statement}, ${company!.tenant_id}, ${company!.id}, ${id.cash}, 'upload', '2026-09-01', '2026-10-31', 501)`);
+  await t.ownerDb.db.execute(sql`insert into bank_lines(tenant_id, company_id, account_id, statement_id, date, description, credit, fingerprint) select ${company!.tenant_id}::uuid, ${company!.id}::uuid, ${id.cash}::uuid, ${statement}::uuid, case when n = 501 then '2026-09-01'::date else '2026-10-10'::date end, 'Exception ' || n, 100, 'full-evidence-' || n from generate_series(1,501) n`);
+  expect((await item("unmatchedBank")).count).toBe(501);
+  expect((await post("/close/signoff", {period: PERIOD, key: "unmatchedBank", note: "Reviewed all 501"})).status).toBe(200);
+  expect((await item("unmatchedBank")).clear).toBe(true);
+  await t.ownerDb.db.execute(sql`update bank_lines set credit = 900 where statement_id = ${statement} and fingerprint = 'full-evidence-501'`);
+  expect(await item("unmatchedBank")).toMatchObject({count: 501, clear: false, signed: null});
 });

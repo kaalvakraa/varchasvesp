@@ -41,6 +41,9 @@ describe("the generic cancel refuses vouchers that belong to a document, and cha
     const r = await cancelGeneric(inv.voucherId);
     expect(r.status).toBe(409);
     expect(r.body.error).toBe("voucher_owned_by_document");
+    const device = await post("/devices", {name: "Cancel boundary", platform: "windows"});
+    const sync = await post("/sync/push", {deviceId: device.body.id, ops: [{opId: crypto.randomUUID(), kind: "voucher.cancel", payload: {id: inv.voucherId, reason: "Wrong customer"}}]});
+    expect(sync.body.results[0]).toMatchObject({ok: false, error: "voucher_owned_by_document"});
     expect(await status(inv.voucherId)).toBe("posted");
     expect((await get(`/sales-invoices/${inv.id}`)).status).toBe("posted");
     expect(await tb()).toBe(before);

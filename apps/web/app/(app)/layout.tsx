@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <ToastProvider><ShortcutProvider><TourProvider><WorkingDateProvider date={chosen} today={today} canSet={me.permissions.includes("special.changeDate") || me.permissions.includes("special.futureDate")}>
       <ScreenScaleApplier />
       <NumericFocus />
-      <Shell userName={me.user.name} tenantId={me.tenantId} tenants={me.tenants} permissions={me.permissions}>
+      <Shell userId={me.user.id} userName={me.user.name} tenantId={me.tenantId} tenants={me.tenants} permissions={me.permissions}>
         {children}
       </Shell>
     </WorkingDateProvider></TourProvider></ShortcutProvider></ToastProvider>

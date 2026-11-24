@@ -2,10 +2,12 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { businessDate, dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
+import { findOrCreateOnce } from "../lib/singleton.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { activeRates } from "./branchprices.js";
 import { currentRate, documentNumber, postMoves, type Move } from "./inventory.js";
+import { actorWarehouseScope, assertActorWarehouses } from "../lib/warehouse-policy.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -15,10 +17,9 @@ const q4 = (v: string | number | { toString(): string }) => dec(v.toString()).to
 
 /** The holding place for goods out on approval: a warehouse that is not a store, made on first use. Its stock is still the business's. */
 async function approvalWarehouse(tx: Tx, tenantId: string, companyId: string) {
-  const [w] = await tx.select().from(tables.warehouses).where(and(eq(tables.warehouses.companyId, companyId), eq(tables.warehouses.inTransit, true), eq(tables.warehouses.name, HOLDING)));
-  if (w) return w;
-  const [made] = await tx.insert(tables.warehouses).values({ tenantId, companyId, name: HOLDING, inTransit: true }).returning();
-  return made!;
+  return findOrCreateOnce(tx, `${companyId}:warehouse:on-approval`,
+    async () => (await tx.select().from(tables.warehouses).where(and(eq(tables.warehouses.companyId, companyId), eq(tables.warehouses.inTransit, true), eq(tables.warehouses.name, HOLDING))))[0],
+    async () => (await tx.insert(tables.warehouses).values({ tenantId, companyId, name: HOLDING, inTransit: true }).returning())[0]!);
 }
 
 export interface MemoInput {
@@ -52,7 +53,7 @@ export async function issueMemo(tx: Tx, actor: Actor, input: MemoInput) {
     const cost = await currentRate(tx, company, l.itemId, store.id, input.date);
     moves.push({ itemId: l.itemId, warehouseId: store.id, date: input.date, qtyOut: l.qty }, { itemId: l.itemId, warehouseId: holding.id, date: input.date, qtyIn: l.qty, rate: cost });
   }
-  const { warnings } = await postMoves(tx, company, "approval_memo", memo!.id, moves);
+  const { warnings } = await postMoves(tx, actor, company, "approval_memo", memo!.id, moves);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "approval_memo", entityId: memo!.id, after: { number, customer: memo!.customerName, lines: input.lines.length }, ip: actor.ip });
   return { memo: memo!, warnings };
 }
@@ -66,7 +67,7 @@ async function moveBack(tx: Tx, actor: Actor, memoId: string, storeId: string, d
     const cost = await currentRate(tx, company, l.itemId, holding.id, date);
     moves.push({ itemId: l.itemId, warehouseId: holding.id, date, qtyOut: l.qty }, { itemId: l.itemId, warehouseId: storeId, date, qtyIn: l.qty, rate: cost });
   }
-  await postMoves(tx, company, source, memoId, moves);
+  await postMoves(tx, actor, company, source, memoId, moves);
 }
 
 async function refreshStatus(tx: Tx, memoId: string) {
@@ -122,10 +123,11 @@ export async function billFromMemo(tx: Tx, actor: Actor, memoId: string, storeId
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "approval_memo", entityId: memoId, after: { billed: take.length }, ip: actor.ip });
 }
 
-export async function listMemos(tx: Tx, status?: "open" | "closed", today = businessDate()) {
+export async function listMemos(tx: Tx, status?: "open" | "closed", today = businessDate(), actor?: Actor) {
   const company = await resolveCompany(tx);
+  const scope = actor ? await actorWarehouseScope(tx, actor) : null;
   const memos = await tx.select({ m: tables.approvalMemos, store: tables.warehouses.name }).from(tables.approvalMemos).innerJoin(tables.warehouses, eq(tables.warehouses.id, tables.approvalMemos.warehouseId))
-    .where(and(eq(tables.approvalMemos.companyId, company.id), status ? eq(tables.approvalMemos.status, status) : undefined)).orderBy(desc(tables.approvalMemos.date), desc(tables.approvalMemos.number)).limit(300);
+    .where(and(eq(tables.approvalMemos.companyId, company.id), status ? eq(tables.approvalMemos.status, status) : undefined, scope ? inArray(tables.approvalMemos.warehouseId, scope) : undefined)).orderBy(desc(tables.approvalMemos.date), desc(tables.approvalMemos.number)).limit(300);
   if (!memos.length) return [];
   const lines = await tx.select().from(tables.approvalMemoLines).where(inArray(tables.approvalMemoLines.memoId, memos.map((x) => x.m.id)));
   return memos.map(({ m, store }) => {
@@ -136,9 +138,10 @@ export async function listMemos(tx: Tx, status?: "open" | "closed", today = busi
   });
 }
 
-export async function getMemo(tx: Tx, id: string) {
+export async function getMemo(tx: Tx, id: string, actor?: Actor) {
   const [m] = await tx.select({ m: tables.approvalMemos, store: tables.warehouses.name }).from(tables.approvalMemos).innerJoin(tables.warehouses, eq(tables.warehouses.id, tables.approvalMemos.warehouseId)).where(eq(tables.approvalMemos.id, id));
   if (!m) throw notFound();
+  if (actor) await assertActorWarehouses(tx, actor, [m.m.warehouseId]);
   const lines = await tx.select({ l: tables.approvalMemoLines, name: tables.items.name }).from(tables.approvalMemoLines).innerJoin(tables.items, eq(tables.items.id, tables.approvalMemoLines.itemId))
     .where(eq(tables.approvalMemoLines.memoId, id)).orderBy(asc(tables.approvalMemoLines.lineNo));
   return {
@@ -147,9 +150,9 @@ export async function getMemo(tx: Tx, id: string) {
   };
 }
 
-export async function memoByNumber(tx: Tx, number: string) {
+export async function memoByNumber(tx: Tx, number: string, actor?: Actor) {
   const company = await resolveCompany(tx);
   const [m] = await tx.select({ id: tables.approvalMemos.id }).from(tables.approvalMemos).where(and(eq(tables.approvalMemos.companyId, company.id), eq(tables.approvalMemos.number, number.trim())));
   if (!m) throw notFound("unknown_memo");
-  return getMemo(tx, m.id);
+  return getMemo(tx, m.id, actor);
 }

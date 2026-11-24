@@ -6,7 +6,7 @@ library;
 enum AppSection { overview, vouchers, chart, trialBalance, pos, field, hr, more, sync }
 
 /// The smaller jobs gathered under one place so the navigation stays short. Each needs its own right; the place itself shows when any one does.
-enum Tool { cashEntry, stockAudit, customers, reports, token }
+enum Tool { cashEntry, stockAudit, customers, reports, token, financialYears, submissionReview }
 
 /// The right needed to see each section. All of them in the list are needed; sync needs nothing.
 const sectionRights = <AppSection, List<String>>{
@@ -27,6 +27,8 @@ const toolRights = <Tool, List<String>>{
   Tool.customers: ['sales.view'],
   Tool.reports: ['reports.view'],
   Tool.token: ['sales.create'],
+  Tool.financialYears: ['accounts.approve','company.view'],
+  Tool.submissionReview: ['gst.view'],
 };
 
 List<Tool> visibleTools(Set<String> rights) => [

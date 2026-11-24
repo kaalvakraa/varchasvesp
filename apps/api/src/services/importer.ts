@@ -13,6 +13,11 @@ import { ensureInventory, postStockJournal } from "./inventory.js";
  * checked on its own and reported, and nothing is written unless the dry run is turned off.
  */
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
+async function auditImport(tx: Tx, actor: Actor, action: "create" | "update", summary: Record<string, unknown>, field: string, rows: unknown[]) {
+  const batchId = crypto.randomUUID();
+  const chunks = Math.max(1, Math.ceil(rows.length / 200));
+  for (let chunk = 0; chunk < chunks; chunk++) await audit(tx, {tenantId: actor.tenantId, userId: actor.userId, action, entity: "import", after: {...summary, batchId, chunk: chunk + 1, chunks, evidenceRows: rows.length, [field]: rows.slice(chunk * 200, (chunk + 1) * 200)}, ip: actor.ip});
+}
 export type RowResult = { row: number; name: string; status: "create" | "update" | "exists" | "error"; error?: string };
 
 export interface PartyRow {
@@ -37,7 +42,7 @@ export async function importParties(tx: Tx, actor: Actor, rows: PartyRow[], dryR
   const results: RowResult[] = [];
   const seen = new Set<string>();
   const frozen = await openingFrozen(tx, company.id);
-  const openings: { name: string; opening: string }[] = [];
+  const openings: { id: string; name: string; opening: string; after: typeof tables.accounts.$inferSelect }[] = [];
   for (const [i, r] of rows.entries()) {
     const name = (r.name ?? "").trim();
     const res = (status: RowResult["status"], error?: string) => results.push({ row: i + 1, name, status, ...(error ? { error } : {}) });
@@ -62,16 +67,16 @@ export async function importParties(tx: Tx, actor: Actor, rows: PartyRow[], dryR
     if (dryRun) continue;
     // Customers are owed to us (debit); suppliers we owe (credit): the sheet gives the amount, we sign it.
     const signed = opening ? money(dec(opening).abs().times(r.type === "customer" ? 1 : -1)) : "0";
-    await tx.insert(tables.accounts).values({
+    const [inserted] = await tx.insert(tables.accounts).values({
       tenantId: actor.tenantId, companyId: company.id, groupId: groupId(r.type === "customer" ? "sundry_debtors" : "sundry_creditors"),
       name, gstin, stateCode, pan: gstin ? gstin.slice(2, 12) : null, phone: r.phone?.trim() || null, email: r.email?.trim() || null, openingBalance: signed,
       creditDays: r.creditDays ? Number(r.creditDays) : null,
       address: r.address || r.city || r.pincode ? { line1: r.address?.trim(), city: r.city?.trim(), pincode: r.pincode?.trim() } : null,
-    });
-    if (signed !== "0") openings.push({ name, opening: signed });
+    }).returning();
+    openings.push({id: inserted!.id, name, opening: money(signed), after: inserted!});
   }
   // The audit entry keeps the opening amounts the import brought in, not only how many parties there were.
-  if (!dryRun) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "parties", created: results.filter((r) => r.status === "create").length, openings: openings.slice(0, 500) }, ip: actor.ip });
+  if (!dryRun) await auditImport(tx, actor, "create", {kind: "parties", created: results.filter(r => r.status === "create").length}, "openings", openings);
   return { dryRun, results };
 }
 
@@ -86,6 +91,7 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
   const barcodes = new Set([...have.flatMap((a) => (a.barcode ? [a.barcode.toLowerCase()] : [])), ...(await tx.select({ code: tables.itemBarcodes.code }).from(tables.itemBarcodes).where(eq(tables.itemBarcodes.companyId, company.id))).map((b) => b.code.toLowerCase())]);
   const results: RowResult[] = [];
   const opening: { itemId: string; qty: string; rate: string }[] = [];
+  const itemFacts: {id: string; after: typeof tables.items.$inferSelect; opening: {qty: string; rate: string} | null}[] = [];
   const seen = new Set<string>();
   // Common spellings people use in spreadsheets and Tally, mapped to GST unit codes.
   const unitAlias: Record<string, string> = { nos: "NOS", no: "NOS", pcs: "PCS", pc: "PCS", kg: "KGS", kgs: "KGS", gm: "GMS", gms: "GMS", ltr: "LTR", l: "LTR", ml: "MLT", mtr: "MTR", m: "MTR", box: "BOX", pkt: "PAC", pack: "PAC", doz: "DOZ", bag: "BAG", btl: "BTL", set: "SET" };
@@ -118,7 +124,8 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
     const [it] = await tx.insert(tables.items).values({
       tenantId: actor.tenantId, companyId: company.id, name, kind, hsn, gstRate: String(Number(rate)), uomId: uom.id, sku, barcode,
       purchaseRate: cleanNum(r.purchaseRate) ?? "0", saleRate: cleanNum(r.saleRate) ?? "0",
-    }).returning({ id: tables.items.id });
+    }).returning();
+    itemFacts.push({id: it!.id, after: it!, opening: oq && dec(oq).gt(0) && kind === "goods" ? {qty: oq, rate: orate ?? cleanNum(r.purchaseRate) ?? "0"} : null});
     if (oq && dec(oq).gt(0) && kind === "goods") opening.push({ itemId: it!.id, qty: oq, rate: orate ?? cleanNum(r.purchaseRate) ?? "0" });
   }
   let openingJournalId: string | null = null;
@@ -126,7 +133,7 @@ export async function importItems(tx: Tx, actor: Actor, rows: ItemRow[], dryRun:
     const posted = await postStockJournal(tx, actor, { companyId: company.id, kind: "opening", narration: "Imported opening stock", lines: opening.map((o) => ({ itemId: o.itemId, warehouseId: wh!.id, qty: o.qty, rate: o.rate })) });
     openingJournalId = posted.journal.id;
   }
-  if (!dryRun) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "items", created: results.filter((r) => r.status === "create").length, openingStock: opening.slice(0, 500) }, ip: actor.ip });
+  if (!dryRun) await auditImport(tx, actor, "create", {kind: "items", created: results.filter(r => r.status === "create").length, openingJournalId}, "items", itemFacts);
   return { dryRun, results, openingJournalId };
 }
 
@@ -179,7 +186,7 @@ export async function importOpeningStock(tx: Tx, actor: Actor, rows: OpeningStoc
     if (results.some((r) => r.status === "error")) throw badRequest("fix_errors_first");
     const posted = await postStockJournal(tx, actor, { companyId: company.id, kind: "opening", narration: "Imported opening stock", lines });
     journalId = posted.journal.id;
-    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "import", after: { kind: "opening_stock", lines: lines.length, journalId, openingStock: lines.slice(0, 500) }, ip: actor.ip });
+    await auditImport(tx, actor, "create", {kind: "opening_stock", lines: lines.length, journalId}, "openingStock", lines);
   }
   return { dryRun, results, journalId };
 }
@@ -249,6 +256,7 @@ export async function importTally(tx: Tx, actor: Actor, xml: string, dryRun: boo
   }
   if (!parsed.ledgers.length && !parsed.stockItems.length) throw badRequest("no_tally_masters");
   const company = await resolveCompany(tx, companyId);
+  if (!dryRun && parsed.ledgers.some((l) => l.opening !== "")) await assertOpeningOpen(tx, company.id);
   await ensureChart(tx, actor.tenantId, company.id);
   const groups = await tx.select().from(tables.accountGroups).where(eq(tables.accountGroups.companyId, company.id));
   const accounts = await tx.select().from(tables.accounts).where(eq(tables.accounts.companyId, company.id));
@@ -262,7 +270,11 @@ export async function importTally(tx: Tx, actor: Actor, xml: string, dryRun: boo
     const group = key ? groups.find((g) => g.key === key) : groups.find((g) => g.name.toLowerCase() === l.parent.toLowerCase());
     if (existing) {
       // Opening balances of predefined ledgers (like Cash) are still worth bringing across.
-      if (!dryRun && Number(l.opening)) await tx.update(tables.accounts).set({ openingBalance: money(dec(l.opening).neg()) }).where(eq(tables.accounts.id, existing.id));
+      if (!dryRun && l.opening !== "") {
+        const openingBalance = money(dec(l.opening).neg());
+        await tx.update(tables.accounts).set({ openingBalance }).where(eq(tables.accounts.id, existing.id));
+        await audit(tx, {tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "account", entityId: existing.id, before: {openingBalance: existing.openingBalance}, after: {openingBalance, via: "tally"}, ip: actor.ip});
+      }
       res("exists");
       continue;
     }
@@ -275,11 +287,12 @@ export async function importTally(tx: Tx, actor: Actor, xml: string, dryRun: boo
     res("create");
     if (dryRun) continue;
     // Tally stores debit balances as negative numbers; ours are positive for debit.
-    await tx.insert(tables.accounts).values({
+    const [created] = await tx.insert(tables.accounts).values({
       tenantId: actor.tenantId, companyId: company.id, groupId: group.id, name: l.name, openingBalance: money(dec(l.opening || "0").neg()),
       gstin, stateCode: gstin ? gstin.slice(0, 2) : await stateCodeByName(l.state), pan: gstin ? gstin.slice(2, 12) : null,
       address: l.address || l.pincode ? { line1: l.address || undefined, pincode: /^[1-9]\d{5}$/.test(l.pincode) ? l.pincode : undefined } : null,
-    });
+    }).returning();
+    await audit(tx, {tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "account", entityId: created!.id, after: {name: created!.name, groupId: created!.groupId, openingBalance: created!.openingBalance, via: "tally"}, ip: actor.ip});
   }
   const itemImport = await importItems(tx, actor, parsed.stockItems.map((s) => ({
     name: s.name, unit: s.unit, hsn: s.hsn || undefined, gstRate: s.gstRate || undefined, openingQty: s.openingQty || undefined, openingRate: s.openingRate || undefined,
@@ -322,7 +335,7 @@ export async function importOpeningBalances(tx: Tx, actor: Actor, rows: OpeningR
   const totals = { debit: money(debit), credit: money(credit), difference: money(debit.minus(credit)) };
   if (!dryRun && todo.length && !results.some((r) => r.status === "error")) {
     for (const t of todo) await tx.update(tables.accounts).set({ openingBalance: t.value }).where(eq(tables.accounts.id, t.id));
-    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "import", after: { kind: "opening_balances", ledgers: todo.length, ...totals, lines: todo.slice(0, 500).map((x) => ({ name: x.name, before: x.before, after: x.value })) }, ip: actor.ip });
+    await auditImport(tx, actor, "update", {kind: "opening_balances", ledgers: todo.length, ...totals}, "lines", todo.map(x => ({name: x.name, before: x.before, after: x.value})));
   } else if (!dryRun && results.some((r) => r.status === "error")) throw badRequest("fix_errors_first");
   return { dryRun, results, totals };
 }

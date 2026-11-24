@@ -8,9 +8,10 @@ import { notFound } from "../lib/errors.js";
 import { hashToken } from "../lib/session.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { listMessages, messageCounts, publicDocument, remindCustomers, sendInvoice } from "../services/sharing.js";
+import { calendarDate } from "../lib/validation.js";
 
 const IdParam = z.object({ id: z.uuid() });
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Token = z.object({ token: z.string().min(20).max(64).regex(/^[A-Za-z0-9_-]+$/) });
 
 /** Bills, invoices and statements sent on WhatsApp, the links they carry, and the message log. */

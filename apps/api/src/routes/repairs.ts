@@ -5,8 +5,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { assertDateRight } from "../lib/rights.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { INQUIRY_KINDS, actOnRepair, addInquiry, closeInquiry, createRepair, findSaleForRepair, getRepair, listInquiries, listRepairs, openRepairs, serviceCustomers } from "../services/repairs.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const Text = (n: number) => z.string().trim().max(n);

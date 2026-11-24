@@ -2,7 +2,7 @@ import { findState } from "@varchasv/domain";
 import type { SheetSpec, XlsxCell, XlsxColumn } from "./xlsx-export";
 
 /**
- * GSTR-1 as the workbook the GST offline utility reads: one sheet per table (b2b, b2cl, b2cs, cdnr, cdnur, exp, hsn, docs),
+ * GSTR-1 as the workbook the GST offline utility reads: one sheet per table (b2b, b2cl, b2cs, cdnr, cdnur, exp, exemp, hsn, docs),
  * one row per invoice and tax rate, headers on row 4 and data from row 5, dates as dates, place of supply as "27-Maharashtra".
  * Built from the same figures as the portal JSON. The sheet and column names follow the offline utility's published template
  * and have not been checked against its current version, so the first file should be opened in the utility to confirm.
@@ -17,6 +17,7 @@ export interface Gstr1Json {
   b2ba?: { ctin: string; inv: Doc[] }[]; b2cla?: { pos: string; inv: Doc[] }[]; expa?: { exp_typ: string; inv: Doc[] }[];
   cdnra?: { ctin: string; nt: Doc[] }[]; cdnura?: Doc[];
   b2csa?: { omon?: string | null; sply_ty: string; pos: string; rt: number; txval: number; csamt: number }[];
+  nil?: { inv: { sply_ty: "INTRB2B" | "INTRAB2B" | "INTRB2C" | "INTRAB2C"; nil_amt: number | string; expt_amt: number | string; ngsup_amt: number | string }[] };
   hsn?: { hsn_b2b?: HsnRow[]; hsn_b2c?: HsnRow[] };
   doc_issue?: { doc_det?: { doc_num: number; docs: { from: string; to: string; totnum: number; cancel: number; net_issue: number }[] }[] };
 }
@@ -63,6 +64,15 @@ export function gstr1OfflineSheets(j: Gstr1Json, periodLabel: string): SheetSpec
   const exp: XlsxCell[][] = [];
   for (const g of j.exp ?? []) for (const inv of g.inv) for (const it of inv.itms) exp.push([g.exp_typ === "WPAY" ? "WPAY" : "WOPAY", inv.inum ?? "", iso(inv.idt), inv.val, none, none, none, none, detail(it).rt, detail(it).txval, detail(it).csamt ?? 0]);
   sheet("exp", [col("Export Type"), col("Invoice Number"), col("Invoice date", "date"), col("Invoice Value", "money"), col("Port Code"), col("Shipping Bill Number"), col("Shipping Bill Date"), col("Applicable % of Tax Rate"), col("Rate", "money"), col("Taxable Value", "money"), col("Cess Amount", "money")], exp);
+
+  const supplyDescription = {
+    INTRB2B: "Inter-State supplies to registered persons",
+    INTRAB2B: "Intra-State supplies to registered persons",
+    INTRB2C: "Inter-State supplies to unregistered persons",
+    INTRAB2C: "Intra-State supplies to unregistered persons",
+  };
+  sheet("exemp", [col("Description", "text", 48), col("Nil Rated Supplies", "money"), col("Exempted (other than nil rated/non GST supply)", "money", 44), col("Non-GST Supplies", "money")],
+    (j.nil?.inv ?? []).map((r) => [supplyDescription[r.sply_ty], Number(r.nil_amt), Number(r.expt_amt), Number(r.ngsup_amt)]));
 
   // Amendment sheets reuse their base table's columns after the original references. These
   // remain reviewable workbooks until the current GSTN utility has accepted the template.

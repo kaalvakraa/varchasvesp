@@ -31,6 +31,34 @@ abstract class ApiPort {
   Future<List<int>> getBytes(String path);
 }
 
+/// Every API consumer belongs to one visible session, including print and
+/// customer-detail callers outside the catalogue/outbox methods.
+class ContextApi implements ApiPort {
+  final ApiPort _delegate;
+  bool _active = true;
+  ContextApi(this._delegate);
+  void dispose() => _active = false;
+  void _check() {
+    if (!_active) throw StateError('This session has ended.');
+  }
+
+  Future<T> _run<T>(Future<T> Function() request) async {
+    _check();
+    final result = await request();
+    _check();
+    return result;
+  }
+
+  @override
+  Future<dynamic> get(String path) => _run(() => _delegate.get(path));
+  @override
+  Future<dynamic> post(String path, Object body) =>
+      _run(() => _delegate.post(path, body));
+  @override
+  Future<List<int>> getBytes(String path) =>
+      _run(() => _delegate.getBytes(path));
+}
+
 class HttpApi implements ApiPort {
   String baseUrl;
   String? cookie;
@@ -43,6 +71,10 @@ class HttpApi implements ApiPort {
     http.Client? client,
     this.timeout = const Duration(seconds: 12),
   }) : _client = client ?? http.Client();
+
+  /// Isolate this authenticated context from later login/server mutations.
+  HttpApi bound() =>
+      HttpApi(baseUrl, cookie: cookie, client: _client, timeout: timeout);
 
   Uri _uri(String path) =>
       Uri.parse('${baseUrl.replaceAll(RegExp(r'/+$'), '')}$path');
@@ -94,7 +126,10 @@ class HttpApi implements ApiPort {
   @override
   Future<dynamic> post(String path, Object body) async => _decode(
     await _run(
-      () => _client.post(_uri(path), headers: _headers, body: jsonEncode(body)),
+      () => _client.post(_uri(path), headers: {
+        ..._headers,
+        if (body is Map && body['requestKey'] is String) 'Idempotency-Key': body['requestKey'] as String,
+      }, body: jsonEncode(body)),
       body: true,
     ),
   );

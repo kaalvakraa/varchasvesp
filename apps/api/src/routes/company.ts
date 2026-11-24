@@ -13,6 +13,7 @@ import { businessExport, verifyBackup } from "../services/export.js";
 import { requireStepUp } from "../lib/stepup.js";
 import { restoreAsTestBusiness } from "../services/restore.js";
 import { SENSITIVE_KINDS, sensitiveChanges } from "../services/sensitive.js";
+import { calendarDate } from "../lib/validation.js";
 
 const Pan = z.string().trim().toUpperCase().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, "invalid_pan");
 const Address = z.object({
@@ -192,9 +193,9 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
       const [t] = await tx.select({ name: tables.tenants.name }).from(tables.tenants).where(eq(tables.tenants.id, auth.tenantId));
       const result = await businessExport(tx, t?.name ?? "Business");
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "export", entity: "business_encrypted", after: { tables: result.tables, rows: result.rows }, ip: req.ip });
-      return result;
+      return {...result,data:encryptBackup(result.data,passphrase)};
     });
-    return reply.header("content-type", "application/octet-stream").header("content-disposition", `attachment; filename="${out.filename.replace(/\.zip$/, ".vbk")}"`).send(encryptBackup(out.data, passphrase));
+    return reply.header("content-type", "application/octet-stream").header("content-disposition", `attachment; filename="${out.filename.replace(/\.zip$/, ".vbk")}"`).send(out.data);
   });
   // The restore drill: open a saved backup with its passphrase and check it is whole. Changes nothing.
   app.post("/export/verify", { preHandler: can("company.export"), bodyLimit: 100 * 1024 * 1024 }, async (req) => {
@@ -221,7 +222,7 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
   // Changes that can move money or open a door: bank details, credit terms, tax settings, permissions, period locks.
   app.get("/audit-log/sensitive", { preHandler: can("settings.view") }, async (req) => {
     const auth = requireTenant(req);
-    const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+    const day = calendarDate();
     const q = z.object({ from: day.optional(), to: day.optional(), kind: z.enum(SENSITIVE_KINDS).optional() }).parse(req.query);
     const to = q.to ?? businessDate();
     const from = q.from ?? new Date(Date.parse(`${to}T00:00:00Z`) - 30 * 86_400_000).toISOString().slice(0, 10);

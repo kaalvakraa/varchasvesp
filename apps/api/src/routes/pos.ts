@@ -14,8 +14,9 @@ import { autoSendsBill, sendBill } from "../services/sharing.js";
 import { env } from "../env.js";
 import { listSchemes, resolvedSchemes, saveScheme } from "../services/schemes.js";
 import { SCHEME_KINDS, businessDate } from "@varchasv/domain";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100)]).transform(String);

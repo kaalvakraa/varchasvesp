@@ -20,8 +20,9 @@ import {
 } from "../services/statutory.js";
 import type { Mailer } from "../lib/mailer.js";
 import { parsePatch } from "../lib/patch.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "invalid_period");
 const Fy = z.string().regex(/^\d{4}-\d{2}$/, "invalid_fy");
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);

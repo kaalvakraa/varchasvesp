@@ -1,0 +1,300 @@
+{
+  "snapshot": "83ad256aaa6ac23d2e799d17b3f09f0171c2d82e",
+  "reviewDate": "2026-11-22",
+  "verdict": "No-go for authoritative books",
+  "phases": {
+    "phase0": "Mapped inventory; static call sites are not exhaustive execution proof",
+    "phase1": "First core-accounting slice reviewed; accounting module not yet exhausted",
+    "phase2": "Not started under this protocol",
+    "phase3": "Not started under this protocol",
+    "phase4": "Not started under this protocol",
+    "phase5": "Not started under this protocol",
+    "phase6": "Not started; invariant table is provisional evidence only"
+  },
+  "context": {
+    "stack": "Next.js web, Fastify API, PostgreSQL/Drizzle/RLS, TypeScript domain, Flutter clients",
+    "tenancy": "Multi-tenant",
+    "target": "Garments distributor in Guwahati; manufacturer/retail/export/job-work capabilities also present",
+    "entityType": "Unknown",
+    "indAsApplicable": "Unknown",
+    "turnoverBand": "Unknown",
+    "gstinsAndBranches": "Customer-specific setup unknown",
+    "eInvoiceApplicability": "Unknown",
+    "exportsApplicability": "Unknown"
+  },
+  "findings": [
+    {
+      "id": "AC-01",
+      "module": "Voucher cancellation",
+      "personas": [
+        "QA/SDET",
+        "Indian accounting/compliance lens",
+        "Architect/Security"
+      ],
+      "type": "A",
+      "severity": "S0",
+      "location": {
+        "file": "apps/api/src/routes/sync.ts",
+        "line": 151,
+        "function": "applyOp / voucher.cancel"
+      },
+      "wrong": "Sync calls unrestricted cancellation instead of ownership-checked manual cancellation.",
+      "impact": "Owned document remains posted while its ledger is reversed.",
+      "reproduction": "Purchase bill posted; web cancellation409; same voucher through device sync accepted; voucher cancelled, bill posted, supplier balance0.",
+      "minimalFix": "Route sync through cancelManualVoucher; generated documents reverse through their owning lifecycle.",
+      "regressionTest": "Owned-voucher sync cancellation rejected with no GL/document/stock effects; standalone voucher still cancels.",
+      "confidence": "High",
+      "evidence": "core-execution.json:CORE-01"
+    },
+    {
+      "id": "AC-02",
+      "module": "Opening balances",
+      "personas": [
+        "QA/SDET",
+        "Indian accounting/compliance lens",
+        "Architect/Security"
+      ],
+      "type": "A",
+      "severity": "S0",
+      "location": {
+        "file": "apps/api/src/routes/sync.ts",
+        "line": 105,
+        "function": "applyOp / account.upsert"
+      },
+      "wrong": "Sync changes openings and classifications without the normal freeze guard.",
+      "impact": "Locked historical financial statements and snapshot comparisons can change.",
+      "reproduction": "After lock through31October, web opening edit409; sync opening999 accepted, September TB changes0 to999.",
+      "minimalFix": "Share account mutation/freeze/classification validation across HTTP and sync and coordinate opening changes with close.",
+      "regressionTest": "Locked create/update/group-change tests for sync and HTTP; safe no-op retained.",
+      "confidence": "High",
+      "evidence": "core-execution.json:CORE-02"
+    },
+    {
+      "id": "AC-03",
+      "module": "Tally opening import",
+      "personas": [
+        "QA/SDET",
+        "Indian accounting/compliance lens",
+        "Architect/Security"
+      ],
+      "type": "A",
+      "severity": "S0",
+      "location": {
+        "file": "apps/api/src/services/importer.ts",
+        "line": 243,
+        "function": "importTally"
+      },
+      "wrong": "Tally overwrites openings without freeze or complete before/after ledger audit, and labels modified existing ledgers exists.",
+      "impact": "Approved history can be rewritten without adequate change evidence.",
+      "reproduction": "After fiscal lock import Cash opening-2222; API200 and historical debit2222.",
+      "minimalFix": "Reuse controlled opening mutation with freeze, permissions, complete audit and truthful preview.",
+      "regressionTest": "Locked Tally import atomic refusal; permitted change records ledger ID, actor, before/after and action.",
+      "confidence": "High",
+      "evidence": "core-execution.json:CORE-02-TALLY; service audit trace"
+    },
+    {
+      "id": "AC-04",
+      "module": "Historical P&L and balance sheet",
+      "personas": [
+        "QA/SDET",
+        "Indian accounting/compliance lens",
+        "Architect/Security"
+      ],
+      "type": "A",
+      "severity": "S0",
+      "location": {
+        "file": "apps/api/src/services/accounting.ts",
+        "line": 395,
+        "function": "usesStockRegister / profitAndLoss / balanceSheet"
+      },
+      "wrong": "Report basis depends on any stock movement ever, including later dates.",
+      "impact": "Earlier reported profit/assets change without earlier transactions changing.",
+      "reproduction": "May BS assets100 liabilities100 becomes assets0 liabilities100 after first November stock movement.",
+      "minimalFix": "Use an explicit effective-dated accounting basis and reconciled conversion opening; preserve earlier periods.",
+      "regressionTest": "Run historical P&L/BS before and after first later stock activity; figures identical.",
+      "confidence": "High",
+      "evidence": "core-execution.json:CORE-03; actual P&L dependency mock"
+    },
+    {
+      "id": "AC-05",
+      "module": "Trial balance",
+      "personas": [
+        "QA/SDET",
+        "Indian accounting/compliance lens",
+        "Architect/Security"
+      ],
+      "type": "A",
+      "severity": "S0",
+      "location": {
+        "file": "apps/api/src/services/accounting.ts",
+        "line": 379,
+        "function": "trialBalance"
+      },
+      "wrong": "Stock-ledger opening adjustment is subtracted even when the business is ledger-only.",
+      "impact": "Header totals disagree with balanced ledger rows.",
+      "reproduction": "Stock openingDr100 and CapitalCr100, no stock register: rows100/100, totals0/100 and extra openingStock-100.",
+      "minimalFix": "Apply register opening adjustment only for the applicable register basis; ledger-only totals sum ledger rows.",
+      "regressionTest": "Ledger-only openings100/100 and register-backed openings both reconcile without double counting.",
+      "confidence": "High",
+      "evidence": "core-execution.json:CORE-04"
+    },
+    {
+      "id": "AC-06",
+      "module": "Month-close signoff",
+      "personas": [
+        "QA/SDET",
+        "Indian accounting/compliance lens",
+        "Architect/Security"
+      ],
+      "type": "A",
+      "severity": "S1",
+      "location": {
+        "file": "apps/api/src/services/close.ts",
+        "line": 37,
+        "function": "fingerprintOf / closeChecklist / signOff"
+      },
+      "wrong": "Fingerprint uses truncated/display evidence; some checks cap source rows200, hash caps500, claim amounts/stable identities omitted.",
+      "impact": "Old approval can remain valid for changed or additional outstanding exposure.",
+      "reproduction": "Actual checklist mock retains signoff when finding501 changes; static claim amount change retains number/title.",
+      "minimalFix": "Full canonical digest over all stable record IDs and substantive amount/state/version fields; limit display independently.",
+      "regressionTest": "Change finding501, add older201st bank item and change claim amount without title change; all invalidate review.",
+      "confidence": "High",
+      "evidence": "actual-function mock plus checks.ts173-186 and close.ts37-61"
+    },
+    {
+      "id": "AC-07",
+      "module": "Offline posting date rights",
+      "personas": [
+        "QA/SDET",
+        "Indian accounting/compliance lens",
+        "Architect/Security"
+      ],
+      "type": "A",
+      "severity": "S1",
+      "location": {
+        "file": "apps/api/src/routes/sync.ts",
+        "line": 134,
+        "function": "applyOp / voucher.create"
+      },
+      "wrong": "Sync does not enforce date rights used by HTTP posting.",
+      "impact": "Restricted clerks can change the posting period of open books.",
+      "reproduction": "Clerk has only accounts.view/create; web backdated journal403 needs_change_date; offline same date accepted.",
+      "minimalFix": "Apply common date-right checks to sync before mutation, preserving deliberate historical replay semantics.",
+      "regressionTest": "Backdated/future/current-date cases under restricted and authorised roles; identical retry handled consistently.",
+      "confidence": "High",
+      "evidence": "core-execution.json:CORE-06"
+    },
+    {
+      "id": "AC-08",
+      "module": "Offline numbering",
+      "personas": [
+        "QA/SDET",
+        "Indian accounting/compliance lens",
+        "Architect/Security"
+      ],
+      "type": "A",
+      "severity": "S1",
+      "location": {
+        "file": "apps/api/src/services/accounting.ts",
+        "line": 230,
+        "function": "postVoucher / input.device branch"
+      },
+      "wrong": "Printed number is checked for syntax but not matched to registered series, FY or supplied sequence.",
+      "impact": "Issued number provenance and server sequence diverge.",
+      "reproduction": "DeviceB1 accepts JZ9/26-27/00999 with seq1.",
+      "minimalFix": "Derive expected number from authorised device series and sequence and compare; preserve idempotent replay.",
+      "regressionTest": "Wrong device/type/FY/sequence rejected; valid series and identical retry accepted.",
+      "confidence": "High",
+      "evidence": "core-execution.json:CORE-07"
+    },
+    {
+      "id": "AC-09",
+      "module": "Cash-flow report",
+      "personas": [
+        "QA/SDET",
+        "Indian accounting/compliance lens",
+        "Architect/Security"
+      ],
+      "type": "A",
+      "severity": "S2",
+      "location": {
+        "file": "apps/api/src/services/accountbooks.ts",
+        "line": 115,
+        "function": "cashFlow"
+      },
+      "wrong": "Report takes full noncash counterpart legs of any cash-containing voucher as cash inflow/outflow.",
+      "impact": "Gross receipts/payments are overstated although net may agree.",
+      "reproduction": "DrCash100 DrDebtor50 CrSales150: API reports cashIn150/cashOut50/net100 instead of100/0/100.",
+      "minimalFix": "Measure actual cash/bank legs and allocate counterpart classification only to actual cash movement using documented compound-voucher policy.",
+      "regressionTest": "Mixed cash-credit sale, partially cash-funded expense and contra transfers reconcile gross and net movements.",
+      "confidence": "High",
+      "evidence": "core-execution.json:CORE-05"
+    }
+  ],
+  "openBusinessRules": [
+    {
+      "id": "C-01",
+      "type": "C",
+      "question": "Periodic versus perpetual inventory basis and exact stock-to-GL reconciliation checkpoint.",
+      "caVerify": true
+    },
+    {
+      "id": "C-02",
+      "type": "C",
+      "question": "Distinguish retained cancelled numbers, allocated offline numbers and genuinely missing issued invoices.",
+      "caVerify": true
+    },
+    {
+      "id": "C-03",
+      "type": "C",
+      "question": "Entity type, turnover, statutory framework, GST registrations/branches and applicability elections.",
+      "caVerify": true
+    }
+  ],
+  "verification": {
+    "api": {
+      "files": 9,
+      "testsPassed": 56,
+      "testsFailed": 0,
+      "evidence": "core-tests.json"
+    },
+    "adversarialProbes": "8 execution records; assertions confirm defects, not product acceptance",
+    "ui": "Static trace only; not executed",
+    "installedDemo": "Not tested or deployed in this pass"
+  },
+  "coverage": {
+    "reviewed": [
+      "accounts/groups/openings",
+      "manual journal/payment/receipt/contra core",
+      "number allocation and FY helpers",
+      "web and sync cancellation",
+      "ledger and CSV paths",
+      "TB/P&L/BS",
+      "fiscal locks/month close/signoffs/snapshots",
+      "cash/group books and cash-flow report"
+    ],
+    "remaining": [
+      "core edge families including very large values and malformed actual dates",
+      "allocated-voucher cancellation presentation",
+      "bank/BRS/proposals",
+      "templates/recurring/accruals",
+      "supplier statements/import studio full conversion",
+      "loans/capex/scenarios/assets",
+      "tax/payroll/GST specialist modules",
+      "inventory/purchase/sales/POS",
+      "production/job work/exports",
+      "CRM/projects/communications",
+      "full offline identity and device validation",
+      "security/performance/concurrency dedicated phase",
+      "installed UI and deployment acceptance"
+    ]
+  },
+  "scores": {
+    "scope": "Provisional first core-accounting slice only",
+    "correctness": 3,
+    "robustness": 4,
+    "complianceEvidenceReadiness": 2,
+    "testability": 6,
+    "unreviewedModules": null
+  }
+}

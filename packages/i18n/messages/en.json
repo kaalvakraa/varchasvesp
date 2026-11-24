@@ -666,7 +666,9 @@
       "unknown_role": "That role no longer exists.",
       "outside_store_scope": "This person is limited to other stores.",
       "owner_has_all_stores": "An owner always has every store.",
-      "unknown_warehouse": "One of those stores does not exist."
+      "unknown_warehouse": "One of those stores does not exist.",
+      "invitation_replay_review_required": "This older request cannot recover its invite link. Review the existing invitation before creating another.",
+      "provider_outcome_uncertain": "Email delivery may already have been accepted. Another send is blocked until an administrator reviews its status."
     },
     "special": {
       "title": "Special rights",
@@ -804,7 +806,11 @@
       "before_books_begin": "This date is before your books begin.",
       "already_cancelled": "This voucher is already cancelled.",
       "unknown_account": "One of the accounts no longer exists.",
-      "account_archived": "One of the accounts is archived."
+      "account_archived": "One of the accounts is archived.",
+      "device_number_mismatch": "The offline number does not match the registered device series and sequence.",
+      "idempotency_conflict": "This saved request was already used with different details. Check the original entry.",
+      "replay_payload_mismatch": "This saved request belongs to a different voucher or payload. Keep the original record and review the new entry separately.",
+      "device_series_review_required": "This device has duplicate numbering series for the year. An administrator must review them before more vouchers can be synced."
     },
     "negativeWarning": "{account} will go below zero: {amount}. You can still post it.",
     "printAll": "Print all as PDF"
@@ -985,7 +991,9 @@
       "terminal_required": "Choose the counter to collect the charge at.",
       "delivery_before_date": "The delivery date is before the slip date.",
       "trial_out_of_range": "The trial must fall between the slip date and delivery.",
-      "cannot_cancel": "A delivered or cancelled slip can't be cancelled."
+      "cannot_cancel": "A delivered or cancelled slip can't be cancelled.",
+      "service_item_name_conflict": "The charge name belongs to a goods item. Choose a distinct service item before billing labour.",
+      "service_item_archived": "The service item used for these charges is archived. Review it before billing."
     }
   },
   "tailoring": {
@@ -3258,7 +3266,9 @@
       "duplicate_irn": "The IRP already has this invoice.",
       "irn_cancel_window_passed": "The 24 hours for cancelling this IRN have passed. Issue a credit note instead.",
       "irn_already_generated": "The IRN has already been generated.",
-      "cancel_ewb_first": "Cancel the e-way bill first."
+      "cancel_ewb_first": "Cancel the e-way bill first.",
+      "provider_outcome_uncertain": "The provider may have accepted this request. Sending again is blocked. Check the submission review list and verify the provider status.",
+      "provider_resource_already_accepted": "The provider already accepted a different version of this operation. Reconcile its reference before trying another submission."
     }
   },
   "ewb": {
@@ -3276,7 +3286,9 @@
       "ewb_expired": "This e-way bill has expired; extend it instead.",
       "no_active_ewb": "There's no active e-way bill on this invoice.",
       "ewb_already_generated": "An e-way bill is already active on this invoice.",
-      "invalid_pincode": "Enter a 6-digit PIN code."
+      "invalid_pincode": "Enter a 6-digit PIN code.",
+      "provider_outcome_uncertain": "The provider may have accepted this request. Sending again is blocked. Check the submission review list and verify the provider status.",
+      "provider_resource_already_accepted": "The provider already accepted a different version of this operation. Reconcile its reference before trying another submission."
     },
     "status": {
       "active": "Active",
@@ -3513,7 +3525,9 @@
       "return_already_filed": "This return is already filed.",
       "company_pan_required": "Add your business PAN under Company & branches.",
       "invalid_pan": "The business PAN isn't valid.",
-      "branch_gstin_required": "Add your head office's GSTIN first."
+      "branch_gstin_required": "Add your head office's GSTIN first.",
+      "provider_outcome_uncertain": "The provider may have accepted this request. Sending again is blocked. Check the submission review list and verify the provider status.",
+      "provider_resource_already_accepted": "The provider already accepted a different version of this operation. Reconcile its reference before trying another submission."
     }
   },
   "hr": {
@@ -3915,7 +3929,11 @@
       "no_final_payslips": "No final payslips for that year.",
       "invalid_time": "Use 24-hour time like 09:30.",
       "half_day_longer_than_full": "A half day can't be longer than a full day.",
-      "invalid_amount": "Enter an amount."
+      "invalid_amount": "Enter an amount.",
+      "payroll_jurisdiction_unsupported": "Professional tax rules for this jurisdiction require review before payroll can be finalized.",
+      "payroll_draft_stale": "Employee or tax declaration details changed. Refresh and review this payroll before finalizing.",
+      "payroll_tax_facts_review_required": "Historical payroll tax facts need accountant review before this output can be produced.",
+      "loan_recovery_stale": "A loan balance changed after this draft was prepared. Refresh and review payroll before finalizing."
     },
     "settings": {
       "title": "Payroll settings",
@@ -4579,7 +4597,9 @@
       "same_account": "Choose a different ledger.",
       "invalid_ifsc": "Enter a valid IFSC.",
       "direct_post_not_allowed": "Posting straight from a bank line needs a special right. Suggest the entry instead, and someone with the approve right will post it.",
-      "reason_required": "Give a reason of at least three characters."
+      "reason_required": "Give a reason of at least three characters.",
+      "bank_rule_review_required": "Review and save this bank rule before generating proposed entries.",
+      "own_proposal": "A second person must approve this entry."
     },
     "check": {
       "none": "This statement has no balance column, so it could not be checked line by line.",
@@ -4724,7 +4744,12 @@
       "sold_before_use": "The sale date is before it was put to use.",
       "depreciated_past_sale": "Depreciation has been charged beyond the sale date; cancel that run first.",
       "invalid_depreciation": "Depreciation couldn't be worked out.",
-      "invalid_fy": "Choose a year."
+      "invalid_fy": "Choose a year.",
+      "invalid_buyer_gstin": "Enter a valid buyer GSTIN.",
+      "buyer_state_mismatch": "The buyer state does not match the GSTIN.",
+      "buyer_state_required": "Choose the buyer place of supply.",
+      "asset_itc_review_required": "Choose whether GST is eligible for input credit or must be capitalised, and record the review reason and evidence.",
+      "asset_itc_eligibility_evidence_required": "Eligible input credit requires GST registration and the supplier invoice reference. It remains pending reconciliation."
     }
   },
   "expenses": {
@@ -6192,7 +6217,11 @@
       "invalid_rate": "Enter the rate as a number such as 10 or 2.5.",
       "no_deductions": "There is no tax deducted from this payee in that quarter.",
       "bad_map_line": "Each line needs an old section and a reference.",
-      "empty_map": "Nothing to import."
+      "empty_map": "Nothing to import.",
+      "rental_period_dependency": "Later rent deductions depend on this rental month. Review and correct the later deductions before cancelling this one.",
+      "legacy_rental_period_review_required": "The recorded rent and tax bases do not reconcile. Review the original rental months and prior deductions before continuing.",
+      "tax_basis_dependency": "Other posted deductions depend on this payment. Review the affected deductions before cancelling it.",
+      "tax_basis_review_required": "Earlier taxable amounts exceed the supported payment basis. Reconcile the original deductions before continuing."
     },
     "tcs": {
       "help": "Tax collected from a buyer on top of a sale, where the law asks for it (scrap, forest produce, and similar). It is held as TCS payable until you deposit it.",
@@ -6550,7 +6579,10 @@
       "empty_statement": "The statement has no invoices in it.",
       "period_required": "The file does not say which period it is for.",
       "no_statement": "No statement has been loaded for that period.",
-      "not_json": "The file could not be read. Download the JSON file from the portal again."
+      "not_json": "The file could not be read. Download the JSON file from the portal again.",
+      "gst_treatment_review_required": "Historical zero-rate GST classifications need review before this return can be prepared.",
+      "gst_item_facts_review_required": "Original HSN and unit evidence is missing for older documents. Accountant review is required before export.",
+      "gst_asset_facts_review_required": "An older asset disposal lacks verified tax and buyer evidence. Review its original documents before export."
     },
     "loaded": {
       "read": "Credit read from the file: IGST {igst}, CGST {cgst}, SGST {sgst}.",
@@ -7321,11 +7353,16 @@
       "sent": "Sent",
       "delivered": "Delivered",
       "failed": "Failed",
-      "skipped": "Not sent"
+      "skipped": "Not sent",
+      "attempting": "Sending",
+      "uncertain": "Delivery needs review"
     },
     "reasons": {
       "opted_out": "They opted out",
-      "no_marketing_consent": "No marketing consent"
+      "no_marketing_consent": "No marketing consent",
+      "attempt_expired_review_required": "Delivery confirmation was interrupted. Check the provider before sending again.",
+      "result_persistence_failed_review_required": "The provider may have accepted this message. Delivery evidence needs review before any resend.",
+      "send_outcome_unknown": "The delivery outcome is unknown. Check with the provider before sending again."
     },
     "categories": {
       "marketing": "Marketing",
@@ -9803,7 +9840,8 @@
       "showExpiry": "Exp. date",
       "showModel": "Model no.",
       "showSerial": "Serial no.",
-      "showUpiQr": "Print UPI pay-now QR code"
+      "showUpiQr": "Print UPI pay-now QR code",
+      "futurePostingDays": "Days ahead a document may be dated"
     },
     "option": {
       "A4": "A4",
@@ -9879,7 +9917,8 @@
       "matchAmountTolerance": "A rate difference is let through when it adds up to no more than this on the bill line.",
       "holdMismatchedBills": "A bill that does not match the order and receipt is marked on hold for payment until someone with the approve right releases it with a reason.",
       "amountDecimals": "Used for amounts on printed documents and in report lists. Books keep paise whatever is shown.",
-      "theme": "The tax invoice layout, or the counter receipt layout on the paper roll."
+      "theme": "The tax invoice layout, or the counter receipt layout on the paper roll.",
+      "futurePostingDays": "Invoices, bills, vouchers and stock entries cannot be dated further ahead than this. Only people with the right to change it can edit this number; posting beyond it needs a separate right and a reason."
     },
     "opt": {
       "amountDecimals": {

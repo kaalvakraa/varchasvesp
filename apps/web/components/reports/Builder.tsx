@@ -1,4 +1,5 @@
 "use client";
+import { retryRequest } from "@/lib/retry-request";
 
 import { Download, Play, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -62,7 +63,7 @@ export function ReportBuilder({ datasets, saved }: { datasets: DatasetInfo[]; sa
   }
   async function csv() {
     setError(null);
-    const res = await fetch("/api/reports/builder/csv", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...config(), name: name || dataset }) });
+    const res = await retryRequest("/api/reports/builder/csv", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...config(), name: name || dataset }) });
     if (!res.ok) { setError(t("auth.errors.generic")); return; }
     const url = URL.createObjectURL(await res.blob());
     const a = document.createElement("a");

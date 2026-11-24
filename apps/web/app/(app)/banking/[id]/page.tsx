@@ -63,7 +63,7 @@ export default async function ReconcilePage({ params, searchParams }: { params: 
             </Link>
           ))}
         </nav>
-        {tab !== "brs" ? <LinesTable accountId={id} lines={lines} ledgers={l.all} tab={tab} canEdit={canEdit} /> : null}
+        {tab !== "brs" ? <LinesTable accountId={id} lines={lines} ledgers={l.all} tab={tab} canEdit={canEdit} canCreate={me.permissions.includes("banking.create")} canDirect={me.permissions.includes("special.postBankDirect")} /> : null}
         {brs ? (
           <Card className="flex flex-col gap-4">
             <form className="flex items-end gap-3">

@@ -4,9 +4,10 @@ import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { openBills, postBillReceipt } from "../services/billreceipts.js";
+import { calendarDate } from "../lib/validation.js";
 
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Kind = z.enum(["receivable", "payable"]);
 
 const Body = z.object({

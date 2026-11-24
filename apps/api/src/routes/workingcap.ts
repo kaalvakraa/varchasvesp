@@ -3,8 +3,9 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { addCheque, addCommitment, cashForecast, listCommitments, stopCommitment, creditExposure, drawingPower, listCheques, settleCheque, supplierDueCalendar } from "../services/workingcap.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const Day = calendarDate();
 const Money = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount");
 
 /** Working capital: credit exposure, supplier due dates, post-dated cheques, the cash forecast and the bank stock statement. */

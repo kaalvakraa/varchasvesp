@@ -1,0 +1,13 @@
+{
+  "apiBackup": "E:\\Varchasv Demo\\delivery-backup-api-20261123-185141",
+  "appliedAt": "2026-11-23T18:51:56.60779Z",
+  "backendAcceptance": "passed_17_synthetic_checks_2026-11-24",
+  "mandatoryKeys": "all_on_normal_launcher",
+  "databaseBackupSha256": "A510D429F36041368AE181B52CF17B1A45D2E5F58FF7E97EAB515AC3AD926298",
+  "webBuildId": "0HatDqSOkXH8LavNApG6l",
+  "browserChecks": "excluded_by_owner",
+  "schema": "0194_provider_attempts",
+  "apiSha256": "FDE93D69C58431A25634579AFE29E4CBDF47FE59D32C92973A4227685BCE006C",
+  "databaseBackup": "E:\\varchasverp\\.cache\\demo-api-backup\\demo-before-api-20261123-185141.dump",
+  "interfaceBackup": "E:\\Varchasv Demo\\delivery-backup-retry-20261123-185140"
+}

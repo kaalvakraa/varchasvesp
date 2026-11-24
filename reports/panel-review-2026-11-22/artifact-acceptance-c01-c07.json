@@ -1,0 +1,33 @@
+{
+ "at": "2026-11-24T13:24:19.647Z",
+ "stage": "installed api bundle (C01-C07) against isolated clone",
+ "syntheticOnly": true,
+ "externalSendersDisabled": true,
+ "checks": [
+  {
+   "name": "synthetic business created",
+   "ok": true
+  },
+  {
+   "name": "C07 CSV totals columnar (total under total column, label under dimension)",
+   "ok": true
+  },
+  {
+   "name": "C01 revoked user's report replay refused",
+   "ok": true
+  },
+  {
+   "name": "C05 no tax depreciation before first use",
+   "ok": true
+  },
+  {
+   "name": "C06 class rate edit refused once assets exist",
+   "ok": true
+  },
+  {
+   "name": "balance sheet difference is zero",
+   "ok": true
+  }
+ ],
+ "failed": 0
+}

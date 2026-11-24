@@ -8,8 +8,9 @@ import {
   saveMember, saveMilestone, saveTask, updateProject,
 } from "../services/projects.js";
 import { businessDate } from "@varchasv/domain";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const Hours = z.union([z.string().regex(/^\d{1,5}(\.\d{1,2})?$/, "invalid_hours"), z.number().nonnegative()]).transform(String);
 const IdParam = z.object({ id: z.uuid() });

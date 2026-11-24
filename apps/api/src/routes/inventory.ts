@@ -18,8 +18,9 @@ import { lotMargins } from "../services/lots.js";
 import { changeValuationMethod, linkChargeToBill, reconciliationItems, restockSuggestions, unlinkedLandedCharges, valuationLog } from "../services/stockcontrol.js";
 import { archiveBin, binMoves, binOverview, cancelPickList, completePickList, createBin, createPickList, getPickList, listPickLists, moveBetweenBins, placeUnplacedStock, putAway, resolvePickException, scanPick, setReceivingBin, stockByBin } from "../services/picking.js";
 import { closePackBox, packBalance, packFromPick } from "../services/packingboxes.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
 const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
 const GstRate = z.union([z.string(), z.number()]).transform(String).refine((v) => (GST_RATES as readonly string[]).includes(String(Number(v))), "invalid_gst_rate").transform((v) => String(Number(v)));

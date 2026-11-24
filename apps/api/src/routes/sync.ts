@@ -7,7 +7,8 @@ import { audit } from "../lib/audit.js";
 import { requireStepUp } from "../lib/stepup.js";
 import { badRequest, forbidden, HttpError, notFound } from "../lib/errors.js";
 import { can, requireTenant, type TenantAuth } from "../plugins/auth.js";
-import { DEVICE_SERIES, cancelVoucher, ensureChart, postVoucher, resolveCompany } from "../services/accounting.js";
+import { DEVICE_SERIES, assertOpeningOpen, openingFrozen, cancelManualVoucher, ensureChart, postVoucher, resolveCompany } from "../services/accounting.js";
+import { assertDateRight } from "../lib/rights.js";
 import { assertPaymentNotHeld, supplierDebits } from "../services/paymenthold.js";
 import { markAttendance, requestLeave } from "../services/hr.js";
 import { createBill, posSettings } from "../services/pos.js";
@@ -16,10 +17,12 @@ import { branchOfWarehouse, resolvedSchemes } from "../services/schemes.js";
 import { createClaim, listCategories } from "../services/expenses.js";
 import { createSalesOrder } from "../services/sales.js";
 import { setCounted, startCount, submitCount } from "../services/stockcount.js";
+import { assertActorWarehouses } from "../lib/warehouse-policy.js";
+import { calendarDate } from "../lib/validation.js";
 
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O, which read like 1 and 0 on printed bills
 const Amount = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number()]).transform((v) => money(v));
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const IsoDate = calendarDate();
 
 const AccountUpsert = z.object({
   id: z.uuid(),
@@ -50,7 +53,7 @@ const Qty = z.string().regex(/^\d+(\.\d{1,4})?$/);
 const ExpenseClaim = z.object({
   id: z.uuid(), employeeId: z.uuid(), date: IsoDate, title: z.string().trim().min(3).max(120), projectId: z.uuid().nullish(),
   lines: z.array(z.object({
-    date: IsoDate, categoryId: z.uuid(), description: z.string().trim().max(300).nullish(), amount: Amount, gstRate: z.string().regex(/^\d+(\.\d{1,2})?$/).nullish(),
+    date: IsoDate, categoryId: z.uuid(), description: z.string().trim().max(300).nullish(), amount: Amount, gstRate: z.string().regex(/^\d{1,3}(\.\d{1,2})?$/).refine((v) => Number(v) <= 100, "invalid_percent").nullish(),
     vendorName: z.string().trim().max(100).nullish(), vendorGstin: z.string().trim().length(15).nullish(), invoiceNo: z.string().trim().max(30).nullish(),
     fileId: z.uuid().nullish(),
   })).min(1).max(50),
@@ -104,10 +107,19 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
   switch (op.kind) {
     case "account.upsert": {
       const p = op.payload;
+      await resolveCompany(tx, p.companyId);
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${p.companyId}:accounting-boundary`}, 0))`);
       const [existing] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, p.id));
       need(existing ? "accounts.edit" : "accounts.create");
+      if (existing && existing.companyId !== p.companyId) throw badRequest("unknown_account");
       const [group] = await tx.select().from(tables.accountGroups).where(and(eq(tables.accountGroups.id, p.groupId), eq(tables.accountGroups.companyId, p.companyId)));
       if (!group) throw badRequest("unknown_group");
+      if (p.openingBalance !== undefined && Number(p.openingBalance) !== Number(existing?.openingBalance ?? 0)) await assertOpeningOpen(tx, p.companyId);
+      if (existing && !existing.system && existing.groupId !== p.groupId && await openingFrozen(tx, p.companyId)) {
+        const [from] = await tx.select().from(tables.accountGroups).where(eq(tables.accountGroups.id, existing.groupId));
+        const pl = async (g: typeof group) => g.pl ?? (g.parentId ? (await tx.select().from(tables.accountGroups).where(eq(tables.accountGroups.id, g.parentId)))[0]?.pl ?? null : null);
+        if (from!.nature !== group.nature || await pl(from!) !== await pl(group)) throw new HttpError(409, "account_group_frozen");
+      }
       let party = {};
       if (p.gstin) {
         const g = validateGstin(p.gstin);
@@ -124,16 +136,17 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
       if (existing) {
         // Last write wins; built-in accounts keep their group.
         await tx.update(tables.accounts).set({ ...fields, ...(existing.system ? {} : { groupId: p.groupId }), updatedAt: new Date() }).where(eq(tables.accounts.id, p.id)).catch(nameTaken);
-        await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "account", entityId: p.id, after: { ...fields, via: "device" }, ip });
+        await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "account", entityId: p.id, before: { name: existing.name, groupId: existing.groupId, openingBalance: existing.openingBalance }, after: { ...fields, groupId: existing.system ? existing.groupId : p.groupId, via: "device" }, ip });
       } else {
         await tx.insert(tables.accounts).values({ id: p.id, tenantId: auth.tenantId, companyId: p.companyId, groupId: p.groupId, ...fields }).catch(nameTaken);
-        await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "account", entityId: p.id, after: { name: p.name, via: "device" }, ip });
+        await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "account", entityId: p.id, after: { ...fields, groupId: p.groupId, openingBalance: p.openingBalance ?? "0", via: "device" }, ip });
       }
       return { id: p.id };
     }
     case "voucher.create": {
       need("accounts.create");
       const p = op.payload;
+      if (!(await tx.select({ id: tables.vouchers.id }).from(tables.vouchers).where(eq(tables.vouchers.clientId, p.id))).length) assertDateRight(auth, p.date);
       // A payment made on a device while offline is checked here, when it reaches the server: a bill that was put on hold in the meantime is not paid by it. The
       // device is told "payment_on_hold" and the entry is kept in the rejections list, so an approver can see it and decide. A replay of one already posted is let through.
       if ((p.type === "payment" || p.type === "journal") && !(await tx.select({ id: tables.vouchers.id }).from(tables.vouchers).where(eq(tables.vouchers.id, p.id))).length) {
@@ -152,7 +165,7 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
       need("accounts.cancel");
       const [v] = await tx.select({ status: tables.vouchers.status }).from(tables.vouchers).where(eq(tables.vouchers.id, op.payload.id));
       if (v?.status === "cancelled") return { id: op.payload.id, replayed: true };
-      await cancelVoucher(tx, actor, op.payload.id, op.payload.reason);
+      await cancelManualVoucher(tx, actor, op.payload.id, op.payload.reason);
       return { id: op.payload.id };
     }
     case "attendance.mark": {
@@ -173,11 +186,14 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
     case "stock.count": {
       need("inventory.create");
       const p = op.payload;
-      const [done] = await tx.select({ id: tables.stockCounts.id, number: tables.stockCounts.number, status: tables.stockCounts.status }).from(tables.stockCounts).where(eq(tables.stockCounts.id, p.id));
-      if (done) return { ...done, replayed: true };
+      const [done] = await tx.select({ id: tables.stockCounts.id, number: tables.stockCounts.number, status: tables.stockCounts.status, warehouseId: tables.stockCounts.warehouseId }).from(tables.stockCounts).where(eq(tables.stockCounts.id, p.id));
+      if (done) {
+        await assertActorWarehouses(tx, actor, [done.warehouseId]);
+        return { id: done.id, number: done.number, status: done.status, replayed: true };
+      }
       // Only what was scanned is compared, and a spot check never adjusts the books.
       const c = await startCount(tx, actor, { id: p.id, warehouseId: p.warehouseId, name: p.name, scope: { itemIds: p.lines.map((l) => l.itemId) }, blind: true, verifyOnly: true });
-      await setCounted(tx, c.id, p.lines);
+      await setCounted(tx, actor, c.id, p.lines);
       await submitCount(tx, actor, c.id);
       return { id: c.id, number: c.number, status: "submitted" };
     }

@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { SYSTEM_ROLES, businessDate } from "@varchasv/domain";
 import { withTenant } from "@varchasv/db";
 import { saveFailedRun } from "../src/services/checkruns.js";
 import { QUEUE_PROFILES, profileFor, queueKeys, workQueue } from "../src/services/workqueues.js";
 import { OWNER_URL, testApp } from "./helpers.js";
+// Freeze the business calendar, not session expiry/DB wall time.
+vi.mock("@varchasv/domain", async (original) => ({...await original<typeof import("@varchasv/domain")>(), businessDate: () => "2026-11-15"}));
 
 let t: Awaited<ReturnType<typeof testApp>>;
 let sql: ReturnType<typeof postgres>;

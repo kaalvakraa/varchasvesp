@@ -1,0 +1,46 @@
+{
+  "at": "2026-11-24T10:51:59.878Z",
+  "checks": [
+    {
+      "name": "installed API equals staged API and delivery receipt",
+      "passed": true
+    },
+    {
+      "name": "installed migrator equals staged migrator",
+      "passed": true
+    },
+    {
+      "name": "installed journal equals stage and main source",
+      "passed": true
+    },
+    {
+      "name": "installed schema identity",
+      "passed": true
+    },
+    {
+      "name": "installed launcher equals main source",
+      "passed": true
+    },
+    {
+      "name": "normal launcher requires keys",
+      "passed": true
+    },
+    {
+      "name": "installed interface build identity",
+      "passed": true
+    },
+    {
+      "name": "database backup checksum",
+      "passed": true
+    },
+    {
+      "name": "migration rehearsal preserved every existing table count",
+      "passed": true
+    },
+    {
+      "name": "installed acceptance follows this delivery",
+      "passed": true
+    }
+  ],
+  "allPassed": true
+}

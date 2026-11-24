@@ -52,7 +52,7 @@ class AppState extends ChangeNotifier {
     businessName = await db.getMeta('businessName');
     deviceCode = await db.getMeta('deviceCode');
     if (token != null && deviceId != null) {
-      _startSync(ApiClient(baseUrl: serverUrl, token: token));
+      _startSync(ApiClient(baseUrl: serverUrl, token: token, retryStore: RetryStore(read: db.getMeta, write: db.setMeta)));
       connected = true;
     }
     ready = true;
@@ -76,7 +76,7 @@ class AppState extends ChangeNotifier {
   /// One-time online step: sign in, register this device, download the books.
   Future<void> connect({required String server, required String email, required String password}) async {
     final base = server.trim().replaceAll(RegExp(r'/+$'), '');
-    final api = ApiClient(baseUrl: base);
+    final api = ApiClient(baseUrl: base, retryStore: RetryStore(read: db.getMeta, write: db.setMeta));
     try {
       final login = await api.login(email.trim(), password);
       final tenants = (login['tenants'] as List).cast<Map<String, dynamic>>();

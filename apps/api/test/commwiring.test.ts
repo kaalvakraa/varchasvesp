@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { businessDate } from "@varchasv/domain";
 import { testApp } from "./helpers.js";
@@ -7,6 +7,10 @@ let t: Awaited<ReturnType<typeof testApp>>;
 let c: string;
 const id: Record<string, string> = {};
 const today = businessDate();
+// STOP intentionally fans out across businesses. A shared fixed phone made this
+// fixture revisit hundreds of businesses from earlier runs in the retained DB.
+const customerPhone = String(randomInt(9_000_000_000, 9_999_999_999));
+const customerContact = `91${customerPhone}`;
 const plus = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 const get = async (url: string) => (await t.call(c, "GET", url)).body;
@@ -20,7 +24,7 @@ beforeAll(async () => {
   t = await testApp();
   c = (await t.signup("commwire", { gstin: "27AAPFU0939F1ZV" })).cookie;
   const groups: { id: string; key: string }[] = await get("/accounts/groups");
-  id.cust = (await post("/accounts", { name: "Asha Stores", groupId: groups.find((g) => g.key === "sundry_debtors")!.id, stateCode: "27", phone: "9876543210" })).body.id;
+  id.cust = (await post("/accounts", { name: "Asha Stores", groupId: groups.find((g) => g.key === "sundry_debtors")!.id, stateCode: "27", phone: customerPhone })).body.id;
   const setup = await get("/inventory/setup");
   id.main = setup.warehouses[0].id;
   id.shirt = (await post("/items", { name: "Wire Shirt", uomId: setup.uoms[0].id, gstRate: "5", saleRate: "1000", purchaseRate: "400", mrp: "1000" })).body.id;
@@ -97,11 +101,11 @@ describe("provider callbacks", () => {
   });
 
   it("takes a STOP reply as an opt-out, and a gateway's receipt in the plain shape", async () => {
-    const r = await wa({ entry: [{ changes: [{ value: { messages: [{ from: "919876543210", type: "text", text: { body: "STOP" } }, { from: "919876543210", type: "text", text: { body: "hello" } }] } }] }] });
+    const r = await wa({ entry: [{ changes: [{ value: { messages: [{ from: customerContact, type: "text", text: { body: "STOP" } }, { from: customerContact, type: "text", text: { body: "hello" } }] } }] }] });
     // The reply names no business, so the number is opted out wherever it has been messaged.
     expect(r.json().optedOut).toBeGreaterThanOrEqual(1);
     const consents = (await get("/comms/consents")) as { contact: string; optedOut: boolean }[];
-    expect(consents.some((x) => x.contact === "919876543210" && x.optedOut)).toBe(true);
+    expect(consents.some((x) => x.contact === customerContact && x.optedOut)).toBe(true);
 
     const raw = JSON.stringify({ id: "sms-not-ours", status: "delivered" });
     const sms = await t.app.inject({ method: "POST", url: "/webhooks/sms", headers: { "content-type": "application/json", "x-signature": createHmac("sha256", "sms-secret").update(raw).digest("hex") }, payload: raw });

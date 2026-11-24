@@ -1,0 +1,2566 @@
+{
+ "audit_log": {
+  "apps/api/src/lib/audit.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "doc_prints": {
+  "apps/api/src/lib/rights.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "sessions": {
+  "apps/api/src/lib/session.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/lib/stepup.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/routes/auth.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 3,
+   "raw": 0
+  },
+  "apps/api/src/routes/team.ts": {
+   "insert": 0,
+   "update": 2,
+   "delete": 2,
+   "raw": 0
+  }
+ },
+ "accounts": {
+  "apps/api/src/routes/accounting.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/routes/sync.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/accounting.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/alterations.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/assets.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/changes.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/controls.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/crm.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/importer.ts": {
+   "insert": 2,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/importstudio.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  },
+  "apps/api/src/services/inventory.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/merge.ts": {
+   "insert": 0,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/scheduledchanges.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "fiscal_years": {
+  "apps/api/src/routes/accounting.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/accounting.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/onboarding.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "memberships": {
+  "apps/api/src/routes/auth.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/routes/team.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  },
+  "apps/api/src/services/onboarding.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/restore.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "users": {
+  "apps/api/src/routes/auth.ts": {
+   "insert": 0,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/routes/team.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/onboarding.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "password_resets": {
+  "apps/api/src/routes/auth.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "companies": {
+  "apps/api/src/routes/company.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/changes.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/losses.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/onboarding.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/stockcontrol.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "branches": {
+  "apps/api/src/routes/company.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/onboarding.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "number_series": {
+  "apps/api/src/routes/company.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/routes/sync.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/accounting.ts": {
+   "insert": 3,
+   "update": 1,
+   "delete": 0,
+   "raw": 1
+  },
+  "apps/api/src/services/onboarding.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/scheduledchanges.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "gst_settings": {
+  "apps/api/src/routes/gst.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/gstwork.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "warehouses": {
+  "apps/api/src/routes/inventory.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/approvalmemos.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/consignment.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/inventory.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/jobwork.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/transfers.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "items": {
+  "apps/api/src/routes/inventory.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/alterations.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/importer.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/importstudio.ts": {
+   "insert": 0,
+   "update": 0,
+   "delete": 1,
+   "raw": 1
+  },
+  "apps/api/src/services/merge.ts": {
+   "insert": 0,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 0,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/rateupdate.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/relabel.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/scheduledchanges.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/serials.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/styles.ts": {
+   "insert": 2,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "price_lists": {
+  "apps/api/src/routes/pricelists.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "price_list_items": {
+  "apps/api/src/routes/pricelists.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "sync_rejections": {
+  "apps/api/src/routes/sync.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "devices": {
+  "apps/api/src/routes/sync.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "invitations": {
+  "apps/api/src/routes/team.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "roles": {
+  "apps/api/src/routes/team.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  },
+  "apps/api/src/services/onboarding.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/scheduledchanges.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stock_reporting_policies": {
+  "apps/api/src/services/accounting-policy.ts": {
+   "insert": 0,
+   "update": 0,
+   "delete": 0,
+   "raw": 1
+  },
+  "apps/api/src/services/onboarding.ts": {
+   "insert": 0,
+   "update": 0,
+   "delete": 0,
+   "raw": 1
+  }
+ },
+ "account_groups": {
+  "apps/api/src/services/accounting.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "vouchers": {
+  "apps/api/src/services/accounting.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "voucher_lines": {
+  "apps/api/src/services/accounting.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "gl_entries": {
+  "apps/api/src/services/accounting.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "accrual_schedules": {
+  "apps/api/src/services/accruals.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 1
+  }
+ },
+ "accrual_postings": {
+  "apps/api/src/services/accruals.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "voucher_templates": {
+  "apps/api/src/services/accruals.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "karigars": {
+  "apps/api/src/services/alterations.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "alteration_types": {
+  "apps/api/src/services/alterations.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "alterations": {
+  "apps/api/src/services/alterations.ts": {
+   "insert": 1,
+   "update": 4,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "approval_memos": {
+  "apps/api/src/services/approvalmemos.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "approval_memo_lines": {
+  "apps/api/src/services/approvalmemos.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "asset_classes": {
+  "apps/api/src/services/assets.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "assets": {
+  "apps/api/src/services/assets.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "depreciation_runs": {
+  "apps/api/src/services/assets.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "depreciation_entries": {
+  "apps/api/src/services/assets.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "it_block_openings": {
+  "apps/api/src/services/assets.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "backup_settings": {
+  "apps/api/src/services/backups.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "backup_runs": {
+  "apps/api/src/services/backups.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bank_profiles": {
+  "apps/api/src/services/banking.ts": {
+   "insert": 2,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bank_statements": {
+  "apps/api/src/services/banking.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bank_lines": {
+  "apps/api/src/services/banking.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bank_matches": {
+  "apps/api/src/services/banking.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "bank_rules": {
+  "apps/api/src/services/banking.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "gateway_settlements": {
+  "apps/api/src/services/banking.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bank_line_reviews": {
+  "apps/api/src/services/bankqueue.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bank_proposals": {
+  "apps/api/src/services/bankqueue.ts": {
+   "insert": 2,
+   "update": 4,
+   "delete": 0,
+   "raw": 1
+  }
+ },
+ "item_barcodes": {
+  "apps/api/src/services/barcodes.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  },
+  "apps/api/src/services/merge.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "purchase_bills": {
+  "apps/api/src/services/billmatch.ts": {
+   "insert": 0,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bill_allocations": {
+  "apps/api/src/services/billreceipts.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bin_stock": {
+  "apps/api/src/services/binsync.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  },
+  "apps/api/src/services/picking.ts": {
+   "insert": 3,
+   "update": 2,
+   "delete": 2,
+   "raw": 0
+  }
+ },
+ "pick_list_lines": {
+  "apps/api/src/services/binsync.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/picking.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bin_stock_moves": {
+  "apps/api/src/services/binsync.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/picking.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "branch_prices": {
+  "apps/api/src/services/branchprices.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 2,
+   "raw": 0
+  }
+ },
+ "cash_scenarios": {
+  "apps/api/src/services/cashforecast.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "style_images": {
+  "apps/api/src/services/catalogue.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "catalogue_selections": {
+  "apps/api/src/services/catalogue.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "messages": {
+  "apps/api/src/services/catalogue.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/crm.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "change_requests": {
+  "apps/api/src/services/changes.ts": {
+   "insert": 2,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "employees": {
+  "apps/api/src/services/changes.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/hr.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "chat_messages": {
+  "apps/api/src/services/chat.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "check_runs": {
+  "apps/api/src/services/checkruns.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "close_signoffs": {
+  "apps/api/src/services/close.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "report_snapshots": {
+  "apps/api/src/services/close.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "month_closes": {
+  "apps/api/src/services/close.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "pos_sessions": {
+  "apps/api/src/services/close.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "close_tasks": {
+  "apps/api/src/services/closecockpit.ts": {
+   "insert": 2,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "close_workpapers": {
+  "apps/api/src/services/closecockpit.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "brokerage_bills": {
+  "apps/api/src/services/commission.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "sales_targets": {
+  "apps/api/src/services/commission.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "comm_templates": {
+  "apps/api/src/services/comms.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "comm_settings": {
+  "apps/api/src/services/comms.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "comm_consents": {
+  "apps/api/src/services/comms.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "comm_outbox": {
+  "apps/api/src/services/comms.ts": {
+   "insert": 1,
+   "update": 7,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "consignment_moves": {
+  "apps/api/src/services/consignment.ts": {
+   "insert": 3,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "consignee_terms": {
+  "apps/api/src/services/consignment.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "access_reviews": {
+  "apps/api/src/services/controls.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "crm_leads": {
+  "apps/api/src/services/crm.ts": {
+   "insert": 1,
+   "update": 4,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "crm_activities": {
+  "apps/api/src/services/crm.ts": {
+   "insert": 2,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "message_templates": {
+  "apps/api/src/services/crm.ts": {
+   "insert": 2,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "delivery_orders": {
+  "apps/api/src/services/deliveryorders.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "delivery_order_lines": {
+  "apps/api/src/services/deliveryorders.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "delivery_proofs": {
+  "apps/api/src/services/deliveryproof.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "delivery_proof_lines": {
+  "apps/api/src/services/deliveryproof.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "delivery_proof_files": {
+  "apps/api/src/services/deliveryproof.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "attendance_punches": {
+  "apps/api/src/services/devicepunch.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "attendance": {
+  "apps/api/src/services/devicepunch.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/hr-ops.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/hr.ts": {
+   "insert": 2,
+   "update": 1,
+   "delete": 3,
+   "raw": 0
+  }
+ },
+ "attendance_devices": {
+  "apps/api/src/services/devicepunch.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "document_inbox": {
+  "apps/api/src/services/docinbox.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "expense_allocation_rules": {
+  "apps/api/src/services/expensealloc.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "expense_categories": {
+  "apps/api/src/services/expenses.ts": {
+   "insert": 2,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "expense_claims": {
+  "apps/api/src/services/expenses.ts": {
+   "insert": 1,
+   "update": 6,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "expense_lines": {
+  "apps/api/src/services/expenses.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "export_shipments": {
+  "apps/api/src/services/exports.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "incentive_rates": {
+  "apps/api/src/services/exports.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "duty_scrips": {
+  "apps/api/src/services/exports.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "scrip_uses": {
+  "apps/api/src/services/exports.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "files": {
+  "apps/api/src/services/files.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/restore.ts": {
+   "insert": 0,
+   "update": 0,
+   "delete": 0,
+   "raw": 1
+  }
+ },
+ "gst_sessions": {
+  "apps/api/src/services/filing.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "gst_filings": {
+  "apps/api/src/services/filing.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "gst_return_approvals": {
+  "apps/api/src/services/filing.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "loan_plans": {
+  "apps/api/src/services/forecast.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "capex_plans": {
+  "apps/api/src/services/forecast.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "gstr1_amendments": {
+  "apps/api/src/services/gstamend.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "gst_workpapers": {
+  "apps/api/src/services/gstamend.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/gstannualreview.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/gstmanual.ts": {
+   "insert": 2,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "gst_compare_figures": {
+  "apps/api/src/services/gstamend.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "gstr2b_imports": {
+  "apps/api/src/services/gstwork.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "gstr2b_rows": {
+  "apps/api/src/services/gstwork.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "itc_reversals": {
+  "apps/api/src/services/gstwork.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "employee_loans": {
+  "apps/api/src/services/hr-ops.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/payroll.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "shifts": {
+  "apps/api/src/services/hr-ops.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "loan_receipts": {
+  "apps/api/src/services/hr-ops.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "loan_requests": {
+  "apps/api/src/services/hr-ops.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stipend_payments": {
+  "apps/api/src/services/hr-ops.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "employee_reviews": {
+  "apps/api/src/services/hr-ops.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "leave_types": {
+  "apps/api/src/services/hr.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "salary_structures": {
+  "apps/api/src/services/hr.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "tax_declarations": {
+  "apps/api/src/services/hr.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "holidays": {
+  "apps/api/src/services/hr.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "leave_openings": {
+  "apps/api/src/services/hr.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "leave_requests": {
+  "apps/api/src/services/hr.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "settlements": {
+  "apps/api/src/services/hr.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "week_off_changes": {
+  "apps/api/src/services/hr.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "hsn_codes": {
+  "apps/api/src/services/hsn.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "import_batches": {
+  "apps/api/src/services/importstudio.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "import_templates": {
+  "apps/api/src/services/importstudio.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "comm_inbound": {
+  "apps/api/src/services/inbound.ts": {
+   "insert": 1,
+   "update": 4,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "uoms": {
+  "apps/api/src/services/inventory.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stock_ledger": {
+  "apps/api/src/services/inventory.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stock_journals": {
+  "apps/api/src/services/inventory.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stock_journal_lines": {
+  "apps/api/src/services/inventory.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "item_units": {
+  "apps/api/src/services/inventory.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "job_work_challans": {
+  "apps/api/src/services/jobwork.ts": {
+   "insert": 2,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "ledger_posting_defaults": {
+  "apps/api/src/services/ledgerparameters.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "stock_losses": {
+  "apps/api/src/services/losses.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "lot_consumptions": {
+  "apps/api/src/services/lots.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "stock_lots": {
+  "apps/api/src/services/lots.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "lot_returns": {
+  "apps/api/src/services/lots.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "loyalty_members": {
+  "apps/api/src/services/loyalty.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/loyaltylots.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "loyalty_lots": {
+  "apps/api/src/services/loyaltylots.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "lr_entries": {
+  "apps/api/src/services/lr.ts": {
+   "insert": 0,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "work_centres": {
+  "apps/api/src/services/manufacturing.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "boms": {
+  "apps/api/src/services/manufacturing.ts": {
+   "insert": 1,
+   "update": 4,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bom_lines": {
+  "apps/api/src/services/manufacturing.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "bom_operations": {
+  "apps/api/src/services/manufacturing.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "production_orders": {
+  "apps/api/src/services/manufacturing.ts": {
+   "insert": 1,
+   "update": 4,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "production_entries": {
+  "apps/api/src/services/manufacturing.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "margin_bands": {
+  "apps/api/src/services/marginbands.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "tenants": {
+  "apps/api/src/services/onboarding.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/restore.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "packing_boxes": {
+  "apps/api/src/services/packingboxes.ts": {
+   "insert": 1,
+   "update": 8,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/sales.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "packing_box_events": {
+  "apps/api/src/services/packingboxes.ts": {
+   "insert": 5,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "packing_box_lines": {
+  "apps/api/src/services/packingboxes.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "pack_allocations": {
+  "apps/api/src/services/packingboxes.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "company_preferences": {
+  "apps/api/src/services/passcode.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/preferences.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "payslips": {
+  "apps/api/src/services/payroll.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "payroll_runs": {
+  "apps/api/src/services/payroll.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 1
+  }
+ },
+ "payroll_settings": {
+  "apps/api/src/services/payroll.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "warehouse_bins": {
+  "apps/api/src/services/picking.ts": {
+   "insert": 1,
+   "update": 4,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "pick_lists": {
+  "apps/api/src/services/picking.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "pick_scans": {
+  "apps/api/src/services/picking.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "purchase_order_eta_changes": {
+  "apps/api/src/services/poconfirm.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "purchase_orders": {
+  "apps/api/src/services/poconfirm.ts": {
+   "insert": 0,
+   "update": 4,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "pos_settings": {
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "pos_terminals": {
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "pos_bills": {
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "pos_bill_lines": {
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "coupons": {
+  "apps/api/src/services/pos.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/vouchers.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "gift_vouchers": {
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/vouchers.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "pos_returns": {
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "pos_held_bills": {
+  "apps/api/src/services/pos.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "process_locks": {
+  "apps/api/src/services/processlocks.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "projects": {
+  "apps/api/src/services/projects.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "project_tasks": {
+  "apps/api/src/services/projects.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "project_members": {
+  "apps/api/src/services/projects.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "project_milestones": {
+  "apps/api/src/services/projects.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 1,
+   "raw": 0
+  },
+  "apps/api/src/services/sales.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "timesheets": {
+  "apps/api/src/services/projects.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 1,
+   "raw": 0
+  },
+  "apps/api/src/services/sales.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "promises": {
+  "apps/api/src/services/promises.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "supplier_quotes": {
+  "apps/api/src/services/purchasereports.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "purchase_user_approval_limits": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "purchase_order_lines": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 6,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "purchase_approval_limits": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "goods_receipts": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "goods_receipt_lines": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 5,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "goods_receipt_exceptions": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/supplierclaims.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "goods_receipt_landed_charges": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/stockcontrol.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "goods_receipt_landed_allocations": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "purchase_bill_lines": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "purchase_returns": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "purchase_return_lines": {
+  "apps/api/src/services/purchasing.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "transporter_rate_cards": {
+  "apps/api/src/services/ratecards.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "styles": {
+  "apps/api/src/services/rateupdate.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/styles.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "rate_update_requests": {
+  "apps/api/src/services/rateupdate.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "recon_events": {
+  "apps/api/src/services/recon.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/reconext.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "recon_runs": {
+  "apps/api/src/services/recon.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "recon_items": {
+  "apps/api/src/services/recon.ts": {
+   "insert": 1,
+   "update": 5,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "recon_writeoffs": {
+  "apps/api/src/services/recon.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "recon_proposals": {
+  "apps/api/src/services/reconext.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "recurring_vouchers": {
+  "apps/api/src/services/recurring.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "relabels": {
+  "apps/api/src/services/relabel.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "repair_jobs": {
+  "apps/api/src/services/repairs.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "inquiries": {
+  "apps/api/src/services/repairs.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "saved_reports": {
+  "apps/api/src/services/reportbuilder.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "reservation_events": {
+  "apps/api/src/services/reservations.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stock_reservations": {
+  "apps/api/src/services/reservations.ts": {
+   "insert": 2,
+   "update": 5,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/sales.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "sales_orders": {
+  "apps/api/src/services/reservations.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "order_line_promises": {
+  "apps/api/src/services/reservations.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 3,
+   "raw": 0
+  }
+ },
+ "sales_order_lines": {
+  "apps/api/src/services/reservations.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/sales.ts": {
+   "insert": 2,
+   "update": 6,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "return_inspections": {
+  "apps/api/src/services/returninspection.ts": {
+   "insert": 0,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/sales.ts": {
+   "insert": 2,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "rfqs": {
+  "apps/api/src/services/rfq.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "rfq_lines": {
+  "apps/api/src/services/rfq.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "rfq_suppliers": {
+  "apps/api/src/services/rfq.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "rfq_responses": {
+  "apps/api/src/services/rfq.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "rfq_invites": {
+  "apps/api/src/services/rfq.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "rfq_awards": {
+  "apps/api/src/services/rfq.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "quotations": {
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "quotation_lines": {
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "delivery_notes": {
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "delivery_note_lines": {
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "delivery_returns": {
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "sales_invoices": {
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 6,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "sales_invoice_lines": {
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "credit_notes": {
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "credit_note_lines": {
+  "apps/api/src/services/sales.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "salesman_commission_rules": {
+  "apps/api/src/services/salesmancomm.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "scenarios": {
+  "apps/api/src/services/scenarios.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "scheduled_changes": {
+  "apps/api/src/services/scheduledchanges.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "schemes": {
+  "apps/api/src/services/schemes.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "item_serials": {
+  "apps/api/src/services/serials.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "shared_documents": {
+  "apps/api/src/services/sharing.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "statutory_payments": {
+  "apps/api/src/services/statutory.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "valuation_policy_log": {
+  "apps/api/src/services/stockcontrol.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stock_counts": {
+  "apps/api/src/services/stockcount.ts": {
+   "insert": 1,
+   "update": 4,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stock_count_lines": {
+  "apps/api/src/services/stockcount.ts": {
+   "insert": 2,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stock_writedowns": {
+  "apps/api/src/services/stockfinance.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "size_scales": {
+  "apps/api/src/services/styles.ts": {
+   "insert": 2,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "colors": {
+  "apps/api/src/services/styles.ts": {
+   "insert": 2,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "item_pack_lines": {
+  "apps/api/src/services/styles.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "supplier_claims": {
+  "apps/api/src/services/supplierclaims.ts": {
+   "insert": 2,
+   "update": 7,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "supplier_profiles": {
+  "apps/api/src/services/supplierprofile.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "measurements": {
+  "apps/api/src/services/tailoring.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "tailoring_rates": {
+  "apps/api/src/services/tailoring.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "tailoring_orders": {
+  "apps/api/src/services/tailoring.ts": {
+   "insert": 1,
+   "update": 5,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "tcs_collections": {
+  "apps/api/src/services/tcs.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  },
+  "apps/api/src/services/tds.ts": {
+   "insert": 0,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "tcs_section_settings": {
+  "apps/api/src/services/tcssections.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "tds_deductions": {
+  "apps/api/src/services/tds.ts": {
+   "insert": 1,
+   "update": 3,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "tax_challan_allocations": {
+  "apps/api/src/services/tds.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "tds_challans": {
+  "apps/api/src/services/tds.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "tds_section_map": {
+  "apps/api/src/services/tds.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 1,
+   "raw": 0
+  }
+ },
+ "stock_transfers": {
+  "apps/api/src/services/transfers.ts": {
+   "insert": 1,
+   "update": 2,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "stock_transfer_lines": {
+  "apps/api/src/services/transfers.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "discount_cards": {
+  "apps/api/src/services/vouchers.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "gift_voucher_redemptions": {
+  "apps/api/src/services/vouchers.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "lucky_draws": {
+  "apps/api/src/services/vouchers.ts": {
+   "insert": 1,
+   "update": 0,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "post_dated_cheques": {
+  "apps/api/src/services/workingcap.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ },
+ "cash_commitments": {
+  "apps/api/src/services/workingcap.ts": {
+   "insert": 1,
+   "update": 1,
+   "delete": 0,
+   "raw": 0
+  }
+ }
+}

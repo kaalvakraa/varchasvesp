@@ -3,7 +3,7 @@ import { inArray } from "drizzle-orm";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { forbidden } from "../lib/errors.js";
 
-const STORE_KEYS = new Set(["warehouseId", "fromWarehouseId", "toWarehouseId"]);
+const STORE_KEYS = new Set(["warehouseId", "fromWarehouseId", "toWarehouseId", "sourceWarehouseId", "targetWarehouseId"]);
 
 /**
  * People limited to some stores can only name those stores. Every request is checked for a store anywhere in its body or query (and the store behind

@@ -1,0 +1,16 @@
+{
+  "browserChecks": "excluded_by_owner",
+  "backendAcceptance": "passed_21_synthetic_checks",
+  "rehearsalEvidence": "E:\\varchasverp\\.cache\\demo-api-backup\\rehearsal-20261124-104827.json",
+  "databaseBackup": "E:\\varchasverp\\.cache\\demo-api-backup\\demo-before-api-20261124-104827.dump",
+  "webBuildId": "Sw_cKCJwBy6Cmwk9xpnG_",
+  "interfaceBackup": "E:\\Varchasv Demo\\delivery-backup-retry-20261124-104825",
+  "mandatoryKeys": "all_on_normal_launcher",
+  "apiBackup": "E:\\Varchasv Demo\\delivery-backup-api-20261124-104827",
+  "databaseBackupSha256": "A3D352F45FE876452D56197CFB1FD193B0F40D9E308FD922D4E08166923689A1",
+  "apiSha256": "6386093B26770A73631062FE3A8F395077D9420EC2450DDA02D9056FABBE8B89",
+  "appliedAt": "2026-11-24T10:48:55.897148Z",
+  "schema": "0195_user_mutation_receipts",
+  "verifiedAt": "2026-11-24T10:54:35.3896603Z",
+  "historicalFinancialPreservation": "17_checks_match"
+}

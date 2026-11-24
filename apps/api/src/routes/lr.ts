@@ -4,8 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { createRateCard, listRateCards, suggestLrFreight, updateRateCard } from "../services/ratecards.js";
 import { LR_STATUS, listLr, lrReconciliation, postLrFreight, reconcileLr, saveLr, unpostLrFreight } from "../services/lr.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const Body = z.object({
   date: IsoDate, transporter: z.string().trim().min(1).max(80), lrNumber: z.string().trim().min(1).max(30),

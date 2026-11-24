@@ -1,0 +1,20 @@
+{
+  "sync.ts": {
+    "status": "partly reviewed: account.upsert read against the HTTP route (same opening and group freeze checks, same GSTIN validation, audit with via device); no concurrency or replay probe run here",
+    "findings": [],
+    "evidence": "read in this pass; existing sync, offline and mobile tests not re-run individually",
+    "note": "Device voucher.create requires accounts.create for every voucher type, which is stricter than the HTTP route; not changed."
+  },
+  "transfers.ts": {
+    "status": "partly reviewed: double receive and receive versus cancel executed in parallel",
+    "findings": [],
+    "evidence": "apps/api/test/concurrency-sweep.test.ts (3 of 3 passed)",
+    "note": "A short receipt leaves the missing pieces out of every warehouse; the valuation consequence under the periodic policy (the loss lands in cost of goods at the next stock close) was read but not tested against a close."
+  },
+  "inventory.ts": {
+    "status": "partly reviewed: refusal of sales below zero executed with six parallel sales of three pieces",
+    "findings": [],
+    "evidence": "apps/api/test/concurrency-sweep.test.ts; postMoves takes a company-wide exclusive advisory lock, so every stock-moving document in one business is serialised until it commits (safe, and a capacity limit to measure under gate CAP)",
+    "note": "Item master writes from the route (create and patch) were not reviewed beyond the malformed-input sweep."
+  }
+}

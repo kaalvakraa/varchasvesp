@@ -5,19 +5,22 @@ import { withTenant, type Db } from "@varchasv/db";
 import { forbidden } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { cancelCollection, form27eq, form27eqCsv, listCollections, previewCollection, recordCollection } from "../services/tcs.js";
-import { cancelChallan, cancelDeduction, certificate, clearSectionMap, parseSectionMap, sectionMap, setSectionMap, form26q, form26qCsv, listChallans, listDeductions, previewDeduction, recordChallan, recordDeduction, tracker194Q } from "../services/tds.js";
+import { allocateChallan, cancelChallan, cancelDeduction, certificate, clearSectionMap, parseSectionMap, sectionMap, setSectionMap, form26q, form26qCsv, listChallans, listDeductions, previewDeduction, recordChallan, recordDeduction, tracker194Q, taxEvidenceGaps } from "../services/tds.js";
 import { listEnabledTcsSections, listTcsSectionSettings, saveTcsSectionSettings } from "../services/tcssections.js";
+import { calendarDate } from "../lib/validation.js";
 
 const Money = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount");
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Fy = z.string().regex(/^\d{4}-\d{2}$/, "invalid_fy");
 const Rate = z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_rate");
+const RentalPeriods = z.array(z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), base: Money })).min(1).max(120);
+const Allocations = z.array(z.object({ deductionId: z.uuid(), amount: Money })).min(1).max(500);
 const Reason = z.object({ reason: z.string().trim().min(3).max(200) });
 const CompanyQuery = z.object({ companyId: z.uuid().optional() });
 /** A reason the ordinary rate does not apply (a lower-deduction certificate, say): who allowed it, its reference and how long it is valid. */
 const RateExceptionBody = z.object({
   authority: z.string().trim().min(2).max(100), reference: z.string().trim().min(2).max(100), validFrom: IsoDate, validTo: IsoDate, rate: Rate, allowsNoPan: z.boolean().optional(),
-}).refine((e) => e.validFrom <= e.validTo, { message: "invalid_period" });
+}).refine((e) => e.validFrom <= e.validTo, { message: "invalid_period" }).refine((e) => !e.allowsNoPan, { message: "unsupported_no_pan_exception" });
 
 /** Taking a rate other than the prescribed one is a decision, so it needs the approve right, apart from the right to record the deduction. */
 function mayUseException(req: Parameters<typeof requireTenant>[0], exception: unknown) {
@@ -31,6 +34,10 @@ export async function tdsRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, auth.tenantId, (tx) => fn(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }));
   };
 
+  app.get("/tds/evidence-gaps", { preHandler: can("reports.view") }, async (req) => {
+    const { companyId } = CompanyQuery.parse(req.query);
+    return run(req, (tx) => taxEvidenceGaps(tx, companyId));
+  });
   app.get("/tds/section-map", { preHandler: can("accounts.view") }, async (req) => run(req, (tx) => sectionMap(tx)));
   app.put("/tds/section-map", { preHandler: can("accounts.create") }, async (req) => {
     const body = z.object({ text: z.string().max(20000).optional(), entries: z.array(z.object({ legacySection: z.string().trim().min(2).max(12), newRef: z.string().trim().min(1).max(40), paymentCode: z.string().trim().max(8).nullish(), note: z.string().trim().max(200).nullish() })).max(50).optional() })
@@ -50,12 +57,16 @@ export async function tdsRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const q = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, base: Money, rate: Rate.optional(), rentalMonths: z.coerce.number().int().min(1).max(12).optional() }).parse(req.query);
     return run(req, (tx) => previewDeduction(tx, q));
   });
+  app.post("/tds/preview", { preHandler: can("accounts.view") }, async (req) => {
+    const body = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, base: Money, rate: Rate.nullish(), rentalPeriods: RentalPeriods.optional() }).parse(req.body);
+    return run(req, (tx) => previewDeduction(tx, body));
+  });
   app.get("/tds/deductions", { preHandler: can("accounts.view") }, async (req) => {
     const q = z.object({ fy: Fy.optional(), quarter: z.coerce.number().int().min(1).max(4).optional() }).parse(req.query);
     return run(req, (tx) => listDeductions(tx, q));
   });
   app.post("/tds/deductions", { preHandler: can("accounts.create") }, async (req, reply) => {
-    const body = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, base: Money, rate: Rate.nullish(), note: z.string().trim().max(200).nullish(), rentalMonths: z.number().int().min(1).max(12).optional(), exception: RateExceptionBody.nullish() }).parse(req.body);
+    const body = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, base: Money, rate: Rate.nullish(), note: z.string().trim().max(200).nullish(), rentalMonths: z.number().int().min(1).max(12).optional(), rentalPeriods: RentalPeriods.optional(), exception: RateExceptionBody.nullish() }).parse(req.body);
     mayUseException(req, body.exception);
     return reply.code(201).send(await run(req, (tx, a) => recordDeduction(tx, a, body)));
   });
@@ -71,8 +82,13 @@ export async function tdsRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return run(req, (tx) => listChallans(tx, q.fy, q.kind, q.companyId));
   });
   app.post("/tds/challans", { preHandler: can("accounts.create") }, async (req, reply) => {
-    const body = z.object({ paidOn: IsoDate, amount: Money, accountId: z.uuid(), bsrCode: z.string().regex(/^\d{7}$/, "challan_details_required"), challanSerial: z.string().regex(/^\d{1,8}$/, "challan_details_required"), deductionIds: z.array(z.uuid()).max(500).optional(), kind: z.enum(["tds", "tcs"]).optional(), companyId: z.uuid().optional() }).parse(req.body);
+    const body = z.object({ paidOn: IsoDate, amount: Money, accountId: z.uuid(), bsrCode: z.string().regex(/^\d{7}$/, "challan_details_required"), challanSerial: z.string().regex(/^\d{1,8}$/, "challan_details_required"), deductionIds: z.array(z.uuid()).max(500).optional(), allocations: Allocations.optional(), kind: z.enum(["tds", "tcs"]).optional(), companyId: z.uuid().optional() }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => recordChallan(tx, a, body)));
+  });
+  app.post("/tds/challans/:id/allocations", { preHandler: can("accounts.create") }, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { allocations } = z.object({ allocations: Allocations }).parse(req.body);
+    return run(req, (tx, actor) => allocateChallan(tx, actor, id, allocations));
   });
   app.post("/tds/challans/:id/cancel", { preHandler: can("accounts.edit") }, async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);

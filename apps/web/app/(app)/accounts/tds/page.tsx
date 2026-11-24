@@ -18,7 +18,7 @@ export default async function TdsPage({ searchParams }: { searchParams: Promise<
     serverApi<TdsSection[]>("/tds/sections"), serverApi<TcsSectionSettingsResponse>("/tcs/section-settings"), serverApi<Deduction[]>(`/tds/deductions?fy=${fy}`), serverApi<Challan[]>(`/tds/challans?fy=${fy}`),
     cashBankAccounts(), suppliers(), customers(), serverApi<Me>("/auth/me"),
   ]);
-  const tcsSections = tcsSettings.sections.filter((section) => section.enabled).map(({ enabled: _enabled, ...section }) => section);
+  const tcsSections = tcsSettings.sections.filter((section) => section.enabled && !section.withdrawnFrom).map(({ enabled: _enabled, ...section }) => section);
   const payees = [...ss, ...cs].map((p) => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>

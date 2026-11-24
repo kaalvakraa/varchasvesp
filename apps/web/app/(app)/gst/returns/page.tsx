@@ -13,7 +13,7 @@ import { Button, Card, PageHeader, Select } from "@/components/ui";
 import Link from "next/link";
 import { rupees, todayIso } from "@/lib/format";
 import { gstr1OfflineSheets, type Gstr1Json } from "@/lib/gstr1-offline";
-import { serverApi, type Me } from "@/lib/server-api";
+import { serverApi, ServerApiError, type Me } from "@/lib/server-api";
 import type { ThreeBDetailData } from "@/components/gst/ThreeBDetails";
 
 interface Sum { count: number; taxable: string; tax: string; total: string }
@@ -85,8 +85,13 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
       serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR1&period=${period}`), serverApi<Workpaper>(`/gst/workpaper?returnType=GSTR3B&period=${period}`),
       serverApi<GstSettings>("/gst/settings"), serverApi<Amendment[]>(`/gst/amendments?period=${period}`), serverApi<CompareData>(`/gst/gstr3b/compare?period=${period}&basis=${basis}`),
     ]);
-  } catch {
-    problem = "Unable to prepare GST returns. Check the company's GST registration and try again.";
+  } catch (error) {
+    const reviewMessages: Record<string, string> = {
+      gst_item_facts_review_required: "GST export is blocked because older invoices or credit notes lack verified HSN and unit evidence. Ask your accountant to review the original documents and approve the historical facts. Current item settings cannot prove those facts.",
+      gst_asset_facts_review_required: "GST export is blocked because an older asset disposal lacks verified tax and buyer evidence. Reconcile the original disposal voucher and invoice before preparing this return.",
+      gst_treatment_review_required: "GST export is blocked because an older zero-rate supply has no verified nil-rated, exempt or non-GST classification. Review the original supply evidence before preparing this return.",
+    };
+    problem = error instanceof ServerApiError && reviewMessages[error.code] ? reviewMessages[error.code]! : "Unable to prepare GST returns. Check the company's GST registration and try again.";
   }
   const filingOf = (rt: "GSTR1" | "GSTR3B") => filings.find((f) => f.returnType === rt && f.period === period);
   const canUpload = me.permissions.includes("gst.submit");

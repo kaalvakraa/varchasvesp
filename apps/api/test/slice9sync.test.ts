@@ -43,6 +43,10 @@ describe("a payment made on a device while offline is checked when it reaches th
     const held = { opId: uuid(), kind: "voucher.create", payload: { id: uuid(), companyId, type: "payment", date: today, number: "PA1/26-27/00001", seq: 1, lines: [{ accountId: supplier, debit: "100" }, { accountId: acct.cash, credit: "100" }] } };
     const r = await app("POST", "/sync/push", { deviceId, ops: [held] });
     expect(r.body.results[0]).toMatchObject({ ok: false, error: "payment_on_hold" });
+    const template = await web("POST", "/voucher-templates", {name: "Held supplier payment", type: "payment", lines: [{accountId: supplier, debit: "100"}, {accountId: acct.cash, credit: "100"}]});
+    expect(template.status).toBe(201);
+    const templated = await web("POST", `/voucher-templates/${template.body.id}/post`, {date: today});
+    expect(templated.body.error).toBe("payment_on_hold");
     // Nothing was posted, and the refusal is in the rejections the owner can see.
     const posted = await t.ownerDb.db.execute<{ n: string }>(sql`select count(*)::text as n from vouchers where id = ${held.payload.id}`);
     expect([...posted][0]!.n).toBe("0");

@@ -6,8 +6,10 @@ import { DateFilter } from "@/components/DateFilter";
 import { Card, PageHeader } from "@/components/ui";
 import { fyStart, localName, rupees, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
+import {StockPolicyWarning, type StockPolicyStatus} from "@/components/accounts/StockPolicyWarning";
 
 interface TB {
+  stockPolicy?: StockPolicyStatus;
   rows: { accountId: string; name: string; nameHi: string | null; groupName: string; groupNameHi: string | null; dr: string; cr: string }[];
   openingStock: string; totalDebit: string; totalCredit: string; openingDifference: string;
 }
@@ -51,6 +53,7 @@ export default async function TrialBalancePage({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader icon={Scale} print title={t("nav.trialBalance")} actions={<div className="flex flex-wrap items-center gap-2"><DateFilter asOf={asOf} extra={compare ? { compare: "1" } : undefined} /><Link href={`/reports/trial-balance?asOf=${asOf}${compare ? "" : "&compare=1"}`} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link></div>} />
+      <StockPolicyWarning policy={tb.stockPolicy} comparisonPolicy={before?.stockPolicy} />
       <Card className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-sm">

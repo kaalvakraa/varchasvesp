@@ -1,0 +1,152 @@
+{
+  "at": "2026-11-24T10:56:37.306Z",
+  "branch": "main",
+  "backend": {
+    "exit": 0,
+    "files": 216,
+    "passed": 1374,
+    "batches": [
+      {
+        "files": 214,
+        "totalFiles": 214,
+        "passed": 1358,
+        "total": 1358
+      },
+      {
+        "files": 1,
+        "totalFiles": 1,
+        "passed": 11,
+        "total": 11
+      },
+      {
+        "files": 1,
+        "totalFiles": 1,
+        "passed": 5,
+        "total": 5
+      }
+    ],
+    "log": ".cache/readiness-backend-final.log",
+    "initialRun": "One STOP fixture timeout; retained in readiness-backend-before-fixture-isolation.log. 351 retained businesses shared its fixed phone. Per-run contact repair passed 7 tests alone before the final verification sequence. Timeouts/assertions were not relaxed.",
+    "additionalRun": "The next full run crossed 03:00 IST; the scheduler correctly ran a backup while its fixture expected zero. Retained in readiness-backend-before-backup-clock.log. Fixed scheduler time and own-business-only settings replace the wall-clock/global-update fixture. Seven focused backup tests passed before the final verification sequence.",
+    "repairHarness": "The first fixed-time test attempt encoded a raw Date SQL parameter incorrectly; corrected to ISO text with an explicit timestamptz cast. This fixture error was not a product defect.",
+    "schedulerConcurrency": "R81: two real due queries gated before either worker acted reproduced two backups. Locked enabled/due recheck fixes the stale candidate; eight focused tests passed, including one attachment and one persisted run. The superseded in-progress full run was explicitly interrupted and retained before this frozen final run. External email acceptance followed by database rollback/unknown outcome is not certified by this repair.",
+    "environment": {
+      "at": "2026-11-24T00:34:30.363Z",
+      "database": "varchasv_regression_20261124003430052",
+      "localOnly": true,
+      "freshSyntheticDatabase": true,
+      "retainedForInspection": true,
+      "existingDatabasesChanged": false,
+      "maxWorkers": 2,
+      "timeLimits": "unchanged",
+      "batches": [
+        {
+          "args": [
+            "--maxWorkers=2",
+            "--exclude",
+            "test/security.test.ts",
+            "--exclude",
+            "test/stress.test.ts"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "test/security.test.ts",
+            "--fileParallelism=false"
+          ],
+          "exit": 0,
+          "initialExit": 1
+        },
+        {
+          "args": [
+            "test/stress.test.ts",
+            "--fileParallelism=false"
+          ],
+          "exit": 0
+        }
+      ],
+      "passed": true,
+      "initialAttemptPassed": false,
+      "recoveries": [
+        {
+          "at": "2026-11-24T10:47:23.236Z",
+          "startedAt": "2026-11-24T10:44:06.648Z",
+          "passed": true,
+          "exit": 0,
+          "reason": "Windows sleep/resume interrupted the initial security sweep; no source/test/time-limit changes",
+          "sleepLocal": "2026-11-24T06:22:04+05:30",
+          "resumeLocal": "2026-11-24T16:09:55+05:30",
+          "sourceUnchangedSinceCheckpoint": true,
+          "initialLog": ".cache/readiness-backend-before-security-recovery.log",
+          "initialLogSha256": "c440af0a8e1820eebcdcc69407099276a046317a156fc19db2a05f2969f7d2d8",
+          "ordinaryCheckpoint": {
+            "files": 214,
+            "passed": 1358
+          },
+          "stressCheckpoint": {
+            "files": 1,
+            "passed": 5
+          },
+          "securityRecovery": {
+            "files": 1,
+            "passed": 11
+          }
+        }
+      ]
+    },
+    "sharedDatabaseTimeout": "An additional shared-database run hit a 20-second GST annual-control timeout under load; that run was stopped and its log retained. Final verification uses a fresh local migrated database, two ordinary workers, the same fixtures/assertions/time limits, and exclusive security/stress batches. No GST code was changed to silence this timeout.",
+    "recovery": "Successful original 214-file/1358-test ordinary and 5-test stress checkpoints plus an 11-test security rerun after confirmed Windows sleep/resume. Initial interrupted run retained. This is recovered verification, not one uninterrupted all-green command."
+  },
+  "domain": 636,
+  "native": {
+    "passed": 265,
+    "skipped": 3,
+    "analyzer": "clean",
+    "windowsRelease": "passed",
+    "realDeviceAcceptance": false
+  },
+  "catalogues": {
+    "effectiveCheck": "passed",
+    "sharedKeys": 9340,
+    "englishFallbacks": 407,
+    "unitTests": 7,
+    "rawTranslationCompleteness": "incomplete; separate strict audit exits 1 intentionally",
+    "newOtherLanguageTranslations": false
+  },
+  "backendTypes": [
+    "api",
+    "db",
+    "domain"
+  ],
+  "interfacePackage": "webpack production build passed; no browser/web UI tests",
+  "keyedCoverage": {
+    "executedFamilies": 92,
+    "totalRegisteredFamilies": 543,
+    "observations": 111,
+    "allRoutesCertified": false
+  },
+  "acceptance": {
+    "staged": 21,
+    "installed": 21,
+    "syntheticOnly": true
+  },
+  "historicalFinancialPreservation": {
+    "checks": 17,
+    "allMatch": true
+  },
+  "schema": "0195_user_mutation_receipts",
+  "apiSha256": "6386093B26770A73631062FE3A8F395077D9420EC2450DDA02D9056FABBE8B89",
+  "committed": false,
+  "pushed": false,
+  "hosted": "unchanged",
+  "testDatabaseDeletion": false,
+  "scores": {
+    "QA": 6,
+    "ARCH": 7,
+    "CA_evidence": 2
+  },
+  "verdict": "no-go for unsupervised use",
+  "limits": "Scoped repairs; external accountant/original-file/policy/device/capacity/pilot gates and complete accounting/GST/scenario/invariant phases remain open.",
+  "commandExitEvidence": "readiness-check-exits.json"
+}

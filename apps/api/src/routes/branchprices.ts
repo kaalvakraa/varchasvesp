@@ -4,8 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate, businessTime } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import { addBranchPrices, copyBranchPrices, importBranchPrices, listBranchPrices, ratesForTill, removeBranchPrice } from "../services/branchprices.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const Day = calendarDate();
 const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time");
 const Rate = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount");
 

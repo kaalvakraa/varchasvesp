@@ -4,8 +4,9 @@ import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { notFound } from "../lib/errors.js";
 import { requireTenant } from "../plugins/auth.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Body = z.object({ body: z.string().trim().min(1).max(500), dueOn: IsoDate.nullish(), done: z.boolean().optional() });
 
 /**

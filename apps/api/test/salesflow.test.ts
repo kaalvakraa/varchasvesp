@@ -69,6 +69,9 @@ describe("the trail of one sale", () => {
     expect(part.status, JSON.stringify(part.body)).toBe(201);
     const afterPart = await flow("invoice", invoice.body.id);
     expect(afterPart.steps.receipt).toHaveLength(1);
+    expect((await post(`/vouchers/${part.body.voucher.id}/cancel`, {reason: "Receipt entered twice"})).status).toBe(200);
+    expect((await flow("invoice", invoice.body.id)).money.received).toBe("0.00");
+    await post("/bill-receipts", {kind: "receivable", partyId: id.shop, accountId: id.cash, date: today, amount: "1000", allocations: [{billVoucherId: invoiceDoc.voucherId, amount: "1000"}]});
     expect(afterPart.money).toMatchObject({ received: "1000.00", status: "part" });
     expect(Number(afterPart.money.outstanding)).toBeCloseTo(billed - 1000, 2);
     const rest = await post("/bill-receipts", { kind: "receivable", partyId: id.shop, accountId: id.cash, date: today, amount: String(billed - 1000), allocations: [{ billVoucherId: invoiceDoc.voucherId, amount: String(billed - 1000) }] });

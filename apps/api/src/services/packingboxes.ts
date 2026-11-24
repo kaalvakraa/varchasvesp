@@ -312,6 +312,9 @@ export interface DispatchGuardInput { orderId: string; companyId: string; lines:
  * Returns whether the guard was overridden; throws `dispatch_before_pack` when the cartons do not cover the challan.
  */
 export async function assertPackedForDispatch(tx: Tx, actor: Actor, input: DispatchGuardInput): Promise<{ overridden: boolean; reason?: string }> {
+  const [order] = await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, input.orderId)).for("update");
+  if (!order || order.companyId !== input.companyId) throw badRequest("unknown_order");
+  if (order.creditHold) throw conflict("order_on_credit_hold");
   const [anyList] = await tx.select({ id: tables.pickLists.id }).from(tables.pickLists).where(and(eq(tables.pickLists.orderId, input.orderId), ne(tables.pickLists.status, "cancelled"))).limit(1);
   if (!anyList) return { overridden: false };
   const free = await packedAndFree(tx, input.orderId);

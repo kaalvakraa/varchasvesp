@@ -10,8 +10,9 @@ import {
   IMAGE_VIEWS, addStyleImage, catalogue, deleteSelection, getSelection, listSelections, listStyleImages, publicImage, publicSelection,
   saveSelection, sendSelection, shareSelection, stopSharing, updateStyleImage,
 } from "../services/catalogue.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Rate = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_rate");
 const IdParam = z.object({ id: z.uuid() });
 /** A query value given once (?brand=A) or many times (?brand=A&brand=B). */

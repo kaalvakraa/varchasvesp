@@ -3,6 +3,7 @@ import { assertDateRight, recordPrint } from "../lib/rights.js";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { withMutationReceipt } from "../lib/mutation-receipt.js";
 import { outstanding } from "../services/returns.js";
 import { tables, withTenant, type Db } from "@varchasv/db";
 import { isValidStateCode, businessDate, money } from "@varchasv/domain";
@@ -23,12 +24,15 @@ import {
   setSalesOrderStatus, updateEwayBillVehicle, updateSalesOrderLines,
   earlyDiscount,
 } from "../services/sales.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
 const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
-const Pct = z.union([z.string(), z.number()]).transform(String);
+/** A GST rate is a percentage, which the line may override for the item. Cess has its own, wider bound: a specific cess on some goods runs to several hundred percent. */
+const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,3})?$/, "invalid_percent").refine((v) => Number(v) <= 100, "invalid_percent"), z.number().min(0).max(100)]).transform(String);
+const CessPct = z.union([z.string().regex(/^\d{1,4}(\.\d{1,3})?$/, "invalid_percent"), z.number().min(0).max(1000)]).transform(String);
 const Reason = z.object({ reason: z.string().trim().min(3).max(300) });
 const IdParam = z.object({ id: z.uuid() });
 const State = z.string().refine(isValidStateCode, "invalid_state");
@@ -43,7 +47,7 @@ const People = {
 const mayOverride = (auth: ReturnType<typeof requireTenant>, body: { overrideCredit?: boolean | undefined }) => {
   if (body.overrideCredit && !auth.permissions.has("sales.approve")) throw forbidden("override_not_allowed");
 };
-const PriceLine = z.object({ itemId: z.uuid(), qty: Qty, rate: Rate, discount: Money.optional(), gstRate: Pct.optional(), cessRate: Pct.optional(), description: z.string().max(200).optional() });
+const PriceLine = z.object({ itemId: z.uuid(), qty: Qty, rate: Rate, discount: Money.optional(), gstRate: Pct.optional(), cessRate: CessPct.optional(), description: z.string().max(200).optional() });
 
 export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
@@ -243,7 +247,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.put("/sales-orders/:id/lines/:lineId/promise", { preHandler: can("sales.edit") }, async (req) => {
     const auth = requireTenant(req);
     const p = z.object({ id: z.uuid(), lineId: z.uuid() }).parse(req.params);
-    const b = z.object({ promisedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date"), note: z.string().trim().max(200).optional() }).parse(req.body);
+    const b = z.object({ promisedOn: calendarDate(), note: z.string().trim().max(200).optional() }).parse(req.body);
     return withTenant(db, auth.tenantId, (tx) => setManualPromise(tx, stockActor(auth, req.ip), p.id, p.lineId, b));
   });
   // ---- what was promised to customers (WhatsApp, phone, in person) ---------------------------------
@@ -255,7 +259,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     const b = z.object({
       customerId: z.uuid(), orderId: z.uuid().optional(), channel: z.enum(PROMISE_CHANNELS),
-      promisedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date").optional(), text: z.string().trim().min(3).max(500),
+      promisedOn: calendarDate().optional(), text: z.string().trim().min(3).max(500),
     }).parse(req.body);
     const row = await withTenant(db, auth.tenantId, (tx) => createPromise(tx, stockActor(auth, req.ip), b));
     return reply.status(201).send(row);
@@ -263,7 +267,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.patch("/promises/:id", { preHandler: can("sales.edit") }, async (req) => {
     const auth = requireTenant(req);
     const b = z.object({
-      status: z.enum(PROMISE_STATUSES).optional(), promisedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date").optional(), text: z.string().trim().min(3).max(500).optional(),
+      status: z.enum(PROMISE_STATUSES).optional(), promisedOn: calendarDate().optional(), text: z.string().trim().min(3).max(500).optional(),
     }).parse(req.body);
     return withTenant(db, auth.tenantId, (tx) => updatePromise(tx, stockActor(auth, req.ip), IdParam.parse(req.params).id, b));
   });
@@ -414,6 +418,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/sales-invoices", { preHandler: can("sales.create") }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({
+      requestKey: z.string().trim().min(1).max(100).optional(),
       companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), orderId: z.uuid().optional(), quotationId: z.uuid().optional(), projectId: z.uuid().optional(),
       date: IsoDate, dueOn: IsoDate.optional(),
       supply: Supply, narration: z.string().max(300).optional(), cartons: z.number().int().min(1).max(100000).optional(),
@@ -427,9 +432,12 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
       })).min(1).max(300),
       ...Override, ...People,
     }).parse(req.body);
-    assertDateRight(auth, body.date);
-    mayOverride(auth, body);
-    const r = await withTenant(db, auth.tenantId, async (tx) => { await assertNotBelowCost(tx, auth, body.lines); return createSalesInvoice(tx, actor(auth, req.ip), body); });
+    const r = await withTenant(db, auth.tenantId, tx => withMutationReceipt(tx, actor(auth, req.ip), "sales-invoice", body.requestKey, body, async () => {
+      assertDateRight(auth, body.date);
+      mayOverride(auth, body);
+      await assertNotBelowCost(tx, auth, body.lines);
+      return createSalesInvoice(tx, actor(auth, req.ip), body);
+    }));
     return reply.code(201).send({ ...r.invoice, warnings: r.warnings });
   });
   app.post("/sales-invoices/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {

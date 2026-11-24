@@ -7,8 +7,9 @@ import {
   listRules, listSettlements, matchLine, openEntries, reconciliation, saveBankProfile, saveRule, unmatchLine,
 } from "../services/banking.js";
 import { businessDate } from "@varchasv/domain";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const IdParam = z.object({ id: z.uuid() });
 const today = () => businessDate();
 

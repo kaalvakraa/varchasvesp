@@ -40,7 +40,7 @@ const vouchersBalance = defineCheck<CheckCtx>("vouchersBalance", "error", "books
     select v.number, v.type, sum(e.debit) - sum(e.credit) as diff
     from vouchers v join gl_entries e on e.voucher_id = v.id and not e.is_reversal
     where v.company_id = ${c.companyId} and v.status = 'posted'
-    group by v.id having sum(e.debit) <> sum(e.credit) order by v.date desc limit 200`);
+    group by v.id having sum(e.debit) <> sum(e.credit) order by v.date desc`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: r.type, amount: money(r.diff) })));
 });
 
@@ -57,7 +57,7 @@ const invoicesMatchLedger = defineCheck<CheckCtx>("invoicesMatchLedger", "error"
     select si.number, si.total, coalesce(sum(e.debit - e.credit), 0) as ledger
     from sales_invoices si left join gl_entries e on e.voucher_id = si.voucher_id and e.account_id = si.customer_id and not e.is_reversal
     where si.company_id = ${c.companyId} and si.status = 'posted' and si.voucher_id is not null
-    group by si.id having si.total <> coalesce(sum(e.debit - e.credit), 0) order by si.date desc limit 200`);
+    group by si.id having si.total <> coalesce(sum(e.debit - e.credit), 0) order by si.date desc`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: `${money(r.total)} / ${money(r.ledger)}`, amount: money(dec(r.total).minus(r.ledger)) })));
 });
 
@@ -66,7 +66,7 @@ const billsMatchLedger = defineCheck<CheckCtx>("billsMatchLedger", "error", "boo
     select pb.number, pb.total, coalesce(sum(e.credit - e.debit), 0) as ledger
     from purchase_bills pb left join gl_entries e on e.voucher_id = pb.voucher_id and e.account_id = pb.supplier_id and not e.is_reversal
     where pb.company_id = ${c.companyId} and pb.status = 'posted' and pb.voucher_id is not null and not pb.reverse_charge
-    group by pb.id having pb.total <> coalesce(sum(e.credit - e.debit), 0) order by pb.date desc limit 200`);
+    group by pb.id having pb.total <> coalesce(sum(e.credit - e.debit), 0) order by pb.date desc`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: `${money(r.total)} / ${money(r.ledger)}`, amount: money(dec(r.total).minus(r.ledger)) })));
 });
 
@@ -74,7 +74,7 @@ const documentsPosted = defineCheck<CheckCtx>("documentsPosted", "error", "books
   const rows = await q<{ number: string; kind: string }>(c, sql`
     select number, 'sales' as kind from sales_invoices where company_id = ${c.companyId} and status = 'posted' and voucher_id is null
     union all select number, 'purchase' from purchase_bills where company_id = ${c.companyId} and status = 'posted' and voucher_id is null
-    limit 200`);
+   `);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: r.kind })));
 });
 
@@ -83,7 +83,7 @@ const cancelledReversed = defineCheck<CheckCtx>("cancelledReversed", "error", "b
     select v.number, a.name as account, sum(e.debit - e.credit) as diff
     from vouchers v join gl_entries e on e.voucher_id = v.id join accounts a on a.id = e.account_id
     where v.company_id = ${c.companyId} and v.status = 'cancelled'
-    group by v.id, a.id having sum(e.debit - e.credit) <> 0 order by v.date desc limit 200`);
+    group by v.id, a.id having sum(e.debit - e.credit) <> 0 order by v.date desc`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: r.account, amount: money(r.diff) })));
 });
 
@@ -134,7 +134,7 @@ const gstMatchesInvoices = defineCheck<CheckCtx>("gstMatchesInvoices", "error", 
     left join accounts a on a.id = e.account_id
     where si.company_id = ${c.companyId} and si.status = 'posted' and si.voucher_id is not null
     group by si.id having (si.cgst + si.sgst + si.utgst + si.igst + si.cess) <> coalesce(sum(e.credit - e.debit) filter (where a.key like 'output\_%'), 0)
-    order by si.date desc limit 200`);
+    order by si.date desc`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: `${money(r.tax)} / ${money(r.ledger)}`, amount: money(dec(r.tax).minus(r.ledger)) })));
 });
 
@@ -155,7 +155,7 @@ const negativeStockBooks = defineCheck<CheckCtx>("negativeStock", "warn", "books
   const rows = await q<{ item: string; warehouse: string; qty: string }>(c, sql`
     select i.name as item, w.name as warehouse, sum(s.qty_in - s.qty_out) as qty
     from stock_ledger s join items i on i.id = s.item_id join warehouses w on w.id = s.warehouse_id
-    where s.company_id = ${c.companyId} group by i.id, w.id having sum(s.qty_in - s.qty_out) < 0 order by sum(s.qty_in - s.qty_out) limit 200`);
+    where s.company_id = ${c.companyId} group by i.id, w.id having sum(s.qty_in - s.qty_out) < 0 order by sum(s.qty_in - s.qty_out)`);
   return rowsOutcome(rows.map((r) => ({ ref: r.item, detail: r.warehouse, amount: String(Number(r.qty)) })));
 });
 
@@ -182,7 +182,7 @@ const unpostedInvoices = defineCheck<CheckCtx>("unpostedInvoices", "error", "doc
 });
 const unmatchedBank = defineCheck<CheckCtx>("unmatchedBank", "warn", "reconcile", async (c) => {
   const rows = await q<{ date: string; narration: string | null; amount: string }>(c, sql`
-    select date::text, description as narration, (credit + debit)::text as amount from bank_lines where company_id = ${c.companyId} and status = 'unmatched' and date <= ${c.to}::date order by date desc limit 200`);
+    select date::text, description as narration, (credit + debit)::text as amount from bank_lines where company_id = ${c.companyId} and status = 'unmatched' and date <= ${c.to}::date order by date desc`);
   return rowsOutcome(rows.map((r) => ({ ref: r.date, detail: `${r.narration ?? ""} ${money(r.amount)}`.trim() })));
 });
 const suspense = defineCheck<CheckCtx>("suspense", "error", "reconcile", async (c) => {
@@ -217,23 +217,23 @@ const latePurchaseOrders = defineCheck<CheckCtx>("latePurchaseOrders", "warn", "
   const rows = await q<{ number: string; eta: string }>(c, sql`
     select o.number, coalesce(o.confirmed_on, o.expected_on)::text as eta from purchase_orders o
     where o.company_id = ${c.companyId} and o.status in ('open', 'partial') and o.approval_status = 'approved' and coalesce(o.confirmed_on, o.expected_on) < ${c.to}::date
-      and exists (select 1 from purchase_order_lines l where l.order_id = o.id and l.qty > l.received_qty) order by 2 limit 200`);
+      and exists (select 1 from purchase_order_lines l where l.order_id = o.id and l.qty > l.received_qty) order by 2`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: `due ${r.eta}` })));
 });
 const supplierClaimsOverdue = defineCheck<CheckCtx>("supplierClaimsOverdue", "warn", "cutoff", async (c) => {
   const rows = await q<{ number: string; deadline: string }>(c, sql`
-    select r.number, c.deadline::text from supplier_claims c join goods_receipts r on r.id = c.receipt_id where c.company_id = ${c.companyId} and c.status = 'open' and c.deadline < ${c.to}::date order by c.deadline limit 200`);
+    select r.number, c.deadline::text from supplier_claims c join goods_receipts r on r.id = c.receipt_id where c.company_id = ${c.companyId} and c.status = 'open' and c.deadline < ${c.to}::date order by c.deadline`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: `claim due ${r.deadline}` })));
 });
 const billsOnHold = defineCheck<CheckCtx>("billsOnHold", "warn", "cutoff", async (c) => {
   const rows = await q<{ number: string; reason: string | null }>(c, sql`
-    select number, hold_reason as reason from purchase_bills where company_id = ${c.companyId} and status = 'posted' and payment_hold and date <= ${c.to}::date order by date limit 200`);
+    select number, hold_reason as reason from purchase_bills where company_id = ${c.companyId} and status = 'posted' and payment_hold and date <= ${c.to}::date order by date`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: r.reason ?? "does not match" })));
 });
 const negativeStockAtCutoff = defineCheck<CheckCtx>("negativeStock", "warn", "books", async (c) => {
   const rows = await q<{ item: string; warehouse: string; qty: string }>(c, sql`
     select i.name as item, w.name as warehouse, sum(s.qty_in - s.qty_out)::text as qty from stock_ledger s join items i on i.id = s.item_id join warehouses w on w.id = s.warehouse_id
-    where s.company_id = ${c.companyId} and s.date <= ${c.to}::date group by i.id, w.id having sum(s.qty_in - s.qty_out) < 0 limit 200`);
+    where s.company_id = ${c.companyId} and s.date <= ${c.to}::date group by i.id, w.id having sum(s.qty_in - s.qty_out) < 0`);
   return rowsOutcome(rows.map((r) => ({ ref: r.item, detail: `${r.warehouse}: ${Number(r.qty)}` })));
 });
 /** The integrity checks as one line of the month-end list: the ones that are errors and fail. */
@@ -272,7 +272,7 @@ const doublePromises = defineCheck<CheckCtx>("doublePromises", "error", "supply"
       where r.company_id = ${c.companyId} and r.item_id = ${r.itemId} and not r.released and o.status in ('open', 'partial') order by o.number limit 4`);
     items.push({ ref: r.name, detail: `promised ${held.toFixed(0)}, usable ${usableNow.toFixed(0)}: ${orders.map((o) => o.number).join(", ")}`, amount: held.minus(usableNow).toFixed(0) });
   }
-  return rowsOutcome(items.slice(0, 200));
+  return rowsOutcome(items);
 });
 
 /**
@@ -293,7 +293,7 @@ const reservationIdentity = defineCheck<CheckCtx>("reservationIdentity", "error"
     from stock_transfers t join stock_transfer_lines l on l.transfer_id = t.id join items i on i.id = l.item_id
     where t.company_id = ${c.companyId} and t.status = 'in_transit'`);
   for (const r of road) if (!dec(r.qty).eq(r.moved)) items.push({ ref: r.number, detail: `${r.item}: carries ${dec(r.qty).toFixed(0)}, left the source ${dec(r.moved).toFixed(0)}`, amount: dec(r.qty).minus(r.moved).toFixed(0) });
-  return rowsOutcome(items.slice(0, 200));
+  return rowsOutcome(items);
 });
 
 /** A date given to a customer that rests on goods which will not arrive, or has passed with the line still unfilled. */
@@ -308,12 +308,12 @@ const staleAvailability = defineCheck<CheckCtx>("staleAvailability", "warn", "su
     join purchase_order_lines pl on pl.id = p.po_line_id join purchase_orders o on o.id = pl.order_id
     where p.company_id = ${c.companyId} and p.source = 'po' and so.status in ('open', 'partial') and sl.qty > greatest(sl.delivered_qty, sl.invoiced_qty) and pl.qty > pl.received_qty
       and (o.status in ('cancelled', 'closed') or o.approval_status <> 'approved' or (o.confirmed_on is null and o.expected_on < ${c.asOf}::date))
-    order by 1 limit 200`);
+    order by 1`);
   const passed = await q<{ sales: string; promised: string }>(c, sql`
     select so.number as sales, min(p.promised_on)::text as promised
     from order_line_promises p join sales_order_lines sl on sl.id = p.order_line_id join sales_orders so on so.id = sl.order_id
     where p.company_id = ${c.companyId} and so.status in ('open', 'partial') and sl.qty > greatest(sl.delivered_qty, sl.invoiced_qty) and p.promised_on < ${c.asOf}::date
-    group by so.number order by 2 limit 200`);
+    group by so.number order by 2`);
   return rowsOutcome([
     ...onOrder.map((r) => ({ ref: r.sales, detail: `promised from ${r.po}: ${r.why}` })),
     ...passed.map((r) => ({ ref: r.sales, detail: `promised ${r.promised}, still not filled` })),
@@ -327,13 +327,13 @@ const pickPackVariance = defineCheck<CheckCtx>("pickPackVariance", "warn", "supp
       coalesce((select sum(a.qty) from pack_allocations a where a.pick_line_id = l.id), 0)::text as packed,
       exists (select 1 from packing_boxes b where b.pick_list_id = p.id) as boxed, p.accepted_short
     from pick_lists p join pick_list_lines l on l.list_id = p.id join items i on i.id = l.item_id
-    where p.company_id = ${c.companyId} and p.status = 'done' order by p.completed_at desc nulls last limit 500`);
+    where p.company_id = ${c.companyId} and p.status = 'done' order by p.completed_at desc nulls last`);
   const items: CheckItem[] = [];
   for (const r of rows) {
     if (dec(r.picked).lt(r.to_pick)) items.push({ ref: r.number, detail: `${r.item}: picked ${dec(r.picked).toFixed(0)} of ${dec(r.to_pick).toFixed(0)}${r.accepted_short ? " (accepted short)" : ""}`, amount: dec(r.to_pick).minus(r.picked).toFixed(0) });
     else if (r.boxed && !dec(r.packed).eq(r.picked)) items.push({ ref: r.number, detail: `${r.item}: picked ${dec(r.picked).toFixed(0)}, packed ${dec(r.packed).toFixed(0)}`, amount: dec(r.picked).minus(r.packed).toFixed(0) });
   }
-  return rowsOutcome(items.slice(0, 200));
+  return rowsOutcome(items);
 });
 
 /** Freight charged, freight recorded on the LR and the transporter's bill disagree, or the cartons do not match the packages on the LR. */
@@ -348,7 +348,7 @@ const unbilledDispatchQty = defineCheck<CheckCtx>("unbilledDispatchQty", "warn",
     select n.number, n.date::text, i.name as item, (l.qty - l.invoiced_qty - l.returned_qty)::text as remaining
     from delivery_note_lines l join delivery_notes n on n.id = l.note_id join items i on i.id = l.item_id
     where n.company_id = ${c.companyId} and n.status = 'posted' and n.reason = 'supply' and n.date <= ${c.asOf}::date and l.qty - l.invoiced_qty - l.returned_qty > 0
-    order by n.date limit 200`);
+    order by n.date`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: `${r.item}: ${dec(r.remaining).toFixed(0)} sent, not billed (${r.date})`, amount: dec(r.remaining).toFixed(0) })));
 });
 
@@ -357,7 +357,7 @@ const billedNotDispatched = defineCheck<CheckCtx>("billedNotDispatched", "error"
   const rows = await q<{ number: string; item: string; invoiced: string; delivered: string }>(c, sql`
     select o.number, i.name as item, l.invoiced_qty::text as invoiced, l.delivered_qty::text as delivered
     from sales_order_lines l join sales_orders o on o.id = l.order_id join items i on i.id = l.item_id
-    where o.company_id = ${c.companyId} and o.status <> 'cancelled' and l.invoiced_qty > l.delivered_qty order by o.date limit 200`);
+    where o.company_id = ${c.companyId} and o.status <> 'cancelled' and l.invoiced_qty > l.delivered_qty order by o.date`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: `${r.item}: billed ${dec(r.invoiced).toFixed(0)}, sent ${dec(r.delivered).toFixed(0)}`, amount: dec(r.invoiced).minus(r.delivered).toFixed(0) })));
 });
 
@@ -366,7 +366,7 @@ const threeWayBreaks = defineCheck<CheckCtx>("threeWayBreaks", "warn", "supply",
   const rows = await q<{ number: string; supplier: string; total: string; reason: string | null }>(c, sql`
     select b.number, a.name as supplier, b.total::text, b.hold_reason as reason
     from purchase_bills b join accounts a on a.id = b.supplier_id
-    where b.company_id = ${c.companyId} and b.status = 'posted' and b.match_status = 'exception' and b.payment_hold order by b.date limit 200`);
+    where b.company_id = ${c.companyId} and b.status = 'posted' and b.match_status = 'exception' and b.payment_hold order by b.date`);
   return rowsOutcome(rows.map((r) => ({ ref: r.number, detail: `${r.supplier}: ${r.reason ?? "does not match the order or receipt"}`, amount: money(r.total) })));
 });
 
@@ -410,7 +410,7 @@ const binsMatchStock = defineCheck<CheckCtx>("binsMatchStock", "warn", "supply",
     if (seen.has(key(h.warehouse_id, h.item_id))) continue;
     items.push({ ref: `${names.get(h.warehouse_id) ?? ""}`, detail: `${h.name}: stock 0, bins ${dec(h.qty).toFixed(0)}`, amount: dec(h.qty).toFixed(4) });
   }
-  return rowsOutcome(items.slice(0, 200));
+  return rowsOutcome(items);
 });
 
 export const SUPPLY_CHECKS: readonly Def[] = [

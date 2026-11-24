@@ -7,8 +7,9 @@ import { cfoView } from "../services/cfo.js";
 import { stockMovement } from "../services/stockmovement.js";
 import { integrityChecks } from "../services/integrity.js";
 import { billAdjustments, cashBankExpense, cashBook, cashFlow, groupMonthSummary, rcmRegister } from "../services/accountbooks.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 /** The financial year (April to March) the date falls in, starting day. */
 const fyStart = (iso: string) => (iso.slice(5) >= "04-01" ? `${iso.slice(0, 4)}-04-01` : `${Number(iso.slice(0, 4)) - 1}-04-01`);
 const Range = z.object({ from: IsoDate.optional(), to: IsoDate.optional() }).transform((r) => {

@@ -1,5 +1,7 @@
 import { createHash, createHmac, randomInt, randomUUID } from "node:crypto";
 import { HttpError } from "../lib/errors.js";
+import {requestContext} from "../lib/requestcontext.js";
+import {durableProviderCall,providerResource} from "../services/provider-receipts.js";
 
 /**
  * GST Suvidha Provider (GSP) adapter: e-invoice (IRP), e-way bill (NIC) and GST returns (GSTN).
@@ -19,6 +21,8 @@ export interface IrnRequest {
 }
 export interface IrnResult { irn: string; ackNo: string; ackDate: Date; signedQrCode: string }
 export interface EwbRequest {
+  /** Internal generation boundary; stripped by the durable adapter before calling a provider. */
+  receiptRevision?: string;
   sellerGstin: string; docNumber: string; docDate: string; value: string; distanceKm: number; vehicleNo: string; fromPincode: string; toPincode: string;
 }
 export interface EwbResult { ewbNo: string; ewbDate: Date; validUpto: Date }
@@ -48,7 +52,7 @@ export interface Gsp {
   authenticatePortal(req: { gstin: string; username: string; otp: string }): Promise<{ token: string; expiresAt: Date }>;
   saveReturn(req: PortalSession & { returnType: GstReturnType; period: string; payload: unknown }): Promise<{ referenceId: string }>;
   requestEvcOtp(req: PortalSession & { pan: string; returnType: GstReturnType; period: string }): Promise<void>;
-  fileReturn(req: PortalSession & { pan: string; returnType: GstReturnType; period: string; otp: string }): Promise<{ arn: string; filedAt: Date }>;
+  fileReturn(req: PortalSession & { pan: string; returnType: GstReturnType; period: string; otp: string; receiptRevision?:string }): Promise<{ arn: string; filedAt: Date }>;
 }
 
 export class GspError extends HttpError {
@@ -179,6 +183,26 @@ export class SimulatorGsp implements Gsp {
 }
 
 let current: Gsp = new SimulatorGsp();
-export const gsp = () => current;
+export const gsp = ():Gsp => {
+  const ctx=requestContext.getStore();
+  if(!ctx?.providerDb||!ctx.posting)return current;
+  const provider=current;
+  return new Proxy(provider,{
+    get(target,property,receiver){
+      const member=Reflect.get(target,property,receiver) as unknown;
+      if(typeof member!=='function')return member;
+      return (input:Record<string,unknown>)=>{
+        const method=String(property);
+        const request=Object.fromEntries(Object.entries(input).filter(([key])=>!['token','otp'].includes(key)));
+        // Session/OTP requests are repeatable intentions, unlike fiscal document submissions.
+        const identity=/Otp$|authenticatePortal|saveReturn|updateEwbVehicle|extendEwb/.test(method)?{...request,intent:ctx.idempotencyKey??ctx.requestId}:request;
+        const providerInput=Object.fromEntries(Object.entries(input).filter(([key])=>key!=='receiptRevision'));
+        return durableProviderCall(ctx.providerDb!,ctx.posting!.tenantId,provider.name,method,identity,
+          ()=>Reflect.apply(member,target,[providerInput]) as Promise<unknown>,
+          {resource:providerResource(method,input),immutableResource:['generateIrn','cancelIrn','generateEwb','cancelEwb','fileReturn'].includes(method),definitelyRejected:e=>e instanceof GspError&&e.code!=='duplicate_irn'});
+      };
+    }
+  });
+};
 /** Tests and future provider wiring swap the implementation here. */
 export const useGsp = (g: Gsp) => { current = g; };

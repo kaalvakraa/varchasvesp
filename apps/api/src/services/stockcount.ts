@@ -6,6 +6,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { documentNumber, postStockJournal, stockPositions } from "./inventory.js";
+import { actorWarehouseScope, assertActorWarehouses } from "../lib/warehouse-policy.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 export interface CountScope { brand?: string | undefined; category?: string | undefined; styleId?: string | undefined; season?: string | undefined; itemIds?: string[] | undefined }
@@ -35,6 +36,7 @@ export async function startCount(tx: Tx, actor: Actor, input: { id?: string | un
   const company = await resolveCompany(tx);
   const [w] = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.id, input.warehouseId));
   if (!w || w.companyId !== company.id) throw badRequest("unknown_warehouse");
+  await assertActorWarehouses(tx, actor, [w.id]);
   const scope = Object.fromEntries(Object.entries(input.scope ?? {}).filter(([, v]) => (Array.isArray(v) ? v.length : v))) as CountScope;
   const goods = await goodsInScope(tx, company.id, scope);
   if (!goods.length) throw badRequest("nothing_to_count");
@@ -55,16 +57,17 @@ export async function startCount(tx: Tx, actor: Actor, input: { id?: string | un
   return count!;
 }
 
-async function loadCount(tx: Tx, id: string, lock = false) {
+async function loadCount(tx: Tx, actor: Actor, id: string, lock = false) {
   const q = tx.select().from(tables.stockCounts).where(eq(tables.stockCounts.id, id));
   const [c] = lock ? await q.for("update") : await q;
   if (!c) throw notFound();
+  await assertActorWarehouses(tx, actor, [c.warehouseId]);
   return c;
 }
 
 /** One scan (or a typed quantity) for a barcode or SKU: adds to what was counted, or sets it. */
-export async function scan(tx: Tx, id: string, input: { code: string; qty?: string | undefined; set?: boolean | undefined }) {
-  const c = await loadCount(tx, id);
+export async function scan(tx: Tx, actor: Actor, id: string, input: { code: string; qty?: string | undefined; set?: boolean | undefined }) {
+  const c = await loadCount(tx, actor, id, true);
   if (c.status !== "counting") throw conflict("count_closed");
   const code = input.code.trim();
   const itemId = await itemByCode(tx, c.companyId, code);
@@ -88,8 +91,8 @@ export async function scan(tx: Tx, id: string, input: { code: string; qty?: stri
 }
 
 /** Typed quantities for several items at once (a count sheet entered from paper). */
-export async function setCounted(tx: Tx, id: string, lines: { itemId: string; counted: string }[]) {
-  const c = await loadCount(tx, id);
+export async function setCounted(tx: Tx, actor: Actor, id: string, lines: { itemId: string; counted: string }[]) {
+  const c = await loadCount(tx, actor, id, true);
   if (c.status !== "counting") throw conflict("count_closed");
   for (const l of lines) {
     if (dec(l.counted).lt(0)) throw badRequest("qty_must_be_positive");
@@ -100,8 +103,8 @@ export async function setCounted(tx: Tx, id: string, lines: { itemId: string; co
 }
 
 /** A count with its lines; what the books expected is hidden from counters on a blind count until it is submitted. */
-export async function getCount(tx: Tx, id: string, canApprove: boolean) {
-  const c = await loadCount(tx, id);
+export async function getCount(tx: Tx, actor: Actor, id: string, canApprove: boolean) {
+  const c = await loadCount(tx, actor, id);
   const [w] = await tx.select({ name: tables.warehouses.name }).from(tables.warehouses).where(eq(tables.warehouses.id, c.warehouseId));
   const rows = await tx.select({ l: tables.stockCountLines, name: tables.items.name, barcode: tables.items.barcode, sku: tables.items.sku, color: tables.items.color, size: tables.items.size, design: tables.styles.code })
     .from(tables.stockCountLines).innerJoin(tables.items, eq(tables.items.id, tables.stockCountLines.itemId)).leftJoin(tables.styles, eq(tables.styles.id, tables.items.styleId))
@@ -128,19 +131,20 @@ export async function getCount(tx: Tx, id: string, canApprove: boolean) {
   };
 }
 
-export async function listCounts(tx: Tx) {
+export async function listCounts(tx: Tx, actor: Actor) {
   const company = await resolveCompany(tx);
+  const scope = await actorWarehouseScope(tx, actor);
   return tx.select({
     c: tables.stockCounts, store: tables.warehouses.name,
     items: sql<number>`(select count(*)::int from stock_count_lines l where l.count_id = ${tables.stockCounts.id})`,
     pieces: sql<string>`(select coalesce(sum(counted), 0)::text from stock_count_lines l where l.count_id = ${tables.stockCounts.id})`,
   }).from(tables.stockCounts).innerJoin(tables.warehouses, eq(tables.warehouses.id, tables.stockCounts.warehouseId))
-    .where(eq(tables.stockCounts.companyId, company.id)).orderBy(desc(tables.stockCounts.createdAt)).limit(200);
+    .where(and(eq(tables.stockCounts.companyId, company.id), scope ? inArray(tables.stockCounts.warehouseId, scope) : undefined)).orderBy(desc(tables.stockCounts.createdAt)).limit(200);
 }
 
 /** Counting is finished: the books' figures and the differences become visible for approval. */
 export async function submitCount(tx: Tx, actor: Actor, id: string) {
-  const c = await loadCount(tx, id, true);
+  const c = await loadCount(tx, actor, id, true);
   if (c.status !== "counting") throw conflict("count_closed");
   await tx.update(tables.stockCounts).set({ status: "submitted", submittedAt: new Date(), submittedBy: actor.userId }).where(eq(tables.stockCounts.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "stock_count", entityId: id, after: { status: "submitted" }, ip: actor.ip });
@@ -148,7 +152,7 @@ export async function submitCount(tx: Tx, actor: Actor, id: string) {
 
 /** Starts the count over: every line goes back to zero. Only while counting; the lines themselves stay. */
 export async function resetCount(tx: Tx, actor: Actor, id: string) {
-  const c = await loadCount(tx, id, true);
+  const c = await loadCount(tx, actor, id, true);
   if (c.status !== "counting") throw conflict("count_closed");
   const done = await tx.update(tables.stockCountLines).set({ counted: "0.0000" }).where(eq(tables.stockCountLines.countId, id)).returning({ id: tables.stockCountLines.id });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "stock_count", entityId: id, after: { reset: done.length }, ip: actor.ip });
@@ -157,7 +161,7 @@ export async function resetCount(tx: Tx, actor: Actor, id: string) {
 
 /** Back to counting (a recount of the shelves that looked wrong). */
 export async function reopenCount(tx: Tx, actor: Actor, id: string) {
-  const c = await loadCount(tx, id, true);
+  const c = await loadCount(tx, actor, id, true);
   if (c.status !== "submitted") throw conflict("count_not_submitted");
   await tx.update(tables.stockCounts).set({ status: "counting", submittedAt: null, submittedBy: null }).where(eq(tables.stockCounts.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "stock_count", entityId: id, after: { status: "counting" }, ip: actor.ip });
@@ -169,7 +173,7 @@ export async function reopenCount(tx: Tx, actor: Actor, id: string) {
  * when anything differs.
  */
 export async function approveCount(tx: Tx, actor: Actor, id: string, reason?: string) {
-  const c = await loadCount(tx, id, true);
+  const c = await loadCount(tx, actor, id, true);
   if (c.status !== "submitted") throw conflict("count_not_submitted");
   const lines = await tx.select().from(tables.stockCountLines).where(eq(tables.stockCountLines.countId, id));
   const diffs = lines.map((l) => ({ l, diff: dec(l.counted).minus(l.expected) })).filter((x) => !x.diff.isZero());
@@ -191,7 +195,7 @@ export async function approveCount(tx: Tx, actor: Actor, id: string, reason?: st
 }
 
 export async function cancelCount(tx: Tx, actor: Actor, id: string) {
-  const c = await loadCount(tx, id, true);
+  const c = await loadCount(tx, actor, id, true);
   if (c.status === "approved" || c.status === "cancelled") throw conflict("count_closed");
   await tx.update(tables.stockCounts).set({ status: "cancelled" }).where(eq(tables.stockCounts.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "stock_count", entityId: id, ip: actor.ip });
@@ -217,7 +221,9 @@ export interface ScanImport {
  * "replace" sets the counted quantity of each code in the file and leaves other items alone. Codes that are not an item are
  * listed, not guessed at.
  */
-export async function importScanFile(tx: Tx, id: string, text: string, mode: "add" | "replace") {
+export async function importScanFile(tx: Tx, actor: Actor, id: string, text: string, mode: "add" | "replace") {
+  const count = await loadCount(tx, actor, id, true);
+  if (count.status !== "counting") throw conflict("count_closed");
   const totals = new Map<string, { qty: ReturnType<typeof dec>; firstLine: number }>();
   const skipped: ScanImport["skipped"] = [];
   const rows = text.replace(/^﻿/, "").split(/\r?\n/);
@@ -240,7 +246,7 @@ export async function importScanFile(tx: Tx, id: string, text: string, mode: "ad
   const unknown: ScanImport["unknown"] = [];
   for (const [code, t] of totals) {
     try {
-      const r = await scan(tx, id, { code, qty: t.qty.toString(), set: mode === "replace" });
+      const r = await scan(tx, actor, id, { code, qty: t.qty.toString(), set: mode === "replace" });
       matched += 1;
       pieces = pieces.plus(t.qty);
       if (r.extra) extra += 1;
@@ -258,9 +264,11 @@ export async function importScanFile(tx: Tx, id: string, text: string, mode: "ad
  * accurate the books were (share of expected pieces that were right). Items found short in more than one count in the period are listed apart,
  * since repeated shortage is where theft or a process fault hides.
  */
-export async function stockAudit(tx: Tx, from: string, to: string) {
+export async function stockAudit(tx: Tx, actor: Actor, from: string, to: string) {
   if (to < from) throw badRequest("invalid_dates");
   const company = await resolveCompany(tx);
+  const scope = await actorWarehouseScope(tx, actor);
+  const storeFilter = scope ? sql`and c.warehouse_id in (${sql.join(scope.map(id => sql`${id}::uuid`), sql`, `)})` : sql``;
   const counts = [...await tx.execute<{ id: string; number: string; name: string; status: string; verify_only: boolean; date: string; store: string; expected: string; abs_diff: string; short_qty: string; excess_qty: string; short_value: string; excess_value: string }>(sql`
     select c.id, c.number, c.name, c.status, c.verify_only, (coalesce(c.approved_at, c.submitted_at, c.created_at) at time zone 'Asia/Kolkata')::date::text as date, w.name as store,
       coalesce(sum(l.expected), 0)::text as expected, coalesce(sum(abs(l.counted - l.expected)), 0)::text as abs_diff,
@@ -270,12 +278,12 @@ export async function stockAudit(tx: Tx, from: string, to: string) {
       coalesce(sum(case when l.counted > l.expected then (l.counted - l.expected) * l.rate end), 0)::text as excess_value
     from stock_counts c join stock_count_lines l on l.count_id = c.id join warehouses w on w.id = c.warehouse_id
     where c.company_id = ${company.id} and c.status in ('submitted', 'approved') and (coalesce(c.approved_at, c.submitted_at, c.created_at) at time zone 'Asia/Kolkata')::date between ${from}::date and ${to}::date
-    group by c.id, w.name order by date, c.number`)];
+    ${storeFilter} group by c.id, w.name order by date, c.number`)];
   const repeat = [...await tx.execute<{ name: string; counts: number; short_qty: string; short_value: string }>(sql`
     select i.name, count(distinct c.id)::int as counts, sum(l.expected - l.counted)::text as short_qty, sum((l.expected - l.counted) * l.rate)::text as short_value
     from stock_count_lines l join stock_counts c on c.id = l.count_id join items i on i.id = l.item_id
     where c.company_id = ${company.id} and c.status in ('submitted', 'approved') and (coalesce(c.approved_at, c.submitted_at, c.created_at) at time zone 'Asia/Kolkata')::date between ${from}::date and ${to}::date and l.counted < l.expected
-    group by i.id, i.name having count(distinct c.id) > 1 order by sum((l.expected - l.counted) * l.rate) desc limit 50`)];
+    ${storeFilter} group by i.id, i.name having count(distinct c.id) > 1 order by sum((l.expected - l.counted) * l.rate) desc limit 50`)];
   const rows = counts.map((c) => ({
     countId: c.id, number: c.number, name: c.name, store: c.store, date: c.date, status: c.status, spotCheck: c.verify_only,
     expectedPieces: dec(c.expected).toFixed(0), shortPieces: dec(c.short_qty).toFixed(0), excessPieces: dec(c.excess_qty).toFixed(0),

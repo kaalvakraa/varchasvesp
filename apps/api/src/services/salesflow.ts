@@ -131,7 +131,8 @@ export async function salesFlow(tx: Tx, kind: FlowKind, id: string): Promise<Flo
   let received = dec(0);
   if (live.length) {
     const alloc = await tx.select({ voucherId: tables.billAllocations.voucherId, amount: tables.billAllocations.amount }).from(tables.billAllocations)
-      .where(inArray(tables.billAllocations.billVoucherId, live.map((i) => i.voucherId!)));
+      .innerJoin(tables.vouchers, eq(tables.vouchers.id, tables.billAllocations.voucherId))
+      .where(and(inArray(tables.billAllocations.billVoucherId, live.map((i) => i.voucherId!)), eq(tables.vouchers.status, "posted")));
     received = alloc.reduce((s, a) => s.plus(a.amount), dec(0));
     const receiptIds = [...new Set(alloc.map((a) => a.voucherId))];
     if (receiptIds.length) {

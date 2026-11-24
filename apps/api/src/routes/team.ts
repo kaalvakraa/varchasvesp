@@ -12,6 +12,11 @@ import { hashPassword, verifyPassword } from "../lib/password.js";
 import { SESSION_COOKIE, createSession, hashToken } from "../lib/session.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { createBusiness } from "../services/onboarding.js";
+import { calendarDate } from "../lib/validation.js";
+import {withUserMutationReceipt} from '../lib/user-mutation-receipt.js';
+import {encryptSecret,decryptSecret} from '../lib/secrets.js';
+import {requestContext} from '../lib/requestcontext.js';
+import {durableProviderCall} from '../services/provider-receipts.js';
 
 const INVITE_TTL_DAYS = 7;
 const Permissions = z.array(z.enum(ALL_PERMISSIONS as [string, ...string[]])).max(ALL_PERMISSIONS.length);
@@ -131,9 +136,9 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
   app.post("/invitations", { preHandler: can("users.create"), config: { rateLimit: { max: 30, timeWindow: "1 hour" } } }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({ email: z.email().max(200), roleId: z.uuid() }).parse(req.body);
-    const token = randomBytes(24).toString("base64url");
     const email = body.email.trim().toLowerCase();
     const result = await withTenant(db, auth.tenantId, async (tx) => {
+      const token=randomBytes(24).toString('base64url');
       const [role] = await tx.select().from(tables.roles).where(eq(tables.roles.id, body.roleId));
       if (!role) throw badRequest("unknown_role");
       if (role.key === "owner" && auth.role !== "owner") throw forbidden("owner_only");
@@ -149,14 +154,18 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
         expiresAt: new Date(Date.now() + INVITE_TTL_DAYS * 86_400_000),
       }).returning({ id: tables.invitations.id });
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "invitation", entityId: inv!.id, after: { email, role: role.key }, ip: req.ip });
-      return { id: inv!.id, tenantName: tenant?.name ?? "", roleName: role.name };
+      return { id: inv!.id, tenantName: tenant?.name ?? "", roleName: role.name, tokenEnc:encryptSecret(token) };
     });
-    const inviteUrl = `${env.WEB_ORIGIN}/invite/${token}`;
-    await mailer.send({
+    if(typeof result.tokenEnc!=='string')throw conflict('invitation_replay_review_required');
+    const inviteUrl = `${env.WEB_ORIGIN}/invite/${decryptSecret(result.tokenEnc)}`;
+    const message={
       to: email,
       subject: `${auth.user.name} invited you to ${result.tenantName} on Varchasv`,
       text: `${auth.user.name} has invited you to join ${result.tenantName} as ${result.roleName}.\n\nAccept: ${inviteUrl}\n\nThis link expires in ${INVITE_TTL_DAYS} days.`,
-    });
+    };
+    const providerDb=requestContext.getStore()?.providerDb;
+    if(!providerDb)throw new Error('Authenticated provider context missing');
+    await durableProviderCall(providerDb,auth.tenantId,'email','invitation',{invitationId:result.id,to:email},()=>mailer.send(message),{resource:[result.id,email],immutableResource:true});
     // The link is also returned so an admin can share it on WhatsApp when email isn't set up yet.
     return reply.code(201).send({ id: result.id, inviteUrl });
   });
@@ -300,10 +309,14 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
       stateCode: z.string().refine(isValidStateCode, "invalid_state"),
       gstin: z.string().trim().max(15).optional().transform((v) => (v ? v : undefined)),
       industry: z.enum(["general", "apparel", "trading", "manufacturing", "retail", "services"]).optional(),
-      booksFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date").optional(),
+      booksFrom: calendarDate().optional(),
     }).parse(req.body);
-    const result = await db.transaction((tx) => createBusiness(tx, auth.user.id, body));
-    await db.update(tables.sessions).set({ tenantId: result.tenantId }).where(eq(tables.sessions.tokenHash, auth.sessionHash));
+    const rawKey=req.headers['idempotency-key'];
+    const result = await db.transaction(tx=>withUserMutationReceipt(tx,auth.user.id,typeof rawKey==='string'?rawKey:undefined,body,async()=>{
+      const business=await createBusiness(tx,auth.user.id,body);
+      await tx.update(tables.sessions).set({tenantId:business.tenantId}).where(eq(tables.sessions.tokenHash,auth.sessionHash));
+      return business;
+    }));
     return reply.code(201).send({ tenantId: result.tenantId });
   });
 }

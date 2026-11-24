@@ -9,7 +9,8 @@
     "start": "node --env-file=../../.env dist/server.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run",
+    "test": "node scripts/test.mjs",
+    "test:isolated": "node ../../scripts/test-isolated-api.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "load-test": "tsx scripts/load-test.ts",
     "docs:api": "tsx scripts/api-docs.ts"

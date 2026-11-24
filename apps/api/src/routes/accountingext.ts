@@ -28,8 +28,9 @@ import {
 import {
   assignLines, decideProposal, exceptionQueue, exceptionQueueCsv, generateProposals, listProposals, proposeForLine, reconciliationCsv, reviewLine,
 } from "../services/bankqueue.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const IdParam = z.object({ id: z.uuid() });
 const csv = (reply: FastifyReply, name: string, body: string) =>
   reply.header("content-disposition", `attachment; filename="${name}.csv"`).type("text/csv; charset=utf-8").send(`﻿${body}`);

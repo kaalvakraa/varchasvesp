@@ -1,0 +1,12 @@
+{
+  "previousApiSha256": "7D8571E44244AAB0FB0BF128D31E82E732E41772D16AAA9AD0C054D98EBD3FA7",
+  "appBackup": "E:\\Varchasv Demo\\delivery-backup-api-20261123-135713",
+  "schema": "0192_stock_reporting_policy",
+  "backendAcceptance": "passed_synthetic_2026-11-23",
+  "appliedAt": "2026-11-23T13:57:16.7483818Z",
+  "databaseBackupSha256": "04A44ED12D575E1BD9467DF2AA1D865F6CDF59CE639BF5AECDB3EFA70FE8F2FD",
+  "databaseBackup": "E:\\varchasverp\\.cache\\demo-api-backup\\demo-before-api-20261123-135713.dump",
+  "apiSha256": "1EB75EBC74BFB306119C9174D1A58522BB7D2F1F97CA9ECA30C41A9081782D70",
+  "acceptanceReceipt": "E:/varchasverp/reports/panel-review-2026-11-22/artifact-acceptance-api-delivery.json",
+  "acceptanceClone": "varchasv_api_accept_20261123 (isolated; restored from the backup; retained for inspection)"
+}

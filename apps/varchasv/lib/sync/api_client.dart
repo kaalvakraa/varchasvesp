@@ -1,6 +1,39 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:crypto/crypto.dart';
+import 'package:uuid/uuid.dart';
+
+/// Only opaque identities are persisted. The owning encrypted database is wiped at sign-out.
+class RetryStore {
+  RetryStore({required this.read, required this.write});
+  final Future<String?> Function(String) read;
+  final Future<void> Function(String, String?) write;
+  Future<void> _tail = Future.value();
+  Future<String> acquire(String fingerprint, String operation) {
+    final result = _tail.then((_) async {
+      final slot = 'request:$operation';
+      final existing = await read(slot);
+      if (existing != null) {
+        final record=jsonDecode(existing) as Map<String,dynamic>;
+        if(record['payload']!=fingerprint)throw ApiException(409,'retry_pending_payload_changed');
+        return record['key'] as String;
+      }
+      final key = const Uuid().v4();
+      await write(slot, jsonEncode({'key':key,'payload':fingerprint})); // refuse before send if storage fails
+      return key;
+    });
+    _tail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+  Future<void> complete(String operation) => write('request:$operation', null);
+}
+
+Object? _canonical(Object? value) {
+  if (value is Map) return {for (final key in value.keys.map((k) => k.toString()).toList()..sort()) key: _canonical(value[key])};
+  if (value is List) return value.map(_canonical).toList();
+  return value;
+}
 
 class ApiException implements Exception {
   ApiException(this.status, this.code);
@@ -13,17 +46,45 @@ class ApiException implements Exception {
 
 /// Thin client for the Varchasv cloud API. The session token goes in a bearer header.
 class ApiClient {
-  ApiClient({required this.baseUrl, this.token, http.Client? client}) : _http = client ?? http.Client();
+  ApiClient({required this.baseUrl, this.token, http.Client? client, RetryStore? retryStore})
+      : _http = client ?? http.Client(), _retry = retryStore ?? _memoryRetry();
   final String baseUrl;
   String? token;
   final http.Client _http;
+  final RetryStore _retry;
+  final Map<String, Future<Map<String, dynamic>>> _inflight = {};
+  static RetryStore _memoryRetry() {
+    final values = <String, String>{};
+    return RetryStore(read: (k) async => values[k], write: (k, v) async { if (v == null) { values.remove(k); } else { values[k] = v; } });
+  }
 
   Future<Map<String, dynamic>> _send(String method, String path, [Object? body]) async {
+    final mutation = method != 'GET' && !path.startsWith('/auth/') && !path.startsWith('/sync/');
+    if (!mutation) return _request(method, path, body);
+    final fingerprint = sha256.convert(utf8.encode(jsonEncode([baseUrl, token, method, path, _canonical(body)]))).toString();
+    final operation = sha256.convert(utf8.encode(jsonEncode([baseUrl,token,method,path]))).toString();
+    return _inflight.putIfAbsent(fingerprint, () async {
+      var acquired=false;
+      try {
+        final key = await _retry.acquire(fingerprint,operation);
+        acquired=true;
+        final result = await _request(method, path, body, key);
+        await _retry.complete(operation);
+        return result;
+      } on ApiException catch (e) {
+        if (acquired && e.status >= 400 && e.status < 500 && ![403,408,429].contains(e.status) && e.code!='idempotency_conflict') await _retry.complete(operation);
+        rethrow;
+      } finally { _inflight.remove(fingerprint); }
+    });
+  }
+
+  Future<Map<String, dynamic>> _request(String method, String path, Object? body, [String? key]) async {
     final uri = Uri.parse('$baseUrl$path');
     final headers = {
       'accept': 'application/json',
       if (body != null) 'content-type': 'application/json',
       if (token != null) 'authorization': 'Bearer $token',
+      'Idempotency-Key': ?key,
     };
     http.Response res;
     try {

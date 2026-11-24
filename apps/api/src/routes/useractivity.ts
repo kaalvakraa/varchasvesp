@@ -4,8 +4,9 @@ import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { userActivity } from "../services/useractivity.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 
 /** User activity report: who signed in and what they made, changed and cancelled. */
 export async function userActivityRoutes(app: FastifyInstance, { db }: { db: Db }) {

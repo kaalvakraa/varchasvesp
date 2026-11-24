@@ -37,6 +37,8 @@ beforeAll(async () => {
   id.slow = await item("Lock Slow Shirt", "1000");
   await t.call(owner, "POST", "/stock-journals", { kind: "opening", lines: [{ itemId: id.slow, warehouseId: id.main, qty: "10", rate: "500" }] });
 });
+
+
 afterAll(() => t.close());
 
 describe("pending write-down proposals", () => {
@@ -84,4 +86,13 @@ describe("pending write-down proposals", () => {
     expect(Number(await provision())).toBeGreaterThanOrEqual(0);
     expect(Number(await provision())).toBeLessThanOrEqual(Math.max(Number(required), 1250));
   });
+});
+
+it("refuses a provision posted before its review date", async () => {
+  const p = await propose();
+  const yesterday = new Date(new Date(`${today}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+  const before = await provision();
+  const r = await t.call(admin, "POST", `/finance/writedowns/${p.id}/decide`, {decision: "approve", date: yesterday});
+  expect(r).toMatchObject({status: 409, body: {error: "writedown_backdated"}});
+  expect(await provision()).toBe(before);
 });

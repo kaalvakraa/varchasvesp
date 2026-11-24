@@ -5,9 +5,10 @@ import { DateFilter } from "@/components/DateFilter";
 import { Card, PageHeader } from "@/components/ui";
 import { localName, rupees, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
+import {StockPolicyWarning, type StockPolicyStatus} from "@/components/accounts/StockPolicyWarning";
 
 interface Line { accountId: string; name: string; nameHi: string | null; groupName: string; groupNameHi: string | null; amount: string }
-interface BS { assets: Line[]; liabilities: Line[]; profitAndLoss: string; closingStock: string; totalAssets: string; totalLiabilities: string; difference: string }
+interface BS { assets: Line[]; liabilities: Line[]; profitAndLoss: string; closingStock: string; totalAssets: string; totalLiabilities: string; difference: string; stockPolicy?: StockPolicyStatus }
 
 export async function generateMetadata() {
   return { title: (await getTranslations("nav"))("balanceSheet") };
@@ -76,6 +77,7 @@ export default async function BalanceSheetPage({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader icon={BarChart3} print title={t("nav.balanceSheet")} actions={<div className="flex flex-wrap items-center gap-2"><DateFilter asOf={asOf} extra={compare ? { compare: "1" } : undefined} /><Link href={`/reports/balance-sheet?asOf=${asOf}${compare ? "" : "&compare=1"}`} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link></div>} />
+      <StockPolicyWarning policy={bs.stockPolicy} comparisonPolicy={before?.stockPolicy} />
       <div className="grid gap-6 xl:grid-cols-2">
         {side(t("reports.liabilities"), bs.liabilities, bs.totalLiabilities, (
           <tr className="bg-surface-2/60">

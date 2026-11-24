@@ -68,11 +68,17 @@ export function supplyKind(ctx: TaxContext): SupplyKind {
   return ctx.supplierState === ctx.placeOfSupply ? "intra" : "inter";
 }
 
+/** A tax input that cannot be real (a discount larger than the line, a rate outside 0 to 100). `code` is what a caller shows. */
+export class TaxInputError extends Error {
+  constructor(readonly code: string) { super(code); this.name = "TaxInputError"; }
+}
+
 export function computeLineTax(line: LineInput, ctx: TaxContext): LineTax {
   const gross = dec(line.qty).times(line.rate);
   const taxable = round2(gross.minus(line.discount ?? 0));
-  if (taxable.isNegative()) throw new Error("line discount exceeds line value");
+  if (taxable.isNegative()) throw new TaxInputError("discount_exceeds_line");
   const rate = dec(line.gstRate);
+  if (rate.isNegative() || rate.gt(100)) throw new TaxInputError("gst_rate_invalid");
   const kind = supplyKind(ctx);
   const zeroRated = (kind === "export" || kind === "sez") && ctx.lut;
 

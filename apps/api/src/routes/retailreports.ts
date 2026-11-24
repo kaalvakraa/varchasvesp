@@ -4,8 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import { GRAINS, PROFIT_DIMS, REGISTERS, profitBy, purchaseBacklog, register, salesVsPurchases, stockRatios, vendorAnalysis, yearComparison } from "../services/retailreports.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Iso = calendarDate();
 
 /** The owner's registers and ratios: daily and monthly registers, year on year, sales against purchases, profit by dimension, stock ratios, vendors, backlog. */
 export async function retailReportRoutes(app: FastifyInstance, { db }: { db: Db }) {

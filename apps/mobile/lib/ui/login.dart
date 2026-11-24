@@ -30,14 +30,16 @@ class _LoginScreenState extends State<LoginScreen> {
   String? error;
 
   Future<void> _go() async {
+    if (busy) return;
+    final server = url.text.trim();
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      widget.api.baseUrl = url.text.trim();
+      widget.api.baseUrl = server;
       await widget.api.login(email.text.trim(), password.text);
-      await widget.onLoggedIn(url.text.trim());
+      await widget.onLoggedIn(server);
     } on ApiException catch (e) {
       error = switch (e.status) {
         401 => 'Email or password is not right.',
@@ -47,6 +49,8 @@ class _LoginScreenState extends State<LoginScreen> {
     } on NetworkException {
       error =
           'Cannot reach the server at ${url.text.trim()}. Check the address and your connection.';
+    } on Object {
+      error = 'Could not establish a safe saved session. Please try again.';
     }
     if (mounted) setState(() => busy = false);
   }

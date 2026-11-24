@@ -1,0 +1,79 @@
+{
+  "at": "2026-11-24T10:49:01.233Z",
+  "checks": [
+    {
+      "name": "api-typecheck-final",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "typecheck",
+        "--workspace=@varchasv/api"
+      ],
+      "exit": 0,
+      "startedAt": "2026-11-24T10:48:19.919Z",
+      "completedAt": "2026-11-24T10:48:42.494Z",
+      "log": ".cache/readiness-api-typecheck-final.log",
+      "sha256": "7558e30672de8cbf3383233157f5e23d03d67da82fef8f5db02b6fce2b2048ad"
+    },
+    {
+      "name": "db-typecheck-final",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "typecheck",
+        "--workspace=@varchasv/db"
+      ],
+      "exit": 0,
+      "startedAt": "2026-11-24T10:48:42.498Z",
+      "completedAt": "2026-11-24T10:48:52.227Z",
+      "log": ".cache/readiness-db-typecheck-final.log",
+      "sha256": "bc7aedb4eebb131f5892e17f856ee000869b5ae986c9ff2dad0aea11694f4b45"
+    },
+    {
+      "name": "domain-typecheck-final",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "typecheck",
+        "--workspace=@varchasv/domain"
+      ],
+      "exit": 0,
+      "startedAt": "2026-11-24T10:48:52.228Z",
+      "completedAt": "2026-11-24T10:48:55.958Z",
+      "log": ".cache/readiness-domain-typecheck-final.log",
+      "sha256": "8d7669a36006bc332b8883e5feb0c3b24ef7eea6054ff42313e067db17b41128"
+    },
+    {
+      "name": "i18n-final",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "i18n:check"
+      ],
+      "exit": 0,
+      "startedAt": "2026-11-24T10:48:55.958Z",
+      "completedAt": "2026-11-24T10:48:58.870Z",
+      "log": ".cache/readiness-i18n-final.log",
+      "sha256": "f5d3ff6e8461e701a3f63e39431eed5afa632b302950842390520ce21bc9e8f5"
+    },
+    {
+      "name": "i18n-tests-final",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "E:\\varchasverp\\node_modules/vitest/vitest.mjs",
+        "run",
+        "packages/i18n/test"
+      ],
+      "exit": 0,
+      "startedAt": "2026-11-24T10:48:58.870Z",
+      "completedAt": "2026-11-24T10:49:01.233Z",
+      "log": ".cache/readiness-i18n-tests-final.log",
+      "sha256": "081bbd81dc08d4cb548a97d1e93451c2a3566e532225f8ab0a0eaf92cca7172a"
+    }
+  ],
+  "passed": true
+}

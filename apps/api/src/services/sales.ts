@@ -483,6 +483,8 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
   const warehouseId = input.warehouseId ?? (await defaultWarehouse(tx, company));
   if (!input.lines.length) throw badRequest("no_lines");
   let orderLines: (typeof tables.salesOrderLines.$inferSelect)[] = [];
+  const sourceIds = input.lines.flatMap((l) => l.orderLineId ? [l.orderLineId] : []);
+  if (new Set(sourceIds).size !== sourceIds.length) throw badRequest("duplicate_source_line");
   if (input.orderId) {
     const [o] = await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, input.orderId)).for("update");
     if (!o || o.companyId !== company.id) throw badRequest("unknown_order");
@@ -513,7 +515,7 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
   }), input.date);
   const tax = computeInvoiceTax(taxed ? priced : priced.map((l) => ({ ...l, gstRate: "0", cessRate: "0" })), ctx);
   // Goods sent ahead of the invoice are credit given; challans against an order were checked with the order.
-  const creditWarnings = taxed && !input.orderId ? (await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "delivery_note", input.overrideReason)).warnings : [];
+  const creditWarnings = taxed ? (await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "delivery_note", input.overrideReason, input.orderId)).warnings : [];
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.delivery);
   const [note] = await tx.insert(tables.deliveryNotes).values({
     tenantId: actor.tenantId, companyId: company.id, customerId: customer.id, orderId: input.orderId ?? null, warehouseId, number, date: input.date,
@@ -525,7 +527,7 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     tenantId: actor.tenantId, noteId: note!.id, lineNo: i + 1, itemId: l.itemId, orderLineId: l.orderLineId ?? null, deliveryOrderLineId: l.deliveryOrderLineId ?? null, qty: q4(l.qty), batchNo: l.batchNo ?? null,
     rate: q4(priced[i]!.rate), gstRate: taxed ? priced[i]!.gstRate : null, taxable: tax.lines[i]!.taxableValue,
   })));
-  const { warnings } = await postMoves(tx, company, "delivery_note", note!.id, input.lines.map((l) => ({ itemId: l.itemId, warehouseId, date: input.date, qtyOut: q4(l.qty), batchNo: l.batchNo })));
+  const { warnings } = await postMoves(tx, actor, company, "delivery_note", note!.id, input.lines.map((l) => ({ itemId: l.itemId, warehouseId, date: input.date, qtyOut: q4(l.qty), batchNo: l.batchNo })));
   for (const l of input.lines) {
     if (l.orderLineId) await tx.update(tables.salesOrderLines).set({ deliveredQty: sql`${tables.salesOrderLines.deliveredQty} + ${q4(l.qty)}` }).where(eq(tables.salesOrderLines.id, l.orderLineId));
   }
@@ -546,7 +548,7 @@ export async function cancelDeliveryNote(tx: Tx, actor: Actor, id: string, reaso
   if (lines.some((l) => dec(l.returnedQty).gt(0))) throw conflict("delivery_has_returns");
   const company = await resolveCompany(tx, n.companyId);
   assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, n.date), n.date);
-  await reverseMoves(tx, "delivery_note", id);
+  await reverseMoves(tx, actor, "delivery_note", id);
   for (const l of lines) {
     if (l.orderLineId) await tx.update(tables.salesOrderLines).set({ deliveredQty: sql`${tables.salesOrderLines.deliveredQty} - ${l.qty}` }).where(eq(tables.salesOrderLines.id, l.orderLineId));
   }
@@ -573,6 +575,7 @@ export async function returnDeliveryGoods(tx: Tx, actor: Actor, noteId: string, 
   const lines = await tx.select().from(tables.deliveryNoteLines).where(eq(tables.deliveryNoteLines.noteId, noteId)).for("update");
   const back = input.lines.filter((l) => dec(l.qty).gt(0));
   if (!back.length) throw badRequest("no_lines");
+  if (new Set(back.map((l) => l.lineId)).size !== back.length) throw badRequest("duplicate_source_line");
   for (const r of back) {
     const l = lines.find((x) => x.id === r.lineId);
     if (!l) throw badRequest("unknown_delivery_line");
@@ -593,7 +596,7 @@ export async function returnDeliveryGoods(tx: Tx, actor: Actor, noteId: string, 
     // What came back was never delivered against the order, so the order can deliver it again.
     if (l.orderLineId) await tx.update(tables.salesOrderLines).set({ deliveredQty: sql`${tables.salesOrderLines.deliveredQty} - ${q4(r.qty)}` }).where(eq(tables.salesOrderLines.id, l.orderLineId));
   }
-  await postMoves(tx, company, "delivery_return", ret!.id, moves);
+  await postMoves(tx, actor, company, "delivery_return", ret!.id, moves);
   if (inspectWh) {
     await tx.insert(tables.returnInspections).values(back.map((r) => ({
       tenantId: actor.tenantId, companyId: company.id, sourceType: "delivery_return", sourceId: ret!.id, sourceNumber: n.number, customerId: n.customerId,
@@ -714,8 +717,19 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   await assertGstr1Open(tx, company.id, input.date);
   const warnings: Warning[] = [];
 
+  const [order] = input.orderId ? await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, input.orderId)).for("update") : [];
+  if (input.orderId && (!order || order.companyId !== company.id)) throw badRequest("unknown_order");
+  if (order && order.customerId !== customer.id) throw badRequest("order_customer_mismatch");
+  if (order && (order.status === "closed" || order.status === "cancelled")) throw conflict("order_not_open");
+  if (order?.creditHold) throw conflict("order_on_credit_hold");
+  const orderLines = order ? await tx.select().from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, order.id)).for("update") : [];
+  const sourceOrders = lines.flatMap((l) => l.orderLineId ? [l.orderLineId] : []);
+  if (sourceOrders.length && !order) throw badRequest("order_required");
+  if (new Set(sourceOrders).size !== sourceOrders.length) throw badRequest("duplicate_source_line");
+
   // Links: a delivered line is invoiced once, up to what was delivered.
   const deliveryLineIds = lines.flatMap((l) => (l.deliveryLineId ? [l.deliveryLineId] : []));
+  if (new Set(deliveryLineIds).size !== deliveryLineIds.length) throw badRequest("duplicate_source_line");
   const deliveryLines = deliveryLineIds.length
     ? await tx.select({ line: tables.deliveryNoteLines, note: tables.deliveryNotes }).from(tables.deliveryNoteLines)
       .innerJoin(tables.deliveryNotes, eq(tables.deliveryNotes.id, tables.deliveryNoteLines.noteId))
@@ -724,12 +738,18 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   const whDefault = await defaultWarehouse(tx, company);
   const toShip: { itemId: string; qty: string; warehouseId: string; batchNo?: string | undefined }[] = [];
   lines.forEach((l, i) => {
+    const ol = l.orderLineId ? orderLines.find((o) => o.id === l.orderLineId) : undefined;
+    if (l.orderLineId && !ol) throw badRequest("unknown_order_line");
+    if (ol && ol.itemId !== l.itemId) throw badRequest("order_line_item_mismatch");
+    if (ol && dec(l.qty).gt(dec(ol.qty).minus(ol.invoicedQty))) throw badRequest("over_invoicing");
+    if (ol && !l.deliveryLineId && dec(l.qty).gt(dec(ol.qty).minus(ol.deliveredQty))) throw badRequest("over_delivery");
     if (l.deliveryLineId) {
       const dl = deliveryLines.find((d) => d.line.id === l.deliveryLineId);
       if (!dl || dl.note.companyId !== company.id) throw badRequest("unknown_delivery_line");
       if (dl.note.status === "cancelled") throw conflict("delivery_cancelled");
       if (dl.note.customerId !== customer.id) throw badRequest("delivery_customer_mismatch");
       if (dl.line.itemId !== l.itemId) throw badRequest("delivery_line_item_mismatch");
+      if (ol && dl.line.orderLineId !== ol.id) throw badRequest("delivery_order_line_mismatch");
       if (dec(l.qty).gt(dec(dl.line.qty).minus(dl.line.invoicedQty).minus(dl.line.returnedQty))) throw badRequest("over_invoicing");
     } else if (l.item.kind === "goods") {
       toShip.push({ itemId: l.itemId, warehouseId: l.warehouseId ?? whDefault, qty: q4(l.qty), batchNo: l.batchNo });
@@ -745,8 +765,6 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   const goodsValue = tax.lines.reduce((s, lt, i) => (lines[i]!.item.kind === "goods" ? s.plus(lt.total) : s), dec(0));
   if (goodsValue.gt(settings.ewayBillThreshold)) warnings.push({ code: "eway_bill_required", detail: money(goodsValue) });
 
-  const [order] = input.orderId ? await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, input.orderId)) : [];
-  if (input.orderId && (!order || order.companyId !== company.id)) throw badRequest("unknown_order");
   const people = await salesPeople(tx, company.id, customer, input, order);
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.invoice);
   const { voucher } = await postVoucher(tx, actor, {
@@ -767,13 +785,14 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   }).returning();
   const lineRows = await tx.insert(tables.salesInvoiceLines).values(lines.map((l, i) => ({
     tenantId: actor.tenantId, invoiceId: invoice!.id, lineNo: i + 1, itemId: l.itemId, description: l.description ?? null,
-    qty: q4(l.qty), rate: l.rate, headerDiscount: header.shares[i]!, discount: money(l.discount), gstRate: l.gstRate, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
+    statutoryFacts: {hsn: l.item.hsn, uom: l.uom, kind: l.item.kind},
+    qty: q4(l.qty), rate: l.rate, headerDiscount: header.shares[i]!, discount: money(l.discount), gstRate: l.gstRate, gstTreatment: l.item.gstTreatment, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
     orderLineId: l.orderLineId ?? deliveryLines.find((d) => d.line.id === l.deliveryLineId)?.line.orderLineId ?? null,
     deliveryLineId: l.deliveryLineId ?? null,
     warehouseId: l.deliveryLineId ? deliveryLines.find((d) => d.line.id === l.deliveryLineId)!.note.warehouseId : l.item.kind === "goods" ? (l.warehouseId ?? whDefault) : null,
     batchNo: l.batchNo ?? null,
   }))).returning();
-  const { warnings: stockWarnings } = await postMoves(tx, company, "sales_invoice", invoice!.id, stockMoves);
+  const { warnings: stockWarnings } = await postMoves(tx, actor, company, "sales_invoice", invoice!.id, stockMoves);
 
   for (const row of lineRows) {
     if (row.deliveryLineId) await tx.update(tables.deliveryNoteLines).set({ invoicedQty: sql`${tables.deliveryNoteLines.invoicedQty} + ${row.qty}` }).where(eq(tables.deliveryNoteLines.id, row.deliveryLineId));
@@ -803,7 +822,7 @@ export async function cancelSalesInvoice(tx: Tx, actor: Actor, id: string, reaso
   const [cn] = await tx.select({ id: tables.creditNotes.id }).from(tables.creditNotes).where(and(eq(tables.creditNotes.invoiceId, id), eq(tables.creditNotes.status, "posted"))).limit(1);
   if (cn) throw conflict("invoice_has_credit_notes");
   await cancelVoucher(tx, actor, inv.voucherId!, reason);
-  await reverseMoves(tx, "sales_invoice", id);
+  await reverseMoves(tx, actor, "sales_invoice", id);
   // A project's milestones and hours billed on this invoice can be billed again.
   await tx.update(tables.projectMilestones).set({ status: "pending", invoiceId: null }).where(eq(tables.projectMilestones.invoiceId, id));
   await tx.update(tables.timesheets).set({ status: "approved", invoiceId: null }).where(eq(tables.timesheets.invoiceId, id));
@@ -854,6 +873,11 @@ export async function createCreditNote(tx: Tx, actor: Actor, input: CreditNoteIn
     .innerJoin(tables.items, eq(tables.items.id, tables.salesInvoiceLines.itemId))
     .where(eq(tables.salesInvoiceLines.invoiceId, inv.id)).for("update", { of: tables.salesInvoiceLines });
   if (!input.lines.length) throw badRequest("no_lines");
+  if (new Set(input.lines.map((l) => l.invoiceLineId)).size !== input.lines.length) throw badRequest("duplicate_source_line");
+  // The invoice row lock serializes all credit creation, including price-only notes.
+  const prior = await tx.select({ lineId: tables.creditNoteLines.invoiceLineId, goodsReturned: tables.creditNotes.goodsReturned, taxable: tables.creditNoteLines.taxable, cgst: tables.creditNoteLines.cgst, sgst: tables.creditNoteLines.sgst, utgst: tables.creditNoteLines.utgst, igst: tables.creditNoteLines.igst, cess: tables.creditNoteLines.cess, total: tables.creditNoteLines.total })
+    .from(tables.creditNoteLines).innerJoin(tables.creditNotes, eq(tables.creditNotes.id, tables.creditNoteLines.noteId))
+    .where(and(eq(tables.creditNotes.invoiceId, inv.id), eq(tables.creditNotes.status, "posted")));
   const prepared = input.lines.map((l) => {
     const il = invLines.find((x) => x.line.id === l.invoiceLineId);
     if (!il) throw badRequest("unknown_invoice_line");
@@ -867,6 +891,43 @@ export async function createCreditNote(tx: Tx, actor: Actor, input: CreditNoteIn
   });
   // Same place of supply and tax type as the invoice.
   const tax = computeInvoiceTax(prepared.map((p) => p.price), { supplierState: (await loadBranch(tx, company.id, inv.branchId)).stateCode, placeOfSupply: inv.placeOfSupply, sez: inv.supplyKind === "sez", lut: inv.lut });
+  prepared.forEach((p, i) => {
+    const previous = prior.filter((l) => l.lineId === p.invoiceLineId);
+    const line = tax.lines[i]!;
+    const creditedTaxable = previous.reduce((sum, l) => sum.plus(l.taxable), dec(0));
+    if (input.goodsReturned) {
+      // Allocate the original discounted value cumulatively: rounding each partial
+      // return independently can consume the final penny before the last unit returns.
+      const returnedValue = previous.filter(l => l.goodsReturned).reduce((sum, l) => sum.plus(l.taxable), dec(0));
+      line.taxableValue = money(dec(p.il.line.taxable).times(dec(p.il.line.returnedQty).plus(p.qty)).div(p.il.line.qty).toDecimalPlaces(2).minus(returnedValue));
+      p.price.discount = money(dec(p.qty).times(p.price.rate).minus(line.taxableValue));
+    }
+    const cumulativeTaxable = creditedTaxable.plus(line.taxableValue);
+    // Both price and goods credits consume the same original tax. This also
+    // preserves the original heads after a branch state or tax policy changes.
+    for (const head of ["cgst", "sgst", "utgst", "igst", "cess"] as const) {
+      const credited = previous.reduce((sum, l) => sum.plus(l[head]), dec(0));
+      line[head] = money((dec(p.il.line.taxable).isZero() ? dec(0) : dec(p.il.line[head]).times(cumulativeTaxable).div(p.il.line.taxable).toDecimalPlaces(2)).minus(credited));
+    }
+    for (const [stored, computed] of [["taxable", "taxableValue"], ["cgst", "cgst"], ["sgst", "sgst"], ["utgst", "utgst"], ["igst", "igst"], ["cess", "cess"]] as const) {
+      const credited = previous.reduce((sum, l) => sum.plus(l[stored]), dec(0));
+      if (dec(line[computed]).lt(0) || credited.plus(line[computed]).gt(p.il.line[stored])) throw badRequest("credit_above_invoice_value");
+    }
+    line.total = money(dec(line.taxableValue).plus(line.cgst).plus(line.sgst).plus(line.utgst).plus(line.igst).plus(line.cess));
+  });
+  for (const field of ["taxableValue", "cgst", "sgst", "utgst", "igst", "cess"] as const) tax[field] = money(tax.lines.reduce((sum, l) => sum.plus(l[field]), dec(0)));
+  tax.taxCharged = money(dec(tax.cgst).plus(tax.sgst).plus(tax.utgst).plus(tax.igst).plus(tax.cess));
+  const beforeRound = dec(tax.taxableValue).plus(tax.taxCharged);
+  const originalBeforeRound = dec(inv.total).minus(inv.roundOff);
+  const priorNotes = await tx.select({roundOff: tables.creditNotes.roundOff, total: tables.creditNotes.total}).from(tables.creditNotes)
+    .where(and(eq(tables.creditNotes.invoiceId, inv.id), eq(tables.creditNotes.status, "posted")));
+  const previousRoundOff = priorNotes.reduce((sum, n) => sum.plus(n.roundOff), dec(0));
+  const previousTotal = priorNotes.reduce((sum, n) => sum.plus(n.total), dec(0));
+  // Return the source document's rounding once, proportionally, rather than
+  // rounding every credit to a rupee and refunding more than the original bill.
+  tax.roundOff = money((originalBeforeRound.isZero() ? dec(0) : dec(inv.roundOff).times(previousTotal.minus(previousRoundOff).plus(beforeRound)).div(originalBeforeRound).toDecimalPlaces(2)).minus(previousRoundOff));
+  tax.grandTotal = money(beforeRound.plus(tax.roundOff));
+  if (dec(tax.grandTotal).lt(0) || previousTotal.plus(tax.grandTotal).gt(inv.total)) throw badRequest("credit_above_invoice_value");
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.creditNote);
   const { voucher } = await postVoucher(tx, actor, {
     companyId: company.id, type: "credit_note", documentNumber: number, date: input.date, narration: `${inv.customerName}: ${input.reason}`, reference: inv.number,
@@ -882,7 +943,8 @@ export async function createCreditNote(tx: Tx, actor: Actor, input: CreditNoteIn
   }).returning();
   await tx.insert(tables.creditNoteLines).values(prepared.map((p, i) => ({
     tenantId: actor.tenantId, noteId: note!.id, invoiceLineId: p.invoiceLineId, lineNo: i + 1, itemId: p.il.line.itemId,
-    qty: q4(p.qty), rate: p.price.rate, discount: p.price.discount, gstRate: p.il.line.gstRate, cessRate: p.il.line.cessRate,
+    statutoryFacts: p.il.line.statutoryFacts,
+    qty: q4(p.qty), rate: p.price.rate, discount: p.price.discount, gstRate: p.il.line.gstRate, gstTreatment: p.il.line.gstTreatment, cessRate: p.il.line.cessRate,
     ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
   })));
   let warnings: unknown[] = [];
@@ -894,7 +956,7 @@ export async function createCreditNote(tx: Tx, actor: Actor, input: CreditNoteIn
       // Returned goods come back at the item's current cost, so stock value stays consistent.
       moves.push({ itemId: p.il.line.itemId, warehouseId, date: input.date, qtyIn: q4(p.qty), rate: await currentRate(tx, company, p.il.line.itemId, warehouseId, input.date), batchNo: p.il.line.batchNo });
     }
-    warnings = (await postMoves(tx, company, "credit_note", note!.id, moves)).warnings;
+    warnings = (await postMoves(tx, actor, company, "credit_note", note!.id, moves)).warnings;
     if (inspectWh) {
       await tx.insert(tables.returnInspections).values(prepared.filter((x) => x.il.kind === "goods").map((p) => ({
         tenantId: actor.tenantId, companyId: company.id, sourceType: "credit_note", sourceId: note!.id, sourceNumber: number, customerId: inv.customerId,
@@ -916,7 +978,7 @@ export async function cancelCreditNote(tx: Tx, actor: Actor, id: string, reason:
   if (n.einvoiceStatus === "generated") throw conflict("cancel_irn_first");
   await assertGstr1Open(tx, n.companyId, n.date);
   await cancelVoucher(tx, actor, n.voucherId!, reason);
-  await reverseMoves(tx, "credit_note", id);
+  await reverseMoves(tx, actor, "credit_note", id);
   if (n.goodsReturned) {
     const lines = await tx.select().from(tables.creditNoteLines).where(eq(tables.creditNoteLines.noteId, id));
     for (const l of lines) await tx.update(tables.salesInvoiceLines).set({ returnedQty: sql`${tables.salesInvoiceLines.returnedQty} - ${l.qty}` }).where(eq(tables.salesInvoiceLines.id, l.invoiceLineId));
@@ -940,9 +1002,10 @@ async function einvoiceDoc(tx: Tx, kind: "invoice" | "credit_note", id: string) 
   const branch = await loadBranch(tx, company.id, inv.branchId);
   const lineTable = kind === "invoice" ? tables.salesInvoiceLines : tables.creditNoteLines;
   const fk = kind === "invoice" ? tables.salesInvoiceLines.invoiceId : tables.creditNoteLines.noteId;
-  const lines = await tx.select({ line: lineTable, hsn: tables.items.hsn, kind: tables.items.kind, uom: tables.uoms.code })
-    .from(lineTable).innerJoin(tables.items, eq(tables.items.id, lineTable.itemId)).innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
+  const lines = await tx.select({ line: lineTable, hsn: sql<string | null>`${lineTable.statutoryFacts}->>'hsn'`, kind: sql<string>`${lineTable.statutoryFacts}->>'kind'`, uom: sql<string>`${lineTable.statutoryFacts}->>'uom'` })
+    .from(lineTable)
     .where(eq(fk, id)).orderBy(asc(lineTable.lineNo));
+  if (lines.some(l => !l.line.statutoryFacts)) throw badRequest("gst_item_facts_review_required");
   if (!branch.gstin) throw badRequest("branch_gstin_required");
   const addr = branch.address ?? {};
   const bill = inv.billingAddress ?? {};
@@ -1000,6 +1063,7 @@ export async function generateEwayBill(tx: Tx, actor: Actor, id: string, input: 
   const inv = doc as typeof tables.salesInvoices.$inferSelect;
   if (inv.ewbStatus === "active") throw conflict("ewb_already_generated");
   const r = await gsp().generateEwb({
+    receiptRevision: inv.ewbNo ?? 'initial',
     sellerGstin: d.seller.gstin, docNumber: d.number, docDate: d.date, value: d.totals.total as string, distanceKm: input.distanceKm,
     vehicleNo: input.vehicleNo, fromPincode: d.seller.pincode, toPincode: (inv.shippingAddress?.pincode ?? d.buyer.pincode),
   });

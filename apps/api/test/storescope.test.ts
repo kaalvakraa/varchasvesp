@@ -30,6 +30,28 @@ beforeAll(async () => {
 });
 afterAll(() => t.close());
 
+it("protects count documents and audit reports by their resolved warehouse", async () => {
+  const role = (await post(owner, "/roles", {name: "Scoped count supervisor", permissions: ["inventory.view", "inventory.create", "inventory.edit", "inventory.approve", "inventory.cancel"]})).body;
+  const inv = await post(owner, "/invitations", {email: `count-supervisor-${t.run}@test.varchasv.in`, roleId: role.id});
+  const supervisor = (await t.call("", "POST", "/invitations/accept", {token: inv.body.inviteUrl.split("/invite/")[1], name: "Count supervisor", password: "ledger-balanced-1"})).cookie;
+  const member = (await get(owner, "/members")).find((m: {name: string}) => m.name === "Count supervisor");
+  await t.call(owner, "PATCH", `/members/${member.id}`, {warehouseScope: [id.a]});
+  const outside = await post(owner, "/stock-counts", {warehouseId: id.b, name: "Restricted B count", verifyOnly: true});
+  expect(outside.status).toBe(201);
+  const path = `/stock-counts/${outside.body.id}`;
+  for (const [method, url, body] of [
+    ["GET", path, undefined], ["POST", `${path}/scan`, {code: "irrelevant"}],
+    ["POST", `${path}/import-scans`, {text: "irrelevant,1"}],
+    ["PUT", `${path}/lines`, {lines: [{itemId: id.shirt, counted: "1"}]}],
+    ["POST", `${path}/reset`, {}], ["POST", `${path}/submit`, {}],
+    ["POST", `${path}/reopen`, {}], ["POST", `${path}/cancel`, {}],
+  ] as const) expect((await t.call(supervisor, method, url, body)).body.error, url).toBe("outside_store_scope");
+  await post(owner, `${path}/submit`, {});
+  expect((await post(supervisor, `${path}/approve`, {reason: "Verify only"})).body.error).toBe("outside_store_scope");
+  expect((await get(supervisor, "/stock-counts")).some((c: {id: string}) => c.id === outside.body.id)).toBe(false);
+  expect((await get(supervisor, `/reports/stock-audit?from=${today}&to=${today}`)).counts.some((c: {countId: string}) => c.countId === outside.body.id)).toBe(false);
+});
+
 describe("people limited to some stores", () => {
   it("see every store until limited, then only theirs", async () => {
     expect((await get(clerk, "/inventory/setup")).warehouses.length).toBeGreaterThanOrEqual(3);
@@ -63,4 +85,22 @@ describe("people limited to some stores", () => {
     expect((await get(clerk, "/inventory/setup")).warehouses.length).toBeGreaterThanOrEqual(3);
     expect(((await get(owner, "/members")) as { id: string; warehouseScope: string[] | null }[]).find((m) => m.id === id.member)!.warehouseScope).toBeNull();
   });
+});
+
+it("checks resolved production stores, defaults and ID-only reads", async () => {
+  await t.call(owner, "PATCH", `/members/${id.member}`, {warehouseScope: [id.a]});
+  const setup = await get(owner, "/inventory/setup");
+  const finished = (await post(owner, "/items", {name: "Scoped finished garment", uomId: setup.uoms[0].id, gstRate: "5"})).body.id;
+  const bom = (await post(owner, "/boms", {itemId: finished, outputQty: "1", lines: [{itemId: id.shirt, qty: "1"}]})).body;
+  expect(bom.id).toBeTruthy();
+  const body = {itemId: finished, bomId: bom.id, qty: "1", date: today};
+  expect((await post(clerk, "/production-orders", {...body, sourceWarehouseId: id.a, targetWarehouseId: id.b})).body.error).toBe("outside_store_scope");
+  expect((await post(clerk, "/production-orders", body)).body.error).toBe("outside_store_scope");
+  const outside = await post(owner, "/production-orders", {...body, sourceWarehouseId: id.b, targetWarehouseId: id.b});
+  expect(outside.status).toBe(201);
+  expect((await t.call(clerk, "GET", `/production-orders/${outside.body.id}`)).body.error).toBe("outside_store_scope");
+  expect((await get(clerk, "/production-orders")).some((r: {id: string}) => r.id === outside.body.id)).toBe(false);
+  const groups = await get(owner, "/accounts/groups");
+  const customer = (await post(owner, "/accounts", {name: "Scope buyer", groupId: groups.find((g: {key: string}) => g.key === "sundry_debtors").id, stateCode: "27"})).body.id;
+  expect((await post(clerk, "/sales-invoices", {customerId: customer, date: today, lines: [{itemId: id.shirt, qty: "1", rate: "1000"}]})).body.error).toBe("outside_store_scope");
 });

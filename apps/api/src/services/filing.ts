@@ -128,7 +128,7 @@ export async function fileReturn(tx: Tx, actor: Actor, returnType: GstReturnType
   // What's filed must be what was uploaded: a change since then means uploading again first.
   const { payload } = await prepare(tx, company.id, returnType, period);
   if (hashOf(payload) !== f.payloadHash) throw conflict("books_changed_since_upload");
-  const r = await gsp().fileReturn({ ...(await session(tx, company.id, gstin)), pan: company.pan, returnType, period, otp });
+  const r = await gsp().fileReturn({ ...(await session(tx, company.id, gstin)), pan: company.pan, returnType, period, otp, receiptRevision: `${f.payloadHash}:${f.referenceId}` });
   const [row] = await tx.update(tables.gstFilings).set({ status: "filed", arn: r.arn, filedAt: r.filedAt, filedBy: actor.userId }).where(eq(tables.gstFilings.id, f.id)).returning();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "gst_filing", entityId: f.id, after: { returnType, period, arn: r.arn }, ip: actor.ip });
   return row!;

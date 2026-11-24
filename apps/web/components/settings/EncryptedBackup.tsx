@@ -1,4 +1,5 @@
 "use client";
+import { retryRequest } from "@/lib/retry-request";
 
 import { Lock, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -24,7 +25,7 @@ export function EncryptedBackup() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/export/business.vbk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: pass }) });
+      const res = await retryRequest("/api/export/business.vbk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: pass }) });
       if (!res.ok) throw new Error("failed");
       const blob = await res.blob();
       const a = document.createElement("a");

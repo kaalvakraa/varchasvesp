@@ -58,6 +58,8 @@ describe("order → delivery → invoice", () => {
   });
 
   it("delivers part of it on a challan: stock goes out, over-delivery is refused", async () => {
+    // The above-limit order must be explicitly released before goods leave.
+    expect((await post(`/sales-orders/${order.id}/credit-hold`, { hold: false, reason: "Approved wholesale credit" })).status).toBe(200);
     const lines = (await get(`/sales-orders/${order.id}`)).lines;
     const r = await post("/delivery-notes", { customerId: id.karnataka, orderId: order.id, date: "2026-09-06", lines: [{ itemId: id.rice, qty: "30", orderLineId: lines[0].id }] });
     expect(r.body.number).toBe("DC/26-27/00001");

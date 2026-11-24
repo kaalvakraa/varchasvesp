@@ -88,6 +88,8 @@ export function AssetForm({ classes, suppliers, cashBank, employees }: { classes
   const locale = useLocale();
   const router = useRouter();
   const [acquisition, setAcq] = useState<"supplier" | "paid" | "opening">("supplier");
+  const [gstRate, setGstRate] = useState("0");
+  const [itcTreatment, setItcTreatment] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function save(e: React.FormEvent<HTMLFormElement>) {
@@ -101,6 +103,7 @@ export function AssetForm({ classes, suppliers, cashBank, employees }: { classes
         body: {
           classId: s("classId"), name: s("name"), purchaseDate: s("purchaseDate"), putToUseOn: s("putToUseOn"), cost: s("cost"), acquisition,
           accountId: acquisition === "opening" ? undefined : s("accountId"), gstRate: acquisition === "opening" ? undefined : s("gstRate"),
+          itcTreatment: acquisition === "opening" ? undefined : s("itcTreatment"), itcReason: acquisition === "opening" ? undefined : s("itcReason"), itcEvidence: acquisition === "opening" ? undefined : s("itcEvidence"),
           supplierGstin: s("supplierGstin"), openingAccumulated: acquisition === "opening" ? s("openingAccumulated") : undefined,
           location: s("location"), serialNo: s("serialNo"), custodianId: s("custodianId"), invoiceRef: s("invoiceRef"), notes: s("notes"),
         },
@@ -135,9 +138,13 @@ export function AssetForm({ classes, suppliers, cashBank, employees }: { classes
                 {(acquisition === "supplier" ? suppliers : cashBank).map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}
               </Select>
             </Field>
-            <Field label={t("assets.form.gstRate")} htmlFor="as-gst"><Select id="as-gst" name="gstRate" defaultValue="0">{["0", "5", "12", "18", "28"].map((r) => <option key={r} value={r}>{r}%</option>)}</Select></Field>
+            <Field label={t("assets.form.gstRate")} htmlFor="as-gst"><Select id="as-gst" name="gstRate" value={gstRate} onChange={e=>setGstRate(e.target.value)}>{["0", "5", "12", "18", "28"].map((r) => <option key={r} value={r}>{r}%</option>)}</Select></Field>
             <Field label={t("assets.form.supplierGstin")} htmlFor="as-sg"><Input id="as-sg" name="supplierGstin" maxLength={15} className="font-mono uppercase" /></Field>
             <Field label={t("assets.form.invoiceRef")} htmlFor="as-ref"><Input id="as-ref" name="invoiceRef" maxLength={40} /></Field>
+            <Field label="Purchase GST treatment" htmlFor="as-itc"><Select id="as-itc" name="itcTreatment" required={Number(gstRate)>0} value={itcTreatment} onChange={e=>setItcTreatment(e.target.value)}><option value="">Select reviewed treatment</option><option value="capitalise">Include GST in asset cost</option><option value="eligible">Eligible input credit in books</option></Select></Field>
+            <Field label="Reason for GST treatment" htmlFor="as-itc-reason"><Input id="as-itc-reason" name="itcReason" required={Number(gstRate)>0} maxLength={500} /></Field>
+            <Field label="Review evidence or invoice reference" htmlFor="as-itc-evidence"><Input id="as-itc-evidence" name="itcEvidence" required={Number(gstRate)>0} maxLength={300} /></Field>
+            <p className="text-sm text-muted md:col-span-2 xl:col-span-4">GST purchases need a reviewed treatment, reason and evidence. Eligible credit remains pending reconciliation with GSTR-2B before a return claim. Earlier purchases without evidence need review.</p>
           </>
         )}
         <Field label={t("assets.register.location")} htmlFor="as-loc"><Input id="as-loc" name="location" maxLength={80} /></Field>
@@ -168,12 +175,14 @@ export function DisposeForm({ id, receivers, homeState }: { id: string; receiver
         const s = (k: string) => String(f.get(k) ?? "").trim() || undefined;
         setError(null);
         try {
-          setResult(await api(`/assets/${id}/dispose`, { body: { date: s("date"), saleValue: s("saleValue") ?? "0", accountId: s("accountId"), gstRate: s("gstRate"), buyerStateCode: s("buyerState") } }));
+          setResult(await api(`/assets/${id}/dispose`, { body: { date: s("date"), saleValue: s("saleValue") ?? "0", accountId: s("accountId"), gstRate: s("gstRate"), buyerStateCode: s("buyerState"), buyerGstin: s("buyerGstin"), hsn: s("hsn") } }));
           router.refresh();
         } catch (err) { setError(errorText(t, err, ASSET_NS)); }
       }}>
         <Field label={t("assets.detail.disposeDate")} htmlFor="ds-date"><Input id="ds-date" name="date" type="date" defaultValue={todayIso()} required /></Field>
         <Field label={t("assets.detail.saleValue")} htmlFor="ds-val"><Input id="ds-val" name="saleValue" defaultValue="0" inputMode="decimal" className="num" required /></Field>
+        <Field label="Buyer GSTIN (if registered)" htmlFor="ds-gstin"><Input id="ds-gstin" name="buyerGstin" maxLength={15} /></Field>
+        <Field label="HSN for the asset sale" htmlFor="ds-hsn"><Input id="ds-hsn" name="hsn" inputMode="numeric" pattern="[0-9]{4,8}" maxLength={8} /></Field>
         <Field label={t("assets.detail.receivedIn")} htmlFor="ds-acct">
           <Select id="ds-acct" name="accountId"><option value="">-</option>{receivers.map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}</Select>
         </Field>

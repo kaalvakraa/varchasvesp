@@ -8,6 +8,7 @@ import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { stockPositions } from "./inventory.js";
 import { AGE_BUCKETS } from "./insights.js";
 import { stockAgeing } from "./ownerreports.js";
+import { isCalendarDate } from "../lib/validation.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -19,7 +20,7 @@ export const DEFAULT_BANDS: Record<string, number> = { d0_30: 0, d31_60: 0, d61_
  * and the net realisable value shortfall (cost less what it could sell for after selling costs, where that is lower).
  */
 export async function reviewStock(tx: Tx, asOf: string, bands: Record<string, number> = DEFAULT_BANDS, sellingCostPct = "10") {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) throw badRequest("invalid_date");
+  if (!isCalendarDate(asOf)) throw badRequest("invalid_date");
   const age = await stockAgeing(tx, asOf, 90, true);
   const ids = age.rows.map((r) => r.itemId);
   const rates = ids.length ? await tx.select({ id: tables.items.id, sale: tables.items.saleRate }).from(tables.items).where(sql`${tables.items.id} in ${ids}`) : [];
@@ -74,11 +75,16 @@ export async function decideWritedown(tx: Tx, actor: Actor, id: string, input: {
   if (w.requestedBy === actor.userId) throw forbidden("cannot_approve_own_writedown");
   let voucherId: string | null = null;
   if (input.decision === "approve") {
+    const date = input.date ?? businessDate();
+    if (date < w.asOf) throw conflict("writedown_backdated");
     // The provision is one balance for the whole business, so approvals take turns on it (the lock on this proposal alone does not stop two proposals from
     // both adding the same provision). What the proposal asked for was worked out against the provision held when it was made; if the provision has moved
     // since, the figure is stale and nothing is posted: the approver rejects it and a new review is put forward.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`stock_provision:${w.companyId}`}, 0))`);
     const accNow = await provisionAccounts(tx, actor, w.companyId);
+    const [later] = await tx.select({id: tables.glEntries.id}).from(tables.glEntries)
+      .where(and(eq(tables.glEntries.companyId, w.companyId), eq(tables.glEntries.accountId, accNow.stock_provision!), sql`${tables.glEntries.date} > ${date}::date`)).limit(1);
+    if (later) throw conflict("writedown_backdated");
     const heldNow = await heldProvision(tx, w.companyId, input.date ?? businessDate(), accNow.stock_provision!);
     if (!dec(w.required).minus(heldNow).eq(w.change)) throw conflict("writedown_stale");
   }

@@ -3,8 +3,9 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { addRate, addScrip, deleteRate, incentiveWorking, invertedDutyRefund, listRates, listScrips, saveShipment, shipments, useScrip } from "../services/exports.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Iso = calendarDate();
 const Amount = z.string().regex(/^\d+(\.\d{1,2})?$/);
 const Scheme = z.enum(["rodtep", "rosctl"]);
 

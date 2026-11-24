@@ -1,0 +1,37 @@
+{
+  "at": "2026-11-24T19:28:48.637Z",
+  "database": "varchasv_review_20261124192848075",
+  "localOnly": true,
+  "freshSyntheticDatabase": true,
+  "retainedForInspection": true,
+  "existingDatabasesChanged": false,
+  "maxWorkers": 2,
+  "timeLimits": "unchanged",
+  "batches": [
+    {
+      "args": [
+        "--maxWorkers=2",
+        "--exclude",
+        "test/security.test.ts",
+        "--exclude",
+        "test/stress.test.ts"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "test/security.test.ts",
+        "--fileParallelism=false"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "test/stress.test.ts",
+        "--fileParallelism=false"
+      ],
+      "exit": 0
+    }
+  ],
+  "passed": true
+}

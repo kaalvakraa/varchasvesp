@@ -1,3 +1,4 @@
+import 'package:varchasv_app/core/context.dart';
 import 'package:varchasv_app/core/api.dart';
 import 'package:varchasv_app/core/models.dart';
 
@@ -135,3 +136,5 @@ Item item(
   gstSlab: slab,
   saleRate: saleRate,
 );
+
+final testContext = StoreContext('http://localhost:4100', 'tenant-a', 'user-a');

@@ -8,6 +8,8 @@ import 'cash_entry_screen.dart';
 import 'customers_screen.dart';
 import 'reports_screen.dart';
 import 'token_screen.dart';
+import 'financial_years_screen.dart';
+import 'submission_review_screen.dart';
 
 /// The smaller jobs in one place: each tile opens a screen, and only the tiles the person's rights allow are shown.
 class ToolsScreen extends StatelessWidget {
@@ -24,6 +26,8 @@ class ToolsScreen extends StatelessWidget {
           Tool.customers => (Icons.person_search_outlined, t.toolCustomers, const CustomersScreen()),
           Tool.reports => (Icons.bar_chart_outlined, t.toolReports, const ReportsScreen()),
           Tool.token => (Icons.confirmation_number_outlined, t.toolToken, const TokenScreen()),
+          Tool.financialYears => (Icons.calendar_month_outlined, 'Financial years', FinancialYearsScreen(api:AppScope.of(context).api)),
+          Tool.submissionReview => (Icons.fact_check_outlined, 'Submission review', SubmissionReviewScreen(api:AppScope.of(context).api)),
         };
     return GridView.count(
       padding: const EdgeInsets.all(16),

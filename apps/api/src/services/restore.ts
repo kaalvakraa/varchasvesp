@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { tables, type Db } from "@varchasv/db";
-import { businessDate } from "@varchasv/domain";
+import { businessDate, dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest } from "../lib/errors.js";
 import { unzip } from "../lib/zip.js";
@@ -13,7 +13,7 @@ import { verifyBackup } from "./export.js";
  */
 const SKIP = new Set([
   "memberships", "audit_log", "devices", "attendance_devices", "attendance_punches", "sync_rejections", "comm_outbox", "scheduled_changes", "saved_reports",
-  "backup_settings", "backup_runs", "sync_changes", "gst_sessions", "invitations", "sessions", "password_resets",
+  "backup_settings", "backup_runs", "sync_changes", "gst_sessions", "invitations", "sessions", "password_resets", "provider_attempts", "mutation_receipts",
   // Lots are worked out from the stock ledger and keyed to its row numbers, which are new in the copy; they are rebuilt when the copy is first read.
   "stock_lots", "lot_consumptions", "lot_returns",
   // A supplier's answer link belongs to the original business: a copy must not have live links out in the world.
@@ -90,8 +90,11 @@ export async function restoreAsTestBusiness(db: Db, userId: string, archive: Buf
     // Parents before children; a table whose parents are not all in yet waits for another round.
     for (let round = 0; round < names.length + 2 && pending.length; round++) {
       const waiting = new Set(pending);
-      const ready = pending.filter((t) => !edges.some((e) => e.child === t && e.parent !== t && waiting.has(e.parent)));
-      const batch = ready.length ? ready : pending; // a cycle: try them in turn
+      // Closing guards are restored only after all historical ledger and stock
+      // rows, even though their foreign keys would allow them earlier.
+      const candidates = pending.length > 1 ? pending.filter(t => t !== "month_closes") : pending;
+      const ready = candidates.filter((t) => !edges.some((e) => e.child === t && e.parent !== t && waiting.has(e.parent)));
+      const batch = ready.length ? ready : candidates; // a cycle: try them in turn
       for (const table of batch) {
         const rows = data.get(table)!;
         if (!rows.length) { restored.push({ table, backup: 0, restored: 0 }); pending = pending.filter((t) => t !== table); continue; }
@@ -142,13 +145,14 @@ export async function restoreAsTestBusiness(db: Db, userId: string, archive: Buf
       if (r.restored !== r.backup) problems.push(`${r.table}: ${r.backup} rows in the backup, ${r.restored} in the copy`);
     }
     const gl = data.get("gl_entries") ?? [];
-    const sum = (k: "debit" | "credit") => gl.reduce((t, e) => t + Number(e[k] ?? 0), 0);
+    const sum = (k: "debit" | "credit") => gl.reduce((t, e) => t.plus(String(e[k] ?? 0)), dec(0));
     const [now] = await tx.execute<{ dr: string; cr: string }>(sql`select coalesce(sum(debit), 0)::text as dr, coalesce(sum(credit), 0)::text as cr from gl_entries`);
     const books = {
-      backupDebit: sum("debit").toFixed(2), restoredDebit: Number(now!.dr).toFixed(2), backupCredit: sum("credit").toFixed(2), restoredCredit: Number(now!.cr).toFixed(2), matches: false,
+      backupDebit: money(sum("debit")), restoredDebit: money(now!.dr), backupCredit: money(sum("credit")), restoredCredit: money(now!.cr), matches: false,
     };
     books.matches = books.backupDebit === books.restoredDebit && books.backupCredit === books.restoredCredit && books.restoredDebit === books.restoredCredit;
     if (!books.matches) problems.push("the ledger totals of the copy differ from the backup");
+    if (problems.length) throw badRequest("restore_validation_failed");
     await audit(tx, { tenantId, userId, action: "create", entity: "restore_test", entityId: tenantId, after: { from: check.business, tables: restored.length, problems: problems.length } });
     return {
       tenantId, name, tables: restored.length, rows: restored.reduce((s, r) => s + r.restored, 0), skipped: [...SKIP].filter((t) => data.has(t)), counts: restored.sort((a, b) => a.table.localeCompare(b.table)), books, problems,

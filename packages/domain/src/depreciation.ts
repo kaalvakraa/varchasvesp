@@ -102,8 +102,11 @@ export function itBlockDepreciation(b: ItBlockInput, fyEnd: string) {
   let addFull = dec(0);
   let addHalf = dec(0);
   for (const a of b.additions) {
-    // "Put to use for less than 180 days" in the year of acquisition.
+    // Days in use this year, by the put-to-use date. An asset put to use after the year end (zero or negative days) is not yet eligible: it earns no
+    // depreciation and enters no band this year; its basis is carried to the year it is put to use by the caller (itSchedule assigns it by put-to-use date).
     const used = daysBetween(a.putToUseOn, fyEnd) + 1;
+    if (used < 1) continue;
+    // "Put to use for less than 180 days" in the year of acquisition gets half the rate.
     if (used < 180) { half = half.plus(a.cost); addHalf = addHalf.plus(a.cost); } else { full = full.plus(a.cost); addFull = addFull.plus(a.cost); }
   }
   const sales = b.sales.reduce<ReturnType<typeof dec>>((s, v) => s.plus(v), dec(0));

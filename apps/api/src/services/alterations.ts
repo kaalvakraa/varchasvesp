@@ -7,6 +7,7 @@ import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountId } from "./ledgerparameters.js";
 import { documentNumber, ensureInventory } from "./inventory.js";
 import { createBill } from "./pos.js";
+import {findOrCreateOnce} from '../lib/singleton.js';
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
@@ -140,14 +141,22 @@ export async function receiveAlteration(tx: Tx, actor: Actor, id: string, input:
 
 /** A service item to bill charges under, created the first time it is needed (found again by name). */
 export async function ensureServiceItem(tx: Tx, company: Company, spec: { name: string; hsn: string; gstRate: string }) {
-  const [hit] = await tx.select({ id: tables.items.id }).from(tables.items).where(and(eq(tables.items.companyId, company.id), sql`lower(${tables.items.name}) = ${spec.name.toLowerCase()}`));
-  if (hit) return hit.id;
-  await ensureInventory(tx, company.tenantId, company.id);
-  const [uom] = await tx.select({ id: tables.uoms.id }).from(tables.uoms).where(and(eq(tables.uoms.companyId, company.id), eq(tables.uoms.code, "OTH")));
-  const [it] = await tx.insert(tables.items).values({
-    tenantId: company.tenantId, companyId: company.id, name: spec.name, kind: "service", hsn: spec.hsn, gstRate: spec.gstRate, uomId: uom!.id,
-  }).returning();
-  return it!.id;
+  const name=spec.name.trim();
+  const find=async()=> (await tx.select({id:tables.items.id,kind:tables.items.kind,archived:tables.items.archived}).from(tables.items)
+    .where(and(eq(tables.items.companyId,company.id),sql`lower(${tables.items.name}) = ${name.toLowerCase()}`)))[0];
+  const item=await findOrCreateOnce(tx,`${company.id}:item-name:${name.toLowerCase()}`,find,async()=>{
+    await ensureInventory(tx,company.tenantId,company.id);
+    const [uom]=await tx.select({id:tables.uoms.id}).from(tables.uoms).where(and(eq(tables.uoms.companyId,company.id),eq(tables.uoms.code,'OTH')));
+    const [created]=await tx.insert(tables.items).values({tenantId:company.tenantId,companyId:company.id,name,kind:'service',hsn:spec.hsn,gstRate:spec.gstRate,uomId:uom!.id})
+      .onConflictDoNothing().returning({id:tables.items.id,kind:tables.items.kind,archived:tables.items.archived});
+    // A normal master editor may win the name without using this helper's lock.
+    const winner=created??await find();
+    if(!winner)throw conflict('service_item_name_conflict');
+    return winner;
+  });
+  if(item.kind!=='service')throw conflict('service_item_name_conflict');
+  if(item.archived)throw conflict('service_item_archived');
+  return item.id;
 }
 
 /** Labour for an outside karigar: alteration and tailoring labour debited, the karigar's ledger credited. */

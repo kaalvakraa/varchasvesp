@@ -41,6 +41,7 @@ export function NewRun({ months }: { months: { value: string; label: string }[] 
 export interface RunSlip {
   id: string; code: string; name: string; nameHi: string | null; lopDays: string; lopOverride: string | null; paidDays: string; gross: string; pfEmployee: string; esiEmployee: string;
   pt: string; lwfEmployee: string; tds: string; otherDeductions: { name: string; amount: string }[]; netPay: string;
+  ptStatus?: "levied" | "unsupported";
   extraEarnings: { code: string; name: string; amount: string; esiExcluded?: boolean }[];
   loanRecoveries: { loanId: string; name: string; amount: string; overridden?: boolean }[];
 }
@@ -169,7 +170,7 @@ export function PayrollRun({ run, perms, payAccounts }: { run: RunData; perms: s
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex flex-wrap items-end gap-3">
         {draft && can("payroll.edit") ? <Button variant="outline" disabled={busy} onClick={() => act("/refresh")}><RefreshCw className="size-4" aria-hidden />{t("payroll.refresh")}</Button> : null}
-        {draft && can("payroll.approve") ? <Button disabled={busy || !run.payslips.length} onClick={() => act("/finalize")} title={t("payroll.finalizeHint")}>{t("payroll.finalize")}</Button> : null}
+        {draft && can("payroll.approve") ? <Button disabled={busy || !run.payslips.length || run.payslips.some(p => p.ptStatus === "unsupported")} onClick={() => act("/finalize")} title={t("payroll.finalizeHint")}>{t("payroll.finalize")}</Button> : null}
         {run.status === "finalized" && can("payroll.submit") ? (
           <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void act("/pay", { accountId: payFrom, date: payDate }); }}>
             <Field label={t("payroll.payFrom")} htmlFor="pay-from">
@@ -201,7 +202,7 @@ export function PayrollRun({ run, perms, payAccounts }: { run: RunData; perms: s
                   <td className={cell}>{rupees(p.gross)}</td>
                   <td className={cell}>{rupees(p.pfEmployee)}</td>
                   <td className={cell}>{Number(p.esiEmployee) ? rupees(p.esiEmployee) : "-"}</td>
-                  <td className={cell}>{Number(p.pt) ? rupees(p.pt) : "-"}</td>
+                  <td className={cell}>{p.ptStatus === "unsupported" ? <span className="text-danger" title="Professional tax rules require review before payroll can be finalized">Review required</span> : Number(p.pt) ? rupees(p.pt) : "-"}</td>
                   <td className={cell}>{Number(p.lwfEmployee) ? rupees(p.lwfEmployee) : "-"}</td>
                   <td className={cell}>{Number(p.tds) ? rupees(p.tds) : "-"}</td>
                   <td className={cell}>{other(p) ? rupees(other(p).toFixed(2)) : "-"}</td>

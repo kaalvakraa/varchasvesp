@@ -179,52 +179,86 @@ class OutboxScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _change(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } on Object {
+      if (context.mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not save this change on the device. Please try again.',
+            ),
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (store.outbox.isEmpty)
       return const Center(
         child: Text('Invoices you save appear here until the server has them.'),
       );
-    return ListView.separated(
-      key: const Key('outbox'),
-      itemCount: store.outbox.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, i) {
-        final e = store.outbox[i];
-        final (text, colour) = _badge(e);
-        return ListTile(
-          title: Text(e.customerName),
-          subtitle: Text(text, style: TextStyle(color: colour)),
-          trailing: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 4,
-            children: [
-              Text(
-                '₹ ${formatIndian(e.total)}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              if (e.state == SyncState.synced && e.serverId != null)
-                IconButton(
-                  tooltip: 'Print',
-                  icon: const Icon(Icons.print_outlined),
-                  onPressed: () => _print(context, e),
-                ),
-              if (e.state == SyncState.failed || e.state == SyncState.unsure)
-                IconButton(
-                  tooltip: 'Send again',
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () => store.retry(e),
-                ),
-              if (e.state == SyncState.failed || e.state == SyncState.unsure)
-                IconButton(
-                  tooltip: 'Drop',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => store.discard(e),
-                ),
-            ],
+    return Column(
+      children: [
+        if (store.syncError != null)
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text(
+              'Device storage could not be updated. Check the server before retrying uncertain invoices.',
+            ),
           ),
-        );
-      },
+        Expanded(
+          child: ListView.separated(
+            key: const Key('outbox'),
+            itemCount: store.outbox.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, i) {
+              final e = store.outbox[i];
+              final (text, colour) = _badge(e);
+              return ListTile(
+                title: Text(e.customerName),
+                subtitle: Text(text, style: TextStyle(color: colour)),
+                trailing: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      '₹ ${formatIndian(e.total)}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (e.state == SyncState.synced && e.serverId != null)
+                      IconButton(
+                        tooltip: 'Print',
+                        icon: const Icon(Icons.print_outlined),
+                        onPressed: () => _print(context, e),
+                      ),
+                    if (e.state == SyncState.failed ||
+                        e.state == SyncState.unsure)
+                      IconButton(
+                        tooltip: 'Send again',
+                        icon: const Icon(Icons.refresh),
+                        onPressed: () => _change(context, () => store.retry(e)),
+                      ),
+                    if (e.state == SyncState.failed ||
+                        e.state == SyncState.unsure)
+                      IconButton(
+                        tooltip: 'Drop',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () =>
+                            _change(context, () => store.discard(e)),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,0 +1,65 @@
+{
+  "at": "2026-11-24T00:34:30.363Z",
+  "database": "varchasv_regression_20261124003430052",
+  "localOnly": true,
+  "freshSyntheticDatabase": true,
+  "retainedForInspection": true,
+  "existingDatabasesChanged": false,
+  "maxWorkers": 2,
+  "timeLimits": "unchanged",
+  "batches": [
+    {
+      "args": [
+        "--maxWorkers=2",
+        "--exclude",
+        "test/security.test.ts",
+        "--exclude",
+        "test/stress.test.ts"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "test/security.test.ts",
+        "--fileParallelism=false"
+      ],
+      "exit": 0,
+      "initialExit": 1
+    },
+    {
+      "args": [
+        "test/stress.test.ts",
+        "--fileParallelism=false"
+      ],
+      "exit": 0
+    }
+  ],
+  "passed": true,
+  "initialAttemptPassed": false,
+  "recoveries": [
+    {
+      "at": "2026-11-24T10:47:23.236Z",
+      "startedAt": "2026-11-24T10:44:06.648Z",
+      "passed": true,
+      "exit": 0,
+      "reason": "Windows sleep/resume interrupted the initial security sweep; no source/test/time-limit changes",
+      "sleepLocal": "2026-11-24T06:22:04+05:30",
+      "resumeLocal": "2026-11-24T16:09:55+05:30",
+      "sourceUnchangedSinceCheckpoint": true,
+      "initialLog": ".cache/readiness-backend-before-security-recovery.log",
+      "initialLogSha256": "c440af0a8e1820eebcdcc69407099276a046317a156fc19db2a05f2969f7d2d8",
+      "ordinaryCheckpoint": {
+        "files": 214,
+        "passed": 1358
+      },
+      "stressCheckpoint": {
+        "files": 1,
+        "passed": 5
+      },
+      "securityRecovery": {
+        "files": 1,
+        "passed": 11
+      }
+    }
+  ]
+}

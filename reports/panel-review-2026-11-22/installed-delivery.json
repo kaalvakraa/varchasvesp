@@ -1,0 +1,11 @@
+{
+  "databaseBackup": "E:\\varchasverp\\.cache\\demo-remediation-backup\\demo-before-20261123-123940.dump",
+  "schema": "0192_stock_reporting_policy",
+  "apiSha256": "7D8571E44244AAB0FB0BF128D31E82E732E41772D16AAA9AD0C054D98EBD3FA7",
+  "backendAcceptance": "passed_synthetic_2026-11-23",
+  "appliedAt": "2026-11-23T12:41:50.3872196Z",
+  "backup": "E:\\Varchasv Demo\\delivery-backup-remediation-20261123-124143",
+  "databaseBackupSha256": "7CEF05D344A7F526E7FC86AC41DA9ED3D4A84E5B6F6207E4384CE13C385888AC",
+  "browserChecks": "excluded_by_owner",
+  "webBuildId": "dKsCEgZtNfM7KV3aIT8sv"
+}

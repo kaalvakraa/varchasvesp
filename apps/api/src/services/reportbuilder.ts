@@ -149,9 +149,16 @@ export async function runReport(tx: Tx, perms: Set<string>, config: ReportConfig
 }
 
 export function reportCsv(name: string, r: Awaited<ReturnType<typeof runReport>>) {
-  // The totals row lines up under its columns: a label first, then each column's total (blank where there is none).
-  const cells = r.columns.map((_c, i) => (i < r.dimensions ? "" : r.totals[i - r.dimensions] ?? r.totals[i] ?? ""));
-  return toCsv([[name, `${r.from} to ${r.to}`], r.columns, ...r.rows, ["Total", ...cells.slice(1)]]);
+  // Each measure total sits under its own column, whatever the column order. runReport's selected-layout branch returns totals already aligned to the columns
+  // (null under a dimension column); its default branch returns one total per measure, with the dimensions first. Detect which, so a reordered layout is not
+  // misread as dimensions-first and a measure-only layout does not lose its first total.
+  const aligned = r.totals.length === r.columns.length;
+  const isDim = (i: number) => (aligned ? r.totals[i] == null : i < r.dimensions);
+  const cells = r.columns.map((_c, i) => (isDim(i) ? "" : (aligned ? r.totals[i] : r.totals[i - r.dimensions]) ?? ""));
+  // The "Total" label goes in the first dimension column; with no dimension it takes a dedicated leading cell so no measure total is overwritten.
+  const labelAt = r.columns.findIndex((_c, i) => isDim(i));
+  const totalsRow = labelAt >= 0 ? cells.map((v, i) => (i === labelAt ? "Total" : v)) : ["Total", ...cells];
+  return toCsv([[name, `${r.from} to ${r.to}`], r.columns, ...r.rows, totalsRow]);
 }
 
 /** Sends a report to up to five addresses now, as a CSV that opens in Excel. */
@@ -234,6 +241,9 @@ export async function runDueReports(db: Db, mailer: Mailer, now = new Date(), on
         const [owner] = r.createdBy ? await tx.execute<{ permissions: string[] }>(sql`
           select ro.permissions from memberships m join roles ro on ro.id = m.role_id where m.user_id = ${r.createdBy} and m.tenant_id = ${tenantId} and m.status = 'active'`) : [];
         if (!owner) throw new Error("owner_gone");
+        // Sending a report by email is an export. The creator must still hold the export right now, not only when the schedule was saved; the dataset view
+        // permission is enforced inside runReport. Either missing means the report is not sent and the reason is recorded.
+        if (!owner.permissions.includes("reports.export")) throw new Error("export_not_permitted");
         const result = await runReport(tx, new Set(owner.permissions), r.config, businessDate(now), reportPeriod(schedule, now));
         const csv = reportCsv(r.name, result);
         for (const to of r.recipients) {

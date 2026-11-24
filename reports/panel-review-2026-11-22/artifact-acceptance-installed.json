@@ -1,0 +1,14 @@
+{
+  "stage": "installed",
+  "date": "2026-11-23",
+  "syntheticOnly": true,
+  "invoiceReplay": true,
+  "changedPayloadRejected": true,
+  "partialReturn": true,
+  "rentalTds": "12000.00",
+  "taxOutstanding": "11000.00",
+  "capitalisedAsset": "118.00",
+  "stockTie": "reconciled",
+  "balanceSheetDifference": "0.00",
+  "outwardTaxable": "100.00"
+}

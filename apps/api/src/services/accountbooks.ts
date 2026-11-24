@@ -109,29 +109,65 @@ export async function cashBankExpense(tx: Tx, from: string, to: string) {
 }
 
 /**
- * Cash flow, direct method: every voucher that moved cash or bank, with the other side grouped by its
- * account group. Money in and money out per group, and the net.
+ * Ledger cash movement, with group classifications only where the voucher's
+ * entries establish the counterpart. Compound ambiguities remain visible for
+ * review; their ledger net still reconciles without inferred gross flows.
  */
 export async function cashFlow(tx: Tx, from: string, to: string) {
   const company = await resolveCompany(tx);
   const keys = [...KEYS.cash, ...KEYS.bank];
   const inList = sql.join(keys.map((k) => sql`${k}`), sql`, `);
-  const rows = await tx.execute<{ group_name: string; nature: string; money_in: string; money_out: string }>(sql`
-    select ag.name as group_name, ag.nature, sum(o.credit) as money_in, sum(o.debit) as money_out
-    from gl_entries o
-    join vouchers v on v.id = o.voucher_id
-    join accounts oa on oa.id = o.account_id
-    join account_groups ag on ag.id = oa.group_id left join account_groups ap on ap.id = ag.parent_id
-    where o.company_id = ${company.id} and v.status = 'posted' and not o.is_reversal and o.date between ${from}::date and ${to}::date
-      and not (coalesce(ag.key, '') in (${inList}) or coalesce(ap.key, '') in (${inList}))
-      and exists (
-        select 1 from gl_entries c join accounts ca on ca.id = c.account_id
-        join account_groups cg on cg.id = ca.group_id left join account_groups cp on cp.id = cg.parent_id
-        where c.voucher_id = o.voucher_id and not c.is_reversal and (cg.key in (${inList}) or cp.key in (${inList})))
-    group by ag.name, ag.nature order by ag.nature, ag.name`);
-  const list = [...rows].map((r) => ({ group: r.group_name, nature: r.nature, moneyIn: money(r.money_in), moneyOut: money(r.money_out), net: money(dec(r.money_in).minus(r.money_out)) }));
+  const rows = await tx.execute<{ record_type: string; group_name: string; nature: string; money_in: string; money_out: string; voucher_id: string; number: string; date: string; cash_debit: string; cash_credit: string; review_reason: string | null; net: string }>(sql`
+    with legs as (
+      select e.voucher_id, v.number, v.date, ag.name as group_name, ag.nature, e.debit, e.credit,
+        (coalesce(ag.key, '') in (${inList}) or coalesce(ap.key, '') in (${inList})) as cash,
+        e.debit - e.credit as movement
+      from gl_entries e join vouchers v on v.id = e.voucher_id
+      join accounts a on a.id = e.account_id join account_groups ag on ag.id = a.group_id
+      left join account_groups ap on ap.id = ag.parent_id
+      where e.company_id = ${company.id} and v.status = 'posted' and not e.is_reversal
+        and e.date between ${from}::date and ${to}::date
+    ), cash_totals as (
+      select voucher_id, max(number) as number, max(date) as date, sum(debit) as cash_debit, sum(credit) as cash_credit, sum(movement) as net
+      from legs where cash group by voucher_id
+    ), evidence as (
+      select c.*,
+        case when c.cash_debit > 0 and c.cash_credit > 0 then 'mixed_cash_directions'
+          when count(distinct (l.group_name, l.nature)) filter (where (c.net > 0 and l.credit > 0) or (c.net < 0 and l.debit > 0)) > 1
+            and bool_or((c.net > 0 and l.debit > 0) or (c.net < 0 and l.credit > 0)) then 'competing_noncash_legs'
+          else null end as review_reason
+      from cash_totals c join legs l on l.voucher_id = c.voucher_id
+      where not l.cash and (l.debit > 0 or l.credit > 0)
+      group by c.voucher_id, c.number, c.date, c.cash_debit, c.cash_credit, c.net
+    ), counterparts as (
+      select l.voucher_id, l.group_name, l.nature, c.net,
+        greatest(case when c.net > 0 then -sum(l.movement) else sum(l.movement) end, 0) as weight
+      from legs l join evidence c on c.voucher_id = l.voucher_id
+      where not l.cash and c.net <> 0 and c.review_reason is null group by l.voucher_id, l.group_name, l.nature, c.net
+    ), weighted as (
+      select *, count(*) over (partition by voucher_id) as counterpart_count from counterparts where weight > 0
+    )
+    select 'group' as record_type, group_name, nature,
+      coalesce(sum(case when net > 0 then case when counterpart_count = 1 then net else weight end else 0 end), 0) as money_in,
+      coalesce(sum(case when net < 0 then case when counterpart_count = 1 then -net else weight end else 0 end), 0) as money_out,
+      null::uuid as voucher_id, null::text as number, null::date as date, null::numeric as cash_debit, null::numeric as cash_credit,
+      null::text as review_reason, null::numeric as net
+    from weighted where weight > 0 group by group_name, nature
+    union all
+    select 'review', null, null, 0, 0, voucher_id, number, date, cash_debit, cash_credit, review_reason, net
+    from evidence where review_reason is not null
+    union all
+    select 'ledger', null, null, 0, 0, null, null, null, null, null, null, coalesce(sum(net), 0) from cash_totals
+    order by nature, group_name, date, number`);
+  const list = [...rows].filter(r => r.record_type === 'group').map((r) => ({ group: r.group_name, nature: r.nature, moneyIn: money(r.money_in), moneyOut: money(r.money_out), net: money(dec(r.money_in).minus(r.money_out)) }));
+  const reviewVouchers = [...rows].filter(r => r.record_type === 'review').map(r => ({id: r.voucher_id, number: r.number, date: String(r.date), cashDebit: money(r.cash_debit), cashCredit: money(r.cash_credit), net: money(r.net), reason: r.review_reason}));
   const sum = (k: "moneyIn" | "moneyOut") => money(list.reduce((s, r) => s.plus(r[k]), dec(0)));
-  return { from, to, rows: list, moneyIn: sum("moneyIn"), moneyOut: sum("moneyOut"), net: money(list.reduce((s, r) => s.plus(r.net), dec(0))) };
+  const classifiedNet = list.reduce((s, r) => s.plus(r.net), dec(0));
+  const reviewNet = reviewVouchers.reduce((s, r) => s.plus(r.net), dec(0));
+  const ledgerNet = [...rows].find(r => r.record_type === 'ledger')!.net;
+  return { from, to, rows: list, moneyIn: sum("moneyIn"), moneyOut: sum("moneyOut"), net: money(ledgerNet),
+    classifiedNet: money(classifiedNet), reviewNet: money(reviewNet), reviewCount: reviewVouchers.length, reviewVouchers,
+    status: reviewVouchers.length ? "review_required" : "classified", basis: "ledger_cash_movement_with_classification_evidence" };
 }
 
 /** Purchases on which GST is paid by us (reverse charge): the register that feeds the GSTR-3B RCM section. */

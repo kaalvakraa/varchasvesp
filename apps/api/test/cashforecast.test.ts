@@ -192,7 +192,11 @@ describe("running costs as cash, and payroll on its dates", () => {
   });
 
   it("lets a scenario move the pay day, and refuses a day that does not exist", async () => {
-    const moved = (await post(c, "/forecast/cash-weeks", { scenarios: [{ name: "Pay on the 25th", assumptions: { salaryPayDay: 25 } }] })).body as Run;
+    // Moving a date within the same seven-day bucket legitimately leaves weekly totals unchanged.
+    // Choose the opposite half of the month from the independently seeded payment date.
+    const seededPayDay=Math.min(28,Number(plus(-1).slice(8,10)));
+    const movedPayDay=seededPayDay<=14?28:1;
+    const moved = (await post(c, "/forecast/cash-weeks", { scenarios: [{ name: "Move payroll to the opposite half-month", assumptions: { salaryPayDay: movedPayDay } }] })).body as Run;
     const weeks = (r: Result) => r.weeks.map((w) => Number((w as unknown as { payroll: string }).payroll));
     expect(weeks(moved.scenarios[0]!)).not.toEqual(weeks(moved.baseline));
     expect((await post(c, "/forecast/cash-weeks", { scenarios: [{ name: "x", assumptions: { salaryPayDay: 31 } }] })).status).toBe(400);

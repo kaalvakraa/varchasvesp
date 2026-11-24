@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef,useState } from "react";
 import { Alert, Button, Card, Field, Input } from "../ui";
 
 export interface PublicRfq {
@@ -18,6 +18,7 @@ const q = (v: string) => Number(v).toLocaleString("en-IN", { maximumFractionDigi
  * Sending uses the link up; a correction needs a new link from the buyer. No sign-in, and nothing here comes from or goes to anyone but this one request.
  */
 export function RfqAnswerForm({ token, rfq }: { token: string; rfq: PublicRfq }) {
+  const requestKey=useRef<string|null>(null);
   const t = useTranslations("rfqPublic");
   const [cells, setCells] = useState<Record<string, Cell>>(() => Object.fromEntries(rfq.lines.map((l) => [l.lineId, {
     rate: l.answer ? String(Number(l.answer.rate)) : "", extraCost: l.answer && Number(l.answer.extraCost) ? String(Number(l.answer.extraCost)) : "", minQty: l.answer?.minQty ? String(Number(l.answer.minQty)) : "",
@@ -38,7 +39,9 @@ export function RfqAnswerForm({ token, rfq }: { token: string; rfq: PublicRfq })
         const c = cells[l.lineId]!;
         return { lineId: l.lineId, rate: c.rate, ...(c.extraCost ? { extraCost: c.extraCost } : {}), ...(c.minQty ? { minQty: c.minQty } : {}), ...(c.leadDays ? { leadDays: Number(c.leadDays) } : {}), ...(c.validUntil ? { validUntil: c.validUntil } : {}), ...(c.note.trim() ? { note: c.note.trim() } : {}) };
       });
-      const res = await fetch(`/api/public/rfq/${token}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answers }) });
+      requestKey.current??=crypto.randomUUID();
+      // Public links have their own single-use token. A signed-in visitor must also satisfy mandatory-key mode.
+      const res = await fetch(`/api/public/rfq/${token}`, { method: "POST", headers: { "content-type": "application/json", "Idempotency-Key":requestKey.current }, body: JSON.stringify({ answers }) });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         setError(t(KNOWN.includes(body.error ?? "") ? `errors.${body.error}` : "errors.generic"));

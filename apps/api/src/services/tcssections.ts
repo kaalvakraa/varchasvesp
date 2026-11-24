@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { TCS_SECTIONS } from "@varchasv/domain";
+import { TCS_SECTIONS, tcsSectionEffective } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -25,7 +25,7 @@ export async function listTcsSectionSettings(tx: Tx, companyId?: string) {
 
 export async function listEnabledTcsSections(tx: Tx, companyId?: string) {
   const settings = await listTcsSectionSettings(tx, companyId);
-  return settings.sections.filter((section) => section.enabled).map(({ enabled: _enabled, ...section }) => section);
+  return settings.sections.filter((section) => section.enabled && tcsSectionEffective(section)).map(({ enabled: _enabled, ...section }) => section);
 }
 
 export async function assertTcsSectionEnabled(tx: Tx, companyId: string, section: string) {

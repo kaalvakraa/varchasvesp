@@ -5,9 +5,10 @@ import { DateFilter } from "@/components/DateFilter";
 import { Card, PageHeader } from "@/components/ui";
 import { localName, rupees, fyStart, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
+import {StockPolicyWarning, type StockPolicyStatus} from "@/components/accounts/StockPolicyWarning";
 
 interface Line { accountId: string; name: string; nameHi: string | null; amount: string }
-interface PL { tradingIncome: Line[]; tradingExpense: Line[]; otherIncome: Line[]; otherExpense: Line[]; openingStock: string; closingStock: string; grossProfit: string; netProfit: string }
+interface PL { tradingIncome: Line[]; tradingExpense: Line[]; otherIncome: Line[]; otherExpense: Line[]; openingStock: string; closingStock: string; grossProfit: string; netProfit: string; stockPolicy?: StockPolicyStatus }
 type Section = "tradingIncome" | "tradingExpense" | "otherIncome" | "otherExpense";
 
 export async function generateMetadata() {
@@ -106,6 +107,8 @@ export default async function ProfitLossPage({ searchParams }: { searchParams: P
           <Link href={toggle} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link>
         </div>
       } />
+      <StockPolicyWarning policy={pl.stockPolicy} comparisonPolicy={prev?.stockPolicy} />
+      {pl.stockPolicy?.effectiveFrom && pl.stockPolicy.effectiveFrom > from ? <p className="mb-4 text-sm text-muted">Stock register movement starts on {pl.stockPolicy.effectiveFrom}. The opening stock shown below is the reviewed value before that date; earlier ledger movements remain included.</p> : null}
       <Card className={`${compare ? "max-w-5xl" : "max-w-3xl"} p-0`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

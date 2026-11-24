@@ -1,0 +1,51 @@
+{
+  "at": "2026-11-24T12:17:58.657Z",
+  "syntheticOnly": true,
+  "fakeMailer": true,
+  "exportRevocation": {
+    "scheduledRuns": 1,
+    "emailsSent": 1,
+    "exportRightRemoved": true,
+    "confirmed": true
+  },
+  "reportReplay": {
+    "firstStatus": 200,
+    "replayStatus": 200,
+    "freshStatus": 400,
+    "freshError": "missing_permission",
+    "confirmed": true
+  },
+  "futureUse": {
+    "assetCreated": true,
+    "putToUseOn": "2027-04-01",
+    "yearEnd": "2027-03-31",
+    "depreciation": "20000.00",
+    "confirmed": true,
+    "rateIsSyntheticFixtureNotStatutoryAssertion": true
+  },
+  "csvLayout": {
+    "input": {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "columns": [
+        "total",
+        "customer",
+        "taxable"
+      ],
+      "rows": [
+        [
+          "118.00",
+          "Synthetic customer",
+          "100.00"
+        ]
+      ],
+      "totals": [
+        "118.00",
+        null,
+        "100.00"
+      ],
+      "dimensions": 1
+    },
+    "csv": "Synthetic report,2026-11-01 to 2026-11-30\r\ntotal,customer,taxable\r\n118.00,Synthetic customer,100.00\r\nTotal,118.00,100.00\r\n"
+  }
+}

@@ -5,6 +5,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { outstanding } from "./returns.js";
+import { threeBDueOn } from "./gst-obligations.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -46,6 +47,7 @@ export interface CalendarItem { returnType: string; period: string; label: strin
 export async function filingCalendar(tx: Tx, today = businessDate(), months = 6) {
   const company = await resolveCompany(tx);
   const { qrmp } = await gstWorkSettings(tx);
+  const [registration] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
   const filings = await tx.select().from(tables.gstFilings).where(eq(tables.gstFilings.companyId, company.id));
   const items: CalendarItem[] = [];
   const stateOf = (type: string, period: string, dueOn: string): Pick<CalendarItem, "status" | "arn" | "daysLeft"> => {
@@ -65,8 +67,10 @@ export async function filingCalendar(tx: Tx, today = businessDate(), months = 6)
       const due = `${next}-${qrmp ? "13" : "11"}`;
       items.push({ returnType: "GSTR1", period, label: qrmp ? "GSTR-1 (quarter)" : "GSTR-1", dueOn: due, ...stateOf("GSTR1", period, due) });
     }
-    const due3b = `${next}-${qrmp ? "22" : "20"}`;
-    items.push({ returnType: "GSTR3B", period, label: "GSTR-3B", dueOn: due3b, ...stateOf("GSTR3B", period, due3b) });
+    if ((!qrmp || quarterEnd) && registration?.gstin) {
+      const due3b = threeBDueOn(period, qrmp, registration.stateCode);
+      items.push({ returnType: "GSTR3B", period, label: "GSTR-3B", dueOn: due3b, ...stateOf("GSTR3B", period, due3b) });
+    }
   }
   // The annual return for the last finished financial year.
   const fyEnd = Number(today.slice(5, 7)) >= 4 ? Number(today.slice(0, 4)) : Number(today.slice(0, 4)) - 1;

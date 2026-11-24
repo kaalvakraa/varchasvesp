@@ -26,6 +26,18 @@ beforeAll(async () => {
 });
 afterAll(() => t.close());
 
+it("rejects a payroll draft whose loan recovery became stale after repayment", async () => {
+  const e = await post("/employees", {name: "Stale loan recovery", gender: "male", joinedOn: "2026-11-01", workState: "27", components: [{code: "BASIC", name: "Basic", monthly: "20000", pfWage: true}]});
+  const l = await post(`/employees/${e.body.id}/loans`, {kind: "loan", date: "2026-11-02", amount: "1000", instalment: "1000", accountId: id.cash});
+  expect(l.status).toBe(201);
+  const draft = await post("/payroll-runs", {period: "2026-11"});
+  expect(draft.status).toBe(201);
+  expect((await post(`/loans/${l.body.id}/receipts`, {date: "2026-11-20", amount: "1000", accountId: id.cash})).status).toBe(201);
+  const finalized = await post(`/payroll-runs/${draft.body.id}/finalize`, {});
+  expect(finalized).toMatchObject({status: 409, body: {error: "loan_recovery_stale"}});
+  expect((await get(`/payroll-runs/${draft.body.id}`)).status).toBe("draft");
+});
+
 describe("loan receipts", () => {
   it("takes part of a loan back in cash, clears it from advances, and closes the loan when all is back", async () => {
     expect(await advancesBalance()).toBe(10000);

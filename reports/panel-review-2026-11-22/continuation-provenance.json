@@ -1,0 +1,493 @@
+{
+ "generatedAt": "2026-11-23T17:53:25.429Z",
+ "branch": "main",
+ "baseline": "83ad256aaa6ac23d2e799d17b3f09f0171c2d82e",
+ "previousFingerprint": "cf82f2a49dc03e9a69e54df9b7f14b09d0ce0e5b89e2b7808372348611d9b374",
+ "sourceFingerprint": "ad82ca15167c6da04aa5e8af85827cda25ddec5362f50d5da2346ff68d1aa0d4",
+ "sourceFiles": 250,
+ "changedSincePrevious": 23,
+ "addedSincePrevious": 93,
+ "changed": [
+  {
+   "path": "apps/api/src/routes/accounting.ts",
+   "sha256": "8dacc48fb67930317710f8b9455f1832f858c808c1344bebb7d8d5fd3192ab75"
+  },
+  {
+   "path": "apps/api/src/routes/approvalmemos.ts",
+   "sha256": "822cd1bc428b0ea4b40a0abe87a37d56078efa7061a9e5f017985c210a1aa18a"
+  },
+  {
+   "path": "apps/api/src/routes/assets.ts",
+   "sha256": "3a93e528df54710ad30080d5d1b5a56dd2e1b9584084acdcc8d4a084c601aac6"
+  },
+  {
+   "path": "apps/api/src/routes/comms.ts",
+   "sha256": "00b3e03f46b5683d21fb9b3d26f495a3e54154f14479096b479759b8485c238b"
+  },
+  {
+   "path": "apps/api/src/routes/manufacturing.ts",
+   "sha256": "17e881911297d4396a7fcf9341a9f8583727f4b779e970f1f9ea9db925cf1184"
+  },
+  {
+   "path": "apps/api/src/routes/sales.ts",
+   "sha256": "8e4a732c1da68d9314d7c5584e002a71a09996d1eae566aebcbfb944b2b1855d"
+  },
+  {
+   "path": "apps/api/src/routes/stockcount.ts",
+   "sha256": "669494d9171cd9fa2b9ec5af8331f07fcfc2545134d481aa1cfc96f0bc0e606b"
+  },
+  {
+   "path": "apps/api/src/routes/sync.ts",
+   "sha256": "6f04ed7411827247076f63137c8039eb1f953f38f32213320e486bf762143de7"
+  },
+  {
+   "path": "apps/api/src/routes/tds.ts",
+   "sha256": "43212833e0ba43e17492e5ba453c38b75105e395fda61c6c85264288cd9b5b77"
+  },
+  {
+   "path": "apps/api/src/services/accounting.ts",
+   "sha256": "7b867be8ec9edcbd81de4feae4cdf1eace332c8b859b8c6b61e0b95c70708465"
+  },
+  {
+   "path": "apps/api/src/services/approvalmemos.ts",
+   "sha256": "b6fa5873f2adf9852c7aa852fc09c6ac8750c947992d3041ba642d40bcdea1e7"
+  },
+  {
+   "path": "apps/api/src/services/close.ts",
+   "sha256": "86977844fa62ff5fea6a788e9ed211b9b8c96be18ed74eadce36057aae75beb5"
+  },
+  {
+   "path": "apps/api/src/services/inventory.ts",
+   "sha256": "599047173616b798ddc2d6620c4edddc43f9e1406ededb5e2828c1d97da08953"
+  },
+  {
+   "path": "apps/api/src/services/onboarding.ts",
+   "sha256": "496b1ae75e681f56e275ef6439a89fb59e51ad6ff4c23c1fb6d4f94973c4aa30"
+  },
+  {
+   "path": "apps/api/src/services/purchasing.ts",
+   "sha256": "bc6c41d3367c735e8938b8b6ff3ea195af50bd67da12b50f040a2e75761a4f4b"
+  },
+  {
+   "path": "apps/api/src/services/stockfinance.ts",
+   "sha256": "e31212db997c6f65903c6fb9e4931721eb679d5e58f08f860c15e22afcae7877"
+  },
+  {
+   "path": "apps/api/src/services/transfers.ts",
+   "sha256": "12a02f4b14e940427cc29a3a5722a720bcb660468eb516062390b07a87ebae92"
+  },
+  {
+   "path": "apps/api/test/accounting.test.ts",
+   "sha256": "81221ea459d314e2e0a38a16d1ceb91212501f06c180c83eb3344532b7411b74"
+  },
+  {
+   "path": "apps/api/test/assets.test.ts",
+   "sha256": "21a92fd10fd0bae7b0be8df95d1d3538932bf117c9fca1b3361fb8d823b4e2d7"
+  },
+  {
+   "path": "apps/api/test/tcssectionsettings.test.ts",
+   "sha256": "b43989ec5df900c37b1dfcf82c99d327fca588716b94ef6bd5e6b3de86d4e9ed"
+  },
+  {
+   "path": "apps/api/test/tds.test.ts",
+   "sha256": "d1d48e1058b9f335379ed5fb8e45d73652f21fa4d8e310e95f7919146626f45a"
+  },
+  {
+   "path": "packages/db/migrations/meta/_journal.json",
+   "sha256": "049098b1ddc9006ac5352dc4e488ec43cfad8aad3916edce722eefa2b98414d8"
+  },
+  {
+   "path": "packages/i18n/messages/en.json",
+   "sha256": "635210b609948a7d57c700aae6ce7649d61ff8454da189f90a4ffe3cd34e3f22"
+  }
+ ],
+ "added": [
+  {
+   "path": "apps/api/src/app.ts",
+   "sha256": "08894580f1462b6e8069166ed536d3c59400e57d5aab0b067b58e1ed0c492268"
+  },
+  {
+   "path": "apps/api/src/lib/idempotency.ts",
+   "sha256": "266159f7058e7f05e06bcd01468b666ec1bd4a804bb4090079280e3f79b46947"
+  },
+  {
+   "path": "apps/api/src/lib/requestcontext.ts",
+   "sha256": "4e4d4076d9705b1f585fa61dcb3d335ecac1f72f71f6a33ab90a0d32f0c84b3e"
+  },
+  {
+   "path": "apps/api/src/lib/singleton.ts",
+   "sha256": "0a4d2fed8bdbb22d5a8825677fd5812a258fa051f6f328398210b4357184c447"
+  },
+  {
+   "path": "apps/api/src/lib/validation.ts",
+   "sha256": "2910db2210c702043df862ad87d4d919875b676531ee96a89da908646174beeb"
+  },
+  {
+   "path": "apps/api/src/routes/accountbooks.ts",
+   "sha256": "d33ae00d5bb603c4710494e299e1d14d109f90b1260891d39cd1131a1e2a621a"
+  },
+  {
+   "path": "apps/api/src/routes/accountingext.ts",
+   "sha256": "bb17e1faa50877d90238514b1f79bd92d35633ee713b09e573474ba1c3c949cb"
+  },
+  {
+   "path": "apps/api/src/routes/alterations.ts",
+   "sha256": "16240a501200fd7da05c5523cbb851805da8e55a2261d989b9ed4a5505eb3b0a"
+  },
+  {
+   "path": "apps/api/src/routes/auth.ts",
+   "sha256": "da3da8391accd6e55205d5e6d8d3447ce7be45ad4baaded9ee113d0a9c0cdefa"
+  },
+  {
+   "path": "apps/api/src/routes/banking.ts",
+   "sha256": "a28fb9368ef78d717a01c2ebd0d4e1fec3f0f10d7fbe45af39af0ac12315c40c"
+  },
+  {
+   "path": "apps/api/src/routes/billreceipts.ts",
+   "sha256": "231456f61409afee201cc4c978adef14b8f245802c62736fd5de2ee2d9f6cd61"
+  },
+  {
+   "path": "apps/api/src/routes/branchprices.ts",
+   "sha256": "04d9df87bceb01b19be226e613aea5128c93148a60bd6e1acc3a17700020420e"
+  },
+  {
+   "path": "apps/api/src/routes/cashflow.ts",
+   "sha256": "5aef8653cb83f209e569c175635a81c7f1ab975fdf8a4624aa8836e6ab28a921"
+  },
+  {
+   "path": "apps/api/src/routes/catalogue.ts",
+   "sha256": "75e48f8bb32d7db5b7f2930bcef21e2fea6ac9e2e2d7c953980080d06c4d2545"
+  },
+  {
+   "path": "apps/api/src/routes/checks.ts",
+   "sha256": "937aa4959d5cf869e3fe79f791479ad2d12b60f5423a8a68925f48b3cac8f6c5"
+  },
+  {
+   "path": "apps/api/src/routes/close.ts",
+   "sha256": "44e592c4e9690d5f4f29cd4e9b3cff2c8dbf02f36ba9e391ec20bcbd6c5bc326"
+  },
+  {
+   "path": "apps/api/src/routes/commission.ts",
+   "sha256": "386399af5f2ea0ff406ad144099610260e3fc2a74dcd3163ce88cba330961200"
+  },
+  {
+   "path": "apps/api/src/routes/company.ts",
+   "sha256": "2d21a43ddab3cc7eeef9de2ce4692284a799d2460af9b13e5082da26fe36eae5"
+  },
+  {
+   "path": "apps/api/src/routes/consignment.ts",
+   "sha256": "2aaacd1ec722b5e44ad77ab0c418ef6f261316b72e7bdb5f7b1135b9643f31d4"
+  },
+  {
+   "path": "apps/api/src/routes/controls.ts",
+   "sha256": "7d52e262fcd908389889ab13b0b40e260fb24d76dff553061d067a54dd16193a"
+  },
+  {
+   "path": "apps/api/src/routes/crm.ts",
+   "sha256": "0bc67c31a211b4966f1cfd336f6d16ccc0d9fd00c37fbbf06baf6f4341a1f3e7"
+  },
+  {
+   "path": "apps/api/src/routes/dailysales.ts",
+   "sha256": "a0aec1bdb74844d91c930b06cf9bb6cf5ef00245fd33a8c76c7b3bb5131a0cb3"
+  },
+  {
+   "path": "apps/api/src/routes/deliveryorders.ts",
+   "sha256": "3646b2f059653571b75826b6219fe5702574dcf16d72a9d804a30e2a301cf90e"
+  },
+  {
+   "path": "apps/api/src/routes/discounts.ts",
+   "sha256": "a8e64a98454992b64ab9ce4f83a1961daeda45deaf158e96f562993c4931f9da"
+  },
+  {
+   "path": "apps/api/src/routes/distribution.ts",
+   "sha256": "577a1a035da755cf5a70d53a751a83f7aaedc48f157567d07ab0a421feb93a24"
+  },
+  {
+   "path": "apps/api/src/routes/expenses.ts",
+   "sha256": "c9b88c4cfd92373482b49dec8a71eeca62a9888c9f1e7e2e27fa707d8a99ab42"
+  },
+  {
+   "path": "apps/api/src/routes/exports.ts",
+   "sha256": "81ffdab6a7d9cd6eb58169d545fbddb37a852d02972eefc2f8a79570b2a20a46"
+  },
+  {
+   "path": "apps/api/src/routes/gst.ts",
+   "sha256": "5fb7af757750f255249521a1eea7e9ee973424fa35c4614a5c37e00dbb848ecf"
+  },
+  {
+   "path": "apps/api/src/routes/gstjv.ts",
+   "sha256": "4ce925c93f21fd1ff47169c47c0334b5117938b25a214af2e7c9ffeda13ef1bf"
+  },
+  {
+   "path": "apps/api/src/routes/gstwork.ts",
+   "sha256": "69646dd8fa0bdf49bbecae420434ab96d3680dd195c514f28d8443fe96c3d340"
+  },
+  {
+   "path": "apps/api/src/routes/hr.ts",
+   "sha256": "61b4f53b1ec50edfdc13853956cdb976f1b688ee98ac0d10ee46d4650ad3727e"
+  },
+  {
+   "path": "apps/api/src/routes/insights.ts",
+   "sha256": "e20a3e80a0a63b002079c8195d8ce3f758aa6fa9bccb219f20a5e379f2c20a1e"
+  },
+  {
+   "path": "apps/api/src/routes/inventory.ts",
+   "sha256": "d628c317237f0a0c7cbbd3bba6f01b962f02dc8dedb79341e846a59def5dbdc1"
+  },
+  {
+   "path": "apps/api/src/routes/lookups.ts",
+   "sha256": "33899933b4a0226287453109a5bdca75a6c52f66e04eb5ca4c2459211d63c993"
+  },
+  {
+   "path": "apps/api/src/routes/losses.ts",
+   "sha256": "a45a24a281ce3610fc1edc33502416655b5d49e1515e973ed0afbd51e2eef11d"
+  },
+  {
+   "path": "apps/api/src/routes/loyalty.ts",
+   "sha256": "6b931d9ad00ef45019b1d69a9c5df5cd8609cbaf19fd5fc4e8595b75a2e2a27d"
+  },
+  {
+   "path": "apps/api/src/routes/lr.ts",
+   "sha256": "e70f3d7146afae2d140be7dd52cffdfb58b363a5b4aa9d1ffba582feab4f4c40"
+  },
+  {
+   "path": "apps/api/src/routes/msme.ts",
+   "sha256": "040b2b1f8c17cc2bb319199c6f4068689c9149b0e463aeb893d1ebed8dc3dc24"
+  },
+  {
+   "path": "apps/api/src/routes/notes.ts",
+   "sha256": "e92e49797a679542056390d7f05ffa600ea6bf7a062808b6e0326ff1f5fed0ff"
+  },
+  {
+   "path": "apps/api/src/routes/orderregister.ts",
+   "sha256": "86e3a3b24680469565615bc6247f6514fd48d6e61bd698517b805ef07359ce59"
+  },
+  {
+   "path": "apps/api/src/routes/pos.ts",
+   "sha256": "57f87d612e6f3e3b02dad6cb17d820d147fbd17973b72d23613fb694660de7dd"
+  },
+  {
+   "path": "apps/api/src/routes/preferences.ts",
+   "sha256": "2adaadaf4f8ba1c39dc5255641d0b6c36658ac0096bfd86ef848276e02c0b8b3"
+  },
+  {
+   "path": "apps/api/src/routes/pricelists.ts",
+   "sha256": "03f7f8ba5f260b9b3d0eb44bf0c2e31de27f22e77f692ff96f4e6a239d4f3331"
+  },
+  {
+   "path": "apps/api/src/routes/processlocks.ts",
+   "sha256": "e03d9fd8c95fe7b15312803ecd5c84221bbdd6cd9028c7b0a2881b070fc58ca3"
+  },
+  {
+   "path": "apps/api/src/routes/profitability.ts",
+   "sha256": "a55feab4f7eabec8ca831a7708d716a5ac3a56177db2c64a1248c6efad0bc976"
+  },
+  {
+   "path": "apps/api/src/routes/projects.ts",
+   "sha256": "747100848530ee4cd9bcd4b507b7dfc72911d2a9c65d3f1055e3919e3700a9d2"
+  },
+  {
+   "path": "apps/api/src/routes/purchasing.ts",
+   "sha256": "68d5bf01987cc6968e032b689d7e1e37cf8c850618aa9dd5cb042fff8e4ac73b"
+  },
+  {
+   "path": "apps/api/src/routes/recon.ts",
+   "sha256": "4f7581d327552b8502eba35f0f8255713d972b20280f904b63645e10ede6e120"
+  },
+  {
+   "path": "apps/api/src/routes/relabel.ts",
+   "sha256": "373c38acc0c464d53a6d14d9030286fdfa4759f2ec6ba74cef1c09a20367dec8"
+  },
+  {
+   "path": "apps/api/src/routes/repairs.ts",
+   "sha256": "e09b469b2c68b4fb40b7c62fb1b4ff63891c15f371fc305f372c94cce4faf0de"
+  },
+  {
+   "path": "apps/api/src/routes/retailreports.ts",
+   "sha256": "28baef52dad292c1f6fa6ff4ed0a826a5cece427b41b1937be14951b689f8b80"
+  },
+  {
+   "path": "apps/api/src/routes/scheduledchanges.ts",
+   "sha256": "3b6110b5bb7ef39140d2bf5b95cda60fab736ad18aa00ff5effb4ae69aceb30e"
+  },
+  {
+   "path": "apps/api/src/routes/serials.ts",
+   "sha256": "42c2f191396083c18bac3474aeafd49370f71a0a18756bc075fbf1b9bbb8a471"
+  },
+  {
+   "path": "apps/api/src/routes/sharing.ts",
+   "sha256": "f4e0f77cddf80974883199302c79e0661b6b4cdcd64f08a7633ed3ec260188e5"
+  },
+  {
+   "path": "apps/api/src/routes/stockfinance.ts",
+   "sha256": "4eb12ea272f6b9ed19786e923f3688dca37c05c0d11dbc7fff0c7d851eb5c703"
+  },
+  {
+   "path": "apps/api/src/routes/styles.ts",
+   "sha256": "0b0cd2b8675219b8005bd7aeb60d8bb4395d6857934197b83fb75b4adbbc17ee"
+  },
+  {
+   "path": "apps/api/src/routes/tailoring.ts",
+   "sha256": "3e61d3c3bb80c839fab7771c637708b8f3fc3fe302027a853705c606dde33391"
+  },
+  {
+   "path": "apps/api/src/routes/team.ts",
+   "sha256": "5b757de1cc42b424da021e8e62b3c975ac3dd32e010a57ccf11c4f65eb0a4933"
+  },
+  {
+   "path": "apps/api/src/routes/transfers.ts",
+   "sha256": "c4aea284dca8f1cae31af4144ef2ab5ab4286a9caa0bfd659781cb1ac610fa33"
+  },
+  {
+   "path": "apps/api/src/routes/useractivity.ts",
+   "sha256": "45872e9df47f45b096c1031b2e7d92daa9eb667e013bc03fd9a23aa42c9e44b6"
+  },
+  {
+   "path": "apps/api/src/routes/vouchers.ts",
+   "sha256": "92925d52bdf9febde4216e58c4af9f5720a5ab0f02da7e1bc4930d989f166a3e"
+  },
+  {
+   "path": "apps/api/src/routes/workingcap.ts",
+   "sha256": "42a3bd4d3eb8d124303df00adb67a90dde550f80c1fd8f6ddc0c196e3d247eb0"
+  },
+  {
+   "path": "apps/api/src/services/postingdate.ts",
+   "sha256": "bfe62ed992a53cfe634fd3c00f48a6a54812aa363673c094f6381fd50b9952a4"
+  },
+  {
+   "path": "apps/api/test/api.test.ts",
+   "sha256": "82da30f06e0e84dba532322b44f816ebb5d0709192373bd1f9c0a7ce0cefd9a3"
+  },
+  {
+   "path": "apps/api/test/business-invalid-input.test.ts",
+   "sha256": "e520825710fa01d6be023b310cefad0c2027c10ad528392818093be672adb9ca"
+  },
+  {
+   "path": "apps/api/test/concurrency-sweep.test.ts",
+   "sha256": "80033177e20d390445c66d9cd96c9d521ac90c6bed49337491636f3e60df1e28"
+  },
+  {
+   "path": "apps/api/test/first-use-races.test.ts",
+   "sha256": "0f43b9de5ac85bd44f3f4f952e704c3b3392b01a5797ea4a1d8937316e71e100"
+  },
+  {
+   "path": "apps/api/test/idempotency.test.ts",
+   "sha256": "e6e7998458ecadb66f9617b4a94200f61973a2e97434b39771dd3399f27d8585"
+  },
+  {
+   "path": "apps/api/test/input-boundaries.test.ts",
+   "sha256": "c1a3be06a7d91b29b2f381353f2f2a5327af98715f9966e20d1b38df9af7401a"
+  },
+  {
+   "path": "apps/api/test/postingdate.test.ts",
+   "sha256": "3e9db574dc2432d097cdfd850abbc173cc1440b99e178d320a398a5ca5d4fc35"
+  },
+  {
+   "path": "apps/api/test/route-malformed-input.test.ts",
+   "sha256": "f3982d857a3477d8c1e0b875c0cfa8d9977d29753dbee74d2b438165f6b3d817"
+  },
+  {
+   "path": "apps/api/test/tdsquarters.test.ts",
+   "sha256": "2437e5e783d33eb67e06c8e040b78d73280a69eeba955b7f91405b543b556bdb"
+  },
+  {
+   "path": "packages/db/migrations/0193_posting_window_rights.sql",
+   "sha256": "d987fb388fa94c18e516b6faf09d2a379ac0a92e1cbd4d412553f55fdd2edc1b"
+  },
+  {
+   "path": "packages/db/src/index.ts",
+   "sha256": "196edcfb7d7d800a2fef9dbfe62726baf30725741354bdb5d6ec62edbee5054d"
+  },
+  {
+   "path": "packages/domain/src/dates.ts",
+   "sha256": "9bedcaeff44d6180920e880a2795f0d40a498d0a44aebe8ef3fc8a5fb5beda11"
+  },
+  {
+   "path": "packages/domain/src/gst.ts",
+   "sha256": "ff87497712141ca8ac8b9271b87e9e23dc1fb4951d0925f6b88751aa83e54191"
+  },
+  {
+   "path": "packages/domain/src/permissions.ts",
+   "sha256": "7e2238bcbbfb5fb64fcd89c1e5735a10e843e022af360caaec7868b1ef7ffee2"
+  },
+  {
+   "path": "packages/domain/src/preferences.ts",
+   "sha256": "9141efa3a3224aef3dd5c1ffbca43aa2deaed3bd1793e86ba7ea42de955efd10"
+  },
+  {
+   "path": "packages/domain/test/gst-input-bounds.test.ts",
+   "sha256": "acf8211381bf627496ec5a8a9b5b804d4a373cfd7b30960c909d786e740486e3"
+  },
+  {
+   "path": "packages/i18n/messages/as.json",
+   "sha256": "6842b02adb8287adb9a9c895f860835860b860b56fe7912873ca301a1495dcea"
+  },
+  {
+   "path": "packages/i18n/messages/bn.json",
+   "sha256": "b38a32af1a107dcc06f32acd25afa673dc7bd21c09c31b83d733b8a3e74668fb"
+  },
+  {
+   "path": "packages/i18n/messages/gu.json",
+   "sha256": "a53915e6ff3479d59c9a55069ea3eaee6a2a36677557379bfe48a1502af1ab45"
+  },
+  {
+   "path": "packages/i18n/messages/hi.json",
+   "sha256": "cbfa4cdc2201e3546a36be718d19c6db91d021f99fede3c7c69cf1bbb7d9d804"
+  },
+  {
+   "path": "packages/i18n/messages/kn.json",
+   "sha256": "beaf00c4922d9bafba85a99f153c3d5372dc46cdcd6216f3601aadfadee9269f"
+  },
+  {
+   "path": "packages/i18n/messages/ml.json",
+   "sha256": "69b71eed9f860968f2aef49fd1bf6c4b734f332edf3d9a6a07f34dd8a1f67aba"
+  },
+  {
+   "path": "packages/i18n/messages/mr.json",
+   "sha256": "2b9407f92cca2c0a38d89c9b7053748bb1b5c4df38cc3cb6a348ca859e0c91c1"
+  },
+  {
+   "path": "packages/i18n/messages/or.json",
+   "sha256": "1e79d5a0d36ca75d1b993eba9ba20dd934894e8f6a63d8d34a71858a36864c4d"
+  },
+  {
+   "path": "packages/i18n/messages/pa.json",
+   "sha256": "0e1ac69761552cf13b45896c774d6f8beb16abec0aca528390e608e6bde92ef0"
+  },
+  {
+   "path": "packages/i18n/messages/ta.json",
+   "sha256": "8363411f10615baa61a5f4bb6b520bb23c94207671df256742325652943db084"
+  },
+  {
+   "path": "packages/i18n/messages/te.json",
+   "sha256": "2baeb98fb6afcdea55486899fdc7580082226e3a096a92d4f10c724d273a0e7b"
+  },
+  {
+   "path": "scripts/continuation-provenance.mjs",
+   "sha256": "b7b482b54bdca8c89e210a4aa274f9495b7990fbc8a148a01645883402f89352"
+  },
+  {
+   "path": "scripts/coverage-matrix.mjs",
+   "sha256": "efa6e9adb4b866148e4105dcb5cf61924acf0b8080d6de418d707d6b8a007664"
+  },
+  {
+   "path": "scripts/demo-api-delivery.ps1",
+   "sha256": "0eaeeb1786b15a30e84c7a9926cacca6b3f8f33ce8f30707e9a4ad80da138e14"
+  }
+ ],
+ "artifacts": {
+  "stagedApi": "b8f822e90d07be0b82290f3db573d04c51843dcab02d863f945db02aa9ecb18b",
+  "installedApi": "b8f822e90d07be0b82290f3db573d04c51843dcab02d863f945db02aa9ecb18b"
+ },
+ "schema": "0193_posting_window_rights",
+ "tests": {
+  "backendOrdinary": "209 files, 1335 passed",
+  "security": "11 passed",
+  "stress": "5 passed",
+  "backendTotal": 1351,
+  "domain": "58 files, 636 passed",
+  "typecheck": "api tsc clean",
+  "log": ".cache/api-full-continuation-4.log",
+  "exitCode": 0
+ }
+}

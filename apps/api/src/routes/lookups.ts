@@ -5,10 +5,11 @@ import { withTenant, type Db } from "@varchasv/db";
 import { forbidden } from "../lib/errors.js";
 import { canAny, requireTenant } from "../plugins/auth.js";
 import { listLookups, lookupCounts, saveLookup } from "../services/lookups.js";
+import { calendarDate } from "../lib/validation.js";
 
 const Kind = z.object({ kind: z.enum(LOOKUP_KIND_NAMES as [string, ...string[]]) });
 const KindId = Kind.extend({ id: z.uuid() });
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish();
+const Day = calendarDate().nullish();
 const Body = z.object({
   name: z.string().trim().min(1).max(80), code: z.string().trim().max(12).nullish(), note: z.string().trim().max(300).nullish(),
   startsOn: Day, endsOn: Day, archived: z.boolean().optional(),

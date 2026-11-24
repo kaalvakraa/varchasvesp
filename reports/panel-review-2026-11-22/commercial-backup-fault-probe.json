@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-24T12:15:13.182Z",
+  "syntheticOnly": true,
+  "fakeMailer": true,
+  "fault": "DB rollback injected after service callback and fake-mail acceptance, before transaction commit",
+  "first": {
+    "rejected": true,
+    "acceptedEmails": 1,
+    "persistedRuns": 0
+  },
+  "retry": {
+    "ok": true,
+    "acceptedEmails": 2,
+    "persistedRuns": 1
+  },
+  "confirmed": true
+}

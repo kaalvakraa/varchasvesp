@@ -9,8 +9,9 @@ import {
   agentCommission, cancelBrokerageBill, createBrokerageBill, listBrokerageBills, salesmanReport, salesmanYear, setSalesTargets,
 } from "../services/commission.js";
 import { businessDate } from "@varchasv/domain";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "invalid_month");
 const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(999.99)]).transform(String);
 const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);

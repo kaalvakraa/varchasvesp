@@ -10,14 +10,17 @@ import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { parsePatch } from "../lib/patch.js";
 import {
-  accountBalances, assertOpeningOpen, balanceSheet, cancelManualVoucher, ensureChart, ledgerStatement, openingFrozen, postVoucher, profitAndLoss, resolveCompany, trialBalance,
+  accountBalances, assertOpeningOpen, balanceSheet, cancelManualVoucher, ensureChart, ledgerStatement, openFiscalYears, openingFrozen, postVoucher, profitAndLoss, resolveCompany, trialBalance,
 } from "../services/accounting.js";
+import { futureDatedPostings } from "../services/postingdate.js";
 import { listLedgerParameters, saveLedgerParameters } from "../services/ledgerparameters.js";
 import { assertPaymentNotHeld, supplierDebits } from "../services/paymenthold.js";
 import { reconciliationOverview } from "../services/reconoverview.js";
 import { createRecurring, listRecurring, runDueRecurring, setRecurringActive } from "../services/recurring.js";
+import {approveStockPolicy, stockPolicyReview} from "../services/accounting-policy.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform((v) => money(v));
 const SignedAmount = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/, "invalid_amount"), z.number()]).transform((v) => money(v));
 const CompanyQuery = z.object({ companyId: z.uuid().optional() });
@@ -77,6 +80,17 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
   const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
 
   // ---- chart of accounts ---------------------------------------------------------------------
+
+  app.get("/accounts/stock-reporting-policy", {preHandler: can("accounts.view")}, async req => {
+    const q = z.object({companyId: z.uuid().optional(), effectiveFrom: IsoDate.optional()}).parse(req.query);
+    return withTenant(db, requireTenant(req).tenantId, async tx => stockPolicyReview(tx, (await resolveCompany(tx, q.companyId)).id, q.effectiveFrom ?? today()));
+  });
+  app.post("/accounts/stock-reporting-policy", {preHandler: can("accounts.approve")}, async (req, reply) => {
+    const b = z.object({companyId: z.uuid().optional(), effectiveFrom: IsoDate, reason: z.string().trim().min(10).max(500)}).parse(req.body);
+    const auth = requireTenant(req);
+    assertDateRight(auth, b.effectiveFrom);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, async tx => approveStockPolicy(tx, {tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip}, (await resolveCompany(tx, b.companyId)).id, b.effectiveFrom, b.reason)));
+  });
 
   app.get("/accounts/groups", { preHandler: can("accounts.view") }, async (req) => {
     const auth = requireTenant(req);
@@ -151,7 +165,10 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
     const body = parsePatch(AccountBody.partial().extend({ archived: z.boolean().optional() }), req.body);
     const party = checkPartyGstin(body);
     return withTenant(db, auth.tenantId, async (tx) => {
-      const [current] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, id)).for("update");
+      let [current] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, id));
+      if (!current) throw notFound();
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${current.companyId}:accounting-boundary`}, 0))`);
+      [current] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, id)).for("update");
       if (!current) throw notFound();
       if (current.system && body.groupId && body.groupId !== current.groupId) throw badRequest("system_account_group");
       if (body.groupId) {
@@ -266,6 +283,31 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
   });
 
   // ---- period locks --------------------------------------------------------------------------
+
+  /** Documents dated beyond the posting window or outside the supported range, for review. Read only; history is not changed. */
+  app.get("/reports/future-dated-postings", { preHandler: can("accounts.view") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, async (tx) => futureDatedPostings(tx, (await resolveCompany(tx)).id));
+  });
+
+  /**
+   * Opens financial years on purpose: from the year starting in fromYear to the one starting in toYear (default the same one), skipping years that exist.
+   * Posting never creates a year; a document dated in a year that is not open is refused until this is done. Audited with the years opened.
+   */
+  app.post("/fiscal-years", { preHandler: can("accounts.approve") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const body = z.object({ fromYear: z.number().int().min(2000).max(2098), toYear: z.number().int().min(2000).max(2098).optional() }).parse(req.body);
+    const toYear = body.toYear ?? body.fromYear;
+    if (toYear < body.fromYear || toYear - body.fromYear > 30) throw badRequest("invalid_year_range");
+    const opened = await withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx);
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${company.id}:accounting-boundary`}, 0))`);
+      const labels = await openFiscalYears(tx, auth.tenantId, company, body.fromYear, toYear);
+      await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "fiscal_year", entityId: company.id, after: { opened: labels, requested: { fromYear: body.fromYear, toYear } }, ip: req.ip });
+      return labels;
+    });
+    return reply.code(201).send({ opened });
+  });
 
   app.patch("/fiscal-years/:id", { preHandler: can("accounts.approve") }, async (req) => {
     const auth = requireTenant(req);

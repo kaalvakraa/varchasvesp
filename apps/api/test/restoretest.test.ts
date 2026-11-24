@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { businessDate } from "@varchasv/domain";
 import { testApp } from "./helpers.js";
+import { sql } from "drizzle-orm";
 
 let t: Awaited<ReturnType<typeof testApp>>;
 let c: string;
@@ -35,6 +36,7 @@ afterAll(() => t.close());
 
 describe("restore into a separate test business", () => {
   it("rebuilds the backup as a new business with the same data and the same totals", async () => {
+    await t.ownerDb.db.execute(sql`insert into month_closes(tenant_id, company_id, period) select ${originalTenant}::uuid, id, ${today.slice(0, 7)} from companies where tenant_id = ${originalTenant}::uuid`);
     const enc = await t.app.inject({ method: "POST", url: "/export/business.vbk", headers: { cookie: c, "content-type": "application/json" }, payload: { passphrase: PASS } } as never);
     expect(enc.statusCode).toBe(200);
     const file = enc.rawPayload;

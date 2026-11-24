@@ -15,6 +15,7 @@ import { conflict, notFound } from "../lib/errors.js";
 import { FILE_TYPES, getFile, saveFile } from "../services/files.js";
 import { addAmendment, deleteAmendment, listAmendments, saveThreeBCompare, threeBCompare, getGstr1a, saveGstr1aCorrections, recordGstr1aFiling } from "../services/gstamend.js";
 import type { Gstr1aCorrection } from "@varchasv/domain";
+import { calendarDate } from "../lib/validation.js";
 
 /** When a return was due, the last day it can still be filed (three years on), and whether that day has passed. */
 const timeBar = (kind: "GSTR1" | "GSTR3B", period: string) => ({
@@ -23,7 +24,7 @@ const timeBar = (kind: "GSTR1" | "GSTR3B", period: string) => ({
 const assertFilable = (kind: "GSTR1" | "GSTR3B", period: string) => { if (timeBar(kind, period).barred) throw conflict("return_time_barred"); };
 
 const Period = z.string().regex(/^(0[1-9]|1[0-2])\d{4}$/, "invalid_period");
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const today = () => businessDate();
 const Opt = z.string().trim().max(200).optional();
 const Amt = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
@@ -211,6 +212,13 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/gst/filings", { preHandler: can("gst.view") }, async (req) => {
     const auth = requireTenant(req);
     return withTenant(db, auth.tenantId, (tx) => listFilings(tx));
+  });
+  // Review-only metadata. Encrypted provider results, tokens and payloads are never exposed.
+  app.get('/gst/provider-attempts',{preHandler:can('gst.view')},async req=>{
+    const auth=requireTenant(req);
+    const includeEmail=auth.permissions.has('users.view');
+    return withTenant(db,auth.tenantId,tx=>tx.execute(sql`select id,provider,operation,resource,status,error_code,created_at,updated_at
+      from provider_attempts where tenant_id=${auth.tenantId}::uuid and (provider <> 'email' or ${includeEmail}) and status in ('uncertain','attempting') order by created_at desc limit 500`));
   });
   app.post("/gst/filings/upload", { preHandler: can("gst.submit") }, async (req) => {
     const auth = requireTenant(req);

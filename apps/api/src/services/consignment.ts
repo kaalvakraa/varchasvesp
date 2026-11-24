@@ -8,6 +8,10 @@ import type { Mailer } from "../lib/mailer.js";
 import { resolveCompany } from "./accounting.js";
 import { documentNumber, ensureInventory, postStockJournal, stockSummary } from "./inventory.js";
 import { approvalInvoiceBy, createSalesInvoice } from "./sales.js";
+import { durableProviderCall } from "./provider-receipts.js";
+
+/** A mail error we can be sure is permanent (a bad address, a rejected message) may be retried; an unknown failure (timeout, dropped connection) must not be resent blindly. */
+const isPermanentMailError = (e: unknown): boolean => (e as { permanent?: boolean })?.permanent === true || /rejected|invalid.?recipient|no.?such.?user|mailbox.?unavailable|\b5\d\d\b/i.test((e as Error)?.message ?? "");
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
@@ -239,28 +243,45 @@ export function statementText(r: Awaited<ReturnType<typeof reconcile>>, shop: st
 
 const gapDays = (f: string) => (f === "weekly" ? 7 : 30);
 
-/** Sends the statement to every consignee whose turn has come (a week or a month after the last one), then notes the day. */
+/**
+ * Sends the statement to every consignee whose turn has come (a week or a month after the last one), then notes the day. Each consignee is handled on its own: its
+ * email is a durable delivery (survives a rollback and is not re-sent on a retry) and its "last sent" date is committed in its own transaction, so one consignee's
+ * email failure cannot undo another's delivery marker or stop the rest, and one tenant's failure does not stop the other tenants. Failures are collected and thrown
+ * at the end, after all the work that could be done is done, so the scheduler sees them without losing the successes.
+ */
 export async function runDueConsigneeStatements(db: Db, mailer: Mailer, now = new Date()) {
   const today = now.toISOString().slice(0, 10);
   const tenants = await db.execute<{ tenant_id: string }>(sql`select tenant_id from due_consignee_tenants(${today}::date)`);
   let sent = 0;
-  for (const { tenant_id } of tenants) {
-    sent += await withTenant(db, tenant_id, async (tx) => {
-      const company = await resolveCompany(tx);
-      const due = await tx.select().from(tables.consigneeTerms).where(and(eq(tables.consigneeTerms.companyId, company.id), isNotNull(tables.consigneeTerms.statementFrequency), isNotNull(tables.consigneeTerms.statementEmail)));
-      let n = 0;
+  const failures: string[] = [];
+  for (const { tenant_id: tenantId } of tenants) {
+    try {
+      // Read this tenant's due consignees and its name without holding a transaction across the sends.
+      const { name, due } = await withTenant(db, tenantId, async (tx) => {
+        const c = await resolveCompany(tx);
+        const rows = await tx.select().from(tables.consigneeTerms).where(and(eq(tables.consigneeTerms.companyId, c.id), isNotNull(tables.consigneeTerms.statementFrequency), isNotNull(tables.consigneeTerms.statementEmail)));
+        return { name: c.legalName ?? c.name, due: rows };
+      });
       for (const t of due) {
         const gap = gapDays(t.statementFrequency!);
         if (t.statementLastSent && Date.parse(`${today}T00:00:00Z`) - Date.parse(`${t.statementLastSent}T00:00:00Z`) < gap * 86_400_000) continue;
-        const from = new Date(Date.parse(`${today}T00:00:00Z`) - gap * 86_400_000).toISOString().slice(0, 10);
-        const r = await reconcile(tx, t.customerId, today);
-        await mailer.send({ to: t.statementEmail!, subject: `Stock and sales statement: ${company.legalName ?? company.name}`, text: statementText(r, company.legalName ?? company.name, from, today) });
-        await tx.update(tables.consigneeTerms).set({ statementLastSent: today }).where(eq(tables.consigneeTerms.id, t.id));
-        n++;
+        try {
+          const from = new Date(Date.parse(`${today}T00:00:00Z`) - gap * 86_400_000).toISOString().slice(0, 10);
+          const text = await withTenant(db, tenantId, (tx) => reconcile(tx, t.customerId, today).then((r) => statementText(r, name, from, today)));
+          await durableProviderCall(db, tenantId, "consignee-statement", "email", { term: t.id, today }, () => mailer.send({
+            to: t.statementEmail!, subject: `Stock and sales statement: ${name}`, text,
+          }), { resource: [t.id, today], immutableResource: true, definitelyRejected: isPermanentMailError });
+          await withTenant(db, tenantId, (tx) => tx.update(tables.consigneeTerms).set({ statementLastSent: today }).where(eq(tables.consigneeTerms.id, t.id)));
+          sent++;
+        } catch (e) {
+          failures.push(`${t.id}: ${(e as Error).message}`);
+        }
       }
-      return n;
-    });
+    } catch (e) {
+      failures.push(`tenant ${tenantId}: ${(e as Error).message}`);
+    }
   }
+  if (failures.length) throw new Error(`consignee_statements_partial: ${failures.slice(0, 20).join("; ")}`);
   return sent;
 }
 

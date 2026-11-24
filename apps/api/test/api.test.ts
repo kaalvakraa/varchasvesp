@@ -72,7 +72,8 @@ describe("signup and session", () => {
     const [company] = (await app.inject({ url: "/companies", headers: { cookie: early.cookie } })).json();
     expect(company.booksBeginOn).toBe("2024-04-01");
     const years = (await app.inject({ url: "/fiscal-years", headers: { cookie: early.cookie } })).json();
-    expect(years.map((y: { label: string }) => y.label)).toEqual(["2024-25"]);
+    // Every year from the one the books begin in to the current one is opened when the business is set up, not later by a document dated in it.
+    expect(years.map((y: { label: string }) => y.label)).toEqual(["2026-27", "2025-26", "2024-25"]);
     expect((await signup("future", { booksFrom: "2099-04-01" })).body.error).toBe("invalid_books_from");
     expect((await signup("older", { booksFrom: "2023-04-01" })).body.error).toBe("invalid_books_from");
   });

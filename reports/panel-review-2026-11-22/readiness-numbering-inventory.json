@@ -1,0 +1,7 @@
+{
+  "at": "2026-11-24T10:52:08.781Z",
+  "readOnly": true,
+  "ambiguous_device_series_groups": 0,
+  "duplicate_voucher_number_groups": 0,
+  "limits": "Aggregate inventory only. Document allocator regression covers current first-use boundary; historical R62 reproduction remains unproven. No rows repaired/deleted."
+}

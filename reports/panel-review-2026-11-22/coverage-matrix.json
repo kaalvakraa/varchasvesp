@@ -1,0 +1,3095 @@
+{
+ "summary": {
+  "generatedAt": "2026-11-23T17:53:27.042Z",
+  "baseline": "83ad256aaa6ac23d2e799d17b3f09f0171c2d82e",
+  "modifiedTrackedFiles": 192,
+  "diffFingerprint": "b30077e1443175d4ac471361f967cc835f4a47ab50ac83c085067041c9a84ada",
+  "routeFiles": 85,
+  "routes": 992,
+  "mutatingRoutes": 534,
+  "tables": 260,
+  "serviceFiles": 154,
+  "testFiles": 211,
+  "reviewed": 3,
+  "rowsWithoutNamedTests": [
+   "cron.ts",
+   "merge.ts"
+  ],
+  "rowsWritingTablesDirectlyFromRoute": [
+   "accounting.ts: accounts, fiscal_years",
+   "auth.ts: memberships, password_resets, sessions, users",
+   "company.ts: branches, companies, number_series",
+   "gst.ts: gst_settings",
+   "inventory.ts: items, warehouses",
+   "pricelists.ts: price_list_items, price_lists",
+   "sync.ts: accounts, devices, number_series, sync_rejections",
+   "team.ts: invitations, memberships, roles, sessions, users"
+  ]
+ },
+ "rows": [
+  {
+   "routeFile": "accountbooks.ts",
+   "routes": 9,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "reports.view"
+   ],
+   "services": [
+    "cfo",
+    "stockmovement",
+    "integrity",
+    "accountbooks"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 10,
+   "testFiles": [
+    "accountbooks.test.ts",
+    "billreceipts.test.ts",
+    "cash-flow-evidence.test.ts",
+    "cashflow.test.ts",
+    "cfo.test.ts",
+    "checks-engine.test.ts",
+    "integrity.test.ts",
+    "remediation-boundaries.test.ts",
+    "repairs.test.ts",
+    "stockmovement.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "10 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "accounting.ts",
+   "routes": 24,
+   "mutatingRoutes": 11,
+   "permissions": [
+    "accounts.view",
+    "accounts.approve",
+    "accounts.edit",
+    "accounts.create",
+    "accounts.cancel",
+    "reports.view"
+   ],
+   "services": [
+    "changes",
+    "accounting",
+    "postingdate",
+    "ledgerparameters",
+    "paymenthold",
+    "reconoverview",
+    "recurring",
+    "accounting-policy"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "change_requests",
+    "companies",
+    "employees",
+    "fiscal_years",
+    "gl_entries",
+    "ledger_posting_defaults",
+    "number_series",
+    "recurring_vouchers",
+    "stock_reporting_policies",
+    "voucher_lines",
+    "vouchers"
+   ],
+   "directRouteWrites": [
+    "accounts",
+    "fiscal_years"
+   ],
+   "testsMentioningPaths": 155,
+   "testFiles": [
+    "accountbooks.test.ts",
+    "accounting-policy.test.ts",
+    "accounting.test.ts",
+    "accruals.test.ts",
+    "anomalychecks.test.ts",
+    "api.test.ts",
+    "apparel.test.ts",
+    "asset-acquisition.test.ts",
+    "asset-gst-source.test.ts",
+    "assets.test.ts",
+    "auditchain.test.ts",
+    "availability.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "155 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "accountingext.ts",
+   "routes": 54,
+   "mutatingRoutes": 37,
+   "permissions": [
+    "banking.view",
+    "banking.edit",
+    "banking.create",
+    "banking.approve",
+    "banking.export",
+    "reports.view",
+    "accounts.edit",
+    "accounts.create",
+    "accounts.approve",
+    "accounts.view",
+    "accounts.export",
+    "special.importData"
+   ],
+   "services": [
+    "docinbox",
+    "cashforecast",
+    "importstudio",
+    "reconext",
+    "forecast",
+    "accruals",
+    "closecockpit",
+    "bankqueue"
+   ],
+   "tablesWritten": [
+    "accounts",
+    "accrual_postings",
+    "accrual_schedules",
+    "bank_line_reviews",
+    "bank_proposals",
+    "capex_plans",
+    "cash_scenarios",
+    "close_tasks",
+    "close_workpapers",
+    "document_inbox",
+    "import_batches",
+    "import_templates",
+    "items",
+    "loan_plans",
+    "recon_events",
+    "recon_proposals",
+    "voucher_templates"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 18,
+   "testFiles": [
+    "accruals.test.ts",
+    "bankcontrols.test.ts",
+    "bankhistory.test.ts",
+    "banking.test.ts",
+    "bankqueue.test.ts",
+    "cashforecast.test.ts",
+    "closecockpit.test.ts",
+    "docinbox.test.ts",
+    "forecast.test.ts",
+    "importstudio.test.ts",
+    "loanreceipts.test.ts",
+    "openingfreeze.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "18 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "alterations.ts",
+   "routes": 13,
+   "mutatingRoutes": 9,
+   "permissions": [
+    "sales.view",
+    "sales.edit",
+    "sales.create",
+    "sales.cancel"
+   ],
+   "services": [
+    "accounting",
+    "alterations"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "alteration_types",
+    "alterations",
+    "fiscal_years",
+    "gl_entries",
+    "items",
+    "karigars",
+    "number_series",
+    "voucher_lines",
+    "vouchers"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "apparel.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "approvalmemos.ts",
+   "routes": 5,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "sales.view",
+    "sales.create",
+    "sales.edit"
+   ],
+   "services": [
+    "approvalmemos"
+   ],
+   "tablesWritten": [
+    "approval_memo_lines",
+    "approval_memos",
+    "warehouses"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "approvalmemos.test.ts",
+    "commwiring.test.ts",
+    "virtual-warehouse-scope.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "assets.ts",
+   "routes": 14,
+   "mutatingRoutes": 7,
+   "permissions": [
+    "assets.view",
+    "assets.edit",
+    "assets.create",
+    "assets.submit",
+    "assets.cancel"
+   ],
+   "services": [
+    "assets"
+   ],
+   "tablesWritten": [
+    "accounts",
+    "asset_classes",
+    "assets",
+    "depreciation_entries",
+    "depreciation_runs",
+    "it_block_openings"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "asset-acquisition.test.ts",
+    "asset-gst-source.test.ts",
+    "assets.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "auth.ts",
+   "routes": 13,
+   "mutatingRoutes": 11,
+   "permissions": [],
+   "services": [
+    "onboarding"
+   ],
+   "tablesWritten": [
+    "branches",
+    "companies",
+    "fiscal_years",
+    "memberships",
+    "number_series",
+    "password_resets",
+    "roles",
+    "sessions",
+    "stock_reporting_policies",
+    "tenants",
+    "users"
+   ],
+   "directRouteWrites": [
+    "memberships",
+    "password_resets",
+    "sessions",
+    "users"
+   ],
+   "testsMentioningPaths": 40,
+   "testFiles": [
+    "accounting-policy.test.ts",
+    "api.test.ts",
+    "auditanchor.test.ts",
+    "availability.test.ts",
+    "backups.test.ts",
+    "bankqueue.test.ts",
+    "chat.test.ts",
+    "checks-engine.test.ts",
+    "close.test.ts",
+    "closecockpit.test.ts",
+    "demo-pack.test.ts",
+    "docinbox.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "40 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "backups.ts",
+   "routes": 3,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "company.export"
+   ],
+   "services": [
+    "backups"
+   ],
+   "tablesWritten": [
+    "backup_runs",
+    "backup_settings"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "backups.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "banking.ts",
+   "routes": 19,
+   "mutatingRoutes": 13,
+   "permissions": [
+    "banking.view",
+    "banking.edit",
+    "banking.create"
+   ],
+   "services": [
+    "banking"
+   ],
+   "tablesWritten": [
+    "bank_lines",
+    "bank_matches",
+    "bank_profiles",
+    "bank_rules",
+    "bank_statements",
+    "gateway_settlements"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 5,
+   "testFiles": [
+    "bankcontrols.test.ts",
+    "bankhistory.test.ts",
+    "banking.test.ts",
+    "bankqueue.test.ts",
+    "reportlists2.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "5 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "billreceipts.ts",
+   "routes": 2,
+   "mutatingRoutes": 1,
+   "permissions": [
+    "accounts.view",
+    "accounts.create"
+   ],
+   "services": [
+    "billreceipts"
+   ],
+   "tablesWritten": [
+    "bill_allocations"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 7,
+   "testFiles": [
+    "billreceipts-replay.test.ts",
+    "billreceipts.test.ts",
+    "commwiring.test.ts",
+    "order-history.test.ts",
+    "purchaseflow.test.ts",
+    "salesflow.test.ts",
+    "slice7.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "7 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "branchprices.ts",
+   "routes": 6,
+   "mutatingRoutes": 4,
+   "permissions": [
+    "sales.view",
+    "sales.edit"
+   ],
+   "services": [
+    "branchprices"
+   ],
+   "tablesWritten": [
+    "branch_prices"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "branchprices.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "cashflow.ts",
+   "routes": 1,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "reports.view"
+   ],
+   "services": [
+    "cashflow"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "cashflow.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "catalogue.ts",
+   "routes": 14,
+   "mutatingRoutes": 8,
+   "permissions": [
+    "inventory.edit",
+    "sales.create"
+   ],
+   "services": [
+    "catalogue"
+   ],
+   "tablesWritten": [
+    "catalogue_selections",
+    "messages",
+    "style_images"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "apparel.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "changes.ts",
+   "routes": 4,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "settings.view",
+    "settings.edit",
+    "special.approveBankChange"
+   ],
+   "services": [
+    "changes"
+   ],
+   "tablesWritten": [
+    "accounts",
+    "change_requests",
+    "companies",
+    "employees"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 2,
+   "testFiles": [
+    "bankapproval.test.ts",
+    "empbankapproval.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "2 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "chat.ts",
+   "routes": 4,
+   "mutatingRoutes": 1,
+   "permissions": [],
+   "services": [
+    "chat"
+   ],
+   "tablesWritten": [
+    "chat_messages"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "chat.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "checks.ts",
+   "routes": 4,
+   "mutatingRoutes": 1,
+   "permissions": [
+    "reports.view"
+   ],
+   "services": [
+    "checkruns"
+   ],
+   "tablesWritten": [
+    "check_runs"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 6,
+   "testFiles": [
+    "anomalychecks.test.ts",
+    "checks-chain.test.ts",
+    "checks-engine.test.ts",
+    "slice7.test.ts",
+    "supplierrecon.test.ts",
+    "workqueues.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "6 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "close.ts",
+   "routes": 9,
+   "mutatingRoutes": 5,
+   "permissions": [
+    "reports.view",
+    "accounts.approve",
+    "sales.view",
+    "sales.approve"
+   ],
+   "services": [
+    "close"
+   ],
+   "tablesWritten": [
+    "close_signoffs",
+    "month_closes",
+    "pos_sessions",
+    "report_snapshots"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 33,
+   "testFiles": [
+    "apparel.test.ts",
+    "approvalmemos.test.ts",
+    "branchprices.test.ts",
+    "close.test.ts",
+    "closecockpit.test.ts",
+    "closesignoff.test.ts",
+    "commitments.test.ts",
+    "dailysales.test.ts",
+    "demo-pack.test.ts",
+    "discounts.test.ts",
+    "distribution.test.ts",
+    "gst-posted-facts.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "33 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "commission.ts",
+   "routes": 10,
+   "mutatingRoutes": 3,
+   "permissions": [
+    "sales.view",
+    "special.seeAgentCommission",
+    "accounts.view",
+    "accounts.create",
+    "accounts.cancel",
+    "sales.approve"
+   ],
+   "services": [
+    "accounting",
+    "commission"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "brokerage_bills",
+    "fiscal_years",
+    "gl_entries",
+    "number_series",
+    "sales_targets",
+    "voucher_lines",
+    "vouchers"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "apparel.test.ts",
+    "helpercomm.test.ts",
+    "rights.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "comms.ts",
+   "routes": 20,
+   "mutatingRoutes": 13,
+   "permissions": [
+    "crm.view",
+    "crm.edit"
+   ],
+   "services": [
+    "commreminders",
+    "inbound",
+    "comms"
+   ],
+   "tablesWritten": [
+    "comm_consents",
+    "comm_inbound",
+    "comm_outbox",
+    "comm_settings",
+    "comm_templates"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 5,
+   "testFiles": [
+    "comms-durability.test.ts",
+    "comms.test.ts",
+    "commwiring.test.ts",
+    "crosstenant.test.ts",
+    "servicedesk.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "5 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "commwebhooks.ts",
+   "routes": 3,
+   "mutatingRoutes": 2,
+   "permissions": [],
+   "services": [
+    "commwebhooks"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "commwiring.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "company.ts",
+   "routes": 15,
+   "mutatingRoutes": 8,
+   "permissions": [
+    "company.view",
+    "company.edit",
+    "settings.view",
+    "settings.edit",
+    "company.export"
+   ],
+   "services": [
+    "auditchain",
+    "export",
+    "restore",
+    "sensitive"
+   ],
+   "tablesWritten": [
+    "branches",
+    "companies",
+    "files",
+    "memberships",
+    "number_series",
+    "tenants"
+   ],
+   "directRouteWrites": [
+    "branches",
+    "companies",
+    "number_series"
+   ],
+   "testsMentioningPaths": 34,
+   "testFiles": [
+    "accounting-policy.test.ts",
+    "accounting.test.ts",
+    "api.test.ts",
+    "apparel.test.ts",
+    "assets.test.ts",
+    "auditanchor.test.ts",
+    "auditchain.test.ts",
+    "backupcrypt.test.ts",
+    "bankapproval.test.ts",
+    "bankcontrols.test.ts",
+    "closesignoff.test.ts",
+    "crosstenant.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "34 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "consignment.ts",
+   "routes": 8,
+   "mutatingRoutes": 4,
+   "permissions": [
+    "sales.view",
+    "sales.edit",
+    "sales.create"
+   ],
+   "services": [
+    "consignment"
+   ],
+   "tablesWritten": [
+    "consignee_terms",
+    "consignment_moves",
+    "warehouses"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "apparel.test.ts",
+    "consigneestatements.test.ts",
+    "consigneeterms.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "controls.ts",
+   "routes": 8,
+   "mutatingRoutes": 4,
+   "permissions": [
+    "users.view",
+    "reports.view",
+    "accounts.edit",
+    "users.edit"
+   ],
+   "services": [
+    "controls"
+   ],
+   "tablesWritten": [
+    "access_reviews",
+    "accounts"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "controls.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "crm.ts",
+   "routes": 17,
+   "mutatingRoutes": 10,
+   "permissions": [
+    "crm.view",
+    "crm.create",
+    "crm.edit"
+   ],
+   "services": [
+    "crm"
+   ],
+   "tablesWritten": [
+    "accounts",
+    "crm_activities",
+    "crm_leads",
+    "message_templates",
+    "messages"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 2,
+   "testFiles": [
+    "insights-crm.test.ts",
+    "whatsapp.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "2 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "cron.ts",
+   "routes": 7,
+   "mutatingRoutes": 0,
+   "permissions": [],
+   "services": [
+    "auditchain",
+    "scheduledchanges",
+    "backups",
+    "reportbuilder",
+    "comms",
+    "commreminders",
+    "consignment"
+   ],
+   "tablesWritten": [
+    "accounts",
+    "backup_runs",
+    "backup_settings",
+    "comm_consents",
+    "comm_outbox",
+    "comm_settings",
+    "comm_templates",
+    "consignee_terms",
+    "consignment_moves",
+    "items",
+    "number_series",
+    "roles",
+    "saved_reports",
+    "scheduled_changes",
+    "warehouses"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 0,
+   "testFiles": [],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "route-wide sweeps only (malformed-input, security); no feature test names these paths",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "dailysales.ts",
+   "routes": 1,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "reports.view"
+   ],
+   "services": [
+    "dailysales"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "dailysales.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "deliveryorders.ts",
+   "routes": 5,
+   "mutatingRoutes": 3,
+   "permissions": [
+    "sales.view",
+    "sales.create",
+    "sales.cancel"
+   ],
+   "services": [
+    "deliveryorders"
+   ],
+   "tablesWritten": [
+    "delivery_order_lines",
+    "delivery_orders"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 4,
+   "testFiles": [
+    "deliveryorders.test.ts",
+    "lifecycle.test.ts",
+    "salesflow.test.ts",
+    "yearend.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "4 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "discounts.ts",
+   "routes": 1,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "reports.view"
+   ],
+   "services": [
+    "discounts"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "discounts.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "distribution.ts",
+   "routes": 3,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "reports.view",
+    "inventory.view",
+    "inventory.create"
+   ],
+   "services": [
+    "distribution"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "distribution.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "expenses.ts",
+   "routes": 18,
+   "mutatingRoutes": 11,
+   "permissions": [
+    "expenses.create",
+    "expenses.view",
+    "expenses.approve",
+    "expenses.edit",
+    "expenses.submit",
+    "expenses.cancel"
+   ],
+   "services": [
+    "expenses",
+    "files"
+   ],
+   "tablesWritten": [
+    "expense_categories",
+    "expense_claims",
+    "expense_lines",
+    "files"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 11,
+   "testFiles": [
+    "apparel.test.ts",
+    "closecockpit.test.ts",
+    "crosstenant.test.ts",
+    "docinbox.test.ts",
+    "expenses-projects.test.ts",
+    "gst3b-details.test.ts",
+    "gstannualcontrols.test.ts",
+    "insights-crm.test.ts",
+    "restoretest.test.ts",
+    "travelclaims.test.ts",
+    "warehousechain.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "11 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "exports.ts",
+   "routes": 10,
+   "mutatingRoutes": 5,
+   "permissions": [
+    "gst.view",
+    "gst.submit"
+   ],
+   "services": [
+    "exports"
+   ],
+   "tablesWritten": [
+    "duty_scrips",
+    "export_shipments",
+    "incentive_rates",
+    "scrip_uses"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "exports.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "gst.ts",
+   "routes": 30,
+   "mutatingRoutes": 19,
+   "permissions": [
+    "gst.view",
+    "gst.edit",
+    "gst.submit",
+    "gst.approve",
+    "reports.view"
+   ],
+   "services": [
+    "accounting",
+    "filing",
+    "importer",
+    "gstmanual",
+    "returns",
+    "files",
+    "gstamend"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "files",
+    "fiscal_years",
+    "gl_entries",
+    "gst_compare_figures",
+    "gst_filings",
+    "gst_return_approvals",
+    "gst_sessions",
+    "gst_settings",
+    "gst_workpapers",
+    "gstr1_amendments",
+    "items",
+    "number_series",
+    "voucher_lines",
+    "vouchers"
+   ],
+   "directRouteWrites": [
+    "gst_settings"
+   ],
+   "testsMentioningPaths": 15,
+   "testFiles": [
+    "apparel.test.ts",
+    "asset-acquisition.test.ts",
+    "asset-gst-source.test.ts",
+    "gst-posted-facts.test.ts",
+    "gst3b-details.test.ts",
+    "gstamend.test.ts",
+    "gstannualcontrols.test.ts",
+    "gstfilingrules.test.ts",
+    "gstmanual.test.ts",
+    "gstnature.test.ts",
+    "gstwork2.test.ts",
+    "openingimport.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "15 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "gstjv.ts",
+   "routes": 2,
+   "mutatingRoutes": 1,
+   "permissions": [
+    "accounts.view",
+    "accounts.create"
+   ],
+   "services": [
+    "gstjv"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "gstjv.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "gstwork.ts",
+   "routes": 29,
+   "mutatingRoutes": 12,
+   "permissions": [
+    "gst.view",
+    "gst.submit",
+    "gst.approve"
+   ],
+   "services": [
+    "slabcheck",
+    "gstannual",
+    "gstannualreview",
+    "filing",
+    "gstwork"
+   ],
+   "tablesWritten": [
+    "gst_filings",
+    "gst_return_approvals",
+    "gst_sessions",
+    "gst_settings",
+    "gst_workpapers",
+    "gstr2b_imports",
+    "gstr2b_rows",
+    "itc_reversals"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 10,
+   "testFiles": [
+    "gst3b-details.test.ts",
+    "gstamend.test.ts",
+    "gstannualcontrols.test.ts",
+    "gstfilingrules.test.ts",
+    "gstmanual.test.ts",
+    "gstr2bfile.test.ts",
+    "gstr9.test.ts",
+    "gstwork.test.ts",
+    "gstwork2.test.ts",
+    "slabcheck.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "10 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "hr.ts",
+   "routes": 67,
+   "mutatingRoutes": 39,
+   "permissions": [
+    "hr.view",
+    "hr.create",
+    "hr.edit",
+    "payroll.edit",
+    "payroll.view",
+    "payroll.approve",
+    "hr.approve",
+    "payroll.create",
+    "payroll.submit",
+    "payroll.cancel",
+    "payroll.export"
+   ],
+   "services": [
+    "hr",
+    "payroll",
+    "accounting",
+    "attendancealerts",
+    "hr-ops",
+    "statutory"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "attendance",
+    "employee_loans",
+    "employee_reviews",
+    "employees",
+    "fiscal_years",
+    "gl_entries",
+    "holidays",
+    "leave_openings",
+    "leave_requests",
+    "leave_types",
+    "loan_receipts",
+    "loan_requests",
+    "number_series",
+    "payroll_runs",
+    "payroll_settings",
+    "payslips",
+    "salary_structures",
+    "settlements",
+    "shifts",
+    "statutory_payments",
+    "stipend_payments",
+    "tax_declarations",
+    "voucher_lines",
+    "vouchers",
+    "week_off_changes"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 24,
+   "testFiles": [
+    "apparel.test.ts",
+    "attendancealerts.test.ts",
+    "cashforecast.test.ts",
+    "empbankapproval.test.ts",
+    "employeedocs.test.ts",
+    "expenses-projects.test.ts",
+    "helpercomm.test.ts",
+    "iclock.test.ts",
+    "lifecycle.test.ts",
+    "loanreceipts.test.ts",
+    "loanrequests.test.ts",
+    "payroll-extra.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "24 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "hsn.ts",
+   "routes": 4,
+   "mutatingRoutes": 3,
+   "permissions": [
+    "inventory.view",
+    "inventory.create",
+    "inventory.edit"
+   ],
+   "services": [
+    "hsn"
+   ],
+   "tablesWritten": [
+    "hsn_codes"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "hsn.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "iclock.ts",
+   "routes": 10,
+   "mutatingRoutes": 6,
+   "permissions": [
+    "hr.view",
+    "hr.edit"
+   ],
+   "services": [
+    "devicepunch"
+   ],
+   "tablesWritten": [
+    "attendance",
+    "attendance_devices",
+    "attendance_punches"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "iclock.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "insights.ts",
+   "routes": 17,
+   "mutatingRoutes": 8,
+   "permissions": [
+    "reports.view",
+    "reports.export",
+    "purchase.create"
+   ],
+   "services": [
+    "analytics",
+    "assistant",
+    "billreader",
+    "insights",
+    "ownerreports",
+    "reportbuilder"
+   ],
+   "tablesWritten": [
+    "saved_reports"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 5,
+   "testFiles": [
+    "apparel.test.ts",
+    "crosstenant.test.ts",
+    "insights-crm.test.ts",
+    "scheduler-isolation.test.ts",
+    "warehousechain.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "5 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "inventory.ts",
+   "routes": 50,
+   "mutatingRoutes": 26,
+   "permissions": [
+    "inventory.view",
+    "inventory.approve",
+    "inventory.create",
+    "inventory.edit",
+    "inventory.cancel",
+    "purchase.edit",
+    "reports.view"
+   ],
+   "services": [
+    "accounting",
+    "barcodes",
+    "inventory",
+    "styles",
+    "availability",
+    "lots",
+    "stockcontrol",
+    "picking",
+    "packingboxes"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "bin_stock",
+    "bin_stock_moves",
+    "colors",
+    "companies",
+    "fiscal_years",
+    "gl_entries",
+    "goods_receipt_landed_charges",
+    "item_barcodes",
+    "item_pack_lines",
+    "item_units",
+    "items",
+    "lot_consumptions",
+    "lot_returns",
+    "number_series",
+    "pack_allocations",
+    "packing_box_events",
+    "packing_box_lines",
+    "packing_boxes",
+    "pick_list_lines",
+    "pick_lists",
+    "pick_scans",
+    "size_scales",
+    "stock_journal_lines",
+    "stock_journals",
+    "stock_ledger",
+    "stock_lots",
+    "styles",
+    "uoms",
+    "valuation_policy_log",
+    "voucher_lines",
+    "vouchers",
+    "warehouse_bins",
+    "warehouses"
+   ],
+   "directRouteWrites": [
+    "items",
+    "warehouses"
+   ],
+   "testsMentioningPaths": 128,
+   "testFiles": [
+    "accounting-policy.test.ts",
+    "apparel.test.ts",
+    "approvalmemos.test.ts",
+    "auditanchor.test.ts",
+    "availability.test.ts",
+    "barcodes.test.ts",
+    "billreceipts.test.ts",
+    "branchprices.test.ts",
+    "business-invalid-input.test.ts",
+    "cartons.test.ts",
+    "cfo.test.ts",
+    "checks-chain.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "128 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "partly reviewed: refusal of sales below zero executed with six parallel sales of three pieces",
+   "findingIds": [],
+   "evidence": "apps/api/test/concurrency-sweep.test.ts; postMoves takes a company-wide exclusive advisory lock, so every stock-moving document in one business is serialised until it commits (safe, and a capacity limit to measure under gate CAP)",
+   "note": "Item master writes from the route (create and patch) were not reviewed beyond the malformed-input sweep."
+  },
+  {
+   "routeFile": "lookups.ts",
+   "routes": 4,
+   "mutatingRoutes": 2,
+   "permissions": [],
+   "services": [
+    "lookups"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "lookups.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "losses.ts",
+   "routes": 6,
+   "mutatingRoutes": 3,
+   "permissions": [
+    "inventory.view",
+    "inventory.create",
+    "inventory.approve"
+   ],
+   "services": [
+    "losses"
+   ],
+   "tablesWritten": [
+    "companies",
+    "stock_losses"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "losses.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "loyalty.ts",
+   "routes": 4,
+   "mutatingRoutes": 1,
+   "permissions": [
+    "sales.view",
+    "sales.edit"
+   ],
+   "services": [
+    "loyalty"
+   ],
+   "tablesWritten": [
+    "loyalty_members"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 2,
+   "testFiles": [
+    "loyalty.test.ts",
+    "loyaltyvalidity.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "2 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "lr.ts",
+   "routes": 11,
+   "mutatingRoutes": 6,
+   "permissions": [
+    "sales.view",
+    "sales.edit",
+    "sales.create",
+    "accounts.create",
+    "accounts.cancel"
+   ],
+   "services": [
+    "ratecards",
+    "lr"
+   ],
+   "tablesWritten": [
+    "lr_entries",
+    "transporter_rate_cards"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 7,
+   "testFiles": [
+    "checks-chain.test.ts",
+    "checks-engine.test.ts",
+    "landedlots.test.ts",
+    "lr.test.ts",
+    "slice7.test.ts",
+    "slice9.test.ts",
+    "warehousechain.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "7 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "manufacturing.ts",
+   "routes": 22,
+   "mutatingRoutes": 14,
+   "permissions": [
+    "inventory.view",
+    "inventory.edit",
+    "inventory.create",
+    "inventory.cancel",
+    "purchase.create",
+    "gst.view"
+   ],
+   "services": [
+    "jobwork",
+    "manufacturing"
+   ],
+   "tablesWritten": [
+    "bom_lines",
+    "bom_operations",
+    "boms",
+    "job_work_challans",
+    "production_entries",
+    "production_orders",
+    "warehouses",
+    "work_centres"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 4,
+   "testFiles": [
+    "manufacturing.test.ts",
+    "source-conservation.test.ts",
+    "storescope.test.ts",
+    "virtual-warehouse-scope.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "4 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "marginbands.ts",
+   "routes": 3,
+   "mutatingRoutes": 1,
+   "permissions": [
+    "inventory.view",
+    "inventory.approve"
+   ],
+   "services": [
+    "marginbands"
+   ],
+   "tablesWritten": [
+    "margin_bands"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "itemcodes.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "merge.ts",
+   "routes": 2,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "accounts.edit",
+    "inventory.edit"
+   ],
+   "services": [
+    "merge"
+   ],
+   "tablesWritten": [
+    "accounts",
+    "item_barcodes",
+    "items"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 0,
+   "testFiles": [],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "route-wide sweeps only (malformed-input, security); no feature test names these paths",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "msme.ts",
+   "routes": 1,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "accounts.view"
+   ],
+   "services": [
+    "msme"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "msme.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "notes.ts",
+   "routes": 4,
+   "mutatingRoutes": 3,
+   "permissions": [],
+   "services": [],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "notes.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "offline.ts",
+   "routes": 1,
+   "mutatingRoutes": 0,
+   "permissions": [],
+   "services": [],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "offlinerules.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "orderregister.ts",
+   "routes": 1,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "sales.view"
+   ],
+   "services": [
+    "orderregister"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "orderregister.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "packingboxes.ts",
+   "routes": 10,
+   "mutatingRoutes": 6,
+   "permissions": [
+    "inventory.view",
+    "inventory.create",
+    "inventory.edit"
+   ],
+   "services": [
+    "packingboxes"
+   ],
+   "tablesWritten": [
+    "pack_allocations",
+    "packing_box_events",
+    "packing_box_lines",
+    "packing_boxes"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 7,
+   "testFiles": [
+    "checks-chain.test.ts",
+    "checks-engine.test.ts",
+    "packingboxes.test.ts",
+    "packinglist.test.ts",
+    "slice7.test.ts",
+    "warehousechain.test.ts",
+    "workqueues.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "7 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "pos.ts",
+   "routes": 27,
+   "mutatingRoutes": 13,
+   "permissions": [
+    "sales.view",
+    "sales.edit",
+    "sales.create",
+    "sales.cancel"
+   ],
+   "services": [
+    "pos",
+    "accounting",
+    "sharing",
+    "schemes"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "coupons",
+    "fiscal_years",
+    "gift_vouchers",
+    "gl_entries",
+    "loyalty_members",
+    "number_series",
+    "pos_bill_lines",
+    "pos_bills",
+    "pos_held_bills",
+    "pos_returns",
+    "pos_sessions",
+    "pos_settings",
+    "pos_terminals",
+    "schemes",
+    "shared_documents",
+    "voucher_lines",
+    "vouchers",
+    "warehouses"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 29,
+   "testFiles": [
+    "apparel.test.ts",
+    "approvalmemos.test.ts",
+    "branchprices.test.ts",
+    "close.test.ts",
+    "commitments.test.ts",
+    "dailysales.test.ts",
+    "demo-pack.test.ts",
+    "discounts.test.ts",
+    "distribution.test.ts",
+    "gst-posted-facts.test.ts",
+    "gstnature.test.ts",
+    "helpercomm.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "29 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "preferences.ts",
+   "routes": 7,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "settings.edit",
+    "sales.view",
+    "settings.view"
+   ],
+   "services": [
+    "passcode",
+    "accounting",
+    "preferences",
+    "printbytes"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "company_preferences",
+    "fiscal_years",
+    "gl_entries",
+    "number_series",
+    "voucher_lines",
+    "vouchers"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 40,
+   "testFiles": [
+    "accounting.test.ts",
+    "apparel.test.ts",
+    "approvalmemos.test.ts",
+    "assets.test.ts",
+    "branchprices.test.ts",
+    "commitments.test.ts",
+    "concurrency-sweep.test.ts",
+    "dailysales.test.ts",
+    "demo-pack.test.ts",
+    "discounts.test.ts",
+    "distribution.test.ts",
+    "gst-posted-facts.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "40 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "pricelists.ts",
+   "routes": 6,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "sales.view",
+    "sales.edit",
+    "reports.view"
+   ],
+   "services": [
+    "accounting",
+    "returns"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "fiscal_years",
+    "gl_entries",
+    "number_series",
+    "price_list_items",
+    "price_lists",
+    "voucher_lines",
+    "vouchers"
+   ],
+   "directRouteWrites": [
+    "price_list_items",
+    "price_lists"
+   ],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "apparel.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "processlocks.ts",
+   "routes": 2,
+   "mutatingRoutes": 1,
+   "permissions": [
+    "settings.view",
+    "settings.edit"
+   ],
+   "services": [
+    "processlocks"
+   ],
+   "tablesWritten": [
+    "process_locks"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "processlocks.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "profitability.ts",
+   "routes": 22,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "reports.view"
+   ],
+   "services": [
+    "profitability",
+    "reportlists2",
+    "reportlists"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 6,
+   "testFiles": [
+    "landedlots.test.ts",
+    "profitability.test.ts",
+    "reportlists.test.ts",
+    "reportlists2.test.ts",
+    "slice7.test.ts",
+    "slice9.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "6 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "projects.ts",
+   "routes": 19,
+   "mutatingRoutes": 15,
+   "permissions": [
+    "projects.view",
+    "projects.create",
+    "projects.edit",
+    "sales.create",
+    "projects.approve"
+   ],
+   "services": [
+    "projects"
+   ],
+   "tablesWritten": [
+    "project_members",
+    "project_milestones",
+    "project_tasks",
+    "projects",
+    "timesheets"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "expenses-projects.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "purchasing.ts",
+   "routes": 61,
+   "mutatingRoutes": 37,
+   "permissions": [
+    "purchase.view",
+    "purchase.create",
+    "purchase.edit",
+    "purchase.approve",
+    "settings.view",
+    "settings.edit",
+    "purchase.cancel"
+   ],
+   "services": [
+    "rfq",
+    "purchasereports",
+    "billmatch",
+    "supplierclaims",
+    "supplierprofile",
+    "accounting",
+    "purchaseflow",
+    "poconfirm",
+    "purchasing"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "companies",
+    "fiscal_years",
+    "gl_entries",
+    "goods_receipt_exceptions",
+    "goods_receipt_landed_allocations",
+    "goods_receipt_landed_charges",
+    "goods_receipt_lines",
+    "goods_receipts",
+    "items",
+    "number_series",
+    "purchase_approval_limits",
+    "purchase_bill_lines",
+    "purchase_bills",
+    "purchase_order_eta_changes",
+    "purchase_order_lines",
+    "purchase_orders",
+    "purchase_return_lines",
+    "purchase_returns",
+    "purchase_user_approval_limits",
+    "rfq_awards",
+    "rfq_invites",
+    "rfq_lines",
+    "rfq_responses",
+    "rfq_suppliers",
+    "rfqs",
+    "supplier_claims",
+    "supplier_profiles",
+    "supplier_quotes",
+    "voucher_lines",
+    "vouchers",
+    "warehouses"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 41,
+   "testFiles": [
+    "apparel.test.ts",
+    "availability.test.ts",
+    "billreceipts.test.ts",
+    "checks-chain.test.ts",
+    "checks-engine.test.ts",
+    "demo-pack.test.ts",
+    "exports.test.ts",
+    "gstmanual.test.ts",
+    "gstr9.test.ts",
+    "gstwork.test.ts",
+    "gstwork2.test.ts",
+    "insights-crm.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "41 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "rateupdate.ts",
+   "routes": 4,
+   "mutatingRoutes": 3,
+   "permissions": [
+    "inventory.edit",
+    "inventory.view",
+    "inventory.approve"
+   ],
+   "services": [
+    "rateupdate"
+   ],
+   "tablesWritten": [
+    "items",
+    "rate_update_requests",
+    "styles"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 2,
+   "testFiles": [
+    "rateapproval.test.ts",
+    "rateupdate.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "2 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "recon.ts",
+   "routes": 10,
+   "mutatingRoutes": 8,
+   "permissions": [
+    "accounts.view",
+    "accounts.create",
+    "accounts.approve"
+   ],
+   "services": [
+    "recon"
+   ],
+   "tablesWritten": [
+    "recon_events",
+    "recon_items",
+    "recon_runs",
+    "recon_writeoffs"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "recon-balances.test.ts",
+    "recon.test.ts",
+    "supplierrecon.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "relabel.ts",
+   "routes": 3,
+   "mutatingRoutes": 1,
+   "permissions": [
+    "inventory.view",
+    "inventory.edit"
+   ],
+   "services": [
+    "relabel"
+   ],
+   "tablesWritten": [
+    "items",
+    "relabels"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "relabel.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "repairs.ts",
+   "routes": 10,
+   "mutatingRoutes": 4,
+   "permissions": [
+    "sales.view",
+    "sales.create",
+    "sales.edit"
+   ],
+   "services": [
+    "repairs"
+   ],
+   "tablesWritten": [
+    "inquiries",
+    "repair_jobs"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "repairs.test.ts",
+    "repairsource.test.ts",
+    "servicedesk.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "retailreports.ts",
+   "routes": 7,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "reports.view"
+   ],
+   "services": [
+    "retailreports"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "retailreports.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "sales.ts",
+   "routes": 55,
+   "mutatingRoutes": 32,
+   "permissions": [
+    "sales.view",
+    "inventory.edit",
+    "sales.create",
+    "sales.edit",
+    "sales.approve",
+    "sales.cancel",
+    "gst.submit",
+    "gst.cancel"
+   ],
+   "services": [
+    "returns",
+    "accounting",
+    "salesflow",
+    "reservations",
+    "promises",
+    "ordertimeline",
+    "workingcap",
+    "deliveryproof",
+    "returninspection",
+    "sharing",
+    "sales"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "cash_commitments",
+    "credit_note_lines",
+    "credit_notes",
+    "delivery_note_lines",
+    "delivery_notes",
+    "delivery_proof_files",
+    "delivery_proof_lines",
+    "delivery_proofs",
+    "delivery_returns",
+    "fiscal_years",
+    "gl_entries",
+    "number_series",
+    "order_line_promises",
+    "packing_boxes",
+    "post_dated_cheques",
+    "project_milestones",
+    "promises",
+    "quotation_lines",
+    "quotations",
+    "reservation_events",
+    "return_inspections",
+    "sales_invoice_lines",
+    "sales_invoices",
+    "sales_order_lines",
+    "sales_orders",
+    "shared_documents",
+    "stock_reservations",
+    "timesheets",
+    "voucher_lines",
+    "vouchers"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 72,
+   "testFiles": [
+    "apparel.test.ts",
+    "availability.test.ts",
+    "billreceipts.test.ts",
+    "business-invalid-input.test.ts",
+    "cartons.test.ts",
+    "cfo.test.ts",
+    "checks-chain.test.ts",
+    "checks-engine.test.ts",
+    "commwiring.test.ts",
+    "concurrency-sweep.test.ts",
+    "deliveryorders.test.ts",
+    "deliveryproof.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "72 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "salesmancomm.ts",
+   "routes": 5,
+   "mutatingRoutes": 3,
+   "permissions": [
+    "payroll.view",
+    "payroll.edit"
+   ],
+   "services": [
+    "salesmancomm"
+   ],
+   "tablesWritten": [
+    "salesman_commission_rules"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "helpercomm.test.ts",
+    "salesmancomm.test.ts",
+    "schemeflags.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "scenarios.ts",
+   "routes": 6,
+   "mutatingRoutes": 3,
+   "permissions": [
+    "reports.view"
+   ],
+   "services": [
+    "scenarios"
+   ],
+   "tablesWritten": [
+    "scenarios"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "crosstenant.test.ts",
+    "restoretest.test.ts",
+    "scenarios.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "scheduledchanges.ts",
+   "routes": 4,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "settings.view"
+   ],
+   "services": [
+    "scheduledchanges"
+   ],
+   "tablesWritten": [
+    "accounts",
+    "items",
+    "number_series",
+    "roles",
+    "scheduled_changes"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 2,
+   "testFiles": [
+    "scheduledchanges.test.ts",
+    "scheduler-isolation.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "2 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "serials.ts",
+   "routes": 5,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "inventory.edit",
+    "inventory.view",
+    "inventory.create"
+   ],
+   "services": [
+    "serials"
+   ],
+   "tablesWritten": [
+    "item_serials",
+    "items"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "serials.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "sharing.ts",
+   "routes": 4,
+   "mutatingRoutes": 2,
+   "permissions": [
+    "sales.create",
+    "crm.create",
+    "crm.view"
+   ],
+   "services": [
+    "sharing"
+   ],
+   "tablesWritten": [
+    "shared_documents"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "whatsapp.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "stockcount.ts",
+   "routes": 13,
+   "mutatingRoutes": 9,
+   "permissions": [
+    "inventory.view",
+    "inventory.create",
+    "inventory.edit",
+    "inventory.approve",
+    "inventory.cancel"
+   ],
+   "services": [
+    "stockcount"
+   ],
+   "tablesWritten": [
+    "stock_count_lines",
+    "stock_counts"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 7,
+   "testFiles": [
+    "demo-pack.test.ts",
+    "lifecycle.test.ts",
+    "scanimport.test.ts",
+    "stockaudit.test.ts",
+    "storescope.test.ts",
+    "syncstockcount.test.ts",
+    "yearend.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "7 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "stockfinance.ts",
+   "routes": 8,
+   "mutatingRoutes": 4,
+   "permissions": [
+    "inventory.view",
+    "inventory.edit",
+    "inventory.approve",
+    "reports.view",
+    "accounts.create"
+   ],
+   "services": [
+    "expensealloc",
+    "stockfinance"
+   ],
+   "tablesWritten": [
+    "expense_allocation_rules",
+    "stock_writedowns"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "commitments.test.ts",
+    "stockfinance.test.ts",
+    "writedownlock.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "stocklimits.ts",
+   "routes": 2,
+   "mutatingRoutes": 1,
+   "permissions": [
+    "inventory.view",
+    "inventory.edit"
+   ],
+   "services": [
+    "stocklimits"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "stocklimits.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "stockreset.ts",
+   "routes": 2,
+   "mutatingRoutes": 1,
+   "permissions": [
+    "inventory.approve",
+    "reports.view"
+   ],
+   "services": [
+    "stockreset"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "stockreset.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "styles.ts",
+   "routes": 13,
+   "mutatingRoutes": 9,
+   "permissions": [
+    "inventory.view",
+    "inventory.create",
+    "inventory.edit"
+   ],
+   "services": [
+    "inventory",
+    "styles"
+   ],
+   "tablesWritten": [
+    "accounts",
+    "colors",
+    "item_pack_lines",
+    "item_units",
+    "items",
+    "size_scales",
+    "stock_journal_lines",
+    "stock_journals",
+    "stock_ledger",
+    "styles",
+    "uoms",
+    "warehouses"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 14,
+   "testFiles": [
+    "apparel.test.ts",
+    "availability.test.ts",
+    "business-invalid-input.test.ts",
+    "consigneestatements.test.ts",
+    "helpercomm.test.ts",
+    "rateapproval.test.ts",
+    "rateupdate.test.ts",
+    "reservations.test.ts",
+    "retailreports.test.ts",
+    "salesmancomm.test.ts",
+    "schemeflags.test.ts",
+    "schemelists.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "14 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "sync.ts",
+   "routes": 8,
+   "mutatingRoutes": 4,
+   "permissions": [
+    "users.view",
+    "users.edit",
+    "accounts.view"
+   ],
+   "services": [
+    "accounting",
+    "paymenthold",
+    "hr",
+    "pos",
+    "branchprices",
+    "schemes",
+    "expenses",
+    "sales",
+    "stockcount"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "attendance",
+    "branch_prices",
+    "coupons",
+    "credit_note_lines",
+    "credit_notes",
+    "delivery_note_lines",
+    "delivery_notes",
+    "delivery_returns",
+    "devices",
+    "employees",
+    "expense_categories",
+    "expense_claims",
+    "expense_lines",
+    "fiscal_years",
+    "gift_vouchers",
+    "gl_entries",
+    "holidays",
+    "leave_openings",
+    "leave_requests",
+    "leave_types",
+    "loyalty_members",
+    "number_series",
+    "packing_boxes",
+    "pos_bill_lines",
+    "pos_bills",
+    "pos_held_bills",
+    "pos_returns",
+    "pos_sessions",
+    "pos_settings",
+    "pos_terminals",
+    "project_milestones",
+    "quotation_lines",
+    "quotations",
+    "return_inspections",
+    "salary_structures",
+    "sales_invoice_lines",
+    "sales_invoices",
+    "sales_order_lines",
+    "sales_orders",
+    "schemes",
+    "settlements",
+    "stock_count_lines",
+    "stock_counts",
+    "stock_reservations",
+    "sync_rejections",
+    "tax_declarations",
+    "timesheets",
+    "voucher_lines",
+    "vouchers",
+    "warehouses",
+    "week_off_changes"
+   ],
+   "directRouteWrites": [
+    "accounts",
+    "devices",
+    "number_series",
+    "sync_rejections"
+   ],
+   "testsMentioningPaths": 8,
+   "testFiles": [
+    "pos.test.ts",
+    "remediation-boundaries.test.ts",
+    "slice9sync.test.ts",
+    "sync-hr.test.ts",
+    "sync.test.ts",
+    "syncqueue.test.ts",
+    "syncstockcount.test.ts",
+    "vouchercancel.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "8 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "partly reviewed: account.upsert read against the HTTP route (same opening and group freeze checks, same GSTIN validation, audit with via device); no concurrency or replay probe run here",
+   "findingIds": [],
+   "evidence": "read in this pass; existing sync, offline and mobile tests not re-run individually",
+   "note": "Device voucher.create requires accounts.create for every voucher type, which is stricter than the HTTP route; not changed."
+  },
+  {
+   "routeFile": "tailoring.ts",
+   "routes": 12,
+   "mutatingRoutes": 9,
+   "permissions": [
+    "sales.view",
+    "sales.create",
+    "sales.edit",
+    "sales.cancel"
+   ],
+   "services": [
+    "tailoring"
+   ],
+   "tablesWritten": [
+    "measurements",
+    "tailoring_orders",
+    "tailoring_rates"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "apparel.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "tds.ts",
+   "routes": 25,
+   "mutatingRoutes": 11,
+   "permissions": [
+    "reports.view",
+    "accounts.view",
+    "accounts.create",
+    "accounts.edit"
+   ],
+   "services": [
+    "tcs",
+    "tds",
+    "tcssections"
+   ],
+   "tablesWritten": [
+    "tax_challan_allocations",
+    "tcs_collections",
+    "tcs_section_settings",
+    "tds_challans",
+    "tds_deductions",
+    "tds_section_map"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 6,
+   "testFiles": [
+    "taxevidence.test.ts",
+    "tcssectionsettings.test.ts",
+    "tds-cancellation-dependency.test.ts",
+    "tds.test.ts",
+    "tdsquarters.test.ts",
+    "vouchercancel.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "6 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "team.ts",
+   "routes": 13,
+   "mutatingRoutes": 9,
+   "permissions": [
+    "users.view",
+    "users.edit",
+    "users.delete",
+    "users.create"
+   ],
+   "services": [
+    "onboarding"
+   ],
+   "tablesWritten": [
+    "branches",
+    "companies",
+    "fiscal_years",
+    "invitations",
+    "memberships",
+    "number_series",
+    "roles",
+    "sessions",
+    "stock_reporting_policies",
+    "tenants",
+    "users"
+   ],
+   "directRouteWrites": [
+    "invitations",
+    "memberships",
+    "roles",
+    "sessions",
+    "users"
+   ],
+   "testsMentioningPaths": 48,
+   "testFiles": [
+    "accruals.test.ts",
+    "availability.test.ts",
+    "bankapproval.test.ts",
+    "bankcontrols.test.ts",
+    "bankqueue.test.ts",
+    "billreceipts-replay.test.ts",
+    "cashforecast.test.ts",
+    "chat.test.ts",
+    "checks-engine.test.ts",
+    "close.test.ts",
+    "closecockpit.test.ts",
+    "controls.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "48 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "tools.ts",
+   "routes": 3,
+   "mutatingRoutes": 2,
+   "permissions": [],
+   "services": [],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "api.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "transfers.ts",
+   "routes": 6,
+   "mutatingRoutes": 3,
+   "permissions": [
+    "inventory.view",
+    "inventory.create",
+    "inventory.cancel"
+   ],
+   "services": [
+    "transfers"
+   ],
+   "tablesWritten": [
+    "stock_transfer_lines",
+    "stock_transfers",
+    "warehouses"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 8,
+   "testFiles": [
+    "approvalmemos.test.ts",
+    "concurrency-sweep.test.ts",
+    "distribution.test.ts",
+    "first-use-races.test.ts",
+    "idempotency.test.ts",
+    "lifecycle.test.ts",
+    "storescope.test.ts",
+    "transfers.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "8 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "partly reviewed: double receive and receive versus cancel executed in parallel",
+   "findingIds": [],
+   "evidence": "apps/api/test/concurrency-sweep.test.ts (3 of 3 passed)",
+   "note": "A short receipt leaves the missing pieces out of every warehouse; the valuation consequence under the periodic policy (the loss lands in cost of goods at the next stock close) was read but not tested against a close."
+  },
+  {
+   "routeFile": "useractivity.ts",
+   "routes": 1,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "settings.view"
+   ],
+   "services": [
+    "useractivity"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "useractivity.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "vouchers.ts",
+   "routes": 13,
+   "mutatingRoutes": 7,
+   "permissions": [
+    "sales.view",
+    "sales.create",
+    "accounts.create",
+    "sales.edit",
+    "sales.approve"
+   ],
+   "services": [
+    "accounting",
+    "vouchers"
+   ],
+   "tablesWritten": [
+    "account_groups",
+    "accounts",
+    "coupons",
+    "discount_cards",
+    "fiscal_years",
+    "gift_voucher_redemptions",
+    "gift_vouchers",
+    "gl_entries",
+    "lucky_draws",
+    "number_series",
+    "voucher_lines",
+    "vouchers"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 2,
+   "testFiles": [
+    "apparel.test.ts",
+    "schemelists.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "2 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "workingcap.ts",
+   "routes": 10,
+   "mutatingRoutes": 4,
+   "permissions": [
+    "reports.view",
+    "accounts.create",
+    "accounts.view"
+   ],
+   "services": [
+    "workingcap"
+   ],
+   "tablesWritten": [
+    "cash_commitments",
+    "post_dated_cheques"
+   ],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 2,
+   "testFiles": [
+    "commitments.test.ts",
+    "workingcap.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "2 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "workqueues.ts",
+   "routes": 2,
+   "mutatingRoutes": 0,
+   "permissions": [],
+   "services": [
+    "workqueues"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 3,
+   "testFiles": [
+    "slice9.test.ts",
+    "supplierrecon.test.ts",
+    "workqueues.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "3 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  },
+  {
+   "routeFile": "yearend.ts",
+   "routes": 2,
+   "mutatingRoutes": 0,
+   "permissions": [
+    "reports.view"
+   ],
+   "services": [
+    "yearend"
+   ],
+   "tablesWritten": [],
+   "directRouteWrites": [],
+   "testsMentioningPaths": 1,
+   "testFiles": [
+    "yearend.test.ts"
+   ],
+   "staticCoverage": "route inventory, permission list, service and write-table map (generated)",
+   "executedCoverage": "1 test file(s) mention these paths; route-wide malformed-input sweep (test/route-malformed-input.test.ts) and security sweep (test/security.test.ts) call every route",
+   "reviewStatus": "inventory only (not reviewed)",
+   "findingIds": [],
+   "evidence": null,
+   "note": null
+  }
+ ]
+}

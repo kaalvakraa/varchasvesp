@@ -5,6 +5,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { currentRate, documentNumber, ensureInventory, postMoves, reverseMoves } from "./inventory.js";
+import { actorWarehouseScope, jobWorkOriginWarehouses } from "../lib/warehouse-policy.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
@@ -55,7 +56,7 @@ export async function sendForJobWork(tx: Tx, actor: Actor, input: SendInput) {
   const [ch] = await tx.insert(tables.jobWorkChallans).values({
     tenantId: actor.tenantId, companyId: company.id, number, date: input.date, direction: "out", jobWorkerId: worker.id, process: input.process ?? null, lines, createdBy: actor.userId,
   }).returning();
-  const { warnings } = await postMoves(tx, company, "job_work", ch!.id, lines.flatMap((l) => [
+  const { warnings } = await postMoves(tx, actor, company, "job_work", ch!.id, lines.flatMap((l) => [
     { itemId: l.itemId, warehouseId: from, date: input.date, qtyOut: l.qty },
     { itemId: l.itemId, warehouseId: to, date: input.date, qtyIn: l.qty, rate: l.rate },
   ]));
@@ -89,6 +90,7 @@ export async function receiveFromJobWork(tx: Tx, actor: Actor, input: ReceiveInp
   if (!sent || sent.direction !== "out") throw badRequest("unknown_challan");
   if (sent.status !== "posted") throw conflict("challan_cancelled");
   if (!input.received.length || !input.consumed.length) throw badRequest("no_lines");
+  if (new Set(input.consumed.map((l) => l.itemId)).size !== input.consumed.length) throw badRequest("duplicate_source_line");
   const company = await resolveCompany(tx, sent.companyId);
   const pending = await outstanding(tx, sent);
   let inputCost = dec(0);
@@ -111,7 +113,7 @@ export async function receiveFromJobWork(tx: Tx, actor: Actor, input: ReceiveInp
     lines: input.received.map((r) => ({ itemId: r.itemId, qty: q4(r.qty), rate })), consumed: input.consumed.map((c) => ({ itemId: c.itemId, qty: q4(c.qty) })),
     charges: money(input.charges ?? 0), createdBy: actor.userId,
   }).returning();
-  const { warnings } = await postMoves(tx, company, "job_work", ch!.id, [
+  const { warnings } = await postMoves(tx, actor, company, "job_work", ch!.id, [
     ...input.consumed.map((c) => ({ itemId: c.itemId, warehouseId: jwWarehouse, date: input.date, qtyOut: q4(c.qty) })),
     ...input.received.map((r) => ({ itemId: r.itemId, warehouseId: to, date: input.date, qtyIn: q4(r.qty), rate })),
   ]);
@@ -127,18 +129,25 @@ export async function cancelJobWork(tx: Tx, actor: Actor, id: string, reason: st
     const [back] = await tx.select({ id: tables.jobWorkChallans.id }).from(tables.jobWorkChallans).where(and(eq(tables.jobWorkChallans.sentChallanId, id), eq(tables.jobWorkChallans.status, "posted"))).limit(1);
     if (back) throw conflict("challan_has_receipts");
   }
-  await reverseMoves(tx, "job_work", id);
+  await reverseMoves(tx, actor, "job_work", id);
   await tx.update(tables.jobWorkChallans).set({ status: "cancelled" }).where(eq(tables.jobWorkChallans.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "job_work", entityId: id, after: { reason }, ip: actor.ip });
 }
 
-export async function listJobWork(tx: Tx, companyId?: string) {
+export async function listJobWork(tx: Tx, companyId?: string, actor?: Actor) {
   const company = await resolveCompany(tx, companyId);
+  const scope = actor ? await actorWarehouseScope(tx, actor) : null;
   const rows = await tx.select({ ch: tables.jobWorkChallans, worker: tables.accounts.name }).from(tables.jobWorkChallans)
     .innerJoin(tables.accounts, eq(tables.accounts.id, tables.jobWorkChallans.jobWorkerId))
     .where(eq(tables.jobWorkChallans.companyId, company.id)).orderBy(asc(tables.jobWorkChallans.date), asc(tables.jobWorkChallans.number));
   const out = [];
-  for (const r of rows) out.push({ ...r.ch, jobWorker: r.worker, pending: r.ch.direction === "out" && r.ch.status === "posted" ? await outstanding(tx, r.ch) : null });
+  for (const r of rows) {
+    if (scope) {
+      const origins = await jobWorkOriginWarehouses(tx, r.ch.id);
+      if (!origins.length || origins.some(id => !scope.includes(id))) continue;
+    }
+    out.push({ ...r.ch, jobWorker: r.worker, pending: r.ch.direction === "out" && r.ch.status === "posted" ? await outstanding(tx, r.ch) : null });
+  }
   return out.reverse();
 }
 

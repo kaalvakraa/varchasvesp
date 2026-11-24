@@ -29,7 +29,7 @@ void main() {
     });
     for (final c in cases('pt')) {
       test('PT: ${c['state']} ${c['gender']} ${c['gross']} m${c['month']}',
-          () => expect(professionalTax(c['state'] as String, c['gender'] as String, c['gross'] as String, c['month'] as int), c['expect']));
+          () => expect(professionalTax(c['state'] as String, c['gender'] as String, c['gross'] as String, c['month'] as int, period: c['period'] as String?), c['expect']));
     }
     for (final c in cases('incomeTax')) {
       test('income tax: ${c['name']}',

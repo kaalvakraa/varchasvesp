@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  ASSET_CLASS_PRESETS, DepreciationError, addDaysIso, bookDepreciation, dec, disposalResult, fiscalYearOf, itBlockDepreciation, money, validateGstin,
+  ASSET_CLASS_PRESETS, DepreciationError, addDaysIso, bookDepreciation, computeLineTax, dec, disposalResult, fiscalYearOf, itBlockDepreciation, money, validateGstin,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -13,7 +13,7 @@ interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
 type AssetClass = typeof tables.assetClasses.$inferSelect;
 
-const ASSET_ACCOUNTS = ["depreciation", "profit_on_sale_of_assets", "loss_on_sale_of_assets", "input_cgst", "input_sgst", "input_igst", "output_cgst", "output_sgst", "output_igst"];
+const ASSET_ACCOUNTS = ["depreciation", "profit_on_sale_of_assets", "loss_on_sale_of_assets", "input_cgst", "input_sgst", "input_utgst", "input_igst", "output_cgst", "output_sgst", "output_utgst", "output_igst"];
 const DEP_SERIES = { docType: "depreciation", name: "Depreciation", pattern: "DEP/{FY}/{SEQ:5}" };
 const PURCHASE_SERIES = { docType: "asset_purchase", name: "Asset purchases", pattern: "FAP/{FY}/{SEQ:5}" };
 const DISPOSAL_SERIES = { docType: "asset_disposal", name: "Asset disposals", pattern: "FAD/{FY}/{SEQ:5}" };
@@ -76,6 +76,15 @@ export async function createClass(tx: Tx, actor: Actor, input: ClassInput) {
 export async function updateClass(tx: Tx, actor: Actor, id: string, input: { method?: "slm" | "wdv" | undefined; lifeYears?: string | undefined; residualPct?: string | undefined; itRate?: string | undefined; archived?: boolean | undefined }) {
   const [c] = await tx.select().from(tables.assetClasses).where(eq(tables.assetClasses.id, id));
   if (!c) throw notFound();
+  // The income-tax block an asset sits in is its class's (itBlock, itRate). Changing the rate once a basis exists would move the class's assets and disposals to a
+  // different block while entered openings keep their recorded rate, splitting the historical basis and restating closed periods. Refuse it; a reviewed restatement
+  // is a separate, policy-gated action. Other fields (life, method, residual, archive) stay editable, and the rate may still change while the class has no basis.
+  if (input.itRate !== undefined && !dec(input.itRate).eq(c.itRate)) {
+    const [assetRow] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from assets where class_id = ${id}`);
+    const [openingRow] = await tx.execute<{ n: number }>(sql`
+      select count(*)::int as n from it_block_openings where company_id = ${c.companyId} and block = ${c.itBlock} and rate = ${c.itRate}::numeric`);
+    if ((assetRow?.n ?? 0) > 0 || (openingRow?.n ?? 0) > 0) throw conflict("it_rate_locked");
+  }
   const [row] = await tx.update(tables.assetClasses).set({
     ...(input.method ? { method: input.method } : {}), ...(input.lifeYears ? { lifeYears: input.lifeYears } : {}),
     ...(input.residualPct ? { residualPct: input.residualPct } : {}), ...(input.itRate ? { itRate: input.itRate } : {}),
@@ -92,6 +101,7 @@ export interface AssetInput {
   /** How it came in: bought on credit from a supplier, paid from cash/bank, or already in the books before Varchasv. */
   acquisition: "supplier" | "paid" | "opening";
   accountId?: string | undefined; gstRate?: string | undefined; supplierGstin?: string | undefined;
+  itcTreatment?: "eligible" | "capitalise" | undefined; itcReason?: string | undefined; itcEvidence?: string | undefined;
   openingAccumulated?: string | undefined; location?: string | undefined; serialNo?: string | undefined; custodianId?: string | undefined;
   invoiceRef?: string | undefined; notes?: string | undefined;
 }
@@ -116,6 +126,8 @@ export async function addAsset(tx: Tx, actor: Actor, input: AssetInput) {
   if (putToUseOn < input.purchaseDate) throw badRequest("used_before_bought");
   let voucherId: string | null = null;
   let supplierId: string | null = null;
+  let assetCost = money(input.cost);
+  let purchaseTax: typeof tables.assets.$inferInsert.purchaseTax = null;
   if (input.acquisition !== "opening") {
     if (!input.accountId) throw badRequest("account_required");
     const [acct] = await tx.select({ a: tables.accounts, key: tables.accountGroups.key, parentKey: sql<string | null>`(select g2.key from account_groups g2 where g2.id = ${tables.accountGroups.parentId})` })
@@ -127,28 +139,39 @@ export async function addAsset(tx: Tx, actor: Actor, input: AssetInput) {
     if (input.acquisition === "supplier") supplierId = acct.a.id;
     const keys = await keyAccounts(tx, company);
     const rate = dec(input.gstRate ?? 0);
+    if (rate.lt(0) || rate.gt(100)) throw badRequest("invalid_pct");
+    if (rate.gt(0) && (!input.itcTreatment || !input.itcReason?.trim() || !input.itcEvidence?.trim())) throw badRequest("asset_itc_review_required");
     const gstin = input.supplierGstin ?? acct.a.gstin ?? null;
     if (rate.gt(0) && (!gstin || !validateGstin(gstin).valid)) throw badRequest("supplier_gstin_required");
     const taxLines: { accountId: string; debit: string }[] = [];
     let tax = dec(0);
+    let state: string | null = null;
+    const taxFacts = {cgst:"0.00",sgst:"0.00",utgst:"0.00",igst:"0.00",cess:"0.00"};
     if (rate.gt(0)) {
-      tax = dec(money(dec(input.cost).times(rate).div(100)));
-      if (gstin!.slice(0, 2) === (await homeState(tx, company.id))) {
-        const half = money(tax.div(2));
-        taxLines.push({ accountId: keys.input_cgst!, debit: half }, { accountId: keys.input_sgst!, debit: money(tax.minus(half)) });
-      } else taxLines.push({ accountId: keys.input_igst!, debit: money(tax) });
+      const [registration] = await tx.select({stateCode:tables.branches.stateCode,gstin:tables.branches.gstin}).from(tables.branches).where(and(eq(tables.branches.companyId,company.id),eq(tables.branches.isHeadOffice,true)));
+      state = registration?.stateCode ?? null;
+      if (!state) throw badRequest("branch_state_required");
+      if (input.itcTreatment === "eligible" && (!registration?.gstin || !validateGstin(registration.gstin).valid || !input.invoiceRef?.trim())) throw badRequest("asset_itc_eligibility_evidence_required");
+      const computed = computeLineTax({qty: "1", rate: input.cost, gstRate: rate.toString()}, {supplierState: gstin!.slice(0, 2), placeOfSupply: state});
+      for (const head of ["cgst", "sgst", "utgst", "igst"] as const) {
+        taxFacts[head] = computed[head];
+        if (input.itcTreatment === "eligible" && dec(computed[head]).gt(0)) taxLines.push({accountId: keys[`input_${head}`]!, debit: computed[head]});
+        tax = tax.plus(computed[head]);
+      }
     }
+    if (input.itcTreatment === "capitalise") assetCost = money(dec(input.cost).plus(tax));
     const number = await documentNumber(tx, actor, company, input.purchaseDate, PURCHASE_SERIES);
     const { voucher } = await postVoucher(tx, actor, {
       companyId: company.id, type: "asset_purchase", documentNumber: number, date: input.purchaseDate, reference: input.invoiceRef,
       narration: `Asset bought: ${input.name}`,
-      lines: [{ accountId: cls.assetAccountId, debit: money(input.cost) }, ...taxLines, { accountId: input.accountId, credit: money(dec(input.cost).plus(tax)) }],
+      lines: [{ accountId: cls.assetAccountId, debit: assetCost }, ...taxLines, { accountId: input.accountId, credit: money(dec(input.cost).plus(tax)) }],
     });
     voucherId = voucher.id;
+    purchaseTax = {version:1,date:input.purchaseDate,voucherId:voucher.id,acquisition:input.acquisition,accountId:input.accountId,supplierGstin:gstin,invoiceRef:input.invoiceRef?.trim()??null,placeOfSupply:state,gstRate:rate.toFixed(2),taxable:money(input.cost),...taxFacts,total:money(dec(input.cost).plus(tax)),itcTreatment:rate.gt(0)?input.itcTreatment!:"not_applicable",itcReason:rate.gt(0)?input.itcReason!.trim():null,itcEvidence:rate.gt(0)?input.itcEvidence!.trim():null,reviewedBy:rate.gt(0)?actor.userId:null,reviewedAt:rate.gt(0)?new Date().toISOString():null,reconciliationStatus:rate.gt(0)&&input.itcTreatment==="eligible"?"pending":"not_applicable"};
   }
   const [row] = await tx.insert(tables.assets).values({
     tenantId: actor.tenantId, companyId: company.id, code: await nextCode(tx, company.id), name: input.name.trim(), classId: cls.id,
-    purchaseDate: input.purchaseDate, putToUseOn, cost: money(input.cost), openingAccumulated: money(input.acquisition === "opening" ? input.openingAccumulated ?? 0 : 0),
+    purchaseDate: input.purchaseDate, putToUseOn, cost: assetCost, purchaseTax, openingAccumulated: money(input.acquisition === "opening" ? input.openingAccumulated ?? 0 : 0),
     location: input.location ?? null, serialNo: input.serialNo ?? null, custodianId: input.custodianId ?? null, supplierId, invoiceRef: input.invoiceRef ?? null,
     voucherId, notes: input.notes ?? null, createdBy: actor.userId,
   }).returning();
@@ -174,8 +197,14 @@ export async function listAssets(tx: Tx) {
   const dep = await charged(tx, rows.map((r) => r.a.id));
   return rows.map((r) => {
     const accumulated = dec(r.a.openingAccumulated).plus(dep.get(r.a.id)?.total ?? 0);
-    return { ...r.a, className: r.className, custodian: r.custodian, accumulated: money(accumulated), bookValue: r.a.status === "disposed" ? "0.00" : money(dec(r.a.cost).minus(accumulated)), depreciatedTo: dep.get(r.a.id)?.to ?? null };
+    return { ...r.a, ...purchaseTaxReview(r.a), className: r.className, custodian: r.custodian, accumulated: money(accumulated), bookValue: r.a.status === "disposed" ? "0.00" : money(dec(r.a.cost).minus(accumulated)), depreciatedTo: dep.get(r.a.id)?.to ?? null };
   });
+}
+
+function purchaseTaxReview(asset: Pick<typeof tables.assets.$inferSelect, "purchaseTax" | "voucherId">) {
+  const pending = asset.purchaseTax?.reconciliationStatus === "pending";
+  const legacyPurchase = !asset.purchaseTax && !!asset.voucherId;
+  return {purchaseTaxReviewRequired:pending || legacyPurchase,purchaseTaxReviewReason:pending?"statement_reconciliation_pending":legacyPurchase?"legacy_purchase_evidence_missing":!asset.purchaseTax?"opening_balance_no_current_itc_claim":null};
 }
 
 export async function getAsset(tx: Tx, id: string) {
@@ -188,7 +217,7 @@ export async function getAsset(tx: Tx, id: string) {
   const vouchers = await tx.select({ id: tables.vouchers.id, number: tables.vouchers.number }).from(tables.vouchers)
     .where(inArray(tables.vouchers.id, [row.a.voucherId, row.a.disposalVoucherId].filter((x): x is string => !!x).concat(["00000000-0000-0000-0000-000000000000"])));
   return {
-    ...row.a, class: row.cls, accumulated: money(accumulated), bookValue: row.a.status === "disposed" ? "0.00" : money(dec(row.a.cost).minus(accumulated)),
+    ...row.a, ...purchaseTaxReview(row.a), class: row.cls, accumulated: money(accumulated), bookValue: row.a.status === "disposed" ? "0.00" : money(dec(row.a.cost).minus(accumulated)),
     history: history.map((h) => ({ from: h.r.fromDate, to: h.r.toDate, amount: h.e.amount, days: h.e.days, voucher: h.number })),
     purchaseVoucher: vouchers.find((v) => v.id === row.a.voucherId)?.number ?? null, disposalVoucher: vouchers.find((v) => v.id === row.a.disposalVoucherId)?.number ?? null,
   };
@@ -226,6 +255,7 @@ export async function previewDepreciation(tx: Tx, from: string, to: string, only
 /** Posts depreciation: Dr Depreciation, Cr each class's accumulated depreciation. */
 export async function postDepreciation(tx: Tx, actor: Actor, from: string, to: string, only?: { assetIds: string[]; disposalDate?: string }) {
   const company = await resolveCompany(tx);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${company.id}:asset-lifecycle`}, 0))`);
   const p = await previewDepreciation(tx, from, to, only);
   if (!p.lines.length) {
     if (only) return null;
@@ -254,6 +284,8 @@ export async function listRuns(tx: Tx) {
 
 /** Cancels a run; only the latest run of each of its assets can go (later ones build on it). */
 export async function cancelRun(tx: Tx, actor: Actor, id: string, reason: string) {
+  const company = await resolveCompany(tx);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${company.id}:asset-lifecycle`}, 0))`);
   const [run] = await tx.select().from(tables.depreciationRuns).where(eq(tables.depreciationRuns.id, id)).for("update");
   if (!run) throw notFound();
   if (run.status !== "posted") throw conflict("already_cancelled");
@@ -274,8 +306,9 @@ export async function cancelRun(tx: Tx, actor: Actor, id: string, reason: string
  * received (cash, bank or the buyer) and accumulated depreciation, Cr the asset at cost and output GST
  * on the sale, with the difference to profit or loss on sale of assets.
  */
-export async function disposeAsset(tx: Tx, actor: Actor, id: string, input: { date: string; saleValue: string; accountId?: string | undefined; gstRate?: string | undefined; buyerStateCode?: string | undefined; notes?: string | undefined }) {
+export async function disposeAsset(tx: Tx, actor: Actor, id: string, input: { date: string; saleValue: string; accountId?: string | undefined; gstRate?: string | undefined; buyerStateCode?: string | undefined; buyerGstin?: string | undefined; hsn?: string | undefined; notes?: string | undefined }) {
   const company = await resolveCompany(tx);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${company.id}:asset-lifecycle`}, 0))`);
   const [a] = await tx.select().from(tables.assets).where(eq(tables.assets.id, id)).for("update");
   if (!a) throw notFound();
   if (a.status === "disposed") throw conflict("already_disposed");
@@ -293,15 +326,16 @@ export async function disposeAsset(tx: Tx, actor: Actor, id: string, input: { da
   const result = disposalResult(a.cost, accumulated, sale);
   const keys = await keyAccounts(tx, company);
   const rate = dec(input.gstRate ?? 0);
-  const tax = rate.gt(0) ? dec(money(sale.times(rate).div(100))) : dec(0);
-  const taxLines: { accountId: string; credit: string }[] = [];
-  if (tax.gt(0)) {
-    const home = await homeState(tx, company.id);
-    if (!input.buyerStateCode || input.buyerStateCode === home) {
-      const half = money(tax.div(2));
-      taxLines.push({ accountId: keys.output_cgst!, credit: half }, { accountId: keys.output_sgst!, credit: money(tax.minus(half)) });
-    } else taxLines.push({ accountId: keys.output_igst!, credit: money(tax) });
-  }
+  const home = await homeState(tx, company.id);
+  const buyer = input.buyerGstin ? validateGstin(input.buyerGstin) : null;
+  if (buyer && !buyer.valid) throw badRequest("invalid_buyer_gstin");
+  if (buyer?.valid && input.buyerStateCode && buyer.stateCode !== input.buyerStateCode) throw badRequest("buyer_state_mismatch");
+  const placeOfSupply = buyer?.valid ? buyer.stateCode : input.buyerStateCode ?? home;
+  if (!placeOfSupply) throw badRequest("buyer_state_required");
+  if (!home) throw badRequest("branch_state_required");
+  const fiscal = computeLineTax({qty: "1", rate: money(sale), gstRate: rate.toFixed(2)}, {supplierState: home, placeOfSupply});
+  const tax = dec(fiscal.total).minus(fiscal.taxableValue);
+  const taxLines = (["cgst", "sgst", "utgst", "igst"] as const).filter(k => dec(fiscal[k]).gt(0)).map(k => ({accountId: keys[`output_${k}`]!, credit: fiscal[k]}));
   const profit = dec(result.profit);
   const lines = [
     ...(sale.gt(0) ? [{ accountId: input.accountId!, debit: money(sale.plus(tax)) }] : []),
@@ -314,7 +348,9 @@ export async function disposeAsset(tx: Tx, actor: Actor, id: string, input: { da
   const { voucher } = await postVoucher(tx, actor, {
     companyId: company.id, type: "asset_disposal", documentNumber: number, date: input.date, narration: input.notes ?? `${sale.gt(0) ? "Sale" : "Scrapping"} of ${a.code} ${a.name}`, lines,
   });
-  await tx.update(tables.assets).set({ status: "disposed", disposedOn: input.date, saleValue: money(sale), disposalVoucherId: voucher.id }).where(eq(tables.assets.id, a.id));
+  const intra = placeOfSupply === home;
+  const disposalTax = {number, date: input.date, voucherId: voucher.id, buyerGstin: buyer?.valid ? buyer.gstin : null, placeOfSupply, supplyKind: intra ? "intra" : "inter", gstRate: rate.toFixed(2), taxable: fiscal.taxableValue, cgst: fiscal.cgst, sgst: fiscal.sgst, utgst: fiscal.utgst, igst: fiscal.igst, cess: fiscal.cess, total: fiscal.total, hsn: input.hsn ?? null};
+  await tx.update(tables.assets).set({ status: "disposed", disposedOn: input.date, saleValue: money(sale), disposalVoucherId: voucher.id, disposalTax }).where(eq(tables.assets.id, a.id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "asset", entityId: a.id, after: { disposedOn: input.date, saleValue: money(sale), profit: result.profit }, ip: actor.ip });
   return { number, accumulated: money(accumulated), ...result };
 }
@@ -352,7 +388,8 @@ export async function itSchedule(tx: Tx, fyLabel: string) {
     const inBlock = assetRows.filter((a) => { const c = classes.find((x) => x.id === a.classId); return c && classKey(c) === key; });
     const entered = openings.find((o) => o.fy === fy.label && o.block === block && dec(o.rate).eq(rate));
     const opening = entered ? entered.openingWdv : y > firstYear ? compute(key, y - 1).closingWdv : "0";
-    const additions = inBlock.filter((a) => a.purchaseDate >= fy.start && a.purchaseDate <= fy.end && dec(a.openingAccumulated).isZero()).map((a) => ({ cost: a.cost, putToUseOn: a.putToUseOn }));
+    // An asset enters its block in the year it is first put to use, not the year it was bought: a December purchase first used next April is next year's addition.
+    const additions = inBlock.filter((a) => a.putToUseOn >= fy.start && a.putToUseOn <= fy.end && dec(a.openingAccumulated).isZero()).map((a) => ({ cost: a.cost, putToUseOn: a.putToUseOn }));
     const sales = inBlock.filter((a) => a.disposedOn && a.disposedOn >= fy.start && a.disposedOn <= fy.end).map((a) => a.saleValue ?? "0");
     const left = inBlock.filter((a) => a.purchaseDate <= fy.end && !(a.disposedOn && a.disposedOn <= fy.end));
     const r = itBlockDepreciation({ rate, openingWdv: opening, additions, sales, blockCeases: inBlock.length > 0 && left.length === 0 && sales.length > 0 }, fy.end);

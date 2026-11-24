@@ -7,6 +7,7 @@ import { annualWorkpaperCsv, gstr4Summary, gstr9Working, gstr9cWorking } from ".
 import { AnnualCapture, AnnualFiling, AnnualType, getAnnualWorkpaper, recordAnnualFiling, reopenAnnualWorkpaper, reviewAnnualWorkpaper, saveAnnualWorkpaper } from "../services/gstannualreview.js";
 import { decideApproval, listApprovals, requestApproval } from "../services/filing.js";
 import { compare2Ato2B, decide2B, einvoiceAlerts, filingCalendar, gstWorkSettings, import2B, list2BImports, listItcReversals, reclaimItc, reconcile2B, reverseItc, rule37, rule37A, setApprovalRequired, setQrmp } from "../services/gstwork.js";
+import { calendarDate } from "../lib/validation.js";
 
 /** The GST workspace: filing calendar, GSTR-2B reconciliation, e-invoice reporting window and Rule 37. */
 export async function gstWorkRoutes(app: FastifyInstance, { db }: { db: Db }) {
@@ -28,7 +29,7 @@ export async function gstWorkRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/gst/work/calendar", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => filingCalendar(tx)));
   app.get("/gst/work/einvoice-alerts", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => einvoiceAlerts(tx)));
   app.get("/gst/work/slab-exceptions", { preHandler: can("gst.view") }, async (req) => {
-    const q = z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(req.query);
+    const q = z.object({ from: calendarDate(), to: calendarDate() }).parse(req.query);
     return run(req, (tx) => slabExceptions(tx, q.from, q.to));
   });
   app.get("/gst/work/rule37", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => rule37(tx)));
@@ -65,7 +66,7 @@ export async function gstWorkRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
 
   // Rule 37A and the reversals of input credit
-  const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+  const Day = calendarDate();
   app.get("/gst/work/rule37a", { preHandler: can("gst.view") }, async (req) => {
     const q = z.object({ fy: z.coerce.number().int().min(2017).max(2100) }).parse(req.query);
     return run(req, (tx) => rule37A(tx, q.fy));

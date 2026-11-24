@@ -300,8 +300,10 @@ describe("a delivery claim can raise the customer's credit note", () => {
     const made = await post(owner, `/delivery-proofs/${proof}/credit-note`, { date: today, confirm: true });
     expect(made.status, JSON.stringify(made.body)).toBe(201);
     expect(made.body.notes).toHaveLength(1);
-    // 3 x 495 = 1485, plus 5% GST = 1559.25, which the credit note rounds to the rupee like any invoice.
-    expect(made.body.total).toBe("1559.00");
+    // Return 30% of the original stored tax heads (37.13 each), plus the
+    // source invoice's allocated rounding (0.15), rather than round every
+    // partial credit independently and lose the source's final balance.
+    expect(made.body.total).toBe("1559.41");
     const doc = (await get(owner, `/delivery-notes/${n.id}/proof`)).body.proof;
     expect(doc).toMatchObject({ claimStatus: "settled", creditNoteId: made.body.notes[0].id });
     expect((await post(owner, `/delivery-proofs/${proof}/credit-note`, { date: today, confirm: true })).body.error).toBe("claim_closed");

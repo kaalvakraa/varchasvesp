@@ -14,7 +14,7 @@ let defaultPayableId = "";
 let alternativePayableId = "";
 let cashAccountId = "";
 
-const codes = TCS_SECTIONS.map((section) => section.code);
+const codes = TCS_SECTIONS.filter(section=>!section.withdrawnFrom).map((section) => section.code);
 const get = (cookie: string, url: string) => t.call(cookie, "GET", url);
 const putSettings = (cookie: string, company: string, enabledSections: string[], extra: Record<string, unknown> = {}) =>
   t.call(cookie, "PUT", `/tcs/section-settings?companyId=${company}`, { enabledSections, ...extra });
@@ -50,6 +50,8 @@ beforeAll(async () => {
     const [company] = await tx.insert(tables.companies).values({
       tenantId, name: `Secondary TCS ${t.run}`, booksBeginOn: "2026-04-01",
     }).returning({ id: tables.companies.id });
+    // A company set up directly in the database has its financial year configured the way the business set-up does, because posting no longer makes one.
+    await tx.insert(tables.fiscalYears).values({ tenantId, companyId: company!.id, label: "2026-27", startsOn: "2026-04-01", endsOn: "2027-03-31" });
     return company!.id;
   });
 });
@@ -85,7 +87,7 @@ describe("TCS section settings", () => {
     const saved = await putSettings(owner, companyId, enabled);
     expect(saved.status).toBe(200);
     const secondaryCompany = await get(owner, `/tcs/section-settings?companyId=${secondaryCompanyId}`);
-    expect(secondaryCompany.body.sections.map((section: { code: string; enabled: boolean }) => section.enabled)).toEqual(codes.map(() => true));
+    expect(secondaryCompany.body.sections.map((section: { code: string; enabled: boolean }) => section.enabled)).toEqual(TCS_SECTIONS.map(() => true));
     expect((await get(owner, `/tcs/sections?companyId=${companyId}`)).body.map((section: { code: string }) => section.code)).toEqual(enabled);
     expect((await get(owner, `/tcs/sections?companyId=${secondaryCompanyId}`)).body.map((section: { code: string }) => section.code)).toEqual(codes);
 

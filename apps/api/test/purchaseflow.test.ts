@@ -62,6 +62,9 @@ describe("the trail of one purchase", () => {
     const afterPart = await flow("bill", bill.body.id);
     expect(afterPart.steps.payment).toHaveLength(1);
     expect(afterPart.money).toMatchObject({ paid: "1000.00", status: "part" });
+    expect((await post(`/vouchers/${part.body.voucher.id}/cancel`, {reason: "Payment entered twice"})).status).toBe(200);
+    expect((await flow("bill", bill.body.id)).money.paid).toBe("0.00");
+    await post("/bill-receipts", {kind: "payable", partyId: id.supplier, accountId: id.cash, date: "2026-06-10", amount: "1000", allocations: [{billVoucherId: billDoc.voucherId, amount: "1000"}]});
     expect(Number(afterPart.money.outstanding)).toBeCloseTo(billed - 1000, 2);
 
     // A return to the supplier lowers what is owed and is found from itself.

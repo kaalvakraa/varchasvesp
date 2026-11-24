@@ -4,8 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import { CONSIGNMENT_DIMS, billConsignmentSales, consignmentSales, getTerms, listConsignees, reconcile, returnConsignment, saveTerms, sendConsignment } from "../services/consignment.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
 const Rate = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
 const Move = z.object({

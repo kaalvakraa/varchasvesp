@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import type { TcsSection, TdsSection } from "@varchasv/domain";
+import { sectionOn } from "@varchasv/domain";
+import { rentalAllocationError, taxErrorMessage, type RentalPeriod } from "@/lib/tax-evidence";
+import { TaxFundingForm } from "./TaxFundingForm";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
 import { CertificateBox, SectionMapPanel, TcsPanel, TrackerPanel } from "./TdsExtras";
 
-export interface Deduction { id: string; deducteeId: string; deductee: string; pan: string | null; section: string; date: string; base: string; taxableBase: string; rate: string; tds: string; noPan: boolean; challanId: string | null; status: string; note: string | null }
-export interface Challan { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string; status: string }
+export interface Deduction { id: string; deducteeId: string; deductee: string; pan: string | null; section: string; date: string; base: string; taxableBase: string; rate: string; tds: string; noPan: boolean; challanId: string | null; status: string; note: string | null; allocatedAmount: string; outstandingAmount: string; evidenceReviewRequired: boolean }
+export interface Challan { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string; status: string; allocatedAmount: string; availableAmount: string }
 interface Option { id: string; name: string }
 interface Preview { rate: string; taxableBase: string; tds: string; noPan: boolean }
 interface Return26Q {
@@ -45,7 +48,7 @@ export function Tds({ fy, sections, tcsSections, tcsCompanyId, companies, tcsPay
   const call: Call = async (fn, done) => {
     setBusy(true);
     setError(null);
-    try { await fn(); done?.(); router.refresh(); } catch (err) { setError(errorText(t, err, NS)); } finally { setBusy(false); }
+    try { await fn(); done?.(); router.refresh(); } catch (err) { setError(taxErrorMessage(err) ?? errorText(t, err, NS)); } finally { setBusy(false); }
   };
 
   return (
@@ -85,19 +88,26 @@ function Deduct({ sections, payees, canEdit, busy, call }: { sections: TdsSectio
   const [rate, setRate] = useState("");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [rentalRows, setRentalRows] = useState<RentalPeriod[] | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const rule = sections.find(s => s.code === section);
+  const rent = !!rule && sectionOn(rule,date).monthlyLimit !== undefined;
+  const rentalPeriods = rentalRows ?? [{month:date.slice(0,7),base}];
+  const rentalError = rent ? rentalAllocationError(rentalPeriods,base) : null;
   useEffect(() => { setDate(todayIso()); }, []);
   useEffect(() => {
     setPreview(null);
+    setPreviewError(null);
+    if (rentalError) return;
     if (!deducteeId || !section || !date || !/^\d+(\.\d{1,2})?$/.test(base) || Number(base) <= 0 || (rate && !/^\d{1,2}(\.\d{1,2})?$/.test(rate))) return;
-    const q = new URLSearchParams({ deducteeId, section, date, base, ...(rate ? { rate } : {}) });
     let live = true;
-    api<Preview>(`/tds/preview?${q}`).then((p) => { if (live) setPreview(p); }).catch(() => { if (live) setPreview(null); });
+    api<Preview>("/tds/preview", {body:{deducteeId,section,date,base,...(rate?{rate}:{}),...(rent?{rentalPeriods}:{})}}).then((p) => { if (live) setPreview(p); }).catch((err) => { if (live) setPreviewError(taxErrorMessage(err) ?? errorText(t,err,NS)); });
     return () => { live = false; };
-  }, [deducteeId, section, date, base, rate]);
+  }, [deducteeId, section, date, base, rate, rentalRows, rentalError, rent, t]);
   if (!canEdit) return null;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    void call(() => api("/tds/deductions", { body: { deducteeId, section, date, base, rate: rate || null, note: note.trim() || null } }), () => { setBase(""); setRate(""); setNote(""); });
+    void call(() => api("/tds/deductions", { body: { deducteeId, section, date, base, rate: rate || null, note: note.trim() || null, ...(rent?{rentalPeriods}:{}) } }), () => { setBase(""); setRate(""); setNote(""); setRentalRows(null); });
   };
   const cur = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
   return (
@@ -109,8 +119,21 @@ function Deduct({ sections, payees, canEdit, busy, call }: { sections: TdsSectio
         <Field label={t("tds.amount")} htmlFor="td-base"><Input id="td-base" value={base} onChange={(e) => setBase(e.target.value)} inputMode="decimal" className="num w-36" required /></Field>
         <Field label={t("tds.rate")} htmlFor="td-rate"><Input id="td-rate" value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" className="num w-28" /></Field>
         <Field label={t("tds.note")} htmlFor="td-note"><Input id="td-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className="w-56" /></Field>
-        <Button type="submit" disabled={busy || !deducteeId || !base}>{t("tds.deduct")}</Button>
+        <Button type="submit" disabled={busy || !deducteeId || !base || !!rentalError || !!previewError || !preview}>{t("tds.deduct")}</Button>
+        {rent ? <fieldset className="w-full border-t border-rule pt-3">
+          <legend className="text-sm font-medium">Rental months covered by this payment</legend>
+          <p className="mb-2 text-sm text-muted">Enter the rent for each month, including a part month. The rows must add up to the payment amount. Instalments for the same rental month are combined even when paid on different dates.</p>
+          {rentalPeriods.map((row,index)=><div key={index} className="mb-2 flex flex-wrap items-end gap-3">
+            <Field label="Rental month" htmlFor={`rent-month-${index}`}><Input id={`rent-month-${index}`} type="month" value={row.month} onChange={e=>setRentalRows(rentalPeriods.map((r,i)=>i===index?{...r,month:e.target.value}:r))} required/></Field>
+            <Field label="Rent allocated" htmlFor={`rent-base-${index}`}><Input id={`rent-base-${index}`} value={row.base} onChange={e=>setRentalRows(rentalPeriods.map((r,i)=>i===index?{...r,base:e.target.value}:r))} inputMode="decimal" className="num w-36" required/></Field>
+            {rentalPeriods.length>1?<Button type="button" variant="outline" onClick={()=>setRentalRows(rentalPeriods.filter((_,i)=>i!==index))}>Remove month</Button>:null}
+          </div>)}
+          <Button type="button" variant="outline" onClick={()=>setRentalRows([...rentalPeriods,{month:"",base:""}])}>Add rental month</Button>
+          {base&&rentalError?<p role="alert" className="mt-2 text-sm text-danger">{rentalError}</p>:null}
+        </fieldset>:null}
       </form>
+      <p className="mt-3 text-xs text-muted">No-PAN relief requires verified statutory eligibility. Unsupported exceptions are blocked; a lower-deduction certificate cannot waive the no-PAN rule.</p>
+      {previewError?<Alert>{previewError}</Alert>:null}
       {preview ? (
         <p role="status" className="mt-3 text-sm">
           {Number(preview.tds) > 0 ? t("tds.preview", { tds: cur(preview.tds), rate: Number(preview.rate), taxable: cur(preview.taxableBase) }) : t("tds.previewNone")}
@@ -150,10 +173,12 @@ function DeductionList({ deductions, canEdit, busy, call, money }: { deductions:
                   <td className="num px-4 py-1.5 text-right">{Number(d.rate)}%</td>
                   <td className="num px-4 py-1.5 text-right font-medium">{money(d.tds)}</td>
                   <td className="px-4 py-1.5">
-                    {d.status === "cancelled" ? <Badge tone="neutral">{t("tds.cancelled")}</Badge> : d.challanId ? <Badge tone="success">{t("tds.deposited")}</Badge> : Number(d.tds) > 0 ? <Badge tone="warning">{t("tds.notDeposited")}</Badge> : null}
+                    {d.status === "cancelled" ? <Badge tone="neutral">{t("tds.cancelled")}</Badge> : Number(d.outstandingAmount)===0 && Number(d.tds)>0 ? <Badge tone="success">{t("tds.deposited")}</Badge> : Number(d.tds) > 0 ? <Badge tone="warning">{t("tds.notDeposited")}</Badge> : null}
+                    {d.status==="posted" && Number(d.allocatedAmount)>0 && Number(d.outstandingAmount)>0 ? <span className="block text-xs">Deposited {money(d.allocatedAmount)} · Outstanding {money(d.outstandingAmount)}</span>:null}
+                    {d.evidenceReviewRequired?<span className="block text-xs text-warning">Legacy challan link needs review</span>:null}
                   </td>
                   <td className="px-4 py-1.5 text-right">
-                    {canEdit && d.status === "posted" && !d.challanId ? <button type="button" disabled={busy} onClick={() => cancel(`/tds/deductions/${d.id}/cancel`)} className="text-primary hover:underline">{t("tds.cancel")}</button> : null}
+                    {canEdit && d.status === "posted" && !d.challanId && Number(d.allocatedAmount)===0 ? <button type="button" disabled={busy} onClick={() => cancel(`/tds/deductions/${d.id}/cancel`)} className="text-primary hover:underline">{t("tds.cancel")}</button> : null}
                   </td>
                 </tr>
               ))}
@@ -167,20 +192,6 @@ function DeductionList({ deductions, canEdit, busy, call, money }: { deductions:
 
 function Deposit({ deductions, challans, banks, canEdit, busy, call, money }: { deductions: Deduction[]; challans: Challan[]; banks: Option[]; canEdit: boolean; busy: boolean; call: Call; money: (v: string) => string }) {
   const t = useTranslations();
-  const open = deductions.filter((d) => d.status === "posted" && !d.challanId && Number(d.tds) > 0);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [paidOn, setPaidOn] = useState("");
-  const [accountId, setAccountId] = useState("");
-  const [bsr, setBsr] = useState("");
-  const [serial, setSerial] = useState("");
-  const [amount, setAmount] = useState("");
-  useEffect(() => { setPaidOn(todayIso()); }, []);
-  const total = open.filter((d) => picked.includes(d.id)).reduce((s, d) => s + Number(d.tds), 0);
-  useEffect(() => { setAmount(total ? total.toFixed(2) : ""); }, [total]);
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    void call(() => api("/tds/challans", { body: { paidOn, amount, accountId, bsrCode: bsr, challanSerial: serial, deductionIds: picked } }), () => { setPicked([]); setBsr(""); setSerial(""); });
-  };
   const cancel = (id: string) => {
     const reason = window.prompt(t("tds.cancelReason"));
     if (reason && reason.trim().length >= 3) void call(() => api(`/tds/challans/${id}/cancel`, { body: { reason: reason.trim() } }));
@@ -190,29 +201,7 @@ function Deposit({ deductions, challans, banks, canEdit, busy, call, money }: { 
       {canEdit ? (
         <Card>
           <h2 className="mb-2 font-semibold">{t("tds.depositTitle")}</h2>
-          {open.length ? (
-            <fieldset className="mb-4">
-              <legend className="mb-1 text-sm text-muted">{t("tds.pick")}</legend>
-              <ul className="max-h-56 overflow-y-auto text-sm">
-                {open.map((d) => (
-                  <li key={d.id}>
-                    <label className="flex items-center gap-2 py-0.5">
-                      <input type="checkbox" checked={picked.includes(d.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, d.id] : picked.filter((x) => x !== d.id))} />
-                      {d.date} {d.deductee} {d.section}<span className="num ml-auto">{money(d.tds)}</span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </fieldset>
-          ) : <p className="mb-4 text-sm text-muted">{t("tds.none")}</p>}
-          <form onSubmit={submit} method="post" className="flex flex-wrap items-end gap-4">
-            <Field label={t("tds.paidOn")} htmlFor="tc-date"><Input id="tc-date" type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} required /></Field>
-            <Field label={t("tds.bank")} htmlFor="tc-bank"><Select id="tc-bank" value={accountId} onChange={(e) => setAccountId(e.target.value)} required className="w-56"><option value="" />{banks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
-            <Field label={t("tds.bsr")} htmlFor="tc-bsr"><Input id="tc-bsr" value={bsr} onChange={(e) => setBsr(e.target.value)} inputMode="numeric" maxLength={7} pattern="\d{7}" className="num w-32" required /></Field>
-            <Field label={t("tds.serial")} htmlFor="tc-serial"><Input id="tc-serial" value={serial} onChange={(e) => setSerial(e.target.value)} inputMode="numeric" maxLength={8} pattern="\d{1,8}" className="num w-32" required /></Field>
-            <Field label={t("tds.challanAmount")} htmlFor="tc-amt"><Input id="tc-amt" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" className="num w-36" required /></Field>
-            <Button type="submit" disabled={busy || !accountId || !bsr || !serial || !amount}>{t("tds.depositGo")}</Button>
-          </form>
+          <TaxFundingForm entries={deductions.filter(d=>d.status==="posted" && !d.evidenceReviewRequired && Number(d.outstandingAmount)>0).map(d=>({id:d.id,label:`${d.date} ${d.deductee} ${d.section}`,outstanding:d.outstandingAmount}))} challans={challans} banks={banks} kind="tds" busy={busy} call={call} money={money}/>
         </Card>
       ) : null}
       <Card className="p-0">
@@ -221,7 +210,7 @@ function Deposit({ deductions, challans, banks, canEdit, busy, call, money }: { 
           <ul>
             {challans.map((c) => (
               <li key={c.id} className={`flex flex-wrap items-center gap-x-4 border-b border-rule px-4 py-2 text-sm last:border-0 ${c.status === "cancelled" ? "text-muted line-through" : ""}`}>
-                <span>{c.paidOn}</span><span className="font-mono text-xs text-muted">{c.bsrCode} / {c.challanSerial}</span><span className="num font-medium">{money(c.amount)}</span>
+                <span>{c.paidOn}</span><span className="font-mono text-xs text-muted">{c.bsrCode} / {c.challanSerial}</span><span className="num font-medium">{money(c.amount)}</span><span className="text-muted">Unused {money(c.availableAmount)}</span>
                 {canEdit && c.status === "posted" ? <button type="button" disabled={busy} onClick={() => cancel(c.id)} className="ml-auto text-primary hover:underline">{t("tds.cancel")}</button> : null}
               </li>
             ))}

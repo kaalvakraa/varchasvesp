@@ -16,36 +16,31 @@ const { app, db, mailer, close } = await createRuntime();
 
 // Scheduled reports: once a minute, send whatever is due (one pass at a time).
 let busy = false;
+// Each job is run on its own: one job failing (a provider, a partial delivery, a bad record) is logged and the rest still run, so unrelated scheduled work is not lost.
+const job = async (name: string, run: () => Promise<number | void>) => {
+  try {
+    const n = await run();
+    if (n) app.log.info({ [name]: n }, `${name} run`);
+  } catch (err) {
+    app.log.error({ err, job: name }, "scheduled job failed");
+  }
+};
 const scheduler = setInterval(async () => {
   if (busy) return;
   busy = true;
+  const hourIST = new Date(Date.now() + 330 * 60_000).getUTCHours();
   try {
-    const sent = await runDueReports(db, mailer);
-    if (sent) app.log.info({ sent }, "scheduled reports sent");
-    const changed = await runDueScheduledChanges(db);
-    if (changed) app.log.info({ changed }, "scheduled changes applied");
-    const lapsed = await runLapsedHoldSweep(db);
-    if (lapsed) app.log.info({ lapsed }, "stock holds released");
+    await job("scheduledReports", () => runDueReports(db, mailer));
+    await job("scheduledChanges", () => runDueScheduledChanges(db));
+    await job("stockHoldsReleased", () => runLapsedHoldSweep(db));
     // The record checks run once a night, in the 3 o'clock hour (Indian time); a business already run in the last day is skipped.
-    if (new Date(Date.now() + 330 * 60_000).getUTCHours() === 3) {
-      const checked = await runDueChecks(db);
-      if (checked) app.log.info({ checked }, "record checks run");
-    }
-    const backed = await runDueBackups(db, mailer);
-    if (backed) app.log.info({ backed }, "scheduled backups run");
-    const texted = await runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer });
-    if (texted) app.log.info({ texted }, "messages sent");
+    if (hourIST === 3) await job("recordChecks", () => runDueChecks(db));
+    await job("scheduledBackups", () => runDueBackups(db, mailer));
+    await job("messagesSent", () => runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer }));
     // Reminders go out in the 10 o'clock hour (Indian time); each carries a key, so a run twice in the hour sends nothing twice.
-    if (new Date(Date.now() + 330 * 60_000).getUTCHours() === 10) {
-      const reminded = await runDueReminders(db);
-      if (reminded) app.log.info({ reminded }, "reminders queued");
-    }
-    const stated = await runDueConsigneeStatements(db, mailer);
-    if (stated) app.log.info({ stated }, "consignee statements sent");
-    const sealed = await sealAllTenants(db);
-    if (sealed) app.log.info({ sealed }, "audit entries sealed");
-  } catch (err) {
-    app.log.error(err, "scheduled reports failed");
+    if (hourIST === 10) await job("remindersQueued", () => runDueReminders(db));
+    await job("consigneeStatements", () => runDueConsigneeStatements(db, mailer));
+    await job("auditSealed", () => sealAllTenants(db));
   } finally {
     busy = false;
   }

@@ -119,7 +119,7 @@ function Amount({ l }: { l: Pick<BankLine, "debit" | "credit"> }) {
 }
 
 /** Statement lines with what to do for each: accept the suggested entry, post one, find one by hand, or ignore. */
-export function LinesTable({ accountId, lines, ledgers, tab, canEdit }: { accountId: string; lines: BankLine[]; ledgers: Ledger[]; tab: string; canEdit: boolean }) {
+export function LinesTable({ accountId, lines, ledgers, tab, canEdit, canCreate, canDirect }: { accountId: string; lines: BankLine[]; ledgers: Ledger[]; tab: string; canEdit: boolean; canCreate: boolean; canDirect: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
   const format = useFormatter();
@@ -135,11 +135,11 @@ export function LinesTable({ accountId, lines, ledgers, tab, canEdit }: { accoun
   const anyRule = lines.some((l) => l.rule);
   return (
     <div className="flex flex-col gap-3">
-      {tab === "open" && anyRule && canEdit ? (
+      {tab === "open" && anyRule && canCreate ? (
         <div className="flex items-center gap-3">
           <Button variant="outline" onClick={async () => {
             setError(null);
-            try { const r = await api<{ posted: number }>(`/banking/accounts/${accountId}/apply-rules`, { body: {} }); setMsg(t("banking.lines.rulesDone", { count: r.posted })); router.refresh(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
+            try { const r = await api<{ posted?: number; proposed?: number }>(`/banking/accounts/${accountId}/${canDirect ? "apply-rules" : "proposals/generate"}`, { body: {} }); setMsg(canDirect ? t("banking.lines.rulesDone", { count: r.posted ?? 0 }) : `Proposed ${r.proposed ?? 0} entries for review`); router.refresh(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
           }}>{t("banking.lines.applyRules")}</Button>
           {msg ? <span className="text-sm text-success">{msg}</span> : null}
         </div>
@@ -169,7 +169,7 @@ export function LinesTable({ accountId, lines, ledgers, tab, canEdit }: { accoun
                   {l.rule ? <span className="rounded-lg bg-accent-soft px-2.5 py-1 text-accent">{t("banking.lines.rule", { account: l.rule.account })}</span> : null}
                   {canEdit ? (
                     <>
-                      <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => setOpen({ id: l.id, mode: "create" })}>{t("banking.lines.create")}</Button>
+                      {canCreate ? <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => setOpen({ id: l.id, mode: "create" })}>{canDirect ? t("banking.lines.create") : "Propose entry"}</Button> : null}
                       <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => setOpen({ id: l.id, mode: "find" })}><Search className="size-3.5" aria-hidden />{t("banking.lines.byHand")}</Button>
                       <Button variant="ghost" className="h-7 px-2 text-xs text-muted" onClick={() => setOpen({ id: l.id, mode: "ignore" })}><EyeOff className="size-3.5" aria-hidden />{t("banking.lines.ignore")}</Button>
                     </>
@@ -181,7 +181,7 @@ export function LinesTable({ accountId, lines, ledgers, tab, canEdit }: { accoun
                   {canEdit ? <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => act(`/banking/lines/${l.id}/unmatch`)}><Undo2 className="size-3.5" aria-hidden />{tab === "ignored" ? t("banking.lines.restore") : t("banking.lines.unmatch")}</Button> : null}
                 </div>
               )}
-              {open?.id === l.id && open.mode === "create" ? <CreateEntry line={l} ledgers={ledgers.filter((x) => x.id !== accountId)} locale={locale} onDone={() => { setOpen(null); router.refresh(); }} /> : null}
+              {open?.id === l.id && open.mode === "create" ? <CreateEntry canDirect={canDirect} line={l} ledgers={ledgers.filter((x) => x.id !== accountId)} locale={locale} onDone={() => { setOpen(null); router.refresh(); }} /> : null}
               {open?.id === l.id && open.mode === "ignore" ? <IgnoreEntry line={l} onDone={() => { setOpen(null); router.refresh(); }} onCancel={() => setOpen(null)} /> : null}
               {open?.id === l.id && open.mode === "find" ? <FindEntries accountId={accountId} line={l} onDone={() => { setOpen(null); router.refresh(); }} /> : null}
             </li>
@@ -211,7 +211,7 @@ function IgnoreEntry({ line, onDone, onCancel }: { line: BankLine; onDone: () =>
   );
 }
 
-function CreateEntry({ line, ledgers, locale, onDone }: { line: BankLine; ledgers: Ledger[]; locale: string; onDone: () => void }) {
+function CreateEntry({ line, ledgers, locale, onDone, canDirect }: { line: BankLine; ledgers: Ledger[]; locale: string; onDone: () => void; canDirect: boolean }) {
   const t = useTranslations();
   const [accountId, setAccountId] = useState(line.rule?.accountId ?? "");
   const [narration, setNarration] = useState(line.description.slice(0, 200));
@@ -220,7 +220,7 @@ function CreateEntry({ line, ledgers, locale, onDone }: { line: BankLine; ledger
     <form className="grid gap-3 rounded-lg border border-border p-3 sm:ml-28 md:grid-cols-[1fr_1fr_auto]" onSubmit={async (e) => {
       e.preventDefault();
       setError(null);
-      try { await api(`/banking/lines/${line.id}/create`, { body: { accountId, narration } }); onDone(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
+      try { await api(`/banking/lines/${line.id}/${canDirect ? "create" : "propose"}`, { body: { accountId, narration } }); onDone(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
     }}>
       <Field label={t("banking.lines.account")} htmlFor={`ce-a-${line.id}`}>
         <Select id={`ce-a-${line.id}`} value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
@@ -229,7 +229,7 @@ function CreateEntry({ line, ledgers, locale, onDone }: { line: BankLine; ledger
         </Select>
       </Field>
       <Field label={t("banking.lines.narration")} htmlFor={`ce-n-${line.id}`}><Input id={`ce-n-${line.id}`} value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={200} /></Field>
-      <div className="flex items-end"><Button type="submit" disabled={!accountId}>{t("banking.lines.create")}</Button></div>
+      <div className="flex items-end"><Button type="submit" disabled={!accountId}>{canDirect ? t("banking.lines.create") : "Propose entry"}</Button></div>
       {error ? <div className="md:col-span-3"><Alert>{error}</Alert></div> : null}
     </form>
   );

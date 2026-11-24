@@ -76,11 +76,22 @@ describe("vouchers and reports", () => {
   it("is idempotent on clientId, so an offline device can retry a sync", async () => {
     const clientId = crypto.randomUUID();
     const body = { type: "journal", date: "2026-07-02", clientId, lines: [dr(acct.electricity!, "2300"), cr(acct.cash!, "2300")] };
+    // A retry is valid only for the same economic payload.
     const first = await post(body);
     const again = await post(body);
     expect(first.status).toBe(201);
     expect(again.status).toBe(200);
     expect(again.body.id).toBe(first.body.id);
+    const changed = await post({...body, lines: [dr(acct.electricity!, "2400"), cr(acct.cash!, "2400")]});
+    expect(changed.status).toBe(409);
+    expect(changed.body.error).toBe("replay_payload_mismatch");
+  });
+
+  it("serializes concurrent retries of the same client voucher", async () => {
+    const body = {type: "journal", date: "2026-07-02", clientId: crypto.randomUUID(), lines: [dr(acct.electricity!, "17"), cr(acct.cash!, "17")]};
+    const result = await Promise.all([post(body), post(body)]);
+    expect(result.map(r => r.status).sort()).toEqual([200, 201]);
+    expect(result[0].body.id).toBe(result[1].body.id);
   });
 
   it("cancels by posting a reversal, never by deleting", async () => {
@@ -94,9 +105,16 @@ describe("vouchers and reports", () => {
     expect((await t.call(c, "POST", `/vouchers/${v.body.id}/cancel`, { reason: "again" })).body.error).toBe("already_cancelled");
   });
 
-  it("opens the next financial year on the first entry dated in it", async () => {
+  it("does not open a financial year as a side effect of an entry dated in it; opening it on purpose lets the entry through", async () => {
+    // The window is widened so the date is allowed on its own; what is missing is the year itself.
+    expect((await t.call(c, "PUT", "/settings/preferences", { "txn.futurePostingDays": "365" })).status).toBe(200);
+    const refused = await post({ type: "journal", date: "2027-04-02", lines: [dr(acct.rent!, "100"), cr(acct.cash!, "100")] });
+    expect([refused.status, refused.body.error]).toEqual([409, "financial_year_not_configured"]);
+    const opened = await t.call(c, "POST", "/fiscal-years", { fromYear: 2027 });
+    expect(opened.body.opened).toEqual(["2027-28"]);
     const v = await post({ type: "journal", date: "2027-04-02", lines: [dr(acct.rent!, "100"), cr(acct.cash!, "100")] });
     expect(v.body.number).toBe("JV/27-28/00001");
+    expect((await t.call(c, "PUT", "/settings/preferences", { "txn.futurePostingDays": "30" })).status).toBe(200);
   });
 
   it("locks a period: no new entries or cancellations on or before the lock date", async () => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { withTenant } from "@varchasv/db";
-import { DemoSender } from "../src/integrations/channels.js";
+
+import { DeliveryNotAcceptedError, DemoSender } from "../src/integrations/channels.js";
 import { processOutbox, runDueComms, type Senders } from "../src/services/comms.js";
 import { LogMailer } from "../src/lib/mailer.js";
 import { DemoMessenger } from "../src/integrations/messaging.js";
@@ -87,10 +87,10 @@ describe("sending, cost and delivery", () => {
     const q = await post("/comms/queue", { event: "token", channel: "sms", to: "9876543210", params: { token: "42" }, dedupeKey: "token:42" });
     const flaky = new DemoSender("flaky");
     let calls = 0;
-    flaky.send = async (m) => { calls++; if (calls < 3) throw new Error("gateway down"); return DemoSender.prototype.send.call(flaky, m); };
+    flaky.send = async (m) => { calls++; if (calls < 3) throw new DeliveryNotAcceptedError("gateway down"); return DemoSender.prototype.send.call(flaky, m); };
     const senders: Senders = { whatsapp: new DemoMessenger(), sms: flaky, push: new DemoSender("p"), email: new LogMailer(() => {}) };
     const now = new Date();
-    const run = (at: Date) => withTenant(t.appDb.db, tenantId, (tx) => processOutbox(tx, senders, at));
+    const run = (at: Date) => processOutbox(t.appDb.db, tenantId, senders, at);
     expect(await run(now)).toMatchObject({ sent: 0, retried: 1 });
     expect(await run(now)).toMatchObject({ retried: 0 }); // not yet due: waits 5 minutes
     expect(await run(new Date(now.getTime() + 6 * 60_000))).toMatchObject({ retried: 1 });
@@ -105,11 +105,11 @@ describe("sending, cost and delivery", () => {
     await put("/comms/settings", { maxAttempts: 2 });
     const q = await post("/comms/queue", { event: "token", channel: "sms", to: "9123456780", params: { token: "43" } });
     const dead = new DemoSender("dead");
-    dead.send = async () => { throw new Error("gateway down"); };
+    dead.send = async () => { throw new DeliveryNotAcceptedError("gateway down"); };
     const senders: Senders = { whatsapp: new DemoMessenger(), sms: dead, push: new DemoSender("p"), email: new LogMailer(() => {}) };
     const now = new Date();
-    await withTenant(t.appDb.db, tenantId, (tx) => processOutbox(tx, senders, now));
-    await withTenant(t.appDb.db, tenantId, (tx) => processOutbox(tx, senders, new Date(now.getTime() + 10 * 60_000)));
+    await processOutbox(t.appDb.db, tenantId, senders, now);
+    await processOutbox(t.appDb.db, tenantId, senders, new Date(now.getTime() + 10 * 60_000));
     const row = (await outbox("?status=failed")).find((m) => m.id === q.body.id)!;
     expect(row).toMatchObject({ status: "failed", attempts: 2, error: "gateway down" });
   });
@@ -117,7 +117,7 @@ describe("sending, cost and delivery", () => {
   it("is picked up by the scheduler for every business with something due", async () => {
     await post("/comms/queue", { event: "token", channel: "sms", to: "9876543210", params: { token: "44" } });
     const senders: Senders = { whatsapp: new DemoMessenger(), sms: new DemoSender("s"), push: new DemoSender("p"), email: new LogMailer(() => {}) };
-    expect(await runDueComms(t.appDb.db, senders)).toBeGreaterThanOrEqual(1);
+    expect(await runDueComms(t.appDb.db, senders, new Date(), [tenantId])).toBeGreaterThanOrEqual(1);
   });
 });
 

@@ -93,6 +93,8 @@ describe("proposed vouchers", () => {
     const r = await post(owner, `/banking/accounts/${id.hdfc}/proposals/generate`, {});
     expect(r.body).toMatchObject({ proposed: 1, byRule: 1, byHistory: 0, considered: 5 });
     expect((await line("SMS CHARGES")).proposal).toMatchObject({ basis: "rule", account: "Bank Charges" });
+    const own = await line("SMS CHARGES");
+    expect((await post(owner, `/banking/proposals/${own.proposal!.id}/decide`, {decision: "approve"})).body.error).toBe("own_proposal");
     expect((await queue()).totals.count).toBe(5);
     // Asking again does not make a second proposal for the same line.
     expect((await post(owner, `/banking/accounts/${id.hdfc}/proposals/generate`, {})).body.proposed).toBe(0);
@@ -105,7 +107,7 @@ describe("proposed vouchers", () => {
     expect(r.body).toMatchObject({ proposed: 1, byHistory: 1 });
     const third = await line("LOAN EMI 0093");
     expect(third.proposal).toMatchObject({ basis: "history", account: "HDFC Term Loan" });
-    const done = await post(owner, `/banking/proposals/${third.proposal!.id}/decide`, { decision: "approve" });
+    const done = await post(admin, `/banking/proposals/${third.proposal!.id}/decide`, { decision: "approve" });
     expect(done.body.status).toBe("posted");
     expect(done.body.voucherId).toBeTruthy();
     expect((await queue()).lines.map((l) => l.description)).toEqual(["SMS CHARGES FOR OCT", "UPI UNKNOWN PARTY RECEIPT"]);

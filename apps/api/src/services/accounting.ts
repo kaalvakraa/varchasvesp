@@ -1,12 +1,16 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  ACCOUNT_TEMPLATE, CASH_BANK_GROUPS, GROUP_TEMPLATE, checkGstDocumentNumber, dec, fiscalYearFor, fiscalYearOf, formatDocumentNumber, money, sum,
+  ACCOUNT_TEMPLATE, CASH_BANK_GROUPS, GROUP_TEMPLATE, checkGstDocumentNumber, dec, fiscalYearFor, fiscalYearOf, formatDocumentNumber, inAccountingRange, money, sum,
   VOUCHER_TYPES, validateVoucher, type VoucherType,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
+import { findOrCreateOnce } from "../lib/singleton.js";
+import { assertPostingDate } from "./postingdate.js";
 import { dayBefore, stockValue } from "./inventory.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { canonicalJson } from "../lib/evidence.js";
+import { stockReportingPolicy } from "./accounting-policy.js";
 
 export const SERIES_FOR: Record<VoucherType, { docType: string; name: string; pattern: string }> = {
   journal: { docType: "journal", name: "Journal vouchers", pattern: "JV/{FY}/{SEQ:5}" },
@@ -67,11 +71,33 @@ export async function ensureTemplateAccounts(tx: Tx, tenantId: string, companyId
  */
 export async function fiscalYearForDate(tx: Tx, tenantId: string, company: { id: string; booksBeginOn: string }, isoDate: string) {
   if (isoDate < company.booksBeginOn) throw badRequest("before_books_begin");
+  // Supported range and the future-date window first, so a date such as 9999-12-31 is refused before any year is looked up.
+  await assertPostingDate(tx, company.id, isoDate);
   const target = fiscalYearOf(isoDate);
-  const [fy] = await tx.select().from(tables.fiscalYears)
-    .where(and(eq(tables.fiscalYears.companyId, company.id), eq(tables.fiscalYears.label, target.label)));
-  if (fy) return fy;
+  const [fy] = await tx.select().from(tables.fiscalYears).where(and(eq(tables.fiscalYears.companyId, company.id), eq(tables.fiscalYears.label, target.label)));
+  // A financial year is opened on purpose (POST /fiscal-years, or when the business is set up), never as a side effect of a document dated in it.
+  if (!fy) throw conflict("financial_year_not_configured");
+  return fy;
+}
 
+/**
+ * Opens each financial year from the one starting in `fromYear` to the one starting in `toYear` that does not exist yet, oldest first, each with the numbering
+ * series of the latest year before it. An explicit administrative action: creation and the years' labels are audited by the caller. Returns the labels it opened.
+ */
+export async function openFiscalYears(tx: Tx, tenantId: string, company: { id: string }, fromYear: number, toYear: number): Promise<string[]> {
+  const opened: string[] = [];
+  for (let y = fromYear; y <= toYear; y++) {
+    const target = fiscalYearOf(`${y}-04-01`);
+    if (!inAccountingRange(target.start) || !inAccountingRange(target.end)) throw badRequest("date_out_of_range");
+    const made = await findOrCreateOnce(tx, `${company.id}:fiscal-year:${target.label}`,
+      async () => (await tx.select({ id: tables.fiscalYears.id }).from(tables.fiscalYears).where(and(eq(tables.fiscalYears.companyId, company.id), eq(tables.fiscalYears.label, target.label))))[0],
+      async () => { await createFiscalYear(tx, tenantId, company, target); return { id: "new" }; });
+    if (made.id === "new") opened.push(target.label);
+  }
+  return opened;
+}
+
+async function createFiscalYear(tx: Tx, tenantId: string, company: { id: string }, target: { label: string; start: string; end: string }) {
   const [latest] = await tx.select().from(tables.fiscalYears).where(eq(tables.fiscalYears.companyId, company.id)).orderBy(desc(tables.fiscalYears.startsOn)).limit(1);
   const [created] = await tx.insert(tables.fiscalYears).values({ tenantId, companyId: company.id, label: target.label, startsOn: target.start, endsOn: target.end }).returning();
   if (latest) {
@@ -92,6 +118,7 @@ export async function fiscalYearForDate(tx: Tx, tenantId: string, company: { id:
  * needs the approve right and the password again, and is audited), changing what is wrong, and closing it again as a new version beside the first.
  */
 export async function openingFrozen(tx: Tx, companyId: string): Promise<boolean> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${companyId}:accounting-boundary`}, 0))`);
   const [closed] = await tx.select({ id: tables.monthCloses.id }).from(tables.monthCloses)
     .where(and(eq(tables.monthCloses.companyId, companyId), sql`${tables.monthCloses.reopenedAt} is null`)).limit(1);
   if (closed) return true;
@@ -147,8 +174,13 @@ export async function allocateNumber(tx: Tx, tenantId: string, companyId: string
     returning pattern, next_seq - 1 as seq`);
   let [row] = await take();
   if (!row) {
-    await tx.insert(tables.numberSeries).values({ tenantId, companyId, fiscalYearId: fy.id, isDefault: true, ...series });
+    // The first document of a type has no series yet and the table has no unique key to stop two requests each making one (two series, both starting at 1).
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`singleton:${companyId}:${fy.id}:${series.docType}:series`}, 0))`);
     [row] = await take();
+    if (!row) {
+      await tx.insert(tables.numberSeries).values({ tenantId, companyId, fiscalYearId: fy.id, isDefault: true, ...series });
+      [row] = await take();
+    }
   }
   const f = fiscalYearFor(Number(fy.startsOn.slice(0, 4)));
   return formatDocumentNumber(row!.pattern, { fyShort: f.short, fyLabel: f.label, seq: Number(row!.seq) });
@@ -183,10 +215,13 @@ export const DEVICE_SERIES: Record<VoucherType, { docType: string; name: string;
 /** Keeps the device's series on the server at least one past the highest number the device used. */
 async function recordDeviceNumber(tx: Tx, tenantId: string, companyId: string, fy: { id: string }, type: VoucherType, deviceId: string, seq: number) {
   const s = DEVICE_SERIES[type];
+  // A new financial year has no device series yet. Serialize the first update/insert and retain the highest printed sequence.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`device-series:${companyId}:${fy.id}:${deviceId}:${s.docType}`},0))`);
   const updated = await tx.update(tables.numberSeries)
     .set({ nextSeq: sql`greatest(${tables.numberSeries.nextSeq}, ${seq + 1})` })
     .where(and(eq(tables.numberSeries.companyId, companyId), eq(tables.numberSeries.fiscalYearId, fy.id), eq(tables.numberSeries.docType, s.docType), eq(tables.numberSeries.deviceId, deviceId)))
     .returning({ id: tables.numberSeries.id });
+  if(updated.length>1)throw conflict('device_series_review_required');
   if (!updated.length) {
     await tx.insert(tables.numberSeries).values({ tenantId, companyId, fiscalYearId: fy.id, deviceId, docType: s.docType, name: s.name, pattern: s.pattern, nextSeq: seq + 1 });
   }
@@ -194,11 +229,21 @@ async function recordDeviceNumber(tx: Tx, tenantId: string, companyId: string, f
 
 export async function postVoucher(tx: Tx, actor: Actor, input: VoucherInput) {
   const clientId = input.clientId ?? input.id;
-  if (clientId) {
-    const [dup] = await tx.select().from(tables.vouchers).where(eq(tables.vouchers.clientId, clientId));
-    if (dup) return { voucher: dup, replayed: true };
-  }
   const company = await resolveCompany(tx, input.companyId);
+  if (clientId) {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${actor.tenantId}:voucher-client:${clientId}`}, 0))`);
+    const [dup] = await tx.select().from(tables.vouchers).where(eq(tables.vouchers.clientId, clientId));
+    if (dup) {
+      const existing = await tx.select().from(tables.voucherLines).where(eq(tables.voucherLines.voucherId, dup.id)).orderBy(asc(tables.voucherLines.lineNo));
+      const facts = (lines: {accountId: string; debit?: string | undefined; credit?: string | undefined; narration?: string | null | undefined}[]) => lines.map(l => ({accountId: l.accountId, debit: money(l.debit ?? "0"), credit: money(l.credit ?? "0"), narration: l.narration ?? null}));
+      if (dup.companyId !== company.id || dup.createdBy !== actor.userId || dup.type !== input.type || dup.date !== input.date ||
+          dup.narration !== (input.narration ?? null) || dup.reference !== (input.reference ?? null) ||
+          (input.id && dup.id !== input.id) || (input.documentNumber && dup.number !== input.documentNumber) ||
+          (input.device && (dup.deviceId !== input.device.id || dup.number !== input.device.number)) ||
+          canonicalJson(facts(existing)) !== canonicalJson(facts(input.lines))) throw conflict("replay_payload_mismatch");
+      return { voucher: dup, replayed: true };
+    }
+  }
   await assertMonthOpen(tx, company.id, input.date);
   const accountIds = [...new Set(input.lines.map((l) => l.accountId))];
   const accts = await tx
@@ -232,6 +277,12 @@ export async function postVoucher(tx: Tx, actor: Actor, input: VoucherInput) {
   } else if (input.device) {
     // The device printed this number offline from its own series; it must still be GST-valid and unique.
     if (checkGstDocumentNumber(input.device.number)) throw badRequest("invalid_number");
+    const [device] = await tx.select().from(tables.devices).where(eq(tables.devices.id, input.device.id));
+    if (!device || device.revokedAt) throw badRequest("unknown_device");
+    const [series] = await tx.select().from(tables.numberSeries).where(and(eq(tables.numberSeries.companyId, company.id), eq(tables.numberSeries.fiscalYearId, fy.id), eq(tables.numberSeries.docType, manualType), eq(tables.numberSeries.deviceId, device.id)));
+    const f = fiscalYearFor(Number(fy.startsOn.slice(0, 4)));
+    const expected = formatDocumentNumber(series?.pattern ?? DEVICE_SERIES[manualType].pattern, { fyShort: f.short, fyLabel: f.label, seq: input.device.seq, device: device.code });
+    if (input.device.number !== expected) throw badRequest("device_number_mismatch");
     number = input.device.number;
     await recordDeviceNumber(tx, actor.tenantId, company.id, fy, manualType, input.device.id, input.device.seq);
   } else {
@@ -373,11 +424,13 @@ export async function trialBalance(tx: Tx, companyId: string, asOf: string) {
   const company = await resolveCompany(tx, companyId);
   const rows = (await accountBalances(tx, companyId, null, asOf)).filter((r) => !dec(r.closing).isZero());
   // Opening stock (items' opening balances) is a debit, as in Tally's trial balance.
-  const openingStock = await stockOn(tx, companyId, dayBefore(company.booksBeginOn));
+  const policy = await stockReportingPolicy(tx, companyId, asOf);
+  const register = policy.basis === "register";
+  const openingStock = register ? await stockOn(tx, companyId, dayBefore(company.booksBeginOn)) : dec(0);
   // The Closing Stock ledger carries the opening stock as its opening balance (kept in step with the stock register); only what the ledger does not
   // hold is added here, so opening stock is never counted twice.
   const ledgerOpening = sum((await accountBalances(tx, companyId, null, asOf)).filter((r) => r.groupKey === "stock_in_hand").map((r) => r.opening));
-  const trialBalanceOpeningStock = money(dec(openingStock).minus(ledgerOpening));
+  const trialBalanceOpeningStock = register && policy.effectiveFrom! <= company.booksBeginOn ? money(dec(openingStock).minus(ledgerOpening)) : "0.00";
   const totalDr = sum(rows.filter((r) => dec(r.closing).gt(0)).map((r) => r.closing)).plus(trialBalanceOpeningStock);
   const totalCr = sum(rows.filter((r) => dec(r.closing).lt(0)).map((r) => dec(r.closing).neg()));
   return {
@@ -388,13 +441,13 @@ export async function trialBalance(tx: Tx, companyId: string, asOf: string) {
     totalCredit: money(totalCr),
     /** Non-zero only when opening balances were entered unevenly (Tally shows this too). */
     openingDifference: money(totalDr.minus(totalCr)),
+    stockPolicy: {basis: policy.basis, effectiveFrom: policy.effectiveFrom, reviewRequired: policy.reviewRequired},
   };
 }
 
 /** Whether the business keeps a stock register at all (any stock movement ever recorded). */
-export async function usesStockRegister(tx: Tx, companyId: string) {
-  const [row] = await tx.execute<{ used: boolean }>(sql`select exists (select 1 from stock_ledger where company_id = ${companyId}) as used`);
-  return Boolean(row?.used);
+export async function usesStockRegister(tx: Tx, companyId: string, asOf = "9999-12-31") {
+  return (await stockReportingPolicy(tx, companyId, asOf)).basis === "register";
 }
 
 /**
@@ -405,10 +458,19 @@ export async function usesStockRegister(tx: Tx, companyId: string) {
  */
 export async function profitAndLoss(tx: Tx, companyId: string, from: string, to: string) {
   // A business that keeps no stock register keeps its stock in the ledger alone, and the ledger postings (including Change in Stock) are the whole story.
-  const register = await usesStockRegister(tx, companyId);
-  const openingStock = register ? await stockOn(tx, companyId, dayBefore(from)) : dec(0);
+  const policy = await stockReportingPolicy(tx, companyId, to);
+  const register = policy.basis === "register";
+  const registerFrom = policy.effectiveFrom && policy.effectiveFrom > from ? policy.effectiveFrom : from;
+  const openingStock = register ? await stockOn(tx, companyId, dayBefore(registerFrom)) : dec(0);
   const closingStock = register ? await stockOn(tx, companyId, to) : dec(0);
-  const rows = (await accountBalances(tx, companyId, from, to)).filter((r) => (r.nature === "income" || r.nature === "expense") && !(register && r.accountKey === "stock_change"));
+  const rows = (await accountBalances(tx, companyId, from, to)).filter(r => r.nature === "income" || r.nature === "expense");
+  if (register) {
+    const before = registerFrom > from ? await accountBalances(tx, companyId, from, dayBefore(registerFrom)) : [];
+    for (const row of rows.filter(r => r.accountKey === "stock_change")) {
+      const prior = before.find(r => r.accountId === row.accountId);
+      row.debit = prior?.debit ?? "0.00"; row.credit = prior?.credit ?? "0.00";
+    }
+  }
   // Period movement only: income is credit-normal, expense debit-normal.
   const amount = (r: BalanceRow) => (r.nature === "income" ? dec(r.credit).minus(r.debit) : dec(r.debit).minus(r.credit));
   const pick = (nature: string, pl: string) => rows.filter((r) => r.nature === nature && r.pl === pl && !amount(r).isZero()).map((r) => ({ ...r, amount: money(amount(r)) }));
@@ -423,6 +485,7 @@ export async function profitAndLoss(tx: Tx, companyId: string, from: string, to:
     from, to, tradingIncome, tradingExpense, otherIncome, otherExpense,
     openingStock: money(openingStock), closingStock: money(closingStock),
     grossProfit: money(grossProfit), netProfit: money(netProfit),
+    stockPolicy: {basis: policy.basis, effectiveFrom: policy.effectiveFrom, reviewRequired: policy.reviewRequired},
   };
 }
 
@@ -437,7 +500,8 @@ export async function balanceSheet(tx: Tx, companyId: string, booksBeginOn: stri
   const pl = await profitAndLoss(tx, companyId, booksBeginOn, asOf);
   // With a stock register, stock is the register's value on this date and the Stock-in-Hand ledger is left out (it is the ledger's own record of the same
   // stock, as of the last closing-stock journal); the profit above is on the same register basis, so the two sides balance whatever journals exist.
-  const register = await usesStockRegister(tx, companyId);
+  const policy = await stockReportingPolicy(tx, companyId, asOf);
+  const register = policy.basis === "register";
   if (register) assets = assets.filter((r) => r.groupKey !== "stock_in_hand");
   const closingStock = register ? dec(pl.closingStock) : dec(0);
   const totalAssets = sum(assets.map((a) => a.amount)).plus(closingStock);
@@ -446,6 +510,7 @@ export async function balanceSheet(tx: Tx, companyId: string, booksBeginOn: stri
     asOf, assets, liabilities, profitAndLoss: pl.netProfit, closingStock: money(closingStock),
     totalAssets: money(totalAssets), totalLiabilities: money(totalLiabilities),
     difference: money(totalAssets.minus(totalLiabilities)),
+    stockPolicy: {basis: policy.basis, effectiveFrom: policy.effectiveFrom, reviewRequired: policy.reviewRequired},
   };
 }
 

@@ -6,6 +6,7 @@ import type { Mailer } from "../lib/mailer.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
 import { accountIds, ensureHr, payrollSettings, periodBounds, taxDeclaration, type Actor } from "./hr.js";
+import type {PayrollTaxFacts} from "./payroll.js";
 
 export const STATUTORY_KINDS = ["pf", "esi", "pt", "lwf", "tds"] as const;
 export type StatutoryKind = (typeof STATUTORY_KINDS)[number];
@@ -21,9 +22,16 @@ export function fyPeriods(fy: string) {
 const quarterOf = (period: string) => { const m = Number(period.slice(5, 7)); return m >= 4 && m <= 6 ? 1 : m <= 9 && m >= 7 ? 2 : m >= 10 ? 3 : 4; };
 
 type Detail = {
+  taxFacts?: PayrollTaxFacts;
   gross: string; pf: Record<string, string>; esi: { employee: string; employer: string }; pt: string; lwf: { employee: string; employer: string }; tds: string;
   earnings: { code: string; name: string; earned: string; extra?: boolean }[]; basicDa: string; hra: string;
 };
+
+function approvedTaxFacts(detail: unknown): PayrollTaxFacts {
+  const facts = (detail as Detail).taxFacts;
+  if (!facts?.employee || !facts.employer || !facts.fy) throw conflict("payroll_tax_facts_review_required");
+  return facts;
+}
 
 /**
  * Due dates: PF and ESI by the 15th of the next month; TDS by the 7th (30 April for March).
@@ -120,13 +128,16 @@ export async function cancelStatutoryPayment(tx: Tx, actor: Actor, id: string, r
  * Part A must be downloaded from TRACES; the employer signs both.
  */
 export async function form16(tx: Tx, employeeId: string, fy: string) {
-  const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, employeeId));
-  if (!e) throw notFound();
-  const company = await resolveCompany(tx, e.companyId);
+  const [current] = await tx.select().from(tables.employees).where(eq(tables.employees.id, employeeId));
+  if (!current) throw notFound();
+  const company = await resolveCompany(tx, current.companyId);
   const settings = await payrollSettings(tx, company.id);
   const periods = fyPeriods(fy);
   const slips = (await finalSlips(tx, company.id, periods)).filter((s) => s.e.id === employeeId);
   if (!slips.length) throw badRequest("no_final_payslips");
+  const facts = approvedTaxFacts(slips.at(-1)!.slip.detail);
+  if (slips.some(s => approvedTaxFacts(s.slip.detail).fy !== fy)) throw conflict("payroll_tax_facts_review_required");
+  const e = facts.employee;
   const byCode = new Map<string, { name: string; amount: Dec }>();
   let gross = dec(0); let basicDa = dec(0); let hra = dec(0); let pt = dec(0); let pf = dec(0);
   const quarters = [1, 2, 3, 4].map((q) => ({ quarter: q, salary: dec(0), tds: dec(0) }));
@@ -141,7 +152,7 @@ export async function form16(tx: Tx, employeeId: string, fy: string) {
     q.salary = q.salary.plus(slip.gross); q.tds = q.tds.plus(slip.tds);
   }
   const fyInfo = fiscalYearOf(`${fy.slice(0, 4)}-04-01`);
-  const decl = await taxDeclaration(tx, employeeId, fy);
+  const decl = facts.declaration;
   const dob = e.dob;
   const age = dob ? Number(fyInfo.end.slice(0, 4)) - Number(dob.slice(0, 4)) - (fyInfo.end.slice(5) < dob.slice(5) ? 1 : 0) : 30;
   const tax = salaryTax({
@@ -156,7 +167,7 @@ export async function form16(tx: Tx, employeeId: string, fy: string) {
   const [branch] = await tx.select().from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
   return {
     fy, assessmentYear: `${Number(fy.slice(0, 4)) + 1}-${String((Number(fy.slice(0, 4)) + 2) % 100).padStart(2, "0")}`,
-    employer: { name: company.legalName ?? company.name, pan: company.pan, tan: settings.tan, address: branch?.address ?? null, stateCode: branch?.stateCode ?? null },
+    employer: facts.employer,
     employee: { code: e.code, name: e.name, pan: e.pan, designation: e.designation, regime: e.taxRegime,
       from: e.joinedOn > fyInfo.start ? e.joinedOn : fyInfo.start, to: e.leftOn && e.leftOn < fyInfo.end ? e.leftOn : fyInfo.end },
     components: [...byCode.entries()].map(([code, v]) => ({ code, name: v.name, amount: money(v.amount) })),
@@ -185,16 +196,18 @@ export async function form24q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
   const settings = await payrollSettings(tx, company.id);
   const periods = fyPeriods(fy).slice((quarter - 1) * 3, quarter * 3);
   const slips = await finalSlips(tx, company.id, periods);
+  const approvedEmployer = slips.length ? approvedTaxFacts(slips.at(-1)!.slip.detail).employer : {name: company.legalName ?? company.name, tan: settings.tan};
   const challans = await tx.select().from(tables.statutoryPayments).where(and(
     eq(tables.statutoryPayments.companyId, company.id), eq(tables.statutoryPayments.kind, "tds"), inArray(tables.statutoryPayments.period, periods), eq(tables.statutoryPayments.status, "posted"),
   )).orderBy(asc(tables.statutoryPayments.paidOn));
   const warnings: { code: string; detail: string }[] = [];
-  if (!settings.tan) warnings.push({ code: "tan_missing", detail: "" });
+  if (!approvedEmployer.tan) warnings.push({ code: "tan_missing", detail: "" });
   const deductees = slips.filter((s) => dec(s.slip.tds).gt(0)).map((s) => {
+    const employee = approvedTaxFacts(s.slip.detail).employee;
     const challan = challans.find((c) => c.period === s.run.period);
-    if (!s.e.pan) warnings.push({ code: "pan_missing", detail: s.e.code });
+    if (!employee.pan) warnings.push({ code: "pan_missing", detail: employee.code });
     return {
-      employeeCode: s.e.code, name: s.e.name, pan: s.e.pan, section: "192", period: s.run.period,
+      employeeCode: employee.code, name: employee.name, pan: employee.pan, section: "192", period: s.run.period,
       paidOn: s.run.paidAt ? s.run.paidAt.toISOString().slice(0, 10) : periodBounds(s.run.period).end,
       amountPaid: s.slip.gross, tds: s.slip.tds, bsrCode: challan?.bsrCode ?? null, challanSerial: challan?.challanSerial ?? null, depositedOn: challan?.paidOn ?? null,
     };
@@ -210,7 +223,7 @@ export async function form24q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
     annexureII = await Promise.all(ids.map((id) => form16(tx, id, fy)));
   }
   return {
-    fy, quarter, tan: settings.tan, deductor: company.legalName ?? company.name, periods,
+    fy, quarter, tan: approvedEmployer.tan, deductor: approvedEmployer.name, periods,
     challans: challans.map((c) => ({ period: c.period, amount: c.amount, paidOn: c.paidOn, bsrCode: c.bsrCode, challanSerial: c.challanSerial, reference: c.reference })),
     deductees, annexureII: annexureII.map((a) => ({
       employeeCode: a.employee.code, name: a.employee.name, pan: a.employee.pan, regime: a.employee.regime, from: a.employee.from, to: a.employee.to,
@@ -246,8 +259,9 @@ export async function salaryRegister(tx: Tx, runId: string) {
   const header = ["Code", "Name", "Designation", "Paid days", "LOP days", ...codes.map((c) => c.name), "Gross", "PF", "ESI", "PT", "LWF", "TDS", "Other deductions", "Net pay", "Employer PF", "Employer ESI"];
   const lines = rows.map(({ slip, e }) => {
     const d = slip.detail as Detail & { otherDeductions: { amount: string }[] };
+    const identity = run.status === "draft" ? e : approvedTaxFacts(slip.detail).employee;
     const earned = (code: string) => d.earnings.find((x) => x.code === code)?.earned ?? "0.00";
-    return csvLine([e.code, e.name, e.designation, slip.paidDays, slip.lopDays, ...codes.map((c) => earned(c.code)), slip.gross, slip.pfEmployee, slip.esiEmployee, slip.pt, slip.lwfEmployee, slip.tds,
+    return csvLine([identity.code, identity.name, identity.designation, slip.paidDays, slip.lopDays, ...codes.map((c) => earned(c.code)), slip.gross, slip.pfEmployee, slip.esiEmployee, slip.pt, slip.lwfEmployee, slip.tds,
       money(d.otherDeductions.reduce((t, o) => t.plus(o.amount), dec(0))), slip.netPay,
       money(dec(d.pf.eps!).plus(d.pf.employerEpf!).plus(d.pf.edli!).plus(d.pf.admin!)), d.esi.employer]);
   });

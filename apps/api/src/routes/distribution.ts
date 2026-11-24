@@ -4,8 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import { branchComparison, dispatchAllocation, proposeAllocation, type AllocationInput } from "../services/distribution.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Iso = calendarDate();
 const Qty = z.string().regex(/^\d+$/);
 
 /** Head office against branches, and sharing new stock between stores by demand, ratio or fixed numbers. */

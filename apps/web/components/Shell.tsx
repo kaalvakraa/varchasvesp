@@ -27,6 +27,7 @@ import { ModuleRail } from "./nav/ModuleRail";
 import { usePins } from "./nav/usePins";
 import { tourAlreadySeen, useTour, type TourStep } from "./Tour";
 import { DocumentPageKeys } from "./shortcuts/DocumentPageKeys";
+import {setRetryContext} from '@/lib/retry-request';
 import { ListKeys } from "./shortcuts/ListKeys";
 import { ShortcutHelp } from "./shortcuts/ShortcutHelp";
 import { useOverlay, useShortcut, useShortcutSet, Kbd, KbdFor } from "./shortcuts/ShortcutProvider";
@@ -51,6 +52,7 @@ const fiscalYear = (d: Date) => {
 };
 
 export interface ShellProps {
+  userId:string;
   userName: string;
   tenantId: string | null;
   tenants: { tenantId: string; name: string; role: string }[];
@@ -62,7 +64,8 @@ export interface ShellProps {
  * The application frame: a compact light action bar, a persistent dark feature rail, and a light work area.
  * Navigation stays permission-filtered; the rail folds on desktop and the thumb navigation remains on phones.
  */
-export function Shell({ userName, tenantId, tenants, permissions, children }: ShellProps) {
+export function Shell({ userId,userName, tenantId, tenants, permissions, children }: ShellProps) {
+  if(typeof window!=='undefined')setRetryContext(tenantId,userId);
   const t = useTranslations();
   const pathname = usePathname();
   const router = useRouter();

@@ -1,7 +1,7 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { DisposeForm } from "@/components/assets/Assets";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Card, PageHeader } from "@/components/ui";
+import { Alert, Card, PageHeader } from "@/components/ui";
 import { localName, rupees } from "@/lib/format";
 import { ledgers } from "@/lib/ledgers";
 import { homeState } from "@/lib/masters";
@@ -12,6 +12,8 @@ export async function generateMetadata() {
 }
 
 interface Asset {
+  purchaseTaxReviewRequired: boolean; purchaseTaxReviewReason: string | null;
+  purchaseTax: {itcTreatment:"eligible"|"capitalise"|"not_applicable";itcReason:string|null;itcEvidence:string|null;taxable:string;total:string} | null;
   id: string; code: string; name: string; status: string; purchaseDate: string; putToUseOn: string; cost: string; openingAccumulated: string; accumulated: string; bookValue: string;
   location: string | null; serialNo: string | null; invoiceRef: string | null; notes: string | null; disposedOn: string | null; saleValue: string | null;
   class: { name: string; nameHi: string | null; method: string; lifeYears: string; residualPct: string };
@@ -41,6 +43,8 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
           <Card><div className="text-sm text-muted">{t("assets.register.accumulated")}</div><div className="num text-2xl font-semibold">{rupees(a.accumulated)}</div></Card>
           <Card><div className="text-sm text-muted">{t("assets.register.bookValue")}</div><div className="num text-2xl font-semibold">{rupees(a.bookValue)}</div></Card>
         </div>
+        {a.purchaseTaxReviewRequired ? <Alert>{a.purchaseTaxReviewReason === "statement_reconciliation_pending" ? "Eligible purchase GST is recorded in the books and is awaiting statement reconciliation. It has not been added to a GSTR-3B claim. Review the invoice against GSTR-2B before filing." : "This earlier purchase has no retained GST eligibility evidence. Its original posting remains unchanged. Ask your accountant to review the invoice, input tax and asset cost before relying on it for a GST claim."}</Alert> : null}
+        {a.purchaseTax ? <Card><h2 className="mb-2 font-semibold">Purchase GST evidence</h2><dl className="grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted">GST treatment</dt><dd>{a.purchaseTax.itcTreatment === "capitalise" ? "GST included in asset cost" : a.purchaseTax.itcTreatment === "eligible" ? "Eligible input credit in books; claim pending review" : "No purchase GST"}</dd></div><div><dt className="text-muted">Purchase before GST / invoice total</dt><dd className="num">{rupees(a.purchaseTax.taxable)} / {rupees(a.purchaseTax.total)}</dd></div>{a.purchaseTax.itcReason ? <div><dt className="text-muted">Reviewed reason</dt><dd>{a.purchaseTax.itcReason}</dd></div> : null}{a.purchaseTax.itcEvidence ? <div><dt className="text-muted">Evidence reference</dt><dd>{a.purchaseTax.itcEvidence}</dd></div> : null}</dl></Card> : a.purchaseTaxReviewReason === "opening_balance_no_current_itc_claim" ? <p className="text-sm text-muted">This asset was brought forward as an opening balance. No current purchase GST or input credit claim was recorded.</p> : null}
         {a.status === "disposed" && a.disposedOn ? <p className="text-sm">{t("assets.detail.disposed", { date: day(a.disposedOn), value: rupees(a.saleValue ?? 0) })} {a.disposalVoucher ? <span className="font-mono text-muted">({a.disposalVoucher})</span> : null}</p> : null}
         <Card>
           <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">

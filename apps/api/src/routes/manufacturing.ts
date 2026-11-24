@@ -8,8 +8,10 @@ import {
   listProductionOrders, listWorkCentres, releaseProductionOrder, runMrp, saveWorkCentre, setBomStatus,
 } from "../services/manufacturing.js";
 import { businessDate } from "@varchasv/domain";
+import { assertActorWarehouses } from "../lib/warehouse-policy.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative()]).transform(String);
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100)]).transform(String);
@@ -44,8 +46,15 @@ export async function manufacturingRoutes(app: FastifyInstance, { db }: { db: Db
   app.post("/boms/:id/archive", { preHandler: can("inventory.edit") }, async (req) => { await run(req, (tx, a) => setBomStatus(tx, a, IdParam.parse(req.params).id, "archive")); return { ok: true }; });
 
   // ---- production orders ---------------------------------------------------------------------------
-  app.get("/production-orders", { preHandler: can("inventory.view") }, async (req) => run(req, async (tx) => (await listProductionOrders(tx)).map((r) => ({ ...r.order, itemName: r.itemName, itemNameHi: r.itemNameHi }))));
-  app.get("/production-orders/:id", { preHandler: can("inventory.view") }, async (req) => run(req, (tx) => getProductionOrder(tx, IdParam.parse(req.params).id)));
+  app.get("/production-orders", { preHandler: can("inventory.view") }, async (req) => run(req, async (tx) => {
+    const scope = requireTenant(req).warehouseScope;
+    return (await listProductionOrders(tx)).filter(r => !scope || (scope.includes(r.order.sourceWarehouseId) && scope.includes(r.order.targetWarehouseId))).map((r) => ({ ...r.order, itemName: r.itemName, itemNameHi: r.itemNameHi }));
+  }));
+  app.get("/production-orders/:id", { preHandler: can("inventory.view") }, async (req) => run(req, async (tx, a) => {
+    const order = await getProductionOrder(tx, IdParam.parse(req.params).id);
+    await assertActorWarehouses(tx, a, [order.sourceWarehouseId, order.targetWarehouseId]);
+    return order;
+  }));
   app.post("/production-orders", { preHandler: can("inventory.create") }, async (req, reply) => {
     const body = z.object({
       itemId: z.uuid(), bomId: z.uuid().optional(), qty: Qty, date: IsoDate.default(today), sourceWarehouseId: z.uuid().optional(), targetWarehouseId: z.uuid().optional(),
@@ -82,7 +91,7 @@ export async function manufacturingRoutes(app: FastifyInstance, { db }: { db: Db
   });
 
   // ---- job work ---------------------------------------------------------------------------------------
-  app.get("/job-work", { preHandler: can("inventory.view") }, async (req) => run(req, (tx) => listJobWork(tx)));
+  app.get("/job-work", { preHandler: can("inventory.view") }, async (req) => run(req, (tx, a) => listJobWork(tx, undefined, a)));
   app.post("/job-work/send", { preHandler: can("inventory.create") }, async (req, reply) => {
     const body = z.object({
       date: IsoDate, jobWorkerId: z.uuid(), process: z.string().trim().max(80).optional(), fromWarehouseId: z.uuid().optional(),

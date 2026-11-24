@@ -4,8 +4,9 @@ import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { discountRegister } from "../services/discounts.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 
 /** The discount register: every discounted line on invoices and counter bills. */
 export async function discountRoutes(app: FastifyInstance, { db }: { db: Db }) {

@@ -10,14 +10,14 @@ import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
 interface Msg { id: string; event: string; channel: string; to: string; status: string; body: string; error: string | null; attempts: number; cost: string; createdAt: string }
 interface Tpl { id: string; event: string; channel: string; language: string; subject: string | null; body: string; category: string }
 interface Consent { id: string; contact: string; channel: string; marketingOptIn: boolean; optedOut: boolean; source: string | null }
-interface Report { channels: { channel: string; queued: number; sent: number; delivered: number; failed: number; skipped: number; cost: string; deliveredPct: string | null }[]; totalCost: string }
+interface Report { channels: { channel: string; queued: number; attempting: number; uncertain: number; sent: number; delivered: number; failed: number; skipped: number; cost: string; deliveredPct: string | null }[]; totalCost: string }
 interface Settings { costWhatsappUtility: string; costWhatsappMarketing: string; costSms: string; costEmail: string; costPush: string; ownerPhone: string | null; ownerEmail: string | null; autoEvents?: string[]; maxAttempts: number }
 interface Meta { channels: string[]; events: string[] }
 
 const TABS = ["log", "send", "templates", "consent", "settings"] as const;
 const AUTO = ["invoice_issued", "payment_received", "order_dispatched", "payroll_paid", "credit_exception", "payment_reminders", "approval_due"] as const;
 type Tab = (typeof TABS)[number];
-const TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = { delivered: "success", sent: "success", queued: "warning", failed: "danger", skipped: "neutral" };
+const TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = { delivered: "success", sent: "success", queued: "warning", attempting: "warning", uncertain: "danger", failed: "danger", skipped: "neutral" };
 const NS = ["comms.errors", "crm.errors"];
 
 /** Every message the business sends, in one place: what went, what is waiting, what it cost, who said no, and the wording by language. */
@@ -70,13 +70,13 @@ export function Communications({ canEdit }: { canEdit: boolean }) {
             <Card className="p-0">
               <p className="px-4 py-2 text-sm text-muted">{t("comms.reportHelp", { cost: money(report.totalCost) })}</p>
               <table className="w-full text-sm">
-                <thead className="text-left text-xs text-muted"><tr className="border-y border-rule"><th className="px-4 py-1.5 font-medium">{t("comms.channel")}</th>{["queued", "sent", "delivered", "failed", "skipped"].map((s) => <th key={s} className="px-4 py-1.5 text-right font-medium">{t(`comms.statuses.${s}`)}</th>)}<th className="px-4 py-1.5 text-right font-medium">{t("comms.deliveredPct")}</th><th className="px-4 py-1.5 text-right font-medium">{t("comms.cost")}</th></tr></thead>
+                <thead className="text-left text-xs text-muted"><tr className="border-y border-rule"><th className="px-4 py-1.5 font-medium">{t("comms.channel")}</th>{["queued", "attempting", "uncertain", "sent", "delivered", "failed", "skipped"].map((s) => <th key={s} className="px-4 py-1.5 text-right font-medium">{t(`comms.statuses.${s}`)}</th>)}<th className="px-4 py-1.5 text-right font-medium">{t("comms.deliveredPct")}</th><th className="px-4 py-1.5 text-right font-medium">{t("comms.cost")}</th></tr></thead>
                 <tbody>{report.channels.map((c) => <tr key={c.channel} className="border-b border-rule last:border-0"><td className="px-4 py-1.5">{t(`comms.channels.${c.channel}`)}</td>{([c.queued, c.sent, c.delivered, c.failed, c.skipped]).map((n, i) => <td key={i} className="num px-4 py-1.5 text-right">{n || ""}</td>)}<td className="num px-4 py-1.5 text-right">{c.deliveredPct ? `${c.deliveredPct}%` : ""}</td><td className="num px-4 py-1.5 text-right">{money(c.cost)}</td></tr>)}</tbody>
               </table>
             </Card>
           ) : null}
           <div className="flex flex-wrap items-end gap-3">
-            <Field label={t("comms.statusFilter")}><Select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">{t("comms.all")}</option>{["queued", "sent", "delivered", "failed", "skipped"].map((s) => <option key={s} value={s}>{t(`comms.statuses.${s}`)}</option>)}</Select></Field>
+            <Field label={t("comms.statusFilter")}><Select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">{t("comms.all")}</option>{["queued", "attempting", "uncertain", "sent", "delivered", "failed", "skipped"].map((s) => <option key={s} value={s}>{t(`comms.statuses.${s}`)}</option>)}</Select></Field>
             {canEdit ? <Button type="button" variant="outline" disabled={busy} onClick={() => act(() => api("/comms/process", { method: "POST", body: {} }), t("comms.processed"))}>{t("comms.sendNow")}</Button> : null}
           </div>
           <Card className="overflow-x-auto p-0">

@@ -5,6 +5,7 @@ import { resolveCompany } from "./accounting.js";
 import { deliveryExceptions } from "./deliveryproof.js";
 import { openSupplierDifferences } from "./reconext.js";
 import { outstanding } from "./returns.js";
+import { latestThreeB } from "./gst-obligations.js";
 
 /**
  * What each kind of person has waiting. A queue is the work that already exists in other screens (orders to pick, a held bill, a claim
@@ -177,11 +178,10 @@ const SOURCES: readonly Source[] = [
   {
     key: "gstNotFiled", permission: "gst.view", profiles: ["accountant"], href: "/gst/returns",
     async find(c) {
-      // GSTR-3B for the month before is due on the 20th; after that, a return not recorded as filed is worth a look.
-      if (Number(c.today.slice(8, 10)) <= 20) return null;
-      let y = Number(c.today.slice(0, 4)), m = Number(c.today.slice(5, 7)) - 1;
-      if (m === 0) { m = 12; y -= 1; }
-      const period = `${String(m).padStart(2, "0")}${y}`;
+      const registration = await one<{gstin: string | null; state_code: string; qrmp: boolean; books_begin_on: string}>(c, sql`select b.gstin,b.state_code,coalesce(s.qrmp,false) as qrmp,co.books_begin_on::text from companies co join branches b on b.company_id=co.id and b.is_head_office left join gst_settings s on s.company_id=co.id where co.id=${c.companyId}`);
+      if (!registration?.gstin) return null;
+      const period = latestThreeB(c.today, registration.qrmp, registration.state_code, registration.books_begin_on);
+      if (!period) return null;
       const r = await one<{ n: number }>(c, sql`select count(*)::int as n from gst_workpapers where company_id = ${c.companyId} and return_type = 'GSTR3B' and period = ${period} and status = 'filed'`);
       return r?.n ? null : { count: 1, severity: "warn" };
     },

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'core/api.dart';
+import 'core/context.dart';
 import 'core/integrity.dart';
 import 'core/kv_io.dart' if (dart.library.js_interop) 'core/kv_web.dart';
 import 'core/perf.dart';
@@ -60,8 +61,9 @@ enum _Stage { loading, login, home, tampered }
 
 class _VarchasvAppState extends State<VarchasvApp> {
   late final KeyValue kv = widget.kv ?? platformKv();
-  late final HttpApi api = widget.api ?? HttpApi('http://localhost:4100');
-  late final AppStore store = AppStore(api, kv);
+  late HttpApi api = widget.api ?? HttpApi('http://localhost:4100');
+  AppStore? store;
+  int _epoch = 0;
   AppSettings settings = AppSettings();
   _Stage stage = _Stage.loading;
   List<String> tamperedFiles = const [];
@@ -75,6 +77,7 @@ class _VarchasvAppState extends State<VarchasvApp> {
   Future<void> _start() async {
     // Before anything else: is this the file the installer put down? A browser build, or one not run from an install, has nothing to check and passes straight through.
     final integrity = await (widget.integrityCheck ?? checkIntegrity)();
+    if (!mounted) return;
     if (integrity.status == IntegrityStatus.mismatch) {
       if (mounted)
         setState(() {
@@ -84,6 +87,7 @@ class _VarchasvAppState extends State<VarchasvApp> {
       return;
     }
     final raw = await kv.read('settings');
+    if (!mounted) return;
     if (raw != null) {
       try {
         settings = AppSettings.fromJson(
@@ -92,48 +96,123 @@ class _VarchasvAppState extends State<VarchasvApp> {
       } catch (_) {}
     }
     api.baseUrl = settings.serverUrl;
-    final saved = await kv.read('session');
-    api.cookie = (saved == null || saved.isEmpty) ? null : saved;
-    await store.init();
-    // A saved session that the server still accepts goes straight in.
-    var ok = false;
-    if (api.cookie != null) {
+    final epoch = ++_epoch;
+    // Only an identity-bound session saved after /auth/me may restore offline.
+    // Legacy global session/cache/outbox are left quarantined, never inferred.
+    final saved = await kv.read('bound_session_v1');
+    if (!mounted || epoch != _epoch) return;
+    StoreContext? owner;
+    if (saved != null && saved.isNotEmpty) {
       try {
-        await api.get('/companies');
-        ok = true;
-      } on ApiException {
-        ok = false;
-      } on NetworkException {
-        ok = store.items.isNotEmpty;
+        final value = jsonDecode(saved) as Map<String, dynamic>;
+        final candidate = StoreContext.fromJson(value);
+        if (candidate.server ==
+            StoreContext.canonicalServer(settings.serverUrl)) {
+          owner = candidate;
+          api.cookie = value['cookie'] as String;
+        }
+      } on Object {
+        api.cookie = null;
       }
     }
-    if (!mounted) return;
+    var ok = false;
+    if (owner != null && api.cookie != null) {
+      try {
+        final me = await api.get('/auth/me') as Map<String, dynamic>;
+        if (!mounted || epoch != _epoch) return;
+        owner = StoreContext.fromMe(api.baseUrl, me);
+        await _bind(owner, epoch, remember: true);
+        ok = true;
+      } on ApiException {
+        api.cookie = null;
+        await kv.write('bound_session_v1', '');
+      } on NetworkException {
+        await _bind(owner!, epoch, remember: false);
+        ok = store?.items.isNotEmpty ?? false;
+      } on Object {
+        store?.dispose();
+        store = null;
+        api.cookie = null;
+      }
+    }
+    if (!mounted || epoch != _epoch) return;
+    if (!ok) {
+      store?.dispose();
+      store = null;
+    }
     setState(() => stage = ok ? _Stage.home : _Stage.login);
-    if (ok) unawaited(store.refresh());
+    if (ok) {
+      unawaited(store!.refresh());
+      unawaited(store!.syncOutbox());
+    }
+  }
+
+  Future<void> _bind(
+    StoreContext owner,
+    int epoch, {
+    required bool remember,
+  }) async {
+    final bound = api.bound();
+    final next = AppStore(bound, kv, context: owner);
+    await next.init();
+    if (!mounted || epoch != _epoch) {
+      next.dispose();
+      return;
+    }
+    if (remember) {
+      await kv.write(
+        'bound_session_v1',
+        jsonEncode({...owner.toJson(), 'cookie': bound.cookie}),
+      );
+    }
+    if (!mounted || epoch != _epoch) {
+      next.dispose();
+      return;
+    }
+    store?.dispose();
+    store = next;
   }
 
   Future<void> _loggedIn(String url) async {
-    settings.serverUrl = url;
-    await _saveSettings();
-    if (api.cookie != null) await kv.write('session', api.cookie!);
     if (!mounted) return;
+    final epoch = ++_epoch;
+    final me = await api.get('/auth/me') as Map<String, dynamic>;
+    if (!mounted || epoch != _epoch) return;
+    final owner = StoreContext.fromMe(url, me);
+    settings.serverUrl = owner.server;
+    await _saveSettings();
+    await _bind(owner, epoch, remember: true);
+    if (!mounted || epoch != _epoch) return;
     setState(() => stage = _Stage.home);
-    unawaited(store.refresh());
-    unawaited(store.syncOutbox());
+    unawaited(store!.refresh());
+    unawaited(store!.syncOutbox());
   }
 
-  Future<void> _saveSettings() =>
-      kv.write('settings', jsonEncode(settings.toJson()));
+  Future<void> _saveSettings() async {
+    await kv.write('settings', jsonEncode(settings.toJson()));
+    if (store != null &&
+        StoreContext.canonicalServer(settings.serverUrl) !=
+            store!.context.server) {
+      await _signOut();
+    }
+  }
 
   Future<void> _signOut() async {
-    api.cookie = null;
-    await kv.write('session', '');
+    ++_epoch;
+    store?.dispose();
+    store = null;
+    // Login owns a fresh client object. Late cookies/responses from the previous
+    // bound object cannot affect the next server or authenticated identity.
+    api = api.bound()..cookie = null;
+    if (mounted) setState(() => stage = _Stage.loading);
+    await kv.write('bound_session_v1', '');
     if (mounted) setState(() => stage = _Stage.login);
   }
 
   @override
   void dispose() {
-    store.dispose();
+    ++_epoch;
+    store?.dispose();
     super.dispose();
   }
 
@@ -190,12 +269,13 @@ class _VarchasvAppState extends State<VarchasvApp> {
       _Stage.login => LoginScreen(
         api: api,
         initialUrl: settings.serverUrl,
-        canWorkOffline: store.items.isNotEmpty,
+        canWorkOffline: false,
         onLoggedIn: _loggedIn,
         onOffline: () => setState(() => stage = _Stage.home),
       ),
       _Stage.home => HomeShell(
-        store: store,
+        key: ObjectKey(store),
+        store: store!,
         settings: settings,
         onSaveSettings: _saveSettings,
         onSignOut: _signOut,

@@ -4,6 +4,7 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import { listSerials, lookupSerial, registerSerials, serialCheck, setTrackSerials } from "../services/serials.js";
+import { calendarDate } from "../lib/validation.js";
 
 /** Pieces tracked by serial number: switching an item over, entering serials by hand, looking one up, and checking them against stock. */
 export async function serialRoutes(app: FastifyInstance, { db }: { db: Db }) {
@@ -23,7 +24,7 @@ export async function serialRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return run(req, (tx) => listSerials(tx, q.itemId, q.status));
   });
   app.post("/serials", { preHandler: can("inventory.create") }, async (req, reply) => {
-    const body = z.object({ itemId: z.uuid(), warehouseId: z.uuid(), serials: z.array(z.string().trim().min(1).max(40)).min(1).max(5000), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).default(businessDate()) }).parse(req.body);
+    const body = z.object({ itemId: z.uuid(), warehouseId: z.uuid(), serials: z.array(z.string().trim().min(1).max(40)).min(1).max(5000), date: calendarDate().default(businessDate()) }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => registerSerials(tx, a, { ...body, source: { kind: "manual" } })));
   });
   app.get("/serials/lookup", { preHandler: can("inventory.view") }, async (req) => {

@@ -1,0 +1,18 @@
+{
+  "appBackup": "E:\\Varchasv Demo\\delivery-backup-api-20261123-174536",
+  "migrated": true,
+  "appliedAt": "2026-11-23T17:46:00.9362132Z",
+  "databaseBackup": "E:\\varchasverp\\.cache\\demo-api-backup\\demo-before-api-20261123-174536.dump",
+  "apiSha256": "B8F822E90D07BE0B82290F3DB573D04C51843DCAB02D863F945DB02AA9ECB18B",
+  "databaseBackupSha256": "6F4B1DBA678CC6B63FBC1A0BD08DE9435AEACCFFE13B1B17998E8F0FD4F2076A",
+  "schema": "0193_posting_window_rights",
+  "backendAcceptance": "passed_synthetic_2026-11-23",
+  "previousApiSha256": "1EB75EBC74BFB306119C9174D1A58522BB7D2F1F97CA9ECA30C41A9081782D70",
+  "acceptanceReceipt": "E:/varchasverp/reports/panel-review-2026-11-22/artifact-acceptance-api-delivery-r63-r64.json",
+  "rehearsalDatabase": "varchasv_rehearsal_20261123174536 (restore of the pre-delivery backup, migrated; retained for inspection)",
+  "existingDocumentsBeyondWindow": {
+    "vouchers": 18,
+    "stockRows": 0,
+    "note": "read only; not changed; listed per business by GET /reports/future-dated-postings"
+  }
+}

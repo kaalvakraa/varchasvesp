@@ -16,7 +16,7 @@ interface GroupMonth { group: string; opening: string; accounts: number; months:
 interface Expense { rows: { accountId: string; name: string; group: string; amount: string; vouchers: number }[]; total: string }
 interface Rcm { rows: { id: string; number: string; date: string; supplier: string; gstin: string | null; invoiceNo: string; taxable: string; cgst: string; sgst: string; igst: string; cess: string }[]; totals: { taxable: string; cgst: string; sgst: string; igst: string; cess: string } }
 interface Adjust { rows: { id: string; voucher: string; date: string; bill: string; billDate: string; party: string; amount: string }[]; total: string }
-interface Flow { rows: { group: string; moneyIn: string; moneyOut: string; net: string }[]; moneyIn: string; moneyOut: string; net: string }
+interface Flow { rows: { group: string; moneyIn: string; moneyOut: string; net: string }[]; moneyIn: string; moneyOut: string; net: string; classifiedNet: string; reviewNet: string; reviewCount: number; reviewVouchers: { id: string; number: string; date: string; net: string }[] }
 
 export async function generateMetadata({ searchParams }: Props) {
   const { view } = await searchParams;
@@ -68,6 +68,16 @@ export default async function BooksPage({ searchParams }: Props) {
         <Field label={tc("to")} htmlFor="bk-to"><Input id="bk-to" type="date" name="to" defaultValue={to} /></Field>
         <Button type="submit" variant="outline">{t("show")}</Button>
       </form>
+
+      {flow ? <section className="mb-4 rounded-md border border-border bg-surface p-3 text-sm" aria-label="Cash flow basis">
+        <p>Cash movement comes directly from posted cash and bank entries. The group totals include only vouchers whose cash classification can be established from their entries.</p>
+        <p className="mt-1">Classified net: {rupees(flow.classifiedNet)}; net awaiting classification: {rupees(flow.reviewNet)}; total ledger cash movement: {rupees(flow.net)}.</p>
+        {flow.reviewCount > 0 ? <>
+          <p className="mt-2 font-semibold" role="alert">Review required: {flow.reviewCount} compound voucher{flow.reviewCount === 1 ? "" : "s"}. Their net cash movement is included in the ledger total; their gross receipts, payments and groups require supporting evidence.</p>
+          <p className="mt-1">Open each voucher and check the linked receipts, payments and transfers before using this report as a classified cash flow.</p>
+          <ul className="mt-2 space-y-1">{flow.reviewVouchers.map(v => <li key={v.id}><Link className="font-semibold text-primary hover:underline" href={`/accounts/vouchers/${v.id}`}>{v.number}</Link> — {day(v.date)} — net {rupees(v.net)}</li>)}</ul>
+        </> : null}
+      </section> : null}
 
       <div className="overflow-x-auto rounded-md border border-border bg-surface">
         {book ? (
@@ -148,10 +158,10 @@ export default async function BooksPage({ searchParams }: Props) {
               <thead><tr className="border-b border-border bg-surface-2 text-left"><th className={th}>{t("otherSide")}</th><th className={clsx(th, "text-right")}>{t("moneyIn")}</th><th className={clsx(th, "text-right")}>{t("moneyOut")}</th><th className={clsx(th, "text-right")}>{t("net")}</th></tr></thead>
               <tbody>
                 {flow.rows.map((r) => <tr key={r.group} className="border-b border-rule"><td className="px-3 py-1.5 font-medium">{r.group}</td><td className={num}>{rupees(r.moneyIn)}</td><td className={num}>{rupees(r.moneyOut)}</td><td className={num}>{rupees(r.net)}</td></tr>)}
-                <tr className="bg-surface-2 font-semibold"><td className="px-3 py-1.5">{t("total")}</td><td className={num}>{rupees(flow.moneyIn)}</td><td className={num}>{rupees(flow.moneyOut)}</td><td className={num}>{rupees(flow.net)}</td></tr>
+                <tr className="bg-surface-2 font-semibold"><td className="px-3 py-1.5">{flow.reviewCount ? "Classified totals" : t("total")}</td><td className={num}>{rupees(flow.moneyIn)}</td><td className={num}>{rupees(flow.moneyOut)}</td><td className={num}>{rupees(flow.classifiedNet)}</td></tr>
               </tbody>
             </table>
-          ) : <p className="px-3 py-6 text-center text-muted">{t("empty")}</p>
+          ) : <p className="px-3 py-6 text-center text-muted">{flow.reviewCount ? "No cash flows have sufficient evidence for group classification. Review the vouchers above." : t("empty")}</p>
         ) : null}
       </div>
       {view === "flow" ? <p className="mt-3 text-sm"><Link href={`/reports/cash-flow-statement?from=${from}&to=${to}`} className="font-semibold text-primary hover:underline">{t("statementLink")}</Link></p> : null}

@@ -3,7 +3,7 @@ import { withTenant, tables, type Db, type Tx } from "@varchasv/db";
 import { dec, money, normalizeIndianMobile } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
-import type { ChannelSender } from "../integrations/channels.js";
+import { DeliveryNotAcceptedError, type ChannelSender } from "../integrations/channels.js";
 import type { Messenger } from "../integrations/messaging.js";
 import type { Mailer } from "../lib/mailer.js";
 import { resolveCompany } from "./accounting.js";
@@ -19,7 +19,7 @@ type Category = (typeof CATEGORIES)[number];
 export const EVENTS = [
   "bill_sent", "payment_reminder", "appointment", "token", "trial_ready", "delivery", "repair_status", "order_update",
   "daily_sales_owner", "scheduled_summary", "backup_status", "credit_exception", "absent_employee", "payroll_paid", "otp_login", "promo",
-  "payment_received", "approval_due",
+  "payment_received", "approval_due", "inbound_reply",
 ] as const;
 export type CommEvent = (typeof EVENTS)[number];
 const OWNER_EVENTS = new Set<string>(["daily_sales_owner", "scheduled_summary", "backup_status", "credit_exception", "absent_employee"]);
@@ -50,6 +50,7 @@ const DEFAULTS: DefaultTemplate[] = [
   { event: "otp_login", channel: "sms", category: "security", body: "{code} is your sign-in code for {shop}. Do not share it." },
   { event: "payment_received", channel: "whatsapp", body: "Hi {name}, we received Rs {amount} on {date}. Thank you. {shop}" },
   { event: "payment_received", channel: "sms", body: "{shop}: received Rs {amount} on {date}. Thank you." },
+  { event: "inbound_reply", channel: "whatsapp", body: "{text}\n{shop}" },
   { event: "approval_due", channel: "whatsapp", body: "Hi {name}, the goods you took on approval from {shop} (memo {number}) were due back on {date}. Please return them or tell us what you are keeping." },
   { event: "approval_due", channel: "sms", body: "{shop}: goods on approval (memo {number}) were due back on {date}. Please return or confirm." },
   { event: "promo", channel: "whatsapp", category: "marketing", body: "Hi {name}, {offer} at {shop}. Reply STOP to opt out." },
@@ -102,7 +103,7 @@ export async function saveTemplate(tx: Tx, actor: Actor, input: { event: string;
 export async function commSettings(tx: Tx) {
   const company = await resolveCompany(tx);
   const [row] = await tx.select().from(tables.commSettings).where(eq(tables.commSettings.companyId, company.id));
-  return row ?? { companyId: company.id, costWhatsappUtility: "0.00", costWhatsappMarketing: "0.00", costSms: "0.00", costEmail: "0.00", costPush: "0.00", ownerPhone: null, ownerEmail: null, autoEvents: [] as string[], maxAttempts: 3 };
+  return row ?? { companyId: company.id, costWhatsappUtility: "0.00", costWhatsappMarketing: "0.00", costSms: "0.00", costEmail: "0.00", costPush: "0.00", ownerPhone: null, ownerEmail: null, autoEvents: [] as string[], maxAttempts: 3, whatsappPhoneId: null as string | null, autoReplyAvailability: false };
 }
 
 export type SettingsInput = Partial<Omit<typeof tables.commSettings.$inferInsert, "id" | "tenantId" | "companyId">>;
@@ -228,56 +229,109 @@ export async function broadcast(tx: Tx, actor: Actor, input: { channel: Channel;
 export interface Senders { whatsapp: Messenger; sms: ChannelSender; push: ChannelSender; email: Mailer }
 const BACKOFF_MINUTES = [5, 30, 120];
 
-/**
- * Sends what is due. Each message is tried at most `maxAttempts` times with a growing wait between tries; because every message is one row that is
- * only marked sent once the provider accepted it, a retry never sends a second copy. Consent is checked again at send time.
- */
-export async function processOutbox(tx: Tx, senders: Senders, now = new Date(), limit = 50) {
-  const company = await resolveCompany(tx);
-  const settings = await commSettings(tx);
-  const due = await tx.select().from(tables.commOutbox)
-    .where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.status, "queued"), lte(tables.commOutbox.nextAttemptAt, now)))
-    .orderBy(asc(tables.commOutbox.createdAt)).limit(limit).for("update", { skipLocked: true });
-  const result = { sent: 0, retried: 0, failed: 0, skipped: 0 };
-  for (const m of due) {
+const ATTEMPT_LEASE_MS = 5 * 60_000;
+
+/** Commit intent before the request. Expired claims require review, never blind retry. */
+export async function processOutbox(db: Db, tenantId: string, senders: Senders, now = new Date(), limit = 50) {
+  const result = { sent: 0, retried: 0, failed: 0, skipped: 0, uncertain: 0 };
+  const claims = await withTenant(db, tenantId, async (tx) => {
+    const company = await resolveCompany(tx);
+    const settings = await commSettings(tx);
+    const expired = await tx.update(tables.commOutbox).set({ status: "uncertain", error: "attempt_expired_review_required" })
+      .where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.status, "attempting"), lte(tables.commOutbox.nextAttemptAt, now)))
+      .returning({ id: tables.commOutbox.id });
+    result.uncertain += expired.length;
+    const due = await tx.select().from(tables.commOutbox)
+      .where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.status, "queued"), lte(tables.commOutbox.nextAttemptAt, now)))
+      .orderBy(asc(tables.commOutbox.createdAt)).limit(limit).for("update", { skipLocked: true });
+    const claimed = [];
+    for (const m of due) {
+      const channel = m.channel as Channel;
+      const provider = channel === "email" ? "email" : senders[channel].name;
+      const [row] = await tx.update(tables.commOutbox).set({ status: "attempting", attempts: m.attempts + 1, provider, error: null,
+        nextAttemptAt: new Date(now.getTime() + ATTEMPT_LEASE_MS) }).where(eq(tables.commOutbox.id, m.id)).returning();
+      claimed.push({ message: row!, settings });
+    }
+    return claimed;
+  });
+  for (const { message: m, settings } of claims) {
+    // Fresh consent check after committing claims, immediately before dispatch.
+    const permitted = await withTenant(db, tenantId, async (tx) => {
+      const [current] = await tx.select().from(tables.commOutbox).where(and(eq(tables.commOutbox.id, m.id),
+        eq(tables.commOutbox.status, "attempting"), eq(tables.commOutbox.attempts, m.attempts))).for("update");
+      if (!current) return false;
+      if (current.nextAttemptAt.getTime() <= Math.max(now.getTime(), Date.now())) {
+        await tx.update(tables.commOutbox).set({ status: "uncertain", error: "attempt_expired_review_required" }).where(eq(tables.commOutbox.id, m.id));
+        result.uncertain++; return false;
+      }
+      const blocked = await blockedBy(tx, m.companyId, m.channel as Channel, m.to, m.category as Category);
+      if (blocked) {
+        await tx.update(tables.commOutbox).set({ status: "skipped", error: blocked }).where(eq(tables.commOutbox.id, m.id));
+        result.skipped++; return false;
+      }
+      return true;
+    });
+    if (!permitted) continue;
     const channel = m.channel as Channel;
-    const blocked = await blockedBy(tx, company.id, channel, m.to, m.category as Category);
-    if (blocked) { await tx.update(tables.commOutbox).set({ status: "skipped", error: blocked }).where(eq(tables.commOutbox.id, m.id)); result.skipped++; continue; }
+    let providerId: string | null = null;
+    let sendError: unknown;
     try {
-      let provider: string; let providerId: string;
-      if (channel === "whatsapp") { provider = senders.whatsapp.name; providerId = (await senders.whatsapp.send({ to: m.to, body: m.body })).id; }
-      else if (channel === "sms") { provider = senders.sms.name; providerId = (await senders.sms.send({ to: m.to, body: m.body })).id; }
-      else if (channel === "push") { provider = senders.push.name; providerId = (await senders.push.send({ to: m.to, body: m.body, subject: m.subject ?? undefined })).id; }
-      else { await senders.email.send({ to: m.to, subject: m.subject ?? "Message", text: m.body }); provider = "email"; providerId = `mail-${m.id}`; }
-      const cost = channel === "whatsapp" ? (m.category === "marketing" ? settings.costWhatsappMarketing : settings.costWhatsappUtility) : channel === "sms" ? settings.costSms : channel === "email" ? settings.costEmail : settings.costPush;
-      await tx.update(tables.commOutbox).set({ status: "sent", attempts: m.attempts + 1, provider, providerId, cost, sentAt: now, error: null }).where(eq(tables.commOutbox.id, m.id));
-      result.sent++;
-    } catch (e) {
-      const attempts = m.attempts + 1;
-      const err = e instanceof Error ? e.message.slice(0, 200) : "send_failed";
-      if (attempts >= settings.maxAttempts) { await tx.update(tables.commOutbox).set({ status: "failed", attempts, error: err }).where(eq(tables.commOutbox.id, m.id)); result.failed++; }
-      else {
-        const wait = BACKOFF_MINUTES[Math.min(attempts - 1, BACKOFF_MINUTES.length - 1)]!;
-        await tx.update(tables.commOutbox).set({ attempts, error: err, nextAttemptAt: new Date(now.getTime() + wait * 60_000) }).where(eq(tables.commOutbox.id, m.id));
-        result.retried++;
+      if (channel === "email") { await senders.email.send({ to: m.to, subject: m.subject ?? "Message", text: m.body }); providerId = `mail-${m.id}`; }
+      else providerId = (await senders[channel].send({ to: m.to, body: m.body, ...(channel === "push" ? { subject: m.subject ?? undefined } : {}) })).id;
+    } catch (error) { sendError = error; }
+    const cost = channel === "whatsapp" ? (m.category === "marketing" ? settings.costWhatsappMarketing : settings.costWhatsappUtility) : channel === "sms" ? settings.costSms : channel === "email" ? settings.costEmail : settings.costPush;
+    let status: "sent" | "queued" | "failed" | "uncertain" = "sent";
+    let error: string | null = null;
+    let nextAttemptAt = m.nextAttemptAt;
+    if (!providerId) {
+      error = sendError instanceof Error ? sendError.message.slice(0, 200) : "send_outcome_unknown";
+      status = "uncertain";
+      if (sendError instanceof DeliveryNotAcceptedError) {
+        status = m.attempts >= settings.maxAttempts ? "failed" : "queued";
+        const wait = BACKOFF_MINUTES[Math.min(m.attempts - 1, BACKOFF_MINUTES.length - 1)]!;
+        nextAttemptAt = new Date(now.getTime() + wait * 60_000);
       }
     }
+    const fence = and(eq(tables.commOutbox.id, m.id), eq(tables.commOutbox.attempts, m.attempts), inArray(tables.commOutbox.status, ["attempting", "uncertain"]));
+    try {
+      await withTenant(db, tenantId, async (tx) => {
+        // Serialize provider-id binding with callbacks. Whichever commits first
+        // leaves durable evidence for the other transaction to reconcile.
+        if (providerId) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'comm-receipt:' + providerId}, 0))`);
+        await tx.update(tables.commOutbox).set({ status, error, providerId, nextAttemptAt,
+          ...(providerId ? { cost, sentAt: now } : {}) }).where(fence);
+        if (providerId) await tx.execute(sql`select reconcile_comm_receipt(${providerId})`);
+      });
+    } catch (persistError) {
+      // Preserve evidence in a fresh transaction if possible. A prolonged outage
+      // still leaves the committed claim to suppress replay after restart.
+      await withTenant(db, tenantId, async (tx) => {
+        if (providerId) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'comm-receipt:' + providerId}, 0))`);
+        await tx.update(tables.commOutbox).set({ status: "uncertain", error: "result_persistence_failed_review_required", providerId,
+          ...(providerId ? { cost, sentAt: now } : {}) }).where(fence);
+        if (providerId) await tx.execute(sql`select reconcile_comm_receipt(${providerId})`);
+      }).catch(() => undefined);
+      throw persistError;
+    }
+    if (status === "queued") result.retried++;
+    else result[status]++;
   }
   return result;
 }
 
 /** The scheduler: every business with something due gets its outbox worked through. */
-export async function runDueComms(db: Db, senders: Senders, now = new Date()) {
-  const due = await db.execute<{ tenant_id: string }>(sql`select tenant_id from due_comm_tenants(${now.toISOString()}::timestamptz)`);
+export async function runDueComms(db: Db, senders: Senders, now = new Date(), tenantScope?: readonly string[]) {
+  const due = await db.execute<{ tenant_id: string }>(sql`select tenant_id from due_comm_tenants(${now.toISOString()}::timestamptz)
+    ${tenantScope ? sql`where tenant_id in (${tenantScope.length ? sql.join(tenantScope.map(id => sql`${id}::uuid`), sql`,`) : sql`null::uuid`})` : sql``}`);
   let sent = 0;
-  for (const { tenant_id } of due) sent += (await withTenant(db, tenant_id, (tx) => processOutbox(tx, senders, now))).sent;
+  for (const { tenant_id } of due) sent += (await processOutbox(db, tenant_id, senders, now)).sent;
   return sent;
 }
 
 /** A delivery receipt from the provider: marks the message delivered (or failed) by its provider id. */
 export async function recordReceipt(tx: Tx, providerId: string, status: "delivered" | "failed", error?: string) {
   const [row] = await tx.update(tables.commOutbox).set(status === "delivered" ? { status: "delivered", deliveredAt: new Date() } : { status: "failed", error: error ?? "provider_failed" })
-    .where(and(eq(tables.commOutbox.providerId, providerId), inArray(tables.commOutbox.status, ["sent", "delivered"]))).returning({ id: tables.commOutbox.id });
+    .where(and(eq(tables.commOutbox.providerId, providerId), inArray(tables.commOutbox.status, status === "delivered" ? ["sent", "delivered", "failed", "uncertain"] : ["sent", "uncertain"]))).returning({ id: tables.commOutbox.id });
   if (!row) throw notFound();
   return row;
 }
@@ -304,9 +358,9 @@ export async function commReport(tx: Tx, from: string, to: string) {
     .from(tables.commOutbox)
     .where(and(eq(tables.commOutbox.companyId, company.id), gte(tables.commOutbox.createdAt, new Date(`${from}T00:00:00+05:30`)), lte(tables.commOutbox.createdAt, new Date(`${to}T23:59:59+05:30`))))
     .groupBy(tables.commOutbox.channel, tables.commOutbox.status);
-  const by = new Map<string, { channel: string; queued: number; sent: number; delivered: number; failed: number; skipped: number; cost: ReturnType<typeof dec> }>();
+  const by = new Map<string, { channel: string; queued: number; attempting: number; uncertain: number; sent: number; delivered: number; failed: number; skipped: number; cost: ReturnType<typeof dec> }>();
   for (const r of rows) {
-    const e = by.get(r.channel) ?? { channel: r.channel, queued: 0, sent: 0, delivered: 0, failed: 0, skipped: 0, cost: dec(0) };
+    const e = by.get(r.channel) ?? { channel: r.channel, queued: 0, attempting: 0, uncertain: 0, sent: 0, delivered: 0, failed: 0, skipped: 0, cost: dec(0) };
     (e as unknown as Record<string, number>)[r.status] = r.n;
     e.cost = e.cost.plus(r.cost);
     by.set(r.channel, e);

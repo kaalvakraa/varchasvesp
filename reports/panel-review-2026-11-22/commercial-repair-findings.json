@@ -1,0 +1,72 @@
+{
+  "at": "2026-11-24",
+  "reviewer": "Claude Opus 4.8",
+  "baseline": "dirty main at 83ad256; source fingerprint a376871889…ef16 (commercial-repair-baseline.json); schema 0195 in source, dev and installed demo; hosted untouched at 0183",
+  "scope": "Verify and fix C01–C07 from commercial-review-2026-11-24.md. No schema change was needed. No commit/push. English only. Native-Windows scope; no browser checks. Synthetic data and fake mailers only.",
+  "findings": [
+    {
+      "id": "C01", "title": "Cached report replay bypasses revoked dataset permission", "status": "fixed", "evidence": "executed reproduction",
+      "files": ["apps/api/src/lib/idempotency.ts"],
+      "cause": "POST /reports/builder/run and /csv are receipted by the idempotency interceptor; the dataset permission is checked inside runReport, so a replay of a now-revoked user's key returns the cached 200.",
+      "fix": "Exempt the two read-only report-builder routes from idempotency receipts, so the dataset permission is re-evaluated on every call. Reports change nothing, so no financial retry guarantee is lost. Mutation replay, including replay after cancellation, is unchanged.",
+      "regression": "apps/api/test/report-permission-replay.test.ts — old key and fresh key both refused with missing_permission after revocation, on run and csv; an authorized member still replays; restoring the permission restores access.",
+      "before": "replay 200 (observed)", "after": "replay 400 missing_permission; regression 5/5",
+      "limits": "The general interceptor still caches other mutating POSTs by design; only the read-only report routes were the evidenced leak."
+    },
+    {
+      "id": "C02", "title": "Scheduled report keeps emailing after export permission is revoked", "status": "fixed", "evidence": "executed reproduction",
+      "files": ["apps/api/src/services/reportbuilder.ts"],
+      "cause": "runDueReports loaded the creator's current permissions but runReport checks only the dataset view permission, not reports.export; a due report still sent after reports.export was revoked.",
+      "fix": "runDueReports now also requires the creator's current active membership to hold reports.export; otherwise it records export_not_permitted and sends nothing. Active membership and dataset permission were already enforced (the membership query and runReport).",
+      "regression": "apps/api/test/report-permission-replay.test.ts — a due report sends while permitted; after reports.export is revoked (dataset kept) no email is sent; after the dataset permission is revoked no email is sent.",
+      "before": "one email sent after export revoked (observed, count 2→3)", "after": "no email after revocation",
+      "limits": "none noted"
+    },
+    {
+      "id": "C03", "title": "Backup email can survive database rollback without a durable record", "status": "fixed", "evidence": "executed reproduction (fault simulated with controlled database writes)",
+      "files": ["apps/api/src/services/backups.ts"],
+      "cause": "makeBackup sent the backup email inside the same transaction that recorded the run; a rollback after SMTP acceptance lost the run row and a retry re-sent.",
+      "fix": "Each recipient's email goes through the existing durableProviderCall (a claim and outcome committed in its own transaction, keyed to the schedule slot and recipient, with a payload stable across retries). Acceptance survives the outer rollback, so a retry of the same slot replays rather than re-sending; an unknown outcome blocks a blind resend; a permanent rejection may be retried. The 'undelivered ⇒ run failed' rule is preserved.",
+      "regression": "apps/api/test/backup-delivery-durability.test.ts — accepted delivery then simulated rollback (run row deleted, slot reset) is not re-sent; an uncertain outcome blocks the resend and records a failed run; a permanent rejection is retried and delivers.",
+      "before": "retry re-sent (two attachments, probe commercial-backup-fault-probe.json)", "after": "retry replays, one delivery; regression 3/3; existing backups and scheduler-concurrency suites pass",
+      "limits": "Exactly-once delivery is not claimed for arbitrary SMTP; an unknown outcome is held for review, not auto-resent. Reuses provider_attempts (migration 0194); no new schema."
+    },
+    {
+      "id": "C04", "title": "A consignee email failure rolls back earlier delivery markers and aborts later work", "status": "fixed", "evidence": "executed reproduction (static finding now reproduced)",
+      "files": ["apps/api/src/services/consignment.ts", "apps/api/src/server.ts"],
+      "cause": "runDueConsigneeStatements processed all of a tenant's due consignees in one transaction; one recipient's send failure rolled back an already-delivered recipient's last-sent marker and the throw aborted later tenants and later scheduled jobs.",
+      "fix": "Each consignee is sent through durableProviderCall and its statementLastSent is committed in its own transaction; per-recipient and per-tenant failures are isolated and collected, then thrown as a summary after all possible work is done. server.ts now runs each scheduled job under its own guard so one failing job does not stop the rest.",
+      "regression": "apps/api/test/consignee-statement-isolation.test.ts — one consignee rejected: the healthy one is delivered and marked, the failure is surfaced, a retry does not re-send the delivered one and does retry the failed one; a same-day re-run does not re-send within the weekly gap.",
+      "before": "healthy marker rolled back and later work aborted (static trace)", "after": "isolation holds; regression 2/2; existing consignee statement suite passes",
+      "limits": "Reuses provider_attempts; no new schema. A second tenant's progress is covered by the server-level per-job guard, exercised by inspection, not a dedicated multi-tenant scheduled-job test."
+    },
+    {
+      "id": "C05", "title": "Tax depreciation calculated before the asset's first-use date", "status": "fixed, policy confirmation still required (A5/RULE)", "evidence": "executed reproduction",
+      "files": ["packages/domain/src/depreciation.ts", "apps/api/src/services/assets.ts"],
+      "cause": "itBlockDepreciation put an addition with put-to-use after the year end (zero or negative use days) into the half-rate band, and itSchedule assigned additions by purchase date, so an asset bought this year but used next year was depreciated early.",
+      "fix": "An addition enters its block in the year it is first put to use (itSchedule filters by putToUseOn), and the domain skips any addition with fewer than one use day in the year. Basis carries to the put-to-use year. The synthetic 40% rate in the probe is a fixture, not a legal-rate claim; the full acquisition/use-year policy still needs accountant confirmation.",
+      "regression": "packages/domain/test/it-depreciation-firstuse.test.ts and apps/api/test/asset-firstuse.test.ts — no depreciation in the purchase year for a next-year put-to-use; full rate and carried basis in the put-to-use year; the valid half/full/last-day cases are unchanged.",
+      "before": "₹20,000 depreciation in 2026-27 for an asset put to use 2027-04-01 (observed)", "after": "0 that year, ₹40,000 the next year; domain 4/4, API 2/2; existing asset suites pass",
+      "limits": "The complete acquisition/use-year treatment is a policy gate (A5/RULE). Opening-acquisition assets with a non-zero opening accumulated are unaffected by this path."
+    },
+    {
+      "id": "C06", "title": "Class-rate edit can split historical opening basis from assets/disposals", "status": "fixed", "evidence": "executed reproduction (static finding now reproduced)",
+      "files": ["apps/api/src/services/assets.ts"],
+      "cause": "An asset's income-tax block is read live from its class's current rate while entered openings keep their recorded rate; editing the rate moved the class's assets and disposals to a new bucket and stranded the opening WDV, restating closed periods.",
+      "fix": "updateClass refuses an itRate change once the class has any registered asset or an entered opening at its current block and rate (it_rate_locked); the rate may still change while no basis exists, and other fields (life, method, residual, archive) stay editable. A reviewed restatement is a separate, policy-gated action, not an unguarded master edit.",
+      "regression": "apps/api/test/asset-class-rate-lock.test.ts — rate change allowed while empty; refused once an asset or an opening exists, leaving the rate and prior schedule intact; other edits still allowed.",
+      "before": "rate edit allowed (200) with assets/openings present (observed)", "after": "409 it_rate_locked, schedule unchanged; regression 4/4",
+      "limits": "A reviewed restatement path (effective-dated reassignment of basis) is not built; it needs an approved policy. Historical facts are preserved, not reconstructed."
+    },
+    {
+      "id": "C07", "title": "CSV report totals misplaced or overwritten for permitted layouts", "status": "fixed", "evidence": "executed reproduction",
+      "files": ["apps/api/src/services/reportbuilder.ts"],
+      "cause": "reportCsv re-derived total alignment with an 'i < dimensions' rule that assumes dimension columns come first; for a selected/reordered layout runReport already returns column-aligned totals, so the label and totals landed under the wrong columns, and a measure-only layout dropped the first measure total.",
+      "fix": "reportCsv detects whether totals are already column-aligned (selected layout) or measure-indexed (default), writes each measure total under its own column, and puts the 'Total' label in the first dimension column, or a dedicated leading cell when there is no dimension, so no measure total is overwritten. The same function serves immediate and emailed CSVs.",
+      "regression": "apps/api/test/report-csv-totals.test.ts — default, reordered, measure-only, null-total and two-measure layouts all place totals columnar.",
+      "before": "footer 'Total,118.00,100.00' for columns total,customer,taxable (observed)", "after": "'118.00,Total,100.00'; regression 5/5; default layout unchanged",
+      "limits": "The report-result object contract (totals, dimensions) is unchanged, so web consumers are unaffected; the fix lives in the CSV formatter only."
+    }
+  ],
+  "notSevenMoreBugs": "Accounting applicability and acceptance (A5/ENT/POL/RULE), real GST inputs and accepted outputs (A6), live-provider recovery, the internal scenario/invariant programme, exact Windows-artifact acceptance, the customer disaster-recovery pack, an immutable release identity, representative volume and a supervised close, and conditional G-Retail/hosted parity remain open. They are tracked in gate-register.md and commercial-review-2026-11-24.md and are not code defects."
+}

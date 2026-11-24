@@ -7,8 +7,9 @@ import {
   addAsset, cancelRun, createClass, disposeAsset, getAsset, itSchedule, listAssets, listClasses, listRuns, postDepreciation, previewDepreciation,
   saveBlockOpening, updateClass,
 } from "../services/assets.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
 const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100)]).transform(String);
 const Years = z.union([z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, "invalid_life"), z.number().positive()]).transform(String);
@@ -42,6 +43,7 @@ export async function assetRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       classId: z.uuid(), name: z.string().trim().min(2).max(120), purchaseDate: IsoDate, putToUseOn: IsoDate.optional(), cost: Money,
       acquisition: z.enum(["supplier", "paid", "opening"]), accountId: z.uuid().optional(), gstRate: Pct.optional(), supplierGstin: z.string().length(15).optional(),
+      itcTreatment: z.enum(["eligible", "capitalise"]).optional(), itcReason: z.string().trim().max(500).optional(), itcEvidence: z.string().trim().max(300).optional(),
       openingAccumulated: Money.optional(), location: z.string().max(80).optional(), serialNo: z.string().max(60).optional(), custodianId: z.uuid().optional(),
       invoiceRef: z.string().max(40).optional(), notes: z.string().max(500).optional(),
     }).parse(req.body);
@@ -49,7 +51,7 @@ export async function assetRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/assets/:id/dispose", { preHandler: can("assets.submit") }, async (req) => {
     const body = z.object({
-      date: IsoDate, saleValue: Money, accountId: z.uuid().optional(), gstRate: Pct.optional(), buyerStateCode: z.string().regex(/^\d{2}$/).optional(), notes: z.string().max(300).optional(),
+      date: IsoDate, saleValue: Money, accountId: z.uuid().optional(), gstRate: Pct.optional(), buyerStateCode: z.string().regex(/^\d{2}$/).optional(), buyerGstin: z.string().trim().length(15).optional(), hsn: z.string().regex(/^\d{4,8}$/).optional(), notes: z.string().max(300).optional(),
     }).parse(req.body);
     return run(req, (tx, a) => disposeAsset(tx, a, IdParam.parse(req.params).id, body));
   });

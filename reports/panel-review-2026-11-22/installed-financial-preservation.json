@@ -1,0 +1,230 @@
+{
+  "generatedAt": "2026-11-24T10:52:08.496Z",
+  "scope": "Historical financial rows and opening classifications for businesses present in original backup; new synthetic acceptance businesses excluded",
+  "cutoff": "2026-11-22T13:55:25Z",
+  "readOnly": true,
+  "allMatch": true,
+  "checks": [
+    {
+      "table": "vouchers",
+      "rows": "2971",
+      "matches": true,
+      "before": {
+        "rows": "2971",
+        "digest": "65fb03881087faccdf98ac44fc1be34efc363b88fe75b06275adc70ad6c76298"
+      },
+      "after": {
+        "rows": "2971",
+        "digest": "65fb03881087faccdf98ac44fc1be34efc363b88fe75b06275adc70ad6c76298"
+      }
+    },
+    {
+      "table": "voucher_lines",
+      "rows": "9555",
+      "matches": true,
+      "before": {
+        "rows": "9555",
+        "digest": "6af7b6931b586d9b15873a15aadd22bfffb99bd3ddfb4ea62fbd6546438f739a"
+      },
+      "after": {
+        "rows": "9555",
+        "digest": "6af7b6931b586d9b15873a15aadd22bfffb99bd3ddfb4ea62fbd6546438f739a"
+      }
+    },
+    {
+      "table": "gl_entries",
+      "rows": "9939",
+      "matches": true,
+      "before": {
+        "rows": "9939",
+        "digest": "4bd880e895f173340a6c9fc5ebd4fe016edef3ddb311a93f4203e5be3870e935"
+      },
+      "after": {
+        "rows": "9939",
+        "digest": "4bd880e895f173340a6c9fc5ebd4fe016edef3ddb311a93f4203e5be3870e935"
+      }
+    },
+    {
+      "table": "stock_ledger",
+      "rows": "6122",
+      "matches": true,
+      "before": {
+        "rows": "6122",
+        "digest": "f3927bbbd088a959d718499761ba11f14056747a6b017d4b604caeed977d5e85"
+      },
+      "after": {
+        "rows": "6122",
+        "digest": "f3927bbbd088a959d718499761ba11f14056747a6b017d4b604caeed977d5e85"
+      }
+    },
+    {
+      "table": "sales_invoices",
+      "rows": "705",
+      "matches": true,
+      "before": {
+        "rows": "705",
+        "digest": "e4270e22b65fbbfbf0899cb7f56c8297e4189e7da57b3f8225e1c8ef38e33fba"
+      },
+      "after": {
+        "rows": "705",
+        "digest": "e4270e22b65fbbfbf0899cb7f56c8297e4189e7da57b3f8225e1c8ef38e33fba"
+      }
+    },
+    {
+      "table": "sales_invoice_lines",
+      "rows": "2437",
+      "matches": true,
+      "before": {
+        "rows": "2437",
+        "digest": "18c56989c954e741e082883c0d8004076d230152e059e956d2d099b4524963b9"
+      },
+      "after": {
+        "rows": "2437",
+        "digest": "18c56989c954e741e082883c0d8004076d230152e059e956d2d099b4524963b9"
+      }
+    },
+    {
+      "table": "credit_notes",
+      "rows": "29",
+      "matches": true,
+      "before": {
+        "rows": "29",
+        "digest": "249b7ec31733b0b4151dffc1a6b78df92a5e5b8db33da6fabd8c7777ab7313e9"
+      },
+      "after": {
+        "rows": "29",
+        "digest": "249b7ec31733b0b4151dffc1a6b78df92a5e5b8db33da6fabd8c7777ab7313e9"
+      }
+    },
+    {
+      "table": "credit_note_lines",
+      "rows": "29",
+      "matches": true,
+      "before": {
+        "rows": "29",
+        "digest": "6e5e90c78d90c8e26e0f367e6a754b40c6354e6dca224db83fa5251752524e42"
+      },
+      "after": {
+        "rows": "29",
+        "digest": "6e5e90c78d90c8e26e0f367e6a754b40c6354e6dca224db83fa5251752524e42"
+      }
+    },
+    {
+      "table": "purchase_bills",
+      "rows": "455",
+      "matches": true,
+      "before": {
+        "rows": "455",
+        "digest": "ed923dfee072c51d99121ff0e6bd8703f2a83b69b3465f1649f506706bc861b9"
+      },
+      "after": {
+        "rows": "455",
+        "digest": "ed923dfee072c51d99121ff0e6bd8703f2a83b69b3465f1649f506706bc861b9"
+      }
+    },
+    {
+      "table": "purchase_bill_lines",
+      "rows": "463",
+      "matches": true,
+      "before": {
+        "rows": "463",
+        "digest": "f543463d92cffbab798710d12e3137921fef719c4e07ce7b2d3a3114c845fa9a"
+      },
+      "after": {
+        "rows": "463",
+        "digest": "f543463d92cffbab798710d12e3137921fef719c4e07ce7b2d3a3114c845fa9a"
+      }
+    },
+    {
+      "table": "payroll_runs",
+      "rows": "54",
+      "matches": true,
+      "before": {
+        "rows": "54",
+        "digest": "c1a6c3500d769f1cc8c5f9e45f1d12fc6559e08321be72c249d1628d2aec3602"
+      },
+      "after": {
+        "rows": "54",
+        "digest": "c1a6c3500d769f1cc8c5f9e45f1d12fc6559e08321be72c249d1628d2aec3602"
+      }
+    },
+    {
+      "table": "payslips",
+      "rows": "204",
+      "matches": true,
+      "before": {
+        "rows": "204",
+        "digest": "517affe77dc314c223af124f5fcd417a40853ec27bd81b1437c514916448762c"
+      },
+      "after": {
+        "rows": "204",
+        "digest": "517affe77dc314c223af124f5fcd417a40853ec27bd81b1437c514916448762c"
+      }
+    },
+    {
+      "table": "tds_deductions",
+      "rows": "20",
+      "matches": true,
+      "before": {
+        "rows": "20",
+        "digest": "e1330f633d37dd479b052520b90cfddbe74650c5b6ed5aec7af2292c620e8718"
+      },
+      "after": {
+        "rows": "20",
+        "digest": "e1330f633d37dd479b052520b90cfddbe74650c5b6ed5aec7af2292c620e8718"
+      }
+    },
+    {
+      "table": "tds_challans",
+      "rows": "16",
+      "matches": true,
+      "before": {
+        "rows": "16",
+        "digest": "1cc12d62ef8e7e1c4aea685958aec910abb1c185edbcd2850f690fecc2cb533d"
+      },
+      "after": {
+        "rows": "16",
+        "digest": "1cc12d62ef8e7e1c4aea685958aec910abb1c185edbcd2850f690fecc2cb533d"
+      }
+    },
+    {
+      "table": "tcs_collections",
+      "rows": "20",
+      "matches": true,
+      "before": {
+        "rows": "20",
+        "digest": "2b417adec69add4fc5fe2dd624074fb3d158053be8f3c715ce0de10c4bf5c120"
+      },
+      "after": {
+        "rows": "20",
+        "digest": "2b417adec69add4fc5fe2dd624074fb3d158053be8f3c715ce0de10c4bf5c120"
+      }
+    },
+    {
+      "table": "assets",
+      "rows": "13",
+      "matches": true,
+      "before": {
+        "rows": "13",
+        "digest": "d0019aa63ef9789c352bf0f911bcde97c59a6ad013c2e7e0de3bf921afdfb84a"
+      },
+      "after": {
+        "rows": "13",
+        "digest": "d0019aa63ef9789c352bf0f911bcde97c59a6ad013c2e7e0de3bf921afdfb84a"
+      }
+    },
+    {
+      "table": "account_openings",
+      "rows": "66479",
+      "matches": true,
+      "before": {
+        "rows": "66479",
+        "digest": "68820f04085dc8b8bdea871de9676c805ec2ffdb55d7998aa00536a7c634e1bd"
+      },
+      "after": {
+        "rows": "66479",
+        "digest": "68820f04085dc8b8bdea871de9676c805ec2ffdb55d7998aa00536a7c634e1bd"
+      }
+    }
+  ]
+}

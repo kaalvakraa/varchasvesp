@@ -11,8 +11,9 @@ import { insights } from "../services/insights.js";
 import { colourSizeMatrix, salesRegister, stockAgeing } from "../services/ownerreports.js";
 import type { Mailer } from "../lib/mailer.js";
 import { DATASETS, deleteReport, emailReport, describeDatasets, listReports, reportCsv, runReport, saveReport } from "../services/reportbuilder.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const IdParam = z.object({ id: z.uuid() });
 const today = () => businessDate();
 

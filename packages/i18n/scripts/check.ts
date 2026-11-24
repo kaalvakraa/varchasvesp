@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { READY_LOCALES } from "../locales.js";
 import { hasPound } from "./pound.js";
+import {resolveMessages} from '../fallback.js';
 
-/** Fails if any shipped language is missing a key, has an extra key, or drops an ICU placeholder. */
+/** Validate delivered messages with explicit English fallback; strict mode also requires raw translation completeness. */
 type Tree = { [k: string]: string | Tree };
 
 const load = (code: string): Tree => JSON.parse(readFileSync(new URL(`../messages/${code}.json`, import.meta.url), "utf8"));
@@ -34,6 +35,8 @@ function placeholders(s: string) {
 }
 
 const base = flatten(load("en"));
+const strict=process.argv.includes('--strict-translations');
+let fallbacks=0;
 // Placeholders must be lower-camel identifiers ({name}); an upper-case token like {FY} is usually a
 // literal that ICU would misread (both next-intl and Flutter gen-l10n parse ICU). Plural branches
 // such as {Everything is uploaded} contain spaces, so they don't match.
@@ -46,9 +49,13 @@ let problems = 0;
 for (const code of READY_LOCALES) for (const [k, v] of flatten(load(code))) if (hasPound(v)) { console.error(`${code}: use {arg} instead of # in ${k}`); problems++; }
 for (const code of READY_LOCALES.filter((c) => c !== "en")) {
   const other = flatten(load(code));
+  let effective:Map<string,string>;
+  try{effective=flatten(resolveMessages(load('en'),load(code)));}
+  catch(error){console.error(`${code}: ${(error as Error).message}`);problems++;continue;}
   for (const [k, v] of base) {
-    const t = other.get(k);
-    if (t === undefined) { console.error(`${code}: missing ${k}`); problems++; }
+    const t = effective.get(k);
+    if(!other.has(k)){fallbacks++;if(strict){console.error(`${code}: missing ${k}`);problems++;}}
+    if (t === undefined) { console.error(`${code}: missing resolved message ${k}`); problems++; }
     else if (placeholders(t) !== placeholders(v)) { console.error(`${code}: placeholders differ in ${k}`); problems++; }
   }
   for (const k of other.keys()) if (!base.has(k)) { console.error(`${code}: extra key ${k}`); problems++; }
@@ -57,4 +64,4 @@ if (problems) {
   console.error(`${problems} i18n problem(s)`);
   process.exit(1);
 }
-console.log(`i18n ok: ${base.size} keys × ${READY_LOCALES.length} languages`);
+console.log(`i18n ok: ${base.size} keys × ${READY_LOCALES.length} catalogues; ${fallbacks} explicit English fallbacks (raw translation completeness: ${fallbacks?'incomplete':'complete'})`);

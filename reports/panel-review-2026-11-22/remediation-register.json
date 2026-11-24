@@ -1,0 +1,867 @@
+{
+  "date": "2026-11-22",
+  "baseline": "83ad256aaa6ac23d2e799d17b3f09f0171c2d82e",
+  "status": "Current 55-finding remediation pass implemented and software-verified; applicable installed delivery verified. Historical repairs, later full review phases and external acceptance gates remain open.",
+  "count": 55,
+  "findings": [
+    {
+      "id": "R01",
+      "title": "Owned-voucher cancellation differs between web and sync",
+      "evidenceClass": "confirmed",
+      "task": "T01",
+      "locations": [
+        "apps/api/src/routes/sync.ts:151",
+        "apps/api/src/services/accounting.ts:315"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Owned sync cancellation returns409 and changes no GL/source/stock.",
+      "CA": "Source document, control account, tax and allocations reverse together.",
+      "ARCH": "One ownership-checked cancellation boundary; generated documents use their owner lifecycle."
+    },
+    {
+      "id": "R02",
+      "title": "Frozen openings/classification bypassed by sync and Tally",
+      "evidenceClass": "confirmed",
+      "task": "T01",
+      "locations": [
+        "apps/api/src/routes/sync.ts:105",
+        "apps/api/src/services/importer.ts:243"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "After lock, HTTP/sync/Tally all reject nonzero opening changes and frozen regrouping.",
+      "CA": "Accepted opening position and historical statements remain reproducible.",
+      "ARCH": "Shared account/opening mutation guard for create/update/import/undo, with complete source identity."
+    },
+    {
+      "id": "R03",
+      "title": "Opening edits race month close",
+      "evidenceClass": "static-path",
+      "task": "T01",
+      "locations": [
+        "apps/api/src/services/accounting.ts:94",
+        "apps/api/src/services/close.ts:128"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Concurrent close/edit either snapshots accepted change or refuses edit; no late commit.",
+      "CA": "Close evidence agrees with accepted historical balances.",
+      "ARCH": "Shared accounting-boundary lock and consistent lock order before checking closure state.",
+      "evidence": [
+        "apps/api/test/opening-close-race.test.ts",
+        "Committed and rolled-back close, three independent controlled seeds each:6passed"
+      ]
+    },
+    {
+      "id": "R04",
+      "title": "Sync can associate an account with another company group",
+      "evidenceClass": "conditional-static",
+      "task": "T01",
+      "locations": [
+        "apps/api/src/routes/sync.ts:105",
+        "packages/db/src/schema.ts:accounts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Same-tenant account/company/group mismatch is rejected; cross-tenant IDs stay inaccessible.",
+      "CA": "Every ledger retains its actual legal-company classification.",
+      "ARCH": "Validate existing.companyId against payload company and group company; strengthen constraints after data scan."
+    },
+    {
+      "id": "R05",
+      "title": "Opening/import change evidence missing or truncated",
+      "evidenceClass": "confirmed/static",
+      "task": "T01",
+      "locations": [
+        "apps/api/src/services/importer.ts:243,325",
+        "apps/api/src/routes/sync.ts:119",
+        "apps/api/src/routes/accounting.ts:119"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Import501plus rows retains every old/new amount; Tally preview truthfully reports modified existing ledgers.",
+      "CA": "Opening acceptance and restatements can be reconstructed, without fabricated historic events.",
+      "ARCH": "Transactional per-record or linked immutable audit chunks; no display-limit truncation."
+    },
+    {
+      "id": "R06",
+      "title": "Later first stock row changes historical report basis",
+      "evidenceClass": "executed",
+      "task": "T02",
+      "locations": [
+        "apps/api/src/services/accounting.ts:395"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "May assets100/liabilities100 remain unchanged after first November stock movement.",
+      "CA": "Effective-dated approved inventory basis and reconciled conversion opening.",
+      "ARCH": "Persist report-basis policy; remove all-time existence inference."
+    },
+    {
+      "id": "R07",
+      "title": "Ledger-only trial-balance totals contradict rows",
+      "evidenceClass": "executed",
+      "task": "T02",
+      "locations": [
+        "apps/api/src/services/accounting.ts:373"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "StockDr100/CapitalCr100 yields totals100/100 and no negative pseudo-stock adjustment.",
+      "CA": "Trial balance totals equal detailed opening and movement balances.",
+      "ARCH": "Apply stock-register adjustment only under the selected policy and date."
+    },
+    {
+      "id": "R08",
+      "title": "Compound cash-credit voucher overstates gross cash flow",
+      "evidenceClass": "executed",
+      "task": "T02",
+      "locations": [
+        "apps/api/src/services/accountbooks.ts:115"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "DrCash100/DrAR50/CrSales150 reports cash in100,out0,net100; partial expense funding also reconciles.",
+      "CA": "Cash statements describe actual cash movement and explained allocation.",
+      "ARCH": "Measure cash/bank legs and apply documented counterpart allocation rather than summing entire noncash legs."
+    },
+    {
+      "id": "R09",
+      "title": "Close signoffs use capped/display-only evidence",
+      "evidenceClass": "executed/static",
+      "task": "T03",
+      "locations": [
+        "apps/api/src/services/close.ts:37",
+        "apps/api/src/services/checks.ts:173"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Change item501, insert older bank item201, change claim amount only: every old review invalidates.",
+      "CA": "Reviewer accepts the complete material exposure, not unchanged labels or partial samples.",
+      "ARCH": "Canonical full-source digest with stable IDs/material state; presentation pagination separate."
+    },
+    {
+      "id": "R10",
+      "title": "Self-authored bank rule bypasses maker/checker",
+      "evidenceClass": "static-path",
+      "task": "T03",
+      "locations": [
+        "apps/api/src/services/bankqueue.ts:144,207"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Create/edit rule, generate proposal and self-approve without direct-post right is refused.",
+      "CA": "Independent approval applies to the economic decision on the bank entry.",
+      "ARCH": "Retain proposal/rule authorship/version and require independent authorised review."
+    },
+    {
+      "id": "R11",
+      "title": "Existing system roles lack new direct-bank right",
+      "evidenceClass": "upgrade-gap",
+      "task": "T03",
+      "locations": [
+        "packages/domain/src/permissions.ts:37",
+        "apps/api/src/services/onboarding.ts:66",
+        "apps/api/src/lib/session.ts:65"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Upgrade old tenant roles idempotently; preserve custom-role denials and report intentional grants.",
+      "CA": "Owner-reviewed role matrix and segregation remain intact after upgrade.",
+      "ARCH": "Audited role migration with explicit old/new permissions and current-session refresh."
+    },
+    {
+      "id": "R12",
+      "title": "Legacy bank UI calls direct-create without permission-aware proposal route",
+      "evidenceClass": "static-ui",
+      "task": "T03",
+      "locations": [
+        "apps/web/components/banking/Reconcile.tsx",
+        "apps/api/src/routes/banking.ts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Preparer sees proposal action; direct-post action needs its explicit right; no unexplained403.",
+      "CA": "UI wording reflects whether entry is proposed, approved or posted.",
+      "ARCH": "Permission-aware actions using the same server policy; accessible rejection messages."
+    },
+    {
+      "id": "R13",
+      "title": "Backdated stock-provision approval can double reserve",
+      "evidenceClass": "static-path",
+      "task": "T09",
+      "locations": [
+        "apps/api/src/services/stockfinance.ts:69"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Approve target100 today then older pending proposal yesterday: no latest reserve200.",
+      "CA": "Provision roll-forward, release and restatement agree with current and historical balances.",
+      "ARCH": "Serialize provision lifecycle, reject out-of-order/stale approvals and inspect later postings."
+    },
+    {
+      "id": "R14",
+      "title": "Voucher templates bypass supplier payment holds",
+      "evidenceClass": "executed-mock",
+      "task": "T01",
+      "locations": [
+        "apps/api/src/services/accruals.ts:154",
+        "apps/api/src/routes/accountingext.ts:160"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Held supplier payment/journal is refused identically through template, manual, recurring and sync.",
+      "CA": "Held payable is settled only through an authorised evidenced override.",
+      "ARCH": "Central settlement-hold guard and finite trusted posting context for all entry points."
+    },
+    {
+      "id": "R15",
+      "title": "Duplicate source rows bypass quantity caps",
+      "evidenceClass": "executed/static",
+      "task": "T04",
+      "locations": [
+        "apps/api/src/services/sales.ts:494,574,733,861",
+        "apps/api/src/services/purchasing.ts:803",
+        "apps/api/src/services/jobwork.ts:87"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Two6 rows against remaining10 are refused atomically across dispatch, receipt, invoice, return and job work.",
+      "CA": "Source consumption, stock and value cannot exceed eligible original balances.",
+      "ARCH": "Aggregate or reject duplicate source keys, lock once, validate cumulative consumption before writes."
+    },
+    {
+      "id": "R16",
+      "title": "Direct invoice order-line ownership/status/remaining checks absent",
+      "evidenceClass": "static-path",
+      "task": "T04",
+      "locations": [
+        "apps/api/src/services/sales.ts:748,777"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "CustomerA cannot advance CustomerB order; wrong item/parent/closed line/overquantity rejected.",
+      "CA": "Order fulfilment and billed balances remain attributable to the correct party and source.",
+      "ARCH": "Shared locked source-line resolver validates company, parent, party, item/UoM and remaining values."
+    },
+    {
+      "id": "R17",
+      "title": "Credit-held order can dispatch through challan",
+      "evidenceClass": "static-path",
+      "task": "T04",
+      "locations": [
+        "apps/api/src/services/sales.ts:486,516",
+        "apps/api/src/services/packingboxes.ts:314"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Hold order after creation, then dispatch with/without pick list: refused unless valid override.",
+      "CA": "Credit exposure and release approvals apply at physical/economic release boundaries.",
+      "ARCH": "Central release policy checks current hold/reservation/packing state inside the posting transaction."
+    },
+    {
+      "id": "R18",
+      "title": "POS void after partial return leaves excess stock/refund/tax",
+      "evidenceClass": "static-path",
+      "task": "T04",
+      "locations": [
+        "apps/api/src/services/pos.ts:430,632"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Sale10, return3, same-day void: refuse or coherently reverse linked lifecycle, never restore13.",
+      "CA": "Sale, refunds, tender, stock and tax agree after correction.",
+      "ARCH": "Source-owned void policy with return dependency guard and idempotent coordinated reversals."
+    },
+    {
+      "id": "R19",
+      "title": "Price credit notes exceed cumulative original value",
+      "evidenceClass": "static-path",
+      "task": "T04",
+      "locations": [
+        "apps/api/src/services/sales.ts:861"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Credit10000 against original1000 rejected; repeated/mixed return-price credits stay within eligible net value.",
+      "CA": "Credits reflect original discounts, rate and previous financial corrections.",
+      "ARCH": "Locked cumulative quantity/value ceilings over all posted related notes and reversals."
+    },
+    {
+      "id": "R20",
+      "title": "Stale payroll draft over-recovers employee loan",
+      "evidenceClass": "executed-function",
+      "task": "T06",
+      "locations": [
+        "apps/api/src/services/payroll.ts:117,316,387",
+        "apps/api/src/services/hr-ops.ts:140"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Draft1000 recovery, cash repayment1000, finalize: no recovered2000 or extra salary deduction.",
+      "CA": "Loan subledger, payroll deduction, advances GL and cash receipts agree.",
+      "ARCH": "Lock/revalidate loan balances before payroll posting; refresh/reject stale draft with visible changes."
+    },
+    {
+      "id": "R21",
+      "title": "Current employee master rewrites prior Form16/return",
+      "evidenceClass": "executed/static",
+      "task": "T06",
+      "locations": [
+        "apps/api/src/services/statutory.ts:148,216",
+        "apps/api/src/services/payroll.ts:201"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Change current regime/master after accepted FY; historical output unchanged without controlled correction.",
+      "CA": "Year-specific election, taxable-pay components and final certificate are reproducible.",
+      "ARCH": "Persist tax-year elections and accepted report facts; formal restatement versions."
+    },
+    {
+      "id": "R22",
+      "title": "Rent threshold effective date and machinery applicability wrong",
+      "evidenceClass": "executed",
+      "task": "T07",
+      "locations": [
+        "packages/domain/src/tds.ts:48",
+        "packages/domain/test/tds-rules.test.ts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Applicable machinery100000 inJune2026 and building100000 inJune2025 produce authoritative-rule results.",
+      "CA": "Verify correct monthly threshold from applicable effective date, deductor and income category.",
+      "ARCH": "Versioned statutory rule registry; correct legal fixtures, including previously wrong expected-zero cases."
+    },
+    {
+      "id": "R23",
+      "title": "Rent aggregation uses payment month, loses rental-period allocations",
+      "evidenceClass": "executed/static",
+      "task": "T07",
+      "locations": [
+        "apps/api/src/services/tds.ts:40",
+        "packages/domain/src/tds.ts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Two60000 instalments for same two rental months aggregate correctly across payment dates and concurrent posting.",
+      "CA": "Tax liability follows documented credit/payment and rental-period rules without duplicate deduction.",
+      "ARCH": "Persist allocation by payee/nature/rental period and serialize threshold consumption."
+    },
+    {
+      "id": "R24",
+      "title": "No-PAN exception flag lacks legal eligibility checks",
+      "evidenceClass": "executed",
+      "task": "T07",
+      "locations": [
+        "packages/domain/src/tds.ts:chosenRate,exceptionApplies",
+        "apps/api/src/routes/tds.ts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Resident contractor with arbitrary allowsNoPan/zero certificate cannot bypass mandatory rule; valid typed exceptions tested.",
+      "CA": "Only applicable, valid, evidenced legal relief changes prescribed treatment.",
+      "ARCH": "Typed exception/certificate records with PAN/residency/nature/amount/date scope and independent approval."
+    },
+    {
+      "id": "R25",
+      "title": "Withdrawn206C(1H) still enabled for current dates",
+      "evidenceClass": "executed",
+      "task": "T07",
+      "locations": [
+        "packages/domain/src/tds.ts:169",
+        "apps/api/src/services/tcssections.ts:22"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Current-date collection under retired provision refused; earlier-period reconstruction retained.",
+      "CA": "Verify retirement and historical turnover/excess-base requirements from authoritative sources.",
+      "ARCH": "Rule applicability start/end and date-aware UI/API selection; no historical constant replacement."
+    },
+    {
+      "id": "R26",
+      "title": "Challan allocation can invent deposited tax",
+      "evidenceClass": "executed-mock",
+      "task": "T07",
+      "locations": [
+        "apps/api/src/services/tds.ts:111,124,129",
+        "apps/api/src/services/tcs.ts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Deduction2000 linked deposit100 reports at most100 paid and1900 unpaid; June/July and crossquarter capacity covered.",
+      "CA": "Deposits, allocations, GL payable and quarter export reconcile without invented funds.",
+      "ARCH": "Explicit capacity-checked allocation ledger with locked challans/deductions and actual paid totals."
+    },
+    {
+      "id": "R27",
+      "title": "Unsupported payroll jurisdiction appears as ordinary zero",
+      "evidenceClass": "static-ui",
+      "task": "T06",
+      "locations": [
+        "apps/api/src/services/payroll.ts",
+        "apps/web/components/hr/Payroll.tsx:204"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Unsupported state displays warning and cannot finalise authoritative deductions without reviewed supported input.",
+      "CA": "Unknown jurisdiction is not silently treated as exemption.",
+      "ARCH": "Capability/status propagation from rule engine through drafts, finalization, print and export."
+    },
+    {
+      "id": "R28",
+      "title": "Assam rule provenance and Flutter payroll parity incomplete",
+      "evidenceClass": "executed/static/external",
+      "task": "T06",
+      "locations": [
+        "packages/domain/src/payroll.ts",
+        "apps/varchasv/lib/domain/payroll.dart:95",
+        "spec/fixtures/payroll.json"
+      ],
+      "status": "Dart/domain parity verified; Gazette effective-day and practitioner acceptance remain pending.",
+      "QA": "Shared Assam boundary/date fixtures match TS/Dart; unsupported rules fail visibly.",
+      "CA": "Validate current Gazette, exemptions and lower-slab revisions; retain review reference.",
+      "ARCH": "Single versioned fixture/rule source across server and Flutter with stale-client capability negotiation."
+    },
+    {
+      "id": "R29",
+      "title": "Historical GST classification reads current item treatment",
+      "evidenceClass": "static-path",
+      "task": "T08",
+      "locations": [
+        "apps/api/src/services/returns.ts:244",
+        "packages/db/src/schema.ts"
+      ],
+      "status": "Posted treatment/item snapshots implemented; uncertain legacy evidence requires reviewed repair.",
+      "QA": "Change item treatment after sale/return: prior register/GSTR1/3B stays unchanged.",
+      "CA": "Posted nil/exempt/nonGST/taxable classification remains the original fiscal fact.",
+      "ARCH": "Snapshot treatment and source rule on document lines; controlled historical backfill/exception queue."
+    },
+    {
+      "id": "R30",
+      "title": "GSTR1 Excel omits nil/exempt/nonGST Table8",
+      "evidenceClass": "executed-builder",
+      "task": "T08",
+      "locations": [
+        "apps/web/lib/gstr1-offline.ts:13,113",
+        "apps/api/src/services/returns.ts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Nil500/exempt200/nonGST300 appear in correct workbook and JSON tables; no double count in invoice sections.",
+      "CA": "Current utility schema and signed totals agree with books and workpapers.",
+      "ARCH": "Table8 model/export plus JSON-XLSX-register reconciliation; current offline-tool acceptance pack."
+    },
+    {
+      "id": "R31",
+      "title": "Taxable asset disposal omitted from outward GST",
+      "evidenceClass": "static-path",
+      "task": "T08",
+      "locations": [
+        "apps/api/src/services/assets.ts:277",
+        "apps/api/src/services/returns.ts:244"
+      ],
+      "status": "Disposal outward feed verified; capital-goods claim matching remains pending and visibly unclaimed.",
+      "QA": "Applicable sale100000 with18000output tax reconciles asset voucher, fiscal invoice, sales register and returns once.",
+      "CA": "Taxable disposal has correct invoice/party/place-of-supply and filing treatment.",
+      "ARCH": "Common fiscal source feed or linked sales document with source deduplication and lifecycle reversal."
+    },
+    {
+      "id": "R32",
+      "title": "Concurrent depreciation can charge same period twice",
+      "evidenceClass": "static-race",
+      "task": "T09",
+      "locations": [
+        "apps/api/src/services/assets.ts:227",
+        "packages/db/src/schema.ts:depreciationRuns"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Concurrent overlapping runs and retries produce one eligible charge; disposal/close races covered.",
+      "CA": "Asset cost, accumulated depreciation, carrying value and expense roll forward correctly.",
+      "ARCH": "Lock affected assets before preview, overlap safeguards and idempotent run identity."
+    },
+    {
+      "id": "R33",
+      "title": "Closed-month backup/test restore fails",
+      "evidenceClass": "executed-DB",
+      "task": "T10",
+      "locations": [
+        "apps/api/src/services/restore.ts:86",
+        "packages/db/migrations/0180_month_close_lock.sql"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Post100, closeMay, export, restore: complete verified copy with correct balances and locks; failure leaves no active partial copy.",
+      "CA": "Original identities/provenance and accepted closed reports are retained according to restore mode.",
+      "ARCH": "Staged restore ordering; historical rows before closure activation; controlled transaction-local restore capability."
+    },
+    {
+      "id": "R34",
+      "title": "Provider acceptance followed by DB rollback duplicates messages",
+      "evidenceClass": "executed-mock",
+      "task": "T12",
+      "locations": [
+        "apps/api/src/services/comms.ts:236",
+        "apps/api/src/integrations/messaging.ts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Provider accepts then DB fails: no blind second send; uncertain attempt reconciled and user-visible.",
+      "CA": "Receipts, reminders and financial communications have truthful delivery evidence.",
+      "ARCH": "Durable attempt/lease/unknown-delivery state, provider-supported dedupe and explicit reconciliation."
+    },
+    {
+      "id": "R35",
+      "title": "Warehouse scope misses production and referenced-document warehouses",
+      "evidenceClass": "executed/static",
+      "task": "T05",
+      "locations": [
+        "apps/api/src/plugins/storescope.ts:6",
+        "apps/api/src/services/manufacturing.ts:198"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Restricted user cannot read/write source/target warehouse outside scope via IDs, omitted defaults or stored documents.",
+      "CA": "Stock custody and branch/company attribution follow approved access scope.",
+      "ARCH": "Authorise resolved resources and defaults, not selected request-key names alone."
+    },
+    {
+      "id": "R36",
+      "title": "Mobile cache/outbox crosses identities and servers",
+      "evidenceClass": "static-path",
+      "task": "T11",
+      "locations": [
+        "apps/mobile/lib/main.dart:115,128",
+        "apps/mobile/lib/core/store.dart:68,213"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Account/server switch never reveals old catalogue or sends old outbox; crash and in-flight completion tested.",
+      "CA": "Each local invoice belongs durably to its originating business and authorised actor.",
+      "ARCH": "Partitioned storage/context epochs, durable write queue, sync fence and server idempotency keys."
+    },
+    {
+      "id": "R37",
+      "title": "Offline date rights differ from HTTP",
+      "evidenceClass": "executed-API",
+      "task": "T01",
+      "locations": [
+        "apps/api/src/routes/sync.ts:134",
+        "apps/api/src/lib/rights.ts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Clerk without date rights gets same refusal through HTTP/sync; trusted delayed replay cannot gain new authority.",
+      "CA": "Correct posting-period authority and audit are retained.",
+      "ARCH": "Shared trusted date-authority policy distinct from source-approved and scheduled postings."
+    },
+    {
+      "id": "R38",
+      "title": "Offline printed number disagrees with registered series and seq",
+      "evidenceClass": "executed-API",
+      "task": "T01",
+      "locations": [
+        "apps/api/src/services/accounting.ts:230",
+        "apps/api/src/routes/sync.ts"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "DeviceB1 with JZ9/26-27/00999 andseq1 refused; valid number/replay/FY rollover accepted.",
+      "CA": "Issued number provenance, cancellations and reserved device ranges remain explainable.",
+      "ARCH": "Canonical server-side number derivation from authorised series/device/FY/seq and stable replay hash."
+    },
+    {
+      "id": "R39",
+      "title": "Allocated voucher cancellation can leave flow received/paid display stale",
+      "evidenceClass": "static-conditional",
+      "task": "T02",
+      "locations": [
+        "apps/api/src/services/salesflow.ts:133",
+        "apps/api/src/services/purchaseflow.ts:96"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Cancel allocated receipt/payment: flow display, outstanding and ledger all reflect reversal.",
+      "CA": "Party balances and collection/payment status share one active-allocation interpretation.",
+      "ARCH": "Filter cancelled/reversed financial sources before summing; owner-linked reversal rules kept."
+    },
+    {
+      "id": "R40",
+      "title": "Workqueue tests depend on day20 and obligations ignore applicability",
+      "evidenceClass": "executed-test/static-policy",
+      "task": "T13",
+      "locations": [
+        "apps/api/test/workqueues.test.ts:103,238",
+        "apps/api/src/services/workqueues.ts:178"
+      ],
+      "status": "Monthly/QRMP dates verified; actual entity applicability and notified extensions require acceptance.",
+      "QA": "Freeze dates19/20/21/22; obligations match configured registration/filing frequency; nonGST business has no fakeGSTdue.",
+      "CA": "Due-date reminders are configured evidence-based obligations, not universally monthly20th.",
+      "ARCH": "Business-date injection and versioned obligation/calendar service with supported jurisdiction/applicability."
+    },
+    {
+      "id": "R41",
+      "title": "Flutter dependency cache prevents test execution",
+      "evidenceClass": "environment-blocker",
+      "task": "T00",
+      "locations": [
+        "apps/varchasv/.dart_tool/package_config.json",
+        "apps/mobile/pubspec.lock",
+        "apps/varchasv/pubspec.lock"
+      ],
+      "status": "Implemented with targeted regressions; complete backend verification and applicable installed delivery passed. External acceptance remains separate.",
+      "QA": "Clean dependency setup from lockfiles, then both clients compile and tests actually execute.",
+      "CA": "Device calculations have independently recorded parity evidence.",
+      "ARCH": "Reproducible toolchain/cache setup and CI build order; no SDK-upgrade assumption."
+    },
+    {
+      "id": "R42",
+      "title": "Source/installed/hosted release parity not established",
+      "evidenceClass": "delivery-gap",
+      "task": "T17",
+      "locations": [
+        "scripts/deploy-demo-cd.ps1",
+        "scripts/build-demo-gst-api.mjs",
+        "docs/customer-readiness-checklist.md"
+      ],
+      "status": "Source builds, restored-copy migration, installed delivery/backend acceptance and 17 historical financial preservation checks verified. Hosted parity remains unverified and outside this pass.",
+      "QA": "Version/schema/config manifest matches source and installed smoke; rollback and restore demonstrated.",
+      "CA": "Accepted accounting outputs identify the exact release and database version.",
+      "ARCH": "Clean staged full build with reviewed feature gates, schema preflight, verified backup and atomic promotion."
+    },
+    {
+      "id": "R43",
+      "title": "All-module audit and invariants not exhausted",
+      "evidenceClass": "coverage-gap",
+      "task": "T14",
+      "locations": [
+        "reports/panel-review-2026-11-22/phase0-inventory.json",
+        "docs/feature-delivery-A-F.md"
+      ],
+      "status": "Broad regression coverage exists; complete capacity/native-device/real-business matrix is not exhausted. Web/browser checks excluded by owner.",
+      "QA": "Every existing feature/entry/state path has coverage or explicit release exclusion, no silent unreviewed module.",
+      "CA": "All required financial and operational workflows have a stated accounting contract.",
+      "ARCH": "Maintain discovery/coverage ledger and add tasks until module gates close; do not cap risk count."
+    },
+    {
+      "id": "R44",
+      "title": "Entity-specific legal, real-file and migration acceptance missing",
+      "evidenceClass": "external-gate",
+      "task": "T16",
+      "locations": [
+        "docs/customer-readiness-checklist.md",
+        "docs/migration/UNIVERSAL_MIGRATION_ENGINE_SPEC.md"
+      ],
+      "status": "Held external acceptance: entity policy, A5 accountant review, A6 real portal files, A8 migration inputs and supervised pilot.",
+      "QA": "A5/A6/A8 packs tied to release; named acceptance or explicit held status, never software-test substitution.",
+      "CA": "CA verifies entity/framework, turnover, GST, payroll/withholding applicability and current filing outputs.",
+      "ARCH": "Evidence registry and capability/finalization gates; no inferred exemption or invented approval."
+    },
+    {
+      "id": "R45",
+      "title": "Provider callback can precede provider-id persistence",
+      "task": "T12",
+      "status": "Implemented; private durable receipt inbox and tenant-scoped reconciliation verified by 27 communications checks.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/commwebhooks.ts"
+      ],
+      "evidence": [
+        "apps/api/test/comms-durability.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R46",
+      "title": "Rounded partial returns reject legitimate final returns or over-credit round-off",
+      "task": "T04",
+      "status": "Implemented; original line/tax/document-round-off conservation verified in 51 sales checks.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/sales.ts"
+      ],
+      "evidence": [
+        "apps/api/test/source-conservation.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R47",
+      "title": "Cancelling a threshold-dependent tax instalment leaves invalid or negative later tax bases",
+      "task": "T07",
+      "status": "Implemented; monthly and annual dependencies and invalid legacy bases verified in 35 tax checks.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/tds.ts"
+      ],
+      "evidence": [
+        "apps/api/test/tds-cancellation-dependency.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R48",
+      "title": "Stock-count documents and verification-only transitions bypass warehouse scope",
+      "task": "T05",
+      "status": "Implemented; resolved-store guards, parent mutation locks, scoped lists/audit and sync checks verified.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/stockcount.ts"
+      ],
+      "evidence": [
+        "apps/api/test/storescope.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R49",
+      "title": "POS unit/kind master edits rewrite historical GST summaries",
+      "task": "T08",
+      "status": "Implemented; posted unit/kind snapshots and return inheritance verified; legacy records remain review-required.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/pos.ts"
+      ],
+      "evidence": [
+        "apps/api/test/gst-posted-facts.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R50",
+      "title": "Generic voucher replay accepts changed payload and races concurrent retries",
+      "task": "T01",
+      "status": "Implemented; actor/company/payload binding and advisory serialization verified in 27 accounting/sync checks.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/accounting.ts"
+      ],
+      "evidence": [
+        "apps/api/test/accounting.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R51",
+      "title": "Asset GST is always treated as eligible credit without retained decision evidence",
+      "task": "T08",
+      "status": "Implemented; explicit eligible/capitalise decision, immutable facts and pending claim reconciliation. Asset-specific2B claim workflow remains outside verified scope.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/assets.ts"
+      ],
+      "evidence": [
+        "apps/api/test/asset-acquisition.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R52",
+      "title": "Compound cash/bank vouchers can imply unsupported gross classification",
+      "task": "T02",
+      "status": "Implemented; independent ledger net and classified/review bridge exposed, ambiguous vouchers listed rather than inferred.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/accountbooks.ts"
+      ],
+      "evidence": [
+        "apps/api/test/cash-flow-evidence.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R53",
+      "title": "Implicit first-stock adoption loses existing ledger-only stock value",
+      "task": "T02",
+      "status": "Implemented; append-only dated policy, proven opening bridge and historical-report controls verified in 44 targeted checks and final complete backend run.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/accounting-policy.ts"
+      ],
+      "evidence": [
+        "apps/api/test/accounting-policy.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R54",
+      "title": "Historical snapshot gaps and deliberately corrupted fixtures obscure acceptance",
+      "task": "T10",
+      "status": "Read-only detector and correction proposals delivered; legacy evidence repair needs original documents and qualified review. Four7differences identified as deliberate integrity fixtures.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "scripts/audit-historical-evidence.mts"
+      ],
+      "evidence": [
+        "reports/panel-review-2026-11-22/accountant-evidence-pack.md"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    },
+    {
+      "id": "R55",
+      "title": "Bill receipt replay does not bind allocations or survive full settlement",
+      "task": "T01",
+      "status": "Implemented; full receipt payload binds before mutable balance checks, legacy allocation agreement and concurrent remaining-capacity checks verified in 23 tests.",
+      "evidenceClass": "confirmed",
+      "locations": [
+        "apps/api/src/services/billreceipts.ts"
+      ],
+      "evidence": [
+        "apps/api/test/billreceipts-replay.test.ts"
+      ],
+      "QA": "Reproduce the boundary and verify permitted/rejected effects against real transactions.",
+      "CA": "Preserve original economic amounts and dated evidence; obtain independent applicability/sign-off.",
+      "ARCH": "Centralize trusted authority and retain immutable/replay-safe facts."
+    }
+  ],
+  "discoveryAreas": [
+    "Master variants/barcodes/UoM and precision",
+    "Fabric/lot/shade/bin/negative-stock/landed-cost/NRV/WIP/production and job-work",
+    "Credit/returns/promotions/loyalty/commission/PDC/transport/GTA freight",
+    "GST place-of-supply/HSN/slabs/RCM/ITC/IMS/amendments/annual/einvoice/ewaybill",
+    "MSME/AP/AR/bad debts/revenue recognition/FX/export schemes",
+    "CRM/projects/timesheets/claims/consignment/marketplace/platform gaps",
+    "Security/RLS/IDOR/uploads/PII/audit/backup/permissions",
+    "External errors/webhook replay/background jobs/offline durability",
+    "Performance/locking/numbering/retries/timezones/calendar/FY"
+  ],
+  "legacyGuardrails": [
+    {
+      "oldFinding": 2,
+      "guard": "Month-close DB guard and immutable snapshot protections",
+      "tasks": [
+        "T01",
+        "T03",
+        "T10"
+      ]
+    },
+    {
+      "oldFinding": 5,
+      "guard": "Bank ignore reasons/profile/rule audits and excluded-item evidence",
+      "tasks": [
+        "T03"
+      ]
+    },
+    {
+      "oldFinding": 8,
+      "guard": "Separate director-fee category and historical classification review",
+      "tasks": [
+        "T07"
+      ]
+    },
+    {
+      "oldFinding": 9,
+      "guard": "Ordinary override may not defeat mandatory PAN treatment; typed legal exceptions remain R24",
+      "tasks": [
+        "T07"
+      ]
+    },
+    {
+      "oldFinding": 10,
+      "guard": "Date-effective TCS rates and historical stored values; no unsupported flat20percent noPAN replacement",
+      "tasks": [
+        "T07"
+      ]
+    },
+    {
+      "oldFinding": 13,
+      "guard": "Historical BRS cutoff, later matches, cancellations and unmatching",
+      "tasks": [
+        "T03"
+      ]
+    },
+    {
+      "oldFinding": 16,
+      "guard": "Past-start forecast items clamp visibly rather than disappear",
+      "tasks": [
+        "T13"
+      ]
+    }
+  ],
+  "updated": "2026-11-23"
+}

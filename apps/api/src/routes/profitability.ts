@@ -7,8 +7,9 @@ import { badRequest } from "../lib/errors.js";
 import { DIMENSIONS, profitability } from "../services/profitability.js";
 import { abcClassification, allParties, bankStatementReport, discountReport, saleByCategory, stockByCategory, expenseReport, hsnSummary, itemDetail, itemDiscount, likelyDue, loanStatement, lowStock, partyByItem, saleByParty, saleOrderItems, stockDetail } from "../services/reportlists2.js";
 import { billWiseProfit, gstRateReport, transactionsList, TXN_TYPES } from "../services/reportlists.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const Day = calendarDate();
 
 /** The profitability waterfall: gross sales down to operating profit, by style, brand, item, size, customer, store or channel. */
 export async function profitabilityRoutes(app: FastifyInstance, { db }: { db: Db }) {

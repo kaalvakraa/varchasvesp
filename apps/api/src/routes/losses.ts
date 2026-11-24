@@ -3,8 +3,9 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { LOSS_REASONS, decideLoss, listLosses, lossReport, lossSettings, recordLoss, setLossSettings } from "../services/losses.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const Day = calendarDate();
 
 /** Stock written off as damaged, lost, stolen or expired, with the reason, the evidence and a second person's approval above a limit. */
 export async function lossRoutes(app: FastifyInstance, { db }: { db: Db }) {

@@ -1,0 +1,136 @@
+{
+  "at": "2026-11-24T10:52:51.200Z",
+  "scope": "Synthetic verification/build logs only. No configuration or provider credentials copied.",
+  "files": [
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backend-final.log",
+      "bytes": 893,
+      "sha256": "d59ca38371af10bc119cf73e83b75c8cde579efa56f725a8a7f3ef49f8f52114"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backend-before-fixture-isolation.log",
+      "bytes": 1443,
+      "sha256": "0364c227aa17115ccb158aae0b02b3dc9171c0c08a26a1e7bdd4d68feba3ec3a"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backend-before-backup-clock.log",
+      "bytes": 1798,
+      "sha256": "5fad94c690104fa4d056c77f184a6667402bbbfa820ba43ce931536dea099bda"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backup-clock.log",
+      "bytes": 174,
+      "sha256": "f5edd878782b2b2efd0e3b7c7b2b4cea3e2c7a0a38f7d5dca71c3eeb8d3410bd"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/actor-final.log",
+      "bytes": 433,
+      "sha256": "156f0188d0088ffac6b3a3f665e7e42d3ca068474725eac02fba417f5390eb62"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/commwiring-isolated.log",
+      "bytes": 433,
+      "sha256": "68c01f18e6519a8cf20818d4beb6109f9524e806de44f42814798abcf89c0d8b"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/first-use-red.log",
+      "bytes": 7257,
+      "sha256": "d90c0097b4f4460657baef12525e337fe58bc4fefdc4ef0bd32700e635aa32c2"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/first-use-green.log",
+      "bytes": 433,
+      "sha256": "53b5b909f0b1f5f5321a1db669132a32934bf4839117a0732e2060e45aaf833c"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/i18n-final.log",
+      "bytes": 214,
+      "sha256": "f5d3ff6e8461e701a3f63e39431eed5afa632b302950842390520ce21bc9e8f5"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/i18n-tests-final.log",
+      "bytes": 174,
+      "sha256": "081bbd81dc08d4cb548a97d1e93451c2a3566e532225f8ab0a0eaf92cca7172a"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/native-gen-preserved.log",
+      "bytes": 165,
+      "sha256": "bfe2b9c171a0fbe7e8eb86d76cc040e71fda55c68d65b25c67d9794ad03013e4"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/native-analyze2.log",
+      "bytes": 99,
+      "sha256": "971e3e885c40f1776a0fc5edd92bc68858d7b394a4d8aa5c2842d856f509cec7"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/native-tests-final.log",
+      "bytes": 37350,
+      "sha256": "fe73586c3dba286acc1ca3d2274352ca5a8a8294ea0aea074a5aa222e2d9c70d"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/native-build-final.log",
+      "bytes": 131,
+      "sha256": "85842018b4c3b81fb44d29f7d52eb340b8e5597a80f2487180b79201ad2f2e34"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/domain-final.log",
+      "bytes": 516,
+      "sha256": "07711f73aeb297682fdda7ba9b3b5253176c9b5d72fe64dacfe412a9e3447541"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/api-typecheck-final.log",
+      "bytes": 66,
+      "sha256": "7558e30672de8cbf3383233157f5e23d03d67da82fef8f5db02b6fce2b2048ad"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/db-typecheck-final.log",
+      "bytes": 65,
+      "sha256": "bc7aedb4eebb131f5892e17f856ee000869b5ae986c9ff2dad0aea11694f4b45"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/domain-typecheck-final.log",
+      "bytes": 69,
+      "sha256": "8d7669a36006bc332b8883e5feb0c3b24ef7eea6054ff42313e067db17b41128"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/interface-build-final.log",
+      "bytes": 8428,
+      "sha256": "7bf95ae03f24a1552cb886910cbef42d8149563a304bae8ddcfa5d736e174995"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backup-clock-harness-error.log",
+      "bytes": 2554,
+      "sha256": "53100723e04d35a57a491f78272a0e01745e8a038baad98471938ceafa4b697f"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backend-interrupted-for-scheduler-fix.log",
+      "bytes": 42,
+      "sha256": "dedd9cbbc32bffb3c1dcba85df7cf73d8c88bae69830c1f0324d801e47e6a078"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backup-race-red.log",
+      "bytes": 1429,
+      "sha256": "7e0e4bbd574f760d7a7bd0efe3bdc0c07f2d7bb38600955a7a17121afaa4219a"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backup-race-green.log",
+      "bytes": 434,
+      "sha256": "413a22b1503a8db68bfb63f8b546eff44fe8ab34290ce59c3fb72045283bf386"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backend-shared-database-timeout.log",
+      "bytes": 262,
+      "sha256": "671e6655ad95abc5bcdf62a94f763eeae41fdc8b99d0ae67de5ae416304472b7"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/backend-before-security-recovery.log",
+      "bytes": 1745,
+      "sha256": "c440af0a8e1820eebcdcc69407099276a046317a156fc19db2a05f2969f7d2d8"
+    },
+    {
+      "path": "reports/panel-review-2026-11-22/readiness-evidence/security-recovery.log",
+      "bytes": 175,
+      "sha256": "9801e2691bd0cc30d34c4619873f66c8979922668e365d6430fbc6cecc7f3ca8"
+    }
+  ]
+}

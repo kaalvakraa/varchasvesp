@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
+import { findOrCreateOnce } from "../lib/singleton.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, fiscalYearForDate, resolveCompany } from "./accounting.js";
 import { currentRate, documentNumber, postMoves, reverseMoves, type Move } from "./inventory.js";
@@ -13,10 +14,9 @@ const q4 = (v: string | number | { toString(): string }) => dec(v.toString()).to
 
 /** The company's "In transit" warehouse, made on first use. */
 export async function transitWarehouse(tx: Tx, tenantId: string, companyId: string) {
-  const [w] = await tx.select().from(tables.warehouses).where(and(eq(tables.warehouses.companyId, companyId), eq(tables.warehouses.inTransit, true), eq(tables.warehouses.name, "In transit")));
-  if (w) return w;
-  const [made] = await tx.insert(tables.warehouses).values({ tenantId, companyId, name: "In transit", inTransit: true }).returning();
-  return made!;
+  return findOrCreateOnce(tx, `${companyId}:warehouse:in-transit`,
+    async () => (await tx.select().from(tables.warehouses).where(and(eq(tables.warehouses.companyId, companyId), eq(tables.warehouses.inTransit, true), eq(tables.warehouses.name, "In transit"))))[0],
+    async () => (await tx.insert(tables.warehouses).values({ tenantId, companyId, name: "In transit", inTransit: true }).returning())[0]!);
 }
 
 export interface TransferInput {
@@ -45,7 +45,7 @@ export async function dispatchTransfer(tx: Tx, actor: Actor, input: TransferInpu
     const cost = await currentRate(tx, company, l.itemId, input.fromWarehouseId, input.date);
     moves.push({ itemId: l.itemId, warehouseId: input.fromWarehouseId, date: input.date, qtyOut: l.qty }, { itemId: l.itemId, warehouseId: transit.id, date: input.date, qtyIn: l.qty, rate: cost });
   }
-  const { warnings } = await postMoves(tx, company, "stock_transfer", t!.id, moves);
+  const { warnings } = await postMoves(tx, actor, company, "stock_transfer", t!.id, moves);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "stock_transfer", entityId: t!.id, after: { number, lines: input.lines.length }, ip: actor.ip });
   return { transfer: t!, warnings };
 }
@@ -77,7 +77,7 @@ export async function receiveTransfer(tx: Tx, actor: Actor, id: string, input: R
     if (received.gt(0)) moves.push({ itemId: l.itemId, warehouseId: t.toWarehouseId, date: input.date, qtyIn: q4(received), rate });
     await tx.update(tables.stockTransferLines).set({ receivedQty: q4(received), shortQty: q4(lost) }).where(eq(tables.stockTransferLines.id, l.id));
   }
-  await postMoves(tx, company, "transfer_receipt", id, moves);
+  await postMoves(tx, actor, company, "transfer_receipt", id, moves);
   await tx.update(tables.stockTransfers).set({ status: "received", receivedOn: input.date }).where(eq(tables.stockTransfers.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "stock_transfer", entityId: id, after: { status: "received", short: q4(short) }, ip: actor.ip });
   return { short: q4(short) };
@@ -91,7 +91,7 @@ export async function cancelTransfer(tx: Tx, actor: Actor, id: string, reason: s
   if (t.status !== "in_transit") throw conflict("transfer_already_received");
   const company = await resolveCompany(tx, t.companyId);
   assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, t.date), t.date);
-  await reverseMoves(tx, "stock_transfer", id);
+  await reverseMoves(tx, actor, "stock_transfer", id);
   await tx.update(tables.stockTransfers).set({ status: "cancelled" }).where(eq(tables.stockTransfers.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "stock_transfer", entityId: id, after: { reason }, ip: actor.ip });
 }

@@ -9,8 +9,14 @@ class PrefsKv implements KeyValue {
       (await SharedPreferences.getInstance()).getString('varchasv_$key');
 
   @override
-  Future<void> write(String key, String value) async =>
-      (await SharedPreferences.getInstance()).setString('varchasv_$key', value);
+  Future<void> write(String key, String value) async {
+    if (!await (await SharedPreferences.getInstance()).setString(
+      'varchasv_$key',
+      value,
+    )) {
+      throw StateError('Could not save on this device.');
+    }
+  }
 }
 
 KeyValue platformKv() => PrefsKv();

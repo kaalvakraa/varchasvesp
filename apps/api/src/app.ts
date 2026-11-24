@@ -6,7 +6,7 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 import { ZodError } from "zod";
-import type { Db } from "@varchasv/db";
+import {forkDb,type Db} from "@varchasv/db";
 import { env } from "./env.js";
 import { HttpError } from "./lib/errors.js";
 import { LogMailer, type Mailer } from "./lib/mailer.js";
@@ -98,6 +98,9 @@ import { checkRoutes } from "./routes/checks.js";
 import { workQueueRoutes } from "./routes/workqueues.js";
 import { syncRoutes } from "./routes/sync.js";
 import { teamRoutes } from "./routes/team.js";
+import { hasNul } from "./lib/validation.js";
+import { registerIdempotency } from "./lib/idempotency.js";
+import { TaxInputError } from "@varchasv/domain";
 import { toolRoutes } from "./routes/tools.js";
 
 declare module "fastify" {
@@ -160,14 +163,48 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   app.addHook("preHandler", storeScopeGuard(db));
   // When the business asked for a passcode to cancel documents, one place checks it for all of them.
   app.addHook("preHandler", passcodeGuard(db));
+  // Retry protection for every operation that changes the books (see lib/idempotency.ts).
+  registerIdempotency(app);
+  let providerPool: ReturnType<typeof forkDb> | undefined;
+  app.addHook('onClose',async()=>{await providerPool?.close();});
+  // Who is posting, with what rights, and the reason they gave for a date beyond the window, for the date check that sits in the posting code itself.
+  app.addHook("preHandler", async (req) => {
+    const a = req.auth as { tenantId?: string; user?: { id: string }; permissions: Set<string> } | null | undefined;
+    const store = requestContext.getStore();
+    if (!store || !a?.tenantId || !a.user) return;
+    providerPool ??= forkDb(db,{max:2});
+    store.providerDb=providerPool.db;
+    const requestKey=req.headers['idempotency-key'];
+    if(typeof requestKey==='string')store.idempotencyKey=requestKey;
+    const h = req.headers["x-posting-date-override"];
+    store.posting = {
+      tenantId: a.tenantId, userId: a.user.id, permissions: a.permissions, ip: req.ip, route: `${req.method} ${req.routeOptions?.url ?? req.url}`,
+      overrideReason: typeof h === "string" ? h : undefined, audited: new Set(),
+    };
+  });
+
+  // A text value with a NUL character can never be stored (PostgreSQL text has no NUL) and used to surface as a server error from whichever query met it first.
+  app.addHook("preValidation", async (req, reply) => {
+    if (hasNul(req.query) || hasNul(req.body)) return reply.code(400).send({ error: "invalid_input" });
+  });
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof ZodError) {
       return reply.code(400).send({ error: "validation", issues: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
     }
     if (err instanceof HttpError) return reply.code(err.status).send({ error: err.code });
+    // A discount larger than its line, or a tax rate outside 0 to 100, is the caller's input, raised by the tax calculation however the document reached it.
+    if (err instanceof TaxInputError) return reply.code(400).send({ error: err.code });
     // The database refuses a ledger or stock row dated in a closed month (trigger enforce_month_close), however the write reached it.
     if (/\bmonth_closed\b/.test(`${(err as Error).message} ${(err as { cause?: { message?: string } }).cause?.message ?? ""}`)) return reply.code(409).send({ error: "month_closed" });
+    // Values that can never fit the books are the caller's mistake, whichever path carried them (a route, an import, a device sync): a date that does not exist
+    // (SQLSTATE 22007, 22008) or a number beyond the column (22003). The statement is rolled back with its transaction; the caller is told why, not "internal".
+    const sqlState = (err as { code?: string }).code ?? (err as { cause?: { code?: string } }).cause?.code;
+    if (sqlState === "22007" || sqlState === "22008") return reply.code(400).send({ error: "invalid_date" });
+    if (sqlState === "22003") return reply.code(400).send({ error: "amount_out_of_range" });
+    if (sqlState === "22021" || sqlState === "22001") return reply.code(400).send({ error: "invalid_input" });
+    // A PATCH that names no field to change reaches the query builder with an empty set; it is a request with nothing to do, not a server fault.
+    if (/No values to set/.test((err as Error).message)) return reply.code(400).send({ error: "nothing_to_change" });
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status < 500) return reply.code(status).send({ error: (err as Error).message });
     req.log.error(err);

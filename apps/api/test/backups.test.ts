@@ -72,16 +72,21 @@ describe("scheduled backups", () => {
   });
 
   it("runs by itself when it comes due, and not before", async () => {
-    // The test database is shared by every suite: other businesses left due would be backed up too, and make this one slow and its counts wrong.
-    await t.ownerDb.db.execute(sql`update backup_settings set next_run_at = now() + interval '1 day' where tenant_id <> ${tenantId}`);
-    expect(await runDueBackups(t.appDb.db, t.mailer, new Date())).toBe(0);
-    await t.ownerDb.db.execute(sql`update backup_settings set next_run_at = now() - interval '1 minute' where tenant_id = ${tenantId}`);
-    const before = (await get("/backups")).runs.length;
-    expect(await runDueBackups(t.appDb.db, t.mailer, new Date())).toBeGreaterThanOrEqual(1);
+    // Exercise the real scheduler at a fixed instant before the other retained
+    // fixtures' schedules. Never change another business's settings. Using the
+    // wall clock here failed when the preceding manual backup crossed 03:00 IST.
+    const now = new Date('2000-01-02T00:00:00Z');
+    await t.ownerDb.db.execute(sql`update backup_settings set next_run_at = ${new Date(now.getTime()+60_000).toISOString()}::timestamptz where tenant_id = ${tenantId}`);
+    expect(await runDueBackups(t.appDb.db, t.mailer, now)).toBe(0);
+    await t.ownerDb.db.execute(sql`update backup_settings set next_run_at = ${new Date(now.getTime()-60_000).toISOString()}::timestamptz where tenant_id = ${tenantId}`);
+    const before = (await get("/backups")).runs as {id:string}[];
+    expect(await runDueBackups(t.appDb.db, t.mailer, now)).toBe(1);
     const s = await get("/backups");
-    expect(s.runs.length).toBe(before + 1);
-    expect(s.runs[0].trigger).toBe("schedule");
-    expect(new Date(s.nextRunAt).getTime()).toBeGreaterThan(Date.now());
+    const added = s.runs.filter((r:{id:string}) => !before.some(b => b.id===r.id));
+    expect(s.runs.length).toBe(before.length + 1);
+    expect(added).toHaveLength(1);
+    expect(added[0]).toMatchObject({trigger:'schedule',status:'ok'});
+    expect(new Date(s.nextRunAt).getTime()).toBeGreaterThan(now.getTime());
   });
 
   it("records a failure, tells the people named, and flags a gap", async () => {

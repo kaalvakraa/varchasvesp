@@ -27,3 +27,6 @@ graphify-out/
 .agents/
 .claude/skills/
 skills-lock.json
+
+# Local dependency and remediation build caches
+.cache/

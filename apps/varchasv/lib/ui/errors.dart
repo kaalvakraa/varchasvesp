@@ -2,6 +2,11 @@ import '../l10n/gen/app_localizations.dart';
 
 /// Localised text for an error code from the domain rules, the local books or the server.
 String errorText(AppLocalizations t, String code) => switch (code) {
+      'device_series_review_required' => t.vouchersErrorsDeviceSeriesReviewRequired,
+      'service_item_name_conflict' => t.alterationsErrorsServiceItemNameConflict,
+      'service_item_archived' => t.alterationsErrorsServiceItemArchived,
+      'retry_pending_payload_changed' => 'A previous submission has an unknown outcome. Restore its original contents and retry, or reconcile it before starting another.',
+      'idempotency_conflict' => 'This request was already submitted with different contents. Review the original document before continuing.',
       'unbalanced' => t.vouchersErrorsUnbalanced,
       'too_few_lines' => t.vouchersErrorsTooFewLines,
       'zero_line' => t.vouchersErrorsZeroLine,

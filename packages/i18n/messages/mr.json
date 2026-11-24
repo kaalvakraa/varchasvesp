@@ -9574,7 +9574,8 @@
       "matchQtyTolerancePct": "Quantity billed above received, allowed (%)",
       "matchRateTolerancePct": "Rate difference allowed (%)",
       "matchAmountTolerance": "Rate difference allowed, in rupees on the bill line",
-      "holdMismatchedBills": "Hold a supplier bill that does not match for payment"
+      "holdMismatchedBills": "Hold a supplier bill that does not match for payment",
+      "futurePostingDays": "Days ahead a document may be dated"
     },
     "option": {
       "A4": "A4",
@@ -9650,7 +9651,8 @@
       "matchQtyTolerancePct": "A bill is flagged when it charges for more than was received. Allow this much over, as a percent of the quantity received. Zero means exact.",
       "matchRateTolerancePct": "A bill is flagged when its rate differs from the order or the receipt. Allow this much, as a percent of that rate. Zero means exact, to the half paisa.",
       "matchAmountTolerance": "A rate difference is let through when it adds up to no more than this on the bill line.",
-      "holdMismatchedBills": "A bill that does not match the order and receipt is marked on hold for payment until someone with the approve right releases it with a reason."
+      "holdMismatchedBills": "A bill that does not match the order and receipt is marked on hold for payment until someone with the approve right releases it with a reason.",
+      "futurePostingDays": "Invoices, bills, vouchers and stock entries cannot be dated further ahead than this. Only people with the right to change it can edit this number; posting beyond it needs a separate right and a reason."
     },
     "opt": {
       "amountDecimals": {

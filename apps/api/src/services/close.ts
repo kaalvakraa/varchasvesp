@@ -7,6 +7,8 @@ import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { balanceSheet, monthCloseLockKey, profitAndLoss, resolveCompany, trialBalance } from "./accounting.js";
 import { CLOSE_CHECKS, checkContext } from "./checks.js";
 import { cockpitBlockers } from "./closecockpit.js";
+import { closeSourceEvidence } from "./close-evidence.js";
+import { isCalendarDate } from "../lib/validation.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -34,9 +36,9 @@ export interface CloseItem {
 
 const LIST = 8;
 /** What a sign-off is bound to: the check, how many findings, their total and each one. Enough items are read that a change beyond the first few is seen too. */
-const FINGERPRINT_ITEMS = 500;
-const fingerprintOf = (r: { key: string; count: number; amount: string | null; items: { ref: string; detail: string }[] }) =>
-  createHash("sha256").update(JSON.stringify([r.key, r.count, r.amount, r.items.map((i) => [i.ref, i.detail])])).digest("hex");
+const FINGERPRINT_ITEMS = Number.MAX_SAFE_INTEGER;
+const fingerprintOf = (r: { key: string; count: number; amount: string | null; difference: string | null; items: { ref: string; detail: string; amount?: string }[] }, sources: string) =>
+  createHash("sha256").update(JSON.stringify(["close-evidence-v2", r.key, r.count, r.amount, r.difference, r.items.map(i => [i.ref, i.detail, i.amount ?? null]).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))), r.key === "suspense" ? (JSON.parse(sources) as [string,string][]).filter(([source]) => source.startsWith("suspense_")) : sources])).digest("hex");
 
 /**
  * The month-end checklist: what is still half-done, what has not reached the ledger, and what is in transit across the cut-off date.
@@ -51,7 +53,8 @@ export async function closeChecklist(tx: Tx, period: string) {
     .map((r) => [r.s.key, { by: r.name, at: r.s.signedAt.toISOString(), note: r.s.note, fingerprint: r.s.fingerprint }]));
   const results = await runChecks(CLOSE_CHECKS, ctx, { limit: LIST });
   // A sign-off is valid only for the findings it was given for: the same check with other findings (a different one, a changed amount, one more) needs a new review.
-  const now = signed.size ? new Map((await runChecks(CLOSE_CHECKS, ctx, { limit: FINGERPRINT_ITEMS })).map((r) => [r.key, fingerprintOf(r)])) : new Map<string, string>();
+  const sources = signed.size ? await closeSourceEvidence(tx, cid) : "";
+  const now = signed.size ? new Map((await runChecks(CLOSE_CHECKS, ctx, { limit: FINGERPRINT_ITEMS })).map((r) => [r.key, fingerprintOf(r, sources)])) : new Map<string, string>();
   const items: CloseItem[] = results.map((r) => {
     const s = signed.get(r.key) ?? null;
     const valid = !!s && s.fingerprint !== null && s.fingerprint === now.get(r.key);
@@ -84,7 +87,7 @@ export async function signOff(tx: Tx, actor: Actor, period: string, key: string,
   const ctx = await checkContext(tx, end, { from: start, to: end });
   const reviewed = (await runChecks(CLOSE_CHECKS, ctx, { limit: FINGERPRINT_ITEMS })).find((r) => r.key === key);
   if (!reviewed) throw badRequest("unknown_check");
-  const fingerprint = fingerprintOf(reviewed);
+  const fingerprint = fingerprintOf(reviewed, await closeSourceEvidence(tx, company.id));
   const [prior] = await tx.select().from(tables.closeSignoffs).where(and(eq(tables.closeSignoffs.companyId, company.id), eq(tables.closeSignoffs.period, period), eq(tables.closeSignoffs.key, key)));
   await tx.insert(tables.closeSignoffs).values({ tenantId: actor.tenantId, companyId: company.id, period, key, note: note.trim(), fingerprint, signedBy: actor.userId })
     .onConflictDoUpdate({ target: [tables.closeSignoffs.companyId, tables.closeSignoffs.period, tables.closeSignoffs.key], set: { note: note.trim(), fingerprint, signedBy: actor.userId, signedAt: new Date() } });
@@ -132,6 +135,7 @@ export async function closeMonth(tx: Tx, actor: Actor, period: string) {
   // The exclusive side of the month lock: a posting under way finishes first, one that starts later waits and then finds the month closed, so nothing is
   // posted between the checks, the saved reports and the close itself (the database trigger takes the shared side).
   bounds(period);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${company.id}:accounting-boundary`}, 0))`);
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${monthCloseLockKey(company.id, period)}, 0))`);
   const list = await closeChecklist(tx, period);
   if (list.closed && !list.closed.reopened) throw conflict("already_closed");
@@ -183,7 +187,7 @@ export async function getSnapshot(tx: Tx, id: string) {
 
 /** The day's shifts with their cash difference and who signed it off. */
 export async function dayClose(tx: Tx, date: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw badRequest("invalid_date");
+  if (!isCalendarDate(date)) throw badRequest("invalid_date");
   const company = await resolveCompany(tx);
   const rows = await tx.select({ s: tables.posSessions, code: tables.posTerminals.code, name: tables.posTerminals.name, closer: tables.users.name }).from(tables.posSessions)
     .innerJoin(tables.posTerminals, eq(tables.posTerminals.id, tables.posSessions.terminalId)).leftJoin(tables.users, eq(tables.users.id, tables.posSessions.closedBy))

@@ -4,8 +4,9 @@ import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { assertDateRight } from "../lib/rights.js";
 import { getRelabel, listRelabels, relabel } from "../services/relabel.js";
+import { calendarDate } from "../lib/validation.js";
 
-const Iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Iso = calendarDate();
 const Amount = z.string().regex(/^\d+(\.\d{1,2})?$/);
 
 /** Re-labelling: change what existing items are called or priced, on one voucher that keeps the old values. */

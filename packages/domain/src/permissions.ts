@@ -16,7 +16,7 @@ export type Action = (typeof ACTIONS)[number];
  * Special rights: single powers that sit outside the module and action grid, because a person can be allowed
  * to enter bills yet not to back-date them, or to sell below cost. They are granted per role like any permission.
  */
-export const SPECIAL_RIGHTS = ["changeDate", "futureDate", "sellBelowCost", "seeAgentCommission", "importData", "approveBankChange", "changeSaleRate", "postBankDirect"] as const;
+export const SPECIAL_RIGHTS = ["changeDate", "futureDate", "sellBelowCost", "seeAgentCommission", "importData", "approveBankChange", "changeSaleRate", "postBankDirect", "setPostingWindow", "postBeyondWindow"] as const;
 export type SpecialRight = (typeof SPECIAL_RIGHTS)[number];
 export type SpecialPermission = `special.${SpecialRight}`;
 export const SPECIAL_PERMISSIONS: SpecialPermission[] = SPECIAL_RIGHTS.map((r) => `special.${r}` as SpecialPermission);
@@ -25,13 +25,17 @@ export type Permission = `${Module}.${Action}` | SpecialPermission;
 
 export const ALL_PERMISSIONS: Permission[] = [...MODULES.flatMap((m) => ACTIONS.map((a) => `${m}.${a}` as Permission)), ...SPECIAL_PERMISSIONS];
 
+/** Rights an owner or administrator does not hold by default: a role must be given them on purpose, and the change is audited with the role. */
+export const NOT_IMPLIED_BY_OWNER: Permission[] = ["special.postBeyondWindow"];
+
 const all = (m: Module): Permission[] => ACTIONS.map((a) => `${m}.${a}` as Permission);
 const view = (...ms: Module[]): Permission[] => ms.map((m) => `${m}.view` as Permission);
 const work = (m: Module): Permission[] => (["view", "create", "edit", "submit", "export", "print"] as const).map((a) => `${m}.${a}` as Permission);
 
 export const SYSTEM_ROLES = {
-  owner: ALL_PERMISSIONS,
-  admin: ALL_PERMISSIONS.filter((p) => p !== "company.delete"),
+  // Posting beyond the future-date window is a deliberate grant, never implied by holding every other right (see NOT_IMPLIED_BY_OWNER).
+  owner: ALL_PERMISSIONS.filter((p) => !NOT_IMPLIED_BY_OWNER.includes(p)),
+  admin: ALL_PERMISSIONS.filter((p) => p !== "company.delete" && !NOT_IMPLIED_BY_OWNER.includes(p)),
   accountant: [...all("accounts"), ...all("gst"), ...work("sales"), ...work("purchase"), ...view("inventory", "company"), "reports.view", "reports.export",
     ...all("banking"), ...all("assets"), ...work("expenses"), "expenses.approve", ...view("projects", "crm"),
     "special.changeDate", "special.futureDate", "special.seeAgentCommission", "special.importData", "special.changeSaleRate", "special.postBankDirect"],

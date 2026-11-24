@@ -33,6 +33,8 @@ beforeAll(async () => {
   id.nongst = await item("Nature non-GST goods", "2710", "0", "non_gst", "300");
   await post("/stock-journals", { kind: "opening", lines: [id.shirt, id.khadi, id.exempt, id.nongst].map((itemId) => ({ itemId, warehouseId: id.main, qty: "50", rate: "100" })) });
 });
+
+
 afterAll(() => t.close());
 
 describe("item treatment", () => {
@@ -95,4 +97,13 @@ describe("GSTR-3B 3.1 and GSTR-1 Table 8 for the current month", () => {
     expect(JSON.stringify(r.json.b2cs)).not.toContain('"rt":0');                                         // no nil-rated rows in B2C small
     expect(r.json.b2cl ?? []).toEqual([]);
   });
+});
+
+it("keeps posted GST nature stable after the item master changes", async () => {
+  const before = await get(`/gst/gstr1?period=${FP}`);
+  expect(before.json).toBeTruthy();
+  expect((await t.call(c, "PATCH", `/items/${id.nongst}`, {gstTreatment: "exempt"})).status).toBe(200);
+  const after = await get(`/gst/gstr1?period=${FP}`);
+  expect(after.json.nil).toEqual(before.json.nil);
+  await t.call(c, "PATCH", `/items/${id.nongst}`, {gstTreatment: "non_gst"});
 });

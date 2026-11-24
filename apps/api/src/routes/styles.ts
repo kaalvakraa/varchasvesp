@@ -15,7 +15,7 @@ const IdParam = z.object({ id: z.uuid() });
 const StyleBody = z.object({
   code: z.string().trim().min(1).max(30), name: z.string().trim().min(1).max(120), nameHi: Opt(120),
   brand: Opt(60), category: Opt(60), season: Opt(40), collection: Opt(60), hsn: Opt(8),
-  gstRate: z.union([z.string(), z.number()]).transform(String).optional(), gstSlab: z.enum(GST_SLABS).nullish(),
+  gstRate: z.union([z.string().regex(/^\d{1,3}(\.\d{1,3})?$/, "invalid_percent").refine((v) => Number(v) <= 100, "invalid_percent"), z.number().min(0).max(100)]).transform(String).optional(), gstSlab: z.enum(GST_SLABS).nullish(),
   uomId: z.uuid(), purchaseRate: Rate.optional(), saleRate: Rate.optional(), mrp: Rate.nullish(),
   sizeScaleId: z.uuid().nullish(), fits: z.array(z.string().trim().min(1).max(20)).max(10).nullish(), imageFileId: z.uuid().nullish(),
   // Descriptive values from the attribute lists; an empty value clears one.

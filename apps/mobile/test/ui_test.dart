@@ -14,13 +14,14 @@ import 'package:varchasv_app/ui/invoice_screen.dart';
 
 import 'support.dart';
 
-Future<IntegrityResult> _noIntegrityCheck() async => const IntegrityResult(IntegrityStatus.notApplicable, []);
+Future<IntegrityResult> _noIntegrityCheck() async =>
+    const IntegrityResult(IntegrityStatus.notApplicable, []);
 
 Finder inside(String key) =>
     find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField));
 
 Future<AppStore> readyStore() async {
-  final s = AppStore(FakeApi(), MemoryKv());
+  final s = AppStore(FakeApi(), MemoryKv(), context: testContext);
   await s.refresh();
   return s;
 }
@@ -285,6 +286,11 @@ void main() {
                       200,
                       {'set-cookie': 'sid=abc123; Path=/; HttpOnly'},
                     );
+            case '/auth/me':
+              return j({
+                'tenantId': 'tenant-a',
+                'user': {'id': 'user-a'},
+              });
             case '/items':
               return j(api.items);
             case '/accounts':
@@ -311,7 +317,7 @@ void main() {
         await t.pumpWidget(
           VarchasvApp(
             integrityCheck: _noIntegrityCheck,
-          api: HttpApi('http://x', client: server()),
+            api: HttpApi('http://x', client: server()),
             kv: kv,
           ),
         );
@@ -324,7 +330,10 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
         await t.pump(const Duration(milliseconds: 100));
         expect(find.text('Test Distributors'), findsOneWidget);
-        expect(kv.data['session'], 'sid=abc123');
+        expect(
+          jsonDecode(kv.data['bound_session_v1']!)['cookie'],
+          'sid=abc123',
+        );
 
         await pickCustomer(t, 'shree', 'Shree Traders');
         await pickItem(t, 0, 'jeans', 'Denim Jeans / L / Blue');
@@ -374,13 +383,16 @@ void main() {
       'a saved session goes straight to billing and a saved catalogue works with the server down',
       (t) async {
         final kv = MemoryKv();
-        final seed = AppStore(FakeApi(), kv);
+        final seed = AppStore(FakeApi(), kv, context: testContext);
         await seed.refresh();
-        kv.data['session'] = 'sid=abc123';
+        kv.data['bound_session_v1'] = jsonEncode({
+          ...testContext.toJson(),
+          'cookie': 'sid=abc123',
+        });
         await t.pumpWidget(
           VarchasvApp(
             integrityCheck: _noIntegrityCheck,
-          api: HttpApi('http://x', client: server(down: true)),
+            api: HttpApi('http://x', client: server(down: true)),
             kv: kv,
           ),
         );

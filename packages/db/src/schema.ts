@@ -288,6 +288,13 @@ export const ledgerPostingDefaults = pgTable("ledger_posting_defaults", {
  * Vouchers: journal, payment, receipt, contra now; sales/purchase documents post through the same
  * table later. `clientId` makes creation idempotent, so an offline device can safely retry a sync.
  */
+export const stockReportingPolicies = pgTable("stock_reporting_policies", {
+  id: id(), tenantId: tenantId(), companyId: uuid("company_id").notNull().references(() => companies.id),
+  basis: varchar("basis", {length: 8}).notNull(), status: varchar("status", {length: 20}).notNull(),
+  effectiveFrom: date("effective_from").notNull(), ledgerOpening: numeric("ledger_opening", {precision: 18, scale: 2}), registerOpening: numeric("register_opening", {precision: 18, scale: 2}),
+  evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull(), createdBy: uuid("created_by").references(() => users.id), createdAt: createdAt(),
+}, t => [uniqueIndex("stock_reporting_policies_company_basis_status").on(t.companyId, t.basis, t.status)]);
+
 export const vouchers = pgTable("vouchers", {
   id: id(),
   tenantId: tenantId(),
@@ -1617,6 +1624,8 @@ export const salesInvoices = pgTable("sales_invoices", {
 
 export const salesInvoiceLines = pgTable("sales_invoice_lines", {
   ...salesLineCols(),
+  statutoryFacts: jsonb("statutory_facts").$type<{hsn: string | null; uom: string; kind: string}>(),
+  gstTreatment: varchar("gst_treatment", {length: 12}),
   invoiceId: uuid("invoice_id").notNull().references(() => salesInvoices.id, { onDelete: "cascade" }),
   orderLineId: uuid("order_line_id").references(() => salesOrderLines.id),
   deliveryLineId: uuid("delivery_line_id").references(() => deliveryNoteLines.id),
@@ -1690,6 +1699,8 @@ export const creditNotes = pgTable("credit_notes", {
 
 export const creditNoteLines = pgTable("credit_note_lines", {
   ...purchaseLineCols(),
+  statutoryFacts: jsonb("statutory_facts").$type<{hsn: string | null; uom: string; kind: string}>(),
+  gstTreatment: varchar("gst_treatment", {length: 12}),
   noteId: uuid("note_id").notNull().references(() => creditNotes.id, { onDelete: "cascade" }),
   invoiceLineId: uuid("invoice_line_id").notNull().references(() => salesInvoiceLines.id),
 });
@@ -2098,6 +2109,7 @@ export const tdsDeductions = pgTable("tds_deductions", {
   /** The payment the tax is worked on, and the part of it that was taxable. */
   base: moneyCol("base").notNull(),
   taxableBase: moneyCol("taxable_base").notNull(),
+  rentalPeriods: jsonb("rental_periods").$type<{ month: string; base: string; taxableBase: string }[]>(),
   rate: numeric("rate", { precision: 5, scale: 2 }).notNull(),
   tds: moneyCol("tds").notNull(),
   noPan: boolean("no_pan").notNull().default(false),
@@ -2160,6 +2172,16 @@ export const tdsChallans = pgTable("tds_challans", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [index("tds_challans_date").on(t.companyId, t.paidOn)]);
+
+/** Explicit funding facts: a deduction can be split over several challans and quarters. */
+export const taxChallanAllocations = pgTable("tax_challan_allocations", {
+  id: id(), tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id),
+  challanId: uuid("challan_id").notNull().references(() => tdsChallans.id),
+  deductionId: uuid("deduction_id").references(() => tdsDeductions.id),
+  collectionId: uuid("collection_id").references(() => tcsCollections.id),
+  amount: moneyCol("amount").notNull(), createdAt: createdAt(),
+}, (t) => [index("tax_allocations_challan").on(t.challanId), index("tax_allocations_deduction").on(t.deductionId), index("tax_allocations_collection").on(t.collectionId)]);
 
 /** The business's own backup schedule: an encrypted copy of everything, emailed to the people named. One row per business. */
 export const backupSettings = pgTable("backup_settings", {
@@ -3623,12 +3645,14 @@ export const posBills = pgTable("pos_bills", {
 }, (t) => [uniqueIndex("pos_bills_number").on(t.companyId, t.number), index("pos_bills_date").on(t.companyId, t.date)]);
 
 export const posBillLines = pgTable("pos_bill_lines", {
+  statutoryFacts: jsonb("statutory_facts").$type<{uom: string; kind: string}>(),
   id: id(),
   tenantId: tenantId(),
   billId: uuid("bill_id").notNull().references(() => posBills.id, { onDelete: "cascade" }),
   lineNo: integer("line_no").notNull(),
   itemId: uuid("item_id").notNull().references(() => items.id),
   name: text("name").notNull(),
+  gstTreatment: varchar("gst_treatment", {length: 12}),
   hsn: varchar("hsn", { length: 8 }),
   qty: qtyCol("qty").notNull(),
   price: numeric("price", { precision: 18, scale: 2 }).notNull(),
@@ -3680,7 +3704,7 @@ export const posReturns = pgTable("pos_returns", {
   number: varchar("number", { length: 16 }).notNull(),
   date: date("date").notNull(),
   lines: jsonb("lines").$type<{
-    billLineId: string; itemId: string; name: string; hsn: string | null; qty: string; gstRate: string; reason: string; grade: string;
+    billLineId: string; itemId: string; name: string; hsn: string | null; qty: string; gstRate: string; gstTreatment?: string | null; statutoryFacts?: {uom: string; kind: string} | null; reason: string; grade: string;
     taxable: string; cgst: string; sgst: string; cess: string; total: string;
   }[]>().notNull(),
   taxable: moneyCol("taxable").notNull(),
@@ -3855,6 +3879,8 @@ export const assets = pgTable("assets", {
   disposedOn: date("disposed_on"),
   saleValue: moneyCol("sale_value"),
   disposalVoucherId: uuid("disposal_voucher_id").references(() => vouchers.id),
+  purchaseTax: jsonb("purchase_tax").$type<{version: 1; date: string; voucherId: string; acquisition: "supplier" | "paid"; accountId: string; supplierGstin: string | null; invoiceRef: string | null; placeOfSupply: string | null; gstRate: string; taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; total: string; itcTreatment: "eligible" | "capitalise" | "not_applicable"; itcReason: string | null; itcEvidence: string | null; reviewedBy: string | null; reviewedAt: string | null; reconciliationStatus: "pending" | "not_applicable"}>(),
+  disposalTax: jsonb("disposal_tax").$type<{number: string; date: string; voucherId: string; buyerGstin: string | null; placeOfSupply: string; supplyKind: string; gstRate: string; taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; total: string; hsn: string | null}>(),
   notes: text("notes"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
@@ -4315,7 +4341,7 @@ export const checkRuns = pgTable("check_runs", {
 
 export const TENANT_TABLES = [
   "roles", "memberships", "companies", "branches", "fiscal_years", "devices", "number_series", "audit_log", "invitations",
-  "account_groups", "accounts", "ledger_posting_defaults", "vouchers", "voucher_lines", "gl_entries",
+  "account_groups", "accounts", "ledger_posting_defaults", "stock_reporting_policies", "vouchers", "voucher_lines", "gl_entries",
   "uoms", "warehouses", "items", "size_scales", "colors", "styles", "item_pack_lines", "packing_boxes", "packing_box_lines", "packing_box_events", "item_units", "price_lists", "price_list_items", "stock_ledger", "stock_journals", "stock_journal_lines",
   "purchase_orders", "purchase_order_lines", "goods_receipts", "goods_receipt_lines", "goods_receipt_landed_charges", "goods_receipt_landed_allocations",
   "purchase_bills", "purchase_bill_lines", "purchase_returns", "purchase_return_lines",

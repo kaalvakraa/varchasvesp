@@ -1,7 +1,9 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money } from "@varchasv/domain";
-import { badRequest } from "../lib/errors.js";
+import { badRequest, conflict } from "../lib/errors.js";
+import { canonicalJson } from "../lib/evidence.js";
+import { withMutationReceipt } from "../lib/mutation-receipt.js";
 import { resolveCompany, postVoucher } from "./accounting.js";
 import { autoEmit } from "./comms.js";
 import { outstanding } from "./returns.js";
@@ -38,6 +40,41 @@ export async function openBills(tx: Tx, kind: "receivable" | "payable", partyId:
  */
 export async function postBillReceipt(tx: Tx, actor: Actor, input: BillReceiptInput) {
   const company = await resolveCompany(tx);
+  const allocations = input.allocations.map(a => ({billVoucherId: a.billVoucherId, amount: money(a.amount)}))
+    .sort((a, b) => a.billVoucherId.localeCompare(b.billVoucherId));
+  const payload = {...input, companyId: company.id, amount: money(input.amount), allocations,
+    overrideHold: input.overrideHold ? {reason: input.overrideHold.reason} : undefined};
+  return withMutationReceipt(tx, actor, "bill-receipt", input.clientId, payload, async () => {
+    // Match postVoucher's lock order before reading mutable settlement balances.
+    if (input.clientId) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${actor.tenantId}:voucher-client:${input.clientId}`}, 0))`);
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${company.id}:accounting-boundary`}, 0))`);
+    const receipt = input.kind === "receivable";
+    const voucherInput = {
+      companyId: company.id, type: receipt ? "receipt" as const : "payment" as const, date: input.date,
+      narration: input.narration, reference: input.reference, clientId: input.clientId,
+      lines: receipt
+        ? [{accountId: input.accountId, debit: money(input.amount)}, {accountId: input.partyId, credit: money(input.amount)}]
+        : [{accountId: input.partyId, debit: money(input.amount)}, {accountId: input.accountId, credit: money(input.amount)}],
+    };
+    if (input.clientId) {
+      const [prior] = await tx.select({id: tables.vouchers.id}).from(tables.vouchers).where(eq(tables.vouchers.clientId, input.clientId));
+      if (prior) {
+        // Older receipts predate mutation_receipts. Recover only when both the
+        // original voucher facts and its persisted allocation evidence agree.
+        const {voucher} = await postVoucher(tx, actor, voucherInput);
+        const persisted = await tx.select({billVoucherId: tables.billAllocations.billVoucherId, amount: tables.billAllocations.amount})
+          .from(tables.billAllocations).where(eq(tables.billAllocations.voucherId, voucher.id));
+        const actual = persisted.map(a => ({...a, amount: money(a.amount)})).sort((a, b) => a.billVoucherId.localeCompare(b.billVoucherId));
+        if (canonicalJson(actual) !== canonicalJson(allocations)) throw conflict("idempotency_conflict");
+        const allocated = actual.reduce((n, a) => n.plus(a.amount), dec(0));
+        return {voucher, allocated: money(allocated), onAccount: money(dec(input.amount).minus(allocated))};
+      }
+    }
+    return postBillReceiptOnce(tx, actor, input, company, voucherInput);
+  });
+}
+
+async function postBillReceiptOnce(tx: Tx, actor: Actor, input: BillReceiptInput, company: Awaited<ReturnType<typeof resolveCompany>>, voucherInput: Parameters<typeof postVoucher>[2]) {
   const total = dec(input.amount);
   if (!total.gt(0)) throw badRequest("amount_required");
   const allocated = input.allocations.reduce((s, a) => s.plus(a.amount), dec(0));
@@ -57,12 +94,7 @@ export async function postBillReceipt(tx: Tx, actor: Actor, input: BillReceiptIn
   }
   const money2 = money(total);
   const receipt = input.kind === "receivable";
-  const { voucher, replayed } = await postVoucher(tx, actor, {
-    type: receipt ? "receipt" : "payment", date: input.date, narration: input.narration, reference: input.reference, clientId: input.clientId,
-    lines: receipt
-      ? [{ accountId: input.accountId, debit: money2 }, { accountId: input.partyId, credit: money2 }]
-      : [{ accountId: input.partyId, debit: money2 }, { accountId: input.accountId, credit: money2 }],
-  });
+  const { voucher, replayed } = await postVoucher(tx, actor, voucherInput);
   if (!replayed && input.allocations.length) {
     await tx.insert(tables.billAllocations).values(input.allocations.map((a) => ({
       tenantId: actor.tenantId, companyId: company.id, voucherId: voucher.id, billVoucherId: a.billVoucherId, amount: money(a.amount),

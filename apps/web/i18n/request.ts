@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 import { DEFAULT_LOCALE, READY_LOCALES, baseLocale, withLatinDigits } from "@varchasv/i18n/locales";
+import {resolveMessages,type MessageTree} from '@varchasv/i18n/fallback';
 
 export const LOCALE_COOKIE = "vlocale";
 
@@ -30,7 +31,7 @@ export default getRequestConfig(async ({ locale }) => {
     : fromCookie && READY_LOCALES.includes(fromCookie) ? fromCookie : DEFAULT_LOCALE;
   return {
     locale: withLatinDigits(code),
-    messages: (await messageLoaders[code]()).default,
+    messages: resolveMessages((await messageLoaders.en()).default as MessageTree,(await messageLoaders[code]()).default as MessageTree),
     timeZone: "Asia/Kolkata",
   };
 });

@@ -6,6 +6,9 @@ import { randomUUID } from "node:crypto";
  * and email the mailer in lib/mailer.ts.
  */
 export interface ChannelMessage { to: string; body: string; subject?: string | undefined }
+/** Only throw when the provider definitively rejected the request before accepting it.
+ * Timeouts, broken connections and unknown responses must remain ordinary errors. */
+export class DeliveryNotAcceptedError extends Error {}
 export interface ChannelSender {
   readonly name: string;
   send(m: ChannelMessage): Promise<{ id: string }>;

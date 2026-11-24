@@ -4,6 +4,7 @@ import { withTenant, type Db } from "@varchasv/db";
 import { ALL_PERMISSIONS } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import { SCHEDULABLE, cancelScheduledChange, listScheduledChanges, scheduleChange } from "../services/scheduledchanges.js";
+import { calendarDate } from "../lib/validation.js";
 
 const Entity = z.enum(["item", "account", "role", "number_series"]);
 
@@ -20,7 +21,7 @@ export async function scheduledChangeRoutes(app: FastifyInstance, { db }: { db: 
     const auth = requireTenant(req);
     const body = z.object({
       entity: Entity, entityId: z.uuid(), field: z.string().max(20), value: z.string().max(4000).nullable(),
-      effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date"), note: z.string().trim().max(200).nullish(),
+      effectiveFrom: calendarDate(), note: z.string().trim().max(200).nullish(),
     }).parse(req.body);
     if (!auth.permissions.has(gate(body.entity))) return reply.code(403).send({ error: "forbidden" });
     // Nobody can hand out, even for a later day, permissions they do not hold themselves.

@@ -4,8 +4,9 @@ import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { listMembers, loyaltyReport, updateMember, upcomingCelebrations } from "../services/loyalty.js";
+import { calendarDate } from "../lib/validation.js";
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date");
+const IsoDate = calendarDate();
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
 
 /** Loyalty members, the dates to wish them on, and the points report. */

@@ -3,7 +3,9 @@
 import { Download } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import type { TcsSection } from "@varchasv/domain";
+import { tcsSectionEffective, type TcsSection } from "@varchasv/domain";
+import { TaxFundingForm } from "./TaxFundingForm";
+import { taxErrorMessage } from "@/lib/tax-evidence";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
@@ -11,8 +13,8 @@ import type { TcsSectionSettingsResponse } from "./TcsSectionMaster";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
 
 interface Option { id: string; name: string }
-interface Collection { id: string; customer: string; section: string; date: string; base: string; rate: string; tcs: string; challanId: string | null; status: string }
-interface Challan { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string; status: string }
+interface Collection { id: string; customer: string; section: string; date: string; base: string; rate: string; tcs: string; challanId: string | null; status: string; allocatedAmount:string;outstandingAmount:string;evidenceReviewRequired:boolean }
+interface Challan { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string; status: string;availableAmount:string;allocatedAmount:string }
 interface Return27 { totals: { collected: string; deposited: string }; warnings: { code: string; detail: string }[]; collectees: { name: string; pan: string | null; section: string; date: string; amount: string; tcs: string }[]; files: { collectees: { filename: string; content: string }; challans: { filename: string; content: string } } }
 interface Tracker { limit: string; totalShortfall: string; rows: { supplierId: string; supplier: string; pan: string | null; bills: number; purchases: string; overLimit: string; headroom: string; due: string; deducted: string; shortfall: string }[] }
 interface TcsAccountOption { id: string; name: string; groupId: string; archived: boolean }
@@ -33,7 +35,7 @@ export function TcsPanel({ fy, sections, companyId, companies, payees, banks, ca
   const [challans, setChallans] = useState<Challan[]>([]);
   const [ret, setRet] = useState<Return27 | null>(null);
   const [selectedCompanyId, setSelectedCompanyId] = useState(companyId);
-  const [activeSections, setActiveSections] = useState(sections);
+  const [activeSections, setActiveSections] = useState(sections.filter(s=>tcsSectionEffective(s)));
   const [activePayees, setActivePayees] = useState(payees);
   const [activeBanks, setActiveBanks] = useState(banks);
   const [quarter, setQuarter] = useState(2);
@@ -44,10 +46,7 @@ export function TcsPanel({ fy, sections, companyId, companies, payees, banks, ca
   const [date, setDate] = useState("");
   const [base, setBase] = useState("");
   const [preview, setPreview] = useState<{ rate: string; tcs: string } | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [bank, setBank] = useState("");
-  const [bsr, setBsr] = useState("");
-  const [serial, setSerial] = useState("");
+
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
   useEffect(() => { setDate(todayIso()); }, []);
 
@@ -56,7 +55,7 @@ export function TcsPanel({ fy, sections, companyId, companies, payees, banks, ca
       setList(await api<Collection[]>(`/tcs/collections?fy=${fy}&companyId=${selectedCompanyId}`));
       setChallans(await api<Challan[]>(`/tds/challans?fy=${fy}&kind=tcs&companyId=${selectedCompanyId}`));
       setRet(await api<Return27>(`/tcs/27eq?fy=${fy}&quarter=${quarter}&companyId=${selectedCompanyId}`));
-    } catch (err) { setError(errorText(t, err, NS)); }
+    } catch (err) { setError(taxErrorMessage(err) ?? errorText(t, err, NS)); }
   }, [fy, quarter, selectedCompanyId, t]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
@@ -76,20 +75,18 @@ export function TcsPanel({ fy, sections, companyId, companies, payees, banks, ca
         api<TcsAccountGroup[]>(`/accounts/groups?companyId=${nextCompanyId}`),
         api<TcsAccountOption[]>(`/accounts?companyId=${nextCompanyId}`),
       ]);
-      const enabled = settings.sections.filter((candidate) => candidate.enabled).map(({ enabled: _enabled, ...candidate }) => candidate);
+      const enabled = settings.sections.filter((candidate) => candidate.enabled && !candidate.withdrawnFrom).map(({ enabled: _enabled, ...candidate }) => candidate);
       const groupKey = (group: TcsAccountGroup) => group.key ?? groups.find((parent) => parent.id === group.parentId)?.key ?? "";
       const debtorGroups = new Set(groups.filter((group) => groupKey(group) === "sundry_debtors").map((group) => group.id));
       const bankGroups = new Set(groups.filter((group) => ["cash_in_hand", "bank_accounts", "bank_od"].includes(groupKey(group))).map((group) => group.id));
       const nextPayees = accounts.filter((account) => debtorGroups.has(account.groupId) && !account.archived).map(({ id, name }) => ({ id, name }));
       const nextBanks = accounts.filter((account) => bankGroups.has(account.groupId) && !account.archived).map(({ id, name }) => ({ id, name }));
       setSelectedCompanyId(nextCompanyId);
-      setPicked([]);
       setActiveSections(enabled);
       setActivePayees(nextPayees);
       setActiveBanks(nextBanks);
       setSection(enabled[0]?.code ?? "");
       setCustomerId((current) => nextPayees.some((candidate) => candidate.id === current) ? current : "");
-      setBank((current) => nextBanks.some((candidate) => candidate.id === current) ? current : "");
     } catch (err) { setError(errorText(t, err, NS)); }
     finally { setBusy(false); }
   };
@@ -99,13 +96,13 @@ export function TcsPanel({ fy, sections, companyId, companies, payees, banks, ca
     setError(null);
     try { await fn(); done?.(); await load(); } catch (err) { setError(errorText(t, err, NS)); } finally { setBusy(false); }
   };
-  const open = list.filter((c) => c.status === "posted" && !c.challanId && Number(c.tcs) > 0);
-  const total = open.filter((c) => picked.includes(c.id)).reduce((s, c) => s + Number(c.tcs), 0);
+
 
   return (
     <div className="flex flex-col gap-4">
       {error ? <Alert>{error}</Alert> : null}
       <p className="text-sm text-muted">{t("tds.tcs.help")}</p>
+      <p className="text-xs text-muted">Section 206C(1H) is unavailable for current collections from 1 April 2025. No-PAN relief is blocked until statutory eligibility and supporting evidence can be verified.</p>
       {companies.length > 1 ? (
         <div className="max-w-md">
           <label htmlFor="tcs-entry-company" className="mb-1 block text-sm font-medium">Company</label>
@@ -133,28 +130,19 @@ export function TcsPanel({ fy, sections, companyId, companies, payees, banks, ca
         {list.length ? (
           <ul>{list.map((c) => (
             <li key={c.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule px-4 py-2 text-sm last:border-0 ${c.status === "cancelled" ? "text-muted line-through" : ""}`}>
-              {canEdit && open.some((o) => o.id === c.id) ? <input type="checkbox" checked={picked.includes(c.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((x) => x !== c.id))} aria-label={c.customer} /> : null}
               <span className="whitespace-nowrap">{c.date}</span><span className="font-medium">{c.customer}</span><span>{c.section}</span><span className="num">{money(c.base)}</span><span className="num font-medium">{money(c.tcs)}</span>
-              {c.status === "cancelled" ? <Badge tone="neutral">{t("tds.cancelled")}</Badge> : c.challanId ? <Badge tone="success">{t("tds.deposited")}</Badge> : Number(c.tcs) > 0 ? <Badge tone="warning">{t("tds.notDeposited")}</Badge> : null}
-              {canEdit && c.status === "posted" && !c.challanId ? <button type="button" disabled={busy} className="ml-auto text-primary hover:underline" onClick={() => { const reason = window.prompt(t("tds.cancelReason")); if (reason && reason.trim().length >= 3) void call(() => api(`/tcs/collections/${c.id}/cancel?companyId=${selectedCompanyId}`, { body: { reason: reason.trim() } })); }}>{t("tds.cancel")}</button> : null}
+              {c.status === "cancelled" ? <Badge tone="neutral">{t("tds.cancelled")}</Badge> : Number(c.outstandingAmount)===0 && Number(c.tcs)>0 ? <Badge tone="success">{t("tds.deposited")}</Badge> : Number(c.tcs) > 0 ? <Badge tone="warning">{t("tds.notDeposited")}</Badge> : null}
+              {c.status==="posted" && Number(c.allocatedAmount)>0?<span className="text-xs text-muted">Deposited {money(c.allocatedAmount)} · Outstanding {money(c.outstandingAmount)}</span>:null}
+              {c.evidenceReviewRequired?<span className="text-xs text-warning">Legacy challan link needs review</span>:null}
+              {canEdit && c.status === "posted" && !c.challanId && Number(c.allocatedAmount)===0 ? <button type="button" disabled={busy} className="ml-auto text-primary hover:underline" onClick={() => { const reason = window.prompt(t("tds.cancelReason")); if (reason && reason.trim().length >= 3) void call(() => api(`/tcs/collections/${c.id}/cancel?companyId=${selectedCompanyId}`, { body: { reason: reason.trim() } })); }}>{t("tds.cancel")}</button> : null}
             </li>
           ))}</ul>
         ) : <p className="px-4 py-6 text-center text-muted">{t("tds.none")}</p>}
       </Card>
 
-      {canEdit && open.length ? (
-        <Card>
-          <h2 className="mb-2 font-semibold">{t("tds.depositTitle")}</h2>
-          <form method="post" className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void call(() => api("/tds/challans", { body: { kind: "tcs", companyId: selectedCompanyId, paidOn: todayIso(), amount: total.toFixed(2), accountId: bank, bsrCode: bsr, challanSerial: serial, deductionIds: picked } }), () => { setPicked([]); setBsr(""); setSerial(""); }); }}>
-            <Field label={t("tds.bank")} htmlFor="tcd-bank"><Select id="tcd-bank" value={bank} onChange={(e) => setBank(e.target.value)} required className="w-56"><option value="" />{activeBanks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
-            <Field label={t("tds.bsr")} htmlFor="tcd-bsr"><Input id="tcd-bsr" value={bsr} onChange={(e) => setBsr(e.target.value)} maxLength={7} pattern="\d{7}" className="num w-32" required /></Field>
-            <Field label={t("tds.serial")} htmlFor="tcd-ser"><Input id="tcd-ser" value={serial} onChange={(e) => setSerial(e.target.value)} maxLength={8} pattern="\d{1,8}" className="num w-32" required /></Field>
-            <span className="num pb-2 text-sm">{money(String(total))}</span>
-            <Button type="submit" disabled={busy || !picked.length || !bank}>{t("tds.depositGo")}</Button>
-          </form>
-          <ul className="mt-2 text-xs text-muted">{challans.filter((c) => c.status === "posted").map((c) => <li key={c.id}>{c.paidOn} · {c.bsrCode}/{c.challanSerial} · {money(c.amount)}</li>)}</ul>
-        </Card>
-      ) : null}
+      {canEdit ? <Card><h2 className="mb-2 font-semibold">{t("tds.depositTitle")}</h2>
+        <TaxFundingForm key={selectedCompanyId} entries={list.filter(c=>c.status==="posted" && !c.evidenceReviewRequired && Number(c.outstandingAmount)>0).map(c=>({id:c.id,label:`${c.date} ${c.customer} ${c.section}`,outstanding:c.outstandingAmount}))} challans={challans} banks={activeBanks} kind="tcs" companyId={selectedCompanyId} busy={busy} call={call} money={money}/>
+      </Card>:null}
 
       <Card>
         <div className="mb-3 flex flex-wrap items-end gap-4">

@@ -159,7 +159,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     }
   }
 
-  void _save() {
+  bool saving = false;
+
+  Future<void> _save() async {
+    if (saving) return;
     if (!draft.canSave) {
       setState(
         () => message = draft.customer == null
@@ -173,7 +176,21 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       return;
     }
     final sw = Stopwatch()..start();
-    final e = store.saveInvoice(draft);
+    saving = true;
+    late final OutboxEntry e;
+    try {
+      e = await store.saveInvoice(draft);
+    } on Object {
+      if (mounted)
+        setState(
+          () => message =
+              'Could not save on this device. Your invoice is still here.',
+        );
+      return;
+    } finally {
+      saving = false;
+    }
+    if (!mounted) return;
     final ms = sw.elapsedMicroseconds / 1000;
     setState(() {
       _reset();
