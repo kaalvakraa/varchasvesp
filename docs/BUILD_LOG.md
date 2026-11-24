@@ -723,3 +723,13 @@ Scores: unchanged under the strict earned-evidence rubric — QA 6/10, ARCH 7/10
 Decisions: committed to main under the owner's instruction ("commit them"); not pushed. No accounting-policy choice changed ahead of the CA's answer.
 Inventory updated: SCORECARD-COMPARISON-2026-11-25.md, CA-REVIEW-QUESTIONS-2026-11-25.md (E4 added), deep-review-phases-0-6-2026-11-25.md, payroll-run-invariants test.
 Next step: obtain the CA's answers and validate one real GST month; apply any corrections they flag; then re-score.
+
+## 2026-11-25 Claude (Opus 4.8): exhaustive concurrency — high-risk set
+
+Changed: no source fix (every probed path held). Added real parallel-request race tests closing the high-risk gaps that had no true concurrency test: apps/api/test/concurrency-highrisk.test.ts (gift-voucher double-redeem, loan over-recovery via two full-outstanding cash repayments, sales credit-note goods over-return, purchase debit-note goods over-return) and apps/api/test/concurrency-bank-approve.test.ts (two approvers deciding one bank proposal at once). Documented the full high-risk coverage in reports/panel-review-2026-11-22/concurrency-matrix-2026-11-25.md (27 mutations x race x invariant x test).
+Tests run: concurrency-highrisk 4/4, concurrency-bank-approve 1/1; run together with concurrency-sweep 11/11. Each asserts no 5xx and that the source (voucher balance, loan outstanding, invoice/bill quantity, bank proposal) is never over-consumed or double-posted; the safety comes from row/advisory locks with the cap re-checked under the lock (the second request is refused, not timed out).
+Verified: gift voucher cannot be spent twice; a loan cannot be over-recovered; goods cannot be over-returned on either side; a bank proposal posts exactly one voucher under simultaneous approvals. No new defect.
+Not verified: this is the high-risk set, not every one of the ~534 mutating routes; representative customer-scale load (capacity) is a separate gate.
+Decisions: committed to main; not pushed (owner paused pushes). No source change, so the installed bundle is unaffected.
+Inventory updated: concurrency-matrix-2026-11-25.md, two concurrency test files.
+Next step: capacity (seed-and-measure at agreed volume); device acceptance checklist pending the owner's hardware details.
