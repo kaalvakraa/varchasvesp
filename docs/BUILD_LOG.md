@@ -767,3 +767,12 @@ Verified: nothing regressed; the stock-summary rewrite and the 4 new races are g
 Not moved (and why): CA is entirely external (entity profile, CA answers, real GST month A6, sign-off A5); QA's big zeros are now "measure capacity on real hardware" and "the real GST month", not open engineering questions; devices/native app is the owner's separate programme.
 Decisions: committed to main; not pushed (push paused pending the user's say-so; main is ahead of origin by several commits).
 Next step (post Phase 1): external inputs — CA answers, one real GST month, representative-hardware capacity run, supervised pilot; then the native Windows app + device acceptance.
+
+## 2026-11-25 Claude (Opus 4.8): Compliance programme Phases 0-2 (docs only, no behaviour change)
+
+Added docs/compliance/: README.md (Phase 0 orientation + module->compliance-domain map + verified recent-changes baseline), APPLICABILITY.md (Phase 1 applicability engine design + effective-dated rule_register data model, not yet migrated), GAP_REGISTER.md (Phase 2 gaps keyed ENG/ACC/GST/IT/PAY/CS/CTRL/DATA with source citations, P0-P3 severity, status vocabulary), TRACEABILITY.md (requirement->source->impl->test->status), OPEN_QUESTIONS.md (entity facts Q1-Q10, UNVERIFIED items, assumptions).
+Web-verified this session (citations in README): Income-tax Act 2025 (in force 1 Apr 2026, Tax Year 2026-27, sections renumbered); GST 2.0 slabs 0/5/18/40 eff 22 Sep 2025; four Labour Codes in force 21 Nov 2025 (wage definition); DPDP Rules 2025 substantive obligations from 13 May 2027 (not a current breach); audit-trail Accounts Rules 3(1) proviso + Rule 11(g) eff 1 Apr 2023 (companies); e-invoice >Rs 5cr + 30-day IRN for >=Rs 10cr.
+Key findings: 3 P0 (GST-01 HSN->rate GST 2.0 currency, GST-06 ITC 17(5)/42-43-37/IMS, GST-07 certified GSP + real month A6); structural ENG-01 = statutory rates are code constants, not an effective-dated admin rule register. Corrected two first-pass items after reading source: IT salary slabs ARE current (Budget 2025 effective-dated incl FY2025-26) and 206AA IS handled; downgraded accordingly.
+No code or accounting behaviour changed. "Tests pass" (1,420 green) reported separately from conformance. Checkpoint reached (default working mode): awaiting entity profile (Q1-Q8), working-mode confirm (Q9), and Phase-3 priority (Q10) before any implementation.
+Decisions: committed to main; not pushed.
+Next step: on approval, Phase 3 starting with ENG-01 (rule register) then P0s.
