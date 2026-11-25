@@ -32,9 +32,10 @@ afterAll(async () => {
 
 describe("compliance rule register (ENG-01)", () => {
   it("seeds the current PF/ESI/PT constants faithfully (drift guard)", async () => {
-    const pf = await resolve("PAY.PF", "2026-11-25");
+    // Resolve before the 17 Sep 2026 ceiling change so v1 (the current code constant) is in force.
+    const pf = await resolve("PAY.PF", "2026-08-01");
     expect(pf, "PAY.PF is seeded").not.toBeNull();
-    expect(pf!.parameters, "register PAY.PF equals the code constant").toEqual({ ...PF });
+    expect(pf!.parameters, "register PAY.PF v1 equals the code constant").toEqual({ ...PF });
     expect(pf!.status).toBe("IMPLEMENTED-SOURCE-UNVERIFIED");
 
     const esi = await resolve("PAY.ESI", "2026-11-25");
@@ -77,10 +78,32 @@ describe("compliance rule register (ENG-01)", () => {
   it("the register table is append-only to the app role (SELECT only, no INSERT/UPDATE grant)", async () => {
     // The app connection may read the law but not write it; rules are maintained by migration/maintainer.
     const readable = await t.appDb.db.select().from(tables.complianceRules).where(and(eq(tables.complianceRules.ruleId, "PAY.PF"), eq(tables.complianceRules.jurisdiction, "IN")));
-    expect(readable.length, "app role can read a rule").toBe(1);
+    expect(readable.length, "app role can read the rule's versions").toBeGreaterThanOrEqual(1);
     await expect(
       t.appDb.db.insert(tables.complianceRules).values({ ruleId: "PAY.HACK", domain: "PAY", sourceCitation: "x", effectiveFrom: "2026-01-01", version: 1, parameters: {}, status: "DRAFT" }),
       "app role cannot insert a rule",
     ).rejects.toThrow();
+  });
+});
+
+describe("research deltas recorded in the register (W1)", () => {
+  it("D1: the EPF wage ceiling is effective-dated — Rs 15,000 before 17 Sep 2026, Rs 25,000 on/after", async () => {
+    const before = await resolve("PAY.PF", "2026-08-31");
+    expect(before!.version, "pre-change resolves v1").toBe(1);
+    expect(before!.parameters.wageCeiling).toBe("15000");
+    const after = await resolve("PAY.PF", "2026-10-01");
+    expect(after!.version, "post-change resolves the newer version").toBe(2);
+    expect(after!.parameters.wageCeiling, "ceiling raised to 25,000 (S.O. 5109(E))").toBe("25000");
+    // The changeover day itself is on the new ceiling.
+    expect((await resolve("PAY.PF", "2026-09-17"))!.parameters.wageCeiling).toBe("25000");
+    expect(after!.sourceCitation).toMatch(/5109/);
+  });
+
+  it("D4: section 194T is recorded (firm->partner TDS, 10%, over Rs 20,000, from 1 Apr 2025)", async () => {
+    const before = await resolve("IT.TDS.194T", "2025-03-31");
+    expect(before, "not in force before 1 Apr 2025").toBeNull();
+    const r = await resolve("IT.TDS.194T", "2026-11-26");
+    expect(r, "194T in force now").not.toBeNull();
+    expect(r!.parameters).toMatchObject({ ratePct: "10", thresholdAnnual: "20000", newSectionAct2025: "393" });
   });
 });

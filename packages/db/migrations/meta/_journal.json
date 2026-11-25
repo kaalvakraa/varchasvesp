@@ -1331,6 +1331,13 @@
       "when": 1795701300000,
       "tag": "0197_entity_compliance_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1795701400000,
+      "tag": "0198_rule_register_research_deltas",
+      "breakpoints": true
     }
   ]
 }
