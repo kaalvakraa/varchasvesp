@@ -757,3 +757,13 @@ Tests run: concurrency-extended (4 passed). No new defect — every distinct fam
 Not a race (justified): the remaining lock-bearing services guard last-writer-wins on a single row, not a conservation invariant; same lock primitive, exercised functionally by their own suites.
 Decisions: committed to main; not pushed.
 Next step: module-by-module complete-path coverage sweep across the 85 route files.
+
+## 2026-11-25 Claude (Opus 4.8): Phase 1 complete — full suite green, scorecard updated
+
+Full backend suite after all Phase-1 changes: 228 test files / 1,420 tests, 0 failures (226/1,404 ordinary + 11 security-serial + 5 stress). Duration ~760s total.
+Module-coverage verification: coverage map of all 85 route modules vs 270 test suites; spot-probed the highest-mutation / thinnest-coverage money paths (accountingext sub-features, voucher-template JV posting) — covered and correct, no new defect. Full-suite green run is the cross-module proof; literal "complete path coverage of every route" is NOT claimed (QA gate stays 0).
+Scorecard (reports/panel-review-2026-11-22/SCORECARD-COMPARISON-2026-11-25.md): ARCH robustness 7 -> 8 (exhaustive-concurrency gate earned: 31-row matrix covering every distinct lock-guarded invariant family). QA 6 -> 6 (capacity measured to 400k/300k/50k but below the 1M-ledger/100k-doc target on representative hardware, so the capacity point stays 0; hotspot fix hardens an existing point). CA 2 -> 2 (unchanged, external).
+Verified: nothing regressed; the stock-summary rewrite and the 4 new races are green within the whole suite.
+Not moved (and why): CA is entirely external (entity profile, CA answers, real GST month A6, sign-off A5); QA's big zeros are now "measure capacity on real hardware" and "the real GST month", not open engineering questions; devices/native app is the owner's separate programme.
+Decisions: committed to main; not pushed (push paused pending the user's say-so; main is ahead of origin by several commits).
+Next step (post Phase 1): external inputs — CA answers, one real GST month, representative-hardware capacity run, supervised pilot; then the native Windows app + device acceptance.
