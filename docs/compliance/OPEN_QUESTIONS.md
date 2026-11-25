@@ -10,9 +10,11 @@ Per non-negotiable rule 8, with no entity profile supplied, worked examples and 
 
 Change any of these and the applicability output changes. Supplying the real profile (section 1) replaces this assumption.
 
-## 1. Entity facts needed (BLOCKED-NEEDS-ENTITY-FACT until answered)
+## 1. Entity facts — now a self-service product setup, not a developer blocker
 
-| # | Fact | Why it matters |
+**Design decision (25 Nov):** because the product serves many businesses, these facts are **not** asked of the developer and **not** hard-coded per customer. Each firm declares them in-product via the **compliance profile** (`GET`/`PUT /compliance/profile`), and the **applicability engine** (`@varchasv/domain` `resolveApplicability`, `GET /compliance/applicability`) derives what applies. Built and tested this session (`apps/api/test/applicability.test.ts`). So the table below is the **setup screen's fields**, not questions I need answered to proceed — the universal rules are implemented and bend to each firm's configuration. (The CA still confirms the rates themselves.)
+
+| # | Setup field (firm declares) | What it switches on |
 |---|---|---|
 | Q1 | **Constitution** (proprietor / partnership / LLP / pvt ltd / public / OPC / Sec 8 / trust) | Decides the **entire CS/ROC layer** (CS-01..03), **audit-trail obligation** (CTRL-01), **Schedule III/CARO** (ACC-02, CTRL-04), and tax regime. A proprietorship suppresses domain E entirely. |
 | Q2 | **Net-worth / listing class** | **AS vs Ind AS** (ACC-02..07). SMC gets AS exemptions (e.g. AS-3). |

@@ -1324,6 +1324,13 @@
       "when": 1795701200000,
       "tag": "0196_compliance_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1795701300000,
+      "tag": "0197_entity_compliance_profile",
+      "breakpoints": true
     }
   ]
 }

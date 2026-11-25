@@ -4548,3 +4548,26 @@ export const complianceRules = pgTable("compliance_rules", {
   verifiedOn: date("verified_on"),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("compliance_rules_rule_version").on(t.ruleId, t.version), index("compliance_rules_lookup").on(t.ruleId, t.effectiveFrom)]);
+
+/**
+ * A firm's self-declared compliance profile (docs/compliance/APPLICABILITY.md). Each business sets this up once
+ * (constitution, GST regime, turnover band, states, net-worth class, headcount, foreign activity) and the
+ * applicability engine derives which Indian standards, filings and controls apply. One row per company (the
+ * current declaration); the applicability engine is pure over this + a date.
+ */
+export const entityComplianceProfile = pgTable("entity_compliance_profile", {
+  companyId: uuid("company_id").primaryKey().references(() => companies.id, { onDelete: "cascade" }),
+  tenantId: tenantId(),
+  constitution: varchar("constitution", { length: 20 }).notNull(),
+  sector: varchar("sector", { length: 80 }),
+  gstRegime: varchar("gst_regime", { length: 20 }).notNull(),
+  stateCodes: jsonb("state_codes").$type<string[]>().notNull().default([]),
+  turnoverLastFy: numeric("turnover_last_fy", { precision: 16, scale: 2 }).notNull().default("0"),
+  turnoverCurrentEst: numeric("turnover_current_est", { precision: 16, scale: 2 }).notNull().default("0"),
+  employeeCount: integer("employee_count").notNull().default(0),
+  networthClass: varchar("networth_class", { length: 10 }).notNull().default("smc"),
+  foreign: boolean("foreign_txns").notNull().default(false),
+  effectiveFrom: date("effective_from"),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("entity_compliance_profile_tenant_idx").on(t.tenantId)]);

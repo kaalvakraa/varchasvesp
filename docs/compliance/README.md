@@ -13,7 +13,7 @@ Default: **checkpoint after Phase 2**. Phases 0–2 (orientation, applicability 
 | File | Phase | State |
 |---|---|---|
 | `README.md` (this) + module map below | 0 Orientation | done |
-| `APPLICABILITY.md` | 1 Applicability engine (design) | done (design; data model not yet migrated) |
+| `APPLICABILITY.md` | 1 Applicability engine | **BUILT** — `@varchasv/domain resolveApplicability`, `entity_compliance_profile` table (migration `0197`), `services/applicability.ts`, `routes/compliance.ts` (`/compliance/profile`, `/compliance/applicability`), tested |
 | `GAP_REGISTER.md` | 2 Gap register | done |
 | `TRACEABILITY.md` | 2 Traceability | done (seed; grows during Phase 3) |
 | `OPEN_QUESTIONS.md` | 2 Entity facts / UNVERIFIED | done |

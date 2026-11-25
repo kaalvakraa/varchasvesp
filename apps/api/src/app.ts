@@ -23,6 +23,7 @@ import { expenseRoutes } from "./routes/expenses.js";
 import { projectRoutes } from "./routes/projects.js";
 import { authRoutes } from "./routes/auth.js";
 import { companyRoutes } from "./routes/company.js";
+import { complianceRoutes } from "./routes/compliance.js";
 import { inventoryRoutes } from "./routes/inventory.js";
 import { packingBoxRoutes } from "./routes/packingboxes.js";
 import { purchasingRoutes } from "./routes/purchasing.js";
@@ -214,6 +215,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   app.get("/health", async () => ({ ok: true }));
   await app.register(authRoutes, { db, mailer: mail });
   await app.register(companyRoutes, { db });
+  await app.register(complianceRoutes, { db });
   await app.register(teamRoutes, { db, mailer: mail });
   await app.register(accountingRoutes, { db });
   await app.register(syncRoutes, { db });

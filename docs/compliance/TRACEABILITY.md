@@ -5,6 +5,7 @@
 | Req | Source | Implementation | Test | Status |
 |---|---|---|---|---|
 | Effective-dated rule register (ENG-01) | non-negotiable rule 3 | `schema.complianceRules`, migration `0196`, `services/rulereg.ts` (resolveRule/ruleHistory) | `rulereg` (drift-guard, effective-dating, determinism, append-only) | IMPLEMENTED-TESTED (foundation; engines not yet re-routed) |
+| Applicability engine (Phase 1) — profile -> applicable standards/filings/controls | config-driven, non-negotiable rule 8 | `@varchasv/domain applicability.ts`, `schema.entityComplianceProfile`, migration `0197`, `services/applicability.ts`, `routes/compliance.ts` | `applicability` (private-ltd vs composition-proprietor archetypes, determinism) | IMPLEMENTED-TESTED (structure; the thresholds it keys off are per the gap register's UNVERIFIED items) |
 | Vouchers balance (dr=cr) | double-entry | `services/accounting.ts` postVoucher | `accounting`, `nodoublepost`, `phase6-invariants` | IMPLEMENTED-TESTED |
 | TB ties; BS diff 0; AR/AP=control; stock=register | ICAI / internal | report services | `phase6-invariants` | IMPLEMENTED-TESTED |
 | Period seal after close/filing | internal control | `services/close.ts`, `monthlock` | `monthlock`, `close`, `phase6-invariants` | IMPLEMENTED-TESTED |
