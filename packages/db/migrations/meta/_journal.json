@@ -1317,6 +1317,13 @@
       "when": 1795701100000,
       "tag": "0195_user_mutation_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1795701200000,
+      "tag": "0196_compliance_rules",
+      "breakpoints": true
     }
   ]
 }

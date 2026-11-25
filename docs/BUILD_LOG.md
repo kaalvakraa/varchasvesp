@@ -776,3 +776,13 @@ Key findings: 3 P0 (GST-01 HSN->rate GST 2.0 currency, GST-06 ITC 17(5)/42-43-37
 No code or accounting behaviour changed. "Tests pass" (1,420 green) reported separately from conformance. Checkpoint reached (default working mode): awaiting entity profile (Q1-Q8), working-mode confirm (Q9), and Phase-3 priority (Q10) before any implementation.
 Decisions: committed to main; not pushed.
 Next step: on approval, Phase 3 starting with ENG-01 (rule register) then P0s.
+
+## 2026-11-25 Claude (Opus 4.8): Compliance Phase 3 - ENG-01 effective-dated rule register (foundation)
+
+Built the backbone the gap register calls for: an effective-dated, append-only compliance_rules table (global reference data - the law is the same for every tenant, so no tenant scoping; RLS select policy USING(true); app role SELECT only, rules maintained by migration/maintainer).
+Added: packages/db/src/schema.ts complianceRules table; migration 0196_compliance_rules.sql (+ _journal.json idx 196) with a faithful seed of PF, ESI and Maharashtra PT (PT_RULES["27"]) from @varchasv/domain, status IMPLEMENTED-SOURCE-UNVERIFIED; apps/api/src/services/rulereg.ts (resolveRule picks the version in force at a date so a past period reproduces exactly; ruleHistory); apps/api/test/rulereg.test.ts (6 tests).
+Tests: rulereg 6/6 pass - drift guard (register == code constants, so a constant cannot silently diverge from the law without failing the build), effective-dating + determinism (past date resolves the then-current version), null for pre-effective/unknown/wrong-jurisdiction, version history, append-only (app role cannot INSERT). API typecheck clean; db package rebuilt; migration applied to dev DB (5433).
+IMPORTANT - no behaviour change: engines still compute from their code constants. The register does not yet drive runtime; each engine is re-routed onto it per gap, byte-identical and tested, so this commit is purely additive (non-negotiable rule 6).
+Verified separately from conformance: the 6 tests prove the mechanism, not that any rate conforms (the seeded PF/ESI/PT effective dates are UNVERIFIED, noted in OPEN_QUESTIONS.md).
+Decisions: committed to main; not pushed. Working mode = checkpoint each phase, so stopping here for review before the P0 gaps.
+Next step (on approval): re-route professional tax onto the register as the first byte-identical integration, then the GST P0s (GST-01 HSN->rate, GST-06 ITC, GST-07 certified filing).

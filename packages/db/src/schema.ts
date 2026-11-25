@@ -4524,3 +4524,27 @@ export const rfqAwards = pgTable("rfq_awards", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("rfq_awards_unique").on(t.rfqLineId, t.responseId), index("rfq_awards_rfq").on(t.rfqId), index("rfq_awards_tenant_idx").on(t.tenantId)]);
+
+/**
+ * Compliance rule register (ENG-01, see docs/compliance/APPLICABILITY.md). Effective-dated, append-only statutory
+ * rules — rates, slabs, thresholds, sections — resolved at a date so that re-running a past period reproduces its
+ * original result. The law is the same for every tenant, so this is GLOBAL reference data: no tenant/company
+ * scoping, readable by all (RLS select policy USING(true)), written only by migration/maintainer (the app role has
+ * SELECT only). A change to a rule inserts a new (rule_id, version); rows are never edited in place.
+ */
+export const complianceRules = pgTable("compliance_rules", {
+  id: id(),
+  ruleId: varchar("rule_id", { length: 80 }).notNull(),
+  domain: varchar("domain", { length: 8 }).notNull(), // ACC | GST | IT | TDS | PAY | CS | CTRL | DATA
+  jurisdiction: varchar("jurisdiction", { length: 8 }).notNull().default("IN"), // "IN" or a state code
+  sourceCitation: text("source_citation").notNull(),
+  effectiveFrom: date("effective_from").notNull(),
+  effectiveTo: date("effective_to"), // null = open
+  version: integer("version").notNull(),
+  conditions: jsonb("conditions").$type<Record<string, unknown>>().notNull().default({}),
+  parameters: jsonb("parameters").$type<Record<string, unknown>>().notNull(),
+  status: varchar("status", { length: 32 }).notNull(), // DRAFT | IMPLEMENTED-SOURCE-UNVERIFIED | PROFESSIONALLY-REVIEWED | RETIRED
+  verifiedBy: text("verified_by"),
+  verifiedOn: date("verified_on"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("compliance_rules_rule_version").on(t.ruleId, t.version), index("compliance_rules_lookup").on(t.ruleId, t.effectiveFrom)]);

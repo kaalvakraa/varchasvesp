@@ -17,7 +17,7 @@ Default: **checkpoint after Phase 2**. Phases 0–2 (orientation, applicability 
 | `GAP_REGISTER.md` | 2 Gap register | done |
 | `TRACEABILITY.md` | 2 Traceability | done (seed; grows during Phase 3) |
 | `OPEN_QUESTIONS.md` | 2 Entity facts / UNVERIFIED | done |
-| Rule-register seed, migrations, tests | 3 Implement | NOT STARTED (post-checkpoint) |
+| Rule-register seed, migrations, tests | 3 Implement | **ENG-01 foundation done** (table `compliance_rules`, migration `0196`, `services/rulereg.ts`, 6 tests); engine re-routing per gap ongoing |
 | `FILING_CALENDAR` generator | 3 | NOT STARTED |
 | `A6_PORTAL_VALIDATION_RUNBOOK.md` | 4 | NOT STARTED |
 | `CA_SIGNOFF_PACK/` | 5 | NOT STARTED |

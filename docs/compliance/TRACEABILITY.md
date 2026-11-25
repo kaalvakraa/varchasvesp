@@ -4,6 +4,7 @@
 
 | Req | Source | Implementation | Test | Status |
 |---|---|---|---|---|
+| Effective-dated rule register (ENG-01) | non-negotiable rule 3 | `schema.complianceRules`, migration `0196`, `services/rulereg.ts` (resolveRule/ruleHistory) | `rulereg` (drift-guard, effective-dating, determinism, append-only) | IMPLEMENTED-TESTED (foundation; engines not yet re-routed) |
 | Vouchers balance (dr=cr) | double-entry | `services/accounting.ts` postVoucher | `accounting`, `nodoublepost`, `phase6-invariants` | IMPLEMENTED-TESTED |
 | TB ties; BS diff 0; AR/AP=control; stock=register | ICAI / internal | report services | `phase6-invariants` | IMPLEMENTED-TESTED |
 | Period seal after close/filing | internal control | `services/close.ts`, `monthlock` | `monthlock`, `close`, `phase6-invariants` | IMPLEMENTED-TESTED |

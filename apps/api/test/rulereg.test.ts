@@ -1,0 +1,86 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ESI, PF, PT_RULES } from "@varchasv/domain";
+import { tables } from "@varchasv/db";
+import { and, eq } from "drizzle-orm";
+import { resolveRule, ruleHistory } from "../src/services/rulereg.js";
+import { testApp } from "./helpers.js";
+
+// ENG-01: the effective-dated compliance rule register. These tests prove (1) the seeded rules faithfully encode
+// the current code constants (a drift guard: change a constant without a new rule version and this fails), (2) the
+// resolver picks the version in force at a date and reproduces a past period exactly, and (3) an unknown rule or a
+// pre-effective date resolves to null. The register does not yet drive any engine (that is the per-gap next step),
+// so no existing behaviour changes.
+let t: Awaited<ReturnType<typeof testApp>>;
+const resolve = (ruleId: string, asOf: string, jurisdiction?: string) =>
+  t.ownerDb.db.transaction((tx) => resolveRule(tx, ruleId, asOf, jurisdiction));
+
+const TEST_RULE = "TEST.ENG01.EFFDATE";
+
+beforeAll(async () => {
+  t = await testApp();
+  // Clean any leftover fixture rows, then seed two versions of a throwaway rule to exercise effective-dating.
+  await t.ownerDb.db.delete(tables.complianceRules).where(eq(tables.complianceRules.ruleId, TEST_RULE));
+  await t.ownerDb.db.insert(tables.complianceRules).values([
+    { ruleId: TEST_RULE, domain: "PAY", jurisdiction: "IN", sourceCitation: "fixture v1", effectiveFrom: "2020-01-01", effectiveTo: "2024-01-01", version: 1, parameters: { rate: "10" }, status: "DRAFT" },
+    { ruleId: TEST_RULE, domain: "PAY", jurisdiction: "IN", sourceCitation: "fixture v2", effectiveFrom: "2024-01-01", effectiveTo: null, version: 2, parameters: { rate: "12" }, status: "DRAFT" },
+  ]);
+});
+afterAll(async () => {
+  await t.ownerDb.db.delete(tables.complianceRules).where(eq(tables.complianceRules.ruleId, TEST_RULE));
+  await t.close();
+});
+
+describe("compliance rule register (ENG-01)", () => {
+  it("seeds the current PF/ESI/PT constants faithfully (drift guard)", async () => {
+    const pf = await resolve("PAY.PF", "2026-11-25");
+    expect(pf, "PAY.PF is seeded").not.toBeNull();
+    expect(pf!.parameters, "register PAY.PF equals the code constant").toEqual({ ...PF });
+    expect(pf!.status).toBe("IMPLEMENTED-SOURCE-UNVERIFIED");
+
+    const esi = await resolve("PAY.ESI", "2026-11-25");
+    expect(esi!.parameters, "register PAY.ESI equals the code constant").toEqual({ ...ESI });
+
+    // Maharashtra (state 27) professional tax: register must equal PT_RULES["27"] exactly.
+    const pt = await resolve("PAY.PT.27", "2026-11-25", "27");
+    expect(pt, "PAY.PT.27 is seeded under jurisdiction 27").not.toBeNull();
+    expect(pt!.parameters, "register PAY.PT.27 equals PT_RULES['27']").toEqual(PT_RULES["27"]);
+  });
+
+  it("every seeded rule carries a source citation (explainability)", async () => {
+    for (const id of ["PAY.PF", "PAY.ESI"]) {
+      const r = await resolve(id, "2026-11-25");
+      expect(r!.sourceCitation.length, `${id} cites a source`).toBeGreaterThan(10);
+    }
+  });
+
+  it("resolves the version in force at a date, and reproduces a past period exactly", async () => {
+    expect((await resolve(TEST_RULE, "2022-06-01"))!.version, "mid-2022 is under v1").toBe(1);
+    expect((await resolve(TEST_RULE, "2022-06-01"))!.parameters).toEqual({ rate: "10" });
+    expect((await resolve(TEST_RULE, "2025-06-01"))!.version, "mid-2025 is under v2").toBe(2);
+    expect((await resolve(TEST_RULE, "2025-06-01"))!.parameters).toEqual({ rate: "12" });
+    // The boundary belongs to the new version (effective_from inclusive, effective_to exclusive).
+    expect((await resolve(TEST_RULE, "2024-01-01"))!.version, "the changeover date is v2").toBe(2);
+    expect((await resolve(TEST_RULE, "2023-12-31"))!.version, "the day before is still v1").toBe(1);
+  });
+
+  it("returns null before a rule is in force, and for an unknown rule", async () => {
+    expect(await resolve(TEST_RULE, "2019-06-01"), "before any version").toBeNull();
+    expect(await resolve("NO.SUCH.RULE", "2026-11-25"), "unknown rule").toBeNull();
+    expect(await resolve("PAY.PT.27", "2026-11-25", "99"), "wrong jurisdiction").toBeNull();
+  });
+
+  it("exposes the full version history of a rule, newest first", async () => {
+    const hist = await t.ownerDb.db.transaction((tx) => ruleHistory(tx, TEST_RULE));
+    expect(hist.map((h) => h.version)).toEqual([2, 1]);
+  });
+
+  it("the register table is append-only to the app role (SELECT only, no INSERT/UPDATE grant)", async () => {
+    // The app connection may read the law but not write it; rules are maintained by migration/maintainer.
+    const readable = await t.appDb.db.select().from(tables.complianceRules).where(and(eq(tables.complianceRules.ruleId, "PAY.PF"), eq(tables.complianceRules.jurisdiction, "IN")));
+    expect(readable.length, "app role can read a rule").toBe(1);
+    await expect(
+      t.appDb.db.insert(tables.complianceRules).values({ ruleId: "PAY.HACK", domain: "PAY", sourceCitation: "x", effectiveFrom: "2026-01-01", version: 1, parameters: {}, status: "DRAFT" }),
+      "app role cannot insert a rule",
+    ).rejects.toThrow();
+  });
+});
