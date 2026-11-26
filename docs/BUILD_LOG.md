@@ -812,3 +812,18 @@ KEY METHOD: verified each blocker against the ACTUAL code before changing anythi
 Genuine gaps fixed: Q27 added 194T (firm->partner 10% >Rs20k) and 194R (perquisites 10% >Rs20k) to TDS_SECTIONS (195 left as documented DTAA special-case, not a flat rate); Q34 West Bengal PT made effective-dated (old slab to Sep 2026, new 1-Oct-2026 schedule), fixtures pinned to 2026-09, new slab tested; Q33 EPF ceiling Rs25,000 recorded as effective-dated pfWageCeiling() helper (unit-tested) + register 0198, but the live engine stays on Rs15,000 until the exact first wage month is confirmed per EPFO Sep-2026 FAQs (CA flags it as a parameter) - no unverified behaviour change.
 Tests: domain payroll+tds 102 pass (incl 6 new); API payroll+tds 51 pass; API typecheck clean; domain rebuilt. No live behaviour change except WB PT (correct, law changed 1-10-2026) and the new TDS sections (additive).
 Decisions: committed to main; not pushed. Group B (GST ITC/IMS/returns/place-of-supply) and Group C (negative-stock cost, dispatch-invoice guard, audit-trail acceptance, GST-on-assets, s.50) remain - larger subsystems, next phase.
+
+## 2026-11-26 Claude (Opus 4.8): CA review Group A complete
+
+Finished the Group-A statutory items (verify-against-code, fix genuine gaps):
+- Q27: added TDS s.194T/s.194R (10%, >Rs20k, date-gated via new effectiveFrom + tdsSectionEffective); added s.393 Sl. newRef to every TDS section for returns from 1-4-2026; s.195 kept a documented DTAA special-case.
+- Q28: catch-up TDS was ALREADY in tdsOn (whole aggregate taxed on crossing the annual limit) - added a test to the CA's worked example.
+- Q31: added luxury-goods TCS (s.394 Sl.6, 1% over Rs10L, from 22-4-2025); added effectiveFrom to TcsSection + tcsSectionEffective.
+- Q33: EPF ceiling Rs25,000 cut over in the live engine from October 2026 (first full wage month after the 17-Sep gazette; September keeps Rs15,000), via pfWageCeiling() threaded into computePayslip/pfContribution.
+- Q34: West Bengal PT effective-dated (1-10-2026 schedule); Karnataka/Assam verified already-correct (this business is in Assam).
+- Q38: electrical installations moved to the 10% furniture-and-fittings IT block (was 15% plant) in ASSET_CLASS_PRESETS.
+- Q18: slab.ts already correct (apparel/footwear Rs2500 value-slab + inclusive-MRP grey band via slabRateInclusive/slabAmbiguous); added a test. The item-master pick-list hardening + HSN-validation report are reclassified to Group B (GST subsystem).
+Also already-correct & test-locked earlier: Q4/Q32 (206C(1H) sunset), Q29 (194-I monthly), Q30 (194Q no-PAN 5%), Q31 s.394 ref.
+Tests: domain ca-review-deltas 13, domain payroll+tds+depreciation 107, API payroll/tds/assets 56, API taxevidence/tdsquarters/slab 25 - all pass; API typecheck clean; domain rebuilt.
+Behaviour changes (all correct, tested): EPF ceiling Rs25k from Oct 2026; WB PT new slab from Oct 2026; electrical IT block 10%. Additive: 194T/194R/194R-gating, luxury TCS, s.393 refs.
+Decisions: committed to main; not pushed. Group A COMPLETE. Next: Group B (GST ITC/IMS, return tables 3.2/12/13, place-of-supply, RCM self-invoice) and Group C (negative-stock cost, dispatch-invoice guard, audit-trail acceptance, GST-on-assets, s.50, gratuity/salary-TDS).

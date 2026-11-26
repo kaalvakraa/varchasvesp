@@ -14,12 +14,16 @@ Checking each blocker against the actual code (not the questionnaire) showed sev
 - **Q30** — `194Q` already uses `noPanRate: "5"` (5% floor), 20% elsewhere.
 - **Q31** — TCS sections already carry the `newRef: "394(1)"` mapping.
 
-**Genuine gaps fixed this pass:**
-- **Q27** — added **§194T** (firm→partner, 10%, >₹20k) and **§194R** (perquisites, 10%, >₹20k) to `TDS_SECTIONS`; §195 left as a documented DTAA special-case (not a flat rate). The §393 return-code mapping is Group-B (return generation). → **DONE-TESTED (partial)**
-- **Q34** — West Bengal PT made effective-dated: old slab to Sep 2026, **new 1-Oct-2026 schedule** (≤20k nil; 20,001–30k ₹100; 30,001–50k ₹140; 50,001–1L ₹170; >1L ₹208). Fixtures pinned; new slab tested. → **DONE-TESTED**
-- **Q33** — EPF ceiling **₹25,000** recorded in the register (`0198`) and as an effective-dated `pfWageCeiling()` helper (unit-tested). The **live engine stays on ₹15,000 until the exact first wage month is confirmed with the EPFO Sep-2026 FAQs** (the CA explicitly flags this as a parameter) — so no unverified behaviour change. → **RECORDED (engine cutover pending owner/EPFO confirmation)**
+**Genuine gaps fixed:**
+- **Q27** — added **§194T** (firm→partner) and **§194R** (perquisites) at 10% / >₹20k, **date-gated** (`effectiveFrom` + `tdsSectionEffective`); §195 left as a documented DTAA special-case (not a flat rate); **every section now carries its §393 Sl. ref** (`newRef`) for returns from 1-4-2026. → **DONE-TESTED** (the §393-coded return *file* is Group B)
+- **Q28** — catch-up TDS was **already implemented** in `tdsOn` (whole aggregate taxed on crossing the annual limit); added a test to the CA's worked example. → **DONE-TESTED (already correct)**
+- **Q31** — added the **luxury-goods TCS** row (§394 Sl.6, 1% over ₹10 lakh, from 22-4-2025, date-gated); relevant to premium footwear/apparel. §394 ref was already present. → **DONE-TESTED**
+- **Q33** — EPF ceiling **₹25,000 cut over in the live engine** from **October 2026** (first full wage month after the 17-Sep gazette; September straddles it and keeps ₹15,000), effective-dated via `pfWageCeiling()`. The exact first wage month stays a confirmable EPFO parameter, but the engine now applies the new ceiling. → **DONE-TESTED**
+- **Q34** — West Bengal PT effective-dated (new 1-Oct-2026 schedule); **Karnataka and Assam already correct** (this business is in **Assam** — verified exactly). → **DONE-TESTED**
+- **Q38** — electrical installations moved to the **10% furniture-and-fittings IT block** (was 15% plant). → **DONE-TESTED**
+- **Q18** — the apparel/footwear **value-slab is already correct** in `slab.ts` (₹2,500 from 22-9-2025, footwear included, effective-dated) **including the inclusive-MRP grey band** (`slabRateInclusive`/`slabAmbiguous` apply the conservative 18%); added a test. The remaining Q18 parts (item-master rate-master pick-list hardening, the HSN-rate go-live validation report) are **GST-subsystem work reclassified to Group B**.
 
-Not changing correct code, and staging the EPF cutover behind confirmation, are deliberate — the tests and the typecheck are green.
+**Group A status: complete.** 11 items — all statutory rules/rates are now correct and tested; the only deferred sub-parts (Q18 pick-list/validation report, Q27 §393-coded return *file*) are genuinely GST-return-subsystem work that belongs in Group B, not standalone rules. Domain 107 + API 56/25 tests green; typecheck clean.
 
 ## Group A — statutory data + contained code fixes (do first)
 

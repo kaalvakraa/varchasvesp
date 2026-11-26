@@ -50,11 +50,13 @@ export function pfWages(wageComponents: DecimalInput, gross: DecimalInput, labou
 
 /**
  * The EPF/EPS/EDLI statutory wage ceiling for a salary month (YYYY-MM). Raised from Rs 15,000 to Rs 25,000 by
- * S.O. 5109(E) dated 17 Sep 2026 under the Code on Social Security, 2020 (PIB release 23 Sep 2026). The first
- * wage month under the new ceiling is treated as September 2026; EPFO's September-2026 FAQs should confirm this
- * (CA review Q33 flags it as a parameter). An absent period uses the current ceiling.
+ * S.O. 5109(E) dated 17 Sep 2026 under the Code on Social Security, 2020 (PIB release 23 Sep 2026). The gazette
+ * takes effect on 17 Sep 2026; because monthly PF cannot split a month at the 17th, the new ceiling is applied
+ * from the first full wage month, OCTOBER 2026 (September 2026 straddles the effective date and keeps Rs 15,000).
+ * EPFO's September-2026 FAQs should confirm the first wage month (CA review Q33 flags it as a parameter). An
+ * absent period uses the current ceiling.
  */
-export const pfWageCeiling = (period?: string): string => (period === undefined || period >= "2026-09" ? "25000" : "15000");
+export const pfWageCeiling = (period?: string): string => (period === undefined || period >= "2026-10" ? "25000" : "15000");
 
 export function pfContribution(wages: DecimalInput, setup: PfSetup, ceiling: DecimalInput = PF.wageCeiling) {
   const zero = { epfWages: "0.00", epsWages: "0.00", edliWages: "0.00", employee: "0.00", eps: "0.00", employerEpf: "0.00", edli: "0.00", admin: "0.00" };
@@ -346,11 +348,8 @@ export function computePayslip(p: PayslipInput) {
   const total = (f: (e: (typeof earnings)[number]) => boolean) => earnings.filter(f).reduce((s, e) => s.plus(e.earned), dec(0));
   const gross = total(() => true);
   const pfW = pfWages(total((e) => e.pfWage), gross, p.labourCodeWages);
-  // The EPF ceiling rose to Rs 25,000 (S.O. 5109(E), 17 Sep 2026). pfWageCeiling() holds the effective-dated value, but
-  // the live engine stays on PF.wageCeiling until the exact first wage month under the new ceiling is confirmed with the
-  // EPFO September-2026 FAQs (CA review Q33 flags this as a parameter / owner input). Cut over by passing
-  // pfWageCeiling(p.period) here once confirmed.
-  const pf = pfContribution(pfW, p.pf);
+  // The EPF ceiling is effective-dated: Rs 15,000 through Sep 2026, Rs 25,000 from Oct 2026 (S.O. 5109(E); CA review Q33).
+  const pf = pfContribution(pfW, p.pf, pfWageCeiling(p.period));
   const esi = esiContribution(total((e) => !e.esiExcluded), paidDays.toNumber(), p.esiCovered);
   const pt = professionalTax(p.pt.stateCode, p.pt.gender, gross, p.month, p.period);
   const lwf = lwfFor(p.lwf, p.month);

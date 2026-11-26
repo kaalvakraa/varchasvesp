@@ -135,7 +135,8 @@ export const ASSET_CLASS_PRESETS = [
   { key: "computers", name: "Computers & laptops", nameHi: "कंप्यूटर और लैपटॉप", lifeYears: 3, itBlock: "computers", itRate: 40 },
   { key: "servers", name: "Servers & networks", nameHi: "सर्वर और नेटवर्क", lifeYears: 6, itBlock: "computers", itRate: 40 },
   { key: "office_equipment", name: "Office equipment", nameHi: "कार्यालय उपकरण", lifeYears: 5, itBlock: "plant_machinery", itRate: 15 },
-  { key: "electrical", name: "Electrical installations", nameHi: "विद्युत संस्थापन", lifeYears: 10, itBlock: "plant_machinery", itRate: 15 },
+  // Electrical installations and fittings sit in the income-tax "furniture and fittings" block at 10%, not the 15% plant block (CA review Q38; IT Rules 2026 Appendix I).
+  { key: "electrical", name: "Electrical installations and fittings", nameHi: "विद्युत संस्थापन और फ़िटिंग", lifeYears: 10, itBlock: "furniture", itRate: 10 },
   { key: "software", name: "Computer software", nameHi: "कंप्यूटर सॉफ़्टवेयर", lifeYears: 5, itBlock: "computers", itRate: 40 },
   { key: "intangibles", name: "Patents, trademarks & know-how", nameHi: "पेटेंट, ट्रेडमार्क और तकनीकी ज्ञान", lifeYears: 10, itBlock: "intangibles", itRate: 25 },
 ] as const;

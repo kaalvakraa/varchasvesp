@@ -34,30 +34,37 @@ export interface TdsSection extends TdsLimits {
   excessOnly?: boolean;
   /** Substitute for the 20% limb of section 206AA (5% for 194Q). */
   noPanRate?: string;
+  /** The section of the Income-tax Act, 2025 that carries this deduction from 1 April 2026 (for the quarterly statement). */
+  newRef?: string;
+  /** First date the section exists (for sections introduced after the base set, e.g. 194R, 194T). Before it, the section does not apply. */
+  effectiveFrom?: string;
   /** Changes over time, oldest first. The fields above are the rule before the first version. */
   versions?: TdsVersion[];
 }
+
+/** Whether a deduction section is in force on a date: on or after its introduction (if any). The base sections have no `effectiveFrom` and are always in force. */
+export const tdsSectionEffective = (section: TdsSection, date?: string): boolean =>
+  !section.effectiveFrom || (date ?? new Date().toISOString().slice(0, 10)) >= section.effectiveFrom;
 
 const FROM_2025 = "2025-04-01";
 const FROM_2026 = "2026-04-01";
 
 export const TDS_SECTIONS: TdsSection[] = [
-  { code: "194C", nature: "Contractors and job work", rateIndividual: "1", rateOther: "2", singleLimit: "30000", annualLimit: "100000" },
-  { code: "194H", nature: "Commission and brokerage", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "20000" },
+  { code: "194C", nature: "Contractors and job work", rateIndividual: "1", rateOther: "2", singleLimit: "30000", annualLimit: "100000", newRef: "393(1) Sl.6(i)" },
+  { code: "194H", nature: "Commission and brokerage", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "20000", newRef: "393(1) Sl.1(ii)" },
   // Finance Act 2025 section 64: both rent categories use the monthly test from April 2025.
-  { code: "194I(a)", nature: "Rent of plant and machinery", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "240000", versions: [{ from: FROM_2025, annualLimit: "0", monthlyLimit: "50000" }] },
-  { code: "194I(b)", nature: "Rent of land, building or furniture", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "240000", versions: [{ from: FROM_2025, annualLimit: "0", monthlyLimit: "50000" }] },
-  { code: "194J(a)", nature: "Technical services and call centres", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "50000" },
-  { code: "194J(b)", nature: "Professional fees", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "50000" },
+  { code: "194I(a)", nature: "Rent of plant and machinery", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "240000", newRef: "393(1) Sl.2(ii)(a)", versions: [{ from: FROM_2025, annualLimit: "0", monthlyLimit: "50000" }] },
+  { code: "194I(b)", nature: "Rent of land, building or furniture", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "240000", newRef: "393(1) Sl.2(ii)(b)", versions: [{ from: FROM_2025, annualLimit: "0", monthlyLimit: "50000" }] },
+  { code: "194J(a)", nature: "Technical services and call centres", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "50000", newRef: "393(1) Sl.6(iii)(a)" },
+  { code: "194J(b)", nature: "Professional fees", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "50000", newRef: "393(1) Sl.6(iii)(b)" },
   // A director's fee, remuneration or commission that is not salary has no threshold: tax from the first rupee.
-  { code: "194J(dir)", nature: "Director's fees and commission (not salary)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "0" },
-  { code: "194A", nature: "Interest other than on securities", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "10000" },
-  { code: "194Q", nature: "Purchase of goods over Rs 50 lakh", rateIndividual: "0.1", rateOther: "0.1", singleLimit: "0", annualLimit: "5000000", excessOnly: true, noPanRate: "5" },
-  // Added per CA review Q27. 194T (from 1 Apr 2025, Finance (No.2) Act 2024) and 194R (from 1 Jul 2022) both map to the Income-tax Act 2025 master section
-  // 393. Section 195 (payments to non-residents) has no flat rate — it is per the Act/DTAA with Form 15CA/15CB — so it is a documented special case, not a
-  // flat-rate row here, to avoid applying a wrong rate.
-  { code: "194T", nature: "Partner's remuneration, interest or commission paid by a firm or LLP (from 1 Apr 2025; excludes profit share)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "20000" },
-  { code: "194R", nature: "Benefit or perquisite arising from business or profession, e.g. dealer incentives (from 1 Jul 2022)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "20000" },
+  { code: "194J(dir)", nature: "Director's fees and commission (not salary)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "0", newRef: "393(1) Sl.6(iii)(c)" },
+  { code: "194A", nature: "Interest other than on securities", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "10000", newRef: "393(1) Sl.5(iii)" },
+  { code: "194Q", nature: "Purchase of goods over Rs 50 lakh", rateIndividual: "0.1", rateOther: "0.1", singleLimit: "0", annualLimit: "5000000", excessOnly: true, noPanRate: "5", newRef: "393(1) Sl.8(ii)" },
+  // Added per CA review Q27, each with its introduction date (tdsSectionEffective gates earlier payments). Section 195 (payments to non-residents) has no flat
+  // rate — it is per the Act/DTAA with Form 15CA/15CB — so it is a documented special case, not a flat-rate row here, to avoid applying a wrong rate.
+  { code: "194T", nature: "Partner's remuneration, interest or commission paid by a firm or LLP (excludes profit share)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "20000", newRef: "393(3)", effectiveFrom: "2025-04-01" },
+  { code: "194R", nature: "Benefit or perquisite arising from business or profession, e.g. dealer incentives", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "20000", newRef: "393(1) Sl.8(iv)", effectiveFrom: "2022-07-01" },
 ];
 
 export const tdsSection = (code: string) => TDS_SECTIONS.find((s) => s.code === code);
@@ -163,7 +170,7 @@ export const tdsQuarter = (isoDate: string) => Math.floor(((Number(isoDate.slice
 // ---- tax collected at source (Form 27EQ) -----------------------------------------------------------------
 
 export interface TcsVersion { from: string; rate: string; noPanRate?: string }
-export interface TcsSection { withdrawnFrom?: string; code: string; nature: string; rate: string; noPanRate: string; note?: string; /** The section of the Income-tax Act, 2025 that carries it from 1 April 2026. */ newRef?: string; versions?: TcsVersion[] }
+export interface TcsSection { withdrawnFrom?: string; /** First date the collection exists (for items notified later, e.g. luxury goods from 22 Apr 2025). */ effectiveFrom?: string; code: string; nature: string; rate: string; noPanRate: string; note?: string; /** The section of the Income-tax Act, 2025 that carries it from 1 April 2026. */ newRef?: string; versions?: TcsVersion[] }
 
 /**
  * The common collections a seller makes under section 206C of the 1961 Act (section 394 of the 2025 Act from 1 April 2026). A seller of apparel rarely collects
@@ -175,13 +182,17 @@ export const TCS_SECTIONS: TcsSection[] = [
   { code: "206C(1) tendu", nature: "Tendu leaves", rate: "5", noPanRate: "5", newRef: "394(1)", versions: [{ from: FROM_2026, rate: "2" }] },
   { code: "206C(1C)", nature: "Parking lot, toll plaza or mining and quarrying lease", rate: "2", noPanRate: "5" },
   { code: "206C(1H)", withdrawnFrom: FROM_2025, nature: "Sale of goods over Rs 50 lakh (omitted from 1 April 2025; for earlier years)", rate: "0.1", noPanRate: "1", note: "Only the part of the year's sales above Rs 50 lakh" },
+  // Notified luxury goods over Rs 10 lakh (CBDT notification, from 22 Apr 2025; CA review Q31) — relevant to a premium apparel/footwear retailer. 1% on the whole
+  // sale value when it exceeds Rs 10 lakh; the Rs 10 lakh threshold is applied by the caller (like the apparel per-piece value), not in tcsOn.
+  { code: "206C(1F) luxury", effectiveFrom: "2025-04-22", nature: "Notified luxury goods over Rs 10 lakh — wrist-watches, handbags, footwear, sportswear, sunglasses and similar", rate: "1", noPanRate: "5", newRef: "394(1) Sl.6", note: "1% on the whole sale value where it exceeds Rs 10 lakh" },
 ];
 
 export const tcsSection = (code: string) => TCS_SECTIONS.find((s) => s.code === code);
 
 /** The rate and no-PAN rate in force on a date (the newest when no date is given). */
 export function tcsSectionEffective(section: TcsSection, date?: string): boolean {
-  return !section.withdrawnFrom || (!!date && date < section.withdrawnFrom);
+  const d = date ?? new Date().toISOString().slice(0, 10);
+  return (!section.effectiveFrom || d >= section.effectiveFrom) && (!section.withdrawnFrom || d < section.withdrawnFrom);
 }
 
 export function tcsRateOn(section: TcsSection, date?: string): { rate: string; noPanRate: string } {
