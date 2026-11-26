@@ -53,6 +53,11 @@ export const TDS_SECTIONS: TdsSection[] = [
   { code: "194J(dir)", nature: "Director's fees and commission (not salary)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "0" },
   { code: "194A", nature: "Interest other than on securities", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "10000" },
   { code: "194Q", nature: "Purchase of goods over Rs 50 lakh", rateIndividual: "0.1", rateOther: "0.1", singleLimit: "0", annualLimit: "5000000", excessOnly: true, noPanRate: "5" },
+  // Added per CA review Q27. 194T (from 1 Apr 2025, Finance (No.2) Act 2024) and 194R (from 1 Jul 2022) both map to the Income-tax Act 2025 master section
+  // 393. Section 195 (payments to non-residents) has no flat rate — it is per the Act/DTAA with Form 15CA/15CB — so it is a documented special case, not a
+  // flat-rate row here, to avoid applying a wrong rate.
+  { code: "194T", nature: "Partner's remuneration, interest or commission paid by a firm or LLP (from 1 Apr 2025; excludes profit share)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "20000" },
+  { code: "194R", nature: "Benefit or perquisite arising from business or profession, e.g. dealer incentives (from 1 Jul 2022)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "20000" },
 ];
 
 export const tdsSection = (code: string) => TDS_SECTIONS.find((s) => s.code === code);

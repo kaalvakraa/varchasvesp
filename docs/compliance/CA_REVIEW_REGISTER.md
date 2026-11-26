@@ -1,0 +1,80 @@
+# CA review burndown — Varchasv ERP (CA Harshit Lalwani, draft 25 Nov 2026)
+
+Ingest of the CA's draft responses (`C:\Users\siddh\Downloads\Varchasv_ERP_CA_Responses.pdf`, 39 pp, 43 answers). The CA reviewed the *questionnaire descriptions*, not the code — **unsigned, no UDIN**. Verdicts: Confirm (10), Partially correct (24), Correct = must change (6), Owner input (3). **22 release blockers.** This file tracks every blocker to a fix and status; it is the authoritative task list now.
+
+Status: `NOT-STARTED` · `IN-PROGRESS` · `DONE-TESTED` · `OWNER-INPUT` · `RECORDED` (value in the effective-dated rule register, engine not yet re-routed).
+
+## Build progress (26 Nov — verify-against-code, then fix genuine gaps)
+
+Checking each blocker against the actual code (not the questionnaire) showed several are **already correct** — the CA reviewed the questionnaire's description, which lagged the code. Fixing those would have been a mistake.
+
+**Already correct in code (verified, tests added in `packages/domain/test/ca-review-deltas.test.ts`):**
+- **Q4 / Q32** — `206C(1H)` already carries `withdrawnFrom: 2025-04-01` and `tcsSectionEffective()` refuses it on/after that date. No TCS-on-goods is collected now.
+- **Q29** — `194I(a)/(b)` already switch to the **monthly ₹50,000 test from 2025-04-01** (`FROM_2025`), rates 2% / 10%.
+- **Q30** — `194Q` already uses `noPanRate: "5"` (5% floor), 20% elsewhere.
+- **Q31** — TCS sections already carry the `newRef: "394(1)"` mapping.
+
+**Genuine gaps fixed this pass:**
+- **Q27** — added **§194T** (firm→partner, 10%, >₹20k) and **§194R** (perquisites, 10%, >₹20k) to `TDS_SECTIONS`; §195 left as a documented DTAA special-case (not a flat rate). The §393 return-code mapping is Group-B (return generation). → **DONE-TESTED (partial)**
+- **Q34** — West Bengal PT made effective-dated: old slab to Sep 2026, **new 1-Oct-2026 schedule** (≤20k nil; 20,001–30k ₹100; 30,001–50k ₹140; 50,001–1L ₹170; >1L ₹208). Fixtures pinned; new slab tested. → **DONE-TESTED**
+- **Q33** — EPF ceiling **₹25,000** recorded in the register (`0198`) and as an effective-dated `pfWageCeiling()` helper (unit-tested). The **live engine stays on ₹15,000 until the exact first wage month is confirmed with the EPFO Sep-2026 FAQs** (the CA explicitly flags this as a parameter) — so no unverified behaviour change. → **RECORDED (engine cutover pending owner/EPFO confirmation)**
+
+Not changing correct code, and staging the EPF cutover behind confirmation, are deliberate — the tests and the typecheck are green.
+
+## Group A — statutory data + contained code fixes (do first)
+
+| Q | Topic | Verdict | Blocker | Required change | Status |
+|---|---|---|---|---|---|
+| Q4 | 194Q vs 206C(1H) | Correct | Y | Disable 206C(1H) TCS-on-goods for docs ≥ 1-4-2025; keep 194Q only (buyer turnover > ₹10cr) | NOT-STARTED |
+| Q32 | 206C(1H) vs 194Q | Correct | Y | Same as Q4 | NOT-STARTED |
+| Q18 | GST rate source / apparel slab | Partially | Y | Effective-dated rate master; apparel/footwear Ch 61–64 **5% ≤ ₹2,500/pc, 18% above** (net per-piece value, line-by-line) from 22-9-2025 (₹1,000 before); remove 12/28 from new-doc pick-list, add 40/special; HSN-rate go-live validation; inclusive-MRP grey band → conservative 18% | NOT-STARTED (code slab already does ≤2500→5/>2500→18 — verify) |
+| Q27 | TDS table / sections | Partially | Y | Map TDS heads to IT-Act-2025 §393 Sl. refs for payments ≥ 1-4-2026; add **194T, 194R (10% >₹20k), 195**; transporter (≤10 carriage) exemption; GST-exclusive base; deductee-type (ind/HUF vs others) | NOT-STARTED |
+| Q28 | YTD aggregation & catch-up | Partially | Y | Catch-up TDS on whole aggregate once annual limit crossed (deduct at crossing payment, carry-forward) | NOT-STARTED |
+| Q29 | Rent 194-I monthly test | Correct | Y | **₹50,000/month from 1-4-2025 (NOT 2026)**; 2% P&M / 10% land-building-furniture; 194-IB ind/HUF 2% capped at last month's rent | NOT-STARTED |
+| Q30 | No-PAN rate | Partially | Y | No-PAN floor **5% for 194Q/194-O, 20% others**; inoperative PAN = no PAN; 194-IB cap; old 206AA → §397(2) | NOT-STARTED |
+| Q33 | EPF/EPS/EDLI ceiling; ESI | Correct | Y | **Ceiling ₹25,000 from 17-9-2026** (₹15k to 16-9-2026); EPS cap 8.33%×ceiling ≈₹2,083; EDLI cap ₹125; admin 0.5% min ₹500; Code 50% add-back switch; ESI unchanged | RECORDED (0198) — engine not re-routed |
+| Q34 | Professional tax states | Partially | Y | **WB new from 1-10-2026** (≤20k nil; 20,001–30k ₹100; 30,001–50k ₹140; 50,001–1L ₹170; >1L ₹208); add **Karnataka** (≥25k ₹200, Feb ₹300); Assam/TG/AP confirmed; PT by work-state; ₹2,500/yr cap; "Not applicable" ≠ "unsupported" | RECORDED pending |
+| Q38 | Depreciation block rates | Partially | Y | **IT block for electrical installations/fittings = 10%** (furniture & fittings), not 15%; add non-RCC building (30y), residential (5% IT), vehicles-on-hire (6y/30%), intangibles (25% IT) | NOT-STARTED |
+| Q31 | TCS rates → §394 | Confirm | N | Relabel "rate now" → "to 31-3-2026"; add luxury goods > ₹10L **1%** (§394 Sl.6, from 22-4-2025 — watches/handbags/footwear/sportswear/sunglasses); buyer-declaration flag | NOT-STARTED |
+
+## Group B — GST completeness (large subsystems)
+
+| Q | Topic | Blocker | Required change | Status |
+|---|---|---|---|---|
+| Q19 | Place of supply: bill-to/ship-to; SEZ | Y | POS = **bill-to state** for bill-to/ship-to (IGST s.10(1)(b)); SEZ = SEZ state code + IGST (not code 96); service POS by category | NOT-STARTED |
+| Q21 | RCM self-invoices | Y | Self-invoice ≤ 30 days (Rule 47A); RCM paid in cash; e-invoice for RCM (RCMDOM/RCMIMP) from 1-1-2027; RCM category master | NOT-STARTED |
+| Q23 | e-invoice / e-way | Y | 30-day IRN (AATO ≥ ₹10cr); RCMDOM/RCMIMP types; per-State e-way limits; 180-day doc-age; `>` not `≥` for ₹5cr e-invoice | NOT-STARTED |
+| Q25 | Missing GST returns/tables | Y | GSTR-3B **Table 3.2** (state-wise B2C); GSTR-1 **Table 12** (B2B/B2C HSN split) + **Table 13**; GSTR-3B Table 4 reversal detail; B2CL threshold ₹1L; GSTR-9/9C; ITC-04 | NOT-STARTED |
+| Q26 | ITC / blocked credits / IMS | Y | ITC only when in GSTR-2B (Rule 36(4)/IMS); s.16(4) deadline; Rule 37/37A reversals; s.17(5) defaults (incl. lost/stolen/free samples); Rule 42/43 | NOT-STARTED |
+| Q20 | Taxable/nil/exempt tagging | N | Zero-rated transaction-level override; khadi "certified outlet" condition; feed exempt turnover to Rule 42/43 | NOT-STARTED |
+
+## Group C — design / control fixes
+
+| Q | Topic | Blocker | Required change | Status |
+|---|---|---|---|---|
+| Q11 | Negative stock & nil cost | Y | Replace nil cost with provisional last-purchase/standard cost (flagged, auto-true-up); **block period close while stock negative or cost provisional** | NOT-STARTED |
+| Q14 | Revenue at invoice / dispatch | Y | Block a *Sale* delivery note dispatching without an invoice (except Rule 55 reason codes); period-end cut-off report | NOT-STARTED |
+| Q35 | 'Other deductions' posting | Y | Each deduction type posts to its own ledger (Fines Fund, LWF payable, recoveries…); only advances → Salary Advances; total ≤ 50% wages, fines ≤ 3% | NOT-STARTED |
+| Q37 | Gratuity / leave / salary TDS | Y | Gratuity: no 5-yr on death/disablement; fixed-term ≥ 1yr; ₹20L cap; Code wage base. Salary TDS: new-regime default 2026-27 (slabs to ₹24L, ₹75k std ded, ≤₹12L nil via §156 rebate) | NOT-STARTED |
+| Q39 | s.50/§74 block cessation | Y | STCG also when sale proceeds > (opening WDV + additions) while block retains assets; keep purchase/ready-for-use/first-use dates separate | NOT-STARTED |
+| Q40 | GST on assets: capitalise vs ITC | Y | Not a free choice: if ITC eligible it must be claimed (excluded from cost); capitalise only with reason code (blocked/exempt/time-barred/composition); never both (s.16(3)) | NOT-STARTED |
+| Q43 | Audit trail / edit log | Y | Acceptance tests: cannot be disabled (any role/API); before/after values on txns + book-masters; soft-delete; retention ≥ 8 yrs + legal hold; auditor export; daily India backup (company) | NOT-STARTED |
+
+## Confirmed as-is (no change): Q7, Q12, Q13, Q17, Q22, Q24, Q36, Q41, Q42 (+ Q31 minor).
+
+## Owner inputs required (feed the applicability profile)
+Q1 legal form & framework (AS/Ind AS) · Q2 GSTINs, registration type (regular/composition/SEZ/ISD), **ISD mandatory from 1-4-2025** · Q5 go-live date & opening balances (lot-wise stock, bill-wise parties, dual-WDV assets, YTD tax/payroll) · Q6 MSME status & which suppliers are Micro/Small **manufacturers/services** (traders & medium excluded) · plus PT work-states, RCM categories used, export/SEZ/job-work/marketplace flags.
+
+## Policy switches the CA leaves to the owner
+Labour-Code 50% wage add-back (PF/gratuity base) · gratuity 4y-240d vs strict 5y (default strict) · apparel inclusive-MRP ₹2,625–2,950 grey band (default conservative 18%) · year-2 <180-day depreciation (default half rate) · FIFO vs weighted-average inventory.
+
+## CA sign-off path (closes the X-item)
+The CA's statement is drafted but **blank (name/membership/UDIN/signature pending)**. It signs only after the blockers are fixed and **re-tested** ("Re-tested on [date] – [n] of [n] blockers closed"). So: fix blockers → re-run the questionnaire scenarios → return for signature + UDIN.
+
+## Primary sources the CA cited (download targets — exact URLs)
+- N/N 9/2025-CT(R) apparel schedule: `egazette.gov.in/WriteReadData/2025/266209.pdf`
+- IT-Act-2025 §393 TDS table: `incometaxindia.gov.in/w/section-393-6`; §397(2) no-PAN FAQ: `.../faqs-on-higher-rate-of-tds-under-section-397`; thresholds: `.../threshold-limits-under-income-tax-act`
+- IT Rules 2026 (Rule 25 & Appendix I depreciation): `incometax.gov.in/.../En-Notified-IT-Rules-2026-20-03-2026.pdf`
+- EPF ₹25k PIB: `pib.gov.in/PressReleasePage.aspx?PRID=2314111`
+- MSME S.O. 1364(E): `dcmsme.gov.in/Notification-S.O-no-1364-E-dated-21.03.2025-Revised-Definition.pdf`
+- WB PT: Notification 1607-F.T. dated 16-9-2026 (Kolkata Gazette); Assam/TG/KA portals; ICAI Rule 11(g) IG 2024 (eirc-icai.org); MCA Schedule II/III.

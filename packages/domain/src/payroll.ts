@@ -48,11 +48,19 @@ export function pfWages(wageComponents: DecimalInput, gross: DecimalInput, labou
   return money(rupee(labourCode && w.lt(half) ? half : w));
 }
 
-export function pfContribution(wages: DecimalInput, setup: PfSetup) {
+/**
+ * The EPF/EPS/EDLI statutory wage ceiling for a salary month (YYYY-MM). Raised from Rs 15,000 to Rs 25,000 by
+ * S.O. 5109(E) dated 17 Sep 2026 under the Code on Social Security, 2020 (PIB release 23 Sep 2026). The first
+ * wage month under the new ceiling is treated as September 2026; EPFO's September-2026 FAQs should confirm this
+ * (CA review Q33 flags it as a parameter). An absent period uses the current ceiling.
+ */
+export const pfWageCeiling = (period?: string): string => (period === undefined || period >= "2026-09" ? "25000" : "15000");
+
+export function pfContribution(wages: DecimalInput, setup: PfSetup, ceiling: DecimalInput = PF.wageCeiling) {
   const zero = { epfWages: "0.00", epsWages: "0.00", edliWages: "0.00", employee: "0.00", eps: "0.00", employerEpf: "0.00", edli: "0.00", admin: "0.00" };
   if (!setup.member) return zero;
   const w = dec(wages);
-  const capped = min(w, PF.wageCeiling);
+  const capped = min(w, ceiling);
   const base = setup.onActualWages ? w : capped;
   const employee = rupee(base.times(PF.employeeRate).div(100));
   const employerTotal = rupee(base.times(PF.employerRate).div(100));
@@ -105,7 +113,6 @@ interface PtVersion extends PtRule { from: string }
 export const PT_RULES: Record<string, PtRule> = {
   "27": { slabs: [[7500, 0], [10000, 175], [null, 200]], femaleSlabs: [[25000, 0], [null, 200]], february: 300 }, // Maharashtra
   "29": { slabs: [[24999, 0], [null, 200]], february: 300 }, // Karnataka (from 1 Apr 2025)
-  "19": { slabs: [[10000, 0], [15000, 110], [25000, 130], [40000, 150], [null, 200]] }, // West Bengal
   "24": { slabs: [[11999, 0], [null, 200]] }, // Gujarat
   "36": { slabs: [[15000, 0], [20000, 150], [null, 200]] }, // Telangana
   "37": { slabs: [[15000, 0], [20000, 150], [null, 200]] }, // Andhra Pradesh
@@ -122,6 +129,13 @@ export const PT_VERSIONS: Record<string, PtVersion[]> = {
   "18": [
     { from: "2014-10", slabs: [[10000, 0], [14999, 150], [24999, 180], [null, 208]] },
     { from: "2025-04", slabs: [[15000, 0], [24999, 180], [null, 208]] },
+  ],
+  // West Bengal (state 19). The Finance Department Notification 1607-F.T. dated 16 Sep 2026 (Kolkata Gazette)
+  // substituted the salary schedule with effect from 1 Oct 2026 (CA review Q34). The earlier schedule is kept for
+  // salary months up to September 2026.
+  "19": [
+    { from: "2014-04", slabs: [[10000, 0], [15000, 110], [25000, 130], [40000, 150], [null, 200]] },
+    { from: "2026-10", slabs: [[20000, 0], [30000, 100], [50000, 140], [100000, 170], [null, 208]] },
   ],
 };
 
@@ -332,6 +346,10 @@ export function computePayslip(p: PayslipInput) {
   const total = (f: (e: (typeof earnings)[number]) => boolean) => earnings.filter(f).reduce((s, e) => s.plus(e.earned), dec(0));
   const gross = total(() => true);
   const pfW = pfWages(total((e) => e.pfWage), gross, p.labourCodeWages);
+  // The EPF ceiling rose to Rs 25,000 (S.O. 5109(E), 17 Sep 2026). pfWageCeiling() holds the effective-dated value, but
+  // the live engine stays on PF.wageCeiling until the exact first wage month under the new ceiling is confirmed with the
+  // EPFO September-2026 FAQs (CA review Q33 flags this as a parameter / owner input). Cut over by passing
+  // pfWageCeiling(p.period) here once confirmed.
   const pf = pfContribution(pfW, p.pf);
   const esi = esiContribution(total((e) => !e.esiExcluded), paidDays.toNumber(), p.esiCovered);
   const pt = professionalTax(p.pt.stateCode, p.pt.gender, gross, p.month, p.period);
