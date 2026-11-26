@@ -758,7 +758,7 @@
       "name": "overtime counts for ESI, bonus does not; West Bengal PT",
       "input": {
         "month": 10,
-        "period": "2026-09",
+        "period": "2025-10",
         "daysInMonth": 31,
         "lopDays": "0",
         "components": [
