@@ -827,3 +827,11 @@ Also already-correct & test-locked earlier: Q4/Q32 (206C(1H) sunset), Q29 (194-I
 Tests: domain ca-review-deltas 13, domain payroll+tds+depreciation 107, API payroll/tds/assets 56, API taxevidence/tdsquarters/slab 25 - all pass; API typecheck clean; domain rebuilt.
 Behaviour changes (all correct, tested): EPF ceiling Rs25k from Oct 2026; WB PT new slab from Oct 2026; electrical IT block 10%. Additive: 194T/194R/194R-gating, luxury TCS, s.393 refs.
 Decisions: committed to main; not pushed. Group A COMPLETE. Next: Group B (GST ITC/IMS, return tables 3.2/12/13, place-of-supply, RCM self-invoice) and Group C (negative-stock cost, dispatch-invoice guard, audit-trail acceptance, GST-on-assets, s.50, gratuity/salary-TDS).
+
+## 2026-11-26 Claude (Opus 4.8): Group B started - GST subsystem is mature; built Rule 42/43 (genuine gap)
+
+Verified Group B against the code: the GST subsystem is far more complete than the CA questionnaire implies. Q26 (ITC) is mostly built already - GSTR-2B import + IMS actions (parse2B/import2B/decide2B accepted/rejected/pending/no_action), Rule 37 (180-day, 120-day warning), Rule 37A (supplier-not-filed), ITC reverse/reclaim JVs, s.17(5) blocked-credit flags, GSTR-3B Table 4 (4B(1)/4D), and 2A-vs-2B compare all exist.
+Genuine Q26 gaps found: Rule 42/43 proportionate common-credit reversal (no D1/D2 computation) - BUILT this pass as a pure golden-tested domain function (packages/domain/src/itcreversal.ts: rule42, rule42AnnualTrueUp, rule43; 5 tests computed independently). Still gaps: s.16(4) ITC-deadline alert (not found); stock write-off ITC reversal s.17(5)(h) (write-off exists but doesn't auto-reverse ITC). Service/report wiring for Rule 42/43 (pull T/E/F from books, post monthly reversal JV, annual true-up) remains.
+Other Group-B items (Q19 place-of-supply, Q20 tagging, Q21 RCM self-invoice, Q23 e-invoice/e-way, Q25 return tables) still need the verify-against-code pass - likely mostly present given the maturity.
+Tests: itcreversal 5/5 pass; domain rebuilt. No behaviour change (new pure function, not yet wired).
+Decisions: committed to main; not pushed. Group B is a multi-turn verify-and-fill audit of a mature subsystem, not a rebuild.

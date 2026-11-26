@@ -15,6 +15,7 @@ export * from "./gstr.js";
 export * from "./gstfiling.js";
 export * from "./payroll.js";
 export * from "./applicability.js";
+export * from "./itcreversal.js";
 export * from "./bom.js";
 export * from "./pos.js";
 export * from "./depreciation.js";

@@ -41,6 +41,23 @@ Checking each blocker against the actual code (not the questionnaire) showed sev
 | Q38 | Depreciation block rates | Partially | Y | **IT block for electrical installations/fittings = 10%** (furniture & fittings), not 15%; add non-RCC building (30y), residential (5% IT), vehicles-on-hire (6y/30%), intangibles (25% IT) | NOT-STARTED |
 | Q31 | TCS rates → §394 | Confirm | N | Relabel "rate now" → "to 31-3-2026"; add luxury goods > ₹10L **1%** (§394 Sl.6, from 22-4-2025 — watches/handbags/footwear/sportswear/sunglasses); buyer-declaration flag | NOT-STARTED |
 
+## Group B progress (26 Nov — verify-against-code: the GST subsystem is already mature)
+
+Reading the code, the GST subsystem is **far more complete than the questionnaire implies** — most of Q26 is already built:
+- **GSTR-2B import + IMS** — `parse2B`/`import2B`/`decide2B` already parse the 2B JSON (b2b, cdnr, isd, impg…) **including the IMS action** (accepted/rejected/pending/no_action) and persist it.
+- **Rule 37** (`rule37`) — bills unpaid past 120 days (warning) / 180 days (reversal due) with credit at stake.
+- **Rule 37A** (`rule37A`) — supplier-not-filed-by-30-Sep tracking.
+- **ITC reversal + reclaim** (`reverseItc`/`reclaimItc`) — posts the reversal JV, tracks the reclaim.
+- **s.17(5)** — blocked-credit flags on expense categories; **GSTR-3B Table 4** carries 4(B)(1) (reversal under 38/42/43/17(5)) and 4(D) (ineligible 17(5)).
+- **2A vs 2B** comparison (`compare2Ato2B`).
+
+**Genuine Q26 gaps found (not built):**
+- **Rule 42/43 proportionate common-credit reversal** — no D1/D2 computation existed. **Built this pass** as a pure, golden-tested domain function `rule42`/`rule42AnnualTrueUp`/`rule43` (`packages/domain/src/itcreversal.ts`, 5 tests). The **service/report wiring** (pull T/E/F from the books, post the monthly reversal JV, annual true-up by 30 Sep) still remains. → **DOMAIN DONE-TESTED; wiring pending**
+- **s.16(4) ITC-deadline alert** (30 Nov following the FY) — not found. → **NOT-STARTED**
+- **Stock write-off ITC reversal** (s.17(5)(h) — shrinkage / damaged / free samples) — a write-off system exists (`losses.ts`, recon write-offs) but does not auto-reverse ITC on the written-off value. → **NOT-STARTED (verify)**
+
+The other Group-B items (Q19 place-of-supply, Q20 tagging, Q21 RCM, Q23 e-invoice/e-way, Q25 return tables) still need the same verify-against-code pass — given the subsystem's maturity, expect most to be substantially present with specific gaps, not rebuilds.
+
 ## Group B — GST completeness (large subsystems)
 
 | Q | Topic | Blocker | Required change | Status |
