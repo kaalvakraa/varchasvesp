@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TDS_SECTIONS, tcsSection, tcsSectionEffective, tdsOn, tdsSection, tdsSectionEffective, sectionOn } from "../src/tds.js";
-import { pfWageCeiling, professionalTax, professionalTaxStatus } from "../src/payroll.js";
+import { pfContribution, pfWageCeiling, professionalTax, professionalTaxStatus } from "../src/payroll.js";
 import { ASSET_CLASS_PRESETS } from "../src/depreciation.js";
 import { slabAmbiguous, slabRate, slabRateInclusive } from "../src/slab.js";
 
@@ -52,6 +52,12 @@ describe("CA review Q27 — missing TDS sections added, mapped to s.393, and dat
     expect(tdsSectionEffective(s, "2025-03-31"), "not before its introduction").toBe(false);
     expect(tdsSectionEffective(s, "2025-04-01"), "in force from 1 Apr 2025").toBe(true);
     expect(tdsSectionEffective(tdsSection("194C")!, "2020-01-01"), "base sections always in force").toBe(true);
+  });
+
+  it("tdsOn deducts nothing for a section not yet introduced on the payment date", () => {
+    const s = tdsSection("194T")!;
+    expect(tdsOn(s, { base: "50000", individual: true, hasPan: true, date: "2025-03-31" }).tds, "194T before 1 Apr 2025").toBe("0.00");
+    expect(Number(tdsOn(s, { base: "50000", individual: true, hasPan: true, date: "2025-06-01" }).tds), "194T after").toBeGreaterThan(0);
   });
 });
 
@@ -107,6 +113,16 @@ describe("CA review Q33 — EPF ceiling effective-dated, engine cut over from Oc
     expect(pfWageCeiling("2026-09"), "September straddles the 17 Sep gazette; stays Rs 15,000").toBe("15000");
     expect(pfWageCeiling("2026-10"), "first full wage month on the new ceiling").toBe("25000");
     expect(pfWageCeiling("2027-04")).toBe("25000");
+  });
+
+  it("a Rs 30,000 PF-wage caps at Rs 15,000 in Sep 2026 and Rs 25,000 from Oct 2026", () => {
+    const setup = { member: true, epsEligible: true, onActualWages: false };
+    const sep = pfContribution("30000", setup, pfWageCeiling("2026-09"));
+    expect(sep.epfWages, "capped at the old ceiling").toBe("15000.00");
+    expect(sep.employee, "12% of Rs 15,000").toBe("1800.00");
+    const oct = pfContribution("30000", setup, pfWageCeiling("2026-10"));
+    expect(oct.epfWages, "capped at the new ceiling").toBe("25000.00");
+    expect(oct.employee, "12% of Rs 25,000").toBe("3000.00");
   });
 });
 

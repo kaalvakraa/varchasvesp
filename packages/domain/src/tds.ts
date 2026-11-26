@@ -137,6 +137,8 @@ function chosenRate(prescribed: ReturnType<typeof dec>, noPanRate: string | unde
 
 /** TDS on one payment: what part is over the limits in force on its date, at the right rate, rounded to the rupee (section 288B). */
 export function tdsOn(rule: TdsSection, input: TdsInput): TdsResult {
+  // A section not yet introduced on the payment date (e.g. 194T before 1 Apr 2025) deducts nothing.
+  if (!tdsSectionEffective(rule, input.date)) return { rate: "0.00", taxableBase: "0.00", tds: "0.00", noPan: !input.hasPan, exceptionApplied: false, overrideIgnored: null };
   const section = sectionOn(rule, input.date);
   const base = dec(input.base);
   const prior = dec(input.priorBase ?? 0);
