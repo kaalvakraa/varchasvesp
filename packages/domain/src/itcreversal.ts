@@ -88,3 +88,16 @@ export function rule43(input: Rule43Input): { monthlyCredit: string; reversal: s
   const ratio = f.lte(0) ? dec(0) : dec(input.exemptTurnover).div(f);
   return { monthlyCredit: money(tm), reversal: money(ratio.times(tm)) };
 }
+
+/**
+ * The section 16(4) last date to claim ITC on a purchase invoice: 30 November following the end of the financial
+ * year (April–March) to which the invoice pertains (or the date of furnishing the annual return, if earlier — the
+ * caller applies that). CA review Q26. Example: an invoice of 15 Jun 2025 (FY 2025-26) must have its ITC claimed by
+ * 30 Nov 2026; an invoice of 10 Jan 2026 is also FY 2025-26, same deadline.
+ */
+export function itc16_4Deadline(invoiceDate: string): string {
+  const year = Number(invoiceDate.slice(0, 4));
+  const month = Number(invoiceDate.slice(5, 7));
+  const fyEndYear = month >= 4 ? year + 1 : year; // the calendar year in which the invoice's FY ends (31 March)
+  return `${fyEndYear}-11-30`;
+}

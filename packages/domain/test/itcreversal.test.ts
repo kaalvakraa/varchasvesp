@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { rule42, rule42AnnualTrueUp, rule43 } from "../src/itcreversal.js";
+import { itc16_4Deadline, rule42, rule42AnnualTrueUp, rule43 } from "../src/itcreversal.js";
+
+describe("section 16(4) ITC claim deadline", () => {
+  it("is 30 November following the end of the invoice's financial year", () => {
+    expect(itc16_4Deadline("2025-06-15"), "FY 2025-26 -> 30 Nov 2026").toBe("2026-11-30");
+    expect(itc16_4Deadline("2026-01-10"), "Jan 2026 is still FY 2025-26").toBe("2026-11-30");
+    expect(itc16_4Deadline("2026-03-31"), "31 Mar 2026 is the last day of FY 2025-26").toBe("2026-11-30");
+    expect(itc16_4Deadline("2026-04-01"), "1 Apr 2026 starts FY 2026-27").toBe("2027-11-30");
+  });
+});
 
 // Rule 42/43 common-credit reversal (CA review Q26/Q20). Worked example computed independently of the code.
 describe("Rule 42 — common ITC reversal on inputs and input services", () => {
