@@ -8,6 +8,17 @@ import { findState } from "./states.js";
  */
 export const GST_RATES = ["0", "0.1", "0.25", "1.5", "3", "5", "12", "18", "28", "40"] as const;
 
+/**
+ * The GST rates to offer on a NEW document dated `date` (CA review Q18). From 22 Sept 2025 (GST 2.0) the 12% and 28%
+ * slabs are gone, so they are dropped from the pick-list for new documents; before that date 40% (and the special
+ * rates introduced with GST 2.0) are not offered. GST_RATES stays the full superset for amending older documents.
+ */
+export function gstRatesInForce(date: string = new Date().toISOString().slice(0, 10)): readonly string[] {
+  return date >= "2025-09-22"
+    ? ["0", "0.25", "1.5", "3", "5", "18", "40"]
+    : ["0", "0.25", "1.5", "3", "5", "12", "18", "28"];
+}
+
 export type SupplyKind =
   | "intra" // CGST + SGST/UTGST
   | "inter" // IGST

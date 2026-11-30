@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { GST_RATES } from "@varchasv/domain";
+import { gstRatesInForce } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { rupees } from "@/lib/format";
 import { fileUrl } from "@/lib/images";
@@ -186,7 +186,7 @@ function StyleForm({ scales, colors, uoms, onDone }: { scales: Scale[]; colors: 
           </Field>
           {!slab ? (
             <Field label={t("items.gstRate")} htmlFor="st-gst">
-              <Select id="st-gst" name="gstRate" defaultValue="5">{GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}</Select>
+              <Select id="st-gst" name="gstRate" defaultValue="5">{gstRatesInForce().map((r) => <option key={r} value={r}>{r}%</option>)}</Select>
             </Field>
           ) : null}
           <Field label={t("items.uom")} htmlFor="st-uom">

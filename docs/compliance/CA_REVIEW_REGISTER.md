@@ -23,7 +23,12 @@ Checking each blocker against the actual code (not the questionnaire) showed sev
 - **Q38** — electrical installations moved to the **10% furniture-and-fittings IT block** (was 15% plant). → **DONE-TESTED**
 - **Q18** — the apparel/footwear **value-slab is already correct** in `slab.ts` (₹2,500 from 22-9-2025, footwear included, effective-dated) **including the inclusive-MRP grey band** (`slabRateInclusive`/`slabAmbiguous` apply the conservative 18%); added a test. The remaining Q18 parts (item-master rate-master pick-list hardening, the HSN-rate go-live validation report) are **GST-subsystem work reclassified to Group B**.
 
-**Group A status: complete.** 11 items — all statutory rules/rates are now correct and tested; the only deferred sub-parts (Q18 pick-list/validation report, Q27 §393-coded return *file*) are genuinely GST-return-subsystem work that belongs in Group B, not standalone rules. Domain 107 + API 56/25 tests green; typecheck clean.
+**Group A status: 100% complete (30 Nov).** All 11 items done + tested, including the three sub-parts that were briefly deferred:
+- **Q27 §393 return file** — `sectionMap` now falls back to the domain `TdsSection.newRef`, so `form26q`/`form26qCsv` carry a §393 reference for every section (incl. 194T/194R). → DONE
+- **Q18 pick-list** — `gstRatesInForce(date)` drops 12%/28% for new documents (keeps 40%/specials) and is wired into the item master (ItemsManager, Styles) and the asset/expense GST dropdowns (Assets, Claims — which were also missing 40%). → DONE-TESTED
+- **Q18 HSN-rate validation report** — `hsnRateCheck()` + `GET /hsn/rate-check` flags items with a missing/unknown HSN or a rate disagreeing with the HSN master (value-slab items HSN-checked only). → DONE-TESTED
+
+Domain + API + web typecheck clean.
 
 ## Group A — statutory data + contained code fixes (do first)
 

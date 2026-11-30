@@ -9,7 +9,7 @@ import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
 import { CancelDocument } from "../CancelDocument";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
-import { devanagari } from "@varchasv/domain";
+import { devanagari, gstRatesInForce } from "@varchasv/domain";
 
 export const EXP_NS = ["expenses.errors", "vouchers.errors"];
 export interface Category { id: string; name: string; nameHi: string | null; accountId: string; account: string; blockedCredit: boolean; limitPerClaim: string | null; receiptRequiredAbove: string | null; archived: boolean; perKmRate?: string | null; dailyAllowance?: string | null }
@@ -115,7 +115,7 @@ export function ClaimForm({ employees, categories, projects, draft }: { employee
               ) : null}
               <Field label={t("expenses.form.amount")} htmlFor={`el-a-${l.key}`}><Input id={`el-a-${l.key}`} value={l.amount} onChange={(e) => set(l.key, { amount: e.target.value })} inputMode="decimal" className="num" /></Field>
               <Field label={t("expenses.form.gstRate")} htmlFor={`el-g-${l.key}`}>
-                <Select id={`el-g-${l.key}`} value={l.gstRate} onChange={(e) => set(l.key, { gstRate: e.target.value })}>{["0", "5", "12", "18", "28"].map((r) => <option key={r} value={r}>{r}%</option>)}</Select>
+                <Select id={`el-g-${l.key}`} value={l.gstRate} onChange={(e) => set(l.key, { gstRate: e.target.value })}>{gstRatesInForce().map((r) => <option key={r} value={r}>{r}%</option>)}</Select>
               </Field>
               <div className="xl:col-span-3"><Field label={t("expenses.form.description")} htmlFor={`el-x-${l.key}`}><Input id={`el-x-${l.key}`} value={l.description} onChange={(e) => set(l.key, { description: e.target.value })} maxLength={300} /></Field></div>
               <div className="md:col-span-2"><Field label={t("expenses.form.vendor")} htmlFor={`el-v-${l.key}`}><Input id={`el-v-${l.key}`} value={l.vendorName} onChange={(e) => set(l.key, { vendorName: e.target.value })} maxLength={100} /></Field></div>

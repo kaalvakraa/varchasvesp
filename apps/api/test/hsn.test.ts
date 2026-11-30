@@ -48,3 +48,24 @@ describe("HSN code master", () => {
     expect((await t.call(other, "PATCH", `/hsn/${id.shirts}`, { code: "6205", description: "Hijack" })).status).toBe(404);
   });
 });
+
+describe("HSN rate validation report (CA review Q18)", () => {
+  it("flags items whose rate disagrees with the HSN master, or with a missing/unknown HSN", async () => {
+    const cc = (await t.signup("hsnrate")).cookie;
+    const setup = (await t.call(cc, "GET", "/inventory/setup")).body;
+    const uom = setup.uoms[0].id;
+    await t.call(cc, "POST", "/hsn", { code: "6109", description: "T-shirts, knitted", gstRate: "5" });
+    const mk = (name: string, extra: Record<string, unknown>) => t.call(cc, "POST", "/items", { name, uomId: uom, saleRate: "500", ...extra });
+    const okId = (await mk("Good tee", { hsn: "6109", gstRate: "5" })).body.id;
+    const mis = (await mk("Wrong-rate tee", { hsn: "6109", gstRate: "12" })).body.id;
+    const noHsn = (await mk("No HSN tee", { gstRate: "5" })).body.id;
+    const unknown = (await mk("Unknown HSN tee", { hsn: "9999", gstRate: "5" })).body.id;
+
+    const r = (await t.call(cc, "GET", "/hsn/rate-check")).body as { checked: number; issueCount: number; issues: { id: string; issue: string; masterRate?: string }[] };
+    const byId = new Map(r.issues.map((x) => [x.id, x]));
+    expect(byId.get(mis), "rate mismatch flagged").toMatchObject({ issue: "rate_mismatch", masterRate: "5.00" });
+    expect(byId.get(noHsn)?.issue, "missing HSN flagged").toBe("missing_hsn");
+    expect(byId.get(unknown)?.issue, "unknown HSN flagged").toBe("unknown_hsn");
+    expect(byId.has(okId), "the matching item is not flagged").toBe(false);
+  });
+});

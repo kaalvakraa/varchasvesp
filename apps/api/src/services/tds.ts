@@ -440,7 +440,10 @@ export async function sectionMap(tx: Tx) {
   const company = await resolveCompany(tx);
   const rows = await tx.select().from(tables.tdsSectionMap).where(eq(tables.tdsSectionMap.companyId, company.id));
   const by = new Map(rows.map((r) => [r.legacySection, r]));
-  return TDS_SECTIONS.map((s) => ({ legacySection: s.code, nature: s.nature, newRef: by.get(s.code)?.newRef ?? null, paymentCode: by.get(s.code)?.paymentCode ?? null, note: by.get(s.code)?.note ?? null }));
+  // The per-company map (tdsSectionMap) overrides, but the Income-tax Act 2025 section-393 reference built into each
+  // section (TdsSection.newRef) is the default, so the quarterly return carries a §393 code for every section — including
+  // 194T/194R — without needing a per-company row (CA review Q27).
+  return TDS_SECTIONS.map((s) => ({ legacySection: s.code, nature: s.nature, newRef: by.get(s.code)?.newRef ?? s.newRef ?? null, paymentCode: by.get(s.code)?.paymentCode ?? null, note: by.get(s.code)?.note ?? null }));
 }
 
 export interface SectionMapEntry { legacySection: string; newRef: string; paymentCode?: string | null | undefined; note?: string | null | undefined }

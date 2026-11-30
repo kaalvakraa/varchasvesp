@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { GST_STATES, devanagari } from "@varchasv/domain";
+import { GST_STATES, devanagari, gstRatesInForce } from "@varchasv/domain";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
@@ -138,7 +138,7 @@ export function AssetForm({ classes, suppliers, cashBank, employees }: { classes
                 {(acquisition === "supplier" ? suppliers : cashBank).map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}
               </Select>
             </Field>
-            <Field label={t("assets.form.gstRate")} htmlFor="as-gst"><Select id="as-gst" name="gstRate" value={gstRate} onChange={e=>setGstRate(e.target.value)}>{["0", "5", "12", "18", "28"].map((r) => <option key={r} value={r}>{r}%</option>)}</Select></Field>
+            <Field label={t("assets.form.gstRate")} htmlFor="as-gst"><Select id="as-gst" name="gstRate" value={gstRate} onChange={e=>setGstRate(e.target.value)}>{gstRatesInForce().map((r) => <option key={r} value={r}>{r}%</option>)}</Select></Field>
             <Field label={t("assets.form.supplierGstin")} htmlFor="as-sg"><Input id="as-sg" name="supplierGstin" maxLength={15} className="font-mono uppercase" /></Field>
             <Field label={t("assets.form.invoiceRef")} htmlFor="as-ref"><Input id="as-ref" name="invoiceRef" maxLength={40} /></Field>
             <Field label="Purchase GST treatment" htmlFor="as-itc"><Select id="as-itc" name="itcTreatment" required={Number(gstRate)>0} value={itcTreatment} onChange={e=>setItcTreatment(e.target.value)}><option value="">Select reviewed treatment</option><option value="capitalise">Include GST in asset cost</option><option value="eligible">Eligible input credit in books</option></Select></Field>
@@ -186,7 +186,7 @@ export function DisposeForm({ id, receivers, homeState }: { id: string; receiver
         <Field label={t("assets.detail.receivedIn")} htmlFor="ds-acct">
           <Select id="ds-acct" name="accountId"><option value="">-</option>{receivers.map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}</Select>
         </Field>
-        <Field label={t("assets.detail.saleGst")} htmlFor="ds-gst"><Select id="ds-gst" name="gstRate" defaultValue="0">{["0", "5", "12", "18", "28"].map((r) => <option key={r} value={r}>{r}%</option>)}</Select></Field>
+        <Field label={t("assets.detail.saleGst")} htmlFor="ds-gst"><Select id="ds-gst" name="gstRate" defaultValue="0">{gstRatesInForce().map((r) => <option key={r} value={r}>{r}%</option>)}</Select></Field>
         <Field label={t("assets.detail.buyerState")} htmlFor="ds-st">
           <Select id="ds-st" name="buyerState" defaultValue={homeState}>{GST_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} · {devanagari(locale) ? s.nameHi : s.name}</option>)}</Select>
         </Field>

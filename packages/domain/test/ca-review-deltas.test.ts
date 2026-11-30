@@ -3,6 +3,7 @@ import { TDS_SECTIONS, tcsSection, tcsSectionEffective, tdsOn, tdsSection, tdsSe
 import { pfContribution, pfWageCeiling, professionalTax, professionalTaxStatus } from "../src/payroll.js";
 import { ASSET_CLASS_PRESETS } from "../src/depreciation.js";
 import { slabAmbiguous, slabRate, slabRateInclusive } from "../src/slab.js";
+import { gstRatesInForce } from "../src/gst.js";
 
 // Deltas from the CA review (CA Harshit Lalwani, 25 Nov 2026). Some confirm the code is already correct (206C(1H)
 // sunset, 194-I monthly test date, no-PAN 5% for 194Q); others lock genuine additions (194T/194R, WB PT, the
@@ -96,6 +97,17 @@ describe("CA review Q18 — apparel/footwear GST value-slab (already correct in 
     expect(slabAmbiguous("apparel", SEP, "2800"), "flagged as a grey-band price").toBe(true);
     // Rs 2,500 inclusive is unambiguously 5%.
     expect(slabAmbiguous("apparel", SEP, "2500")).toBe(false);
+  });
+  it("the new-document rate pick-list drops 12%/28% from 22 Sep 2025 and adds 40%", () => {
+    const now = gstRatesInForce("2025-09-22");
+    expect(now).not.toContain("12");
+    expect(now).not.toContain("28");
+    expect(now).toContain("40");
+    expect(now).toContain("18");
+    const before = gstRatesInForce("2025-09-21");
+    expect(before).toContain("12");
+    expect(before).toContain("28");
+    expect(before).not.toContain("40");
   });
 });
 

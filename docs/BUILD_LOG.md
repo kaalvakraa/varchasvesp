@@ -848,3 +848,12 @@ Verified all remaining Group-B items against the code. The GST subsystem is matu
 Also added s.16(4) deadline helper (itc16_4Deadline, tested).
 Net Group-B genuine remaining work: (1) Rule 42/43 service wiring + reversal JV, (2) s.16(4) report wiring, (3) stock-writeoff ITC reversal, (4) GSTR-3B Table 3.2 + Table 13, (5) RCM self-invoice (Rule 47A), (6) Q19 SEZ state-code + override warning. Each is a focused, testable pass - not a subsystem rebuild.
 Decisions: committed to main; not pushed.
+
+## 2026-11-30 Claude (Opus 4.8): Group A now 100% - closed the 3 deferred sub-parts
+
+Q27 s.393 return file: sectionMap now falls back to the domain TdsSection.newRef (apps/api/src/services/tds.ts), so form26q/form26qCsv carry a s.393 reference for every section including 194T/194R, not just those with a per-company tdsSectionMap row.
+Q18 pick-list: added gstRatesInForce(date) in packages/domain/src/gst.ts (drops 12%/28% for new documents from 22-9-2025, keeps 40% + special rates; GST_RATES stays the full superset for amendments). Wired into ItemsManager, Styles (item master) and Assets, Claims (asset/expense GST dropdowns - which were hardcoded ["0","5","12","18","28"], missing 40%).
+Q18 HSN-rate validation: hsnRateCheck() in services/hsn.ts + GET /hsn/rate-check route - flags items with missing/unknown HSN or a rate that disagrees with the HSN master; value-slab (apparel/footwear) items are HSN-checked only (rate varies by price).
+Tests: domain ca-review-deltas 16 (incl gstRatesInForce); API hsn (incl rate-check report) + tdsquarters green; domain+API+web typecheck clean.
+GROUP A IS NOW 100% by the CA's original Q1-Q43 scoping. Resuming Group B (Rule 42/43 wiring, s.16(4) report, stock-writeoff ITC reversal, GSTR-3B Table 3.2/13, RCM self-invoice, Q19 SEZ).
+Decisions: committed to main; not pushed.

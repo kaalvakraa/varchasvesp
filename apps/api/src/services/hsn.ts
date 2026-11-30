@@ -38,6 +38,29 @@ export async function saveHsn(tx: Tx, actor: Actor, input: HsnInput, id?: string
   return row;
 }
 
+/**
+ * HSN-rate go-live validation (CA review Q18): every item's HSN and GST rate checked against the HSN master. Flags
+ * items with no HSN, an HSN not in the master, or a rate that disagrees with the master's rate for that HSN. Value-slab
+ * items (apparel/footwear, whose rate depends on the per-piece value) are not rate-checked, only HSN-checked.
+ */
+export async function hsnRateCheck(tx: Tx) {
+  const company = await resolveCompany(tx);
+  const i = tables.items, h = tables.hsnCodes;
+  const rows = await tx
+    .select({ id: i.id, name: i.name, hsn: i.hsn, gstRate: i.gstRate, gstSlab: i.gstSlab, masterRate: h.gstRate, masterId: h.id })
+    .from(i)
+    .leftJoin(h, and(eq(h.companyId, company.id), eq(h.code, i.hsn)))
+    .where(eq(i.companyId, company.id));
+  const issues: { id: string; name: string; hsn: string | null; gstRate: string; issue: "missing_hsn" | "unknown_hsn" | "rate_mismatch"; masterRate?: string | null }[] = [];
+  for (const r of rows) {
+    const base = { id: r.id, name: r.name, hsn: r.hsn, gstRate: r.gstRate };
+    if (!r.hsn || !r.hsn.trim()) issues.push({ ...base, issue: "missing_hsn" });
+    else if (!r.masterId) issues.push({ ...base, issue: "unknown_hsn" });
+    else if (!r.gstSlab && r.masterRate != null && r.masterRate !== r.gstRate) issues.push({ ...base, issue: "rate_mismatch", masterRate: r.masterRate });
+  }
+  return { checked: rows.length, issueCount: issues.length, issues };
+}
+
 /** Adds the standard apparel, fabric, footwear and service codes the business does not have yet; never touches existing ones. */
 export async function seedStandardHsn(tx: Tx, actor: Actor) {
   const company = await resolveCompany(tx);

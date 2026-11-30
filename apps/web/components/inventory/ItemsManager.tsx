@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { GST_RATES, formatIndian } from "@varchasv/domain";
+import { formatIndian, gstRatesInForce } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName } from "@/lib/format";
 import type { ItemOption } from "@/lib/masters";
@@ -147,7 +147,7 @@ function ItemForm({ item, uoms, onDirty, onDone }: { item: Item | null; uoms: Uo
         ) : (
           <Field label={t("items.gstRate")} htmlFor="it-gst">
             <Select id="it-gst" name="gstRate" defaultValue={item ? String(Number(item.gstRate)) : "18"}>
-              {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+              {gstRatesInForce().map((r) => <option key={r} value={r}>{r}%</option>)}
             </Select>
           </Field>
         )}
