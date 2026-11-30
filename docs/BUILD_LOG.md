@@ -857,3 +857,11 @@ Q18 HSN-rate validation: hsnRateCheck() in services/hsn.ts + GET /hsn/rate-check
 Tests: domain ca-review-deltas 16 (incl gstRatesInForce); API hsn (incl rate-check report) + tdsquarters green; domain+API+web typecheck clean.
 GROUP A IS NOW 100% by the CA's original Q1-Q43 scoping. Resuming Group B (Rule 42/43 wiring, s.16(4) report, stock-writeoff ITC reversal, GSTR-3B Table 3.2/13, RCM self-invoice, Q19 SEZ).
 Decisions: committed to main; not pushed.
+
+## 2026-11-30 Claude (Opus 4.8): Group B re-verification - subsystem ~90% built; gap map corrected
+
+Deeper verification corrected two earlier "gap" calls:
+- Q25 (return tables): ALL BUILT. GSTR-3B Table 3.2 (interstate-to-unregistered by POS state) is in returns.ts L415-438; GSTR-1 Table 13 (documents issued) in L183-196; Table 12 B2B/B2C + Table 8 + Table 4 already confirmed.
+- Q21 (RCM): accounting BUILT (purchaseGlLines posts liability + ITC on reverse-charge bills). Narrow gap = the self-invoice DOCUMENT (Rule 47A, own series) for unregistered-supplier purchases.
+Net: the GST subsystem is ~90% built. Precise remaining Group-B genuine gaps: (1) Rule 42/43 wiring (domain done), (2) s.16(4) report (domain done), (3) stock-writeoff ITC reversal, (4) RCM self-invoice document (Rule 47A), (5) Q19 SEZ state-code + POS-override warning. Each is a focused money-posting/document-generation pass.
+Decisions: committed to main; not pushed.
