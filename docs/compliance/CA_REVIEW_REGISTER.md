@@ -69,7 +69,7 @@ The other Group-B items (Q19 place-of-supply, Q20 tagging, Q21 RCM, Q23 e-invoic
 
 | Q | Topic | Blocker | Required change | Status |
 |---|---|---|---|---|
-| Q19 | Place of supply: bill-to/ship-to; SEZ | Y | POS **already defaults to the bill-to (customer) state** (s.10(1)(b)) in `salesContext` — correct. **Genuine gap:** SEZ = SEZ state code + IGST (not code 96) nuance, and a warning when the user overrides POS against the bill-to rule. | ⚠️ MOSTLY BUILT — narrow gap |
+| Q19 | Place of supply: bill-to/ship-to; SEZ | Y | POS defaults to the bill-to (customer) state (s.10(1)(b)); **SEZ already correct** (`supplyKind` maps sez→inter-state/IGST, only export uses code 96). Added a **`pos_not_billto_state` warning** when the user sets POS to a different state on a domestic supply (the bill-to/ship-to mistake). Tested (`salesflow.test`). | ✅ DONE-TESTED |
 | Q21 | RCM self-invoices | Y | **RCM accounting is built** (`purchaseGlLines` posts the liability + ITC on reverse-charge bills). **Narrow gap:** the self-invoice *document* (Rule 47A, own series) for unregistered-supplier purchases. RCMDOM/RCMIMP e-invoice is future (1-1-2027). | ✅ MOSTLY BUILT — self-invoice doc only |
 | Q23 | e-invoice / e-way | Y | **e-way bill fully built** (generate/update/extend/cancel, threshold); **e-invoice 30-day alert exists** (`einvoiceAlerts`). Only the future **RCMDOM/RCMIMP** supply types (1-1-2027) remain. | ✅ MOSTLY BUILT |
 | Q25 | Missing GST returns/tables | Y | **All built** on re-verification: GSTR-1 Table 12 (B2B/B2C HSN), Table 13 (documents issued, `returns.ts` L183-196), Table 8 (nil/exempt/non-GST), and GSTR-3B **Table 3.2** (interstate-to-unregistered by POS state, `returns.ts` L415-438) + Table 4 ITC. | ✅ BUILT (earlier gap call corrected) |

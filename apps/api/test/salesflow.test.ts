@@ -101,4 +101,13 @@ describe("the trail of one sale", () => {
     expect((await t.call(other, "GET", `/sales/flow?kind=invoice&id=${inv.body.id}`)).status).toBe(404);
     expect((await t.call(c, "GET", "/sales/flow?kind=bogus&id=" + inv.body.id)).status).toBe(400);
   });
+
+  it("warns when the place of supply is set to a state other than the bill-to customer's (CA review Q19)", async () => {
+    // Customer id.shop is in state 27; overriding the place of supply to 29 (a bill-to/ship-to mistake) should warn.
+    const override = await post("/sales-invoices", { customerId: id.shop, date: today, supply: { placeOfSupply: "29" }, lines: [{ itemId: id.shirt, qty: "1", rate: "500" }] });
+    expect(override.status, JSON.stringify(override.body)).toBe(201);
+    expect((override.body.warnings as { code: string }[]).some((w) => w.code === "pos_not_billto_state"), "override warned").toBe(true);
+    const normal = await post("/sales-invoices", { customerId: id.shop, date: today, lines: [{ itemId: id.shirt, qty: "1", rate: "500" }] });
+    expect((normal.body.warnings as { code: string }[]).some((w) => w.code === "pos_not_billto_state"), "no warning when POS = bill-to state").toBe(false);
+  });
 });

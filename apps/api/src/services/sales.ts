@@ -764,6 +764,11 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   if (fresh.gt(0) || !deliveryLineIds.length) warnings.push(...(await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_invoice", input.overrideReason, input.orderId)).warnings);
   const goodsValue = tax.lines.reduce((s, lt, i) => (lines[i]!.item.kind === "goods" ? s.plus(lt.total) : s), dec(0));
   if (goodsValue.gt(settings.ewayBillThreshold)) warnings.push({ code: "eway_bill_required", detail: money(goodsValue) });
+  // Bill-to / ship-to (IGST s.10(1)(b), CA review Q19): for goods the place of supply is the bill-to (customer) state,
+  // not the ship-to state. If the user set the place of supply to a different state on a domestic supply, the wrong tax
+  // head may be charged, so warn. Exports (POS 96) and SEZ supplies (always IGST) are intended to differ.
+  if (!input.supply?.export && !input.supply?.sez && input.supply?.placeOfSupply && customer.stateCode && input.supply.placeOfSupply !== customer.stateCode)
+    warnings.push({ code: "pos_not_billto_state", detail: `${input.supply.placeOfSupply} vs ${customer.stateCode}` });
 
   const people = await salesPeople(tx, company.id, customer, input, order);
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.invoice);

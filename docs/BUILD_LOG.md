@@ -872,3 +872,9 @@ itc16_4Watch(tx) in services/gstwork.ts + GET /gst/work/itc-16-4: lists posted p
 Tests: gstwork 7/7 pass (new s.16(4) test with booksFrom 2024-04-01 and bills across FY24-25/25-26/26-27); API typecheck clean.
 Group B remaining: #1 Rule 42/43 wiring, #3 stock-writeoff ITC reversal, #4 RCM self-invoice doc (Rule 47A), #5 Q19 SEZ state-code + override warning.
 Decisions: committed to main; not pushed.
+
+## 2026-11-30 Claude (Opus 4.8): Group B #5 - Q19 place-of-supply override warning (DONE)
+
+SEZ was already correct (domain supplyKind maps sez->inter-state/IGST; only export uses code 96; salesContext defaults POS to the bill-to/customer state). Added the one genuine gap: a pos_not_billto_state warning in createInvoice when a domestic supply's place of supply is set to a state other than the customer's (the bill-to/ship-to mistake that charges the wrong tax head). Tested (salesflow 3/3).
+Group B remaining: #1 Rule 42/43 wiring, #3 stock-writeoff ITC reversal, #4 RCM self-invoice doc (Rule 47A).
+Decisions: committed to main; not pushed.
