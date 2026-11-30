@@ -58,7 +58,7 @@ Reading the code, the GST subsystem is **far more complete than the questionnair
 
 **Genuine Q26 gaps found (not built):**
 - **Rule 42/43 proportionate common-credit reversal** — no D1/D2 computation existed. **Built this pass** as a pure, golden-tested domain function `rule42`/`rule42AnnualTrueUp`/`rule43` (`packages/domain/src/itcreversal.ts`, 5 tests). The **service/report wiring** (pull T/E/F from the books, post the monthly reversal JV, annual true-up by 30 Sep) still remains. → **DOMAIN DONE-TESTED; wiring pending**
-- **s.16(4) ITC-deadline** (30 Nov following the FY) — `itc16_4Deadline()` domain helper **built + tested**; the report that lists bills with unclaimed ITC approaching the deadline still needs the claim-tracking model. → **DOMAIN DONE-TESTED; report pending**
+- **s.16(4) ITC-deadline** (30 Nov following the FY) — **DONE**: `itc16_4Deadline()` helper + `itc16_4Watch()` service + `GET /gst/work/itc-16-4`, which lists posted purchase bills with eligible ITC whose deadline has passed (expired) or is within 60 days, with the supplier invoice no, deadline and credit at risk. Tested (`gstwork.test`). → **DONE-TESTED**
 - **Stock write-off ITC reversal** (s.17(5)(h) — shrinkage / damaged / free samples) — confirmed gap: `losses.ts writeOff` posts a cost-valued journal but does **not** reverse the ITC (rate × written-off cost) on the stock. → **NOT-STARTED (confirmed)**
 
 **Q26 computational core done** (Rule 42/43 + s.16(4) deadline, pure + golden-tested). Remaining Q26 is money-posting integration — wire Rule 42/43 to the period's book figures and post the reversal JV, the s.16(4) report, and the stock-write-off ITC reversal — to be done as focused, tested passes (highest correctness risk).

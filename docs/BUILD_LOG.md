@@ -865,3 +865,10 @@ Deeper verification corrected two earlier "gap" calls:
 - Q21 (RCM): accounting BUILT (purchaseGlLines posts liability + ITC on reverse-charge bills). Narrow gap = the self-invoice DOCUMENT (Rule 47A, own series) for unregistered-supplier purchases.
 Net: the GST subsystem is ~90% built. Precise remaining Group-B genuine gaps: (1) Rule 42/43 wiring (domain done), (2) s.16(4) report (domain done), (3) stock-writeoff ITC reversal, (4) RCM self-invoice document (Rule 47A), (5) Q19 SEZ state-code + POS-override warning. Each is a focused money-posting/document-generation pass.
 Decisions: committed to main; not pushed.
+
+## 2026-11-30 Claude (Opus 4.8): Group B #2 - s.16(4) ITC-deadline watch report (DONE)
+
+itc16_4Watch(tx) in services/gstwork.ts + GET /gst/work/itc-16-4: lists posted purchase bills with eligible ITC (reverse-charge excluded) whose s.16(4) claim deadline (30 Nov following the FY, via itc16_4Deadline) has passed (expired) or is within 60 days, with supplier invoice no, deadline, days-left and credit at risk; expiredCredit total. Mirrors the rule37 read-model pattern. Added supplierInvoiceNo to the output so a CA can identify the bill.
+Tests: gstwork 7/7 pass (new s.16(4) test with booksFrom 2024-04-01 and bills across FY24-25/25-26/26-27); API typecheck clean.
+Group B remaining: #1 Rule 42/43 wiring, #3 stock-writeoff ITC reversal, #4 RCM self-invoice doc (Rule 47A), #5 Q19 SEZ state-code + override warning.
+Decisions: committed to main; not pushed.

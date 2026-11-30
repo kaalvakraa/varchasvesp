@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { businessDate, dec, money, itcFrom2b } from "@varchasv/domain";
+import { businessDate, dec, money, itcFrom2b, itc16_4Deadline } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -368,6 +368,31 @@ export async function rule37(tx: Tx, asOf = businessDate()) {
   }
   out.sort((a, b) => b.ageDays - a.ageDays);
   return { asOf, items: out, reverseTotal: money(out.filter((x) => x.state === "reverse").reduce((t, x) => t.plus(x.creditAtStake), dec(0))) };
+}
+
+/**
+ * Section 16(4): ITC on a purchase invoice must be claimed by 30 November following the end of its financial year
+ * (or the annual-return date, if earlier). Lists posted purchase bills with eligible ITC whose deadline has passed
+ * or is within 60 days, so the business can confirm the credit was claimed in GSTR-3B before it lapses. A bill is
+ * listed by its deadline; whether the credit is actually still unclaimed is confirmed against the 2B/3B working.
+ * Reverse-charge bills are excluded — RCM ITC follows its own timing. (CA review Q26.)
+ */
+export async function itc16_4Watch(tx: Tx, asOf = businessDate()) {
+  const company = await resolveCompany(tx);
+  const bills = await tx.select({ b: tables.purchaseBills, name: tables.accounts.name }).from(tables.purchaseBills).innerJoin(tables.accounts, eq(tables.accounts.id, tables.purchaseBills.supplierId))
+    .where(and(eq(tables.purchaseBills.companyId, company.id), eq(tables.purchaseBills.status, "posted")));
+  const out: { billId: string; number: string; supplierInvoiceNo: string | null; supplier: string; invoiceDate: string; deadline: string; daysLeft: number; credit: string; state: "expired" | "due_soon" }[] = [];
+  for (const x of bills) {
+    if (x.b.reverseCharge) continue;
+    const tax = dec(x.b.igst).plus(x.b.cgst).plus(x.b.sgst).plus(x.b.utgst).plus(x.b.cess);
+    if (!tax.gt(0)) continue;
+    const deadline = itc16_4Deadline(x.b.supplierInvoiceDate);
+    const daysLeft = daysBetween(asOf, deadline);
+    if (daysLeft > 60) continue;
+    out.push({ billId: x.b.id, number: x.b.number, supplierInvoiceNo: x.b.supplierInvoiceNo, supplier: x.name, invoiceDate: x.b.supplierInvoiceDate, deadline, daysLeft, credit: money(tax), state: daysLeft < 0 ? "expired" : "due_soon" });
+  }
+  out.sort((a, b) => a.daysLeft - b.daysLeft);
+  return { asOf, items: out, expiredCredit: money(out.filter((x) => x.state === "expired").reduce((t, x) => t.plus(x.credit), dec(0))) };
 }
 
 // ---- GSTR-2A against the books and against 2B ------------------------------------------------------------

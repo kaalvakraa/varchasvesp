@@ -90,3 +90,24 @@ describe("filing calendar, e-invoice window and Rule 37", () => {
     expect((await t.call(other, "GET", "/gst/work/2b/102026")).status).toBe(404);
   });
 });
+
+describe("section 16(4) ITC claim-deadline watch (Q26)", () => {
+  it("flags bills whose 30-Nov deadline has passed (expired) or is near, and not fresh bills", async () => {
+    const cc = (await t.signup("itc164", { gstin: "27AAPFU0939F1ZV", booksFrom: "2024-04-01" })).cookie;
+    const groups: { id: string; key: string }[] = (await t.call(cc, "GET", "/accounts/groups")).body;
+    const mill = (await t.call(cc, "POST", "/accounts", { name: "Mills", groupId: groups.find((g) => g.key === "sundry_creditors")!.id, gstin: "29AAGCB7383J1Z4", stateCode: "29" })).body.id;
+    const setup = (await t.call(cc, "GET", "/inventory/setup")).body;
+    const cloth = (await t.call(cc, "POST", "/items", { name: "Poplin", hsn: "5208", gstRate: "5", uomId: setup.uoms[0].id, saleRate: "300" })).body.id;
+    const pbill = (no: string, date: string) => t.call(cc, "POST", "/purchase-bills", { supplierId: mill, date, supplierInvoiceNo: no, supplierInvoiceDate: date, lines: [{ itemId: cloth, qty: "10", rate: "1000" }] });
+    expect((await pbill("FY24/1", "2024-06-10")).status, "FY 2024-25 -> deadline 30 Nov 2025 (passed)").toBe(201);
+    expect((await pbill("FY25/1", "2025-10-10")).status, "FY 2025-26 -> deadline 30 Nov 2026 (near, today is 30 Nov 2026)").toBe(201);
+    expect((await pbill("FRESH/1", "2026-10-10")).status, "FY 2026-27 -> deadline 30 Nov 2027 (far)").toBe(201);
+
+    const r = (await t.call(cc, "GET", "/gst/work/itc-16-4")).body as { items: { supplierInvoiceNo: string; deadline: string; state: string }[]; expiredCredit: string };
+    const by = new Map(r.items.map((x) => [x.supplierInvoiceNo, x]));
+    expect(by.get("FY24/1"), "the FY24-25 bill is expired").toMatchObject({ state: "expired", deadline: "2025-11-30" });
+    expect(by.get("FY25/1"), "the FY25-26 bill's deadline is 30 Nov 2026").toMatchObject({ deadline: "2026-11-30" });
+    expect(by.has("FRESH/1"), "a fresh bill (deadline 2027) is not listed").toBe(false);
+    expect(Number(r.expiredCredit), "expired credit at risk is reported").toBeGreaterThan(0);
+  });
+});
