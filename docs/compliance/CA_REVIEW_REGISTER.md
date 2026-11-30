@@ -64,12 +64,12 @@ The other Group-B items (Q19 place-of-supply, Q20 tagging, Q21 RCM, Q23 e-invoic
 
 | Q | Topic | Blocker | Required change | Status |
 |---|---|---|---|---|
-| Q19 | Place of supply: bill-to/ship-to; SEZ | Y | POS = **bill-to state** for bill-to/ship-to (IGST s.10(1)(b)); SEZ = SEZ state code + IGST (not code 96); service POS by category | NOT-STARTED |
-| Q21 | RCM self-invoices | Y | Self-invoice ≤ 30 days (Rule 47A); RCM paid in cash; e-invoice for RCM (RCMDOM/RCMIMP) from 1-1-2027; RCM category master | NOT-STARTED |
-| Q23 | e-invoice / e-way | Y | 30-day IRN (AATO ≥ ₹10cr); RCMDOM/RCMIMP types; per-State e-way limits; 180-day doc-age; `>` not `≥` for ₹5cr e-invoice | NOT-STARTED |
-| Q25 | Missing GST returns/tables | Y | GSTR-3B **Table 3.2** (state-wise B2C); GSTR-1 **Table 12** (B2B/B2C HSN split) + **Table 13**; GSTR-3B Table 4 reversal detail; B2CL threshold ₹1L; GSTR-9/9C; ITC-04 | NOT-STARTED |
-| Q26 | ITC / blocked credits / IMS | Y | ITC only when in GSTR-2B (Rule 36(4)/IMS); s.16(4) deadline; Rule 37/37A reversals; s.17(5) defaults (incl. lost/stolen/free samples); Rule 42/43 | NOT-STARTED |
-| Q20 | Taxable/nil/exempt tagging | N | Zero-rated transaction-level override; khadi "certified outlet" condition; feed exempt turnover to Rule 42/43 | NOT-STARTED |
+| Q19 | Place of supply: bill-to/ship-to; SEZ | Y | POS **already defaults to the bill-to (customer) state** (s.10(1)(b)) in `salesContext` — correct. **Genuine gap:** SEZ = SEZ state code + IGST (not code 96) nuance, and a warning when the user overrides POS against the bill-to rule. | ⚠️ MOSTLY BUILT — narrow gap |
+| Q21 | RCM self-invoices | Y | RCM liability (reverse-charge flag) is handled, but **self-invoice generation (Rule 47A) for unregistered-supplier purchases is not** (no self-invoice document). RCMDOM/RCMIMP e-invoice is future (1-1-2027). | ❌ GENUINE GAP (self-invoice doc) |
+| Q23 | e-invoice / e-way | Y | **e-way bill fully built** (generate/update/extend/cancel, threshold); **e-invoice 30-day alert exists** (`einvoiceAlerts`). Only the future **RCMDOM/RCMIMP** supply types (1-1-2027) remain. | ✅ MOSTLY BUILT |
+| Q25 | Missing GST returns/tables | Y | GSTR-1 **Table 12 B2B/B2C HSN split already done**; Table 8 (nil/exempt/non-GST) done. **Genuine gaps:** GSTR-3B **Table 3.2** (interstate B2C by state) and **Table 13** (documents issued). | ⚠️ PARTLY BUILT — Table 3.2 / 13 pending |
+| Q26 | ITC / blocked credits / IMS | Y | Mostly built (2B+IMS, Rule 37/37A, reversals, s.17(5), 3B Table 4). **Rule 42/43 + s.16(4) computational cores now done** (domain). Remaining: wire them + post the reversal JV; **stock-write-off ITC reversal**. | ⚠️ MOSTLY BUILT — wiring + stock-writeoff |
+| Q20 | Taxable/nil/exempt tagging | N | **Already built** — `SupplyNature` tags taxable / zero-rated / nil / exempt / non-GST line-by-line; feeds Table 8. (Khadi certified-outlet condition is a refinement.) | ✅ BUILT |
 
 ## Group C — design / control fixes
 

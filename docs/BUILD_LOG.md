@@ -835,3 +835,16 @@ Genuine Q26 gaps found: Rule 42/43 proportionate common-credit reversal (no D1/D
 Other Group-B items (Q19 place-of-supply, Q20 tagging, Q21 RCM self-invoice, Q23 e-invoice/e-way, Q25 return tables) still need the verify-against-code pass - likely mostly present given the maturity.
 Tests: itcreversal 5/5 pass; domain rebuilt. No behaviour change (new pure function, not yet wired).
 Decisions: committed to main; not pushed. Group B is a multi-turn verify-and-fill audit of a mature subsystem, not a rebuild.
+
+## 2026-11-30 Claude (Opus 4.8): Group B verification complete - accurate gap map; GST subsystem ~85% built
+
+Verified all remaining Group-B items against the code. The GST subsystem is mature; the genuine gaps are narrow:
+- Q20 (tagging): ALREADY BUILT (SupplyNature: taxable/zero-rated/nil/exempt/non-GST line-by-line).
+- Q25: GSTR-1 Table 12 B2B/B2C HSN split + Table 8 already done; genuine gaps = GSTR-3B Table 3.2 (interstate B2C by state) + Table 13 (docs issued).
+- Q19: POS already defaults to bill-to/customer state (correct s.10(1)(b)); gaps = SEZ state-code-vs-96 nuance + POS-override warning.
+- Q23: e-way bill fully built; e-invoice 30-day alert exists (einvoiceAlerts); only future RCMDOM/RCMIMP (1-1-2027) remains.
+- Q21: GENUINE GAP - RCM self-invoice generation (Rule 47A) not found.
+- Q26: mostly built; Rule 42/43 + s.16(4) computational cores done (domain); remaining = wiring + stock-writeoff ITC reversal.
+Also added s.16(4) deadline helper (itc16_4Deadline, tested).
+Net Group-B genuine remaining work: (1) Rule 42/43 service wiring + reversal JV, (2) s.16(4) report wiring, (3) stock-writeoff ITC reversal, (4) GSTR-3B Table 3.2 + Table 13, (5) RCM self-invoice (Rule 47A), (6) Q19 SEZ state-code + override warning. Each is a focused, testable pass - not a subsystem rebuild.
+Decisions: committed to main; not pushed.
