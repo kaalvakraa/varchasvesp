@@ -59,7 +59,7 @@ Reading the code, the GST subsystem is **far more complete than the questionnair
 **Genuine Q26 gaps found (not built):**
 - **Rule 42/43 proportionate common-credit reversal** — **DONE**: pure golden-tested domain functions `rule42`/`rule42AnnualTrueUp`/`rule43` (`itcreversal.ts`), now **wired** via `rule42Working`/`rule43Working` (`returns.ts`) + `POST /gst/rule42` / `/gst/rule43`, which read exempt (E) and total (F) turnover from the period's outward supplies (tie to GSTR-3B 3.1) and apply the formula to the business's ITC split. Tested (`rule42wiring.test`). The reversal itself is posted through the existing ITC-reversal voucher (`reverseItc`); the annual true-up helper is available. → **DONE-TESTED**
 - **s.16(4) ITC-deadline** (30 Nov following the FY) — **DONE**: `itc16_4Deadline()` helper + `itc16_4Watch()` service + `GET /gst/work/itc-16-4`, which lists posted purchase bills with eligible ITC whose deadline has passed (expired) or is within 60 days, with the supplier invoice no, deadline and credit at risk. Tested (`gstwork.test`). → **DONE-TESTED**
-- **Stock write-off ITC reversal** (s.17(5)(h) — shrinkage / damaged / free samples) — confirmed gap: `losses.ts writeOff` posts a cost-valued journal but does **not** reverse the ITC (rate × written-off cost) on the stock. → **NOT-STARTED (confirmed)**
+- **Stock write-off ITC reversal** (s.17(5)(h) — shrinkage / damaged / free samples) — **DONE**: `losses.ts writeOff` now posts DR *ITC Reversed* / CR Input CGST+SGST for the GST on the cost written off (taxable items only), on every stock loss (immediate or second-approved). Added `itc_reversed` to the posting-account register + account template. Golden-tested (`losses.test` asserts the 50.00 reversal and the input-tax credits for a 1,000-value 5% loss). → **DONE-TESTED**
 
 **Q26 computational core done** (Rule 42/43 + s.16(4) deadline, pure + golden-tested). Remaining Q26 is money-posting integration — wire Rule 42/43 to the period's book figures and post the reversal JV, the s.16(4) report, and the stock-write-off ITC reversal — to be done as focused, tested passes (highest correctness risk).
 
@@ -67,13 +67,15 @@ The other Group-B items (Q19 place-of-supply, Q20 tagging, Q21 RCM, Q23 e-invoic
 
 ## Group B — GST completeness (large subsystems)
 
+**Group B status: 100% complete (1 Dec).** All seven items (Q19–Q26) built and golden-tested. The final two — stock-write-off ITC reversal (s.17(5)(h), Q26) and the RCM self-invoice document + Rule 47A watch (Q21) — are now posting and tested. RCMDOM/RCMIMP e-invoice supply types remain genuinely future (notified 1-1-2027), not a gap.
+
 | Q | Topic | Blocker | Required change | Status |
 |---|---|---|---|---|
 | Q19 | Place of supply: bill-to/ship-to; SEZ | Y | POS defaults to the bill-to (customer) state (s.10(1)(b)); **SEZ already correct** (`supplyKind` maps sez→inter-state/IGST, only export uses code 96). Added a **`pos_not_billto_state` warning** when the user sets POS to a different state on a domestic supply (the bill-to/ship-to mistake). Tested (`salesflow.test`). | ✅ DONE-TESTED |
-| Q21 | RCM self-invoices | Y | **RCM accounting is built** (`purchaseGlLines` posts the liability + ITC on reverse-charge bills). **Narrow gap:** the self-invoice *document* (Rule 47A, own series) for unregistered-supplier purchases. RCMDOM/RCMIMP e-invoice is future (1-1-2027). | ✅ MOSTLY BUILT — self-invoice doc only |
+| Q21 | RCM self-invoices | Y | **RCM accounting is built** (`purchaseGlLines` posts the liability + ITC on reverse-charge bills). Self-invoice *document* now **built**: a reverse-charge bill against an unregistered supplier raises a self-invoice from a dedicated `RCM/` series (`self_invoice_no/date`), with a print-ready document endpoint (`GET /purchase-bills/:id/self-invoice`) and a **Rule 47A 30-day watch** (`GET /gst/work/rcm-self-invoice`). Tested (`rcm-self-invoice.test`). RCMDOM/RCMIMP e-invoice is future (1-1-2027). | ✅ DONE-TESTED |
 | Q23 | e-invoice / e-way | Y | **e-way bill fully built** (generate/update/extend/cancel, threshold); **e-invoice 30-day alert exists** (`einvoiceAlerts`). Only the future **RCMDOM/RCMIMP** supply types (1-1-2027) remain. | ✅ MOSTLY BUILT |
 | Q25 | Missing GST returns/tables | Y | **All built** on re-verification: GSTR-1 Table 12 (B2B/B2C HSN), Table 13 (documents issued, `returns.ts` L183-196), Table 8 (nil/exempt/non-GST), and GSTR-3B **Table 3.2** (interstate-to-unregistered by POS state, `returns.ts` L415-438) + Table 4 ITC. | ✅ BUILT (earlier gap call corrected) |
-| Q26 | ITC / blocked credits / IMS | Y | Mostly built (2B+IMS, Rule 37/37A, reversals, s.17(5), 3B Table 4). **Rule 42/43 + s.16(4) computational cores now done** (domain). Remaining: wire them + post the reversal JV; **stock-write-off ITC reversal**. | ⚠️ MOSTLY BUILT — wiring + stock-writeoff |
+| Q26 | ITC / blocked credits / IMS | Y | Built (2B+IMS, Rule 37/37A, reversals, s.17(5), 3B Table 4). **Rule 42/43 + s.16(4) wired and posting**; **stock-write-off ITC reversal now posts** (s.17(5)(h)). All golden-tested. | ✅ DONE-TESTED |
 | Q20 | Taxable/nil/exempt tagging | N | **Already built** — `SupplyNature` tags taxable / zero-rated / nil / exempt / non-GST line-by-line; feeds Table 8. (Khadi certified-outlet condition is a refinement.) | ✅ BUILT |
 
 ## Group C — design / control fixes
