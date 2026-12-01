@@ -19,7 +19,7 @@ import { purchaseFlow } from "../services/purchaseflow.js";
 import { confirmPurchaseOrder, etaHistory, lateOrders, reviseEta, setConfirmedDate } from "../services/poconfirm.js";
 import {
   addLandedCharges, cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
-  createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, roleApprovalLimits, setOrderStatus, setPurchaseApprovalLimit, setRoleApprovalLimit, setUserApprovalLimit, userApprovalLimits,
+  createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, roleApprovalLimits, selfInvoiceDoc, setOrderStatus, setPurchaseApprovalLimit, setRoleApprovalLimit, setUserApprovalLimit, userApprovalLimits,
 } from "../services/purchasing.js";
 import { calendarDate } from "../lib/validation.js";
 
@@ -105,6 +105,9 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
   });
   app.get("/purchase-bills/:id", { preHandler: can("purchase.view") }, async (req) =>
     withLines(requireTenant(req).tenantId, tables.purchaseBills, IdParam.parse(req.params).id, tables.purchaseBillLines, "billId"));
+  /** The reverse-charge self-invoice (s.31(3)(f) r/w Rule 47A) for a bill booked against an unregistered supplier. */
+  app.get("/purchase-bills/:id/self-invoice", { preHandler: can("purchase.view") }, async (req) =>
+    withTenant(db, requireTenant(req).tenantId, (tx) => selfInvoiceDoc(tx, IdParam.parse(req.params).id)));
   /** The trail one document belongs to: purchase order, goods receipt, bill, payments and returns to the supplier. */
   app.get("/purchase/flow", { preHandler: can("purchase.view") }, async (req) => {
     const q = z.object({ kind: z.enum(["order", "receipt", "bill", "return"]), id: z.uuid() }).parse(req.query);

@@ -395,6 +395,36 @@ export async function itc16_4Watch(tx: Tx, asOf = businessDate()) {
   return { asOf, items: out, expiredCredit: money(out.filter((x) => x.state === "expired").reduce((t, x) => t.plus(x.credit), dec(0))) };
 }
 
+/**
+ * Rule 47A: a reverse-charge self-invoice (raised on a purchase from an unregistered supplier) must be issued
+ * within 30 days of receipt of the supply. Lists RCM-unregistered bills whose self-invoice is late or missing.
+ */
+export async function rcmSelfInvoiceWatch(tx: Tx, asOf = businessDate()) {
+  const company = await resolveCompany(tx);
+  const bills = await tx.select({ b: tables.purchaseBills, name: tables.accounts.name, gstin: tables.accounts.gstin }).from(tables.purchaseBills)
+    .innerJoin(tables.accounts, eq(tables.accounts.id, tables.purchaseBills.supplierId))
+    .where(and(eq(tables.purchaseBills.companyId, company.id), eq(tables.purchaseBills.status, "posted"), eq(tables.purchaseBills.reverseCharge, true)));
+  const out: { billId: string; number: string; selfInvoiceNo: string | null; supplier: string; receiptDate: string; selfInvoiceDate: string | null; ageDays: number; state: "late" | "missing" }[] = [];
+  for (const x of bills) {
+    if (x.gstin) continue; // a registered RCM supplier issues the invoice; no self-invoice is due
+    // Receipt of the supply: the earliest linked goods receipt, else the supplier invoice date as the booked proxy.
+    const [grn] = await tx.select({ date: sql<string | null>`min(${tables.goodsReceipts.date})` }).from(tables.purchaseBillLines)
+      .leftJoin(tables.goodsReceiptLines, eq(tables.goodsReceiptLines.id, tables.purchaseBillLines.receiptLineId))
+      .leftJoin(tables.goodsReceipts, eq(tables.goodsReceipts.id, tables.goodsReceiptLines.receiptId))
+      .where(eq(tables.purchaseBillLines.billId, x.b.id));
+    const receiptDate = grn?.date ?? x.b.supplierInvoiceDate;
+    if (x.b.selfInvoiceNo) {
+      const age = daysBetween(receiptDate, x.b.selfInvoiceDate ?? x.b.date);
+      if (age > 30) out.push({ billId: x.b.id, number: x.b.number, selfInvoiceNo: x.b.selfInvoiceNo, supplier: x.name, receiptDate, selfInvoiceDate: x.b.selfInvoiceDate, ageDays: age, state: "late" });
+    } else {
+      const age = daysBetween(receiptDate, asOf);
+      if (age > 30) out.push({ billId: x.b.id, number: x.b.number, selfInvoiceNo: null, supplier: x.name, receiptDate, selfInvoiceDate: null, ageDays: age, state: "missing" });
+    }
+  }
+  out.sort((a, b) => b.ageDays - a.ageDays);
+  return { asOf, limitDays: 30, items: out };
+}
+
 // ---- GSTR-2A against the books and against 2B ------------------------------------------------------------
 
 /**

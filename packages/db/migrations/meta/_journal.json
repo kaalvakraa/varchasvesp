@@ -1338,6 +1338,13 @@
       "when": 1795701400000,
       "tag": "0198_rule_register_research_deltas",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1795701500000,
+      "tag": "0199_rcm_self_invoice",
+      "breakpoints": true
     }
   ]
 }

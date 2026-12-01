@@ -6,7 +6,7 @@ import { can, requireTenant } from "../plugins/auth.js";
 import { annualWorkpaperCsv, gstr4Summary, gstr9Working, gstr9cWorking } from "../services/gstannual.js";
 import { AnnualCapture, AnnualFiling, AnnualType, getAnnualWorkpaper, recordAnnualFiling, reopenAnnualWorkpaper, reviewAnnualWorkpaper, saveAnnualWorkpaper } from "../services/gstannualreview.js";
 import { decideApproval, listApprovals, requestApproval } from "../services/filing.js";
-import { compare2Ato2B, decide2B, einvoiceAlerts, filingCalendar, gstWorkSettings, import2B, itc16_4Watch, list2BImports, listItcReversals, reclaimItc, reconcile2B, reverseItc, rule37, rule37A, setApprovalRequired, setQrmp } from "../services/gstwork.js";
+import { compare2Ato2B, decide2B, einvoiceAlerts, filingCalendar, gstWorkSettings, import2B, itc16_4Watch, list2BImports, listItcReversals, rcmSelfInvoiceWatch, reclaimItc, reconcile2B, reverseItc, rule37, rule37A, setApprovalRequired, setQrmp } from "../services/gstwork.js";
 import { calendarDate } from "../lib/validation.js";
 
 /** The GST workspace: filing calendar, GSTR-2B reconciliation, e-invoice reporting window and Rule 37. */
@@ -34,6 +34,7 @@ export async function gstWorkRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.get("/gst/work/rule37", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => rule37(tx)));
   app.get("/gst/work/itc-16-4", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => itc16_4Watch(tx)));
+  app.get("/gst/work/rcm-self-invoice", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => rcmSelfInvoiceWatch(tx)));
 
   app.get("/gst/work/2b", { preHandler: can("gst.view") }, async (req) => run(req, (tx) => list2BImports(tx)));
   app.post("/gst/work/2b", { preHandler: can("gst.submit"), bodyLimit: 20 * 1024 * 1024 }, async (req, reply) => {

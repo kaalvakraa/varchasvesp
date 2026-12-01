@@ -978,6 +978,9 @@ export const purchaseBills = pgTable("purchase_bills", {
   date: date("date").notNull(),
   supplierInvoiceNo: varchar("supplier_invoice_no", { length: 16 }).notNull(),
   supplierInvoiceDate: date("supplier_invoice_date").notNull(),
+  /** Reverse-charge self-invoice (s.31(3)(f) r/w Rule 47A) raised on a purchase from an unregistered supplier. */
+  selfInvoiceNo: varchar("self_invoice_no", { length: 16 }),
+  selfInvoiceDate: date("self_invoice_date"),
   dueOn: date("due_on"),
   supplyKind: varchar("supply_kind", { length: 8 }).notNull(),
   reverseCharge: boolean("reverse_charge").notNull().default(false),

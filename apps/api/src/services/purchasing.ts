@@ -18,7 +18,11 @@ export const PURCHASE_SERIES = {
   receipt: { docType: "goods_receipt", name: "Goods receipts", pattern: "GRN/{FY}/{SEQ:5}" },
   bill: { docType: "purchase_bill", name: "Purchase bills", pattern: "PB/{FY}/{SEQ:5}" },
   debitNote: { docType: "debit_note", name: "Debit notes", pattern: "DN/{FY}/{SEQ:5}" },
+  selfInvoice: { docType: "rcm_self_invoice", name: "Self-invoices (RCM)", pattern: "RCM/{FY}/{SEQ:5}" },
 };
+
+/** Rule 47A time limit: a reverse-charge self-invoice must be raised within 30 days of receipt of the supply. */
+export const RCM_SELF_INVOICE_DAYS = 30;
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
@@ -697,6 +701,11 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   });
 
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.bill);
+  // s.31(3)(f) r/w Rule 47A: a reverse-charge purchase from an UNREGISTERED supplier obliges us to raise our
+  // own tax invoice (a self-invoice) from a dedicated series. A registered RCM supplier issues the invoice, so
+  // no self-invoice is raised there. CA review Q21 (Group B #4).
+  const needsSelfInvoice = !!input.reverseCharge && !supplier.gstin;
+  const selfInvoiceNo = needsSelfInvoice ? await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.selfInvoice) : null;
   const { voucher } = await postVoucher(tx, actor, {
     companyId: company.id, type: "purchase", documentNumber: number, date: input.date,
     narration: input.narration ?? `${supplier.name} — invoice ${input.supplierInvoiceNo}`, reference: input.supplierInvoiceNo,
@@ -705,6 +714,7 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   const [bill] = await tx.insert(tables.purchaseBills).values({
     tenantId: actor.tenantId, companyId: company.id, branchId: branch.id, supplierId: supplier.id, orderId: input.orderId ?? null, projectId: input.projectId ?? null, voucherId: voucher.id,
     number, date: input.date, supplierInvoiceNo: input.supplierInvoiceNo, supplierInvoiceDate: input.supplierInvoiceDate, dueOn: input.dueOn ?? dueFromTerms(input.supplierInvoiceDate, terms?.paymentTermsDays),
+    selfInvoiceNo, selfInvoiceDate: selfInvoiceNo ? input.date : null,
     supplyKind: tax.supplyKind, reverseCharge: !!input.reverseCharge, ...taxFields(tax), roundOff: tax.roundOff, total: tax.grandTotal,
     narration: input.narration ?? null, createdBy: actor.userId,
   }).returning().catch((e) => {
@@ -745,6 +755,35 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "purchase_bill", entityId: bill!.id, after: { number, supplier: supplier.name, invoice: input.supplierInvoiceNo, total: tax.grandTotal, match: checked.matchStatus }, ip: actor.ip });
   const [saved] = await tx.select().from(tables.purchaseBills).where(eq(tables.purchaseBills.id, bill!.id));
   return { bill: saved!, warnings: [...warnings, ...stockWarnings.map((w) => ({ code: "negative_stock", ...w }))] };
+}
+
+/**
+ * The reverse-charge self-invoice (s.31(3)(f) r/w Rule 47A) for a purchase from an unregistered supplier: the
+ * recipient is both issuer and the person liable for the tax. Returns the document fields a print view needs.
+ */
+export async function selfInvoiceDoc(tx: Tx, billId: string) {
+  const [bill] = await tx.select().from(tables.purchaseBills).where(eq(tables.purchaseBills.id, billId));
+  if (!bill) throw notFound();
+  if (!bill.selfInvoiceNo) throw badRequest("not_a_self_invoice");
+  const [company] = await tx.select({ name: tables.companies.name }).from(tables.companies).where(eq(tables.companies.id, bill.companyId));
+  const [branch] = await tx.select().from(tables.branches).where(eq(tables.branches.id, bill.branchId));
+  const [supplier] = await tx.select({ name: tables.accounts.name, stateCode: tables.accounts.stateCode }).from(tables.accounts).where(eq(tables.accounts.id, bill.supplierId));
+  const lines = await tx.select({
+    lineNo: tables.purchaseBillLines.lineNo, description: tables.purchaseBillLines.description, name: tables.items.name, hsn: tables.items.hsn,
+    qty: tables.purchaseBillLines.qty, rate: tables.purchaseBillLines.rate, gstRate: tables.purchaseBillLines.gstRate,
+    taxable: tables.purchaseBillLines.taxable, cgst: tables.purchaseBillLines.cgst, sgst: tables.purchaseBillLines.sgst, igst: tables.purchaseBillLines.igst, cess: tables.purchaseBillLines.cess, total: tables.purchaseBillLines.total,
+  }).from(tables.purchaseBillLines).innerJoin(tables.items, eq(tables.items.id, tables.purchaseBillLines.itemId))
+    .where(eq(tables.purchaseBillLines.billId, billId)).orderBy(asc(tables.purchaseBillLines.lineNo));
+  return {
+    kind: "rcm_self_invoice" as const,
+    statute: "Self-invoice under section 31(3)(f) read with Rule 47A of the CGST Rules",
+    number: bill.selfInvoiceNo, date: bill.selfInvoiceDate, reverseCharge: true,
+    issuer: { name: company?.name ?? "", gstin: branch?.gstin ?? null, stateCode: branch?.stateCode ?? null, address: branch?.address ?? {} },
+    supplier: { name: supplier?.name ?? "", stateCode: supplier?.stateCode ?? null, gstin: null, registration: "unregistered" as const },
+    againstBill: bill.number, supplierReference: bill.supplierInvoiceNo, supplierReferenceDate: bill.supplierInvoiceDate,
+    lines,
+    totals: { taxable: bill.taxable, cgst: bill.cgst, sgst: bill.sgst, igst: bill.igst, cess: bill.cess, roundOff: bill.roundOff, total: bill.total },
+  };
 }
 
 export async function cancelPurchaseBill(tx: Tx, actor: Actor, id: string, reason: string) {
