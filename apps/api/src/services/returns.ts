@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { amendmentSections, b2bInvoiceType, computeInterest, dec, gstSetOff, gstr1Section, itcFrom2b, money, paymentDetail, taxPeriod, type AmendmentKind, type Dec } from "@varchasv/domain";
+import { amendmentSections, b2bInvoiceType, computeInterest, dec, gstSetOff, gstr1Section, itcFrom2b, money, paymentDetail, rule42, rule43, taxPeriod, type AmendmentKind, type Dec } from "@varchasv/domain";
 import type { ThreeBControlInput } from "./gst3binputs.js";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
@@ -655,4 +655,33 @@ export async function overdueInterest(tx: Tx, companyId: string | undefined, asO
   }
   rows.sort((a, b) => Number(b.interest) - Number(a.interest));
   return { asOf, rows, total: money(rows.reduce((s, r) => s.plus(r.interest), dec(0))) };
+}
+
+// ---- Rule 42 / 43 common-credit reversal working (CA review Q26) --------------------------------------------
+// The exempt turnover E (nil-rated + exempt + non-GST outward supplies) and the total turnover F (taxable +
+// zero-rated + E) for the period are read from the same outward-nature source the returns use, so they tie to
+// GSTR-3B 3.1. The ITC components (T, T1, T2, T3, T4) are the business's classification of its own credit for the
+// period; the computation is the statutory formula (@varchasv/domain rule42/rule43). The reversal is posted
+// separately through the ITC-reversal voucher path.
+
+async function periodTurnover(tx: Tx, companyId: string, fp: string) {
+  const { from, to } = taxPeriod(fp);
+  const rows = await outwardNature(tx, companyId, from, to);
+  const sumNat = (natures: SupplyNature[]) => rows.filter((r) => natures.includes(r.nature)).reduce((t, r) => t.plus(r.taxable), dec(0));
+  const exempt = sumNat(["nil_rated", "exempt", "non_gst"]);
+  const total = sumNat(["taxable", "zero_rated", "nil_rated", "exempt", "non_gst"]);
+  return { exempt, total };
+}
+
+export async function rule42Working(tx: Tx, fp: string, splits: { totalItc: string; nonBusinessExclusive: string; exemptExclusive: string; blocked: string; taxableExclusive: string; nonBusinessUse?: boolean | undefined }) {
+  const company = await resolveCompany(tx);
+  const { exempt, total } = await periodTurnover(tx, company.id, fp);
+  const result = rule42({ ...splits, exemptTurnover: exempt.toFixed(2), totalTurnover: total.toFixed(2) });
+  return { period: fp, exemptTurnover: money(exempt), totalTurnover: money(total), ...result };
+}
+
+export async function rule43Working(tx: Tx, fp: string, input: { commonCapitalItc: string }) {
+  const company = await resolveCompany(tx);
+  const { exempt, total } = await periodTurnover(tx, company.id, fp);
+  return { period: fp, exemptTurnover: money(exempt), totalTurnover: money(total), ...rule43({ commonCapitalItc: input.commonCapitalItc, exemptTurnover: exempt.toFixed(2), totalTurnover: total.toFixed(2) }) };
 }

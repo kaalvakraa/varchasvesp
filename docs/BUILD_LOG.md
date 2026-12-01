@@ -878,3 +878,10 @@ Decisions: committed to main; not pushed.
 SEZ was already correct (domain supplyKind maps sez->inter-state/IGST; only export uses code 96; salesContext defaults POS to the bill-to/customer state). Added the one genuine gap: a pos_not_billto_state warning in createInvoice when a domestic supply's place of supply is set to a state other than the customer's (the bill-to/ship-to mistake that charges the wrong tax head). Tested (salesflow 3/3).
 Group B remaining: #1 Rule 42/43 wiring, #3 stock-writeoff ITC reversal, #4 RCM self-invoice doc (Rule 47A).
 Decisions: committed to main; not pushed.
+
+## 2026-12-01 Claude (Opus 4.8): Group B #1 - Rule 42/43 working wired to the books (DONE)
+
+rule42Working/rule43Working in services/returns.ts + POST /gst/rule42 and /gst/rule43: read exempt turnover E (nil+exempt+non-GST) and total turnover F (taxable+zero-rated+E) from outwardNature (so they tie to GSTR-3B 3.1), take the business's ITC split (T, T1-T4), and apply the domain rule42/rule43 formula. The reversal is posted via the existing ITC-reversal voucher (reverseItc); rule42AnnualTrueUp is available for the 30-Sep true-up.
+Tests: rule42wiring 1/1 (taxable 10,000 + exempt 4,000 -> E 4,000 / F 14,000 -> D1 5142.86); API typecheck clean.
+Group B remaining: #3 stock-writeoff ITC reversal (s.17(5)(h)), #4 RCM self-invoice doc (Rule 47A).
+Decisions: committed to main; not pushed.

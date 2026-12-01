@@ -9,7 +9,7 @@ import { resolveCompany } from "../services/accounting.js";
 import { connectPortal, disconnectPortal, fileReturn, listFilings, portalStatus, requestFilingOtp, requestPortalOtp, uploadReturn } from "../services/filing.js";
 import { importItems, importOpeningBalances, importParties, importTally } from "../services/importer.js";
 import { getWorkpaper, moveWorkpaper, saveWorkpaper } from "../services/gstmanual.js";
-import { gstr1, gstr3b, outstanding, type Manual3b } from "../services/returns.js";
+import { gstr1, gstr3b, outstanding, rule42Working, rule43Working, type Manual3b } from "../services/returns.js";
 import { businessDate, isReturnTimeBarred, returnDueDate, returnTimeBarDate } from "@varchasv/domain";
 import { conflict, notFound } from "../lib/errors.js";
 import { FILE_TYPES, getFile, saveFile } from "../services/files.js";
@@ -100,6 +100,20 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
         eq(tables.gstWorkpapers.companyId, company.id), eq(tables.gstWorkpapers.returnType, "GSTR3B"), eq(tables.gstWorkpapers.period, q.period)));
       return { ...(await gstr3b(tx, company.id, q.period, (wp?.manual ?? {}) as Manual3b, q.basis)), timeBar: timeBar("GSTR3B", q.period) };
     });
+  });
+
+  // Rule 42/43 common-credit reversal working: the business supplies its ITC split for the period; exempt and total
+  // turnover are read from the books (so they tie to GSTR-3B 3.1). The reversal is posted separately as an ITC voucher.
+  const Amount = z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount");
+  app.post("/gst/rule42", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ period: Period, totalItc: Amount, nonBusinessExclusive: Amount, exemptExclusive: Amount, blocked: Amount, taxableExclusive: Amount, nonBusinessUse: z.boolean().optional() }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => rule42Working(tx, b.period, b));
+  });
+  app.post("/gst/rule43", { preHandler: can("gst.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const b = z.object({ period: Period, commonCapitalItc: Amount }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => rule43Working(tx, b.period, b));
   });
 
   // ---- amendments to earlier GSTR-1 supplies, and GSTR-3B side by side ------------------------------------
