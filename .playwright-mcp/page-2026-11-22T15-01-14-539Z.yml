@@ -1,0 +1,76 @@
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - generic [ref=e4]: Varchasv ERP Systems
+      - generic [ref=e7]:
+        - paragraph [ref=e8]: Accounts, GST, stock and payroll, online and offline, in your language.
+        - list [ref=e9]:
+          - listitem [ref=e10]:
+            - generic [ref=e15]: Accounting & GST filing
+          - listitem [ref=e16]:
+            - generic [ref=e21]: Sales, e-invoice & e-way bill
+          - listitem [ref=e22]:
+            - generic [ref=e28]: Offline app for Windows, Mac, Linux, Android & iOS
+          - listitem [ref=e29]:
+            - generic [ref=e36]: HR & payroll
+      - list "Language" [ref=e38]:
+        - listitem [ref=e39]:
+          - button "English" [pressed] [ref=e40]
+        - listitem [ref=e41]:
+          - button "हिन्दी" [ref=e42]
+        - listitem [ref=e43]:
+          - button "मराठी" [ref=e44]
+        - listitem [ref=e45]:
+          - button "ગુજરાતી" [ref=e46]
+        - listitem [ref=e47]:
+          - button "বাংলা" [ref=e48]
+        - listitem [ref=e49]:
+          - button "தமிழ்" [ref=e50]
+        - listitem [ref=e51]:
+          - button "తెలుగు" [ref=e52]
+        - listitem [ref=e53]:
+          - button "ಕನ್ನಡ" [ref=e54]
+        - listitem [ref=e55]:
+          - button "മലയാളം" [ref=e56]
+        - listitem [ref=e57]:
+          - button "ਪੰਜਾਬੀ" [ref=e58]
+        - listitem [ref=e59]:
+          - button "অসমীয়া" [ref=e60]
+        - listitem [ref=e61]:
+          - button "ଓଡ଼ିଆ" [ref=e62]
+    - main [ref=e63]:
+      - generic [ref=e65]:
+        - generic [ref=e70]: Language
+        - combobox "Language" [ref=e71] [cursor=pointer]:
+          - option "English" [selected]
+          - option "हिन्दी"
+          - option "मराठी"
+          - option "ગુજરાતી"
+          - option "বাংলা"
+          - option "தமிழ்"
+          - option "తెలుగు"
+          - option "ಕನ್ನಡ"
+          - option "മലയാളം"
+          - option "ਪੰਜਾਬੀ"
+          - option "অসমীয়া"
+          - option "ଓଡ଼ିଆ"
+      - generic [ref=e73]:
+        - heading "Sign in to your business" [level=1] [ref=e74]
+        - paragraph [ref=e75]: Welcome back.
+        - generic [ref=e76]:
+          - generic [ref=e77]:
+            - generic [ref=e78]: Email
+            - textbox "Email" [active] [ref=e81]
+          - generic [ref=e82]:
+            - generic [ref=e83]: Password
+            - generic [ref=e86]:
+              - textbox "Password" [ref=e87]
+              - button "Show password" [ref=e88]
+          - link "Forgot password?" [ref=e93] [cursor=pointer]:
+            - /url: /forgot-password
+          - button "Sign in" [ref=e94]
+        - paragraph [ref=e96]:
+          - text: New to Varchasv?
+          - link "Create an account" [ref=e97] [cursor=pointer]:
+            - /url: /signup
+  - alert [ref=e98]

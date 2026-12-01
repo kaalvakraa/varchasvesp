@@ -1,0 +1,62 @@
+// Synthetic acceptance of the delivered API against an isolated clone. Records results to a JSON receipt; prints no configuration.
+import { writeFileSync } from "node:fs";
+const base = "http://127.0.0.1:4187";
+let cookie = "";
+const call = async (method, url, body) => {
+  const res = await fetch(base + url, { method, headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const set = res.headers.get("set-cookie"); const m = set && /vsid=[^;]+/.exec(set); if (m) cookie = m[0];
+  const text = await res.text(); let json; try { json = JSON.parse(text); } catch { json = text; }
+  return { status: res.status, body: json };
+};
+const checks = [];
+const check = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); console.log(ok ? "PASS" : "FAIL", name, ok ? "" : JSON.stringify(detail).slice(0, 200)); };
+const tag = `accept${Date.now().toString(36)}`;
+const s = await call("POST", "/auth/signup", { name: "Acceptance Owner", email: `${tag}@test.varchasv.in`, password: "correct horse battery", businessName: `${tag} Traders`, stateCode: "27", gstin: "27AAPFU0939F1ZV" });
+check("synthetic business created", s.status === 201 || s.status === 200, s);
+const accounts = (await call("GET", "/accounts")).body; const id = {}; for (const a of accounts) if (a.key) id[a.key] = a.id;
+const groups = (await call("GET", "/accounts/groups")).body;
+id.cust = (await call("POST", "/accounts", { name: "Acceptance Customer", groupId: groups.find((g) => g.key === "sundry_debtors").id, stateCode: "27" })).body.id;
+const setup = (await call("GET", "/inventory/setup")).body;
+id.main = setup.warehouses[0].id;
+id.shop = (await call("POST", "/warehouses", { name: "Acceptance Shop" })).body.id;
+id.item = (await call("POST", "/items", { name: "Acceptance item", hsn: "6205", gstRate: "5", uomId: setup.uoms.find((u) => u.code === "PCS").id, saleRate: "100", purchaseRate: "50" })).body.id;
+await call("PATCH", `/accounts/${id.owners_capital}`, { openingBalance: "-5000.00" });
+await call("POST", "/stock-journals", { kind: "opening", lines: [{ itemId: id.item, warehouseId: id.main, qty: "100", rate: "50" }] });
+const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+
+const v = await call("POST", "/vouchers", { type: "journal", date: "2026-13-01", lines: [{ accountId: id.cash, debit: "10" }, { accountId: id.sales, credit: "10" }] });
+check("R56 month 13 refused as client error", v.status === 400, v);
+const tb = await call("GET", "/reports/trial-balance?asOf=2026-02-30");
+check("R56 impossible report date refused", tb.status === 400, tb);
+const big = await call("POST", "/vouchers", { type: "journal", date: today, lines: [{ accountId: id.cash, debit: "999999999999999999" }, { accountId: id.sales, credit: "999999999999999999" }] });
+check("R57 oversized amount refused", big.status === 400, big);
+const nul = await call("GET", "/crm/leads?q=%00");
+check("R58 NUL character refused", nul.status === 400, nul);
+const rate = await call("POST", "/sales-invoices", { customerId: id.cust, date: today, lines: [{ itemId: id.item, qty: "1", rate: "100", gstRate: "500" }] });
+check("R66 rate of 500 percent refused", rate.status === 400, rate);
+const disc = await call("POST", "/sales-invoices", { customerId: id.cust, date: today, lines: [{ itemId: id.item, qty: "1", rate: "100", discount: "150" }] });
+check("R65 discount over line refused", disc.status === 400, disc);
+const ok = await call("POST", "/sales-invoices", { customerId: id.cust, date: today, lines: [{ itemId: id.item, qty: "1", rate: "100" }] });
+check("normal invoice still saved", ok.status === 201, ok);
+const tr = await Promise.all(Array.from({ length: 4 }, () => call("POST", "/stock-transfers", { fromWarehouseId: id.main, toWarehouseId: id.shop, date: today, lines: [{ itemId: id.item, qty: "1" }] })));
+check("R61/R62 four first transfers all saved with distinct numbers", tr.every((r) => r.status === 201) && new Set(tr.map((r) => r.body.number)).size === 4, tr.map((r) => [r.status, r.body.error ?? r.body.number]));
+const bs = await call("GET", `/reports/balance-sheet?asOf=${today}`);
+check("balance sheet difference is zero", bs.status === 200 && Number(bs.body.difference) === 0, bs.body?.difference);
+
+const dayPlus = (n) => new Date(Date.parse(today + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const w31 = await call("POST", "/vouchers", { type: "journal", date: dayPlus(31), lines: [{ accountId: id.cash, debit: "10" }, { accountId: id.sales, credit: "10" }] });
+check("R63 date 31 days ahead refused for the owner", w31.status === 403 && w31.body.error === "beyond_posting_window", w31);
+const fyBefore = (await call("GET", "/fiscal-years")).body.length;
+const far = await call("POST", "/vouchers", { type: "journal", date: "9999-12-31", lines: [{ accountId: id.cash, debit: "10" }, { accountId: id.sales, credit: "10" }] });
+check("R63 9999-12-31 refused and no financial year made", far.status === 400 && (await call("GET", "/fiscal-years")).body.length === fyBefore, far);
+const key = `accept-key-${Date.now()}`;
+const idemCall = async (payload) => { const res = await fetch(base + "/vouchers", { method: "POST", headers: { "content-type": "application/json", cookie, "idempotency-key": key }, body: JSON.stringify(payload) }); return { status: res.status, body: await res.json() }; };
+const vbody = { type: "journal", date: today, lines: [{ accountId: id.cash, debit: "20" }, { accountId: id.sales, credit: "20" }] };
+const [k1, k2] = await Promise.all([idemCall(vbody), idemCall(vbody)]);
+check("R64 two copies of one keyed voucher give one voucher", k1.status === 201 && k2.status === 201 && k1.body.id === k2.body.id, [k1.body.id, k2.body.id]);
+const k3 = await idemCall({ ...vbody, lines: [{ accountId: id.cash, debit: "21" }, { accountId: id.sales, credit: "21" }] });
+check("R64 same key with other content refused", k3.status === 409 && k3.body.error === "idempotency_conflict", k3);
+const failed = checks.filter((c) => !c.ok).length;
+writeFileSync("E:/varchasverp/reports/panel-review-2026-11-22/artifact-acceptance-api-delivery-r63-r64.json", JSON.stringify({ at: new Date().toISOString(), stage: "installed api bundle against isolated clone", syntheticOnly: true, externalSendersDisabled: true, checks, failed }, null, 1));
+console.log(`${checks.length - failed}/${checks.length} passed`);
+process.exit(failed ? 1 : 0);

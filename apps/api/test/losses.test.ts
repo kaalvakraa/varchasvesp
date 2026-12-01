@@ -32,6 +32,23 @@ describe("stock losses and damage", () => {
     expect(await stock()).toBe(98);
   });
 
+  it("reverses the input tax credit on the written-off stock (s.17(5)(h))", async () => {
+    // Golden: after the first loss (value 1,000 at 5% GST) the ITC claimed on it must be reversed:
+    // 50 total, posted as DR ITC Reversed 50, CR Input CGST 25, CR Input SGST 25. CA review Q26.
+    const accts = (await get(owner, "/accounts")) as { id: string; key: string }[];
+    const idOf = (key: string) => accts.find((a) => a.key === key)!.id;
+    const range = "from=2026-01-01&to=2027-12-31";
+    const rev = await get(owner, `/reports/ledger/${idOf("itc_reversed")}?${range}`);
+    expect(rev.closing).toBe("50.00");
+    const revRow = rev.rows.find((r: { debit: string }) => r.debit === "50.00");
+    expect(revRow, "a single 50.00 debit to ITC Reversed").toBeTruthy();
+    expect(revRow.narration).toMatch(/ITC reversed on stock loss/);
+    const cgst = await get(owner, `/reports/ledger/${idOf("input_cgst")}?${range}`);
+    expect(cgst.rows.some((r: { credit: string }) => r.credit === "25.00"), "Input CGST credited 25").toBe(true);
+    const sgst = await get(owner, `/reports/ledger/${idOf("input_sgst")}?${range}`);
+    expect(sgst.rows.some((r: { credit: string }) => r.credit === "25.00"), "Input SGST credited 25").toBe(true);
+  });
+
   it("holds a loss above the limit until someone else approves it", async () => {
     const r = await loss(keeper, { qty: "10", reason: "theft" });
     expect(r.body).toMatchObject({ status: "pending", value: "5000.00" });

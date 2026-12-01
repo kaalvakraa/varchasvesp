@@ -5,6 +5,8 @@ import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { currentRate, documentNumber, postStockJournal } from "./inventory.js";
+import { postGstJv } from "./gstjv.js";
+import { keyed } from "./vouchers.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -30,6 +32,18 @@ async function writeOff(tx: Tx, actor: Actor, loss: typeof tables.stockLosses.$i
     companyId: loss.companyId, kind: "issue", date: loss.date, narration: `Stock loss ${loss.number} (${loss.reason})`,
     lines: [{ itemId: loss.itemId, warehouseId: loss.warehouseId, qty: loss.qty }],
   });
+  // Section 17(5)(h): the input tax credit claimed on goods lost, destroyed, written off or given as samples must be
+  // reversed. The amount is the applicable GST on the cost written off; it is reversed as CGST+SGST (the usual intra-
+  // state purchase — the total is correct regardless of the original head). Taxable items only (nothing was claimed on
+  // exempt/nil goods). CA review Q26.
+  const [item] = await tx.select({ gstRate: tables.items.gstRate }).from(tables.items).where(eq(tables.items.id, loss.itemId));
+  const rate = dec(item?.gstRate ?? 0);
+  if (rate.gt(0)) {
+    const itc = rate.times(loss.value).div(100);
+    const cgst = money(itc.div(2));
+    const acc = await keyed(tx, await resolveCompany(tx), ["itc_reversed"]);
+    await postGstJv(tx, actor, { kind: "itc_reverse", date: loss.date, amounts: { cgst, sgst: money(itc.minus(cgst)) }, counterAccountId: acc.itc_reversed!, narration: `ITC reversed on stock loss ${loss.number} (s.17(5))` });
+  }
   await tx.update(tables.stockLosses).set({ status: "approved", journalId: journal.id, decidedBy, decidedAt: new Date() }).where(eq(tables.stockLosses.id, loss.id));
 }
 

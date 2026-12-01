@@ -1,0 +1,1 @@
+{"en":{"purchase":{"errors":{"supplier_minimum_not_met":"This order is below the supplier's minimum net value or quantity. Check the supplier profile and increase the order.","supplier_minimum_mixed_units":"This supplier has a quantity minimum, but the order mixes base units. Split the order into compatible units or correct the supplier's minimum."}}}}

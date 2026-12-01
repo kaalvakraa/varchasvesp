@@ -1,0 +1,129 @@
+{
+  "base": "http://localhost:3100",
+  "email": "cd-installed-1794825435894@test.varchasv.in",
+  "orderId": "b8d817ff-c210-4e23-91d5-483f44cc24f0",
+  "itemId": "06e9a4c7-6ae7-4a6d-a2b3-a87889637d9c",
+  "layout": [
+    {
+      "screen": "availability",
+      "width": 1440,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "availability",
+      "width": 1440,
+      "mode": "dark",
+      "overflow": false
+    },
+    {
+      "screen": "availability",
+      "width": 375,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "availability",
+      "width": 375,
+      "mode": "dark",
+      "overflow": false
+    },
+    {
+      "screen": "order-history",
+      "width": 1440,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "order-history",
+      "width": 1440,
+      "mode": "dark",
+      "overflow": false
+    },
+    {
+      "screen": "order-history",
+      "width": 375,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "order-history",
+      "width": 375,
+      "mode": "dark",
+      "overflow": false
+    },
+    {
+      "screen": "reconciliation",
+      "width": 1440,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "reconciliation",
+      "width": 1440,
+      "mode": "dark",
+      "overflow": false
+    },
+    {
+      "screen": "reconciliation",
+      "width": 375,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "reconciliation",
+      "width": 375,
+      "mode": "dark",
+      "overflow": false
+    },
+    {
+      "screen": "supplier-minimum",
+      "width": 1440,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "supplier-minimum",
+      "width": 1440,
+      "mode": "dark",
+      "overflow": false
+    },
+    {
+      "screen": "supplier-minimum",
+      "width": 375,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "supplier-minimum",
+      "width": 375,
+      "mode": "dark",
+      "overflow": false
+    },
+    {
+      "screen": "scoped-availability",
+      "width": 1440,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "scoped-availability",
+      "width": 1440,
+      "mode": "dark",
+      "overflow": false
+    },
+    {
+      "screen": "scoped-availability",
+      "width": 375,
+      "mode": "light",
+      "overflow": false
+    },
+    {
+      "screen": "scoped-availability",
+      "width": 375,
+      "mode": "dark",
+      "overflow": false
+    }
+  ],
+  "issues": []
+}

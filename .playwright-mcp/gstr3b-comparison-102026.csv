@@ -1,0 +1,23 @@
+﻿Period,102026,ITC basis,books
+Scope,Current comparison entries; this is not a portal filing file
+Line,Tax head,ERP,Captured portal,Accountant final,Portal minus ERP,Final minus ERP
+Outward tax (3.1),IGST,0.00,0.01,,0.01,
+Outward tax (3.1),CGST,0.00,,,,
+Outward tax (3.1),SGST,0.00,,,,
+Outward tax (3.1),CESS,0.00,,,,
+Input credit available (4),IGST,0.00,,,,
+Input credit available (4),CGST,0.00,,,,
+Input credit available (4),SGST,0.00,,,,
+Input credit available (4),CESS,0.00,,,,
+Input credit reversed,IGST,0.00,,,,
+Input credit reversed,CGST,0.00,,,,
+Input credit reversed,SGST,0.00,,,,
+Input credit reversed,CESS,0.00,,,,
+Net input credit,IGST,0.00,,,,
+Net input credit,CGST,0.00,,,,
+Net input credit,SGST,0.00,,,,
+Net input credit,CESS,0.00,,,,
+Tax to pay in cash,IGST,0.00,,,,
+Tax to pay in cash,CGST,0.00,,,,
+Tax to pay in cash,SGST,0.00,,,,
+Tax to pay in cash,CESS,0.00,,,,

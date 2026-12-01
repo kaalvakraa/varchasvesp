@@ -1,0 +1,151 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lovecrumbs-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "apps/api",
+        "--prefix",
+        "LoveCrumbs"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "lovecrumbs-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "apps/web",
+        "--prefix",
+        "LoveCrumbs"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "lovecrumbs-admin",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "apps/admin",
+        "--prefix",
+        "LoveCrumbs"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "lovecrumbs-api-demo-prod",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd LoveCrumbs/apps/api && NODE_ENV=production DEMO_DEPLOYMENT=true WEB_APP_URL=http://localhost:3000 ADMIN_APP_URL=http://localhost:3001 CORS_ORIGIN=http://localhost:3000,http://localhost:3001 RATE_LIMIT_ENABLED=false DEV_FIXED_OTP=123456 npx tsx --env-file=.env src/server.ts"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "lovecrumbs-web-prod",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd LoveCrumbs/apps/web && NEXT_PUBLIC_API_URL=http://localhost:4000 API_URL=http://localhost:4000 npx next start -p 3000"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "lovecrumbs-admin-prod",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd LoveCrumbs/apps/admin && NEXT_PUBLIC_API_URL=http://localhost:4000 API_URL=http://localhost:4000 npx next start -p 3001"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "varchasv-api",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd /d C:\\Users\\siddh\\.codex\\worktrees\\ledger-posting-defaults\\varchasverp-mobile\\apps\\api && npm run dev"
+      ],
+      "port": 4100
+    },
+    {
+      "name": "varchasv-web",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd /d C:\\Users\\siddh\\.codex\\worktrees\\ledger-posting-defaults\\varchasverp-mobile\\apps\\web && npm run dev"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "swingedge",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd C:/Users/siddh/Desktop/ai-algo-main && .venv/Scripts/python.exe -m swingedge --headless"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "ve-events-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "apps/api",
+        "--prefix",
+        "VarchasvEvents"
+      ],
+      "port": 4200
+    },
+    {
+      "name": "ve-events-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "apps/web",
+        "--prefix",
+        "VarchasvEvents"
+      ],
+      "port": 3200
+    },
+    {
+      "name": "ve-events-api-vercel",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd VarchasvEvents/apps/api && npm run build && VERCEL=1 NODE_ENV=production DEMO_MODE=true COOKIE_SECURE=false WEB_ORIGIN=http://localhost:3300 CORS_ORIGINS=http://127.0.0.1:3300 PORT=4300 MONGO_URL='mongodb://localhost:27018/ve_vercel_smoke?replicaSet=rs0&directConnection=true' JWT_SECRET=local-vercel-smoke-secret-0123456789abcdef node dist/server.mjs"
+      ],
+      "port": 4300
+    },
+    {
+      "name": "ve-events-web-poll",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd VarchasvEvents/apps/web && API_ORIGIN=http://localhost:4300 NEXT_PUBLIC_REALTIME=poll npx next dev -p 3300"
+      ],
+      "port": 3300
+    },
+    {
+      "name": "swingedge-dev",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd C:/Users/siddh/Desktop/ai-algo-main && SWINGEDGE_PORT=8766 .venv/Scripts/python.exe -m swingedge --headless"
+      ],
+      "port": 8766
+    }
+  ]
+}

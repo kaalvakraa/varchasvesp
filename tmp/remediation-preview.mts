@@ -1,0 +1,12 @@
+process.env.DATABASE_URL='postgres://varchasv_app:varchasv_app_dev@localhost:5433/varchasv';
+process.env.APP_DATABASE_URL=process.env.DATABASE_URL;
+process.env.API_PORT='4101';process.env.API_HOST='127.0.0.1';process.env.WEB_ORIGIN='http://127.0.0.1:3101';
+process.env.NODE_ENV='test';delete process.env.SMTP_URL;delete process.env.WHATSAPP_TOKEN;delete process.env.WHATSAPP_PHONE_ID;
+const {createDb}=await import('../packages/db/dist/index.js');
+const {buildApp}=await import('../apps/api/src/app.js');
+const {LogMailer}=await import('../apps/api/src/lib/mailer.js');
+const db=createDb(process.env.DATABASE_URL,{max:4});
+const app=await buildApp({db:db.db,logger:false,rateLimits:false,mailer:new LogMailer(()=>{})});
+await app.listen({host:'127.0.0.1',port:4101});
+process.on('SIGTERM',async()=>{await app.close();await db.close();process.exit(0)});
+console.log('Synthetic preview API ready on4101; no scheduler or external senders');

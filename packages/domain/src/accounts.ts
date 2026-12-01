@@ -75,6 +75,7 @@ export const ACCOUNT_TEMPLATE: readonly AccountTemplate[] = [
   { key: "tds_payable", name: "TDS Payable", nameHi: "देय टीडीएस", group: "duties_taxes" },
   { key: "tcs_payable", name: "TCS Payable", nameHi: "देय टीसीएस", group: "duties_taxes" },
   { key: "round_off", name: "Round Off", nameHi: "राउंड ऑफ़", group: "indirect_expenses" },
+  { key: "itc_reversed", name: "ITC Reversed", nameHi: "आईटीसी वापसी", group: "indirect_expenses" },
   { key: "discount_allowed", name: "Discount Allowed", nameHi: "दी गई छूट", group: "indirect_expenses" },
   { key: "discount_received", name: "Discount Received", nameHi: "प्राप्त छूट", group: "indirect_income" },
   { key: "freight_inward", name: "Freight Inward", nameHi: "आवक भाड़ा", group: "direct_expenses" },

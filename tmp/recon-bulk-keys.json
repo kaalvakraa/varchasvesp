@@ -1,0 +1,1 @@
+{"en":{"recon":{"bulkReason":"Reason for all open exceptions","bulkOwner":"Owner for all open exceptions","applyAllOpen":"Assign all open exceptions","errors":{"exceptionsNeedOwnerCount":"{missing} of {total} open exceptions still need a reason or an owner. Assign them individually or use Assign all open exceptions."}}}}

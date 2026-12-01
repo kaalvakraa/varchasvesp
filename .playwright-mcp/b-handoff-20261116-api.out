@@ -1,0 +1,87 @@
+{"level":30,"time":1794824972488,"pid":18596,"hostname":"TUF-A15","msg":"Server listening at http://127.0.0.1:4100"}
+{"level":30,"time":1794824972490,"pid":18596,"hostname":"TUF-A15","msg":"Server listening at http://172.22.179.183:4100"}
+{"level":30,"time":1794824972490,"pid":18596,"hostname":"TUF-A15","msg":"Server listening at http://172.23.160.1:4100"}
+{"level":30,"time":1794825047811,"pid":18596,"hostname":"TUF-A15","reqId":"8c3bd249-5282-401e-a79e-7dbc06b48d5d","req":{"method":"POST","url":"/auth/signup","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825049343,"pid":18596,"hostname":"TUF-A15","reqId":"8c3bd249-5282-401e-a79e-7dbc06b48d5d","res":{"statusCode":201},"responseTime":1529.813599999994,"msg":"request completed"}
+{"level":30,"time":1794825049394,"pid":18596,"hostname":"TUF-A15","reqId":"95d8724c-27db-4c8b-bfed-bfb7dd3565df","req":{"method":"GET","url":"/roles","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825049441,"pid":18596,"hostname":"TUF-A15","reqId":"95d8724c-27db-4c8b-bfed-bfb7dd3565df","res":{"statusCode":200},"responseTime":46.10519999999087,"msg":"request completed"}
+{"level":30,"time":1794825049489,"pid":18596,"hostname":"TUF-A15","reqId":"ad259687-82ab-4bb1-a71e-6ac72ec2bfe4","req":{"method":"POST","url":"/invitations","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+[mail] to=gst-review-1794825049478@test.varchasv.in subject="GST handoff QA invited you to GST Handoff QA on Varchasv"
+GST handoff QA has invited you to join GST Handoff QA as Accountant.
+
+Accept: http://127.0.0.1:3100/invite/yu_kELCtSOxU_mTIO8J7Lth-meCOpnRR
+
+This link expires in 7 days.
+{"level":30,"time":1794825049573,"pid":18596,"hostname":"TUF-A15","reqId":"ad259687-82ab-4bb1-a71e-6ac72ec2bfe4","res":{"statusCode":201},"responseTime":84.1247000000003,"msg":"request completed"}
+{"level":30,"time":1794825049587,"pid":18596,"hostname":"TUF-A15","reqId":"732a3ebe-93e3-4f5d-8e83-6f01fd6e5876","req":{"method":"POST","url":"/invitations/accept","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825049624,"pid":18596,"hostname":"TUF-A15","reqId":"732a3ebe-93e3-4f5d-8e83-6f01fd6e5876","res":{"statusCode":403},"responseTime":36.841599999999744,"msg":"request completed"}
+{"level":30,"time":1794825049970,"pid":18596,"hostname":"TUF-A15","reqId":"f1319f5e-6032-4d4c-bb92-284d99c8466e","req":{"method":"GET","url":"/auth/me","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60137},"msg":"incoming request"}
+{"level":30,"time":1794825049974,"pid":18596,"hostname":"TUF-A15","reqId":"4709bbda-aa2e-48f4-af0a-ceb5cc7906d7","req":{"method":"GET","url":"/gst/work/2a","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60138},"msg":"incoming request"}
+{"level":30,"time":1794825049977,"pid":18596,"hostname":"TUF-A15","reqId":"a71d8f4d-78cd-4a41-a138-6ff4305cf0a5","req":{"method":"GET","url":"/accounts","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60139},"msg":"incoming request"}
+{"level":30,"time":1794825049981,"pid":18596,"hostname":"TUF-A15","reqId":"ca5bfd49-54fa-4724-95ad-bfda98b9dbaa","req":{"method":"GET","url":"/accounts/groups","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60140},"msg":"incoming request"}
+{"level":30,"time":1794825049983,"pid":18596,"hostname":"TUF-A15","reqId":"e318e862-c7b7-47e5-beca-88eaa5cda3af","req":{"method":"GET","url":"/gst/work/settings","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60141},"msg":"incoming request"}
+{"level":30,"time":1794825050019,"pid":18596,"hostname":"TUF-A15","reqId":"f1319f5e-6032-4d4c-bb92-284d99c8466e","res":{"statusCode":200},"responseTime":48.862899999992806,"msg":"request completed"}
+{"level":30,"time":1794825050294,"pid":18596,"hostname":"TUF-A15","reqId":"4709bbda-aa2e-48f4-af0a-ceb5cc7906d7","res":{"statusCode":200},"responseTime":320.320000000007,"msg":"request completed"}
+{"level":30,"time":1794825050316,"pid":18596,"hostname":"TUF-A15","reqId":"ca5bfd49-54fa-4724-95ad-bfda98b9dbaa","res":{"statusCode":200},"responseTime":335.35220000000845,"msg":"request completed"}
+{"level":30,"time":1794825050337,"pid":18596,"hostname":"TUF-A15","reqId":"e318e862-c7b7-47e5-beca-88eaa5cda3af","res":{"statusCode":200},"responseTime":353.4343999999983,"msg":"request completed"}
+{"level":30,"time":1794825050524,"pid":18596,"hostname":"TUF-A15","reqId":"a71d8f4d-78cd-4a41-a138-6ff4305cf0a5","res":{"statusCode":200},"responseTime":546.1723000000056,"msg":"request completed"}
+{"level":30,"time":1794825092657,"pid":18596,"hostname":"TUF-A15","sealed":2,"msg":"audit entries sealed"}
+{"level":30,"time":1794825103202,"pid":18596,"hostname":"TUF-A15","reqId":"0b528e81-fe45-485f-89fc-ac9afc9a92d8","req":{"method":"GET","url":"/auth/me","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825103272,"pid":18596,"hostname":"TUF-A15","reqId":"0b528e81-fe45-485f-89fc-ac9afc9a92d8","res":{"statusCode":200},"responseTime":67.72199999997974,"msg":"request completed"}
+{"level":30,"time":1794825103293,"pid":18596,"hostname":"TUF-A15","reqId":"aebe152d-3e2e-47cb-b0bf-3dabd3491b2a","req":{"method":"GET","url":"/roles","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825103340,"pid":18596,"hostname":"TUF-A15","reqId":"aebe152d-3e2e-47cb-b0bf-3dabd3491b2a","res":{"statusCode":200},"responseTime":46.260599999979604,"msg":"request completed"}
+{"level":30,"time":1794825103359,"pid":18596,"hostname":"TUF-A15","reqId":"aa7c8e89-3c79-4323-a0d4-a8f51f4ca6af","req":{"method":"POST","url":"/invitations","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+[mail] to=gst-independent-1794825103349@test.varchasv.in subject="GST handoff QA invited you to GST Handoff QA on Varchasv"
+GST handoff QA has invited you to join GST Handoff QA as Accountant.
+
+Accept: http://127.0.0.1:3100/invite/-WtpmqyuT_na_8It4_Rd8odhrolQsp-y
+
+This link expires in 7 days.
+{"level":30,"time":1794825103410,"pid":18596,"hostname":"TUF-A15","reqId":"aa7c8e89-3c79-4323-a0d4-a8f51f4ca6af","res":{"statusCode":201},"responseTime":51.19159999999101,"msg":"request completed"}
+{"level":30,"time":1794825103436,"pid":18596,"hostname":"TUF-A15","reqId":"443ef9cc-1f9f-4ccb-a623-ae54ae13da9e","req":{"method":"POST","url":"/invitations/accept","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825103712,"pid":18596,"hostname":"TUF-A15","reqId":"443ef9cc-1f9f-4ccb-a623-ae54ae13da9e","res":{"statusCode":200},"responseTime":276.2115000000049,"msg":"request completed"}
+{"level":30,"time":1794825103730,"pid":18596,"hostname":"TUF-A15","reqId":"00e33c0d-a70b-4727-9446-80d67861e2a4","req":{"method":"POST","url":"/auth/login","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825103980,"pid":18596,"hostname":"TUF-A15","reqId":"00e33c0d-a70b-4727-9446-80d67861e2a4","res":{"statusCode":200},"responseTime":249.99719999998342,"msg":"request completed"}
+{"level":30,"time":1794825123588,"pid":18596,"hostname":"TUF-A15","reqId":"36cf5737-6b9f-45e3-847a-7b0581e082d7","req":{"method":"GET","url":"/auth/me","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60806},"msg":"incoming request"}
+{"level":30,"time":1794825123591,"pid":18596,"hostname":"TUF-A15","reqId":"c1aebb30-5543-4f03-8ed8-dfe010f9905e","req":{"method":"GET","url":"/gst/work/2a","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60807},"msg":"incoming request"}
+{"level":30,"time":1794825123594,"pid":18596,"hostname":"TUF-A15","reqId":"b9e9e1d5-de1a-4752-95e8-544fa20cc609","req":{"method":"GET","url":"/accounts","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60808},"msg":"incoming request"}
+{"level":30,"time":1794825123597,"pid":18596,"hostname":"TUF-A15","reqId":"d96f2418-8f59-48c3-9fdc-4270789fcc19","req":{"method":"GET","url":"/accounts/groups","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60809},"msg":"incoming request"}
+{"level":30,"time":1794825123600,"pid":18596,"hostname":"TUF-A15","reqId":"80932642-c717-4b21-908f-b218571ddd21","req":{"method":"GET","url":"/gst/work/settings","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60810},"msg":"incoming request"}
+{"level":30,"time":1794825123651,"pid":18596,"hostname":"TUF-A15","reqId":"36cf5737-6b9f-45e3-847a-7b0581e082d7","res":{"statusCode":200},"responseTime":62.07860000000801,"msg":"request completed"}
+{"level":30,"time":1794825123691,"pid":18596,"hostname":"TUF-A15","reqId":"c1aebb30-5543-4f03-8ed8-dfe010f9905e","res":{"statusCode":200},"responseTime":99.81979999999749,"msg":"request completed"}
+{"level":30,"time":1794825123701,"pid":18596,"hostname":"TUF-A15","reqId":"80932642-c717-4b21-908f-b218571ddd21","res":{"statusCode":200},"responseTime":100.84909999999218,"msg":"request completed"}
+{"level":30,"time":1794825123725,"pid":18596,"hostname":"TUF-A15","reqId":"b9e9e1d5-de1a-4752-95e8-544fa20cc609","res":{"statusCode":200},"responseTime":130.95469999997295,"msg":"request completed"}
+{"level":30,"time":1794825123729,"pid":18596,"hostname":"TUF-A15","reqId":"d96f2418-8f59-48c3-9fdc-4270789fcc19","res":{"statusCode":200},"responseTime":131.21940000000177,"msg":"request completed"}
+{"level":30,"time":1794825125700,"pid":18596,"hostname":"TUF-A15","reqId":"9581111b-dac1-4722-88ec-e2d7303b41d9","req":{"method":"GET","url":"/gst/work/gstr9?fy=2025&basis=2b","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825125722,"pid":18596,"hostname":"TUF-A15","reqId":"dcdfcae9-1372-4364-a10b-edd9677ecd03","req":{"method":"GET","url":"/gst/work/annual-workpaper?returnType=GSTR9&fy=2025","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":55790},"msg":"incoming request"}
+{"level":30,"time":1794825125725,"pid":18596,"hostname":"TUF-A15","reqId":"7c5528dc-28d6-47e8-8142-18fd70f232d5","req":{"method":"GET","url":"/gst/work/gstr9c?fy=2025","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":55791},"msg":"incoming request"}
+{"level":30,"time":1794825125728,"pid":18596,"hostname":"TUF-A15","reqId":"629e96c3-330c-4906-a966-6c3d8ec7452b","req":{"method":"GET","url":"/gst/work/gstr4?fy=2025&rate=1","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":55792},"msg":"incoming request"}
+{"level":30,"time":1794825126032,"pid":18596,"hostname":"TUF-A15","reqId":"629e96c3-330c-4906-a966-6c3d8ec7452b","res":{"statusCode":200},"responseTime":303.01029999999446,"msg":"request completed"}
+{"level":30,"time":1794825126058,"pid":18596,"hostname":"TUF-A15","reqId":"7c5528dc-28d6-47e8-8142-18fd70f232d5","res":{"statusCode":200},"responseTime":332.3113000000012,"msg":"request completed"}
+{"level":30,"time":1794825127001,"pid":18596,"hostname":"TUF-A15","reqId":"9581111b-dac1-4722-88ec-e2d7303b41d9","res":{"statusCode":200},"responseTime":1299.971499999985,"msg":"request completed"}
+{"level":30,"time":1794825127009,"pid":18596,"hostname":"TUF-A15","reqId":"dcdfcae9-1372-4364-a10b-edd9677ecd03","res":{"statusCode":200},"responseTime":1285.7846000000136,"msg":"request completed"}
+{"level":30,"time":1794825128043,"pid":18596,"hostname":"TUF-A15","reqId":"54b46793-cb2d-4bdc-a918-6a1a08d53566","req":{"method":"PUT","url":"/gst/work/annual-workpaper?returnType=GSTR9&fy=2025","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":55790},"msg":"incoming request"}
+{"level":30,"time":1794825129749,"pid":18596,"hostname":"TUF-A15","reqId":"54b46793-cb2d-4bdc-a918-6a1a08d53566","res":{"statusCode":200},"responseTime":1706.2345999999961,"msg":"request completed"}
+{"level":30,"time":1794825147827,"pid":18596,"hostname":"TUF-A15","reqId":"c1cb41cb-3def-4d47-b42b-1784af369a95","req":{"method":"POST","url":"/auth/login","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":55790},"msg":"incoming request"}
+{"level":30,"time":1794825148053,"pid":18596,"hostname":"TUF-A15","reqId":"c1cb41cb-3def-4d47-b42b-1784af369a95","res":{"statusCode":200},"responseTime":225.71909999998752,"msg":"request completed"}
+{"level":30,"time":1794825148466,"pid":18596,"hostname":"TUF-A15","reqId":"6910e4a0-e441-4476-a80e-5c44daf39cd7","req":{"method":"GET","url":"/auth/me","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60806},"msg":"incoming request"}
+{"level":30,"time":1794825148470,"pid":18596,"hostname":"TUF-A15","reqId":"27e6c1e4-bda8-4a9f-8ef2-9257668629f4","req":{"method":"GET","url":"/gst/work/2a","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60807},"msg":"incoming request"}
+{"level":30,"time":1794825148473,"pid":18596,"hostname":"TUF-A15","reqId":"ac4f8fd0-e135-4efd-82ff-d45b7b91b84c","req":{"method":"GET","url":"/accounts","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60808},"msg":"incoming request"}
+{"level":30,"time":1794825148476,"pid":18596,"hostname":"TUF-A15","reqId":"f83a673a-8b69-4548-beb9-cdb511dd57ba","req":{"method":"GET","url":"/accounts/groups","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60809},"msg":"incoming request"}
+{"level":30,"time":1794825148478,"pid":18596,"hostname":"TUF-A15","reqId":"814c1d84-11f5-4797-985f-2755829b8d38","req":{"method":"GET","url":"/gst/work/settings","host":"127.0.0.1:4100","remoteAddress":"127.0.0.1","remotePort":60810},"msg":"incoming request"}
+{"level":30,"time":1794825148525,"pid":18596,"hostname":"TUF-A15","reqId":"6910e4a0-e441-4476-a80e-5c44daf39cd7","res":{"statusCode":200},"responseTime":58.365200000000186,"msg":"request completed"}
+{"level":30,"time":1794825148547,"pid":18596,"hostname":"TUF-A15","reqId":"27e6c1e4-bda8-4a9f-8ef2-9257668629f4","res":{"statusCode":200},"responseTime":77.57089999999152,"msg":"request completed"}
+{"level":30,"time":1794825148552,"pid":18596,"hostname":"TUF-A15","reqId":"f83a673a-8b69-4548-beb9-cdb511dd57ba","res":{"statusCode":200},"responseTime":75.79069999998319,"msg":"request completed"}
+{"level":30,"time":1794825148555,"pid":18596,"hostname":"TUF-A15","reqId":"814c1d84-11f5-4797-985f-2755829b8d38","res":{"statusCode":200},"responseTime":76.49040000000969,"msg":"request completed"}
+{"level":30,"time":1794825148612,"pid":18596,"hostname":"TUF-A15","reqId":"ac4f8fd0-e135-4efd-82ff-d45b7b91b84c","res":{"statusCode":200},"responseTime":138.2117000000144,"msg":"request completed"}
+{"level":30,"time":1794825149226,"pid":18596,"hostname":"TUF-A15","reqId":"bf965fe8-3668-43a4-bfae-a9614c2747c7","req":{"method":"GET","url":"/gst/work/gstr9?fy=2025&basis=2b","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":55790},"msg":"incoming request"}
+{"level":30,"time":1794825149229,"pid":18596,"hostname":"TUF-A15","reqId":"b1dace23-5b1f-4ea9-9cc9-14229c1b9eb8","req":{"method":"GET","url":"/gst/work/annual-workpaper?returnType=GSTR9&fy=2025","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825149237,"pid":18596,"hostname":"TUF-A15","reqId":"71e703b2-2d22-4ce3-bf08-e2b5efd16886","req":{"method":"GET","url":"/gst/work/gstr9c?fy=2025","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":55791},"msg":"incoming request"}
+{"level":30,"time":1794825149252,"pid":18596,"hostname":"TUF-A15","reqId":"e07fdc24-3481-49ef-a082-adac566619a7","req":{"method":"GET","url":"/gst/work/gstr4?fy=2025&rate=1","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":55792},"msg":"incoming request"}
+{"level":30,"time":1794825149377,"pid":18596,"hostname":"TUF-A15","reqId":"71e703b2-2d22-4ce3-bf08-e2b5efd16886","res":{"statusCode":200},"responseTime":140.1011999999755,"msg":"request completed"}
+{"level":30,"time":1794825149385,"pid":18596,"hostname":"TUF-A15","reqId":"e07fdc24-3481-49ef-a082-adac566619a7","res":{"statusCode":200},"responseTime":132.5688000000082,"msg":"request completed"}
+{"level":30,"time":1794825150170,"pid":18596,"hostname":"TUF-A15","reqId":"bf965fe8-3668-43a4-bfae-a9614c2747c7","res":{"statusCode":200},"responseTime":943.6704000000027,"msg":"request completed"}
+{"level":30,"time":1794825150247,"pid":18596,"hostname":"TUF-A15","reqId":"b1dace23-5b1f-4ea9-9cc9-14229c1b9eb8","res":{"statusCode":200},"responseTime":1018.1126999999979,"msg":"request completed"}
+{"level":30,"time":1794825150754,"pid":18596,"hostname":"TUF-A15","reqId":"b64c4cd4-087f-4dac-957e-affad72c9bcd","req":{"method":"POST","url":"/gst/work/annual-workpaper/review?returnType=GSTR9&fy=2025","host":"127.0.0.1:3100","remoteAddress":"127.0.0.1","remotePort":56567},"msg":"incoming request"}
+{"level":30,"time":1794825152088,"pid":18596,"hostname":"TUF-A15","reqId":"b64c4cd4-087f-4dac-957e-affad72c9bcd","res":{"statusCode":200},"responseTime":1332.9740999999922,"msg":"request completed"}
+{"level":30,"time":1794825152540,"pid":18596,"hostname":"TUF-A15","sealed":6,"msg":"audit entries sealed"}
