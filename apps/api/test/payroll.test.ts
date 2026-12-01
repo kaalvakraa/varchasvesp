@@ -158,6 +158,9 @@ describe("full and final settlement", () => {
   it("pays leave encashment (no gratuity under five years) and prorates the last month", async () => {
     const preview = await get(`/employees/${id.ravi}/settlement?leftOn=2026-10-15`);
     expect(preview).toMatchObject({ wages: "15000.00", serviceYears: 1, gratuity: { eligible: false, amount: "0.00" }, leaveDays: "15", leaveEncashment: "7500.00" });
+    // Death waives the five-year minimum (Payment of Gratuity Act s.4(1) proviso): the same one-year service pays gratuity.
+    const death = await get(`/employees/${id.ravi}/settlement?leftOn=2026-10-15&cause=death`);
+    expect(death.gratuity).toMatchObject({ eligible: true, amount: "8654.00" });
     const s = await post(`/employees/${id.ravi}/settle`, { leftOn: "2026-10-15", remarks: "Resigned" });
     expect(s.body).toMatchObject({ total: "7500.00", leaveEncashment: "7500.00" });
     expect((await tb("gratuity_leave")).dr).toBe("7500.00");

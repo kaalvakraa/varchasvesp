@@ -509,7 +509,7 @@ export async function listLeaveRequests(tx: Tx, q: { status?: string | undefined
 /** Wages for gratuity and encashment: the basic + DA components (those that count for PF). */
 const basicDa = (cs: SalaryComponent[]) => cs.filter((c) => c.pfWage).reduce((s, c) => s.plus(c.monthly), dec(0));
 
-export async function settlementPreview(tx: Tx, employeeId: string, leftOn: string, leaveDays?: string) {
+export async function settlementPreview(tx: Tx, employeeId: string, leftOn: string, leaveDays?: string, cause: "normal" | "death" | "disablement" = "normal") {
   const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, employeeId));
   if (!e) throw notFound();
   if (leftOn < e.joinedOn) throw badRequest("left_before_joining");
@@ -517,7 +517,8 @@ export async function settlementPreview(tx: Tx, employeeId: string, leftOn: stri
   if (!s) throw badRequest("no_salary_structure");
   const settings = await payrollSettings(tx, e.companyId);
   const wages = basicDa(s.components);
-  const g = gratuity(wages, e.joinedOn, leftOn, e.fixedTerm);
+  // Death or disablement waives the five-year minimum (Payment of Gratuity Act s.4(1) proviso).
+  const g = gratuity(wages, e.joinedOn, leftOn, e.fixedTerm, cause);
   const balances = await leaveBalances(tx, employeeId, fiscalYearOf(leftOn).label);
   const encashableBalance = balances.types.filter((t) => t.encashable).reduce((sum, t) => sum.plus(t.balance ?? 0), dec(0));
   const days = leaveDays ?? (encashableBalance.gt(0) ? encashableBalance.toString() : "0");
@@ -527,11 +528,11 @@ export async function settlementPreview(tx: Tx, employeeId: string, leftOn: stri
   };
 }
 
-export async function settleEmployee(tx: Tx, actor: Actor, employeeId: string, input: { leftOn: string; leaveDays?: string | undefined; otherEarnings?: string | undefined; recoveries?: string | undefined; remarks?: string | undefined }) {
+export async function settleEmployee(tx: Tx, actor: Actor, employeeId: string, input: { leftOn: string; leaveDays?: string | undefined; otherEarnings?: string | undefined; recoveries?: string | undefined; remarks?: string | undefined; cause?: "normal" | "death" | "disablement" | undefined }) {
   const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, employeeId)).for("update");
   if (!e) throw notFound();
   if (e.status === "left") throw conflict("already_left");
-  const p = await settlementPreview(tx, employeeId, input.leftOn, input.leaveDays);
+  const p = await settlementPreview(tx, employeeId, input.leftOn, input.leaveDays, input.cause ?? "normal");
   const earnings = dec(p.gratuity.amount).plus(p.leaveEncashment).plus(input.otherEarnings ?? 0);
   const recoveries = dec(input.recoveries ?? 0);
   if (recoveries.gt(earnings)) throw badRequest("recoveries_exceed_dues");

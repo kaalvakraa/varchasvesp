@@ -382,9 +382,15 @@ export const GRATUITY_CAP = "2000000";
  * Gratuity: 15 days' wages (monthly wages ÷ 26 × 15) per year of service, from five years of service
  * (one year for fixed-term employees under the Code on Social Security), capped at ₹20 lakh.
  */
-export function gratuity(monthlyWages: DecimalInput, joined: string, left: string, fixedTerm = false) {
+/**
+ * Gratuity under the Payment of Gratuity Act: 15/26 of monthly wages per completed year, capped at GRATUITY_CAP.
+ * Five years' continuous service is required, EXCEPT where service ends on death or disablement (s.4(1) proviso),
+ * where it is payable regardless of length of service. A fixed-term employee qualifies after one year (IR Code).
+ */
+export function gratuity(monthlyWages: DecimalInput, joined: string, left: string, fixedTerm = false, cause: "normal" | "death" | "disablement" = "normal") {
   const years = serviceYears(joined, left);
-  const eligible = fixedTerm ? years >= 1 : years >= 5;
+  const waiveMinimum = cause === "death" || cause === "disablement";
+  const eligible = waiveMinimum ? years > 0 : fixedTerm ? years >= 1 : years >= 5;
   const amount = eligible ? min(rupee(dec(monthlyWages).times(15).div(26).times(years)), GRATUITY_CAP) : dec(0);
   return { years, eligible, amount: money(amount) };
 }

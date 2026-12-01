@@ -94,11 +94,11 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
     return run(req, (tx, a) => setLeaveOpening(tx, a, IdParam.parse(req.params).id, body.leaveTypeId, body.fy, body.days));
   });
   app.get("/employees/:id/settlement", { preHandler: can("payroll.view") }, async (req) => {
-    const q = z.object({ leftOn: IsoDate, leaveDays: Days.optional() }).parse(req.query);
-    return run(req, (tx) => settlementPreview(tx, IdParam.parse(req.params).id, q.leftOn, q.leaveDays));
+    const q = z.object({ leftOn: IsoDate, leaveDays: Days.optional(), cause: z.enum(["normal", "death", "disablement"]).optional() }).parse(req.query);
+    return run(req, (tx) => settlementPreview(tx, IdParam.parse(req.params).id, q.leftOn, q.leaveDays, q.cause ?? "normal"));
   });
   app.post("/employees/:id/settle", { preHandler: can("payroll.approve") }, async (req) => {
-    const body = z.object({ leftOn: IsoDate, leaveDays: Days.optional(), otherEarnings: Money.optional(), recoveries: Money.optional(), remarks: Opt(300) }).parse(req.body);
+    const body = z.object({ leftOn: IsoDate, leaveDays: Days.optional(), otherEarnings: Money.optional(), recoveries: Money.optional(), remarks: Opt(300), cause: z.enum(["normal", "death", "disablement"]).optional() }).parse(req.body);
     return run(req, (tx, a) => settleEmployee(tx, a, IdParam.parse(req.params).id, body));
   });
 

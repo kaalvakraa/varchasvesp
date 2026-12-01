@@ -49,6 +49,15 @@ describe("payroll fixtures", () => {
   it.each(named(f.gratuity))("gratuity: %s", (_n, c: { wages: string; joined: string; left: string; fixedTerm: boolean; expect: object }) => {
     expect(gratuity(c.wages, c.joined, c.left, c.fixedTerm)).toEqual(c.expect);
   });
+  it("gratuity is payable on death or disablement without five years (s.4(1) proviso)", () => {
+    // 3 years' service: normally ineligible (< 5 years), but payable on death/disablement.
+    expect(gratuity("26000", "2023-06-01", "2026-06-01", false, "normal").eligible).toBe(false);
+    const death = gratuity("26000", "2023-06-01", "2026-06-01", false, "death");
+    expect(death.eligible).toBe(true);
+    expect(death.years).toBe(3);
+    expect(death.amount).toBe("45000.00"); // 15/26 x 26000 x 3 = 45,000
+    expect(gratuity("26000", "2023-06-01", "2026-06-01", false, "disablement").eligible).toBe(true);
+  });
   it.each(named(f.arrears))("arrears: %s", (_n, c: { paid: []; revised: []; paidDays: string; daysInMonth: number; expect: object }) => {
     expect(arrearsFor(c.paid, c.revised, c.paidDays, c.daysInMonth)).toEqual(c.expect);
   });
