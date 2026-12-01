@@ -7,6 +7,7 @@ import {
   addAsset, cancelRun, createClass, disposeAsset, getAsset, itSchedule, listAssets, listClasses, listRuns, postDepreciation, previewDepreciation,
   saveBlockOpening, updateClass,
 } from "../services/assets.js";
+import { deferredTaxWorking } from "../services/deferredtax.js";
 import { calendarDate } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
@@ -74,6 +75,15 @@ export async function assetRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/assets/income-tax", { preHandler: can("assets.view") }, async (req) => {
     const { fy } = z.object({ fy: Fy }).parse(req.query);
     return run(req, (tx) => itSchedule(tx, fy));
+  });
+  // AS 22 deferred-tax working: the income-tax WDV comes from the clause-18 block schedule; the net book block,
+  // tax rate, any opening balance and other timing differences (s.43B, provisions) are supplied by the accountant.
+  app.post("/reports/deferred-tax", { preHandler: can("reports.view") }, async (req) => {
+    const body = z.object({
+      fy: Fy, taxRatePct: Pct, bookWdv: Money, openingNet: z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number()]).transform(String).optional(),
+      otherDifferences: z.array(z.object({ name: z.string().trim().min(1).max(80), taxableDifference: z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number()]).transform(String) })).max(50).optional(),
+    }).parse(req.body);
+    return run(req, (tx) => deferredTaxWorking(tx, body.fy, body));
   });
   app.put("/assets/income-tax/openings", { preHandler: can("assets.edit") }, async (req) => {
     const body = z.object({ fy: Fy, block: z.string().trim().min(2).max(30), rate: Pct, openingWdv: Money }).parse(req.body);

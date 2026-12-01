@@ -92,6 +92,19 @@ The other Group-B items (Q19 place-of-supply, Q20 tagging, Q21 RCM, Q23 e-invoic
 | Q40 | GST on assets: capitalise vs ITC | Y | **DONE (already built + tested).** Not a free choice: a taxable asset purchase is **refused** without an explicit `itcTreatment` + reason + evidence (`asset_itc_review_required`); `eligible` claims the ITC to the input-tax accounts and keeps it **out of cost**; `capitalise` adds the tax to cost with a reason; purchase facts are **immutable** (`asset_purchase_facts_immutable`), so it can never be both (s.16(3)). Covered by `asset-acquisition`/`asset-gst-source`/`assets` tests. | ✅ DONE-TESTED |
 | Q43 | Audit trail / edit log | Y | **DONE-TESTED (code).** Append-only audit trail enforced at the **database**: `audit_log_immutable()` trigger + `REVOKE UPDATE, DELETE, TRUNCATE ON audit_log` (0001_rls), so it **cannot be disabled or erased by any role through the app** — now tested for UPDATE, DELETE and TRUNCATE rejection. Tamper-evident **hash chain** with seal/anchor + `/audit-log/verify` (`auditchain`/`auditanchor` tests). before/after recorded on edits (new test renames a book-master and asserts both). **Auditor export** via `/audit-log` (read) and the business-export endpoints. Never-deleted = retention is effectively permanent (≥8 yrs), legal hold moot. **Daily India backup remains an operational/hosting control**, outside application code. | ✅ DONE-TESTED (backup = ops) |
 
+## Phase D — statutory statement & return generators
+
+The financial statements and annual returns the CA sign-off needs. Verification found several already built.
+
+| Generator | Status |
+|---|---|
+| Cash flow statement (AS-3) | ✅ **BUILT + TESTED** — `cashFlow` (operating/investing/financing), `/reports/cash-flow-statement` (`cashflow`/`cash-flow-evidence` tests). |
+| GSTR-9 / GSTR-9C | ✅ **BUILT + TESTED** — `gstr9Working` + `gstr9cWorking` (`gstr9`/`gstannualcontrols` tests). |
+| Deferred tax (AS-22) | ✅ **DONE-TESTED** — pure `deferredTax` + `depreciationTimingDifference` (timing differences → DTA/DTL at the firm's rate, period charge from opening); service `deferredTaxWorking` pulls the income-tax WDV from the clause-18 schedule and takes the net book block + other differences; `POST /reports/deferred-tax`. Domain + API tests. |
+| Advance tax | ⬜ to build (instalments 15/45/75/100% by 15 Jun/Sep/Dec/Mar; 234B/234C). |
+| Schedule III (classified balance sheet / P&L) | ⬜ to build (current/non-current regroup; applies to companies per the applicability profile). |
+| Form 3CD (tax audit report) | ⬜ to build (assembles clause data from the existing modules). |
+
 ## Confirmed as-is (no change): Q7, Q12, Q13, Q17, Q22, Q24, Q36, Q41, Q42 (+ Q31 minor).
 
 ## Owner inputs required (feed the applicability profile)
