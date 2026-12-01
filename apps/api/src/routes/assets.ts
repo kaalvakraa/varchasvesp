@@ -9,6 +9,7 @@ import {
 } from "../services/assets.js";
 import { deferredTaxWorking } from "../services/deferredtax.js";
 import { scheduleThreeBalanceSheet, scheduleThreePandL } from "../services/scheduleiii.js";
+import { form3cd } from "../services/form3cd.js";
 import { calendarDate } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
@@ -104,6 +105,11 @@ export async function assetRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/reports/schedule-iii/profit-loss", { preHandler: can("reports.view") }, async (req) => {
     const { from, to } = z.object({ from: IsoDate, to: IsoDate }).parse(req.query);
     return run(req, (tx) => scheduleThreePandL(tx, from, to));
+  });
+  // Form 3CD tax-audit working: the clauses the books can fill, plus the clauses the auditor completes.
+  app.get("/reports/form-3cd", { preHandler: can("reports.view") }, async (req) => {
+    const { fy } = z.object({ fy: Fy }).parse(req.query);
+    return run(req, (tx) => form3cd(tx, fy));
   });
   app.put("/assets/income-tax/openings", { preHandler: can("assets.edit") }, async (req) => {
     const body = z.object({ fy: Fy, block: z.string().trim().min(2).max(30), rate: Pct, openingWdv: Money }).parse(req.body);

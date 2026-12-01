@@ -94,6 +94,8 @@ The other Group-B items (Q19 place-of-supply, Q20 tagging, Q21 RCM, Q23 e-invoic
 
 ## Phase D — statutory statement & return generators
 
+**Phase D status: complete (1 Dec).** All six generators built or verified: cash flow (AS-3) and GSTR-9/9C were already built; deferred tax (AS-22), advance tax (234B/234C), Schedule III classified statements, and the Form 3CD working (data-backed clauses) were added this phase, each golden-tested. Form 3CD remains a working paper the signing CA completes. The externally-gated closers stand apart from code: a signed CA review + UDIN, one real validated GST month, FVU/ECR validation against the live utilities, and the owner's entity facts fed into the applicability profile.
+
 The financial statements and annual returns the CA sign-off needs. Verification found several already built.
 
 | Generator | Status |
@@ -103,7 +105,7 @@ The financial statements and annual returns the CA sign-off needs. Verification 
 | Deferred tax (AS-22) | ✅ **DONE-TESTED** — pure `deferredTax` + `depreciationTimingDifference` (timing differences → DTA/DTL at the firm's rate, period charge from opening); service `deferredTaxWorking` pulls the income-tax WDV from the clause-18 schedule and takes the net book block + other differences; `POST /reports/deferred-tax`. Domain + API tests. |
 | Advance tax | ✅ **DONE-TESTED** — pure `advanceTax`: liability threshold (₹10k), instalment schedule (15/45/75/100% by 15 Jun/Sep/Dec/Mar; 100% by 15 Mar for presumptive), s.234C interest with the 12%/36% relaxation and Rule 119A rounding, s.234B on the unpaid assessed tax; `POST /reports/advance-tax`. Domain + API tests. |
 | Schedule III (classified balance sheet / P&L) | ✅ **DONE-TESTED** — `scheduleThreeBalanceSheet` reclassifies the ledger balance sheet into Division I sections (Shareholders' funds / Non-current / Current, and the asset mirror), carrying the period profit to Reserves and surplus and register stock to Inventories; `scheduleThreePandL` presents revenue / purchases / changes in inventories / employee benefits / finance costs / depreciation / other expenses, reconciling to profit. `GET /reports/schedule-iii/balance-sheet` and `/profit-loss`. Tests assert classification, the balance, and reconciliation. Term-splitting within a group is a manual reclassification. |
-| Form 3CD (tax audit report) | ⬜ to build (assembles clause data from the existing modules). |
+| Form 3CD (tax audit report) | ✅ **DONE-TESTED (data-backed subset)** — `form3cd` assembles the clauses the books can fill: 13(b) method of accounting, 14 stock valuation (cost formula + closing stock), 18 income-tax depreciation (block-wise, ties to the clause-18 schedule), 40 accounting ratios (turnover, GP%, NP%, stock%); and lists the clauses the auditor completes (8a regime, 12 presumptive, 16, 21 inadmissibles, 22 MSMED, 26 s.43B, 31 269SS/269T, 34 TDS/TCS, 44 GST-registered expenditure). `GET /reports/form-3cd`. It is a working paper the signing CA reviews and completes, not a filed return. |
 
 ## Confirmed as-is (no change): Q7, Q12, Q13, Q17, Q22, Q24, Q36, Q41, Q42 (+ Q31 minor).
 
