@@ -505,6 +505,10 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     : { overridden: false };
   // Rule 55: the challan carries the value (the order's rate, else the item's sale rate) and, for a supply, the tax.
   const reason = input.reason ?? "supply";
+  // Q14: a firm may require a tax invoice for an actual supply at removal (s.31(1) r/w Rule 47). When set, a
+  // straight-supply challan is refused; a challan then stands only for the Rule 55 cases (job work, goods on
+  // approval, goods sent not by way of supply, etc.), which are unaffected.
+  if (reason === "supply" && (await readPrefs(tx, company.id))["txn.requireInvoiceForSupply"] === true) throw badRequest("supply_needs_tax_invoice");
   const taxed = TAXED_REASONS.includes(reason);
   const ctx = salesContext(customer, await loadBranch(tx, company.id));
   const saleRates = await tx.select({ id: tables.items.id, saleRate: tables.items.saleRate }).from(tables.items).where(inArray(tables.items.id, input.lines.map((l) => l.itemId)));

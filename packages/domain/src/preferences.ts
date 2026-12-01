@@ -53,6 +53,9 @@ export const PREFS: readonly PrefDef[] = [
   { key: "txn.futurePostingDays", tab: "transaction", section: "dates", type: "number", default: "30", min: 0, max: 365 },
   bool("txn.blockNegativeStock", "transaction", "stock", false),
   bool("txn.allowDispatchWithoutPack", "transaction", "stock", false),
+  // Block a delivery challan whose reason is an actual supply from leaving without a tax invoice (s.31(1) r/w
+  // Rule 47); a challan then stands only for the Rule 55 cases (job work, goods on approval, not-by-way-of-supply).
+  bool("txn.requireInvoiceForSupply", "transaction", "stock", false),
   bool("txn.roundOff", "transaction", "totals", true),
   bool("security.passcodeOnCancel", "transaction", "security", false),
   // How far a supplier bill may differ from the order and the goods received before it is flagged, and whether a flagged bill is held for payment.
