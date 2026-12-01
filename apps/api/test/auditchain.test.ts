@@ -42,6 +42,27 @@ describe("tamper-evident audit trail", () => {
     await app.end();
   });
 
+  // Q43: the audit trail is append-only and cannot be disabled or erased by any role through the app, and an edit
+  // to a book-master records the before/after values (Companies (Accounts) Rules, proviso to 3(1)).
+  it("does not let the app delete or truncate the audit log", async () => {
+    const app = postgres(process.env.DATABASE_URL ?? "postgres://varchasv_app:varchasv_app_dev@localhost:5433/varchasv", { max: 1 });
+    await expect(app`delete from audit_log where entity = 'account'`).rejects.toThrow();
+    await expect(app`truncate audit_log`).rejects.toThrow();
+    await app.end();
+  });
+
+  it("records before/after when a book-master is edited", async () => {
+    const groups: { id: string; key: string }[] = (await t.call(c, "GET", "/accounts/groups")).body;
+    const debtors = groups.find((g) => g.key === "sundry_debtors")!.id;
+    const acc = (await t.call(c, "POST", "/accounts", { name: "Edit Probe", groupId: debtors, stateCode: "27" })).body;
+    await t.call(c, "PATCH", `/accounts/${acc.id}`, { name: "Edit Probe Renamed" });
+    const log = (await t.call(c, "GET", "/audit-log?limit=200")).body as { action: string; entity: string; entityId: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null }[];
+    const entry = log.find((r) => r.entity === "account" && r.entityId === acc.id && r.action === "update");
+    expect(entry, "an update entry for the renamed account").toBeTruthy();
+    expect(entry!.before).toMatchObject({ name: "Edit Probe" });
+    expect(entry!.after).toMatchObject({ name: "Edit Probe Renamed" });
+  });
+
   const asOwner = async (fn: (sql: postgres.TransactionSql) => Promise<unknown>) => {
     // Only the database owner can do this, and only by switching the guard off: exactly what the chain is for.
     await owner.begin(async (sql) => {
