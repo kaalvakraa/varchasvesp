@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
 import { assertUniqueKeys, compareFigures, compareOutcome, dec, defineCheck, money, rowsOutcome, runChecks, type Check, type CheckItem } from "@varchasv/domain";
 import { accountBalances, resolveCompany } from "./accounting.js";
-import { reservedByItem, stockPositions, stockSummary } from "./inventory.js";
+import { reservedByItem, stockCostCoverage, stockPositions, stockSummary } from "./inventory.js";
 import { lrReconciliation } from "./lr.js";
 import { outstanding } from "./returns.js";
 import { stockPostingCheck } from "./stockreset.js";
@@ -236,6 +236,14 @@ const negativeStockAtCutoff = defineCheck<CheckCtx>("negativeStock", "warn", "bo
     where s.company_id = ${c.companyId} and s.date <= ${c.to}::date group by i.id, w.id having sum(s.qty_in - s.qty_out) < 0`);
   return rowsOutcome(rows.map((r) => ({ ref: r.item, detail: `${r.warehouse}: ${Number(r.qty)}` })));
 });
+// Q11: positive stock carried at a provisional cost (sold before bought, or opened without a rate) cannot stay
+// nil-valued over the cut-off. It blocks the close until a real cost reaches the ledger or it is signed off.
+const provisionalCostAtCutoff = defineCheck<CheckCtx>("provisionalCost", "warn", "books", async (c) => {
+  const cov = await stockCostCoverage(c.tx, c.company, c.to);
+  return rowsOutcome(cov.rows.filter((r) => r.provisional).map((r) => ({
+    ref: r.name, detail: `${r.warehouse}: ${Number(r.qty)} @ provisional ${r.provisionalRate}`, amount: r.provisionalValue ?? undefined,
+  })));
+});
 /** The integrity checks as one line of the month-end list: the ones that are errors and fail. */
 const integrityAtCutoff = defineCheck<CheckCtx>("integrity", "error", "books", async (c) => {
   const results = await runIntegrity({ ...c, asOf: c.to });
@@ -252,7 +260,7 @@ const depreciation = defineCheck<CheckCtx>("depreciation", "warn", "books", asyn
 /** The month-end checklist, in the order it is shown. */
 export const CLOSE_CHECKS: readonly Def[] = [
   draftPayroll, openClaims, unpostedInvoices, unmatchedBank, suspense, cashVariance, openShifts, goodsInTransit, receivedNotBilled, dispatchedNotBilled,
-  latePurchaseOrders, supplierClaimsOverdue, billsOnHold, negativeStockAtCutoff, integrityAtCutoff, depreciation,
+  latePurchaseOrders, supplierClaimsOverdue, billsOnHold, negativeStockAtCutoff, provisionalCostAtCutoff, integrityAtCutoff, depreciation,
 ];
 
 // ---- Supply chain: promises, picking, packing, freight, purchase matching -------------------------------------------

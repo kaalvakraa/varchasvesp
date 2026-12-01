@@ -68,7 +68,7 @@ describe("the registry", () => {
     const keys = ALL_CHECKS.map((c) => c.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(INTEGRITY_CHECKS.map((c) => c.key)).toEqual(["vouchersBalance", "trialBalance", "invoicesMatchLedger", "billsMatchLedger", "documentsPosted", "cancelledReversed", "receivablesMatch", "payablesMatch", "giftVoucherLiability", "gstMatchesInvoices", "payrollMatchesLedger", "negativeStock"]);
-    expect(CLOSE_CHECKS).toHaveLength(16);
+    expect(CLOSE_CHECKS).toHaveLength(17);
     expect(SUPPLY_CHECKS.map((c) => c.key)).toEqual(["doublePromises", "reservationIdentity", "staleAvailability", "pickPackVariance", "binsMatchStock", "freightMismatch", "unbilledDispatchQty", "billedNotDispatched", "threeWayBreaks", "stockPosting", "stockVsLedger"]);
     expect(ALL_CHECKS.filter((c) => c.group === "supply")).toHaveLength(10);
   });

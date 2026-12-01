@@ -5176,6 +5176,7 @@
         "gstMatchesInvoices": "GST on invoices matches the tax accounts",
         "payrollMatchesLedger": "Payroll matches the ledger",
         "negativeStock": "Stock below zero",
+        "provisionalCost": "Stock carried at a provisional cost",
         "draftPayroll": "Payroll runs still in draft",
         "openClaims": "Expense claims not settled",
         "unpostedInvoices": "Invoices without a voucher",

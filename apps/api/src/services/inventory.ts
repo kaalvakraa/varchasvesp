@@ -433,7 +433,7 @@ export async function cancelStockLedgerReconciliation(tx: Tx, actor: Actor, vouc
 export async function stockCostCoverage(tx: Tx, company: Company, asOf: string, warehouseId?: string, warehouseScope?: string[] | null) {
   const positions = (await stockPositions(tx, company, asOf, warehouseId ? { warehouseId } : {}))
     .filter((p) => dec(p.qty).gt(0) && (!warehouseScope || warehouseScope.includes(p.warehouseId)));
-  const itemRows = await tx.select({ id: tables.items.id, name: tables.items.name, sku: tables.items.sku, uom: tables.uoms.code })
+  const itemRows = await tx.select({ id: tables.items.id, name: tables.items.name, sku: tables.items.sku, uom: tables.uoms.code, standardRate: tables.items.purchaseRate })
     .from(tables.items)
     .innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
     .where(and(eq(tables.items.companyId, company.id), eq(tables.items.kind, "goods")));
@@ -445,12 +445,18 @@ export async function stockCostCoverage(tx: Tx, company: Company, asOf: string, 
     const item = items.get(position.itemId);
     if (!item) return [];
     const value = dec(position.value);
+    const costStatus = value.gt(0) ? "valued" as const : value.eq(0) ? "zero_value" as const : "negative_value" as const;
+    // Q11: stock carried into the books with no cost basis (sold before it was bought, or opened without a rate)
+    // must not sit at nil. It is carried at a PROVISIONAL cost (the item's standard/last purchase rate) and flagged,
+    // so the period cannot close on it; it trues up automatically once a real inbound cost reaches the ledger.
+    const provisional = costStatus === "zero_value" && dec(item.standardRate ?? 0).gt(0);
+    const provisionalRate = provisional ? dec(item.standardRate).toDecimalPlaces(4).toFixed(4) : null;
     return [{
       itemId: position.itemId, name: item.name, sku: item.sku, uom: item.uom,
       warehouseId: position.warehouseId, warehouse: stores.get(position.warehouseId) ?? "",
-      qty: position.qty, value: money(value), rate: position.rate,
-      costStatus: value.gt(0) ? "valued" as const : value.eq(0) ? "zero_value" as const : "negative_value" as const,
+      qty: position.qty, value: money(value), rate: position.rate, costStatus,
       hasPositiveCarryingValue: value.gt(0),
+      provisional, provisionalRate, provisionalValue: provisionalRate ? money(dec(provisionalRate).times(position.qty)) : null,
     }];
   });
   const zeroValueRows = rows.filter((row) => row.costStatus === "zero_value");

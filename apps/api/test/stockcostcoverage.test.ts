@@ -54,6 +54,24 @@ describe("stock cost coverage report", () => {
     expect(response.body.rows).not.toEqual(expect.arrayContaining([expect.objectContaining({ itemId: ids.soldOut })]));
   });
 
+  it("carries a nil-cost position at a flagged provisional cost (Q11)", async () => {
+    const response = await get(`/reports/stock-cost-coverage?asOf=${today}`);
+    const uncovered = response.body.rows.find((r: { itemId: string }) => r.itemId === ids.uncovered);
+    // Opened at rate 0 but the item's standard cost is 12: carried provisionally at 12 x 3 = 36, flagged.
+    expect(uncovered).toMatchObject({ value: "0.00", provisional: true, provisionalRate: "12.0000", provisionalValue: "36.00" });
+  });
+
+  it("blocks the month close while stock is carried at a provisional cost (Q11)", async () => {
+    const checklist = await get(`/close/checklist?period=${today.slice(0, 7)}`);
+    expect(checklist.status).toBe(200);
+    const item = checklist.body.items.find((i: { key: string }) => i.key === "provisionalCost");
+    expect(item, "a provisionalCost close check").toBeTruthy();
+    expect(item.severity).toBe("warn");
+    expect(item.clear).toBe(false);
+    expect(item.count).toBeGreaterThanOrEqual(1);
+    expect(checklist.body.ready).toBe(false);
+  });
+
   it("supports a single warehouse filter", async () => {
     const scoped = await get(`/reports/stock-cost-coverage?asOf=${today}&warehouseId=${ids.warehouse}`);
     expect(scoped.status).toBe(200);
