@@ -3027,7 +3027,7 @@ export const payslips = pgTable("payslips", {
   pt: moneyCol("pt").notNull().default("0"),
   lwfEmployee: moneyCol("lwf_employee").notNull().default("0"),
   tds: moneyCol("tds").notNull().default("0"),
-  otherDeductions: jsonb("other_deductions").$type<{ name: string; amount: string }[]>().notNull().default([]),
+  otherDeductions: jsonb("other_deductions").$type<{ name: string; amount: string; kind?: "advance" | "fine" | "recovery" | "other" }[]>().notNull().default([]),
   /** Overtime, incentive, bonus… typed in for the month (arrears are worked out and kept in detail). */
   extraEarnings: jsonb("extra_earnings").$type<{ code: string; name: string; amount: string; esiExcluded?: boolean }[]>().notNull().default([]),
   /** Loan and advance instalments: worked out from open loans unless an amount was typed in (0 skips a month). */

@@ -323,9 +323,32 @@ export interface PayslipInput {
   pt: { stateCode: string; gender: "male" | "female" | "other" };
   lwf: LwfSetup | null;
   tds: DecimalInput;
-  otherDeductions?: { name: string; amount: DecimalInput }[];
+  otherDeductions?: { name: string; amount: DecimalInput; kind?: DeductionKind }[];
   /** One-off earnings for the month, not prorated: overtime, incentive, bonus, arrears. */
   extraEarnings?: ExtraEarning[];
+}
+
+/**
+ * The kind of a non-statutory payroll deduction, which decides the ledger it posts to (Payment of Wages Act
+ * s.7(2)): advances (recovered against Salary Advances), fines (held in the Fines Fund, s.8), and recoveries
+ * for damage or loss of goods entrusted to the employee (s.10). Anything else is a general staff recovery.
+ */
+export const DEDUCTION_KINDS = ["advance", "fine", "recovery", "other"] as const;
+export type DeductionKind = (typeof DEDUCTION_KINDS)[number];
+
+/**
+ * Payment of Wages Act limits on deductions in a wage period: fines must not exceed 3% of wages (s.8(1)) and
+ * total deductions must not exceed 50% of wages, or 75% where they include dues to a cooperative society
+ * (s.7(3)). Wages here is the period's gross earnings. Returns the caps and whether each is within them.
+ */
+export function deductionCaps(gross: DecimalInput, fines: DecimalInput, totalDeductions: DecimalInput, hasCooperativeDues = false) {
+  const g = dec(gross);
+  const finesCap = rupee(g.times(3).div(100));
+  const totalCap = rupee(g.times(hasCooperativeDues ? 75 : 50).div(100));
+  return {
+    finesCap: money(finesCap), totalCap: money(totalCap),
+    finesOk: dec(fines).lte(finesCap), totalOk: dec(totalDeductions).lte(totalCap),
+  };
 }
 
 export interface ExtraEarning { code: string; name: string; amount: DecimalInput; pfWage?: boolean; esiExcluded?: boolean }
@@ -354,7 +377,7 @@ export function computePayslip(p: PayslipInput) {
   const pt = professionalTax(p.pt.stateCode, p.pt.gender, gross, p.month, p.period);
   const lwf = lwfFor(p.lwf, p.month);
   const tds = r(p.tds);
-  const others = (p.otherDeductions ?? []).map((o) => ({ name: o.name, amount: r(o.amount) }));
+  const others = (p.otherDeductions ?? []).map((o) => ({ name: o.name, amount: r(o.amount), kind: o.kind ?? "other" as DeductionKind }));
   const deductions = [pf.employee, esi.employee, pt, lwf.employee, tds, ...others.map((o) => o.amount)].reduce((s, v) => s.plus(v), dec(0));
   const employer = dec(pf.eps).plus(pf.employerEpf).plus(pf.edli).plus(pf.admin).plus(esi.employer).plus(lwf.employer);
   return {

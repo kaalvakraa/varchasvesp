@@ -107,7 +107,7 @@ describe("payroll run", () => {
   it("adjusts a draft payslip: an advance recovered", async () => {
     const run = await get(`/payroll-runs/${runId}`);
     const ravi = run.payslips.find((p: { code: string }) => p.code === "E0001");
-    await t.call(c, "PATCH", `/payroll-runs/${runId}/payslips/${ravi.id}`, { otherDeductions: [{ name: "Salary advance", amount: "1000" }] });
+    await t.call(c, "PATCH", `/payroll-runs/${runId}/payslips/${ravi.id}`, { otherDeductions: [{ name: "Salary advance", amount: "1000", kind: "advance" }] });
     const after = await get(`/payroll-runs/${runId}`);
     expect(after.payslips.find((p: { code: string }) => p.code === "E0001").netPay).toBe("24650.00");
     expect(after.netPay).toBe("219642.00");

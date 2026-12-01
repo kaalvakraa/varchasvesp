@@ -12,7 +12,7 @@ export const POSTING_ACCOUNT_KEYS = [
   "input_cgst", "input_sgst", "input_utgst", "input_igst", "input_cess", "round_off", "itc_reversed",
   "cash", "upi_clearing", "card_clearing", "cash_short_excess", "gift_vouchers", "vouchers_written_back",
   "tcs_payable", "tds_payable",
-  "salaries", "employer_contributions", "gratuity_leave", "salary_payable", "pf_payable", "esi_payable", "lwf_payable", "pt_payable", "salary_advances", "stipend",
+  "salaries", "employer_contributions", "gratuity_leave", "salary_payable", "pf_payable", "esi_payable", "lwf_payable", "pt_payable", "salary_advances", "fines_fund", "staff_recoveries", "stipend",
   "reimbursements_payable",
   "gateway_charges", "brokerage", "depreciation", "profit_on_sale_of_assets", "loss_on_sale_of_assets",
   "freight_outward", "freight_payable", "freight_recovered",

@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {canonicalJson} from "../lib/evidence.js";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  arrearsFor, computePayslip, dec, esiCovered, esiPeriodStart, fiscalYearOf, money, monthlyTds, monthsLeftInFy, salaryTax, type Dec, type PayslipInput,
+  arrearsFor, computePayslip, dec, deductionCaps, esiCovered, esiPeriodStart, fiscalYearOf, money, monthlyTds, monthsLeftInFy, salaryTax, type Dec, type DeductionKind, type PayslipInput,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -78,7 +78,7 @@ const nextMonth = (iso: string) => {
 };
 
 interface Overrides {
-  lopOverride?: string | null; otherDeductions?: { name: string; amount: string }[]; extraEarnings?: Extra[]; loanRecoveries?: LoanRecovery[];
+  lopOverride?: string | null; otherDeductions?: { name: string; amount: string; kind?: DeductionKind }[]; extraEarnings?: Extra[]; loanRecoveries?: LoanRecovery[];
 }
 
 const signature = (b: Basis) => JSON.stringify([...b].map((c) => [c.code, money(c.monthly)]).sort());
@@ -158,7 +158,8 @@ async function computeFor(tx: Tx, settings: Settings, e: Employee, period: strin
     esiCovered: esiCovered(monthlyGross(esiStruct.components), e.disabled), labourCodeWages: settings.labourCodeWages,
     pt: { stateCode: e.workState, gender: e.gender as "male" | "female" | "other" },
     lwf: settings.lwfMonths.length ? { employee: settings.lwfEmployee, employer: settings.lwfEmployer, months: settings.lwfMonths } : null,
-    otherDeductions: [...(o.otherDeductions ?? []), ...loans.filter((l) => dec(l.amount).gt(0)).map((l) => ({ name: l.name, amount: l.amount }))],
+    // Loan and salary-advance instalments recover against the Salary Advances asset, so they carry kind "advance".
+    otherDeductions: [...(o.otherDeductions ?? []), ...loans.filter((l) => dec(l.amount).gt(0)).map((l) => ({ name: l.name, amount: l.amount, kind: "advance" as const }))],
     extraEarnings: extras,
   };
   const pre = computePayslip({ ...base, tds: "0" });
@@ -293,7 +294,7 @@ export async function refreshRun(tx: Tx, actor: Actor, id: string) {
 
 /** Change one payslip in a draft: loss-of-pay days (null goes back to attendance) and other deductions. */
 export async function adjustPayslip(tx: Tx, actor: Actor, runId: string, payslipId: string, input: {
-  lopDays?: string | null | undefined; otherDeductions?: { name: string; amount: string }[] | undefined;
+  lopDays?: string | null | undefined; otherDeductions?: { name: string; amount: string; kind?: DeductionKind }[] | undefined;
   extraEarnings?: Extra[] | undefined; loanRecoveries?: { loanId: string; amount: string | null }[] | undefined;
 }) {
   const run = await loadRun(tx, runId);
@@ -314,6 +315,11 @@ export async function adjustPayslip(tx: Tx, actor: Actor, runId: string, payslip
   const lop = (await lopForEmployees(tx, [e!], run.period)).get(e!.id)!;
   const r = await computeFor(tx, await payrollSettings(tx, run.companyId), e!, run.period, lop, { lopOverride, otherDeductions, extraEarnings, loanRecoveries });
   if (!r) throw badRequest("no_salary_structure");
+  // Payment of Wages Act: fines <= 3% of wages (s.8) and total deductions <= 50% (s.7(3)). Wages = period gross.
+  const fines = (r.slip.otherDeductions as { amount: string; kind?: string }[]).filter((o) => o.kind === "fine").reduce((s, o) => s.plus(o.amount), dec(0));
+  const caps = deductionCaps(r.slip.gross, fines, r.slip.totalDeductions);
+  if (!caps.finesOk) throw badRequest("fine_cap_exceeded");
+  if (!caps.totalOk) throw badRequest("deduction_cap_exceeded");
   await tx.update(tables.payslips).set({ ...slipValues(r), lopOverride }).where(eq(tables.payslips.id, payslipId));
   await refreshTotals(tx, runId);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "payslip", entityId: payslipId, after: { lopDays: lopOverride, otherDeductions, extraEarnings, loanRecoveries: input.loanRecoveries }, ip: actor.ip });
@@ -354,6 +360,7 @@ export async function finalizeRun(tx: Tx, actor: Actor, id: string) {
     .where(and(eq(tables.payrollRuns.companyId, run.companyId), lt(tables.payrollRuns.period, run.period), eq(tables.payrollRuns.status, "draft"))).limit(1);
   if (earlier) throw conflict("earlier_run_open");
   const total = (f: (d: Record<string, any>) => Dec) => slips.reduce((s, p) => s.plus(f(p.detail as Record<string, any>)), dec(0)); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const sumKind = (d: Record<string, any>, kind: string) => ((d.otherDeductions ?? []) as { amount: string; kind?: string }[]).filter((o) => (o.kind ?? "other") === kind).reduce((s, o) => s.plus(o.amount), dec(0)); // eslint-disable-line @typescript-eslint/no-explicit-any
   const sums = {
     gross: total((d) => dec(d.gross)),
     employer: total((d) => dec(d.employerContributions)),
@@ -363,7 +370,11 @@ export async function finalizeRun(tx: Tx, actor: Actor, id: string) {
     pt: total((d) => dec(d.pt)),
     lwf: total((d) => dec(d.lwf.employee).plus(d.lwf.employer)),
     tds: total((d) => dec(d.tds)),
-    advances: total((d) => (d.otherDeductions as { amount: string }[]).reduce((s, o) => s.plus(o.amount), dec(0))),
+    // Each non-statutory deduction posts to its own ledger by kind (Payment of Wages Act s.7(2)): advances recover
+    // against Salary Advances, fines build the Fines Fund (s.8), everything else is a Staff Recovery.
+    advances: total((d) => sumKind(d, "advance")),
+    fines: total((d) => sumKind(d, "fine")),
+    recoveries: total((d) => sumKind(d, "recovery").plus(sumKind(d, "other"))),
   };
   const acc = await accountIds(tx, run.companyId);
   const lines: { accountId: string; debit?: string; credit?: string }[] = [
@@ -376,6 +387,8 @@ export async function finalizeRun(tx: Tx, actor: Actor, id: string) {
     { accountId: acc.lwf_payable!, credit: money(sums.lwf) },
     { accountId: acc.tds_payable!, credit: money(sums.tds) },
     { accountId: acc.salary_advances!, credit: money(sums.advances) },
+    { accountId: acc.fines_fund!, credit: money(sums.fines) },
+    { accountId: acc.staff_recoveries!, credit: money(sums.recoveries) },
   ].filter((l) => dec(l.debit ?? l.credit ?? 0).gt(0));
   const { end } = periodBounds(run.period);
   const { voucher } = await postVoucher(tx, actor, { companyId: run.companyId, type: "journal", date: end, narration: `Salary for ${periodLabel(run.period)}`, lines });

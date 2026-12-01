@@ -184,7 +184,7 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
   app.patch("/payroll-runs/:id/payslips/:payslipId", { preHandler: can("payroll.edit") }, async (req) => {
     const { id, payslipId } = z.object({ id: z.uuid(), payslipId: z.uuid() }).parse(req.params);
     const body = z.object({
-      lopDays: Days.nullable().optional(), otherDeductions: z.array(z.object({ name: z.string().trim().min(2).max(40), amount: Money })).max(10).optional(),
+      lopDays: Days.nullable().optional(), otherDeductions: z.array(z.object({ name: z.string().trim().min(2).max(40), amount: Money, kind: z.enum(["advance", "fine", "recovery", "other"]).optional() })).max(10).optional(),
       extraEarnings: z.array(z.object({ code: z.string().trim().min(1).max(12).transform((c) => c.toUpperCase()), name: z.string().trim().min(2).max(40), amount: Money, esiExcluded: z.boolean().optional() })).max(10).optional(),
       loanRecoveries: z.array(z.object({ loanId: z.uuid(), amount: Money.nullable() })).max(10).optional(),
     }).parse(req.body);
