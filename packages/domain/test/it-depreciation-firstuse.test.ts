@@ -31,4 +31,23 @@ describe("income-tax block depreciation and first use (C05)", () => {
     expect(r.additionsHalfRate).toBe("100000.00");
     expect(r.depreciation).toBe("20000.00");
   });
+
+  // Q39 (s.50): a short-term capital gain arises when the year's sale proceeds exceed the block's written-down
+  // value (opening WDV + additions) even though the block still holds assets. No depreciation is then charged.
+  it("raises a short-term capital gain when proceeds exceed the block's WDV (s.50)", () => {
+    const r = block({ openingWdv: "100000", sales: ["150000"] });
+    expect(r.shortTermGain).toBe("50000.00");
+    expect(r.shortTermLoss).toBe("0.00");
+    expect(r.depreciation).toBe("0.00");
+    expect(r.closingWdv).toBe("0.00");
+  });
+
+  // Q39 (s.50): when the block ceases to exist (no asset left at year end), the remaining WDV is a short-term
+  // capital loss, not depreciation.
+  it("treats the remaining WDV as a short-term capital loss when the block ceases", () => {
+    const r = block({ openingWdv: "100000", sales: ["30000"], blockCeases: true });
+    expect(r.shortTermLoss).toBe("70000.00");
+    expect(r.shortTermGain).toBe("0.00");
+    expect(r.depreciation).toBe("0.00");
+  });
 });
