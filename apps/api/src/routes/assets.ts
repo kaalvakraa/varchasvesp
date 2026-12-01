@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { ASSET_CLASS_PRESETS } from "@varchasv/domain";
+import { ASSET_CLASS_PRESETS, advanceTax } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
@@ -84,6 +84,16 @@ export async function assetRoutes(app: FastifyInstance, { db }: { db: Db }) {
       otherDifferences: z.array(z.object({ name: z.string().trim().min(1).max(80), taxableDifference: z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number()]).transform(String) })).max(50).optional(),
     }).parse(req.body);
     return run(req, (tx) => deferredTaxWorking(tx, body.fy, body));
+  });
+  // Advance tax instalments and ss.234B/234C interest. A stateless working from the income-tax figures the
+  // accountant supplies (tax on total income, TDS credit, amounts paid by each cut-off).
+  app.post("/reports/advance-tax", { preHandler: can("reports.view") }, async (req) => {
+    const body = z.object({
+      taxOnTotalIncome: Money, tdsTcsCredit: Money.optional(),
+      paidByJun: Money.optional(), paidBySep: Money.optional(), paidByDec: Money.optional(), paidByMar: Money.optional(),
+      presumptive: z.boolean().optional(), months234B: z.number().int().min(0).max(36).optional(),
+    }).parse(req.body);
+    return advanceTax(body);
   });
   app.put("/assets/income-tax/openings", { preHandler: can("assets.edit") }, async (req) => {
     const body = z.object({ fy: Fy, block: z.string().trim().min(2).max(30), rate: Pct, openingWdv: Money }).parse(req.body);

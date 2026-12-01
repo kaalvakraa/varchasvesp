@@ -45,3 +45,14 @@ describe("deferred tax working (AS 22)", () => {
     expect(r.lines.find((l: { name: string }) => l.name.includes("43B"))!.effect).toBe("asset");
   });
 });
+
+describe("advance tax working (ss. 234B/234C)", () => {
+  it("computes the instalment schedule and interest from the supplied figures", async () => {
+    const r = (await post("/reports/advance-tax", { taxOnTotalIncome: "150000", tdsTcsCredit: "50000", months234B: 4 })).body;
+    expect(r.assessedTax).toBe("100000.00");
+    expect(r.liable).toBe(true);
+    expect(r.interest234C).toBe("5050.00");
+    expect(r.interest234B).toBe("4000.00");
+    expect(r.totalInterest).toBe("9050.00");
+  });
+});

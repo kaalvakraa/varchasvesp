@@ -101,7 +101,7 @@ The financial statements and annual returns the CA sign-off needs. Verification 
 | Cash flow statement (AS-3) | ✅ **BUILT + TESTED** — `cashFlow` (operating/investing/financing), `/reports/cash-flow-statement` (`cashflow`/`cash-flow-evidence` tests). |
 | GSTR-9 / GSTR-9C | ✅ **BUILT + TESTED** — `gstr9Working` + `gstr9cWorking` (`gstr9`/`gstannualcontrols` tests). |
 | Deferred tax (AS-22) | ✅ **DONE-TESTED** — pure `deferredTax` + `depreciationTimingDifference` (timing differences → DTA/DTL at the firm's rate, period charge from opening); service `deferredTaxWorking` pulls the income-tax WDV from the clause-18 schedule and takes the net book block + other differences; `POST /reports/deferred-tax`. Domain + API tests. |
-| Advance tax | ⬜ to build (instalments 15/45/75/100% by 15 Jun/Sep/Dec/Mar; 234B/234C). |
+| Advance tax | ✅ **DONE-TESTED** — pure `advanceTax`: liability threshold (₹10k), instalment schedule (15/45/75/100% by 15 Jun/Sep/Dec/Mar; 100% by 15 Mar for presumptive), s.234C interest with the 12%/36% relaxation and Rule 119A rounding, s.234B on the unpaid assessed tax; `POST /reports/advance-tax`. Domain + API tests. |
 | Schedule III (classified balance sheet / P&L) | ⬜ to build (current/non-current regroup; applies to companies per the applicability profile). |
 | Form 3CD (tax audit report) | ⬜ to build (assembles clause data from the existing modules). |
 
