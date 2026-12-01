@@ -8,6 +8,7 @@ import {
   saveBlockOpening, updateClass,
 } from "../services/assets.js";
 import { deferredTaxWorking } from "../services/deferredtax.js";
+import { scheduleThreeBalanceSheet, scheduleThreePandL } from "../services/scheduleiii.js";
 import { calendarDate } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
@@ -94,6 +95,15 @@ export async function assetRoutes(app: FastifyInstance, { db }: { db: Db }) {
       presumptive: z.boolean().optional(), months234B: z.number().int().min(0).max(36).optional(),
     }).parse(req.body);
     return advanceTax(body);
+  });
+  // Schedule III (Division I) classified statements, built from the ledger balance sheet and P&L.
+  app.get("/reports/schedule-iii/balance-sheet", { preHandler: can("reports.view") }, async (req) => {
+    const { asOf } = z.object({ asOf: IsoDate }).parse(req.query);
+    return run(req, (tx) => scheduleThreeBalanceSheet(tx, asOf));
+  });
+  app.get("/reports/schedule-iii/profit-loss", { preHandler: can("reports.view") }, async (req) => {
+    const { from, to } = z.object({ from: IsoDate, to: IsoDate }).parse(req.query);
+    return run(req, (tx) => scheduleThreePandL(tx, from, to));
   });
   app.put("/assets/income-tax/openings", { preHandler: can("assets.edit") }, async (req) => {
     const body = z.object({ fy: Fy, block: z.string().trim().min(2).max(30), rate: Pct, openingWdv: Money }).parse(req.body);
