@@ -629,7 +629,7 @@ try {
   const inBooks = (date: string) => date >= booksFrom;
   const van = { classId: vehicles, name: "Tata Ace delivery van", purchaseDate: "2025-04-01", cost: "720000", location: "Bhiwandi" };
   await post("/assets", inBooks(van.purchaseDate) ? { ...van, acquisition: "paid", accountId: acc.hdfc } : { ...van, acquisition: "opening", openingAccumulated: "89000" });
-  await post("/assets", { classId: computers, name: "Dell Vostro laptop", purchaseDate: "2026-06-12", cost: "58000", acquisition: "supplier", accountId: acc.croma, gstRate: "18", invoiceRef: "SC/7781" });
+  await post("/assets", { classId: computers, name: "Dell Vostro laptop", purchaseDate: "2026-06-12", cost: "58000", acquisition: "supplier", accountId: acc.croma, gstRate: "18", invoiceRef: "SC/7781", itcTreatment: "eligible", itcReason: "Business computer, input tax credit eligible", itcEvidence: "Supplier invoice SC/7781 reviewed" });
   await post("/assets", { classId: furniture, name: "Showroom racks and display fixtures", purchaseDate: "2026-04-20", cost: "240000", acquisition: "paid", accountId: acc.hdfc, location: "Dadar" });
   for (let y = 2026 - years; y < 2026; y++) await post("/assets/depreciation", { from: `${y}-04-01`, to: `${y + 1}-03-31` });
   await post("/assets/depreciation", { from: "2026-04-01", to: "2026-09-30" });
