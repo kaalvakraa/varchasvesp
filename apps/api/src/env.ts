@@ -23,6 +23,11 @@ const Env = z.object({
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
   // Lets a scheduler (Vercel Cron) call GET /cron/reports with "Authorization: Bearer <CRON_SECRET>".
   CRON_SECRET: z.string().min(16).optional(),
+  // Open demo: when "true", POST /auth/demo signs anyone in as the demo user below, with no password, so a
+  // public demo site needs no login. Leave unset for a real deployment; multi-tenant login is unaffected.
+  DEMO_OPEN: z.enum(["true", "false"]).optional(),
+  // The account /auth/demo signs in as when DEMO_OPEN is on. Must already exist (the demo seed creates it).
+  DEMO_EMAIL: z.string().default("demo@varchasv.local"),
 });
 
 // Hosts that inject their own DATABASE_URL (as the database owner, e.g. the Vercel–Neon integration)
@@ -30,4 +35,5 @@ const Env = z.object({
 export const env = Env.parse({ ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL || process.env.DATABASE_URL });
 export const isProd = env.NODE_ENV === "production";
 export const secureCookies = env.COOKIE_SECURE ? env.COOKIE_SECURE === "true" : isProd;
+export const demoOpen = env.DEMO_OPEN === "true";
 if (isProd && !env.SECRETS_KEY) throw new Error("SECRETS_KEY must be set in production");

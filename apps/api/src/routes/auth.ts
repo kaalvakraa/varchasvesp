@@ -5,7 +5,7 @@ import { z } from "zod";
 import { tables, tenantsForUser, withTenant, type Db } from "@varchasv/db";
 import { isValidStateCode } from "@varchasv/domain";
 import { READY_LOCALES } from "@varchasv/i18n/locales";
-import { env, secureCookies } from "../env.js";
+import { demoOpen, env, secureCookies } from "../env.js";
 import { audit } from "../lib/audit.js";
 import { grantStepUp } from "../lib/stepup.js";
 import { conflict, forbidden, HttpError, unauthorized } from "../lib/errors.js";
@@ -79,6 +79,23 @@ export async function authRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
       await withTenant(db, tenantId, (tx) => audit(tx, { tenantId, userId: user.id, action: "login", entity: "user", entityId: user.id, ip: req.ip }));
     }
     if (body.client === "app") return { tenants: memberships, tenantId, token: s.token, expiresAt: s.expiresAt, user: { id: user.id, name: user.name, email: user.email } };
+    setCookie(reply, s.token, s.expiresAt);
+    return { tenants: memberships, tenantId };
+  });
+
+  // Open demo only: sign in as the configured demo account with no password, so a public demo site needs no
+  // login screen. Disabled (404) unless DEMO_OPEN=true, which a real deployment never sets.
+  app.post("/auth/demo", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (req, reply) => {
+    if (!demoOpen) throw new HttpError(404, "not_found");
+    const [user] = await db
+      .select()
+      .from(tables.users)
+      .where(sql`lower(${tables.users.email}) = lower(${env.DEMO_EMAIL.trim()})`)
+      .limit(1);
+    if (!user) throw new HttpError(503, "demo_unavailable");
+    const memberships = await tenantsForUser(db, user.id);
+    const tenantId = memberships[0]?.tenantId ?? null;
+    const s = await createSession(db, user.id, tenantId, { userAgent: req.headers["user-agent"], ip: req.ip });
     setCookie(reply, s.token, s.expiresAt);
     return { tenants: memberships, tenantId };
   });
