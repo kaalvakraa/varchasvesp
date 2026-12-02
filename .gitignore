@@ -30,3 +30,6 @@ skills-lock.json
 
 # Local dependency and remediation build caches
 .cache/
+
+# Database dumps (never commit; can exceed GitHub 100MB limit)
+tmp/*.dump
