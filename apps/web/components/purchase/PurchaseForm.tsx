@@ -35,13 +35,14 @@ const AMT = /^\d+(\.\d{1,4})?$/;
 const M = "max-lg:block max-lg:py-0 max-lg:pr-0 max-lg:before:mb-1 max-lg:before:block max-lg:before:text-xs max-lg:before:text-muted max-lg:before:content-[attr(data-label)]";
 
 export function PurchaseForm({
-  mode, suppliers, items, warehouses, homeState, initial, prefill,
+  mode, suppliers, items, warehouses, homeState, initial, prefill, inboundId,
 }: {
   mode: "order" | "bill";
   suppliers: SupplierOption[];
   items: ItemOption[];
   warehouses: WarehouseOption[];
   homeState: string;
+  inboundId?: string;
   initial?: { supplierId?: string; orderId?: string; lines?: DraftLine[]; reference?: string };
   /** From a supplier statement: the supplier and the number and date of the bill on it, and the amount it shows, for a person to check the items against. */
   prefill?: { supplierId?: string; invoiceNo?: string; invoiceDate?: string; amount?: string };
@@ -148,7 +149,7 @@ export function PurchaseForm({
   return (
     <form ref={formRef} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       {mode === "bill" && prefill?.amount ? <p className="mb-2 text-sm text-muted" role="note">{t("purchase.bills.fromStatement", { amount: rupees(prefill.amount) })}</p> : null}
-      {mode === "bill" && !initial ? <ReadBill onRead={applyRead} /> : null}
+      {mode === "bill" && !initial ? <ReadBill onRead={applyRead} {...(inboundId ? { inboundId } : {})} /> : null}
       <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Field label={t("purchase.supplier")} htmlFor="p-supplier" hint={supplier?.gstin ?? supplyNote}>

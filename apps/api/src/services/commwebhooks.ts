@@ -1,8 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { withTenant, type Db } from "@varchasv/db";
+import { z } from "zod";
 import { contactKey, recordOptOut, type Channel } from "./comms.js";
+import { retainWhatsAppReceipt, WHATSAPP_RECEIPT_STATUSES } from "./delivery-receipts.js";
 import { ingestForPhoneId } from "./inbound.js";
+import { applyPurchaseApproval, purchaseApprovalCode } from "./comm-approvals.js";
+import { whatsappErrorCode } from "../integrations/messaging.js";
 
 /** A signature the provider put on the exact bytes it sent: HMAC-SHA256 with the shared secret, as hex (with or without a "sha256=" prefix). */
 export function signatureOk(secret: string | undefined, raw: string, header: string | undefined): boolean {
@@ -15,8 +19,8 @@ export function signatureOk(secret: string | undefined, raw: string, header: str
 
 const STOP_WORDS = /^\s*(stop|unsubscribe|cancel|end|quit)\s*$/i;
 
-interface Outcome { delivered: number; failed: number; optedOut: number; ignored: number; received: number }
-const fresh = (): Outcome => ({ delivered: 0, failed: 0, optedOut: 0, ignored: 0, received: 0 });
+interface Outcome { sent: number; delivered: number; read: number; failed: number; optedOut: number; ignored: number; received: number }
+const fresh = (): Outcome => ({ sent: 0, delivered: 0, read: 0, failed: 0, optedOut: 0, ignored: 0, received: 0 });
 
 async function applyReceipt(db: Db, out: Outcome, providerId: string, status: "delivered" | "failed", error?: string) {
   // Commit signed provider evidence before looking up an outbox row: the send
@@ -43,31 +47,70 @@ async function applyStop(db: Db, out: Outcome, from: string, channel: Channel) {
   }
 }
 
-/**
- * The WhatsApp Cloud API's callback: status updates for messages sent (delivered, read, failed) and the messages people send back. Delivery
- * moves a message to delivered, failure records why, and a STOP reply opts the number out.
- */
+const WhatsAppEnvelope = z.object({ entry: z.array(z.object({ changes: z.array(z.object({
+  field: z.string().optional(),
+  value: z.object({
+    metadata: z.object({ phone_number_id: z.string().regex(/^\d{5,40}$/) }).optional(),
+    statuses: z.array(z.unknown()).optional(), messages: z.array(z.unknown()).optional(),
+  }).optional(),
+})).optional() })).optional() });
+const ProviderId = z.string().min(1).max(120);
+const UnixSeconds = z.string().regex(/^\d{1,13}$/).optional();
+const Media = z.object({ id: z.string().max(120).optional(), caption: z.string().max(4096).optional() });
+const WhatsAppMessage = z.object({ id: ProviderId, from: z.string().min(3).max(25), type: z.string().max(40), timestamp: UnixSeconds,
+  text: z.object({ body: z.string().max(4096) }).optional(), audio: Media.optional(), image: Media.optional(), document: Media.optional() });
+const WhatsAppStatus = z.object({ id: ProviderId, status: z.enum(WHATSAPP_RECEIPT_STATUSES), timestamp: UnixSeconds,
+  errors: z.array(z.object({ code: z.number().int().positive().optional(), error_subcode: z.number().int().positive().optional() })).optional() });
+
+function providerTimestamp(raw: string | undefined) {
+  const ms = Number(raw) * 1_000;
+  return ms > 0 && ms <= Date.now() ? new Date(ms) : null;
+}
+
+/** Persist provider evidence under the sender's tenant, including callbacks ahead of the send response. */
 export async function handleWhatsApp(db: Db, payload: unknown): Promise<Outcome> {
   const out = fresh();
-  type Msg = { id?: string; from?: string; type?: string; text?: { body?: string }; audio?: { id?: string }; image?: { id?: string; caption?: string }; document?: { id?: string; caption?: string } };
-  const entries = ((payload as { entry?: unknown[] })?.entry ?? []) as { changes?: { value?: { metadata?: { phone_number_id?: string }; statuses?: { id?: string; status?: string; errors?: { title?: string; message?: string }[] }[]; messages?: Msg[] } }[] }[];
-  for (const e of entries) for (const c of e.changes ?? []) {
-    for (const s of c.value?.statuses ?? []) {
-      if (!s.id) continue;
-      if (s.status === "delivered" || s.status === "read") await applyReceipt(db, out, s.id, "delivered");
-      else if (s.status === "failed") await applyReceipt(db, out, s.id, "failed", s.errors?.[0]?.title ?? s.errors?.[0]?.message ?? "whatsapp_failed");
+  const envelope = WhatsAppEnvelope.safeParse(payload);
+  if (!envelope.success) return { ...out, ignored: 1 };
+  for (const e of envelope.data.entry ?? []) for (const c of e.changes ?? []) {
+    if (c.field && c.field !== "messages") continue;
+    const phoneId = c.value?.metadata?.phone_number_id;
+    const statuses = c.value?.statuses ?? [];
+    if (phoneId && statuses.length) {
+      const tenants = await db.execute<{ id: string | null }>(sql`select comm_tenant_by_phone_id(${phoneId}) as id`);
+      const tenantId = tenants[0]?.id;
+      if (!tenantId) out.ignored += statuses.length;
+      else for (const raw of statuses) {
+        const parsed = WhatsAppStatus.safeParse(raw);
+        if (!parsed.success) { out.ignored++; continue; }
+        const { id, status, timestamp, errors } = parsed.data;
+        const failure = errors?.[0];
+        const error = status === "failed" ? whatsappErrorCode(failure?.code, failure?.error_subcode, "whatsapp_failed") : null;
+        const applied = await withTenant(db, tenantId, (tx) => retainWhatsAppReceipt(tx, { tenantId, phoneId }, { id, status, occurredAt: providerTimestamp(timestamp) ?? new Date(), error }));
+        if (applied) out[applied]++;
+        else out.ignored++;
+      }
+    } else {
+      out.ignored += statuses.length;
     }
-    for (const m of c.value?.messages ?? []) {
-      if (!m.from) continue;
-      if (m.type === "text" && STOP_WORDS.test(m.text?.body ?? "")) { await applyStop(db, out, m.from, "whatsapp"); continue; }
-      const phoneId = c.value?.metadata?.phone_number_id;
-      if (!m.id || !phoneId) { out.ignored += 1; continue; }
+    for (const raw of c.value?.messages ?? []) {
+      const parsed = WhatsAppMessage.safeParse(raw);
+      if (!parsed.success || !phoneId) { out.ignored++; continue; }
+      const m = parsed.data;
+      if (m.type === "text" && /^\s*approve\b/i.test(m.text?.body ?? "")) {
+        const code = purchaseApprovalCode(m.text?.body ?? "");
+        if (code && await applyPurchaseApproval(db, { phoneId, from: m.from, code })) out.received++;
+        else out.ignored++;
+        continue;
+      }
       // Anything else a customer sends is kept for the business: text is read by rules, a voice note or photo is kept as received.
       const kind = m.type === "text" ? "text" : m.type === "audio" || m.type === "voice" ? "audio" : m.type === "image" ? "image" : m.type === "document" ? "document" : "other";
       const media = m.audio?.id ?? m.image?.id ?? m.document?.id ?? null;
       const body = m.text?.body ?? m.image?.caption ?? m.document?.caption ?? null;
-      const r = await ingestForPhoneId(db, phoneId, { providerId: m.id, from: m.from, kind, body, mediaId: media });
-      if (r === "stored") out.received += 1; else out.ignored += 1;
+      const providerSentAt = providerTimestamp(m.timestamp);
+      const optOut = m.type === "text" && STOP_WORDS.test(m.text?.body ?? "");
+      const r = await ingestForPhoneId(db, phoneId, { providerId: m.id, from: m.from, kind, body, mediaId: media, providerSentAt, optOut });
+      if (r === "stored") { if (optOut) out.optedOut++; else out.received++; } else out.ignored++;
     }
   }
   return out;

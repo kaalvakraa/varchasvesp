@@ -11,7 +11,7 @@ export const PROMISE_STATUSES = ["open", "kept", "broken"] as const;
 
 /** The promises made to customers, newest first; filtered to one order or one customer when asked. */
 export async function listPromises(tx: Tx, filter: { orderId?: string | undefined; customerId?: string | undefined; status?: string | undefined }) {
-  const where = [] as ReturnType<typeof eq>[];
+  const where = [eq(tables.promises.kind, "delivery")];
   if (filter.orderId) where.push(eq(tables.promises.orderId, filter.orderId));
   if (filter.customerId) where.push(eq(tables.promises.customerId, filter.customerId));
   if (filter.status) where.push(eq(tables.promises.status, filter.status));
@@ -25,7 +25,7 @@ export async function listPromises(tx: Tx, filter: { orderId?: string | undefine
 }
 
 /** Writes down what was said to a customer, and by what channel, so it can be checked later. An order, when given, must belong to that customer. */
-export async function createPromise(tx: Tx, actor: Actor, input: { customerId: string; orderId?: string | undefined; channel: (typeof PROMISE_CHANNELS)[number]; promisedOn?: string | undefined; text: string }) {
+export async function createPromise(tx: Tx, actor: Actor, input: { customerId: string; orderId?: string | undefined; channel: (typeof PROMISE_CHANNELS)[number]; promisedOn?: string | undefined; text: string; kind?: "delivery" | "payment" }) {
   const company = await resolveCompany(tx);
   const [customer] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.id, input.customerId), eq(tables.accounts.companyId, company.id)));
   if (!customer) throw notFound();
@@ -36,7 +36,7 @@ export async function createPromise(tx: Tx, actor: Actor, input: { customerId: s
   }
   const [row] = await tx.insert(tables.promises).values({
     tenantId: actor.tenantId, companyId: company.id, customerId: input.customerId, orderId: input.orderId ?? null, channel: input.channel,
-    promisedOn: input.promisedOn ?? null, text: input.text.trim(), by: actor.userId,
+    promisedOn: input.promisedOn ?? null, text: input.text.trim(), by: actor.userId, kind: input.kind ?? "delivery",
   }).returning();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "promise", entityId: row!.id, after: { customerId: input.customerId, orderId: input.orderId ?? null, channel: input.channel, promisedOn: input.promisedOn ?? null }, ip: actor.ip });
   return row!;

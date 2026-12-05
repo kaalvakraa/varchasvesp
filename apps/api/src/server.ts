@@ -16,6 +16,7 @@ const { app, db, mailer, close } = await createRuntime();
 
 // Scheduled reports: once a minute, send whatever is due (one pass at a time).
 let busy = false;
+let draining = false;
 // Each job is run on its own: one job failing (a provider, a partial delivery, a bad record) is logged and the rest still run, so unrelated scheduled work is not lost.
 const job = async (name: string, run: () => Promise<number | void>) => {
   try {
@@ -36,7 +37,6 @@ const scheduler = setInterval(async () => {
     // The record checks run once a night, in the 3 o'clock hour (Indian time); a business already run in the last day is skipped.
     if (hourIST === 3) await job("recordChecks", () => runDueChecks(db));
     await job("scheduledBackups", () => runDueBackups(db, mailer));
-    await job("messagesSent", () => runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer }));
     // Reminders go out in the 10 o'clock hour (Indian time); each carries a key, so a run twice in the hour sends nothing twice.
     if (hourIST === 10) await job("remindersQueued", () => runDueReminders(db));
     await job("consigneeStatements", () => runDueConsigneeStatements(db, mailer));
@@ -46,8 +46,16 @@ const scheduler = setInterval(async () => {
   }
 }, 60_000);
 
+const outbox = setInterval(async () => {
+  if (draining) return;
+  draining = true;
+  try { await job("messagesSent", () => runDueComms(db, { whatsapp: messenger, sms: demoSms, push: demoPush, email: mailer })); }
+  finally { draining = false; }
+}, 5_000);
+
 const shutdown = async () => {
   clearInterval(scheduler);
+  clearInterval(outbox);
   await app.close();
   await close();
   process.exit(0);

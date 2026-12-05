@@ -18,7 +18,7 @@ export function keyedVerification(app:FastifyInstance,db:Db,mailer:LogMailer,run
   const key=req.headers['idempotency-key'];
   if(typeof key==='string'&&key.startsWith('verify-'))observed.set(key,{method:req.method,route:req.routeOptions.url??req.url,tenantId:req.auth?.tenantId??undefined});
  });
- const eligible=(cookie:string,method:string,url:string)=>!!cookie&&['POST','PUT','PATCH','DELETE'].includes(method)&&!/^\/(auth|sync|iclock)\//.test(url)&&!url.startsWith('/comms/webhook');
+ const eligible=(cookie:string,method:string,url:string)=>!!cookie&&['POST','PUT','PATCH','DELETE'].includes(method)&&!/^\/(auth|sync|iclock)\//.test(url)&&!url.startsWith('/comms/webhook')&&url!=='/comms/process';
  const footprint=async(tenantId:string)=>db.transaction(async tx=>{
   await tx.execute(sql`select set_config('app.tenant_id',${tenantId},true)`);
   const [facts]=await tx.execute(sql`select

@@ -31,7 +31,7 @@ export async function createDeliveryOrder(tx: Tx, actor: Actor, input: DeliveryO
     const [o] = await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, input.orderId)).for("update");
     if (!o || o.companyId !== company.id) throw badRequest("unknown_order");
     if (o.customerId !== customer.id) throw badRequest("order_customer_mismatch");
-    if (o.status === "cancelled" || o.status === "closed") throw conflict("order_not_open");
+    if (o.status === "draft" || o.status === "cancelled" || o.status === "closed") throw conflict("order_not_open");
     orderLines = await tx.select().from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, o.id));
   }
   const asked = new Map<string, ReturnType<typeof dec>>();

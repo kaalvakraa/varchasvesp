@@ -1769,6 +1769,7 @@
     "sendWhatsApp": "Send on WhatsApp",
     "send": "Send",
     "mobile": "Mobile number",
+    "customerPhoneRequired": "Add a mobile number to the customer account to send this invoice.",
     "sentTo": "Sent on WhatsApp to {to}",
     "again": "Send again",
     "failed": "Not sent. Check the number and try again.",
@@ -7356,6 +7357,7 @@
       "failed": "Failed",
       "skipped": "Not sent",
       "attempting": "Sending",
+      "read": "Read",
       "uncertain": "Delivery needs review"
     },
     "reasons": {

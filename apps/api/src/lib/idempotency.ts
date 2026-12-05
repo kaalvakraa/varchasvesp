@@ -35,7 +35,9 @@ const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
  * routes, and the read-only report builder. The report routes are POST only because their query is a body; they change nothing, so they must not be receipted —
  * a cached replay would otherwise serve a result the caller may no longer be allowed to see, since the dataset permission is checked inside the handler.
  */
-const EXEMPT = [/^\/sync(\/|$)/, /^\/auth\//, /^\/comms\/webhook/, /^\/iclock\//, /^\/reports\/builder\/(run|csv)$/];
+// The outbox worker owns its claim and dispatch fence. Replaying its individual
+// transactions would reuse a claim and could repeat an external send.
+const EXEMPT = [/^\/sync(\/|$)/, /^\/auth\//, /^\/comms\/(webhook|process$)/, /^\/iclock\//, /^\/reports\/builder\/(run|csv)$/];
 const KEY_SHAPE = /^[A-Za-z0-9._:-]{8,80}$/;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 

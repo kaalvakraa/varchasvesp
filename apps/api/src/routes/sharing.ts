@@ -6,7 +6,7 @@ import { businessDate } from "@varchasv/domain";
 import { env } from "../env.js";
 import { notFound } from "../lib/errors.js";
 import { hashToken } from "../lib/session.js";
-import { can, requireTenant } from "../plugins/auth.js";
+import { can, canAll, requireTenant } from "../plugins/auth.js";
 import { listMessages, messageCounts, publicDocument, remindCustomers, sendInvoice } from "../services/sharing.js";
 import { calendarDate } from "../lib/validation.js";
 
@@ -21,7 +21,7 @@ export async function sharingRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, auth.tenantId, (tx) => fn(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }));
   };
 
-  app.post("/sales-invoices/:id/send", { preHandler: can("sales.create") }, async (req, reply) => {
+  app.post("/sales-invoices/:id/send", { preHandler: canAll("sales.view", "sales.print") }, async (req, reply) => {
     const { phone } = z.object({ phone: z.string().regex(/^[6-9]\d{9}$/, "invalid_phone").optional() }).parse(req.body ?? {});
     return reply.code(201).send(await run(req, (tx, a) => sendInvoice(tx, a, IdParam.parse(req.params).id, env.WEB_ORIGIN, phone)));
   });
@@ -39,11 +39,13 @@ export async function sharingRoutes(app: FastifyInstance, { db }: { db: Db }) {
 
   // ---- public: a link sent on WhatsApp opens its document without signing in until it expires ----------
   const limit = { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } };
-  app.get("/public/documents/:token", limit, async (req) => {
+  app.get("/public/documents/:token", limit, async (req, reply) => {
     const { token } = Token.parse(req.params);
-    const rows = await db.execute<{ tenant_id: string; kind: string; doc_id: string }>(sql`select * from shared_document_by_token(${hashToken(token)})`);
+    const tokenHash = hashToken(token);
+    reply.header("cache-control", "private, no-store");
+    const rows = await db.execute<{ tenant_id: string; kind: string; doc_id: string }>(sql`select * from shared_document_by_token(${tokenHash})`);
     const s = rows[0];
     if (!s) throw notFound("link_expired");
-    return withTenant(db, s.tenant_id, (tx) => publicDocument(tx, s.kind, s.doc_id, businessDate()));
+    return withTenant(db, s.tenant_id, (tx) => publicDocument(tx, s.kind, s.doc_id, businessDate(), tokenHash));
   });
 }

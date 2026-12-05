@@ -10,8 +10,9 @@ import { serverApi, type Me } from "@/lib/server-api";
 
 type Challan = Doc & { reason: string; transporter: string | null; vehicleNo: string | null; invoiceBy?: string; returns: { id: string; date: string; lines: { lineId: string; qty: string }[] }[] };
 
-export default async function DeliveryPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DeliveryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ inboundId?: string }> }) {
   const { id } = await params;
+  const { inboundId } = await searchParams;
   const t = await getTranslations();
   const [doc, me, flow] = await Promise.all([serverApi<Challan>(`/delivery-notes/${id}`), serverApi<Me>("/auth/me"), loadFlow("challan", id)]);
   const proof = doc.status === "cancelled" ? null : (await serverApi<{ proof: Proof | null }>(`/delivery-notes/${id}/proof`).catch(() => ({ proof: null }))).proof;
@@ -40,7 +41,7 @@ export default async function DeliveryPage({ params }: { params: Promise<{ id: s
         <p className="mt-4 text-sm text-muted">{t("sales.deliveries.returnsMade", { count: doc.returns.length, dates: doc.returns.map((r) => fmt(r.date)).join(", ") })}</p>
       ) : null}
       {packing && (packing.boxes.length || packing.availableBoxes.length) ? <PackingListPanel data={packing} canEdit={me.permissions.includes("inventory.edit")} /> : null}
-      {doc.status !== "cancelled" ? <DeliveryProofPanel noteId={doc.id} lines={doc.lines.map((l) => ({ id: l.id, itemName: l.itemName, qty: l.qty }))} proof={proof} canEdit={me.permissions.includes("sales.create")} /> : null}
+      {doc.status !== "cancelled" ? <DeliveryProofPanel noteId={doc.id} lines={doc.lines.map((l) => ({ id: l.id, itemName: l.itemName, qty: l.qty }))} proof={proof} canEdit={me.permissions.includes("sales.create")} {...(inboundId && me.permissions.includes("crm.view") ? { inboundId } : {})} /> : null}
       {doc.status === "posted" && untouched && me.permissions.includes("sales.cancel") ? <CancelDocument path={`/delivery-notes/${doc.id}/cancel`} label={t("common.cancel")} /> : null}
     </DocDetail>
   );

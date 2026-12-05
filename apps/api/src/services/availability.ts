@@ -38,3 +38,24 @@ export async function availability(tx: Tx, input: { companyId?: string | undefin
     }),
   };
 }
+
+/** A few in-stock variants that share the requested style and one variant attribute. */
+export async function availabilitySubstitutes(tx: Tx, companyId: string, itemIds: string[]) {
+  if (!itemIds.length) return new Map<string, string[]>();
+  const fields = { id: tables.items.id, styleId: tables.items.styleId, color: tables.items.color, size: tables.items.size };
+  const requested = await tx.select(fields).from(tables.items).where(and(eq(tables.items.companyId, companyId), inArray(tables.items.id, itemIds)));
+  const styles = [...new Set(requested.flatMap((item) => item.styleId ? [item.styleId] : []))];
+  if (!styles.length) return new Map<string, string[]>();
+  const candidates = await tx.select(fields).from(tables.items).where(and(eq(tables.items.companyId, companyId), eq(tables.items.archived, false),
+    eq(tables.items.kind, "goods"), inArray(tables.items.styleId, styles)));
+  if (!candidates.length) return new Map<string, string[]>();
+  const available = (await availability(tx, { companyId, itemIds: candidates.map((item) => item.id) })).rows;
+  const stock = new Map(available.filter((item) => dec(item.free).gt(0)).map((item) => [item.itemId, item]));
+  return new Map(requested.map((source) => {
+    const nearby = candidates.filter((item) => item.id !== source.id && item.styleId === source.styleId && stock.has(item.id) &&
+      ((item.size && item.size === source.size) || (item.color && item.color === source.color)));
+    const labels = nearby.sort((a, b) => Number(b.size === source.size) - Number(a.size === source.size) || a.id.localeCompare(b.id)).slice(0, 3)
+      .map((item) => `${[stock.get(item.id)!.name, item.color, item.size].filter(Boolean).join(" ")} (${Number(stock.get(item.id)!.free)} available)`);
+    return [source.id, labels];
+  }));
+}

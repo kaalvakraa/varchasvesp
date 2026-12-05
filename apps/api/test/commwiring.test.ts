@@ -7,10 +7,9 @@ let t: Awaited<ReturnType<typeof testApp>>;
 let c: string;
 const id: Record<string, string> = {};
 const today = businessDate();
-// STOP intentionally fans out across businesses. A shared fixed phone made this
-// fixture revisit hundreds of businesses from earlier runs in the retained DB.
 const customerPhone = String(randomInt(9_000_000_000, 9_999_999_999));
 const customerContact = `91${customerPhone}`;
+const whatsappPhoneId = String(randomInt(10_000_000_000, 99_999_999_999));
 const plus = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 const get = async (url: string) => (await t.call(c, "GET", url)).body;
@@ -88,22 +87,31 @@ describe("provider callbacks", () => {
     expect((await wa({ entry: [] }, "other-secret")).statusCode).toBe(401);
   });
 
-  it("marks a sent message delivered or failed by its provider id, and ignores ids it does not know", async () => {
+  it("keeps receipt state scoped to WhatsApp and its sending number, and preserves read through late failure", async () => {
+    expect((await t.call(c, "PUT", "/comms/settings", { whatsappPhoneId })).status).toBe(200);
     await post("/comms/process", {});
     const sent = (await outbox("bill_sent")).filter((m) => m.status === "sent");
     expect(sent.length).toBeGreaterThan(0);
     const wid = sent.find((m) => m.channel === "whatsapp")!.providerId!;
     const sid = sent.find((m) => m.channel === "sms")!.providerId!;
-    const r = await wa({ entry: [{ changes: [{ value: { statuses: [{ id: wid, status: "delivered" }, { id: "wamid.unknown", status: "delivered" }, { id: sid, status: "failed", errors: [{ title: "Number not reachable" }] }] } }] }] });
-    expect(r.json()).toMatchObject({ delivered: 1, ignored: 1 });
+    const receipt = (sender: string, statuses: object[]) => wa({ entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: sender }, statuses } }] }] });
+    const wrong = await receipt("41424344", [{ id: wid, status: "read" }]);
+    expect(wrong.json()).toMatchObject({ read: 0, ignored: 1 });
+    const r = await receipt(whatsappPhoneId, [{ id: wid, status: "delivered" }, { id: "wamid.unknown", status: "delivered" }, { id: sid, status: "failed" }]);
+    expect(r.json()).toMatchObject({ delivered: 1, ignored: 2 });
+    await receipt(whatsappPhoneId, [{ id: wid, status: "read" }, { id: wid, status: "failed", errors: [{ code: 131026 }] }]);
     const after = await outbox("bill_sent");
-    expect(after.find((m) => m.providerId === wid)!.status).toBe("delivered");
+    expect(after.find((m) => m.providerId === wid)).toMatchObject({ status: "read", receiptSource: "provider", readAt: expect.any(String), error: null });
+    expect(after.find((m) => m.providerId === sid)!.status).toBe("sent");
   });
 
   it("takes a STOP reply as an opt-out, and a gateway's receipt in the plain shape", async () => {
-    const r = await wa({ entry: [{ changes: [{ value: { messages: [{ from: customerContact, type: "text", text: { body: "STOP" } }, { from: customerContact, type: "text", text: { body: "hello" } }] } }] }] });
-    // The reply names no business, so the number is opted out wherever it has been messaged.
-    expect(r.json().optedOut).toBeGreaterThanOrEqual(1);
+    expect((await t.call(c, "PUT", "/comms/settings", { whatsappPhoneId })).status).toBe(200);
+    const messages = [{ id: "wamid.wire-stop", from: customerContact, type: "text", text: { body: "STOP" } }];
+    const noBusiness = await wa({ entry: [{ changes: [{ value: { messages } }] }] });
+    expect(noBusiness.json()).toMatchObject({ optedOut: 0, ignored: 1 });
+    const addressed = await wa({ entry: [{ changes: [{ value: { metadata: { phone_number_id: whatsappPhoneId }, messages } }] }] });
+    expect(addressed.json()).toMatchObject({ optedOut: 1 });
     const consents = (await get("/comms/consents")) as { contact: string; optedOut: boolean }[];
     expect(consents.some((x) => x.contact === customerContact && x.optedOut)).toBe(true);
 

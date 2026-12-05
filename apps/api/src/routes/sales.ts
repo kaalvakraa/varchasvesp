@@ -20,11 +20,12 @@ import { decideInspection, listInspections } from "../services/returninspection.
 import { invoicePrintData } from "../services/sharing.js";
 import {
   CHALLAN_REASONS, SALES_SERIES, approvalInvoiceBy, pendingSamples, cancelCreditNote, cancelDeliveryNote, cancelEinvoice, cancelEwayBill, cancelSalesInvoice, createCreditNote, createDeliveryNote,
-  createQuotation, createSalesInvoice, createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, pendingApprovals, returnDeliveryGoods, setQuotationStatus,
+  approveSalesOrderDraft, createQuotation, createSalesInvoice, createSalesOrder, extendEwayBill, generateEinvoice, generateEwayBill, pendingApprovals, returnDeliveryGoods, setQuotationStatus,
   setSalesOrderStatus, updateEwayBillVehicle, updateSalesOrderLines,
   earlyDiscount,
 } from "../services/sales.js";
 import { calendarDate } from "../lib/validation.js";
+import { recordInboxDeliveryProof, saveInboundOrder } from "../services/inbound.js";
 
 const IsoDate = calendarDate();
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
@@ -161,11 +162,16 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/delivery-notes/:id/proof", { preHandler: can("sales.create") }, async (req, reply) => {
     const auth = requireTenant(req);
     const b = z.object({
-      receivedOn: IsoDate, receivedBy: z.string().trim().min(2).max(80), fileId: z.uuid().optional(), note: z.string().trim().max(300).optional(),
+      receivedOn: IsoDate, receivedBy: z.string().trim().min(2).max(80), fileId: z.uuid().optional(), note: z.string().trim().max(300).optional(), inboundId: z.uuid().optional(),
       claimOwnerId: z.uuid().optional(), claimDays: z.number().int().min(1).max(60).optional(),
       lines: z.array(z.object({ noteLineId: z.uuid(), short: Qty.optional(), damaged: Qty.optional() })).max(300).default([]),
     }).parse(req.body);
-    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => recordProof(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, IdParam.parse(req.params).id, b)));
+    const { id } = IdParam.parse(req.params);
+    if (b.inboundId && !auth.permissions.has("crm.view")) throw forbidden("missing_permission");
+    const author = actor(auth, req.ip);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => b.inboundId
+      ? recordInboxDeliveryProof(tx, author, b.inboundId, id, b)
+      : recordProof(tx, author, id, b)));
   });
   app.post("/delivery-proofs/:id/close", { preHandler: can("sales.edit") }, async (req) => {
     const auth = requireTenant(req);
@@ -344,11 +350,14 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/sales-orders", { preHandler: can("sales.create") }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({
-      companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), quotationId: z.uuid().optional(), date: IsoDate, deliverBy: IsoDate.optional(),
+      companyId: z.uuid().optional(), branchId: z.uuid().optional(), customerId: z.uuid(), quotationId: z.uuid().optional(), inboundId: z.uuid().optional(), date: IsoDate, deliverBy: IsoDate.optional(),
       customerReference: z.string().max(40).optional(), narration: z.string().max(300).optional(), supply: Supply, lines: z.array(PriceLine).min(1).max(300), ...Override, ...People,
     }).parse(req.body);
     mayOverride(auth, body);
-    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createSalesOrder(tx, actor(auth, req.ip), body)));
+    if (body.inboundId && !auth.permissions.has("crm.view")) throw forbidden("missing_permission");
+    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => body.inboundId
+      ? saveInboundOrder(tx, actor(auth, req.ip), body.inboundId, body)
+      : createSalesOrder(tx, actor(auth, req.ip), body)));
   });
   /** Edits the lines of an open order: the lines as they should be after the edit (an id changes a line, none adds one, a missing one is removed). */
   app.put("/sales-orders/:id/lines", { preHandler: can("sales.edit") }, async (req) => {
@@ -358,6 +367,11 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
     }).parse(req.body);
     mayOverride(auth, body);
     return withTenant(db, auth.tenantId, (tx) => updateSalesOrderLines(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body));
+  });
+  app.post("/sales-orders/:id/approve", { preHandler: can("sales.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const body = z.object(Override).parse(req.body ?? {});
+    return withTenant(db, auth.tenantId, (tx) => approveSalesOrderDraft(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body));
   });
   app.post("/sales-orders/:id/close", { preHandler: can("sales.edit") }, async (req) => {
     const auth = requireTenant(req);

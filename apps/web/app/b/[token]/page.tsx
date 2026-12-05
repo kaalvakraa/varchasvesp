@@ -11,7 +11,7 @@ interface Statement {
   bankDetails: string | null; customer: { name: string; gstin: string | null }; balance: string; advance: string; overdue: string;
   openItems: { number: string; date: string; dueOn: string; amount: string; daysOverdue: number }[];
 }
-type Shared = { kind: "pos_bill"; bill: Receipt } | ({ kind: "invoice" } & PrintData) | { kind: "statement"; statement: Statement };
+type Shared = { kind: "pos_bill"; bill: Receipt } | ({ kind: "invoice"; invoice: { id: string } } & PrintData) | { kind: "statement"; statement: Statement };
 
 async function load(token: string): Promise<Shared | null> {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
@@ -90,7 +90,7 @@ export default async function SharedDocumentPage({ params }: { params: Promise<{
     );
   }
   return (
-    <div className="min-h-dvh bg-white text-black">
+    <div className="min-h-dvh bg-white text-black" data-invoice-print-id={s.kind === "invoice" ? s.invoice.id : undefined}>
       {s.kind === "pos_bill" ? <ReceiptView r={s.bill} picker={false} /> : s.kind === "invoice" ? <TaxDocument d={s} kind="invoice" /> : <StatementView s={s.statement} />}
     </div>
   );

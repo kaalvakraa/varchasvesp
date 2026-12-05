@@ -7,6 +7,7 @@ import { badRequest, notFound } from "../lib/errors.js";
 import { hashToken } from "../lib/session.js";
 import { messenger, MessagingError } from "../integrations/messaging.js";
 import { resolveCompany } from "./accounting.js";
+import { enqueueRendered } from "./comms.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
@@ -344,6 +345,13 @@ export async function sendSelection(tx: Tx, actor: Actor, id: string, input: { p
   const to = normalizeIndianMobile(input.phone ?? sel.party?.phone ?? "");
   if (!to) throw badRequest("invalid_phone");
   const body = `${company.name}: ${sel.name}, ${sel.tiles.length} designs. ${input.url}`;
+  if (messenger.name === "whatsapp") {
+    const queued = await enqueueRendered(tx, actor, company.id, {
+      event: "promo", channel: "whatsapp", to, accountId: sel.party?.id, language: "en", category: "marketing",
+      body, subject: null, providerTemplate: null, dedupeKey: `catalogue:${id}:${hashToken(token).slice(0, 24)}:${to}`,
+    });
+    return { id: queued.id, to, status: queued.status, provider: messenger.name };
+  }
   let status: "sent" | "failed" = "sent";
   let providerId: string | null = null;
   let error: string | null = null;

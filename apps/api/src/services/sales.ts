@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  checkEinvoice, computeInvoiceTax, dec, lineGstRate, einvoicePayload, planOrderEdit, fiscalYearOf, money, type EinvoiceDoc, type InvoiceTax, type TaxContext,
+  businessDate, checkEinvoice, computeInvoiceTax, dec, lineGstRate, einvoicePayload, planOrderEdit, fiscalYearOf, money, normalizeIndianMobile, type EinvoiceDoc, type InvoiceTax, type TaxContext,
 } from "@varchasv/domain";
 import { GspError, gsp, type EwbCancelReason, type EwbExtendReason, type EwbVehicleReason } from "../integrations/gsp.js";
 import { readPrefs } from "./prefsread.js";
@@ -13,6 +13,9 @@ import { qualityHoldWarehouse } from "./purchasing.js";
 import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { checkDeliveryOrderLines } from "./deliveryorders.js";
 import { autoEmit } from "./comms.js";
+import { customerByPhone } from "./comm-contact.js";
+import { createDocumentLink } from "./document-links.js";
+import { env } from "../env.js";
 import { assertGstr1Open } from "./filing.js";
 import { saleMoves } from "./manufacturing.js";
 import { outstanding } from "./returns.js";
@@ -145,7 +148,7 @@ async function defaultWarehouse(tx: Tx, company: Company) {
 
 async function refreshOrderStatus(tx: Tx, orderId: string) {
   const [o] = await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, orderId));
-  if (!o || o.status === "cancelled" || o.status === "closed") return;
+  if (!o || o.status === "draft" || o.status === "cancelled" || o.status === "closed") return;
   const lines = await tx.select().from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, orderId));
   const done = (l: typeof lines[number]) => dec(l.deliveredQty).gte(l.qty) || dec(l.invoicedQty).gte(l.qty);
   const all = lines.every(done);
@@ -272,14 +275,15 @@ export interface OrderInput extends SalesPeople {
   overrideReason?: string | undefined;
 }
 
-export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) {
+export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput, status: "open" | "draft" = "open") {
   const company = await resolveCompany(tx, input.companyId);
   const customer = await loadCustomer(tx, company.id, input.customerId);
   const branch = await loadBranch(tx, company.id, input.branchId);
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const ctx = salesContext(customer, branch, input.supply);
   const tax = computeInvoiceTax(lines, ctx);
-  const credit = await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_order", input.overrideReason);
+  const credit = status === "draft" ? { warnings: [], held: false, overridden: false }
+    : await checkCredit(tx, actor, customer, tax.grandTotal, input.date, input.overrideCredit, "sales_order", input.overrideReason);
   const warnings = credit.warnings;
   const people = await salesPeople(tx, company.id, customer, input);
   const number = await documentNumber(tx, actor, company, input.date, SALES_SERIES.order);
@@ -287,7 +291,7 @@ export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) 
     ...(input.id ? { id: input.id } : {}),
     tenantId: actor.tenantId, companyId: company.id, branchId: branch.id, customerId: customer.id, quotationId: input.quotationId ?? null, number, date: input.date, deliverBy: input.deliverBy ?? null,
     placeOfSupply: ctx.placeOfSupply, supplyKind: tax.supplyKind, customerReference: input.customerReference ?? null, narration: input.narration ?? null,
-    ...taxFields(tax), total: tax.grandTotal, ...people, createdBy: actor.userId,
+    ...taxFields(tax), total: tax.grandTotal, ...people, createdBy: actor.userId, status,
     creditHold: credit.held, ...(credit.overridden ? { creditOverrideReason: input.overrideReason!.trim(), creditOverrideBy: actor.userId } : {}),
   }).returning();
   await tx.insert(tables.salesOrderLines).values(lines.map((l, i) => ({
@@ -295,7 +299,7 @@ export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput) 
     qty: q4(l.qty), rate: l.rate, discount: money(l.discount), gstRate: l.gstRate, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
   })));
   if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "order", order!.id);
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "sales_order", entityId: order!.id, after: { number, customer: customer.name, total: tax.grandTotal }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "sales_order", entityId: order!.id, after: { number, customer: customer.name, total: tax.grandTotal, status }, ip: actor.ip });
   return Object.assign(order!, { warnings });
 }
 
@@ -317,7 +321,7 @@ export interface OrderLineEditInput {
 export async function updateSalesOrderLines(tx: Tx, actor: Actor, orderId: string, input: OrderLineEditInput) {
   const [order] = await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, orderId)).for("update");
   if (!order) throw notFound();
-  if (order.status !== "open" && order.status !== "partial") throw conflict("order_not_open");
+  if (order.status !== "draft" && order.status !== "open" && order.status !== "partial") throw conflict("order_not_open");
   const company = await resolveCompany(tx, order.companyId);
   const customer = await loadCustomer(tx, company.id, order.customerId);
   const branch = await loadBranch(tx, company.id, order.branchId);
@@ -369,7 +373,7 @@ export async function updateSalesOrderLines(tx: Tx, actor: Actor, orderId: strin
   let warnings: Warning[] = [];
   let heldNow = false;
   let overridden = false;
-  if (newPending.gt(oldPending)) {
+  if (order.status !== "draft" && newPending.gt(oldPending)) {
     const credit = await checkCredit(tx, actor, customer, money(newPending), order.date, input.overrideCredit, "sales_order", input.overrideReason, orderId);
     warnings = credit.warnings;
     heldNow = credit.held;
@@ -439,10 +443,26 @@ export async function updateSalesOrderLines(tx: Tx, actor: Actor, orderId: strin
   return { orderId, changed: true, total: tax.grandTotal, creditHold: stillHeld, added: addedIds.length, removed: removed.length, warnings };
 }
 
+/** Confirm an intake draft under the same credit control as a new open order. */
+export async function approveSalesOrderDraft(tx: Tx, actor: Actor, id: string, input: Pick<OrderInput, "overrideCredit" | "overrideReason">) {
+  const [order] = await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, id)).for("update");
+  if (!order) throw notFound();
+  if (order.status !== "draft") throw conflict("order_not_draft");
+  const customer = await loadCustomer(tx, order.companyId, order.customerId);
+  const credit = await checkCredit(tx, actor, customer, order.total, businessDate(), input.overrideCredit, "sales_order", input.overrideReason, id);
+  await tx.update(tables.salesOrders).set({
+    status: "open", creditHold: credit.held,
+    ...(credit.overridden ? { creditOverrideReason: input.overrideReason!.trim(), creditOverrideBy: actor.userId } : {}),
+  }).where(eq(tables.salesOrders.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "approve", entity: "sales_order", entityId: id,
+    before: { status: "draft" }, after: { status: "open", creditHold: credit.held }, ip: actor.ip });
+  return { status: "open", creditHold: credit.held, warnings: credit.warnings };
+}
+
 export async function setSalesOrderStatus(tx: Tx, actor: Actor, id: string, status: "closed" | "cancelled") {
   const [o] = await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, id)).for("update");
   if (!o) throw notFound();
-  if (o.status === "cancelled" || o.status === "closed") throw conflict("order_not_open");
+  if (o.status === "cancelled" || o.status === "closed" || (o.status === "draft" && status === "closed")) throw conflict("order_not_open");
   if (status === "cancelled") {
     const lines = await tx.select().from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, id));
     if (lines.some((l) => dec(l.deliveredQty).gt(0) || dec(l.invoicedQty).gt(0))) throw conflict("order_has_deliveries");
@@ -489,7 +509,7 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     const [o] = await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, input.orderId)).for("update");
     if (!o || o.companyId !== company.id) throw badRequest("unknown_order");
     if (o.customerId !== customer.id) throw badRequest("order_customer_mismatch");
-    if (o.status === "cancelled" || o.status === "closed") throw conflict("order_not_open");
+    if (o.status === "draft" || o.status === "cancelled" || o.status === "closed") throw conflict("order_not_open");
     orderLines = await tx.select().from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, o.id)).for("update");
   }
   for (const l of input.lines) {
@@ -538,7 +558,12 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
   if (input.orderId) await refreshOrderStatus(tx, input.orderId);
   if (input.orderId) await attachPackedBoxes(tx, actor, note!.id, input.orderId, input.lines);
   if (guard.overridden) await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "delivery_note", entityId: note!.id, after: { dispatchBeforePack: true, reason: guard.reason }, ip: actor.ip });
-  await autoEmit(tx, actor, "order_dispatched", { event: "delivery", accountId: customer.id, params: { name: customer.name, shop: company.name, number, tracking: input.vehicleNo ? `Vehicle ${input.vehicleNo}.` : "" }, dedupeKey: `delivery:${note!.id}`, channels: ["whatsapp", "sms"] });
+  if (reason === "supply") {
+    const tracking = [input.transporter && `Transporter: ${input.transporter}.`, input.vehicleNo && `Vehicle: ${input.vehicleNo}.`].filter(Boolean).join(" ");
+    await autoEmit(tx, actor, "order_dispatched", { event: "delivery", accountId: customer.id,
+      params: { name: customer.name, shop: company.name, number, tracking: `${tracking} Reply with challan ${number} to confirm receipt or report a shortage.`.trim() },
+      dedupeKey: `delivery:${note!.id}`, channels: ["whatsapp", "sms"] });
+  }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "delivery_note", entityId: note!.id, after: { number, customer: customer.name }, ip: actor.ip });
   return { note: note!, warnings: [...creditWarnings, ...warnings.map((w) => ({ code: "negative_stock", detail: w.itemId }))] };
 }
@@ -724,7 +749,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   const [order] = input.orderId ? await tx.select().from(tables.salesOrders).where(eq(tables.salesOrders.id, input.orderId)).for("update") : [];
   if (input.orderId && (!order || order.companyId !== company.id)) throw badRequest("unknown_order");
   if (order && order.customerId !== customer.id) throw badRequest("order_customer_mismatch");
-  if (order && (order.status === "closed" || order.status === "cancelled")) throw conflict("order_not_open");
+  if (order && (order.status === "draft" || order.status === "closed" || order.status === "cancelled")) throw conflict("order_not_open");
   if (order?.creditHold) throw conflict("order_on_credit_hold");
   const orderLines = order ? await tx.select().from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, order.id)).for("update") : [];
   const sourceOrders = lines.flatMap((l) => l.orderLineId ? [l.orderLineId] : []);
@@ -816,7 +841,15 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   for (const oid of new Set([input.orderId, ...deliveryLines.map((d) => d.note.orderId)].filter((x): x is string => !!x))) await refreshOrderStatus(tx, oid);
 
   if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "invoice", invoice!.id);
-  await autoEmit(tx, actor, "invoice_issued", { event: "bill_sent", accountId: customer.id, params: { name: customer.name, shop: company.name, number, amount: money(tax.grandTotal), link: "" }, dedupeKey: `invoice:${invoice!.id}`, channels: ["whatsapp", "sms"] });
+  await autoEmit(tx, actor, "invoice_issued", async (sp) => {
+    const to = customer.phone && normalizeIndianMobile(customer.phone);
+    if (!to) throw badRequest("invalid_phone");
+    if ((await customerByPhone(sp, company.id, to))?.id !== customer.id) throw badRequest("invoice_recipient_mismatch");
+    const link = await createDocumentLink(sp, actor, company.id, { kind: "invoice", docId: invoice!.id, recipient: to }, env.WEB_ORIGIN);
+    return { event: "bill_sent", accountId: customer.id, phone: to, invoiceId: invoice!.id, sharedDocumentId: link.id,
+      params: { name: customer.name, shop: company.legalName ?? company.name, number, date: input.date, amount: money(tax.grandTotal),
+        tax: tax.taxCharged, link: link.url }, channels: ["whatsapp", "sms"] };
+  });
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "sales_invoice", entityId: invoice!.id, after: { number, customer: customer.name, total: tax.grandTotal }, ip: actor.ip });
   return { invoice: invoice!, warnings: [...warnings, ...stockWarnings.map((w) => ({ code: "negative_stock", detail: w.itemId }))] };
 }
@@ -849,6 +882,8 @@ export async function cancelSalesInvoice(tx: Tx, actor: Actor, id: string, reaso
     }
   }
   await tx.update(tables.salesInvoices).set({ status: "cancelled" }).where(eq(tables.salesInvoices.id, id));
+  await tx.update(tables.sharedDocuments).set({ expiresAt: new Date() }).where(and(eq(tables.sharedDocuments.kind, "invoice"), eq(tables.sharedDocuments.docId, id)));
+  await tx.update(tables.commOutbox).set({ status: "skipped", error: "invoice_cancelled" }).where(and(eq(tables.commOutbox.invoiceId, id), eq(tables.commOutbox.status, "queued")));
   await releaseQuotation(tx, inv.quotationId);
   const orderLineIds = lines.flatMap((l) => (l.orderLineId ? [l.orderLineId] : []));
   if (orderLineIds.length) {

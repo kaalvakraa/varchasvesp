@@ -8,6 +8,7 @@ import { badRequest, notFound } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { resolveCompany } from "../services/accounting.js";
 import { overdueInterest } from "../services/returns.js";
+import { salesPriceListRates } from "../services/sales-price-list.js";
 import { calendarDate } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
@@ -55,14 +56,7 @@ export async function priceListRoutes(app: FastifyInstance, { db }: { db: Db }) 
   app.get("/price-lists/:id/rates", { preHandler: can("sales.view") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = IdParam.parse(req.params);
-    return withTenant(db, auth.tenantId, async (tx) => {
-      const [list] = await tx.select().from(tables.priceLists).where(eq(tables.priceLists.id, id));
-      if (!list) throw notFound();
-      const fixed = new Map((await tx.select().from(tables.priceListItems).where(eq(tables.priceListItems.priceListId, id))).map((r) => [r.itemId, r.rate]));
-      const items = await tx.select({ id: tables.items.id, saleRate: tables.items.saleRate }).from(tables.items).where(and(eq(tables.items.companyId, list.companyId), eq(tables.items.archived, false)));
-      const off = dec(1).minus(dec(list.discountPct).div(100));
-      return Object.fromEntries(items.map((i) => [i.id, String(Number(fixed.get(i.id) ?? dec(i.saleRate).times(off).toDecimalPlaces(2).toFixed(2)))]));
-    });
+    return withTenant(db, auth.tenantId, (tx) => salesPriceListRates(tx, id));
   });
 
   const save = (tenantId: string, userId: string, ip: string, id: string | null, body: z.infer<typeof ListBody>) =>

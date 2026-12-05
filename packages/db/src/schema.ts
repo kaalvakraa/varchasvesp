@@ -1285,6 +1285,7 @@ export const promises = pgTable("promises", {
   customerId: uuid("customer_id").notNull().references(() => accounts.id),
   orderId: uuid("order_id").references(() => salesOrders.id, { onDelete: "set null" }),
   channel: varchar("channel", { length: 10 }).notNull(), // whatsapp | phone | visit | other
+  kind: varchar("kind", { length: 10 }).notNull().default("delivery"), // delivery | payment
   promisedOn: date("promised_on"),
   text: text("text").notNull(),
   status: varchar("status", { length: 6 }).notNull().default("open"), // open | kept | broken
@@ -3416,6 +3417,7 @@ export const sharedDocuments = pgTable("shared_documents", {
   docId: uuid("doc_id").notNull(),
   tokenHash: char("token_hash", { length: 64 }).notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  recipient: varchar("recipient", { length: 12 }),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("shared_documents_token").on(t.tokenHash), index("shared_documents_doc").on(t.docId)]);
@@ -4156,6 +4158,7 @@ export const commTemplates = pgTable("comm_templates", {
   category: varchar("category", { length: 12 }).notNull().default("utility"), // utility | marketing | security
   subject: varchar("subject", { length: 120 }),
   body: text("body").notNull(),
+  providerTemplate: jsonb("provider_template").$type<{ name: string; language: string; parameters: string[]; header?: "document" | undefined }>(),
   archived: boolean("archived").notNull().default(false),
 }, (t) => [uniqueIndex("comm_templates_key").on(t.companyId, t.event, t.channel, t.language)]);
 
@@ -4167,6 +4170,7 @@ export const commConsents = pgTable("comm_consents", {
   contact: varchar("contact", { length: 120 }).notNull(),
   channel: varchar("channel", { length: 10 }).notNull(),
   marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+  optInCategories: text("opt_in_categories").array().notNull().default(sql`'{}'::text[]`),
   optedOut: boolean("opted_out").notNull().default(false),
   source: varchar("source", { length: 30 }),
   updatedAt: updatedAt(),
@@ -4185,18 +4189,25 @@ export const commOutbox = pgTable("comm_outbox", {
   accountId: uuid("account_id").references(() => accounts.id),
   subject: varchar("subject", { length: 120 }),
   body: text("body").notNull(),
+  providerTemplate: jsonb("provider_template").$type<{ name: string; language: string; params: string[]; header?: "document" | undefined }>(),
+  requireMatchedAccount: boolean("require_matched_account").notNull().default(false),
+  invoiceId: uuid("invoice_id"),
+  sharedDocumentId: uuid("shared_document_id"),
   status: varchar("status", { length: 10 }).notNull().default("queued"), // queued | sent | delivered | failed | skipped
   attempts: integer("attempts").notNull().default(0),
   nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
   dedupeKey: varchar("dedupe_key", { length: 120 }),
   provider: varchar("provider", { length: 20 }),
   providerId: varchar("provider_id", { length: 120 }),
+  providerSenderId: varchar("provider_sender_id", { length: 40 }),
+  receiptSource: varchar("receipt_source", { length: 12 }),
   cost: numeric("cost", { precision: 10, scale: 2 }).notNull().default("0"),
   error: text("error"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
   sentAt: timestamp("sent_at", { withTimezone: true }),
   deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+  readAt: timestamp("read_at", { withTimezone: true }),
 }, (t) => [
   uniqueIndex("comm_outbox_dedupe").on(t.companyId, t.dedupeKey).where(sql`${t.dedupeKey} is not null`),
   index("comm_outbox_due").on(t.status, t.nextAttemptAt),
@@ -4222,6 +4233,7 @@ export const commSettings = pgTable("comm_settings", {
   whatsappPhoneId: varchar("whatsapp_phone_id", { length: 40 }),
   /** Whether an availability question from a known customer is answered by itself (off by default: a person reviews every reply). */
   autoReplyAvailability: boolean("auto_reply_availability").notNull().default(false),
+  autoReplyBalance: boolean("auto_reply_balance").notNull().default(false),
 }, (t) => [uniqueIndex("comm_settings_company").on(t.companyId), uniqueIndex("comm_settings_whatsapp_phone_id").on(t.whatsappPhoneId).where(sql`${t.whatsappPhoneId} is not null`)]);
 
 // ---- Saved and scheduled reports ---------------------------------------------------------------------

@@ -139,6 +139,26 @@ it("retries only a definitive rejection before provider acceptance", async () =>
   expect(await f.row()).toMatchObject({ status: "sent", attempts: 2 });
 });
 
+it("leaves later work queued until immediately before its own dispatch", async () => {
+  const f = await setup();
+  let entered!: () => void, release!: () => void;
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const q = await t.call(f.cookie, "POST", "/comms/queue", { event: "token", channel: "sms", to: "9123456780", params: { token: "later" } });
+  expect(q.status).toBe(201);
+  f.sms.send = async m => {
+    if (m.to === "919876543210") { entered(); await gate; }
+    return DemoSender.prototype.send.call(f.sms, m);
+  };
+  const running = processOutbox(t.appDb.db, f.tenantId, f.senders);
+  await Promise.race([started, running]);
+  try {
+    const [row] = await withTenant(t.appDb.db, f.tenantId, tx => tx.select().from(tables.commOutbox).where(eq(tables.commOutbox.id, q.body.id)));
+    expect(row).toMatchObject({ status: "queued", attempts: 0 });
+  } finally { release(); await running; }
+  expect(f.sms.sent).toHaveLength(2);
+});
+
 it("respects withdrawal after batch claim before that message dispatches", async () => {
   const f = await setup();
   const second = await t.call(f.cookie, "POST", "/comms/queue", { event: "token", channel: "sms", to: "9123456780", params: { token: "withdrawn" } });

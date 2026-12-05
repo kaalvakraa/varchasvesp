@@ -1,0 +1,29 @@
+# Phase E WhatsApp and AI
+
+Open **CRM → Communications** for Inbox, Outbox, Templates, Consent, Collections and Settings. Use **Simulate inbound** with a demo customer's phone to exercise matching and draft creation. Save an order in the order editor to link it back to the message. Opening the editor reserves no stock. Saving from the inbox creates a draft that must be approved from the order page before fulfilment.
+
+## Configuration
+
+1. Apply migrations through `0202_whatsapp_receipt_scope` before starting the updated API. Migration `0201_invoice_message_integrity` expires previous invoice links whose recipient was never recorded.
+2. To enable live WhatsApp, set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TENANT_ID`, `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN`. Set the same phone number ID in the business's Communications settings. An open demo uses the simulated provider.
+3. Register the signed `/webhooks/whatsapp` callback. Map approved template names, languages and parameter order in Templates. Record consent by recipient and category. Select the account when several accounts share a number. When upgrading to migration 0203, record fresh WhatsApp opt-ins because earlier grants did not identify the consenting account. Existing STOP records still apply. Replies inside the service window honour opt-outs. Proactive WhatsApp messages need category consent.
+4. Enable the business's dispatch, reminder, supplier and digest events in Settings. The native scheduler polls the outbox every five seconds. The reminder and digest job runs during the 10 am IST hour. An overdue-account reminder is capped at one per week.
+5. For image OCR, configure `ANTHROPIC_API_KEY` and `OCR_MODEL` or `ASSISTANT_MODEL`. For voice notes, configure `OPENAI_AUDIO_TRANSCRIPTION_KEY` and optionally `OPENAI_AUDIO_TRANSCRIPTION_MODEL`. Staff can load or attach the original and type, paste or dictate the transcript.
+
+### Invoice PDF delivery
+
+Map the approved WhatsApp **Document** header template on the English `bill_sent` template in **CRM → Communications → Templates** and select **Approved template has an invoice PDF header**. Enter its body parameters in provider order using `name`, `number`, `date`, `amount`, `tax`, `shop`, or `link`. Invoice delivery requires the customer's order-update consent. Within an open WhatsApp service window the worker can send the PDF as a standalone document if a document template is unavailable. The SMS notice continues to use its print link.
+
+The API prints the existing shared invoice page in a sandboxed Chromium session. It uses Microsoft Edge on Windows by default. On other hosts, install Chromium for the API runtime with `npx --no-install playwright-core install chromium` or set `INVOICE_PDF_BROWSER` to the installed executable. The standard Compose image already installs the pinned Playwright Chromium and uses `http://web:3100` for rendering. Its [sandbox profile](../infra/playwright/seccomp_profile.json) comes from [Playwright v1.62.1](https://github.com/microsoft/playwright/blob/v1.62.1/utils/docker/seccomp_profile.json). Set `INVOICE_PDF_ORIGIN` to a trusted internal web origin when it differs from the public `WEB_ORIGIN` used for customer links. Without this setting, rendering uses `WEB_ORIGIN`, which must use HTTPS or HTTP loopback. The browser session verifies the invoice ID before printing. Render links expire after two minutes and the worker removes them after rendering. Cancelling an invoice while an attachment is being uploaded stops the final send.
+
+For a live test, save the test sender, use **Test saved WhatsApp connection**, then queue a synthetic invoice to the approved recipient. Check the Outbox and verify the recipient can open the PDF and see the correct customer, date, amount and GST. Confirm the delivery and read callbacks with the test phone.
+
+## Review flows
+
+- **Sales**. An unambiguous customer and catalogue match can prefill a sales order. Staff review unresolved quantities and variants. Availability uses committed stock and incoming orders. Where enabled, balance replies check the buyer's unique number before enqueue and again before dispatch.
+- **Collections**. Staff confirm suggested payment promise dates and mark promises kept or broken. The ranking uses overdue amount, age of the oldest open bill, and broken payment promises.
+- **Delivery and purchasing**. A message with a matched challan reference opens its proof of delivery with the retained attachment. A supplier document can open a purchase-bill draft or a receipt against a matched purchase order. The ordinary document services perform the save and validation.
+- **Owner approvals**. A signed-in owner requests a code on a pending purchase order and confirms their password. The code lasts five minutes and can approve only that order from the configured owner number through a signed webhook. A changed order, expired session or reused code requires a fresh approval.
+- **Assistant**. Try `promise SHIRT-BLUE-M by 2026-12-10`, `price SHIRT-BLUE-M for Gupta Stores`, `credit for Gupta Stores` or `explain this month's margin`. Business figures come from the permission-checked availability, price, credit and profitability services.
+
+Invoice sends use the customer's recorded mobile and produce a seven-day print link. Cancelling the invoice expires the link and suppresses queued sends. The outbox shows **Delivered** and **Read** separately for receipts matched to the sending phone. Earlier sends without a stored sender keep their existing status. Definite temporary failures retry up to the configured limit. A timeout or crash that leaves provider acceptance unclear puts the message in **Uncertain** for review. Live-provider acceptance requires valid credentials, approved templates and a test recipient. Mulltiply is pending its API and sandbox details.

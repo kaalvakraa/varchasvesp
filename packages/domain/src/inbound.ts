@@ -4,7 +4,7 @@
  * reply for an availability question from stock figures that were worked out elsewhere. Nothing here decides anything about money or stock: a
  * reply and an order are for a person to confirm, and a number only appears in a reply if the caller passed it in.
  */
-export type InboundIntent = "availability" | "order" | "balance" | "greeting" | "other";
+export type InboundIntent = "availability" | "order" | "balance" | "price" | "credit" | "greeting" | "other";
 
 export interface InboundLine { text: string; qty: string | null; unit: string | null; /** The quantity was given in dozens and is shown in pieces. */ fromDozen: boolean }
 export interface ParsedInbound { intent: InboundIntent; lines: InboundLine[] }
@@ -12,7 +12,7 @@ export interface ParsedInbound { intent: InboundIntent; lines: InboundLine[] }
 const FILLER = new Set([
   "please", "pls", "plz", "kindly", "send", "need", "want", "order", "book", "bhejo", "bhej", "chahiye", "chahie", "dena", "dedo", "de", "available", "availability", "avail", "stock",
   "is", "are", "the", "of", "do", "you", "have", "any", "for", "me", "i", "we", "hai", "hain", "kya", "in", "to", "a", "an", "can", "get", "give", "there", "u", "ur", "your", "our", "us",
-  "hello", "hi", "hey", "namaste", "sir", "madam", "ji", "also", "and", "with", "some", "want", "required", "require", "rate", "price", "pieces", "piece", "pcs", "pc", "nos", "no",
+  "hello", "hi", "hey", "namaste", "sir", "madam", "ji", "also", "and", "with", "some", "want", "required", "require", "rate", "price", "what", "whats", "pieces", "piece", "pcs", "pc", "nos", "no",
 ]);
 const UNIT = /^(pcs|pc|pieces|piece|nos|no|dozen|doz|dzn|set|sets|box|boxes|pkt|packet|packets|kg|kgs|mtr|mtrs|meter|meters|m)$/;
 // A firm request to be sent goods. "Need" and "want" alone are soft: with a stock question beside them the customer is asking first.
@@ -51,7 +51,7 @@ function readSegment(raw: string): InboundLine | null {
     if (meaningful.length > 1 && first && isNum(first)) { qty = first; words.splice(words.indexOf(first), 1); }
     else if (meaningful.length > 1 && last && isNum(last)) { qty = last; words.splice(words.lastIndexOf(last), 1); }
   }
-  const name = words.filter((w) => !FILLER.has(w) && !UNIT.test(w) && w !== "x" && w !== "*").join(" ").replace(/[,;:.]+$/g, "").trim();
+  const name = words.filter((w) => !FILLER.has(w) && (!UNIT.test(w) || w === "m") && w !== "x" && w !== "*").join(" ").replace(/[,;:.?!]+$/g, "").trim();
   if (name.length < 2 || /^\d+(\.\d+)?$/.test(name)) return null;
   const fromDozen = unit !== null && /^(dozen|doz|dzn)$/.test(unit);
   const pieces = qty !== null && fromDozen ? String(Number(qty) * 12) : qty;
@@ -67,11 +67,13 @@ export function parseInbound(text: string): ParsedInbound {
   const anyQty = lines.some((l) => l.qty !== null);
   let intent: InboundIntent;
   if (BALANCE_WORDS.test(t) && !anyQty) intent = "balance";
+  else if (/\bcredit\s+(?:limit|hold|available|terms)\b/.test(t)) intent = "credit";
+  else if (/\b(?:price|rate)\b/.test(t) && lines.length) intent = "price";
   else if (ORDER_WORDS.test(t) && lines.length) intent = "order";
   else if (STOCK_WORDS.test(t) && lines.length) intent = "availability";
   else if ((SOFT_ORDER_WORDS.test(t) && lines.length) || anyQty) intent = "order";
   else intent = "other";
-  return { intent, lines: intent === "balance" || intent === "other" ? [] : lines };
+  return { intent, lines: intent === "balance" || intent === "credit" || intent === "other" ? [] : lines };
 }
 
 // ---- Matching a name to catalogue items ------------------------------------------------------------------------------

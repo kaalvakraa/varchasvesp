@@ -22,7 +22,7 @@ export async function commWebhookRoutes(app: FastifyInstance, { db }: { db: Db }
 
   app.post("/webhooks/whatsapp", cfg, async (req, reply) => {
     const raw = typeof req.body === "string" ? req.body : "";
-    if (!process.env.WHATSAPP_APP_SECRET) return reply.code(503).send({ error: "webhook_not_configured" });
+    if (!process.env.WHATSAPP_APP_SECRET || process.env.DEMO_OPEN === "true") return reply.code(503).send({ error: "webhook_not_configured" });
     if (!signatureOk(process.env.WHATSAPP_APP_SECRET, raw, req.headers["x-hub-signature-256"] as string | undefined)) return reply.code(401).send({ error: "bad_signature" });
     let payload: unknown;
     try { payload = JSON.parse(raw); } catch { return reply.code(400).send({ error: "invalid_json" }); }

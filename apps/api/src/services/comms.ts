@@ -1,12 +1,17 @@
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lte, sql } from "drizzle-orm";
 import { withTenant, tables, type Db, type Tx } from "@varchasv/db";
 import { dec, money, normalizeIndianMobile } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
-import { badRequest, notFound } from "../lib/errors.js";
+import { HttpError, badRequest, conflict, notFound } from "../lib/errors.js";
 import { DeliveryNotAcceptedError, type ChannelSender } from "../integrations/channels.js";
-import type { Messenger } from "../integrations/messaging.js";
+import { MessageDeferred, MessageRejected, messenger, resolveMessenger, type Messenger } from "../integrations/messaging.js";
+import { renderInvoicePdf, type InvoicePdfRenderer } from "../integrations/invoice-pdf.js";
+import { env } from "../env.js";
 import type { Mailer } from "../lib/mailer.js";
 import { resolveCompany } from "./accounting.js";
+import { customerByPhone } from "./comm-contact.js";
+import { lockDeliveryReceipt, reconcileDeliveryReceipt } from "./delivery-receipts.js";
+import { createDocumentLink, hideDocumentTokens } from "./document-links.js";
 
 interface Actor { tenantId: string; userId: string | null; ip?: string | undefined }
 
@@ -19,10 +24,19 @@ type Category = (typeof CATEGORIES)[number];
 export const EVENTS = [
   "bill_sent", "payment_reminder", "appointment", "token", "trial_ready", "delivery", "repair_status", "order_update",
   "daily_sales_owner", "scheduled_summary", "backup_status", "credit_exception", "absent_employee", "payroll_paid", "otp_login", "promo",
-  "payment_received", "approval_due", "inbound_reply",
+  "payment_received", "approval_due", "inbound_reply", "other_updates", "supplier_order", "supplier_confirmation", "supplier_shortage", "owner_digest",
 ] as const;
 export type CommEvent = (typeof EVENTS)[number];
-const OWNER_EVENTS = new Set<string>(["daily_sales_owner", "scheduled_summary", "backup_status", "credit_exception", "absent_employee"]);
+export const OPT_IN_CATEGORIES = ["order_update", "payment_reminder", "promotion", "support", "owner_updates", "supplier_updates", "other_updates"] as const;
+function consentCategory(event: string) {
+  if (event === "promo") return "promotion";
+  if (event === "inbound_reply") return "support";
+  if (event === "payment_reminder" || event === "payment_received" || event === "approval_due") return "payment_reminder";
+  if (event === "bill_sent" || event === "order_update" || event === "delivery") return "order_update";
+  if (event.startsWith("supplier_")) return "supplier_updates";
+  return OWNER_EVENTS.has(event) ? "owner_updates" : "other_updates";
+}
+const OWNER_EVENTS = new Set<string>(["daily_sales_owner", "scheduled_summary", "backup_status", "credit_exception", "absent_employee", "owner_digest"]);
 
 interface DefaultTemplate { event: CommEvent; channel: Channel; category?: Category; subject?: string; body: string }
 const DEFAULTS: DefaultTemplate[] = [
@@ -51,6 +65,12 @@ const DEFAULTS: DefaultTemplate[] = [
   { event: "payment_received", channel: "whatsapp", body: "Hi {name}, we received Rs {amount} on {date}. Thank you. {shop}" },
   { event: "payment_received", channel: "sms", body: "{shop}: received Rs {amount} on {date}. Thank you." },
   { event: "inbound_reply", channel: "whatsapp", body: "{text}\n{shop}" },
+  { event: "other_updates", channel: "whatsapp", body: "{text}" },
+  { event: "supplier_order", channel: "whatsapp", body: "{shop} issued purchase order {number}. Expected on {date}. Please confirm quantities and delivery." },
+  { event: "supplier_confirmation", channel: "whatsapp", body: "{shop} recorded your confirmation for purchase order {number}. Delivery date: {date}." },
+  { event: "supplier_shortage", channel: "whatsapp", body: "{shop} recorded shortage or damage on {lines} line(s) of goods receipt {number}. Please contact our purchasing team." },
+  { event: "owner_digest", channel: "whatsapp", body: "{shop} · {date}\n{summary}" },
+  { event: "owner_digest", channel: "email", subject: "{shop} daily digest for {date}", body: "{summary}" },
   { event: "approval_due", channel: "whatsapp", body: "Hi {name}, the goods you took on approval from {shop} (memo {number}) were due back on {date}. Please return them or tell us what you are keeping." },
   { event: "approval_due", channel: "sms", body: "{shop}: goods on approval (memo {number}) were due back on {date}. Please return or confirm." },
   { event: "promo", channel: "whatsapp", category: "marketing", body: "Hi {name}, {offer} at {shop}. Reply STOP to opt out." },
@@ -60,9 +80,8 @@ const DEFAULTS: DefaultTemplate[] = [
 /** Fills {placeholders}; a placeholder with no value is an error, so a message never goes out with a hole in it. */
 export function renderComm(text: string, params: Record<string, string>): string {
   return text.replace(/\{([a-zA-Z_]+)\}/g, (_m, k: string) => {
-    const v = params[k];
-    if (v === undefined) throw badRequest("missing_param");
-    return v;
+    if (!Object.hasOwn(params, k) || params[k] === undefined) throw badRequest("missing_param");
+    return params[k]!;
   });
 }
 
@@ -86,15 +105,21 @@ export async function listTemplates(tx: Tx) {
   return tx.select().from(tables.commTemplates).where(eq(tables.commTemplates.companyId, company.id)).orderBy(asc(tables.commTemplates.event), asc(tables.commTemplates.channel), asc(tables.commTemplates.language));
 }
 
-export async function saveTemplate(tx: Tx, actor: Actor, input: { event: string; channel: Channel; language: string; subject?: string | null | undefined; body: string; archived?: boolean | undefined }) {
+export async function saveTemplate(tx: Tx, actor: Actor, input: { event: string; channel: Channel; language: string; subject?: string | null | undefined; body: string; archived?: boolean | undefined; providerTemplate?: typeof tables.commTemplates.$inferInsert.providerTemplate }) {
   if (!(EVENTS as readonly string[]).includes(input.event)) throw badRequest("unknown_event");
+  if (input.event === "otp_login" && input.channel !== "sms") throw badRequest("invalid_security_channel");
+  if (input.providerTemplate && input.channel !== "whatsapp") throw badRequest("invalid_provider_template_channel");
+  if (input.providerTemplate?.header === "document" && input.event !== "bill_sent") throw badRequest("invoice_template_required");
   if (input.channel === "sms" && input.body.length > 480) throw badRequest("template_too_long");
   const company = await resolveCompany(tx);
   const category = DEFAULTS.find((d) => d.event === input.event)?.category ?? "utility";
-  const values = { category, subject: input.subject ?? null, body: input.body, archived: input.archived ?? false };
+  const values = { category, subject: input.subject ?? null, body: input.body, archived: input.archived ?? false, ...(input.providerTemplate !== undefined ? { providerTemplate: input.providerTemplate } : {}) };
+  const [before] = await tx.select().from(tables.commTemplates).where(and(eq(tables.commTemplates.companyId, company.id),
+    eq(tables.commTemplates.event, input.event), eq(tables.commTemplates.channel, input.channel), eq(tables.commTemplates.language, input.language)));
   const [row] = await tx.insert(tables.commTemplates).values({ tenantId: actor.tenantId, companyId: company.id, event: input.event, channel: input.channel, language: input.language, ...values })
     .onConflictDoUpdate({ target: [tables.commTemplates.companyId, tables.commTemplates.event, tables.commTemplates.channel, tables.commTemplates.language], set: values }).returning();
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "comm_template", entityId: row!.id, after: { event: input.event, channel: input.channel, language: input.language }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "comm_template", entityId: row!.id,
+    ...(before ? { before } : {}), after: row!, ip: actor.ip });
   return row!;
 }
 
@@ -103,7 +128,7 @@ export async function saveTemplate(tx: Tx, actor: Actor, input: { event: string;
 export async function commSettings(tx: Tx) {
   const company = await resolveCompany(tx);
   const [row] = await tx.select().from(tables.commSettings).where(eq(tables.commSettings.companyId, company.id));
-  return row ?? { companyId: company.id, costWhatsappUtility: "0.00", costWhatsappMarketing: "0.00", costSms: "0.00", costEmail: "0.00", costPush: "0.00", ownerPhone: null, ownerEmail: null, autoEvents: [] as string[], maxAttempts: 3, whatsappPhoneId: null as string | null, autoReplyAvailability: false };
+  return row ?? { companyId: company.id, costWhatsappUtility: "0.00", costWhatsappMarketing: "0.00", costSms: "0.00", costEmail: "0.00", costPush: "0.00", ownerPhone: null, ownerEmail: null, autoEvents: [] as string[], maxAttempts: 3, whatsappPhoneId: null as string | null, autoReplyAvailability: false, autoReplyBalance: false };
 }
 
 export type SettingsInput = Partial<Omit<typeof tables.commSettings.$inferInsert, "id" | "tenantId" | "companyId">>;
@@ -120,30 +145,107 @@ export async function saveCommSettings(tx: Tx, actor: Actor, input: SettingsInpu
 
 // ---- consent ---------------------------------------------------------------------------------------------
 
-export async function setConsent(tx: Tx, actor: Actor, input: { contact: string; channel: Channel; marketingOptIn?: boolean | undefined; optedOut?: boolean | undefined; source?: string | undefined }) {
+async function whatsappConsentAccounts(tx: Tx, companyId: string, contact: string, accountId?: string | null) {
+  const a = tables.accounts;
+  const local = contact.slice(2);
+  return tx.select({ id: a.id, name: a.name }).from(a).where(and(eq(a.companyId, companyId), eq(a.archived, false),
+    accountId ? eq(a.id, accountId) : undefined,
+    sql`regexp_replace(${a.phone}, '\\D', '', 'g') in (${contact}, ${local}, ${'0' + local})`,
+  )).orderBy(asc(a.name), asc(a.id)).limit(50);
+}
+
+export async function consentAccounts(tx: Tx, raw: string) {
+  const company = await resolveCompany(tx);
+  const contact = contactKey("whatsapp", raw);
+  return contact ? whatsappConsentAccounts(tx, company.id, contact) : [];
+}
+
+export async function setConsent(tx: Tx, actor: Actor, input: { contact: string; channel: Channel; accountId?: string | undefined; marketingOptIn?: boolean | undefined; optedOut?: boolean | undefined; source?: string | undefined; optInCategories?: string[] | undefined }) {
   const company = await resolveCompany(tx);
   const contact = contactKey(input.channel, input.contact);
   if (!contact) throw badRequest("invalid_contact");
-  const set: Record<string, unknown> = { source: input.source ?? "staff", updatedAt: new Date() };
-  if (input.marketingOptIn !== undefined) set.marketingOptIn = input.marketingOptIn;
-  if (input.optedOut !== undefined) { set.optedOut = input.optedOut; if (input.optedOut) set.marketingOptIn = false; }
-  const [row] = await tx.insert(tables.commConsents).values({ tenantId: actor.tenantId, companyId: company.id, contact, channel: input.channel, marketingOptIn: !!set.marketingOptIn, optedOut: !!set.optedOut, source: String(set.source) })
-    .onConflictDoUpdate({ target: [tables.commConsents.companyId, tables.commConsents.contact, tables.commConsents.channel], set }).returning();
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "comm_consent", entityId: row!.id, after: { channel: input.channel, marketingOptIn: row!.marketingOptIn, optedOut: row!.optedOut }, ip: actor.ip });
-  return row!;
+  const grant = tables.commWhatsAppPartyConsents;
+  const editsGrant = input.optInCategories !== undefined || input.marketingOptIn !== undefined;
+  const source = input.source ?? "staff";
+  const updatedAt = new Date();
+  const accounts = input.channel === "whatsapp" && !input.optedOut && (editsGrant || input.accountId)
+    ? await whatsappConsentAccounts(tx, company.id, contact, input.accountId) : [];
+  if (input.accountId && input.channel === "whatsapp" && !input.optedOut && !accounts.length) throw badRequest("account_contact_mismatch");
+  if (accounts.length > 1) throw badRequest("consent_account_required");
+  const account = accounts[0];
+  const optInCategories = input.optedOut ? [] : input.optInCategories;
+  const marketingOptIn = input.optedOut ? false : input.marketingOptIn ?? optInCategories?.includes("promotion");
+  const set = { source, updatedAt, optedOut: input.optedOut,
+    ...(!account ? { optInCategories, marketingOptIn } : {}),
+  };
+  const [global] = await tx.insert(tables.commConsents).values({ tenantId: actor.tenantId, companyId: company.id,
+    contact, channel: input.channel, source, updatedAt, optedOut: input.optedOut ?? false,
+    optInCategories: account ? [] : optInCategories ?? [], marketingOptIn: account ? false : marketingOptIn ?? false,
+  }).onConflictDoUpdate({ target: [tables.commConsents.companyId, tables.commConsents.contact, tables.commConsents.channel], set }).returning();
+  let row = { ...global!, accountId: null as string | null, accountName: null as string | null };
+  const sameContact = and(eq(grant.companyId, company.id), eq(grant.contact, contact));
+  if (input.channel === "whatsapp" && input.optedOut) await tx.delete(grant).where(sameContact);
+  if (account && editsGrant) {
+    const [previous] = await tx.select().from(grant).where(and(sameContact, eq(grant.accountId, account.id)));
+    const categories = new Set(optInCategories ?? previous?.optInCategories ?? []);
+    if (marketingOptIn === true) categories.add("promotion");
+    if (marketingOptIn === false) categories.delete("promotion");
+    const values = { source, updatedAt, optInCategories: [...categories] };
+    const [saved] = await tx.insert(grant).values({ ...values, tenantId: actor.tenantId, companyId: company.id, contact, accountId: account.id })
+      .onConflictDoUpdate({ target: [grant.companyId, grant.contact, grant.accountId], set: values }).returning();
+    row = { ...row, ...saved!, accountName: account.name, marketingOptIn: categories.has("promotion") };
+  }
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "comm_consent", entityId: row.id,
+    after: { channel: input.channel, accountId: row.accountId, marketingOptIn: row.marketingOptIn, optedOut: row.optedOut, optInCategories: row.optInCategories }, ip: actor.ip });
+  return row;
 }
 
 export async function listConsents(tx: Tx) {
   const company = await resolveCompany(tx);
-  return tx.select().from(tables.commConsents).where(eq(tables.commConsents.companyId, company.id)).orderBy(desc(tables.commConsents.updatedAt)).limit(500);
+  const grant = tables.commWhatsAppPartyConsents;
+  const a = tables.accounts;
+  const rows = await tx.select().from(tables.commConsents).where(eq(tables.commConsents.companyId, company.id)).orderBy(desc(tables.commConsents.updatedAt)).limit(500);
+  const grants = await tx.select({ grant, accountName: a.name }).from(grant).innerJoin(a, eq(a.id, grant.accountId))
+    .where(and(eq(grant.companyId, company.id), eq(a.archived, false))).orderBy(desc(grant.updatedAt)).limit(500);
+  const globalByContact = new Map(rows.filter((row) => row.channel === "whatsapp").map((row) => [row.contact, row]));
+  const partyContacts = new Set(grants.map(({ grant }) => grant.contact));
+  return [
+    ...rows.filter((row) => row.channel !== "whatsapp" || row.optedOut || !partyContacts.has(row.contact)),
+    ...grants.map(({ grant, accountName }) => ({ ...grant, accountName, channel: "whatsapp",
+      optedOut: globalByContact.get(grant.contact)?.optedOut ?? false, marketingOptIn: grant.optInCategories.includes("promotion") })),
+  ].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).slice(0, 500);
 }
 
-/** Why a message may not go to this contact, or null when it may. Security codes ignore opt-out; marketing needs a yes. */
-async function blockedBy(tx: Tx, companyId: string, channel: Channel, contact: string, category: Category): Promise<string | null> {
+/** Why a message may not go to this contact, or null when it may. */
+async function blockedBy(tx: Tx, companyId: string, channel: Channel, contact: string, category: Category, event: string, liveWhatsApp: boolean, templated: boolean, accountId?: string | null): Promise<string | null> {
+  if (event === "otp_login" && channel !== "sms") return "invalid_security_channel";
   if (category === "security") return null;
   const [c] = await tx.select().from(tables.commConsents).where(and(eq(tables.commConsents.companyId, companyId), eq(tables.commConsents.contact, contact), eq(tables.commConsents.channel, channel)));
   if (c?.optedOut) return "opted_out";
-  if (category === "marketing" && !c?.marketingOptIn) return "no_marketing_consent";
+  let consent = c?.optInCategories ?? [];
+  let marketingOptIn = c?.marketingOptIn;
+  if (channel === "whatsapp") {
+    const accounts = await whatsappConsentAccounts(tx, companyId, contact, accountId);
+    if (accountId || accounts.length) {
+      const g = tables.commWhatsAppPartyConsents;
+      const account = accounts.length === 1 ? accounts[0] : undefined;
+      const [party] = account ? await tx.select().from(g).where(and(eq(g.companyId, companyId), eq(g.contact, contact), eq(g.accountId, account.id))) : [];
+      consent = party?.optInCategories ?? [];
+      marketingOptIn = consent.includes("promotion");
+    }
+  }
+  if (liveWhatsApp && channel === "whatsapp") {
+    const [recent] = await tx.select({ id: tables.commInbound.id }).from(tables.commInbound).where(and(
+      eq(tables.commInbound.companyId, companyId), eq(tables.commInbound.fromContact, contact),
+      eq(tables.commInbound.channel, "whatsapp"),
+      sql`${tables.commInbound.providerSentAt} > now() - interval '24 hours' and ${tables.commInbound.providerSentAt} <= now()`,
+    )).limit(1);
+    const mayReply = event === "inbound_reply" && recent;
+    if (!mayReply && !consent.includes(consentCategory(event))) return "no_category_consent";
+    if (!templated && !recent) return "outside_24h_window";
+    return null;
+  }
+  if (category === "marketing" && !marketingOptIn) return "no_marketing_consent";
   return null;
 }
 
@@ -151,34 +253,94 @@ async function blockedBy(tx: Tx, companyId: string, channel: Channel, contact: s
 
 export interface QueueInput {
   event: CommEvent; channel: Channel; to: string; params: Record<string, string>; language?: string | undefined; accountId?: string | null | undefined; dedupeKey?: string | undefined;
+  requireMatchedAccount?: boolean | undefined;
+  invoiceId?: string | undefined;
+  sharedDocumentId?: string | undefined;
+}
+
+export const invoiceDeliveryKey = (id: string, to: string, channel: Channel) => `invoice:${id}:${to}:${channel}`;
+
+export function snapshotProviderTemplate(mapping: typeof tables.commTemplates.$inferSelect.providerTemplate, params: Record<string, string>) {
+  return mapping ? { name: mapping.name, language: mapping.language, header: mapping.header,
+    params: mapping.parameters.map((key) => renderComm(`{${key}}`, params)) } : null;
 }
 
 /**
  * Puts one message in the outbox: wording in the requested language (English if there is none), consent checked, and a dedupe key so the same
  * event for the same person never queues twice. A message that may not go is kept as "skipped" with the reason, so the log shows why.
  */
-export async function queueMessage(tx: Tx, actor: Actor, input: QueueInput) {
+export async function queueMessage(tx: Tx, actor: Actor, input: QueueInput, options?: { retryUnsent?: boolean }) {
   const company = await resolveCompany(tx);
   await ensureTemplates(tx, company.tenantId, company.id);
   const lang = input.language ?? "en";
   const candidates = await tx.select().from(tables.commTemplates).where(and(eq(tables.commTemplates.companyId, company.id), eq(tables.commTemplates.event, input.event), eq(tables.commTemplates.channel, input.channel), eq(tables.commTemplates.archived, false), inArray(tables.commTemplates.language, [lang, "en"])));
   const tpl = candidates.find((t) => t.language === lang) ?? candidates.find((t) => t.language === "en");
   if (!tpl) throw badRequest("no_template");
-  const to = contactKey(input.channel, input.to);
-  if (!to) throw badRequest("invalid_contact");
   const params = { shop: company.legalName ?? company.name, ...input.params };
   const body = renderComm(tpl.body, params);
   const subject = tpl.subject ? renderComm(tpl.subject, params) : null;
   const category = tpl.category as Category;
-  if (input.dedupeKey) {
-    const [dup] = await tx.select().from(tables.commOutbox).where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.dedupeKey, input.dedupeKey)));
-    if (dup) return { ...dup, duplicate: true };
+  const documentTemplate = tpl.providerTemplate?.header === "document";
+  if (documentTemplate && !input.invoiceId) throw badRequest("invoice_required_for_document_template");
+  const mapping = input.invoiceId && input.channel === "whatsapp" && !documentTemplate ? null : tpl.providerTemplate;
+  const providerTemplate = snapshotProviderTemplate(mapping, params);
+  return enqueueRendered(tx, actor, company.id, { ...input, category, language: tpl.language, subject, body, providerTemplate }, options);
+}
+
+type RenderedMessage = Omit<QueueInput, "params"> & {
+  category: Category;
+  language: string;
+  subject: string | null;
+  body: string;
+  providerTemplate: typeof tables.commOutbox.$inferSelect.providerTemplate;
+};
+
+type OutboxRow = typeof tables.commOutbox.$inferSelect;
+type OutboxEvidence = Pick<OutboxRow, "status" | "providerId" | "sentAt">;
+
+export function canRetryUnsent(row: OutboxEvidence) {
+  return (row.status === "skipped" || row.status === "failed") && row.providerId === null && row.sentAt === null;
+}
+
+/** Keep the original delivery evidence when an explicit action replaces its dedupe key. */
+export async function releaseOutboxKey(tx: Tx, row: OutboxRow, skipReason?: string) {
+  await tx.update(tables.commOutbox).set({
+    dedupeKey: null,
+    ...(skipReason ? { status: "skipped", error: skipReason } : {}),
+  }).where(eq(tables.commOutbox.id, row.id));
+}
+
+export async function enqueueRendered(tx: Tx, actor: Actor, companyId: string, input: RenderedMessage, options?: { retryUnsent?: boolean }) {
+  const to = contactKey(input.channel, input.to);
+  if (!to) throw badRequest("invalid_contact");
+  if (input.accountId) {
+    const [account] = await tx.select({ phone: tables.accounts.phone, email: tables.accounts.email }).from(tables.accounts)
+      .where(and(eq(tables.accounts.id, input.accountId), eq(tables.accounts.companyId, companyId), eq(tables.accounts.archived, false)));
+    if (!account) throw badRequest("unknown_account");
+    const registered = input.channel === "email" ? account.email : account.phone;
+    if (input.channel !== "push" && (!registered || contactKey(input.channel, registered) !== to)) throw badRequest("account_contact_mismatch");
   }
-  const blocked = await blockedBy(tx, company.id, input.channel, to, category);
-  const [row] = await tx.insert(tables.commOutbox).values({
-    tenantId: actor.tenantId, companyId: company.id, event: input.event, channel: input.channel, category, language: tpl.language, to, accountId: input.accountId ?? null, subject, body,
-    status: blocked ? "skipped" : "queued", error: blocked, dedupeKey: input.dedupeKey ?? null, createdBy: actor.userId,
-  }).returning();
+  const { category, language, subject, body, providerTemplate } = input;
+  const blocked = await blockedBy(tx, companyId, input.channel, to, category, input.event, messenger.name === "whatsapp", !!providerTemplate, input.accountId);
+  const insert = () => tx.insert(tables.commOutbox).values({
+    tenantId: actor.tenantId, companyId, event: input.event, channel: input.channel, category, language, to, accountId: input.accountId ?? null, subject, body,
+    status: blocked ? "skipped" : "queued", error: blocked, dedupeKey: input.dedupeKey ?? null, createdBy: actor.userId, providerTemplate, requireMatchedAccount: input.requireMatchedAccount ?? false,
+    invoiceId: input.invoiceId ?? null, sharedDocumentId: input.sharedDocumentId ?? null,
+  }).onConflictDoNothing({ target: [tables.commOutbox.companyId, tables.commOutbox.dedupeKey], where: sql`${tables.commOutbox.dedupeKey} is not null` }).returning();
+  const [row] = await insert();
+  if (!row && input.dedupeKey) {
+    const [duplicate] = await tx.select().from(tables.commOutbox).where(and(eq(tables.commOutbox.companyId, companyId), eq(tables.commOutbox.dedupeKey, input.dedupeKey))).for("update");
+    if (duplicate) {
+      if (duplicate.to !== to || duplicate.event !== input.event || duplicate.channel !== input.channel ||
+        duplicate.invoiceId !== (input.invoiceId ?? null) || duplicate.accountId !== (input.accountId ?? null)) throw conflict("message_key_in_use");
+      if (options?.retryUnsent && !blocked && canRetryUnsent(duplicate)) {
+        await releaseOutboxKey(tx, duplicate);
+        const [retried] = await insert();
+        return { ...retried!, duplicate: false };
+      }
+      return { ...duplicate, duplicate: true };
+    }
+  }
   return { ...row!, duplicate: false };
 }
 
@@ -186,7 +348,7 @@ export async function queueMessage(tx: Tx, actor: Actor, input: QueueInput) {
  * Raises an event: queues the message on each channel that has wording for it, to the customer (their phone and email) or, for owner events,
  * to the owner's contacts in the settings. Channels with nothing to send to are passed over.
  */
-export async function emitEvent(tx: Tx, actor: Actor, input: { event: CommEvent; accountId?: string | undefined; phone?: string | undefined; email?: string | undefined; params: Record<string, string>; channels?: Channel[] | undefined; language?: string | undefined; dedupeKey?: string | undefined }) {
+export async function emitEvent(tx: Tx, actor: Actor, input: { event: CommEvent; accountId?: string | undefined; phone?: string | undefined; email?: string | undefined; params: Record<string, string>; channels?: Channel[] | undefined; language?: string | undefined; dedupeKey?: string | undefined; invoiceId?: string | undefined; sharedDocumentId?: string | undefined }) {
   const company = await resolveCompany(tx);
   const settings = await commSettings(tx);
   let phone = input.phone ?? null;
@@ -203,8 +365,11 @@ export async function emitEvent(tx: Tx, actor: Actor, input: { event: CommEvent;
   const out = [];
   for (const channel of channels) {
     const to = channel === "email" ? email : phone;
-    if (!to || !contactKey(channel, to)) continue;
-    out.push(await queueMessage(tx, actor, { event: input.event, channel, to, params: input.params, language: input.language, accountId: input.accountId, ...(input.dedupeKey ? { dedupeKey: `${input.dedupeKey}:${channel}` } : {}) }));
+    const contact = to && contactKey(channel, to);
+    if (!contact) continue;
+    const dedupeKey = input.invoiceId ? invoiceDeliveryKey(input.invoiceId, contact, channel) : input.dedupeKey ? `${input.dedupeKey}:${channel}` : undefined;
+    out.push(await queueMessage(tx, actor, { event: input.event, channel, to: contact, params: input.params, language: input.language, accountId: input.accountId, dedupeKey,
+      invoiceId: input.invoiceId, sharedDocumentId: input.sharedDocumentId, requireMatchedAccount: !!input.invoiceId }));
   }
   return out;
 }
@@ -212,73 +377,151 @@ export async function emitEvent(tx: Tx, actor: Actor, input: { event: CommEvent;
 /** A campaign: the promo wording to every customer who said yes to marketing on the channel; the rest are counted and left alone. */
 export async function broadcast(tx: Tx, actor: Actor, input: { channel: Channel; params: Record<string, string>; accountIds: string[]; campaign: string; language?: string | undefined }) {
   const company = await resolveCompany(tx);
-  const accounts = await tx.select({ id: tables.accounts.id, name: tables.accounts.name, phone: tables.accounts.phone, email: tables.accounts.email }).from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), inArray(tables.accounts.id, input.accountIds)));
-  let queued = 0, skipped = 0, noContact = 0;
+  const accounts = await tx.select({ id: tables.accounts.id, name: tables.accounts.name, phone: tables.accounts.phone, email: tables.accounts.email }).from(tables.accounts)
+    .where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.archived, false), inArray(tables.accounts.id, input.accountIds))).orderBy(asc(tables.accounts.id));
+  const prefix = `campaign:${input.campaign}:`;
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${company.id}:${prefix}${input.channel}`}, 0))`);
+  const previous = await tx.select({ to: tables.commOutbox.to }).from(tables.commOutbox).where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.channel, input.channel),
+    eq(tables.commOutbox.event, "promo"), sql`starts_with(${tables.commOutbox.dedupeKey}, ${prefix}) and length(${tables.commOutbox.dedupeKey}) = length(${prefix}::text) + ${37 + input.channel.length}`));
+  const seen = new Set(previous.map((m) => m.to));
+  let queued = 0, skipped = 0, noContact = 0, duplicates = 0;
   for (const a of accounts) {
-    const to = input.channel === "email" ? a.email : a.phone;
-    if (!to || !contactKey(input.channel, to)) { noContact++; continue; }
-    const r = await queueMessage(tx, actor, { event: "promo", channel: input.channel, to, params: { name: a.name, ...input.params }, language: input.language, accountId: a.id, dedupeKey: `campaign:${input.campaign}:${a.id}:${input.channel}` });
-    if (r.status === "skipped") skipped++; else if (!r.duplicate) queued++;
+    const raw = input.channel === "email" ? a.email : a.phone;
+    const to = raw && contactKey(input.channel, raw);
+    if (!to) { noContact++; continue; }
+    if (seen.has(to)) { duplicates++; continue; }
+    seen.add(to);
+    const r = await queueMessage(tx, actor, { event: "promo", channel: input.channel, to, params: { name: a.name, ...input.params }, language: input.language, accountId: a.id, dedupeKey: `${prefix}${a.id}:${input.channel}` });
+    if (r.duplicate) duplicates++; else if (r.status === "skipped") skipped++; else queued++;
   }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "comm_campaign", entityId: company.id, after: { campaign: input.campaign, channel: input.channel, queued, skipped, noContact }, ip: actor.ip });
-  return { queued, skippedNoConsent: skipped, noContact };
+  return { queued, skippedNoConsent: skipped, noContact, duplicates };
 }
 
 // ---- sending, retries and delivery -------------------------------------------------------------------------
 
-export interface Senders { whatsapp: Messenger; sms: ChannelSender; push: ChannelSender; email: Mailer }
+export interface Senders { whatsapp: Messenger; sms: ChannelSender; push: ChannelSender; email: Mailer; invoicePdf?: InvoicePdfRenderer }
 const BACKOFF_MINUTES = [5, 30, 120];
 
 const ATTEMPT_LEASE_MS = 5 * 60_000;
+// Keep preparation distinguishable from a provider call that might have accepted the message.
+const PREPARING_DISPATCH = "dispatch_preparing";
 
-/** Commit intent before the request. Expired claims require review, never blind retry. */
+class DispatchSuppressed extends MessageRejected {}
+
+async function prepareInvoicePdf(db: Db, tenantId: string, message: typeof tables.commOutbox.$inferSelect, render: InvoicePdfRenderer) {
+  const invoiceId = message.invoiceId!;
+  const ticket = await withTenant(db, tenantId, async (tx) => {
+    const [invoice] = await tx.select({ number: tables.salesInvoices.number }).from(tables.salesInvoices)
+      .where(and(eq(tables.salesInvoices.id, invoiceId), eq(tables.salesInvoices.companyId, message.companyId), eq(tables.salesInvoices.status, "posted")));
+    if (!invoice) throw new MessageRejected("invoice_unavailable");
+    const origin = process.env.INVOICE_PDF_ORIGIN ?? env.WEB_ORIGIN;
+    const link = await createDocumentLink(tx, { tenantId, userId: null }, message.companyId, { kind: "invoice", docId: invoiceId, recipient: message.to }, origin, 120_000);
+    return { ...link, filename: `Invoice-${invoice.number.replace(/[^A-Za-z0-9_-]+/g, "-")}.pdf` };
+  });
+  try {
+    return { bytes: await render(ticket.url, invoiceId), filename: ticket.filename };
+  } finally {
+    // The ticket also has a two-minute TTL if the worker dies or the database is unavailable.
+    await withTenant(db, tenantId, (tx) => tx.delete(tables.sharedDocuments).where(eq(tables.sharedDocuments.id, ticket.id))).catch(() => undefined);
+  }
+}
+
+async function invoiceDeliveryError(tx: Tx, m: typeof tables.commOutbox.$inferSelect) {
+  if (!m.invoiceId) return null;
+  const invoice = tables.salesInvoices;
+  const links = tables.sharedDocuments;
+  const [active] = await tx.select({ id: links.id }).from(invoice).leftJoin(links, and(eq(links.docId, invoice.id), eq(links.companyId, invoice.companyId),
+    eq(links.kind, "invoice"), m.sharedDocumentId ? eq(links.id, m.sharedDocumentId) : sql`false`, eq(links.recipient, m.to), gt(links.expiresAt, new Date())))
+    .where(and(eq(invoice.id, m.invoiceId), eq(invoice.companyId, m.companyId), eq(invoice.status, "posted"), m.accountId ? eq(invoice.customerId, m.accountId) : sql`false`));
+  if (!active) return "invoice_unavailable";
+  return active.id ? null : "invoice_link_expired";
+}
+
+/** Recover abandoned preparation and commit dispatch intent before contacting the provider. */
 export async function processOutbox(db: Db, tenantId: string, senders: Senders, now = new Date(), limit = 50) {
   const result = { sent: 0, retried: 0, failed: 0, skipped: 0, uncertain: 0 };
-  const claims = await withTenant(db, tenantId, async (tx) => {
-    const company = await resolveCompany(tx);
-    const settings = await commSettings(tx);
-    const expired = await tx.update(tables.commOutbox).set({ status: "uncertain", error: "attempt_expired_review_required" })
-      .where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.status, "attempting"), lte(tables.commOutbox.nextAttemptAt, now)))
-      .returning({ id: tables.commOutbox.id });
-    result.uncertain += expired.length;
-    const due = await tx.select().from(tables.commOutbox)
-      .where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.status, "queued"), lte(tables.commOutbox.nextAttemptAt, now)))
-      .orderBy(asc(tables.commOutbox.createdAt)).limit(limit).for("update", { skipLocked: true });
-    const claimed = [];
-    for (const m of due) {
-      const channel = m.channel as Channel;
-      const provider = channel === "email" ? "email" : senders[channel].name;
-      const [row] = await tx.update(tables.commOutbox).set({ status: "attempting", attempts: m.attempts + 1, provider, error: null,
-        nextAttemptAt: new Date(now.getTime() + ATTEMPT_LEASE_MS) }).where(eq(tables.commOutbox.id, m.id)).returning();
-      claimed.push({ message: row!, settings });
-    }
-    return claimed;
-  });
-  for (const { message: m, settings } of claims) {
-    // Fresh consent check after committing claims, immediately before dispatch.
-    const permitted = await withTenant(db, tenantId, async (tx) => {
-      const [current] = await tx.select().from(tables.commOutbox).where(and(eq(tables.commOutbox.id, m.id),
-        eq(tables.commOutbox.status, "attempting"), eq(tables.commOutbox.attempts, m.attempts))).for("update");
-      if (!current) return false;
-      if (current.nextAttemptAt.getTime() <= Math.max(now.getTime(), Date.now())) {
-        await tx.update(tables.commOutbox).set({ status: "uncertain", error: "attempt_expired_review_required" }).where(eq(tables.commOutbox.id, m.id));
-        result.uncertain++; return false;
+  for (let processed = 0; processed < limit; processed++) {
+    const claim = await withTenant(db, tenantId, async (tx) => {
+      const company = await resolveCompany(tx);
+      const clock = new Date(Math.max(now.getTime(), Date.now()));
+      if (processed === 0) {
+        const expired = and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.status, "attempting"), lte(tables.commOutbox.nextAttemptAt, clock));
+        await tx.update(tables.commOutbox).set({ status: "queued", error: null, nextAttemptAt: now })
+          .where(and(expired, eq(tables.commOutbox.error, PREPARING_DISPATCH)));
+        const uncertain = await tx.update(tables.commOutbox).set({ status: "uncertain", error: "attempt_expired_review_required" })
+          .where(expired).returning({ id: tables.commOutbox.id });
+        result.uncertain += uncertain.length;
       }
-      const blocked = await blockedBy(tx, m.companyId, m.channel as Channel, m.to, m.category as Category);
+      const [due] = await tx.select().from(tables.commOutbox)
+        .where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.status, "queued"), lte(tables.commOutbox.nextAttemptAt, now), sql`
+          (${tables.commOutbox.channel} <> 'whatsapp' or not exists (
+            select 1 from comm_outbox earlier where earlier.company_id = ${tables.commOutbox.companyId}
+              and earlier."to" = ${tables.commOutbox.to}
+              and earlier.channel = 'whatsapp' and earlier.status in ('queued', 'attempting')
+              and (earlier.created_at, earlier.id) < (${tables.commOutbox.createdAt}, ${tables.commOutbox.id})
+          ))
+        `))
+        .orderBy(asc(tables.commOutbox.createdAt), asc(tables.commOutbox.id)).limit(1).for("update", { skipLocked: true });
+      if (!due) return null;
+      const settings = await commSettings(tx);
+      const channel = due.channel as Channel;
+      const provider = channel === "email" ? "email" : senders[channel].name;
+      const providerSenderId = channel === "whatsapp" ? settings.whatsappPhoneId : null;
+      const [message] = await tx.update(tables.commOutbox).set({
+        status: "attempting", attempts: due.attempts + 1, provider, providerSenderId, error: PREPARING_DISPATCH,
+        nextAttemptAt: new Date(clock.getTime() + ATTEMPT_LEASE_MS),
+      }).where(eq(tables.commOutbox.id, due.id)).returning();
+      return { message: message!, settings };
+    });
+    if (!claim) break;
+    const { message: m, settings } = claim;
+    const channel = m.channel as Channel;
+    const whatsapp = channel === "whatsapp" ? resolveMessenger(senders.whatsapp, settings.whatsappPhoneId, tenantId) : null;
+    const usePdf = whatsapp === senders.whatsapp && !!m.invoiceId && (whatsapp.name === "whatsapp" || !!senders.invoicePdf);
+    const template = usePdf && m.providerTemplate?.header !== "document" ? null : m.providerTemplate;
+    const checkPermission = (beginDispatch: boolean) => withTenant(db, tenantId, async (tx) => {
+      const [current] = await tx.select().from(tables.commOutbox).where(and(eq(tables.commOutbox.id, m.id),
+        eq(tables.commOutbox.status, "attempting"), eq(tables.commOutbox.attempts, m.attempts),
+        eq(tables.commOutbox.error, PREPARING_DISPATCH))).for("update");
+      const clock = new Date(Math.max(now.getTime(), Date.now()));
+      if (!current || current.nextAttemptAt <= clock) return false;
+      const sourceError = await invoiceDeliveryError(tx, m);
+      const identityMismatch = m.requireMatchedAccount && (!m.accountId || m.accountId !== (await customerByPhone(tx, m.companyId, m.to))?.id);
+      const blocked = sourceError ?? (identityMismatch ? "customer_needs_review"
+        : await blockedBy(tx, m.companyId, channel, m.to, m.category as Category, m.event, senders.whatsapp.name === "whatsapp", !!template, m.accountId));
       if (blocked) {
         await tx.update(tables.commOutbox).set({ status: "skipped", error: blocked }).where(eq(tables.commOutbox.id, m.id));
         result.skipped++; return false;
       }
+      if (beginDispatch) {
+        await tx.update(tables.commOutbox).set({ error: null, nextAttemptAt: new Date(clock.getTime() + ATTEMPT_LEASE_MS) })
+          .where(eq(tables.commOutbox.id, m.id));
+      }
       return true;
-    });
-    if (!permitted) continue;
-    const channel = m.channel as Channel;
+    }).catch(() => { throw new MessageDeferred("dispatch_check_unavailable"); });
     let providerId: string | null = null;
     let sendError: unknown;
     try {
+      if (!await checkPermission(!usePdf)) continue;
       if (channel === "email") { await senders.email.send({ to: m.to, subject: m.subject ?? "Message", text: m.body }); providerId = `mail-${m.id}`; }
-      else providerId = (await senders[channel].send({ to: m.to, body: m.body, ...(channel === "push" ? { subject: m.subject ?? undefined } : {}) })).id;
-    } catch (error) { sendError = error; }
+      else if (channel === "whatsapp") {
+        const document = usePdf ? await prepareInvoicePdf(db, tenantId, m, senders.invoicePdf ?? renderInvoicePdf).catch((error: unknown) => {
+          if (error instanceof DeliveryNotAcceptedError) throw error;
+          throw new MessageDeferred("invoice_pdf_prepare_failed");
+        }) : undefined;
+        if (document && !await checkPermission(false)) continue;
+        providerId = (await whatsapp!.send({ to: m.to, body: m.body, template: template ?? undefined, document,
+          ...(document ? { beforeSend: async () => {
+            const permitted = await checkPermission(true);
+            if (!permitted) throw new DispatchSuppressed("invoice_dispatch_suppressed");
+          } } : {}),
+        })).id;
+      } else providerId = (await senders[channel].send({ to: m.to, body: m.body, ...(channel === "push" ? { subject: m.subject ?? undefined } : {}) })).id;
+    } catch (error) {
+      if (error instanceof DispatchSuppressed) continue;
+      sendError = error;
+    }
     const cost = channel === "whatsapp" ? (m.category === "marketing" ? settings.costWhatsappMarketing : settings.costWhatsappUtility) : channel === "sms" ? settings.costSms : channel === "email" ? settings.costEmail : settings.costPush;
     let status: "sent" | "queued" | "failed" | "uncertain" = "sent";
     let error: string | null = null;
@@ -286,30 +529,33 @@ export async function processOutbox(db: Db, tenantId: string, senders: Senders, 
     if (!providerId) {
       error = sendError instanceof Error ? sendError.message.slice(0, 200) : "send_outcome_unknown";
       status = "uncertain";
-      if (sendError instanceof DeliveryNotAcceptedError) {
+      if (sendError instanceof MessageRejected) status = "failed";
+      else if (sendError instanceof DeliveryNotAcceptedError) {
         status = m.attempts >= settings.maxAttempts ? "failed" : "queued";
-        const wait = BACKOFF_MINUTES[Math.min(m.attempts - 1, BACKOFF_MINUTES.length - 1)]!;
-        nextAttemptAt = new Date(now.getTime() + wait * 60_000);
+        const backoff = BACKOFF_MINUTES[Math.min(m.attempts - 1, BACKOFF_MINUTES.length - 1)]! * 60_000;
+        nextAttemptAt = new Date(Math.max(now.getTime(), Date.now()) + Math.max(backoff, sendError instanceof MessageDeferred ? sendError.retryAfterMs : 0));
       }
     }
     const fence = and(eq(tables.commOutbox.id, m.id), eq(tables.commOutbox.attempts, m.attempts), inArray(tables.commOutbox.status, ["attempting", "uncertain"]));
+    const receiptSender = m.providerSenderId ? { tenantId, phoneId: m.providerSenderId } : undefined;
+    const bindReceipt = providerId && (channel === "sms" || receiptSender) ? providerId : null;
     try {
       await withTenant(db, tenantId, async (tx) => {
         // Serialize provider-id binding with callbacks. Whichever commits first
         // leaves durable evidence for the other transaction to reconcile.
-        if (providerId) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'comm-receipt:' + providerId}, 0))`);
+        if (bindReceipt) await lockDeliveryReceipt(tx, bindReceipt, receiptSender);
         await tx.update(tables.commOutbox).set({ status, error, providerId, nextAttemptAt,
           ...(providerId ? { cost, sentAt: now } : {}) }).where(fence);
-        if (providerId) await tx.execute(sql`select reconcile_comm_receipt(${providerId})`);
+        if (bindReceipt) await reconcileDeliveryReceipt(tx, bindReceipt, receiptSender?.phoneId);
       });
     } catch (persistError) {
       // Preserve evidence in a fresh transaction if possible. A prolonged outage
       // still leaves the committed claim to suppress replay after restart.
       await withTenant(db, tenantId, async (tx) => {
-        if (providerId) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'comm-receipt:' + providerId}, 0))`);
+        if (bindReceipt) await lockDeliveryReceipt(tx, bindReceipt, receiptSender);
         await tx.update(tables.commOutbox).set({ status: "uncertain", error: "result_persistence_failed_review_required", providerId,
           ...(providerId ? { cost, sentAt: now } : {}) }).where(fence);
-        if (providerId) await tx.execute(sql`select reconcile_comm_receipt(${providerId})`);
+        if (bindReceipt) await reconcileDeliveryReceipt(tx, bindReceipt, receiptSender?.phoneId);
       }).catch(() => undefined);
       throw persistError;
     }
@@ -328,11 +574,14 @@ export async function runDueComms(db: Db, senders: Senders, now = new Date(), te
   return sent;
 }
 
-/** A delivery receipt from the provider: marks the message delivered (or failed) by its provider id. */
-export async function recordReceipt(tx: Tx, providerId: string, status: "delivered" | "failed", error?: string) {
-  const [row] = await tx.update(tables.commOutbox).set(status === "delivered" ? { status: "delivered", deliveredAt: new Date() } : { status: "failed", error: error ?? "provider_failed" })
-    .where(and(eq(tables.commOutbox.providerId, providerId), inArray(tables.commOutbox.status, status === "delivered" ? ["sent", "delivered", "failed", "uncertain"] : ["sent", "uncertain"]))).returning({ id: tables.commOutbox.id });
+/** An operator's SMS correction is recorded separately from provider evidence. */
+export async function recordReceipt(tx: Tx, actor: Actor, providerId: string, status: "delivered" | "failed", error?: string) {
+  const company = await resolveCompany(tx);
+  const [row] = await tx.update(tables.commOutbox).set({ receiptSource: "operator", ...(status === "delivered" ? { status, deliveredAt: new Date(), error: null } : { status, error: error ?? "operator_failed" }) })
+    .where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.providerId, providerId), eq(tables.commOutbox.channel, "sms"),
+      sql`${tables.commOutbox.receiptSource} is distinct from 'provider'`, inArray(tables.commOutbox.status, status === "delivered" ? ["sent", "delivered", "failed", "uncertain"] : ["sent", "uncertain"]))).returning({ id: tables.commOutbox.id });
   if (!row) throw notFound();
+  await audit(tx, { ...actor, action: "update", entity: "comm_receipt", entityId: row.id, after: { status, source: "operator", error } });
   return row;
 }
 
@@ -343,11 +592,19 @@ export async function recordOptOut(tx: Tx, actor: Actor, contact: string) {
   return out;
 }
 
-export async function listOutbox(tx: Tx, q: { status?: string | undefined; channel?: string | undefined; limit?: number | undefined }) {
+export async function listOutbox(tx: Tx, q: { status?: string | undefined; channel?: string | undefined; invoiceId?: string | undefined; providerId?: string | undefined; limit?: number | undefined }, permissions: Set<string>) {
   const company = await resolveCompany(tx);
-  return tx.select().from(tables.commOutbox)
-    .where(and(eq(tables.commOutbox.companyId, company.id), q.status ? eq(tables.commOutbox.status, q.status) : undefined, q.channel ? eq(tables.commOutbox.channel, q.channel) : undefined))
+  const rows = await tx.select().from(tables.commOutbox)
+    .where(and(eq(tables.commOutbox.companyId, company.id), q.status ? eq(tables.commOutbox.status, q.status) : undefined,
+      q.channel ? eq(tables.commOutbox.channel, q.channel) : undefined, q.invoiceId ? eq(tables.commOutbox.invoiceId, q.invoiceId) : undefined,
+      q.providerId ? eq(tables.commOutbox.providerId, q.providerId) : undefined))
     .orderBy(desc(tables.commOutbox.createdAt)).limit(Math.min(q.limit ?? 100, 500));
+  return rows.map((row) => {
+    const restricted = (row.event === "owner_digest" || row.requireMatchedAccount) && !permissions.has("reports.view");
+    const providerTemplate = row.providerTemplate ? { ...row.providerTemplate, params: row.providerTemplate.params.map(hideDocumentTokens) } : null;
+    return restricted ? { ...row, body: "", subject: null, providerTemplate: null, restricted }
+      : { ...row, body: hideDocumentTokens(row.body), subject: row.subject ? hideDocumentTokens(row.subject) : null, providerTemplate, restricted };
+  });
 }
 
 /** What went out in a period by channel: counts by status, how many reached the person, and what it cost. */
@@ -358,30 +615,41 @@ export async function commReport(tx: Tx, from: string, to: string) {
     .from(tables.commOutbox)
     .where(and(eq(tables.commOutbox.companyId, company.id), gte(tables.commOutbox.createdAt, new Date(`${from}T00:00:00+05:30`)), lte(tables.commOutbox.createdAt, new Date(`${to}T23:59:59+05:30`))))
     .groupBy(tables.commOutbox.channel, tables.commOutbox.status);
-  const by = new Map<string, { channel: string; queued: number; attempting: number; uncertain: number; sent: number; delivered: number; failed: number; skipped: number; cost: ReturnType<typeof dec> }>();
+  const by = new Map<string, { channel: string; queued: number; attempting: number; uncertain: number; sent: number; delivered: number; read: number; failed: number; skipped: number; cost: ReturnType<typeof dec> }>();
   for (const r of rows) {
-    const e = by.get(r.channel) ?? { channel: r.channel, queued: 0, attempting: 0, uncertain: 0, sent: 0, delivered: 0, failed: 0, skipped: 0, cost: dec(0) };
+    const e = by.get(r.channel) ?? { channel: r.channel, queued: 0, attempting: 0, uncertain: 0, sent: 0, delivered: 0, read: 0, failed: 0, skipped: 0, cost: dec(0) };
     (e as unknown as Record<string, number>)[r.status] = r.n;
     e.cost = e.cost.plus(r.cost);
     by.set(r.channel, e);
   }
-  const channels = [...by.values()].map((e) => ({ ...e, cost: money(e.cost), deliveredPct: e.sent + e.delivered ? ((e.delivered / (e.sent + e.delivered)) * 100).toFixed(1) : null }));
+  const channels = [...by.values()].map((e) => {
+    const reached = e.delivered + e.read;
+    return { ...e, cost: money(e.cost), deliveredPct: e.sent + reached ? ((reached / (e.sent + reached)) * 100).toFixed(1) : null };
+  });
   return { from, to, channels, totalCost: money(channels.reduce((t, c) => t.plus(c.cost), dec(0))) };
 }
 
 // ---- flows that message by themselves ---------------------------------------------------------------------
 
-export const AUTO_EVENTS = ["invoice_issued", "payment_received", "order_dispatched", "payroll_paid", "credit_exception", "payment_reminders", "approval_due"] as const;
+export const AUTO_EVENTS = ["invoice_issued", "payment_received", "order_dispatched", "payroll_paid", "credit_exception", "payment_reminders", "approval_due", "supplier_order", "owner_digest"] as const;
 export type AutoEvent = (typeof AUTO_EVENTS)[number];
 
 /**
- * Queues a message for a flow the business has switched on (settings.autoEvents). It runs in its own savepoint and never fails the document
- * that caused it: a missing template or number just means no message.
+ * Queues a message for an enabled flow and records enqueue failures on the initiating transaction's audit trail.
  */
-export async function autoEmit(tx: Tx, actor: Actor, key: AutoEvent, input: Parameters<typeof emitEvent>[2]) {
-  const settings = await commSettings(tx);
-  if (!((settings as { autoEvents?: string[] }).autoEvents ?? []).includes(key)) return;
-  await tx.transaction(async (sp) => { await emitEvent(sp, actor, input); }).catch(() => undefined);
+export async function autoEmit(tx: Tx, actor: Actor, key: AutoEvent, input: Parameters<typeof emitEvent>[2] | ((tx: Tx) => Promise<Parameters<typeof emitEvent>[2] | null>)) {
+  if (!(await commSettings(tx)).autoEvents.includes(key)) return [];
+  try {
+    return await tx.transaction(async (sp) => {
+      const event = typeof input === "function" ? await input(sp) : input;
+      return event ? emitEvent(sp, actor, event) : [];
+    });
+  } catch (error) {
+    await audit(tx, { ...actor, action: "failed", entity: "comm_auto_event", after: {
+      event: key, ...(typeof input === "function" ? {} : { dedupeKey: input.dedupeKey }), reason: error instanceof HttpError ? error.code : "notification_enqueue_failed",
+    } });
+    return [];
+  }
 }
 
 /** Which flows message by themselves; the rest stay manual. */

@@ -131,4 +131,5 @@ export class ClaudeReceiptReader implements ReceiptReader {
   }
 }
 
-export const receiptReader: ReceiptReader = process.env.ANTHROPIC_API_KEY ? new ClaudeReceiptReader(process.env.ANTHROPIC_API_KEY) : new DemoReceiptReader();
+export const receiptReader: ReceiptReader = process.env.ANTHROPIC_API_KEY && process.env.DEMO_OPEN !== "true"
+  ? new ClaudeReceiptReader(process.env.ANTHROPIC_API_KEY) : new DemoReceiptReader();

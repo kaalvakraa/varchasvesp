@@ -25,10 +25,10 @@ const toBase64 = (f: File) => new Promise<string>((res, rej) => { const r = new 
  * Proof of delivery on a challan: who received the goods and when, a photo or signed copy, and anything short or damaged,
  * which opens a claim with an owner and a deadline. Once recorded it shows the claim and lets it be closed.
  */
-export function DeliveryProofPanel({ noteId, lines, proof, canEdit }: { noteId: string; lines: { id: string; itemName: string; qty: string }[]; proof: Proof | null; canEdit: boolean }) {
+export function DeliveryProofPanel({ noteId, lines, proof, canEdit, inboundId }: { noteId: string; lines: { id: string; itemName: string; qty: string }[]; proof: Proof | null; canEdit: boolean; inboundId?: string }) {
   const t = useTranslations();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(inboundId && canEdit && !proof));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bad, setBad] = useState<Record<string, { short: string; damaged: string }>>({});
@@ -47,6 +47,7 @@ export function DeliveryProofPanel({ noteId, lines, proof, canEdit }: { noteId: 
       if (file instanceof File && file.size) fileId = (await api<{ id: string }>("/files", { body: { name: file.name, contentType: file.type === "image/jpg" ? "image/jpeg" : file.type, base64: await toBase64(file) } })).id;
       await api(`/delivery-notes/${noteId}/proof`, { body: {
         receivedOn: s("receivedOn"), receivedBy: s("receivedBy"), ...(fileId ? { fileId } : {}), ...(s("note") ? { note: s("note") } : {}),
+        ...(inboundId ? { inboundId } : {}),
         lines: Object.entries(bad).filter(([, v]) => Number(v.short) > 0 || Number(v.damaged) > 0).map(([noteLineId, v]) => ({ noteLineId, short: v.short || "0", damaged: v.damaged || "0" })),
       } });
       setOpen(false); router.refresh();

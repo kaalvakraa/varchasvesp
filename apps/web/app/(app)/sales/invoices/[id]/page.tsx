@@ -40,7 +40,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           { href: `/print/parcel-labels/${inv.id}`, label: t("parcelLabels.link"), newTab: true },
           { href: `/print/box-label/${inv.id}`, label: t("boxLabel.link"), newTab: true },
         ]} />
-        {posted && me.permissions.includes("sales.create") ? <SendWhatsApp endpoint={`/sales-invoices/${inv.id}/send`} phone={inv.customerPhone} /> : null}
+        {posted && me.permissions.includes("sales.print") ? <SendWhatsApp endpoint={`/sales-invoices/${inv.id}/send`} phone={inv.customerPhone} fixedRecipient /> : null}
         {me.permissions.includes("sales.create") ? <Link href={`/sales/invoices/new?copyId=${inv.id}`} data-doc-action="duplicate" className="text-sm text-primary hover:underline">{t("shortcuts.duplicateVoucher")}</Link> : null}
         {inv.voucherId ? <Link href={`/accounts/vouchers/${inv.voucherId}`} className="text-sm text-primary hover:underline">{t("nav.vouchers")} →</Link> : null}
       </div>

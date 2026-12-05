@@ -4,7 +4,7 @@ import { ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { api } from "@/lib/client-api";
+import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { Alert, Button, Input } from "../ui";
 
@@ -12,7 +12,9 @@ import { Alert, Button, Input } from "../ui";
  * Shown on a purchase order that is above the company's limit. Until someone with the approve right accepts it, nothing can be
  * received or billed on it. A rejection needs a reason and cancels the order.
  */
-export function OrderApproval({ orderId, status, note, canDecide }: { orderId: string; status: "pending" | "rejected"; note: string | null; canDecide: boolean }) {
+export function OrderApproval({ orderId, status, note, canDecide, canApproveByReply }: {
+  orderId: string; status: "pending" | "rejected"; note: string | null; canDecide: boolean; canApproveByReply: boolean;
+}) {
   const t = useTranslations("poApproval");
   const root = useTranslations();
   const router = useRouter();
@@ -20,11 +22,24 @@ export function OrderApproval({ orderId, status, note, canDecide }: { orderId: s
   const [rejecting, setRejecting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [approval, setApproval] = useState<{ reply: string; expiresAt: string } | null>(null);
 
   async function decide(decision: "approve" | "reject") {
     setBusy(true); setError(null);
     try { await api(`/purchase-orders/${orderId}/decide`, { body: { decision, note: reason || undefined } }); router.refresh(); }
     catch (err) { setError(errorText(root, err, ["poApproval.errors"])); } finally { setBusy(false); }
+  }
+
+  async function getApprovalCode() {
+    setBusy(true);
+    setError(null);
+    setApproval(null);
+    try { setApproval(await api("/auth/whatsapp-purchase-approval", { body: { orderId } })); }
+    catch (err) {
+      setError(err instanceof ApiError && err.code === "whatsapp_approval_not_configured"
+        ? "Set up live WhatsApp and the owner's phone in Communications settings to approve by reply."
+        : errorText(root, err, ["poApproval.errors"]));
+    } finally { setBusy(false); }
   }
 
   return (
@@ -47,10 +62,15 @@ export function OrderApproval({ orderId, status, note, canDecide }: { orderId: s
                 <>
                   <Button onClick={() => void decide("approve")} disabled={busy}>{t("approve")}</Button>
                   <Button variant="outline" onClick={() => setRejecting(true)} disabled={busy}>{t("rejectAsk")}</Button>
+                  {canApproveByReply && <Button variant="outline" onClick={() => void getApprovalCode()} disabled={busy}>Get WhatsApp approval code</Button>}
                 </>
               )}
             </div>
           ) : null}
+          {approval && <div className="mt-3 space-y-1 text-sm">
+            <p>Send this reply from the owner's phone to the business WhatsApp number. It expires at {new Date(approval.expiresAt).toLocaleTimeString("en-IN")}.</p>
+            <code className="select-all font-semibold">{approval.reply}</code>
+          </div>}
         </div>
       </div>
     </section>

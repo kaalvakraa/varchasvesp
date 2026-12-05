@@ -13,7 +13,14 @@ export default async function CommunicationsPage() {
   return (
     <>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      <Communications canEdit={me.permissions.includes("crm.edit")} />
+      <Communications
+        canEdit={me.permissions.includes("crm.edit")}
+        canConfigure={me.permissions.includes("settings.edit")}
+        canOrder={me.permissions.includes("sales.create")}
+        canPurchase={me.permissions.includes("purchase.create")}
+        canCollect={me.permissions.includes("reports.view")}
+        canUpdatePromises={me.permissions.includes("sales.edit")}
+      />
     </>
   );
 }

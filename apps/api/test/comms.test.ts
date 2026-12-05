@@ -81,6 +81,10 @@ describe("sending, cost and delivery", () => {
     expect(sms.delivered).toBe(1);
     expect(Number(report.totalCost)).toBeGreaterThan(0);
     expect((await post("/comms/receipts", { providerId: "nope-nope", status: "delivered" })).status).toBe(404);
+    // Each worker pass sends the head of a WhatsApp conversation.
+    const pending = await outbox("?status=queued");
+    for (const _ of pending) await post("/comms/process", {});
+    expect(await outbox("?status=queued")).toHaveLength(0);
   });
 
   it("retries a failed send later, a limited number of times, and never sends twice", async () => {
@@ -132,12 +136,12 @@ describe("consent and opt-out", () => {
     expect((await post("/comms/broadcast", { channel: "whatsapp", campaign: "diwali", params: { offer: "flat 20% off" }, accountIds: [id.asha, id.ravi] })).body.queued).toBe(0);
   });
 
-  it("stops everything once someone opts out, except security codes", async () => {
+  it("stops ordinary messages after opt-out and keeps authentication events out of the manual queue", async () => {
     expect((await post("/comms/opt-out", { contact: "9876543210" })).status).toBe(200);
     const util = await post("/comms/queue", { event: "bill_sent", channel: "whatsapp", to: "9876543210", params: { name: "Asha", number: "B1", amount: "100", link: "x" } });
     expect(util.body).toMatchObject({ status: "skipped", error: "opted_out" });
     const otp = await post("/comms/queue", { event: "otp_login", channel: "sms", to: "9876543210", params: { code: "123456" } });
-    expect(otp.body.status).toBe("queued");
+    expect(otp).toMatchObject({ status: 403, body: { error: "authentication_event_only" } });
     expect((await get("/comms/consents")).some((x: { optedOut: boolean; channel: string }) => x.optedOut && x.channel === "sms")).toBe(true);
   });
 

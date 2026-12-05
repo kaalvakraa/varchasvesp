@@ -1345,6 +1345,34 @@
       "when": 1795701500000,
       "tag": "0199_rcm_self_invoice",
       "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1795701600000,
+      "tag": "0200_whatsapp_delivery_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1795701700000,
+      "tag": "0201_invoice_message_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1795701800000,
+      "tag": "0202_whatsapp_receipt_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1795701900000,
+      "tag": "0203_whatsapp_party_consent",
+      "breakpoints": true
     }
   ]
 }

@@ -52,7 +52,7 @@ const cellInput = "h-9 w-full rounded-none border-0 bg-transparent px-2 text-sm"
 export function SalesForm({ mode, customers, items, warehouses, homeState, initial }: {
   mode: "quotation" | "proforma" | "order" | "invoice"; customers: CustomerOption[]; items: ItemOption[]; warehouses: WarehouseOption[]; homeState: string;
   initial?: {
-    customerId?: string; orderId?: string; quotationId?: string; lines?: SalesDraftLine[];
+    customerId?: string; orderId?: string; quotationId?: string; inboundId?: string | undefined; lines?: SalesDraftLine[];
     agentId?: string | null; agentPct?: string | null; salesmanId?: string | null;
     supply?: { placeOfSupply?: string; export?: boolean; sez?: boolean; lut?: boolean };
   };
@@ -204,6 +204,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
         body: {
           customerId, date, supply, narration: narration || undefined, lines: payloadLines, ...(overrideCredit ? { overrideCredit: true, overrideReason: reason } : {}),
           ...(quoteLike ? { validUntil } : { quotationId: initial?.quotationId }),
+          ...(mode === "order" && initial?.inboundId ? { inboundId: initial.inboundId } : {}),
           ...(mode === "proforma" ? { kind: "proforma", advanceDue: advanceDue || undefined } : {}),
           ...(mode === "invoice" ? { dueOn: dueOn || undefined, orderId: initial?.orderId, ...(Number(cartons) > 0 ? { cartons: Number(cartons) } : {}), ...shipping,
             ...(transporter.trim() ? { transporter: transporter.trim() } : {}), ...(vehicleNo.trim() ? { vehicleNo: vehicleNo.trim() } : {}),

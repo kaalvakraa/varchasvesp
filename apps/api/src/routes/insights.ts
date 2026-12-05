@@ -101,14 +101,14 @@ export async function insightRoutes(app: FastifyInstance, { db, mailer }: { db: 
   app.delete("/reports/saved/:id", { preHandler: can("reports.export") }, async (req) => { await run(req, (tx, a) => deleteReport(tx, a, IdParam.parse(req.params).id)); return { ok: true }; });
 
   // ---- assistant ---------------------------------------------------------------------------------------
-  app.get("/assistant/tools", async (req) => run(req, async (_tx, _a, perms) => ({ mode: process.env.ANTHROPIC_API_KEY ? "claude" : "demo", tools: assistantTools(perms) })));
+  app.get("/assistant/tools", async (req) => run(req, async (_tx, _a, perms) => ({ mode: process.env.ANTHROPIC_API_KEY && process.env.DEMO_OPEN !== "true" ? "claude" : "demo", tools: assistantTools(perms, Boolean(requireTenant(req).warehouseScope)) })));
   app.post("/assistant/ask", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
-    requireTenant(req);
+    const auth = requireTenant(req);
     const body = z.object({
       messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) })).min(1).max(30),
       locale: z.string().max(5).default("en"),
     }).parse(req.body);
-    return run(req, (tx, a, perms) => ask(tx, a, perms, body.messages, { today: today(), locale: body.locale }));
+    return run(req, (tx, a, perms) => ask(tx, a, perms, body.messages, { today: today(), locale: body.locale, warehouseRestricted: Boolean(auth.warehouseScope) }));
   });
 
   // ---- reading a supplier's bill into the purchase form --------------------------------------------------

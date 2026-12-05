@@ -4,6 +4,7 @@ import { currentEta, daysLate, dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
+import { autoEmit } from "./comms.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -48,6 +49,11 @@ export async function confirmPurchaseOrder(tx: Tx, actor: Actor, orderId: string
   await logChange(tx, actor, orderId, "confirmed", po.confirmedOn, b.confirmedOn ?? po.confirmedOn, "Supplier confirmed");
   await logChange(tx, actor, orderId, "promised", po.promisedOn, b.promisedOn ?? po.promisedOn, "Supplier confirmed");
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "purchase_order", entityId: orderId, after: { confirmed: true, supplierRef: ref, confirmedOn: b.confirmedOn, promisedOn: b.promisedOn }, ip: actor.ip });
+  const date = b.promisedOn ?? po.promisedOn ?? b.confirmedOn ?? po.confirmedOn ?? po.expectedOn;
+  await autoEmit(tx, actor, "supplier_order", {
+    event: "supplier_confirmation", accountId: po.supplierId, params: { date: date ?? "to be confirmed", number: po.number },
+    channels: ["whatsapp"], dedupeKey: `supplier-confirmed:${po.id}:${date ?? "none"}`,
+  });
   return { id: orderId, supplierRef: ref || po.supplierRef, confirmedOn: b.confirmedOn ?? po.confirmedOn, promisedOn: b.promisedOn ?? po.promisedOn };
 }
 

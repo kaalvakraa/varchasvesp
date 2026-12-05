@@ -12,6 +12,7 @@ import { normalizeSerials, registerSerials, removeReceiptSerials } from "./seria
 import { checkBill } from "./billmatch.js";
 import { dropReceiptClaims, recordReceiptClaims, recordReturnClaim, reopenClaimsOfDebitNote, settleClaimsFromDebitNote } from "./supplierclaims.js";
 import { dueFromTerms, expectedFromLead, profileDefaults } from "./supplierprofile.js";
+import { autoEmit } from "./comms.js";
 
 export const PURCHASE_SERIES = {
   order: { docType: "purchase_order", name: "Purchase orders", pattern: "PO/{FY}/{SEQ:5}" },
@@ -212,6 +213,7 @@ export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInpu
     qty: q4(l.qty), rate: l.rate, discount: money(l.discount), gstRate: l.gstRate, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
   })));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "purchase_order", entityId: order!.id, after: { number, supplier: supplier.name, total: tax.grandTotal, approval: pending ? "pending" : "approved" }, ip: actor.ip });
+  if (!pending) await notifySupplierOrder(tx, actor, order!);
   return order!;
 }
 
@@ -227,6 +229,14 @@ export async function decidePurchaseOrder(tx: Tx, actor: Actor, orderId: string,
     ...(decision === "reject" ? { status: "cancelled" } : {}),
   }).where(eq(tables.purchaseOrders.id, orderId));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: decision === "approve" ? "update" : "cancel", entity: "purchase_order", entityId: orderId, after: { approval: decision, note: note?.trim() }, ip: actor.ip });
+  if (decision === "approve") await notifySupplierOrder(tx, actor, o);
+}
+
+async function notifySupplierOrder(tx: Tx, actor: Actor, order: typeof tables.purchaseOrders.$inferSelect) {
+  await autoEmit(tx, actor, "supplier_order", {
+    event: "supplier_order", accountId: order.supplierId, channels: ["whatsapp"], dedupeKey: `supplier-order:${order.id}`,
+    params: { number: order.number, date: order.expectedOn ?? "a date to be confirmed" },
+  });
 }
 
 /** Goods cannot be received or billed on an order that is waiting for approval or was rejected. */
@@ -404,6 +414,11 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
   }))).returning();
   // What was wrong at the gate: short and damaged pieces become claims on the supplier; over-delivery, substitutes and strays are listed with the receipt.
   await recordReceiptClaims(tx, actor, { id: receipt!.id, companyId: company.id, supplierId: supplier.id, date: input.date }, savedLines.map((sl) => ({ id: sl.id, itemId: sl.itemId, rate: sl.rate, shortQty: sl.shortQty, damagedQty: sl.damagedQty })));
+  const affectedLines = savedLines.filter((line) => dec(line.shortQty).gt(0) || dec(line.damagedQty).gt(0)).length;
+  if (affectedLines) await autoEmit(tx, actor, "supplier_order", {
+    event: "supplier_shortage", accountId: supplier.id, params: { lines: String(affectedLines), number },
+    channels: ["whatsapp"], dedupeKey: `supplier-shortage:${receipt!.id}`,
+  });
   const gateRows = [
     ...prepared.flatMap((l, i) => [
       ...(l.over.gt(0) ? [{ kind: "over", lineId: savedLines[i]!.id, itemId: l.itemId, qty: q4(l.over), note: "Accepted over the order" }] : []),

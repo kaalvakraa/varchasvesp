@@ -7,7 +7,7 @@ const SESSION_COOKIE = "vsid";
  * Open-demo gate. When DEMO_OPEN=true and the visitor has no session, send them through /demo-entry, which
  * signs them in as the demo account and drops them into the ERP, so a public demo site shows no login screen.
  * With the flag unset (every real deployment) this is a no-op and the normal login flow is untouched. Auth
- * screens, the API proxy and static assets are left alone so there is never a redirect loop.
+ * screens, shared documents, the API proxy and static assets keep their own access rules.
  */
 export function middleware(req: NextRequest) {
   if (process.env.DEMO_OPEN !== "true") return NextResponse.next();
@@ -19,5 +19,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|demo-entry|login|signup|forgot-password|reset-password|.*\\.).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|demo-entry|login|signup|forgot-password|reset-password|b/|.*\\.).*)"],
 };

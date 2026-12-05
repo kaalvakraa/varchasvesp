@@ -22,7 +22,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const more = canCreate ? [{ href: `/purchase/orders/${doc.id}/receive`, label: t("scanReceive.action") }, { href: `/purchase/bills/new?orderId=${doc.id}`, label: t("purchaseFlow.action.billNoReceipt") }] : [];
   return (
     <DocDetail doc={doc} kind="orders" back="/purchase/orders" extraColumns={["receivedQty", "billedQty"]} flow={<PurchaseFlowBar flow={flow} kind="order" docId={doc.id} permissions={me.permissions} />}>
-      {waiting ? <OrderApproval orderId={doc.id} status={doc.approvalStatus as "pending" | "rejected"} note={doc.approvalNote} canDecide={me.permissions.includes("purchase.approve")} /> : null}
+      {waiting ? <OrderApproval orderId={doc.id} status={doc.approvalStatus as "pending" | "rejected"} note={doc.approvalNote} canDecide={me.permissions.includes("purchase.approve")} canApproveByReply={me.role === "owner"} /> : null}
       {open ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {canCreate ? <Link href={`/purchase/receipts/new?orderId=${doc.id}`} className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover">{t("purchaseFlow.action.receive")}</Link> : null}

@@ -9,6 +9,8 @@ import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { MessagingError, messenger } from "../integrations/messaging.js";
 import { ensureChart, resolveCompany } from "./accounting.js";
 import { outstanding } from "./returns.js";
+import { enqueueRendered, type CommEvent } from "./comms.js";
+import { hideDocumentTokens } from "./document-links.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Lead = typeof tables.crmLeads.$inferSelect;
@@ -224,16 +226,30 @@ export async function sendMessage(tx: Tx, actor: Actor, input: { templateId: str
   if (!tpl || tpl.companyId !== company.id || tpl.archived) throw badRequest("unknown_template");
   let phone = input.phone ?? null;
   let lead: Lead | undefined;
-  if (input.leadId) { lead = await loadLead(tx, input.leadId); phone ??= lead.phone; }
+  if (input.leadId) {
+    lead = await loadLead(tx, input.leadId);
+    if (phone && (!lead.phone || normalizeIndianMobile(phone) !== normalizeIndianMobile(lead.phone))) throw badRequest("lead_contact_mismatch");
+    phone ??= lead.phone;
+  }
   if (input.accountId) {
     const [a] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, input.accountId));
     if (!a || a.companyId !== company.id) throw badRequest("unknown_account");
+    if (phone && (!a.phone || normalizeIndianMobile(phone) !== normalizeIndianMobile(a.phone))) throw badRequest("account_contact_mismatch");
     phone ??= a.phone;
   }
   const to = phone ? normalizeIndianMobile(phone) : null;
   if (!to) throw badRequest("invalid_phone");
   let body: string;
   try { body = renderTemplate(tpl.body, input.params); } catch (e) { throw badRequest(e instanceof MessageError ? e.code : "invalid_template"); }
+  if (messenger.name !== "demo") {
+    const event: CommEvent = tpl.category === "marketing" ? "promo"
+      : ["invoice_share", "bill_share"].includes(tpl.name) ? "bill_sent"
+      : ["payment_reminder", "payment_reminder_link"].includes(tpl.name) ? "payment_reminder" : "other_updates";
+    return enqueueRendered(tx, actor, company.id, {
+      event, channel: "whatsapp", to, accountId: input.accountId, language: tpl.language, category: tpl.category === "marketing" ? "marketing" : "utility", body, subject: null,
+      providerTemplate: tpl.providerName ? { name: tpl.providerName, language: tpl.language.replace("-", "_"), params: input.params } : null,
+    });
+  }
   let status: "sent" | "failed" = "sent";
   let providerId: string | null = null;
   let error: string | null = null;
@@ -278,7 +294,7 @@ export async function customer360(tx: Tx, accountId: string, today: string) {
   if (!a || a.a.companyId !== company.id) throw notFound();
   const fy = fiscalYearOf(today);
   const rec = await outstanding(tx, company.id, "receivable", today);
-  const [invoices, receipts, orders, quotations, activities, msgs, lead, [sales]] = await Promise.all([
+  const [invoices, receipts, orders, quotations, activities, msgs, queued, lead, [sales]] = await Promise.all([
     tx.select({ id: tables.salesInvoices.id, number: tables.salesInvoices.number, date: tables.salesInvoices.date, total: tables.salesInvoices.total, status: tables.salesInvoices.status, dueOn: tables.salesInvoices.dueOn })
       .from(tables.salesInvoices).where(eq(tables.salesInvoices.customerId, accountId)).orderBy(desc(tables.salesInvoices.date)).limit(10),
     tx.execute<{ id: string; number: string; date: string; amount: string }>(sql`
@@ -290,6 +306,11 @@ export async function customer360(tx: Tx, accountId: string, today: string) {
       .from(tables.quotations).where(and(eq(tables.quotations.customerId, accountId), or(eq(tables.quotations.status, "open"), eq(tables.quotations.status, "accepted")))).orderBy(desc(tables.quotations.date)),
     listActivities(tx, { accountId }),
     tx.select().from(tables.messages).where(eq(tables.messages.accountId, accountId)).orderBy(desc(tables.messages.createdAt)).limit(20),
+    tx.select({ id: tables.commOutbox.id, channel: tables.commOutbox.channel, status: tables.commOutbox.status,
+      createdAt: tables.commOutbox.createdAt, body: tables.commOutbox.body, invoiceId: tables.commOutbox.invoiceId,
+      requireMatchedAccount: tables.commOutbox.requireMatchedAccount,
+    }).from(tables.commOutbox).where(and(eq(tables.commOutbox.companyId, company.id), eq(tables.commOutbox.accountId, accountId)))
+      .orderBy(desc(tables.commOutbox.createdAt)).limit(20),
     tx.select({ id: tables.crmLeads.id, code: tables.crmLeads.code, source: tables.crmLeads.source, createdAt: tables.crmLeads.createdAt }).from(tables.crmLeads).where(eq(tables.crmLeads.customerId, accountId)),
     tx.execute<{ fy: string; last: string }>(sql`
       select coalesce(sum(taxable) filter (where date >= ${fy.start}::date), 0)::text as fy, coalesce(sum(taxable) filter (where date >= ${`${fy.startYear - 1}-04-01`}::date and date < ${fy.start}::date), 0)::text as last
@@ -301,6 +322,8 @@ export async function customer360(tx: Tx, accountId: string, today: string) {
     salesThisYear: money(sales?.fy ?? 0), salesLastYear: money(sales?.last ?? 0),
     balance: o?.balance ?? "0.00", buckets: o?.buckets ?? null, openItems: o?.openItems ?? [],
     invoices, receipts: [...receipts].map((r) => ({ ...r, amount: money(r.amount) })), orders, quotations,
-    activities: activities.map(flatActivity), messages: msgs,
+    activities: activities.map(flatActivity), messages: [...msgs, ...queued.map(({ requireMatchedAccount, ...m }) => ({ ...m,
+      body: requireMatchedAccount && !m.invoiceId ? "" : hideDocumentTokens(m.body),
+    }))].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 20),
   };
 }

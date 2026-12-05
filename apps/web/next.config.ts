@@ -27,7 +27,11 @@ const config: NextConfig = {
     if (process.env.NODE_ENV === "production") headers.push({ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" });
     // The sample documents beside the Print settings are shown in a frame of our own page, so they (and only they) may be framed by the same site.
     const own = headers.map((h) => (h.key === "X-Frame-Options" ? { ...h, value: "SAMEORIGIN" } : h.key === "Content-Security-Policy" ? { ...h, value: h.value.replace("frame-ancestors 'none'", "frame-ancestors 'self'") } : h));
-    return [{ source: "/:path((?!print/sample).*)", headers }, { source: "/print/sample/:path*", headers: own }];
+    return [
+      { source: "/:path((?!print/sample).*)", headers },
+      { source: "/print/sample/:path*", headers: own },
+      { source: "/crm/communications", headers: [{ key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self), payment=()" }] },
+    ];
   },
   // next-intl reads its request config through this alias. We set it directly instead of using
   // next-intl's build plugin, which pulls in @swc/core's native addon only for features we don't use.

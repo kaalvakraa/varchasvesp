@@ -198,7 +198,8 @@ export function SendMessage({ templates, leadId, accountId, defaults, demo }: { 
           setMsg(null);
           try {
             const r = await api<{ to: string; status: string; error: string | null }>("/crm/messages", { body: { templateId, params: tpl!.params.map((n) => params[n - 1] ?? ""), leadId, accountId } });
-            setMsg(r.status === "sent" ? t("crm.messages.sent", { to: `+${r.to}` }) : t("crm.messages.failed", { error: r.error ?? "" }));
+            setMsg(r.status === "sent" ? t("crm.messages.sent", { to: `+${r.to}` })
+              : r.status === "queued" ? `Queued for +${r.to}` : t("crm.messages.failed", { error: r.error ?? "" }));
             router.refresh();
           } catch (err) { setError(errorText(t, err, CRM_NS)); }
         }}>{t("crm.messages.send")}</Button>
