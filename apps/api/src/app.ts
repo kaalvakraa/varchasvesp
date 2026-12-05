@@ -213,6 +213,9 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   });
 
   app.get("/health", async () => ({ ok: true }));
+  // Opening the API's root address (for example the hosted API) shows what this service is, instead of a
+  // "Route not found" error. The ERP itself is served by the web app.
+  app.get("/", async () => ({ service: "varchasv-api", ok: true, health: "/health" }));
   await app.register(authRoutes, { db, mailer: mail });
   await app.register(companyRoutes, { db });
   await app.register(complianceRoutes, { db });
