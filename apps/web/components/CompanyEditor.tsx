@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { GST_STATES, findState, devanagari } from "@varchasv/domain";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText as sharedErrorText } from "@/lib/error-text";
 import { Alert, Button, Card, Field, Input, Select } from "./ui";
 
 export interface Branch { id: string; name: string; gstin: string | null; stateCode: string; isHeadOffice: boolean; address: { city?: string; pincode?: string } }
@@ -19,10 +20,8 @@ export function CompanyEditor({ company, canEdit }: { company: Company; canEdit:
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
-  const errorText = (err: unknown) => {
-    const code = err instanceof ApiError ? err.code : "generic";
-    return t.has(`auth.errors.${code}`) ? t(`auth.errors.${code}`) : t("auth.errors.generic");
-  };
+  // Field problems (a bad PAN or PIN code) come back as validation issues, so read those too, not only the error code.
+  const errorText = (err: unknown) => sharedErrorText(t, err, ["company.errors", "accounts.errors"]);
 
   async function saveCompany(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

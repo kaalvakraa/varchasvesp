@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { DATED_LOOKUPS, type LookupKind } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
@@ -37,16 +37,30 @@ export async function lookupCounts(tx: Tx) {
 export async function saveLookup(tx: Tx, actor: Actor, kind: LookupKind, input: LookupInput & { id?: string | undefined }) {
   const company = await resolveCompany(tx);
   const dated = DATED_LOOKUPS.includes(kind);
-  if (dated && input.startsOn && input.endsOn && input.endsOn < input.startsOn) throw badRequest("end_before_start");
+  const l = tables.lookups;
+  const [current] = input.id ? await tx.select().from(l).where(and(eq(l.id, input.id), eq(l.companyId, company.id), eq(l.kind, kind))) : [];
+  if (input.id && !current) throw notFound();
+  // An edit that sends only one of the two dates is checked against the date already stored, not just against itself.
+  if (dated) {
+    const startsOn = input.startsOn !== undefined ? input.startsOn : current?.startsOn ?? null;
+    const endsOn = input.endsOn !== undefined ? input.endsOn : current?.endsOn ?? null;
+    if (startsOn && endsOn && endsOn < startsOn) throw badRequest("end_before_start");
+  }
+  // The code is printed on labels and used in SKUs, so two entries of one list may not share it (case does not count).
+  const code = input.code ? input.code.trim().toUpperCase() : null;
+  if (code) {
+    const [clash] = await tx.select({ id: l.id }).from(l)
+      .where(and(eq(l.companyId, company.id), eq(l.kind, kind), sql`upper(${l.code}) = ${code}`, input.id ? ne(l.id, input.id) : undefined)).limit(1);
+    if (clash) throw badRequest("lookup_code_taken");
+  }
   const values = {
     name: input.name.trim(),
-    ...(input.code !== undefined ? { code: input.code ? input.code.trim().toUpperCase() : null } : {}),
+    ...(input.code !== undefined ? { code } : {}),
     ...(input.note !== undefined ? { note: input.note || null } : {}),
     ...(dated && input.startsOn !== undefined ? { startsOn: input.startsOn || null } : {}),
     ...(dated && input.endsOn !== undefined ? { endsOn: input.endsOn || null } : {}),
     ...(input.archived !== undefined ? { archived: input.archived } : {}),
   };
-  const l = tables.lookups;
   const taken = (e: { cause?: { code?: string } }) => { if (e?.cause?.code === "23505") throw badRequest("lookup_taken"); throw e; };
   const [row] = input.id
     ? await tx.update(l).set(values).where(and(eq(l.id, input.id), eq(l.companyId, company.id), eq(l.kind, kind))).returning().catch(taken)

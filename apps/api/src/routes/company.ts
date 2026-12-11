@@ -29,11 +29,16 @@ const BranchBody = z.object({
   address: Address.optional(),
 });
 
-function checkBranchGstin(gstin: string | null | undefined, stateCode: string) {
+/**
+ * Every GSTIN of one business is issued against its PAN (characters 3 to 12 of the GSTIN), so a branch GSTIN must carry the
+ * company's PAN when the company has one; a different PAN means a typo, or another business's number.
+ */
+function checkBranchGstin(gstin: string | null | undefined, stateCode: string, companyPan?: string | null) {
   if (!gstin) return null;
   const g = validateGstin(gstin);
   if (!g.valid) throw badRequest(`gstin_${g.error}`);
   if (g.stateCode !== stateCode) throw badRequest("gstin_state_mismatch");
+  if (companyPan && g.pan !== companyPan) throw badRequest("gstin_pan_mismatch");
   return g.gstin;
 }
 
@@ -58,6 +63,10 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return withTenant(db, auth.tenantId, async (tx) => {
       const [current] = await tx.select().from(tables.companies).where(eq(tables.companies.id, id));
       if (!current) throw notFound();
+      if (body.pan) {
+        const branches = await tx.select({ gstin: tables.branches.gstin }).from(tables.branches).where(eq(tables.branches.companyId, id));
+        if (branches.some((b) => b.gstin && b.gstin.slice(2, 12) !== body.pan)) throw badRequest("gstin_pan_mismatch");
+      }
       const d = diff(current, body);
       if (!d.changed) return current;
       const [updated] = await tx.update(tables.companies).set({ ...body, updatedAt: new Date() }).where(eq(tables.companies.id, id)).returning();
@@ -70,10 +79,10 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const body = BranchBody.parse(req.body);
-    const gstin = checkBranchGstin(body.gstin, body.stateCode);
     const branch = await withTenant(db, auth.tenantId, async (tx) => {
-      const [company] = await tx.select({ id: tables.companies.id }).from(tables.companies).where(eq(tables.companies.id, id));
+      const [company] = await tx.select({ id: tables.companies.id, pan: tables.companies.pan }).from(tables.companies).where(eq(tables.companies.id, id));
       if (!company) throw notFound();
+      const gstin = checkBranchGstin(body.gstin, body.stateCode, company.pan);
       const [b] = await tx.insert(tables.branches).values({
         tenantId: auth.tenantId, companyId: id, name: body.name, stateCode: body.stateCode, gstin, address: body.address ?? {},
       }).returning();
@@ -91,7 +100,8 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
       const [current] = await tx.select().from(tables.branches).where(eq(tables.branches.id, id));
       if (!current) throw notFound();
       const stateCode = body.stateCode ?? current.stateCode;
-      const patch = { ...body, gstin: body.gstin === undefined ? undefined : checkBranchGstin(body.gstin, stateCode) };
+      const [company] = await tx.select({ pan: tables.companies.pan }).from(tables.companies).where(eq(tables.companies.id, current.companyId));
+      const patch = { ...body, gstin: body.gstin === undefined ? undefined : checkBranchGstin(body.gstin, stateCode, company?.pan) };
       if (patch.gstin === undefined && body.stateCode) checkBranchGstin(current.gstin, stateCode);
       const d = diff(current as Record<string, unknown>, patch);
       if (!d.changed) return current;

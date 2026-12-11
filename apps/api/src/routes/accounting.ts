@@ -30,15 +30,16 @@ const AccountBody = z.object({
   name: z.string().trim().min(1).max(120),
   nameHi: z.string().trim().max(120).nullish(),
   groupId: z.uuid(),
-  code: z.string().trim().max(20).nullish(),
+  // Blank is no code: an empty string would otherwise be stored and clash with every other blank.
+  code: z.string().trim().max(20).nullish().transform((v) => (v === undefined ? undefined : v || null)),
   openingBalance: SignedAmount.optional(),
-  gstin: z.string().trim().max(15).nullish(),
+  gstin: z.string().trim().max(15).nullish().transform((v) => (v ? v.toUpperCase() : v === undefined ? undefined : null)),
   stateCode: z.string().refine(isValidStateCode, "invalid_state").nullish(),
   pan: z.string().trim().toUpperCase().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, "invalid_pan").nullish(),
   udyamNumber: z.string().trim().toUpperCase().regex(/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/, "invalid_udyam").nullish(),
   msmeClass: z.enum(["micro", "small", "medium"]).nullish(),
-  phone: z.string().trim().max(15).nullish(),
-  email: z.email().nullish(),
+  phone: z.string().trim().max(15).regex(/^\+?[0-9][0-9 -]{5,14}$/, "invalid_phone").or(z.literal("")).nullish().transform((v) => (v === "" ? null : v)),
+  email: z.email({ error: "invalid_email" }).nullish(),
   bank: z.object({ accountNumber: z.string().max(30).optional(), ifsc: z.string().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, "invalid_ifsc").optional(), branch: z.string().max(100).optional() }).nullish(),
   address: z.object({
     line1: z.string().trim().max(200).optional(), line2: z.string().trim().max(200).optional(), city: z.string().trim().max(100).optional(),
@@ -68,12 +69,50 @@ async function checkSalesPeople(tx: Tx, companyId: string, body: { agentId?: str
   }
 }
 
-function checkPartyGstin(body: { gstin?: string | null | undefined; stateCode?: string | null | undefined }) {
-  if (!body.gstin) return {};
-  const g = validateGstin(body.gstin);
+/**
+ * A GSTIN carries the party's state (its first two digits) and PAN (characters 3 to 12), so the state and PAN saved with it must be
+ * the same ones. `current` is the stored party on an edit: a change to only the state or only the PAN is checked against the GSTIN
+ * already on file, which is otherwise left pointing at another state (and a wrong place of supply on every bill).
+ */
+function checkPartyGstin(
+  body: { gstin?: string | null | undefined; stateCode?: string | null | undefined; pan?: string | null | undefined },
+  current?: { gstin: string | null } | undefined,
+) {
+  const gstin = body.gstin !== undefined ? body.gstin : current?.gstin ?? null;
+  if (!gstin) return {};
+  const g = validateGstin(gstin);
   if (!g.valid) throw badRequest(`gstin_${g.error}`);
   if (body.stateCode && body.stateCode !== g.stateCode) throw badRequest("gstin_state_mismatch");
-  return { gstin: g.gstin, stateCode: g.stateCode, pan: g.pan };
+  if (body.pan && body.pan !== g.pan) throw badRequest("gstin_pan_mismatch");
+  return body.gstin !== undefined ? { gstin: g.gstin, stateCode: g.stateCode, pan: g.pan } : {};
+}
+
+/** Which side of the books a group sits on: customers (Sundry Debtors, or a group under it), suppliers, or anything else. */
+const SIDE = (groupAlias: string, parentAlias: string) => sql.raw(`case when ${groupAlias}.key = 'sundry_debtors' or ${parentAlias}.key = 'sundry_debtors' then 'debtors'
+  when ${groupAlias}.key = 'sundry_creditors' or ${parentAlias}.key = 'sundry_creditors' then 'creditors' else 'other' end`);
+
+/**
+ * The party code identifies one ledger, so a second one is refused. A GSTIN usually does too, but a business may keep two ledgers for
+ * one registration (say, goods and freight from the same supplier), so a second customer, or a second supplier, with the same GSTIN is
+ * saved and the answer names the ledger that already has it, for the screen to say so. A customer and a supplier may always share one.
+ */
+async function checkPartyUnique(tx: Tx, companyId: string, groupId: string, values: { code?: string | null | undefined; gstin?: string | null | undefined }, selfId?: string) {
+  const a = tables.accounts;
+  if (values.code) {
+    const [clash] = await tx.select({ id: a.id }).from(a)
+      .where(and(eq(a.companyId, companyId), sql`lower(${a.code}) = lower(${values.code})`, selfId ? sql`${a.id} <> ${selfId}` : undefined)).limit(1);
+    if (clash) throw badRequest("account_code_taken");
+  }
+  if (values.gstin) {
+    const [clash] = await tx.execute<{ name: string }>(sql`
+      with mine as (select ${SIDE("g", "p")} as side from account_groups g left join account_groups p on p.id = g.parent_id where g.id = ${groupId})
+      select a.name from accounts a join account_groups g on g.id = a.group_id left join account_groups p on p.id = g.parent_id, mine
+      where a.company_id = ${companyId} and a.gstin = ${values.gstin} and not a.archived and a.merged_into_id is null
+        and mine.side <> 'other' and ${SIDE("g", "p")} = mine.side ${selfId ? sql`and a.id <> ${selfId}` : sql``}
+      limit 1`);
+    if (clash) return { gstinSharedWith: clash.name };
+  }
+  return {};
 }
 
 export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db }) {
@@ -220,6 +259,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       const [group] = await tx.select().from(tables.accountGroups).where(and(eq(tables.accountGroups.id, body.groupId), eq(tables.accountGroups.companyId, company.id)));
       if (!group) throw badRequest("unknown_group");
       await checkSalesPeople(tx, company.id, body);
+      const shared = await checkPartyUnique(tx, company.id, group.id, { code: body.code, gstin: party.gstin });
       if (body.openingBalance && !dec(body.openingBalance).isZero()) await assertOpeningOpen(tx, company.id);
       const [a] = await tx.insert(tables.accounts).values({
         tenantId: auth.tenantId, companyId: company.id, groupId: group.id, name: body.name, nameHi: body.nameHi ?? null, code: body.code ?? null,
@@ -233,7 +273,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
         throw e;
       });
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "account", entityId: a!.id, after: { name: a!.name, group: group.name, openingBalance: a!.openingBalance }, ip: req.ip });
-      return a;
+      return { ...a!, ...shared };
     });
     return reply.code(201).send(account);
   });
@@ -242,7 +282,6 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const body = parsePatch(AccountBody.partial().extend({ archived: z.boolean().optional() }), req.body);
-    const party = checkPartyGstin(body);
     return withTenant(db, auth.tenantId, async (tx) => {
       let [current] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, id));
       if (!current) throw notFound();
@@ -263,6 +302,10 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       if ("openingBalance" in body && body.openingBalance !== undefined && !dec(body.openingBalance).eq(current.openingBalance)) await assertOpeningOpen(tx, current.companyId);
       await checkSalesPeople(tx, current.companyId, body);
       if (body.agentId && body.agentId === id) throw badRequest("not_an_agent");
+      const party = checkPartyGstin(body, current);
+      const shared = await checkPartyUnique(tx, current.companyId, body.groupId ?? current.groupId, {
+        code: body.code !== undefined ? body.code : null, gstin: party.gstin ?? (body.groupId && body.groupId !== current.groupId ? current.gstin : null),
+      }, id);
       const patch: Record<string, unknown> = { ...body, ...party };
       // Bank details can be held for a second person's approval; the rest of the change goes through now.
       let held: { id: string } | null = null;
@@ -274,7 +317,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       if (!d.changed) return held ? { ...current, pendingApproval: held.id } : current;
       const [updated] = await tx.update(tables.accounts).set({ ...patch, updatedAt: new Date() }).where(eq(tables.accounts.id, id)).returning();
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "account", entityId: id, ...d, ip: req.ip });
-      return held ? { ...updated, pendingApproval: held.id } : updated;
+      return held ? { ...updated, ...shared, pendingApproval: held.id } : { ...updated, ...shared };
     });
   });
 

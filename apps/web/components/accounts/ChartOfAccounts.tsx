@@ -14,7 +14,7 @@ import { Alert, Button, Card, Field, Input, Select } from "../ui";
 export interface Group { id: string; key: string | null; name: string; nameHi: string | null; nature: string; parentId: string | null }
 export interface Account {
   id: string; key: string | null; name: string; nameHi: string | null; groupId: string; groupName?: string; groupNameHi?: string | null;
-  balance: string; openingBalance: string; gstin: string | null; stateCode: string | null; phone: string | null;
+  balance: string; openingBalance: string; gstin: string | null; stateCode: string | null; pan?: string | null; phone: string | null;
   bank: { accountNumber?: string; ifsc?: string } | null; archived: boolean; system: boolean;
   address?: { line1?: string; city?: string; pincode?: string } | null; creditLimit?: string | null; creditDays?: number | null; udyamNumber?: string | null; msmeClass?: string | null;
   creditControl?: "warn" | "block"; blockOverdueDays?: number | null; interestRate?: string | null; priceListId?: string | null;
@@ -39,6 +39,8 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: 
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<Account | "new" | null>(null);
   const [dirty, setDirty] = useState(false);
+  // Saving a party whose GSTIN another ledger on the same side already has goes through; this names that ledger.
+  const [sharedNotice, setSharedNotice] = useState<string | null>(null);
   const labels = { dr: t("common.dr"), cr: t("common.cr") };
   const closeDrawer = () => { setEditing(null); setDirty(false); };
 
@@ -58,14 +60,14 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: 
     <div className="flex flex-col gap-4">
       {editing ? (
         <Drawer title={editing === "new" ? t(only ? `accounts.new.${only}` : "accounts.newAccount") : editing.name} subtitle={editing === "new" ? undefined : editing.groupName} dirty={dirty} onClose={closeDrawer}>
-          <AccountForm key={editing === "new" ? "new" : editing.id} account={editing === "new" ? null : editing} groups={sortedGroups} presetGroupId={editing === "new" ? partyGroup?.id : undefined} onDirty={() => setDirty(true)} onDone={closeDrawer} />
+          <AccountForm key={editing === "new" ? "new" : editing.id} account={editing === "new" ? null : editing} groups={sortedGroups} presetGroupId={editing === "new" ? partyGroup?.id : undefined} onDirty={() => setDirty(true)} onDone={(shared) => { setSharedNotice(shared ? t("accounts.gstinShared", { name: shared }) : null); closeDrawer(); }} />
         </Drawer>
       ) : null}
       <div className={only ? "grid items-start gap-4" : "grid items-start gap-4 xl:grid-cols-[15rem_minmax(0,1fr)]"}>
         {only ? null : <Card className="surface-raised p-3">
           <div className="mb-2 px-2">
             <h2 className="text-sm font-semibold">{t("accounts.group")}</h2>
-            <p className="mt-0.5 text-xs text-muted">Browse accounts by category</p>
+            <p className="mt-0.5 text-xs text-muted">{t("accounts.browseByGroup")}</p>
           </div>
           <nav aria-label={t("accounts.group")} className="flex flex-col gap-1">
             <button type="button" onClick={() => setGroupFilter("")} aria-pressed={!groupFilter}
@@ -81,11 +83,12 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: 
           </nav>
         </Card>}
         <div className="flex min-w-0 flex-col gap-3">
+          {sharedNotice ? <div role="status" className="rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm font-medium text-warning">{sharedNotice}</div> : null}
           <Card className="surface-raised p-3">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative min-w-56 flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="pl-9" aria-label={t("common.search")} />
+                <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="pl-9" aria-label={t("common.search")} />
               </div>
               <label className="flex items-center gap-2 text-sm text-muted">
                 <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} className="size-4 accent-[var(--primary)]" />
@@ -95,7 +98,7 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: 
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
               <p className="font-semibold">{groupFilter ? localName(sortedGroups.find((g) => g.id === groupFilter) ?? { name: "", nameHi: null }, locale) : t("accounts.allGroups")}</p>
-              <p className="text-muted">{visible.length} accounts shown</p>
+              <p className="text-muted">{t(only ? `accounts.shown.${only}` : "accounts.shown.account", { n: visible.length })}</p>
             </div>
           </Card>
           <Card className="overflow-hidden p-0">
@@ -152,11 +155,13 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: 
   );
 }
 
-function AccountForm({ account, groups, presetGroupId, onDirty, onDone }: { account: Account | null; groups: Group[]; presetGroupId?: string | undefined; onDirty: () => void; onDone: () => void }) {
+function AccountForm({ account, groups, presetGroupId, onDirty, onDone }: { account: Account | null; groups: Group[]; presetGroupId?: string | undefined; onDirty: () => void; onDone: (gstinSharedWith?: string) => void }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
   const [groupId, setGroupId] = useState(account?.groupId ?? presetGroupId ?? "");
+  const [stateCode, setStateCode] = useState(account?.stateCode ?? "");
+  const [pan, setPan] = useState(account?.pan ?? "");
   const [error, setError] = useState<string | null>(null);
   const groupKey = groups.find((g) => g.id === groupId)?.key ?? "";
   const debtor = groupKey === "sundry_debtors";
@@ -184,7 +189,7 @@ function AccountForm({ account, groups, presetGroupId, onDirty, onDone }: { acco
       name: s("name"), nameHi: opt("nameHi"), openingBalance: s("openingBalance") || "0",
       ...(account?.system ? {} : { groupId }),
       ...(PARTY_GROUPS.includes(groupKey) ? {
-        gstin: opt("gstin"), stateCode: opt("stateCode"), phone: opt("phone"),
+        gstin: opt("gstin")?.toUpperCase() ?? null, stateCode: opt("stateCode"), pan: opt("pan")?.toUpperCase() ?? null, phone: opt("phone"),
         address: s("line1") || s("city") || s("pincode") ? { line1: s("line1") || undefined, city: s("city") || undefined, pincode: s("pincode") || undefined } : null,
         creditLimit: opt("creditLimit"), creditDays: s("creditDays") ? Number(s("creditDays")) : null,
       } : {}),
@@ -199,9 +204,8 @@ function AccountForm({ account, groups, presetGroupId, onDirty, onDone }: { acco
     };
     setError(null);
     try {
-      if (account) await api(`/accounts/${account.id}`, { method: "PATCH", body });
-      else await api("/accounts", { body });
-      onDone();
+      const saved = account ? await api<{ gstinSharedWith?: string }>(`/accounts/${account.id}`, { method: "PATCH", body }) : await api<{ gstinSharedWith?: string }>("/accounts", { body });
+      onDone(saved?.gstinSharedWith);
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
@@ -226,12 +230,23 @@ function AccountForm({ account, groups, presetGroupId, onDirty, onDone }: { acco
         <Field label={<>{t("accounts.nameHi")} <span className="font-normal text-muted">({t("common.optional")})</span></>} htmlFor="acc-hi"><Input id="acc-hi" name="nameHi" defaultValue={account?.nameHi ?? ""} lang="hi" /></Field>
         {PARTY_GROUPS.includes(groupKey) ? (
           <>
-            <Field label={t("auth.gstin")} htmlFor="acc-gstin"><Input id="acc-gstin" name="gstin" defaultValue={account?.gstin ?? ""} maxLength={15} className="uppercase tracking-wider" /></Field>
+            <Field label={t("auth.gstin")} htmlFor="acc-gstin">
+              <Input id="acc-gstin" name="gstin" defaultValue={account?.gstin ?? ""} maxLength={15} className="uppercase tracking-wider"
+                onChange={(e) => {
+                  // A GSTIN starts with the state code and carries the PAN, so typing one fills both (they are checked against it on save).
+                  const g = e.target.value.trim().toUpperCase();
+                  if (/^\d{2}/.test(g) && GST_STATES.some((st) => st.code === g.slice(0, 2))) setStateCode(g.slice(0, 2));
+                  if (/^\d{2}[A-Z]{5}\d{4}[A-Z]/.test(g)) setPan(g.slice(2, 12));
+                }} />
+            </Field>
             <Field label={t("auth.state")} htmlFor="acc-state">
-              <Select id="acc-state" name="stateCode" defaultValue={account?.stateCode ?? ""}>
+              <Select id="acc-state" name="stateCode" value={stateCode} onChange={(e) => setStateCode(e.target.value)}>
                 <option value="">-</option>
                 {GST_STATES.map((st) => <option key={st.code} value={st.code}>{st.code} · {devanagari(locale) ? st.nameHi : st.name}</option>)}
               </Select>
+            </Field>
+            <Field label={t("accounts.pan")} htmlFor="acc-pan" hint={t("accounts.panHint")}>
+              <Input id="acc-pan" name="pan" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} maxLength={10} pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" placeholder="ABCDE1234F" className="font-mono uppercase tracking-wider" />
             </Field>
             <Field label={t("accounts.phone")} htmlFor="acc-phone"><Input id="acc-phone" name="phone" defaultValue={account?.phone ?? ""} inputMode="tel" maxLength={15} /></Field>
             <div className="md:col-span-2"><Field label={t("print.billTo")} htmlFor="acc-line1"><Input id="acc-line1" name="line1" defaultValue={account?.address?.line1 ?? ""} maxLength={200} /></Field></div>
@@ -294,7 +309,7 @@ function AccountForm({ account, groups, presetGroupId, onDirty, onDone }: { acco
         ) : null}
         <div className="sticky bottom-0 -mx-5 -mb-4 flex flex-wrap items-center gap-3 border-t border-border bg-surface px-5 py-3 sm:col-span-2">
           <Button type="submit">{t("common.save")}</Button>
-          <Button type="button" variant="ghost" onClick={onDone}>{t("common.cancel")}</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone()}>{t("common.cancel")}</Button>
           {account && !account.system ? (
             <label className="ml-auto flex items-center gap-2 text-sm">
               <input type="checkbox" name="archived" defaultChecked={account.archived} className="size-4 accent-[var(--primary)]" />

@@ -9,7 +9,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
-import { Alert, Badge, Button, Input } from "../ui";
+import { Alert, Badge, Button, Input, cn, gridCellClass } from "../ui";
 import { useOverlay } from "../shortcuts/ShortcutProvider";
 
 export interface LookupRow { id: string; name: string; code: string | null; note: string | null; startsOn: string | null; endsOn: string | null; archived: boolean }
@@ -76,7 +76,7 @@ export function LookupList({ kind, rows, counts, rail, canCreate, canEdit }: {
           <label className="relative min-w-48 flex-1 sm:max-w-72">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-faint" aria-hidden />
             <span className="sr-only">{t("common.search")}</span>
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("common.search")} className="h-8 pl-8" />
+            <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("common.search")} className="h-8 pl-8" />
           </label>
           {archivedCount ? (
             <label className="flex items-center gap-1.5 text-[0.9286rem] text-muted">
@@ -90,7 +90,7 @@ export function LookupList({ kind, rows, counts, rail, canCreate, canEdit }: {
         {error ? <div className="px-3 pt-3"><Alert>{error}</Alert></div> : null}
 
         <div role="table" className="text-[0.9286rem]">
-          <div role="row" className={clsx("hidden gap-2 border-b border-border bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted sm:grid", cols)}>
+          <div role="row" className={clsx("hidden border-b border-border bg-surface-2 py-1.5 text-xs font-semibold text-muted sm:grid sm:divide-x sm:divide-border [&>*]:px-2", cols)}>
             <span role="columnheader">{t("lists.name")}</span>
             <span role="columnheader">{t("lists.code")}</span>
             {dated ? <><span role="columnheader">{t("common.from")}</span><span role="columnheader">{t("common.to")}</span></> : null}
@@ -99,35 +99,35 @@ export function LookupList({ kind, rows, counts, rail, canCreate, canEdit }: {
           </div>
 
           {canCreate ? (
-            <form role="row" className={clsx("grid grid-cols-1 gap-2 border-b border-border bg-primary-soft/40 px-3 py-2", cols)}
+            <form role="row" className={clsx("grid grid-cols-1 border-b border-border bg-primary-soft/40 sm:divide-x sm:divide-border", cols)}
               onSubmit={async (e) => {
                 e.preventDefault();
                 const form = e.currentTarget;
                 // Stay on the name box after adding, so a list can be typed in one go.
                 if (await send(`/lookups/${kind}`, "POST", fields(new FormData(form)))) { form.reset(); (form.elements.namedItem("name") as HTMLInputElement | null)?.focus(); }
               }}>
-              <Input name="name" required maxLength={80} placeholder={t("lists.newEntry")} aria-label={t("lists.name")} className="h-8" />
-              <Input name="code" maxLength={12} placeholder={t("lists.code")} aria-label={t("lists.code")} className="h-8 font-mono uppercase" />
-              {dated ? <><Input name="startsOn" type="date" aria-label={t("common.from")} className="h-8" /><Input name="endsOn" type="date" aria-label={t("common.to")} className="h-8" /></> : null}
-              <Input name="note" maxLength={300} placeholder={t("lists.note")} aria-label={t("lists.note")} className="h-8" />
-              <Button type="submit" disabled={busy} className="h-8"><Plus className="size-4" aria-hidden />{t("common.add")}</Button>
+              <Input name="name" required maxLength={80} placeholder={t("lists.newEntry")} aria-label={t("lists.name")} className={gridCellClass} data-new-record />
+              <Input name="code" maxLength={12} placeholder={t("lists.code")} aria-label={t("lists.code")} className={cn(gridCellClass, "font-mono uppercase")} />
+              {dated ? <><Input name="startsOn" type="date" aria-label={t("common.from")} className={gridCellClass} /><Input name="endsOn" type="date" aria-label={t("common.to")} className={gridCellClass} /></> : null}
+              <Input name="note" maxLength={300} placeholder={t("lists.note")} aria-label={t("lists.note")} className={gridCellClass} />
+              <Button type="submit" disabled={busy} className="h-8 rounded-none"><Plus className="size-4" aria-hidden />{t("common.add")}</Button>
             </form>
           ) : null}
 
           {shown.map((r) => editing === r.id ? (
-            <form key={r.id} role="row" className={clsx("grid grid-cols-1 gap-2 border-b border-rule bg-accent-soft/40 px-3 py-2", cols)}
+            <form key={r.id} role="row" className={clsx("grid grid-cols-1 border-b border-rule bg-accent-soft/40 sm:divide-x sm:divide-border", cols)}
               onSubmit={async (e) => { e.preventDefault(); if (await send(`/lookups/${kind}/${r.id}`, "PATCH", fields(new FormData(e.currentTarget)))) setEditing(null); }}>
-              <Input name="name" required maxLength={80} defaultValue={r.name} aria-label={t("lists.name")} className="h-8" autoFocus />
-              <Input name="code" maxLength={12} defaultValue={r.code ?? ""} aria-label={t("lists.code")} className="h-8 font-mono uppercase" />
-              {dated ? <><Input name="startsOn" type="date" defaultValue={r.startsOn ?? ""} aria-label={t("common.from")} className="h-8" /><Input name="endsOn" type="date" defaultValue={r.endsOn ?? ""} aria-label={t("common.to")} className="h-8" /></> : null}
-              <Input name="note" maxLength={300} defaultValue={r.note ?? ""} aria-label={t("lists.note")} className="h-8" />
-              <div className="flex gap-1.5">
-                <Button type="submit" disabled={busy} className="h-8">{t("common.save")}</Button>
-                <Button type="button" variant="outline" className="h-8" onClick={() => setEditing(null)}>{t("common.cancel")}</Button>
+              <Input name="name" required maxLength={80} defaultValue={r.name} aria-label={t("lists.name")} className={gridCellClass} autoFocus />
+              <Input name="code" maxLength={12} defaultValue={r.code ?? ""} aria-label={t("lists.code")} className={cn(gridCellClass, "font-mono uppercase")} />
+              {dated ? <><Input name="startsOn" type="date" defaultValue={r.startsOn ?? ""} aria-label={t("common.from")} className={gridCellClass} /><Input name="endsOn" type="date" defaultValue={r.endsOn ?? ""} aria-label={t("common.to")} className={gridCellClass} /></> : null}
+              <Input name="note" maxLength={300} defaultValue={r.note ?? ""} aria-label={t("lists.note")} className={gridCellClass} />
+              <div className="flex">
+                <Button type="submit" disabled={busy} className="h-8 rounded-none">{t("common.save")}</Button>
+                <Button type="button" variant="outline" className="h-8 rounded-none" onClick={() => setEditing(null)}>{t("common.cancel")}</Button>
               </div>
             </form>
           ) : (
-            <div key={r.id} role="row" className={clsx("grid grid-cols-1 items-center gap-x-2 gap-y-0.5 border-b border-rule px-3 py-2 last:border-0 hover:bg-surface-2/60", cols, r.archived && "text-faint")}>
+            <div key={r.id} role="row" className={clsx("grid grid-cols-1 items-center border-b border-rule py-1.5 last:border-0 hover:bg-surface-2/60 sm:divide-x sm:divide-rule [&>*]:px-2", cols, r.archived && "text-faint")}>
               <span role="cell" className="flex items-center gap-2 font-medium">{r.name}{r.archived ? <Badge>{t("common.archived")}</Badge> : null}</span>
               <span role="cell" className="font-mono text-xs text-muted">{r.code}</span>
               {dated ? <><span role="cell" className="num text-muted">{day(r.startsOn)}</span><span role="cell" className="num text-muted">{day(r.endsOn)}</span></> : null}

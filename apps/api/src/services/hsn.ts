@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { HSN_STANDARD, checkHsn } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
@@ -25,6 +25,18 @@ export async function saveHsn(tx: Tx, actor: Actor, input: HsnInput, id?: string
   const h = tables.hsnCodes;
   const code = input.code.trim();
   if (checkHsn(code, input.kind ?? "goods")) throw badRequest("invalid_hsn");
+  if (id) {
+    // Items and styles hold the code itself, not a link to this row, so renumbering a code they use would leave them pointing at
+    // a code the master no longer has. Add the new code as its own entry instead (and archive this one once nothing uses it).
+    const [current] = await tx.select({ code: h.code }).from(h).where(and(eq(h.id, id), eq(h.companyId, company.id)));
+    if (!current) throw notFound();
+    if (current.code !== code) {
+      const [used] = await tx.execute<{ n: number }>(sql`
+        select (select count(*) from items where company_id = ${company.id} and hsn = ${current.code})
+             + (select count(*) from styles where company_id = ${company.id} and hsn = ${current.code}) as n`);
+      if (Number(used?.n ?? 0) > 0) throw badRequest("hsn_in_use");
+    }
+  }
   const values = {
     code, description: input.description.trim(), ...(input.kind ? { kind: input.kind } : {}),
     ...(input.gstRate !== undefined ? { gstRate: input.gstRate } : {}), ...(input.archived !== undefined ? { archived: input.archived } : {}),

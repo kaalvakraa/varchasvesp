@@ -44,6 +44,13 @@ export const fieldClass =
   "focus:border-ring focus:shadow-focus focus:outline-none disabled:bg-surface-2 disabled:text-muted disabled:hover:border-border-input " +
   "aria-invalid:border-danger aria-invalid:shadow-focus-danger in-[table]:h-9 in-[table]:px-2 in-[table]:text-sm in-[table]:leading-5 in-data-[density=compact]:h-9 in-data-[density=compact]:text-sm";
 
+/**
+ * A box inside a ruled register row (an inline add or edit row of a master list, a line of a voucher): flat, square and borderless,
+ * so the row's own rules frame it, Tally style, instead of a rounded box per field. The row draws the rules (border-b and divide-x).
+ */
+export const gridCellClass =
+  "h-8 rounded-none border-0 bg-transparent px-2 text-[0.9286rem] shadow-none hover:border-0 focus:bg-primary-soft/50 focus:shadow-none max-sm:border-b max-sm:border-rule";
+
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
   return <input className={cn(fieldClass, className)} {...props} />;
 }

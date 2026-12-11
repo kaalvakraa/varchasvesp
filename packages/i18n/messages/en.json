@@ -462,7 +462,10 @@
     "headOffice": "Head office",
     "unregistered": "Not registered",
     "city": "City",
-    "pincode": "PIN code"
+    "pincode": "PIN code",
+    "errors": {
+      "gstin_pan_mismatch": "The PAN does not match the PAN inside a GSTIN of this business (characters 3 to 12)."
+    }
   },
   "series": {
     "title": "Number series",
@@ -731,7 +734,17 @@
       "system_account_group": "Built-in accounts stay in their group.",
       "not_an_agent": "Choose a ledger marked as a broker or agent.",
       "unknown_salesman": "Choose a salesman from your employees.",
-      "invalid_udyam": "Enter the Udyam number like UDYAM-MH-00-0000000."
+      "invalid_udyam": "Enter the Udyam number like UDYAM-MH-00-0000000.",
+      "gstin_pan_mismatch": "The PAN does not match the PAN inside the GSTIN (characters 3 to 12).",
+      "account_code_taken": "Another ledger already has this code.",
+      "invalid_phone": "Enter a phone number with digits only (spaces, a dash or a leading + are fine).",
+      "invalid_email": "Enter a complete email address, like name@example.com.",
+      "invalid_pincode": "A PIN code has six digits and does not start with 0.",
+      "invalid_percent": "Enter a percentage below 100, with at most two decimals.",
+      "invalid_amount": "Enter an amount with at most two decimals.",
+      "invalid_state": "Choose a state from the list.",
+      "opening_frozen": "Opening balances are closed for this business, so this one cannot change.",
+      "account_group_frozen": "Earlier statements already use this group, so the ledger cannot move to a group of another kind."
     },
     "creditLimit": "Credit limit (₹)",
     "creditDays": "Credit days",
@@ -760,7 +773,16 @@
     "new": {
       "customer": "New customer",
       "supplier": "New supplier"
-    }
+    },
+    "browseByGroup": "Browse accounts by group",
+    "shown": {
+      "account": "{n, plural, one {{n} account shown} other {{n} accounts shown}}",
+      "customer": "{n, plural, one {{n} customer shown} other {{n} customers shown}}",
+      "supplier": "{n, plural, one {{n} supplier shown} other {{n} suppliers shown}}"
+    },
+    "pan": "PAN",
+    "panHint": "Filled from the GSTIN. For a party without GSTIN, needed for TDS and TCS.",
+    "gstinShared": "Saved. {name} already has this GSTIN; merge the two if they are the same party."
   },
   "vouchers": {
     "title": "Vouchers",
@@ -2195,7 +2217,8 @@
     "otherLists": "Lists",
     "errors": {
       "lookup_taken": "This list already has an entry with that name.",
-      "end_before_start": "The end date is before the start date."
+      "end_before_start": "The end date is before the start date.",
+      "lookup_code_taken": "Another entry in this list already has that code."
     }
   },
   "limits": {
@@ -5851,7 +5874,9 @@
     "empty": "No codes yet. Add one above, or add the standard apparel codes.",
     "errors": {
       "hsn_taken": "This code is already in the list.",
-      "invalid_hsn": "An HSN code has 4, 6 or 8 digits (a SAC code 6)."
+      "invalid_hsn": "An HSN code has 4, 6 or 8 digits (a SAC code 6).",
+      "hsn_in_use": "Items or styles use this code, so it cannot be renumbered. Add the new code as its own entry.",
+      "invalid_percent": "Enter a rate below 100, with at most two decimals."
     }
   },
   "notes": {

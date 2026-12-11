@@ -32,11 +32,13 @@ function listHasKeys(table: HTMLTableElement | null): table is HTMLTableElement 
 
 const visibleAll = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find((el) => el.getClientRects().length > 0 && !(el as HTMLButtonElement).disabled);
 
-/** Starts a new record on this page: a button marked data-new-record, else the first link to a /new screen. */
+/** Starts a new record on this page: a button (or an add row's first box) marked data-new-record, else the first link to a /new screen. */
 function clickNew(): false | undefined {
   const el = visibleAll("[data-new-record]") ?? visibleAll('main a[href$="/new"], main a[href*="/new?"], main a[href*="/new/"]');
   if (!el) return false;
-  el.click();
+  // An inline add row marks its first box: put the cursor there (a click on a text box does not focus it).
+  if (el.matches("input, select, textarea")) el.focus();
+  else el.click();
   return undefined;
 }
 

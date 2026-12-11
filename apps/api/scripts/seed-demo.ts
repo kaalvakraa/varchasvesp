@@ -52,6 +52,8 @@ type Send = (method: string, url: string, payload: unknown, cookie: string) => P
 const remote = arg("url")?.replace(/\/$/, "");
 let send: Send;
 let shutdown = async () => {};
+/** In-process only: the dev mailer, so a sign-up can be confirmed from the link it would have emailed. */
+let mailbox: { sent: { to: string; text: string }[] } | undefined;
 if (remote) {
   send = async (method, url, payload, cookie) => {
     const res = await fetch(`${remote}${url}`, {
@@ -66,7 +68,9 @@ if (remote) {
   const [{ createDb }, { buildApp }, { LogMailer }] = await Promise.all([import("@varchasv/db"), import("../src/app.js"), import("../src/lib/mailer.js")]);
   const dbUrl = process.env.APP_DATABASE_URL || process.env.DATABASE_URL || "postgres://varchasv_app:varchasv_app_dev@localhost:5433/varchasv";
   const conn = createDb(dbUrl, { max: 4 });
-  const app = await buildApp({ db: conn.db, logger: false, rateLimits: false, mailer: new LogMailer(() => {}) });
+  const mailer = new LogMailer(() => {});
+  mailbox = mailer;
+  const app = await buildApp({ db: conn.db, logger: false, rateLimits: false, mailer });
   send = async (method, url, payload, cookie) => {
     const res = await app.inject({ method: method as "GET", url, headers: cookie ? { cookie } : {}, payload: payload as object });
     const c = res.cookies.find((x) => x.name === "vsid");
@@ -141,7 +145,16 @@ const isFestive = (ym: string) => ["08", "09", "10", "11"].includes(ym.slice(5, 
 try {
   console.log(`Creating demo business "${business}"…`);
   const firm = { businessName: business, stateCode: "27", gstin: "27AAPFU0939F1ZV", industry: "apparel", booksFrom };
-  const signup = await send("POST", "/auth/signup", { name: "Asha Verma", email, password, ...firm }, "");
+  let signup = await send("POST", "/auth/signup", { name: "Asha Verma", email, password, ...firm }, "");
+  // Since DEV-019 a sign-up is finished from an emailed link. In-process the dev mailer holds that link; a known address
+  // gets no link (the note says it already has an account), so it is treated like the old 409 and signs in instead.
+  if (signup.status === 202 && mailbox) {
+    const mail = [...mailbox.sent].reverse().find((m) => m.to === email);
+    const token = mail?.text.match(/\/signup\/confirm\/([A-Za-z0-9_-]+)/)?.[1];
+    signup = token ? await send("POST", "/auth/signup/confirm", { token }, "") : { ...signup, status: 409 };
+  } else if (signup.status === 202) {
+    throw new Error("sign-up now needs the emailed confirmation link; run without --url, or confirm the link and pass the same --email again");
+  }
   if (signup.status === 409) {
     // The login already exists (an earlier demo): sign in and add this business to it.
     const login = await send("POST", "/auth/login", { email, password }, "");
