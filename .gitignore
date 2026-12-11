@@ -22,6 +22,8 @@ graphify-out/
 
 .env*
 !.env.example
+# The native demo installer writes database credentials here.
+/scripts/config.json
 
 # Agent skills the Vercel/Neon CLI installs locally
 .agents/
@@ -33,3 +35,7 @@ skills-lock.json
 
 # Database dumps (never commit; can exceed GitHub 100MB limit)
 tmp/*.dump
+
+# Scratch scripts and logs from local diagnosis. Untracked and never committed: files here have held
+# live database credentials, so a bare `git add .` must not be able to stage them (TESTER-009).
+tmp/

@@ -57,8 +57,31 @@ export async function establishStockPolicy(tx: Tx, actor: Actor, companyId: stri
     {sourceId, reason: opening ? "explicit_opening_bridge" : "first_movement_zero_bridge", equal, approval: automatic ? "mechanical_bridge" : "required"});
 }
 
+/**
+ * The ledger and the register side by side, for whoever is deciding on the reporting basis.
+ *
+ * `bridge()` measures both sides at the end of the day *before* the date it is given, so its field names
+ * only describe an opening at the adoption date. This used to spread them into the answer as
+ * `ledgerOpening` and `registerOpening` whatever date was asked about, and the route defaults that date to
+ * today: asking "where do we stand?" was answered with today's two figures labelled as an opening, next to
+ * `reviewRequired: false`. On the review database that read as an approved opening bridge sitting on a live
+ * gap of Rs 12,93,571.95. The date is now stated (`comparedOn`) and the gap is named.
+ *
+ * `reviewRequired` is deliberately unchanged. It means "the adoption bridge has not been approved", it is
+ * shown as a warning on every statement, and a business on the register basis differs from its stock ledger
+ * by design until a closing-stock journal is posted - that is QA-C-002, and which way to settle it is the
+ * owner's decision, not something to assert through this flag.
+ */
 export async function stockPolicyReview(tx: Tx, companyId: string, effectiveFrom: string) {
-  return {...await stockReportingPolicy(tx, companyId, effectiveFrom, false), reviewDate: effectiveFrom, ...await bridge(tx, companyId, effectiveFrom), history: await stockPolicyHistory(tx, companyId)};
+  const values = await bridge(tx, companyId, effectiveFrom);
+  const difference = money(dec(values.ledgerOpening).minus(values.registerOpening));
+  return {
+    ...await stockReportingPolicy(tx, companyId, effectiveFrom, false),
+    reviewDate: effectiveFrom, comparedOn: dayBefore(effectiveFrom),
+    ledgerValue: values.ledgerOpening, registerValue: values.registerOpening,
+    difference, differs: !dec(difference).eq(0),
+    history: await stockPolicyHistory(tx, companyId),
+  };
 }
 
 export async function approveStockPolicy(tx: Tx, actor: Actor, companyId: string, effectiveFrom: string, reason: string) {

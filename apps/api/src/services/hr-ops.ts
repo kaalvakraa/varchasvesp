@@ -1,3 +1,4 @@
+import { checkerIsNotMaker } from "../lib/maker-checker.js";
 import { and, asc, desc, eq, inArray, lte } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money } from "@varchasv/domain";
@@ -270,6 +271,8 @@ export async function decideLoanRequest(tx: Tx, actor: Actor, id: string, input:
   const [r] = await tx.select().from(tables.loanRequests).where(eq(tables.loanRequests.id, id)).for("update");
   if (!r) throw notFound();
   if (r.status !== "pending") throw conflict("request_already_decided");
+  // The person who asked for the advance does not also decide it.
+  const selfApproved = checkerIsNotMaker(actor, r.requestedBy, "own_request");
   let loanId: string | null = null;
   if (input.decision === "approve") {
     if (!input.date || !input.accountId) throw badRequest("payment_details_required");
@@ -282,7 +285,7 @@ export async function decideLoanRequest(tx: Tx, actor: Actor, id: string, input:
   const [row] = await tx.update(tables.loanRequests).set({
     status: input.decision === "approve" ? "approved" : "rejected", decidedBy: actor.userId, decidedAt: new Date(), decisionNote: input.note ?? null, loanId,
   }).where(eq(tables.loanRequests.id, id)).returning();
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "loan_request", entityId: id, after: { decision: input.decision, loanId }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "loan_request", entityId: id, after: { decision: input.decision, loanId, ...(selfApproved ? { selfApproved: true } : {}) }, ip: actor.ip });
   return row!;
 }
 

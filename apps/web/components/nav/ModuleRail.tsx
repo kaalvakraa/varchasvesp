@@ -18,7 +18,7 @@ export function ModuleRail({ tabs, openKey, currentKey, onPress, onHover, regist
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   return (
-    <nav aria-label={t("navmenu.rail")} className="scrollbar-none flex h-full min-h-0 flex-col gap-1 overflow-y-auto bg-rail px-1.5 py-3 text-rail-text">
+    <nav aria-label={t("navmenu.rail")} data-tour="rail" className="scrollbar-none flex h-full min-h-0 flex-col gap-1 overflow-y-auto bg-rail px-1.5 py-3 text-rail-text">
       {tabs.map((tab) => {
         const isOpen = openKey === tab.key;
         const isCurrent = openKey === null && currentKey === tab.key;

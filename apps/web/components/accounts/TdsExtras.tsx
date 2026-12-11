@@ -13,7 +13,7 @@ import type { TcsSectionSettingsResponse } from "./TcsSectionMaster";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
 
 interface Option { id: string; name: string }
-interface Collection { id: string; customer: string; section: string; date: string; base: string; rate: string; tcs: string; challanId: string | null; status: string; allocatedAmount:string;outstandingAmount:string;evidenceReviewRequired:boolean }
+interface Collection { id: string; customer: string; section: string; sectionLabel?: string; date: string; base: string; rate: string; tcs: string; challanId: string | null; status: string; allocatedAmount:string;outstandingAmount:string;evidenceReviewRequired:boolean }
 interface Challan { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string; status: string;availableAmount:string;allocatedAmount:string }
 interface Return27 { totals: { collected: string; deposited: string }; warnings: { code: string; detail: string }[]; collectees: { name: string; pan: string | null; section: string; date: string; amount: string; tcs: string }[]; files: { collectees: { filename: string; content: string }; challans: { filename: string; content: string } } }
 interface Tracker { limit: string; totalShortfall: string; rows: { supplierId: string; supplier: string; pan: string | null; bills: number; purchases: string; overLimit: string; headroom: string; due: string; deducted: string; shortfall: string }[] }
@@ -130,7 +130,7 @@ export function TcsPanel({ fy, sections, companyId, companies, payees, banks, ca
         {list.length ? (
           <ul>{list.map((c) => (
             <li key={c.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule px-4 py-2 text-sm last:border-0 ${c.status === "cancelled" ? "text-muted line-through" : ""}`}>
-              <span className="whitespace-nowrap">{c.date}</span><span className="font-medium">{c.customer}</span><span>{c.section}</span><span className="num">{money(c.base)}</span><span className="num font-medium">{money(c.tcs)}</span>
+              <span className="whitespace-nowrap">{c.date}</span><span className="font-medium">{c.customer}</span><span>{c.sectionLabel ?? c.section}</span><span className="num">{money(c.base)}</span><span className="num font-medium">{money(c.tcs)}</span>
               {c.status === "cancelled" ? <Badge tone="neutral">{t("tds.cancelled")}</Badge> : Number(c.outstandingAmount)===0 && Number(c.tcs)>0 ? <Badge tone="success">{t("tds.deposited")}</Badge> : Number(c.tcs) > 0 ? <Badge tone="warning">{t("tds.notDeposited")}</Badge> : null}
               {c.status==="posted" && Number(c.allocatedAmount)>0?<span className="text-xs text-muted">Deposited {money(c.allocatedAmount)} · Outstanding {money(c.outstandingAmount)}</span>:null}
               {c.evidenceReviewRequired?<span className="text-xs text-warning">Legacy challan link needs review</span>:null}

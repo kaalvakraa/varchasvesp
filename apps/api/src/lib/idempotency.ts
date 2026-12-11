@@ -41,8 +41,45 @@ const EXEMPT = [/^\/sync(\/|$)/, /^\/auth\//, /^\/comms\/(webhook|process$)/, /^
 const KEY_SHAPE = /^[A-Za-z0-9._:-]{8,80}$/;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** `IDEMPOTENCY_REQUIRED=all` makes the key mandatory on every operation above (428 until clients send one); the default accepts it and does not insist. */
-const required = () => process.env.IDEMPOTENCY_REQUIRED === "all";
+/**
+ * DEV-004, phased in (owner decision, 8 Dec 2026). `IDEMPOTENCY_REQUIRED`:
+ *  - unset (the default): the key is accepted and not insisted on; every create (POST) that arrives without one is logged
+ *    ("create request without idempotency key": route, kind of client, business, company) so the clients that still send
+ *    none can be found and fixed before the key is made mandatory;
+ *  - `critical` (phase 2, not switched on yet): mandatory for device and offline clients on every operation above, and for
+ *    every client on the routes that create money documents (FINANCIAL_CREATES);
+ *  - `all`: mandatory on every operation above.
+ */
+const requiredMode = () => process.env.IDEMPOTENCY_REQUIRED;
+/** Routes that create a money document: a retried request without a key would post it twice. */
+const FINANCIAL_CREATES = new Set([
+  "/vouchers", "/sales-invoices", "/purchase-bills", "/purchase-returns", "/credit-notes", "/debit-notes", "/pos/bills", "/pos/returns",
+  "/expenses/claims", "/payroll-runs", "/statutory/payments", "/finance/cheques", "/gift-vouchers", "/brokerage-bills", "/loans/:id/receipts",
+  "/banking/settlements", "/recurring-vouchers/run", "/accruals/post-due", "/bill-receipts",
+]);
+
+/**
+ * Which kind of client sent the request. The offline app signs in with a bearer token (it has no cookie jar) and its HTTP
+ * library announces itself as "Dart/..."; a client may also say so in `x-client`. A browser sends the session cookie.
+ */
+export function clientType(req: Pick<FastifyRequest, "headers">): "device" | "browser" | "other" {
+  const h = req.headers;
+  const declared = String(h["x-client"] ?? "").toLowerCase();
+  if (["app", "device", "offline", "mobile"].includes(declared)) return "device";
+  if (declared === "web") return "browser";
+  if (/^bearer\s/i.test(String(h.authorization ?? "")) && !h.cookie) return "device";
+  const ua = String(h["user-agent"] ?? "");
+  if (/^Dart\//.test(ua)) return "device";
+  if (/Mozilla\//.test(ua) || h.cookie) return "browser";
+  return "other";
+}
+
+function keyRequired(req: FastifyRequest, route: string) {
+  const mode = requiredMode();
+  if (mode === "all") return true;
+  if (mode === "critical") return clientType(req) === "device" || (req.method === "POST" && FINANCIAL_CREATES.has(route));
+  return false;
+}
 
 const scopeOf = (req: FastifyRequest) => {
   const body = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {};
@@ -66,7 +103,13 @@ export function registerIdempotency(app: FastifyInstance) {
     const raw = req.headers["idempotency-key"];
     const key = Array.isArray(raw) ? raw[0] : raw;
     if (!key) {
-      if (required()) throw new HttpError(428, "idempotency_key_required");
+      if (req.method === "POST") {
+        const body = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {};
+        const query = (req.query ?? {}) as Record<string, unknown>;
+        const company = query.companyId ?? body.companyId;
+        req.log.info({ idempotency: "missing_key", method: req.method, route, client: clientType(req), tenantId: auth.tenantId, companyId: typeof company === "string" ? company : null }, "create request without idempotency key");
+      }
+      if (keyRequired(req, route)) throw new HttpError(428, "idempotency_key_required");
       return;
     }
     if (!KEY_SHAPE.test(key)) throw badRequest("invalid_idempotency_key");

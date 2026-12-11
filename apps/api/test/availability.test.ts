@@ -36,8 +36,8 @@ const plainItem = async (name: string, barcode: string, stock: string) => {
   if (stock !== "0") await post(owner, "/stock-journals", { kind: "opening", lines: [{ itemId: item, warehouseId: id.main, qty: stock, rate: "300" }] });
   return item;
 };
-const purchaseOrder = async (itemId: string, qty: string, expectedOn: string | undefined, cookie = owner) =>
-  post(cookie, "/purchase-orders", { supplierId: id.supplier, date: today, ...(expectedOn ? { expectedOn } : {}), lines: [{ itemId, qty, rate: "200" }] });
+const purchaseOrder = async (itemId: string, qty: string, expectedOn: string | undefined, cookie = owner, date = today) =>
+  post(cookie, "/purchase-orders", { supplierId: id.supplier, date, ...(expectedOn ? { expectedOn } : {}), lines: [{ itemId, qty, rate: "200" }] });
 const salesOrder = async (itemId: string, qty: string, deliverBy?: string) => {
   const r = await post(owner, "/sales-orders", { customerId: id.shop, date: today, ...(deliverBy ? { deliverBy } : {}), lines: [{ itemId, qty, rate: "500" }] });
   expect(r.status, JSON.stringify(r.body)).toBe(201);
@@ -75,8 +75,8 @@ afterAll(() => t.close());
 describe("dated availability (C25)", () => {
   it("counts incoming by the date asked for, and ignores an overdue order nobody confirmed", async () => {
     expect((await purchaseOrder(id.l, "40", addDays(5))).status).toBe(201);
-    expect((await purchaseOrder(id.l, "15", addDays(-3))).status).toBe(201); // overdue, never confirmed
-    const dated = (await purchaseOrder(id.m, "10", addDays(-3))).body; // overdue but the supplier has confirmed a new date
+    expect((await purchaseOrder(id.l, "15", addDays(-3), owner, addDays(-10))).status).toBe(201); // overdue, never confirmed (ordered ten days ago)
+    const dated = (await purchaseOrder(id.m, "10", addDays(-3), owner, addDays(-10))).body; // overdue but the supplier has confirmed a new date
     expect((await put(owner, `/purchase-orders/${dated.id}/confirmed-date`, { confirmedOn: addDays(2) })).status).toBe(200);
 
     const now = (await get(owner, `/availability?styleId=${id.style}`)).body;

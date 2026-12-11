@@ -57,7 +57,8 @@ export async function iclockRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => registerDevice(tx, actor, body)));
   });
   app.patch("/attendance/devices/:id", { preHandler: can("hr.edit") }, async (req) => {
-    const body = z.object({ name: z.string().trim().min(2).max(60).optional(), active: z.boolean().optional() }).parse(req.body);
+    // allowedIp: pin the machine to one address (QA-D-002); null unpins it.
+    const body = z.object({ name: z.string().trim().min(2).max(60).optional(), active: z.boolean().optional(), allowedIp: z.union([z.ipv4(), z.ipv6()]).nullable().optional() }).parse(req.body);
     const { auth, actor } = who(req);
     return withTenant(db, auth.tenantId, (tx) => updateDevice(tx, actor, IdParam.parse(req.params).id, body));
   });

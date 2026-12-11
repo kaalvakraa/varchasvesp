@@ -1,10 +1,11 @@
+import { numberMatching } from "../lib/validation.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { commissionReport, deleteRule, listRules, RULE_KINDS, saveRule } from "../services/salesmancomm.js";
 
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const Body = z.object({
   name: z.string().trim().min(1).max(60), kind: z.enum(RULE_KINDS), match: z.string().trim().max(80).nullish(), itemId: z.uuid().nullish(),

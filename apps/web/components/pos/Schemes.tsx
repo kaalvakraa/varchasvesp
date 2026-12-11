@@ -156,7 +156,7 @@ function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: Schem
       {ids.map((id) => (
         <span key={id} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs">
           {label(id)}
-          <button type="button" onClick={() => remove(id)} className="text-muted hover:text-danger" title={t("common.remove")}><X className="size-3" aria-hidden /><span className="sr-only">{t("common.remove")}</span></button>
+          <button type="button" onClick={() => remove(id)} className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-muted hover:text-danger" title={t("common.remove")}><X className="size-3" aria-hidden /><span className="sr-only">{t("common.remove")}</span></button>
         </span>
       ))}
     </div>
@@ -232,7 +232,7 @@ function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: Schem
                     {sorted.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)}</option>)}
                   </Select>
                   <Input value={c.qty} onChange={(e) => setCombo((cs) => cs.map((x, k) => (k === i ? { ...x, qty: e.target.value } : x)))} inputMode="numeric" className="num w-20" aria-label={t("schemes.qty")} />
-                  <button type="button" onClick={() => setCombo((cs) => cs.filter((_, k) => k !== i))} className="rounded-md p-2 text-muted hover:text-danger" title={t("common.remove")}>
+                  <button type="button" onClick={() => setCombo((cs) => cs.filter((_, k) => k !== i))} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 text-muted hover:text-danger" title={t("common.remove")}>
                     <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
                   </button>
                 </div>

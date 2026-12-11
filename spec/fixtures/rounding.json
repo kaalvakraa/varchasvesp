@@ -1,0 +1,21 @@
+{
+  "_comment": "Money rounding parity (DEV-026). Both sides must round half away from zero (decimal.js ROUND_HALF_UP; Dart decimal round). Negative halves matter for credit notes; a negative value that rounds to zero must print 0.00, not -0.00.",
+  "money": [
+    { "amount": "0.005", "expect": "0.01" },
+    { "amount": "0.015", "expect": "0.02" },
+    { "amount": "-0.005", "expect": "-0.01" },
+    { "amount": "-0.015", "expect": "-0.02" },
+    { "amount": "2.675", "expect": "2.68" },
+    { "amount": "-2.675", "expect": "-2.68" },
+    { "amount": "-1.005", "expect": "-1.01" },
+    { "amount": "-0.004", "expect": "0.00" },
+    { "amount": "-0.0049", "expect": "0.00" },
+    { "amount": "-0.5", "expect": "-0.50" }
+  ],
+  "roundOff": [
+    { "total": "10.5", "rounded": "11.00", "roundOff": "0.50" },
+    { "total": "-10.5", "rounded": "-11.00", "roundOff": "-0.50" },
+    { "total": "-0.4", "rounded": "0.00", "roundOff": "0.40" },
+    { "total": "-10.495", "rounded": "-11.00", "roundOff": "-0.50" }
+  ]
+}

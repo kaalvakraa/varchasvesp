@@ -16,7 +16,7 @@ export type Action = (typeof ACTIONS)[number];
  * Special rights: single powers that sit outside the module and action grid, because a person can be allowed
  * to enter bills yet not to back-date them, or to sell below cost. They are granted per role like any permission.
  */
-export const SPECIAL_RIGHTS = ["changeDate", "futureDate", "sellBelowCost", "seeAgentCommission", "importData", "approveBankChange", "changeSaleRate", "postBankDirect", "setPostingWindow", "postBeyondWindow"] as const;
+export const SPECIAL_RIGHTS = ["changeDate", "futureDate", "sellBelowCost", "seeAgentCommission", "importData", "approveBankChange", "changeSaleRate", "postBankDirect", "setPostingWindow", "postBeyondWindow", "approveOwnEntry", "setNegativeStock"] as const;
 export type SpecialRight = (typeof SPECIAL_RIGHTS)[number];
 export type SpecialPermission = `special.${SpecialRight}`;
 export const SPECIAL_PERMISSIONS: SpecialPermission[] = SPECIAL_RIGHTS.map((r) => `special.${r}` as SpecialPermission);
@@ -49,7 +49,13 @@ export const SYSTEM_ROLES = {
   // Sales coordinator: runs orders end to end (reserve, promise, release) but cannot clear a credit hold, which needs the approve right.
   coordinator: [...work("sales"), ...view("inventory", "purchase", "company", "reports"), ...work("crm")],
   hr: [...all("hr"), ...work("payroll"), ...view("company"), ...work("expenses")],
-  viewer: MODULES.map((m) => `${m}.view` as Permission),
+  // The viewer is an explicit list, not a map over MODULES: read-only is not a reason to see what people
+  // are paid. hr and payroll are left out on purpose, so a viewer cannot read salaries, PAN or employee
+  // bank details, and so a module added later never widens this role without someone deciding that it should.
+  viewer: view("company", "users", "accounts", "sales", "purchase", "inventory", "gst", "reports", "settings",
+    "banking", "assets", "expenses", "projects", "crm"),
+  // V-5: the people who must read payroll get it from this role on purpose, read-only, and nothing else.
+  payroll_viewer: view("company", "payroll"),
 } satisfies Record<string, Permission[]>;
 
 export type SystemRole = keyof typeof SYSTEM_ROLES;

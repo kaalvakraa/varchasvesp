@@ -14,7 +14,7 @@ interface TcsReturn {
   tan: string | null;
   collector: string;
   challans: { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string }[];
-  collectees: { name: string; pan: string | null; section: string; date: string; amount: string; rate: string; tcs: string; bsrCode: string | null; challanSerial: string | null; depositedOn: string | null }[];
+  collectees: { name: string; pan: string | null; section: string; sectionLabel?: string; date: string; amount: string; rate: string; tcs: string; bsrCode: string | null; challanSerial: string | null; depositedOn: string | null }[];
   totals: { collected: string; deposited: string };
   warnings: { code: string; detail: string }[];
   files: { collectees: { filename: string; content: string }; challans: { filename: string; content: string } };
@@ -93,7 +93,7 @@ export function TcsReport({ initial }: { initial: TcsReturn }) {
           <ul className="divide-y divide-rule">
             {report.collectees.map((row, index) => (
               <li key={`${row.date}-${row.name}-${index}`} className="flex flex-wrap items-start gap-x-5 gap-y-1 px-4 py-3 text-sm">
-                <div className="min-w-48 flex-1"><div className="font-medium">{row.name}</div><div className="text-xs text-muted">{row.date} · PAN {row.pan || "missing"} · {row.section}</div></div>
+                <div className="min-w-48 flex-1"><div className="font-medium">{row.name}</div><div className="text-xs text-muted">{row.date} · PAN {row.pan || "missing"} · {row.sectionLabel ?? row.section}</div></div>
                 <div className="text-xs text-muted">Base {rupees(row.amount)} · {row.rate}%</div>
                 <div className="num font-semibold">TCS {rupees(row.tcs)}</div>
                 {row.challanSerial ? <div className="text-xs text-muted">Deposited {row.depositedOn} · {row.bsrCode}/{row.challanSerial}</div> : <div className="text-xs text-warning">No challan linked</div>}

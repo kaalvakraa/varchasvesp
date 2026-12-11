@@ -69,6 +69,51 @@ describe("statements", () => {
     });
   });
 
+  // QA-C-005: the reconciliation used to present a difference built from book entries that no statement could ever have cleared,
+  // because no statement had been imported for their months. The entries are still listed - an old cheque that was never presented is
+  // a real outstanding item, and without the missing statements the two cannot be told apart - but the comparison now says the period
+  // is not reconciled instead of showing an amount to chase.
+  it("does not treat book entries from months with no statement as a reconciled difference", async () => {
+    const before = await get(`/banking/accounts/${id.hdfc}/reconciliation?asOf=2026-10-31`);
+    // Everything in the books falls inside the one imported statement's period, so the comparison is of like with like.
+    expect(before.statementCoverage).toMatchObject({ from: "2026-10-01", to: "2026-10-31" });
+    expect(before.uncoveredBooks).toBeNull();
+    expect(before.statement).toMatchObject({ difference: "0.00", reconciled: true });
+
+    // A second account whose books run months before its only statement: this is the shape of the finding.
+    const kg = ((await get("/accounts/groups")) as { id: string; key: string }[]).find((g) => g.key === "bank_accounts")!.id;
+    const axis = (await post("/accounts", { name: "Axis Current", groupId: kg, openingBalance: "50000" })).body.id as string;
+    await voucher("payment", "2026-04-15", [{ accountId: id.raj!, debit: "4000" }, { accountId: axis, credit: "4000" }], "000501");
+    await voucher("receipt", "2026-05-20", [{ accountId: axis, debit: "9000" }, { accountId: id.sharma!, credit: "9000" }]);
+    const sep = ["Transaction Date,Transaction Remarks,Amount (INR),Cr/Dr,Balance(INR)", "30-Sep-2026,NEFT CR OPENING,1000.00,CR,56000.00", ""].join("\n");
+    expect((await post(`/banking/accounts/${axis}/statements`, { csv: sep })).status).toBe(201);
+
+    const brs = await get(`/banking/accounts/${axis}/reconciliation?asOf=2026-09-30`);
+    expect(brs.statementCoverage).toMatchObject({ from: "2026-09-30", to: "2026-09-30", lines: 1 });
+    // The two 2025 entries are still outstanding items, with their own totals, and they are named as the reason the period is not reconciled.
+    expect(brs.notPresented.total).toBe("4000.00");
+    expect(brs.notCredited.total).toBe("9000.00");
+    expect(brs.uncoveredBooks).toEqual({ payments: { count: 1, total: "4000.00" }, receipts: { count: 1, total: "9000.00" } });
+    expect(brs.statement).toMatchObject({ date: "2026-09-30", balance: "56000.00", reconciled: false });
+    // The arithmetic is unchanged and still reported; what changed is that it is no longer offered as a reconciled difference.
+    expect(Number(brs.statement.difference)).not.toBe(0);
+
+    // Asking before any statement exists says the same thing, with nothing to compare against.
+    const icici = await get(`/banking/accounts/${id.icici}/reconciliation?asOf=2026-10-31`);
+    expect(icici.statementCoverage).toBeNull();
+    expect(icici.statement).toBeNull();
+
+    // QA-C-006: the close checklist counted statement lines nobody had matched, and nothing at all for book entries with no statement
+    // period behind them - so a month could be closed over an unreconciled bank without the cockpit saying a word.
+    const list = (await get("/close/checklist?period=2026-09")).items as { key: string; clear: boolean; count: number; items: { ref: string; detail: string }[] }[];
+    const covered = list.find((x) => x.key === "bankNotCovered")!;
+    expect(covered.clear).toBe(false);
+    expect(covered.items.map((i) => i.ref)).toContain("Axis Current");
+    expect(covered.items.find((i) => i.ref === "Axis Current")!.detail).toContain("2 entries");
+    // It is the other half of the pair, not a replacement: unmatchedBank still answers its own question.
+    expect(list.some((x) => x.key === "unmatchedBank")).toBe(true);
+  });
+
   it("matches by hand, including several book entries against one line, and refuses wrong totals", async () => {
     const nov = "Transaction Date,Transaction Remarks,Amount (INR),Cr/Dr,Balance(INR)\n01-Nov-2026,CASH DEPOSIT BRANCH,3000.00,CR,105122.30\n02-Nov-2026,CHQ PAID-000124-RAJ ELECTRICALS,5000.00,DR,100122.30\n";
     const r = await post(`/banking/accounts/${id.hdfc}/statements`, { csv: nov });

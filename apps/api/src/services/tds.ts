@@ -1,11 +1,12 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, fiscalYearFor, fiscalYearOf, money, sectionOn, tdsOn, tdsQuarter, tdsSection, TDS_SECTIONS, type RateException, type TdsResult } from "@varchasv/domain";
+import { dec, fiscalYearFor, fiscalYearOf, money, sectionOn, statuteSection, tdsDeductionDate, tdsOn, tdsQuarter, tdsSection, TDS_SECTIONS, type RateException, type TdsResult } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountId } from "./ledgerparameters.js";
 import { payrollSettings } from "./hr.js";
+import { csvLine } from "../lib/csv.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -25,11 +26,22 @@ export async function assertParty(tx: Tx, accountId: string) {
   return a;
 }
 
+/** The section label in force on the date (1961 Act, or the 2025 Act from 1 April 2026), and whether its 2025 mapping is still unconfirmed. */
+const statuteLabel = (code: string, date: string) => { const s = statuteSection(code, date); return { sectionLabel: s.label, sectionMappingPending: s.mappingPending }; };
+
 /** A PAN's fourth letter says who holds it: P is an individual, H a Hindu undivided family. */
 const isIndividual = (pan: string | null) => !!pan && (pan[3] === "P" || pan[3] === "H");
 
+/**
+ * CA-007: tax is deducted on the earlier of the date the sum is credited to the payee and the date it is paid, so that date picks the rule in force
+ * (threshold and rate), the year whose running total counts, and the date of the entry. `date` is the payment date; `creditDate` is optional.
+ */
+const onDeductionDate = <T extends { date: string; creditDate?: string | undefined }>(i: T): T =>
+  (i.creditDate ? { ...i, date: tdsDeductionDate({ creditDate: i.creditDate, paymentDate: i.date })! } : i);
+
 /** What tax a payment would attract, given what the payee was already paid this year under the section. */
-export async function previewDeduction(tx: Tx, input: { deducteeId: string; section: string; date: string; base: string; rate?: string | null | undefined; rentalMonths?: number | undefined; rentalPeriods?: { month: string; base: string }[] | undefined; exception?: RateException | null | undefined }): Promise<TdsResult & { rentalPeriods: { month: string; base: string; taxableBase: string }[] | null; priorBase: string; section: string; individual: boolean }> {
+export async function previewDeduction(tx: Tx, given: { deducteeId: string; section: string; date: string; creditDate?: string | undefined; base: string; rate?: string | null | undefined; rentalMonths?: number | undefined; rentalPeriods?: { month: string; base: string }[] | undefined; exception?: RateException | null | undefined }): Promise<TdsResult & { rentalPeriods: { month: string; base: string; taxableBase: string }[] | null; priorBase: string; section: string; individual: boolean; date: string }> {
+  const input = onDeductionDate(given);
   const sec = tdsSection(input.section);
   if (!sec) throw badRequest("unknown_section");
   if (!dec(input.base).gt(0)) throw badRequest("invalid_amount");
@@ -68,14 +80,15 @@ export async function previewDeduction(tx: Tx, input: { deducteeId: string; sect
     r.taxableBase = money(taxable); r.tds = taxable.times(r.rate).div(100).toDecimalPlaces(0).toFixed(2);
   }
   if (dec(r.taxableBase).lt(0) || dec(r.tds).lt(0)) throw conflict("tax_basis_review_required");
-  return { ...r, rentalPeriods, priorBase: money(prior!.base), section: sec.code, individual };
+  return { ...r, rentalPeriods, priorBase: money(prior!.base), section: sec.code, individual, date: input.date };
 }
 
 /**
  * Holds tax back from a payment: Dr the payee (so less is owed to them), Cr TDS payable. The row stays on record even when no tax is due
  * yet, because it counts toward the payee's yearly limit.
  */
-export async function recordDeduction(tx: Tx, actor: Actor, input: { deducteeId: string; section: string; date: string; base: string; rate?: string | null | undefined; note?: string | null | undefined; rentalMonths?: number | undefined; rentalPeriods?: { month: string; base: string }[] | undefined; exception?: RateException | null | undefined }) {
+export async function recordDeduction(tx: Tx, actor: Actor, given: { deducteeId: string; section: string; date: string; creditDate?: string | undefined; base: string; rate?: string | null | undefined; note?: string | null | undefined; rentalMonths?: number | undefined; rentalPeriods?: { month: string; base: string }[] | undefined; exception?: RateException | null | undefined }) {
+  const input = onDeductionDate(given);
   const company = await resolveCompany(tx);
   const party = await assertParty(tx, input.deducteeId);
   if (party.companyId !== company.id) throw badRequest("account_company_mismatch");
@@ -97,7 +110,7 @@ export async function recordDeduction(tx: Tx, actor: Actor, input: { deducteeId:
     tenantId: actor.tenantId, companyId: company.id, deducteeId: input.deducteeId, section: p.section, date: input.date, base: money(input.base), taxableBase: p.taxableBase,
     rate: p.rate, tds: p.tds, noPan: p.noPan, rentalPeriods: p.rentalPeriods, voucherId, note: input.note ?? null, createdBy: actor.userId,
   }).returning();
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "tds_deduction", entityId: row!.id, after: { section: p.section, base: row!.base, tds: row!.tds, rate: p.rate, ...(input.rate != null ? { typedRate: input.rate, typedRateIgnored: p.overrideIgnored } : {}), ...(input.exception ? { exception: input.exception, exceptionApplied: p.exceptionApplied } : {}) }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "tds_deduction", entityId: row!.id, after: { section: p.section, base: row!.base, tds: row!.tds, rate: p.rate, ...(given.creditDate ? { creditDate: given.creditDate, paidOn: given.date, deductedOn: input.date } : {}), ...(input.rate != null ? { typedRate: input.rate, typedRateIgnored: p.overrideIgnored } : {}), ...(input.exception ? { exception: input.exception, exceptionApplied: p.exceptionApplied } : {}) }, ip: actor.ip });
   return row!;
 }
 
@@ -158,7 +171,7 @@ export async function listDeductions(tx: Tx, filter: { fy?: string | undefined; 
   return rows.filter((r) => !filter.quarter || tdsQuarter(r.d.date) === filter.quarter)
     .map((r) => {
       const allocated = allocations.filter(a=>a.deductionId===r.d.id).reduce((n,a)=>n.plus(a.amount),dec(0));
-      return { id: r.d.id, deducteeId: r.d.deducteeId, deductee: r.name, pan: r.pan, section: r.d.section, date: r.d.date, base: r.d.base, taxableBase: r.d.taxableBase, rate: r.d.rate, tds: r.d.tds, noPan: r.d.noPan, challanId: r.d.challanId, status: r.d.status, note: r.d.note, rentalPeriods: r.d.rentalPeriods, allocatedAmount: money(allocated), outstandingAmount: money(dec(r.d.tds).minus(allocated)), evidenceReviewRequired: !!r.d.challanId && allocated.isZero() && dec(r.d.tds).gt(0) };
+      return { id: r.d.id, deducteeId: r.d.deducteeId, deductee: r.name, pan: r.pan, section: r.d.section, ...statuteLabel(r.d.section, r.d.date), date: r.d.date, base: r.d.base, taxableBase: r.d.taxableBase, rate: r.d.rate, tds: r.d.tds, noPan: r.d.noPan, challanId: r.d.challanId, status: r.d.status, note: r.d.note, rentalPeriods: r.d.rentalPeriods, allocatedAmount: money(allocated), outstandingAmount: money(dec(r.d.tds).minus(allocated)), evidenceReviewRequired: !!r.d.challanId && allocated.isZero() && dec(r.d.tds).gt(0) };
     });
 }
 
@@ -304,7 +317,9 @@ export async function taxEvidenceGaps(tx: Tx, companyId?: string) {
 
 /**
  * The quarterly return for tax deducted on payments other than salary: the challans and, under each, the payees and what was deducted.
- * Agent commission TDS (194H) from brokerage bills is included. Exported for the NSDL Return Preparation Utility, which makes the file for TIN-NSDL.
+ * Agent commission TDS (194H) is included: a brokerage bill records its tax as a deduction like any other, so it is read here with the rest and a
+ * challan can be linked to it. It used to be read straight off the brokerage bills instead, which left it counted as deducted and never as deposited.
+ * Exported for the NSDL Return Preparation Utility, which makes the file for TIN-NSDL.
  */
 export async function form26q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
@@ -321,17 +336,12 @@ export async function form26q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
     .innerJoin(tables.accounts, eq(tables.accounts.id, tables.tdsDeductions.deducteeId))
     .where(and(eq(tables.tdsDeductions.companyId, company.id), eq(tables.tdsDeductions.status, "posted"), gte(tables.tdsDeductions.date, first), lte(tables.tdsDeductions.date, last)))
     .orderBy(asc(tables.tdsDeductions.date));
-  const commission = await tx.select({ b: tables.brokerageBills, name: tables.accounts.name, pan: tables.accounts.pan }).from(tables.brokerageBills)
-    .innerJoin(tables.accounts, eq(tables.accounts.id, tables.brokerageBills.agentId))
-    .where(and(eq(tables.brokerageBills.companyId, company.id), eq(tables.brokerageBills.status, "posted"), gte(tables.brokerageBills.date, first), lte(tables.brokerageBills.date, last)));
   const { challans, allocations, deposited: depositedFor } = await quarterChallans(tx, company.id, "tds", own.map((r) => ({ id: r.d.id, challanId: r.d.challanId, amount: r.d.tds })), first, last);
   const challanOf = (id: string | null) => challans.find((c) => c.id === id) ?? null;
 
   const deductees = [
-    ...own.map((r) => ({ source: "tds" as const, depositedAmount: money(allocations.filter(a=>a.allocation.deductionId===r.d.id).reduce((n,a)=>n.plus(a.allocation.amount),dec(0))), challanAllocations: allocations.filter(a=>a.allocation.deductionId===r.d.id).map(a=>({challanId:a.challan.id,amount:a.allocation.amount,bsrCode:a.challan.bsrCode,challanSerial:a.challan.challanSerial,paidOn:a.challan.paidOn})), name: r.name, pan: r.pan, section: r.d.section, date: r.d.date, amountPaid: r.d.base, taxableBase: r.d.taxableBase, rate: r.d.rate, tds: r.d.tds,
+    ...own.map((r) => ({ source: "tds" as const, depositedAmount: money(allocations.filter(a=>a.allocation.deductionId===r.d.id).reduce((n,a)=>n.plus(a.allocation.amount),dec(0))), challanAllocations: allocations.filter(a=>a.allocation.deductionId===r.d.id).map(a=>({challanId:a.challan.id,amount:a.allocation.amount,bsrCode:a.challan.bsrCode,challanSerial:a.challan.challanSerial,paidOn:a.challan.paidOn})), name: r.name, pan: r.pan, section: r.d.section, ...statuteLabel(r.d.section, r.d.date), date: r.d.date, amountPaid: r.d.base, taxableBase: r.d.taxableBase, rate: r.d.rate, tds: r.d.tds,
       bsrCode: challanOf(r.d.challanId)?.bsrCode ?? null, challanSerial: challanOf(r.d.challanId)?.challanSerial ?? null, depositedOn: challanOf(r.d.challanId)?.paidOn ?? null })),
-    ...commission.filter((r) => dec(r.b.tds).gt(0)).map((r) => ({ source: "commission" as const, depositedAmount: "0.00", challanAllocations: [], name: r.name, pan: r.pan, section: "194H", date: r.b.date, amountPaid: r.b.amount, taxableBase: r.b.amount, rate: r.b.tdsRate, tds: r.b.tds,
-      bsrCode: null, challanSerial: null, depositedOn: null })),
   ].filter((d) => dec(d.tds).gt(0));
 
   const refs = new Map((await sectionMap(tx)).map((m) => [m.legacySection, m]));
@@ -349,15 +359,10 @@ export async function form26q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
   };
 }
 
-const csvLine = (cells: (string | number | null | undefined)[]) => cells.map((c) => {
-  const v = String(c ?? "");
-  return /[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
-}).join(",");
-
 export function form26qCsv(r: Awaited<ReturnType<typeof form26q>>) {
   const rows = [
     csvLine(["Deductee PAN", "Deductee name", "Section", "Section 393 reference", "Payment code", "Date of payment", "Amount paid", "Amount taxed", "Rate %", "TDS", "BSR code", "Challan serial", "Date of deposit", "Deposited amount", "Deposit allocations"]),
-    ...r.deductees.map((d) => csvLine([d.pan, d.name, d.section, d.newRef, d.paymentCode, d.date, d.amountPaid, d.taxableBase, d.rate, d.tds, d.bsrCode, d.challanSerial, d.depositedOn, d.depositedAmount, JSON.stringify(d.challanAllocations)])),
+    ...r.deductees.map((d) => csvLine([d.pan, d.name, statuteSection(d.section, d.date).label, d.newRef, d.paymentCode, d.date, d.amountPaid, d.taxableBase, d.rate, d.tds, d.bsrCode, d.challanSerial, d.depositedOn, d.depositedAmount, JSON.stringify(d.challanAllocations)])),
   ].join("\n");
   const challans = [
     csvLine(["BSR code", "Challan serial", "Date of deposit", "Amount"]),
@@ -398,7 +403,7 @@ export async function certificate(tx: Tx, deducteeId: string, fy: string, quarte
     number: `16A/${fy}/Q${quarter}/${(payee.code ?? payee.id.slice(0, 6)).toUpperCase()}`,
     deductor: { name: company.legalName ?? company.name, pan: company.pan, tan: settings.tan, address: branch?.address ?? null },
     deductee: { name: payee.name, pan: payee.pan, address: payee.address ?? null },
-    rows: mine.map((r) => ({ depositedAmount: money(fundedAmount(r.d.id)), challanAllocations: funding(r.d.id), newRef: refs.get(r.d.section)?.newRef ?? null, paymentCode: refs.get(r.d.section)?.paymentCode ?? null, date: r.d.date, section: r.d.section, amountPaid: r.d.base, tds: r.d.tds, rate: r.d.rate, bsrCode: funding(r.d.id).length === 1 ? funding(r.d.id)[0]!.bsrCode : null, challanSerial: funding(r.d.id).length === 1 ? funding(r.d.id)[0]!.challanSerial : null, depositedOn: funding(r.d.id).length === 1 ? funding(r.d.id)[0]!.paidOn : null })),
+    rows: mine.map((r) => ({ depositedAmount: money(fundedAmount(r.d.id)), challanAllocations: funding(r.d.id), newRef: refs.get(r.d.section)?.newRef ?? null, paymentCode: refs.get(r.d.section)?.paymentCode ?? null, date: r.d.date, section: r.d.section, ...statuteLabel(r.d.section, r.d.date), amountPaid: r.d.base, tds: r.d.tds, rate: r.d.rate, bsrCode: funding(r.d.id).length === 1 ? funding(r.d.id)[0]!.bsrCode : null, challanSerial: funding(r.d.id).length === 1 ? funding(r.d.id)[0]!.challanSerial : null, depositedOn: funding(r.d.id).length === 1 ? funding(r.d.id)[0]!.paidOn : null })),
     totals: { paid: money(paid), tds: money(tax) },
     undeposited: mine.filter((r) => fundedAmount(r.d.id).lt(r.d.tds)).length,
   };
@@ -423,7 +428,10 @@ export async function tracker194Q(tx: Tx, fy: string) {
   const list = [...rows].map((r) => {
     const over = dec(r.purchases).minus(limit);
     const taxable = over.gt(0) ? over : dec(0);
-    const due = tdsOn(sec, { base: taxable, individual: false, hasPan: !!r.pan }).tds;
+    // 194Q is marked excessOnly, so tdsOn takes the Rs 50 lakh limit off itself. Hand it the year's
+    // whole purchases: passing the already-net figure took the limit off twice and asked for nothing
+    // from a supplier under Rs 1 crore.
+    const due = tdsOn(sec, { base: dec(r.purchases), individual: false, hasPan: !!r.pan }).tds;
     const deducted = done.find((d) => d.id === r.supplier_id)?.tds ?? "0";
     return { supplierId: r.supplier_id, supplier: r.name, pan: r.pan, bills: r.bills, purchases: money(r.purchases), overLimit: money(taxable), headroom: money(over.lt(0) ? over.neg() : 0), due, deducted: money(deducted), shortfall: money(dec(due).minus(deducted).gt(0) ? dec(due).minus(deducted) : 0) };
   });

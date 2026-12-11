@@ -8,10 +8,10 @@ import {
   addActivity, completeActivity, convertLead, createLead, customer360, flatActivity, getLead, listActivities, listLeads, listTemplates, pipeline, remindOutstanding,
   saveTemplate, sendMessage, setStage, updateLead,
 } from "../services/crm.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const today = () => businessDate();
 

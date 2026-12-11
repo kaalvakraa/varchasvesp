@@ -3,10 +3,11 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { hsnRateCheck, listHsn, saveHsn, seedStandardHsn } from "../services/hsn.js";
+import { numberMatching } from "../lib/validation.js";
 
 const Body = z.object({
   code: z.string().trim().min(2).max(8), description: z.string().trim().min(1).max(200), kind: z.enum(["goods", "service"]).optional(),
-  gstRate: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99)]).transform(String).nullish(), archived: z.boolean().optional(),
+  gstRate: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99).refine(numberMatching(/^\d{1,2}(\.\d{1,2})?$/), "invalid_percent")]).transform(String).nullish(), archived: z.boolean().optional(),
 });
 
 /** The business's HSN and SAC codes: a short list the item and style forms suggest from. */

@@ -1,3 +1,4 @@
+import { numberMatching } from "../lib/validation.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { GST_SLABS, STYLE_ATTRIBUTES, checkHsn } from "@varchasv/domain";
@@ -8,14 +9,14 @@ import { can, requireTenant } from "../plugins/auth.js";
 import { setItemUnits } from "../services/inventory.js";
 import { addVariants, createPack, createStyle, getStyle, listColors, listScales, listStyles, saveColor, saveScale, updateStyle } from "../services/styles.js";
 
-const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
+const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_rate")]).transform(String);
 const Opt = (n: number) => z.string().trim().max(n).nullish().transform((v) => (v ? v : null));
 const IdParam = z.object({ id: z.uuid() });
 
 const StyleBody = z.object({
   code: z.string().trim().min(1).max(30), name: z.string().trim().min(1).max(120), nameHi: Opt(120),
   brand: Opt(60), category: Opt(60), season: Opt(40), collection: Opt(60), hsn: Opt(8),
-  gstRate: z.union([z.string().regex(/^\d{1,3}(\.\d{1,3})?$/, "invalid_percent").refine((v) => Number(v) <= 100, "invalid_percent"), z.number().min(0).max(100)]).transform(String).optional(), gstSlab: z.enum(GST_SLABS).nullish(),
+  gstRate: z.union([z.string().regex(/^\d{1,3}(\.\d{1,3})?$/, "invalid_percent").refine((v) => Number(v) <= 100, "invalid_percent"), z.number().min(0).max(100).refine(numberMatching(/^\d{1,3}(\.\d{1,3})?$/), "invalid_percent")]).transform(String).optional(), gstSlab: z.enum(GST_SLABS).nullish(),
   uomId: z.uuid(), purchaseRate: Rate.optional(), saleRate: Rate.optional(), mrp: Rate.nullish(),
   sizeScaleId: z.uuid().nullish(), fits: z.array(z.string().trim().min(1).max(20)).max(10).nullish(), imageFileId: z.uuid().nullish(),
   // Descriptive values from the attribute lists; an empty value clears one.

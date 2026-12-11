@@ -182,10 +182,17 @@ describe("opening balances", () => {
     await post(owner, "/accounts", { name: "Studio Bank", groupId: ((await get(owner, "/accounts/groups")).body as { id: string; key: string }[]).find((g) => g.key === "bank_accounts")!.id, openingBalance: "5" });
     const sheet = [{ name: "Studio Bank", debit: "9000" }, { name: "Already Here Traders", credit: "9000" }];
     const p = await preview("opening_balances", sheet);
-    expect(p.body.totals).toEqual({ debit: "9000.00", credit: "9000.00", difference: "0.00" });
+    // `difference` is the sheet's own. `resultingDifference` is what the whole opening set would be left
+    // out by, and that is what a commit is refused on (QA-C-001). Earlier cases in this file set openings
+    // one ledger and one party at a time, so the set is out even though this sheet balances - which is why
+    // the commit below passes `allowUnbalanced`. The exact figure is incidental to this case, so it is not
+    // pinned; that the field exists, is reported, and is non-zero is the part that matters.
+    expect(p.body.totals).toMatchObject({ debit: "9000.00", credit: "9000.00", difference: "0.00" });
+    expect(Object.keys(p.body.totals).sort()).toEqual(["credit", "debit", "difference", "resultingDifference"]);
+    expect(Number(p.body.totals.resultingDifference)).not.toBe(0);
     expect(p.body.rows.map((x: { status: string }) => x.status)).toEqual(["update", "update"]);
     expect((await preview("opening_balances", [{ name: "Nobody", debit: "1" }])).body.rows[0].error).toBe("account_not_found");
-    const c = await commit("opening_balances", sheet);
+    const c = await commit("opening_balances", sheet, { allowUnbalanced: true });
     expect(c.status).toBe(201);
     const bal = async (n: string) => ((await get(owner, "/accounts")).body as { name: string; openingBalance: string }[]).find((a) => a.name === n)!.openingBalance;
     expect(await bal("Studio Bank")).toBe("9000.00");

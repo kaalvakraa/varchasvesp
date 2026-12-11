@@ -44,7 +44,8 @@ describe("route sweep", () => {
     for (const r of routes()) {
       if (PUBLIC.has(`${r.method} ${r.url}`)) continue;
       const res = await t.call("", r.method, fill(r.url), r.method === "GET" || r.method === "DELETE" ? undefined : {});
-      if (res.status !== 401) leaks.push(`${r.method} ${r.url} → ${res.status}`);
+      const expected = r.method === "POST" && r.url === "/auth/demo" ? 404 : 401;
+      if (res.status !== expected || res.cookie) leaks.push(`${r.method} ${r.url} → ${res.status}`);
     }
     expect(leaks).toEqual([]);
   }, 60_000);

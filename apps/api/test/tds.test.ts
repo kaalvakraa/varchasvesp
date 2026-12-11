@@ -71,7 +71,7 @@ describe("TDS on payments other than salary", () => {
     expect(after.totals).toEqual({ deducted: "18200.00", deposited: "18200.00" });
     expect(after.warnings.map((w: { code: string }) => w.code)).not.toContain("deposit_mismatch");
     expect(after.deductees.find((d: { name: string }) => d.name === "Shah Contractors LLP")).toMatchObject({ bsrCode: "0510308", challanSerial: "00001", section: "194C" });
-    expect(after.files.deductees.content).toContain("AAAFS1234C,Shah Contractors LLP,194C,,,2026-11-03,50000.00");
+    expect(after.files.deductees.content).toContain("AAAFS1234C,Shah Contractors LLP,194C,393(1) Sl.6(i),,2026-11-03,50000.00");
     // Another quarter is empty.
     expect((await get("/tds/26q?fy=2026-27&quarter=2")).deductees).toEqual([]);
     // A deposited deduction cannot be cancelled until the challan is.
@@ -133,9 +133,9 @@ describe("tax collected at source", () => {
 });
 
 describe("section 393 numbering", () => {
-  it("starts with no reference set, takes pasted lines, and carries them into the 26Q file and the certificate", async () => {
-    const empty = await get("/tds/section-map");
-    expect(empty.find((m: { legacySection: string }) => m.legacySection === "194J(b)")).toMatchObject({ newRef: null, paymentCode: null });
+  it("uses built-in references and carries pasted overrides into the 26Q file and the certificate", async () => {
+    const defaults = await get("/tds/section-map");
+    expect(defaults.find((m: { legacySection: string }) => m.legacySection === "194J(b)")).toMatchObject({ newRef: "393(1) Sl.6(iii)(b)", paymentCode: null });
     expect((await t.call(c, "PUT", "/tds/section-map", { text: "999\tX" })).body.error).toBe("unknown_section");
     expect((await t.call(c, "PUT", "/tds/section-map", { text: "194J(b);393(1) Table Sl. 6(ii);1027\n194C,393(1) Table Sl. 6(i)" })).body).toMatchObject({ ok: true, saved: 2 });
     const map = await get("/tds/section-map");
@@ -146,7 +146,7 @@ describe("section 393 numbering", () => {
     const cert = await get(`/tds/certificate?deducteeId=${id.person}&fy=2026-27&quarter=3`);
     expect(cert.rows.find((r: { section: string }) => r.section === "194J(b)")).toMatchObject({ newRef: "393(1) Table Sl. 6(ii)" });
     expect((await t.call(c, "DELETE", "/tds/section-map/194C")).status).toBe(200);
-    expect((await get("/tds/section-map")).find((m: { legacySection: string }) => m.legacySection === "194C").newRef).toBeNull();
+    expect((await get("/tds/section-map")).find((m: { legacySection: string }) => m.legacySection === "194C").newRef).toBe("393(1) Sl.6(i)");
     expect((await t.call(c, "PUT", "/tds/section-map", { text: "\n" })).status).toBe(400);
   });
 });

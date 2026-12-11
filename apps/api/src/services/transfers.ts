@@ -6,6 +6,7 @@ import { findOrCreateOnce } from "../lib/singleton.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertPeriodOpen, fiscalYearForDate, resolveCompany } from "./accounting.js";
 import { currentRate, documentNumber, postMoves, reverseMoves, type Move } from "./inventory.js";
+import { readPrefs } from "./prefsread.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -46,6 +47,8 @@ export async function dispatchTransfer(tx: Tx, actor: Actor, input: TransferInpu
     moves.push({ itemId: l.itemId, warehouseId: input.fromWarehouseId, date: input.date, qtyOut: l.qty }, { itemId: l.itemId, warehouseId: transit.id, date: input.date, qtyIn: l.qty, rate: cost });
   }
   const { warnings } = await postMoves(tx, actor, company, "stock_transfer", t!.id, moves);
+  // A transfer may not take the sending store below zero unless the business has allowed it (QA-B-004); the whole transfer is then not saved.
+  if (warnings.some((w) => w.warehouseId === input.fromWarehouseId) && (await readPrefs(tx, company.id))["txn.allowNegativeTransfer"] !== true) throw conflict("transfer_below_zero");
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "stock_transfer", entityId: t!.id, after: { number, lines: input.lines.length }, ip: actor.ip });
   return { transfer: t!, warnings };
 }

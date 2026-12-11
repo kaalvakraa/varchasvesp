@@ -19,13 +19,13 @@ export async function stockFinanceRoutes(app: FastifyInstance, { db }: { db: Db 
   };
 
   app.get("/finance/stock-review", { preHandler: can("inventory.view") }, async (req) => {
-    const q = z.object({ asOf: Day.default(businessDate()), sellingCostPct: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/).default("10"), bands: z.string().optional() }).parse(req.query);
+    const q = z.object({ asOf: Day.default(businessDate()), sellingCostPct: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/).default("10"), bands: z.string().optional(), ageBasis: z.enum(["true", "false"]).optional() }).parse(req.query);
     const bands = q.bands ? Bands.parse(JSON.parse(q.bands)) : undefined;
-    return { defaults: DEFAULT_BANDS, ...(await run(req, (tx) => reviewStock(tx, q.asOf, { ...DEFAULT_BANDS, ...(bands ?? {}) }, q.sellingCostPct))) };
+    return { defaults: DEFAULT_BANDS, ...(await run(req, (tx) => reviewStock(tx, q.asOf, { ...DEFAULT_BANDS, ...(bands ?? {}) }, q.sellingCostPct, q.ageBasis === "true"))) };
   });
   app.get("/finance/writedowns", { preHandler: can("inventory.view") }, async (req) => run(req, (tx) => listWritedowns(tx)));
   app.post("/finance/writedowns", { preHandler: can("inventory.edit") }, async (req, reply) => {
-    const body = z.object({ asOf: Day, bands: Bands, sellingCostPct: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/).optional(), note: z.string().trim().max(200).nullish() }).parse(req.body);
+    const body = z.object({ asOf: Day, bands: Bands, sellingCostPct: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/).optional(), ageBasis: z.boolean().optional(), note: z.string().trim().max(200).nullish() }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => proposeWritedown(tx, a, body)));
   });
   app.post("/finance/writedowns/:id/decide", { preHandler: can("inventory.approve") }, async (req) => {

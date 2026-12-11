@@ -1,0 +1,25 @@
+# Reviewed false positives from existing history only.
+# These exact fingerprints refer to SHA-256 receipts, keyboard shortcuts, and synthetic test fixtures.
+0b29052a68d92204cdd37ca02a5871072e1b5a91:apps/varchasv/test/secure_db_test.dart:generic-api-key:51
+5eef7a8581949287e0779951fda5b07ba76170b6:apps/api/test/phase-e-unit.test.ts:generic-api-key:134
+6bc8a8ed80fb68eb0770d44b10b6ca69690a4636:apps/web/lib/shortcuts/keys.ts:generic-api-key:101
+6bc8a8ed80fb68eb0770d44b10b6ca69690a4636:apps/web/lib/shortcuts/keys.ts:generic-api-key:102
+6bc8a8ed80fb68eb0770d44b10b6ca69690a4636:apps/web/lib/shortcuts/keys.ts:generic-api-key:121
+6bc8a8ed80fb68eb0770d44b10b6ca69690a4636:apps/web/test/shortcuts.test.ts:generic-api-key:92
+bf14a30718981201051167a470c6174c19e6d4f8:docs/HANDOFF-CODEX-2026-11-23-REMEDIATION.md:generic-api-key:29
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/commercial-repair-provenance.json:generic-api-key:18
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/commercial-repair-provenance.json:generic-api-key:19
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/continuation-provenance.json:generic-api-key:479
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/continuation-provenance.json:generic-api-key:480
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/installed-delivery-api-20261123-r63-r64.json:generic-api-key:10
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/installed-delivery-api-20261123-r63-r64.json:generic-api-key:6
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/installed-delivery-api-20261123.json:generic-api-key:2
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/installed-delivery-api-20261123.json:generic-api-key:9
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/installed-delivery-c01-c07.json:generic-api-key:11
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/installed-delivery-c01-c07.json:generic-api-key:7
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/installed-delivery.json:generic-api-key:4
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/readiness-delivery.json:generic-api-key:11
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/readiness-verification.json:generic-api-key:139
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/retry-rollout-delivery.json:generic-api-key:10
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/retry-rollout-provenance.json:generic-api-key:1203
+bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/retry-rollout-review.md:generic-api-key:34

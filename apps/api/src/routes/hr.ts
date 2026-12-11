@@ -20,13 +20,13 @@ import {
 } from "../services/statutory.js";
 import type { Mailer } from "../lib/mailer.js";
 import { parsePatch } from "../lib/patch.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
 const Period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "invalid_period");
 const Fy = z.string().regex(/^\d{4}-\d{2}$/, "invalid_fy");
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
-const Days = z.union([z.string().regex(/^\d+(\.5|\.0)?$/, "invalid_days"), z.number().nonnegative()]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
+const Days = z.union([z.string().regex(/^\d+(\.5|\.0)?$/, "invalid_days"), z.number().nonnegative().refine(numberMatching(/^\d+(\.5|\.0)?$/), "invalid_days")]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const State = z.string().refine(isValidStateCode, "invalid_state");
 const Opt = (max: number) => z.string().trim().max(max).optional();
@@ -49,8 +49,12 @@ const EmployeeBody = z.object({
   costPerHour: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/, "invalid_amount").nullable().optional(),
 });
 
-export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; mailer: Mailer }) {
-  const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
+// `mailer` stays in the options for the app's route registration; payslip mail now goes through the comms outbox.
+export async function hrRoutes(app: FastifyInstance, { db }: { db: Db; mailer: Mailer }) {
+  // `permissions` travels with the actor so a service can apply maker-checker (lib/maker-checker.ts)
+  // without a second lookup of who the caller is.
+  const actor = (auth: { tenantId: string; user: { id: string }; permissions: ReadonlySet<string> }, ip: string) =>
+    ({ tenantId: auth.tenantId, userId: auth.user.id, ip, permissions: auth.permissions });
   const run = <T>(req: Parameters<typeof requireTenant>[0], fn: (tx: Parameters<Parameters<typeof withTenant>[2]>[0], a: ReturnType<typeof actor>) => Promise<T>) => {
     const auth = requireTenant(req);
     return withTenant(db, auth.tenantId, (tx) => fn(tx, actor(auth, req.ip)));
@@ -112,7 +116,7 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
     return reply.code(201).send(await run(req, (tx, a) => addHoliday(tx, a, body.date, body.name)));
   });
   app.delete("/holidays/:id", { preHandler: can("hr.edit") }, async (req) => {
-    await run(req, (tx) => removeHoliday(tx, IdParam.parse(req.params).id));
+    await run(req, (tx, a) => removeHoliday(tx, a, IdParam.parse(req.params).id));
     return { ok: true };
   });
 
@@ -191,7 +195,11 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
     await run(req, (tx, a) => adjustPayslip(tx, a, id, payslipId, body));
     return { ok: true };
   });
-  app.post("/payroll-runs/:id/finalize", { preHandler: can("payroll.approve") }, async (req) => run(req, (tx, a) => finalizeRun(tx, a, IdParam.parse(req.params).id)));
+  // A run with unmarked attendance days is refused (409 attendance_unmarked) unless the approver writes why it may go ahead.
+  app.post("/payroll-runs/:id/finalize", { preHandler: can("payroll.approve") }, async (req) => {
+    const body = z.object({ overrideReason: z.string().trim().min(10).max(500).optional() }).parse(req.body ?? {});
+    return run(req, (tx, a) => finalizeRun(tx, a, IdParam.parse(req.params).id, body));
+  });
   app.post("/payroll-runs/:id/pay", { preHandler: can("payroll.submit") }, async (req) => {
     const body = z.object({ accountId: z.uuid(), date: IsoDate, reference: Opt(40) }).parse(req.body);
     return run(req, (tx, a) => payRun(tx, a, IdParam.parse(req.params).id, body));
@@ -206,11 +214,15 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
   }
   app.get("/payslips/:id", { preHandler: can("payroll.view") }, async (req) => run(req, (tx) => getPayslip(tx, IdParam.parse(req.params).id)));
   app.get("/payroll-runs/:id/register", { preHandler: can("payroll.export") }, async (req) => run(req, (tx) => salaryRegister(tx, IdParam.parse(req.params).id)));
-  app.post("/payroll-runs/:id/email", { preHandler: can("payroll.submit") }, async (req) => run(req, (tx, a) => emailPayslips(tx, a, mailer, IdParam.parse(req.params).id)));
+  app.post("/payroll-runs/:id/email", { preHandler: can("payroll.submit") }, async (req) => {
+    const body = z.object({ again: z.boolean().optional() }).parse(req.body ?? {});
+    return run(req, (tx, a) => emailPayslips(tx, a, IdParam.parse(req.params).id, body.again ?? false));
+  });
 
   // ---- loans and advances ------------------------------------------------------------------------
   app.get("/employees/:id/loans", { preHandler: can("payroll.view") }, async (req) => run(req, (tx) => listLoans(tx, IdParam.parse(req.params).id)));
-  app.post("/employees/:id/loans", { preHandler: can("payroll.create") }, async (req, reply) => {
+  // Paying money out is an approval, not data entry: `payroll.create` enters a payroll, it does not release cash.
+  app.post("/employees/:id/loans", { preHandler: can("payroll.approve") }, async (req, reply) => {
     const body = z.object({
       kind: z.enum(["advance", "loan"]), date: IsoDate, amount: Money, instalment: Money, startPeriod: Period.optional(), accountId: z.uuid(), remarks: Opt(200),
     }).parse(req.body);
@@ -237,7 +249,8 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
     const q = z.object({ period: Period.optional(), employeeId: z.uuid().optional() }).parse(req.query);
     return run(req, (tx) => listStipends(tx, q));
   });
-  app.post("/employees/:id/stipends", { preHandler: can("payroll.create") }, async (req, reply) => {
+  // Paying money out is an approval, not data entry.
+  app.post("/employees/:id/stipends", { preHandler: can("payroll.approve") }, async (req, reply) => {
     const body = z.object({ period: Period, amount: Money, date: IsoDate, accountId: z.uuid(), remarks: Opt(200) }).parse(req.body);
     return reply.code(201).send(await run(req, (tx, a) => payStipend(tx, a, IdParam.parse(req.params).id, body)));
   });
@@ -326,7 +339,8 @@ export async function hrRoutes(app: FastifyInstance, { db, mailer }: { db: Db; m
     const { fy } = z.object({ fy: Fy }).parse(req.query);
     return run(req, (tx) => statutoryDues(tx, fy));
   });
-  app.post("/statutory/payments", { preHandler: can("payroll.submit") }, async (req, reply) => {
+  // Paying a statutory challan is an approval, not data entry.
+  app.post("/statutory/payments", { preHandler: can("payroll.approve") }, async (req, reply) => {
     const body = z.object({
       kind: z.enum(STATUTORY_KINDS), period: Period, amount: Money, paidOn: IsoDate, accountId: z.uuid(), reference: Opt(40),
       bsrCode: z.string().regex(/^\d{7}$/, "invalid_bsr_code").optional(), challanSerial: z.string().regex(/^\d{1,5}$/, "invalid_challan_serial").optional(),

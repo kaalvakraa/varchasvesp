@@ -2,9 +2,11 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, fiscalYearOf, money, salaryTax, type Dec } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
-import type { Mailer } from "../lib/mailer.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
+// A cell a spreadsheet would run as a formula is neutralised (lib/csv.ts).
+import { csvLine } from "../lib/csv.js";
 import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
+import { contactKey, enqueueRendered } from "./comms.js";
 import { accountIds, ensureHr, payrollSettings, periodBounds, taxDeclaration, type Actor } from "./hr.js";
 import type {PayrollTaxFacts} from "./payroll.js";
 
@@ -234,11 +236,6 @@ export async function form24q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
   };
 }
 
-const csvLine = (cells: (string | number | null | undefined)[]) => cells.map((c) => {
-  const v = String(c ?? "");
-  return /[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
-}).join(",");
-
 export function form24qCsv(r: Awaited<ReturnType<typeof form24q>>) {
   const annexI = [csvLine(["Employee code", "Name", "PAN", "Section", "Month", "Date of payment", "Amount paid", "TDS", "BSR code", "Challan serial", "Date of deposit"]),
     ...r.deductees.map((d) => csvLine([d.employeeCode, d.name, d.pan, d.section, d.period, d.paidOn, d.amountPaid, d.tds, d.bsrCode, d.challanSerial, d.depositedOn]))].join("\n");
@@ -268,11 +265,22 @@ export async function salaryRegister(tx: Tx, runId: string) {
   return { filename: `Salary_register_${run.period}.csv`, content: [csvLine(header), ...lines].join("\n") };
 }
 
-/** Emails each employee who has an email address a summary of their payslip. */
-export async function emailPayslips(tx: Tx, actor: Actor, mailer: Mailer, runId: string) {
-  const [run] = await tx.select().from(tables.payrollRuns).where(eq(tables.payrollRuns.id, runId));
+/**
+ * Emails each employee who has an email address a summary of their payslip.
+ *
+ * QA-D-010: the run records when it was emailed, and a second send is refused (`already_emailed`) unless the
+ * caller says it is meant (`again`). The run row is locked, so two clicks at once cannot both find it unsent.
+ *
+ * QA-D-022: the mails are put in the communications outbox (`comm_outbox`, worked by the comms scheduler) in this
+ * transaction rather than sent from inside it, so a rollback leaves nothing sent, and a send that fails is retried
+ * and logged. `emailedAt` is set when the mails are queued; `sent` counts the mails queued to go. A mail the outbox
+ * will not send (the address opted out) is listed in `skipped` with the employees who have no address.
+ */
+export async function emailPayslips(tx: Tx, actor: Actor, runId: string, again = false) {
+  const [run] = await tx.select().from(tables.payrollRuns).where(eq(tables.payrollRuns.id, runId)).for("update");
   if (!run) throw notFound();
   if (run.status !== "finalized" && run.status !== "paid") throw conflict("run_not_finalized");
+  if (run.emailedAt && !again) throw conflict("already_emailed");
   const company = await resolveCompany(tx, run.companyId);
   const rows = await tx.select({ slip: tables.payslips, e: tables.employees }).from(tables.payslips)
     .innerJoin(tables.employees, eq(tables.employees.id, tables.payslips.employeeId)).where(eq(tables.payslips.runId, runId)).orderBy(asc(tables.employees.code));
@@ -280,21 +288,29 @@ export async function emailPayslips(tx: Tx, actor: Actor, mailer: Mailer, runId:
   let sent = 0;
   const skipped: string[] = [];
   for (const { slip, e } of rows) {
-    if (!e.email) { skipped.push(e.code); continue; }
-    const d = slip.detail as Detail & { otherDeductions: { name: string; amount: string }[] };
+    const to = e.email ? contactKey("email", e.email) : null;
+    if (!to) { skipped.push(e.code); continue; }
+    const d = slip.detail as Detail & { otherDeductions: { name: string; amount: string }[]; roundOff?: string };
     const lines = [
       `Dear ${e.name},`, "", `Your payslip for ${monthName(run.period)} from ${company.legalName ?? company.name}:`, "",
       ...d.earnings.map((x) => `  ${x.name}: ${rupees(x.earned)}`), `  Gross pay: ${rupees(slip.gross)}`, "",
       ...([["Provident fund", slip.pfEmployee], ["ESI", slip.esiEmployee], ["Professional tax", slip.pt], ["Labour welfare fund", slip.lwfEmployee], ["Income tax (TDS)", slip.tds]] as const)
         .filter(([, v]) => Number(v) > 0).map(([n, v]) => `  ${n}: ${rupees(v)}`),
       ...d.otherDeductions.map((o) => `  ${o.name}: ${rupees(o.amount)}`),
-      `  Total deductions: ${rupees(slip.totalDeductions)}`, "", `Net pay: ${rupees(slip.netPay)} (${Number(slip.paidDays)} paid days)`, "",
+      `  Total deductions: ${rupees(slip.totalDeductions)}`,
+      ...(d.roundOff && !dec(d.roundOff).isZero() ? [`  Rounded off: ${rupees(d.roundOff)}`] : []),
+      "", `Net pay: ${rupees(slip.netPay)} (${Number(slip.paidDays)} paid days)`, "",
       "This is an automated message from Varchasv ERP Systems.",
     ];
-    await mailer.send({ to: e.email, subject: `Payslip for ${monthName(run.period)} — ${company.name}`, text: lines.join("\n") });
-    sent += 1;
+    const queued = await enqueueRendered(tx, actor, run.companyId, {
+      event: "payslip", channel: "email", to, language: "en", category: "utility", providerTemplate: null,
+      subject: `Payslip for ${monthName(run.period)} — ${company.name}`.slice(0, 120), body: lines.join("\n"),
+    });
+    if (queued.status === "queued") sent += 1;
+    else skipped.push(e.code);
   }
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "payroll_run", entityId: runId, after: { emailed: sent }, ip: actor.ip });
+  if (sent > 0) await tx.update(tables.payrollRuns).set({ emailedAt: new Date() }).where(eq(tables.payrollRuns.id, runId));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "payroll_run", entityId: runId, after: { emailed: sent, ...(run.emailedAt ? { again: true } : {}) }, ip: actor.ip });
   return { sent, skipped };
 }
 

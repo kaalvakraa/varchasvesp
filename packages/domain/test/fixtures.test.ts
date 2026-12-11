@@ -7,6 +7,7 @@ import {
   formatIndian, validateGstin, validateJournal, type LineInput, type TaxContext, type WordsLang,
   lineGstRate, posBill, slabAmbiguous, slabRate, slabRateInclusive, type GstSlab, type PosLineInput, type PosOptions, type SlabItem,
   applySchemes, type Scheme, type SchemeLine, type SchemeResult, OFFLINE_ACTIONS,
+  money, roundOffToRupee,
 } from "../src/index.js";
 
 const fixture = (name: string) =>
@@ -131,5 +132,18 @@ describe("offline rules fixture", () => {
   const { rules } = fixture("offline_rules.json") as { rules: { action: string; mode: string; note: string }[] };
   it("is exactly the table the server serves", () => {
     expect(rules).toEqual(Object.entries(OFFLINE_ACTIONS).map(([action, v]) => ({ action, mode: v.mode, note: v.note })));
+  });
+});
+
+describe("money rounding fixtures (DEV-026)", () => {
+  const f = fixture("rounding.json") as {
+    money: { amount: string; expect: string }[];
+    roundOff: { total: string; rounded: string; roundOff: string }[];
+  };
+  it.each(f.money.map((c) => [c.amount, c] as const))("money(%s)", (_a, c) => {
+    expect(money(c.amount)).toBe(c.expect);
+  });
+  it.each(f.roundOff.map((c) => [c.total, c] as const))("roundOffToRupee(%s)", (_t, c) => {
+    expect(roundOffToRupee(c.total)).toEqual({ rounded: c.rounded, roundOff: c.roundOff });
   });
 });

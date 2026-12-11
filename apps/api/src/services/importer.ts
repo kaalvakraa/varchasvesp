@@ -305,8 +305,12 @@ export interface OpeningRow { name: string; debit?: string | undefined; credit?:
 /**
  * Opening balances from a sheet of ledger name, debit and credit: each row is matched to an existing ledger by name and sets its opening balance (a debit
  * is positive). A dry run shows every row's result and the control totals, so a sheet that does not balance is seen before anything is written.
+ *
+ * `allowUnbalanced` commits a sheet that leaves the whole opening set out of balance. See the note on
+ * `resultingDifference` below for why that is a deliberate decision someone has to take rather than the
+ * default, and why forbidding it outright would be wrong.
  */
-export async function importOpeningBalances(tx: Tx, actor: Actor, rows: OpeningRow[], dryRun: boolean, companyId?: string) {
+export async function importOpeningBalances(tx: Tx, actor: Actor, rows: OpeningRow[], dryRun: boolean, companyId?: string, opts: { allowUnbalanced?: boolean } = {}) {
   const company = await resolveCompany(tx, companyId);
   await assertOpeningOpen(tx, company.id);
   const accounts = await tx.select({ id: tables.accounts.id, name: tables.accounts.name, opening: tables.accounts.openingBalance }).from(tables.accounts).where(eq(tables.accounts.companyId, company.id));
@@ -332,11 +336,31 @@ export async function importOpeningBalances(tx: Tx, actor: Actor, rows: OpeningR
     todo.push({ id: acct.id, name: acct.name, before: acct.opening, value: money(value) });
     res("update");
   }
-  const totals = { debit: money(debit), credit: money(credit), difference: money(debit.minus(credit)) };
-  if (!dryRun && todo.length && !results.some((r) => r.status === "error")) {
+  // An opening set is a set of journal entries like any other: the debits must equal the credits, or the
+  // trial balance never balances again. `difference` is this sheet's own, which is only advice - a sheet
+  // that moves figures between two ledgers is lopsided on purpose. `resultingDifference` is the amount the
+  // whole opening set would be left out by, and that is the number worth refusing on: it is how the review
+  // database ended up with a Closing Stock opening of 21,57,220 and no credit against it, putting the
+  // trial balance and the balance sheet out by exactly that and blocking the year-end gate for good. The
+  // old code worked the difference out, showed it on the screen as a suggestion, and committed anyway.
+  //
+  // It is a refusal that can be overridden rather than a hard rule, because openings do not only arrive
+  // here: `POST /accounts` sets one ledger at a time, the party import carries an opening per party and
+  // the item import brings opening stock. A business being set up is therefore unbalanced at almost every
+  // intermediate step, and a whole-set rule enforced only at this one door would blame whichever door was
+  // used last for an imbalance it did not create. So the default refuses and says by how much, and
+  // `allowUnbalanced` commits anyway - recorded on the audit row, so the decision has a name against it.
+  // What is left unbalanced is still caught by the trial-balance integrity check and the year-end gate.
+  const applied = new Map(todo.map((t) => [t.id, t.value]));
+  const resulting = accounts.reduce((sum, a) => sum.plus(applied.get(a.id) ?? a.opening), dec(0));
+  const totals = { debit: money(debit), credit: money(credit), difference: money(debit.minus(credit)), resultingDifference: money(resulting) };
+  if (!dryRun && results.some((r) => r.status === "error")) throw badRequest("fix_errors_first");
+  if (!dryRun && todo.length) {
+    const unbalanced = !resulting.eq(0);
+    if (unbalanced && !opts.allowUnbalanced) throw badRequest("opening_balances_unbalanced", `openings would be out by ${money(resulting)}`);
     for (const t of todo) await tx.update(tables.accounts).set({ openingBalance: t.value }).where(eq(tables.accounts.id, t.id));
-    await auditImport(tx, actor, "update", {kind: "opening_balances", ledgers: todo.length, ...totals}, "lines", todo.map(x => ({name: x.name, before: x.before, after: x.value})));
-  } else if (!dryRun && results.some((r) => r.status === "error")) throw badRequest("fix_errors_first");
+    await auditImport(tx, actor, "update", {kind: "opening_balances", ledgers: todo.length, ...totals, ...(unbalanced ? { allowedUnbalanced: true } : {})}, "lines", todo.map(x => ({name: x.name, before: x.before, after: x.value})));
+  }
   return { dryRun, results, totals };
 }
 

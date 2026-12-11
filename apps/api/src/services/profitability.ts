@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money, valueStock, type ValuationMethod } from "@varchasv/domain";
-import { effectiveLedger } from "./inventory.js";
+import { effectiveLedger, valuationMove } from "./inventory.js";
 import { invoiceFreightSql } from "./freightcost.js";
 import { lotUnitCosts } from "./lots.js";
 import { badRequest } from "../lib/errors.js";
@@ -34,7 +34,7 @@ export async function actualUnitCosts(tx: Tx, company: { id: string; valuationMe
   }
   const per = new Map<string, { source_type: string; source_id: string; item_id: string; cost: ReturnType<typeof dec>; qty: ReturnType<typeof dec> }>();
   for (const g of groups.values()) {
-    const v = valueStock(g.map((r) => ({ qtyIn: r.qtyIn, qtyOut: r.qtyOut, rate: r.rate })), company.valuationMethod as ValuationMethod);
+    const v = valueStock(g.map(valuationMove), company.valuationMethod as ValuationMethod);
     g.forEach((r, i) => {
       if (!COSTED_SOURCES.has(r.sourceType)) return;
       const q = dec(r.qtyOut).gt(0) ? dec(r.qtyOut) : dec(r.qtyIn);

@@ -73,3 +73,36 @@ describe("goods on approval", () => {
     expect(await stock(id.a)).toBe(15);
   });
 });
+
+// QA-A-002: the permission boundary. Sending goods out on approval moves stock and starts a customer's liability,
+// so it needs sales.create; taking them back needs sales.edit. Neither was tested.
+describe("who may send goods on approval and take them back", () => {
+  const member = async (tag: string, permissions: string[]) => {
+    const role = (await post("/roles", { name: `Memo ${tag}`, permissions })).body;
+    const inv = await post("/invitations", { email: `memo-${tag}-${t.run}@test.varchasv.in`, roleId: role.id });
+    return (await t.call("", "POST", "/invitations/accept", { token: inv.body.inviteUrl.split("/invite/")[1], name: `Memo ${tag}`, password: "ledger-balanced-1" })).cookie as string;
+  };
+  const memoBody = () => ({ warehouseId: id.a, date: today, customerName: "Boundary Buyer", dueBack: today, lines: [{ itemId: id.shirt, qty: "1" }] });
+
+  it("a look-only user can list memos but not send goods out or take them back, and stock does not move", async () => {
+    const looker = await member("looker", ["sales.view", "inventory.view"]);
+    const before = await stock(id.a);
+    expect((await t.call(looker, "GET", "/approval-memos")).status).toBe(200);
+    const out = await t.call(looker, "POST", "/approval-memos", memoBody());
+    expect(out.status).toBe(403);
+    expect(out.body.error).toBe("missing_permission");
+    const memo = (await get(`/approval-memos/${id.memo}`)) as { lines: { id: string }[] };
+    const back = await t.call(looker, "POST", `/approval-memos/${id.memo}/return`, { date: today, lines: [{ lineId: memo.lines[0]!.id, qty: "1" }] });
+    expect(back.status).toBe(403);
+    expect(await stock(id.a)).toBe(before);
+  });
+
+  it("a user who can create memos but not edit them cannot take goods back", async () => {
+    const maker = await member("maker", ["sales.view", "sales.create", "inventory.view"]);
+    const r = await t.call(maker, "POST", "/approval-memos", memoBody());
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const memoId = r.body.memo.id as string;
+    const memo = (await get(`/approval-memos/${memoId}`)) as { lines: { id: string }[] };
+    expect((await t.call(maker, "POST", `/approval-memos/${memoId}/return`, { date: today, lines: [{ lineId: memo.lines[0]!.id, qty: "1" }] })).status).toBe(403);
+  });
+});

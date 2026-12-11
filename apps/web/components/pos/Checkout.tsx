@@ -4,8 +4,10 @@ import { Banknote, ChevronDown, CreditCard, LayoutGrid, Lock, Plus, QrCode, Scan
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShortcutSet, Kbd } from "../shortcuts/ShortcutProvider";
-import { applySchemes, businessTime, schemesAllowed, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
+import { applySchemes, businessTime, dec, money, schemesAllowed, loyaltyRedeemable, posBill, promoDiscounts, settlePayments, type CouponRule, type PayMode, type Scheme } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
+import { addMoney, limitsBroken, tender as tenderPlan } from "@/lib/pos-money";
+import { findByCode } from "@/lib/pos-catalogue";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
 import type { Exchange } from "./Exchange";
@@ -35,11 +37,18 @@ export type Salesman = { id: string; code: string; name: string };
 type Customer = { id: string; name: string; nameHi: string | null };
 type History = { name: string | null; points: number; visits: number; spent: string; returned: string; lastVisit: string | null; top: { name: string; qty: string }[]; recent: { id: string; number: string; date: string; total: string }[] };
 
+/** What the scan line needs of an item: the light index row (QA-A-003), or a full item. */
+type SearchItem = Pick<PosItem, "id" | "name" | "nameHi" | "barcode" | "sku" | "shortCode" | "saleRate"> & { aliases?: string[] | undefined; archived?: boolean | undefined };
+
 /**
  * The scan line: an exact barcode or SKU adds on Enter, else the first name match. Typing shows the
- * matches under the box; the full item grid is a fold-out for touch counters.
+ * matches under the box; the full item grid is a fold-out for touch counters. It works from the light
+ * index kept in the browser, so a scan needs no round trip; `onShow` tells the screen which items are
+ * on view so it can fetch their stock (shown on the tile once known).
  */
-export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd: (id: string) => void; children?: React.ReactNode }) {
+export function ItemSearch({ items, onAdd, children, stock, onShow }: {
+  items: SearchItem[]; onAdd: (id: string) => void; children?: React.ReactNode; stock?: Record<string, string> | undefined; onShow?: ((ids: string[]) => void) | undefined;
+}) {
   const t = useTranslations();
   const locale = useLocale();
   const [q, setQ] = useState("");
@@ -51,10 +60,15 @@ export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd
   const add = (id: string) => { onAdd(id); setQ(""); ref.current?.focus(); };
   useEffect(() => { try { setBrowse(localStorage.getItem("varchasv.pos.browse") === "1"); } catch { /* storage unavailable */ } }, []);
   const toggleBrowse = () => setBrowse((b) => { try { localStorage.setItem("varchasv.pos.browse", b ? "0" : "1"); } catch { /* storage unavailable */ } return !b; });
-  const tile = (i: PosItem) => (
+  const shown = (s ? matches.slice(0, 30) : browse ? active.slice(0, 120) : []).map((i) => i.id).join(",");
+  useEffect(() => { onShow?.(shown ? shown.split(",") : []); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tile = (i: SearchItem) => (
     <button key={i.id} type="button" onClick={() => add(i.id)} className="flex min-h-14 flex-col items-start justify-between rounded-md border border-border bg-surface p-2 text-left text-[0.9286rem] hover:border-primary hover:bg-primary-soft">
       <span className="line-clamp-2 font-medium">{localName(i, locale)}</span>
-      <span className="num text-muted">{rupees(i.saleRate)}</span>
+      <span className="flex w-full items-baseline justify-between gap-2">
+        <span className="num text-muted">{rupees(i.saleRate)}</span>
+        {stock?.[i.id] !== undefined ? <span className="num text-[0.7857rem] text-muted">{t("pos.counter.inStock", { qty: Number(stock[i.id]) })}</span> : null}
+      </span>
     </button>
   );
   return (
@@ -66,7 +80,7 @@ export function ItemSearch({ items, onAdd, children }: { items: PosItem[]; onAdd
             if (e.key === "Escape") { setQ(""); return; }
             if (e.key !== "Enter") return;
             e.preventDefault();
-            const exact = active.find((i) => i.barcode === q.trim() || (i.aliases ?? []).includes(q.trim()) || (i.sku && i.sku.toLowerCase() === s) || (i.shortCode && i.shortCode.toLowerCase() === s));
+            const exact = findByCode(active, q);
             const hit = exact ?? matches[0];
             if (hit) add(hit.id);
           }} />
@@ -131,7 +145,7 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
                     {it?.barcode ? <span className="num">{it.barcode}</span> : null}
                     {it?.trackSerials ? <Input value={l.serials ?? ""} onChange={(e) => set(i, { serials: e.target.value || undefined })} placeholder={t("pos.counter.serials")} aria-label={t("pos.counter.serials")} className="num h-6 w-56 text-[0.8571rem]" /> : null}
                     {it?.color || it?.size ? <span className="rounded-[3px] border border-border bg-surface-3 px-1 font-semibold text-text">{[it.color, it.size].filter(Boolean).join(" · ")}</span> : null}
-                    <span className="num">{Number(it?.gstRate ?? 0)}%</span>
+                    {it?.gstRate ? <span className="num">{Number(it.gstRate)}%</span> : null}
                   </span>
                 </td>
                 <td data-label={t("pos.billing.qty")} className={`px-2 py-1.5 max-lg:order-1 max-lg:col-span-2 ${M}`}>
@@ -175,34 +189,22 @@ export const addToCart = (lines: CartLine[], itemId: string, salesmanId?: string
   return i >= 0 ? lines.map((l, j) => (j === i ? { ...l, qty: String(Number(l.qty) + by) } : l)) : [...lines, { itemId, qty: String(by), ...(salesmanId ? { salesmanId } : {}) }];
 };
 
-/** Which counter limits a cart breaks (the server checks the same; an approver can let it through with a reason). */
-export function limitsBroken(lines: CartLine[], items: PosItem[], billDiscount: string, s: PosSettings) {
-  const out: ("rate" | "line_discount" | "bill_discount")[] = [];
-  let net = 0;
-  for (const l of lines) {
-    const it = items.find((x) => x.id === l.itemId);
-    if (!it) continue;
-    const price = Number(l.price ?? it.saleRate);
-    const gross = price * Number(l.qty || 0);
-    net += gross - Number(l.discount || 0);
-    if (l.price !== undefined && price !== Number(it.saleRate) && !s.allowRateChange && !out.includes("rate")) out.push("rate");
-    if (s.maxLineDiscountPct != null && gross > 0 && (Number(l.discount || 0) / gross) * 100 > Number(s.maxLineDiscountPct) && !out.includes("line_discount")) out.push("line_discount");
-  }
-  if (s.maxBillDiscountPct != null && net > 0 && (Number(billDiscount || 0) / net) * 100 > Number(s.maxBillDiscountPct)) out.push("bill_discount");
-  return out;
-}
+/** Which counter limits a cart breaks (the server checks the same; an approver can let it through with a reason). Exact decimals: `lib/pos-money.ts`. */
+export { limitsBroken };
 
 /**
  * Totals, customer, loyalty and split payment for a bill. It works the bill out with the same
  * domain function the server uses, then sends the bill; the server's figures are the ones kept.
  * Keys: F6 customer, F7 discount, F8 cash, F9 UPI, F10 card (the full amount), Ctrl+Enter or Enter in an amount pays.
  */
-export function Checkout({ lines, items, settings, customers, submit, onDone, voucherCode: initialVoucher, canOverride = false, initialPhone, initialName, exchange = null }: {
+export function Checkout({ lines, items, settings, customers, submit, onDone, voucherCode: initialVoucher, canOverride = false, initialPhone, initialName, exchange = null, pending = false }: {
   lines: CartLine[]; items: PosItem[]; settings: PosSettings; customers: Customer[]; voucherCode?: string | undefined;
   submit: (body: Record<string, unknown>) => Promise<Bill>; onDone: (b: Bill) => void; canOverride?: boolean;
   initialPhone?: string | undefined; initialName?: string | undefined;
   /** Goods coming back on this bill: their credit pays first. */
   exchange?: Exchange | null;
+  /** Some lines' details (tax rates) are still being fetched: the total is not final, so the bill cannot be paid yet. */
+  pending?: boolean;
 }) {
   // One id for this bill: pressing pay twice, or retrying after a lost reply, gives back the same bill instead of making a second.
   const attempt = useRef<string>(crypto.randomUUID());
@@ -241,7 +243,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   const askFirst = allSchemes.filter((x) => x.confirmBeforeApply && schemesAllowed([x], { giftVouchers: vouchers.length > 0, customerDiscount: !!(card || coupon), confirmed: [x.id] }).length && applySchemes(schemeLines, [x], todayIso(), businessTime(), { pricesIncludeTax: settings.pricesIncludeTax }).applied.length);
   const priced = billed.map(({ l, it }, i) => ({
     qty: l.qty, price: l.price ?? it.saleRate, gstRate: it.gstRate, cessRate: it.cessRate, gstSlab: it.gstSlab, slabPieces: it.slabPieces,
-    discount: Number(offers.discounts[i]) > 0 ? String(Number(offers.discounts[i]) + Number(l.discount ?? 0)) : (l.discount ?? "0"),
+    discount: dec(offers.discounts[i] || 0).gt(0) ? addMoney(offers.discounts[i], l.discount) : (l.discount ?? "0"),
   }));
   const opts = { inclusive: settings.pricesIncludeTax, date: todayIso() };
   const calc = useMemo(() => {
@@ -253,11 +255,11 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
         const pre = posBill(priced, { ...opts, billDiscount: discount || "0" });
         try { off = promoDiscounts(pre.total, card, coupon); } catch (e) { promoErr = (e as Error).message; }
       }
-      const promoTotal = Number(off.card) + Number(off.coupon);
-      const before = posBill(priced, { ...opts, billDiscount: (Number(discount || 0) + promoTotal).toFixed(2) });
+      const before = posBill(priced, { ...opts, billDiscount: addMoney(discount, off.card, off.coupon) });
       const can = balance ? loyaltyRedeemable(balance, before.total, rule) : { points: 0, value: "0.00" };
       const pts = Math.min(Number(redeem || 0), can.points);
-      const bill = posBill(priced, { ...opts, billDiscount: (Number(discount || 0) + promoTotal + pts * Number(settings.loyaltyPointValue)).toFixed(2) });
+      // Points are valued as the server values them: money(pointValue × points).
+      const bill = posBill(priced, { ...opts, billDiscount: addMoney(discount, off.card, off.coupon, money(dec(settings.loyaltyPointValue).times(pts))) });
       return { bill, can, pts, off, promoErr, err: null as string | null };
     } catch (e) { return { bill: null, can: { points: 0, value: "0.00" }, pts: 0, off: { card: "0.00", coupon: "0.00" }, promoErr: null, err: (e as Error).message }; }
   }, [JSON.stringify(priced), discount, balance, redeem, coupon, card]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -265,17 +267,16 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
   const broken = limitsBroken(lines, items, discount, settings);
   const needsReason = broken.length > 0;
   const total = calc.bill?.total ?? "0";
-  const vTotal = vouchers.reduce((s, v) => s + Number(v.amount), 0);
   // The exchange credit pays first (as the server applies it); credit beyond the bill stays as store credit.
-  const exUsed = exchange ? Math.min(Number(exchange.credit), Number(total)) : 0;
-  const toPay = Math.max(0, Number(total) - exUsed - vTotal);
-  const paid = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+  const tn = tenderPlan({ total, exchangeCredit: exchange ? exchange.credit : null, vouchers: vouchers.map((v) => v.amount), payments: payments.map((p) => p.amount) });
+  const { exUsed, toPay } = tn;
+  const paid = dec(tn.paid);
   let settle: { change: string } | null = null;
   try {
-    if (vTotal + exUsed > Number(total) + 0.001) throw new Error("voucher_more_than_bill");
-    settle = settlePayments(toPay.toFixed(2), payments.filter((p) => Number(p.amount) > 0).map((p) => ({ mode: p.mode, amount: p.amount })));
+    if (tn.voucherOverBill) throw new Error("voucher_more_than_bill");
+    settle = settlePayments(toPay, payments.filter((p) => Number(p.amount) > 0).map((p) => ({ mode: p.mode, amount: p.amount })));
   } catch { settle = null; }
-  const canPay = !busy && !!calc.bill && !!settle && (!needsReason || (canOverride && reason.trim().length >= 3));
+  const canPay = !busy && !pending && !!calc.bill && !!settle && (!needsReason || (canOverride && reason.trim().length >= 3));
 
   const promoText = (err: unknown) => {
     const code = err instanceof ApiError ? err.code : typeof err === "string" ? err : "generic";
@@ -300,9 +301,9 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
     try {
       const v = await api<{ code: string; balance: string; status: string; expiresOn: string }>(`/gift-vouchers/${encodeURIComponent(code)}`);
       if (v.status !== "active" || v.expiresOn < todayIso()) { setPromoError(promoText("voucher_not_usable")); return; }
-      const amount = Math.min(Number(v.balance), Math.max(0, Number(total) - exUsed - vTotal));
-      if (amount <= 0) return;
-      setVouchers([...vouchers, { code: v.code, balance: v.balance, amount: amount.toFixed(2) }]);
+      const amount = tn.voucherRoom(v.balance);
+      if (!dec(amount).gt(0)) return;
+      setVouchers([...vouchers, { code: v.code, balance: v.balance, amount }]);
       setVoucherCode("");
     } catch (err) { setPromoError(promoText(err instanceof ApiError && err.status === 404 ? "voucher_not_found" : err)); }
   }
@@ -341,7 +342,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
     } catch (err) { setError(errorText(t, err, POS_NS)); } finally { setBusy(false); }
   }
   // Function keys: one tender takes the whole amount; F6 and F7 jump to the customer and discount.
-  const payAll = (mode: PayMode) => setPayments([{ mode, amount: toPay.toFixed(2), reference: "" }]);
+  const payAll = (mode: PayMode) => setPayments([{ mode, amount: toPay, reference: "" }]);
   useShortcutSet([
     { id: "pos.customer", handler: () => { document.getElementById("co-phone")?.focus(); } },
     { id: "pos.discount", handler: () => { document.getElementById("co-disc")?.focus(); } },
@@ -359,6 +360,8 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
     <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-[0.8571rem] font-semibold tracking-wide text-muted uppercase">{label}</h3>{extra}</div>
   );
   const b = calc.bill;
+  // The bill's own discount, without the card and coupon parts shown on their own rows.
+  const otherDiscount = b ? dec(b.discount).minus(calc.off.card).minus(calc.off.coupon) : dec(0);
   const tender = (mode: PayMode, Icon: typeof Banknote, keyId: string) => (
     <button type="button" onClick={() => payAll(mode)} disabled={!b}
       className={`flex h-9 items-center justify-center gap-1.5 rounded-md border px-2 text-[0.9286rem] font-semibold ${payments.length === 1 && payments[0]!.mode === mode && Number(payments[0]!.amount) > 0 ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface hover:bg-surface-3"} disabled:opacity-50`}>
@@ -435,7 +438,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
             ))}
             {Number(calc.off.card) ? row(t("pos.promo.cardOff"), `− ${rupees(calc.off.card)}`, "text-success") : null}
             {Number(calc.off.coupon) ? row(t("pos.promo.couponOff", { code: coupon?.code ?? "" }), `− ${rupees(calc.off.coupon)}`, "text-success") : null}
-            {Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon) > 0.004 ? row(t("pos.billing.discount"), `− ${rupees(Number(b.discount) - Number(calc.off.card) - Number(calc.off.coupon))}`, "text-success") : null}
+            {otherDiscount.gt(0) ? row(t("pos.billing.discount"), `− ${rupees(otherDiscount.toFixed(2))}`, "text-success") : null}
             {Number(b.roundOff) ? row(t("pos.billing.roundOff"), b.roundOff) : null}
           </div>
           <div className="mt-2.5 flex items-center justify-between rounded-md bg-navy px-3 py-2.5 text-white">
@@ -445,7 +448,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
           {exchange || vouchers.length ? (
             <div className="mt-2 flex flex-col gap-1">
               {exchange ? row(t("exchange.creditUsed", { number: exchange.number }), `− ${rupees(exUsed)}`) : null}
-              {exchange && Number(exchange.credit) > exUsed + 0.004 ? <p className="text-xs text-accent">{t("exchange.creditLeft", { amount: rupees(Number(exchange.credit) - exUsed) })}</p> : null}
+              {exchange && dec(tn.creditLeft).gt(0) ? <p className="text-xs text-accent">{t("exchange.creditLeft", { amount: rupees(tn.creditLeft) })}</p> : null}
               {vouchers.map((v) => (
                 <div key={v.code} className="flex items-center justify-between text-[0.9286rem] text-muted">
                   <span>{t("pos.promo.voucher", { code: v.code })}</span>
@@ -481,7 +484,7 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
               <Select value={p.mode} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, mode: e.target.value as PayMode } : x)))} aria-label={t("pos.billing.payments")}>
                 {(["cash", "upi", "card", "credit"] as const).map((m) => <option key={m} value={m}>{t(`pos.billing.modes.${m}`)}</option>)}
               </Select>
-              <Input value={p.amount} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} placeholder={b ? String(toPay - paid + Number(p.amount || 0)) : ""} inputMode="decimal" className="num text-right" aria-label={t("pos.billing.amount")}
+              <Input value={p.amount} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} placeholder={b ? dec(tn.due).plus(addMoney(p.amount)).toFixed(2) : ""} inputMode="decimal" className="num text-right" aria-label={t("pos.billing.amount")}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void pay(); } }} />
               <Input value={p.reference} onChange={(e) => setPayments(payments.map((x, j) => (j === i ? { ...x, reference: e.target.value } : x)))} placeholder={t("pos.billing.reference")} aria-label={t("pos.billing.reference")} maxLength={40} disabled={p.mode === "cash"} />
               {payments.length > 1 ? <button type="button" onClick={() => setPayments(payments.filter((_, j) => j !== i))} className="rounded-md p-1.5 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button> : <span />}
@@ -501,14 +504,15 @@ export function Checkout({ lines, items, settings, customers, submit, onDone, vo
               <Button type="button" variant="outline" className="h-8" onClick={() => void addVoucher()} disabled={!voucherCode.trim() || !b}>{t("pos.promo.useVoucher")}</Button>
             </div>
           </div>
-          {b && paid > 0 ? (
-            settle && Number(settle.change) > 0 ? (
+          {b && paid.gt(0) ? (
+            settle && dec(settle.change).gt(0) ? (
               <div className="flex items-center justify-between rounded-md bg-teal px-3 py-2 text-white"><span className="font-semibold">{t("pos.billing.change")}</span><span className="num text-[1.25rem] font-bold">{rupees(settle.change)}</span></div>
-            ) : !settle && paid < toPay ? <p className="text-[0.9286rem] font-semibold text-danger">{t("pos.billing.due")}: <span className="num">{rupees(toPay - paid)}</span></p> : null
+            ) : !settle && paid.lt(toPay) ? <p className="text-[0.9286rem] font-semibold text-danger">{t("pos.billing.due")}: <span className="num">{rupees(tn.due)}</span></p> : null
           ) : null}
         </div>
       </section>
       {error ? <Alert>{error}</Alert> : null}
+      {pending ? <p className="text-[0.9286rem] text-muted" role="status">{t("pos.counter.loadingDetails")}</p> : null}
       <Button onClick={pay} disabled={!canPay} className="h-12 justify-between px-4 text-[1.05rem]">
         <span>{t("pos.billing.pay")}{b ? ` · ${rupees(b.total)}` : ""}</span><Kbd id="pos.pay" className="!border-white/30 !bg-white/15 !text-white" />
       </Button>

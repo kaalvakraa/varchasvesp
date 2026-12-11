@@ -248,7 +248,7 @@ export async function accountingExtRoutes(app: FastifyInstance, { db }: { db: Db
     return run(req, (tx, a) => previewImport(tx, a, b));
   });
   app.post("/import/studio/commit", { preHandler: can("special.importData"), bodyLimit: 20 * 1024 * 1024 }, async (req, reply) => {
-    const b = z.object({ target: StudioTarget, rows: StudioRows, skipErrors: z.boolean().optional(), fileName: z.string().max(200).optional(), templateId: z.uuid().optional() }).parse(req.body);
+    const b = z.object({ target: StudioTarget, rows: StudioRows, skipErrors: z.boolean().optional(), fileName: z.string().max(200).optional(), templateId: z.uuid().optional(), allowUnbalanced: z.boolean().optional() }).parse(req.body);
     mayImport(req, b.target);
     return reply.code(201).send(await run(req, (tx, a) => commitImport(tx, a, b)));
   });

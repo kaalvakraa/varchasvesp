@@ -1,0 +1,215 @@
+{
+  "note": "DEV-013: journal entries with no drizzle snapshot because the schema right after them was never recorded. Written by scripts/backfill-snapshots.mjs; the snapshot chain (id/prevId) skips them.",
+  "entries": [
+    {
+      "idx": 133,
+      "tag": "0133_receipt_landed_cost",
+      "reason": "committed (656d317daa) together with later migrations (up to 0134_receipt_landed_charge_allocations), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 149,
+      "tag": "0149_gst_statement_metadata",
+      "reason": "committed (f8d885ca28) together with later migrations (up to 0150_gst_amendment_kinds), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 154,
+      "tag": "0154_lots_landed_valuation",
+      "reason": "committed (c2f2ce72a5) together with later migrations (up to 0155_landed_charge_voucher), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 157,
+      "tag": "0157_check_runs",
+      "reason": "committed (7759115360) together with later migrations (up to 0158_work_queue_roles), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 160,
+      "tag": "0160_slice9_open_items",
+      "reason": "committed (a65c939ebc) together with later migrations (up to 0161_lot_returns), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 179,
+      "tag": "0179_inbound_messages",
+      "reason": "committed (4ec6a317dc) together with later migrations (up to 0183_item_gst_treatment), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 180,
+      "tag": "0180_month_close_lock",
+      "reason": "committed (4ec6a317dc) together with later migrations (up to 0183_item_gst_treatment), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 181,
+      "tag": "0181_bank_ignore_evidence",
+      "reason": "committed (4ec6a317dc) together with later migrations (up to 0183_item_gst_treatment), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 182,
+      "tag": "0182_signoff_fingerprint",
+      "reason": "committed (4ec6a317dc) together with later migrations (up to 0183_item_gst_treatment), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 184,
+      "tag": "0184_tax_evidence_allocations",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 185,
+      "tag": "0185_financial_source_facts",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 186,
+      "tag": "0186_comm_delivery_claims",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 187,
+      "tag": "0187_builtin_bank_right",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 188,
+      "tag": "0188_posted_item_facts",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 189,
+      "tag": "0189_comm_receipt_inbox",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 190,
+      "tag": "0190_pos_posted_unit_facts",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 191,
+      "tag": "0191_asset_purchase_facts",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 192,
+      "tag": "0192_stock_reporting_policy",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 193,
+      "tag": "0193_posting_window_rights",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 194,
+      "tag": "0194_provider_attempts",
+      "reason": "committed (bf14a30718) together with later migrations (up to 0195_user_mutation_receipts), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 200,
+      "tag": "0200_whatsapp_delivery_controls",
+      "reason": "committed (5eef7a8581) together with later migrations (up to 0203_whatsapp_party_consent), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 201,
+      "tag": "0201_invoice_message_integrity",
+      "reason": "committed (5eef7a8581) together with later migrations (up to 0203_whatsapp_party_consent), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 202,
+      "tag": "0202_whatsapp_receipt_scope",
+      "reason": "committed (5eef7a8581) together with later migrations (up to 0203_whatsapp_party_consent), so the schema right after it was never recorded"
+    },
+    {
+      "idx": 204,
+      "tag": "0204_purchase_bill_drafts",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 205,
+      "tag": "0205_month_close_lock_privileges",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 206,
+      "tag": "0206_auth_table_rls",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 208,
+      "tag": "0208_brokerage_tds_deductions",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 209,
+      "tag": "0209_bank_change_hold_default",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 210,
+      "tag": "0210_attendance_device_allowed_ip",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 211,
+      "tag": "0211_payroll_run_emailed_at",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 212,
+      "tag": "0212_payroll_viewer_role",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 215,
+      "tag": "0215_employee_benefit_provisions",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 216,
+      "tag": "0216_deferred_tax_assessments",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 218,
+      "tag": "0218_luxury_goods_tcs",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 221,
+      "tag": "0221_negative_stock_right",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 224,
+      "tag": "0224_sync_replay_quarantine",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 225,
+      "tag": "0225_bank_change_hold_existing",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 226,
+      "tag": "0226_audit_chain_keyed",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 227,
+      "tag": "0227_signup_requests",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 229,
+      "tag": "0229_dpdp_consent_breach",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 230,
+      "tag": "0230_statutory_due_rules",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    },
+    {
+      "idx": 231,
+      "tag": "0231_related_party_contracts",
+      "reason": "not committed to git, and not the newest migration: the schema right after it was never recorded"
+    }
+  ]
+}

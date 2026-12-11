@@ -3,15 +3,17 @@ import {createHash} from "node:crypto";
 import {canonicalJson} from "../lib/evidence.js";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  arrearsFor, computePayslip, dec, deductionCaps, esiCovered, esiPeriodStart, fiscalYearOf, money, monthlyTds, monthsLeftInFy, salaryTax, type Dec, type DeductionKind, type PayslipInput,
+  D, arrearsFor, computePayslip, dec, deductionCaps, esiCovered, esiPeriodStart, fiscalYearOf, money, monthlyTds, monthsLeftInFy, salaryTax, type Dec, type DeductionKind, type PayslipInput,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { decryptSecret } from "../lib/secrets.js";
+import { csvLine } from "../lib/csv.js";
 import { autoEmit } from "./comms.js";
 import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
+import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import {
-  accountIds, ensureHr, employeesInPeriod, lopForEmployees, monthlyGross, payrollSettings, periodBounds, structureOn, taxDeclaration, type Actor,
+  accountIds, ensureHr, employeesInPeriod, lopForEmployees, monthlyGross, payrollSettings, periodBounds, structureOn, taxDeclaration, unmarkedAttendance, type Actor,
 } from "./hr.js";
 
 type Employee = typeof tables.employees.$inferSelect;
@@ -192,8 +194,9 @@ async function computeFor(tx: Tx, settings: Settings, e: Employee, period: strin
   });
   const deductedSoFar = dec(y.tds).plus(decl?.previousEmployerTds ?? 0);
   let tds = dec(pre.gross).isZero() ? dec(0) : dec(monthlyTds(tax.total, deductedSoFar, monthsLeft));
-  // Tax can't take pay below zero; what isn't deducted now is picked up in later months.
-  const room = dec(pre.netPay);
+  // Tax can't take pay below zero; what isn't deducted now is picked up in later months. Net pay is rounded to
+  // the rupee, so the room is the whole rupees left before rounding.
+  const room = dec(pre.gross).minus(pre.totalDeductions).toDecimalPlaces(0, D.ROUND_DOWN);
   if (tds.gt(room)) tds = room.gt(0) ? room : dec(0);
   const slip = computePayslip({ ...base, tds: money(tds) });
   const company = await resolveCompany(tx, e.companyId);
@@ -315,9 +318,12 @@ export async function adjustPayslip(tx: Tx, actor: Actor, runId: string, payslip
   const lop = (await lopForEmployees(tx, [e!], run.period)).get(e!.id)!;
   const r = await computeFor(tx, await payrollSettings(tx, run.companyId), e!, run.period, lop, { lopOverride, otherDeductions, extraEarnings, loanRecoveries });
   if (!r) throw badRequest("no_salary_structure");
-  // Payment of Wages Act: fines <= 3% of wages (s.8) and total deductions <= 50% (s.7(3)). Wages = period gross.
-  const fines = (r.slip.otherDeductions as { amount: string; kind?: string }[]).filter((o) => o.kind === "fine").reduce((s, o) => s.plus(o.amount), dec(0));
-  const caps = deductionCaps(r.slip.gross, fines, r.slip.totalDeductions);
+  // Payment of Wages Act: fines <= 3% of wages (s.8) and total deductions <= 50% (s.7(3)). Wages = period gross,
+  // before any deduction. QA-D-017 (owner decision 8 Dec 2026): statutory deductions (PF, ESI, PT, LWF, TDS) are
+  // not part of the test, so only advances, fines, recoveries and other deductions are counted.
+  const others = r.slip.otherDeductions as { amount: string; kind?: string }[];
+  const fines = others.filter((o) => o.kind === "fine").reduce((s, o) => s.plus(o.amount), dec(0));
+  const caps = deductionCaps(r.slip.gross, fines, others.reduce((s, o) => s.plus(o.amount), dec(0)));
   if (!caps.finesOk) throw badRequest("fine_cap_exceeded");
   if (!caps.totalOk) throw badRequest("deduction_cap_exceeded");
   await tx.update(tables.payslips).set({ ...slipValues(r), lopOverride }).where(eq(tables.payslips.id, payslipId));
@@ -327,13 +333,21 @@ export async function adjustPayslip(tx: Tx, actor: Actor, runId: string, payslip
 
 /**
  * Finalizing posts the month's salary: Dr Salaries and Employer contributions; Cr Salary payable
- * (net pay), PF, ESI, PT, LWF and TDS payable, and Salary advances for amounts recovered.
+ * (net pay), PF, ESI, PT, LWF and TDS payable, and Salary advances for amounts recovered. The paise that
+ * rounding net pay to the rupee added or took away go to Round Off (QA-D-020).
+ *
+ * QA-D-005 / QA-D-008 (owner decision 8 Dec 2026): a run with working days nobody accounted for
+ * (`unmarkedAttendance`) is refused with `attendance_unmarked`, unless the approver finalizing it gives a
+ * written reason; the override, its reason and the days it covered are audited.
  */
-export async function finalizeRun(tx: Tx, actor: Actor, id: string) {
+export async function finalizeRun(tx: Tx, actor: Actor, id: string, input: { overrideReason?: string | undefined } = {}) {
   const run = await loadRun(tx, id);
   assertDraft(run);
   const slips = await tx.select().from(tables.payslips).where(eq(tables.payslips.runId, id));
   if (!slips.length) throw badRequest("run_empty");
+  const unmarked = await unmarkedAttendance(tx, run.companyId, run.period, await employeesInPeriod(tx, run.companyId, run.period));
+  const overrideReason = input.overrideReason?.trim();
+  if (unmarked.length && !overrideReason) throw conflict("attendance_unmarked");
   for (const slip of slips) {
     const detail = slip.detail as {ptStatus?: string; taxFacts?: PayrollTaxFacts};
     if (detail.ptStatus === "unsupported") throw conflict("payroll_jurisdiction_unsupported");
@@ -390,11 +404,21 @@ export async function finalizeRun(tx: Tx, actor: Actor, id: string) {
     { accountId: acc.fines_fund!, credit: money(sums.fines) },
     { accountId: acc.staff_recoveries!, credit: money(sums.recoveries) },
   ].filter((l) => dec(l.debit ?? l.credit ?? 0).gt(0));
+  // Net pay is rounded to the rupee on each payslip; the difference is a Round Off debit (rounded up) or credit.
+  const roundOff = total((d) => dec(d.roundOff ?? 0));
+  if (!roundOff.isZero()) {
+    const { round_off } = await resolvePostingAccountIds(tx, run.companyId, ["round_off"]);
+    lines.push(roundOff.gt(0) ? { accountId: round_off!, debit: money(roundOff) } : { accountId: round_off!, credit: money(roundOff.neg()) });
+  }
   const { end } = periodBounds(run.period);
   const { voucher } = await postVoucher(tx, actor, { companyId: run.companyId, type: "journal", date: end, narration: `Salary for ${periodLabel(run.period)}`, lines });
   await tx.update(tables.payrollRuns).set({ status: "finalized", voucherId: voucher.id, finalizedAt: new Date() }).where(eq(tables.payrollRuns.id, id));
   await applyLoanRecoveries(tx, slips, 1);
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "payroll_run", entityId: id, after: { status: "finalized", net: money(sums.net) }, ip: actor.ip });
+  if (unmarked.length) {
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "override", entity: "payroll_run", entityId: id,
+      after: { check: "attendance_unmarked", reason: overrideReason, unmarked }, ip: actor.ip });
+  }
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "payroll_run", entityId: id, after: { status: "finalized", net: money(sums.net), ...(unmarked.length ? { unmarkedOverride: overrideReason } : {}) }, ip: actor.ip });
   return loadRun(tx, id, false);
 }
 
@@ -457,7 +481,13 @@ export async function getRun(tx: Tx, id: string) {
   const slips = await tx.select({ slip: tables.payslips, code: tables.employees.code, name: tables.employees.name, nameHi: tables.employees.nameHi })
     .from(tables.payslips).innerJoin(tables.employees, eq(tables.employees.id, tables.payslips.employeeId))
     .where(eq(tables.payslips.runId, id)).orderBy(asc(tables.employees.code));
-  return { ...run, payslips: slips.map((s) => {
+  // Days nobody accounted for, for a draft only: this is a question for whoever is about to approve the
+  // run, and once the month is final the figures are history rather than a decision. See
+  // `unmarkedAttendance` for why a machine-attended business and a hand-marked one need opposite answers.
+  const unmarked = run.status === "draft"
+    ? await unmarkedAttendance(tx, run.companyId, run.period, await employeesInPeriod(tx, run.companyId, run.period))
+    : [];
+  return { ...run, unmarkedAttendance: unmarked, payslips: slips.map((s) => {
     const d = s.slip.detail as {ptStatus?: string; taxFacts?: PayrollTaxFacts};
     const approved = run.status === "finalized" || run.status === "paid";
     return {...s.slip, detail: undefined, ptStatus: d.ptStatus ?? "unsupported", code: approved ? d.taxFacts?.employee.code ?? s.code : s.code, name: approved ? d.taxFacts?.employee.name ?? s.name : s.name, nameHi: s.nameHi, identityReviewRequired: approved && !d.taxFacts};
@@ -494,11 +524,8 @@ async function finalSlips(tx: Tx, runId: string) {
     .innerJoin(tables.employees, eq(tables.employees.id, tables.payslips.employeeId)).where(eq(tables.payslips.runId, runId)).orderBy(asc(tables.employees.code));
   return { run, rows };
 }
-const whole = (v: string | number) => String(Math.round(Number(v)));
-const csv = (cells: (string | number | null | undefined)[]) => cells.map((c) => {
-  const s = String(c ?? "");
-  return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
-}).join(",");
+/** DEV-028: whole rupees for the ECR and ESI files, 50 paise and above going up, in decimal (never a float). */
+const whole = (v: string | number) => dec(v).toDecimalPlaces(0, D.ROUND_HALF_UP).toFixed(0);
 
 /** EPFO ECR 2.0 text file: one line per member, fields separated by #~#. */
 export async function ecrFile(tx: Tx, runId: string) {
@@ -519,14 +546,14 @@ export async function ecrFile(tx: Tx, runId: string) {
 export async function esiFile(tx: Tx, runId: string) {
   const { run, rows } = await finalSlips(tx, runId);
   const missing: string[] = [];
-  const out = [csv(["IP Number", "IP Name", "No. of days wages paid", "Total monthly wages", "Reason code for zero days", "Last working day"])];
+  const out = [csvLine(["IP Number", "IP Name", "No. of days wages paid", "Total monthly wages", "Reason code for zero days", "Last working day"])];
   for (const { slip, e } of rows) {
     const esi = (slip.detail as { esi: { wages: string } }).esi;
     if (dec(esi.wages).isZero() && !dec(slip.esiEmployee).gt(0)) continue;
     if (!e.esiNumber) { missing.push(e.code); continue; }
     const paid = Math.floor(Number(slip.paidDays));
     const left = e.leftOn && e.leftOn.slice(0, 7) === run.period ? `${e.leftOn.slice(8, 10)}/${e.leftOn.slice(5, 7)}/${e.leftOn.slice(0, 4)}` : "";
-    out.push(csv([e.esiNumber, e.name, paid, whole(esi.wages), paid === 0 ? (left ? 2 : 1) : 0, left]));
+    out.push(csvLine([e.esiNumber, e.name, paid, whole(esi.wages), paid === 0 ? (left ? 2 : 1) : 0, left]));
   }
   return { filename: `ESI_${run.period}.csv`, content: out.join("\n"), missing };
 }
@@ -535,11 +562,11 @@ export async function esiFile(tx: Tx, runId: string) {
 export async function bankFile(tx: Tx, runId: string) {
   const { run, rows } = await finalSlips(tx, runId);
   const missing: string[] = [];
-  const out = [csv(["Employee code", "Beneficiary name", "Account number", "IFSC", "Bank", "Amount", "Narration"])];
+  const out = [csvLine(["Employee code", "Beneficiary name", "Account number", "IFSC", "Bank", "Amount", "Narration"])];
   for (const { slip, e } of rows) {
     if (e.paymentMode !== "bank" || !dec(slip.netPay).gt(0)) continue;
     if (!e.bankAccountEnc || !e.bankIfsc) { missing.push(e.code); continue; }
-    out.push(csv([e.code, e.name, decryptSecret(e.bankAccountEnc), e.bankIfsc, e.bankName, money(slip.netPay), `Salary ${periodLabel(run.period)}`]));
+    out.push(csvLine([e.code, e.name, decryptSecret(e.bankAccountEnc), e.bankIfsc, e.bankName, money(slip.netPay), `Salary ${periodLabel(run.period)}`]));
   }
   return { filename: `Salary_bank_${run.period}.csv`, content: out.join("\n"), missing };
 }

@@ -107,7 +107,8 @@ describe("provider callbacks", () => {
 
   it("takes a STOP reply as an opt-out, and a gateway's receipt in the plain shape", async () => {
     expect((await t.call(c, "PUT", "/comms/settings", { whatsappPhoneId })).status).toBe(200);
-    const messages = [{ id: "wamid.wire-stop", from: customerContact, type: "text", text: { body: "STOP" } }];
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const messages = [{ id: "wamid.wire-stop", from: customerContact, type: "text", timestamp, text: { body: "STOP" } }];
     const noBusiness = await wa({ entry: [{ changes: [{ value: { messages } }] }] });
     expect(noBusiness.json()).toMatchObject({ optedOut: 0, ignored: 1 });
     const addressed = await wa({ entry: [{ changes: [{ value: { metadata: { phone_number_id: whatsappPhoneId }, messages } }] }] });
@@ -120,6 +121,16 @@ describe("provider callbacks", () => {
     expect(sms.statusCode).toBe(200);
     expect(sms.json()).toMatchObject({ ignored: 1 });
     expect((await t.app.inject({ method: "POST", url: "/webhooks/sms", headers: { "content-type": "application/json", "x-signature": "bad" }, payload: raw })).statusCode).toBe(401);
+  });
+
+  it("ignores messages outside the provider delivery window", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const messages = [String(now - 8 * 86400), String(now + 600), undefined].map((timestamp, i) => ({
+      id: `wamid.delivery-window-${i}`, from: customerContact, type: "text", text: { body: "Hello" }, timestamp,
+    }));
+    const result = await wa({ entry: [{ changes: [{ value: { metadata: { phone_number_id: whatsappPhoneId }, messages } }] }] });
+    expect(result.statusCode).toBe(200);
+    expect(result.json()).toMatchObject({ received: 0, ignored: 3 });
   });
 
   it("refuses everything while no secret is set", async () => {

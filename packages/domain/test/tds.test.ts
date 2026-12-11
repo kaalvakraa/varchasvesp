@@ -48,3 +48,22 @@ describe("tax collected at source", () => {
     expect(tcsOn(scrap, { base: "12345", hasPan: true, date: "2025-12-01", rateOverride: "2" }).tcs).toBe("247.00");
   });
 });
+
+// TESTER-001: the annual limit is "more than", so a year that reaches the limit exactly deducts nothing and one paisa
+// over taxes the whole year. Without these, `total.gt(annual)` could become `gte` (mutant M07) and every test passed.
+describe("TDS at the annual limit, exactly", () => {
+  const at = (code: string, base: string, priorBase?: string) =>
+    tdsOn(sec(code), { base, individual: false, hasPan: true, date: "2026-06-15", ...(priorBase ? { priorBase, priorTaxedBase: "0" } : {}) });
+  it("194H: 20,000 in the year deducts nothing; 20,000.01 taxes it all", () => {
+    expect(at("194H", "20000").tds).toBe("0.00");
+    expect(at("194H", "20000.01")).toMatchObject({ taxableBase: "20000.01", tds: "400.00" });
+  });
+  it("194H: reaching the limit across payments deducts nothing; going over taxes the earlier ones too", () => {
+    expect(at("194H", "5000", "15000").tds).toBe("0.00");
+    expect(at("194H", "5000.01", "15000")).toMatchObject({ taxableBase: "20000.01", tds: "400.00" });
+  });
+  it("194J(b): 50,000 deducts nothing; 50,000.01 taxes it all", () => {
+    expect(at("194J(b)", "50000").tds).toBe("0.00");
+    expect(at("194J(b)", "50000.01")).toMatchObject({ taxableBase: "50000.01", tds: "5000.00" });
+  });
+});

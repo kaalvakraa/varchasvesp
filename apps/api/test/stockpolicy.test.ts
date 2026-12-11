@@ -17,6 +17,8 @@ const tb = async (asOf: string) => (await get(`/reports/trial-balance?asOf=${asO
 beforeAll(async () => {
   t = await testApp();
   owner = (await t.signup("stockpolicy", { gstin: "27AAPFU0939F1ZV" })).cookie;
+  // This file is about FIFO costing; a new business starts on moving average (CA-009), so it chooses FIFO before any stock.
+  expect((await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "fifo", reason: "Testing FIFO costing" })).status).toBe(200);
   const setup = (await get("/inventory/setup")).body;
   ids.wh = setup.warehouses[0].id;
   ids.item = (await post("/items", { name: "Policy cloth", uomId: setup.uoms.find((u: { code: string }) => u.code === "PCS").id, purchaseRate: "100" })).body.id;

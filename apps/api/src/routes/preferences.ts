@@ -21,6 +21,8 @@ export async function preferenceRoutes(app: FastifyInstance, { db }: { db: Db })
     const body = z.record(z.string(), z.union([z.boolean(), z.string()])).parse(req.body);
     // How far ahead documents may be dated is a control, so changing it needs its own right on top of the right to edit settings.
     if ("txn.futurePostingDays" in body && !auth.permissions.has("special.setPostingWindow")) throw forbidden("needs_posting_window_right");
+    // So is letting a stock transfer take a store below zero (QA-B-004).
+    if ("txn.allowNegativeTransfer" in body && !auth.permissions.has("special.setNegativeStock")) throw forbidden("needs_negative_stock_right");
     return withTenant(db, auth.tenantId, (tx) => savePreferences(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, body));
   });
   /** The counter receipt, the tax invoice or a test page as ESC/POS bytes for the print agent, laid out by the Thermal printer settings. */

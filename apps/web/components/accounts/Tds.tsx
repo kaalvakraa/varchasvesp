@@ -14,13 +14,13 @@ import { todayIso } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
 import { CertificateBox, SectionMapPanel, TcsPanel, TrackerPanel } from "./TdsExtras";
 
-export interface Deduction { id: string; deducteeId: string; deductee: string; pan: string | null; section: string; date: string; base: string; taxableBase: string; rate: string; tds: string; noPan: boolean; challanId: string | null; status: string; note: string | null; allocatedAmount: string; outstandingAmount: string; evidenceReviewRequired: boolean }
+export interface Deduction { id: string; deducteeId: string; deductee: string; pan: string | null; section: string; /** The section in force on the date (s.393(1) for 194-I from 1 April 2026). */ sectionLabel?: string; date: string; base: string; taxableBase: string; rate: string; tds: string; noPan: boolean; challanId: string | null; status: string; note: string | null; allocatedAmount: string; outstandingAmount: string; evidenceReviewRequired: boolean }
 export interface Challan { id: string; paidOn: string; amount: string; bsrCode: string; challanSerial: string; status: string; allocatedAmount: string; availableAmount: string }
 interface Option { id: string; name: string }
 interface Preview { rate: string; taxableBase: string; tds: string; noPan: boolean }
 interface Return26Q {
   totals: { deducted: string; deposited: string }; warnings: { code: string; detail: string }[];
-  deductees: { name: string; pan: string | null; section: string; date: string; amountPaid: string; tds: string; bsrCode: string | null }[];
+  deductees: { name: string; pan: string | null; section: string; sectionLabel?: string; date: string; amountPaid: string; tds: string; bsrCode: string | null }[];
   files: { deductees: { filename: string; content: string }; challans: { filename: string; content: string } };
 }
 
@@ -168,7 +168,7 @@ function DeductionList({ deductions, canEdit, busy, call, money }: { deductions:
                 <tr key={d.id} className={`border-b border-rule last:border-0 ${d.status === "cancelled" ? "text-muted line-through" : ""}`}>
                   <td className="px-4 py-1.5 whitespace-nowrap">{d.date}</td>
                   <td className="px-4 py-1.5">{d.deductee}</td>
-                  <td className="px-4 py-1.5">{d.section}</td>
+                  <td className="px-4 py-1.5">{d.sectionLabel ?? d.section}</td>
                   <td className="num px-4 py-1.5 text-right">{money(d.base)}</td>
                   <td className="num px-4 py-1.5 text-right">{Number(d.rate)}%</td>
                   <td className="num px-4 py-1.5 text-right font-medium">{money(d.tds)}</td>
@@ -255,7 +255,7 @@ function Return({ fy, money }: { fy: string; money: (v: string) => string }) {
               <tbody>
                 {r.deductees.map((d, i) => (
                   <tr key={i} className="border-b border-rule last:border-0">
-                    <td className="py-1.5">{d.name}</td><td className="py-1.5 font-mono text-xs">{d.pan ?? ""}</td><td className="py-1.5">{d.section}</td><td className="py-1.5">{d.date}</td>
+                    <td className="py-1.5">{d.name}</td><td className="py-1.5 font-mono text-xs">{d.pan ?? ""}</td><td className="py-1.5">{d.sectionLabel ?? d.section}</td><td className="py-1.5">{d.date}</td>
                     <td className="num py-1.5 text-right">{money(d.amountPaid)}</td><td className="num py-1.5 text-right">{money(d.tds)}</td>
                   </tr>
                 ))}
@@ -285,12 +285,13 @@ function Sections({ sections }: { sections: TdsSection[] }) {
           </tr>
         </thead>
         <tbody>
-          {sections.map((s) => (
+          {/* The rule in force today: older versions still apply to older payments, through sectionOn at the date. */}
+          {sections.map((rule) => sectionOn(rule, new Date().toISOString().slice(0, 10))).map((s) => (
             <tr key={s.code} className="border-b border-rule last:border-0">
               <td className="px-4 py-1.5 font-medium">{s.code}</td>
               <td className="px-4 py-1.5">{s.nature}{s.excessOnly ? <span className="block text-xs text-muted">{t("tds.excess")}</span> : null}</td>
               <td className="num px-4 py-1.5 text-right">{Number(s.rateIndividual)}</td><td className="num px-4 py-1.5 text-right">{Number(s.rateOther)}</td>
-              <td className="num px-4 py-1.5 text-right">{Number(s.singleLimit) ? n(s.singleLimit) : ""}</td><td className="num px-4 py-1.5 text-right">{n(s.annualLimit)}</td>
+              <td className="num px-4 py-1.5 text-right">{Number(s.singleLimit) ? n(s.singleLimit) : ""}</td><td className="num px-4 py-1.5 text-right">{s.monthlyLimit !== undefined ? t("tds.perMonth", { amount: n(s.monthlyLimit) }) : n(s.annualLimit)}</td>
             </tr>
           ))}
         </tbody>

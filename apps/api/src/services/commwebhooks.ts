@@ -56,7 +56,9 @@ const WhatsAppEnvelope = z.object({ entry: z.array(z.object({ changes: z.array(z
 })).optional() })).optional() });
 const ProviderId = z.string().min(1).max(120);
 const UnixSeconds = z.string().regex(/^\d{1,13}$/).optional();
-const Media = z.object({ id: z.string().max(120).optional(), caption: z.string().max(4096).optional() });
+const MAX_MESSAGE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
+const Media = z.object({ id: z.string().max(120).optional(), caption: z.string().max(4096).optional(), mime_type: z.string().max(100).optional() });
 const WhatsAppMessage = z.object({ id: ProviderId, from: z.string().min(3).max(25), type: z.string().max(40), timestamp: UnixSeconds,
   text: z.object({ body: z.string().max(4096) }).optional(), audio: Media.optional(), image: Media.optional(), document: Media.optional() });
 const WhatsAppStatus = z.object({ id: ProviderId, status: z.enum(WHATSAPP_RECEIPT_STATUSES), timestamp: UnixSeconds,
@@ -70,6 +72,7 @@ function providerTimestamp(raw: string | undefined) {
 /** Persist provider evidence under the sender's tenant, including callbacks ahead of the send response. */
 export async function handleWhatsApp(db: Db, payload: unknown): Promise<Outcome> {
   const out = fresh();
+  const receivedAt = Date.now();
   const envelope = WhatsAppEnvelope.safeParse(payload);
   if (!envelope.success) return { ...out, ignored: 1 };
   for (const e of envelope.data.entry ?? []) for (const c of e.changes ?? []) {
@@ -97,6 +100,11 @@ export async function handleWhatsApp(db: Db, payload: unknown): Promise<Outcome>
       const parsed = WhatsAppMessage.safeParse(raw);
       if (!parsed.success || !phoneId) { out.ignored++; continue; }
       const m = parsed.data;
+      const sentAt = Number(m.timestamp) * 1000;
+      if (!Number.isFinite(sentAt) || sentAt < receivedAt - MAX_MESSAGE_AGE_MS || sentAt > receivedAt + MAX_CLOCK_SKEW_MS) {
+        out.ignored++;
+        continue;
+      }
       if (m.type === "text" && /^\s*approve\b/i.test(m.text?.body ?? "")) {
         const code = purchaseApprovalCode(m.text?.body ?? "");
         if (code && await applyPurchaseApproval(db, { phoneId, from: m.from, code })) out.received++;
@@ -107,9 +115,12 @@ export async function handleWhatsApp(db: Db, payload: unknown): Promise<Outcome>
       const kind = m.type === "text" ? "text" : m.type === "audio" || m.type === "voice" ? "audio" : m.type === "image" ? "image" : m.type === "document" ? "document" : "other";
       const media = m.audio?.id ?? m.image?.id ?? m.document?.id ?? null;
       const body = m.text?.body ?? m.image?.caption ?? m.document?.caption ?? null;
-      const providerSentAt = providerTimestamp(m.timestamp);
+      const providerSentAt = new Date(sentAt);
       const optOut = m.type === "text" && STOP_WORDS.test(m.text?.body ?? "");
-      const r = await ingestForPhoneId(db, phoneId, { providerId: m.id, from: m.from, kind, body, mediaId: media, providerSentAt, optOut });
+      const r = await ingestForPhoneId(db, phoneId, {
+        providerId: m.id, from: m.from, kind, body, mediaId: media, providerSentAt, optOut,
+        supplierPdf: m.type === "document" && m.document?.mime_type === "application/pdf" && /^\d{5,40}$/.test(m.document.id ?? ""),
+      });
       if (r === "stored") { if (optOut) out.optedOut++; else out.received++; } else out.ignored++;
     }
   }

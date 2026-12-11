@@ -40,7 +40,8 @@ export async function controlsRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/controls/access-reviews/:id/complete", { preHandler: can("users.edit") }, async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
-    await run(req, (tx, a) => completeAccessReview(tx, a, id));
-    return { ok: true };
+    // `outstanding`: the decisions the team does not yet reflect (CS-013), for the screen to list.
+    const { outstanding } = await run(req, (tx, a) => completeAccessReview(tx, a, id));
+    return { ok: true, outstanding };
   });
 }

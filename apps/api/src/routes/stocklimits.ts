@@ -4,8 +4,9 @@ import { businessDate } from "@varchasv/domain";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { listStockLimits, saveStockLimits } from "../services/stocklimits.js";
+import { numberMatching } from "../lib/validation.js";
 
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative()]).transform(String);
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String);
 const Body = z.object({ rows: z.array(z.object({ itemId: z.uuid(), minQty: Qty, maxQty: Qty })).min(1).max(500) });
 
 /** Minimum and maximum stock per item and warehouse (the "branch" shelf), edited as a grid. */

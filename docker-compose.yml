@@ -21,11 +21,12 @@ services:
       retries: 20
 
   # The whole system for testers: docker compose --profile app up --build
-  # Needs SECRETS_KEY in .env (see .env.example). Then http://localhost:3100
+  # Needs SECRETS_KEY and AUDIT_HMAC_KEY in .env (see .env.example). Then http://localhost:3100
   migrate:
     profiles: [app]
-    build: .
-    image: varchasv-erp
+    # DEV-021: migrations and the demo seed run with the dev tooling (tsx), which the runtime image no longer carries.
+    build: { context: ., target: tools }
+    image: varchasv-erp-tools
     command: ["npm", "run", "db:migrate"]
     environment:
       DATABASE_OWNER_URL: postgres://varchasv_owner:varchasv_owner_dev@postgres:5432/varchasv
@@ -34,19 +35,41 @@ services:
 
   api:
     profiles: [app]
+    build: .
     image: varchasv-erp
     restart: unless-stopped
+    init: true
+    shm_size: 256mb
+    security_opt:
+      - seccomp=./infra/playwright/seccomp_profile.json
     environment: &api-env
+      INVOICE_PDF_ORIGIN: ${INVOICE_PDF_ORIGIN:-http://web:3100}
+      INVOICE_PDF_BROWSER: ${INVOICE_PDF_BROWSER:-}
       DATABASE_URL: postgres://varchasv_app:varchasv_app_dev@postgres:5432/varchasv
       DATABASE_OWNER_URL: postgres://varchasv_owner:varchasv_owner_dev@postgres:5432/varchasv
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3100}
       SECRETS_KEY: ${SECRETS_KEY:-}  # required: the API refuses to start in production without it
+      AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-}  # required likewise (CS-017): keys the audit chain
+      AUDIT_ANCHOR_DIR: ${AUDIT_ANCHOR_DIR:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Varchasv ERP <no-reply@varchasv.in>}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-claude-sonnet-5-5}
+      OCR_MODEL: ${OCR_MODEL:-}
+      OPENAI_AUDIO_TRANSCRIPTION_KEY: ${OPENAI_AUDIO_TRANSCRIPTION_KEY:-}
+      OPENAI_AUDIO_TRANSCRIPTION_MODEL: ${OPENAI_AUDIO_TRANSCRIPTION_MODEL:-gpt-4o-mini-transcribe}
       WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
       WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      WHATSAPP_TENANT_ID: ${WHATSAPP_TENANT_ID:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
     ports:
       - "4100:4100"
     depends_on:
@@ -72,7 +95,7 @@ services:
   # A ready-made demo business: docker compose --profile app run --rm seed
   seed:
     profiles: [app]
-    image: varchasv-erp
+    image: varchasv-erp-tools
     command: ["npm", "run", "demo:seed"]
     environment:
       <<: *api-env

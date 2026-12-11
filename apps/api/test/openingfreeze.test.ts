@@ -11,7 +11,11 @@ const get = async (url: string) => (await t.call(c, "GET", url)).body;
 const post = (url: string, body: unknown = {}) => t.call(c, "POST", url, body);
 const patch = (url: string, body: unknown) => t.call(c, "PATCH", url, body);
 const rows = (...rs: Record<string, string>[]) => rs.map((row, i) => ({ line: i + 2, row }));
-const studio = (target: string, rs: Record<string, string>[]) => post("/import/studio/commit", { target, rows: rows(...rs) });
+// This business is deliberately set up one piece at a time - a party with an opening, then a balances
+// sheet, then opening stock - so the openings are out of balance at every step in between. That is the
+// ordinary shape of onboarding, and `allowUnbalanced` is how the importer is told the imbalance is known
+// about rather than accidental (QA-C-001). The trial balance here is never claimed to balance.
+const studio = (target: string, rs: Record<string, string>[]) => post("/import/studio/commit", { target, rows: rows(...rs), allowUnbalanced: true });
 const tb = async () => JSON.stringify((await get("/reports/trial-balance?asOf=2026-10-31")).rows.map((x: { accountId: string; closing: string }) => [x.accountId, x.closing]).sort());
 const auditRows = async () => { const r = await get("/audit-log?limit=200"); return (Array.isArray(r) ? r : (r.rows ?? r.items ?? r.entries)) as Audit[]; };
 type Audit = { entity: string; entityId: string | null; after: Record<string, unknown> | null; before: Record<string, unknown> | null };

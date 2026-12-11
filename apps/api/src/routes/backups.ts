@@ -5,7 +5,7 @@ import type { Mailer } from "../lib/mailer.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { getBackupSettings, runBackup, saveBackupSettings } from "../services/backups.js";
 
-/** The business's scheduled, emailed, encrypted backups. */
+/** The business's scheduled, encrypted backups: to the object-locked bucket when BACKUP_S3_* is set (CS-007), else emailed (deprecated). */
 export async function backupRoutes(app: FastifyInstance, { db, mailer }: { db: Db; mailer: Mailer }) {
   app.get("/backups", { preHandler: can("company.export") }, async (req) => {
     const auth = requireTenant(req);

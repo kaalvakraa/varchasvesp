@@ -24,16 +24,18 @@ import {
   setSalesOrderStatus, updateEwayBillVehicle, updateSalesOrderLines,
   earlyDiscount,
 } from "../services/sales.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, withinPlaces, numberMatching } from "../lib/validation.js";
 import { recordInboxDeliveryProof, saveInboundOrder } from "../services/inbound.js";
 
 const IsoDate = calendarDate();
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
-const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
+// Text or a plain JSON number, both held to the same number of decimal places by `withinPlaces`: the text
+// pattern alone used to carry that rule, so a figure sent as a number was rounded by the database silently.
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String).refine(withinPlaces(4), "invalid_qty");
+const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_rate")]).transform(String).refine(withinPlaces(4), "invalid_rate");
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String).refine(withinPlaces(2), "invalid_amount");
 /** A GST rate is a percentage, which the line may override for the item. Cess has its own, wider bound: a specific cess on some goods runs to several hundred percent. */
-const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,3})?$/, "invalid_percent").refine((v) => Number(v) <= 100, "invalid_percent"), z.number().min(0).max(100)]).transform(String);
-const CessPct = z.union([z.string().regex(/^\d{1,4}(\.\d{1,3})?$/, "invalid_percent"), z.number().min(0).max(1000)]).transform(String);
+const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,3})?$/, "invalid_percent").refine((v) => Number(v) <= 100, "invalid_percent"), z.number().min(0).max(100).refine(numberMatching(/^\d{1,3}(\.\d{1,3})?$/), "invalid_percent")]).transform(String).refine(withinPlaces(3), "invalid_percent");
+const CessPct = z.union([z.string().regex(/^\d{1,4}(\.\d{1,3})?$/, "invalid_percent"), z.number().min(0).max(1000).refine(numberMatching(/^\d{1,4}(\.\d{1,3})?$/), "invalid_percent")]).transform(String).refine(withinPlaces(3), "invalid_percent");
 const Reason = z.object({ reason: z.string().trim().min(3).max(300) });
 const IdParam = z.object({ id: z.uuid() });
 const State = z.string().refine(isValidStateCode, "invalid_state");
@@ -43,7 +45,7 @@ const Override = { overrideCredit: z.boolean().optional(), overrideReason: z.str
 /** Agent (with a commission rate for this document) and salesman; null clears the customer's default. */
 const People = {
   agentId: z.uuid().nullish(), salesmanId: z.uuid().nullish(), helperId: z.uuid().nullish(),
-  agentPct: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99)]).transform(String).optional(),
+  agentPct: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99).refine(numberMatching(/^\d{1,2}(\.\d{1,2})?$/), "invalid_percent")]).transform(String).optional(),
 };
 const mayOverride = (auth: ReturnType<typeof requireTenant>, body: { overrideCredit?: boolean | undefined }) => {
   if (body.overrideCredit && !auth.permissions.has("sales.approve")) throw forbidden("override_not_allowed");
@@ -452,7 +454,7 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
       await assertNotBelowCost(tx, auth, body.lines);
       return createSalesInvoice(tx, actor(auth, req.ip), body);
     }));
-    return reply.code(201).send({ ...r.invoice, warnings: r.warnings });
+    return reply.code(201).send({ ...r.invoice, warnings: r.warnings, ...(r.tcs ? { tcs: r.tcs } : {}) });
   });
   app.post("/sales-invoices/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {
     const auth = requireTenant(req);

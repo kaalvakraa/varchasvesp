@@ -9,6 +9,7 @@ import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees } from "@/lib/format";
 import { fileUrl } from "@/lib/images";
+import { detailRequests, missingIds, type PosIndexItem } from "@/lib/pos-catalogue";
 import { SendWhatsApp } from "../sharing/SendWhatsApp";
 import { ExchangePanel, type Exchange } from "./Exchange";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
@@ -113,8 +114,11 @@ export function OpenShift({ terminal }: { terminal: Terminal }) {
   );
 }
 
-export function Billing({ terminals, items: allItems, settings, customers, voucher, memo, salesmen = [], canOverride = false }: {
-  terminals: Terminal[]; items: PosItem[]; settings: PosSettings; customers: { id: string; name: string; nameHi: string | null }[]; voucher?: string | undefined; memo?: { id: string; number: string; lines: { itemId: string; qty: string }[] } | undefined;
+/** An item's full details with its stock at the counter's store, from `GET /pos/items`. */
+type PosDetail = PosItem & { stockQty?: string };
+
+export function Billing({ terminals, index, settings, customers, voucher, memo, salesmen = [], canOverride = false }: {
+  terminals: Terminal[]; index: PosIndexItem[]; settings: PosSettings; customers: { id: string; name: string; nameHi: string | null }[]; voucher?: string | undefined; memo?: { id: string; number: string; lines: { itemId: string; qty: string }[] } | undefined;
   salesmen?: Salesman[]; canOverride?: boolean;
 }) {
   const t = useTranslations();
@@ -125,7 +129,9 @@ export function Billing({ terminals, items: allItems, settings, customers, vouch
     if (!terminal?.warehouseId || terminal.deviceId) { setRates({}); return; }
     api<{ rates: Record<string, string> }>(`/pos/branch-prices?warehouseId=${terminal.warehouseId}`).then((r) => setRates(r.rates)).catch(() => setRates({}));
   }, [terminal?.warehouseId, terminal?.deviceId]);
-  const items = useMemo(() => allItems.map((i) => (rates[i.id] ? { ...i, saleRate: rates[i.id]! } : i)), [allItems, rates]);
+  // The light index (codes, name, price) is what a scan is matched against, here in the browser, so it needs no round trip (QA-A-003).
+  const searchable = useMemo(() => index.map((i) => (rates[i.id] ? { ...i, saleRate: rates[i.id]! } : i)), [index, rates]);
+  const indexById = useMemo(() => new Map(searchable.map((i) => [i.id, i])), [searchable]);
   // Billing goods out on approval starts with the pieces still out; take away the ones the customer is not keeping.
   const [cart, setCart] = useState<CartLine[]>(memo ? memo.lines.map((l) => ({ itemId: l.itemId, qty: l.qty })) : []);
   const [done, setDone] = useState<Bill | null>(null);
@@ -135,7 +141,38 @@ export function Billing({ terminals, items: allItems, settings, customers, vouch
   const [last, setLast] = useState<string | null>(null);
   const [resumed, setResumed] = useState<{ phone?: string; name?: string } | null>(null);
   const [exchange, setExchange] = useState<Exchange | null>(null);
-  const add = (id: string) => { setCart((c) => addToCart(c, id, salesman || undefined, Math.max(1, Number(items.find((x) => x.id === id)?.defaultQty) || 1))); setLast(id); };
+  // Full details (tax rates, unit, size) and stock at this counter's store, fetched a page at a time for the items in the bill, the one
+  // last scanned and the ones on screen. Details fetched for another store are dropped when the counter changes.
+  const [shown, setShown] = useState<string[]>([]);
+  const wh = terminal?.warehouseId ?? null;
+  const whNow = useRef(wh);
+  whNow.current = wh;
+  const [loaded, setLoaded] = useState<{ wh: string | null; byId: Record<string, PosDetail> }>({ wh: null, byId: {} });
+  const byId = loaded.wh === wh ? loaded.byId : {};
+  const asked = useRef(new Set<string>());
+  const wantedKey = missingIds([...cart.map((l) => l.itemId), ...(last ? [last] : []), ...shown], byId).join(",");
+  useEffect(() => {
+    const ids = wantedKey ? wantedKey.split(",").filter((id) => !asked.current.has(`${wh}|${id}`)) : [];
+    if (!ids.length) return;
+    const timer = setTimeout(() => {
+      for (const id of ids) asked.current.add(`${wh}|${id}`);
+      for (const url of detailRequests(ids, wh)) {
+        api<{ items: PosDetail[] }>(url)
+          .then((r) => { if (whNow.current === wh) setLoaded((c) => ({ wh, byId: { ...(c.wh === wh ? c.byId : {}), ...Object.fromEntries(r.items.map((i) => [i.id, i])) } })); })
+          .catch(() => { for (const id of ids) asked.current.delete(`${wh}|${id}`); });
+      }
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [wantedKey, wh]);
+  const details = useMemo(() => Object.values(byId).map((i) => (rates[i.id] ? { ...i, saleRate: rates[i.id]! } : i)), [byId, rates]);
+  const stock = useMemo(() => Object.fromEntries(details.flatMap((i) => (i.stockQty === undefined ? [] : [[i.id, i.stockQty]]))), [details]);
+  // A line whose details have not come yet shows its name and price from the index; the bill cannot be paid until they have.
+  const pending = cart.some((l) => !byId[l.itemId]);
+  const items: PosItem[] = [...details, ...cart.flatMap((l) => {
+    const i = byId[l.itemId] ? undefined : indexById.get(l.itemId);
+    return i ? [{ ...i, kind: "goods" as const, archived: false, uom: "", gstRate: "", cessRate: "" }] : [];
+  })];
+  const add = (id: string) => { setCart((c) => addToCart(c, id, salesman || undefined, Math.max(1, Number(indexById.get(id)?.defaultQty ?? byId[id]?.defaultQty) || 1))); setLast(id); };
   const reset = () => { setCart([]); setLast(null); setResumed(null); setExchange(null); setRound((r) => r + 1); };
 
   if (!usable.length) return <Alert>{t("pos.billing.chooseTerminal")} → <a href="/settings/pos" className="underline">{t("pos.settings.title")}</a></Alert>;
@@ -148,8 +185,7 @@ export function Billing({ terminals, items: allItems, settings, customers, vouch
   if (!terminal) return header;
   if (terminal.deviceId) return <div className="flex flex-col gap-4">{header}<Alert>{t("pos.billing.deviceTerminal")}</Alert></div>;
   if (!terminal.openSession) return <div className="flex flex-col gap-4">{header}<OpenShift terminal={terminal} /></div>;
-  const sellable = items.filter((i) => !i.archived);
-  const lastItem = last ? items.find((i) => i.id === last) : undefined;
+  const lastItem = last ? byId[last] : undefined;
   return (
     <div className="flex flex-col gap-4">
       {header}
@@ -175,7 +211,7 @@ export function Billing({ terminals, items: allItems, settings, customers, vouch
           <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
             <div className="flex min-w-0 flex-col gap-3">
               <Card className="p-3">
-                <ItemSearch items={sellable} onAdd={add} />
+                <ItemSearch items={searchable} onAdd={add} stock={stock} onShow={setShown} />
               </Card>
               <Card className="p-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
@@ -206,7 +242,7 @@ export function Billing({ terminals, items: allItems, settings, customers, vouch
             </div>
             <div className="flex flex-col gap-3 xl:sticky xl:top-[4.5rem]">
               {cart.length ? (
-                <Checkout key={round} lines={cart} items={items} settings={{ ...settings, schemes: (settings.schemes ?? []).filter((s) => !s.branchIds?.length || (terminal.branchId ? s.branchIds.includes(terminal.branchId) : true)) }} customers={customers} voucherCode={round === 0 ? voucher : undefined} canOverride={canOverride}
+                <Checkout key={round} lines={cart} items={details} pending={pending} settings={{ ...settings, schemes: (settings.schemes ?? []).filter((s) => !s.branchIds?.length || (terminal.branchId ? s.branchIds.includes(terminal.branchId) : true)) }} customers={customers} voucherCode={round === 0 ? voucher : undefined} canOverride={canOverride}
                   initialPhone={resumed?.phone} initialName={resumed?.name} exchange={exchange}
                   submit={(body) => api<Bill>("/pos/bills", { body: {
                     ...body, terminalId: terminal.id, ...(memo ? { memoId: memo.id } : {}), ...(salesman ? { salesmanId: salesman } : {}), ...(salesman && helper ? { helperId: helper } : {}),

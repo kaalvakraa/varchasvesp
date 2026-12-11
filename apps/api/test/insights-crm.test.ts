@@ -114,7 +114,7 @@ describe("assistant", () => {
         { stop_reason: "end_turn", content: [{ type: "text", text: "Gupta Stores owes ₹210.00." }] },
       ]),
     }));
-    expect(reply).toEqual({ mode: "claude", answer: "Gupta Stores owes ₹210.00.", tools: ["outstanding", "find_party"] });
+    expect(reply).toEqual({ mode: "claude", answer: "Gupta Stores owes ₹210.00.", tools: ["outstanding"] });
     const second = seen[1] as { messages: { content: { type: string; content?: string }[] }[]; tools: { name: string }[] };
     const results = second.messages[2]!.content;
     expect(results[0]!.content).toContain("Gupta Stores");

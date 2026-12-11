@@ -4,8 +4,11 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { DEFECT_CODES, businessDate } from "@varchasv/domain";
 import { tables, withTenant, type Db } from "@varchasv/db";
-import { can, requireTenant } from "../plugins/auth.js";
-import { badRequest, notFound } from "../lib/errors.js";
+import { can, canAll, requireTenant } from "../plugins/auth.js";
+import { badRequest, forbidden, notFound } from "../lib/errors.js";
+import { requireStepUp } from "../lib/stepup.js";
+import { getPurchaseBillDraft, listPurchaseBillDrafts, postPurchaseBillDraft, saveAndroidBillDraft } from "../services/purchase-bill-drafts.js";
+import { cleanBill } from "../integrations/receipts.js";
 import { sql } from "drizzle-orm";
 import { env } from "../env.js";
 import { hashToken } from "../lib/session.js";
@@ -21,15 +24,18 @@ import {
   addLandedCharges, cancelGoodsReceipt, holdList, releaseHold, returnToSupplier, supplierClaims, cancelPurchaseBill, cancelPurchaseReturn, createGoodsReceipt, createPurchaseBill, createPurchaseOrder, purchaseHistory,
   createPurchaseReturn, decidePurchaseOrder, purchaseApprovalLimit, roleApprovalLimits, selfInvoiceDoc, setOrderStatus, setPurchaseApprovalLimit, setRoleApprovalLimit, setUserApprovalLimit, userApprovalLimits,
 } from "../services/purchasing.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, withinPlaces, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
-const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
+// Each of these takes text or a plain JSON number, and `withinPlaces` holds both forms to the same number of
+// decimal places. Only the text pattern used to carry that rule, so a discount sent as the number 0.005 was
+// stored as 0.01 while the tax on the same line was worked out from 0.005, leaving the two 1 paisa apart.
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String).refine(withinPlaces(4), "invalid_qty");
+const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_rate")]).transform(String).refine(withinPlaces(4), "invalid_rate");
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String).refine(withinPlaces(2), "invalid_amount");
 /** A GST rate is a percentage, which the line may override for the item. Cess has its own, wider bound: a specific cess on some goods runs to several hundred percent. */
-const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,3})?$/, "invalid_percent").refine((v) => Number(v) <= 100, "invalid_percent"), z.number().min(0).max(100)]).transform(String);
-const CessPct = z.union([z.string().regex(/^\d{1,4}(\.\d{1,3})?$/, "invalid_percent"), z.number().min(0).max(1000)]).transform(String);
+const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,3})?$/, "invalid_percent").refine((v) => Number(v) <= 100, "invalid_percent"), z.number().min(0).max(100).refine(numberMatching(/^\d{1,3}(\.\d{1,3})?$/), "invalid_percent")]).transform(String).refine(withinPlaces(3), "invalid_percent");
+const CessPct = z.union([z.string().regex(/^\d{1,4}(\.\d{1,3})?$/, "invalid_percent"), z.number().min(0).max(1000).refine(numberMatching(/^\d{1,4}(\.\d{1,3})?$/), "invalid_percent")]).transform(String).refine(withinPlaces(3), "invalid_percent");
 const Reason = z.object({ reason: z.string().trim().min(3).max(300) });
 const IdParam = z.object({ id: z.uuid() });
 
@@ -42,6 +48,28 @@ const LandedCharge = z.object({
 
 const PriceLine = z.object({
   itemId: z.uuid(), qty: Qty, rate: Rate, discount: Money.optional(), gstRate: Pct.optional(), cessRate: CessPct.optional(), description: z.string().max(200).optional(),
+});
+
+const PurchaseBill = z.object({
+  companyId: z.uuid().optional(), branchId: z.uuid().optional(), supplierId: z.uuid(), orderId: z.uuid().optional(), date: IsoDate,
+  supplierInvoiceNo: z.string().trim().min(1).max(16), supplierInvoiceDate: IsoDate, dueOn: IsoDate.optional(),
+  reverseCharge: z.boolean().optional(), narration: z.string().max(300).optional(), projectId: z.uuid().optional(),
+  lines: z.array(PriceLine.extend({
+    receiptLineId: z.uuid().optional(), orderLineId: z.uuid().optional(), warehouseId: z.uuid().optional(),
+    batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
+  })).min(1).max(300),
+});
+
+const AndroidReading = z.object({
+  clientId: z.uuid(),
+  fields: z.object({
+    vendorName: z.string().trim().max(100).nullish(), vendorGstin: z.string().trim().length(15).nullish(),
+    invoiceNo: z.string().trim().max(30).nullish(), date: IsoDate.nullish(), total: Money.nullish(),
+    lines: z.array(z.object({
+      description: z.string().trim().min(1).max(200), hsn: z.string().regex(/^\d{4,8}$/).nullish(),
+      qty: Qty.nullish(), rate: Rate.nullish(), gstRate: Pct.nullish(),
+    })).max(100),
+  }),
 });
 
 export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db }) {
@@ -378,9 +406,9 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       exceptions: z.array(z.object({ kind: z.literal("not_on_order"), itemId: z.uuid(), qty: Qty, note: z.string().trim().max(200).optional() })).max(100).optional(),
       lines: z.array(z.object({
         acceptOver: z.boolean().optional(), substituteNote: z.string().trim().min(3).max(200).optional(),
-        itemId: z.uuid(), qty: Qty, rate: Rate.optional(), landedCostPerUnit: Rate.optional(), landedCostNote: z.string().trim().min(3).max(160).optional(), mrp: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
+        itemId: z.uuid(), qty: Qty, rate: Rate.optional(), landedCostPerUnit: Rate.optional(), landedCostNote: z.string().trim().min(3).max(160).optional(), mrp: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String).optional(),
         orderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
-        saleRate: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive()]).transform(String).optional(),
+        saleRate: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String).optional(),
         challanQty: Qty.optional(), short: z.union([Qty, z.literal("0")]).optional(), damaged: z.union([Qty, z.literal("0")]).optional(), defectCode: z.enum(DEFECT_CODES).optional(), hold: z.union([Qty, z.literal("0")]).optional(), serials: z.array(z.string().trim().min(1).max(40)).max(5000).optional(),
       })).min(1).max(300),
     }).parse(req.body);
@@ -420,18 +448,42 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
     return { ok: true };
   });
 
+  app.get("/purchase-bill-drafts", { preHandler: can("purchase.view") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, listPurchaseBillDrafts);
+  });
+
+  app.get("/purchase-bill-drafts/:id", { preHandler: can("purchase.view") }, async (req) => {
+    const auth = requireTenant(req);
+    return withTenant(db, auth.tenantId, (tx) => getPurchaseBillDraft(tx, IdParam.parse(req.params).id));
+  });
+
+  app.post("/purchase-bill-drafts", { preHandler: can("purchase.create") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const { clientId, fields } = AndroidReading.parse(req.body);
+    if (!fields.vendorName && !fields.vendorGstin && !fields.invoiceNo && !fields.lines.length) throw badRequest("empty_bill_draft");
+    const reading = cleanBill({
+      vendor_name: fields.vendorName, vendor_gstin: fields.vendorGstin, invoice_no: fields.invoiceNo,
+      date: fields.date, total: fields.total, lines: fields.lines.map((line) => ({ ...line, gst_rate: line.gstRate })),
+    });
+    const draft = await withTenant(db, auth.tenantId, (tx) => saveAndroidBillDraft(tx, actor(auth, req.ip), clientId, reading));
+    return reply.code(201).send(draft);
+  });
+
+  app.post("/purchase-bill-drafts/:id/approve", { preHandler: canAll("purchase.create", "purchase.approve") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    if (auth.role !== "owner") throw forbidden("missing_permission");
+    await requireStepUp(db, req);
+    const { confirmedTotal, ...body } = PurchaseBill.extend({ confirmedTotal: Money }).parse(req.body);
+    assertDateRight(auth, body.date);
+    const posted = await withTenant(db, auth.tenantId, (tx) => postPurchaseBillDraft(tx, { ...actor(auth, req.ip), role: auth.role },
+      IdParam.parse(req.params).id, body, confirmedTotal));
+    return reply.code(201).send(posted);
+  });
+
   app.post("/purchase-bills", { preHandler: can("purchase.create") }, async (req, reply) => {
     const auth = requireTenant(req);
-    const body = z.object({
-      companyId: z.uuid().optional(), branchId: z.uuid().optional(), supplierId: z.uuid(), orderId: z.uuid().optional(), date: IsoDate,
-      // GST: a supplier invoice number is at most 16 characters.
-      supplierInvoiceNo: z.string().trim().min(1).max(16), supplierInvoiceDate: IsoDate, dueOn: IsoDate.optional(),
-      reverseCharge: z.boolean().optional(), narration: z.string().max(300).optional(), projectId: z.uuid().optional(),
-      lines: z.array(PriceLine.extend({
-        receiptLineId: z.uuid().optional(), orderLineId: z.uuid().optional(), warehouseId: z.uuid().optional(),
-        batchNo: z.string().max(40).optional(), expiry: IsoDate.optional(),
-      })).min(1).max(300),
-    }).parse(req.body);
+    const body = PurchaseBill.parse(req.body);
     assertDateRight(auth, body.date);
     const r = await withTenant(db, auth.tenantId, (tx) => createPurchaseBill(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.bill, warnings: r.warnings });

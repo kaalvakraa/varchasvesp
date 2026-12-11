@@ -77,17 +77,20 @@ export function ImportWizard({ kinds = ["parties", "items", "opening", "tally"] 
   const [payload, setPayload] = useState<unknown>(null);
   const [results, setResults] = useState<RowResult[] | null>(null);
   const [done, setDone] = useState(false);
-  const [totals, setTotals] = useState<{ debit: string; credit: string; difference: string } | null>(null);
+  const [totals, setTotals] = useState<{ debit: string; credit: string; difference: string; resultingDifference?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Ticked by whoever is entering opening balances in stages, so a sheet that leaves the set out of
+  // balance can still be committed. It is sent to the API, which records it against the audit row.
+  const [allowUnbalanced, setAllowUnbalanced] = useState(false);
 
-  const reset = (k: Kind) => { setKind(k); setPayload(null); setResults(null); setTotals(null); setDone(false); setError(null); };
+  const reset = (k: Kind) => { setKind(k); setPayload(null); setResults(null); setTotals(null); setDone(false); setError(null); setAllowUnbalanced(false); };
 
   async function send(dryRun: boolean, body = payload) {
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ results?: RowResult[]; ledgers?: RowResult[]; items?: RowResult[]; totals?: { debit: string; credit: string; difference: string } }>(`/import/${kind === "opening" ? "opening-balances" : kind}`, { body: { ...(body as object), dryRun } });
+      const r = await api<{ results?: RowResult[]; ledgers?: RowResult[]; items?: RowResult[]; totals?: { debit: string; credit: string; difference: string; resultingDifference?: string } }>(`/import/${kind === "opening" ? "opening-balances" : kind}`, { body: { ...(body as object), dryRun, ...(kind === "opening" && allowUnbalanced ? { allowUnbalanced: true } : {}) } });
       setResults(r.results ?? [...(r.ledgers ?? []), ...(r.items ?? [])]);
       setTotals(r.totals ?? null);
       if (!dryRun) setDone(true);
@@ -141,7 +144,25 @@ export function ImportWizard({ kinds = ["parties", "items", "opening", "tally"] 
             <span className="text-sm">{done ? <span className="text-success">{t("import.done")}</span> : null}</span>
             {!done && creatable ? <Button disabled={busy || blocked} onClick={() => send(false)}>{t("import.commit", { count: creatable })}</Button> : null}
           </div>
-          {totals ? <p className={clsx("border-b border-border px-4 py-2 text-sm", Number(totals.difference) === 0 ? "text-success" : "text-danger")}>{t("import.controlTotals", { debit: totals.debit, credit: totals.credit })} {Number(totals.difference) === 0 ? t("import.balanced") : t("import.difference", { amount: totals.difference })}</p> : null}
+          {/* For opening balances the sheet's own difference is only advice - a sheet that moves figures
+              between ledgers is lopsided on purpose. What decides whether the import is allowed is
+              `resultingDifference`, the amount the whole opening set would be left out by, so that is
+              what this line reports when the API sends it. */}
+          {totals ? (() => {
+            const out = totals.resultingDifference ?? totals.difference;
+            return <p className={clsx("border-b border-border px-4 py-2 text-sm", Number(out) === 0 ? "text-success" : "text-danger")}>
+              {t("import.controlTotals", { debit: totals.debit, credit: totals.credit })}{" "}
+              {Number(out) === 0 ? t("import.balanced") : totals.resultingDifference ? t("import.openingsOut", { amount: out }) : t("import.difference", { amount: out })}
+            </p>;
+          })() : null}
+          {totals?.resultingDifference && Number(totals.resultingDifference) !== 0 && !done ? (
+            <div className="border-b border-border px-4 py-2 text-sm">
+              <label className="flex items-start gap-2">
+                <input type="checkbox" className="mt-1" checked={allowUnbalanced} onChange={(e) => setAllowUnbalanced(e.target.checked)} />
+                <span>{t("import.allowUnbalanced")}<span className="mt-0.5 block text-xs text-muted">{t("import.allowUnbalancedHelp")}</span></span>
+              </label>
+            </div>
+          ) : null}
           <div className="max-h-[480px] overflow-y-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-surface text-left text-muted">

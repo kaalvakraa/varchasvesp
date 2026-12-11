@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Compass, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { markTourSeen } from "@/lib/tour-seen";
 
 export interface TourStep {
   /** Matches a `data-tour="…"` attribute somewhere on the page. A step whose target is not on screen is skipped, not stuck. */
@@ -12,32 +13,16 @@ export interface TourStep {
   side?: "top" | "bottom" | "left" | "right";
 }
 
-const SEEN_KEY = "varchasv_tour_seen";
+// Whether a user has seen the tour is kept per user (QA-B-012): lib/tour-seen.ts.
+export { tourAlreadySeen } from "@/lib/tour-seen";
 
-const Ctx = createContext<{ start: (steps: TourStep[]) => void } | null>(null);
+const Ctx = createContext<{ start: (steps: TourStep[], userId?: string) => void } | null>(null);
 
-/** `const { start } = useTour(); start(steps)` from anywhere (a header button, a page's own effect). */
+/** `const { start } = useTour(); start(steps, userId)` from anywhere (a header button, a page's own effect). With a user, finishing or skipping records that they have seen it. */
 export function useTour() {
   const c = useContext(Ctx);
   if (!c) return { start: () => undefined };
   return c;
-}
-
-/** Has the person already taken (or skipped) this tour on this browser? Used to auto-start it once, the first time, without repeating. */
-export function tourAlreadySeen(): boolean {
-  try {
-    return localStorage.getItem(SEEN_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markSeen() {
-  try {
-    localStorage.setItem(SEEN_KEY, "1");
-  } catch {
-    /* a private window with storage blocked just repeats the tour next time, which is harmless */
-  }
 }
 
 /** A short, four-to-six step walk-through that dims the page and spotlights one real element at a time. Built in-house (no third-party tour library) to match the rest of this app and keep the bundle small. */
@@ -45,10 +30,12 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const [steps, setSteps] = useState<TourStep[] | null>(null);
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [seenBy, setSeenBy] = useState<string | null>(null);
 
-  const start = useCallback((s: TourStep[]) => {
+  const start = useCallback((s: TourStep[], userId?: string) => {
     setSteps(s);
     setIndex(0);
+    setSeenBy(userId ?? null);
   }, []);
   const value = useMemo(() => ({ start }), [start]);
 
@@ -61,7 +48,8 @@ export function TourProvider({ children }: { children: ReactNode }) {
       return;
     }
     const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
-    if (!el) {
+    // An element hidden at this screen size (the rail on a phone) has no boxes: treat it as not on screen.
+    if (!el || !el.getClientRects().length) {
       // The element this step wants isn't on screen right now (a different tab, a collapsed menu): skip ahead rather than stall the tour.
       if (steps && index < steps.length - 1) setIndex(index + 1);
       else finish();
@@ -80,7 +68,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   }, [step, index]);
 
   function finish() {
-    markSeen();
+    if (seenBy) markTourSeen(seenBy);
     setSteps(null);
     setRect(null);
   }

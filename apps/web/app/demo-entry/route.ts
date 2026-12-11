@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { safeDemoRedirect } from "@/lib/demo-redirect";
 
 const API_URL = process.env.API_URL ?? "http://localhost:4100";
-const AUTH_PATH = /^\/(login|signup|forgot-password|reset-password|demo-entry)(\/|$|\?)/;
 
 /**
  * Starts an open-demo session (see middleware.ts): asks the API to sign in as the demo account with no
@@ -9,8 +9,7 @@ const AUTH_PATH = /^\/(login|signup|forgot-password|reset-password|demo-entry)(\
  * DEMO_OPEN is set; if the API has demo mode off or no demo account, it falls back to the normal login page.
  */
 export async function GET(req: NextRequest) {
-  const raw = req.nextUrl.searchParams.get("to") ?? "/dashboard";
-  const to = raw.startsWith("/") && raw !== "/" && !AUTH_PATH.test(raw) ? raw : "/dashboard";
+  const to = safeDemoRedirect(req.nextUrl.searchParams.get("to"));
 
   let res: Response;
   try {

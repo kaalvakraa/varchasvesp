@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, money } from "@varchasv/domain";
+import { dec, money, type Dec } from "@varchasv/domain";
 import { resolveCompany } from "./accounting.js";
 import { AGE_BUCKETS, saleLines } from "./insights.js";
 import { stockPositions } from "./inventory.js";
@@ -87,45 +87,64 @@ export async function stockAgeing(tx: Tx, asOf: string, deadDays: number, all = 
     where company_id = ${company.id} and date <= ${asOf}::date and qty_out > 0 and source_type in ('sales_invoice', 'pos_bill')
     group by item_id`)].map((r) => [r.item_id, r.d]));
   const positions = await stockPositions(tx, company, asOf);
-  const rate = new Map<string, { qty: number; value: number }>();
-  for (const p of positions) {
-    const r = rate.get(p.itemId) ?? { qty: 0, value: 0 };
-    r.qty += Number(p.qty);
-    r.value += Number(p.value);
-    rate.set(p.itemId, r);
-  }
-  const lots = new Map<string, { day: number; qty: number }[]>();
+  const lots = fifoLots([...moves]);
+  const ids = [...lots.keys()].filter((k) => lots.get(k)!.some((l) => l.qty.gt(0)));
+  const items = ids.length ? await tx.select({ i: tables.items, style: tables.styles }).from(tables.items).leftJoin(tables.styles, eq(tables.styles.id, tables.items.styleId)).where(inArray(tables.items.id, ids)) : [];
+  return ageStock({ lots, positions, items, lastSale, asOf, deadDays, all });
+}
+
+/** What is left of each receipt after issues, first in first out, per item. */
+export function fifoLots(moves: { item_id: string; date: string; net: string }[]) {
+  // Exact decimals (DEV-012): no epsilon is needed to decide that a lot is used up.
+  const lots = new Map<string, { day: number; qty: Dec }[]>();
   for (const m of moves) {
     const list = lots.get(m.item_id) ?? [];
     lots.set(m.item_id, list);
-    let net = Number(m.net);
-    if (net > 0) { list.push({ day: dayNo(m.date), qty: net }); continue; }
-    net = -net;
-    while (net > 1e-9 && list.length) {
-      const take = Math.min(list[0]!.qty, net);
-      list[0]!.qty -= take;
-      net -= take;
-      if (list[0]!.qty <= 1e-9) list.shift();
+    let net = dec(m.net);
+    if (net.gt(0)) { list.push({ day: dayNo(m.date), qty: net }); continue; }
+    net = net.neg();
+    while (net.gt(0) && list.length) {
+      const take = list[0]!.qty.lt(net) ? list[0]!.qty : net;
+      list[0]!.qty = list[0]!.qty.minus(take);
+      net = net.minus(take);
+      if (!list[0]!.qty.gt(0)) list.shift();
     }
   }
-  const ids = [...lots.keys()].filter((k) => lots.get(k)!.some((l) => l.qty > 1e-9));
-  const items = ids.length ? await tx.select({ i: tables.items, style: tables.styles }).from(tables.items).leftJoin(tables.styles, eq(tables.styles.id, tables.items.styleId)).where(inArray(tables.items.id, ids)) : [];
+  return lots;
+}
+
+const sumOf = <K extends string>(rows: Record<K, string>[], key: K) => rows.reduce((t, r) => t.plus(r[key]), dec(0));
+
+type AgeItem = { i: { id: string; name: string; styleId: string | null; color: string | null; size: string | null; purchaseRate: string | null }; style: { code: string; brand: string | null } | null };
+
+/** The ageing buckets, rows and totals, from the lots left and the stock positions (which give each item's average rate). */
+export function ageStock({ lots, positions, items, lastSale, asOf, deadDays, all }: {
+  lots: ReturnType<typeof fifoLots>; positions: { itemId: string; qty: string; value: string }[]; items: AgeItem[];
+  lastSale: Map<string, string>; asOf: string; deadDays: number; all: boolean;
+}) {
+  const rate = new Map<string, { qty: Dec; value: Dec }>();
+  for (const p of positions) {
+    const r = rate.get(p.itemId) ?? { qty: dec(0), value: dec(0) };
+    r.qty = r.qty.plus(p.qty);
+    r.value = r.value.plus(p.value);
+    rate.set(p.itemId, r);
+  }
   const today = dayNo(asOf);
-  const totals = AGE_BUCKETS.map((b) => ({ key: b.key, qty: 0, value: 0 }));
+  const totals = AGE_BUCKETS.map((b) => ({ key: b.key, qty: dec(0), value: dec(0) }));
   const bucketOf = (age: number) => AGE_BUCKETS.findIndex((b) => b.upTo === null || age <= b.upTo);
   const rows = items.map(({ i, style }) => {
-    const left = lots.get(i.id)!.filter((l) => l.qty > 1e-9);
-    const q = left.reduce((t, l) => t + l.qty, 0);
+    const left = lots.get(i.id)!.filter((l) => l.qty.gt(0));
+    const q = left.reduce((t, l) => t.plus(l.qty), dec(0));
     const r = rate.get(i.id);
-    const unit = r && r.qty > 0 ? r.value / r.qty : Number(i.purchaseRate);
-    const buckets = AGE_BUCKETS.map(() => 0);
-    for (const l of left) buckets[bucketOf(today - l.day)]! += l.qty;
-    buckets.forEach((b, k) => { totals[k]!.qty += b; totals[k]!.value += b * unit; });
+    const unit = r && r.qty.gt(0) ? r.value.div(r.qty) : dec(i.purchaseRate || 0);
+    const buckets = AGE_BUCKETS.map(() => dec(0));
+    for (const l of left) { const k = bucketOf(today - l.day); buckets[k] = buckets[k]!.plus(l.qty); }
+    buckets.forEach((b, k) => { totals[k]!.qty = totals[k]!.qty.plus(b); totals[k]!.value = totals[k]!.value.plus(b.times(unit)); });
     const sold = lastSale.get(i.id) ?? null;
     const idle = sold ? today - dayNo(sold) : today - Math.min(...left.map((l) => l.day));
     return {
       itemId: i.id, name: i.name, styleId: i.styleId, design: style?.code ?? null, brand: style?.brand ?? null, color: i.color, size: i.size,
-      qty: q.toFixed(0), value: money(q * unit), buckets: buckets.map((b) => b.toFixed(0)),
+      qty: q.toFixed(0), value: money(q.times(unit)), buckets: buckets.map((b) => b.toFixed(0)),
       oldestDays: today - Math.min(...left.map((l) => l.day)), lastSold: sold, idleDays: idle, dead: idle > deadDays,
     };
   }).filter((r) => Number(r.qty) > 0).sort((a, b) => Number(b.value) * b.oldestDays - Number(a.value) * a.oldestDays);
@@ -133,8 +152,8 @@ export async function stockAgeing(tx: Tx, asOf: string, deadDays: number, all = 
   return {
     asOf, deadDays, all,
     buckets: totals.map((b) => ({ key: b.key, qty: b.qty.toFixed(0), value: money(b.value) })),
-    total: { qty: rows.reduce((t, r) => t + Number(r.qty), 0).toFixed(0), value: money(rows.reduce((t, r) => t + Number(r.value), 0)) },
-    dead: { items: dead.length, qty: dead.reduce((t, r) => t + Number(r.qty), 0).toFixed(0), value: money(dead.reduce((t, r) => t + Number(r.value), 0)) },
+    total: { qty: sumOf(rows, "qty").toFixed(0), value: money(sumOf(rows, "value")) },
+    dead: { items: dead.length, qty: sumOf(dead, "qty").toFixed(0), value: money(sumOf(dead, "value")) },
     rows: rows.slice(0, 500),
   };
 }

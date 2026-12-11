@@ -1373,6 +1373,146 @@
       "when": 1795701900000,
       "tag": "0203_whatsapp_party_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1796529600000,
+      "tag": "0204_purchase_bill_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1796530000000,
+      "tag": "0205_month_close_lock_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1796530100000,
+      "tag": "0206_auth_table_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1796530300000,
+      "tag": "0208_brokerage_tds_deductions",
+      "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1796530400000,
+      "tag": "0209_bank_change_hold_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 210,
+      "version": "7",
+      "when": 1796530500000,
+      "tag": "0210_attendance_device_allowed_ip",
+      "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1796530600000,
+      "tag": "0211_payroll_run_emailed_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1796530700000,
+      "tag": "0229_dpdp_consent_breach",
+      "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1796530800000,
+      "tag": "0230_statutory_due_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1796530900000,
+      "tag": "0231_related_party_contracts",
+      "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1796531000000,
+      "tag": "0221_negative_stock_right",
+      "breakpoints": true
+    },
+    {
+      "idx": 215,
+      "version": "7",
+      "when": 1796531100000,
+      "tag": "0215_employee_benefit_provisions",
+      "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1796531200000,
+      "tag": "0216_deferred_tax_assessments",
+      "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1796531300000,
+      "tag": "0218_luxury_goods_tcs",
+      "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1796531400000,
+      "tag": "0224_sync_replay_quarantine",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1796531500000,
+      "tag": "0225_bank_change_hold_existing",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1796531600000,
+      "tag": "0227_signup_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1796531700000,
+      "tag": "0212_payroll_viewer_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796531800000,
+      "tag": "0226_audit_chain_keyed",
+      "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1796531900000,
+      "tag": "0228_backup_s3_audit_heads",
+      "breakpoints": true
     }
   ]
 }

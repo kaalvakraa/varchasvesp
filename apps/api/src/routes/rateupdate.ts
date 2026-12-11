@@ -1,3 +1,4 @@
+import { numberMatching } from "../lib/validation.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
@@ -5,7 +6,7 @@ import { forbidden } from "../lib/errors.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { RATE_FIELDS, RATE_MODES, RATE_ROUNDS, decideRateRequest, listRateRequests, requestRateUpdate, updateRates } from "../services/rateupdate.js";
 
-const Signed = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/, "invalid_value"), z.number()]).transform(String);
+const Signed = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/, "invalid_value"), z.number().refine(numberMatching(/^-?\d+(\.\d{1,2})?$/), "invalid_value")]).transform(String);
 
 const Body = z.object({
   scope: z.object({

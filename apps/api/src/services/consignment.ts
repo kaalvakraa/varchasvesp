@@ -9,6 +9,7 @@ import { resolveCompany } from "./accounting.js";
 import { documentNumber, ensureInventory, postStockJournal, stockSummary } from "./inventory.js";
 import { approvalInvoiceBy, createSalesInvoice } from "./sales.js";
 import { durableProviderCall } from "./provider-receipts.js";
+import { directSendBlockedBy } from "./comms.js";
 
 /** A mail error we can be sure is permanent (a bad address, a rejected message) may be retried; an unknown failure (timeout, dropped connection) must not be resent blindly. */
 const isPermanentMailError = (e: unknown): boolean => (e as { permanent?: boolean })?.permanent === true || /rejected|invalid.?recipient|no.?such.?user|mailbox.?unavailable|\b5\d\d\b/i.test((e as Error)?.message ?? "");
@@ -267,6 +268,9 @@ export async function runDueConsigneeStatements(db: Db, mailer: Mailer, now = ne
         if (t.statementLastSent && Date.parse(`${today}T00:00:00Z`) - Date.parse(`${t.statementLastSent}T00:00:00Z`) < gap * 86_400_000) continue;
         try {
           const from = new Date(Date.parse(`${today}T00:00:00Z`) - gap * 86_400_000).toISOString().slice(0, 10);
+          // CS-009: an address that opted out gets no statement; the turn is checked again next time.
+          const blocked = await withTenant(db, tenantId, (tx) => directSendBlockedBy(tx, t.companyId, { channel: "email", to: t.statementEmail!, event: "other_updates", category: "utility", accountId: t.customerId }));
+          if (blocked) continue;
           const text = await withTenant(db, tenantId, (tx) => reconcile(tx, t.customerId, today).then((r) => statementText(r, name, from, today)));
           await durableProviderCall(db, tenantId, "consignee-statement", "email", { term: t.id, today }, () => mailer.send({
             to: t.statementEmail!, subject: `Stock and sales statement: ${name}`, text,

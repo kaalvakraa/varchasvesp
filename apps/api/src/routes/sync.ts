@@ -2,11 +2,18 @@ import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
-import { VOUCHER_TYPES, fiscalYearOf, isValidStateCode, money, validateGstin, businessDate } from "@varchasv/domain";
+import { ALL_PERMISSIONS, VOUCHER_TYPES, fiscalYearOf, isValidStateCode, money, validateGstin, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { requireStepUp } from "../lib/stepup.js";
 import { badRequest, forbidden, HttpError, notFound } from "../lib/errors.js";
-import { can, requireTenant, type TenantAuth } from "../plugins/auth.js";
+import { can, canAny, requireTenant, type TenantAuth } from "../plugins/auth.js";
+
+/**
+ * CS-014: registering a device hands it a number series per voucher type, so a read-only role may not do it. It is not
+ * narrowed to settings.edit: the offline app registers a device for whoever connects it (cashier, accountant, HR), and
+ * any of them who can write something has a use for one. Writing = create, edit, submit, cancel, delete or approve on a module.
+ */
+const WRITE_PERMISSIONS = ALL_PERMISSIONS.filter((p) => /^[a-z]+\.(create|edit|submit|cancel|delete|approve)$/.test(p));
 import { DEVICE_SERIES, assertOpeningOpen, openingFrozen, cancelManualVoucher, ensureChart, postVoucher, resolveCompany } from "../services/accounting.js";
 import { assertDateRight } from "../lib/rights.js";
 import { assertPaymentNotHeld, supplierDebits } from "../services/paymenthold.js";
@@ -18,10 +25,35 @@ import { createClaim, listCategories } from "../services/expenses.js";
 import { createSalesOrder } from "../services/sales.js";
 import { setCounted, startCount, submitCount } from "../services/stockcount.js";
 import { assertActorWarehouses } from "../lib/warehouse-policy.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
+import { createHash } from "node:crypto";
+import { canonicalJson } from "../lib/evidence.js";
+
+/**
+ * V-11 / DEV-001 (owner decision, 8 Dec 2026). Operations that make a document under an id the device chose (the "sync
+ * id"), and where that document's business lives. A second push of the same id is a retry when its content hashes the
+ * same as the first (it gets the first answer back) and a conflict when it does not: refused with 409 and kept in
+ * sync_quarantine for an admin, never applied, and never answered "ok". A correction is always a new document.
+ * account.upsert (last write wins by design), attendance.mark (keyed by person and day) and voucher.cancel (a state
+ * change, idempotent by itself) are not documents made under a sync id, so they keep their own rules.
+ */
+const SYNCED_DOCUMENTS: Record<string, (id: string) => ReturnType<typeof sql>> = {
+  "voucher.create": (id) => sql`select company_id from vouchers where id = ${id}::uuid`,
+  "pos.bill": (id) => sql`select company_id from pos_bills where id = ${id}::uuid`,
+  "expense.claim": (id) => sql`select company_id from expense_claims where id = ${id}::uuid`,
+  "sales.order": (id) => sql`select company_id from sales_orders where id = ${id}::uuid`,
+  "stock.count": (id) => sql`select company_id from stock_counts where id = ${id}::uuid`,
+  "leave.request": (id) => sql`select e.company_id from leave_requests l join employees e on e.id = l.employee_id where l.id = ${id}::uuid`,
+};
+/** The content a sync id was pushed with, after validation (so "100" and 100.00 are the same amount), in a fixed key order. */
+const contentHash = (kind: string, payload: unknown) => createHash("sha256").update(canonicalJson({ kind, payload })).digest("hex");
+
+class SyncConflict extends HttpError {
+  constructor(readonly originalHash: string, readonly companyId: string | null) { super(409, "sync_conflict"); }
+}
 
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O, which read like 1 and 0 on printed bills
-const Amount = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number()]).transform((v) => money(v));
+const Amount = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number().refine(numberMatching(/^-?\d+(\.\d{1,2})?$/))]).transform((v) => money(v));
 const IsoDate = calendarDate();
 
 const AccountUpsert = z.object({
@@ -226,6 +258,32 @@ async function applyOp(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, o
   }
 }
 
+/**
+ * applyOp, held to the sync-id rule above. The check, the document and the record of it are one transaction, serialised on
+ * the sync id, so two copies arriving together cannot both be judged "first".
+ *
+ * A document made before this rule existed has no record: its replays keep the old answer (replayed, nothing applied),
+ * and no record is made from a replay, because a replay's content is not known to be what was applied.
+ */
+async function applyOnce(tx: Tx, auth: TenantAuth, deviceId: string, ip: string, op: Op, hash: string) {
+  const company = SYNCED_DOCUMENTS[op.kind];
+  const syncId = company ? (op.payload as { id: string }).id : null;
+  if (!company || !syncId) return applyOp(tx, auth, deviceId, ip, op);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`sync:${op.kind}:${syncId}`}, 0))`);
+  const [prior] = await tx.select().from(tables.syncApplied).where(and(eq(tables.syncApplied.kind, op.kind), eq(tables.syncApplied.syncId, syncId)));
+  if (prior) {
+    if (prior.payloadHash !== hash) throw new SyncConflict(prior.payloadHash, prior.companyId);
+    return { ...(prior.result as Record<string, unknown>), replayed: true };
+  }
+  const result = await applyOp(tx, auth, deviceId, ip, op);
+  if ((result as { replayed?: boolean }).replayed) return result;
+  const [row] = await tx.execute<{ company_id: string | null }>(company(syncId));
+  await tx.insert(tables.syncApplied).values({
+    tenantId: auth.tenantId, kind: op.kind, syncId, companyId: row?.company_id ?? null, deviceId, opId: op.opId, payloadHash: hash, result: result as never,
+  });
+  return result;
+}
+
 /** Attendance the device keeps: from the first day of last month. */
 const attendanceFrom = () => {
   const d = new Date();
@@ -360,6 +418,19 @@ export async function syncRoutes(app: FastifyInstance, { db }: { db: Db }) {
       await withTenant(db, tenantId, (tx) => tx.insert(tables.syncRejections).values({ tenantId, deviceId, opId: opId.slice(0, 64), kind: kind?.slice(0, 40) ?? null, error: error.slice(0, 60), payload: payload as never }).onConflictDoNothing());
     } catch { /* the device still gets its answer; losing the note only loses the queue entry */ }
   };
+  /**
+   * V-11: a replay whose content differs from what was applied under its sync id, kept for review in its own transaction
+   * (the refused one is rolled back). Once per distinct content: a device retrying the same changed copy adds nothing.
+   * If this write fails the device was still refused, and its next retry is quarantined then.
+   */
+  const keepQuarantine = async (tenantId: string, deviceId: string, op: Op, conflict: SyncConflict, replayHash: string) => {
+    try {
+      await withTenant(db, tenantId, (tx) => tx.insert(tables.syncQuarantine).values({
+        tenantId, companyId: conflict.companyId, deviceId, opId: op.opId.slice(0, 64), kind: op.kind, syncId: (op.payload as { id: string }).id,
+        originalHash: conflict.originalHash, replayHash, payload: op.payload as never,
+      }).onConflictDoNothing());
+    } catch (e) { app.log.error({ err: e, kind: op.kind }, "sync quarantine write failed"); }
+  };
 
   // ---- sync status and the queue of refused operations ---------------------------------------
 
@@ -384,6 +455,25 @@ export async function syncRoutes(app: FastifyInstance, { db }: { db: Db }) {
     });
   });
 
+  /**
+   * V-11: replays refused because their content differed from what was applied under the same sync id. For admins (the
+   * content is a whole business document): newest first, optionally for one device or one kind.
+   */
+  app.get("/sync/quarantine", { preHandler: can("users.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const q = z.object({ deviceId: z.uuid().optional(), kind: z.string().max(40).optional() }).parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const where = [q.deviceId ? eq(tables.syncQuarantine.deviceId, q.deviceId) : undefined, q.kind ? eq(tables.syncQuarantine.kind, q.kind) : undefined].filter((x) => x !== undefined);
+      const rows = await tx.select({ r: tables.syncQuarantine, device: tables.devices.name, code: tables.devices.code }).from(tables.syncQuarantine)
+        .innerJoin(tables.devices, eq(tables.devices.id, tables.syncQuarantine.deviceId))
+        .where(where.length ? and(...where) : undefined).orderBy(desc(tables.syncQuarantine.createdAt)).limit(200);
+      return rows.map((x) => ({
+        id: x.r.id, companyId: x.r.companyId, deviceId: x.r.deviceId, device: x.device, deviceCode: x.code, opId: x.r.opId, kind: x.r.kind, syncId: x.r.syncId,
+        originalHash: x.r.originalHash, replayHash: x.r.replayHash, payload: x.r.payload, createdAt: x.r.createdAt,
+      }));
+    });
+  });
+
   app.post("/sync/rejections/:id/resolve", { preHandler: can("users.edit") }, async (req) => {
     const auth = requireTenant(req);
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
@@ -399,7 +489,7 @@ export async function syncRoutes(app: FastifyInstance, { db }: { db: Db }) {
 
   // ---- devices -------------------------------------------------------------------------------
 
-  app.post("/devices", { preHandler: can("accounts.view") }, async (req, reply) => {
+  app.post("/devices", { preHandler: canAny(...WRITE_PERMISSIONS) }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({ name: z.string().trim().min(1).max(80), platform: z.enum(["windows", "macos", "linux", "android", "ios"]) }).parse(req.body);
     const device = await withTenant(db, auth.tenantId, async (tx) => {
@@ -470,12 +560,16 @@ export async function syncRoutes(app: FastifyInstance, { db }: { db: Db }) {
 
   // ---- push ----------------------------------------------------------------------------------
 
-  /** Applies queued offline operations in order, each in its own transaction, and reports each result. */
-  app.post("/sync/push", { preHandler: can("accounts.view"), bodyLimit: 5 * 1024 * 1024 }, async (req) => {
+  /**
+   * Applies queued offline operations in order, each in its own transaction, and reports each result. Any signed-in member of the business
+   * may push: the batch spans sales, purchases and vouchers, so each operation checks the permission it needs (`need()`) rather than the
+   * batch being refused for a module the person never touches.
+   */
+  app.post("/sync/push", { bodyLimit: 5 * 1024 * 1024 }, async (req) => {
     const auth = requireTenant(req);
     const body = z.object({ deviceId: z.uuid(), ops: z.array(z.unknown()).max(500) }).parse(req.body);
     await withTenant(db, auth.tenantId, (tx) => activeDevice(tx, body.deviceId));
-    const results: { opId: string | null; ok: boolean; error?: string; result?: unknown }[] = [];
+    const results: { opId: string | null; ok: boolean; status?: number; error?: string; result?: unknown }[] = [];
     for (const raw of body.ops) {
       const parsed = Op.safeParse(raw);
       if (!parsed.success) {
@@ -484,11 +578,16 @@ export async function syncRoutes(app: FastifyInstance, { db }: { db: Db }) {
         if (typeof bad?.opId === "string") await keepRejection(auth.tenantId, body.deviceId, bad.opId, typeof bad.kind === "string" ? bad.kind : null, "validation", raw);
         continue;
       }
+      const hash = contentHash(parsed.data.kind, parsed.data.payload);
       try {
-        const result = await withTenant(db, auth.tenantId, (tx) => applyOp(tx, auth, body.deviceId, req.ip, parsed.data));
+        const result = await withTenant(db, auth.tenantId, (tx) => applyOnce(tx, auth, body.deviceId, req.ip, parsed.data, hash));
         results.push({ opId: parsed.data.opId, ok: true, result });
       } catch (e) {
-        if (e instanceof HttpError) {
+        if (e instanceof SyncConflict) {
+          // The batch answers per operation, so the 409 is this operation's status; the rest of the batch still runs.
+          results.push({ opId: parsed.data.opId, ok: false, status: 409, error: e.code });
+          await keepQuarantine(auth.tenantId, body.deviceId, parsed.data, e, hash);
+        } else if (e instanceof HttpError) {
           results.push({ opId: parsed.data.opId, ok: false, error: e.code });
           await keepRejection(auth.tenantId, body.deviceId, parsed.data.opId, parsed.data.kind, e.code, parsed.data);
         } else {

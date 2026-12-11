@@ -70,6 +70,8 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
       if (body.roleId && body.roleId !== m.roleId) {
         const [role] = await tx.select().from(tables.roles).where(eq(tables.roles.id, body.roleId));
         if (!role) throw badRequest("unknown_role");
+        // Nobody can hand out permissions they don't hold themselves, the same rule creating a role follows.
+        if (role.permissions.some((p) => !auth.permissions.has(p))) throw forbidden("permission_escalation");
         newRoleKey = role.key;
       }
       // Only an owner can make or unmake owners, and a business always keeps at least one active owner.
@@ -142,6 +144,8 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
       const [role] = await tx.select().from(tables.roles).where(eq(tables.roles.id, body.roleId));
       if (!role) throw badRequest("unknown_role");
       if (role.key === "owner" && auth.role !== "owner") throw forbidden("owner_only");
+      // Nobody can hand out permissions they don't hold themselves, the same rule creating a role follows.
+      if (role.permissions.some((p) => !auth.permissions.has(p))) throw forbidden("permission_escalation");
       const [already] = await tx
         .select({ id: tables.memberships.id })
         .from(tables.memberships)
@@ -314,7 +318,14 @@ export async function teamRoutes(app: FastifyInstance, { db, mailer }: { db: Db;
     const rawKey=req.headers['idempotency-key'];
     const result = await db.transaction(tx=>withUserMutationReceipt(tx,auth.user.id,typeof rawKey==='string'?rawKey:undefined,body,async()=>{
       const business=await createBusiness(tx,auth.user.id,body);
+      // A session belongs to the login rather than to a business, and every other place that moves one runs
+      // with no business chosen. createBusiness leaves app.tenant_id set to the new business for the rest of
+      // this transaction, and the session being moved still holds the old one, which is outside what the
+      // sessions row-level policy allows (migration 0206) — so the move is made with no business chosen and
+      // the setting is put back for whatever follows, the idempotency receipt included.
+      await tx.execute(sql`select set_config('app.tenant_id','',true)`);
       await tx.update(tables.sessions).set({tenantId:business.tenantId}).where(eq(tables.sessions.tokenHash,auth.sessionHash));
+      await tx.execute(sql`select set_config('app.tenant_id',${business.tenantId},true)`);
       return business;
     }));
     return reply.code(201).send({ tenantId: result.tenantId });

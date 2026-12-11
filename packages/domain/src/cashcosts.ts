@@ -12,7 +12,7 @@ export type CostKind = "payroll" | "non_cash" | "interest" | "other";
 
 const PAYROLL_KEYS = new Set(["salaries", "employer_contributions", "stipend"]);
 // Gratuity and leave encashment are accrued in the books and paid out when someone leaves, so they are not a regular weekly outflow.
-const NON_CASH_KEYS = new Set(["depreciation", "loss_on_sale_of_assets", "stock_writedown", "gratuity_leave"]);
+const NON_CASH_KEYS = new Set(["depreciation", "loss_on_sale_of_assets", "stock_writedown", "gratuity_leave", "gratuity_expense", "leave_encashment_expense"]);
 const INTEREST_NAME = /\binterest\b|\bfinance (charge|cost)s?\b/i;
 
 /** Which kind of running cost an expense account is, from its fixed key where the chart gives one and otherwise from its name. */

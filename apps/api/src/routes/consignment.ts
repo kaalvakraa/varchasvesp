@@ -4,11 +4,11 @@ import { withTenant, type Db } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import { CONSIGNMENT_DIMS, billConsignmentSales, consignmentSales, getTerms, listConsignees, reconcile, returnConsignment, saveTerms, sendConsignment } from "../services/consignment.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
-const Rate = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String);
+const Rate = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_rate"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_rate")]).transform(String);
 const Move = z.object({
   customerId: z.uuid(), date: IsoDate.optional(), warehouseId: z.uuid().optional(), narration: z.string().trim().max(300).optional(),
   lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, rate: Rate.optional() })).min(1).max(500),

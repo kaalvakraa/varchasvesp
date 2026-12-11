@@ -16,10 +16,15 @@ interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 export const DEFAULT_BANDS: Record<string, number> = { d0_30: 0, d31_60: 0, d61_90: 0, d91_180: 10, d181_365: 25, y1_2: 50, y2plus: 75 };
 
 /**
- * Stock that may be worth less than it cost. For each item, the larger of two measures: the age provision (each age band's share of its cost)
- * and the net realisable value shortfall (cost less what it could sell for after selling costs, where that is lower).
+ * Stock that may be worth less than it cost. The write-down is the net realisable value shortfall - cost less what the item could sell for
+ * after selling costs, where that is lower. Age does not value stock down: the age provision is computed and reported, and an item whose age
+ * suggests more than NRV proves comes back as `flaggedByAge` with nothing written down, for someone to look at. That is decision 5 of
+ * docs/india-inventory-valuation-practice.md: "age alone should flag, not automatically value down".
+ *
+ * `ageBasis` restores the older, stricter measure - the larger of the two - for a business that has chosen an age-based policy and can
+ * defend it. It is off unless asked for, and the proposal records that it was used.
  */
-export async function reviewStock(tx: Tx, asOf: string, bands: Record<string, number> = DEFAULT_BANDS, sellingCostPct = "10") {
+export async function reviewStock(tx: Tx, asOf: string, bands: Record<string, number> = DEFAULT_BANDS, sellingCostPct = "10", ageBasis = false) {
   if (!isCalendarDate(asOf)) throw badRequest("invalid_date");
   const age = await stockAgeing(tx, asOf, 90, true);
   const ids = age.rows.map((r) => r.itemId);
@@ -32,11 +37,15 @@ export async function reviewStock(tx: Tx, asOf: string, bands: Record<string, nu
     const sale = saleOf.get(r.itemId) ?? dec(0);
     const nrvUnit = sale.times(dec(100).minus(sellingCostPct)).div(100);
     const shortfall = sale.gt(0) && nrvUnit.lt(unit) ? unit.minus(nrvUnit).times(qty) : dec(0);
-    const writedown = ageProvision.gt(shortfall) ? ageProvision : shortfall;
-    return { itemId: r.itemId, name: r.name, qty: r.qty, cost: money(r.value), nrv: money(sale.gt(0) ? nrvUnit.times(qty) : r.value), ageProvision: money(ageProvision), nrvShortfall: money(shortfall), writedown: money(writedown) };
-  }).filter((l) => dec(l.writedown).gt(0)).sort((a, b) => Number(b.writedown) - Number(a.writedown));
+    const writedown = ageBasis && ageProvision.gt(shortfall) ? ageProvision : shortfall;
+    return { itemId: r.itemId, name: r.name, qty: r.qty, cost: money(r.value), nrv: money(sale.gt(0) ? nrvUnit.times(qty) : r.value), ageProvision: money(ageProvision), nrvShortfall: money(shortfall), writedown: money(writedown), flaggedByAge: ageProvision.gt(writedown) };
+  }).filter((l) => dec(l.writedown).gt(0) || l.flaggedByAge).sort((a, b) => Number(b.writedown) - Number(a.writedown) || Number(b.ageProvision) - Number(a.ageProvision));
   const required = lines.reduce((t, l) => t.plus(l.writedown), dec(0));
-  return { asOf, bands, sellingCostPct, lines, required: money(required), stockCost: age.total.value };
+  const flagged = lines.filter((l) => l.flaggedByAge);
+  return {
+    asOf, bands, sellingCostPct, ageBasis, lines, required: money(required), stockCost: age.total.value,
+    flaggedByAge: flagged.length, flaggedCost: money(flagged.reduce((t, l) => t.plus(dec(l.cost).minus(l.writedown)), dec(0))),
+  };
 }
 
 async function provisionAccounts(tx: Tx, actor: Actor, companyId: string) {
@@ -50,21 +59,22 @@ async function heldProvision(tx: Tx, companyId: string, asOf: string, id: string
 }
 
 /** Puts a review forward for approval, with the entry it would make: the extra provision needed, or the part to release. */
-export async function proposeWritedown(tx: Tx, actor: Actor, input: { asOf: string; bands?: Record<string, number> | undefined; sellingCostPct?: string | undefined; note?: string | null | undefined }) {
+export async function proposeWritedown(tx: Tx, actor: Actor, input: { asOf: string; bands?: Record<string, number> | undefined; sellingCostPct?: string | undefined; ageBasis?: boolean | undefined; note?: string | null | undefined }) {
   const company = await resolveCompany(tx);
   const bands = { ...DEFAULT_BANDS, ...(input.bands ?? {}) };
   for (const v of Object.values(bands)) if (!Number.isFinite(v) || v < 0 || v > 100) throw badRequest("invalid_percent");
-  const review = await reviewStock(tx, input.asOf, bands, input.sellingCostPct ?? "10");
+  const ageBasis = input.ageBasis ?? false;
+  const review = await reviewStock(tx, input.asOf, bands, input.sellingCostPct ?? "10", ageBasis);
   const acc = await provisionAccounts(tx, actor, company.id);
   const held = await heldProvision(tx, company.id, input.asOf, acc.stock_provision!);
   const change = dec(review.required).minus(held);
   const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(tables.stockWritedowns).where(eq(tables.stockWritedowns.companyId, company.id));
   const number = `SW/${input.asOf.slice(0, 4)}/${String((n?.n ?? 0) + 1).padStart(4, "0")}`;
   const [row] = await tx.insert(tables.stockWritedowns).values({
-    tenantId: actor.tenantId, companyId: company.id, number, asOf: input.asOf, basis: { bands, sellingCostPct: review.sellingCostPct }, lines: review.lines, required: review.required, held: money(held), change: money(change),
+    tenantId: actor.tenantId, companyId: company.id, number, asOf: input.asOf, basis: { bands, sellingCostPct: review.sellingCostPct, ageBasis }, lines: review.lines, required: review.required, held: money(held), change: money(change),
     note: input.note ?? null, requestedBy: actor.userId,
   }).returning();
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "stock_writedown", entityId: row!.id, after: { number, required: review.required, held: money(held), change: money(change) }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "stock_writedown", entityId: row!.id, after: { number, required: review.required, held: money(held), change: money(change), flaggedByAge: review.flaggedByAge, ...(ageBasis ? { ageBasis: true } : {}) }, ip: actor.ip });
   return row!;
 }
 

@@ -164,7 +164,8 @@ export async function commsRoutes(app: FastifyInstance, { db, mailer }: { db: Db
   });
   app.post("/comms/inbound/:id/read-supplier-bill", { preHandler: canAll("crm.view", "purchase.create") }, async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
-    return run(req, async (tx) => readPurchaseBill(tx, (await inboundFile(tx, id)).id));
+    const file = await run(req, (tx) => inboundFile(tx, id));
+    return readPurchaseBill(file, (fn) => run(req, fn));
   });
   app.post("/comms/inbound/:id/status", edit, async (req) => {
     const id = z.object({ id: z.uuid() }).parse(req.params).id;
@@ -181,7 +182,9 @@ export async function commsRoutes(app: FastifyInstance, { db, mailer }: { db: Db
     return run(req, (tx) => consentAccounts(tx, contact));
   });
   app.put("/comms/consents", edit, async (req) => {
-    const b = z.object({ contact: z.string().min(5).max(120), channel: Channel, accountId: z.uuid().optional(), marketingOptIn: z.boolean().optional(), optedOut: z.boolean().optional(), source: z.string().max(30).optional(), optInCategories: z.array(z.enum(OPT_IN_CATEGORIES)).max(OPT_IN_CATEGORIES.length).optional() }).parse(req.body);
+    const b = z.object({ contact: z.string().min(5).max(120), channel: Channel, accountId: z.uuid().optional(), marketingOptIn: z.boolean().optional(), optedOut: z.boolean().optional(), source: z.string().max(30).optional(), optInCategories: z.array(z.enum(OPT_IN_CATEGORIES)).max(OPT_IN_CATEGORIES.length).optional(),
+      // DPDP (CS-009): the version of the notice shown when the consent was taken; the current one when left out.
+      noticeVersion: z.string().trim().min(1).max(40).optional() }).parse(req.body);
     return run(req, (tx, a) => setConsent(tx, a, b));
   });
   app.post("/comms/opt-out", edit, async (req) => {

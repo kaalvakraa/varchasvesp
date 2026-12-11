@@ -7,7 +7,8 @@ import {Alert, Button, Card, Field, Input} from "../ui";
 
 export interface StockPolicyReview {
   basis: "ledger" | "register"; effectiveFrom: string | null; reviewDate: string; reviewRequired: boolean;
-  ledgerOpening: string; registerOpening: string;
+  /** Both measured at the end of `comparedOn`, the day before `reviewDate`. */
+  comparedOn: string; ledgerValue: string; registerValue: string; difference: string; differs: boolean;
   bridgeChanged?: boolean;
   adoption?: {status: string} | null;
   history: {id: string; status: string; basis: string; effectiveFrom: string}[];
@@ -22,7 +23,7 @@ export function StockReportingPolicy({initial, canApprove}: {initial: StockPolic
   const [error, setError] = useState("");
   const [checkedDate, setCheckedDate] = useState(initial.reviewDate);
   const adopted = review.history.some(p => ["automatic", "approved"].includes(p.status));
-  const equal = review.ledgerOpening === review.registerOpening;
+  const equal = !review.differs;
   async function run(approve: boolean) {
     setBusy(true); setError("");
     try {
@@ -55,8 +56,9 @@ export function StockReportingPolicy({initial, canApprove}: {initial: StockPolic
       <Button variant="outline" disabled={busy || !date} onClick={() => run(false)}>Check opening values</Button>
     </div>
     <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-      <div><dt className="text-muted">Stock ledgers before {checkedDate}</dt><dd className="font-medium tabular-nums">₹{review.ledgerOpening}</dd></div>
-      <div><dt className="text-muted">Stock register before {checkedDate}</dt><dd className="font-medium tabular-nums">₹{review.registerOpening}</dd></div>
+      <div><dt className="text-muted">Stock ledgers as at {review.comparedOn}</dt><dd className="font-medium tabular-nums">₹{review.ledgerValue}</dd></div>
+      <div><dt className="text-muted">Stock register as at {review.comparedOn}</dt><dd className="font-medium tabular-nums">₹{review.registerValue}</dd></div>
+      {review.differs ? <div><dt className="text-muted">They differ by</dt><dd className="font-medium tabular-nums text-danger">₹{review.difference}</dd></div> : null}
     </dl>
     {!equal ? <p className="mt-3 text-sm text-muted">Review the opening quantities, costs and ledger journals with your accountant. Approval is blocked while these values differ.</p> : null}
     {canApprove && !adopted ? <div className="mt-4 flex flex-col gap-3">

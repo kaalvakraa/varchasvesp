@@ -7,7 +7,7 @@ import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
 import { VOUCHER_TYPES, dec, isValidStateCode, money, validateGstin, businessDate, ledgerCsv } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { can, requireTenant } from "../plugins/auth.js";
+import { can, canAny, requireTenant } from "../plugins/auth.js";
 import { parsePatch } from "../lib/patch.js";
 import {
   accountBalances, assertOpeningOpen, balanceSheet, cancelManualVoucher, ensureChart, ledgerStatement, openFiscalYears, openingFrozen, postVoucher, profitAndLoss, resolveCompany, trialBalance,
@@ -18,11 +18,11 @@ import { assertPaymentNotHeld, supplierDebits } from "../services/paymenthold.js
 import { reconciliationOverview } from "../services/reconoverview.js";
 import { createRecurring, listRecurring, runDueRecurring, setRecurringActive } from "../services/recurring.js";
 import {approveStockPolicy, stockPolicyReview} from "../services/accounting-policy.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform((v) => money(v));
-const SignedAmount = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/, "invalid_amount"), z.number()]).transform((v) => money(v));
+const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform((v) => money(v));
+const SignedAmount = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().refine(numberMatching(/^-?\d+(\.\d{1,2})?$/), "invalid_amount")]).transform((v) => money(v));
 const CompanyQuery = z.object({ companyId: z.uuid().optional() });
 const today = () => businessDate();
 
@@ -44,14 +44,14 @@ const AccountBody = z.object({
     line1: z.string().trim().max(200).optional(), line2: z.string().trim().max(200).optional(), city: z.string().trim().max(100).optional(),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/, "invalid_pincode").optional(),
   }).nullish(),
-  creditLimit: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/), z.number().nonnegative()]).transform(String).nullish(),
+  creditLimit: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/))]).transform(String).nullish(),
   creditDays: z.number().int().min(0).max(365).nullish(),
   creditControl: z.enum(["warn", "block"]).optional(),
   blockOverdueDays: z.number().int().min(1).max(3650).nullish(),
-  interestRate: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99)]).transform(String).nullish(),
+  interestRate: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99).refine(numberMatching(/^\d{1,2}(\.\d{1,2})?$/), "invalid_percent")]).transform(String).nullish(),
   priceListId: z.uuid().nullish(),
   isAgent: z.boolean().optional(),
-  commissionPct: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99)]).transform(String).nullish(),
+  commissionPct: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99).refine(numberMatching(/^\d{1,2}(\.\d{1,2})?$/), "invalid_percent")]).transform(String).nullish(),
   agentId: z.uuid().nullish(),
   salesmanId: z.uuid().nullish(),
 });
@@ -114,6 +114,85 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       return accts
         .map((a) => ({ ...a, groupName: byId.get(a.id)?.groupName, groupNameHi: byId.get(a.id)?.groupNameHi, nature: byId.get(a.id)?.nature, balance: byId.get(a.id)?.closing ?? "0.00" }))
         .sort((x, y) => x.name.localeCompare(y.name));
+    });
+  });
+
+  /**
+   * Party pickers.
+   *
+   * Every purchase and sales screen needs the names of the parties it raises documents against, and the web
+   * app used to build those lists itself from `/accounts` + `/accounts/groups`. Both of those need
+   * `accounts.view`, which the purchase and sales roles do not hold and should not: the chart of accounts
+   * carries every ledger balance in the business. The result was that a purchase user got a blank page on
+   * New purchase order, New purchase bill, inward challan, RFQ, quote comparison and job work.
+   *
+   * These two endpoints answer only the narrow question each screen actually asks - "who may I raise this
+   * against?" - and return no balance, no PAN and no group, so raising a purchase order no longer implies
+   * the right to read the books.
+   */
+  const parties = (tx: Tx, companyId: string, groupKey: "sundry_creditors" | "sundry_debtors") =>
+    tx.execute<{
+      id: string; name: string; nameHi: string | null; gstin: string | null; stateCode: string | null;
+      creditDays: number | null; priceListId: string | null; agentId: string | null; salesmanId: string | null;
+      address: { line1?: string; line2?: string; city?: string; pincode?: string } | null;
+    }>(sql`
+      select a.id, a.name, a.name_hi as "nameHi", a.gstin, a.state_code as "stateCode",
+             a.credit_days as "creditDays", a.price_list_id as "priceListId",
+             a.agent_id as "agentId", a.salesman_id as "salesmanId", a.address
+        from accounts a
+        join account_groups g on g.id = a.group_id
+        left join account_groups p on p.id = g.parent_id
+       where a.company_id = ${companyId} and not a.archived
+         and (g.key = ${groupKey} or p.key = ${groupKey})
+       order by a.name`);
+
+  app.get("/suppliers", { preHandler: canAny("purchase.view", "accounts.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { companyId } = CompanyQuery.parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx, companyId);
+      await ensureChart(tx, auth.tenantId, company.id);
+      const rows = await parties(tx, company.id, "sundry_creditors");
+      return [...rows].map(({ id, name, nameHi, gstin, stateCode }) => ({ id, name, nameHi, gstin, stateCode }));
+    });
+  });
+
+  /**
+   * Cash and bank ledgers, for whoever records a payment.
+   *
+   * Same story as the party pickers above, on the HR side: the hr role holds `payroll.submit`, so paying
+   * salaries is its job, but the payroll run, statutory payments, stipends, loan requests and the employee
+   * page all needed a payment account and the web app built that list out of the chart of accounts. Five
+   * screens failed for the one role meant to use them. Names only, no balances: which account to pay from
+   * is a payroll question, how much is in it is not.
+   */
+  app.get("/cash-bank-accounts", { preHandler: canAny("accounts.view", "payroll.view", "expenses.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { companyId } = CompanyQuery.parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx, companyId);
+      await ensureChart(tx, auth.tenantId, company.id);
+      const rows = await tx.execute<{ id: string; name: string; nameHi: string | null }>(sql`
+        select a.id, a.name, a.name_hi as "nameHi"
+          from accounts a
+          join account_groups g on g.id = a.group_id
+          left join account_groups p on p.id = g.parent_id
+         where a.company_id = ${company.id} and not a.archived
+           and (g.key in ('cash_in_hand', 'bank_accounts', 'bank_od') or p.key in ('cash_in_hand', 'bank_accounts', 'bank_od'))
+         order by a.name`);
+      return [...rows].map(({ id, name, nameHi }) => ({ id, name, nameHi }));
+    });
+  });
+
+  app.get("/customers", { preHandler: canAny("sales.view", "accounts.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { companyId } = CompanyQuery.parse(req.query);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx, companyId);
+      await ensureChart(tx, auth.tenantId, company.id);
+      const rows = await parties(tx, company.id, "sundry_debtors");
+      return [...rows].map(({ id, name, nameHi, gstin, stateCode, creditDays, priceListId, agentId, salesmanId, address }) =>
+        ({ id, name, nameHi, gstin, stateCode, creditDays, priceListId, agentId, salesmanId, address: address ?? null }));
     });
   });
 

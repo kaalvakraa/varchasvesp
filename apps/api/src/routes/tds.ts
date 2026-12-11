@@ -54,11 +54,11 @@ export async function tdsRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/tds/sections", { preHandler: can("accounts.view") }, async () => TDS_SECTIONS);
 
   app.get("/tds/preview", { preHandler: can("accounts.view") }, async (req) => {
-    const q = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, base: Money, rate: Rate.optional(), rentalMonths: z.coerce.number().int().min(1).max(12).optional() }).parse(req.query);
+    const q = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, creditDate: IsoDate.optional(), base: Money, rate: Rate.optional(), rentalMonths: z.coerce.number().int().min(1).max(12).optional() }).parse(req.query);
     return run(req, (tx) => previewDeduction(tx, q));
   });
   app.post("/tds/preview", { preHandler: can("accounts.view") }, async (req) => {
-    const body = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, base: Money, rate: Rate.nullish(), rentalPeriods: RentalPeriods.optional() }).parse(req.body);
+    const body = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, creditDate: IsoDate.optional(), base: Money, rate: Rate.nullish(), rentalPeriods: RentalPeriods.optional() }).parse(req.body);
     return run(req, (tx) => previewDeduction(tx, body));
   });
   app.get("/tds/deductions", { preHandler: can("accounts.view") }, async (req) => {
@@ -66,7 +66,8 @@ export async function tdsRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return run(req, (tx) => listDeductions(tx, q));
   });
   app.post("/tds/deductions", { preHandler: can("accounts.create") }, async (req, reply) => {
-    const body = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, base: Money, rate: Rate.nullish(), note: z.string().trim().max(200).nullish(), rentalMonths: z.number().int().min(1).max(12).optional(), rentalPeriods: RentalPeriods.optional(), exception: RateExceptionBody.nullish() }).parse(req.body);
+    // `date` is the payment date; `creditDate`, when earlier, is the date tax is deducted (CA-007).
+    const body = z.object({ deducteeId: z.uuid(), section: z.string().max(10), date: IsoDate, creditDate: IsoDate.optional(), base: Money, rate: Rate.nullish(), note: z.string().trim().max(200).nullish(), rentalMonths: z.number().int().min(1).max(12).optional(), rentalPeriods: RentalPeriods.optional(), exception: RateExceptionBody.nullish() }).parse(req.body);
     mayUseException(req, body.exception);
     return reply.code(201).send(await run(req, (tx, a) => recordDeduction(tx, a, body)));
   });

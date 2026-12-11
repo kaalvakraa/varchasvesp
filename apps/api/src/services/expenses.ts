@@ -1,3 +1,4 @@
+import { checkerIsNotMaker } from "../lib/maker-checker.js";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { dec, money, validateGstin } from "@varchasv/domain";
@@ -216,6 +217,8 @@ export async function approveClaim(tx: Tx, actor: Actor, id: string) {
   const keys = await setup(tx, company);
   const c = await loadClaim(tx, id);
   if (c.status !== "submitted") throw conflict("claim_not_submitted");
+  // Approval is a second person's job: whoever raised the claim does not also sign off the voucher.
+  const selfApproved = checkerIsNotMaker(actor, c.createdBy, "own_claim");
   const lines = await tx.select({ l: tables.expenseLines, accountId: tables.expenseCategories.accountId }).from(tables.expenseLines)
     .innerJoin(tables.expenseCategories, eq(tables.expenseCategories.id, tables.expenseLines.categoryId)).where(eq(tables.expenseLines.claimId, id));
   const byAccount = new Map<string, ReturnType<typeof dec>>();
@@ -232,7 +235,7 @@ export async function approveClaim(tx: Tx, actor: Actor, id: string) {
     ],
   });
   await tx.update(tables.expenseClaims).set({ status: "approved", decidedBy: actor.userId, decidedAt: new Date(), voucherId: voucher.id }).where(eq(tables.expenseClaims.id, id));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "approve", entity: "expense_claim", entityId: id, after: { status: "approved", total: c.total }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "approve", entity: "expense_claim", entityId: id, after: { status: "approved", total: c.total, ...(selfApproved ? { selfApproved: true } : {}) }, ip: actor.ip });
 }
 
 export async function rejectClaim(tx: Tx, actor: Actor, id: string, reason: string) {

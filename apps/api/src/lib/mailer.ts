@@ -21,7 +21,9 @@ export class LogMailer implements Mailer {
   async send(mail: Mail) {
     this.sent.push(mail);
     if (this.sent.length > 50) this.sent.shift();
-    this.log(`[mail] to=${mail.to} subject="${mail.subject}"\n${mail.text}`);
+    // Who it went to and what it was about, never the body: a reset link is a credential until it
+    // expires, and a payslip carries someone's pay. The whole message stays in `sent` for the tests.
+    this.log(`[mail] to=${mail.to} subject="${mail.subject}" (${mail.text.length} characters)`);
   }
 }
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testApp } from "./helpers.js";
 import { tables, withTenant } from "@varchasv/db";
 
@@ -55,8 +55,13 @@ describe("GSTR-1 amendments", () => {
   });
   it("blocks source financial years whose annual return is already recorded as filed", async () => {
     await withTenant(t.ownerDb.db, tenantId, (tx) => tx.insert(tables.gstWorkpapers).values({ tenantId, companyId, returnType: "GSTR9", period: "032026", status: "filed", filedOn: "2026-11-01" }));
-    const r = await t.call(c, "POST", "/gst/amendments", { ...b2b, originalDate: "2026-02-10", docDate: "2026-02-10", originalPeriod: "022026" });
-    expect(r.body.error).toBe("annual_return_already_filed");
+    vi.setSystemTime(new Date("2026-11-12T12:00:00Z"));
+    try {
+      const r = await t.call(c, "POST", "/gst/amendments", { ...b2b, originalDate: "2026-02-10", docDate: "2026-02-10", originalPeriod: "022026" });
+      expect(r.body.error).toBe("annual_return_already_filed");
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("reports B2CL, exports and unregistered credit notes in their amendment sections, retaining cess", async () => {
     const payloads = [

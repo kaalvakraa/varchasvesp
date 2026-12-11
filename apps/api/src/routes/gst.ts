@@ -15,7 +15,7 @@ import { conflict, notFound } from "../lib/errors.js";
 import { FILE_TYPES, getFile, saveFile } from "../services/files.js";
 import { addAmendment, deleteAmendment, listAmendments, saveThreeBCompare, threeBCompare, getGstr1a, saveGstr1aCorrections, recordGstr1aFiling } from "../services/gstamend.js";
 import type { Gstr1aCorrection } from "@varchasv/domain";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 /** When a return was due, the last day it can still be filed (three years on), and whether that day has passed. */
 const timeBar = (kind: "GSTR1" | "GSTR3B", period: string) => ({
@@ -27,7 +27,7 @@ const Period = z.string().regex(/^(0[1-9]|1[0-2])\d{4}$/, "invalid_period");
 const IsoDate = calendarDate();
 const today = () => businessDate();
 const Opt = z.string().trim().max(200).optional();
-const Amt = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
+const Amt = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
 
 export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/gst/evidence",{preHandler:canAny("gst.submit","gst.approve"),bodyLimit:8*1024*1024},async(req,reply)=>{
@@ -270,8 +270,10 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = z.object({
       dryRun: z.boolean().default(true),
       rows: z.array(z.object({ name: z.string().max(150), debit: Opt, credit: Opt })).min(1).max(20000),
+      /** Commit even though the whole opening set would be left out of balance. Recorded on the audit row. */
+      allowUnbalanced: z.boolean().optional(),
     }).parse(req.body);
-    return withTenant(db, auth.tenantId, (tx) => importOpeningBalances(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, body.rows, body.dryRun));
+    return withTenant(db, auth.tenantId, (tx) => importOpeningBalances(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, body.rows, body.dryRun, undefined, { allowUnbalanced: body.allowUnbalanced ?? false }));
   });
   app.post("/import/parties", { preHandler: canAll("accounts.create", "special.importData"), bodyLimit: 10 * 1024 * 1024 }, async (req) => {
     const auth = requireTenant(req);

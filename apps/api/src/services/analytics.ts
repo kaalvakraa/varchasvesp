@@ -2,7 +2,8 @@ import { expiringDocuments } from "./hr-ops.js";
 import { recentSensitiveCount } from "./sensitive.js";
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
-import { STAGE_PROBABILITY, dec, fiscalYearOf, money, type LeadStage } from "@varchasv/domain";
+import { STAGE_PROBABILITY, dec, fiscalYearOf, money, statutoryDueDate, type LeadStage } from "@varchasv/domain";
+import { asDueRule, dueRules, payrollDeadlines } from "./deadlines.js";
 import { profitAndLoss, resolveCompany } from "./accounting.js";
 import { attendanceAlerts } from "./attendancealerts.js";
 import { lateOrderCount } from "./poconfirm.js";
@@ -151,12 +152,22 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
       const prev = addDays(monthStart(today), -1);
       const period = `${prev.slice(5, 7)}${prev.slice(0, 4)}`;
       const filed = await tx.execute<{ return_type: string }>(sql`select return_type from gst_filings where company_id = ${company.id} and period = ${period} and status = 'filed'`);
-      for (const [type, day] of [["GSTR1", 11], ["GSTR3B", 20]] as const) {
+      // CS-011: the due dates come from the configurable table (statutory_due_rules), not from constants.
+      const rules = new Map((await dueRules(tx)).map((r) => [r.kind, asDueRule(r)]));
+      for (const [type, kind] of [["GSTR1", "gstr1"], ["GSTR3B", "gstr3b"]] as const) {
         if (filed.some((f) => f.return_type === type)) continue;
-        const due = `${today.slice(0, 8)}${String(day).padStart(2, "0")}`;
+        const rule = rules.get(kind);
+        const due = rule ? statutoryDueDate(rule, prev.slice(0, 7)) : null;
+        if (!rule || !due) continue;
         const daysLeft = Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000);
-        if (daysLeft <= 7) out.push({ key: daysLeft < 0 ? "gstOverdue" : "gstDue", level: daysLeft < 0 ? "danger" : "warning", params: { form: type, period: `${prev.slice(5, 7)}/${prev.slice(0, 4)}`, days: Math.abs(daysLeft) }, href: "/gst/returns" });
+        if (daysLeft <= rule.remindDays) out.push({ key: daysLeft < 0 ? "gstOverdue" : "gstDue", level: daysLeft < 0 ? "danger" : "warning", params: { form: type, period: `${prev.slice(5, 7)}/${prev.slice(0, 4)}`, days: Math.abs(daysLeft) }, href: "/gst/returns" });
       }
+    }
+  }
+  if (can("payroll.view")) {
+    // CS-011: PF, ESI, PT and TDS deadlines within their reminder window, for months whose payroll still owes the amount.
+    for (const d of await payrollDeadlines(tx, company.id, today)) {
+      out.push({ key: "statutoryDue", level: d.daysLeft <= 2 ? "danger" : "warning", params: { form: d.label, period: `${d.period.slice(5, 7)}/${d.period.slice(0, 4)}`, days: d.daysLeft }, href: "/hr/statutory" });
     }
   }
   if (can("inventory.view")) {

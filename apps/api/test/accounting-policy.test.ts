@@ -49,6 +49,30 @@ it("carries the reconciled opening bridge through a report spanning both bases",
   expect((await get("/reports/balance-sheet?asOf=2026-10-03"))).toMatchObject({totalAssets: "90.00", totalLiabilities: "90.00", difference: "0.00"});
 });
 
+// QA-C-003. The review used to spread `bridge()` into its answer under the names `ledgerOpening` and
+// `registerOpening` whatever date was asked about, and `bridge()` measures both sides at the end of the day
+// *before* that date. Ask about today and you were told today's two figures were an "opening" - which is how
+// a live gap of Rs 12,93,571.95 on the review database read as an approved opening bridge, next to
+// `reviewRequired: false`. The figures now say which date they are measured at and name the gap. The
+// `reviewRequired` flag is left alone on purpose: it means "the adoption bridge is not approved", it is
+// shown on every statement, and a register-basis business differs from its stock ledger by design until a
+// closing-stock journal is posted (QA-C-002, which is an owner decision).
+it("says which date the two stock figures are measured at, and names the gap between them", async () => {
+  const review = await get("/accounts/stock-reporting-policy?effectiveFrom=2026-10-04");
+  expect(review).toMatchObject({
+    basis: "register", effectiveFrom: "2026-10-02", reviewDate: "2026-10-04", comparedOn: "2026-10-03",
+    ledgerValue: "100.00", registerValue: "90.00", difference: "10.00", differs: true,
+    // Unapproved adoption is a different question from a live difference, and it is not one.
+    reviewRequired: false, bridgeChanged: false,
+  });
+  // The misleading names are gone rather than kept alongside the honest ones.
+  expect(review).not.toHaveProperty("ledgerOpening");
+  expect(review).not.toHaveProperty("registerOpening");
+  // At the adoption date itself the two agree, which is what approval checked.
+  const atAdoption = await get("/accounts/stock-reporting-policy?effectiveFrom=2026-10-02");
+  expect(atAdoption).toMatchObject({comparedOn: "2026-10-01", ledgerValue: "100.00", registerValue: "100.00", difference: "0.00", differs: false});
+});
+
 it("keeps ledger-only stock-change income before the first zero-bridge adoption", async () => {
   const original = cookie;
   try {

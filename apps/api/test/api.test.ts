@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { createDb, tables, withTenant } from "@varchasv/db";
 import { buildApp } from "../src/app.js";
+import { LogMailer } from "../src/lib/mailer.js";
+import { confirmationToken } from "./helpers.js";
 
 // Needs the dev Postgres from docker-compose (npm run db:up && npm run db:migrate).
 const APP_URL = process.env.DATABASE_URL ?? "postgres://varchasv_app:varchasv_app_dev@localhost:5433/varchasv";
@@ -12,12 +14,16 @@ const ownerDb = createDb(OWNER_URL, { max: 1 });
 let app: Awaited<ReturnType<typeof buildApp>>;
 const run = Date.now().toString(36);
 
+const mailer = new LogMailer(() => {});
+/** Signs up and opens the emailed confirmation link (DEV-019). */
 async function signup(tag: string, extra: Record<string, unknown> = {}) {
-  const res = await app.inject({
+  const asked = await app.inject({
     method: "POST",
     url: "/auth/signup",
     payload: { name: `Owner ${tag}`, email: `${tag}-${run}@test.varchasv.in`, password: "correct horse battery", businessName: `${tag} Traders`, stateCode: "27", ...extra },
   });
+  const token = asked.statusCode === 202 ? confirmationToken(mailer, `${tag}-${run}@test.varchasv.in`) : undefined;
+  const res = token ? await app.inject({ method: "POST", url: "/auth/signup/confirm", payload: { token } }) : asked;
   const cookie = res.cookies.find((c) => c.name === "vsid");
   return { res, body: res.json(), cookie: cookie ? `vsid=${cookie.value}` : "" };
 }
@@ -26,7 +32,7 @@ let a: Awaited<ReturnType<typeof signup>>;
 let b: Awaited<ReturnType<typeof signup>>;
 
 beforeAll(async () => {
-  app = await buildApp({ db: appDb.db, logger: false, rateLimits: false });
+  app = await buildApp({ db: appDb.db, logger: false, rateLimits: false, mailer });
   a = await signup("alpha", { gstin: "27AAPFU0939F1ZV" });
   b = await signup("beta");
 });
@@ -54,9 +60,12 @@ describe("signup and session", () => {
     expect(inv.nextNumber).toMatch(/^INV\/\d{2}-\d{2}\/00001$/);
   });
 
-  it("rejects a duplicate email, a GSTIN from another state and a wrong password", async () => {
+  it("creates nothing for a duplicate email, and rejects a GSTIN from another state and a wrong password", async () => {
+    // DEV-019: the answer does not say the address is taken (its owner is told by email instead); nothing is created.
     const dup = await app.inject({ method: "POST", url: "/auth/signup", payload: { name: "X Y", email: `ALPHA-${run}@test.varchasv.in`, password: "another password", businessName: "Dup", stateCode: "27" } });
-    expect(dup.statusCode).toBe(409);
+    expect(dup.statusCode).toBe(202);
+    expect(dup.cookies).toEqual([]);
+    expect(confirmationToken(mailer, `alpha-${run}@test.varchasv.in`)).toBeUndefined();
     const mismatch = await signup("gamma", { gstin: "29AAGCB7383J1Z4" });
     expect(mismatch.res.statusCode).toBe(400);
     expect(mismatch.body.error).toBe("gstin_state_mismatch");

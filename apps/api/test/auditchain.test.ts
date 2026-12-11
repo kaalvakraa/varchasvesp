@@ -6,7 +6,9 @@ let t: Awaited<ReturnType<typeof testApp>>;
 let c: string;
 let owner: ReturnType<typeof postgres>;
 
-const verify = async (cookie = c) => (await t.call(cookie, "POST", "/audit-log/verify")).body as { ok: boolean; checked: number; sealedNow: number; broken?: { reason: string } };
+const verify = async (cookie = c) => (await t.call(cookie, "POST", "/audit-log/verify")).body as { ok: boolean; checked: number; unsealed: number; broken?: { reason: string } };
+/** Sealing belongs to the scheduler, not to the verify call: the anchor route reads the newest hash and seals first. */
+const seal = (cookie = c) => t.call(cookie, "GET", "/audit-log/anchor");
 
 beforeAll(async () => {
   t = await testApp();
@@ -20,20 +22,26 @@ afterAll(async () => {
 
 describe("tamper-evident audit trail", () => {
   it("seals new entries into a chain and verifies it", async () => {
+    await seal();
     const first = await verify();
     expect(first.ok).toBe(true);
-    expect(first.sealedNow).toBeGreaterThan(0);
-    expect(first.checked).toBe(first.sealedNow);
+    // Verify itself never writes: the scheduler seals, and the check reports what is waiting for it.
+    expect(first.unsealed).toBe(0);
+    expect(first.checked).toBeGreaterThan(0);
 
     const groups: { id: string; key: string }[] = (await t.call(c, "GET", "/accounts/groups")).body;
     const debtors = groups.find((g) => g.key === "sundry_debtors")!.id;
     await t.call(c, "POST", "/accounts", { name: "Chain Probe Account", groupId: debtors, stateCode: "27" });
     // More than ten entries, so a sort on the number as text (1, 10, 11, 2...) would show up.
     for (let i = 0; i < 14; i++) await t.call(c, "POST", "/accounts", { name: `Chain Filler ${i}`, groupId: debtors, stateCode: "27" });
+    const waiting = await verify();
+    expect(waiting.ok).toBe(true);
+    expect(waiting.unsealed).toBeGreaterThan(0);
+    await seal();
     const second = await verify();
-    expect(second).toMatchObject({ ok: true, checked: first.checked + second.sealedNow });
-    expect(second.sealedNow).toBeGreaterThan(0);
-    expect((await verify()).sealedNow).toBe(0);
+    expect(second).toMatchObject({ ok: true, unsealed: 0 });
+    expect(second.checked).toBeGreaterThan(first.checked);
+    expect((await verify()).checked).toBe(second.checked);
   });
 
   it("does not let the app change an entry once written", async () => {
@@ -83,6 +91,7 @@ describe("tamper-evident audit trail", () => {
     const two = await t.signup("chain-two");
     const groups: { id: string; key: string }[] = (await t.call(two.cookie, "GET", "/accounts/groups")).body;
     for (const name of ["Entry One", "Entry Two", "Entry Three"]) await t.call(two.cookie, "POST", "/accounts", { name, groupId: groups.find((g) => g.key === "sundry_debtors")!.id, stateCode: "27" });
+    await seal(two.cookie);
     const sealed = await verify(two.cookie);
     expect(sealed.ok).toBe(true);
     expect(sealed.checked).toBeGreaterThan(3);

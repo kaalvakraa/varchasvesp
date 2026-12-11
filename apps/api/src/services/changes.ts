@@ -14,6 +14,14 @@ export async function approvalSettings(tx: Tx) {
 
 export async function setApprovalSettings(tx: Tx, actor: Actor, input: { bankChange: boolean }) {
   const company = await resolveCompany(tx);
+  // Switching the hold off while changes are waiting behind it would strand them: they would sit in the queue
+  // with the control that put them there gone, and the bank details they carry would be neither applied nor
+  // refused by anybody. Decide what is queued first, then switch it off.
+  if (input.bankChange === false && company.bankChangeApproval) {
+    const [pending] = await tx.select({ id: tables.changeRequests.id }).from(tables.changeRequests)
+      .where(and(eq(tables.changeRequests.tenantId, actor.tenantId), eq(tables.changeRequests.status, "pending"))).limit(1);
+    if (pending) throw conflict("requests_pending");
+  }
   await tx.update(tables.companies).set({ bankChangeApproval: input.bankChange }).where(eq(tables.companies.id, company.id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "approval_settings", entityId: company.id, before: { bankChange: company.bankChangeApproval }, after: input, ip: actor.ip });
   return { bankChange: input.bankChange };

@@ -7,11 +7,11 @@ import {
 } from "../services/tailoring.js";
 import { Payment } from "./pos.js";
 import { businessDate } from "@varchasv/domain";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String);
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
 const IdParam = z.object({ id: z.uuid() });
 const Step = z.object({ line: z.number().int().min(0).max(30), process: z.number().int().min(0).max(20) });

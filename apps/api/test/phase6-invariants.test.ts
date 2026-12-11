@@ -35,6 +35,8 @@ async function assertBalanced(asOf: string, label: string) {
 beforeAll(async () => {
   t = await testApp();
   c = (await t.signup("phase6inv", { gstin: "27AAPFU0939F1ZV" })).cookie as string;
+  // The expected figures below are FIFO costs; a new business starts on moving average (CA-009), so this one chooses FIFO before any stock.
+  expect((await t.call(c, "PATCH", "/inventory/valuation-method", { method: "fifo", reason: "Testing FIFO mixed-cost workflow" })).status).toBe(200);
   const accounts: { id: string; key: string | null }[] = await get("/accounts");
   for (const a of accounts) if (a.key) id[a.key] = a.id;
   const groups = (await get("/accounts/groups")) as { id: string; key: string }[];

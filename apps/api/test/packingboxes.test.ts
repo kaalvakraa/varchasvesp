@@ -53,6 +53,14 @@ beforeAll(async () => {
   const [companyB] = await t.ownerDb.db.execute<{ id: string }>(sql`
     insert into companies (tenant_id, name, books_begin_on) values (${tenantId}, 'Packing Company B', '2020-01-01') returning id`);
   companyBId = companyB!.id;
+  // A company the product creates gets its unit catalogue and a store (ensureInventory, called from createBusiness).
+  // This one is inserted straight into the table, so it gets the same start.
+  await t.ownerDb.db.execute(sql`
+    insert into uoms (tenant_id, company_id, code, name, name_hi, decimals)
+    select tenant_id, ${companyBId}, code, name, name_hi, decimals from uoms where company_id = ${companyId}`);
+  await t.ownerDb.db.execute(sql`
+    insert into warehouses (tenant_id, company_id, name, is_default)
+    select tenant_id, ${companyBId}, name, is_default from warehouses where company_id = ${companyId}`);
   const role = await post(owner, "/roles", { name: "Packing inventory viewer", permissions: ["inventory.view"] });
   const invitation = await post(owner, "/invitations", { email: `packing-viewer-${t.run}@test.varchasv.in`, roleId: role.body.id });
   const token = (invitation.body as { inviteUrl: string }).inviteUrl.split("/invite/")[1];

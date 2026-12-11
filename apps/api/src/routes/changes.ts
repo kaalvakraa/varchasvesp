@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
+import { forbidden } from "../lib/errors.js";
+import { requireStepUp } from "../lib/stepup.js";
 import { approvalSettings, decideChange, listChangeRequests, setApprovalSettings } from "../services/changes.js";
 
 /** Changes that wait for a second person: the switch, the queue, and the decision. */
@@ -12,6 +14,14 @@ export async function changeRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.put("/settings/approvals", { preHandler: can("settings.edit") }, async (req) => {
     const body = z.object({ bankChange: z.boolean() }).parse(req.body);
     const { auth, actor } = who(req);
+    // Switching the hold OFF is the one direction that takes a control away, so it is the owner's decision and
+    // needs the password confirmed in the last few minutes — the same pattern as reopening a closed period
+    // (routes/close.ts). Switching it ON stays open to anyone with settings.edit: tightening a control must
+    // never be the harder path. The service refuses to switch off while changes are already queued behind it.
+    if (body.bankChange === false) {
+      if (auth.role !== "owner") throw forbidden("bank_hold_owner_only");
+      await requireStepUp(db, req);
+    }
     return withTenant(db, auth.tenantId, (tx) => setApprovalSettings(tx, actor, body));
   });
   app.get("/change-requests", { preHandler: can("settings.view") }, async (req) => {

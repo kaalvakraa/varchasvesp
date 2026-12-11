@@ -4,7 +4,7 @@ import { tables, type Tx } from "@varchasv/db";
 import { badRequest, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 
-interface Actor { tenantId: string; userId: string; ip?: string | undefined }
+interface Actor { tenantId: string; userId: string | null; ip?: string | undefined }
 
 export const FILE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
 export const VOICE_FILE_TYPES = ["audio/ogg", "audio/mpeg", "audio/mp4"] as const;

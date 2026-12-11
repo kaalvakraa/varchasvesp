@@ -4,20 +4,20 @@ import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { createRateCard, listRateCards, suggestLrFreight, updateRateCard } from "../services/ratecards.js";
 import { LR_STATUS, listLr, lrReconciliation, postLrFreight, reconcileLr, saveLr, unpostLrFreight } from "../services/lr.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
 const Body = z.object({
   date: IsoDate, transporter: z.string().trim().min(1).max(80), lrNumber: z.string().trim().min(1).max(30),
   invoiceId: z.uuid().nullish(), customerId: z.uuid().nullish(), destination: z.string().trim().max(120).nullish(),
-  packages: z.number().int().min(1).max(100000).optional(), weightKg: z.union([z.string().regex(/^\d+(\.\d{1,3})?$/), z.number().nonnegative()]).transform(String).nullish(),
+  packages: z.number().int().min(1).max(100000).optional(), weightKg: z.union([z.string().regex(/^\d+(\.\d{1,3})?$/), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,3})?$/))]).transform(String).nullish(),
   freight: Money.optional(), freightBy: z.enum(["paid", "to_pay"]).optional(),
   deliveryNoteId: z.uuid().nullish(), freightBilled: Money.optional(), freightBilledTo: z.enum(["customer", "transporter"]).optional(), transporterBill: Money.nullish(),
   status: z.enum(LR_STATUS).optional(), deliveredOn: IsoDate.nullish(), note: z.string().trim().max(300).nullish(),
-  freightGstRate: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/), z.number().nonnegative()]).transform(String).optional(), freightStateCode: z.string().regex(/^\d{2}$/).nullish(),
+  freightGstRate: z.union([z.string().regex(/^\d+(\.\d{1,2})?$/), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/))]).transform(String).optional(), freightStateCode: z.string().regex(/^\d{2}$/).nullish(),
 });
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,3})?$/), z.number().nonnegative()]).transform(String);
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,3})?$/), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,3})?$/))]).transform(String);
 const CardBody = z.object({
   transporter: z.string().trim().min(1).max(80), zone: z.string().trim().max(120).nullish(), basis: z.enum(["kg", "carton", "flat"]), minQty: Qty.optional(), maxQty: Qty.nullish(),
   rate: Money, minCharge: Money.optional(), gstRate: Money.optional(), validFrom: IsoDate.nullish(), validTo: IsoDate.nullish(), note: z.string().trim().max(200).nullish(),

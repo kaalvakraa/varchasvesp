@@ -3,13 +3,27 @@
 **/dist
 **/.turbo
 **/coverage
+**/.cache
 **/*.log
 **/*.tsbuildinfo
-.env
-.env.*
-!.env.example
+# DEV-021: no environment file, key or dump can enter the build context, at any depth (apps/web/.env.local included).
+# .env.example is left out too: it holds development credentials and nothing in the build reads it.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.dump
+**/*.sql.gz
 .git
+.github
+.claude
 graphify-out
 docs
+reports
+research_notes
+output
+tmp
 apps/varchasv
+apps/mobile
 backups

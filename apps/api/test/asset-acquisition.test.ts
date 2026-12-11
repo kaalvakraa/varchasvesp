@@ -26,15 +26,22 @@ it("capitalises ineligible GST and preserves purchase evidence without input cre
  expect(accounts.find((a:{name:string})=>a.name==="Computers & laptops").balance).toBe("118000.00");
  await expect(withTenant(t.appDb.db,tenantId,tx=>tx.update(tables.assets).set({purchaseTax:{...bought.body.purchaseTax,itcTreatment:"eligible"}}).where(eq(tables.assets.id,bought.body.id)))).rejects.toMatchObject({cause:expect.objectContaining({message:"asset_purchase_facts_immutable"})});
 });
-it("records eligible book credit as pending statement reconciliation without claiming it in 3B",async()=>{
+// The ledger debits input CGST and SGST the moment the credit is recorded as eligible, so the return has to
+// claim the same figure: holding it back left the credit stranded in the trial balance with nothing that
+// could ever release it, because the purchase facts are immutable once written. The asset still carries the
+// reconciliation flag, since a fixed-asset invoice is not matched against GSTR-2B and the accountant has to
+// check it against the statement by hand; the comparison shows that credit on a line of its own. The tax on
+// the asset capitalised in the test above is not credit, so it stays out.
+it("claims eligible asset credit on the books basis and still flags it for statement reconciliation",async()=>{
  const bought=await post({itcTreatment:"eligible",itcReason:"Business computer reviewed",itcEvidence:"Reviewed invoice CAP/102",invoiceRef:"CAP/102"});
  expect(bought.status).toBe(201);expect(bought.body).toMatchObject({cost:"100000.00",purchaseTax:{itcTreatment:"eligible",reconciliationStatus:"pending"}});
  const accounts=(await t.call(cookie,"GET","/accounts")).body;
  expect(accounts.find((a:{key:string})=>a.key==="input_cgst").balance).toBe("9000.00");
  const row=(await t.call(cookie,"GET","/assets")).body.find((a:{id:string})=>a.id===bought.body.id);
- expect(row.purchaseTaxReviewRequired).toBe(true);
- const report=(await t.call(cookie,"GET","/gst/gstr3b?period=112026&itcBasis=2b")).body;
- expect(report["4"].a5_allOther).toMatchObject({igst:"0.00",cgst:"0.00",sgst:"0.00",cess:"0.00"});
+ expect(row).toMatchObject({purchaseTaxReviewRequired:true,purchaseTaxReviewReason:"statement_reconciliation_pending"});
+ const report=(await t.call(cookie,"GET","/gst/gstr3b?period=112026")).body;
+ expect(report["4"].itcBasis).toBe("books");
+ expect(report["4"].a5_allOther).toMatchObject({igst:"0.00",cgst:"9000.00",sgst:"9000.00",cess:"0.00"});
 });
 it("keeps legacy acquisitions visibly unreviewed instead of inferring eligibility",async()=>{
  const opening=await post({acquisition:"opening",gstRate:"0"});expect(opening.status).toBe(201);

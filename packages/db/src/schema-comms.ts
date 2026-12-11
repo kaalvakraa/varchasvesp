@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { char, index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
-import { accounts, commOutbox, companies, files, promises, purchaseOrders, salesOrders, sessions, tenants, users } from "./schema.js";
+import { char, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { accounts, commOutbox, companies, files, promises, purchaseBills, purchaseOrders, salesOrders, sessions, tenants, users } from "./schema.js";
 
 /**
  * Messages people send the business. Kept apart from the main schema file so work on them does not collide with it; re-exported from schema.ts and part
@@ -48,8 +48,33 @@ export const commWhatsAppPartyConsents = pgTable("comm_whatsapp_party_consents",
   contact: varchar("contact", { length: 120 }).notNull(),
   optInCategories: text("opt_in_categories").array().notNull().default(sql`'{}'::text[]`),
   source: varchar("source", { length: 30 }),
+  noticeVersion: varchar("notice_version", { length: 40 }),
+  consentedAt: timestamp("consented_at", { withTimezone: true }),
+  capturedBy: uuid("captured_by"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("comm_whatsapp_party_consent_key").on(t.companyId, t.contact, t.accountId), index("comm_whatsapp_party_consent_tenant_idx").on(t.tenantId)]);
+
+export const purchaseBillDrafts = pgTable("purchase_bill_drafts", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: companyId(),
+  source: text("source").$type<"whatsapp" | "android">().notNull(),
+  inboundId: uuid("inbound_id").unique().references(() => commInbound.id, { onDelete: "cascade" }),
+  clientId: uuid("client_id"),
+  phoneId: varchar("phone_id", { length: 40 }),
+  reading: jsonb("reading"),
+  state: text("state").$type<"queued" | "review" | "posted" | "failed">().notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  dueAt: timestamp("due_at", { withTimezone: true }).notNull().defaultNow(),
+  leaseId: uuid("lease_id"),
+  fault: text("fault"),
+  billId: uuid("bill_id").references(() => purchaseBills.id, { onDelete: "restrict" }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("purchase_bill_drafts_company_id_client_id_key").on(t.companyId, t.clientId),
+  index("purchase_bill_drafts_due").on(t.tenantId, t.state, t.dueAt),
+]);
 
 export const commPurchaseApprovals = pgTable("comm_purchase_approvals", {
   tokenHash: char("token_hash", { length: 64 }).primaryKey(),

@@ -24,9 +24,16 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 describe("maker-checker on bank details", () => {
-  it("is off to begin with: a change applies straight away", async () => {
-    expect(await get(owner, "/settings/approvals")).toEqual({ bankChange: false });
-    expect((await patchBank(clerk, "2222333344")).body.pendingApproval).toBeUndefined();
+  // CS-001 flipped the default: a new business starts with the hold ON, so the first change a clerk makes
+  // already waits for a second person. Approving it here leaves the account on 2222333344, which is the
+  // starting point the rest of this file expects.
+  it("is on to begin with: a clerk's first change already waits for a second person", async () => {
+    expect(await get(owner, "/settings/approvals")).toEqual({ bankChange: true });
+    const r = await patchBank(clerk, "2222333344");
+    expect(r.body.pendingApproval).toBeTruthy();
+    expect((await bankOf())!.accountNumber).toBe("1111222233");
+
+    expect((await t.call(owner, "POST", `/change-requests/${r.body.pendingApproval}/decide`, { decision: "approve" })).body).toMatchObject({ status: "approved" });
     expect((await bankOf())!.accountNumber).toBe("2222333344");
   });
 

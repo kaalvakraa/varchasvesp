@@ -125,8 +125,13 @@ export function itBlockDepreciation(b: ItBlockInput, fyEnd: string) {
 // ---- Presets ---------------------------------------------------------------------------------------
 
 /** Common asset classes: Schedule II useful lives and the income-tax block rates. Check them each year. */
+// CA-011. Building lives follow Schedule II Part C as the owner's decision sheet (8 Dec 2026) gives them, pending the
+// CA's sign-off: buildings other than factory buildings, RCC frame structure 60 years, not RCC frame 30 years;
+// factory buildings 30 years. The "building" key keeps its 60-year life (it is the RCC frame class) so classes already
+// made from it are unchanged.
 export const ASSET_CLASS_PRESETS = [
-  { key: "building", name: "Buildings (other than factory)", nameHi: "भवन (कारख़ाने के अलावा)", lifeYears: 60, itBlock: "building", itRate: 10 },
+  { key: "building", name: "Buildings other than factory (RCC frame structure)", nameHi: "भवन, कारख़ाने के अलावा (आरसीसी फ़्रेम ढाँचा)", lifeYears: 60, itBlock: "building", itRate: 10 },
+  { key: "building_non_rcc", name: "Buildings other than factory (not RCC frame structure)", nameHi: "भवन, कारख़ाने के अलावा (आरसीसी फ़्रेम ढाँचा नहीं)", lifeYears: 30, itBlock: "building", itRate: 10 },
   { key: "factory_building", name: "Factory buildings", nameHi: "कारख़ाना भवन", lifeYears: 30, itBlock: "building", itRate: 10 },
   { key: "plant_machinery", name: "Plant & machinery", nameHi: "संयंत्र और मशीनरी", lifeYears: 15, itBlock: "plant_machinery", itRate: 15 },
   { key: "furniture", name: "Furniture & fittings", nameHi: "फ़र्नीचर और फ़िटिंग", lifeYears: 10, itBlock: "furniture", itRate: 10 },

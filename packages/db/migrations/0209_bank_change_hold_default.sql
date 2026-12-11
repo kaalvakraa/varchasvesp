@@ -1,0 +1,12 @@
+-- CS-001. A change to a party's or an employee's bank details is the commonest invoice-fraud route there is:
+-- repoint the account number quietly, wait for the next payment run. The hold that makes such a change wait
+-- for a second person is the control CTRL-02 claims this product has, and it started OFF, so a new business
+-- had it only if someone thought to turn it on.
+--
+-- New businesses now start with the hold ON. Turning it off is the owner's decision, needs a freshly confirmed
+-- password, and is refused while changes are already queued (see routes/changes.ts and services/changes.ts).
+--
+-- Existing companies are deliberately NOT changed. Flipping a live business to held without warning would
+-- stall its next payment run behind an approval nobody is expecting to give. Backfilling them is the owner's
+-- call: `UPDATE companies SET bank_change_approval = true;` turns it on for everyone at once.
+ALTER TABLE companies ALTER COLUMN bank_change_approval SET DEFAULT true;

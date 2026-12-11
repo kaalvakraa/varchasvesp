@@ -8,11 +8,11 @@ import {
   expireGiftVouchers, giftVoucherByCode, issueGiftVouchers, listDraws, listGiftVouchers, runLuckyDraw, saveCard, saveCoupon, usableCard, usableCoupon,
 } from "../services/vouchers.js";
 import { businessDate } from "@varchasv/domain";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
-const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(100)]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
+const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(100).refine(numberMatching(/^\d{1,3}(\.\d{1,2})?$/), "invalid_percent")]).transform(String);
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
 const IdParam = z.object({ id: z.uuid() });
 const today = () => businessDate();

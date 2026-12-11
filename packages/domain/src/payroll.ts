@@ -17,8 +17,8 @@ const r = (v: DecimalInput) => money(rupee(v));
 
 // ---- statutory limits ------------------------------------------------------------------------------
 
+/** Rates only: the wage ceiling changes over time and lives in PF_WAGE_CEILINGS. */
 export const PF = {
-  wageCeiling: "15000", // EPF & MP Act: contributions are compulsory up to this wage
   employeeRate: "12",
   employerRate: "12", // of which EPS takes 8.33% of wages up to the ceiling
   epsRate: "8.33",
@@ -49,16 +49,39 @@ export function pfWages(wageComponents: DecimalInput, gross: DecimalInput, labou
 }
 
 /**
- * The EPF/EPS/EDLI statutory wage ceiling for a salary month (YYYY-MM). Raised from Rs 15,000 to Rs 25,000 by
- * S.O. 5109(E) dated 17 Sep 2026 under the Code on Social Security, 2020 (PIB release 23 Sep 2026). The gazette
- * takes effect on 17 Sep 2026; because monthly PF cannot split a month at the 17th, the new ceiling is applied
- * from the first full wage month, OCTOBER 2026 (September 2026 straddles the effective date and keeps Rs 15,000).
- * EPFO's September-2026 FAQs should confirm the first wage month (CA review Q33 flags it as a parameter). An
- * absent period uses the current ceiling.
+ * The EPF/EPS/EDLI statutory wage ceiling, effective-dated: each row is in force from `from` (inclusive) until the
+ * next row; the first row also covers every earlier date. Coded to the owner's decision sheet of 8 Dec 2026, PENDING
+ * THE CA's SIGN-OFF: Rs 15,000 up to 16 Sep 2026, Rs 25,000 from 17 Sep 2026 (S.O. 5109(E) under the Code on Social
+ * Security, 2020). The maximum EPS share is 8.33% of the ceiling in force.
  */
-export const pfWageCeiling = (period?: string): string => (period === undefined || period >= "2026-10" ? "25000" : "15000");
+export const PF_WAGE_CEILINGS: readonly { from: string; ceiling: string }[] = [
+  { from: "2014-09-01", ceiling: "15000" },
+  { from: "2026-09-17", ceiling: "25000" },
+];
 
-export function pfContribution(wages: DecimalInput, setup: PfSetup, ceiling: DecimalInput = PF.wageCeiling) {
+/** The PF wage ceiling in force on a date (YYYY-MM-DD). */
+export const pfWageCeilingOn = (date: string): string =>
+  [...PF_WAGE_CEILINGS].reverse().find((row) => row.from <= date)?.ceiling ?? PF_WAGE_CEILINGS[0]!.ceiling;
+
+/**
+ * The PF wage ceiling for a wage month (YYYY-MM). A month in which the ceiling changes is weighted by calendar days:
+ * September 2026 is Rs 15,000 for the 1st to the 16th and Rs 25,000 for the 17th to the 30th, so Rs 19,666.67. This is
+ * the one place that rule lives. Without a month, the newest ceiling.
+ */
+export function pfWageCeiling(period?: string): string {
+  if (period === undefined) return money(PF_WAGE_CEILINGS.at(-1)!.ceiling);
+  const [y, m] = period.split("-").map(Number) as [number, number];
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let total = dec(0);
+  for (let d = 1; d <= days; d++) total = total.plus(pfWageCeilingOn(`${period}-${String(d).padStart(2, "0")}`));
+  return money(total.div(days));
+}
+
+/**
+ * PF on a month's PF wages under `ceiling` (from `pfWageCeiling`). Each contribution is rounded on its own to the
+ * nearest rupee, 50 paise going up (DEV-028); the employer's EPF share is the employer's 12% less the EPS share.
+ */
+export function pfContribution(wages: DecimalInput, setup: PfSetup, ceiling: DecimalInput) {
   const zero = { epfWages: "0.00", epsWages: "0.00", edliWages: "0.00", employee: "0.00", eps: "0.00", employerEpf: "0.00", edli: "0.00", admin: "0.00" };
   if (!setup.member) return zero;
   const w = dec(wages);
@@ -115,7 +138,9 @@ interface PtVersion extends PtRule { from: string }
 export const PT_RULES: Record<string, PtRule> = {
   "27": { slabs: [[7500, 0], [10000, 175], [null, 200]], femaleSlabs: [[25000, 0], [null, 200]], february: 300 }, // Maharashtra
   "29": { slabs: [[24999, 0], [null, 200]], february: 300 }, // Karnataka (from 1 Apr 2025)
-  "24": { slabs: [[11999, 0], [null, 200]] }, // Gujarat
+  // Gujarat: nil up to Rs 12,000 a month, Rs 200 above (notification of 8 Apr 2022, from 1 Apr 2022). Per the owner's
+  // decision sheet of 8 Dec 2026 (CA-012), pending the CA's sign-off.
+  "24": { slabs: [[12000, 0], [null, 200]] },
   "36": { slabs: [[15000, 0], [20000, 150], [null, 200]] }, // Telangana
   "37": { slabs: [[15000, 0], [20000, 150], [null, 200]] }, // Andhra Pradesh
 };
@@ -339,7 +364,9 @@ export type DeductionKind = (typeof DEDUCTION_KINDS)[number];
 /**
  * Payment of Wages Act limits on deductions in a wage period: fines must not exceed 3% of wages (s.8(1)) and
  * total deductions must not exceed 50% of wages, or 75% where they include dues to a cooperative society
- * (s.7(3)). Wages here is the period's gross earnings. Returns the caps and whether each is within them.
+ * (s.7(3)). Wages here is the period's gross earnings, before any deduction. Per the owner's decision on QA-D-017
+ * (8 Dec 2026, pending the CA's sign-off) statutory deductions (employee PF, ESI, PT, LWF, TDS) are not part of the
+ * test, so callers pass only the non-statutory deductions. Returns the caps and whether each is within them.
  */
 export function deductionCaps(gross: DecimalInput, fines: DecimalInput, totalDeductions: DecimalInput, hasCooperativeDues = false) {
   const g = dec(gross);
@@ -355,34 +382,38 @@ export interface ExtraEarning { code: string; name: string; amount: DecimalInput
 
 /**
  * One month's pay: earnings prorated for loss-of-pay days plus one-off extras, then PF, ESI, PT, LWF
- * and TDS. Every amount is in whole rupees.
+ * and TDS. Earnings and non-statutory deductions stay in paise; statutory amounts follow their own rounding
+ * (PF to the nearest rupee, ESI up to the next rupee, TDS to the rupee); only the net pay is rounded to the
+ * rupee (QA-D-020), and `roundOff` is what that rounding added (negative when it took paise away).
  */
 export function computePayslip(p: PayslipInput) {
   const lop = dec(p.lopDays);
   if (lop.lt(0) || lop.gt(p.daysInMonth)) throw new Error("lopDays out of range");
   const paidDays = dec(p.daysInMonth).minus(lop);
   const earnings = p.components.map((c) => ({
-    code: c.code, name: c.name, monthly: money(c.monthly), earned: r(dec(c.monthly).times(paidDays).div(p.daysInMonth)),
+    code: c.code, name: c.name, monthly: money(c.monthly), earned: money(dec(c.monthly).times(paidDays).div(p.daysInMonth)),
     pfWage: !!c.pfWage, esiExcluded: !!c.esiExcluded, hra: !!c.hra, extra: false,
   }));
   for (const x of p.extraEarnings ?? []) {
-    earnings.push({ code: x.code, name: x.name, monthly: "0.00", earned: r(x.amount), pfWage: !!x.pfWage, esiExcluded: !!x.esiExcluded, hra: false, extra: true });
+    earnings.push({ code: x.code, name: x.name, monthly: "0.00", earned: money(x.amount), pfWage: !!x.pfWage, esiExcluded: !!x.esiExcluded, hra: false, extra: true });
   }
   const total = (f: (e: (typeof earnings)[number]) => boolean) => earnings.filter(f).reduce((s, e) => s.plus(e.earned), dec(0));
   const gross = total(() => true);
   const pfW = pfWages(total((e) => e.pfWage), gross, p.labourCodeWages);
-  // The EPF ceiling is effective-dated: Rs 15,000 through Sep 2026, Rs 25,000 from Oct 2026 (S.O. 5109(E); CA review Q33).
+  // The EPF ceiling is effective-dated, day-weighted in the month it changes (see pfWageCeiling).
   const pf = pfContribution(pfW, p.pf, pfWageCeiling(p.period));
   const esi = esiContribution(total((e) => !e.esiExcluded), paidDays.toNumber(), p.esiCovered);
   const pt = professionalTax(p.pt.stateCode, p.pt.gender, gross, p.month, p.period);
   const lwf = lwfFor(p.lwf, p.month);
   const tds = r(p.tds);
-  const others = (p.otherDeductions ?? []).map((o) => ({ name: o.name, amount: r(o.amount), kind: o.kind ?? "other" as DeductionKind }));
+  const others = (p.otherDeductions ?? []).map((o) => ({ name: o.name, amount: money(o.amount), kind: o.kind ?? "other" as DeductionKind }));
   const deductions = [pf.employee, esi.employee, pt, lwf.employee, tds, ...others.map((o) => o.amount)].reduce((s, v) => s.plus(v), dec(0));
   const employer = dec(pf.eps).plus(pf.employerEpf).plus(pf.edli).plus(pf.admin).plus(esi.employer).plus(lwf.employer);
+  const exactNet = gross.minus(deductions);
+  const netPay = rupee(exactNet);
   return {
     paidDays: paidDays.toString(), earnings, gross: money(gross), pfWages: pfW, pf, esi, pt, ptStatus: professionalTaxStatus(p.pt.stateCode, p.period), lwf, tds, otherDeductions: others,
-    totalDeductions: money(deductions), netPay: money(gross.minus(deductions)),
+    totalDeductions: money(deductions), netPay: money(netPay), roundOff: money(netPay.minus(exactNet)),
     employerContributions: money(employer), costToCompany: money(gross.plus(employer)),
   };
 }
@@ -410,17 +441,52 @@ export const GRATUITY_CAP = "2000000";
  * Five years' continuous service is required, EXCEPT where service ends on death or disablement (s.4(1) proviso),
  * where it is payable regardless of length of service. A fixed-term employee qualifies after one year (IR Code).
  */
-export function gratuity(monthlyWages: DecimalInput, joined: string, left: string, fixedTerm = false, cause: "normal" | "death" | "disablement" = "normal") {
+export function gratuity(monthlyWages: DecimalInput, joined: string, left: string, fixedTerm = false, cause: "normal" | "death" | "disablement" = "normal", cap: DecimalInput = GRATUITY_CAP) {
   const years = serviceYears(joined, left);
   const waiveMinimum = cause === "death" || cause === "disablement";
   const eligible = waiveMinimum ? years > 0 : fixedTerm ? years >= 1 : years >= 5;
-  const amount = eligible ? min(rupee(dec(monthlyWages).times(15).div(26).times(years)), GRATUITY_CAP) : dec(0);
+  const amount = eligible ? min(rupee(dec(monthlyWages).times(15).div(26).times(years)), cap) : dec(0);
   return { years, eligible, amount: money(amount) };
 }
 
 /** Unused earned leave paid out at monthly wages ÷ divisor (26 or 30) per day. */
 export const leaveEncashment = (days: DecimalInput, monthlyWages: DecimalInput, divisor: 26 | 30 = 30) =>
   r(dec(monthlyWages).div(divisor).times(days));
+
+// ---- provision at the balance-sheet date (CA-005) ------------------------------------------------------
+//
+// Statutory values below are coded to the owner's decision sheet of 8 Dec 2026, pending the CA's sign-off:
+// gratuity = last drawn wages x 15/26 x completed years (a part year of more than six months counts as a year), capped at
+// Rs 20 lakh (no new limit notified under the Code on Social Security, so the cap still applies; it is configurable data,
+// rule PAY.GRATUITY in the compliance rule register); five years' service for permanent employees, one year for
+// fixed-term; "wages" follow the Labour Codes definition, 50% rule included, from 21 Nov 2025; leave encashment =
+// encashable leave balance x last drawn wages / 26.
+
+/** The Labour Codes (and with them the 50% wages rule) are in force from this date (PIB, 21 Nov 2025). */
+export const LABOUR_CODES_FROM = "2025-11-21";
+/** Leave encashment provision: a day's wages is the monthly wages divided by 26. */
+export const LEAVE_PROVISION_DIVISOR = 26;
+
+/** Wages for gratuity and encashment on a date: basic + DA, but at least half of total pay once the Labour Codes apply. */
+export const gratuityWages = (basicDa: DecimalInput, gross: DecimalInput, labourCode: boolean, onDate: string) =>
+  pfWages(basicDa, gross, labourCode && onDate >= LABOUR_CODES_FROM);
+
+/** One employee's required closing provision at `asOf`: gratuity earned to date and leave encashment on the encashable balance. */
+export function benefitProvision(input: { monthlyWages: DecimalInput; joinedOn: string; asOf: string; fixedTerm: boolean; encashableDays: DecimalInput; gratuityCap?: DecimalInput | undefined }) {
+  const g = gratuity(input.monthlyWages, input.joinedOn, input.asOf, input.fixedTerm, "normal", input.gratuityCap ?? GRATUITY_CAP);
+  const days = max0(dec(input.encashableDays));
+  return {
+    serviceYears: g.years, eligible: g.eligible, gratuity: g.amount,
+    leaveDays: days.toString(), leaveEncashment: leaveEncashment(days, input.monthlyWages, LEAVE_PROVISION_DIVISOR),
+  };
+}
+
+/** The entry that brings the held provision to the required one. An actuary's figure, where recorded, is the requirement. */
+export function provisionTrueUp(formula: DecimalInput, held: DecimalInput, actuarial?: DecimalInput | null) {
+  const useActuarial = actuarial !== undefined && actuarial !== null;
+  const required = dec(useActuarial ? actuarial : formula);
+  return { basis: useActuarial ? ("actuarial" as const) : ("formula" as const), required: money(required), held: money(held), change: money(required.minus(held)) };
+}
 
 // ---- arrears ------------------------------------------------------------------------------------------
 

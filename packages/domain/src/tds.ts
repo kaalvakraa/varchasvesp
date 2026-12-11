@@ -49,17 +49,23 @@ export const tdsSectionEffective = (section: TdsSection, date?: string): boolean
 const FROM_2025 = "2025-04-01";
 const FROM_2026 = "2026-04-01";
 
+// Effective-dated thresholds (CA-007) and rent (CA-006), coded to the owner/CA decision sheet of 8 December 2026 (Finance Act 2025 ss.63-65)
+// PENDING THE CA'S SIGN-OFF. Before 1 April 2025: 194H Rs 15,000 a year, 194J Rs 30,000 a year, 194-I Rs 2,40,000 a year. From 1 April 2025:
+// 194H Rs 20,000 a year, 194J Rs 50,000 a year, 194-I Rs 50,000 for a month or part of a month (10% land, building, furniture; 2% plant and
+// machinery). The rule used is the one in force on the date tax is deducted: the earlier of credit and payment (tdsDeductionDate).
 export const TDS_SECTIONS: TdsSection[] = [
   { code: "194C", nature: "Contractors and job work", rateIndividual: "1", rateOther: "2", singleLimit: "30000", annualLimit: "100000", newRef: "393(1) Sl.6(i)" },
-  { code: "194H", nature: "Commission and brokerage", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "20000", newRef: "393(1) Sl.1(ii)" },
+  // 194H was 5% until 30 September 2024; Finance (No. 2) Act, 2024 cut it to 2% from 1 October 2024.
+  { code: "194H", nature: "Commission and brokerage", rateIndividual: "5", rateOther: "5", singleLimit: "0", annualLimit: "15000", newRef: "393(1) Sl.1(ii)", versions: [{ from: "2024-10-01", rateIndividual: "2", rateOther: "2" }, { from: FROM_2025, annualLimit: "20000" }] },
   // Finance Act 2025 section 64: both rent categories use the monthly test from April 2025.
   { code: "194I(a)", nature: "Rent of plant and machinery", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "240000", newRef: "393(1) Sl.2(ii)(a)", versions: [{ from: FROM_2025, annualLimit: "0", monthlyLimit: "50000" }] },
   { code: "194I(b)", nature: "Rent of land, building or furniture", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "240000", newRef: "393(1) Sl.2(ii)(b)", versions: [{ from: FROM_2025, annualLimit: "0", monthlyLimit: "50000" }] },
-  { code: "194J(a)", nature: "Technical services and call centres", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "50000", newRef: "393(1) Sl.6(iii)(a)" },
-  { code: "194J(b)", nature: "Professional fees", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "50000", newRef: "393(1) Sl.6(iii)(b)" },
+  { code: "194J(a)", nature: "Technical services and call centres", rateIndividual: "2", rateOther: "2", singleLimit: "0", annualLimit: "30000", newRef: "393(1) Sl.6(iii)(a)", versions: [{ from: FROM_2025, annualLimit: "50000" }] },
+  { code: "194J(b)", nature: "Professional fees", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "30000", newRef: "393(1) Sl.6(iii)(b)", versions: [{ from: FROM_2025, annualLimit: "50000" }] },
   // A director's fee, remuneration or commission that is not salary has no threshold: tax from the first rupee.
   { code: "194J(dir)", nature: "Director's fees and commission (not salary)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "0", newRef: "393(1) Sl.6(iii)(c)" },
-  { code: "194A", nature: "Interest other than on securities", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "10000", newRef: "393(1) Sl.5(iii)" },
+  // Payers other than banks, co-operative banks and the post office: Rs 5,000 a year, Rs 10,000 from 1 April 2025 (Finance Act, 2025).
+  { code: "194A", nature: "Interest other than on securities", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "5000", newRef: "393(1) Sl.5(iii)", versions: [{ from: FROM_2025, annualLimit: "10000" }] },
   { code: "194Q", nature: "Purchase of goods over Rs 50 lakh", rateIndividual: "0.1", rateOther: "0.1", singleLimit: "0", annualLimit: "5000000", excessOnly: true, noPanRate: "5", newRef: "393(1) Sl.8(ii)" },
   // Added per CA review Q27, each with its introduction date (tdsSectionEffective gates earlier payments). Section 195 (payments to non-residents) has no flat
   // rate — it is per the Act/DTAA with Form 15CA/15CB — so it is a documented special case, not a flat-rate row here, to avoid applying a wrong rate.
@@ -68,6 +74,42 @@ export const TDS_SECTIONS: TdsSection[] = [
 ];
 
 export const tdsSection = (code: string) => TDS_SECTIONS.find((s) => s.code === code);
+
+/**
+ * The date tax is deducted: the earlier of the date the sum is credited to the payee's account and the date it is paid (194H, 194-I and 194J
+ * deduct "at the time of credit ... or at the time of payment ..., whichever is earlier"). The threshold and rate are those in force on it.
+ */
+export function tdsDeductionDate(d: { creditDate?: string | undefined; paymentDate?: string | undefined }): string | undefined {
+  const dates = [d.creditDate, d.paymentDate].filter((x): x is string => !!x).sort();
+  return dates[0];
+}
+
+// ---- Income-tax Act, 2025 section references ---------------------------------------------------------------
+
+export const INCOME_TAX_ACT_2025_FROM = FROM_2026;
+
+/**
+ * The section of the Income-tax Act, 2025 (in force from 1 April 2026) that carries a deduction or collection, keyed by the stable internal code.
+ * CODED TO THE OWNER/CA DECISION SHEET OF 8 DECEMBER 2026, PENDING THE CA'S SIGN-OFF: 194-I is in the table in s.393(1), and 206C(1F) is in the
+ * table in s.394(1), Sl. No. 6. Only those are mapped here. Every other section still needs its mapping confirmed (the `newRef` on each section
+ * and the per-company section map are separate, unconfirmed references); statuteSection() flags them as pending rather than guessing.
+ */
+export const ACT_2025_SECTIONS: Readonly<Record<string, string>> = {
+  "194I(a)": "393(1)",
+  "194I(b)": "393(1)",
+  "206C(1F) luxury": "394(1) Sl. No. 6",
+};
+
+/**
+ * The section label in force on a transaction date, for anything shown or exported (certificates, reports, returns): the 1961 Act's section up to
+ * 31 March 2026 and the 2025 Act's from 1 April 2026. Internal codes never change. Where no 2025 mapping has been confirmed the internal code is
+ * shown and `mappingPending` is set.
+ */
+export function statuteSection(code: string, date: string): { code: string; label: string; act: "1961" | "2025"; mappingPending: boolean } {
+  if (date < INCOME_TAX_ACT_2025_FROM) return { code, label: code, act: "1961", mappingPending: false };
+  const mapped = ACT_2025_SECTIONS[code];
+  return mapped ? { code, label: mapped, act: "2025", mappingPending: false } : { code, label: code, act: "1961", mappingPending: true };
+}
 
 /** The section as it stands on a date: the latest version that had begun applies over the base rule. With no date, the newest. */
 export function sectionOn(section: TdsSection, date?: string): TdsSection {
@@ -103,6 +145,8 @@ export interface TdsInput {
   base: DecimalInput;
   /** The date of the payment, which picks the rule in force. */
   date?: string | undefined;
+  /** The date the sum was credited to the payee. When earlier than `date`, the rule in force on it applies (tax is deducted on the earlier). */
+  creditDate?: string | undefined;
   /** Payments to this payee under this section earlier in the year, and the part of them already taxed. */
   priorBase?: DecimalInput;
   priorTaxedBase?: DecimalInput;
@@ -136,7 +180,9 @@ function chosenRate(prescribed: ReturnType<typeof dec>, noPanRate: string | unde
 }
 
 /** TDS on one payment: what part is over the limits in force on its date, at the right rate, rounded to the rupee (section 288B). */
-export function tdsOn(rule: TdsSection, input: TdsInput): TdsResult {
+export function tdsOn(rule: TdsSection, given: TdsInput): TdsResult {
+  // The rule in force on the date tax is deducted: the earlier of credit and payment.
+  const input = given.creditDate ? { ...given, date: tdsDeductionDate({ creditDate: given.creditDate, paymentDate: given.date }) } : given;
   // A section not yet introduced on the payment date (e.g. 194T before 1 Apr 2025) deducts nothing.
   if (!tdsSectionEffective(rule, input.date)) return { rate: "0.00", taxableBase: "0.00", tds: "0.00", noPan: !input.hasPan, exceptionApplied: false, overrideIgnored: null };
   const section = sectionOn(rule, input.date);
@@ -169,6 +215,24 @@ export function tdsOn(rule: TdsSection, input: TdsInput): TdsResult {
 /** The quarter (1 to 4, April to March) a date falls in. */
 export const tdsQuarter = (isoDate: string) => Math.floor(((Number(isoDate.slice(5, 7)) + 8) % 12) / 3) + 1;
 
+/**
+ * The day tax deducted on `isoDate` must reach the credit of the Central Government: the 7th of the following
+ * month, and the 30th of April for tax deducted in March (rule 30 of the Income-tax Rules). Missing it carries
+ * interest under section 201(1A) at 1.5% for every month or part of a month until the tax is paid.
+ *
+ * This is the rule for an ordinary deductor. An office of the government paying without a challan has its own
+ * date (the same day, or the 7th where the amount is paid by book adjustment), and so does tax deducted on the
+ * purchase of immovable property under section 194-IA; neither is modelled here. A date notified as extended
+ * is not known here either.
+ */
+export function tdsDepositDueDate(isoDate: string): string {
+  const year = Number(isoDate.slice(0, 4)), month = Number(isoDate.slice(5, 7));
+  if (month === 3) return `${year}-04-30`;
+  const dueYear = month === 12 ? year + 1 : year;
+  const dueMonth = month === 12 ? 1 : month + 1;
+  return `${dueYear}-${String(dueMonth).padStart(2, "0")}-07`;
+}
+
 // ---- tax collected at source (Form 27EQ) -----------------------------------------------------------------
 
 export interface TcsVersion { from: string; rate: string; noPanRate?: string }
@@ -184,10 +248,41 @@ export const TCS_SECTIONS: TcsSection[] = [
   { code: "206C(1) tendu", nature: "Tendu leaves", rate: "5", noPanRate: "5", newRef: "394(1)", versions: [{ from: FROM_2026, rate: "2" }] },
   { code: "206C(1C)", nature: "Parking lot, toll plaza or mining and quarrying lease", rate: "2", noPanRate: "5" },
   { code: "206C(1H)", withdrawnFrom: FROM_2025, nature: "Sale of goods over Rs 50 lakh (omitted from 1 April 2025; for earlier years)", rate: "0.1", noPanRate: "1", note: "Only the part of the year's sales above Rs 50 lakh" },
-  // Notified luxury goods over Rs 10 lakh (CBDT notification, from 22 Apr 2025; CA review Q31) — relevant to a premium apparel/footwear retailer. 1% on the whole
-  // sale value when it exceeds Rs 10 lakh; the Rs 10 lakh threshold is applied by the caller (like the apparel per-piece value), not in tcsOn.
+  // Notified luxury goods over Rs 10 lakh (CBDT Notification 36/2025, S.O. 1825(E), 22 Apr 2025; CA-003) — relevant to a premium apparel/footwear retailer. 1% on the
+  // whole sale value when it exceeds Rs 10 lakh; the Rs 10 lakh threshold is applied by the caller through luxuryTcsBase(), not in tcsOn.
   { code: "206C(1F) luxury", effectiveFrom: "2025-04-22", nature: "Notified luxury goods over Rs 10 lakh — wrist-watches, handbags, footwear, sportswear, sunglasses and similar", rate: "1", noPanRate: "5", newRef: "394(1) Sl.6", note: "1% on the whole sale value where it exceeds Rs 10 lakh" },
 ];
+
+/**
+ * The ten goods of CBDT Notification 36/2025 (22 April 2025), under 206C(1F) and from 1 April 2026 the table in s.394(1), Sl. No. 6. An item carries
+ * one of these keys when it is a notified luxury good. CODED TO THE OWNER/CA DECISION SHEET OF 8 DECEMBER 2026, PENDING THE CA'S SIGN-OFF.
+ */
+export const LUXURY_GOODS = [
+  "wristwatch", "art_antique", "collectible", "yacht_helicopter", "sunglasses", "handbag", "shoes", "sportswear_equipment", "home_theatre", "racing_polo_horse",
+] as const;
+export type LuxuryGood = (typeof LUXURY_GOODS)[number];
+/** Sale value above which 1% is collected on the whole value (decision sheet, pending the CA's sign-off). */
+export const LUXURY_TCS_THRESHOLD = "1000000";
+/**
+ * Whether the Rs 10 lakh test is applied to each piece or to the luxury goods on one invoice together. STILL OPEN WITH THE CA (decision sheet,
+ * "Still open for the owner", CA-003): the wording "any wrist watch" suggests per item, so per item is the default company setting.
+ */
+export type LuxuryTcsBasis = "per_item" | "per_invoice";
+
+/**
+ * The value TCS under 206C(1F) is collected on, from the lines of one sale, and which lines it covers. Only lines of a notified luxury good count.
+ * Per item: a line counts when one piece of it (its value divided by its quantity) is over Rs 10 lakh. Per invoice: every luxury line counts when
+ * their values together are over Rs 10 lakh. Either way the whole value is taxed, not only the excess. Whether the seller is covered at all
+ * (individuals and HUFs only above the turnover limits) and whether the sale date is on or after 22 April 2025 are for the caller.
+ */
+export function luxuryTcsBase(lines: { luxuryGoods: string | null | undefined; qty: DecimalInput; value: DecimalInput }[], basis: LuxuryTcsBasis): { base: string; lines: number[] } {
+  const limit = dec(LUXURY_TCS_THRESHOLD);
+  const luxury = lines.map((l, i) => ({ ...l, i })).filter((l) => !!l.luxuryGoods && (LUXURY_GOODS as readonly string[]).includes(l.luxuryGoods));
+  const counted = basis === "per_invoice"
+    ? (luxury.reduce((n, l) => n.plus(l.value), dec(0)).gt(limit) ? luxury : [])
+    : luxury.filter((l) => dec(l.qty).gt(0) && dec(l.value).div(l.qty).gt(limit));
+  return { base: counted.reduce((n, l) => n.plus(l.value), dec(0)).toFixed(2), lines: counted.map((l) => l.i) };
+}
 
 export const tcsSection = (code: string) => TCS_SECTIONS.find((s) => s.code === code);
 

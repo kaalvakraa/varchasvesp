@@ -17,8 +17,14 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   // "Sold" on a tile counts the last 90 days.
   const query = new URLSearchParams({ soldFrom: businessDate(new Date(Date.now() - 90 * 86_400_000)), limit: "60" });
   for (const [k, v] of Object.entries(params)) for (const x of Array.isArray(v) ? v : v ? [v] : []) query.append(k, x);
-  const [data, parties, selections, me] = await Promise.all([
-    serverApi<CatalogueData>(`/catalogue?${query.toString()}`), customers(), serverApi<SelectionRow[]>("/catalogue/selections"), serverApi<Me>("/auth/me"),
+  // The catalogue itself is open to inventory.view as well as sales.view, but the party filter is a
+  // customer list. Reading the rights first keeps the page loading for a godown or purchase user and
+  // simply leaves that one filter empty for them.
+  const me = await serverApi<Me>("/auth/me");
+  const [data, parties, selections] = await Promise.all([
+    serverApi<CatalogueData>(`/catalogue?${query.toString()}`),
+    me.permissions.includes("sales.view") || me.permissions.includes("accounts.view") ? customers() : Promise.resolve([]),
+    serverApi<SelectionRow[]>("/catalogue/selections"),
   ]);
   return (
     <>

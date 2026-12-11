@@ -11,7 +11,9 @@ const id: Record<string, string> = {};
 const today = businessDate();
 
 const get = async (cookie: string, url: string) => (await t.call(cookie, "GET", url)).body;
-const propose = async (body: Record<string, unknown> = {}) => (await t.call(owner, "POST", "/finance/writedowns", { asOf: today, ...body })).body as { id: string; change: string; held: string; required: string };
+// Every figure in this file comes from the age bands, and age no longer values stock down on its own (decision 5), so these proposals ask
+// for the age basis. The subject here is the provision lock, which does not care which measure produced the amount.
+const propose = async (body: Record<string, unknown> = {}) => (await t.call(owner, "POST", "/finance/writedowns", { asOf: today, ageBasis: true, ...body })).body as { id: string; change: string; held: string; required: string };
 const decide = (cookie: string, wid: string, decision = "approve") => t.call(cookie, "POST", `/finance/writedowns/${wid}/decide`, { decision });
 // The provision is a credit balance, shown here as a positive amount held.
 const provision = async () => (-Number(((await get(owner, "/accounts")) as { key: string | null; balance: string }[]).find((a) => a.key === "stock_provision")!.balance)).toFixed(2);
@@ -82,7 +84,7 @@ describe("pending write-down proposals", () => {
   });
 
   it("never lets the provision go negative or above what the review required", async () => {
-    const required = (await get(owner, `/finance/stock-review?asOf=${today}&bands=`)).required as string;
+    const required = (await get(owner, `/finance/stock-review?asOf=${today}&bands=&ageBasis=true`)).required as string;
     expect(Number(await provision())).toBeGreaterThanOrEqual(0);
     expect(Number(await provision())).toBeLessThanOrEqual(Math.max(Number(required), 1250));
   });

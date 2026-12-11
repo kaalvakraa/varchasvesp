@@ -27,6 +27,6 @@ export function ApproveSalesOrder({ id }: { id: string }) {
 
   return <div className="mt-4 space-y-2">
     {error ? <Alert>{error}</Alert> : null}
-    <Button disabled={pending} onClick={approve}>Approve order</Button>
+    <Button disabled={pending} onClick={approve}>{t("sales.orders.approve")}</Button>
   </div>;
 }

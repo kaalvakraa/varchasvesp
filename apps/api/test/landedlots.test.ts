@@ -38,6 +38,8 @@ const row = (r: { rows: { name: string }[] }, name: string) => r.rows.find((x) =
 beforeAll(async () => {
   t = await testApp();
   c = (await t.signup("landedlots", { gstin: "27AAPFU0939F1ZV" })).cookie;
+  // C24 compares lot cost with FIFO cost of goods; a new business starts on moving average (CA-009), so this one chooses FIFO before any stock.
+  expect((await t.call(c, "PATCH", "/inventory/valuation-method", { method: "fifo", reason: "Testing FIFO lot costing" })).status).toBe(200);
   other = (await t.signup("landedlots-other", { gstin: "27AAPFU0939F1ZV" })).cookie;
   const groups: { id: string; key: string }[] = await get("/accounts/groups");
   id.supplier = (await post("/accounts", { name: "Lot Mills", groupId: groups.find((g) => g.key === "sundry_creditors")!.id, stateCode: "24" })).body.id;

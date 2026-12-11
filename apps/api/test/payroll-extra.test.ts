@@ -106,10 +106,10 @@ describe("statutory payments and returns", () => {
   it("shows the month's dues and clears them with challans", async () => {
     const dues = await get("/statutory/dues?fy=2026-27");
     const sep = (kind: string) => dues.rows.find((r: { period: string; kind: string }) => r.period === "2026-09" && r.kind === kind);
-    expect(sep("pf")).toMatchObject({ due: "7500.00", paid: "0.00", dueDate: "2026-10-15" }); // 3,750 each
+    expect(sep("pf")).toMatchObject({ due: "8666.00", paid: "0.00", dueDate: "2026-10-15" }); // Ravi 3,750; Arjun 4,916 on the day-weighted Sep 2026 ceiling of 19,666.67
     expect(sep("tds")).toMatchObject({ due: "11700.00", dueDate: "2026-10-07" });
     expect((await post("/statutory/payments", { kind: "tds", period: "2026-09", amount: "11700", paidOn: "2026-10-06", accountId: id.cash })).body.error).toBe("challan_details_required");
-    await post("/statutory/payments", { kind: "pf", period: "2026-09", amount: "7500", paidOn: "2026-10-10", accountId: id.cash, reference: "TRRN1234567890" });
+    await post("/statutory/payments", { kind: "pf", period: "2026-09", amount: "8666", paidOn: "2026-10-10", accountId: id.cash, reference: "TRRN1234567890" });
     await post("/statutory/payments", { kind: "tds", period: "2026-09", amount: "11700", paidOn: "2026-10-06", accountId: id.cash, bsrCode: "0510032", challanSerial: "00045" });
     const after = await get("/statutory/dues?fy=2026-27");
     expect(after.rows.filter((r: { period: string }) => r.period === "2026-09").map((r: { kind: string; balance: string }) => `${r.kind}:${r.balance}`)).toEqual(["pf:0.00", "pt:400.00", "tds:0.00"]);
@@ -140,8 +140,27 @@ describe("statutory payments and returns", () => {
     expect(ravi).toContain("1500.00");
     const mail = await post(`/payroll-runs/${sep}/email`, {});
     expect(mail.body).toEqual({ sent: 1, skipped: ["E0002"] });
+    // QA-D-022: queued in the outbox, then sent by the comms worker.
+    expect((await post("/comms/process", {})).status).toBe(200);
     const last = t.mailer.sent.at(-1)!;
     expect(last.to).toBe("ravi@example.test");
     expect(last.text).toContain("Net pay: ₹26,000.00");
+  });
+
+  // QA-D-010: a second send is refused unless it says it is meant, so a repeat click does not mail every salary again.
+  it("records when payslips were emailed and refuses a repeat send that is not asked for as such", async () => {
+    const sep = (await get("/payroll-runs")).find((r: { period: string }) => r.period === "2026-09").id;
+    expect((await get(`/payroll-runs/${sep}`)).emailedAt).toBeTruthy();
+    const before = t.mailer.sent.length;
+    const again = await post(`/payroll-runs/${sep}/email`, {});
+    expect(again.status).toBe(409);
+    expect(again.body.error).toBe("already_emailed");
+    expect(t.mailer.sent.length).toBe(before);
+    const meant = await post(`/payroll-runs/${sep}/email`, { again: true });
+    expect(meant.status).toBe(200);
+    expect(meant.body).toEqual({ sent: 1, skipped: ["E0002"] });
+    expect(t.mailer.sent.length, "queued, not sent inside the request").toBe(before);
+    await post("/comms/process", {});
+    expect(t.mailer.sent.length).toBe(before + 1);
   });
 });

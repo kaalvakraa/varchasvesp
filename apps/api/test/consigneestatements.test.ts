@@ -73,4 +73,11 @@ describe("scheduled statements to the consignee", () => {
     await runDueConsigneeStatements(t.appDb.db, t.mailer, new Date("2026-11-11T05:00:00Z")); // a week on
     expect(t.mailer.sent.filter((m) => m.to === "mall@example.test")).toHaveLength(2);
   });
+
+  it("does not email a consignee whose address has opted out (CS-009)", async () => {
+    expect((await put(`/consignees/${id.hub}/terms`, { settlementDays: 30, statementFrequency: "weekly", statementEmail: "Hub@Example.test" })).status).toBe(200);
+    expect((await post("/comms/opt-out", { contact: "hub@example.test" })).status).toBe(200);
+    await runDueConsigneeStatements(t.appDb.db, t.mailer, new Date("2026-11-20T05:00:00Z"));
+    expect(t.mailer.sent.filter((m) => m.to.toLowerCase() === "hub@example.test")).toHaveLength(0);
+  });
 });

@@ -4,6 +4,10 @@
     "full": "Varchasv ERP Systems",
     "tagline": "Accounts, GST, stock and payroll, online and offline, in your language."
   },
+  "noAccess": {
+    "title": "You don't have access to this page",
+    "body": "This page needs a right your role doesn't include. Ask an owner or an administrator to add it if you need it."
+  },
   "common": {
     "save": "Save",
     "saving": "Saving…",
@@ -54,6 +58,10 @@
     "loginSubtitle": "Welcome back.",
     "signupTitle": "Start your business on Varchasv",
     "signupSubtitle": "Free for businesses under ₹40 lakh turnover. No card needed.",
+    "signupCheckEmail": "Check your email. We have sent a message to {email}. Open the link in it within 24 hours to finish setting up your business.",
+    "signupConfirmTitle": "Finish setting up your business",
+    "signupConfirmBody": "Your email address is confirmed. Create the business to start using Varchasv.",
+    "signupConfirmButton": "Create my business",
     "email": "Email",
     "password": "Password",
     "passwordHint": "At least 8 characters",
@@ -91,7 +99,8 @@
       "needs_reprint_right": "This document has been printed before, and you do not have the right to print it again.",
       "outside_store_scope": "You are limited to certain stores, and this is for another one.",
       "choose_store": "Choose a store first.",
-      "insufficient_stock": "There is not enough stock for this sale. Stop sale on negative stock is on in Settings."
+      "insufficient_stock": "There is not enough stock for this sale. Stop sale on negative stock is on in Settings.",
+      "logoutFailed": "Could not sign out. Please try again."
     },
     "forgotLink": "Forgot password?",
     "forgotTitle": "Reset your password",
@@ -119,7 +128,8 @@
     "fy": "FY {years}",
     "newVoucher": "{type} voucher",
     "fold": "Fold the menu",
-    "unfold": "Open the menu"
+    "unfold": "Open the menu",
+    "takeTour": "Take a tour"
   },
   "account": {
     "title": "My account",
@@ -165,7 +175,7 @@
     "stockJournals": "Stock journals",
     "reorder": "Reorder",
     "purchaseOrders": "Purchase orders",
-    "goodsReceipts": "Inward challans",
+    "goodsReceipts": "Goods Receipts (GRN)",
     "purchaseBills": "Purchase bills",
     "purchaseReturns": "Purchase returns",
     "salesOrders": "Sales orders",
@@ -517,7 +527,7 @@
     "item1": "Every table as a CSV file for Excel and as a JSON file with exact values.",
     "item2": "Every document you uploaded, as it was.",
     "item3": "A README that explains each table, and a list of checksums so you can show later that nothing changed.",
-    "leftOut": "Passwords, login tokens and tax-portal sessions are left out.",
+    "leftOut": "Passwords, login and share tokens, tax-portal sessions, the backup passphrase and employee bank account numbers are left out. Your encrypted backup keeps the bank account numbers, so a restore puts them back.",
     "keep": "Keep the file somewhere safe. It holds your customers, suppliers, prices and books.",
     "slow": "A large business can take a minute to prepare.",
     "auditLink": "Check that your audit trail is untouched",
@@ -680,7 +690,8 @@
       "importData": "Import data",
       "approveBankChange": "Approve bank detail changes",
       "changeSaleRate": "Change a sale rate at the counter",
-      "postBankDirect": "Post from a bank line without a second approval"
+      "postBankDirect": "Post from a bank line without a second approval",
+      "setNegativeStock": "Allow or stop stock transfers below zero"
     },
     "allStores": "All stores",
     "limitStores": "Limit to stores",
@@ -1461,6 +1472,21 @@
     "slabFootwear": "Footwear: by price per pair",
     "slabPieces": "Pieces in one unit",
     "slabPiecesHint": "For a set sold as one unit, its price is split across this many pieces for the GST test. Enter 1 to treat the set as one piece.",
+    "luxuryGoods": "Notified luxury goods (TCS)",
+    "luxuryGoodsHint": "A sale of these goods over Rs 10 lakh collects 1% TCS on the invoice (section 206C(1F), Notification 36/2025).",
+    "luxuryNone": "Not a notified luxury good",
+    "luxury": {
+      "wristwatch": "Wrist watch",
+      "art_antique": "Art piece or antique",
+      "collectible": "Collectible (coins, stamps)",
+      "yacht_helicopter": "Yacht, boat or helicopter",
+      "sunglasses": "Sunglasses",
+      "handbag": "Handbag or purse",
+      "shoes": "Shoes",
+      "sportswear_equipment": "Sportswear or sports equipment",
+      "home_theatre": "Home theatre system",
+      "racing_polo_horse": "Racing or polo horse"
+    },
     "byPrice": "By price",
     "slab": {
       "apparel": "5% up to ₹2,500 a piece after discount, 18% above (from 22 Sep 2025)",
@@ -2000,7 +2026,7 @@
       "journalVoucher": "Journal Voucher",
       "contraVoucher": "Contra Voucher",
       "purchaseOrder": "Purchase Order",
-      "inwardChallan": "Inward Challan",
+      "inwardChallan": "Goods Receipts (GRN)",
       "purchase": "Purchase",
       "goodsReturn": "Goods Return",
       "debitNote": "Debit Note",
@@ -2482,6 +2508,7 @@
     "shortNote": "{n} pieces short. The shortage is recorded and leaves the stock.",
     "errors": {
       "transfer_not_in_transit": "This transfer has already been received or called back.",
+      "transfer_below_zero": "This would take the sending store below zero. Send less, or ask the owner to allow transfers below zero in Settings.",
       "transfer_already_received": "It has been received, so it cannot be called back.",
       "received_more_than_sent": "More was received than was sent.",
       "received_before_sent": "The receiving date is before the sending date.",
@@ -2919,9 +2946,9 @@
       "close": "Close order"
     },
     "receipts": {
-      "title": "Inward challans",
+      "title": "Goods Receipts (GRN)",
       "subtitle": "Goods that arrived (GRN). Stock goes up on receipt; the bill comes later.",
-      "new": "New inward challan",
+      "new": "New goods receipt (GRN)",
       "challan": "Supplier challan no.",
       "bill": "Record bill",
       "fromOrder": "Against order {number}"
@@ -3012,6 +3039,8 @@
       "title": "Sales orders",
       "subtitle": "What customers have ordered and how much has gone out.",
       "new": "New sales order",
+      "empty": "No sales orders in this period.",
+      "approve": "Approve order",
       "deliverBy": "Deliver by",
       "customerRef": "Customer's PO no.",
       "ordered": "Ordered",
@@ -3027,6 +3056,7 @@
       "title": "Delivery challans",
       "subtitle": "Goods sent out before (or without) an invoice. Stock goes down on delivery.",
       "new": "New delivery challan",
+      "empty": "No delivery challans in this period.",
       "invoice": "Create invoice",
       "fromOrder": "Against order {number}",
       "reason": "Reason",
@@ -3066,6 +3096,7 @@
       "title": "Sales invoices",
       "subtitle": "Tax invoices. Each one posts to sales, output GST and the customer's account.",
       "new": "New invoice",
+      "empty": "No sales invoices in this period.",
       "dueOn": "Due on",
       "post": "Save invoice",
       "print": "Print",
@@ -3084,6 +3115,7 @@
       "title": "Credit notes",
       "subtitle": "Sales returns and price reductions after sale.",
       "new": "Credit note",
+      "empty": "No credit notes in this period.",
       "reason": "Reason",
       "goodsReturned": "Goods returned to stock",
       "priceReduction": "Price reduction only (no goods back)",
@@ -3131,6 +3163,7 @@
       "title": "Quotations",
       "subtitle": "Price quotes for customers. No stock or accounts effect until converted.",
       "new": "New quotation",
+      "empty": "No quotations in this period.",
       "save": "Save quotation",
       "validUntil": "Valid until",
       "toOrder": "Convert to order",
@@ -3146,6 +3179,7 @@
       "title": "Proforma invoices",
       "subtitle": "Ask for payment or an advance before the goods go. No tax or stock effect until the invoice.",
       "new": "New proforma invoice",
+      "empty": "No proforma invoices in this period.",
       "save": "Save proforma",
       "advanceDue": "Advance requested",
       "advanceHint": "Leave empty to ask for the full amount"
@@ -3488,6 +3522,10 @@
     "controlTotals": "Debits {debit}, credits {credit}.",
     "balanced": "They agree.",
     "difference": "They differ by {amount}: check the sheet before importing.",
+    "openingsOut": "Your opening balances would be left {amount} out of balance. Add the missing side, or tick the box below if you are setting them up in stages.",
+    "allowUnbalanced": "I know the openings don't balance yet — import anyway",
+    "allowUnbalancedHelp": "Use this while you are still entering opening balances in stages. It is recorded against your name. The trial balance will not balance until the missing side is entered.",
+    "opening_balances_unbalanced": "Opening debits and credits don't agree, so nothing was imported. Add the missing side, or tick the box to import anyway.",
     "account_not_found": "No ledger has this name.",
     "duplicate_row": "This ledger appears twice in the sheet.",
     "one_side_only": "Give a debit or a credit, not both.",
@@ -3574,7 +3612,7 @@
     "esiNumber": "ESI IP number",
     "pfMember": "PF member",
     "epsEligible": "In the pension scheme (EPS)",
-    "pfOnActual": "PF on full wages (above ₹15,000)",
+    "pfOnActual": "PF on full wages (above ₹25,000)",
     "disabled": "Person with disability (ESI up to ₹25,000)",
     "taxRegime": "Tax regime",
     "regimes": {
@@ -3882,6 +3920,15 @@
     "refresh": "Refresh from attendance",
     "finalize": "Finalize and post",
     "finalizeHint": "Posts salary, PF, ESI, PT and TDS payable to your books. Attendance for the month is then locked.",
+    "unmarked": {
+      "title": "Some working days have no attendance recorded",
+      "body": "Attendance here comes from a punch machine, and nobody is recorded as coming in on these working days. They are being paid in full. Mark the attendance, or set loss-of-pay days on the payslip, before you approve this run.",
+      "person": "{name} ({code}): {days, plural, one {{days} day} other {{days} days}}",
+      "blocked": "This run can't be finalized while working days have no attendance recorded. Mark the attendance first, or, if you approve payroll, write why the run may go ahead anyway.",
+      "override": "Finalize anyway",
+      "reason": "Why this run may go ahead",
+      "reasonHint": "At least 10 characters. Saved in the audit log with your name."
+    },
     "pay": "Record payment",
     "payFrom": "Paid from",
     "payDate": "Payment date",
@@ -3910,6 +3957,7 @@
       "run_exists": "Payroll for that month already exists.",
       "earlier_run_open": "Finalize or cancel the earlier month's draft first.",
       "run_not_draft": "Only a draft can be changed.",
+      "attendance_unmarked": "Some working days have no attendance recorded. Mark it, or have a payroll approver finalize with a written reason.",
       "run_empty": "No payslips to finalize.",
       "run_not_finalized": "Finalize the run first.",
       "run_paid": "A paid run can't be cancelled.",
@@ -3993,7 +4041,15 @@
     "register": "Salary register",
     "email": "Email payslips",
     "emailed": "Emailed {sent}.",
-    "noEmail": "No email address: {codes}"
+    "noEmail": "No email address: {codes}",
+    "confirm": {
+      "finalize": "Finalize payroll for {period}? This posts net pay of {net} for {count, plural, one {{count} employee} other {{count} employees}} to your books and locks the month's attendance.",
+      "pay": "Record payment of {net} from {account} on {date}? A paid run cannot be cancelled.",
+      "email": "Email the payslips for {period} to every employee with an email address on file?",
+      "emailAgain": "Payslips for {period} were already emailed on {when}. Send them to everyone again?",
+      "sendAgain": "Send again",
+      "no": "Go back"
+    }
   },
   "statutory": {
     "title": "Statutory dues & TDS",
@@ -4444,6 +4500,8 @@
       },
       "autoSendBill": "Send the bill on WhatsApp by itself when the customer gives a mobile",
       "browse": "Browse items",
+      "inStock": "{qty} in stock",
+      "loadingDetails": "Fetching item details. The bill can be paid once they arrive.",
       "item": "Item",
       "piecesInBill": "{n} pieces on the bill",
       "grossAtRate": "Gross at rate {v}",
@@ -4545,7 +4603,10 @@
       "perBank": "Balance as per bank",
       "statement": "Statement balance on {date}",
       "difference": "Difference",
-      "balanced": "Reconciled"
+      "balanced": "Reconciled",
+      "notReconciled": "Not reconciled for this period",
+      "beforeStatements": "No statement has been imported for the period before {from}, so the {payments, plural, one {{payments} payment} other {{payments} payments}} and {receipts, plural, one {{receipts} receipt} other {{receipts} receipts}} dated before it cannot be cleared or shown to be outstanding. Import those statements to reconcile the period.",
+      "noStatements": "No statement has been imported for this account, so the {payments, plural, one {{payments} payment} other {{payments} payments}} and {receipts, plural, one {{receipts} receipt} other {{receipts} receipts}} in the books cannot be cleared. Import a statement to reconcile."
     },
     "rules": {
       "title": "Bank rules",
@@ -5134,7 +5195,32 @@
     "sensitiveChanges": "{count, plural, one {{count} sensitive change} other {{count} sensitive changes}} in the last 7 days (bank details, credit terms, tax settings or permissions)",
     "kycExpiring": "{count, plural, one {{count} employee document has} other {{count} employee documents have}} lapsed or lapse within 30 days",
     "attendanceToday": "Attendance today: {absent} absent, {late} came in late",
-    "backupProblem": "The scheduled backup is failing or overdue. Open Backup to see why."
+    "backupProblem": "The scheduled backup is failing or overdue. Open Backup to see why.",
+    "statutoryDue": "{days, plural, =0 {{form} for {period} is due today} one {{form} for {period} is due tomorrow} other {{form} for {period} is due in {days} days}}"
+  },
+  "relatedParties": {
+    "title": "Related-party contracts register",
+    "subtitle": "Contracts and arrangements with related parties, as Form MBP-4 asks (Companies Act, section 189).",
+    "open": "Register of related-party contracts (MBP-4)",
+    "notCompany": "This register is kept by companies. The business type in your compliance profile is not a company, or has not been set yet.",
+    "noRight": "You need the right to edit the company's records to add an entry.",
+    "add": "Add an entry",
+    "empty": "No contracts recorded yet.",
+    "party": "Related party",
+    "relationship": "Nature of relationship",
+    "details": "Contract or arrangement",
+    "contractDate": "Date of contract",
+    "approvalDate": "Date of approval",
+    "boardRef": "Board meeting reference",
+    "amount": "Amount",
+    "save": "Save the entry",
+    "newTitle": "New related-party contract",
+    "back": "Back to the register",
+    "errors": {
+      "not_a_company": "This register is only for companies.",
+      "invalid_amount": "Enter the amount in rupees, with up to two decimals.",
+      "invalid_date": "Enter a real date."
+    }
   },
   "checks": {
     "record": {
@@ -5191,6 +5277,7 @@
         "latePurchaseOrders": "Purchase orders past their date",
         "supplierClaimsOverdue": "Supplier claims past their deadline",
         "billsOnHold": "Supplier bills held for payment",
+        "tdsDepositOverdue": "Deducted tax deposited on time",
         "integrity": "Books agree with themselves",
         "depreciation": "Depreciation run for the month",
         "doublePromises": "Stock promised twice",
@@ -5209,7 +5296,8 @@
         "numberGaps": "Numbers missing from a voucher series",
         "amountOutliers": "Expenses far above the usual",
         "negativeCash": "Cash balance below zero",
-        "supplierDifferencesOpen": "Supplier statement differences open for over 30 days"
+        "supplierDifferencesOpen": "Supplier statement differences open for over 30 days",
+        "bankNotCovered": "Book entries with no bank statement"
       }
     },
     "title": "Checks",
@@ -6101,6 +6189,12 @@
     "off": "Off",
     "never": "never",
     "lastSeen": "last seen {when}",
+    "from": "from {ip}",
+    "pinnedTo": "Only accepts punches from {ip}",
+    "notPinned": "Accepts punches from any address",
+    "pinTo": "Accept only from {ip}",
+    "unpin": "Accept from any address",
+    "pinHelp": "Anyone who knows a machine's serial number can send punches as that machine. Once the machine has connected, lock it to the address it connects from. Leave it unlocked only if that address keeps changing.",
     "punchCount": "{n, plural, one {{n} punch} other {{n} punches}}",
     "unmatched": "{n} not matched to a person",
     "switchOff": "Switch off",
@@ -6204,6 +6298,7 @@
     "otherCol": "Others %",
     "singleCol": "Single payment over",
     "annualCol": "Year's payments over",
+    "perMonth": "{amount} a month",
     "excess": "Only the part above the limit is taxed.",
     "warn": {
       "tan_missing": "Add the business's TAN in payroll settings.",
@@ -6462,9 +6557,11 @@
       "latePurchaseOrders": "Purchase orders past their due date with goods still to come",
       "supplierClaimsOverdue": "Supplier claims past their deadline",
       "billsOnHold": "Supplier bills on hold because they do not match",
+      "tdsDepositOverdue": "Deducted tax past its deposit date and still unpaid",
       "negativeStock": "Stock below zero",
       "integrity": "Books checks that fail",
-      "depreciation": "Depreciation not run for the month"
+      "depreciation": "Depreciation not run for the month",
+      "bankNotCovered": "Book entries with no bank statement"
     },
     "dayTitle": "Counter close for a day",
     "day": "Day",
@@ -6718,7 +6815,7 @@
       "y2plus": "Over 2 years (%)"
     },
     "review": {
-      "help": "Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.",
+      "help": "A write-down is the gap between an item's cost and what it could sell for after selling costs. How long stock has sat does not value it down on its own: items the age bands single out are flagged here for someone to look at.",
       "sellingCost": "Selling cost (%)",
       "propose": "Propose this provision",
       "stock": "Stock at cost",
@@ -6726,7 +6823,11 @@
       "age": "By age",
       "nrv": "Below selling price",
       "writedown": "Write-down",
-      "none": "Nothing needs a provision on these settings."
+      "none": "Nothing needs a provision, and nothing is flagged, on these settings.",
+      "ageBasis": "Value down by age as well, where age says more than the selling price does",
+      "ageBasisHelp": "Off by default. Only for a business whose stock policy is age-based and can defend it; the proposal records that it was used.",
+      "flagged": "Flagged",
+      "flaggedCount": "{count, plural, one {{count} item flagged by age, not valued down} other {{count} items flagged by age, not valued down}}"
     },
     "proposals": {
       "required": "Needed",
@@ -6885,6 +6986,7 @@
       "change": "Change role",
       "remove": "Remove",
       "notePrompt": "What should change, and why?",
+      "outstanding": "Review completed, but these decisions are not carried out yet. Make them in the team screen:",
       "done": "Review done {when} (started by {by}); {n} people to change or remove."
     },
     "errors": {
@@ -7337,12 +7439,32 @@
     "title": "Communication centre",
     "subtitle": "Every message the business sends, in one place: wording by language, who agreed to hear from you, what is waiting, what went, what it cost.",
     "tabs": {
+      "inbox": "Inbox",
       "log": "Messages",
       "send": "Send",
       "templates": "Wording",
       "consent": "Consent",
+      "collections": "Collections",
       "settings": "Settings"
     },
+    "restrictedMessage": "Restricted message",
+    "whatsappStatus": {
+      "demo": "WhatsApp is in demo mode. Queued messages are simulated.",
+      "unconfigured": "WhatsApp credentials are missing. Live delivery is unavailable.",
+      "degraded": "WhatsApp is temporarily unavailable. Queued messages will resume after the provider responds.",
+      "connectionOk": "WhatsApp accepted the saved credentials.",
+      "connectionDemo": "The app is using the WhatsApp simulator.",
+      "connectionFailed": "WhatsApp connection failed ({status}).",
+      "testConnection": "Test saved WhatsApp connection"
+    },
+    "whatsappProvider": {
+      "template": "Approved WhatsApp template",
+      "language": "Provider language",
+      "parameters": "Parameters in provider order",
+      "parametersHint": "Enter comma-separated placeholder names.",
+      "invoicePdfHeader": "Approved template has an invoice PDF header"
+    },
+    "consentCategoriesLegend": "Categories the recipient agreed to",
     "channel": "Channel",
     "channels": {
       "whatsapp": "WhatsApp",
@@ -7434,7 +7556,10 @@
       "costPush": "App notification (Rs)",
       "ownerPhone": "Owner's mobile",
       "ownerEmail": "Owner's email",
-      "maxAttempts": "Tries before giving up"
+      "maxAttempts": "Tries before giving up",
+      "whatsappPhoneId": "WhatsApp phone number ID",
+      "autoReplyAvailability": "Reply automatically to matched stock enquiries",
+      "autoReplyBalance": "Reply automatically with the matched customer's balance and open bills"
     },
     "save": "Save",
     "saved": "Saved.",
@@ -7455,7 +7580,81 @@
       "payroll_paid": "When salaries are paid, tell each person",
       "credit_exception": "When a sale goes past a credit limit, tell the owner",
       "payment_reminders": "Remind customers about overdue bills, once a week",
-      "approval_due": "Remind customers when goods on approval are due back"
+      "approval_due": "Remind customers when goods on approval are due back",
+      "supplier_order": "Send purchase order notifications",
+      "owner_digest": "Daily owner digest"
+    },
+    "collections": {
+      "loadError": "Could not load collection priorities.",
+      "updateError": "Could not update the payment promise.",
+      "subtitle": "Ranked by overdue amount, age of the oldest bill and broken payment promises.",
+      "empty": "No overdue accounts.",
+      "loading": "Loading overdue accounts…",
+      "customer": "Customer",
+      "overdue": "Overdue",
+      "oldestBill": "Oldest bill",
+      "brokenPromises": "Broken promises",
+      "openPromises": "Open promises",
+      "days": "{days} days",
+      "dateUnspecified": "Date unspecified",
+      "kept": "Kept",
+      "broken": "Broken"
+    },
+    "inbox": {
+      "loadError": "Could not load the inbox. Try refreshing.",
+      "updateError": "Could not update this message.",
+      "sampleSender": "Sample sender",
+      "messageType": "Message type",
+      "sampleMessage": "Sample message",
+      "simulateInbound": "Simulate inbound",
+      "kinds": {
+        "text": "Text",
+        "audio": "Voice",
+        "image": "Photo",
+        "document": "Document"
+      },
+      "incomingTitle": "Incoming messages",
+      "refresh": "Refresh",
+      "loading": "Loading messages…",
+      "empty": "No incoming messages yet.",
+      "unmatchedSender": "Unmatched sender",
+      "attachmentPresent": "The provider recorded a {kind} attachment.",
+      "downloadAttachment": "Download attachment",
+      "loadWhatsappAttachment": "Load WhatsApp attachment",
+      "attachSavedCopy": "Attach a saved copy",
+      "fileTooBig": "Choose a file under 5 MB.",
+      "fileReadError": "This file could not be read.",
+      "openBillDraft": "Open supplier bill draft",
+      "reviewDeliveryAgainstPo": "Review supplier delivery against purchase order",
+      "transcriptLabel": "Type or paste the attachment text",
+      "readingAttachment": "Reading attachment…",
+      "transcribeVoice": "Transcribe voice note",
+      "readImage": "Read image with configured AI",
+      "autoReadUnavailable": "Automatic reading is unavailable. Type or paste the attachment text.",
+      "autoReadFailed": "Automatic reading failed. Type or paste the attachment text.",
+      "reviewText": "Review text",
+      "needsReview": "Needs review",
+      "creditReviewTitle": "Internal credit review",
+      "creditExposure": "Exposure Rs {exposure}",
+      "creditLimit": "Limit Rs {limit} · Headroom Rs {headroom}",
+      "creditNoLimit": "No limit set",
+      "reviewOrderDraft": "Review order draft",
+      "openDeliveryProof": "Open delivery proof",
+      "reviewDeliveryProof": "Review delivery proof or discrepancy",
+      "promiseRecorded": "Payment promise recorded.",
+      "promisedDate": "Promised payment date",
+      "confirmPromise": "Confirm payment promise",
+      "reply": "Reply",
+      "queueReply": "Queue reply",
+      "openSalesOrder": "Open sales order",
+      "reopen": "Reopen",
+      "markOrdered": "Mark ordered",
+      "ignore": "Ignore",
+      "dictate": "Dictate text",
+      "listening": "Listening…",
+      "dictationUnavailable": "Dictation is unavailable in this browser. Type or paste the text.",
+      "dictationError": "Dictation could not recognise speech. Type or paste the text.",
+      "micUnavailable": "The microphone is unavailable. Type or paste the text."
     }
   },
   "receiving": {
@@ -8585,7 +8784,7 @@
       "receipt": "Receipt",
       "purchaseBill": "Purchase bill",
       "purchaseOrder": "Purchase order",
-      "inwardChallan": "Inward challan",
+      "inwardChallan": "Goods receipt (GRN)",
       "stockAdjustment": "Stock adjustment",
       "stockTransfer": "Stock transfer",
       "payment": "Payment",
@@ -9780,6 +9979,7 @@
       "stock": "Stock",
       "security": "Security",
       "purchase": "Supplier bill checks",
+      "tax": "Tax collected at source",
       "amounts": "Amounts",
       "roll": "Receipt options",
       "receipt": "Counter receipt: what shows",
@@ -9799,6 +9999,7 @@
       "orientation": "Orientation",
       "accent": "Colour",
       "blockNegativeStock": "Stop sale on negative stock",
+      "allowNegativeTransfer": "Allow stock transfers below zero",
       "allowDispatchWithoutPack": "Allow dispatch before packing",
       "roundOff": "Round off the total to the nearest rupee",
       "passcodeOnCancel": "Passcode to cancel documents",
@@ -9806,6 +10007,7 @@
       "matchRateTolerancePct": "Rate difference allowed (%)",
       "matchAmountTolerance": "Rate difference allowed, in rupees on the bill line",
       "holdMismatchedBills": "Hold a supplier bill that does not match for payment",
+      "luxuryTcsBasis": "Rs 10 lakh test for TCS on luxury goods",
       "amountDecimals": "Decimal places for amounts",
       "theme": "Layout",
       "extraLines": "Extra lines at the end",
@@ -9886,6 +10088,7 @@
     "errors": {
       "invalid_preferences": "That setting could not be saved.",
       "set_passcode_first": "Set a passcode first, then turn this on.",
+      "needs_negative_stock_right": "Allowing transfers below zero needs its own right. Ask the owner.",
       "logo": "That picture could not be used. Choose a PNG or JPEG file that is not very large."
     },
     "sample": {
@@ -9912,6 +10115,7 @@
     },
     "prefHint": {
       "blockNegativeStock": "A sale invoice, delivery challan or counter bill that would take an item below zero is refused, and nothing is saved.",
+      "allowNegativeTransfer": "A stock transfer that would take the sending store below zero is refused unless this is on. Only people with the right to change it can turn it on.",
       "allowDispatchWithoutPack": "A challan for an order that has a pick list is refused until its pieces are packed in sealed cartons. With this on, a challan can go out first if the person making it gives a reason, which is kept in the audit trail.",
       "roundOff": "Sale invoices are rounded to a whole rupee, with the difference shown as Round off. Turn off to keep the paise.",
       "passcodeOnCancel": "Cancelling a sale, purchase, stock or accounts document asks for the business passcode. Set the passcode below first.",
@@ -9919,6 +10123,7 @@
       "matchRateTolerancePct": "A bill is flagged when its rate differs from the order or the receipt. Allow this much, as a percent of that rate. Zero means exact, to the half paisa.",
       "matchAmountTolerance": "A rate difference is let through when it adds up to no more than this on the bill line.",
       "holdMismatchedBills": "A bill that does not match the order and receipt is marked on hold for payment until someone with the approve right releases it with a reason.",
+      "luxuryTcsBasis": "A sale of notified luxury goods (section 206C(1F)) over Rs 10 lakh collects 1% of the whole value. Per item tests each piece; per invoice tests the luxury goods on one bill together. Still to be confirmed by your accountant. A seller the section does not cover turns it off under TCS sections.",
       "amountDecimals": "Used for amounts on printed documents and in report lists. Books keep paise whatever is shown.",
       "theme": "The tax invoice layout, or the counter receipt layout on the paper roll.",
       "futurePostingDays": "Invoices, bills, vouchers and stock entries cannot be dated further ahead than this. Only people with the right to change it can edit this number; posting beyond it needs a separate right and a reason."
@@ -9969,6 +10174,10 @@
       "wordsStyle": {
         "indian": "Indian",
         "international": "International"
+      },
+      "luxuryTcsBasis": {
+        "per_item": "Per item",
+        "per_invoice": "Per invoice"
       },
       "printType": {
         "browser": "Browser print",

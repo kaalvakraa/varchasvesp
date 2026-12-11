@@ -62,6 +62,8 @@ export const ACCOUNT_TEMPLATE: readonly AccountTemplate[] = [
   { key: "sales_returns", name: "Sales Returns", nameHi: "बिक्री वापसी", group: "sales_accounts" },
   { key: "purchases", name: "Purchases", nameHi: "खरीद", group: "purchase_accounts" },
   { key: "purchase_returns", name: "Purchase Returns", nameHi: "खरीद वापसी", group: "purchase_accounts" },
+  // What a debit note recovers from the supplier above (or below) the cost of the lot the goods came in on (QA-B-010).
+  { key: "purchase_price_variance", name: "Purchase Price Variance", nameHi: "खरीद मूल्य अंतर", group: "purchase_accounts" },
   { key: "output_cgst", name: "Output CGST", nameHi: "आउटपुट सीजीएसटी", group: "duties_taxes" },
   { key: "output_sgst", name: "Output SGST", nameHi: "आउटपुट एसजीएसटी", group: "duties_taxes" },
   { key: "output_utgst", name: "Output UTGST", nameHi: "आउटपुट यूटीजीएसटी", group: "duties_taxes" },
@@ -85,6 +87,11 @@ export const ACCOUNT_TEMPLATE: readonly AccountTemplate[] = [
   { key: "salaries", name: "Salaries & Wages", nameHi: "वेतन और मज़दूरी", group: "indirect_expenses" },
   { key: "employer_contributions", name: "Employer PF, ESI & LWF", nameHi: "नियोक्ता पीएफ, ईएसआई और एलडब्ल्यूएफ", group: "indirect_expenses" },
   { key: "gratuity_leave", name: "Gratuity & Leave Encashment", nameHi: "ग्रेच्युटी और अवकाश नकदीकरण", group: "indirect_expenses" },
+  // CA-005: provided at each balance-sheet date (apps/api services/employeebenefits.ts), not only expensed at exit.
+  { key: "gratuity_expense", name: "Gratuity", nameHi: "ग्रेच्युटी", group: "indirect_expenses" },
+  { key: "leave_encashment_expense", name: "Leave Encashment", nameHi: "अवकाश नकदीकरण", group: "indirect_expenses" },
+  { key: "gratuity_provision", name: "Provision for Gratuity", nameHi: "ग्रेच्युटी का प्रावधान", group: "provisions" },
+  { key: "leave_encashment_provision", name: "Provision for Leave Encashment", nameHi: "अवकाश नकदीकरण का प्रावधान", group: "provisions" },
   { key: "salary_payable", name: "Salary Payable", nameHi: "देय वेतन", group: "current_liabilities" },
   { key: "pf_payable", name: "PF Payable", nameHi: "देय पीएफ", group: "current_liabilities" },
   { key: "esi_payable", name: "ESI Payable", nameHi: "देय ईएसआई", group: "current_liabilities" },

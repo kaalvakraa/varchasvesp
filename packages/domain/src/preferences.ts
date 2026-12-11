@@ -52,6 +52,8 @@ export const PREFS: readonly PrefDef[] = [
   // How many days ahead of today a financial document may be dated. Changing it needs its own right (special.setPostingWindow); going beyond needs another (special.postBeyondWindow).
   { key: "txn.futurePostingDays", tab: "transaction", section: "dates", type: "number", default: "30", min: 0, max: 365 },
   bool("txn.blockNegativeStock", "transaction", "stock", false),
+  // A stock transfer that would take the sending store below zero is refused unless this is on. Changing it needs its own right (special.setNegativeStock).
+  bool("txn.allowNegativeTransfer", "transaction", "stock", false),
   bool("txn.allowDispatchWithoutPack", "transaction", "stock", false),
   // Block a delivery challan whose reason is an actual supply from leaving without a tax invoice (s.31(1) r/w
   // Rule 47); a challan then stands only for the Rule 55 cases (job work, goods on approval, not-by-way-of-supply).
@@ -63,6 +65,9 @@ export const PREFS: readonly PrefDef[] = [
   { key: "txn.matchRateTolerancePct", tab: "transaction", section: "purchase", type: "number", default: "0", min: 0, max: 50 },
   { key: "txn.matchAmountTolerance", tab: "transaction", section: "purchase", type: "number", default: "0", min: 0, max: 100000 },
   bool("txn.holdMismatchedBills", "transaction", "purchase", true),
+  // CA-003: whether the Rs 10 lakh test for TCS on notified luxury goods (206C(1F)) is applied to each piece or to the luxury goods on one invoice.
+  // STILL OPEN WITH THE CA; per item is the default because the notification says "any wrist watch" (decision sheet, 8 Dec 2026).
+  { key: "tax.luxuryTcsBasis", tab: "transaction", section: "tax", type: "enum", default: "per_item", options: ["per_item", "per_invoice"] },
 
   // The regular printer: the tax invoice, quotation and proforma.
   ...shared("print"),

@@ -2,9 +2,11 @@ import { getTranslations } from "next-intl/server";
 import { dec } from "@varchasv/domain";
 import type { Doc } from "@/components/purchase/DocDetail";
 import { PurchaseForm, type DraftLine } from "@/components/purchase/PurchaseForm";
-import { FitScreen, PageHeader } from "@/components/ui";
+import { Alert, FitScreen, PageHeader } from "@/components/ui";
+import type { ReadBillResult } from "@/components/purchase/ReadBill";
 import { homeState, inventorySetup, items, suppliers } from "@/lib/masters";
-import { serverApi } from "@/lib/server-api";
+import { serverApi, type Me } from "@/lib/server-api";
+import { redirect } from "next/navigation";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("purchase.bills"))("new") };
@@ -18,13 +20,19 @@ function proRata(discount: string | undefined, qty: string, orderedQty: string) 
 
 type Linked =Doc & { supplierId: string; orderId?: string | null; lines: (Doc["lines"][number] & { itemId: string; orderLineId?: string | null })[] };
 
-export default async function NewBillPage({ searchParams }: { searchParams: Promise<{ orderId?: string; receiptId?: string; n?: string; supplierId?: string; invoiceNo?: string; invoiceDate?: string; statementAmount?: string; inboundId?: string }> }) {
-  const { orderId, receiptId, n, supplierId, invoiceNo, invoiceDate, statementAmount, inboundId } = await searchParams;
+export default async function NewBillPage({ searchParams }: { searchParams: Promise<{ orderId?: string; receiptId?: string; n?: string; supplierId?: string; invoiceNo?: string; invoiceDate?: string; statementAmount?: string; inboundId?: string; draftId?: string }> }) {
+  const { orderId, receiptId, n, supplierId, invoiceNo, invoiceDate, statementAmount, inboundId, draftId } = await searchParams;
   const t = await getTranslations("purchase.bills");
+  const [draft, me] = draftId ? await Promise.all([
+    serverApi<{ id: string; state: string; inboundId: string | null; billId: string | null; reading: ReadBillResult | null }>(`/purchase-bill-drafts/${encodeURIComponent(draftId)}`),
+    serverApi<Me>("/auth/me"),
+  ]) : [null, null];
+  if (draft?.billId) redirect(`/purchase/bills/${draft.billId}`);
+  if (draft?.state === "queued") return <FitScreen><PageHeader title="Supplier bill draft" /><Alert>The PDF is still being read. Reopen the draft from Purchase bills.</Alert></FitScreen>;
   const [s, i, setup, home] = await Promise.all([suppliers(), items(), inventorySetup(), homeState()]);
 
   let initial: { supplierId: string; orderId?: string; lines: DraftLine[] } | undefined;
-  if (receiptId) {
+  if (!draft && receiptId) {
     // Bill what was received and not yet billed, at the order's price and GST rate when there was an order.
     const receipt = await serverApi<Linked>(`/goods-receipts/${receiptId}`);
     const order = receipt.orderId ? await serverApi<Linked>(`/purchase-orders/${receipt.orderId}`) : null;
@@ -42,7 +50,7 @@ export default async function NewBillPage({ searchParams }: { searchParams: Prom
         };
       }),
     };
-  } else if (orderId) {
+  } else if (!draft && orderId) {
     // Bill ordered goods directly (no goods receipt): stock comes in with the bill.
     const order = await serverApi<Linked>(`/purchase-orders/${orderId}`);
     initial = {
@@ -63,8 +71,9 @@ export default async function NewBillPage({ searchParams }: { searchParams: Prom
     : undefined;
   return (
     <FitScreen>
-      <PageHeader title={t("new")} />
-      <PurchaseForm key={n ?? inboundId ?? "new"} mode="bill" suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} homeState={home} {...(initial ? { initial } : {})} {...(prefill ? { prefill } : {})} {...(inboundId ? { inboundId } : {})} />
+      <PageHeader title={draft ? "Review supplier bill draft" : t("new")} />
+      <PurchaseForm key={draft?.id ?? n ?? inboundId ?? "new"} mode="bill" suppliers={s} items={i} warehouses={setup.warehouses.filter((w) => !w.archived)} homeState={home} {...(initial ? { initial } : {})} {...(!draft && prefill ? { prefill } : {})} {...(inboundId && !draft ? { inboundId } : {})}
+        {...(draft ? { draft: { ...draft, inboundId: draft.state === "review" ? draft.inboundId : null, ownerCanPost: me?.role === "owner" && me.permissions.includes("purchase.approve") && me.permissions.includes("purchase.create") } } : {})} />
     </FitScreen>
   );
 }

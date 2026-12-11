@@ -2,7 +2,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
 import { ALL_PERMISSIONS, businessDate, checkSeriesPattern } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
-import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 
 interface Actor { tenantId: string; userId: string | null; ip?: string | undefined }
 
@@ -80,9 +80,11 @@ export async function scheduleChange(tx: Tx, actor: Actor & { userId: string }, 
   return row!;
 }
 
-export async function cancelScheduledChange(tx: Tx, actor: Actor & { userId: string }, id: string) {
+/** `mayEdit` says whether the caller may edit this kind of record: calling off a change needs the same right as making it (QA-D-006). */
+export async function cancelScheduledChange(tx: Tx, actor: Actor & { userId: string }, id: string, mayEdit: (entity: string) => boolean) {
   const [c] = await tx.select().from(tables.scheduledChanges).where(eq(tables.scheduledChanges.id, id)).for("update");
   if (!c) throw notFound();
+  if (!mayEdit(c.entity)) throw forbidden();
   if (c.status !== "pending") throw conflict("change_not_pending");
   await tx.update(tables.scheduledChanges).set({ status: "cancelled" }).where(eq(tables.scheduledChanges.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "scheduled_change", entityId: id, after: { field: c.field, entity: c.entityName }, ip: actor.ip });

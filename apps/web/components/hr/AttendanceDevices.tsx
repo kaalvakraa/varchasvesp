@@ -8,7 +8,7 @@ import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { Alert, Badge, Button, Card, Field, Input } from "../ui";
 
-export interface Device { id: string; name: string; serial: string; active: boolean; lastSeenAt: string | null; lastIp: string | null; punches: number; unmatched: number; lastPunch: string | null }
+export interface Device { id: string; name: string; serial: string; active: boolean; lastSeenAt: string | null; lastIp: string | null; allowedIp?: string | null; punches: number; unmatched: number; lastPunch: string | null }
 export interface PunchRow { id: string; device: string; pin: string; date: string; time: string; employee: string | null }
 
 /** Register a machine, point it at this server, and watch its punches arrive. */
@@ -44,6 +44,7 @@ export function AttendanceDevices({ devices, punches, canEdit }: { devices: Devi
           <li>{t("devices.step3")}</li>
         </ol>
         <p className="mt-2 text-xs text-muted">{t("devices.note")}</p>
+        <p className="mt-1 text-xs text-muted">{t("devices.pinHelp")}</p>
       </Card>
       {canEdit ? (
         <form onSubmit={add} method="post" className="flex flex-wrap items-end gap-3 rounded-md border border-border bg-surface p-4">
@@ -60,11 +61,17 @@ export function AttendanceDevices({ devices, punches, canEdit }: { devices: Devi
               <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule px-4 py-2.5 text-[0.9286rem] last:border-0">
                 <span className="font-medium">{d.name}</span><span className="font-mono text-xs text-muted">{d.serial}</span>
                 <Badge tone={d.active ? "success" : "neutral"}>{d.active ? t("devices.on") : t("devices.off")}</Badge>
-                <span className="text-muted">{t("devices.lastSeen", { when: seen(d.lastSeenAt) })}</span>
+                <span className="text-muted">{t("devices.lastSeen", { when: seen(d.lastSeenAt) })}{d.lastIp ? <> · <span className="font-mono text-xs">{t("devices.from", { ip: d.lastIp })}</span></> : null}</span>
+                {d.allowedIp ? <Badge tone="success">{t("devices.pinnedTo", { ip: d.allowedIp })}</Badge> : <Badge tone="warning">{t("devices.notPinned")}</Badge>}
                 <span className="text-muted">{t("devices.punchCount", { n: d.punches })}</span>
                 {d.unmatched ? <Badge tone="warning">{t("devices.unmatched", { n: d.unmatched })}</Badge> : null}
                 {canEdit ? (
                   <span className="ml-auto flex items-center gap-2">
+                    {d.allowedIp ? (
+                      <button type="button" disabled={busy} onClick={() => call(() => api(`/attendance/devices/${d.id}`, { method: "PATCH", body: { allowedIp: null } }))} className="text-primary hover:underline">{t("devices.unpin")}</button>
+                    ) : d.lastIp ? (
+                      <button type="button" disabled={busy} onClick={() => call(() => api(`/attendance/devices/${d.id}`, { method: "PATCH", body: { allowedIp: d.lastIp } }))} className="text-primary hover:underline">{t("devices.pinTo", { ip: d.lastIp })}</button>
+                    ) : null}
                     <button type="button" disabled={busy} onClick={() => call(() => api(`/attendance/devices/${d.id}`, { method: "PATCH", body: { active: !d.active } }))} className="text-primary hover:underline">{d.active ? t("devices.switchOff") : t("devices.switchOn")}</button>
                     <button type="button" aria-label={t("devices.remove")} disabled={busy} onClick={() => { if (window.confirm(t("devices.removeConfirm"))) void call(() => api(`/attendance/devices/${d.id}`, { method: "DELETE" })); }} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-surface-2"><Trash2 className="size-4" aria-hidden /></button>
                   </span>

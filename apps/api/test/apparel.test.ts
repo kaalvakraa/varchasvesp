@@ -260,7 +260,9 @@ describe("brokers, agents and salesman targets", () => {
 
   it("pays an agent commission on money received, takes it back on returns, and deducts TDS", async () => {
     const g = await groups();
-    const agent = (await post("/accounts", { name: "Ramesh Brokers", groupId: g.find((x) => x.key === "sundry_creditors")!.id, stateCode: "27", isAgent: true, commissionPct: "2" })).body.id;
+    // The broker furnishes a PAN, so the ordinary 2% applies and the rate given by hand below is honoured.
+    // Section 206AA (the higher rate where no PAN is furnished) has its own cases in commission-206aa.test.ts.
+    const agent = (await post("/accounts", { name: "Ramesh Brokers", groupId: g.find((x) => x.key === "sundry_creditors")!.id, stateCode: "27", isAgent: true, commissionPct: "2", pan: "AAAFR1234C" })).body.id;
     const party = (await post("/accounts", { name: "Dadar Collections", groupId: g.find((x) => x.key === "sundry_debtors")!.id, stateCode: "27", agentId: agent })).body.id;
     expect((await patch(`/accounts/${party}`, { agentId: party })).body.error).toBe("not_an_agent");
 
@@ -333,11 +335,14 @@ describe("store schemes at the counter", () => {
     expect(anvi.status).toBe(201);
     const resolved = (await get("/pos/schemes")).find((x: { id: string }) => x.id === anvi.body.id);
     expect(resolved.itemIds.length).toBeGreaterThanOrEqual(11); // every Anvi kurta variant
-    const kurta = resolved.itemIds[0];
+    // A named variant, not itemIds[0]: the resolved list has no fixed order, and the Anvi pack (₹7,894) is in it too,
+    // so the first entry differed between runs and the test failed under load.
+    const kurta = ((await get("/items")) as { id: string; sku: string | null }[]).find((i) => i.sku === "KT-101-NVY-M")!.id;
+    expect(resolved.itemIds).toContain(kurta);
     const r = await bill([{ itemId: kurta, qty: "1" }, { itemId: id.belt, qty: "1" }]);
     expect(r.status).toBe(201);
     const discount = (await get(`/pos/bills/${r.body.id}`)).lines.map((l: { discount: string }) => l.discount);
-    expect(r.body.schemes).toEqual([{ schemeId: anvi.body.id, name: "Anvi 20%", discount: expect.stringMatching(/^2[57]9\.80$/) }]);
+    expect(r.body.schemes).toEqual([{ schemeId: anvi.body.id, name: "Anvi 20%", discount: "259.80" }]);
     expect(discount[1]).toBe("0.00");
     await put(`/schemes/${anvi.body.id}`, { name: "Anvi 20%", kind: "percent", pct: "20", active: false, scope: { brands: ["anvi"] } });
     expect((await get("/pos/schemes")).some((x: { id: string }) => x.id === anvi.body.id)).toBe(false);
@@ -728,6 +733,9 @@ describe("image catalogue", () => {
     expect(open.body.tiles[0]).toMatchObject({ rate: "1200.00", sizes: [{ size: "M", inStock: true }, { size: "L", inStock: false }] });
     expect((await t.app.inject({ url: `/public/catalogue/${token}/files/${f2}` })).statusCode).toBe(200);
     expect((await t.app.inject({ url: `/public/catalogue/${token}/files/00000000-0000-4000-8000-000000000000` })).statusCode).toBe(404);
+    // A catalogue is a marketing message: without the buyer's yes it does not go (CS-009), with it, it does.
+    expect((await post(`/catalogue/selections/${sel.body.id}/send`, { url: share.url })).body.error).toBe("no_marketing_consent");
+    expect((await put("/comms/consents", { contact: "9876543210", channel: "whatsapp", accountId: buyer, marketingOptIn: true })).status).toBe(200);
     const sent = await post(`/catalogue/selections/${sel.body.id}/send`, { url: share.url });
     expect(sent.body).toMatchObject({ to: "919876543210", status: "sent" });
     // A new link replaces the old one; stopping sharing closes it.

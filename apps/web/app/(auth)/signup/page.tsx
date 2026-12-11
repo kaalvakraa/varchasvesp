@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { GST_STATES, validateGstin, devanagari } from "@varchasv/domain";
@@ -14,12 +13,12 @@ const INDUSTRIES = ["apparel", "general", "trading", "manufacturing", "retail", 
 export default function SignupPage() {
   const t = useTranslations();
   const locale = useLocale();
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [stateCode, setStateCode] = useState("27");
   const [gstin, setGstin] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const errorText = (code: string) => (t.has(`auth.errors.${code}`) ? t(`auth.errors.${code}`) : t("auth.errors.generic"));
 
@@ -39,14 +38,16 @@ export default function SignupPage() {
     setError(null);
     setFieldErrors({});
     try {
+      // DEV-019: the answer is the same whether or not the address already has an account; the business is created
+      // from the link mailed to it (/signup/confirm/<token>).
       await api("/auth/signup", {
         body: {
           name: f.get("name"), email: f.get("email"), password: f.get("password"), businessName: f.get("businessName"),
           stateCode, gstin: gstin.trim() || undefined, industry: f.get("industry"), locale,
         },
       });
-      router.replace("/dashboard");
-      router.refresh();
+      setSentTo(String(f.get("email") ?? ""));
+      setBusy(false);
     } catch (err) {
       if (err instanceof ApiError && err.issues) {
         setFieldErrors(Object.fromEntries(err.issues.map((i) => [i.path, i.message])));
@@ -54,6 +55,16 @@ export default function SignupPage() {
       } else setError(errorText(err instanceof ApiError ? err.code : "generic"));
       setBusy(false);
     }
+  }
+
+  if (sentTo !== null) {
+    return (
+      <>
+        <h1 className="text-[1.75rem] leading-tight font-semibold">{t("auth.signupTitle")}</h1>
+        <p role="status" className="mt-8 rounded-lg bg-success-soft p-4 text-sm text-success">{t("auth.signupCheckEmail", { email: sentTo })}</p>
+        <Link href="/login" className="mt-6 text-sm font-medium text-primary hover:underline">{t("auth.signInInstead")}</Link>
+      </>
+    );
   }
 
   return (

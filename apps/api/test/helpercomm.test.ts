@@ -76,6 +76,10 @@ describe("helpers", () => {
     const bills = (await get(`/pos/bills?date=${businessDate()}`)) as { id: string; number: string }[];
     const withHelper = bills[0]!; // the latest bill is the one with the helper
     const lookup = await get(`/pos/bills/lookup?number=${encodeURIComponent(withHelper.number)}`);
+    // TESTER-004. Without this the case below passes when the share never accrued in the first place: "0.00"
+    // after the return proves nothing unless it was something before it.
+    const before = await get(`/salesman-commission/report?month=${month}`);
+    expect(before.helpers[0].commission).toBe("11.43");
     const back = await post("/pos/returns", { billId: withHelper.id, terminalId: id.t1, refundMode: "cash", lines: [{ lineId: lookup.lines[0].id, qty: "1", reason: "size", grade: "A" }] });
     expect(back.status).toBe(201);
     const r = await get(`/salesman-commission/report?month=${month}`);

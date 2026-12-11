@@ -83,8 +83,8 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
     setNote(null);
     try {
       const connection = await api<{ ok: boolean; status: string }>("/comms/settings/whatsapp-connection");
-      if (connection.ok) setNote("WhatsApp accepted the saved credentials.");
-      else setError(connection.status === "demo" ? "The app is using the WhatsApp simulator." : `WhatsApp connection failed (${connection.status}).`);
+      if (connection.ok) setNote(t("comms.whatsappStatus.connectionOk"));
+      else setError(connection.status === "demo" ? t("comms.whatsappStatus.connectionDemo") : t("comms.whatsappStatus.connectionFailed", { status: connection.status }));
     } catch (err) { fail(err); }
     finally { setBusy(false); }
   };
@@ -93,13 +93,13 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2" role="tablist">
-        {TABS.filter((k) => k !== "collections" || canCollect).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-lg border px-3 py-1.5 text-sm ${tab === k ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{k === "inbox" ? "Inbox" : k === "collections" ? "Collections" : t(`comms.tabs.${k}`)}</button>)}
+        {TABS.filter((k) => k !== "collections" || canCollect).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-lg border px-3 py-1.5 text-sm ${tab === k ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t(`comms.tabs.${k}`)}</button>)}
       </div>
       {error ? <Alert>{error}</Alert> : null}
       {note ? <p className="text-sm text-success" role="status">{note}</p> : null}
-      {whatsapp === "demo" && <p className="text-sm text-muted">WhatsApp is in demo mode. Queued messages are simulated.</p>}
-      {whatsapp === "unconfigured" && <p className="text-sm text-danger" role="status">WhatsApp credentials are missing. Live delivery is unavailable.</p>}
-      {(whatsapp === "open" || whatsapp === "half_open") && <p className="text-sm text-muted" role="status">WhatsApp is temporarily unavailable. Queued messages will resume after the provider responds.</p>}
+      {whatsapp === "demo" && <p className="text-sm text-muted">{t("comms.whatsappStatus.demo")}</p>}
+      {whatsapp === "unconfigured" && <p className="text-sm text-danger" role="status">{t("comms.whatsappStatus.unconfigured")}</p>}
+      {(whatsapp === "open" || whatsapp === "half_open") && <p className="text-sm text-muted" role="status">{t("comms.whatsappStatus.degraded")}</p>}
       {tab === "inbox" && <MessageInbox canEdit={canEdit} canOrder={canOrder} canCollect={canCollect} canPurchase={canPurchase} />}
       {tab === "collections" && canCollect && <CollectionQueue canUpdate={canUpdatePromises} />}
 
@@ -125,7 +125,7 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
                 <tbody>{msgs.map((m) => (
                   <tr key={m.id} className="border-b border-rule align-top last:border-0">
                     <td className="px-4 py-1.5 whitespace-nowrap">{new Date(m.createdAt).toLocaleString("en-IN")}</td><td className="px-4 py-1.5">{eventName(m.event)}</td><td className="px-4 py-1.5">{t(`comms.channels.${m.channel}`)}</td><td className="px-4 py-1.5">{m.to}</td>
-                    <td className="max-w-md px-4 py-1.5">{m.restricted ? "Restricted message" : m.body}</td>
+                    <td className="max-w-md px-4 py-1.5">{m.restricted ? t("comms.restrictedMessage") : m.body}</td>
                     <td className="px-4 py-1.5"><Badge tone={TONE[m.status] ?? "neutral"}>{t(`comms.statuses.${m.status}`)}</Badge>{m.error ? <div className="text-xs text-muted">{t.has(`comms.reasons.${m.error}`) ? t(`comms.reasons.${m.error}`) : m.error}</div> : null}{m.attempts > 1 ? <div className="text-xs text-muted">{t("comms.attempts", { n: m.attempts })}</div> : null}</td>
                   </tr>
                 ))}</tbody>
@@ -186,10 +186,10 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
               <Field label={t("comms.subject")}><Input value={edit?.subject ?? ""} onChange={(e) => setEdit({ ...(edit ?? { event: "", channel: "whatsapp", language: "en", body: "" }), subject: e.target.value })} maxLength={120} /></Field>
               <div className="sm:col-span-4"><Field label={t("comms.message")} hint={t("comms.placeholdersHint")}><Input value={edit?.body ?? ""} onChange={(e) => setEdit({ ...(edit ?? { event: "", channel: "whatsapp", language: "en", subject: "" }), body: e.target.value })} maxLength={1024} /></Field></div>
               {edit?.channel === "whatsapp" && <>
-                <Field label="Approved WhatsApp template"><Input value={provider.name} onChange={(e) => setProvider({ ...provider, name: e.target.value })} maxLength={120} /></Field>
-                <Field label="Provider language"><Input value={provider.language} onChange={(e) => setProvider({ ...provider, language: e.target.value })} /></Field>
-                <Field label="Parameters in provider order" hint="Enter comma-separated placeholder names."><Input value={provider.parameters} onChange={(e) => setProvider({ ...provider, parameters: e.target.value })} /></Field>
-                {edit.event === "bill_sent" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={provider.invoicePdf} onChange={(e) => setProvider({ ...provider, invoicePdf: e.target.checked })} />Approved template has an invoice PDF header</label>}
+                <Field label={t("comms.whatsappProvider.template")}><Input value={provider.name} onChange={(e) => setProvider({ ...provider, name: e.target.value })} maxLength={120} /></Field>
+                <Field label={t("comms.whatsappProvider.language")}><Input value={provider.language} onChange={(e) => setProvider({ ...provider, language: e.target.value })} /></Field>
+                <Field label={t("comms.whatsappProvider.parameters")} hint={t("comms.whatsappProvider.parametersHint")}><Input value={provider.parameters} onChange={(e) => setProvider({ ...provider, parameters: e.target.value })} /></Field>
+                {edit.event === "bill_sent" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={provider.invoicePdf} onChange={(e) => setProvider({ ...provider, invoicePdf: e.target.checked })} />{t("comms.whatsappProvider.invoicePdfHeader")}</label>}
               </>}
               <div className="sm:col-span-4"><Button type="submit" disabled={busy || !edit?.event || !edit?.body}>{t("comms.saveTemplate")}</Button></div>
             </form>
@@ -237,7 +237,7 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
                 </Select></Field>
               ) : null}
               {consent.channel === "whatsapp" ? <fieldset className="w-full">
-                <legend className="mb-1 text-sm font-medium">Categories the recipient agreed to</legend>
+                <legend className="mb-1 text-sm font-medium">{t("comms.consentCategoriesLegend")}</legend>
                 <div className="flex flex-wrap gap-3">
                   {(meta?.consentCategories ?? []).map((category) => <label key={category} className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={categories.includes(category)} onChange={(e) =>
@@ -261,15 +261,15 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
             <Field label={t("comms.settings.ownerPhone")}><Input name="ownerPhone" defaultValue={settings.ownerPhone ?? ""} inputMode="numeric" maxLength={10} disabled={!canEdit || !canConfigure} /></Field>
             <Field label={t("comms.settings.ownerEmail")}><Input name="ownerEmail" type="email" defaultValue={settings.ownerEmail ?? ""} disabled={!canEdit || !canConfigure} /></Field>
             <Field label={t("comms.settings.maxAttempts")}><Input name="maxAttempts" defaultValue={settings.maxAttempts} inputMode="numeric" className="num" disabled={!canEdit} /></Field>
-            <Field label="WhatsApp phone number ID"><Input name="whatsappPhoneId" defaultValue={settings.whatsappPhoneId ?? ""} inputMode="numeric" disabled={!canEdit || !canConfigure} /></Field>
-            {canConfigure && <div className="flex items-end"><Button type="button" variant="outline" disabled={busy} onClick={() => void checkConnection()}>Test saved WhatsApp connection</Button></div>}
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="autoReplyAvailability" defaultChecked={settings.autoReplyAvailability} disabled={!canEdit} />Reply automatically to matched stock enquiries</label>
-            {canConfigure && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="autoReplyBalance" defaultChecked={settings.autoReplyBalance} disabled={!canEdit} />Reply automatically with the matched customer's balance and open bills</label>}
+            <Field label={t("comms.settings.whatsappPhoneId")}><Input name="whatsappPhoneId" defaultValue={settings.whatsappPhoneId ?? ""} inputMode="numeric" disabled={!canEdit || !canConfigure} /></Field>
+            {canConfigure && <div className="flex items-end"><Button type="button" variant="outline" disabled={busy} onClick={() => void checkConnection()}>{t("comms.whatsappStatus.testConnection")}</Button></div>}
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="autoReplyAvailability" defaultChecked={settings.autoReplyAvailability} disabled={!canEdit} />{t("comms.settings.autoReplyAvailability")}</label>
+            {canConfigure && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="autoReplyBalance" defaultChecked={settings.autoReplyBalance} disabled={!canEdit} />{t("comms.settings.autoReplyBalance")}</label>}
             <fieldset className="sm:col-span-3">
               <legend className="mb-1 text-sm font-medium">{t("comms.auto.title")}</legend>
               <p className="mb-2 text-sm text-muted">{t("comms.auto.help")}</p>
               <div className="grid gap-1 sm:grid-cols-2">
-                {AUTO.map((k) => <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name={`auto_${k}`} defaultChecked={settings.autoEvents?.includes(k)} disabled={!canEdit || (k === "owner_digest" && !canConfigure)} className="accent-[var(--primary)]" />{k === "owner_digest" ? "Daily owner digest" : k === "supplier_order" ? "Send purchase order notifications" : t(`comms.auto.${k}`)}</label>)}
+                {AUTO.map((k) => <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name={`auto_${k}`} defaultChecked={settings.autoEvents?.includes(k)} disabled={!canEdit || (k === "owner_digest" && !canConfigure)} className="accent-[var(--primary)]" />{t(`comms.auto.${k}`)}</label>)}
               </div>
             </fieldset>
             {canEdit ? <div className="sm:col-span-3"><Button type="submit" disabled={busy}>{t("comms.save")}</Button></div> : null}

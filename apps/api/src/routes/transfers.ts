@@ -4,10 +4,10 @@ import { withTenant, type Db } from "@varchasv/db";
 import { assertDateRight } from "../lib/rights.js";
 import { can, requireTenant } from "../plugins/auth.js";
 import { cancelTransfer, dispatchTransfer, getTransfer, inTransitStock, listTransfers, receiveTransfer } from "../services/transfers.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative()]).transform(String);
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 
 /** Stock transfers between warehouses with an in-transit stage and receipt reconciliation. */

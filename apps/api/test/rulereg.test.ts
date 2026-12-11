@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ESI, PF, PT_RULES } from "@varchasv/domain";
+import { ESI, PF, PT_RULES, pfWageCeilingOn } from "@varchasv/domain";
 import { tables } from "@varchasv/db";
 import { and, eq } from "drizzle-orm";
 import { resolveRule, ruleHistory } from "../src/services/rulereg.js";
@@ -35,7 +35,9 @@ describe("compliance rule register (ENG-01)", () => {
     // Resolve before the 17 Sep 2026 ceiling change so v1 (the current code constant) is in force.
     const pf = await resolve("PAY.PF", "2026-08-01");
     expect(pf, "PAY.PF is seeded").not.toBeNull();
-    expect(pf!.parameters, "register PAY.PF v1 equals the code constant").toEqual({ ...PF });
+    // The ceiling lives in the effective-dated PF_WAGE_CEILINGS table, the rates in PF (CA-008).
+    expect(pf!.parameters, "register PAY.PF v1 equals the code constants").toEqual({ ...PF, wageCeiling: pfWageCeilingOn("2026-08-01") });
+    expect((await resolve("PAY.PF", "2026-09-17"))!.parameters.wageCeiling, "register v2 equals the ceiling from 17 Sep 2026").toBe(pfWageCeilingOn("2026-09-17"));
     expect(pf!.status).toBe("IMPLEMENTED-SOURCE-UNVERIFIED");
 
     const esi = await resolve("PAY.ESI", "2026-11-25");

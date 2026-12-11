@@ -5,6 +5,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest } from "../lib/errors.js";
 import { hashPassword } from "../lib/password.js";
 import { ensureChart, openFiscalYears } from "./accounting.js";
+import { ensureInventory } from "./inventory.js";
 
 export const DEFAULT_SERIES: { docType: string; name: string; pattern: string }[] = [
   { docType: "sales_invoice", name: "Sales invoices", pattern: "INV/{FY}/{SEQ:5}" },
@@ -18,7 +19,7 @@ export const DEFAULT_SERIES: { docType: string; name: string; pattern: string }[
 
 const ROLE_NAMES: Record<keyof typeof SYSTEM_ROLES, string> = {
   owner: "Owner", admin: "Administrator", accountant: "Accountant", sales: "Sales", purchase: "Purchase",
-  storekeeper: "Storekeeper", counter: "Counter", godown: "Godown", coordinator: "Sales coordinator", hr: "HR", viewer: "Viewer",
+  storekeeper: "Storekeeper", counter: "Counter", godown: "Godown", coordinator: "Sales coordinator", hr: "HR", viewer: "Viewer", payroll_viewer: "Payroll viewer",
 };
 
 export interface BusinessInput {
@@ -44,6 +45,13 @@ function checkGstin(input: BusinessInput) {
   if (!g.valid) throw badRequest(`gstin_${g.error}`);
   if (g.stateCode !== input.stateCode) throw badRequest("gstin_state_mismatch");
   return { gstin: g.gstin, pan: g.pan };
+}
+
+/** DEV-019: what createBusiness would refuse in the details typed, checked when they are typed (before any email is sent). */
+export function checkBusinessInput(input: BusinessInput) {
+  checkGstin(input);
+  const today = input.today ?? businessDate();
+  if (input.booksFrom && (input.booksFrom > today || input.booksFrom < "2024-04-01")) throw badRequest("invalid_books_from");
 }
 
 /**
@@ -74,11 +82,13 @@ export async function createBusiness(tx: Tx, userId: string, input: BusinessInpu
 
   const [company] = await tx
     .insert(tables.companies)
-    .values({ tenantId, name: input.businessName, pan, booksBeginOn, valuationMethod: "fifo" })
+    .values({ tenantId, name: input.businessName, pan, booksBeginOn, valuationMethod: "average" })
     .returning();
   await tx.insert(tables.branches).values({
     tenantId, companyId: company!.id, name: "Head office", gstin, stateCode: input.stateCode, isHeadOffice: true,
   });
+  // The default units and "Main store" are part of the business from the moment it exists: no read may need to write them later.
+  await ensureInventory(tx, tenantId, company!.id);
   const [fiscalYear] = await tx
     .insert(tables.fiscalYears)
     .values({ tenantId, companyId: company!.id, label: fy.label, startsOn: fy.start, endsOn: fy.end })
@@ -97,10 +107,14 @@ export async function createBusiness(tx: Tx, userId: string, input: BusinessInpu
   return { tenantId, companyId: company!.id, fiscalYearId: fiscalYear!.id };
 }
 
-/** New user + their first business, in one transaction. */
-export async function signup(db: Db, input: SignupInput) {
+/**
+ * New user + their first business, in one transaction. `hashed` is the password already hashed when the sign-up was asked
+ * for (DEV-019: the account is made only once the email address is confirmed, and the password is never kept in clear).
+ */
+export async function signup(db: Db, input: Omit<SignupInput, "password"> & { password?: string }, hashed?: string) {
   checkGstin(input); // fail fast, before hashing the password
-  const passwordHash = await hashPassword(input.password);
+  if (!hashed && !input.password) throw badRequest("validation");
+  const passwordHash = hashed ?? await hashPassword(input.password!);
   return db.transaction(async (tx) => {
     const [user] = await tx
       .insert(tables.users)

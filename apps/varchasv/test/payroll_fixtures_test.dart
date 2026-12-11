@@ -14,7 +14,8 @@ void main() {
       test('PF wages: ${c['name']}', () => expect(pfWages(c['wageComponents'] as String, c['gross'] as String, c['labourCode'] as bool), c['expect']));
     }
     for (final c in cases('pf')) {
-      test('PF: ${c['name']}', () => expect(pfContribution(c['wages'] as String, PfSetup.fromJson(c['setup'] as Map<String, dynamic>)), c['expect']));
+      test('PF: ${c['name']}', () => expect(
+          pfContribution(c['wages'] as String, PfSetup.fromJson(c['setup'] as Map<String, dynamic>), pfWageCeiling(c['period'] as String)), c['expect']));
     }
     for (final c in cases('esi')) {
       test('ESI: ${c['name']}', () => expect(esiContribution(c['wages'] as String, c['paidDays'] as int, c['covered'] as bool), c['expect']));

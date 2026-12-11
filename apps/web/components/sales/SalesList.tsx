@@ -59,7 +59,7 @@ export async function SalesList({ kind, from, to }: { kind: SalesKind; from?: st
         ) : null}
       />
       <DataTable id={`sales-${kind}`} title={t(`sales.${kind}.title`)} note={from || to ? `${from ?? ""} - ${to ?? ""}` : undefined} filters={<DateFilter from={from} to={to} />} columns={columns} rows={data}
-        empty={{ title: t("vouchers.empty") }} {...(rows.length >= LIST_LIMIT ? { limitNote: t("common.listCapped", { count: LIST_LIMIT }) } : {})} />
+        empty={{ title: t(`sales.${kind}.empty`) }} {...(rows.length >= LIST_LIMIT ? { limitNote: t("common.listCapped", { count: LIST_LIMIT }) } : {})} />
     </>
   );
 }

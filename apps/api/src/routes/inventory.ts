@@ -2,7 +2,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
-import { GST_RATES, GST_SLABS, checkHsn, businessDate, dec, money } from "@varchasv/domain";
+import { GST_RATES, GST_SLABS, LUXURY_GOODS, checkHsn, businessDate, dec, money } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { inScope } from "../plugins/storescope.js";
@@ -18,11 +18,11 @@ import { lotMargins } from "../services/lots.js";
 import { changeValuationMethod, linkChargeToBill, reconciliationItems, restockSuggestions, unlinkedLandedCharges, valuationLog } from "../services/stockcontrol.js";
 import { archiveBin, binMoves, binOverview, cancelPickList, completePickList, createBin, createPickList, getPickList, listPickLists, moveBetweenBins, placeUnplacedStock, putAway, resolvePickException, scanPick, setReceivingBin, stockByBin } from "../services/picking.js";
 import { closePackBox, packBalance, packFromPick } from "../services/packingboxes.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
-const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative()]).transform(String);
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String);
+const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_rate")]).transform(String);
 const GstRate = z.union([z.string(), z.number()]).transform(String).refine((v) => (GST_RATES as readonly string[]).includes(String(Number(v))), "invalid_gst_rate").transform((v) => String(Number(v)));
 const CompanyQuery = z.object({ companyId: z.uuid().optional() });
 const today = () => businessDate();
@@ -39,6 +39,8 @@ const ItemBody = z.object({
   gstTreatment: z.enum(["taxable", "nil_rated", "exempt", "non_gst"]).default("taxable"),
   /** GST by price per piece (apparel, footwear); gstRate is then only the fallback. */
   gstSlab: z.enum(GST_SLABS).nullish(),
+  /** One of the ten goods notified for TCS under 206C(1F) (CA-003), or null: a sale of it over Rs 10 lakh collects TCS on the invoice. */
+  luxuryGoods: z.enum(LUXURY_GOODS).nullish(),
   slabPieces: z.number().int().min(1).max(100).default(1),
   cessRate: Rate.default("0"),
   uomId: z.uuid(),
@@ -55,7 +57,7 @@ const ItemBody = z.object({
   volumeCc: z.string().trim().regex(/^\d{1,11}(\.\d{1,3})?$/, "invalid_volume").nullish(),
 });
 
-const UnitsBody = z.object({ units: z.array(z.object({ uomId: z.uuid(), factor: z.union([z.string().regex(/^\d+(\.\d{1,4})?$/), z.number().positive()]).transform(String) })).max(10) });
+const UnitsBody = z.object({ units: z.array(z.object({ uomId: z.uuid(), factor: z.union([z.string().regex(/^\d+(\.\d{1,4})?$/), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,4})?$/))]).transform(String) })).max(10) });
 
 /**
  * The stock policy is FIFO valuation with closing stock posted to the trading account by a closing-stock journal at each period end. A posted
@@ -72,7 +74,6 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     const { companyId } = CompanyQuery.parse(req.query);
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, companyId);
-      await ensureInventory(tx, auth.tenantId, company.id);
       const [uoms, warehouses, stockHistory] = await Promise.all([
         tx.select().from(tables.uoms).where(eq(tables.uoms.companyId, company.id)).orderBy(asc(tables.uoms.code)),
         tx.select().from(tables.warehouses).where(eq(tables.warehouses.companyId, company.id)).orderBy(desc(tables.warehouses.isDefault), asc(tables.warehouses.name)),
@@ -115,7 +116,6 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     const q = CompanyQuery.parse(req.query);
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, q.companyId);
-      await ensureInventory(tx, auth.tenantId, company.id);
       const rows = await tx.select({ item: tables.items, uom: tables.uoms.code }).from(tables.items)
         .innerJoin(tables.uoms, eq(tables.uoms.id, tables.items.uomId))
         .where(eq(tables.items.companyId, company.id)).orderBy(asc(tables.items.name));

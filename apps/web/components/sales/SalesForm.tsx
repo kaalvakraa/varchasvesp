@@ -109,7 +109,8 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
   const [agentId, setAgentId] = useState(initial?.orderId ? (initial.agentId ?? "") : (initial?.agentId ?? customer?.agentId ?? ""));
   const [agentPct, setAgentPct] = useState(initial?.agentPct ? String(Number(initial.agentPct)) : "");
   const [salesmanId, setSalesmanId] = useState(initial?.orderId ? (initial.salesmanId ?? "") : (initial?.salesmanId ?? customer?.salesmanId ?? ""));
-  const [agents, setAgents] = useState<{ id: string; name: string; commissionPct: string | null; archived: boolean }[]>([]);
+  // commissionPct is left out by the API unless the user holds special.seeAgentCommission.
+  const [agents, setAgents] = useState<{ id: string; name: string; commissionPct?: string | null; archived: boolean }[]>([]);
   const [salesmen, setSalesmen] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => {
     if (!people) return;

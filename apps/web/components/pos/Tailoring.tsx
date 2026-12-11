@@ -222,7 +222,7 @@ function OrderForm({ garments, fabrics, onDone }: { garments: string[]; fabrics:
             </Select>
             <div className="flex gap-2">
               {l.fabricItemId ? <Input value={l.fabricQty} onChange={(e) => set(i, { fabricQty: e.target.value })} inputMode="decimal" className="num" placeholder={t("tailoring.metres")} aria-label={t("tailoring.metres")} /> : <span className="flex-1" />}
-              <button type="button" onClick={() => setLines(lines.filter((_, j) => j !== i))} disabled={lines.length === 1} className="rounded-md p-2 text-muted hover:text-danger disabled:opacity-40" title={t("common.remove")}>
+              <button type="button" onClick={() => setLines(lines.filter((_, j) => j !== i))} disabled={lines.length === 1} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 text-muted hover:text-danger disabled:opacity-40" title={t("common.remove")}>
                 <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
               </button>
             </div>
@@ -320,7 +320,7 @@ function RatesEditor({ rates, canEdit }: { rates: Rate[]; canEdit: boolean }) {
             <Input value={r.garment} onChange={(e) => set(i, { garment: e.target.value })} placeholder={t("alterations.garment")} aria-label={t("alterations.garment")} disabled={!canEdit} maxLength={40} />
             <Input value={r.process} onChange={(e) => set(i, { process: e.target.value })} placeholder={t("tailoring.process")} aria-label={t("tailoring.process")} disabled={!canEdit} maxLength={40} />
             <Input value={r.rate} onChange={(e) => set(i, { rate: e.target.value })} inputMode="decimal" className="num" placeholder={t("alterations.labourCol")} aria-label={t("alterations.labourCol")} disabled={!canEdit} />
-            {canEdit ? <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="rounded-md p-2 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span></button> : <span />}
+            {canEdit ? <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span></button> : <span />}
           </div>
         ))}
         {!rows.length ? <p className="text-sm text-muted">{t("tailoring.noRates")}</p> : null}

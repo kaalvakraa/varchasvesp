@@ -1,14 +1,17 @@
 import { and, asc, desc, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { tables, type SalaryComponent, type Tx } from "@varchasv/db";
-import { dec, fiscalYearOf, gratuity, isValidStateCode, leaveEncashment, money, serviceYears, businessDate } from "@varchasv/domain";
+import { GRATUITY_CAP, dec, fiscalYearOf, gratuity, gratuityWages, isValidStateCode, leaveEncashment, money, serviceYears, businessDate } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { checkerIsNotMaker } from "../lib/maker-checker.js";
 import { encryptSecret } from "../lib/secrets.js";
 import { holdsEmployeeBankChange, requestEmployeeBankChange } from "./changes.js";
 import { postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountIds } from "./ledgerparameters.js";
+import { resolveRule } from "./rulereg.js";
 
-export interface Actor { tenantId: string; userId: string; ip?: string | undefined }
+/** `permissions` is optional: only the approval paths read it, for maker-checker (lib/maker-checker.ts). */
+export interface Actor { tenantId: string; userId: string; ip?: string | undefined; permissions?: ReadonlySet<string> | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
 
 export const PAYROLL_ACCOUNTS = [
@@ -84,6 +87,49 @@ export async function workingDates(tx: Tx, companyId: string, from: string, to: 
   const offs = await dayOffsFor(tx, companyId, employeeId, from, to);
   const hol = await holidaySet(tx, companyId, from, to);
   return datesBetween(from, to).filter((d) => !isWeekOff(offs, d) && !hol.has(d));
+}
+
+/**
+ * Working days in a month that nobody accounted for, when attendance comes from a machine.
+ *
+ * Loss of pay is counted from attendance rows, and the two ways of recording attendance mean opposite
+ * things by the absence of a row. Marking somebody present by hand deletes their row (`markAttendance`),
+ * so for a business that marks by hand no row means present and a full month is the right answer. A
+ * business whose attendance comes from a punch machine is the reverse: every day somebody attends writes
+ * a row (`services/devicepunch.ts`), so a working day with no row means nobody was recorded as coming in,
+ * and paying it in full is a guess presented as a fact.
+ *
+ * This reports those days rather than deducting them. Marking the month as absent would be just as much a
+ * guess, in the opposite and more damaging direction, so the figures are left alone and whoever runs the
+ * payroll decides: the loss-of-pay field on each payslip is theirs to set.
+ *
+ * A business reads as machine-attended if a machine is switched on now, or if one wrote attendance in the
+ * twelve months before this period. A business that gave up on its machines a year ago is not nagged.
+ */
+export async function unmarkedAttendance(tx: Tx, companyId: string, period: string, employees: Employee[]) {
+  if (!employees.length) return [];
+  const { start, end } = periodBounds(period);
+  const [machine] = await tx.execute<{ used: boolean }>(sql`
+    select exists (select 1 from attendance_devices where active)
+        or exists (select 1 from attendance a join employees e on e.id = a.employee_id
+                    where e.company_id = ${companyId} and a.source = 'device'
+                      and a.date >= (${start}::date - interval '12 months') and a.date <= ${end}::date) as used`);
+  if (!machine?.used) return [];
+
+  const out: { code: string; name: string; days: number }[] = [];
+  for (const e of employees) {
+    const from = e.joinedOn > start ? e.joinedOn : start;
+    const to = e.leftOn && e.leftOn < end ? e.leftOn : end;
+    if (from > to) continue;
+    const working = await workingDates(tx, companyId, from, to, e.id);
+    if (!working.length) continue;
+    const rows = await tx.select({ date: tables.attendance.date }).from(tables.attendance)
+      .where(and(eq(tables.attendance.employeeId, e.id), gte(tables.attendance.date, from), lte(tables.attendance.date, to)));
+    const marked = new Set(rows.map((r) => r.date));
+    const days = working.filter((d) => !marked.has(d)).length;
+    if (days) out.push({ code: e.code, name: e.name, days });
+  }
+  return out;
 }
 
 /** Attendance and leave can't change in a month whose payroll is final. */
@@ -186,7 +232,13 @@ export async function updateEmployee(tx: Tx, actor: Actor, id: string, patch: Pa
     if (dup) throw conflict("employee_code_taken");
   }
   const values = { ...rest, ...(code ? { code: code.toUpperCase() } : {}), ...(heldBank ? {} : bankFields(bankAccount)) };
-  const [row] = await tx.update(tables.employees).set(values).where(eq(tables.employees.id, id)).returning();
+  // A patch carrying nothing but the bank details leaves nothing to write once the hold has taken them out.
+  // Asking Drizzle to set no columns throws ("No values to set"), which rolled the transaction back and took
+  // the change request with it — so while the hold was on, an employee's bank details could only be changed
+  // by editing some other field in the same request. There is simply no row update to make here.
+  const [row] = Object.keys(values).length === 0
+    ? [e]
+    : await tx.update(tables.employees).set(values).where(eq(tables.employees.id, id)).returning();
   const { bankAccountEnc: _b, ...visible } = values as Record<string, unknown>;
   const d = diff(e as Record<string, unknown>, visible);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "employee", entityId: id, before: d.before, after: d.after, ip: actor.ip });
@@ -267,14 +319,17 @@ export async function addHoliday(tx: Tx, actor: Actor, date: string, name: strin
   await assertPayrollOpen(tx, company.id, [date]);
   const [row] = await tx.insert(tables.holidays).values({ tenantId: actor.tenantId, companyId: company.id, date, name })
     .onConflictDoUpdate({ target: [tables.holidays.companyId, tables.holidays.date], set: { name } }).returning();
+  // CS-005: a holiday is a payroll input (paid days), so adding or renaming one is audited.
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "holiday", entityId: row!.id, after: { date, name }, ip: actor.ip });
   return row!;
 }
 
-export async function removeHoliday(tx: Tx, id: string) {
+export async function removeHoliday(tx: Tx, actor: Actor, id: string) {
   const [h] = await tx.select().from(tables.holidays).where(eq(tables.holidays.id, id));
   if (!h) throw notFound();
   await assertPayrollOpen(tx, h.companyId, [h.date]);
   await tx.delete(tables.holidays).where(eq(tables.holidays.id, id));
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "delete", entity: "holiday", entityId: id, before: { date: h.date, name: h.name }, ip: actor.ip });
 }
 
 // ---- attendance ----------------------------------------------------------------------------------------
@@ -420,6 +475,12 @@ export async function leaveBalances(tx: Tx, employeeId: string, fyLabel?: string
 }
 
 export async function setLeaveOpening(tx: Tx, actor: Actor, employeeId: string, leaveTypeId: string, fy: string, days: string) {
+  // An unknown employee or leave type (or one of another company) is not found, not a foreign-key failure reported as a server error.
+  const [e] = await tx.select({ companyId: tables.employees.companyId }).from(tables.employees).where(eq(tables.employees.id, employeeId));
+  if (!e) throw notFound();
+  const [lt] = await tx.select({ id: tables.leaveTypes.id }).from(tables.leaveTypes)
+    .where(and(eq(tables.leaveTypes.id, leaveTypeId), eq(tables.leaveTypes.companyId, e.companyId)));
+  if (!lt) throw notFound();
   const [row] = await tx.insert(tables.leaveOpenings).values({ tenantId: actor.tenantId, employeeId, leaveTypeId, fy, days })
     .onConflictDoUpdate({ target: [tables.leaveOpenings.employeeId, tables.leaveOpenings.leaveTypeId, tables.leaveOpenings.fy], set: { days } }).returning();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "leave_opening", entityId: employeeId, after: { leaveTypeId, fy, days }, ip: actor.ip });
@@ -430,9 +491,13 @@ export interface LeaveInput { id?: string | undefined; employeeId: string; leave
 
 export async function requestLeave(tx: Tx, actor: Actor, input: LeaveInput) {
   if (input.id) {
-    // An offline device sending the same request again gets the one already made.
+    // An offline device sending the same request again gets the one already made — but only its own. A known id for another
+    // employee, or one this person did not raise, is somebody else's row and must not be handed back.
     const [again] = await tx.select().from(tables.leaveRequests).where(eq(tables.leaveRequests.id, input.id));
-    if (again) return again;
+    if (again) {
+      if (again.employeeId !== input.employeeId || again.createdBy !== actor.userId) throw conflict("id_in_use");
+      return again;
+    }
   }
   const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, input.employeeId));
   if (!e) throw badRequest("unknown_employee");
@@ -467,6 +532,10 @@ export async function decideLeave(tx: Tx, actor: Actor, id: string, decision: "a
   const [r] = await tx.select().from(tables.leaveRequests).where(eq(tables.leaveRequests.id, id)).for("update");
   if (!r) throw notFound();
   if (r.status !== "pending") throw conflict("leave_not_pending");
+  // QA-D-018. Whoever raised the request does not also decide it, either way: an approval writes attendance
+  // rows that drive payroll, and a self-rejection is the same decision taken by the wrong person. A
+  // one-person business holds special.approveOwnEntry, and the audit row below records when it was used.
+  const selfApproved = checkerIsNotMaker(actor, r.createdBy, "own_request");
   const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, r.employeeId));
   if (decision === "approved") {
     const dates = await workingDates(tx, e!.companyId, r.fromDate, r.toDate, r.employeeId);
@@ -477,7 +546,7 @@ export async function decideLeave(tx: Tx, actor: Actor, id: string, decision: "a
     }
   }
   await tx.update(tables.leaveRequests).set({ status: decision, decidedBy: actor.userId, decidedAt: new Date() }).where(eq(tables.leaveRequests.id, id));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "leave_request", entityId: id, after: { status: decision }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "leave_request", entityId: id, after: { status: decision, ...(selfApproved ? { selfApproved: true } : {}) }, ip: actor.ip });
 }
 
 export async function cancelLeave(tx: Tx, actor: Actor, id: string) {
@@ -506,8 +575,22 @@ export async function listLeaveRequests(tx: Tx, q: { status?: string | undefined
 
 // ---- full and final settlement ---------------------------------------------------------------------
 
-/** Wages for gratuity and encashment: the basic + DA components (those that count for PF). */
+/** The basic + DA components (those that count for PF). */
 const basicDa = (cs: SalaryComponent[]) => cs.filter((c) => c.pfWage).reduce((s, c) => s.plus(c.monthly), dec(0));
+
+/**
+ * Wages for gratuity and encashment on a date (CA-005): basic + DA, but from 21 Nov 2025, where the business follows the
+ * Labour Codes wage definition, at least half of total pay (the 50% rule, as for PF).
+ */
+export const gratuityWagesOn = (cs: SalaryComponent[], labourCodeWages: boolean, date: string) =>
+  gratuityWages(basicDa(cs), monthlyGross(cs), labourCodeWages, date);
+
+/** The gratuity cap in force on a date, from the compliance rule register (PAY.GRATUITY); the code constant if none. */
+export async function gratuityCapOn(tx: Tx, date: string) {
+  const rule = await resolveRule(tx, "PAY.GRATUITY", date);
+  const cap = rule?.parameters.cap;
+  return typeof cap === "string" && /^\d+(\.\d{1,2})?$/.test(cap) ? cap : GRATUITY_CAP;
+}
 
 export async function settlementPreview(tx: Tx, employeeId: string, leftOn: string, leaveDays?: string, cause: "normal" | "death" | "disablement" = "normal") {
   const [e] = await tx.select().from(tables.employees).where(eq(tables.employees.id, employeeId));
@@ -516,9 +599,9 @@ export async function settlementPreview(tx: Tx, employeeId: string, leftOn: stri
   const s = await structureOn(tx, employeeId, leftOn);
   if (!s) throw badRequest("no_salary_structure");
   const settings = await payrollSettings(tx, e.companyId);
-  const wages = basicDa(s.components);
+  const wages = gratuityWagesOn(s.components, settings.labourCodeWages, leftOn);
   // Death or disablement waives the five-year minimum (Payment of Gratuity Act s.4(1) proviso).
-  const g = gratuity(wages, e.joinedOn, leftOn, e.fixedTerm, cause);
+  const g = gratuity(wages, e.joinedOn, leftOn, e.fixedTerm, cause, await gratuityCapOn(tx, leftOn));
   const balances = await leaveBalances(tx, employeeId, fiscalYearOf(leftOn).label);
   const encashableBalance = balances.types.filter((t) => t.encashable).reduce((sum, t) => sum.plus(t.balance ?? 0), dec(0));
   const days = leaveDays ?? (encashableBalance.gt(0) ? encashableBalance.toString() : "0");

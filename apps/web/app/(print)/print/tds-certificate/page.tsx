@@ -8,7 +8,7 @@ interface Cert {
   fy: string; assessmentYear: string; quarter: number; number: string; undeposited: number;
   deductor: { name: string; pan: string | null; tan: string | null; address: { line1?: string; city?: string; pincode?: string } | null };
   deductee: { name: string; pan: string | null; address: { line1?: string; city?: string; pincode?: string } | null };
-  rows: { date: string; section: string; amountPaid: string; tds: string; rate: string; bsrCode: string | null; challanSerial: string | null; depositedOn: string | null }[];
+  rows: { date: string; section: string; /** The section in force on the date (Income-tax Act 2025 from 1 April 2026, where mapped). */ sectionLabel?: string; amountPaid: string; tds: string; rate: string; bsrCode: string | null; challanSerial: string | null; depositedOn: string | null }[];
   totals: { paid: string; tds: string };
 }
 
@@ -40,7 +40,7 @@ export default async function TdsCertificatePage({ searchParams }: { searchParam
         <tbody>
           {c.rows.map((r, i) => (
             <tr key={i} className="border-b border-gray-300">
-              <td className="py-1.5">{r.date}</td><td>{r.section}</td><td className="text-right">{rupees(r.amountPaid)}</td><td className="text-right">{Number(r.rate)}%</td><td className="text-right">{rupees(r.tds)}</td>
+              <td className="py-1.5">{r.date}</td><td>{r.sectionLabel ?? r.section}</td><td className="text-right">{rupees(r.amountPaid)}</td><td className="text-right">{Number(r.rate)}%</td><td className="text-right">{rupees(r.tds)}</td>
               <td className="text-xs">{r.bsrCode ? `${r.bsrCode} / ${r.challanSerial} · ${r.depositedOn}` : t("notDeposited")}</td>
             </tr>
           ))}

@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { withTenant } from "@varchasv/db";
+import { businessExport } from "../src/services/export.js";
 import { testApp } from "./helpers.js";
 
 let t: Awaited<ReturnType<typeof testApp>>;
@@ -57,5 +59,31 @@ describe("the business's own export", () => {
 
   it("needs the export right", async () => {
     expect((await t.app.inject({ method: "GET", url: "/export/business.zip" })).statusCode).toBe(401);
+  });
+
+  // The open copy and the sealed backup answer different questions. Anyone who receives the zip can read
+  // it, so an employee's bank account stays out of it; the backup is there to put the business back, so
+  // it keeps the same column (still encrypted) and says so in the README.
+  it("keeps employee bank accounts out of the open copy but inside the encrypted backup", async () => {
+    const emp = await t.call(c, "POST", "/employees", {
+      name: "Paid By Transfer", gender: "female", joinedOn: "2026-09-01", workState: "27",
+      bankAccount: "50100123456789", ifsc: "HDFC0001234",
+      components: [{ code: "BASIC", name: "Basic", monthly: "20000", pfWage: true }],
+    });
+    expect(emp.status, JSON.stringify(emp.body)).toBe(201);
+
+    const open = unzip((await t.app.inject({ method: "GET", url: "/export/business.zip", headers: { cookie: c } })).rawPayload);
+    const employeesJson = open.get("json/employees.json")!.toString("utf8");
+    expect(employeesJson).toContain("Paid By Transfer");
+    expect(employeesJson).not.toContain("bank_account_enc");
+    expect(open.get("README.txt")!.toString("utf8")).toContain("employee bank account numbers");
+
+    const tenantId = (await t.call(c, "GET", "/auth/me")).body.tenantId as string;
+    const backup = await withTenant(t.appDb.db, tenantId, (tx) => businessExport(tx, "Exporter Traders", new Date(), { keepEncryptedOwnData: true }));
+    const inside = unzip(backup.data);
+    expect(inside.get("json/employees.json")!.toString("utf8")).toContain("bank_account_enc");
+    expect(inside.get("README.txt")!.toString("utf8")).toContain("Employee bank account numbers are included");
+    // The passphrase that protects the backups is still a credential, so it never travels inside one.
+    expect([...inside.values()].map((b) => b.toString("utf8")).join(String.fromCharCode(10))).not.toContain("passphrase_enc");
   });
 });

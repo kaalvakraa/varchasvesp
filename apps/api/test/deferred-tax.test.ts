@@ -56,3 +56,47 @@ describe("advance tax working (ss. 234B/234C)", () => {
     expect(r.totalInterest).toBe("9050.00");
   });
 });
+
+// CA-010: no deferred tax asset on unabsorbed depreciation or carried-forward losses unless a certainty assessment with a
+// note is recorded for the year.
+describe("deferred tax asset on losses (CA-010)", () => {
+  const body = {
+    fy: "2026-27", taxRatePct: "25", bookWdv: "500000",
+    otherDifferences: [{ name: "Unabsorbed depreciation", taxableDifference: "-200000", kind: "loss" }],
+  };
+
+  it("recognises none without a recorded assessment, and the working says why", async () => {
+    expect((await get("/reports/deferred-tax/assessment?fy=2026-27")).assessment).toBeNull();
+    const r = (await post("/reports/deferred-tax", body)).body;
+    const loss = r.lines.find((l: { name: string }) => l.name === "Unabsorbed depreciation");
+    expect(loss).toMatchObject({ kind: "loss", recognised: false, deferredTax: "0.00" });
+    expect(r.closing).toBe("35000.00"); // only the 140,000 depreciation DTL at 25%
+    expect(r.lossDta).toMatchObject({ recognised: false, reason: "no_certainty_assessment", unrecognised: "50000.00" });
+    expect(r.lossDta.explanation).toMatch(/virtual certainty/);
+  });
+
+  it("needs a note to record an assessment", async () => {
+    const bad = await t.call(c, "PUT", "/reports/deferred-tax/assessment", { fy: "2026-27", virtuallyCertain: true });
+    expect(bad.status).toBe(400);
+    expect(bad.body.issues.map((i: { path: unknown }) => String(i.path))).toContain("note");
+  });
+
+  it("an assessment of no virtual certainty keeps the asset out", async () => {
+    const saved = await t.call(c, "PUT", "/reports/deferred-tax/assessment", { fy: "2026-27", virtuallyCertain: false, note: "No firm orders beyond the next quarter." });
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    const r = (await post("/reports/deferred-tax", body)).body;
+    expect(r.closing).toBe("35000.00");
+    expect(r.lossDta).toMatchObject({ recognised: false, reason: "not_virtually_certain", note: "No firm orders beyond the next quarter." });
+  });
+
+  it("recognises the asset once virtual certainty is recorded with a note", async () => {
+    await t.call(c, "PUT", "/reports/deferred-tax/assessment", { fy: "2026-27", virtuallyCertain: true, note: "Signed export contracts for FY 2027-28 absorb the losses." });
+    expect((await get("/reports/deferred-tax/assessment?fy=2026-27")).assessment).toMatchObject({ virtuallyCertain: true });
+    const r = (await post("/reports/deferred-tax", body)).body;
+    // (140,000 - 200,000) x 25% = 15,000 net DTA.
+    expect(r.lines.find((l: { name: string }) => l.name === "Unabsorbed depreciation")).toMatchObject({ recognised: true, deferredTax: "-50000.00" });
+    expect(r.closing).toBe("-15000.00");
+    expect(r.balanceKind).toBe("asset");
+    expect(r.lossDta).toMatchObject({ recognised: true, reason: null });
+  });
+});

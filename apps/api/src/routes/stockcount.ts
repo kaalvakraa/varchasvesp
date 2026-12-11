@@ -3,16 +3,18 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { approveCount, cancelCount, countScopes, getCount, listCounts, reopenCount, resetCount, scan, importScanFile, setCounted, startCount, stockAudit, submitCount } from "../services/stockcount.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IdParam = z.object({ id: z.uuid() });
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative()]).transform(String);
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String);
 
 /** Physical stock counts: start, scan, submit, approve (which adjusts the books). */
 export async function stockCountRoutes(app: FastifyInstance, { db }: { db: Db }) {
-  const run = <T>(req: Parameters<typeof requireTenant>[0], fn: (tx: Parameters<Parameters<typeof withTenant>[2]>[0], a: { tenantId: string; userId: string; ip: string }) => Promise<T>) => {
+  // `permissions` travels with the actor so approveCount can apply maker-checker (lib/maker-checker.ts)
+  // without a second lookup of who the caller is.
+  const run = <T>(req: Parameters<typeof requireTenant>[0], fn: (tx: Parameters<Parameters<typeof withTenant>[2]>[0], a: { tenantId: string; userId: string; ip: string; permissions: ReadonlySet<string> }) => Promise<T>) => {
     const auth = requireTenant(req);
-    return withTenant(db, auth.tenantId, (tx) => fn(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }));
+    return withTenant(db, auth.tenantId, (tx) => fn(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip, permissions: auth.permissions }));
   };
 
   app.get("/stock-counts", { preHandler: can("inventory.view") }, async (req) => run(req, async (tx, a) => (await listCounts(tx, a)).map((r) => ({ ...r.c, store: r.store, items: r.items, pieces: r.pieces }))));

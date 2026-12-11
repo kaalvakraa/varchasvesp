@@ -33,6 +33,7 @@
   "pf": [
     {
       "name": "below the ceiling",
+      "period": "2026-08",
       "wages": "12000",
       "setup": {
         "member": true,
@@ -52,6 +53,7 @@
     },
     {
       "name": "above the ceiling: capped at ₹15,000",
+      "period": "2026-08",
       "wages": "30000",
       "setup": {
         "member": true,
@@ -71,6 +73,7 @@
     },
     {
       "name": "on actual wages: EPS and EDLI stay capped",
+      "period": "2026-08",
       "wages": "30000",
       "setup": {
         "member": true,
@@ -90,6 +93,7 @@
     },
     {
       "name": "not in the pension scheme: all employer share to EPF",
+      "period": "2026-08",
       "wages": "20000",
       "setup": {
         "member": true,
@@ -109,6 +113,7 @@
     },
     {
       "name": "not a PF member",
+      "period": "2026-08",
       "wages": "20000",
       "setup": {
         "member": false,
@@ -124,6 +129,46 @@
         "employerEpf": "0.00",
         "edli": "0.00",
         "admin": "0.00"
+      }
+    },
+    {
+      "name": "September 2026: ceiling weighted by days (16 at 15,000, 14 at 25,000)",
+      "period": "2026-09",
+      "wages": "40000",
+      "setup": {
+        "member": true,
+        "epsEligible": true,
+        "onActualWages": false
+      },
+      "expect": {
+        "epfWages": "19666.67",
+        "epsWages": "19666.67",
+        "edliWages": "19666.67",
+        "employee": "2360.00",
+        "eps": "1638.00",
+        "employerEpf": "722.00",
+        "edli": "98.00",
+        "admin": "98.00"
+      }
+    },
+    {
+      "name": "from October 2026: capped at 25,000, EPS at 8.33% of it",
+      "period": "2026-10",
+      "wages": "40000",
+      "setup": {
+        "member": true,
+        "epsEligible": true,
+        "onActualWages": false
+      },
+      "expect": {
+        "epfWages": "25000.00",
+        "epsWages": "25000.00",
+        "edliWages": "25000.00",
+        "employee": "3000.00",
+        "eps": "2083.00",
+        "employerEpf": "917.00",
+        "edli": "125.00",
+        "admin": "125.00"
       }
     }
   ],
@@ -337,6 +382,22 @@
       "month": 9,
       "period": "2014-09",
       "expect": "0.00"
+    },
+    {
+      "state": "24",
+      "gender": "male",
+      "gross": "12000",
+      "month": 6,
+      "period": "2026-06",
+      "expect": "0.00"
+    },
+    {
+      "state": "24",
+      "gender": "male",
+      "gross": "12000.01",
+      "month": 6,
+      "period": "2026-06",
+      "expect": "200.00"
     }
   ],
   "incomeTax": [
@@ -828,6 +889,72 @@
         "netPay": "25358.00",
         "employerContributions": "2779.00",
         "costToCompany": "30279.00"
+      }
+    },
+    {
+      "name": "prorated in paise: components and deductions keep paise, only net pay is rounded",
+      "input": {
+        "month": 9,
+        "period": "2026-09",
+        "daysInMonth": 30,
+        "lopDays": "0.5",
+        "components": [
+          {
+            "code": "BASIC",
+            "name": "Basic",
+            "monthly": "8000"
+          },
+          {
+            "code": "HRA",
+            "name": "HRA",
+            "monthly": "3200",
+            "hra": true
+          },
+          {
+            "code": "SPECIAL",
+            "name": "Special",
+            "monthly": "1800"
+          }
+        ],
+        "pf": {
+          "member": false,
+          "epsEligible": false,
+          "onActualWages": false
+        },
+        "esiCovered": false,
+        "labourCodeWages": false,
+        "pt": {
+          "stateCode": "27",
+          "gender": "male"
+        },
+        "lwf": null,
+        "tds": "0",
+        "otherDeductions": [
+          {
+            "name": "Advance",
+            "amount": "100.25"
+          }
+        ]
+      },
+      "expect": {
+        "paidDays": "29.5",
+        "earned": [
+          "7866.67",
+          "3146.67",
+          "1770.00"
+        ],
+        "gross": "12783.34",
+        "pfWages": "0.00",
+        "pfEmployee": "0.00",
+        "eps": "0.00",
+        "employerEpf": "0.00",
+        "esiEmployee": "0.00",
+        "pt": "200.00",
+        "lwfEmployee": "0.00",
+        "totalDeductions": "300.25",
+        "netPay": "12483.00",
+        "employerContributions": "0.00",
+        "costToCompany": "12783.34"
       }
     }
   ],

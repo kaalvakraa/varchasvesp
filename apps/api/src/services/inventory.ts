@@ -64,6 +64,13 @@ export async function effectiveLedger(tx: Tx, companyId: string, opts: { to?: st
 
 export interface Position { itemId: string; warehouseId: string; qty: string; value: string; rate: string }
 
+/**
+ * A ledger row as the valuation replays it. Goods sent back to the supplier carry the cost of the lot they came in on, and leave at that cost
+ * rather than by the method (QA-B-010). Returns made before that carry rate 0 and are valued by the method, as they always were.
+ */
+export const valuationMove = (r: Pick<LedgerRow, "qtyIn" | "qtyOut" | "rate" | "sourceType">) =>
+  ({ qtyIn: r.qtyIn, qtyOut: r.qtyOut, rate: r.rate, atCost: r.sourceType === "purchase_return" && dec(r.rate).gt(0) });
+
 /** Quantity and value of every item in every warehouse as of a date. */
 export async function stockPositions(tx: Tx, company: { id: string; valuationMethod: string }, asOf: string, opts: { itemIds?: string[]; warehouseId?: string; knownAt?: string } = {}) {
   const rows = await effectiveLedger(tx, company.id, { to: asOf, ...opts });
@@ -77,7 +84,7 @@ export async function stockPositions(tx: Tx, company: { id: string; valuationMet
   const out: Position[] = [];
   for (const [k, g] of groups) {
     const [itemId, warehouseId] = k.split("|") as [string, string];
-    const v = valueStock(g.map((r) => ({ qtyIn: r.qtyIn, qtyOut: r.qtyOut, rate: r.rate })), company.valuationMethod as ValuationMethod);
+    const v = valueStock(g.map(valuationMove), company.valuationMethod as ValuationMethod);
     const qty = dec(v.qty);
     out.push({ itemId, warehouseId, qty: v.qty, value: v.value, rate: qty.gt(0) ? money(dec(v.value).div(qty)) : "0.00" });
   }
@@ -482,7 +489,7 @@ export async function itemLedger(tx: Tx, company: Company, itemId: string, from:
   for (const r of rows) byWh.set(r.warehouseId, [...(byWh.get(r.warehouseId) ?? []), r]);
   const valued: (LedgerRow & { valueChange: string })[] = [];
   for (const g of byWh.values()) {
-    const v = valueStock(g.map((r) => ({ qtyIn: r.qtyIn, qtyOut: r.qtyOut, rate: r.rate })), company.valuationMethod as ValuationMethod);
+    const v = valueStock(g.map(valuationMove), company.valuationMethod as ValuationMethod);
     g.forEach((r, i) => valued.push({ ...r, valueChange: v.moves[i]!.valueChange }));
   }
   valued.sort((a, b) => (a.date === b.date ? a.id - b.id : a.date < b.date ? -1 : 1));

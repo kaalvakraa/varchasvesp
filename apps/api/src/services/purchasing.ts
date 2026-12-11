@@ -93,11 +93,15 @@ const TAX_KEYS = ["cgst", "sgst", "utgst", "igst", "cess"] as const;
  * Purchase: Dr Purchases + Dr input GST, Cr supplier. Under reverse charge the tax is also
  * credited to output GST (we owe it to the government, not the supplier).
  */
-async function purchaseGlLines(tx: Tx, companyId: string, supplierId: string, tax: InvoiceTax, reverseCharge: boolean, direction: "in" | "out") {
+async function purchaseGlLines(tx: Tx, companyId: string, supplierId: string, tax: InvoiceTax, reverseCharge: boolean, direction: "in" | "out", priceVariance = "0") {
   const dr = direction === "in" ? "debit" : "credit";
   const cr = direction === "in" ? "credit" : "debit";
   const purchaseKey = direction === "in" ? "purchases" : "purchase_returns";
   const postingKeys = [purchaseKey];
+  // A return: what the supplier is debited above the lot cost of the goods (below it when negative) goes to Purchase Price Variance,
+  // so the purchases side is credited at the lot cost (QA-B-010).
+  const variance = dec(priceVariance);
+  if (!variance.isZero()) postingKeys.push("purchase_price_variance");
   for (const key of TAX_KEYS) {
     if (dec(tax[key]).isZero()) continue;
     postingKeys.push(`input_${key}`);
@@ -107,7 +111,12 @@ async function purchaseGlLines(tx: Tx, companyId: string, supplierId: string, ta
   if (!ro.isZero()) postingKeys.push("round_off");
   const accounts = await resolvePostingAccountIds(tx, companyId, postingKeys);
   const lines: { accountId: string; debit?: string; credit?: string }[] = [];
-  lines.push({ accountId: accounts[purchaseKey]!, [dr]: tax.taxableValue });
+  const atCost = dec(tax.taxableValue).minus(variance);
+  if (!atCost.isZero() || variance.isZero()) lines.push({ accountId: accounts[purchaseKey]!, [dr]: money(atCost) });
+  if (!variance.isZero()) {
+    const ppv = accounts.purchase_price_variance!;
+    lines.push(variance.gt(0) === (direction === "out") ? { accountId: ppv, credit: money(variance.abs()) } : { accountId: ppv, debit: money(variance.abs()) });
+  }
   for (const k of TAX_KEYS) {
     if (dec(tax[k]).isZero()) continue;
     lines.push({ accountId: accounts[`input_${k}`]!, [dr]: tax[k] });
@@ -191,6 +200,8 @@ export async function createPurchaseOrder(tx: Tx, actor: Actor, input: OrderInpu
   const company = await resolveCompany(tx, input.companyId);
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
   const branch = await loadBranch(tx, company.id, input.branchId);
+  // A delivery date before the order date would show the order as late from the day it was raised.
+  if (input.expectedOn && input.expectedOn < input.date) throw badRequest("expected_before_order_date");
   const lines = await priceLines(tx, company.id, input.lines, input.date);
   const tax = computeInvoiceTax(lines, purchaseContext(supplier, branch));
   const profile = await profileDefaults(tx, company.id, supplier.id);
@@ -334,6 +345,12 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
     if (!dec(l.qty).plus(hold).gt(0)) throw badRequest("qty_must_be_positive");
     const challan = l.challanQty ? dec(l.challanQty) : dec(l.qty).plus(hold).plus(short).plus(damaged);
     if (!challan.eq(dec(l.qty).plus(hold).plus(short).plus(damaged))) throw badRequest("challan_mismatch");
+    // A receipt that names an order is received against it, so every line has to say which order line it
+    // answers. Without the link `ol` is undefined and each check below quietly steps aside: more than was
+    // ordered is taken in, a substitute passes without a note or an approver, and the order line's
+    // received_qty never moves, so the order still reads as nothing received and stays open. Goods that are
+    // genuinely not on the order belong in `exceptions`, which records them without receiving them.
+    if (input.orderId && !l.orderLineId) throw badRequest("order_line_required");
     const ol = l.orderLineId ? orderLines.find((x) => x.id === l.orderLineId) : undefined;
     if (l.orderLineId && !ol) throw badRequest("unknown_order_line");
     // A different item in place of the one ordered is a substitute: it needs a note and someone with the approve right.
@@ -846,6 +863,20 @@ export interface ReturnInput {
   lines: { billLineId: string; qty: string }[];
 }
 
+/**
+ * The cost per piece of the lot a billed line's goods came in on: the rate its inward challan line put into stock (with any landed cost
+ * per piece), or, for a bill that brought the goods in itself, the bill line's own cost after discount, which is the rate that bill put into stock.
+ */
+async function lotUnitCost(tx: Tx, line: typeof tables.purchaseBillLines.$inferSelect) {
+  if (line.receiptLineId) {
+    const [inRow] = await tx.select({ rate: tables.stockLedger.rate }).from(tables.stockLedger)
+      .where(and(eq(tables.stockLedger.sourceLineId, line.receiptLineId), inArray(tables.stockLedger.sourceType, ["grn", "grn_hold"]), eq(tables.stockLedger.isReversal, false), sql`${tables.stockLedger.qtyIn} > 0`))
+      .limit(1);
+    if (inRow && dec(inRow.rate).gt(0)) return dec(inRow.rate);
+  }
+  return dec(line.taxable).div(line.qty).toDecimalPlaces(4);
+}
+
 export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnInput) {
   const [bill] = await tx.select().from(tables.purchaseBills).where(eq(tables.purchaseBills.id, input.billId)).for("update");
   if (!bill) throw notFound("unknown_bill");
@@ -886,10 +917,20 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
     return { ...l, bl, price: { itemId: bl.line.itemId, qty: l.qty, rate: bl.line.rate, discount, gstRate: bl.line.gstRate, cessRate: bl.line.cessRate } };
   });
   const tax = computeInvoiceTax(prepared.map((p) => p.price), purchaseContext(supplier, branch, bill.reverseCharge));
+  // Goods going back leave at the cost of the lot they came in on, not the running average (QA-B-010). The supplier is debited what it billed;
+  // the purchases side is credited at the lot cost and the difference goes to Purchase Price Variance. Shortage and damage notes move no stock.
+  const lotCost = new Map<string, ReturnType<typeof dec>>();
+  let priceVariance = dec(0);
+  for (const [i, p] of prepared.entries()) {
+    if (p.bl.kind !== "goods" || kind !== "goods") continue;
+    const unit = await lotUnitCost(tx, p.bl.line);
+    lotCost.set(p.billLineId, unit);
+    priceVariance = priceVariance.plus(dec(tax.lines[i]!.taxableValue).minus(dec(p.qty).times(unit).toDecimalPlaces(2)));
+  }
   const number = await documentNumber(tx, actor, company, input.date, PURCHASE_SERIES.debitNote);
   const { voucher } = await postVoucher(tx, actor, {
     companyId: company.id, type: "debit_note", documentNumber: number, date: input.date, narration: `Return to ${supplier.name}: ${input.reason}`,
-    reference: bill.supplierInvoiceNo, lines: await purchaseGlLines(tx, company.id, supplier.id, tax, bill.reverseCharge, "out"),
+    reference: bill.supplierInvoiceNo, lines: await purchaseGlLines(tx, company.id, supplier.id, tax, bill.reverseCharge, "out", money(priceVariance)),
   });
   const whDefault = await defaultWarehouse(tx, company);
   const warehouseId = input.warehouseId ?? whDefault;
@@ -904,6 +945,7 @@ export async function createPurchaseReturn(tx: Tx, actor: Actor, input: ReturnIn
   })));
   const { warnings } = await postMoves(tx, actor, company, "purchase_return", ret!.id, prepared.filter((p) => p.bl.kind === "goods" && kind === "goods").map((p) => ({
     itemId: p.bl.line.itemId, warehouseId: input.warehouseId ?? p.bl.line.warehouseId ?? whDefault, date: input.date, qtyOut: q4(p.qty), batchNo: p.bl.line.batchNo,
+    rate: lotCost.get(p.billLineId)!.toFixed(4), // the valuation takes a purchase return out at this cost (see valuationMove)
   })));
   for (const p of prepared) {
     await tx.update(tables.purchaseBillLines).set({ returnedQty: sql`${tables.purchaseBillLines.returnedQty} + ${q4(p.qty)}` }).where(eq(tables.purchaseBillLines.id, p.billLineId));

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { D, dec, fiscalYearOf, money, type Dec } from "@varchasv/domain";
+import { D, dec, fiscalYearOf, money, tdsOn, tdsSection, type Dec } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
@@ -12,8 +12,10 @@ interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
 export const BROKERAGE_SERIES = { docType: "brokerage_bill", name: "Brokerage bills", pattern: "BB/{FY}/{SEQ:5}" };
 
-/** 194H: TDS on commission once a payee's commission in the year passes ₹20,000; 2% from 1 Oct 2024. */
-export const TDS_194H = { threshold: "20000", rate: "2" };
+/** 194H: TDS on commission once a payee's commission in the year passes the section's yearly limit.
+ *  The rate and the limit come from the shared section table, so section 206AA (the higher rate for a
+ *  payee with no PAN) applies here exactly as it does to any other deduction. */
+const SECTION_194H = () => tdsSection("194H")!;
 
 /**
  * How much of each invoice the customer has paid by a date. Credit notes come off their own
@@ -145,8 +147,15 @@ export async function createBrokerageBill(tx: Tx, actor: Actor, input: Brokerage
     select coalesce(sum(amount), 0) as sum from brokerage_bills
     where agent_id = ${agent.id} and status = 'posted' and date between ${fy.start}::date and ${fy.end}::date`);
   const yearTotal = dec(prior?.sum ?? 0).plus(amount);
-  const tdsRate = input.tdsRate ?? (yearTotal.gt(TDS_194H.threshold) ? TDS_194H.rate : "0");
-  const tds = amount.times(tdsRate).div(100).toDecimalPlaces(0);
+  const sec = SECTION_194H();
+  // The rate comes from the shared engine, so a payee with no PAN is deducted at the section 206AA
+  // floor and a rate typed in by hand below the prescribed rate is discarded. Working it out from a
+  // hard-coded 2% here used to deduct 2% from a broker who had furnished no PAN.
+  const picked = tdsOn(sec, { base: amount, date: input.date, individual: false, hasPan: !!agent.pan, rateOverride: input.tdsRate ?? null });
+  // A rate given by hand deducts whatever the year's total, which is how a business chooses to deduct
+  // before the limit is reached; otherwise the tax starts once the year passes the section's limit.
+  const tdsRate = input.tdsRate !== undefined || yearTotal.gt(sec.annualLimit) ? picked.rate : "0.00";
+  const tds = amount.times(tdsRate).div(100).toDecimalPlaces(0, D.ROUND_HALF_UP);
   const net = amount.minus(tds);
 
   const keyed = await resolvePostingAccountIds(tx, company.id, ["brokerage", "tds_payable"]);
@@ -165,6 +174,19 @@ export async function createBrokerageBill(tx: Tx, actor: Actor, input: Brokerage
     tenantId: actor.tenantId, companyId: company.id, agentId: agent.id, voucherId: voucher.id, number, date: input.date,
     amount: money(amount), tdsRate: dec(tdsRate).toFixed(2), tds: money(tds), net: money(net), lines, narration: input.narration ?? null, createdBy: actor.userId,
   }).returning();
+  // Tax held back here goes on record as a deduction like any other, because that row is what a challan is
+  // linked to (tax_challan_allocations.deduction_id) and what Form 26Q reads to say a quarter's tax has been
+  // deposited. Without it the commission tax counted toward the quarter's "deducted" and could never count
+  // toward "deposited", so the return warned of a deposit mismatch for good and reported the tax as unpaid
+  // however many challans had been filed. The row carries this bill's own voucher: the ledger has already
+  // credited TDS payable above, and a deduction must not move the books a second time.
+  if (tds.gt(0)) {
+    await tx.insert(tables.tdsDeductions).values({
+      tenantId: actor.tenantId, companyId: company.id, deducteeId: agent.id, section: SECTION_194H().code, date: input.date,
+      base: money(amount), taxableBase: money(amount), rate: dec(tdsRate).toFixed(2), tds: money(tds), noPan: !agent.pan,
+      rentalPeriods: null, voucherId: voucher.id, note: `Brokerage bill ${number}`, createdBy: actor.userId,
+    });
+  }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "brokerage_bill", entityId: bill!.id, after: { number, agent: agent.name, amount: bill!.amount, tds: bill!.tds }, ip: actor.ip });
   return bill!;
 }
@@ -174,6 +196,16 @@ export async function cancelBrokerageBill(tx: Tx, actor: Actor, id: string, reas
   if (!bill) throw notFound();
   if (bill.status === "cancelled") throw conflict("already_cancelled");
   await cancelVoucher(tx, actor, bill.voucherId!, reason);
+  // The deduction recorded with the bill goes with it, or a cancelled bill would leave commission tax standing
+  // in the quarter's return with no bill behind it. A deduction already paid for by a challan is not cancelled
+  // here: the money has gone to the department, and unpicking that is a challan correction, not a bill's doing.
+  const deducted = await tx.select({ id: tables.tdsDeductions.id, challanId: tables.tdsDeductions.challanId }).from(tables.tdsDeductions)
+    .where(and(eq(tables.tdsDeductions.companyId, bill.companyId), eq(tables.tdsDeductions.voucherId, bill.voucherId!), eq(tables.tdsDeductions.status, "posted")));
+  for (const d of deducted) {
+    const allocations = await tx.select({ id: tables.taxChallanAllocations.id }).from(tables.taxChallanAllocations).where(eq(tables.taxChallanAllocations.deductionId, d.id));
+    if (d.challanId || allocations.length) throw conflict("tds_deposited");
+  }
+  if (deducted.length) await tx.update(tables.tdsDeductions).set({ status: "cancelled" }).where(inArray(tables.tdsDeductions.id, deducted.map((d) => d.id)));
   await tx.update(tables.brokerageBills).set({ status: "cancelled" }).where(eq(tables.brokerageBills.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "brokerage_bill", entityId: id, after: { number: bill.number, reason }, ip: actor.ip });
 }

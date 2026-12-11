@@ -6,7 +6,7 @@ import { badRequest } from "../lib/errors.js";
 import { can, canAny, requireTenant } from "../plugins/auth.js";
 import { anomalies, dashboard, fyToDate } from "../services/analytics.js";
 import { ask, assistantTools } from "../services/assistant.js";
-import { readPurchaseBill } from "../services/billreader.js";
+import { purchaseBillFile, readPurchaseBill } from "../services/billreader.js";
 import { insights } from "../services/insights.js";
 import { colourSizeMatrix, salesRegister, stockAgeing } from "../services/ownerreports.js";
 import type { Mailer } from "../lib/mailer.js";
@@ -114,6 +114,7 @@ export async function insightRoutes(app: FastifyInstance, { db, mailer }: { db: 
   // ---- reading a supplier's bill into the purchase form --------------------------------------------------
   app.post("/purchase-bills/read", { preHandler: can("purchase.create") }, async (req) => {
     const { fileId } = z.object({ fileId: z.uuid() }).parse(req.body);
-    return run(req, (tx) => readPurchaseBill(tx, fileId));
+    const file = await run(req, (tx) => purchaseBillFile(tx, fileId));
+    return readPurchaseBill(file, (fn) => run(req, fn));
   });
 }

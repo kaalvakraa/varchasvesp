@@ -7,16 +7,19 @@ import {
   approveClaim, cancelClaim, claimTotals, createClaim, getClaim, listCategories, listClaims, payClaim, readReceipt, rejectClaim, saveCategory, submitClaim, travelRegister, updateClaim,
 } from "../services/expenses.js";
 import { FILE_TYPES, getFile, saveFile } from "../services/files.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
-const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100)]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
+const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100).refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_pct")]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const Reason = z.object({ reason: z.string().trim().min(3).max(300) });
 
 export async function expenseRoutes(app: FastifyInstance, { db }: { db: Db }) {
-  const actor = (auth: { tenantId: string; user: { id: string } }, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
+  // `permissions` travels with the actor so a service can apply maker-checker (lib/maker-checker.ts)
+  // without a second lookup of who the caller is.
+  const actor = (auth: { tenantId: string; user: { id: string }; permissions: ReadonlySet<string> }, ip: string) =>
+    ({ tenantId: auth.tenantId, userId: auth.user.id, ip, permissions: auth.permissions });
   const run = <T>(req: Parameters<typeof requireTenant>[0], fn: (tx: Parameters<Parameters<typeof withTenant>[2]>[0], a: ReturnType<typeof actor>) => Promise<T>) => {
     const auth = requireTenant(req);
     return withTenant(db, auth.tenantId, (tx) => fn(tx, actor(auth, req.ip)));

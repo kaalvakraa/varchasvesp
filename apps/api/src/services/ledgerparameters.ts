@@ -7,12 +7,13 @@ import { ensureChart, ensureTemplateAccounts } from "./accounting.js";
 
 /** Template ledgers currently used by automatic posting. Keep this list in sync with posting services. */
 export const POSTING_ACCOUNT_KEYS = [
-  "sales", "sales_returns", "purchases", "purchase_returns",
+  "sales", "sales_returns", "purchases", "purchase_returns", "purchase_price_variance",
   "output_cgst", "output_sgst", "output_utgst", "output_igst", "output_cess",
   "input_cgst", "input_sgst", "input_utgst", "input_igst", "input_cess", "round_off", "itc_reversed",
   "cash", "upi_clearing", "card_clearing", "cash_short_excess", "gift_vouchers", "vouchers_written_back",
   "tcs_payable", "tds_payable",
   "salaries", "employer_contributions", "gratuity_leave", "salary_payable", "pf_payable", "esi_payable", "lwf_payable", "pt_payable", "salary_advances", "fines_fund", "staff_recoveries", "stipend",
+  "gratuity_expense", "leave_encashment_expense", "gratuity_provision", "leave_encashment_provision",
   "reimbursements_payable",
   "gateway_charges", "brokerage", "depreciation", "profit_on_sale_of_assets", "loss_on_sale_of_assets",
   "freight_outward", "freight_payable", "freight_recovered",

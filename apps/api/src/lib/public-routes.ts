@@ -4,8 +4,11 @@
  * 401 to an anonymous caller (test/security.test.ts checks all of them).
  */
 export const PUBLIC_ROUTES = new Set([
+  "GET /",
   "GET /health",
   "POST /auth/signup",
+  // DEV-019: finishing a sign-up from the link mailed to the address; by one-time token that expires.
+  "POST /auth/signup/confirm",
   "POST /auth/login",
   "POST /auth/logout",
   "POST /auth/password/forgot",
@@ -26,6 +29,8 @@ export const PUBLIC_ROUTES = new Set([
   "POST /public/rfq/:token",
   // An attendance machine pushing punches (ZKTeco ADMS protocol). It carries no login: the serial number of a registered machine says which
   // business it belongs to, an unknown serial stores nothing, and only punches for people the business has enrolled change any attendance.
+  // A serial is printed on the machine, so it identifies but does not authenticate (QA-D-002): a machine can be pinned to the address it
+  // pushes from (attendance_devices.allowed_ip), and every stored batch is audited with its address. Pinning is opt-in per machine.
   "GET /iclock/cdata",
   "POST /iclock/cdata",
   "GET /iclock/getrequest",

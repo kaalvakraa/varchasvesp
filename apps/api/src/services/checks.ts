@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
-import { assertUniqueKeys, compareFigures, compareOutcome, dec, defineCheck, money, rowsOutcome, runChecks, type Check, type CheckItem } from "@varchasv/domain";
+import { assertUniqueKeys, compareFigures, compareOutcome, dec, defineCheck, money, rowsOutcome, runChecks, tdsDepositDueDate, type Check, type CheckItem } from "@varchasv/domain";
 import { accountBalances, resolveCompany } from "./accounting.js";
 import { reservedByItem, stockCostCoverage, stockPositions, stockSummary } from "./inventory.js";
 import { lrReconciliation } from "./lr.js";
@@ -185,6 +185,37 @@ const unmatchedBank = defineCheck<CheckCtx>("unmatchedBank", "warn", "reconcile"
     select date::text, description as narration, (credit + debit)::text as amount from bank_lines where company_id = ${c.companyId} and status = 'unmatched' and date <= ${c.to}::date order by date desc`);
   return rowsOutcome(rows.map((r) => ({ ref: r.date, detail: `${r.narration ?? ""} ${money(r.amount)}`.trim() })));
 });
+/**
+ * The other half of a bank reconciliation, and the half the checklist used to miss: entries in the books that no statement line could
+ * have cleared, because no statement has been imported for their month. `unmatchedBank` counts statement lines nobody has matched; this
+ * counts book entries with no statement period behind them, which is what leaves a bank unreconciled at a close (QA-C-005/006).
+ * A warning rather than an error on purpose - a business that never imports bank statements is working in a way the product allows, and
+ * blocking its closes outright is the owner's call, not a checklist's. What matters is that the gap is no longer invisible.
+ */
+const bankNotCovered = defineCheck<CheckCtx>("bankNotCovered", "warn", "reconcile", async (c) => {
+  const rows = await q<{ name: string; n: number; total: string }>(c, sql`
+    with bank as (
+      select a.id, a.name, (select min(s.from_date) from bank_statements s where s.account_id = a.id) as covered_from
+        from accounts a
+        join account_groups g on g.id = a.group_id
+        left join account_groups p on p.id = g.parent_id
+       where a.company_id = ${c.companyId} and not a.archived
+         and (g.key in ('bank_accounts', 'bank_od') or p.key in ('bank_accounts', 'bank_od'))
+    ), uncleared as (
+      select b.name, v.id, sum(e.debit - e.credit) as net
+        from bank b
+        join gl_entries e on e.account_id = b.id
+        join vouchers v on v.id = e.voucher_id
+       where v.status = 'posted' and not e.is_reversal and v.date <= ${c.to}::date
+         and (b.covered_from is null or v.date < b.covered_from)
+         and not exists (select 1 from bank_matches m join bank_lines l on l.id = m.bank_line_id
+                          where m.account_id = b.id and m.voucher_id = v.id and l.date <= ${c.to}::date)
+       group by b.name, v.id
+      having sum(e.debit - e.credit) <> 0
+    )
+    select name, count(*)::int as n, sum(abs(net))::text as total from uncleared group by name order by name`);
+  return rowsOutcome(rows.map((r) => ({ ref: r.name, detail: `${r.n} entries, ${money(r.total)} with no statement period` })));
+});
 const suspense = defineCheck<CheckCtx>("suspense", "error", "reconcile", async (c) => {
   const rows = (await accountBalances(c.tx, c.companyId, null, c.to)).filter((r) => r.groupName.toLowerCase().includes("suspense") && !dec(r.closing).isZero());
   return { ...rowsOutcome(rows.map((r) => ({ ref: r.name, detail: money(r.closing) }))), amount: rows.length ? money(rows.reduce((t, r) => t.plus(r.closing), dec(0))) : null };
@@ -257,10 +288,45 @@ const depreciation = defineCheck<CheckCtx>("depreciation", "warn", "books", asyn
   return rowsOutcome(dep && dep.n > 0 && dep.due === 0 ? [{ ref: c.to.slice(0, 7), detail: "no depreciation run reaches this month end" }] : []);
 });
 
+/**
+ * Tax deducted whose day for reaching the government has gone by with the money still in TDS payable. Interest
+ * runs under section 201(1A) at 1.5% for every month or part of a month from the day it was due, so the month
+ * cannot sensibly be closed without seeing it.
+ *
+ * A deposit counts the way Form 26Q counts it: by what a posted challan has been allocated to this deduction.
+ * A deduction that only points at a challan (`challan_id`) without an allocation is the older evidence, and the
+ * challan's own paid date is taken as the deposit; where that pointer leads nowhere the evidence-gap report
+ * (`/tds/evidence-gaps`) is what asks for it to be repaired, so it is not called overdue twice here.
+ */
+const tdsDepositOverdue = defineCheck<CheckCtx>("tdsDepositOverdue", "error", "cutoff", async (c) => {
+  const rows = await q<{ payee: string; section: string; date: string; tds: string; deposited: string; legacy_paid: string | null }>(c, sql`
+    select a.name as payee, d.section, d.date::text as date, d.tds::text as tds,
+           coalesce((select sum(al.amount) from tax_challan_allocations al
+                     join tds_challans ch on ch.id = al.challan_id
+                     where al.deduction_id = d.id and ch.status = 'posted'), 0)::text as deposited,
+           lch.paid_on::text as legacy_paid
+    from tds_deductions d
+    join accounts a on a.id = d.deductee_id
+    left join tds_challans lch on lch.id = d.challan_id and lch.status = 'posted'
+    where d.company_id = ${c.companyId} and d.status = 'posted' and d.tds > 0 and d.date <= ${c.to}::date
+    order by d.date, a.name`);
+  const items: CheckItem[] = [];
+  for (const r of rows) {
+    if (r.legacy_paid) continue;
+    const outstanding = dec(r.tds).minus(r.deposited);
+    if (outstanding.lte(0)) continue;
+    const due = tdsDepositDueDate(r.date);
+    // The due date is the last day the deposit is still in time, so the month is only short of it after it.
+    if (c.to <= due) continue;
+    items.push({ ref: r.payee, detail: `${r.section} deducted ${r.date}, due ${due}: ${money(outstanding)} not deposited`, amount: money(outstanding) });
+  }
+  return rowsOutcome(items, items.length ? money(items.reduce((n, i) => n.plus(i.amount!), dec(0))) : null);
+});
+
 /** The month-end checklist, in the order it is shown. */
 export const CLOSE_CHECKS: readonly Def[] = [
-  draftPayroll, openClaims, unpostedInvoices, unmatchedBank, suspense, cashVariance, openShifts, goodsInTransit, receivedNotBilled, dispatchedNotBilled,
-  latePurchaseOrders, supplierClaimsOverdue, billsOnHold, negativeStockAtCutoff, provisionalCostAtCutoff, integrityAtCutoff, depreciation,
+  draftPayroll, openClaims, unpostedInvoices, unmatchedBank, bankNotCovered, suspense, cashVariance, openShifts, goodsInTransit, receivedNotBilled, dispatchedNotBilled,
+  latePurchaseOrders, supplierClaimsOverdue, billsOnHold, tdsDepositOverdue, negativeStockAtCutoff, provisionalCostAtCutoff, integrityAtCutoff, depreciation,
 ];
 
 // ---- Supply chain: promises, picking, packing, freight, purchase matching -------------------------------------------

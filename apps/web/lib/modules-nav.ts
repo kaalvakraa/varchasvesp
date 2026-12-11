@@ -192,7 +192,7 @@ const NAMES: Record<string, string> = {
   "/sales/approvals": "Goods on approval", "/sales/approval-memos": "Approval memos", "/sales/samples": "Samples", "/sales/consignment": "Shop-in-shop setup", "/sales/lr": "LR and transport",
   "/pos/bills": "Counter bills", "/pos/returns": "Returns and exchanges", "/sales/targets": "Salesman targets", "/sales/commission-rules": "Commission rules", "/sales/commission": "Agent and broker commission",
   "/pos/schemes": "Schemes and offers", "/pos/vouchers": "Vouchers and coupons",
-  "/purchase/bills": "Purchase bills", "/purchase/returns": "Purchase returns", "/purchase/receipts": "Inward challans", "/purchase/orders": "Purchase orders", "/purchase/receiving": "Receiving and inspection",
+  "/purchase/bills": "Purchase bills", "/purchase/returns": "Purchase returns", "/purchase/receipts": "Goods Receipts (GRN)", "/purchase/orders": "Purchase orders", "/purchase/receiving": "Receiving and inspection",
   "/inventory/journals": "Stock adjustments", "/inventory/transfers": "Stock transfers", "/inventory/labels": "Barcode labels", "/inventory/relabel": "Re-labelling", "/inventory/rate-update": "Rate updation",
   "/inventory/stock-limits": "Minimum and maximum stock", "/inventory/counts/audit": "Stock audit", "/inventory/stock": "Stock summary",
   "/accounts/vouchers": "Vouchers", "/banking/settlements": "Card and gateway settlements", "/accounts/bill-receipt": "Bill-wise receipt",

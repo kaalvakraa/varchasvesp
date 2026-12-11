@@ -17,7 +17,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title={t("pos.billing.title")} />
-      <Billing terminals={d.terminals} items={d.items} settings={d.settings} customers={d.customers} voucher={voucher && /^[A-Z2-9]{4,16}$/.test(voucher) ? voucher : undefined}
+      <Billing terminals={d.terminals} index={d.index} settings={d.settings} customers={d.customers} voucher={voucher && /^[A-Z2-9]{4,16}$/.test(voucher) ? voucher : undefined}
         memo={fromMemo && fromMemo.status === "open" ? { id: fromMemo.id, number: fromMemo.number, lines: fromMemo.lines.filter((l) => Number(l.outQty) > 0).map((l) => ({ itemId: l.itemId, qty: String(Number(l.outQty)) })) } : undefined}
         salesmen={salesmen} canOverride={me.permissions.includes("sales.approve")} />
     </>

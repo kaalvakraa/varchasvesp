@@ -83,6 +83,8 @@ export async function ingestPunches(db: Db, serial: string, ip: string, body: st
   if (!device) return { known: false, received: 0, stored: 0, applied: 0, unmatched: 0 };
   const parsed = parseAttLog(body).slice(0, 5000);
   return withTenant(db, device.tenantId, async (tx) => {
+    // QA-D-002: a machine pinned to an address accepts nothing from anywhere else, and its last address does not move.
+    if (!(await fromAllowedAddress(tx, device.id, ip))) return { known: true, received: parsed.length, stored: 0, applied: 0, unmatched: 0 };
     let stored = 0;
     const days = new Map<string, { pin: string; date: string }>();
     for (const p of parsed) {
@@ -97,8 +99,22 @@ export async function ingestPunches(db: Db, serial: string, ip: string, body: st
       if (!r.matched) unmatched += 1; else if (r.applied) applied += 1;
     }
     await tx.update(tables.attendanceDevices).set({ lastSeenAt: new Date(), lastIp: ip.slice(0, 45), ...(stamp ? { lastStamp: stamp.slice(0, 20) } : {}) }).where(eq(tables.attendanceDevices.id, device.id));
+    // One audit row per batch that changed anything, with the address it came from (a machine has no user).
+    if (stored > 0) {
+      await audit(tx, { tenantId: device.tenantId, userId: null, action: "import", entity: "attendance_punches", entityId: device.id,
+        after: { serial, ip: plainIp(ip), received: parsed.length, stored, applied, unmatched }, ip });
+    }
     return { known: true, received: parsed.length, stored, applied, unmatched };
   });
+}
+
+/** An IPv4 address seen through a dual-stack socket arrives as `::ffff:10.1.1.5`; compare it as `10.1.1.5`. */
+const plainIp = (ip: string) => ip.trim().toLowerCase().replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/, "$1");
+
+/** True unless the machine is pinned to an address and this request came from another one. */
+async function fromAllowedAddress(tx: Tx, deviceId: string, ip: string) {
+  const [d] = await tx.select({ allowedIp: tables.attendanceDevices.allowedIp }).from(tables.attendanceDevices).where(eq(tables.attendanceDevices.id, deviceId));
+  return !d?.allowedIp || plainIp(d.allowedIp) === plainIp(ip);
 }
 
 /** A machine reaching out without punches (its handshake or a poll): note that it is alive. Returns its saved stamp. */
@@ -106,6 +122,7 @@ export async function deviceSeen(db: Db, serial: string, ip: string) {
   const device = await deviceBySerial(db, serial);
   if (!device) return null;
   return withTenant(db, device.tenantId, async (tx) => {
+    if (!(await fromAllowedAddress(tx, device.id, ip))) return null; // pinned elsewhere: treated as an unknown machine
     const [d] = await tx.update(tables.attendanceDevices).set({ lastSeenAt: new Date(), lastIp: ip.slice(0, 45) }).where(eq(tables.attendanceDevices.id, device.id)).returning();
     return { lastStamp: d?.lastStamp ?? null };
   });
@@ -130,8 +147,11 @@ export async function registerDevice(tx: Tx, actor: Actor, input: { name: string
   return row!;
 }
 
-export async function updateDevice(tx: Tx, actor: Actor, id: string, patch: { name?: string | undefined; active?: boolean | undefined }) {
-  const [row] = await tx.update(tables.attendanceDevices).set({ ...(patch.name !== undefined ? { name: patch.name } : {}), ...(patch.active !== undefined ? { active: patch.active } : {}) }).where(eq(tables.attendanceDevices.id, id)).returning();
+export async function updateDevice(tx: Tx, actor: Actor, id: string, patch: { name?: string | undefined; active?: boolean | undefined; allowedIp?: string | null | undefined }) {
+  const [row] = await tx.update(tables.attendanceDevices).set({
+    ...(patch.name !== undefined ? { name: patch.name } : {}), ...(patch.active !== undefined ? { active: patch.active } : {}),
+    ...(patch.allowedIp !== undefined ? { allowedIp: patch.allowedIp === null ? null : plainIp(patch.allowedIp) } : {}),
+  }).where(eq(tables.attendanceDevices.id, id)).returning();
   if (!row) throw notFound();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "attendance_device", entityId: id, after: patch, ip: actor.ip });
   return row;

@@ -33,8 +33,18 @@ export default async function JobWorkPage({ searchParams }: { searchParams: Prom
   const t = await getTranslations();
   const locale = await getLocale();
   const format = await getFormatter();
-  const [rows, report, me, list, sups, custs] = await Promise.all([
-    serverApi<Challan[]>("/job-work"), serverApi<Itc04>(`/job-work/itc04?from=${period.from}&to=${period.to}`), serverApi<Me>("/auth/me"), items(), suppliers(), customers(),
+  // What this page may load depends on who is looking, so the rights are read before the rest.
+  // A purchase or godown user works job work but holds neither gst.view (the ITC-04 return) nor
+  // sales.view (the customer list); fetching either unconditionally failed the whole page for them.
+  const me = await serverApi<Me>("/auth/me");
+  const [rows, report, list, sups, custs] = await Promise.all([
+    serverApi<Challan[]>("/job-work"),
+    me.permissions.includes("gst.view") ? serverApi<Itc04>(`/job-work/itc04?from=${period.from}&to=${period.to}`) : Promise.resolve(null),
+    items(),
+    suppliers(),
+    // A job worker is normally a vendor. Customer accounts appear in the picker only for whoever may
+    // read them, rather than the page refusing to open.
+    me.permissions.includes("sales.view") || me.permissions.includes("accounts.view") ? customers() : Promise.resolve([]),
   ]);
   const day = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
   const itemName = (id: string) => { const i = list.find((x) => x.id === id); return i ? localName(i, locale) : ""; };
@@ -75,32 +85,37 @@ export default async function JobWorkPage({ searchParams }: { searchParams: Prom
             </table>
           </div>
         </Card>
-        <Card className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
-            <h2 className="font-semibold">{t("mfg.jobWork.itc04")}</h2>
-            <div className="flex flex-wrap gap-2 text-sm">
-              {halves.map((k) => {
-                const y = Number(k.slice(0, 4));
-                const label = k.endsWith("h1") ? `${t("mfg.jobWork.halves.h1")} ${y}` : `${t("mfg.jobWork.halves.h2")} ${y}-${String((y + 1) % 100).padStart(2, "0")}`;
-                return <Link key={k} href={`?half=${k}`} className={`rounded-full px-3 py-1 ${k === period.key ? "bg-primary text-on-primary" : "bg-surface-2 hover:bg-surface-2/70"}`}>{label}</Link>;
-              })}
+        {/* ITC-04 is a GST return. The purchase and inventory roles work this screen but do not hold
+            gst.view, and fetching the return unconditionally made the whole page fail for them. The
+            panel is now shown to whoever may see GST returns, and left out for everyone else. */}
+        {report ? (
+          <Card className="p-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
+              <h2 className="font-semibold">{t("mfg.jobWork.itc04")}</h2>
+              <div className="flex flex-wrap gap-2 text-sm">
+                {halves.map((k) => {
+                  const y = Number(k.slice(0, 4));
+                  const label = k.endsWith("h1") ? `${t("mfg.jobWork.halves.h1")} ${y}` : `${t("mfg.jobWork.halves.h2")} ${y}-${String((y + 1) % 100).padStart(2, "0")}`;
+                  return <Link key={k} href={`?half=${k}`} className={`rounded-full px-3 py-1 ${k === period.key ? "bg-primary text-on-primary" : "bg-surface-2 hover:bg-surface-2/70"}`}>{label}</Link>;
+                })}
+              </div>
             </div>
-          </div>
-          {[
-            { title: t("mfg.jobWork.sentTable"), rows: report.sent.map((r) => [r.challan, day(r.date), r.jobWorker, `${r.item} (${r.hsn ?? ""})`, `${n(r.qty)} ${r.uqc}`, rupees(r.value)]) },
-            { title: t("mfg.jobWork.receivedTable"), rows: report.received.map((r) => [r.challan, day(r.date), r.jobWorker, `${r.item} ← ${r.originalChallan}`, n(r.qty), ""]) },
-            { title: t("mfg.jobWork.pendingTable"), rows: report.pending.map((r) => [r.challan, day(r.date), r.jobWorker, r.item, n(r.qty), `${rupees(r.value)} · ${t("mfg.jobWork.returnBy")} ${day(r.returnBy)}${r.overdue ? ` (${t("mfg.jobWork.overdue")})` : ""}`]) },
-          ].map((s) => (
-            <div key={s.title} className="px-5 py-3">
-              <h3 className="mb-2 text-sm font-medium text-muted">{s.title}</h3>
-              {s.rows.length ? (
-                <table className="w-full text-sm"><tbody>
-                  {s.rows.map((r, i) => <tr key={i} className="border-b border-border last:border-0">{r.map((c, j) => <td key={j} className={`py-1.5 pr-4 ${j >= 4 ? "num text-right" : ""} ${j === 0 ? "font-mono" : ""}`}>{c}</td>)}</tr>)}
-                </tbody></table>
-              ) : <p className="text-sm text-muted">-</p>}
-            </div>
-          ))}
-        </Card>
+            {[
+              { title: t("mfg.jobWork.sentTable"), rows: report.sent.map((r) => [r.challan, day(r.date), r.jobWorker, `${r.item} (${r.hsn ?? ""})`, `${n(r.qty)} ${r.uqc}`, rupees(r.value)]) },
+              { title: t("mfg.jobWork.receivedTable"), rows: report.received.map((r) => [r.challan, day(r.date), r.jobWorker, `${r.item} ← ${r.originalChallan}`, n(r.qty), ""]) },
+              { title: t("mfg.jobWork.pendingTable"), rows: report.pending.map((r) => [r.challan, day(r.date), r.jobWorker, r.item, n(r.qty), `${rupees(r.value)} · ${t("mfg.jobWork.returnBy")} ${day(r.returnBy)}${r.overdue ? ` (${t("mfg.jobWork.overdue")})` : ""}`]) },
+            ].map((s) => (
+              <div key={s.title} className="px-5 py-3">
+                <h3 className="mb-2 text-sm font-medium text-muted">{s.title}</h3>
+                {s.rows.length ? (
+                  <table className="w-full text-sm"><tbody>
+                    {s.rows.map((r, i) => <tr key={i} className="border-b border-border last:border-0">{r.map((c, j) => <td key={j} className={`py-1.5 pr-4 ${j >= 4 ? "num text-right" : ""} ${j === 0 ? "font-mono" : ""}`}>{c}</td>)}</tr>)}
+                  </tbody></table>
+                ) : <p className="text-sm text-muted">-</p>}
+              </div>
+            ))}
+          </Card>
+        ) : null}
       </div>
     </>
   );

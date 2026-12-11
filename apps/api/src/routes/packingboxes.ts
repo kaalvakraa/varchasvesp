@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { attachBoxes, createPackingBox, detachBox, packingList, getPackingBox, listPackingBoxes, listPackingBoxCompanies, reopenBox, repackBox, setCartonSize } from "../services/packingboxes.js";
+import { numberMatching } from "../lib/validation.js";
 
 const IdParam = z.object({ id: z.uuid() });
 const Company = z.object({ companyId: z.uuid().optional() });
@@ -45,7 +46,7 @@ export async function packingBoxRoutes(app: FastifyInstance, { db }: { db: Db })
   });
 
   app.patch("/packing-boxes/:id/size", { preHandler: can("inventory.edit") }, async (req) => {
-    const N = (max: number) => z.union([z.string().regex(/^\d+(\.\d{1,3})?$/, "size_invalid"), z.number().nonnegative()]).transform(String).refine((v) => Number(v) <= max, "size_invalid").nullable().optional();
+    const N = (max: number) => z.union([z.string().regex(/^\d+(\.\d{1,3})?$/, "size_invalid"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,3})?$/), "size_invalid")]).transform(String).refine((v) => Number(v) <= max, "size_invalid").nullable().optional();
     const body = Company.extend({ weightKg: N(100000), lengthCm: N(100000), widthCm: N(100000), heightCm: N(100000) }).parse(req.body);
     return run(req, (tx, actor) => setCartonSize(tx, actor, IdParam.parse(req.params).id, body));
   });

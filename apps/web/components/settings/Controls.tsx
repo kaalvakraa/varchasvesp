@@ -28,6 +28,9 @@ export function Controls({ parties, canEdit, canMark }: { parties: { id: string;
   const [related, setRelated] = useState<Related | null>(null);
   const [reviews, setReviews] = useState<Reviews | null>(null);
   const [partyId, setPartyId] = useState("");
+  // Decisions the completed review left undone (CS-013): kept on screen until the next action, so completing a
+  // review never reads as "access has been dealt with" while a removed person still has it.
+  const [outstanding, setOutstanding] = useState<{ userId: string; name: string; role: string; decision: "change" | "remove" }[]>([]);
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
   const fail = useCallback((err: unknown) => setError(errorText(t, err, NS)), [t]);
   const load = useCallback(() => {
@@ -95,9 +98,15 @@ export function Controls({ parties, canEdit, canMark }: { parties: { id: string;
             <div className="flex flex-wrap items-center gap-3">
               {reviews.overdue ? <Badge tone="danger">{reviews.daysSince === null ? t("controls.access.never") : t("controls.access.overdue", { n: reviews.daysSince })}</Badge> : <Badge tone="success">{t("controls.access.recent", { n: reviews.daysSince ?? 0 })}</Badge>}
               {canEdit && !open ? <Button disabled={busy} onClick={() => act(() => api("/controls/access-reviews", { body: {} }))}>{t("controls.access.start")}</Button> : null}
-              {open && canEdit ? <Button disabled={busy || open.members.some((m) => !m.decision)} onClick={() => act(() => api(`/controls/access-reviews/${open.id}/complete`, { body: {} }))}>{t("controls.access.complete")}</Button> : null}
+              {open && canEdit ? <Button disabled={busy || open.members.some((m) => !m.decision)} onClick={() => act(() => api<{ outstanding?: typeof outstanding }>(`/controls/access-reviews/${open.id}/complete`, { body: {} }).then((r) => setOutstanding(r.outstanding ?? [])))}>{t("controls.access.complete")}</Button> : null}
             </div>
           </Card>
+          {outstanding.length ? (
+            <Alert>
+              <p>{t("controls.access.outstanding")}</p>
+              <ul className="mt-1 list-disc pl-5">{outstanding.map((o) => <li key={o.userId}>{o.name} ({o.role}): {t(`controls.access.${o.decision}`)}</li>)}</ul>
+            </Alert>
+          ) : null}
           {open ? (
             <Card className="p-0">
               <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">{t("controls.access.open")}</h2>

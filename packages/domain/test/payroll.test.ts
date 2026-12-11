@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  arrearsFor, computePayslip, esiContribution, esiCovered, esiPeriodStart, gratuity, incomeTax, leaveEncashment, monthlyTds, monthsLeftInFy, pfContribution, pfWages,
+  arrearsFor, computePayslip, esiContribution, esiCovered, esiPeriodStart, gratuity, incomeTax, leaveEncashment, monthlyTds, monthsLeftInFy, pfContribution, pfWageCeiling, pfWages,
   professionalTax, professionalTaxStatus, salaryTax, type PayslipInput, type PfSetup, type SalaryTaxInput, type TaxRegime,
 } from "../src/index.js";
 
@@ -14,8 +14,8 @@ describe("payroll fixtures", () => {
   it.each(named(f.pfWages))("PF wages: %s", (_n, c: { wageComponents: string; gross: string; labourCode: boolean; expect: string }) => {
     expect(pfWages(c.wageComponents, c.gross, c.labourCode)).toBe(c.expect);
   });
-  it.each(named(f.pf))("PF: %s", (_n, c: { wages: string; setup: PfSetup; expect: object }) => {
-    expect(pfContribution(c.wages, c.setup)).toEqual(c.expect);
+  it.each(named(f.pf))("PF: %s", (_n, c: { wages: string; period: string; setup: PfSetup; expect: object }) => {
+    expect(pfContribution(c.wages, c.setup, pfWageCeiling(c.period))).toEqual(c.expect);
   });
   it.each(named(f.esi))("ESI: %s", (_n, c: { wages: string; paidDays: number; covered: boolean; expect: object }) => {
     expect(esiContribution(c.wages, c.paidDays, c.covered)).toEqual(c.expect);

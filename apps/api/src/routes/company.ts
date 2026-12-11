@@ -161,7 +161,8 @@ export async function companyRoutes(app: FastifyInstance, { db }: { db: Db }) {
     });
   });
 
-  // Seals new entries into the hash chain, then checks the whole chain. Anyone who can see the log may run it.
+  // Checks the whole hash chain and reports how many entries are still waiting to be sealed. Anyone who can see the log may run it, so it
+  // only reads: the scheduler (once a minute) is what seals new entries into the chain.
   app.post("/audit-log/verify", { preHandler: can("settings.view") }, async (req) => {
     const auth = requireTenant(req);
     const body = z.object({ anchor: z.object({ seq: z.number().int().positive(), hash: z.string().regex(/^[0-9a-f]{64}$/) }).optional() }).parse(req.body ?? {});

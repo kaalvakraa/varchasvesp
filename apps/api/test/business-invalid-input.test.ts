@@ -33,52 +33,56 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 describe("vouchers that cannot be real", () => {
-  const refused = async (lines: unknown[], what: string) => {
+  // TESTER-005. The error code is required: a 4xx alone would pass for a refusal for the wrong reason (not
+  // signed in, no permission, a typo in the body), which is exactly what these cases exist to rule out.
+  const refused = async (lines: unknown[], what: string, code: string) => {
     const before = await count("/vouchers");
     const r = await post("/vouchers", { type: "journal", date: today, lines });
     expect(r.status >= 400 && r.status < 500, `${what} -> ${r.status} ${JSON.stringify(r.body).slice(0, 120)}`).toBe(true);
+    expect((r.body as { error?: string }).error, `${what}`).toBe(code);
     expect(await count("/vouchers"), `${what} left a voucher`).toBe(before);
   };
-  it("refuses an unbalanced voucher", () => refused([{ accountId: id.cash, debit: "100" }, { accountId: id.sales, credit: "99.99" }], "unbalanced"));
-  it("refuses a line with both a debit and a credit", () => refused([{ accountId: id.cash, debit: "100", credit: "100" }, { accountId: id.sales, credit: "100" }], "both sides"));
-  it("refuses a voucher of zeros", () => refused([{ accountId: id.cash, debit: "0" }, { accountId: id.sales, credit: "0" }], "zeros"));
-  it("refuses a line with no amount", () => refused([{ accountId: id.cash }, { accountId: id.sales, credit: "10" }], "no amount"));
-  it("refuses a negative amount", () => refused([{ accountId: id.cash, debit: "-10" }, { accountId: id.sales, credit: "-10" }], "negative"));
-  it("refuses a line for an account that does not exist", () => refused([{ accountId: "00000000-0000-4000-8000-000000000000", debit: "10" }, { accountId: id.sales, credit: "10" }], "unknown account"));
+  it("refuses an unbalanced voucher", () => refused([{ accountId: id.cash, debit: "100" }, { accountId: id.sales, credit: "99.99" }], "unbalanced", "unbalanced"));
+  it("refuses a line with both a debit and a credit", () => refused([{ accountId: id.cash, debit: "100", credit: "100" }, { accountId: id.sales, credit: "100" }], "both sides", "both_sides"));
+  it("refuses a voucher of zeros", () => refused([{ accountId: id.cash, debit: "0" }, { accountId: id.sales, credit: "0" }], "zeros", "zero_line"));
+  it("refuses a line with no amount", () => refused([{ accountId: id.cash }, { accountId: id.sales, credit: "10" }], "no amount", "zero_line"));
+  it("refuses a negative amount", () => refused([{ accountId: id.cash, debit: "-10" }, { accountId: id.sales, credit: "-10" }], "negative", "validation"));
+  it("refuses a line for an account that does not exist", () => refused([{ accountId: "00000000-0000-4000-8000-000000000000", debit: "10" }, { accountId: id.sales, credit: "10" }], "unknown account", "unknown_account"));
 });
 
 describe("sales documents that cannot be real", () => {
   const invoice = (over: Record<string, unknown>) => post("/sales-invoices", { customerId: id.cust, date: today, lines: [{ itemId: id.item, qty: "1", rate: "100" }], ...over });
-  const refused = async (r: { status: number; body: unknown }, what: string, before: number) => {
+  const refused = async (r: { status: number; body: unknown }, what: string, before: number, code: string) => {
     expect(r.status >= 400 && r.status < 500, `${what} -> ${r.status} ${JSON.stringify(r.body).slice(0, 120)}`).toBe(true);
+    expect((r.body as { error?: string }).error, `${what}`).toBe(code);
     expect(await count("/sales-invoices"), `${what} left an invoice`).toBe(before);
   };
   it("refuses a discount larger than the line", async () => {
     const before = await count("/sales-invoices");
-    await refused(await invoice({ lines: [{ itemId: id.item, qty: "1", rate: "100", discount: "150" }] }), "discount over line", before);
+    await refused(await invoice({ lines: [{ itemId: id.item, qty: "1", rate: "100", discount: "150" }] }), "discount over line", before, "discount_exceeds_line");
   });
   it("refuses a negative discount", async () => {
     const before = await count("/sales-invoices");
-    await refused(await invoice({ lines: [{ itemId: id.item, qty: "1", rate: "100", discount: "-10" }] }), "negative discount", before);
+    await refused(await invoice({ lines: [{ itemId: id.item, qty: "1", rate: "100", discount: "-10" }] }), "negative discount", before, "validation");
   });
   it("refuses an archived customer and an archived item", async () => {
     const before = await count("/sales-invoices");
-    await refused(await invoice({ customerId: id.gone }), "archived customer", before);
-    await refused(await invoice({ lines: [{ itemId: id.old, qty: "1", rate: "100" }] }), "archived item", before);
+    await refused(await invoice({ customerId: id.gone }), "archived customer", before, "account_archived");
+    await refused(await invoice({ lines: [{ itemId: id.old, qty: "1", rate: "100" }] }), "archived item", before, "item_archived");
   });
   it("refuses a tax rate above any statutory slab", async () => {
     const before = await count("/sales-invoices");
-    await refused(await invoice({ lines: [{ itemId: id.item, qty: "1", rate: "100", gstRate: "500" }] }), "gst 500", before);
+    await refused(await invoice({ lines: [{ itemId: id.item, qty: "1", rate: "100", gstRate: "500" }] }), "gst 500", before, "validation");
   });
   it("refuses a customer who is not a customer (a cash account)", async () => {
     const before = await count("/sales-invoices");
     const r = await invoice({ customerId: id.cash });
     // A sale to a cash or bank ledger is a counter sale, which has its own route; the invoice route must not post a receivable to the cash account.
-    await refused(r, "cash as customer", before);
+    await refused(r, "cash as customer", before, "not_a_customer");
   });
   it("refuses a line with no item and no way to price it", async () => {
     const before = await count("/sales-invoices");
-    await refused(await invoice({ lines: [] }), "no lines", before);
+    await refused(await invoice({ lines: [] }), "no lines", before, "validation");
   });
 });
 

@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { businessDate, dec, money } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
@@ -13,6 +13,8 @@ export const SOD_PAIRS: { a: string; b: string; key: string }[] = [
   { a: "sales.create", b: "sales.approve", key: "sales" },
   { a: "inventory.edit", b: "inventory.approve", key: "stock" },
   { a: "payroll.edit", b: "payroll.approve", key: "payroll" },
+  // Entering a payroll and releasing the money it pays out are two jobs.
+  { a: "payroll.create", b: "payroll.approve", key: "payrollRelease" },
   { a: "expenses.create", b: "expenses.approve", key: "expenses" },
   { a: "purchase.create", b: "special.approveBankChange", key: "supplierBank" },
   { a: "accounts.edit", b: "special.approveBankChange", key: "partyBank" },
@@ -106,13 +108,34 @@ export async function decideMember(tx: Tx, actor: Actor, reviewId: string, userI
   await tx.update(tables.accessReviews).set({ members }).where(eq(tables.accessReviews.id, reviewId));
 }
 
-/** Closes the review once every member has a decision. What was decided is acted on in the team screen; this is the record that it was looked at. */
+/**
+ * Closes the review once every member has a decision. What was decided is acted on in the team screen, where
+ * the owner-only and last-owner rules already live; the review is the record that access was looked at.
+ *
+ * CS-013. That record used to be silent about whether anything followed: a "remove" could be decided and the
+ * review completed while the person kept their access. Completion now returns, and the audit row keeps, every
+ * member whose decision the team does not yet reflect — a removal whose membership is still active, or a change
+ * whose role is still the one the review saw. A member suspended since is no longer outstanding either way.
+ */
 export async function completeAccessReview(tx: Tx, actor: Actor, reviewId: string) {
   const [r] = await tx.select().from(tables.accessReviews).where(eq(tables.accessReviews.id, reviewId)).for("update");
   if (!r) throw notFound();
   if (r.completedAt) throw conflict("review_closed");
   if (r.members.some((m) => !m.decision)) throw conflict("review_incomplete");
+
+  const acted = r.members.filter((m) => m.decision === "remove" || m.decision === "change");
+  const now = acted.length
+    ? await tx.select({ userId: tables.memberships.userId, status: tables.memberships.status, role: tables.roles.name }).from(tables.memberships)
+      .innerJoin(tables.roles, eq(tables.roles.id, tables.memberships.roleId)).where(inArray(tables.memberships.userId, acted.map((m) => m.userId)))
+    : [];
+  const outstanding = acted.filter((m) => {
+    const current = now.find((n) => n.userId === m.userId);
+    if (!current || current.status !== "active") return false;
+    return m.decision === "remove" || current.role === m.role;
+  }).map((m) => ({ userId: m.userId, name: m.name, role: m.role, decision: m.decision!, note: m.note }));
+
   await tx.update(tables.accessReviews).set({ completedAt: new Date() }).where(eq(tables.accessReviews.id, reviewId));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "access_review", entityId: reviewId, after: { completed: true, changes: r.members.filter((m) => m.decision && m.decision !== "keep").length }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "access_review", entityId: reviewId, after: { completed: true, changes: acted.length, outstanding }, ip: actor.ip });
+  return { outstanding };
 }
 

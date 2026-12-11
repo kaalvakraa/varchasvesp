@@ -9,7 +9,7 @@ import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { MessagingError, messenger } from "../integrations/messaging.js";
 import { ensureChart, resolveCompany } from "./accounting.js";
 import { outstanding } from "./returns.js";
-import { enqueueRendered, type CommEvent } from "./comms.js";
+import { directSendBlockedBy, enqueueRendered, type CommEvent } from "./comms.js";
 import { hideDocumentTokens } from "./document-links.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
@@ -241,15 +241,19 @@ export async function sendMessage(tx: Tx, actor: Actor, input: { templateId: str
   if (!to) throw badRequest("invalid_phone");
   let body: string;
   try { body = renderTemplate(tpl.body, input.params); } catch (e) { throw badRequest(e instanceof MessageError ? e.code : "invalid_template"); }
+  const event: CommEvent = tpl.category === "marketing" ? "promo"
+    : ["invoice_share", "bill_share"].includes(tpl.name) ? "bill_sent"
+    : ["payment_reminder", "payment_reminder_link"].includes(tpl.name) ? "payment_reminder" : "other_updates";
+  const category = tpl.category === "marketing" ? "marketing" : "utility";
   if (messenger.name !== "demo") {
-    const event: CommEvent = tpl.category === "marketing" ? "promo"
-      : ["invoice_share", "bill_share"].includes(tpl.name) ? "bill_sent"
-      : ["payment_reminder", "payment_reminder_link"].includes(tpl.name) ? "payment_reminder" : "other_updates";
     return enqueueRendered(tx, actor, company.id, {
-      event, channel: "whatsapp", to, accountId: input.accountId, language: tpl.language, category: tpl.category === "marketing" ? "marketing" : "utility", body, subject: null,
+      event, channel: "whatsapp", to, accountId: input.accountId, language: tpl.language, category, body, subject: null,
       providerTemplate: tpl.providerName ? { name: tpl.providerName, language: tpl.language.replace("-", "_"), params: input.params } : null,
     });
   }
+  // CS-009: the direct send checks opt-outs and category choices like the outbox does.
+  const blocked = await directSendBlockedBy(tx, company.id, { channel: "whatsapp", to, event, category, accountId: input.accountId });
+  if (blocked) throw badRequest(blocked);
   let status: "sent" | "failed" = "sent";
   let providerId: string | null = null;
   let error: string | null = null;

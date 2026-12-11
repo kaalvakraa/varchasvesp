@@ -96,8 +96,9 @@ describe("payroll run", () => {
     // Meera: joined on the 10th, ESI-covered, no PT for a woman under ₹25,000 in Maharashtra.
     expect(slip("E0002")).toMatchObject({ paidDays: "21.0", gross: "9520.00", pfEmployee: "756.00", esiEmployee: "72.00", pt: "0.00", netPay: "8692.00" });
     // Arjun: ₹14 lakh projected, new regime → ₹81,900 for the year, spread over 7 months.
-    expect(slip("E0003")).toMatchObject({ gross: "200000.00", pfEmployee: "1800.00", tds: "11700.00", netPay: "186300.00" });
-    expect(run).toMatchObject({ status: "draft", gross: "237020.00", netPay: "220642.00", employerContributions: "4868.00" });
+    // PF on the September 2026 ceiling, weighted by days: 16 at Rs 15,000 and 14 at Rs 25,000 = Rs 19,666.67 (CA-008).
+    expect(slip("E0003")).toMatchObject({ gross: "200000.00", pfWages: "100000.00", pfEmployee: "2360.00", tds: "11700.00", netPay: "185740.00" });
+    expect(run).toMatchObject({ status: "draft", gross: "237020.00", netPay: "220082.00", employerContributions: "5474.00" });
     // Ravi joined in April but payroll starts here in September: April–August are estimated for his tax.
     const raviTax = (await get(`/payslips/${slip("E0001").id}`)).detail.tax;
     expect(raviTax).toMatchObject({ estimatedMonths: 5, annualSalary: "357500.00" }); // 5 × 30,000 + 27,500 + 6 × 30,000
@@ -110,10 +111,10 @@ describe("payroll run", () => {
     await t.call(c, "PATCH", `/payroll-runs/${runId}/payslips/${ravi.id}`, { otherDeductions: [{ name: "Salary advance", amount: "1000", kind: "advance" }] });
     const after = await get(`/payroll-runs/${runId}`);
     expect(after.payslips.find((p: { code: string }) => p.code === "E0001").netPay).toBe("24650.00");
-    expect(after.netPay).toBe("219642.00");
+    expect(after.netPay).toBe("219082.00");
     // A refresh from attendance keeps the typed-in deduction.
     await post(`/payroll-runs/${runId}/refresh`, {});
-    expect((await get(`/payroll-runs/${runId}`)).netPay).toBe("219642.00");
+    expect((await get(`/payroll-runs/${runId}`)).netPay).toBe("219082.00");
   });
 
   it("finalizes: posts salary and statutory dues, and locks the month's attendance", async () => {
@@ -121,9 +122,9 @@ describe("payroll run", () => {
     const f = await post(`/payroll-runs/${runId}/finalize`, {});
     expect(f.body.status).toBe("finalized");
     expect((await tb("salaries")).dr).toBe("237020.00");
-    expect((await tb("employer_contributions")).dr).toBe("4868.00");
-    expect((await tb("salary_payable")).cr).toBe("219642.00");
-    expect((await tb("pf_payable")).cr).toBe("8764.00");
+    expect((await tb("employer_contributions")).dr).toBe("5474.00");
+    expect((await tb("salary_payable")).cr).toBe("219082.00");
+    expect((await tb("pf_payable")).cr).toBe("9930.00");
     expect((await tb("esi_payable")).cr).toBe("382.00");
     expect((await tb("pt_payable")).cr).toBe("400.00");
     expect((await tb("tds_payable")).cr).toBe("11700.00");

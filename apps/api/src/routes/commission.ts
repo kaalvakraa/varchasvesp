@@ -9,24 +9,28 @@ import {
   agentCommission, cancelBrokerageBill, createBrokerageBill, listBrokerageBills, salesmanReport, salesmanYear, setSalesTargets,
 } from "../services/commission.js";
 import { businessDate } from "@varchasv/domain";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "invalid_month");
-const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(999.99)]).transform(String);
-const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
+const Pct = z.union([z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(999.99).refine(numberMatching(/^\d{1,3}(\.\d{1,2})?$/), "invalid_percent")]).transform(String);
+const Amount = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const actor = (auth: ReturnType<typeof requireTenant>, ip: string) => ({ tenantId: auth.tenantId, userId: auth.user.id, ip });
 const today = () => businessDate();
 
 /** Brokers and agents (commission on money received, brokerage bills) and salesman targets. */
 export async function commissionRoutes(app: FastifyInstance, { db }: { db: Db }) {
+  // Picking an agent needs only sales.view; the agent's commission rate is shown only to holders of
+  // special.seeAgentCommission, the same right the agent commission report asks for (QA-A-001).
   app.get("/agents", { preHandler: can("sales.view") }, async (req) => {
     const auth = requireTenant(req);
+    const seeRate = auth.permissions.has("special.seeAgentCommission");
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx);
-      return tx.select({ id: tables.accounts.id, name: tables.accounts.name, nameHi: tables.accounts.nameHi, commissionPct: tables.accounts.commissionPct, archived: tables.accounts.archived })
+      const rows = await tx.select({ id: tables.accounts.id, name: tables.accounts.name, nameHi: tables.accounts.nameHi, commissionPct: tables.accounts.commissionPct, archived: tables.accounts.archived })
         .from(tables.accounts).where(and(eq(tables.accounts.companyId, company.id), eq(tables.accounts.isAgent, true))).orderBy(tables.accounts.name);
+      return seeRate ? rows : rows.map(({ commissionPct: _hidden, ...rest }) => rest);
     });
   });
 

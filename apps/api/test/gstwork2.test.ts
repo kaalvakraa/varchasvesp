@@ -26,7 +26,9 @@ beforeAll(async () => {
   id.b = (await post("/accounts", { name: "Defaulting Supplier", groupId: g("sundry_creditors"), gstin: "24AAACC1206D1ZM", stateCode: "24" })).body.id;
   id.c = (await post("/accounts", { name: "Silent Supplier", groupId: g("sundry_creditors"), gstin: "07AAACR5055K1Z9", stateCode: "07" })).body.id;
   id.walkin = (await post("/accounts", { name: "Local Customer", groupId: g("sundry_debtors"), stateCode: "27" })).body.id;
-  id.loss = (await post("/accounts", { name: "ITC Reversed", groupId: g("indirect_expenses") })).body.id;
+  const loss = await post("/accounts", { name: "Rule 37A Reversal Expense", groupId: g("indirect_expenses") });
+  expect(loss.status, JSON.stringify(loss.body)).toBe(201);
+  id.loss = loss.body.id;
   const setup = await get("/inventory/setup");
   id.cloth = (await post("/items", { name: "Poplin", hsn: "5208", gstRate: "5", uomId: setup.uoms[0].id, saleRate: "300" })).body.id;
   const roles = (await t.call(c, "GET", "/roles")).body as { id: string; key: string }[];

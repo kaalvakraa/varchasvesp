@@ -119,19 +119,19 @@ describe("CA review Q38 — electrical installations are in the 10% furniture-an
   });
 });
 
-describe("CA review Q33 — EPF ceiling effective-dated, engine cut over from Oct 2026", () => {
-  it("resolves Rs 15,000 through Sep 2026 and Rs 25,000 from Oct 2026", () => {
-    expect(pfWageCeiling("2026-08")).toBe("15000");
-    expect(pfWageCeiling("2026-09"), "September straddles the 17 Sep gazette; stays Rs 15,000").toBe("15000");
-    expect(pfWageCeiling("2026-10"), "first full wage month on the new ceiling").toBe("25000");
-    expect(pfWageCeiling("2027-04")).toBe("25000");
+describe("CA review Q33 — EPF ceiling effective-dated from 17 Sep 2026 (owner decision CA-008, 8 Dec 2026)", () => {
+  it("resolves Rs 15,000 through Aug 2026, a day-weighted ceiling in Sep 2026 and Rs 25,000 from Oct 2026", () => {
+    expect(pfWageCeiling("2026-08")).toBe("15000.00");
+    expect(pfWageCeiling("2026-09"), "16 days at Rs 15,000 and 14 at Rs 25,000").toBe("19666.67");
+    expect(pfWageCeiling("2026-10"), "first full wage month on the new ceiling").toBe("25000.00");
+    expect(pfWageCeiling("2027-04")).toBe("25000.00");
   });
 
-  it("a Rs 30,000 PF-wage caps at Rs 15,000 in Sep 2026 and Rs 25,000 from Oct 2026", () => {
+  it("a Rs 30,000 PF-wage caps at Rs 19,666.67 in Sep 2026 and Rs 25,000 from Oct 2026", () => {
     const setup = { member: true, epsEligible: true, onActualWages: false };
     const sep = pfContribution("30000", setup, pfWageCeiling("2026-09"));
-    expect(sep.epfWages, "capped at the old ceiling").toBe("15000.00");
-    expect(sep.employee, "12% of Rs 15,000").toBe("1800.00");
+    expect(sep.epfWages, "capped at the day-weighted ceiling").toBe("19666.67");
+    expect(sep.employee, "12% of Rs 19,666.67").toBe("2360.00");
     const oct = pfContribution("30000", setup, pfWageCeiling("2026-10"));
     expect(oct.epfWages, "capped at the new ceiling").toBe("25000.00");
     expect(oct.employee, "12% of Rs 25,000").toBe("3000.00");

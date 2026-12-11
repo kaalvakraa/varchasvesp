@@ -4,7 +4,7 @@ Open **CRM → Communications** for Inbox, Outbox, Templates, Consent, Collectio
 
 ## Configuration
 
-1. Apply migrations through `0202_whatsapp_receipt_scope` before starting the updated API. Migration `0201_invoice_message_integrity` expires previous invoice links whose recipient was never recorded.
+1. Apply migrations through `0204_purchase_bill_drafts` before starting the updated API. Migration `0201_invoice_message_integrity` expires previous invoice links whose recipient was never recorded.
 2. To enable live WhatsApp, set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TENANT_ID`, `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN`. Set the same phone number ID in the business's Communications settings. An open demo uses the simulated provider.
 3. Register the signed `/webhooks/whatsapp` callback. Map approved template names, languages and parameter order in Templates. Record consent by recipient and category. Select the account when several accounts share a number. When upgrading to migration 0203, record fresh WhatsApp opt-ins because earlier grants did not identify the consenting account. Existing STOP records still apply. Replies inside the service window honour opt-outs. Proactive WhatsApp messages need category consent.
 4. Enable the business's dispatch, reminder, supplier and digest events in Settings. The native scheduler polls the outbox every five seconds. The reminder and digest job runs during the 10 am IST hour. An overdue-account reminder is capped at one per week.
@@ -19,6 +19,8 @@ The API prints the existing shared invoice page in a sandboxed Chromium session.
 For a live test, save the test sender, use **Test saved WhatsApp connection**, then queue a synthetic invoice to the approved recipient. Check the Outbox and verify the recipient can open the PDF and see the correct customer, date, amount and GST. Confirm the delivery and read callbacks with the test phone.
 
 ## Review flows
+
+Set `WHATSAPP_SUPPLIER_PDF_INTAKE=true` on a long-running API server to enable supplier PDF intake for the configured WhatsApp tenant and number. A verified callback queues a draft, and the server reads the attachment in the background. The owner opens **Purchase → Purchase bills → Supplier bill drafts**, checks the source PDF, confirms the supplier's total, and chooses **Approve and post**. The ERP requires password confirmation and checks the total before committing the posting. In the Android app, **Send to ERP for approval** sends the reviewed fields to the same list. An owner can also approve a fully matched Android invoice in the app after confirming the total, posting date and password. Drafts with unresolved matches can be completed in the ERP.
 
 - **Sales**. An unambiguous customer and catalogue match can prefill a sales order. Staff review unresolved quantities and variants. Availability uses committed stock and incoming orders. Where enabled, balance replies check the buyer's unique number before enqueue and again before dispatch.
 - **Collections**. Staff confirm suggested payment promise dates and mark promises kept or broken. The ranking uses overdue amount, age of the oldest open bill, and broken payment promises.

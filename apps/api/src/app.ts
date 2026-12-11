@@ -7,8 +7,9 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 import { ZodError } from "zod";
 import {forkDb,type Db} from "@varchasv/db";
-import { env } from "./env.js";
-import { HttpError } from "./lib/errors.js";
+import { env, trustProxy } from "./env.js";
+import { HttpError, forbidden } from "./lib/errors.js";
+import { safeError } from "./lib/logsafe.js";
 import { LogMailer, type Mailer } from "./lib/mailer.js";
 import { SESSION_COOKIE, loadSession } from "./lib/session.js";
 import { guardPermissions } from "./plugins/auth.js";
@@ -24,6 +25,7 @@ import { projectRoutes } from "./routes/projects.js";
 import { authRoutes } from "./routes/auth.js";
 import { companyRoutes } from "./routes/company.js";
 import { complianceRoutes } from "./routes/compliance.js";
+import { registerRoutes } from "./routes/registers.js";
 import { inventoryRoutes } from "./routes/inventory.js";
 import { packingBoxRoutes } from "./routes/packingboxes.js";
 import { purchasingRoutes } from "./routes/purchasing.js";
@@ -80,6 +82,7 @@ import { processLockRoutes } from "./routes/processlocks.js";
 import { stockResetRoutes } from "./routes/stockreset.js";
 import { retailReportRoutes } from "./routes/retailreports.js";
 import { stockFinanceRoutes } from "./routes/stockfinance.js";
+import { employeeBenefitRoutes } from "./routes/employeebenefits.js";
 import { workingCapRoutes } from "./routes/workingcap.js";
 import { mergeRoutes } from "./routes/merge.js";
 import { scheduledChangeRoutes } from "./routes/scheduledchanges.js";
@@ -99,7 +102,7 @@ import { checkRoutes } from "./routes/checks.js";
 import { workQueueRoutes } from "./routes/workqueues.js";
 import { syncRoutes } from "./routes/sync.js";
 import { teamRoutes } from "./routes/team.js";
-import { hasNul } from "./lib/validation.js";
+import { hasNul, hasOverPreciseNumber } from "./lib/validation.js";
 import { registerIdempotency } from "./lib/idempotency.js";
 import { TaxInputError } from "@varchasv/domain";
 import { toolRoutes } from "./routes/tools.js";
@@ -128,7 +131,28 @@ export interface RouteInfo {
 export async function buildApp({ db, logger = true, rateLimits = true, mailer }: AppOptions) {
   // Every request gets an id: the caller's x-request-id when it is a sensible token, else a new one. It is returned in
   // the response, written in the log, and stored on each audit entry the request makes.
-  const app = Fastify({ logger, trustProxy: true, genReqId: (req) => { const h = req.headers["x-request-id"]; return typeof h === "string" && /^[\w.-]{8,64}$/.test(h) ? h : randomUUID(); } });
+  // `trustProxy` used to be true unconditionally, which told Fastify to read the caller's own
+  // X-Forwarded-For as the request's address. Every per-address rate limit then had a bucket the caller
+  // picked, so a new header value on each try turned the sign-in limit off. It is now off unless the
+  // deployment sets TRUST_PROXY, which a deployment behind a proxy must do or every client will share one
+  // address — see env.ts and .env.example.
+  // A second line of defence under lib/logsafe.ts (DEV-003): wherever in the codebase something is logged
+  // with an object, these paths are censored before they are written. The error handler already cleans what
+  // it logs; this catches the log call nobody thought about, including Fastify's own request serialisers.
+  const redact = {
+    paths: [
+      "err.params", "err.detail", "err.where", "err.query", "err.token", "err.password", "err.cause.detail", "err.cause.where",
+      "params", "token", "password", "passphrase", "secret", "text",
+      "req.headers.authorization", "req.headers.cookie", "res.headers['set-cookie']",
+      "*.token", "*.password", "*.passphrase", "*.params", "*.secret",
+    ],
+    censor: "<redacted>",
+  };
+  const app = Fastify({
+    logger: logger === true ? { redact } : logger,
+    trustProxy,
+    genReqId: (req) => { const h = req.headers["x-request-id"]; return typeof h === "string" && /^[\w.-]{8,64}$/.test(h) ? h : randomUUID(); },
+  });
   app.addHook("onRequest", (req, reply, done) => { reply.header("x-request-id", req.id); requestContext.run({ requestId: req.id }, done); });
   const mail = mailer ?? new LogMailer((m) => app.log.info(m));
   const routes: RouteInfo[] = [];
@@ -143,15 +167,28 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true });
   await app.register(cookie);
-  if (rateLimits) {
-    // A ceiling on every route, per signed-in session (or per IP before sign-in). Sign-in, sign-up,
-    // password and invitation routes set tighter limits of their own.
-    await app.register(rateLimit, {
-      global: true, max: env.RATE_LIMIT_PER_MINUTE, timeWindow: "1 minute",
-      keyGenerator: (req) => req.cookies?.[SESSION_COOKIE] ?? req.headers.authorization ?? req.ip,
-    });
-  }
 
+  // DEV-006: a state-changing request carrying another site's Origin is refused, so SameSite is not the only
+  // cross-site defence. Browsers reach the API through the web app's same-origin /api rewrite, which forwards the
+  // page's Origin unchanged and sets x-forwarded-host to the site the page came from; an Origin naming that host,
+  // or WEB_ORIGIN, is this product's own page. No Origin at all (server-side fetches, the offline app, attendance
+  // machines, webhooks) is not a browser cross-site request and passes. Runs before the session is looked up.
+  const ownOrigin = (() => { try { return new URL(env.WEB_ORIGIN).origin; } catch { return env.WEB_ORIGIN; } })();
+  app.addHook("onRequest", async (req) => {
+    if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return;
+    const origin = req.headers.origin;
+    if (origin === undefined) return;
+    if (origin === ownOrigin) return;
+    const forwarded = String(req.headers["x-forwarded-host"] ?? "").split(",")[0]!.trim().toLowerCase();
+    let host = "";
+    try { host = new URL(origin).host.toLowerCase(); } catch { /* "null" or garbage: refused below */ }
+    if (host && forwarded && host === forwarded) return;
+    throw forbidden("origin_not_allowed");
+  });
+
+  // Who is calling is settled before the rate limiter runs, because the limiter buckets by it. Resolving the
+  // session here rather than after costs a rejected request one indexed lookup; keying on the raw cookie
+  // instead cost far more, since an unauthenticated caller writes that cookie itself.
   app.decorateRequest("auth", null);
   app.addHook("onRequest", async (req) => {
     // Browsers send the session cookie; the offline app sends the same token as a bearer header.
@@ -159,6 +196,18 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
     const token = req.cookies[SESSION_COOKIE] ?? bearer;
     req.auth = token ? await loadSession(db, token) : null;
   });
+
+  if (rateLimits) {
+    // A ceiling on every route, per signed-in session (or per address before sign-in). Sign-in, sign-up,
+    // password and invitation routes set tighter limits of their own.
+    await app.register(rateLimit, {
+      global: true, max: env.RATE_LIMIT_PER_MINUTE, timeWindow: "1 minute",
+      // The bucket has to be something the caller cannot mint. A session the server has verified qualifies;
+      // the cookie and the Authorization header as sent do not, because anyone signing in has no session yet
+      // and can put any value in either. Everything else falls back to the connection's address.
+      keyGenerator: (req) => req.auth?.sessionHash ?? req.ip,
+    });
+  }
 
   // People limited to some stores can only name those stores.
   app.addHook("preHandler", storeScopeGuard(db));
@@ -187,6 +236,11 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   // A text value with a NUL character can never be stored (PostgreSQL text has no NUL) and used to surface as a server error from whichever query met it first.
   app.addHook("preValidation", async (req, reply) => {
     if (hasNul(req.query) || hasNul(req.body)) return reply.code(400).send({ error: "invalid_input" });
+    // A figure sent as a JSON number with more decimal places than any field in any route accepts. The
+    // schemas' decimal-place patterns only ever applied to the text form, so these reached the numeric
+    // columns and were rounded there without a word: a purchase-order quantity of 0.00001 was stored as
+    // 0.0000. A query string carries no numbers, only text the schemas already check.
+    if (hasOverPreciseNumber(req.body)) return reply.code(400).send({ error: "invalid_input" });
   });
 
   app.setErrorHandler((err, req, reply) => {
@@ -204,11 +258,19 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
     if (sqlState === "22007" || sqlState === "22008") return reply.code(400).send({ error: "invalid_date" });
     if (sqlState === "22003") return reply.code(400).send({ error: "amount_out_of_range" });
     if (sqlState === "22021" || sqlState === "22001") return reply.code(400).send({ error: "invalid_input" });
+    // A unique index the caller ran into (23505). Around thirty write paths catch this nearer and answer 409
+    // with a name for what clashed — those arrive as HttpError above and keep their own code. A path that has
+    // no such catch used to land here as 500 "internal", telling the caller the server had broken over what is
+    // their own duplicate, so they retry and break it again. A duplicate is never the server's fault.
+    if (sqlState === "23505") return reply.code(409).send({ error: "duplicate" });
     // A PATCH that names no field to change reaches the query builder with an empty set; it is a request with nothing to do, not a server fault.
     if (/No values to set/.test((err as Error).message)) return reply.code(400).send({ error: "nothing_to_change" });
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status < 500) return reply.code(status).send({ error: (err as Error).message });
-    req.log.error(err);
+    // Never the error itself (DEV-003): a Drizzle failure carries every bound value the statement had, in its
+    // message and on a `params` property, and the Postgres error under it quotes the offending value back in
+    // `detail`. What goes in the log is the statement, the SQLSTATE and the constraint — see lib/logsafe.ts.
+    req.log.error(safeError(err), "request failed");
     return reply.code(500).send({ error: "internal" });
   });
 
@@ -219,6 +281,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(authRoutes, { db, mailer: mail });
   await app.register(companyRoutes, { db });
   await app.register(complianceRoutes, { db });
+  await app.register(registerRoutes, { db });
   await app.register(teamRoutes, { db, mailer: mail });
   await app.register(accountingRoutes, { db });
   await app.register(syncRoutes, { db });
@@ -246,6 +309,7 @@ export async function buildApp({ db, logger = true, rateLimits = true, mailer }:
   await app.register(commWebhookRoutes, { db });
   await app.register(serialRoutes, { db });
   await app.register(stockFinanceRoutes, { db });
+  await app.register(employeeBenefitRoutes, { db });
   await app.register(profitabilityRoutes, { db });
   await app.register(preferenceRoutes, { db });
   await app.register(controlsRoutes, { db });

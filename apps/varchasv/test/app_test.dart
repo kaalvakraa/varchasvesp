@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -32,6 +34,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connect this device'), findsOneWidget);
     expect(find.text('Connect'), findsOneWidget);
+  });
+
+  testWidgets('an offline shared invoice opens a local review', (tester) async {
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    final state = AppState(db);
+    final events = StreamController<Map<String, String>>();
+    addTearDown(events.close);
+    await tester.runAsync(state.load);
+    await tester.pumpWidget(VarchasvApp(state: state, sharedPdfEvents: events.stream));
+    await tester.pumpAndSettle();
+    events.add({'text': 'Supplier: Filament Textiles\nInvoice No: FT/42\nGrand Total: 1050.00'});
+    await tester.pumpAndSettle();
+    expect(find.text('Filament Textiles'), findsOneWidget);
+    expect(find.text('FT/42'), findsOneWidget);
+    expect(find.text('1050.00'), findsOneWidget);
+    expect(state.connected, isFalse);
+
+    events.add({'error': 'no_text'});
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no selectable text'), findsOneWidget);
+    expect(find.text('FT/42'), findsNothing);
   });
 
   testWidgets('the GST calculator works offline in English and Hindi', (tester) async {

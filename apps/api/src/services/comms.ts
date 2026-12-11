@@ -18,7 +18,7 @@ interface Actor { tenantId: string; userId: string | null; ip?: string | undefin
 export const CHANNELS = ["whatsapp", "sms", "email", "push"] as const;
 export type Channel = (typeof CHANNELS)[number];
 export const CATEGORIES = ["utility", "marketing", "security"] as const;
-type Category = (typeof CATEGORIES)[number];
+export type Category = (typeof CATEGORIES)[number];
 
 /** The events the business can send for, and who they usually go to. */
 export const EVENTS = [
@@ -27,6 +27,8 @@ export const EVENTS = [
   "payment_received", "approval_due", "inbound_reply", "other_updates", "supplier_order", "supplier_confirmation", "supplier_shortage", "owner_digest",
 ] as const;
 export type CommEvent = (typeof EVENTS)[number];
+/** Messages the system renders itself and only queues (no template, not raised by hand): payslip mail (QA-D-022). */
+export type SystemCommEvent = "payslip";
 export const OPT_IN_CATEGORIES = ["order_update", "payment_reminder", "promotion", "support", "owner_updates", "supplier_updates", "other_updates"] as const;
 function consentCategory(event: string) {
   if (event === "promo") return "promotion";
@@ -160,7 +162,13 @@ export async function consentAccounts(tx: Tx, raw: string) {
   return contact ? whatsappConsentAccounts(tx, company.id, contact) : [];
 }
 
-export async function setConsent(tx: Tx, actor: Actor, input: { contact: string; channel: Channel; accountId?: string | undefined; marketingOptIn?: boolean | undefined; optedOut?: boolean | undefined; source?: string | undefined; optInCategories?: string[] | undefined }) {
+/**
+ * The version of the privacy notice a consent recorded now is taken against (DPDP Act 2023, CS-009). Change it whenever the notice text shown
+ * to customers changes, so each stored consent says which wording the person saw. docs/dpdp-breach-process.md.
+ */
+export const CONSENT_NOTICE_VERSION = "notice-2026-12-08";
+
+export async function setConsent(tx: Tx, actor: Actor, input: { contact: string; channel: Channel; accountId?: string | undefined; marketingOptIn?: boolean | undefined; optedOut?: boolean | undefined; source?: string | undefined; optInCategories?: string[] | undefined; noticeVersion?: string | undefined }) {
   const company = await resolveCompany(tx);
   const contact = contactKey(input.channel, input.contact);
   if (!contact) throw badRequest("invalid_contact");
@@ -175,12 +183,17 @@ export async function setConsent(tx: Tx, actor: Actor, input: { contact: string;
   const account = accounts[0];
   const optInCategories = input.optedOut ? [] : input.optInCategories;
   const marketingOptIn = input.optedOut ? false : input.marketingOptIn ?? optInCategories?.includes("promotion");
+  // A choice of categories or of marketing is a consent: keep the notice it was given against, when, and who recorded it.
+  const evidence = !input.optedOut && editsGrant ? { noticeVersion: input.noticeVersion ?? CONSENT_NOTICE_VERSION, consentedAt: updatedAt, capturedBy: actor.userId } : {};
+  // Only an explicit category choice makes a missing category block a message; a STOP wipes the choice.
+  const categoriesSet = input.optedOut ? false : input.optInCategories !== undefined && !account ? true : undefined;
   const set = { source, updatedAt, optedOut: input.optedOut,
-    ...(!account ? { optInCategories, marketingOptIn } : {}),
+    ...(!account ? { optInCategories, marketingOptIn, categoriesSet, ...evidence } : {}),
   };
   const [global] = await tx.insert(tables.commConsents).values({ tenantId: actor.tenantId, companyId: company.id,
     contact, channel: input.channel, source, updatedAt, optedOut: input.optedOut ?? false,
     optInCategories: account ? [] : optInCategories ?? [], marketingOptIn: account ? false : marketingOptIn ?? false,
+    categoriesSet: categoriesSet ?? false, ...(!account ? evidence : {}),
   }).onConflictDoUpdate({ target: [tables.commConsents.companyId, tables.commConsents.contact, tables.commConsents.channel], set }).returning();
   let row = { ...global!, accountId: null as string | null, accountName: null as string | null };
   const sameContact = and(eq(grant.companyId, company.id), eq(grant.contact, contact));
@@ -190,13 +203,14 @@ export async function setConsent(tx: Tx, actor: Actor, input: { contact: string;
     const categories = new Set(optInCategories ?? previous?.optInCategories ?? []);
     if (marketingOptIn === true) categories.add("promotion");
     if (marketingOptIn === false) categories.delete("promotion");
-    const values = { source, updatedAt, optInCategories: [...categories] };
+    const values = { source, updatedAt, optInCategories: [...categories], ...evidence };
     const [saved] = await tx.insert(grant).values({ ...values, tenantId: actor.tenantId, companyId: company.id, contact, accountId: account.id })
       .onConflictDoUpdate({ target: [grant.companyId, grant.contact, grant.accountId], set: values }).returning();
     row = { ...row, ...saved!, accountName: account.name, marketingOptIn: categories.has("promotion") };
   }
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "comm_consent", entityId: row.id,
-    after: { channel: input.channel, accountId: row.accountId, marketingOptIn: row.marketingOptIn, optedOut: row.optedOut, optInCategories: row.optInCategories }, ip: actor.ip });
+    after: { channel: input.channel, accountId: row.accountId, marketingOptIn: row.marketingOptIn, optedOut: row.optedOut, optInCategories: row.optInCategories,
+      source, noticeVersion: row.noticeVersion, consentedAt: row.consentedAt }, ip: actor.ip });
   return row;
 }
 
@@ -224,6 +238,8 @@ async function blockedBy(tx: Tx, companyId: string, channel: Channel, contact: s
   if (c?.optedOut) return "opted_out";
   let consent = c?.optInCategories ?? [];
   let marketingOptIn = c?.marketingOptIn;
+  // CS-009: once the person has chosen categories on a channel, a category they left out is an opt-out on every channel.
+  let explicit = !!c?.categoriesSet;
   if (channel === "whatsapp") {
     const accounts = await whatsappConsentAccounts(tx, companyId, contact, accountId);
     if (accountId || accounts.length) {
@@ -232,6 +248,7 @@ async function blockedBy(tx: Tx, companyId: string, channel: Channel, contact: s
       const [party] = account ? await tx.select().from(g).where(and(eq(g.companyId, companyId), eq(g.contact, contact), eq(g.accountId, account.id))) : [];
       consent = party?.optInCategories ?? [];
       marketingOptIn = consent.includes("promotion");
+      explicit = !!party;
     }
   }
   if (liveWhatsApp && channel === "whatsapp") {
@@ -245,8 +262,19 @@ async function blockedBy(tx: Tx, companyId: string, channel: Channel, contact: s
     if (!templated && !recent) return "outside_24h_window";
     return null;
   }
-  if (category === "marketing" && !marketingOptIn) return "no_marketing_consent";
+  if (category === "marketing") return marketingOptIn ? null : "no_marketing_consent";
+  if (explicit && event !== "inbound_reply" && !consent.includes(consentCategory(event))) return "no_category_consent";
   return null;
+}
+
+/**
+ * The consent check for a message that is sent straight away rather than through the outbox (the demo messenger paths in CRM and the
+ * catalogue): the same opt-out and category rules, so no send path skips them. Null when the message may go.
+ */
+export async function directSendBlockedBy(tx: Tx, companyId: string, input: { channel: Channel; to: string; event: CommEvent; category: Category; accountId?: string | null | undefined }) {
+  const to = contactKey(input.channel, input.to);
+  if (!to) return "invalid_contact";
+  return blockedBy(tx, companyId, input.channel, to, input.category, input.event, false, true, input.accountId);
 }
 
 // ---- queueing ---------------------------------------------------------------------------------------------
@@ -287,7 +315,8 @@ export async function queueMessage(tx: Tx, actor: Actor, input: QueueInput, opti
   return enqueueRendered(tx, actor, company.id, { ...input, category, language: tpl.language, subject, body, providerTemplate }, options);
 }
 
-type RenderedMessage = Omit<QueueInput, "params"> & {
+type RenderedMessage = Omit<QueueInput, "params" | "event"> & {
+  event: CommEvent | SystemCommEvent;
   category: Category;
   language: string;
   subject: string | null;
@@ -600,7 +629,9 @@ export async function listOutbox(tx: Tx, q: { status?: string | undefined; chann
       q.providerId ? eq(tables.commOutbox.providerId, q.providerId) : undefined))
     .orderBy(desc(tables.commOutbox.createdAt)).limit(Math.min(q.limit ?? 100, 500));
   return rows.map((row) => {
-    const restricted = (row.event === "owner_digest" || row.requireMatchedAccount) && !permissions.has("reports.view");
+    // A payslip mail carries a salary breakdown: only someone who may read payroll sees its text (V-5, QA-D-022).
+    const restricted = ((row.event === "owner_digest" || row.requireMatchedAccount) && !permissions.has("reports.view"))
+      || (row.event === "payslip" && !permissions.has("payroll.view"));
     const providerTemplate = row.providerTemplate ? { ...row.providerTemplate, params: row.providerTemplate.params.map(hideDocumentTokens) } : null;
     return restricted ? { ...row, body: "", subject: null, providerTemplate: null, restricted }
       : { ...row, body: hideDocumentTokens(row.body), subject: row.subject ? hideDocumentTokens(row.subject) : null, providerTemplate, restricted };

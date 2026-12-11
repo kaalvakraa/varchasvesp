@@ -38,8 +38,8 @@ async function writeOff(tx: Tx, actor: Actor, loss: typeof tables.stockLosses.$i
   // exempt/nil goods). CA review Q26.
   const [item] = await tx.select({ gstRate: tables.items.gstRate }).from(tables.items).where(eq(tables.items.id, loss.itemId));
   const rate = dec(item?.gstRate ?? 0);
-  if (rate.gt(0)) {
-    const itc = rate.times(loss.value).div(100);
+  const itc = dec(money(rate.times(loss.value).div(100)));
+  if (itc.gt(0)) {
     const cgst = money(itc.div(2));
     const acc = await keyed(tx, await resolveCompany(tx), ["itc_reversed"]);
     await postGstJv(tx, actor, { kind: "itc_reverse", date: loss.date, amounts: { cgst, sgst: money(itc.minus(cgst)) }, counterAccountId: acc.itc_reversed!, narration: `ITC reversed on stock loss ${loss.number} (s.17(5))` });

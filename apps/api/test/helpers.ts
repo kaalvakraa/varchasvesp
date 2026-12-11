@@ -7,6 +7,12 @@ import {keyedVerification} from './keyed-verification.js';
 export const APP_URL = process.env.DATABASE_URL ?? "postgres://varchasv_app:varchasv_app_dev@localhost:5433/varchasv";
 export const OWNER_URL = process.env.DATABASE_OWNER_URL ?? "postgres://varchasv_owner:varchasv_owner_dev@localhost:5433/varchasv";
 
+/** The token in the newest sign-up confirmation mailed to an address (DEV-019), if there is one. */
+export function confirmationToken(mailer: LogMailer, to: string) {
+  const mail = mailer.sent.filter((m) => m.to.toLowerCase() === to.toLowerCase()).at(-1);
+  return mail ? /\/signup\/confirm\/([\w-]+)/.exec(mail.text)?.[1] : undefined;
+}
+
 export async function testApp() {
   const appDb = createDb(APP_URL, { max: 4 });
   const ownerDb = createDb(OWNER_URL, { max: 1 });
@@ -28,11 +34,16 @@ export async function testApp() {
     const c = cookies.find((x) => x.name === "vsid");
     return c ? `vsid=${c.value}` : "";
   };
+  /** Signs up and opens the emailed confirmation link (DEV-019), as a person would: the answer is the confirmation's (201, signed in). */
   const signup = async (tag: string, extra: Record<string, unknown> = {}) => {
-    const r = await call("", "POST", "/auth/signup", {
-      name: `Owner ${tag}`, email: `${tag}-${run}@test.varchasv.in`, password: "correct horse battery", businessName: `${tag} Traders`, stateCode: "27", ...extra,
+    const email = `${tag}-${run}@test.varchasv.in`;
+    const asked = await call("", "POST", "/auth/signup", {
+      name: `Owner ${tag}`, email, password: "correct horse battery", businessName: `${tag} Traders`, stateCode: "27", ...extra,
     });
-    return { ...r, email: `${tag}-${run}@test.varchasv.in` };
+    const token = asked.status === 202 ? confirmationToken(mailer, String(extra.email ?? email)) : undefined;
+    if (!token) return { ...asked, email };
+    const r = await call("", "POST", "/auth/signup/confirm", { token });
+    return { ...r, email };
   };
   const close = async () => {
     await verification?.finish();

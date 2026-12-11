@@ -18,6 +18,7 @@ import { createDocumentLink } from "./document-links.js";
 import { env } from "../env.js";
 import { assertGstr1Open } from "./filing.js";
 import { saleMoves } from "./manufacturing.js";
+import { cancelInvoiceCollections, collectLuxuryTcsOnInvoice } from "./tcs.js";
 import { outstanding } from "./returns.js";
 import { customerExposure } from "./workingcap.js";
 import { lockItems, logOrderEvent, reserveOrder } from "./reservations.js";
@@ -841,6 +842,12 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   for (const oid of new Set([input.orderId, ...deliveryLines.map((d) => d.note.orderId)].filter((x): x is string => !!x))) await refreshOrderStatus(tx, oid);
 
   if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "invoice", invoice!.id);
+  // CA-003: TCS under 206C(1F) on notified luxury goods over Rs 10 lakh, posted to TCS payable and linked to this invoice (see collectLuxuryTcsOnInvoice).
+  const tcs = lines.some((l) => l.item.luxuryGoods) ? await collectLuxuryTcsOnInvoice(tx, actor, {
+    companyId: company.id, customerId: customer.id, invoiceId: invoice!.id, number, date: input.date,
+    basis: (await readPrefs(tx, company.id))["tax.luxuryTcsBasis"] === "per_invoice" ? "per_invoice" : "per_item",
+    lines: lines.map((l, i) => ({ luxuryGoods: l.item.luxuryGoods, qty: l.qty, value: tax.lines[i]!.total })),
+  }) : null;
   await autoEmit(tx, actor, "invoice_issued", async (sp) => {
     const to = customer.phone && normalizeIndianMobile(customer.phone);
     if (!to) throw badRequest("invalid_phone");
@@ -850,8 +857,8 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
       params: { name: customer.name, shop: company.legalName ?? company.name, number, date: input.date, amount: money(tax.grandTotal),
         tax: tax.taxCharged, link: link.url }, channels: ["whatsapp", "sms"] };
   });
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "sales_invoice", entityId: invoice!.id, after: { number, customer: customer.name, total: tax.grandTotal }, ip: actor.ip });
-  return { invoice: invoice!, warnings: [...warnings, ...stockWarnings.map((w) => ({ code: "negative_stock", detail: w.itemId }))] };
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "sales_invoice", entityId: invoice!.id, after: { number, customer: customer.name, total: tax.grandTotal, ...(tcs ? { tcs: tcs.tcs, tcsSection: tcs.section } : {}) }, ip: actor.ip });
+  return { invoice: invoice!, tcs, warnings: [...warnings, ...stockWarnings.map((w) => ({ code: "negative_stock", detail: w.itemId }))] };
 }
 
 export async function cancelSalesInvoice(tx: Tx, actor: Actor, id: string, reason: string) {
@@ -864,6 +871,8 @@ export async function cancelSalesInvoice(tx: Tx, actor: Actor, id: string, reaso
   const [cn] = await tx.select({ id: tables.creditNotes.id }).from(tables.creditNotes).where(and(eq(tables.creditNotes.invoiceId, id), eq(tables.creditNotes.status, "posted"))).limit(1);
   if (cn) throw conflict("invoice_has_credit_notes");
   await cancelVoucher(tx, actor, inv.voucherId!, reason);
+  // TCS collected on the invoice (206C(1F) luxury goods) goes with it; a deposited collection blocks the cancellation.
+  await cancelInvoiceCollections(tx, actor, id, reason);
   await reverseMoves(tx, actor, "sales_invoice", id);
   // A project's milestones and hours billed on this invoice can be billed again.
   await tx.update(tables.projectMilestones).set({ status: "pending", invoiceId: null }).where(eq(tables.projectMilestones.invoiceId, id));

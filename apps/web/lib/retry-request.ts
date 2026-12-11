@@ -3,6 +3,18 @@ const pending = new Map<string, Promise<Response>>();
 let expectedContext:{tenantId:string|null;userId:string}|null=null;
 /** Bound to the business and user displayed by the application, not another tab's shared cookie. */
 export function setRetryContext(tenantId:string|null,userId:string){expectedContext={tenantId,userId};}
+const RETRY_PREFIX = "varchasv:request:";
+export function clearRetryStorage(storage: Pick<Storage, "length" | "key" | "removeItem"> | undefined = typeof localStorage === "undefined" ? undefined : localStorage) {
+  if (!storage) return;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (k && k.startsWith(RETRY_PREFIX)) keys.push(k);
+    }
+    for (const k of keys) storage.removeItem(k);
+  } catch { /* storage unavailable */ }
+}
 const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical) : v && typeof v === "object"
   ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, canonical(x)])) : v;
 const digest = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), n => n.toString(16).padStart(2,"0")).join("");

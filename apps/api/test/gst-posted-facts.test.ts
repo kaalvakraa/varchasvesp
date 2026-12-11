@@ -33,10 +33,11 @@ it("keeps the posted POS unit after item-master changes", async () => {
     await call("POST", "/stock-journals", {kind: "opening", lines: [{itemId: item.id, warehouseId: setup.warehouses[0].id, qty: "10", rate: "50"}]});
     const terminal = (await call("POST", "/pos/terminals", {name: "Snapshot terminal"})).body;
     await call("POST", "/pos/sessions", {terminalId: terminal.id});
-    const bill = await call("POST", "/pos/bills", {terminalId: terminal.id, date: "2026-11-20", lines: [{itemId: item.id, qty: "2"}], payments: [{mode: "cash", amount: "236"}]});
+    const bill = await call("POST", "/pos/bills", {terminalId: terminal.id, lines: [{itemId: item.id, qty: "2"}], payments: [{mode: "cash", amount: "236"}]});
     expect(bill.status).toBe(201);
     expect((await call("PATCH", `/items/${item.id}`, {uomId: alternative.id})).status).toBe(200);
-    const ret = await call("GET", "/gst/gstr1?period=112026");
+    const [year, month] = (bill.body.date as string).split("-");
+    const ret = await call("GET", `/gst/gstr1?period=${month}${year}`);
     expect(ret.status).toBe(200);
     expect(ret.body.json.hsn.hsn_b2c).toEqual(expect.arrayContaining([expect.objectContaining({hsn_sc: "6109", uqc: "PCS", qty: 2})]));
   } finally {await t.close();}

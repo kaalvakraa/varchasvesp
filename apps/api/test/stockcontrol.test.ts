@@ -50,32 +50,32 @@ afterAll(() => t.close());
 
 describe("C21 the valuation method", () => {
   it("changes before any stock with a reason, writes it to the log and the audit trail, and needs the approve right", async () => {
-    const noReason = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "average" });
+    const noReason = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "fifo" });
     expect(noReason.status).toBe(400);
     expect(noReason.body.error).toBe("reason_required");
-    const same = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "fifo" });
+    const same = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "average" });
     expect(same.status).toBe(200);
-    expect(same.body).toMatchObject({ method: "fifo", changed: false });   // a new business starts on FIFO
+    expect(same.body).toMatchObject({ method: "average", changed: false });   // CA-009: a new business starts on moving weighted average
     const viewer = await person("valuation-viewer", ["inventory.view"]);
-    expect((await t.call(viewer.cookie, "PATCH", "/inventory/valuation-method", { method: "average", reason: "Because I can" })).status).toBe(403);
-    const changed = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "average", reason: "Accountant advised moving average" });
+    expect((await t.call(viewer.cookie, "PATCH", "/inventory/valuation-method", { method: "fifo", reason: "Because I can" })).status).toBe(403);
+    const changed = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "fifo", reason: "Accountant advised FIFO" });
     expect(changed.status, JSON.stringify(changed.body)).toBe(200);
-    expect(changed.body).toMatchObject({ method: "average", changed: true });
-    expect((await get("/inventory/setup")).body.valuationMethod).toBe("average");
+    expect(changed.body).toMatchObject({ method: "fifo", changed: true });
+    expect((await get("/inventory/setup")).body.valuationMethod).toBe("fifo");
     const log = (await get("/inventory/valuation-method/log")).body;
-    expect(log).toMatchObject([{ from: "fifo", to: "average", reason: "Accountant advised moving average" }]);
-    const audited = ((await get("/audit-log?limit=50")).body as { entity: string; after: { valuationMethod?: string; reason?: string } | null }[]).find((e) => e.entity === "company" && e.after?.valuationMethod === "average");
-    expect(audited?.after?.reason).toBe("Accountant advised moving average");
+    expect(log).toMatchObject([{ from: "average", to: "fifo", reason: "Accountant advised FIFO" }]);
+    const audited = ((await get("/audit-log?limit=50")).body as { entity: string; after: { valuationMethod?: string; reason?: string } | null }[]).find((e) => e.entity === "company" && e.after?.valuationMethod === "fifo");
+    expect(audited?.after?.reason).toBe("Accountant advised FIFO");
   });
 
   it("is locked once there is stock, and the refused change leaves no log row", async () => {
     const a = await item("Locked shirt");
     expect((await receive(a, "5", "50", "2026-09-01")).status).toBe(201);
-    const refused = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "fifo", reason: "Changed my mind" });
+    const refused = await t.call(owner, "PATCH", "/inventory/valuation-method", { method: "average", reason: "Changed my mind" });
     expect(refused.status).toBe(409);
     expect(refused.body.error).toBe("valuation_method_locked");
     expect((await get("/inventory/valuation-method/log")).body).toHaveLength(1);
-    expect((await get("/inventory/setup")).body).toMatchObject({ valuationMethod: "average", valuationMethodLocked: true });
+    expect((await get("/inventory/setup")).body).toMatchObject({ valuationMethod: "fifo", valuationMethodLocked: true });
   });
 
   it("settles a receipt and a change that arrive together without ever changing the method under stock", async () => {
@@ -85,12 +85,12 @@ describe("C21 the valuation method", () => {
     const a = await item("Race shirt", {}, racer);
     const [receipt, change] = await Promise.all([
       receive(a, "5", "50", "2026-09-01", {}, racer, supplier),
-      t.call(racer, "PATCH", "/inventory/valuation-method", { method: "average", reason: "Racing the first receipt" }),
+      t.call(racer, "PATCH", "/inventory/valuation-method", { method: "fifo", reason: "Racing the first receipt" }),
     ]);
     expect(receipt.status).toBe(201);
     expect([200, 409]).toContain(change.status);
     const after = (await get("/inventory/setup", racer)).body;
-    expect(after.valuationMethod).toBe(change.status === 200 ? "average" : "fifo");
+    expect(after.valuationMethod).toBe(change.status === 200 ? "fifo" : "average");
     if (change.status === 200) expect((await get("/inventory/valuation-method/log", racer)).body).toHaveLength(1);
     else expect((await get("/inventory/valuation-method/log", racer)).body).toHaveLength(0);
   });

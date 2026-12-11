@@ -19,11 +19,13 @@ export interface PreviewRow { line: number; name: string; status: "create" | "up
 
 const isTarget = (t: string): t is ImportTarget => (IMPORT_TARGETS as readonly string[]).includes(t);
 
-async function runImporter(tx: Tx, actor: Actor, target: ImportTarget, rows: StudioRowIn[], dryRun: boolean) {
+async function runImporter(tx: Tx, actor: Actor, target: ImportTarget, rows: StudioRowIn[], dryRun: boolean, allowUnbalanced = false) {
   const raw = rows.map((r) => r.row);
   if (target === "parties") { const r = await importParties(tx, actor, raw as unknown as PartyRow[], dryRun); return { results: r.results, extra: {} as Record<string, unknown> }; }
   if (target === "items") { const r = await importItems(tx, actor, raw as unknown as ItemRow[], dryRun); return { results: r.results, extra: { journalId: r.openingJournalId } }; }
-  if (target === "opening_balances") { const r = await importOpeningBalances(tx, actor, raw as unknown as OpeningRow[], dryRun); return { results: r.results, extra: { totals: r.totals } }; }
+  // `allowUnbalanced` is the caller saying it has seen `totals.resultingDifference` on the preview and
+  // means to leave the openings out anyway. The preview is a dry run, so it never refuses either way.
+  if (target === "opening_balances") { const r = await importOpeningBalances(tx, actor, raw as unknown as OpeningRow[], dryRun, undefined, { allowUnbalanced }); return { results: r.results, extra: { totals: r.totals } }; }
   const r = await importOpeningStock(tx, actor, raw as unknown as OpeningStockRow[], dryRun);
   return { results: r.results, extra: { journalId: r.journalId } };
 }
@@ -67,7 +69,7 @@ async function referencedIds(tx: Tx, table: "accounts" | "items", ids: string[])
 /** The tables the opening stock journal itself writes to. Stock history is kept for good (the stock book cannot be edited), so these are what an item can still be pointed at by after its opening stock is cancelled. */
 const STOCK_BOOK_TABLES = new Set(["stock_journal_lines", "stock_ledger", "stock_lots", "bin_stock", "bin_stock_moves"]);
 
-export async function commitImport(tx: Tx, actor: Actor, input: { target: string; rows: StudioRowIn[]; skipErrors?: boolean | undefined; fileName?: string | undefined; templateId?: string | undefined }) {
+export async function commitImport(tx: Tx, actor: Actor, input: { target: string; rows: StudioRowIn[]; skipErrors?: boolean | undefined; fileName?: string | undefined; templateId?: string | undefined; allowUnbalanced?: boolean | undefined }) {
   const pre = await previewImport(tx, actor, { target: input.target, rows: input.rows });
   const target = pre.target;
   const errors = pre.rows.filter((r) => r.status === "error");
@@ -88,7 +90,7 @@ export async function commitImport(tx: Tx, actor: Actor, input: { target: string
     const want = new Set(named("update"));
     snapshot.accounts = accts.filter((a) => want.has(a.name.toLowerCase())).map((a) => ({ id: a.id, name: a.name, before: a.opening }));
   }
-  const { extra } = await runImporter(tx, actor, target, todo, false);
+  const { extra } = await runImporter(tx, actor, target, todo, false, input.allowUnbalanced ?? false);
   if (target === "parties" || target === "items") {
     const want = named("create");
     if (target === "parties") snapshot.accountIds = (await tx.select({ id: tables.accounts.id, name: tables.accounts.name }).from(tables.accounts).where(eq(tables.accounts.companyId, company.id))).filter((a) => want.includes(a.name.toLowerCase())).map((a) => a.id);

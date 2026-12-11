@@ -13,8 +13,28 @@ Decimal _min(Decimal a, Object b) => a < dec(b) ? a : dec(b);
 Decimal _max0(Decimal a) => a > zero ? a : zero;
 String _r(Object v) => money(_rupee(v));
 
-const pfWageCeiling = '15000';
+/// Effective-dated PF wage ceiling (port of PF_WAGE_CEILINGS): each row is in force from `from` until the next; the
+/// first row also covers earlier dates. Per the owner's decision sheet of 8 Dec 2026, pending the CA's sign-off:
+/// Rs 15,000 up to 16 Sep 2026, Rs 25,000 from 17 Sep 2026 (S.O. 5109(E)).
+const pfWageCeilings = [(from: '2014-09-01', ceiling: '15000'), (from: '2026-09-17', ceiling: '25000')];
 const esiWageCeiling = '21000';
+
+/// The PF wage ceiling in force on a date (YYYY-MM-DD).
+String pfWageCeilingOn(String date) =>
+    pfWageCeilings.lastWhere((r) => r.from.compareTo(date) <= 0, orElse: () => pfWageCeilings.first).ceiling;
+
+/// The PF wage ceiling for a wage month (YYYY-MM), weighted by calendar days in the month it changes.
+String pfWageCeiling([String? period]) {
+  if (period == null) return money(pfWageCeilings.last.ceiling);
+  final y = int.parse(period.substring(0, 4));
+  final m = int.parse(period.substring(5, 7));
+  final days = DateTime.utc(y, m + 1, 0).day;
+  var total = zero;
+  for (var d = 1; d <= days; d++) {
+    total += dec(pfWageCeilingOn('$period-${d.toString().padLeft(2, '0')}'));
+  }
+  return money(_div(total, days));
+}
 
 class PfSetup {
   const PfSetup({required this.member, required this.epsEligible, required this.onActualWages});
@@ -32,12 +52,12 @@ String pfWages(Object wageComponents, Object gross, bool labourCode) {
   return money(_rupee(labourCode && w < half ? half : w));
 }
 
-Map<String, String> pfContribution(Object wages, PfSetup s) {
+Map<String, String> pfContribution(Object wages, PfSetup s, Object ceiling) {
   if (!s.member) {
     return {for (final k in ['epfWages', 'epsWages', 'edliWages', 'employee', 'eps', 'employerEpf', 'edli', 'admin']) k: '0.00'};
   }
   final w = dec(wages);
-  final capped = _min(w, pfWageCeiling);
+  final capped = _min(w, ceiling);
   final base = s.onActualWages ? w : capped;
   final employee = _rupee(_pct(base, '12'));
   final employerTotal = _rupee(_pct(base, '12'));
@@ -87,7 +107,7 @@ const Map<String, _PtRule> _ptRules = {
   '27': _PtRule([(7500, 0), (10000, 175), (null, 200)], femaleSlabs: [(25000, 0), (null, 200)], february: 300),
   '29': _PtRule([(24999, 0), (null, 200)], february: 300),
   '19': _PtRule([(10000, 0), (15000, 110), (25000, 130), (40000, 150), (null, 200)]),
-  '24': _PtRule([(11999, 0), (null, 200)]),
+  '24': _PtRule([(12000, 0), (null, 200)]), // Gujarat (CA-012, pending the CA's sign-off)
   '36': _PtRule([(15000, 0), (20000, 150), (null, 200)]),
   '37': _PtRule([(15000, 0), (20000, 150), (null, 200)]),
 };
@@ -263,7 +283,7 @@ Map<String, dynamic> computePayslip(Map<String, dynamic> p) {
         'code': c['code'],
         'name': c['name'],
         'monthly': money(c['monthly'] as String),
-        'earned': _r(_div(dec(c['monthly'] as String) * paidDays, days)),
+        'earned': money(_div(dec(c['monthly'] as String) * paidDays, days)),
         'pfWage': c['pfWage'] == true,
         'esiExcluded': c['esiExcluded'] == true,
         'hra': c['hra'] == true,
@@ -274,7 +294,7 @@ Map<String, dynamic> computePayslip(Map<String, dynamic> p) {
       'code': x['code'],
       'name': x['name'],
       'monthly': '0.00',
-      'earned': _r(x['amount'].toString()),
+      'earned': money(x['amount'].toString()),
       'pfWage': x['pfWage'] == true,
       'esiExcluded': x['esiExcluded'] == true,
       'hra': false,
@@ -284,7 +304,7 @@ Map<String, dynamic> computePayslip(Map<String, dynamic> p) {
   Decimal total(bool Function(Map<String, dynamic>) f) => earnings.where(f).fold(zero, (s, e) => s + dec(e['earned'] as String));
   final gross = total((_) => true);
   final pfW = pfWages(total((e) => e['pfWage'] as bool), gross, p['labourCodeWages'] as bool);
-  final pf = pfContribution(pfW, PfSetup.fromJson(p['pf'] as Map<String, dynamic>));
+  final pf = pfContribution(pfW, PfSetup.fromJson(p['pf'] as Map<String, dynamic>), pfWageCeiling(p['period'] as String?));
   final esi = esiContribution(total((e) => !(e['esiExcluded'] as bool)), paidDays.toDouble(), p['esiCovered'] as bool);
   final ptIn = p['pt'] as Map<String, dynamic>;
   final pt = professionalTax(ptIn['stateCode'] as String, ptIn['gender'] as String, gross, month, period: p['period'] as String?);
@@ -292,10 +312,13 @@ Map<String, dynamic> computePayslip(Map<String, dynamic> p) {
   final tds = _r(p['tds'].toString());
   final others = ((p['otherDeductions'] as List?) ?? const [])
       .cast<Map<String, dynamic>>()
-      .map((o) => {'name': o['name'], 'amount': _r(o['amount'].toString())})
+      .map((o) => {'name': o['name'], 'amount': money(o['amount'].toString())})
       .toList();
   final deductions = sumOf([pf['employee']!, esi['employee']!, pt, lwf['employee']!, tds, ...others.map((o) => o['amount'] as String)]);
   final employer = sumOf([pf['eps']!, pf['employerEpf']!, pf['edli']!, pf['admin']!, esi['employer']!, lwf['employer']!]);
+  // QA-D-020: earnings and other deductions keep paise; only the net pay is rounded to the rupee.
+  final exactNet = gross - deductions;
+  final netPay = _rupee(exactNet);
   return {
     'paidDays': paidDays.toString(),
     'ptStatus': professionalTaxStatus(ptIn['stateCode'] as String, period: p['period'] as String?),
@@ -309,7 +332,8 @@ Map<String, dynamic> computePayslip(Map<String, dynamic> p) {
     'tds': tds,
     'otherDeductions': others,
     'totalDeductions': money(deductions),
-    'netPay': money(gross - deductions),
+    'netPay': money(netPay),
+    'roundOff': money(netPay - exactNet),
     'employerContributions': money(employer),
     'costToCompany': money(gross + employer),
   };

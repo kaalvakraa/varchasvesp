@@ -35,7 +35,7 @@ const AMT = /^\d+(\.\d{1,4})?$/;
 const M = "max-lg:block max-lg:py-0 max-lg:pr-0 max-lg:before:mb-1 max-lg:before:block max-lg:before:text-xs max-lg:before:text-muted max-lg:before:content-[attr(data-label)]";
 
 export function PurchaseForm({
-  mode, suppliers, items, warehouses, homeState, initial, prefill, inboundId,
+  mode, suppliers, items, warehouses, homeState, initial, prefill, inboundId, draft,
 }: {
   mode: "order" | "bill";
   suppliers: SupplierOption[];
@@ -43,6 +43,7 @@ export function PurchaseForm({
   warehouses: WarehouseOption[];
   homeState: string;
   inboundId?: string;
+  draft?: { id: string; inboundId: string | null; ownerCanPost: boolean; reading: ReadBillResult | null };
   initial?: { supplierId?: string; orderId?: string; lines?: DraftLine[]; reference?: string };
   /** From a supplier statement: the supplier and the number and date of the bill on it, and the amount it shows, for a person to check the items against. */
   prefill?: { supplierId?: string; invoiceNo?: string; invoiceDate?: string; amount?: string };
@@ -52,16 +53,23 @@ export function PurchaseForm({
   const cancelKeys = useAriaKeys("doc.cancel");
   const locale = useLocale();
   const router = useRouter();
-  const [supplierId, setSupplierId] = useState(initial?.supplierId ?? prefill?.supplierId ?? "");
+  const [supplierId, setSupplierId] = useState(draft?.reading?.supplierId ?? initial?.supplierId ?? prefill?.supplierId ?? "");
   const workDate = useWorkDate();
   const [date, setDate] = useState(workDate);
   const [expectedOn, setExpectedOn] = useState("");
-  const [invoiceNo, setInvoiceNo] = useState(prefill?.invoiceNo?.slice(0, 16) ?? "");
-  const [invoiceDate, setInvoiceDate] = useState(prefill?.invoiceDate ?? todayIso());
+  const [invoiceNo, setInvoiceNo] = useState(draft?.reading?.fields?.invoiceNo ?? prefill?.invoiceNo?.slice(0, 16) ?? "");
+  const [invoiceDate, setInvoiceDate] = useState(draft?.reading?.fields?.date ?? prefill?.invoiceDate ?? todayIso());
+  const [confirmedTotal, setConfirmedTotal] = useState(draft?.reading?.fields?.total ?? "");
   const [dueOn, setDueOn] = useState("");
   const [reverseCharge, setReverseCharge] = useState(false);
   const [narration, setNarration] = useState("");
-  const [lines, setLines] = useState<Line[]>(() => (initial?.lines?.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map((l) => ({ ...l, key: nextKey++ })));
+  const [lines, setLines] = useState<Line[]>(() => {
+    if (draft?.reading?.lines.length) return draft.reading.lines.map((line) => ({
+      key: nextKey++, itemId: line.itemId ?? "", qty: line.qty ?? "", rate: line.rate ?? "",
+      ...(line.gstRate ? { gstRate: line.gstRate } : {}),
+    }));
+    return (initial?.lines?.length ? initial.lines : [{ itemId: "", qty: "", rate: "" }]).map((l) => ({ ...l, key: nextKey++ }));
+  });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -103,6 +111,7 @@ export function PurchaseForm({
   });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (draft && (!draft.ownerCanPost || !/^\d+(\.\d{1,2})?$/.test(confirmedTotal) || valid.length !== lines.length)) return;
     const intent = takeIntent();
     setBusy(true);
     setError(null);
@@ -117,10 +126,11 @@ export function PurchaseForm({
     try {
       const doc = mode === "order"
         ? await api<{ id: string }>("/purchase-orders", { body: { supplierId, date, expectedOn: expectedOn || undefined, narration: narration || undefined, lines: payloadLines } })
-        : await api<{ id: string; warnings: { code: string; lineNo?: number }[] }>("/purchase-bills", {
+        : await api<{ id: string; warnings: { code: string; lineNo?: number }[] }>(draft ? `/purchase-bill-drafts/${draft.id}/approve` : "/purchase-bills", {
           body: {
             supplierId, date, supplierInvoiceNo: invoiceNo.trim(), supplierInvoiceDate: invoiceDate, dueOn: dueOn || undefined,
             reverseCharge, orderId: initial?.orderId, narration: narration || undefined, lines: payloadLines,
+            ...(draft ? { confirmedTotal } : {}),
           },
         });
       finish(intent, { detail: `/purchase/${mode === "order" ? "orders" : "bills"}/${doc.id}?saved=1`, fresh: `/purchase/${mode === "order" ? "orders" : "bills"}/new`, doc: t(mode === "order" ? "purchase.orders.title" : "purchase.bills.title") });
@@ -128,7 +138,8 @@ export function PurchaseForm({
     } catch (err) {
       const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
       const key = [`purchase.errors.${code}`, `vouchers.errors.${code}`, `items.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(code === "bill_draft_total_mismatch" ? "The calculated total differs from the confirmed supplier total."
+        : key ? t(key) : t("auth.errors.generic"));
       setBusy(false);
     }
   }
@@ -149,7 +160,14 @@ export function PurchaseForm({
   return (
     <form ref={formRef} onSubmit={submit} data-density="compact" className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       {mode === "bill" && prefill?.amount ? <p className="mb-2 text-sm text-muted" role="note">{t("purchase.bills.fromStatement", { amount: rupees(prefill.amount) })}</p> : null}
-      {mode === "bill" && !initial ? <ReadBill onRead={applyRead} {...(inboundId ? { inboundId } : {})} /> : null}
+      {mode === "bill" && !initial && !draft ? <ReadBill onRead={applyRead} {...(inboundId ? { inboundId } : {})} /> : null}
+      {draft && <Card className="flex flex-wrap items-end gap-3">
+        <Field label="Confirmed supplier total" htmlFor="p-confirmed-total">
+          <Input id="p-confirmed-total" inputMode="decimal" value={confirmedTotal} required onChange={(e) => setConfirmedTotal(e.target.value)} />
+        </Field>
+        {draft.inboundId && draft.reading && <a className="text-sm font-semibold text-primary underline" href={`/api/comms/inbound/${draft.inboundId}/file`}>Open source PDF</a>}
+        {!draft.ownerCanPost && <p className="text-sm text-muted">An owner can approve and post this draft.</p>}
+      </Card>}
       <Card className="p-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Field label={t("purchase.supplier")} htmlFor="p-supplier" hint={supplier?.gstin ?? supplyNote}>
@@ -263,7 +281,7 @@ export function PurchaseForm({
       </Card>
       {error ? <Alert>{error}</Alert> : null}
       <div className="sticky bottom-2 z-20 -mx-1 flex flex-wrap gap-3 rounded-xl border border-border bg-surface/95 p-2 shadow-overlay backdrop-blur-xl print:hidden max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))]">
-        <Button type="submit" aria-keyshortcuts={saveKeys} disabled={busy || !supplierId || !valid.length}>{mode === "order" ? t("purchase.orders.new") : t("purchase.bills.post")}<Kbd id="doc.save" /></Button>
+        <Button type="submit" aria-keyshortcuts={saveKeys} disabled={busy || !supplierId || !valid.length || Boolean(draft && (!draft.ownerCanPost || !confirmedTotal || valid.length !== lines.length))}>{draft ? "Approve and post" : mode === "order" ? t("purchase.orders.new") : t("purchase.bills.post")}<Kbd id="doc.save" /></Button>
         <Button type="button" aria-keyshortcuts={cancelKeys} variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}<Kbd id="doc.cancel" /></Button>
       </div>
     </form>

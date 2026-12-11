@@ -17,7 +17,9 @@ interface Brs {
   notCredited: { total: string; rows: { voucherId: string; date: string; number: string; party: string | null; amount: string }[] };
   bankDebits: { total: string; rows: { lineId: string; date: string; description: string; amount: string }[] };
   bankCredits: { total: string; rows: { lineId: string; date: string; description: string; amount: string }[] };
-  statement: { date: string; balance: string; difference: string } | null;
+  statementCoverage: { from: string; to: string; lines: number } | null;
+  uncoveredBooks: { payments: { count: number; total: string }; receipts: { count: number; total: string } } | null;
+  statement: { date: string; balance: string; difference: string; reconciled: boolean } | null;
 }
 const TABS = ["open", "matched", "ignored", "brs"] as const;
 
@@ -83,8 +85,19 @@ export default async function ReconcilePage({ params, searchParams }: { params: 
                   <>
                     <tr><td className="py-1 pr-4 text-muted">{t("banking.brs.statement", { date: day(brs.statement.date) })}</td><td className="num py-1 text-right text-muted">{rupees(brs.statement.balance)}</td></tr>
                     <tr><td className="py-1 pr-4 font-medium">{t("banking.brs.difference")}</td>
-                      <td className={`num py-1 text-right font-semibold ${Number(brs.statement.difference) === 0 ? "text-success" : "text-danger"}`}>{Number(brs.statement.difference) === 0 ? t("banking.brs.balanced") : rupees(brs.statement.difference)}</td></tr>
+                      {brs.statement.reconciled ? (
+                        <td className={`num py-1 text-right font-semibold ${Number(brs.statement.difference) === 0 ? "text-success" : "text-danger"}`}>{Number(brs.statement.difference) === 0 ? t("banking.brs.balanced") : rupees(brs.statement.difference)}</td>
+                      ) : (
+                        <td className="py-1 text-right text-sm text-muted">{t("banking.brs.notReconciled")}</td>
+                      )}</tr>
                   </>
+                ) : null}
+                {brs.uncoveredBooks ? (
+                  <tr><td colSpan={2} className="pt-3 text-sm text-muted">
+                    {brs.statementCoverage
+                      ? t("banking.brs.beforeStatements", { from: day(brs.statementCoverage.from), payments: brs.uncoveredBooks.payments.count, receipts: brs.uncoveredBooks.receipts.count })
+                      : t("banking.brs.noStatements", { payments: brs.uncoveredBooks.payments.count, receipts: brs.uncoveredBooks.receipts.count })}
+                  </td></tr>
                 ) : null}
               </tbody>
             </table>

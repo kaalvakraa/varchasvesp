@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { api } from "@/lib/client-api";
+import { ApiError, api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
-import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { intlLocale } from "@varchasv/i18n/locales";
+import { Alert, Button, Card, Field, Input, Select, fieldClass } from "../ui";
 
 const NS = ["payroll.errors", "hr.errors", "vouchers.errors"];
 
@@ -47,6 +48,24 @@ export interface RunSlip {
 }
 export interface RunData {
   id: string; period: string; status: string; gross: string; deductions: string; netPay: string; employerContributions: string; payslips: RunSlip[];
+  /** Working days nobody accounted for, on a draft of a business whose attendance comes from a machine. */
+  unmarkedAttendance?: { code: string; name: string; days: number }[];
+  /** When payslips were last emailed for this run; a second send has to be confirmed as such (QA-D-010). */
+  emailedAt?: string | null;
+}
+
+/** QA-D-010: the second step of an action that cannot be undone, saying exactly what it will do. */
+function ConfirmBar({ text, yes, no, busy, onYes, onNo, children, yesDisabled = false }: { text: string; yes: string; no: string; busy: boolean; onYes: () => void; onNo: () => void; children?: React.ReactNode; yesDisabled?: boolean }) {
+  return (
+    <div role="alertdialog" aria-labelledby="payroll-confirm-text" className="flex flex-col gap-3 rounded-lg border border-accent/25 bg-accent-soft px-3.5 py-3 text-sm">
+      <p id="payroll-confirm-text">{text}</p>
+      {children}
+      <div className="flex gap-3">
+        <Button type="button" disabled={busy || yesDisabled} autoFocus={!children} onClick={onYes}>{yes}</Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={onNo}>{no}</Button>
+      </div>
+    </div>
+  );
 }
 
 function SlipEditor({ runId, slip, onDone }: { runId: string; slip: RunSlip; onDone: () => void }) {
@@ -145,16 +164,43 @@ export function PayrollRun({ run, perms, payAccounts }: { run: RunData; perms: s
   const [missing, setMissing] = useState<string[] | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<"finalize" | "pay" | "email" | null>(null);
   const [payFrom, setPayFrom] = useState(payAccounts[0]?.id ?? "");
   const [payDate, setPayDate] = useState(todayIso());
   const can = (p: string) => perms.includes(p);
   const draft = run.status === "draft";
   const final = run.status === "finalized" || run.status === "paid";
+  // QA-D-005 / QA-D-008: a run with unmarked attendance days is refused unless the approver writes why it may go ahead.
+  const [overrideReason, setOverrideReason] = useState("");
+  const [attendanceBlocked, setAttendanceBlocked] = useState(false);
+  const needsReason = attendanceBlocked || !!run.unmarkedAttendance?.length;
   const act = async (path: string, body: unknown = {}) => {
     setBusy(true);
     setError(null);
-    try { await api(`/payroll-runs/${run.id}${path}`, { body }); router.refresh(); } catch (err) { setError(errorText(t, err, NS)); } finally { setBusy(false); }
+    try { await api(`/payroll-runs/${run.id}${path}`, { body }); router.refresh(); } catch (err) {
+      if (err instanceof ApiError && err.code === "attendance_unmarked") setAttendanceBlocked(true);
+      setError(errorText(t, err, NS));
+    } finally { setBusy(false); setConfirming(null); }
   };
+  const periodLabel = new Date(`${run.period}-01T00:00:00Z`).toLocaleString(intlLocale(locale), { month: "long", year: "numeric", timeZone: "UTC" });
+  const payAccount = payAccounts.find((a) => a.id === payFrom);
+  const confirmText = confirming === "finalize" ? t("payroll.confirm.finalize", { period: periodLabel, net: rupees(run.netPay), count: run.payslips.length })
+    : confirming === "pay" ? t("payroll.confirm.pay", { net: rupees(run.netPay), account: payAccount ? localName(payAccount, locale) : "", date: payDate })
+    : run.emailedAt ? t("payroll.confirm.emailAgain", { period: periodLabel, when: new Date(run.emailedAt).toLocaleString(intlLocale(locale)) })
+    : t("payroll.confirm.email", { period: periodLabel });
+  const emailPayslips = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // A run already emailed is sent again only when the confirmation said so; the API refuses a silent repeat.
+      const r = await api<{ sent: number; skipped: string[] }>(`/payroll-runs/${run.id}/email`, { body: run.emailedAt ? { again: true } : {} });
+      setNotice([t("payroll.emailed", { sent: String(r.sent) }), r.skipped.length ? t("payroll.noEmail", { codes: r.skipped.join(", ") }) : ""].filter(Boolean).join(" "));
+      router.refresh();
+    } catch (err) { setError(errorText(t, err, NS)); } finally { setBusy(false); setConfirming(null); }
+  };
+  const confirmBar = (yes: string, onYes: () => void) => (
+    <ConfirmBar text={confirmText} yes={yes} no={t("payroll.confirm.no")} busy={busy} onYes={onYes} onNo={() => setConfirming(null)} />
+  );
   const sum = (k: keyof RunSlip) => run.payslips.reduce((s, p) => s + Number(p[k] as string), 0).toFixed(2);
   const other = (p: RunSlip) => [...p.otherDeductions, ...p.loanRecoveries].reduce((s, o) => s + Number(o.amount), 0);
   const cell = "num whitespace-nowrap px-3 py-2 text-right";
@@ -168,11 +214,23 @@ export function PayrollRun({ run, perms, payAccounts }: { run: RunData; perms: s
       </div>
 
       {error ? <Alert>{error}</Alert> : null}
+      {/* Loss of pay is counted from attendance rows, so a month nobody punched pays in full. That is the
+          right answer for a business that marks attendance by hand and a silent overpayment for one whose
+          attendance comes from a machine, so the days are named here instead of being guessed at. */}
+      {run.unmarkedAttendance?.length ? (
+        <div role="status" className="rounded-lg border border-accent/25 bg-accent-soft px-3.5 py-2.5 text-sm text-accent">
+          <p className="font-semibold">{t("payroll.unmarked.title")}</p>
+          <p className="mt-1">{t("payroll.unmarked.body")}</p>
+          <ul className="mt-2 list-inside list-disc">
+            {run.unmarkedAttendance.map((u) => <li key={u.code}>{t("payroll.unmarked.person", { name: u.name, code: u.code, days: u.days })}</li>)}
+          </ul>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-end gap-3">
         {draft && can("payroll.edit") ? <Button variant="outline" disabled={busy} onClick={() => act("/refresh")}><RefreshCw className="size-4" aria-hidden />{t("payroll.refresh")}</Button> : null}
-        {draft && can("payroll.approve") ? <Button disabled={busy || !run.payslips.length || run.payslips.some(p => p.ptStatus === "unsupported")} onClick={() => act("/finalize")} title={t("payroll.finalizeHint")}>{t("payroll.finalize")}</Button> : null}
+        {draft && can("payroll.approve") ? <Button disabled={busy || !run.payslips.length || run.payslips.some(p => p.ptStatus === "unsupported")} onClick={() => setConfirming("finalize")} title={t("payroll.finalizeHint")}>{t("payroll.finalize")}</Button> : null}
         {run.status === "finalized" && can("payroll.submit") ? (
-          <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void act("/pay", { accountId: payFrom, date: payDate }); }}>
+          <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setConfirming("pay"); }}>
             <Field label={t("payroll.payFrom")} htmlFor="pay-from">
               <Select id="pay-from" value={payFrom} onChange={(e) => setPayFrom(e.target.value)} required>{payAccounts.map((a) => <option key={a.id} value={a.id}>{localName(a, locale)}</option>)}</Select>
             </Field>
@@ -181,6 +239,17 @@ export function PayrollRun({ run, perms, payAccounts }: { run: RunData; perms: s
           </form>
         ) : null}
       </div>
+      {confirming === "finalize" && !needsReason ? confirmBar(t("payroll.finalize"), () => void act("/finalize")) : null}
+      {confirming === "finalize" && needsReason ? (
+        <ConfirmBar text={t("payroll.unmarked.blocked")} yes={t("payroll.unmarked.override")} no={t("payroll.confirm.no")} busy={busy}
+          yesDisabled={overrideReason.trim().length < 10} onNo={() => setConfirming(null)}
+          onYes={() => void act("/finalize", { overrideReason: overrideReason.trim() })}>
+          <Field label={t("payroll.unmarked.reason")} htmlFor="unmarked-reason" hint={t("payroll.unmarked.reasonHint")}>
+            <textarea id="unmarked-reason" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} maxLength={500} rows={3} autoFocus className={fieldClass} />
+          </Field>
+        </ConfirmBar>
+      ) : null}
+      {confirming === "pay" ? confirmBar(t("payroll.pay"), () => void act("/pay", { accountId: payFrom, date: payDate })) : null}
       {draft ? <p className="-mt-3 text-xs text-muted">{t("payroll.finalizeHint")}</p> : null}
 
       <Card className="p-0">
@@ -243,15 +312,10 @@ export function PayrollRun({ run, perms, payAccounts }: { run: RunData; perms: s
               <Download className="size-4" aria-hidden />{t("payroll.register")}
             </Button>
             {can("payroll.submit") ? (
-              <Button variant="outline" disabled={busy} onClick={async () => {
-                setBusy(true);
-                try {
-                  const r = await api<{ sent: number; skipped: string[] }>(`/payroll-runs/${run.id}/email`, { body: {} });
-                  setNotice([t("payroll.emailed", { sent: String(r.sent) }), r.skipped.length ? t("payroll.noEmail", { codes: r.skipped.join(", ") }) : ""].filter(Boolean).join(" "));
-                } catch (err) { setError(errorText(t, err, NS)); } finally { setBusy(false); }
-              }}>{t("payroll.email")}</Button>
+              <Button variant="outline" disabled={busy} onClick={() => setConfirming("email")}>{t("payroll.email")}</Button>
             ) : null}
           </div>
+          {confirming === "email" ? <div className="mt-3">{confirmBar(run.emailedAt ? t("payroll.confirm.sendAgain") : t("payroll.email"), () => void emailPayslips())}</div> : null}
           {notice ? <p className="mt-3 text-sm text-success">{notice}</p> : null}
           {missing?.length ? <p className="mt-3 text-sm text-accent">{t("payroll.files.missing", { codes: missing.join(", ") })}</p> : null}
         </Card>

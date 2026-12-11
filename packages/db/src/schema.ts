@@ -1,10 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
-  type AnyPgColumn, bigint, bigserial, boolean, char, customType, date, index, inet, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar,
+  type AnyPgColumn, bigint, bigserial, boolean, char, customType, date, index, inet, integer, jsonb, numeric, pgTable, smallint, text, timestamp, uniqueIndex, uuid, varchar,
 } from "drizzle-orm/pg-core";
 
 export * from "./schema-accounting.js";
 export * from "./schema-comms.js";
+export * from "./schema-compliance.js";
+export * from "./schema-security.js";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -95,8 +97,10 @@ export const companies = pgTable("companies", {
   booksBeginOn: date("books_begin_on").notNull(),
   /** Stock valuation method: moving average (Tally's default) or FIFO. */
   valuationMethod: varchar("valuation_method", { length: 8 }).notNull().default("average"),
-  /** When on, a change to a party's bank details waits for someone with the approve-bank-change right who is not the one who asked. */
-  bankChangeApproval: boolean("bank_change_approval").notNull().default(false),
+  /** When on, a change to a party's bank details waits for someone with the approve-bank-change right who is not the one who asked.
+   *  On for a new business (migration 0209): turning it off is the owner's, needs a freshly confirmed password, and is refused while
+   *  changes are already queued behind it. Existing businesses keep whatever they had. */
+  bankChangeApproval: boolean("bank_change_approval").notNull().default(true),
   /** A stock loss or damage above this value (at cost) waits for someone with the inventory approve right. */
   lossApprovalLimit: numeric("loss_approval_limit", { precision: 18, scale: 2 }).notNull().default("2000"),
   /** A purchase order above this value waits for someone with the purchase approve right. Null means no limit. */
@@ -179,6 +183,10 @@ export const auditLog = pgTable("audit_log", {
   chainSeq: bigint("chain_seq", { mode: "number" }),
   prevHash: char("prev_hash", { length: 64 }),
   hash: char("hash", { length: 64 }),
+  /** CS-017: 2 = hash computed by the database's seal_audit_chain(); NULL = sealed by the app before migration 0226. */
+  chainV: smallint("chain_v"),
+  /** CS-017: the server's HMAC (AUDIT_HMAC_KEY) over the entry's place, hash, content and the MAC before it. */
+  sealMac: char("seal_mac", { length: 64 }),
 }, (t) => [index("audit_log_tenant_at").on(t.tenantId, t.at), index("audit_log_tenant_chain").on(t.tenantId, t.chainSeq)]);
 
 /**
@@ -506,6 +514,8 @@ export const items = pgTable("items", {
   shortCode: varchar("short_code", { length: 12 }),
   /** How a sale of this item at a GST rate of nil is reported: taxable (charged GST), nil-rated, exempt or not a GST supply at all. Decided per item; a rate above nil always means taxable. */
   gstTreatment: varchar("gst_treatment", { length: 10 }).notNull().default("taxable"), // taxable | nil_rated | exempt | non_gst
+  /** One of the ten goods notified for TCS under 206C(1F) (Notification 36/2025; LUXURY_GOODS in the domain package), or null (CA-003). */
+  luxuryGoods: varchar("luxury_goods", { length: 30 }),
   trackBatches: boolean("track_batches").notNull().default(false),
   /** Every piece has its own serial number: they are entered when the goods come in and named when the piece is sold. */
   trackSerials: boolean("track_serials").notNull().default(false),
@@ -2070,6 +2080,8 @@ export const attendanceDevices = pgTable("attendance_devices", {
   active: boolean("active").notNull().default(true),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
   lastIp: varchar("last_ip", { length: 45 }),
+  /** QA-D-002: when set, only this address may say hello or push punches as this machine (the serial alone is no secret). */
+  allowedIp: varchar("allowed_ip", { length: 45 }),
   /** The machine's own record counter, handed back at its next connection so it sends only what is new. */
   lastStamp: varchar("last_stamp", { length: 20 }),
   createdAt: createdAt(),
@@ -2140,10 +2152,12 @@ export const tcsCollections = pgTable("tcs_collections", {
   voucherId: uuid("voucher_id").references(() => vouchers.id),
   challanId: uuid("challan_id"),
   note: varchar("note", { length: 200 }),
+  /** The sales invoice the collection was made on (luxury goods under 206C(1F), CA-003); cancelling the invoice cancels it. */
+  invoiceId: uuid("invoice_id"),
   status: varchar("status", { length: 12 }).notNull().default("posted"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
-}, (t) => [index("tcs_collections_date").on(t.companyId, t.date)]);
+}, (t) => [index("tcs_collections_date").on(t.companyId, t.date), index("tcs_collections_invoice").on(t.invoiceId).where(sql`${t.invoiceId} is not null`)]);
 
 /** Company applicability for statutory TCS sections. Statutory rates remain in the domain package. */
 export const tcsSectionSettings = pgTable("tcs_section_settings", {
@@ -2220,6 +2234,11 @@ export const backupRuns = pgTable("backup_runs", {
   sha256: char("sha256", { length: 64 }),
   sentTo: jsonb("sent_to").$type<string[]>().notNull().default([]),
   error: varchar("error", { length: 200 }),
+  // CS-007: s3 | email (deprecated fallback), the bucket key, and the object lock it was written under.
+  storage: varchar("storage", { length: 8 }),
+  objectKey: text("object_key"),
+  retentionClass: varchar("retention_class", { length: 8 }),
+  retainUntil: timestamp("retain_until", { withTimezone: true }),
 }, (t) => [index("backup_runs_when").on(t.tenantId, t.startedAt)]);
 
 /** A change to one field of an item or party that takes effect on a set date (a GST rate change, a price revision, new credit terms). */
@@ -2650,8 +2669,8 @@ export const stockWritedowns = pgTable("stock_writedowns", {
   companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   number: varchar("number", { length: 24 }).notNull(),
   asOf: date("as_of").notNull(),
-  basis: jsonb("basis").$type<{ bands: Record<string, number>; sellingCostPct: string }>().notNull(),
-  lines: jsonb("lines").$type<{ itemId: string; name: string; qty: string; cost: string; nrv: string; ageProvision: string; nrvShortfall: string; writedown: string }[]>().notNull(),
+  basis: jsonb("basis").$type<{ bands: Record<string, number>; sellingCostPct: string; ageBasis?: boolean }>().notNull(),
+  lines: jsonb("lines").$type<{ itemId: string; name: string; qty: string; cost: string; nrv: string; ageProvision: string; nrvShortfall: string; writedown: string; flaggedByAge: boolean }[]>().notNull(),
   /** The provision the stock needs in total, the provision already held, and the entry that closes the gap (negative releases some). */
   required: moneyCol("required").notNull(),
   held: moneyCol("held").notNull(),
@@ -3010,6 +3029,8 @@ export const payrollRuns = pgTable("payroll_runs", {
   createdAt: createdAt(),
   finalizedAt: timestamp("finalized_at", { withTimezone: true }),
   paidAt: timestamp("paid_at", { withTimezone: true }),
+  /** QA-D-010: when payslips were last emailed; a second send must be asked for as such. */
+  emailedAt: timestamp("emailed_at", { withTimezone: true }),
 });
 
 export const payslips = pgTable("payslips", {
@@ -3039,6 +3060,39 @@ export const payslips = pgTable("payslips", {
   /** The full computation (earnings, PF/ESI detail, tax working) as shown on the payslip. */
   detail: jsonb("detail").$type<Record<string, unknown>>().notNull(),
 }, (t) => [uniqueIndex("payslips_employee").on(t.runId, t.employeeId)]);
+
+/**
+ * CA-005: the actuary's year-end figures for gratuity and leave encashment, per company per financial year. When a figure is
+ * present the year-end provision is trued up to it instead of the formula (migration 0215).
+ */
+export const employeeBenefitValuations = pgTable("employee_benefit_valuations", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  fy: varchar("fy", { length: 7 }).notNull(),
+  gratuity: moneyCol("gratuity"),
+  leaveEncashment: moneyCol("leave_encashment"),
+  note: text("note").notNull(),
+  recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("employee_benefit_valuations_company_fy").on(t.companyId, t.fy)]);
+
+/**
+ * CA-010: the certainty assessment behind a deferred tax asset on unabsorbed depreciation or carried-forward losses, per
+ * company per financial year (migration 0216). Without one, that asset is not recognised.
+ */
+export const deferredTaxAssessments = pgTable("deferred_tax_assessments", {
+  id: id(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  fy: varchar("fy", { length: 7 }).notNull(),
+  virtuallyCertain: boolean("virtually_certain").notNull(),
+  note: text("note").notNull(),
+  recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("deferred_tax_assessments_company_fy").on(t.companyId, t.fy)]);
 
 /** Full and final settlement when someone leaves: gratuity and leave encashment (the last month's pay runs through payroll). */
 export const settlements = pgTable("settlements", {
@@ -4173,6 +4227,11 @@ export const commConsents = pgTable("comm_consents", {
   optInCategories: text("opt_in_categories").array().notNull().default(sql`'{}'::text[]`),
   optedOut: boolean("opted_out").notNull().default(false),
   source: varchar("source", { length: 30 }),
+  // DPDP evidence (0229): the notice the consent was given against, when, and who recorded it; categoriesSet = an explicit category choice was made.
+  noticeVersion: varchar("notice_version", { length: 40 }),
+  consentedAt: timestamp("consented_at", { withTimezone: true }),
+  capturedBy: uuid("captured_by"),
+  categoriesSet: boolean("categories_set").notNull().default(false),
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex("comm_consents_key").on(t.companyId, t.contact, t.channel)]);
 

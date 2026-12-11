@@ -27,13 +27,16 @@ import { ModuleRail } from "./nav/ModuleRail";
 import { usePins } from "./nav/usePins";
 import { tourAlreadySeen, useTour, type TourStep } from "./Tour";
 import { DocumentPageKeys } from "./shortcuts/DocumentPageKeys";
-import {setRetryContext} from '@/lib/retry-request';
+import { performLogout } from "@/lib/logout";
+import { setRetryContext } from "@/lib/retry-request";
+import { Alert } from "./ui";
 import { ListKeys } from "./shortcuts/ListKeys";
 import { ShortcutHelp } from "./shortcuts/ShortcutHelp";
 import { useOverlay, useShortcut, useShortcutSet, Kbd, KbdFor } from "./shortcuts/ShortcutProvider";
 
-/** The short walk-through: four stops, all in the header, so it works from any page without navigating. */
+/** The short walk-through: the section rail, then four stops in the header, so it works from any page without navigating. On a phone the rail is hidden and its step is skipped. */
 const SHELL_TOUR_STEPS: TourStep[] = [
+  { target: "rail", side: "right", title: "Every part of the business", body: "This rail opens each section: masters, stock, purchases, sales, accounts, GST, people and reports. Pick one to see its screens." },
   { target: "business", title: "This is your business", body: "A ready-made demo business is loaded with two years of real-looking activity. Switch to another business here, or create a fresh one of your own from the sign-in page's \"Create an account\" link." },
   { target: "goto", title: "Jump to anything", body: "Press Ctrl K (or F2) from anywhere, type a few letters, and go straight to any of the 260+ screens by name." },
   { target: "create", title: "Start any voucher from here", body: "An invoice, a purchase bill, a customer, an item: every voucher and master record can be started from this one button, wherever you are." },
@@ -82,21 +85,21 @@ export function Shell({ userId,userName, tenantId, tenants, permissions, childre
   const createRef = useRef<HTMLDivElement>(null);
   const allowed = (i: { permission?: string }) => !i.permission || permissions.includes(i.permission);
   const { start: startTourSteps } = useTour();
-  const startTour = () => startTourSteps(SHELL_TOUR_STEPS);
+  const startTour = () => startTourSteps(SHELL_TOUR_STEPS, userId);
 
   // The date is read on the client so it is the user's own day.
   useEffect(() => {
     setToday(new Date());
   }, []);
 
-  // The first time anyone opens the app on this browser, walk them through it once, unasked.
+  // The first time each person opens the app, walk them through it once, unasked (QA-B-012). Skipping it counts as seen.
   useEffect(() => {
-    if (!tourAlreadySeen()) {
-      const id = setTimeout(() => startTourSteps(SHELL_TOUR_STEPS), 700);
+    if (!tourAlreadySeen(userId)) {
+      const id = setTimeout(() => startTourSteps(SHELL_TOUR_STEPS, userId), 700);
       return () => clearTimeout(id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     if (!creating) return;
@@ -132,6 +135,7 @@ export function Shell({ userId,userName, tenantId, tenants, permissions, childre
     router.push(href);
   };
   const [other, setOther] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   useShortcutSet([
     ...Object.entries(VOUCHER_KEY_IDS).map(([key, id]) => {
       const hit = creatable.find((c) => c.key === key);
@@ -157,9 +161,16 @@ export function Shell({ userId,userName, tenantId, tenants, permissions, childre
   ], [permissions, t]);
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/login");
-    router.refresh();
+    setLogoutError(null);
+    await performLogout(
+      fetch,
+      typeof localStorage === "undefined" ? undefined : localStorage,
+      () => {
+        router.replace("/login");
+        router.refresh();
+      },
+      () => setLogoutError(t("auth.errors.logoutFailed")),
+    );
   }
 
   const columnTitle = (tab: string, column: string) => groupLabel(t, tab, column);
@@ -265,8 +276,8 @@ export function Shell({ userId,userName, tenantId, tenants, permissions, childre
           </div>
         ) : null}
         <div className="flex items-center gap-1 max-lg:hidden"><LanguageSwitch signedIn variant="rail" /><span className="max-2xl:hidden"><ThemeSwitch /></span></div>
-        <button type="button" onClick={() => startTour()} title="Take a tour" className={clsx(shellButton, "max-sm:hidden")}>
-          <Compass className="size-4" aria-hidden /><span className="hidden xl:inline">Take a tour</span>
+        <button type="button" onClick={() => startTour()} title={t("shell.takeTour")} className={clsx(shellButton, "max-sm:hidden")}>
+          <Compass className="size-4" aria-hidden /><span className="hidden xl:inline">{t("shell.takeTour")}</span>
         </button>
         <Link href="/assistant" data-tour="assistant" className={clsx(shellButton, "max-sm:hidden")} title={t("nav.assistant")}>
           <Sparkles className="size-4" aria-hidden /><span className="hidden xl:inline">{t("nav.assistant")}</span>
@@ -321,7 +332,10 @@ export function Shell({ userId,userName, tenantId, tenants, permissions, childre
           <div className="sticky top-14 z-20 hidden w-full max-w-full overflow-x-clip border-b border-border bg-surface/90 backdrop-blur-xl print:hidden lg:block">
             <Suspense fallback={null}><TabStrip scope={tenantId ?? "default"} /></Suspense>
           </div>
-          <main className="mx-auto w-full max-w-[1680px] min-w-0 px-3 py-4 max-lg:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6 lg:py-5">{children}</main>
+          <main className="mx-auto w-full max-w-[1680px] min-w-0 px-3 py-4 max-lg:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6 lg:py-5">
+            {logoutError ? <div className="mb-4"><Alert>{logoutError}</Alert></div> : null}
+            {children}
+          </main>
         </div>
         <PhoneTables />
         <MobileNav permissions={permissions} onExit={logout} userName={userName} />

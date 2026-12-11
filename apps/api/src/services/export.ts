@@ -8,7 +8,14 @@ import { unzip, zip, type ZipFile } from "../lib/zip.js";
 // Operational replay receipts can contain earlier exports; exporting those recursively doubles archives.
 // They remain in database-level disaster recovery backups, not portable test-business copies.
 const SKIP_TABLES = new Set(["gst_sessions", "invitations", "sessions", "password_resets", "mutation_receipts", "provider_attempts"]);
-const SECRET_COLUMN = /password|secret|token|credential|_enc$|api_key/i;
+const SECRET_COLUMN = /password|passphrase|secret|token|credential|api_key/i;
+/**
+ * Ciphertext of the business's own data, not a credential: today that is `employees.bank_account_enc`.
+ * It stays out of the open CSV/JSON export, which is readable by anyone the file reaches, and goes into
+ * the passphrase-encrypted backup, which exists so a restore puts the business back as it was. Leaving it
+ * out of both meant a restored business lost every employee's bank account with nothing said.
+ */
+const ENCRYPTED_OWN_DATA = /_enc$/;
 
 const q = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
@@ -28,7 +35,8 @@ export interface ExportResult { filename: string; data: Buffer; tables: number; 
  * a README that says what is in the box and a manifest with a checksum of every file. Row-level security
  * keeps it to this business; passwords, tokens and integration sessions are left out.
  */
-export async function businessExport(tx: Tx, businessName: string, now = new Date()): Promise<ExportResult> {
+export async function businessExport(tx: Tx, businessName: string, now = new Date(),
+  opts: { keepEncryptedOwnData?: boolean } = {}): Promise<ExportResult> {
   const cols = await tx.execute<{ table_name: string; column_name: string; data_type: string }>(sql`
     select table_name, column_name, data_type from information_schema.columns
     where table_schema = 'public' and table_name in (select table_name from information_schema.columns where table_schema = 'public' and column_name = 'tenant_id')
@@ -36,6 +44,7 @@ export async function businessExport(tx: Tx, businessName: string, now = new Dat
   const byTable = new Map<string, string[]>();
   for (const c of cols) {
     if (SKIP_TABLES.has(c.table_name) || SECRET_COLUMN.test(c.column_name) || c.data_type === "bytea") continue;
+    if (!opts.keepEncryptedOwnData && ENCRYPTED_OWN_DATA.test(c.column_name)) continue;
     const list = byTable.get(c.table_name);
     if (list) list.push(c.column_name);
     else byTable.set(c.table_name, [c.column_name]);
@@ -68,7 +77,9 @@ export async function businessExport(tx: Tx, businessName: string, now = new Dat
     "  Dates are YYYY-MM-DD, times are ISO 8601 in UTC. Money and quantities are decimal numbers written as text, in rupees and the item's own unit.",
     "  Columns ending in _id point to the id column of another table (company_id to companies, and so on).",
     "",
-    "Left out on purpose: passwords, login and share tokens, and tax-portal sessions.",
+    opts.keepEncryptedOwnData
+      ? "Left out on purpose: passwords, login and share tokens, tax-portal sessions and the backup passphrase. Employee bank account numbers are included, still encrypted, so a restore puts them back."
+      : "Left out on purpose: passwords, login and share tokens, tax-portal sessions, the backup passphrase, and employee bank account numbers. The encrypted backup keeps the bank accounts so a restore puts them back; this open copy does not, because anyone who opens the file can read it.",
     "",
     `Tables (${summary.length}) and rows (${total})`,
     ...summary.map((t) => `  ${t.table}: ${t.rows} rows; columns: ${t.columns.join(", ")}`),

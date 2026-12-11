@@ -17,8 +17,13 @@ export type ValuationMethod = "fifo" | "average";
 export interface StockMove {
   qtyIn?: DecimalInput;
   qtyOut?: DecimalInput;
-  /** Cost per unit of an incoming entry. Ignored for outgoing entries. */
+  /** Cost per unit of an incoming entry. Ignored for outgoing entries, unless `atCost` is set. */
   rate?: DecimalInput;
+  /**
+   * An outgoing entry valued at its own `rate` instead of by the method: goods sent back to the supplier leave at the cost of the
+   * lot they came in on (QA-B-010). Under FIFO they are taken from the layer at that cost first. Not used by any other entry.
+   */
+  atCost?: boolean;
 }
 
 export interface ValuedMove {
@@ -71,10 +76,37 @@ export function valueStock(moves: StockMove[], method: ValuationMethod): { moves
     const available = balQty.gt(0) ? balQty : dec(0);
     const fromStock = outQ.lte(available) ? outQ : available;
     const shortfall = outQ.minus(fromStock);
+    const own = m.atCost ? dec(m.rate ?? 0) : null;
 
     if (fromStock.equals(available) && available.gt(0)) {
       removed = balValue; // takes everything that's left
       layers = [];
+    } else if (own && method === "average") {
+      // At its own cost, but never more than the value on hand.
+      const atOwn = round2(fromStock.times(own));
+      removed = available.isZero() ? dec(0) : atOwn.gt(balValue) ? balValue : atOwn;
+    } else if (own) {
+      // FIFO: the layers at that cost first (newest first), then the oldest layers at their own cost, as for any issue.
+      removed = dec(0);
+      let need = fromStock;
+      for (let i = layers.length - 1; i >= 0 && need.gt(0); i--) {
+        const layer = layers[i]!;
+        if (!layer.rate.equals(own)) continue;
+        const take = layer.qty.lte(need) ? layer.qty : need;
+        removed = removed.plus(take.times(layer.rate));
+        layer.qty = layer.qty.minus(take);
+        need = need.minus(take);
+      }
+      layers = layers.filter((l) => !l.qty.isZero());
+      while (need.gt(0) && layers.length) {
+        const layer = layers[0]!;
+        const take = layer.qty.lte(need) ? layer.qty : need;
+        removed = removed.plus(take.times(layer.rate));
+        layer.qty = layer.qty.minus(take);
+        need = need.minus(take);
+        if (layer.qty.isZero()) layers.shift();
+      }
+      removed = round2(removed);
     } else if (method === "average") {
       removed = available.isZero() ? dec(0) : round2(balValue.div(balQty).times(fromStock));
     } else {
@@ -91,7 +123,7 @@ export function valueStock(moves: StockMove[], method: ValuationMethod): { moves
       removed = round2(removed);
     }
     if (available.gt(0)) lastRate = balValue.div(balQty);
-    removed = removed.plus(round2(shortfall.times(lastRate)));
+    removed = removed.plus(round2(shortfall.times(own ?? lastRate)));
 
     balQty = balQty.minus(outQ);
     balValue = balValue.minus(removed);

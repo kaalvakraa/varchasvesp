@@ -396,6 +396,22 @@ export async function reconciliation(tx: Tx, accountId: string, asOf: string) {
   const perBank = dec(books).plus(total(notPresented)).minus(total(notCredited)).minus(total(bankDebits)).plus(total(bankCredits));
   const [last] = await tx.select().from(tables.bankLines).where(and(eq(tables.bankLines.accountId, accountId), sql`${tables.bankLines.date} <= ${asOf}`, sql`${tables.bankLines.balance} is not null`))
     .orderBy(desc(tables.bankLines.date), desc(tables.bankLines.seq)).limit(1);
+  // How far the imported statements actually reach. A book entry from a month whose statement was never imported is uncleared by
+  // construction - there is no line that could have cleared it - so counting it as an outstanding item and then comparing the result
+  // against the one statement balance measures two different date sets and shows a difference nobody can chase. Those entries are
+  // still listed, because a cheque issued long ago and never presented is a real outstanding item and the two cannot be told apart
+  // without the missing statements; what changes is that the comparison says so instead of presenting a figure as a difference.
+  // Coverage comes from the periods the statements themselves declare, not from the dates of the lines in them: a month can hold no
+  // transactions and still be reconciled, so the last line's date is not how far the bank's record reaches.
+  const [span] = await tx.execute<{ from: string | null; to: string | null; lines: number }>(sql`
+    select least(min(s.from_date), (select min(l.date) from bank_lines l where l.account_id = ${accountId} and l.date <= ${asOf}::date))::text as from,
+           greatest(max(least(s.to_date, ${asOf}::date)), (select max(l.date) from bank_lines l where l.account_id = ${accountId} and l.date <= ${asOf}::date))::text as to,
+           (select count(*)::int from bank_lines l where l.account_id = ${accountId} and l.date <= ${asOf}::date) as lines
+      from bank_statements s where s.account_id = ${accountId} and s.from_date <= ${asOf}::date`);
+  const statementCoverage = span?.from && span.to ? { from: span.from, to: span.to, lines: span.lines } : null;
+  const uncovered = statementCoverage ? rows.filter((r) => r.date < statementCoverage.from) : rows;
+  const side = (inflow: boolean) => { const xs = uncovered.filter((r) => r.inflow === inflow); return { count: xs.length, total: money(total(xs)) }; };
+  const uncoveredBooks = uncovered.length ? { payments: side(false), receipts: side(true) } : null;
   return {
     asOf, account: bank.name, balancePerBooks: books,
     notPresented: { total: money(total(notPresented)), rows: notPresented },
@@ -405,7 +421,14 @@ export async function reconciliation(tx: Tx, accountId: string, asOf: string) {
     /** Lines set aside as ignored. They are inside the bank debits and credits above (ignoring does not put them in the books) and listed here with the reason and who did it. */
     excluded,
     balancePerBank: money(perBank),
-    statement: last ? { date: last.date, balance: last.balance, difference: money(dec(last.balance!).minus(perBank)) } : null,
+    /** The span of imported statement lines up to the date, and the book entries that fall before the earliest one. */
+    statementCoverage, uncoveredBooks,
+    /**
+     * `reconciled` says whether the difference is a difference. It is only a comparison of like with like when every book entry has a
+     * statement period behind it and the statement balance is at the date being asked about; otherwise the figure is the gap between
+     * two different date sets, and the screen says the period is not reconciled rather than showing an amount to chase.
+     */
+    statement: last ? { date: last.date, balance: last.balance, difference: money(dec(last.balance!).minus(perBank)), reconciled: !uncoveredBooks && statementCoverage!.to >= asOf } : null,
   };
 }
 

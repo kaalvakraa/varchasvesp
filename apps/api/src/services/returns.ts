@@ -344,6 +344,8 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   };
   const minus = (a: Record<string, string>, b: Record<string, string>) =>
     Object.fromEntries(["taxable", "igst", "cgst", "sgst", "cess"].map((k) => [k, money(dec(a[k]!).minus(b[k]!))])) as Record<"taxable" | "igst" | "cgst" | "sgst" | "cess", string>;
+  const plus = (a: Record<string, string>, b: Record<string, string>) =>
+    Object.fromEntries(["taxable", "igst", "cgst", "sgst", "cess"].map((k) => [k, money(dec(a[k]!).plus(b[k]!))])) as Record<"taxable" | "igst" | "cgst" | "sgst" | "cess", string>;
 
   // Nature is decided line by line (invoices, credit notes, counter bills and returns alike): a bill with taxable and nil-rated lines reports each in its own place,
   // and a counter bill of only nil-rated goods is reported as nil-rated, not left out.
@@ -358,7 +360,22 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   const nilRated = natureTotals(outward, ["nil_rated", "exempt"]);
   const nonGstBooks = natureTotals(outward, ["non_gst"]).taxable;
   const rcmInward = await totals("purchase_bills", sql`reverse_charge`);
-  const itcPerBooks = minus(await totals("purchase_bills", sql`not reverse_charge`), await totals("purchase_returns", sql`true`));
+  // A fixed asset bought on a tax invoice is not a purchase bill, so its input tax lives on the asset
+  // record rather than in `purchase_bills`. The ledger already debits input CGST/SGST/IGST the moment the
+  // business records the credit as eligible (services/assets.ts), so the return has to claim the same
+  // figure: leaving it out made 3B understate credit against a trial balance that already held it.
+  const [assetItc] = await tx.execute<{ taxable: string; igst: string; cgst: string; sgst: string; cess: string }>(sql`
+    select coalesce(sum((purchase_tax->>'taxable')::numeric), 0) as taxable,
+           coalesce(sum((purchase_tax->>'igst')::numeric), 0) as igst,
+           coalesce(sum((purchase_tax->>'cgst')::numeric), 0) as cgst,
+           coalesce(sum((purchase_tax->>'sgst')::numeric), 0) + coalesce(sum((purchase_tax->>'utgst')::numeric), 0) as sgst,
+           coalesce(sum((purchase_tax->>'cess')::numeric), 0) as cess
+    from assets where company_id = ${company.id} and purchase_tax->>'itcTreatment' = 'eligible'
+      and (purchase_tax->>'date')::date between ${from}::date and ${to}::date`);
+  const itcPerBooks = plus(
+    minus(await totals("purchase_bills", sql`not reverse_charge`), await totals("purchase_returns", sql`true`)),
+    assetItc!,
+  );
 
   // The latest GSTR-2B statement imported for the period, if any.
   const [imp] = await tx.select().from(tables.gstr2bImports)
@@ -463,6 +480,10 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
       imported: true, importedAt: imp.importedAt, rows: rows.length,
       itcPer2b: signed.reduce(add, zero4), itcPerBooks: heads(itcPerBooks),
       inBooksNotIn2b: { count: missing.length, tax: missing.map((b) => h4(b)).reduce(add, zero4) },
+      // Asset invoices are not part of the statement comparison (only purchase bills are matched), so the
+      // credit they carry is shown on its own. Without this the books figure would exceed the statement by
+      // an amount nothing on the page accounted for.
+      assetItcNotIn2b: heads(assetItc!),
       in2bNotInBooks: rows.filter((r) => !r.billId).length,
       queried: rows.filter((r) => r.decision === "queried").length, accepted: rows.filter((r) => r.decision === "accepted").length,
       notAvailableIn2b: rows.filter((r) => !r.itcAvailable).length,

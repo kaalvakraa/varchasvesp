@@ -7,8 +7,8 @@ import { errorText } from "@/lib/error-text";
 import { fyStart, todayIso } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input } from "../ui";
 
-interface Line { itemId: string; name: string; qty: string; cost: string; nrv: string; ageProvision: string; nrvShortfall: string; writedown: string }
-interface Review { defaults: Record<string, number>; bands: Record<string, number>; required: string; stockCost: string; lines: Line[] }
+interface Line { itemId: string; name: string; qty: string; cost: string; nrv: string; ageProvision: string; nrvShortfall: string; writedown: string; flaggedByAge: boolean }
+interface Review { defaults: Record<string, number>; bands: Record<string, number>; required: string; stockCost: string; lines: Line[]; ageBasis: boolean; flaggedByAge: number; flaggedCost: string }
 interface Writedown { id: string; number: string; asOf: string; required: string; held: string; change: string; status: "pending" | "approved" | "rejected"; requestedBy: string | null; requestedByName: string | null; lineCount: number; note: string | null }
 interface Centres { stores: { store: string; branch: string | null; gstin: string | null; qty: string; value: string }[]; sales: { channel: string; store: string | null; branch: string | null; bills: number; sales: string }[]; byGstin: { gstin: string; branch: string; stock: string; sales: string }[] }
 
@@ -25,6 +25,7 @@ export function StockFinance({ userId, canPropose, canApprove }: { userId: strin
   const [busy, setBusy] = useState(false);
   const [bands, setBands] = useState<Record<string, string>>({ d91_180: "10", d181_365: "25", y1_2: "50", y2plus: "75" });
   const [cost, setCost] = useState("10");
+  const [ageBasis, setAgeBasis] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
   const [list, setList] = useState<Writedown[]>([]);
   const [centres, setCentres] = useState<Centres | null>(null);
@@ -35,10 +36,10 @@ export function StockFinance({ userId, canPropose, canApprove }: { userId: strin
   const load = useCallback(() => {
     setError(null);
     const today = todayIso();
-    if (tab === "review") api<Review>(`/finance/stock-review?asOf=${today}&sellingCostPct=${cost}&bands=${encodeURIComponent(JSON.stringify(Object.fromEntries(BANDS.map((b) => [b, Number(bands[b] ?? 0)]))))}`).then(setReview).catch(fail);
+    if (tab === "review") api<Review>(`/finance/stock-review?asOf=${today}&sellingCostPct=${cost}&ageBasis=${ageBasis}&bands=${encodeURIComponent(JSON.stringify(Object.fromEntries(BANDS.map((b) => [b, Number(bands[b] ?? 0)]))))}`).then(setReview).catch(fail);
     if (tab === "proposals") api<Writedown[]>("/finance/writedowns").then(setList).catch(fail);
     if (tab === "centres") api<Centres>(`/finance/cost-centres?asOf=${today}&from=${fyStart(today)}&to=${today}`).then(setCentres).catch(fail);
-  }, [tab, bands, cost, fail]);
+  }, [tab, bands, cost, ageBasis, fail]);
   useEffect(() => { load(); }, [load]);
   const act = async (fn: () => Promise<unknown>, after?: () => void) => { setBusy(true); setError(null); try { await fn(); after?.(); load(); } catch (err) { fail(err); } finally { setBusy(false); } };
 
@@ -56,17 +57,21 @@ export function StockFinance({ userId, canPropose, canApprove }: { userId: strin
             <div className="flex flex-wrap items-end gap-4">
               {BANDS.map((b) => <Field key={b} label={t(`stockfin.bands.${b}`)} htmlFor={`sf-${b}`}><Input id={`sf-${b}`} value={bands[b] ?? ""} onChange={(e) => setBands({ ...bands, [b]: e.target.value.replace(/[^\d.]/g, "") })} inputMode="decimal" className="num w-20" /></Field>)}
               <Field label={t("stockfin.review.sellingCost")} htmlFor="sf-cost"><Input id="sf-cost" value={cost} onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" className="num w-20" /></Field>
-              {canPropose && review ? <Button disabled={busy || !review.lines.length} onClick={() => act(() => api("/finance/writedowns", { body: { asOf: todayIso(), bands: bandBody(), sellingCostPct: cost } }), () => setTab("proposals"))}>{t("stockfin.review.propose")}</Button> : null}
+              {canPropose && review ? <Button disabled={busy || !review.lines.length} onClick={() => act(() => api("/finance/writedowns", { body: { asOf: todayIso(), bands: bandBody(), sellingCostPct: cost, ...(ageBasis ? { ageBasis: true } : {}) } }), () => setTab("proposals"))}>{t("stockfin.review.propose")}</Button> : null}
             </div>
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={ageBasis} onChange={(e) => setAgeBasis(e.target.checked)} />
+              <span>{t("stockfin.review.ageBasis")}<span className="block text-xs text-muted">{t("stockfin.review.ageBasisHelp")}</span></span>
+            </label>
           </Card>
           {review ? (
             <Card className="p-0">
-              <div className="flex flex-wrap gap-6 border-b border-border px-4 py-2 text-sm"><span>{t("stockfin.review.stock")}: <span className="num font-medium">{money(review.stockCost)}</span></span><span>{t("stockfin.review.required")}: <span className="num font-semibold">{money(review.required)}</span></span></div>
+              <div className="flex flex-wrap gap-6 border-b border-border px-4 py-2 text-sm"><span>{t("stockfin.review.stock")}: <span className="num font-medium">{money(review.stockCost)}</span></span><span>{t("stockfin.review.required")}: <span className="num font-semibold">{money(review.required)}</span></span>{review.flaggedByAge ? <span className="text-muted">{t("stockfin.review.flaggedCount", { count: review.flaggedByAge })}</span> : null}</div>
               {review.lines.length ? (
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-muted"><tr className="border-b border-rule"><th className="px-4 py-1.5 font-medium">{t("stockfin.item")}</th><th className="px-4 py-1.5 text-right font-medium">{t("stockfin.qty")}</th><th className="px-4 py-1.5 text-right font-medium">{t("stockfin.cost")}</th><th className="px-4 py-1.5 text-right font-medium">{t("stockfin.review.age")}</th><th className="px-4 py-1.5 text-right font-medium">{t("stockfin.review.nrv")}</th><th className="px-4 py-1.5 text-right font-medium">{t("stockfin.review.writedown")}</th></tr></thead>
                   <tbody>{review.lines.slice(0, 100).map((l) => (
-                    <tr key={l.itemId} className="border-b border-rule last:border-0"><td className="px-4 py-1.5">{l.name}</td><td className="num px-4 py-1.5 text-right">{l.qty}</td><td className="num px-4 py-1.5 text-right">{money(l.cost)}</td><td className="num px-4 py-1.5 text-right">{money(l.ageProvision)}</td><td className="num px-4 py-1.5 text-right">{Number(l.nrvShortfall) ? money(l.nrvShortfall) : ""}</td><td className="num px-4 py-1.5 text-right font-medium">{money(l.writedown)}</td></tr>
+                    <tr key={l.itemId} className="border-b border-rule last:border-0"><td className="px-4 py-1.5">{l.name}</td><td className="num px-4 py-1.5 text-right">{l.qty}</td><td className="num px-4 py-1.5 text-right">{money(l.cost)}</td><td className="num px-4 py-1.5 text-right">{money(l.ageProvision)}</td><td className="num px-4 py-1.5 text-right">{Number(l.nrvShortfall) ? money(l.nrvShortfall) : ""}</td><td className="num px-4 py-1.5 text-right font-medium">{Number(l.writedown) ? money(l.writedown) : <span className="text-xs font-normal text-muted">{t("stockfin.review.flagged")}</span>}</td></tr>
                   ))}</tbody>
                 </table>
               ) : <p className="px-4 py-6 text-center text-muted">{t("stockfin.review.none")}</p>}

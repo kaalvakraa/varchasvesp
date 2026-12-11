@@ -1,3 +1,4 @@
+import { checkerIsNotMaker } from "../lib/maker-checker.js";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { itemByCode } from "./barcodes.js";
 import { tables, type Tx } from "@varchasv/db";
@@ -175,6 +176,8 @@ export async function reopenCount(tx: Tx, actor: Actor, id: string) {
 export async function approveCount(tx: Tx, actor: Actor, id: string, reason?: string) {
   const c = await loadCount(tx, actor, id, true);
   if (c.status !== "submitted") throw conflict("count_not_submitted");
+  // Whoever counted and submitted does not also approve the adjustment that puts the books right.
+  const selfApproved = checkerIsNotMaker(actor, c.submittedBy, "own_count");
   const lines = await tx.select().from(tables.stockCountLines).where(eq(tables.stockCountLines.countId, id));
   const diffs = lines.map((l) => ({ l, diff: dec(l.counted).minus(l.expected) })).filter((x) => !x.diff.isZero());
   if (diffs.length && !reason?.trim()) throw badRequest("reason_required");
@@ -190,7 +193,7 @@ export async function approveCount(tx: Tx, actor: Actor, id: string, reason?: st
     journalId = journal.id;
   }
   await tx.update(tables.stockCounts).set({ status: "approved", approvedAt: new Date(), approvedBy: actor.userId, reason: reason?.trim() || null, journalId }).where(eq(tables.stockCounts.id, id));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "approve", entity: "stock_count", entityId: id, after: { differences: diffs.length, journalId, reason }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "approve", entity: "stock_count", entityId: id, after: { differences: diffs.length, journalId, reason, ...(selfApproved ? { selfApproved: true } : {}) }, ip: actor.ip });
   return { journalId, differences: diffs.length };
 }
 

@@ -7,15 +7,15 @@ import {
   addAsset, cancelRun, createClass, disposeAsset, getAsset, itSchedule, listAssets, listClasses, listRuns, postDepreciation, previewDepreciation,
   saveBlockOpening, updateClass,
 } from "../services/assets.js";
-import { deferredTaxWorking } from "../services/deferredtax.js";
+import { deferredTaxAssessment, deferredTaxWorking, saveDeferredTaxAssessment } from "../services/deferredtax.js";
 import { scheduleThreeBalanceSheet, scheduleThreePandL } from "../services/scheduleiii.js";
 import { form3cd } from "../services/form3cd.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
-const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100)]).transform(String);
-const Years = z.union([z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, "invalid_life"), z.number().positive()]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
+const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100).refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_pct")]).transform(String);
+const Years = z.union([z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, "invalid_life"), z.number().positive().refine(numberMatching(/^\d{1,3}(\.\d{1,2})?$/), "invalid_life")]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const Fy = z.string().regex(/^\d{4}-\d{2}$/, "invalid_fy");
 
@@ -82,10 +82,23 @@ export async function assetRoutes(app: FastifyInstance, { db }: { db: Db }) {
   // tax rate, any opening balance and other timing differences (s.43B, provisions) are supplied by the accountant.
   app.post("/reports/deferred-tax", { preHandler: can("reports.view") }, async (req) => {
     const body = z.object({
-      fy: Fy, taxRatePct: Pct, bookWdv: Money, openingNet: z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number()]).transform(String).optional(),
-      otherDifferences: z.array(z.object({ name: z.string().trim().min(1).max(80), taxableDifference: z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number()]).transform(String) })).max(50).optional(),
+      fy: Fy, taxRatePct: Pct, bookWdv: Money, openingNet: z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number().refine(numberMatching(/^-?\d+(\.\d{1,2})?$/))]).transform(String).optional(),
+      otherDifferences: z.array(z.object({
+        name: z.string().trim().min(1).max(80), taxableDifference: z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/), z.number().refine(numberMatching(/^-?\d+(\.\d{1,2})?$/))]).transform(String),
+        // "loss": unabsorbed depreciation or a carried-forward loss; its DTA needs the year's certainty assessment (CA-010).
+        kind: z.enum(["timing", "loss"]).optional(),
+      })).max(50).optional(),
     }).parse(req.body);
     return run(req, (tx) => deferredTaxWorking(tx, body.fy, body));
+  });
+  // CA-010: the certainty assessment (AS 22 virtual certainty, with the evidence relied on) behind a DTA on losses.
+  app.get("/reports/deferred-tax/assessment", { preHandler: can("reports.view") }, async (req) => {
+    const { fy } = z.object({ fy: Fy }).parse(req.query);
+    return { assessment: await run(req, (tx) => deferredTaxAssessment(tx, fy)) };
+  });
+  app.put("/reports/deferred-tax/assessment", { preHandler: can("accounts.edit") }, async (req) => {
+    const body = z.object({ fy: Fy, virtuallyCertain: z.boolean(), note: z.string().trim().min(10).max(1000) }).parse(req.body);
+    return run(req, (tx, a) => saveDeferredTaxAssessment(tx, a, body));
   });
   // Advance tax instalments and ss.234B/234C interest. A stateless working from the income-tax figures the
   // accountant supplies (tax on total income, TDS credit, amounts paid by each cut-off).

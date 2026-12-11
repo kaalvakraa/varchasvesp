@@ -19,6 +19,7 @@ import { getFile, storeFile } from "./files.js";
 import { getProof, recordProof, type ProofBody } from "./deliveryproof.js";
 import { customerByPhone } from "./comm-contact.js";
 import { customerExposure } from "./workingcap.js";
+import { queueWhatsAppBillDraft } from "./purchase-bill-drafts.js";
 
 /**
  * Messages customers send on WhatsApp. Each is stored once (the provider's message id is the key), read by rules for what it asks and which items it
@@ -27,7 +28,7 @@ import { customerExposure } from "./workingcap.js";
  */
 interface Actor { tenantId: string; userId: string | null; ip?: string | undefined }
 
-export interface InboundIn { providerId: string; from: string; kind?: "text" | "audio" | "image" | "document" | "other" | undefined; body?: string | null | undefined; mediaId?: string | null | undefined; providerSentAt?: Date | null | undefined; optOut?: boolean | undefined }
+export interface InboundIn { providerId: string; from: string; kind?: "text" | "audio" | "image" | "document" | "other" | undefined; body?: string | null | undefined; mediaId?: string | null | undefined; providerSentAt?: Date | null | undefined; optOut?: boolean | undefined; supplierPdf?: boolean }
 export interface ParsedLine { text: string; qty: string | null; unit: string | null; fromDozen: boolean; candidates: ItemCandidate[]; chosenId: string | null; stock: StockFigure | null; substitutes?: string[] }
 export interface ParsedView {
   intent: InboundIntent; lines: ParsedLine[]; reply: string | null; customer: { balance: string } | null;
@@ -183,7 +184,12 @@ export async function ingestForPhoneId(db: Db, phoneId: string, input: InboundIn
   if (!contactKey("whatsapp", input.from)) return "ignored";
   const r = await withTenant(db, tenantId, async (tx) => {
     if ((await commSettings(tx)).whatsappPhoneId !== phoneId) return null;
-    return recordInbound(tx, { tenantId, userId: null }, input);
+    const stored = await recordInbound(tx, { tenantId, userId: null }, input);
+    if (input.supplierPdf && process.env.WHATSAPP_SUPPLIER_PDF_INTAKE === "true" &&
+      tenantId === process.env.WHATSAPP_TENANT_ID && phoneId === process.env.WHATSAPP_PHONE_ID) {
+      await queueWhatsAppBillDraft(tx, tenantId, stored.companyId, stored.id, phoneId);
+    }
+    return stored;
   });
   if (!r) return "ignored";
   return r.duplicate ? "duplicate" : "stored";
@@ -198,10 +204,12 @@ export async function listInbound(tx: Tx, q: { status?: string | undefined; limi
   const rows = await tx.select({
     m: tables.commInbound, customer: tables.accounts.name,
     outboxStatus: tables.commOutbox.status, outboxProviderId: tables.commOutbox.providerId, outboxSentAt: tables.commOutbox.sentAt,
+    billDraftId: tables.purchaseBillDrafts.id,
   }).from(tables.commInbound).leftJoin(tables.accounts, eq(tables.accounts.id, tables.commInbound.accountId))
     .leftJoin(tables.commOutbox, eq(tables.commOutbox.id, tables.commInbound.replyOutboxId))
+    .leftJoin(tables.purchaseBillDrafts, eq(tables.purchaseBillDrafts.inboundId, tables.commInbound.id))
     .where(and(eq(tables.commInbound.companyId, company.id), q.status ? eq(visibleStatus, q.status) : undefined)).orderBy(desc(tables.commInbound.receivedAt)).limit(q.limit ?? 100);
-  return rows.map(({ m, customer, outboxStatus, outboxProviderId, outboxSentAt }) => {
+  return rows.map(({ m, customer, outboxStatus, outboxProviderId, outboxSentAt, billDraftId }) => {
     const replyUnsent = outboxStatus !== null && canRetryUnsent({ status: outboxStatus, providerId: outboxProviderId, sentAt: outboxSentAt });
     const parsed = { intent: m.intent, lines: [], reply: null, customer: null, ...m.parsed } as unknown as ParsedView;
     const permission = m.intent === "balance" ? "reports.view" : m.intent === "price" || m.intent === "credit" ? "sales.view" : null;
@@ -211,6 +219,7 @@ export async function listInbound(tx: Tx, q: { status?: string | undefined; limi
       parsed: canReply ? parsed : { ...parsed, reply: null, customer: null, credit: undefined },
       canReply, status: replyUnsent && m.status === "replied" ? "new" : m.status, receivedAt: m.receivedAt.toISOString(), handledAt: m.handledAt?.toISOString() ?? null,
       note: replyUnsent ? "Reply was not sent. Review and retry." : m.note, replied: Boolean(m.replyOutboxId) && !replyUnsent, hasAttachment: !!m.mediaId, orderId: m.orderId, fileAttached: !!m.fileId,
+      billDraftId: permissions.has("purchase.view") ? billDraftId : null,
       paymentPromiseId: m.paymentPromiseId, suggestedPaymentDate: promisedPaymentDate(m.body ?? "", businessDate(m.providerSentAt ?? m.receivedAt)),
     };
   });

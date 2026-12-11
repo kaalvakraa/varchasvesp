@@ -68,13 +68,13 @@ describe("background jobs", () => {
     await call(b, "POST", "/comms/queue", { event: "token", channel: "sms", to: "9123456780", params: { token: "9" } });
     const sms = new DemoSender("s");
     const senders: Senders = { whatsapp: new DemoMessenger(), sms, push: new DemoSender("p"), email: new LogMailer(() => {}) };
-    // The shared local test database can contain more due businesses than the scheduler's per-run cap.
-    // Keep running the bounded scheduler until these two new businesses are reached.
-    for (let pass = 0; pass < 20; pass++) {
-      const sentTo = new Set(sms.sent.map((m) => m.to));
-      if (sentTo.has("919876543210") && sentTo.has("919123456780")) break;
-      await runDueComms(t.appDb.db, senders);
-    }
+    // Scoped to these two businesses. Unscoped, this runs the outbox of every due business in the shared
+    // local database, so anything else touching it at the same time — another test run, a dev server whose
+    // own outbox interval is ticking — drains these two first and the sender here never sees them. That reads
+    // as this test failing, which is what it did: a message sent by somebody else looks exactly like a
+    // message that was never sent. The per-run cap the previous loop was working around is a cap on
+    // businesses, so with a scope of two it cannot bite either.
+    await runDueComms(t.appDb.db, senders, new Date(), [aTenant, bTenant]);
     expect(sms.sent.map((m) => m.to)).toEqual(expect.arrayContaining(["919876543210", "919123456780"]));
     const aSent = await withTenant(t.appDb.db, aTenant, (tx) => tx.execute<{ to: string }>(`select "to" from comm_outbox` as never));
     expect(JSON.stringify(aSent)).not.toContain("9123456780");

@@ -90,7 +90,7 @@ export async function scheduleThreePandL(tx: Tx, from: string, to: string) {
     const rows = allExpense.filter(pick);
     return { name, amount: sum(rows), rows: rows.map((r) => ({ accountKey: r.accountKey, amount: r.amount })) };
   };
-  const EMP = new Set(["salaries", "employer_contributions", "gratuity_leave", "stipend"]);
+  const EMP = new Set(["salaries", "employer_contributions", "gratuity_leave", "gratuity_expense", "leave_encashment_expense", "stipend"]);
   const isPurchase = (r: Line) => r.groupKey === "purchase_accounts";
   const isEmployee = (r: Line) => !!r.accountKey && EMP.has(r.accountKey);
   const isFinance = (r: Line) => (r.accountKey ?? "").includes("interest");

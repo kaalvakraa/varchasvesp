@@ -9,6 +9,7 @@ import { LIST_LIMIT, range } from "@/lib/lists";
 import { serverApi, type Me } from "@/lib/server-api";
 
 interface Doc { id: string; number: string; date: string; supplierName: string; status: string; total?: string; supplierInvoiceNo?: string; supplierChallan?: string | null }
+interface BillDraft { id: string; source: string; state: string; reading: { fields: { vendorName: string | null; invoiceNo: string | null } | null } | null }
 
 /** List screen shared by purchase orders, goods receipts, bills and returns. */
 export async function DocList({ kind, from, to, supplierId, creditNote }: { kind: "orders" | "receipts" | "bills" | "returns"; from?: string; to?: string; supplierId?: string; creditNote?: { ref: string; amount?: string } }) {
@@ -18,6 +19,7 @@ export async function DocList({ kind, from, to, supplierId, creditNote }: { kind
   const query = new URLSearchParams(range(from, to).slice(1));
   if (supplierId && /^[0-9a-f-]{36}$/i.test(supplierId)) query.set("supplierId", supplierId);
   const [rows, me] = await Promise.all([serverApi<Doc[]>(`${endpoint}${query.size ? `?${query}` : ""}`), serverApi<Me>("/auth/me")]);
+  const draftRows = kind === "bills" ? (await serverApi<{ drafts: BillDraft[] }>("/purchase-bill-drafts")).drafts : [];
   // A supplier's credit note being entered: each bill links to its own page with the credit note's number carried across.
   const billHref = (id: string) => `/purchase/${kind}/${id}${kind === "bills" && creditNote ? `?creditNote=${encodeURIComponent(creditNote.ref)}` : ""}`;
   const newHref = kind === "returns" ? null : `/purchase/${kind}/new`;
@@ -34,6 +36,17 @@ export async function DocList({ kind, from, to, supplierId, creditNote }: { kind
           </Link>
         ) : null}
       />
+      {draftRows.length > 0 && <Card className="mb-4">
+        <h2 className="mb-2 font-semibold">Supplier bill drafts</h2>
+        <ul className="divide-y divide-border">
+          {draftRows.map((draft) => <li key={draft.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <span>{[draft.reading?.fields?.vendorName, draft.reading?.fields?.invoiceNo].filter(Boolean).join(" · ") || (draft.source === "android" ? "Android PDF" : "WhatsApp PDF")}</span>
+            {draft.state === "queued"
+              ? <span className="text-muted">Reading PDF</span>
+              : <Link className="font-semibold text-primary underline" href={`/purchase/bills/new?draftId=${draft.id}`}>Review draft</Link>}
+          </li>)}
+        </ul>
+      </Card>}
       {kind === "bills" && creditNote ? <p role="note" className="mb-3 text-sm text-muted">{t("purchase.bills.creditNoteHint", { ref: creditNote.ref || "-", amount: creditNote.amount ? rupees(creditNote.amount) : "-" })}</p> : null}
       <div className="mb-4"><DateFilter from={from} to={to} /></div>
       <Card className="p-0">

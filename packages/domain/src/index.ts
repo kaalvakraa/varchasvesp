@@ -69,3 +69,4 @@ export * from "./rfq.js";
 export * from "./paymenthold.js";
 export * from "./supplierminimum.js";
 export * from "./freightrates.js";
+export * from "./duedates.js";

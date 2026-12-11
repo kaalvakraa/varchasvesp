@@ -10,16 +10,17 @@ import {
   counterSalesmen, customerHistory, holdBill, listHeld, resumeHeld,
 } from "../services/pos.js";
 import { resolveCompany } from "../services/accounting.js";
+import { posItemIndex, posItemsPage } from "../services/poscatalogue.js";
 import { autoSendsBill, sendBill } from "../services/sharing.js";
 import { env } from "../env.js";
 import { listSchemes, resolvedSchemes, saveScheme } from "../services/schemes.js";
 import { SCHEME_KINDS, businessDate } from "@varchasv/domain";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
-const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive()]).transform(String);
-const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative()]).transform(String);
-const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100)]).transform(String);
+const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String);
+const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
+const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100).refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_pct")]).transform(String);
 const IdParam = z.object({ id: z.uuid() });
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
 const SendTo = z.object({ phone: Phone.optional() });
@@ -162,6 +163,15 @@ export async function posRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/pos/held/:id/resume", { preHandler: can("sales.create") }, async (req) => run(req, (tx) => resumeHeld(tx, IdParam.parse(req.params).id)));
   app.get("/pos/salesmen", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => counterSalesmen(tx)));
+  // The counter's catalogue (QA-A-003): a light index for instant scans, and details with stock a page (at most 50) at a time.
+  app.get("/pos/items/index", { preHandler: can("sales.view") }, async (req) => run(req, (tx) => posItemIndex(tx)));
+  app.get("/pos/items", { preHandler: can("sales.view") }, async (req) => {
+    const q = z.object({
+      q: z.string().trim().max(60).optional(), limit: z.coerce.number().int().min(1).max(50).default(50), cursor: z.string().max(400).optional(),
+      ids: z.string().max(50 * 37).transform((s) => s.split(",").filter(Boolean)).pipe(z.array(z.uuid()).min(1).max(50)).optional(), warehouseId: z.uuid().optional(),
+    }).parse(req.query);
+    return run(req, (tx) => posItemsPage(tx, q));
+  });
   app.get("/pos/customers/:phone", { preHandler: can("sales.view") }, async (req) => {
     const { phone } = z.object({ phone: Phone }).parse(req.params);
     return run(req, (tx) => customerHistory(tx, phone));

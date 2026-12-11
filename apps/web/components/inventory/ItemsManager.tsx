@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { formatIndian, gstRatesInForce } from "@varchasv/domain";
+import { formatIndian, gstRatesInForce, LUXURY_GOODS } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
 import { localName } from "@/lib/format";
 import type { ItemOption } from "@/lib/masters";
@@ -14,7 +14,7 @@ import { Drawer } from "../Drawer";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 type Uom = { id: string; code: string; name: string; nameHi: string | null };
-export type Item = ItemOption & { uomId: string; sku: string | null; barcode: string | null; saleRate: string; mrp: string | null; reorderLevel: string | null; reorderQty: string | null; leadTimeDays?: number; defaultQty?: string | null; shortCode?: string | null; weightG?: string | null; volumeCc?: string | null };
+export type Item = ItemOption & { uomId: string; sku: string | null; barcode: string | null; saleRate: string; mrp: string | null; reorderLevel: string | null; reorderQty: string | null; leadTimeDays?: number; defaultQty?: string | null; shortCode?: string | null; weightG?: string | null; volumeCc?: string | null; luxuryGoods?: string | null };
 
 export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[]; uoms: Uom[]; canCreate: boolean; canEdit: boolean }) {
   const t = useTranslations();
@@ -101,6 +101,7 @@ function ItemForm({ item, uoms, onDirty, onDone }: { item: Item | null; uoms: Uo
     const body = {
       name: s("name"), nameHi: opt("nameHi"), sku: opt("sku"), barcode: opt("barcode"), hsn: opt("hsn"), gstRate: slab ? "5" : s("gstRate"), uomId: s("uomId"),
       gstSlab: slab || null, slabPieces: slab ? Math.max(1, Number(f.get("slabPieces") || 1)) : 1,
+      ...(kind === "goods" ? { luxuryGoods: opt("luxuryGoods") } : {}),
       purchaseRate: s("purchaseRate") || "0", saleRate: s("saleRate") || "0", mrp: opt("mrp"),
       reorderLevel: opt("reorderLevel"), reorderQty: opt("reorderQty"), defaultQty: opt("defaultQty") ?? null, shortCode: opt("shortCode") ?? null, trackBatches: f.get("trackBatches") === "on", leadTimeDays: Number(f.get("leadTimeDays") || 0), weightG: opt("weightG"), volumeCc: opt("volumeCc"),
       ...(item ? { archived: f.get("archived") === "on" } : { kind }),
@@ -137,6 +138,14 @@ function ItemForm({ item, uoms, onDirty, onDone }: { item: Item | null; uoms: Uo
               <option value="">{t("items.slabNone")}</option>
               <option value="apparel">{t("items.slabApparel")}</option>
               <option value="footwear">{t("items.slabFootwear")}</option>
+            </Select>
+          </Field>
+        ) : null}
+        {kind === "goods" ? (
+          <Field label={t("items.luxuryGoods")} htmlFor="it-lux" hint={t("items.luxuryGoodsHint")}>
+            <Select id="it-lux" name="luxuryGoods" defaultValue={item?.luxuryGoods ?? ""}>
+              <option value="">{t("items.luxuryNone")}</option>
+              {LUXURY_GOODS.map((g) => <option key={g} value={g}>{t(`items.luxury.${g}`)}</option>)}
             </Select>
           </Field>
         ) : null}

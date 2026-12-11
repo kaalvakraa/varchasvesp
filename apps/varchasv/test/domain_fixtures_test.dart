@@ -10,6 +10,20 @@ Map<String, dynamic> fixture(String name) =>
     jsonDecode(File('../../spec/fixtures/$name').readAsStringSync()) as Map<String, dynamic>;
 
 void main() {
+  // DEV-026: negative halves (credit notes) must round exactly as the TypeScript side does.
+  group('money rounding fixtures', () {
+    final f = fixture('rounding.json');
+    for (final c in (f['money'] as List).cast<Map<String, dynamic>>()) {
+      test('money(${c['amount']})', () => expect(money(c['amount'] as String), c['expect']));
+    }
+    for (final c in (f['roundOff'] as List).cast<Map<String, dynamic>>()) {
+      test('roundOffToRupee(${c['total']})', () {
+        final r = roundOffToRupee(c['total'] as String);
+        expect((r.rounded, r.roundOff), (c['rounded'], c['roundOff']));
+      });
+    }
+  });
+
   group('GST fixtures', () {
     for (final c in (fixture('gst.json')['cases'] as List).cast<Map<String, dynamic>>()) {
       test(c['name'], () {

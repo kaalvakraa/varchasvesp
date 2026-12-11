@@ -18,14 +18,18 @@ const N_INVLINE = Number(process.env.N_INVLINE ?? 120000);
 
 const appDb = createDb(APP, { max: 4 });
 const ownerDb = createDb(OWNER, { max: 2 });
-const app = await buildApp({ db: appDb.db, logger: false, rateLimits: false, mailer: new LogMailer(() => {}) });
+const mailer = new LogMailer(() => {});
+const app = await buildApp({ db: appDb.db, logger: false, rateLimits: false, mailer });
 const tag = "cap" + Date.now().toString(36);
 const call = async (cookie, method, url, payload) => {
   const r = await app.inject({ method, url, headers: cookie ? { cookie } : {}, payload });
   const set = (r.cookies || []).find((x) => x.name === "vsid");
   return { status: r.statusCode, body: r.body ? (/json/.test(String(r.headers["content-type"] ?? "")) ? r.json() : r.body) : undefined, cookie: set ? `vsid=${set.value}` : "" };
 };
-const su = await call("", "POST", "/auth/signup", { name: "Cap Owner", email: `${tag}@test.varchasv.in`, password: "correct horse battery", businessName: `${tag} Traders`, stateCode: "27", gstin: "27AAPFU0939F1ZV" });
+await call("", "POST", "/auth/signup", { name: "Cap Owner", email: `${tag}@test.varchasv.in`, password: "correct horse battery", businessName: `${tag} Traders`, stateCode: "27", gstin: "27AAPFU0939F1ZV" });
+// DEV-019: sign-up finishes from the link mailed to the address.
+const link = [...mailer.sent].reverse().find((m) => m.to === `${tag}@test.varchasv.in`)?.text.match(/\/signup\/confirm\/([\w-]+)/)?.[1];
+const su = await call("", "POST", "/auth/signup/confirm", { token: link });
 const cookie = su.cookie;
 const tenantId = su.body.tenantId;
 const accounts = (await call(cookie, "GET", "/accounts")).body;

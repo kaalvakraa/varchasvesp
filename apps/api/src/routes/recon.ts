@@ -3,10 +3,10 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { KINDS, REASON_CODES, annotate, assignOpenExceptions, closeRun, decideWriteOff, getRun, listRuns, manualMatch, requestWriteOff, startRun, unmatch } from "../services/recon.js";
-import { calendarDate } from "../lib/validation.js";
+import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const Day = calendarDate();
-const Money = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/, "invalid_amount"), z.number()]).transform(String);
+const Money = z.union([z.string().regex(/^-?\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().refine(numberMatching(/^-?\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
 
 /** The reconciliation workbench: statements against the ledger, matched by rules, with an exception queue, evidence, owners and approved write-offs. */
 export async function reconRoutes(app: FastifyInstance, { db }: { db: Db }) {

@@ -1,11 +1,12 @@
 import { env } from "./env.js";
 import { createRuntime } from "./runtime.js";
-import { sealAllTenants } from "./services/auditchain.js";
+import { runDailyAuditAnchor, sealAllTenants } from "./services/auditchain.js";
 import { runDueBackups } from "./services/backups.js";
 import { runDueScheduledChanges } from "./services/scheduledchanges.js";
 import { runDueReports } from "./services/reportbuilder.js";
 import { demoPush, demoSms } from "./integrations/channels.js";
-import { messenger } from "./integrations/messaging.js";
+import { messenger, WhatsAppCloud } from "./integrations/messaging.js";
+import { processWhatsAppBillDraft } from "./services/purchase-bill-drafts.js";
 import { runDueComms } from "./services/comms.js";
 import { runDueReminders } from "./services/commreminders.js";
 import { runDueConsigneeStatements } from "./services/consignment.js";
@@ -41,6 +42,9 @@ const scheduler = setInterval(async () => {
     if (hourIST === 10) await job("remindersQueued", () => runDueReminders(db));
     await job("consigneeStatements", () => runDueConsigneeStatements(db, mailer));
     await job("auditSealed", () => sealAllTenants(db));
+    // CS-017: once a day, in the 2 o'clock hour (Indian time), every business's latest audit seal goes outside the
+    // database (AUDIT_ANCHOR_DIR and/or the backup bucket). A day already anchored is skipped.
+    if (hourIST === 2) await job("auditAnchored", () => runDailyAuditAnchor(db));
   } finally {
     busy = false;
   }
@@ -53,9 +57,22 @@ const outbox = setInterval(async () => {
   finally { draining = false; }
 }, 5_000);
 
+let readingBill = false;
+const supplierPdfIntake = setInterval(async () => {
+  const tenantId = process.env.WHATSAPP_TENANT_ID;
+  const phoneId = process.env.WHATSAPP_PHONE_ID;
+  if (readingBill || process.env.WHATSAPP_SUPPLIER_PDF_INTAKE !== "true" ||
+    !tenantId || !phoneId || !(messenger instanceof WhatsAppCloud)) return;
+  readingBill = true;
+  const media = messenger;
+  try { await job("supplierPdfRead", () => processWhatsAppBillDraft(db, { tenantId, phoneId }, media)); }
+  finally { readingBill = false; }
+}, 1_000);
+
 const shutdown = async () => {
   clearInterval(scheduler);
   clearInterval(outbox);
+  clearInterval(supplierPdfIntake);
   await app.close();
   await close();
   process.exit(0);
