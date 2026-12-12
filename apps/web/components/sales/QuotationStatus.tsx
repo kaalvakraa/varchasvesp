@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { Alert, Button } from "../ui";
 
 /** Record the customer's answer to a quotation. */
@@ -17,8 +18,7 @@ export function QuotationStatus({ id, canAccept }: { id: string; canAccept: bool
       await api(`/quotations/${id}/${action}`, { body: {} });
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : "generic";
-      setError(t.has(`sales.errors.${code}`) ? t(`sales.errors.${code}`) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["sales.errors"]));
     }
   };
   return (

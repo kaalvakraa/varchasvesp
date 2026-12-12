@@ -68,6 +68,11 @@ export async function priceListRoutes(app: FastifyInstance, { db }: { db: Db }) 
         const found = await tx.select({ id: tables.items.id }).from(tables.items).where(and(inArray(tables.items.id, ids), eq(tables.items.companyId, company.id)));
         if (found.length !== ids.length) throw badRequest("unknown_item");
       }
+      if (id && body.archived) {
+        // Archiving a list that customers still use would leave their bills priced from a list nobody can see or edit.
+        const [inUse] = await tx.select({ id: tables.accounts.id }).from(tables.accounts).where(and(eq(tables.accounts.priceListId, id), eq(tables.accounts.archived, false))).limit(1);
+        if (inUse) throw badRequest("price_list_in_use");
+      }
       const values = { name: body.name, discountPct: body.discountPct ?? "0", ...(body.archived !== undefined ? { archived: body.archived } : {}) };
       const [list] = await (id
         ? tx.update(tables.priceLists).set(values).where(eq(tables.priceLists.id, id)).returning()

@@ -58,7 +58,14 @@ const AccountBody = z.object({
 });
 
 /** A customer's default agent must be one of this company's agents, and the salesman one of its employees. */
-async function checkSalesPeople(tx: Tx, companyId: string, body: { agentId?: string | null | undefined; salesmanId?: string | null | undefined }) {
+async function checkSalesPeople(tx: Tx, companyId: string, body: { agentId?: string | null | undefined; salesmanId?: string | null | undefined; priceListId?: string | null | undefined }) {
+  // A price list from another business, or one that no longer exists, used to fail the save with a database error; an archived one
+  // would keep pricing this party's bills. (Found during the Sales audit: the price list is a Sales master assigned on the party.)
+  if (body.priceListId) {
+    const [pl] = await tx.select({ companyId: tables.priceLists.companyId, archived: tables.priceLists.archived }).from(tables.priceLists).where(eq(tables.priceLists.id, body.priceListId));
+    if (!pl || pl.companyId !== companyId) throw badRequest("unknown_price_list");
+    if (pl.archived) throw badRequest("price_list_archived");
+  }
   if (body.agentId) {
     const [a] = await tx.select({ companyId: tables.accounts.companyId, isAgent: tables.accounts.isAgent }).from(tables.accounts).where(eq(tables.accounts.id, body.agentId));
     if (!a || a.companyId !== companyId || !a.isAgent) throw badRequest("not_an_agent");

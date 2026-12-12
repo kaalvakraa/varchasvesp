@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { ApiError, api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { localName, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
-import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { Alert, Button, Card, Field, Input, Select, cn, gridCellClass } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { useWorkspaceDirty } from "@/lib/workspace-dirty";
@@ -65,7 +66,7 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ id: string }>("/delivery-notes", {
+      const r = await api<{ id: string; warnings?: { code: string; detail?: string }[] }>("/delivery-notes", {
         body: {
           customerId, orderId: initial?.orderId, warehouseId, date, reason, transporter: transporter || undefined, vehicleNo: vehicleNo || undefined,
           ...(needPack && packReason.trim().length >= 3 ? { packOverride: true, packOverrideReason: packReason.trim() } : {}),
@@ -74,13 +75,14 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
           })),
         },
       });
-      finish(intent, { detail: `/sales/deliveries/${r.id}`, fresh: "/sales/deliveries/new", doc: t("sales.deliveries.title") });
+      // Stock that went below zero, or a credit limit passed, is shown on the saved challan instead of being dropped.
+      const w = r.warnings?.length ? `?w=${encodeURIComponent(JSON.stringify(r.warnings.map((x) => ({ code: x.code }))))}` : "";
+      finish(intent, { detail: `/sales/deliveries/${r.id}${w}`, fresh: "/sales/deliveries/new", doc: t("sales.deliveries.title") });
       router.refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";
       if (code === "dispatch_before_pack") setNeedPack(true);
-      const key = [`sales.errors.${code}`, `sj.errors.${code}`, `vouchers.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["sales.errors", "sj.errors", "vouchers.errors"]));
       setBusy(false);
     }
   }
@@ -109,13 +111,13 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
           <Field label={t("sales.deliveries.vehicleNo")} htmlFor="d-veh"><Input id="d-veh" value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} maxLength={16} className="font-mono" /></Field>
         </div>
         <div className="relative mt-2 min-h-0 overflow-auto lg:flex-1">
-          <table data-no-stack data-grid data-voucher className="w-full text-sm max-lg:block lg:min-w-[640px]">
+          <table data-no-stack data-grid data-voucher className="w-full border-collapse text-sm max-lg:block lg:min-w-[640px]">
             <thead className="sticky top-0 z-10 bg-surface text-left text-muted max-lg:hidden">
-              <tr className="border-b border-border">
-                <th className="py-1 pr-3 font-medium">{t("purchase.item")}</th>
-                <th className="w-36 py-1 pr-3 text-right font-medium">{t("purchase.qty")}</th>
-                <th className="w-36 py-1 pr-3 text-right font-medium">{t("purchase.rate")}</th>
-                <th className="w-40 py-1 pr-3 font-medium">{t("sj.batch")}</th>
+              <tr className="border-b border-border [&>th]:border-r [&>th]:border-rule [&>th]:px-2 [&>th:last-child]:border-r-0">
+                <th className="py-1 font-medium">{t("purchase.item")}</th>
+                <th className="w-36 py-1 text-right font-medium">{t("purchase.qty")}</th>
+                <th className="w-36 py-1 text-right font-medium">{t("purchase.rate")}</th>
+                <th className="w-40 py-1 font-medium">{t("sj.batch")}</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -123,22 +125,22 @@ export function DeliveryForm({ customers, items, warehouses, initial, reason: in
               {lines.map((l, i) => {
                 const item = items.find((x) => x.id === l.itemId);
                 return (
-                  <tr key={l.key} data-key={l.key} className="border-b border-border max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3">
+                  <tr key={l.key} data-key={l.key} className="border-b border-border lg:border-rule lg:[&>td]:border-r lg:[&>td]:border-rule lg:[&>td]:p-0 lg:[&>td:last-child]:border-r-0 max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3">
                     <td data-label={t("purchase.item")} className={`py-1 pr-3 max-lg:col-span-2 ${M}`}>
-                      <Select value={l.itemId} disabled={!!l.orderLineId} onChange={(e) => update(l.key, { itemId: e.target.value })} aria-label={`${t("purchase.item")} ${i + 1}`}>
+                      <Select value={l.itemId} disabled={!!l.orderLineId} onChange={(e) => update(l.key, { itemId: e.target.value })} aria-label={`${t("purchase.item")} ${i + 1}`} className={gridCellClass}>
                         <option value="">{t("purchase.chooseItem")}</option>
                         {goods.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)} ({Number(it.stockQty).toLocaleString("en-IN")} {it.uom})</option>)}
                       </Select>
                     </td>
                     <td data-label={t("purchase.qty")} className={`py-1 pr-3 ${M}`}>
-                      <Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} />
-                      {l.maxQty ? <span className="block pt-0.5 text-right text-xs text-muted">≤ {Number(l.maxQty).toLocaleString("en-IN")} {item?.uom}</span> : null}
+                      <Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t("purchase.qty")} />
+                      {l.maxQty ? <span className="block px-2 pb-0.5 text-right text-xs text-muted">≤ {Number(l.maxQty).toLocaleString("en-IN")} {item?.uom}</span> : null}
                     </td>
                     <td data-label={t("purchase.rate")} className={`py-1 pr-3 ${M}`}>
-                      <Input value={l.rate ?? ""} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" placeholder={item?.saleRate ? String(Number(item.saleRate)) : ""} aria-label={t("purchase.rate")} />
+                      <Input value={l.rate ?? ""} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} placeholder={item?.saleRate ? String(Number(item.saleRate)) : ""} aria-label={t("purchase.rate")} />
                     </td>
-                    <td data-label={t("sj.batch")} className={`py-1 pr-3 ${M}`}><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td>
-                    <td className="py-2 text-right max-lg:col-span-2 max-lg:flex max-lg:justify-end max-lg:py-0">
+                    <td data-label={t("sj.batch")} className={`py-1 pr-3 ${M}`}><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} className={gridCellClass} /></td>
+                    <td className="text-right max-lg:col-span-2 max-lg:flex max-lg:justify-end max-lg:py-0">
                       {lines.length > 1 ? (
                         <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-lg:size-11" title={t("common.remove")}>
                           <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>

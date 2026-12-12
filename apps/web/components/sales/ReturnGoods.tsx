@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
 import { Alert, Button, Field, Input } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
@@ -33,9 +34,7 @@ export function ReturnGoods({ noteId, date: challanDate, lines }: { noteId: stri
       setQty({});
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : "generic";
-      const key = [`sales.errors.${code}`, `vouchers.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["sales.errors", "vouchers.errors"]));
     } finally {
       setBusy(false);
     }

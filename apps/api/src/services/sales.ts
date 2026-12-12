@@ -277,6 +277,8 @@ export interface OrderInput extends SalesPeople {
 }
 
 export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput, status: "open" | "draft" = "open") {
+  // A promised delivery date before the order itself is a typing slip (purchase orders refuse the same with expected_before_order_date).
+  if (input.deliverBy && input.deliverBy < input.date) throw badRequest("deliver_by_before_date");
   const company = await resolveCompany(tx, input.companyId);
   const customer = await loadCustomer(tx, company.id, input.customerId);
   const branch = await loadBranch(tx, company.id, input.branchId);
@@ -731,6 +733,8 @@ export function applyHeaderDiscounts(lines: { rate: string; qty: string; discoun
 }
 
 export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInput) {
+  // A due date before the invoice date makes the bill overdue the day it is raised and skews ageing and interest.
+  if (input.dueOn && input.dueOn < input.date) throw badRequest("due_before_date");
   const company = await resolveCompany(tx, input.companyId);
   if (input.projectId) {
     const [p] = await tx.select({ companyId: tables.projects.companyId }).from(tables.projects).where(eq(tables.projects.id, input.projectId));

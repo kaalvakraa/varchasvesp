@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { Alert, Button } from "@/components/ui";
 
 export function ApproveSalesOrder({ id }: { id: string }) {
@@ -19,8 +20,7 @@ export function ApproveSalesOrder({ id }: { id: string }) {
       await api(`/sales-orders/${id}/approve`, { body: {} });
       router.refresh();
     } catch (err) {
-      const key = err instanceof ApiError ? `sales.errors.${err.code}` : "";
-      setError(key && t.has(key) ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["sales.errors"]));
       setPending(false);
     }
   }

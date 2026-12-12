@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { localName, todayIso } from "@/lib/format";
-import { Alert, Button, Card, Field, Input } from "../ui";
+import { Alert, Button, Card, Field, Input, cn, gridCellClass } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { Kbd, useAriaKeys } from "@/components/shortcuts/ShortcutProvider";
@@ -42,9 +43,7 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
       router.push(`/sales/credit-notes/${r.id}`);
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : "generic";
-      const key = [`sales.errors.${code}`, `purchase.errors.${code}`, `vouchers.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["sales.errors", "vouchers.errors"]));
     }
   }
 
@@ -59,20 +58,20 @@ export function CreditNoteForm({ invoiceId, lines }: { invoiceId: string; lines:
           {goodsReturned ? <label className="flex items-center gap-2"><input type="checkbox" checked={inspect} onChange={(e) => setInspect(e.target.checked)} className="size-4 accent-[var(--primary)]" />{t("inspection.inspectFirst")}</label> : null}
           <label className="flex items-center gap-2"><input type="radio" checked={!goodsReturned} onChange={() => setGoodsReturned(false)} className="accent-[var(--primary)]" />{t("sales.creditNotes.priceReduction")}</label>
         </div>
-        <table data-grid data-voucher className="w-full max-w-3xl text-sm">
+        <table data-grid data-voucher className="w-full max-w-3xl border-collapse text-sm">
           <thead className="text-left text-muted">
-            <tr className="border-b border-border">
-              <th className="py-2 pr-4 font-medium">{t("purchase.item")}</th>
-              <th className="w-36 py-2 pr-4 text-right font-medium">{t("purchase.qty")}</th>
-              {!goodsReturned ? <th className="w-40 py-2 text-right font-medium">{t("sales.creditNotes.creditRate")}</th> : null}
+            <tr className="border-b border-border [&>th]:border-r [&>th]:border-rule [&>th]:px-2 [&>th:last-child]:border-r-0">
+              <th className="py-1 font-medium">{t("purchase.item")}</th>
+              <th className="w-36 py-1 text-right font-medium">{t("purchase.qty")}</th>
+              {!goodsReturned ? <th className="w-40 py-1 text-right font-medium">{t("sales.creditNotes.creditRate")}</th> : null}
             </tr>
           </thead>
           <tbody>
             {lines.map((l) => (
-              <tr key={l.id} className="border-b border-border">
-                <td className="py-2 pr-4">{localName({ name: l.itemName, nameHi: l.itemNameHi }, locale)}</td>
-                <td className="py-2 pr-4"><Input value={qty[l.id] ?? ""} onChange={(e) => setQty((q) => ({ ...q, [l.id]: e.target.value }))} inputMode="decimal" className="num text-right" placeholder={goodsReturned ? `≤ ${Number(l.max)}` : ""} aria-label={`${t("purchase.qty")} ${l.itemName}`} /></td>
-                {!goodsReturned ? <td className="py-2"><Input value={rate[l.id] ?? ""} onChange={(e) => setRate((r) => ({ ...r, [l.id]: e.target.value }))} inputMode="decimal" className="num text-right" placeholder={`≤ ${Number(l.rate)}`} aria-label={`${t("sales.creditNotes.creditRate")} ${l.itemName}`} /></td> : null}
+              <tr key={l.id} className="border-b border-rule [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
+                <td className="px-2 py-1">{localName({ name: l.itemName, nameHi: l.itemNameHi }, locale)}</td>
+                <td className="p-0"><Input value={qty[l.id] ?? ""} onChange={(e) => setQty((q) => ({ ...q, [l.id]: e.target.value }))} inputMode="decimal" className={cn(gridCellClass, "num text-right")} placeholder={goodsReturned ? `≤ ${Number(l.max)}` : ""} aria-label={`${t("purchase.qty")} ${l.itemName}`} /></td>
+                {!goodsReturned ? <td className="p-0"><Input value={rate[l.id] ?? ""} onChange={(e) => setRate((r) => ({ ...r, [l.id]: e.target.value }))} inputMode="decimal" className={cn(gridCellClass, "num text-right")} placeholder={`≤ ${Number(l.rate)}`} aria-label={`${t("sales.creditNotes.creditRate")} ${l.itemName}`} /></td> : null}
               </tr>
             ))}
           </tbody>

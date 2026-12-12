@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
-import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { Alert, Button, Card, Field, Input, Select, cn, gridCellClass } from "../ui";
 import { OrderSizeGrid } from "./OrderSizeGrid";
 
 export interface EditorLine { id: string; itemId: string; item: string; qty: string; rate: string; discount: string; delivered: string; invoiced: string }
@@ -85,25 +85,25 @@ export function OrderEditor({ orderId, lines, items, canOverrideCredit }: { orde
       <p className="mt-0.5 text-sm text-muted">{t("orderEdit.help")}</p>
       {error ? <div className="mt-3"><Alert>{error}</Alert></div> : null}
       <div data-no-stack className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead className="text-left text-muted">
-            <tr className="border-b border-border">
-              <th className="py-2 pr-3 font-medium">{t("orderEdit.item")}</th>
-              <th className="px-2 py-2 text-right font-medium">{t("orderEdit.sent")}</th>
-              <th className="w-28 px-2 py-2 text-right font-medium">{t("orderEdit.qty")}</th>
-              <th className="w-28 px-2 py-2 text-right font-medium">{t("orderEdit.rate")}</th>
-              <th className="w-28 px-2 py-2 text-right font-medium">{t("orderEdit.discount")}</th>
+            <tr className="border-b border-border [&>th]:border-r [&>th]:border-rule [&>th]:px-2 [&>th:last-child]:border-r-0">
+              <th className="py-1 font-medium">{t("orderEdit.item")}</th>
+              <th className="py-1 text-right font-medium">{t("orderEdit.sent")}</th>
+              <th className="w-28 py-1 text-right font-medium">{t("orderEdit.qty")}</th>
+              <th className="w-28 py-1 text-right font-medium">{t("orderEdit.rate")}</th>
+              <th className="w-28 py-1 text-right font-medium">{t("orderEdit.discount")}</th>
               <th className="w-24" />
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.key} className="border-b border-border last:border-0">
-                <td className="py-1.5 pr-3 font-medium">{r.item}{!r.id ? <span className="ml-2 text-xs font-normal text-primary">{t("orderEdit.newLine")}</span> : null}</td>
-                <td className="num px-2 py-1.5 text-right text-muted">{r.floor ? Number(r.floor).toLocaleString("en-IN") : "-"}</td>
-                <td className="px-2 py-1"><Input inputMode="decimal" value={r.qty} onChange={(e) => num(r.key, "qty", e.target.value)} aria-label={`${r.item}: ${t("orderEdit.qty")}`} className="num h-8 text-right" aria-invalid={Number(r.qty) < r.floor} /></td>
-                <td className="px-2 py-1"><Input inputMode="decimal" value={r.rate} onChange={(e) => num(r.key, "rate", e.target.value)} aria-label={`${r.item}: ${t("orderEdit.rate")}`} className="num h-8 text-right" /></td>
-                <td className="px-2 py-1"><Input inputMode="decimal" value={r.discount} onChange={(e) => num(r.key, "discount", e.target.value)} aria-label={`${r.item}: ${t("orderEdit.discount")}`} className="num h-8 text-right" /></td>
+              <tr key={r.key} className="border-b border-rule [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
+                <td className="px-2 py-1 font-medium">{r.item}{!r.id ? <span className="ml-2 text-xs font-normal text-primary">{t("orderEdit.newLine")}</span> : null}</td>
+                <td className="num px-2 py-1 text-right text-muted">{r.floor ? Number(r.floor).toLocaleString("en-IN") : "-"}</td>
+                <td className="p-0"><Input inputMode="decimal" value={r.qty} onChange={(e) => num(r.key, "qty", e.target.value)} aria-label={`${r.item}: ${t("orderEdit.qty")}`} className={cn(gridCellClass, "num text-right")} aria-invalid={Number(r.qty) < r.floor} /></td>
+                <td className="p-0"><Input inputMode="decimal" value={r.rate} onChange={(e) => num(r.key, "rate", e.target.value)} aria-label={`${r.item}: ${t("orderEdit.rate")}`} className={cn(gridCellClass, "num text-right")} /></td>
+                <td className="p-0"><Input inputMode="decimal" value={r.discount} onChange={(e) => num(r.key, "discount", e.target.value)} aria-label={`${r.item}: ${t("orderEdit.discount")}`} className={cn(gridCellClass, "num text-right")} /></td>
                 <td className="py-1 text-right">
                   <button type="button" disabled={r.fixed || rows.length < 2} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
                     className="rounded px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-danger focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40" title={r.fixed ? t("orderEdit.cannotRemove") : undefined}>{t("orderEdit.remove")}</button>

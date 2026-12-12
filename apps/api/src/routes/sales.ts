@@ -395,12 +395,15 @@ export async function salesRoutes(app: FastifyInstance, { db }: { db: Db }) {
       lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, orderLineId: z.uuid().optional(), deliveryOrderLineId: z.uuid().optional(), batchNo: z.string().max(40).optional(), rate: Rate.optional() })).min(1).max(300), ...Override,
     }).parse(req.body);
     mayOverride(auth, body);
+    // A challan moves stock, so it needs the same back-date / future-date rights as a goods receipt or an invoice.
+    assertDateRight(auth, body.date);
     const r = await withTenant(db, auth.tenantId, (tx) => createDeliveryNote(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.note, warnings: r.warnings });
   });
   app.post("/delivery-notes/:id/returns", { preHandler: can("sales.create") }, async (req, reply) => {
     const auth = requireTenant(req);
     const body = z.object({ date: IsoDate, narration: z.string().max(300).optional(), inspect: z.boolean().optional(), lines: z.array(z.object({ lineId: z.uuid(), qty: Qty })).min(1).max(300) }).parse(req.body);
+    assertDateRight(auth, body.date);
     return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => returnDeliveryGoods(tx, actor(auth, req.ip), IdParam.parse(req.params).id, body)));
   });
   app.post("/delivery-notes/:id/cancel", { preHandler: can("sales.cancel") }, async (req) => {

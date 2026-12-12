@@ -33,6 +33,8 @@ export async function salesPriceListRates(tx: Tx, id: string, itemIds?: string[]
   if (itemIds?.length === 0) return {};
   const [list] = await tx.select().from(tables.priceLists).where(eq(tables.priceLists.id, id));
   if (!list) throw notFound();
+  // An archived list prices nothing: its customers fall back to the item sale rate.
+  if (list.archived) return {};
   const fixed = new Map((await tx.select().from(tables.priceListItems)
     .where(and(eq(tables.priceListItems.priceListId, id), itemIds ? inArray(tables.priceListItems.itemId, itemIds) : undefined)))
     .map((row) => [row.itemId, row.rate]));

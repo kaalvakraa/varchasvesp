@@ -5,14 +5,18 @@ import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { PackingListPanel, type PackingListData } from "@/components/sales/PackingListPanel";
 import { DeliveryProofPanel, type Proof } from "@/components/sales/DeliveryProofPanel";
 import { ReturnGoods } from "@/components/sales/ReturnGoods";
+import { InvoiceWarnings } from "@/components/sales/InvoiceWarnings";
 import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
 import { serverApi, type Me } from "@/lib/server-api";
 
 type Challan = Doc & { reason: string; transporter: string | null; vehicleNo: string | null; invoiceBy?: string; returns: { id: string; date: string; lines: { lineId: string; qty: string }[] }[] };
 
-export default async function DeliveryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ inboundId?: string }> }) {
+export default async function DeliveryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ inboundId?: string; w?: string }> }) {
   const { id } = await params;
-  const { inboundId } = await searchParams;
+  const { inboundId, w } = await searchParams;
+  // Warnings from the save (stock below zero, credit limit passed), passed on the link by the challan form; only known codes are shown.
+  let warnings: { code: string }[] = [];
+  try { const parsed: unknown = w ? JSON.parse(w) : []; warnings = Array.isArray(parsed) ? parsed.filter((x): x is { code: string } => typeof x?.code === "string").slice(0, 20) : []; } catch { /* ignore a mangled link */ }
   const t = await getTranslations();
   const [doc, me, flow] = await Promise.all([serverApi<Challan>(`/delivery-notes/${id}`), serverApi<Me>("/auth/me"), loadFlow("challan", id)]);
   const proof = doc.status === "cancelled" ? null : (await serverApi<{ proof: Proof | null }>(`/delivery-notes/${id}/proof`).catch(() => ({ proof: null }))).proof;
@@ -28,6 +32,7 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
   const btn = "inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium";
   return (
     <DocDetail doc={doc} title={t("sales.deliveries.title")} back="/sales/deliveries" extraColumns={["invoicedQty", "returnedQty"]} subtitle={subtitle} flow={<SalesFlowBar flow={flow} kind="challan" docId={doc.id} />}>
+      <InvoiceWarnings warnings={warnings} />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {outstanding && me.permissions.includes("sales.create") ? (
           <Link href={`/sales/invoices/new?deliveryId=${doc.id}`} className={`${btn} bg-primary text-on-primary hover:bg-primary-hover`}>{t("sales.deliveries.invoice")}</Link>

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GST_RATES, GST_STATES, amountInWords, computeInvoiceTax, dec, lineGstRate, validateGstin, wordsLang, devanagari } from "@varchasv/domain";
 import { ApiError, api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
 import type { CustomerOption, ItemOption, WarehouseOption } from "@/lib/masters";
 import { Drawer } from "../Drawer";
@@ -228,8 +229,7 @@ export function SalesForm({ mode, customers, items, warehouses, homeState, initi
     } catch (err) {
       printWin?.close();
       const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
-      const key = [`sales.errors.${code}`, `purchase.errors.${code}`, `vouchers.errors.${code}`, `items.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["sales.errors", "vouchers.errors", "items.errors"]));
       setBlocked(code === "credit_blocked" || code === "overdue_blocked");
       setBusy(false);
     }

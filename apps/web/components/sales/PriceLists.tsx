@@ -4,9 +4,10 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { localName } from "@/lib/format";
-import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { Alert, Button, Card, Field, Input, Select, cn, gridCellClass } from "../ui";
 
 export interface PriceList { id: string; name: string; discountPct: string; archived: boolean; items: number; customers: number }
 interface ItemChoice { id: string; name: string; nameHi: string | null; saleRate?: string; archived: boolean }
@@ -86,9 +87,7 @@ function ListForm({ list, items, onDone }: { list: PriceList | null; items: Item
       onDone();
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
-      const key = [`priceLists.errors.${code}`, `items.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["priceLists.errors", "items.errors"]));
     } finally {
       setBusy(false);
     }
@@ -112,20 +111,20 @@ function ListForm({ list, items, onDone }: { list: PriceList | null; items: Item
         <div>
           <p className="mb-2 text-sm font-medium">{t("priceLists.fixedRates")}</p>
           {rows === null ? <p className="text-sm text-muted">…</p> : (
-            <table className="w-full max-w-2xl text-sm">
+            <table className="w-full max-w-2xl border-collapse border-t border-rule text-sm">
               <tbody>
                 {rows.map((r, i) => (
-                  <tr key={i} className="border-b border-border last:border-0">
-                    <td className="py-1.5 pr-3">
-                      <Select value={r.itemId} onChange={(e) => setRows((rs) => rs!.map((x, j) => (j === i ? { ...x, itemId: e.target.value } : x)))} aria-label={t("purchase.item")}>
+                  <tr key={i} className="border-b border-rule [&>td]:border-r [&>td]:border-rule [&>td]:p-0 [&>td:last-child]:border-r-0">
+                    <td>
+                      <Select value={r.itemId} onChange={(e) => setRows((rs) => rs!.map((x, j) => (j === i ? { ...x, itemId: e.target.value } : x)))} aria-label={t("purchase.item")} className={gridCellClass}>
                         <option value="">{t("purchase.chooseItem")}</option>
                         {sorted.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)}</option>)}
                       </Select>
                     </td>
-                    <td className="w-36 py-1.5 pr-3">
-                      <Input value={r.rate} onChange={(e) => setRows((rs) => rs!.map((x, j) => (j === i ? { ...x, rate: e.target.value } : x)))} placeholder={discounted(r.itemId)} inputMode="decimal" className="num text-right" aria-label={t("purchase.rate")} />
+                    <td className="w-36">
+                      <Input value={r.rate} onChange={(e) => setRows((rs) => rs!.map((x, j) => (j === i ? { ...x, rate: e.target.value } : x)))} placeholder={discounted(r.itemId)} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t("purchase.rate")} />
                     </td>
-                    <td className="w-10 py-1.5 text-right">
+                    <td className="w-10 text-right">
                       <button type="button" onClick={() => setRows((rs) => rs!.filter((_, j) => j !== i))} className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-danger" title={t("common.remove")}>
                         <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
                       </button>
