@@ -39,3 +39,6 @@ tmp/*.dump
 # Scratch scripts and logs from local diagnosis. Untracked and never committed: files here have held
 # live database credentials, so a bare `git add .` must not be able to stage them (TESTER-009).
 tmp/
+
+# TypeScript incremental build caches (DEV-020): rebuilt on every machine, never committed.
+*.tsbuildinfo
