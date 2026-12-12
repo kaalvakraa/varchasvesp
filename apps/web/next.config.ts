@@ -11,6 +11,10 @@ const config: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.resolve(__dirname, "../.."),
   transpilePackages: ["@varchasv/domain", "@varchasv/i18n"],
+  // exceljs is loaded in the browser from its own bundled build. When a client component is rendered on the server,
+  // leave exceljs to Node's require instead of bundling its Node build: that build pulls in unzipper, whose S3 reader
+  // names @aws-sdk/client-s3 (an optional package we do not install), and the bundler cannot resolve it.
+  serverExternalPackages: ["exceljs"],
   // The browser talks to the API through /api on the same origin, so the session cookie is first-party.
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/:path*` }];
