@@ -23,3 +23,8 @@ bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/readine
 bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/retry-rollout-delivery.json:generic-api-key:10
 bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/retry-rollout-provenance.json:generic-api-key:1203
 bf14a30718981201051167a470c6174c19e6d4f8:reports/panel-review-2026-11-22/retry-rollout-review.md:generic-api-key:34
+# Synthetic test values from cf93d04 (a base64 of "fake-reset-token-32-chars" and a test user's password).
+# The files now use low-entropy values that the scan does not flag; these lines cover the old commit only.
+cf93d04d848a6bbac81176cd5277aa161f4c18f4:apps/api/test/logsafe.test.ts:generic-api-key:56
+cf93d04d848a6bbac81176cd5277aa161f4c18f4:apps/api/test/logsafe.test.ts:generic-api-key:77
+cf93d04d848a6bbac81176cd5277aa161f4c18f4:apps/api/test/payroll-release.test.ts:generic-api-key:22

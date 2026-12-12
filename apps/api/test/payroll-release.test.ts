@@ -19,7 +19,7 @@ beforeAll(async () => {
   const email = `hr-${t.run}@test.varchasv.in`;
   const inv = await t.call(owner, "POST", "/invitations", { email, roleId: roles.find((r) => r.key === "hr")!.id });
   expect(inv.status, JSON.stringify(inv.body)).toBe(201);
-  const accept = await t.call("", "POST", "/invitations/accept", { token: inv.body.inviteUrl.split("/invite/")[1], name: "Hema HR", password: "runs-the-payroll-1" });
+  const accept = await t.call("", "POST", "/invitations/accept", { token: inv.body.inviteUrl.split("/invite/")[1], name: "Hema HR", password: "payroll-payroll-payroll" });
   expect(accept.status, JSON.stringify(accept.body)).toBe(200);
   hr = accept.cookie as string;
 

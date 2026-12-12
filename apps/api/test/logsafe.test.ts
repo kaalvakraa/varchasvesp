@@ -53,10 +53,10 @@ describe("what a failed statement is allowed to put in the log", () => {
 
   it("redacts a value that arrives as a token or a password, whatever the shape", () => {
     const safe = text(safeError(Object.assign(new Error("boom"), {
-      token: "ZmFrZS1yZXNldC10b2tlbi0zMi1jaGFycw", password: "correct horse battery", passphrase: "x", DATABASE_URL: "postgres://u:p@h/db",
+      token: "fake-token-fake-token", password: "correct horse battery", passphrase: "x", DATABASE_URL: "postgres://u:p@h/db",
     })));
 
-    expect(safe).not.toContain("ZmFrZS1yZXNldC10b2tlbi0zMi1jaGFycw");
+    expect(safe).not.toContain("fake-token-fake-token");
     expect(safe).not.toContain("correct horse battery");
     expect(safe).not.toContain("postgres://");
   });
@@ -74,7 +74,7 @@ describe("what a mail is allowed to put in the log", () => {
   it("names the recipient and the subject, and keeps the body out", async () => {
     const lines: string[] = [];
     const mailer = new LogMailer((m) => lines.push(m));
-    const token = "ZmFrZS1yZXNldC10b2tlbi0zMi1jaGFycw";
+    const token = "fake-token-fake-token";
 
     await mailer.send({ to: "clerk@example.com", subject: "Reset your password", text: `Open https://erp.example.com/reset/${token} within 60 minutes.` });
     await mailer.send({ to: "worker@example.com", subject: "Payslip for March", text: "Net pay: Rs 42,318.00\n  Income tax (TDS): Rs 1,250.00" });
