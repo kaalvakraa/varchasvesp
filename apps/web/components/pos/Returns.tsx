@@ -4,9 +4,10 @@ import { ArrowLeftRight, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { rupees } from "@/lib/format";
-import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { Alert, Button, Card, Field, Input, Select, cn, gridCellClass } from "../ui";
 
 const REASONS = ["size", "colour", "defect", "damaged", "not_liked", "other"] as const;
 const GRADES = ["A", "B", "C"] as const;
@@ -46,9 +47,7 @@ export function ReturnForm({ bill, terminals }: { bill: ReturnBill; terminals: {
       setDone(r);
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
-      const key = [`posReturns.errors.${code}`, `pos.errors.${code}`, `pos.promo.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["posReturns.errors", "pos.errors", "pos.promo.errors", "serials.errors", "vouchers.errors"]));
     }
     setBusy(false);
   }
@@ -79,31 +78,31 @@ export function ReturnForm({ bill, terminals }: { bill: ReturnBill; terminals: {
       </div>
       {error ? <Alert>{error}</Alert> : null}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead className="text-left text-muted">
-            <tr className="border-b border-border">
-              <th className="py-2 pr-3 font-medium">{t("schemes.item")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("posReturns.canReturn")}</th>
-              <th className="w-24 py-2 pr-3 font-medium">{t("posReturns.qty")}</th>
-              <th className="py-2 pr-3 font-medium">{t("posReturns.reason")}</th>
+            <tr className="border-b border-border [&>th]:border-r [&>th]:border-rule [&>th]:px-2 [&>th:last-child]:border-r-0">
+              <th className="py-2 font-medium">{t("schemes.item")}</th>
+              <th className="py-2 text-right font-medium">{t("posReturns.canReturn")}</th>
+              <th className="w-24 py-2 font-medium">{t("posReturns.qty")}</th>
+              <th className="py-2 font-medium">{t("posReturns.reason")}</th>
               <th className="py-2 font-medium">{t("posReturns.condition")}</th>
             </tr>
           </thead>
           <tbody>
             {bill.lines.map((l) => (
-              <tr key={l.id} className="border-b border-border last:border-0">
-                <td className="py-2 pr-3">{l.name}</td>
-                <td className="num py-2 pr-3 text-right">{left(l)}</td>
-                <td className="py-2 pr-3">
-                  <Input value={row(l.id).qty} onChange={(e) => set(l.id, { qty: e.target.value })} inputMode="decimal" className="num" disabled={left(l) <= 0} aria-label={t("posReturns.qty")} placeholder="0" />
+              <tr key={l.id} className="border-b border-rule last:border-0 [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
+                <td className="px-2 py-1.5">{l.name}</td>
+                <td className="num px-2 py-1.5 text-right">{left(l)}</td>
+                <td className="p-0">
+                  <Input value={row(l.id).qty} onChange={(e) => set(l.id, { qty: e.target.value })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} disabled={left(l) <= 0} aria-label={t("posReturns.qty")} placeholder="0" />
                 </td>
-                <td className="py-2 pr-3">
-                  <Select value={row(l.id).reason} onChange={(e) => set(l.id, { reason: e.target.value as Row["reason"] })} aria-label={t("posReturns.reason")} disabled={left(l) <= 0}>
+                <td className="p-0">
+                  <Select value={row(l.id).reason} onChange={(e) => set(l.id, { reason: e.target.value as Row["reason"] })} aria-label={t("posReturns.reason")} disabled={left(l) <= 0} className={gridCellClass}>
                     {REASONS.map((r) => <option key={r} value={r}>{t(`posReturns.reasons.${r}`)}</option>)}
                   </Select>
                 </td>
-                <td className="py-2">
-                  <Select value={row(l.id).grade} onChange={(e) => set(l.id, { grade: e.target.value as Row["grade"] })} aria-label={t("posReturns.condition")} disabled={left(l) <= 0}>
+                <td className="p-0">
+                  <Select value={row(l.id).grade} onChange={(e) => set(l.id, { grade: e.target.value as Row["grade"] })} aria-label={t("posReturns.condition")} disabled={left(l) <= 0} className={gridCellClass}>
                     {GRADES.map((g) => <option key={g} value={g}>{t(`posReturns.grades.${g}`)}</option>)}
                   </Select>
                 </td>

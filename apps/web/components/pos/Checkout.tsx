@@ -11,9 +11,9 @@ import { findByCode } from "@/lib/pos-catalogue";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
 import type { Exchange } from "./Exchange";
-import { Alert, Button, Field, Input, Select } from "../ui";
+import { Alert, Button, Field, Input, Select, gridCellClass } from "../ui";
 
-export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "sales.errors", "items.errors", "serials.errors", "memos.errors"];
+export const POS_NS = ["pos.errors", "pos.promo.errors", "pos.counter.errors", "sales.errors", "items.errors", "serials.errors", "memos.errors", "vouchers.errors"];
 
 export interface PosItem {
   id: string; name: string; nameHi: string | null; kind: "goods" | "service"; archived: boolean; uom: string;
@@ -104,6 +104,8 @@ export function ItemSearch({ items, onAdd, children, stock, onShow }: {
 }
 
 /** On a phone each bill line is a card: the item on its own line, then quantity (big plus and minus), amount, rate and discount, each under its label. */
+/** Flat Tally-style cells on a wide screen; touch-sized boxes on the phone and tablet card layout. */
+const CELL = `${gridCellClass} max-lg:rounded-md max-lg:border max-lg:border-border max-lg:bg-surface`;
 const M = "max-lg:block max-lg:p-0 max-lg:before:mb-1 max-lg:before:block max-lg:before:text-xs max-lg:before:text-muted max-lg:before:content-[attr(data-label)]";
 
 /** The bill grid: one dense row per line with quantity, rate (locked unless allowed), discount and who sold it. */
@@ -120,7 +122,7 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
     <div className="overflow-x-auto">
       <table data-no-stack className="w-full text-[0.9286rem] max-lg:block lg:min-w-[640px]">
         <thead className="max-lg:hidden">
-          <tr className="border-b border-border-strong text-left">
+          <tr className="border-b border-border-strong text-left [&>th]:border-r [&>th]:border-rule [&>th:last-child]:border-r-0">
             <th className="w-7 px-2 py-1.5">#</th>
             <th className="px-2 py-1.5">{t("pos.counter.item")}</th>
             <th className="w-28 px-2 py-1.5 text-center">{t("pos.billing.qty")}</th>
@@ -137,7 +139,7 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
             const rate = Number(l.price ?? it?.saleRate ?? 0);
             const amount = Number(l.qty || 0) * rate - Number(l.discount || 0);
             return (
-              <tr key={`${l.itemId}-${i}`} className="border-b border-rule align-middle max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-3">
+              <tr key={`${l.itemId}-${i}`} className="border-b border-rule align-middle lg:[&>td]:border-r lg:[&>td]:border-rule lg:[&>td:last-child]:border-r-0 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-3">
                 <td className="num px-2 py-1.5 text-muted max-lg:hidden">{String(i + 1).padStart(2, "0")}</td>
                 <td className="px-2 py-1.5 max-lg:col-span-2 max-lg:p-0">
                   <span className="block truncate font-semibold">{it ? localName(it, locale) : ""}</span>
@@ -148,22 +150,22 @@ export function CartTable({ lines, items, onChange, salesmen, rateEditable }: {
                     {it?.gstRate ? <span className="num">{Number(it.gstRate)}%</span> : null}
                   </span>
                 </td>
-                <td data-label={t("pos.billing.qty")} className={`px-2 py-1.5 max-lg:order-1 max-lg:col-span-2 ${M}`}>
+                <td data-label={t("pos.billing.qty")} className={`px-2 py-1.5 lg:p-0 max-lg:order-1 max-lg:col-span-2 ${M}`}>
                   <div className="flex items-center justify-center max-lg:justify-start">
-                    <button type="button" className="grid size-7 place-items-center rounded-l-md border border-border hover:bg-surface-2 max-lg:size-11" onClick={() => (Number(l.qty) <= 1 ? onChange(lines.filter((_, j) => j !== i)) : set(i, { qty: String(Number(l.qty) - 1) }))} aria-label="−">−</button>
-                    <Input value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} inputMode="decimal" className="num h-7 w-11 rounded-none border-x-0 px-1 text-center max-lg:h-11 max-lg:w-14" aria-label={t("pos.billing.qty")} />
-                    <button type="button" className="grid size-7 place-items-center rounded-r-md border border-border hover:bg-surface-2 max-lg:size-11" onClick={() => set(i, { qty: String(Number(l.qty) + 1) })} aria-label="+">+</button>
+                    <button type="button" className="grid size-8 place-items-center hover:bg-surface-2 max-lg:size-11 max-lg:rounded-l-md max-lg:border max-lg:border-border" onClick={() => (Number(l.qty) <= 1 ? onChange(lines.filter((_, j) => j !== i)) : set(i, { qty: String(Number(l.qty) - 1) }))} aria-label="−">−</button>
+                    <Input value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} inputMode="decimal" className={`${CELL} num w-11 border-x border-rule px-1 text-center max-lg:h-11 max-lg:w-14 max-lg:rounded-none max-lg:border-x-0`} aria-label={t("pos.billing.qty")} />
+                    <button type="button" className="grid size-8 place-items-center hover:bg-surface-2 max-lg:size-11 max-lg:rounded-r-md max-lg:border max-lg:border-border" onClick={() => set(i, { qty: String(Number(l.qty) + 1) })} aria-label="+">+</button>
                   </div>
                 </td>
-                <td data-label={t("pos.counter.rate")} className={`px-2 py-1.5 max-lg:order-3 ${M}`}>
+                <td data-label={t("pos.counter.rate")} className={`px-2 py-1.5 lg:p-0 max-lg:order-3 ${M}`}>
                   <div className="relative">
-                    <Input value={l.price ?? ""} onChange={(e) => set(i, { price: e.target.value || undefined })} placeholder={String(Number(it?.saleRate ?? 0))} inputMode="decimal" className="num h-7 pr-6 text-right max-lg:h-11" aria-label={t("pos.counter.rate")} disabled={!rateEditable} />
-                    {!rateEditable ? <Lock className="pointer-events-none absolute top-1.5 right-1.5 size-3.5 text-muted" aria-label={t("pos.counter.rateLocked")} /> : null}
+                    <Input value={l.price ?? ""} onChange={(e) => set(i, { price: e.target.value || undefined })} placeholder={String(Number(it?.saleRate ?? 0))} inputMode="decimal" className={`${CELL} num pr-6 text-right max-lg:h-11`} aria-label={t("pos.counter.rate")} disabled={!rateEditable} />
+                    {!rateEditable ? <Lock className="pointer-events-none absolute top-2 right-1.5 size-3.5 text-muted" aria-label={t("pos.counter.rateLocked")} /> : null}
                   </div>
                 </td>
-                <td data-label={t("pos.counter.disc")} className={`px-2 py-1.5 max-lg:order-4 ${M}`}><Input value={l.discount ?? ""} onChange={(e) => set(i, { discount: e.target.value || undefined })} placeholder="0" inputMode="decimal" className="num h-7 text-right max-lg:h-11" aria-label={t("pos.counter.lineDiscount")} /></td>
-                <td data-label={t("pos.counter.salesman")} className={`px-2 py-1.5 max-lg:order-5 max-lg:col-span-2 ${M}`}>
-                  <Select value={l.salesmanId ?? ""} onChange={(e) => set(i, { salesmanId: e.target.value || undefined })} className="h-7 px-1.5 text-[0.8571rem] max-lg:h-11 max-lg:text-[1rem]" aria-label={t("pos.counter.salesman")}>
+                <td data-label={t("pos.counter.disc")} className={`px-2 py-1.5 lg:p-0 max-lg:order-4 ${M}`}><Input value={l.discount ?? ""} onChange={(e) => set(i, { discount: e.target.value || undefined })} placeholder="0" inputMode="decimal" className={`${CELL} num text-right max-lg:h-11`} aria-label={t("pos.counter.lineDiscount")} /></td>
+                <td data-label={t("pos.counter.salesman")} className={`px-2 py-1.5 lg:p-0 max-lg:order-5 max-lg:col-span-2 ${M}`}>
+                  <Select value={l.salesmanId ?? ""} onChange={(e) => set(i, { salesmanId: e.target.value || undefined })} className={`${CELL} px-1.5 text-[0.8571rem] max-lg:h-11 max-lg:text-[1rem]`} aria-label={t("pos.counter.salesman")}>
                     <option value="">{t("pos.counter.noSalesman")}</option>
                     {salesmen.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </Select>

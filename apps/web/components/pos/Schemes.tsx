@@ -4,7 +4,8 @@ import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { localName, rupees } from "@/lib/format";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
@@ -145,8 +146,7 @@ function SchemeForm({ scheme, items, styles, branches, onDone }: { scheme: Schem
       onDone();
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
-      setError(t.has(`schemes.errors.${code}`) ? t(`schemes.errors.${code}`) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["schemes.errors", "pos.errors"]));
       setBusy(false);
     }
   }

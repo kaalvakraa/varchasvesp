@@ -68,15 +68,30 @@ export async function saveTerminal(tx: Tx, actor: Actor, input: { name: string; 
   if (input.warehouseId) {
     const [w] = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.id, input.warehouseId));
     if (!w || w.companyId !== company.id) throw badRequest("unknown_warehouse");
+    if (w.archived) throw badRequest("warehouse_archived");
+    // A counter sells from a store's shelves: not from goods on the road, waiting for inspection, or lying with a job worker.
+    if (w.inTransit || w.qualityHold || w.jobWorkerId) throw badRequest("warehouse_not_for_sale");
   }
+  // Two counters with the same name can't be told apart on the shift and bill screens.
+  const [same] = await tx.select({ id: tables.posTerminals.id }).from(tables.posTerminals)
+    .where(and(eq(tables.posTerminals.companyId, company.id), eq(tables.posTerminals.archived, false), sql`lower(${tables.posTerminals.name}) = ${input.name.trim().toLowerCase()}`, id ? sql`${tables.posTerminals.id} <> ${id}` : undefined));
+  if (same && !input.archived) throw conflict("terminal_name_taken");
   if (input.deviceId) {
     const [d] = await tx.select().from(tables.devices).where(eq(tables.devices.id, input.deviceId));
     if (!d || d.revokedAt) throw badRequest("unknown_device");
   }
   if (id) {
+    const [before] = await tx.select().from(tables.posTerminals).where(and(eq(tables.posTerminals.id, id), eq(tables.posTerminals.companyId, company.id))).for("update");
+    if (!before) throw notFound();
+    // Archiving a counter, or moving it to another store, mid-shift would strand the shift (it could no longer be closed) or split its takings across two stores.
+    if ((input.archived && !before.archived) || (input.warehouseId && input.warehouseId !== before.warehouseId)) {
+      const [open] = await tx.select({ id: tables.posSessions.id }).from(tables.posSessions).where(and(eq(tables.posSessions.terminalId, id), eq(tables.posSessions.status, "open")));
+      if (open) throw conflict("close_shift_first");
+    }
     const [row] = await tx.update(tables.posTerminals).set({ name: input.name, ...(input.warehouseId ? { warehouseId: input.warehouseId } : {}), ...(input.deviceId !== undefined ? { deviceId: input.deviceId } : {}), archived: !!input.archived })
       .where(and(eq(tables.posTerminals.id, id), eq(tables.posTerminals.companyId, company.id))).returning();
     if (!row) throw notFound();
+    await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "pos_terminal", entityId: id, before: { name: before.name, warehouseId: before.warehouseId, deviceId: before.deviceId, archived: before.archived }, after: { name: row.name, warehouseId: row.warehouseId, deviceId: row.deviceId, archived: row.archived }, ip: actor.ip });
     return row;
   }
   const [{ n }] = (await tx.execute<{ n: number }>(sql`select count(*)::int as n from pos_terminals where company_id = ${company.id}`)) as unknown as [{ n: number }];
@@ -129,7 +144,9 @@ export async function closeSession(tx: Tx, actor: Actor, sessionId: string, coun
   const [s] = await tx.select().from(tables.posSessions).where(eq(tables.posSessions.id, sessionId)).for("update");
   if (!s) throw notFound();
   if (s.status !== "open") throw conflict("session_closed");
-  const t = await loadTerminal(tx, s.terminalId);
+  // A shift is always closable, even on a counter archived since (shifts opened before that rule existed).
+  const [t] = await tx.select().from(tables.posTerminals).where(eq(tables.posTerminals.id, s.terminalId));
+  if (!t) throw badRequest("unknown_terminal");
   const totals = await sessionTotals(tx, sessionId);
   const expected = dec(s.openingCash).plus(totals.cash);
   const diff = dec(countedCash).minus(expected);

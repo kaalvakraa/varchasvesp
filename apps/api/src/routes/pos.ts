@@ -20,7 +20,8 @@ import { calendarDate, numberMatching } from "../lib/validation.js";
 const IsoDate = calendarDate();
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().positive().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String);
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
-const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100).refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_pct")]).transform(String);
+// A percentage given as text was not capped before (only numbers were): "150" passed as a 150% discount limit.
+const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0, "invalid_pct").max(100, "invalid_pct").refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_pct")]).transform(String).refine((v) => Number(v) <= 100, "invalid_pct");
 const IdParam = z.object({ id: z.uuid() });
 const Phone = z.string().regex(/^[6-9]\d{9}$/, "invalid_phone");
 const SendTo = z.object({ phone: Phone.optional() });

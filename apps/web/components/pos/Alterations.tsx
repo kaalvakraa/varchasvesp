@@ -4,7 +4,8 @@ import { Plus, Scissors, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { rupees, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
@@ -34,9 +35,7 @@ function useRun() {
       after?.();
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
-      const key = [`alterations.errors.${code}`, `pos.errors.${code}`, `pos.promo.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["alterations.errors", "pos.errors", "pos.promo.errors"]));
     }
     setBusy(false);
   };

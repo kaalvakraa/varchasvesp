@@ -24,7 +24,7 @@ export default async function PosSettingsPage() {
       <div className="flex flex-col gap-6">
         <PosSettingsForm settings={settings} canEdit={canEdit} />
         <TerminalsEditor key={terminals.map((x) => `${x.id}:${x.name}:${x.warehouseId}:${x.deviceId}:${x.archived}`).join()} terminals={terminals} canEdit={canEdit}
-          warehouses={setup.warehouses.filter((w) => !w.archived).map(({ id, name }) => ({ id, name }))}
+          warehouses={setup.warehouses.filter((w) => !w.archived && !w.inTransit && !w.qualityHold && !(w as { jobWorkerId?: string | null }).jobWorkerId).map(({ id, name }) => ({ id, name }))}
           devices={devices ? devices.filter((d) => !d.revokedAt).map(({ id, name }) => ({ id, name })) : null} />
       </div>
     </>

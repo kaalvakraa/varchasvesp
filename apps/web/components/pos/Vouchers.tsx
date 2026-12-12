@@ -4,7 +4,8 @@ import { Gift, Pencil, Plus, Ticket, Trophy, WalletCards } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { rupees, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
@@ -30,8 +31,7 @@ function useSave() {
       after?.();
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
-      setError(t.has(`promos.errors.${code}`) ? t(`promos.errors.${code}`) : t.has(`pos.promo.errors.${code}`) ? t(`pos.promo.errors.${code}`) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["promos.errors", "pos.promo.errors"]));
     }
     setBusy(false);
   };

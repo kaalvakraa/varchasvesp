@@ -4599,7 +4599,24 @@
       "invalid_phone": "Enter a 10-digit mobile number.",
       "no_lines": "Add at least one item.",
       "helper_is_salesman": "The helper cannot be the salesman on the same bill.",
-      "offer_no_return": "Goods bought on an offer that does not allow returns cannot be returned."
+      "offer_no_return": "Goods bought on an offer that does not allow returns cannot be returned.",
+      "unknown_device": "That device is not registered, or it was removed.",
+      "unknown_terminal": "That counter does not exist.",
+      "terminal_archived": "This counter is archived. Restore it in POS settings first.",
+      "number_required": "The device must send the bill number it printed.",
+      "item_archived": "One of the items is archived and cannot be billed.",
+      "invalid_bill_number": "That bill number is not in this counter's series for this year.",
+      "already_cancelled": "This bill is already voided.",
+      "bill_has_returns": "Goods were returned against this bill, so it cannot be voided.",
+      "bill_void": "This bill was voided.",
+      "duplicate_line": "A line is listed twice.",
+      "unknown_bill_line": "One of the lines is not on this bill.",
+      "unknown_warehouse": "Pick one of this company's stores.",
+      "warehouse_archived": "That store is archived. Restore it in Inventory settings first.",
+      "warehouse_not_for_sale": "A counter cannot sell from the in-transit, quality-hold or job-worker store. Pick a shop or godown.",
+      "terminal_name_taken": "Another counter already has this name.",
+      "close_shift_first": "Close this counter's open shift before archiving it or moving it to another store.",
+      "invalid_pct": "Enter a percentage from 0 to 100."
     },
     "device": {
       "noTerminal": "This device has no billing counter. On the web, open POS settings and link a counter to this device, then sync.",
@@ -5821,7 +5838,9 @@
       "number": "Amounts and percents must be numbers.",
       "hours_need_both": "Enter both the start and the end of the offer hours, or leave both empty.",
       "hours_empty": "The offer hours start and end at the same time. Change one of them.",
-      "invalid_weekday": "Pick days of the week only."
+      "invalid_weekday": "Pick days of the week only.",
+      "invalid_pct": "Enter a percentage from 0 to 100.",
+      "invalid_time": "Enter the time as HH:MM, for example 10:30."
     },
     "hoursFrom": "Offer hours from",
     "hoursTo": "Offer hours until",
