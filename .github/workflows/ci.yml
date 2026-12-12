@@ -66,6 +66,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          # Pinned: Flutter 3.50 deprecates package:flutter/material.dart in favour of material_ui, which fails
+          # `flutter analyze` on every screen. The app was made on 3.47 (see .metadata); move this on purpose.
+          flutter-version: 3.47.9
           channel: stable
           cache: true
       - run: flutter pub get
