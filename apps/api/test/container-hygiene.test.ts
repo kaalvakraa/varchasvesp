@@ -9,9 +9,9 @@ const ignore = readFileSync(new URL(".dockerignore", root), "utf8").split(/\r?\n
 const code = dockerfile.split(/\r?\n/).filter((l) => !l.trim().startsWith("#"));
 
 describe("container image", () => {
-  it("pins the base image to an exact Node 24 release", () => {
+  it("pins the base image to an exact Node 24 release and its digest", () => {
     const image = /^ARG NODE_IMAGE=(\S+)$/m.exec(dockerfile)?.[1];
-    expect(image).toMatch(/^node:24\.\d+\.\d+-bookworm-slim(@sha256:[0-9a-f]{64})?$/);
+    expect(image).toMatch(/^node:24\.\d+\.\d+-bookworm-slim@sha256:[0-9a-f]{64}$/);
     for (const from of code.filter((l) => /^FROM /i.test(l))) expect(from).toMatch(/^FROM \$\{NODE_IMAGE\} AS \w+|^FROM (deps|build) AS \w+/);
   });
 

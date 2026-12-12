@@ -2,15 +2,16 @@
 #   docker compose --profile app up --build
 #
 # DEV-021:
-#  - the base image is pinned to an exact Node release (same major, 24, as before). Bump it on purpose, not by accident;
-#    for a fully reproducible build pin the digest as well (node:24.22.1-bookworm-slim@sha256:...);
+#  - the base image is pinned to an exact Node release and its digest (same major, 24, as before), so a rebuild gets the
+#    same bytes. Bump both on purpose, not by accident: the digest is the multi-arch index digest shown on Docker Hub for
+#    the tag (24.24.0 is the 7 Dec 2026 security release);
 #  - multi-stage: the runtime image carries production dependencies and build output only, no sources, no dev tooling;
 #  - no secret enters any layer: .env files are outside the build context (.dockerignore), .env.example is no longer
 #    copied in, and every secret (SECRETS_KEY, AUDIT_HMAC_KEY, database URLs, backup bucket keys) is given to the
 #    container at run time;
 #  - every image runs as the unprivileged "node" user; in the runtime image the application files belong to root, so
 #    the process cannot rewrite its own code.
-ARG NODE_IMAGE=node:24.22.1-bookworm-slim
+ARG NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 # ---- all dependencies, for building ---------------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS deps
