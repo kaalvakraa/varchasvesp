@@ -9,16 +9,26 @@ import { serverApi, type Me } from "@/lib/server-api";
 
 interface Journal {
   id: string; number: string; date: string; kind: string; narration: string | null; status: string;
-  lines: { id: string; itemName: string; itemNameHi: string | null; warehouseId: string; toWarehouseId: string | null; qtyIn: string; qtyOut: string; rate: string; batchNo: string | null }[];
+  lines: { id: string; itemId: string; itemName: string; itemNameHi: string | null; warehouseId: string; toWarehouseId: string | null; qtyIn: string; qtyOut: string; rate: string; batchNo: string | null }[];
 }
 
-export default async function StockJournalPage({ params }: { params: Promise<{ id: string }> }) {
+/** The items this journal took below zero, passed on from the form that posted it: [itemId, warehouseId, qty]. */
+function belowZero(raw: string | undefined): [string, string, string][] {
+  try {
+    const v = JSON.parse(raw ?? "[]") as unknown;
+    return Array.isArray(v) ? v.filter((x): x is [string, string, string] => Array.isArray(x) && x.length === 3 && x.every((y) => typeof y === "string")).slice(0, 50) : [];
+  } catch { return []; }
+}
+
+export default async function StockJournalPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ below?: string }> }) {
   const { id } = await params;
+  const below = belowZero((await searchParams).below);
   const t = await getTranslations();
   const locale = await getLocale();
   const format = await getFormatter();
   const [j, setup, me] = await Promise.all([serverApi<Journal>(`/stock-journals/${id}`), inventorySetup(), serverApi<Me>("/auth/me")]);
   const wh = (wid: string | null) => setup.warehouses.find((w) => w.id === wid)?.name ?? "";
+  const shownBelow = below.filter(([itemId]) => j.lines.some((l) => l.itemId === itemId));
   return (
     <>
       <PageHeader
@@ -26,6 +36,17 @@ export default async function StockJournalPage({ params }: { params: Promise<{ i
         subtitle={`${t(`sj.kinds.${j.kind}`)} · ${format.dateTime(new Date(`${j.date}T00:00:00`), { dateStyle: "long" })}`}
         actions={<Link href="/inventory/journals" className="text-sm text-primary hover:underline">← {t("common.back")}</Link>}
       />
+      {shownBelow.length ? (
+        <div role="status" className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm text-warning">
+          <p className="font-medium">{t("sj.belowZero")}</p>
+          <ul className="mt-1 list-disc pl-5">
+            {shownBelow.map(([itemId, warehouseId, qty]) => {
+              const line = j.lines.find((l) => l.itemId === itemId);
+              return line ? <li key={`${itemId}-${warehouseId}`}>{t("sj.belowZeroLine", { item: localName({ name: line.itemName, nameHi: line.itemNameHi }, locale), warehouse: wh(warehouseId), qty: Number(qty).toLocaleString("en-IN") })}</li> : null;
+            })}
+          </ul>
+        </div>
+      ) : null}
       <Card>
         <div className="mb-4"><StatusBadge status={j.status} label={t(`purchase.statuses.${j.status}`)} /></div>
         <table className="w-full text-sm">

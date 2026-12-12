@@ -15,7 +15,7 @@ export default async function NewTransferPage({ searchParams }: { searchParams: 
   return (
     <FitScreen>
       <PageHeader icon={Truck} title={t("new")} />
-      <TransferForm key={n ?? "new"} warehouses={setup.warehouses.filter((w) => !w.archived && w.name !== "In transit")} items={i} />
+      <TransferForm key={n ?? "new"} warehouses={setup.warehouses.filter((w) => !w.archived && !w.inTransit)} items={i} />
     </FitScreen>
   );
 }

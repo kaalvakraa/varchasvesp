@@ -1,20 +1,22 @@
 "use client";
 
 import { HsnOptions } from "../masters/HsnOptions";
-import { Pencil, Plus, Search } from "lucide-react";
+import { Download, Pencil, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { formatIndian, gstRatesInForce, LUXURY_GOODS } from "@varchasv/domain";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { downloadCsv } from "@/lib/csv";
+import { errorText } from "@/lib/error-text";
 import { localName } from "@/lib/format";
 import type { ItemOption } from "@/lib/masters";
 import { Drawer } from "../Drawer";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 type Uom = { id: string; code: string; name: string; nameHi: string | null };
-export type Item = ItemOption & { uomId: string; sku: string | null; barcode: string | null; saleRate: string; mrp: string | null; reorderLevel: string | null; reorderQty: string | null; leadTimeDays?: number; defaultQty?: string | null; shortCode?: string | null; weightG?: string | null; volumeCc?: string | null; luxuryGoods?: string | null };
+export type Item = ItemOption & { aliases?: string[]; uomId: string; sku: string | null; barcode: string | null; saleRate: string; mrp: string | null; reorderLevel: string | null; reorderQty: string | null; leadTimeDays?: number; defaultQty?: string | null; shortCode?: string | null; weightG?: string | null; volumeCc?: string | null; luxuryGoods?: string | null };
 
 export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[]; uoms: Uom[]; canCreate: boolean; canEdit: boolean }) {
   const t = useTranslations();
@@ -23,16 +25,28 @@ export function ItemsManager({ items, uoms, canCreate, canEdit }: { items: Item[
   const [editing, setEditing] = useState<Item | "new" | null>(null);
   const [dirty, setDirty] = useState(false);
   const closeDrawer = () => { setEditing(null); setDirty(false); };
+  const [showArchived, setShowArchived] = useState(false);
   const q = query.trim().toLowerCase();
-  const visible = items.filter((i) => !q || i.name.toLowerCase().includes(q) || (i.nameHi ?? "").includes(q) || (i.hsn ?? "").includes(q) || (i.sku ?? "").toLowerCase().includes(q));
+  // A scan into the search box finds the item by any code it answers to, as the counter does.
+  const visible = items.filter((i) => (showArchived || !i.archived) && (!q || i.name.toLowerCase().includes(q) || (i.nameHi ?? "").includes(q) || (i.hsn ?? "").includes(q)
+    || (i.sku ?? "").toLowerCase().includes(q) || (i.barcode ?? "").toLowerCase() === q || (i.shortCode ?? "").toLowerCase() === q || (i.aliases ?? []).some((a) => a.toLowerCase() === q)));
+  const exportRows = () => downloadCsv(t("items.title"), [
+    [t("items.name"), t("items.sku"), t("items.barcode"), t("items.hsn"), t("items.gstRate"), t("items.uom"), t("items.purchaseRate"), t("items.saleRate"), t("items.mrp"), t("items.inStock"), t("common.archived")],
+    ...visible.map((i) => [i.name, i.sku, i.barcode, i.hsn, i.gstSlab ? t("items.byPrice") : Number(i.gstRate), i.uom, i.purchaseRate, i.saleRate, i.mrp, i.kind === "goods" ? i.stockQty : "", i.archived ? t("common.yes") : ""]),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-60 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="pl-9" aria-label={t("common.search")} />
+          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="pl-9" aria-label={t("common.search")} />
         </div>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} className="size-4 accent-[var(--primary)]" />
+          {t("common.archived")}
+        </label>
+        <Button type="button" variant="outline" onClick={exportRows} disabled={!visible.length}><Download className="size-4" aria-hidden />{t("table.export")}</Button>
         {canCreate && !editing ? <Button data-new-record onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("items.new")}</Button> : null}
       </div>
       {editing ? (
@@ -116,8 +130,7 @@ function ItemForm({ item, uoms, onDirty, onDone }: { item: Item | null; uoms: Uo
       onDone();
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? (err.issues?.[0]?.message ?? err.code) : "generic";
-      setError(t.has(`items.errors.${code}`) ? t(`items.errors.${code}`) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["items.errors"]));
     }
   }
 
@@ -232,7 +245,7 @@ function ItemCodes({ itemId }: { itemId: string }) {
   useEffect(() => { void load(); }, [itemId]); // eslint-disable-line react-hooks/exhaustive-deps
   const add = async () => {
     setError(null);
-    try { await api(`/items/${itemId}/barcodes`, { body: { code: code.trim(), kind } }); setCode(""); await load(); } catch (err) { setError(err instanceof ApiError ? (t.has(`items.codes.errors.${err.code}`) ? t(`items.codes.errors.${err.code}`) : err.code) : String(err)); }
+    try { await api(`/items/${itemId}/barcodes`, { body: { code: code.trim(), kind } }); setCode(""); await load(); } catch (err) { setError(errorText(t, err, ["items.codes.errors"])); }
   };
   const remove = async (id: string) => { try { await api(`/items/barcodes/${id}`, { method: "DELETE" }); await load(); } catch { /* shown again on reload */ } };
   return (

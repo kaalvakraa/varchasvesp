@@ -7,11 +7,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { useWorkspaceDirty } from "@/lib/workspace-dirty";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { localName, todayIso } from "@/lib/format";
 import type { ItemOption, WarehouseOption } from "@/lib/masters";
 import { StyleGridPicker } from "./StyleGridPicker";
-import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { Alert, Button, Card, Field, Input, Select, cn, gridCellClass } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
 type Kind = "opening" | "adjustment" | "transfer" | "issue";
@@ -48,7 +49,7 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
     setBusy(true);
     setError(null);
     try {
-      await api("/stock-journals", {
+      const saved = await api<{ id: string; warnings?: { itemId: string; warehouseId: string; qty: string }[] }>("/stock-journals", {
         body: {
           kind, date: kind === "opening" ? undefined : date, narration: narration || undefined,
           lines: lines.filter((l) => l.itemId && l.qty).map((l) => ({
@@ -60,12 +61,12 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
           })),
         },
       });
-      finish(intent, { detail: "/inventory/journals", fresh: "/inventory/journals/new", doc: t("sj.title") });
+      // Stock that went below zero is allowed, as in Tally, but the journal's page says which items and where.
+      const below = saved.warnings?.length ? `?below=${encodeURIComponent(JSON.stringify(saved.warnings.map((w) => [w.itemId, w.warehouseId, w.qty])))}` : "";
+      finish(intent, { detail: `/inventory/journals/${saved.id}${below}`, fresh: "/inventory/journals/new", doc: t("sj.title") });
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : "generic";
-      const key = [`sj.errors.${code}`, `vouchers.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["sj.errors", "vouchers.errors"]));
       setBusy(false);
     }
   }
@@ -87,16 +88,16 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
           <Field label={t("common.narration")} htmlFor="sj-narr"><Input id="sj-narr" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={300} /></Field>
         </div>
         <div className="relative mt-2 min-h-0 overflow-auto lg:flex-1">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[860px] border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-surface text-left text-muted">
-              <tr className="border-b border-border">
-                <th className="py-1 pr-3 font-medium">{t("purchase.item")}</th>
-                <th className="w-48 py-1 pr-3 font-medium">{t("stock.warehouse")}</th>
-                {kind === "transfer" ? <th className="w-48 py-1 pr-3 font-medium">{t("sj.toWarehouse")}</th> : null}
-                {kind === "adjustment" ? <th className="w-36 py-1 pr-3 font-medium">{t("sj.direction")}</th> : null}
-                <th className="w-32 py-1 pr-3 text-right font-medium">{t("stock.qty")}</th>
-                {kind === "opening" || kind === "adjustment" ? <th className="w-32 py-1 pr-3 text-right font-medium">{t("stock.rate")}</th> : null}
-                <th className="w-32 py-1 pr-3 font-medium">{t("sj.batch")}</th>
+              <tr className="border-b border-border [&>th]:border-r [&>th]:border-rule [&>th]:px-2 [&>th:last-child]:border-r-0">
+                <th className="py-1 font-medium">{t("purchase.item")}</th>
+                <th className="w-48 py-1 font-medium">{t("stock.warehouse")}</th>
+                {kind === "transfer" ? <th className="w-48 py-1 font-medium">{t("sj.toWarehouse")}</th> : null}
+                {kind === "adjustment" ? <th className="w-36 py-1 font-medium">{t("sj.direction")}</th> : null}
+                <th className="w-32 py-1 text-right font-medium">{t("stock.qty")}</th>
+                {kind === "opening" || kind === "adjustment" ? <th className="w-32 py-1 text-right font-medium">{t("stock.rate")}</th> : null}
+                <th className="w-32 py-1 font-medium">{t("sj.batch")}</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -104,46 +105,46 @@ export function StockJournalForm({ items, warehouses }: { items: ItemOption[]; w
               {lines.map((l, i) => {
                 const item = items.find((x) => x.id === l.itemId);
                 return (
-                  <tr key={l.key} data-key={l.key} className="border-b border-border">
-                    <td className="py-1 pr-3">
-                      <Select value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value, rate: l.rate || (items.find((x) => x.id === e.target.value)?.purchaseRate ?? "") })} aria-label={`${t("purchase.item")} ${i + 1}`}>
+                  <tr key={l.key} data-key={l.key} className="border-b border-rule [&>td]:border-r [&>td]:border-rule [&>td]:p-0 [&>td:last-child]:border-r-0">
+                    <td>
+                      <Select value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value, rate: l.rate || (items.find((x) => x.id === e.target.value)?.purchaseRate ?? "") })} aria-label={`${t("purchase.item")} ${i + 1}`} className={gridCellClass}>
                         <option value="">{t("purchase.chooseItem")}</option>
-                        {sorted.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)} ({Number(it.stockQty).toLocaleString("en-IN")} {it.uom})</option>)}
+                        {sorted.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)} ({Number(it.stockQty).toLocaleString("en-IN")} {it.uom}){it.archived ? ` · ${t("common.archived")}` : ""}</option>)}
                       </Select>
                     </td>
-                    <td className="py-1 pr-3">
-                      <Select value={l.warehouseId} onChange={(e) => update(l.key, { warehouseId: e.target.value })} aria-label={t("stock.warehouse")}>
+                    <td>
+                      <Select value={l.warehouseId} onChange={(e) => update(l.key, { warehouseId: e.target.value })} aria-label={t("stock.warehouse")} className={gridCellClass}>
                         {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                       </Select>
                     </td>
                     {kind === "transfer" ? (
-                      <td className="py-1 pr-3">
-                        <Select value={l.toWarehouseId} onChange={(e) => update(l.key, { toWarehouseId: e.target.value })} aria-label={t("sj.toWarehouse")} required>
+                      <td>
+                        <Select value={l.toWarehouseId} onChange={(e) => update(l.key, { toWarehouseId: e.target.value })} aria-label={t("sj.toWarehouse")} required className={gridCellClass}>
                           <option value="">-</option>
                           {warehouses.filter((w) => w.id !== l.warehouseId).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                         </Select>
                       </td>
                     ) : null}
                     {kind === "adjustment" ? (
-                      <td className="py-1 pr-3">
-                        <Select value={l.direction} onChange={(e) => update(l.key, { direction: e.target.value as "in" | "out" })} aria-label={t("sj.direction")}>
+                      <td>
+                        <Select value={l.direction} onChange={(e) => update(l.key, { direction: e.target.value as "in" | "out" })} aria-label={t("sj.direction")} className={gridCellClass}>
                           <option value="out">{t("sj.remove")}</option>
                           <option value="in">{t("sj.add")}</option>
                         </Select>
                       </td>
                     ) : null}
-                    <td className="py-1 pr-3"><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("stock.qty")} required={!!l.itemId} /></td>
+                    <td><Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t("stock.qty")} required={!!l.itemId} /></td>
                     {kind === "opening" || kind === "adjustment" ? (
-                      <td className="py-1 pr-3">
-                        {needsRate(l) ? <Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("stock.rate")} required={kind === "opening" && !!l.itemId} /> : null}
+                      <td>
+                        {needsRate(l) ? <Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t("stock.rate")} required={kind === "opening" && !!l.itemId} /> : null}
                       </td>
                     ) : null}
-                    <td className="py-1 pr-3">
-                      {item?.trackBatches ? <Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} aria-label={t("sj.batch")} required /> : null}
+                    <td>
+                      {item?.trackBatches ? <Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} aria-label={t("sj.batch")} required className={gridCellClass} /> : null}
                     </td>
-                    <td className="py-2 text-right">
+                    <td className="text-right">
                       {lines.length > 1 ? (
-                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-danger" title={t("common.remove")}>
+                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="h-8 px-2 text-muted hover:bg-surface-2 hover:text-danger" title={t("common.remove")}>
                           <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
                         </button>
                       ) : null}

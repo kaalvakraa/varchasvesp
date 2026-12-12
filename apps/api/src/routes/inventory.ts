@@ -9,7 +9,7 @@ import { inScope } from "../plugins/storescope.js";
 import { can, canAny, requireTenant } from "../plugins/auth.js";
 import { assertDateRight } from "../lib/rights.js";
 import { accountBalances, resolveCompany } from "../services/accounting.js";
-import { ALIAS_KINDS, addAlias, itemByCode, listAliases, removeAlias } from "../services/barcodes.js";
+import { ALIAS_KINDS, addAlias, codeHeldByOther, itemByCode, listAliases, removeAlias } from "../services/barcodes.js";
 import { cancelStockJournal, cancelStockLedgerReconciliation, listStockCloses, ensureInventory, itemUnitsFor, setItemUnits, itemLedger, postStockJournal, postStockLedgerReconciliation, stockCostCoverage, stockPositions, stockSummary } from "../services/inventory.js";
 import { parsePatch } from "../lib/patch.js";
 import { generateBarcodes } from "../services/styles.js";
@@ -26,6 +26,31 @@ const Rate = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_rate"), z.n
 const GstRate = z.union([z.string(), z.number()]).transform(String).refine((v) => (GST_RATES as readonly string[]).includes(String(Number(v))), "invalid_gst_rate").transform((v) => String(Number(v)));
 const CompanyQuery = z.object({ companyId: z.uuid().optional() });
 const today = () => businessDate();
+type Tx = Parameters<Parameters<typeof withTenant>[2]>[0];
+
+/** A blank code is no code: stored as null, so two items without one don't clash. */
+const blankToNull = (v: string | null | undefined) => (v === undefined ? undefined : v === null || v.trim() === "" ? null : v.trim());
+
+/**
+ * A scan or a typed code finds one item, so the SKU, barcode and short code an item is given must not already find another item
+ * (by its barcode, SKU, short code or any other code it answers to). The same rule as adding another code to an item.
+ */
+async function assertCodesFree(tx: Tx, companyId: string, codes: { sku?: string | null | undefined; barcode?: string | null | undefined; shortCode?: string | null | undefined }, selfId?: string) {
+  if (codes.sku && (await codeHeldByOther(tx, companyId, codes.sku, selfId))) throw badRequest("sku_taken");
+  if (codes.barcode && (await codeHeldByOther(tx, companyId, codes.barcode, selfId))) throw badRequest("barcode_in_use");
+  if (codes.shortCode && (await codeHeldByOther(tx, companyId, codes.shortCode, selfId))) throw badRequest("short_code_taken");
+}
+
+/** A warehouse can be tied only to a branch of its own company. */
+async function assertBranch(tx: Tx, companyId: string, branchId: string) {
+  const [b] = await tx.select({ id: tables.branches.id }).from(tables.branches).where(and(eq(tables.branches.id, branchId), eq(tables.branches.companyId, companyId)));
+  if (!b) throw badRequest("unknown_branch");
+}
+
+/** A selling rate above the printed MRP cannot be charged (Legal Metrology); the bulk rate update refuses it the same way. */
+const assertWithinMrp = (saleRate: string | null | undefined, mrp: string | null | undefined) => {
+  if (saleRate && mrp && dec(mrp).gt(0) && dec(saleRate).gt(mrp)) throw badRequest("above_mrp");
+};
 
 const ItemBody = z.object({
   name: z.string().trim().min(1).max(150),
@@ -101,12 +126,37 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     const w = await withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, body.companyId);
       await ensureInventory(tx, auth.tenantId, company.id);
+      if (body.branchId) await assertBranch(tx, company.id, body.branchId);
       const [row] = await tx.insert(tables.warehouses).values({ tenantId: auth.tenantId, companyId: company.id, name: body.name, branchId: body.branchId ?? null }).returning()
         .catch((e) => { if (e?.cause?.code === "23505") throw badRequest("warehouse_name_taken"); throw e; });
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "warehouse", entityId: row!.id, after: { name: body.name }, ip: req.ip });
       return row;
     });
     return reply.code(201).send(w);
+  });
+
+  /** Rename a warehouse, tie it to a branch, or archive it once it holds no stock. The company's built-in stores keep their role. */
+  app.patch("/warehouses/:id", { preHandler: can("inventory.edit") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = parsePatch(z.object({ name: z.string().trim().min(1).max(80), branchId: z.uuid().nullable(), archived: z.boolean() }).partial(), req.body);
+    return withTenant(db, auth.tenantId, async (tx) => {
+      const [current] = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.id, id)).for("update");
+      if (!current) throw notFound();
+      if (body.branchId) await assertBranch(tx, current.companyId, body.branchId);
+      if (body.archived && !current.archived) {
+        if (current.isDefault || current.inTransit || current.qualityHold) throw badRequest("warehouse_built_in");
+        const company = await resolveCompany(tx, current.companyId);
+        const held = (await stockPositions(tx, company, "9999-12-31", { warehouseId: id })).filter((p) => !dec(p.qty).isZero());
+        if (held.length) throw badRequest("warehouse_has_stock");
+      }
+      const d = diff(current as Record<string, unknown>, body);
+      if (!d.changed) return current;
+      const [row] = await tx.update(tables.warehouses).set(body).where(eq(tables.warehouses.id, id)).returning()
+        .catch((e) => { if (e?.cause?.code === "23505") throw badRequest("warehouse_name_taken"); throw e; });
+      await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "warehouse", entityId: id, ...d, ip: req.ip });
+      return row;
+    });
   });
 
   // ---- items ---------------------------------------------------------------------------------
@@ -191,12 +241,15 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
     const body = ItemBody.parse(req.body);
     if (body.hsn && checkHsn(body.hsn, body.kind)) throw badRequest(body.kind === "service" ? "invalid_sac" : "invalid_hsn");
     if (body.gstTreatment !== "taxable" && Number(body.gstRate) !== 0) throw badRequest("treatment_needs_nil_rate");
+    const codes = { sku: blankToNull(body.sku) ?? null, barcode: blankToNull(body.barcode) ?? null, shortCode: blankToNull(body.shortCode) ?? null };
+    assertWithinMrp(body.saleRate, body.mrp);
     const item = await withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, companyId);
       await ensureInventory(tx, auth.tenantId, company.id);
       const [uom] = await tx.select().from(tables.uoms).where(and(eq(tables.uoms.id, body.uomId), eq(tables.uoms.companyId, company.id)));
       if (!uom) throw badRequest("unknown_uom");
-      const [row] = await tx.insert(tables.items).values({ ...body, tenantId: auth.tenantId, companyId: company.id, sku: body.sku || null, barcode: body.barcode || null }).returning()
+      await assertCodesFree(tx, company.id, codes);
+      const [row] = await tx.insert(tables.items).values({ ...body, tenantId: auth.tenantId, companyId: company.id, ...codes }).returning()
         .catch((e) => { if (e?.cause?.code === "23505") throw badRequest(String(e?.cause?.constraint_name).includes("sku") ? "sku_taken" : String(e?.cause?.constraint_name).includes("short_code") ? "short_code_taken" : "item_name_taken"); throw e; });
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "create", entity: "item", entityId: row!.id, after: { name: row!.name, hsn: row!.hsn, gstRate: row!.gstRate }, ip: req.ip });
       return row;
@@ -213,10 +266,20 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
       if (!current) throw notFound();
       if (body.hsn && checkHsn(body.hsn, current.kind as "goods" | "service")) throw badRequest(current.kind === "service" ? "invalid_sac" : "invalid_hsn");
       if ((body.gstTreatment ?? current.gstTreatment) !== "taxable" && Number(body.gstRate ?? current.gstRate) !== 0) throw badRequest("treatment_needs_nil_rate");
+      for (const k of ["sku", "barcode", "shortCode"] as const) if (k in body) body[k] = blankToNull(body[k]) ?? null;
+      await assertCodesFree(tx, current.companyId, { sku: body.sku, barcode: body.barcode, shortCode: body.shortCode }, id);
+      assertWithinMrp(body.saleRate ?? current.saleRate, body.mrp !== undefined ? body.mrp : current.mrp);
+      if (body.uomId && body.uomId !== current.uomId) {
+        const [uom] = await tx.select({ id: tables.uoms.id }).from(tables.uoms).where(and(eq(tables.uoms.id, body.uomId), eq(tables.uoms.companyId, current.companyId)));
+        if (!uom) throw badRequest("unknown_uom");
+        // Quantities already in the stock ledger were counted in the old unit; changing it would re-read every one of them in the new unit.
+        const [moved] = await tx.select({ id: tables.stockLedger.id }).from(tables.stockLedger).where(eq(tables.stockLedger.itemId, id)).limit(1);
+        if (moved) throw badRequest("uom_locked");
+      }
       const d = diff(current as Record<string, unknown>, body);
       if (!d.changed) return current;
       const [row] = await tx.update(tables.items).set({ ...body, updatedAt: new Date() }).where(eq(tables.items.id, id)).returning()
-        .catch((e) => { if (e?.cause?.code === "23505") throw badRequest(String(e?.cause?.constraint_name).includes("short_code") ? "short_code_taken" : "item_name_taken"); throw e; });
+        .catch((e) => { if (e?.cause?.code === "23505") throw badRequest(String(e?.cause?.constraint_name).includes("sku") ? "sku_taken" : String(e?.cause?.constraint_name).includes("short_code") ? "short_code_taken" : "item_name_taken"); throw e; });
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "item", entityId: id, ...d, ip: req.ip });
       return row;
     });
@@ -262,6 +325,8 @@ export async function inventoryRoutes(app: FastifyInstance, { db }: { db: Db }) 
         direction: z.enum(["in", "out"]).optional(), rate: Rate.optional(), batchNo: z.string().trim().max(40).optional(), expiry: IsoDate.optional(),
       })).min(1).max(500),
     }).parse(req.body);
+    // Back-dating and future-dating need their rights here as on every other stock document (opening stock carries the books' first day).
+    if (body.kind !== "opening" && body.date) assertDateRight(auth, body.date);
     const r = await withTenant(db, auth.tenantId, (tx) => postStockJournal(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.journal, warnings: r.warnings });
   });

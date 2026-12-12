@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -17,6 +17,22 @@ export async function itemByCode(tx: Tx, companyId: string, raw: string) {
   if (own) return own.id;
   const [alias] = await tx.select({ id: tables.itemBarcodes.itemId }).from(tables.itemBarcodes)
     .where(and(eq(tables.itemBarcodes.companyId, companyId), eq(tables.itemBarcodes.code, code))).limit(1);
+  return alias?.id ?? null;
+}
+
+/**
+ * Another item that a code would also find when scanned or typed: by its barcode, SKU, short code or one of its other codes.
+ * An item's own codes are skipped, so it can keep them on an edit. Null when no other item answers to the code.
+ */
+export async function codeHeldByOther(tx: Tx, companyId: string, raw: string, selfId?: string) {
+  const code = raw.trim();
+  if (!code) return null;
+  const [own] = await tx.select({ id: tables.items.id }).from(tables.items)
+    .where(and(eq(tables.items.companyId, companyId), selfId ? ne(tables.items.id, selfId) : undefined,
+      sql`(${tables.items.barcode} = ${code} or upper(${tables.items.sku}) = ${code.toUpperCase()} or upper(${tables.items.shortCode}) = ${code.toUpperCase()})`)).limit(1);
+  if (own) return own.id;
+  const [alias] = await tx.select({ id: tables.itemBarcodes.itemId }).from(tables.itemBarcodes)
+    .where(and(eq(tables.itemBarcodes.companyId, companyId), eq(tables.itemBarcodes.code, code), selfId ? ne(tables.itemBarcodes.itemId, selfId) : undefined)).limit(1);
   return alias?.id ?? null;
 }
 

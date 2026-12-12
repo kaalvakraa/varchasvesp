@@ -3,16 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import type { WarehouseOption } from "@/lib/masters";
 import { Alert, Button, Card, Field, Input } from "../ui";
 
-export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: { setup: { warehouses: WarehouseOption[]; valuationMethod: string; valuationMethodLocked: boolean }; canChangeMethod: boolean; canAddWarehouse: boolean }) {
+export function InventorySettings({ setup, canChangeMethod, canAddWarehouse, canEditWarehouse = canAddWarehouse }: { setup: { warehouses: WarehouseOption[]; valuationMethod: string; valuationMethodLocked: boolean }; canChangeMethod: boolean; canAddWarehouse: boolean; canEditWarehouse?: boolean }) {
   const t = useTranslations();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [reason, setReason] = useState("");
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -20,7 +22,7 @@ export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: {
       await fn();
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiError && err.code === "warehouse_name_taken" ? t("inventorySettings.nameTaken") : err instanceof ApiError && err.code === "reason_required" ? "Say why the method is being changed." : err instanceof ApiError && err.code === "valuation_method_locked" ? "The valuation method cannot be changed after stock transactions have been posted." : t("auth.errors.generic"));
+      setError(errorText(t, err, ["inventorySettings.errors"]));
     }
   };
 
@@ -29,8 +31,8 @@ export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: {
       {error ? <Alert>{error}</Alert> : null}
       <Card>
         <h2 className="font-semibold">{t("inventorySettings.valuation")}</h2>
-        <p className="mt-1 text-sm text-muted">{setup.valuationMethodLocked ? "This method is locked because stock transactions already exist. Changing it would restate historical inventory values." : t("inventorySettings.valuationHint")}</p>
-        {canChangeMethod && !setup.valuationMethodLocked ? <div className="mt-3 max-w-md"><label className="text-sm font-medium" htmlFor="valuation-reason">Reason for changing the method</label><input id="valuation-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className="mt-1 h-11 w-full rounded-lg border border-border-input bg-surface px-3 text-[15px]" placeholder="For example: accountant advised FIFO" /></div> : null}
+        <p className="mt-1 text-sm text-muted">{setup.valuationMethodLocked ? t("inventorySettings.valuationLocked") : t("inventorySettings.valuationHint")}</p>
+        {canChangeMethod && !setup.valuationMethodLocked ? <div className="mt-3 max-w-md"><Field label={t("inventorySettings.reason")} htmlFor="valuation-reason"><Input id="valuation-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder={t("inventorySettings.reasonPlaceholder")} /></Field></div> : null}
         <div role="radiogroup" className="mt-4 flex flex-wrap gap-3">
           {(["average", "fifo"] as const).map((m) => (
             <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm ${setup.valuationMethod === m ? "border-primary bg-primary-soft" : "border-border"}`}>
@@ -45,9 +47,28 @@ export function InventorySettings({ setup, canChangeMethod, canAddWarehouse }: {
         <h2 className="font-semibold">{t("inventorySettings.warehouses")}</h2>
         <ul className="mt-3 divide-y divide-border text-sm">
           {setup.warehouses.map((w) => (
-            <li key={w.id} className="flex items-center justify-between py-2">
-              <span>{w.name}</span>
+            <li key={w.id} className="flex flex-wrap items-center gap-2 py-2">
+              {renaming?.id === w.id ? (
+                <form className="flex flex-1 items-center gap-2" onSubmit={(e) => { e.preventDefault(); run(async () => { await api(`/warehouses/${w.id}`, { method: "PATCH", body: { name: renaming.name } }); setRenaming(null); }); }}>
+                  <Input value={renaming.name} onChange={(e) => setRenaming({ id: w.id, name: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }} required maxLength={80} autoFocus aria-label={t("inventorySettings.warehouseName")} className="h-8 flex-1" />
+                  <Button type="submit" className="h-8">{t("common.save")}</Button>
+                  <Button type="button" variant="ghost" className="h-8" onClick={() => setRenaming(null)}>{t("common.cancel")}</Button>
+                </form>
+              ) : (
+                <span className={w.archived ? "flex-1 text-muted line-through" : "flex-1"}>{w.name}</span>
+              )}
               {w.isDefault ? <span className="rounded bg-primary-soft px-2 py-0.5 text-xs text-primary">{t("inventorySettings.default")}</span> : null}
+              {w.archived ? <span className="text-xs text-muted">{t("common.archived")}</span> : null}
+              {canEditWarehouse && renaming?.id !== w.id ? (
+                <>
+                  <Button type="button" variant="ghost" className="h-8 px-2" onClick={() => setRenaming({ id: w.id, name: w.name })}>{t("inventorySettings.rename")}</Button>
+                  {!w.isDefault && !w.inTransit && !w.qualityHold ? (
+                    <Button type="button" variant="ghost" className="h-8 px-2" onClick={() => run(() => api(`/warehouses/${w.id}`, { method: "PATCH", body: { archived: !w.archived } }))}>
+                      {w.archived ? t("inventorySettings.restore") : t("inventorySettings.archive")}
+                    </Button>
+                  ) : null}
+                </>
+              ) : null}
             </li>
           ))}
         </ul>

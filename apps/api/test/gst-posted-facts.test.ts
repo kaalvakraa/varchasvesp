@@ -35,7 +35,8 @@ it("keeps the posted POS unit after item-master changes", async () => {
     await call("POST", "/pos/sessions", {terminalId: terminal.id});
     const bill = await call("POST", "/pos/bills", {terminalId: terminal.id, lines: [{itemId: item.id, qty: "2"}], payments: [{mode: "cash", amount: "236"}]});
     expect(bill.status).toBe(201);
-    expect((await call("PATCH", `/items/${item.id}`, {uomId: alternative.id})).status).toBe(200);
+    // The unit of an item with stock entries no longer changes (inventory audit): its posted quantities were counted in it.
+    expect((await call("PATCH", `/items/${item.id}`, {uomId: alternative.id})).body.error).toBe("uom_locked");
     const [year, month] = (bill.body.date as string).split("-");
     const ret = await call("GET", `/gst/gstr1?period=${month}${year}`);
     expect(ret.status).toBe(200);

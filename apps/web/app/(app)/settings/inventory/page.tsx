@@ -14,7 +14,7 @@ export default async function InventorySettingsPage() {
   return (
     <>
       <PageHeader title={t("title")} />
-      <InventorySettings setup={setup} canChangeMethod={me.permissions.includes("inventory.approve")} canAddWarehouse={me.permissions.includes("inventory.create")} />
+      <InventorySettings setup={setup} canChangeMethod={me.permissions.includes("inventory.approve")} canAddWarehouse={me.permissions.includes("inventory.create")} canEditWarehouse={me.permissions.includes("inventory.edit")} />
     </>
   );
 }

@@ -221,6 +221,14 @@ export async function postStockJournal(tx: Tx, actor: Actor, input: StockJournal
   if (input.kind === "opening") await assertOpeningOpen(tx, company.id);
   if (input.kind !== "opening" && date < company.booksBeginOn) throw badRequest("before_books_begin");
 
+  // An archived item (or a duplicate merged into another) takes no new stock; what it still holds can be issued, moved or written off.
+  const adding = input.lines.filter((l) => input.kind === "opening" || (input.kind === "adjustment" && l.direction === "in")).map((l) => l.itemId);
+  if (adding.length) {
+    const retired = await tx.select({ id: tables.items.id }).from(tables.items)
+      .where(and(inArray(tables.items.id, [...new Set(adding)]), sql`(${tables.items.archived} or ${tables.items.mergedIntoId} is not null)`)).limit(1);
+    if (retired.length) throw badRequest("item_archived");
+  }
+
   const numberDate = input.kind === "opening" ? company.booksBeginOn : date;
   const number = await documentNumber(tx, actor, company, numberDate, STOCK_JOURNAL_SERIES);
   const [journal] = await tx.insert(tables.stockJournals).values({
