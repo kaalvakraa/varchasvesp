@@ -488,7 +488,7 @@
     "item1": "প্রতিটি টেবিল Excel-এর জন্য CSV ফাইলে এবং সঠিক মান সহ JSON ফাইলে।",
     "item2": "আপনার আপলোড করা প্রতিটি নথি যেমন ছিল তেমনই।",
     "item3": "প্রতিটি টেবিল ব্যাখ্যা করা README, আর চেকসামের তালিকা যাতে পরে দেখানো যায় কিছু বদলায়নি।",
-    "leftOut": "পাসওয়ার্ড, লগইন টোকেন ও কর-পোর্টালের সেশন বাদ দেওয়া হয়েছে।",
+    "leftOut": "Passwords, login and share tokens, tax-portal sessions, the backup passphrase and employee bank account numbers are left out. Your encrypted backup keeps the bank account numbers, so a restore puts them back.",
     "keep": "ফাইলটি নিরাপদ জায়গায় রাখুন। এতে আপনার গ্রাহক, সরবরাহকারী, দাম ও হিসাব আছে।",
     "slow": "বড় ব্যবসার ক্ষেত্রে তৈরি হতে এক মিনিট লাগতে পারে।",
     "auditLink": "আপনার অডিট ট্রেইল অক্ষত কিনা যাচাই করুন",
@@ -6519,7 +6519,7 @@
       "y2plus": "Over 2 years (%)"
     },
     "review": {
-      "help": "Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.",
+      "help": "A write-down is the gap between an item's cost and what it could sell for after selling costs. How long stock has sat does not value it down on its own: items the age bands single out are flagged here for someone to look at.",
       "sellingCost": "Selling cost (%)",
       "propose": "Propose this provision",
       "stock": "Stock at cost",

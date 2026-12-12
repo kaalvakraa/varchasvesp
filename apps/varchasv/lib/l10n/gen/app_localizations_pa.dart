@@ -1623,7 +1623,7 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get backupLeftOut =>
-      'ਪਾਸਵਰਡ, ਲੌਗਇਨ ਟੋਕਨ ਅਤੇ ਕਰ-ਪੋਰਟਲ ਸੈਸ਼ਨ ਸ਼ਾਮਲ ਨਹੀਂ ਹਨ।';
+      'Passwords, login and share tokens, tax-portal sessions, the backup passphrase and employee bank account numbers are left out. Your encrypted backup keeps the bank account numbers, so a restore puts them back.';
 
   @override
   String get backupKeep =>
@@ -19413,7 +19413,7 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get stockfinReviewHelp =>
-      'Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.';
+      'A write-down is the gap between an item\'s cost and what it could sell for after selling costs. How long stock has sat does not value it down on its own: items the age bands single out are flagged here for someone to look at.';
 
   @override
   String get stockfinReviewSellingCost => 'Selling cost (%)';

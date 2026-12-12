@@ -488,7 +488,7 @@
     "item1": "प्रत्येक तक्ता Excel साठी CSV फाइलमध्ये आणि अचूक मूल्यांसह JSON फाइलमध्ये.",
     "item2": "तुम्ही अपलोड केलेला प्रत्येक दस्तऐवज जसा होता तसा.",
     "item3": "प्रत्येक तक्ता समजावणारी README आणि चेकसम यादी, म्हणजे काही बदलले नाही हे नंतर दाखवता येईल.",
-    "leftOut": "पासवर्ड, लॉगिन टोकन आणि कर-पोर्टल सत्रे समाविष्ट नाहीत.",
+    "leftOut": "Passwords, login and share tokens, tax-portal sessions, the backup passphrase and employee bank account numbers are left out. Your encrypted backup keeps the bank account numbers, so a restore puts them back.",
     "keep": "फाइल सुरक्षित ठिकाणी ठेवा. त्यात तुमचे ग्राहक, पुरवठादार, किमती आणि हिशेब आहेत.",
     "slow": "मोठ्या व्यवसायासाठी तयार व्हायला एक मिनिट लागू शकतो.",
     "auditLink": "तुमचे ऑडिट ट्रेल अबाधित आहे का ते तपासा",
@@ -6519,7 +6519,7 @@
       "y2plus": "Over 2 years (%)"
     },
     "review": {
-      "help": "Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.",
+      "help": "A write-down is the gap between an item's cost and what it could sell for after selling costs. How long stock has sat does not value it down on its own: items the age bands single out are flagged here for someone to look at.",
       "sellingCost": "Selling cost (%)",
       "propose": "Propose this provision",
       "stock": "Stock at cost",

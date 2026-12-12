@@ -488,7 +488,7 @@
     "item1": "ഓരോ പട്ടികയും Excel-നുള്ള CSV ഫയലായും കൃത്യമായ മൂല്യങ്ങളുള്ള JSON ഫയലായും.",
     "item2": "നിങ്ങൾ അപ്‌ലോഡ് ചെയ്ത ഓരോ രേഖയും അതേപടി.",
     "item3": "ഓരോ പട്ടികയും വിശദീകരിക്കുന്ന README-യും ഒന്നും മാറിയിട്ടില്ലെന്ന് പിന്നീട് കാണിക്കാൻ ചെക്ക്സം പട്ടികയും.",
-    "leftOut": "പാസ്‌വേഡുകൾ, ലോഗിൻ ടോക്കണുകൾ, നികുതി-പോർട്ടൽ സെഷനുകൾ എന്നിവ ഒഴിവാക്കിയിരിക്കുന്നു.",
+    "leftOut": "Passwords, login and share tokens, tax-portal sessions, the backup passphrase and employee bank account numbers are left out. Your encrypted backup keeps the bank account numbers, so a restore puts them back.",
     "keep": "ഫയൽ സുരക്ഷിതമായ സ്ഥലത്ത് സൂക്ഷിക്കുക. അതിൽ നിങ്ങളുടെ ഉപഭോക്താക്കൾ, വിതരണക്കാർ, വിലകൾ, കണക്കുകൾ ഉണ്ട്.",
     "slow": "വലിയ ബിസിനസിന് തയ്യാറാകാൻ ഒരു മിനിറ്റ് എടുത്തേക്കാം.",
     "auditLink": "നിങ്ങളുടെ ഓഡിറ്റ് ട്രെയിൽ കേടുകൂടാതെയുണ്ടോ എന്ന് പരിശോധിക്കുക",
@@ -6519,7 +6519,7 @@
       "y2plus": "Over 2 years (%)"
     },
     "review": {
-      "help": "Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.",
+      "help": "A write-down is the gap between an item's cost and what it could sell for after selling costs. How long stock has sat does not value it down on its own: items the age bands single out are flagged here for someone to look at.",
       "sellingCost": "Selling cost (%)",
       "propose": "Propose this provision",
       "stock": "Stock at cost",

@@ -488,7 +488,7 @@
     "item1": "প্ৰতিটো টেবুল Excel ৰ বাবে CSV ফাইলত আৰু সঠিক মানৰ সৈতে JSON ফাইলত।",
     "item2": "আপুনি আপলোড কৰা প্ৰতিখন নথি যেনেকুৱা আছিল তেনেকুৱাই।",
     "item3": "প্ৰতিটো টেবুল বুজোৱা README, আৰু চেকছামৰ তালিকা যাতে পিছত দেখুৱাব পাৰি একো সলনি হোৱা নাই।",
-    "leftOut": "পাছৱৰ্ড, লগইন টোকেন আৰু কৰ-পৰ্টেলৰ ছেশ্বন বাদ দিয়া হৈছে।",
+    "leftOut": "Passwords, login and share tokens, tax-portal sessions, the backup passphrase and employee bank account numbers are left out. Your encrypted backup keeps the bank account numbers, so a restore puts them back.",
     "keep": "ফাইলটো নিৰাপদ ঠাইত ৰাখক। ইয়াত আপোনাৰ গ্ৰাহক, যোগানকাৰী, দাম আৰু হিচাপ আছে।",
     "slow": "ডাঙৰ ব্যৱসায়ৰ ক্ষেত্ৰত তৈয়াৰ হ’বলৈ এক মিনিট লাগিব পাৰে।",
     "auditLink": "আপোনাৰ অডিট ট্ৰেইল অক্ষত নেকি পৰীক্ষা কৰক",
@@ -6519,7 +6519,7 @@
       "y2plus": "Over 2 years (%)"
     },
     "review": {
-      "help": "Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.",
+      "help": "A write-down is the gap between an item's cost and what it could sell for after selling costs. How long stock has sat does not value it down on its own: items the age bands single out are flagged here for someone to look at.",
       "sellingCost": "Selling cost (%)",
       "propose": "Propose this provision",
       "stock": "Stock at cost",

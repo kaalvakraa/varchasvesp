@@ -488,7 +488,7 @@
     "item1": "ஒவ்வொரு அட்டவணையும் Excel க்கான CSV கோப்பாகவும், துல்லியமான மதிப்புகளுடன் JSON கோப்பாகவும்.",
     "item2": "நீங்கள் பதிவேற்றிய ஒவ்வொரு ஆவணமும் அப்படியே.",
     "item3": "ஒவ்வொரு அட்டவணையையும் விளக்கும் README, மற்றும் எதுவும் மாறவில்லை என்று பின்னர் காட்ட செக்சம் பட்டியல்.",
-    "leftOut": "கடவுச்சொற்கள், உள்நுழைவு டோக்கன்கள், வரி-போர்ட்டல் அமர்வுகள் சேர்க்கப்படவில்லை.",
+    "leftOut": "Passwords, login and share tokens, tax-portal sessions, the backup passphrase and employee bank account numbers are left out. Your encrypted backup keeps the bank account numbers, so a restore puts them back.",
     "keep": "கோப்பைப் பாதுகாப்பான இடத்தில் வையுங்கள். அதில் உங்கள் வாடிக்கையாளர்கள், சப்ளையர்கள், விலைகள், கணக்குகள் உள்ளன.",
     "slow": "பெரிய வணிகத்திற்கு தயாராக ஒரு நிமிடம் ஆகலாம்.",
     "auditLink": "உங்கள் தணிக்கைத் தடம் மாறாமல் உள்ளதா எனச் சரிபாருங்கள்",
@@ -6519,7 +6519,7 @@
       "y2plus": "Over 2 years (%)"
     },
     "review": {
-      "help": "Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.",
+      "help": "A write-down is the gap between an item's cost and what it could sell for after selling costs. How long stock has sat does not value it down on its own: items the age bands single out are flagged here for someone to look at.",
       "sellingCost": "Selling cost (%)",
       "propose": "Propose this provision",
       "stock": "Stock at cost",

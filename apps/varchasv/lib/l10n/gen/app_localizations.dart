@@ -2875,7 +2875,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupLeftOut.
   ///
   /// In en, this message translates to:
-  /// **'Passwords, login tokens and tax-portal sessions are left out.'**
+  /// **'Passwords, login and share tokens, tax-portal sessions, the backup passphrase and employee bank account numbers are left out. Your encrypted backup keeps the bank account numbers, so a restore puts them back.'**
   String get backupLeftOut;
 
   /// No description provided for @backupKeep.
@@ -34599,7 +34599,7 @@ abstract class AppLocalizations {
   /// No description provided for @stockfinReviewHelp.
   ///
   /// In en, this message translates to:
-  /// **'Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.'**
+  /// **'A write-down is the gap between an item's cost and what it could sell for after selling costs. How long stock has sat does not value it down on its own: items the age bands single out are flagged here for someone to look at.'**
   String get stockfinReviewHelp;
 
   /// No description provided for @stockfinReviewSellingCost.

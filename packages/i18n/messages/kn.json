@@ -488,7 +488,7 @@
     "item1": "ಪ್ರತಿ ಕೋಷ್ಟಕವೂ Excel ಗಾಗಿ CSV ಫೈಲ್ ಆಗಿ ಮತ್ತು ನಿಖರ ಮೌಲ್ಯಗಳ JSON ಫೈಲ್ ಆಗಿ.",
     "item2": "ನೀವು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಪ್ರತಿ ದಾಖಲೆಯೂ ಇದ್ದಂತೆಯೇ.",
     "item3": "ಪ್ರತಿ ಕೋಷ್ಟಕವನ್ನು ವಿವರಿಸುವ README ಮತ್ತು ಏನೂ ಬದಲಾಗಿಲ್ಲವೆಂದು ನಂತರ ತೋರಿಸಲು ಚೆಕ್‌ಸಮ್ ಪಟ್ಟಿ.",
-    "leftOut": "ಪಾಸ್‌ವರ್ಡ್‌ಗಳು, ಲಾಗಿನ್ ಟೋಕನ್‌ಗಳು ಮತ್ತು ತೆರಿಗೆ-ಪೋರ್ಟಲ್ ಸೆಷನ್‌ಗಳನ್ನು ಸೇರಿಸಿಲ್ಲ.",
+    "leftOut": "Passwords, login and share tokens, tax-portal sessions, the backup passphrase and employee bank account numbers are left out. Your encrypted backup keeps the bank account numbers, so a restore puts them back.",
     "keep": "ಫೈಲ್ ಅನ್ನು ಸುರಕ್ಷಿತ ಸ್ಥಳದಲ್ಲಿಡಿ. ಅದರಲ್ಲಿ ನಿಮ್ಮ ಗ್ರಾಹಕರು, ಪೂರೈಕೆದಾರರು, ಬೆಲೆಗಳು, ಲೆಕ್ಕಗಳಿವೆ.",
     "slow": "ದೊಡ್ಡ ವ್ಯವಹಾರಕ್ಕೆ ಸಿದ್ಧವಾಗಲು ಒಂದು ನಿಮಿಷ ಬೇಕಾಗಬಹುದು.",
     "auditLink": "ನಿಮ್ಮ ಆಡಿಟ್ ಟ್ರಯಲ್ ಹಾಗೆಯೇ ಇದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ",
@@ -6519,7 +6519,7 @@
       "y2plus": "Over 2 years (%)"
     },
     "review": {
-      "help": "Each item takes the larger of two measures: a share of its cost by how long it has sat, and the gap between its cost and what it could sell for after selling costs.",
+      "help": "A write-down is the gap between an item's cost and what it could sell for after selling costs. How long stock has sat does not value it down on its own: items the age bands single out are flagged here for someone to look at.",
       "sellingCost": "Selling cost (%)",
       "propose": "Propose this provision",
       "stock": "Stock at cost",

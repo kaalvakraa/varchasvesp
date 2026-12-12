@@ -141,6 +141,7 @@ backup.errors.damaged_backup
 backup.errors.not_a_backup
 backup.errors.step_up_required
 backup.errors.wrong_passphrase
+backup.leftOut
 backup.passphrase
 backup.restoreBad
 backup.restoreChoose
