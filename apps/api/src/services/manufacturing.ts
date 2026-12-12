@@ -15,6 +15,24 @@ export const PRODUCTION_SERIES = { docType: "production_order", name: "Productio
 const q4 = (v: string | number | ReturnType<typeof dec>) => dec(v).toDecimalPlaces(4).toFixed(4);
 const bomErr = (e: unknown) => { if (e instanceof BomError) throw badRequest(e.code); throw e; };
 
+/** Items a BOM, an issue or a job-work challan can carry: this company's own, goods (services hold no stock) and not archived. */
+export async function assertUsableGoods(tx: Tx, companyId: string, ids: readonly string[]) {
+  const unique = [...new Set(ids)];
+  if (!unique.length) return;
+  const its = await tx.select({ id: tables.items.id, companyId: tables.items.companyId, kind: tables.items.kind, archived: tables.items.archived }).from(tables.items).where(inArray(tables.items.id, unique));
+  if (its.length !== unique.length || its.some((i) => i.companyId !== companyId)) throw badRequest("unknown_item");
+  if (its.some((i) => i.kind !== "goods")) throw badRequest("service_has_no_stock");
+  if (its.some((i) => i.archived)) throw badRequest("item_archived");
+}
+
+/** A store goods can be made in, drawn from or sent out of: this company's own, not archived, and a real store (not in transit, on quality hold or at a job worker). */
+export async function assertWorkingWarehouse(tx: Tx, companyId: string, id: string, refusal: "warehouse_not_for_production" | "warehouse_not_for_job_work") {
+  const [w] = await tx.select().from(tables.warehouses).where(eq(tables.warehouses.id, id));
+  if (!w || w.companyId !== companyId) throw badRequest("unknown_warehouse");
+  if (w.archived) throw badRequest("warehouse_archived");
+  if (w.inTransit || w.qualityHold || w.jobWorkerId) throw badRequest(refusal);
+}
+
 // ---- work centres ----------------------------------------------------------------------------------
 
 export async function listWorkCentres(tx: Tx, companyId?: string) {
@@ -24,7 +42,14 @@ export async function listWorkCentres(tx: Tx, companyId?: string) {
 
 export async function saveWorkCentre(tx: Tx, actor: Actor, input: { name: string; costPerHour: string; archived?: boolean | undefined }, id?: string) {
   const company = await resolveCompany(tx);
-  const values = { name: input.name, costPerHour: money(input.costPerHour), archived: !!input.archived };
+  const values = { name: input.name.trim(), costPerHour: money(input.costPerHour), archived: !!input.archived };
+  if (!values.archived) {
+    const [clash] = await tx.select({ id: tables.workCentres.id }).from(tables.workCentres).where(and(
+      eq(tables.workCentres.companyId, company.id), eq(tables.workCentres.archived, false), sql`lower(${tables.workCentres.name}) = lower(${values.name})`,
+      id ? ne(tables.workCentres.id, id) : undefined,
+    )).limit(1);
+    if (clash) throw conflict("work_centre_name_taken");
+  }
   const [row] = id
     ? await tx.update(tables.workCentres).set(values).where(and(eq(tables.workCentres.id, id), eq(tables.workCentres.companyId, company.id))).returning()
     : await tx.insert(tables.workCentres).values({ tenantId: actor.tenantId, companyId: company.id, ...values }).returning();
@@ -78,14 +103,16 @@ export async function createBom(tx: Tx, actor: Actor, input: BomInput) {
   if (!dec(input.outputQty).gt(0)) throw badRequest("invalid_output_qty");
   if (!input.lines.length) throw badRequest("bom_empty");
   const ids = [...new Set([input.itemId, ...input.lines.map((l) => l.itemId)])];
-  const its = await tx.select().from(tables.items).where(inArray(tables.items.id, ids));
-  if (its.length !== ids.length || its.some((i) => i.companyId !== company.id)) throw badRequest("unknown_item");
+  await assertUsableGoods(tx, company.id, ids);
   if (input.lines.some((l) => l.itemId === input.itemId)) throw badRequest("bom_cycle");
   if (input.lines.some((l) => !dec(l.qty).gt(0))) throw badRequest("qty_must_be_positive");
+  if (input.lines.some((l) => dec(l.wastagePct ?? 0).gt(100))) throw badRequest("invalid_pct");
   if (new Set(input.lines.map((l) => l.itemId)).size !== input.lines.length) throw badRequest("duplicate_component");
   for (const o of input.operations ?? []) {
     const [wc] = await tx.select().from(tables.workCentres).where(eq(tables.workCentres.id, o.workCentreId));
     if (!wc || wc.companyId !== company.id) throw badRequest("unknown_work_centre");
+    if (wc.archived) throw badRequest("work_centre_archived");
+    if (!dec(o.minutes).gt(0)) throw badRequest("invalid_minutes");
   }
   const [{ v }] = (await tx.execute<{ v: number }>(sql`select coalesce(max(version), 0)::int as v from boms where company_id = ${company.id} and item_id = ${input.itemId}`)) as unknown as [{ v: number }];
   const [{ n }] = (await tx.execute<{ n: number }>(sql`select count(*)::int as n from boms where company_id = ${company.id} and item_id = ${input.itemId} and is_default and status = 'active'`)) as unknown as [{ n: number }];
@@ -204,8 +231,14 @@ export async function createProductionOrder(tx: Tx, actor: Actor, input: Product
     : await tx.select().from(tables.boms).where(and(eq(tables.boms.companyId, company.id), eq(tables.boms.itemId, input.itemId), eq(tables.boms.isDefault, true), eq(tables.boms.status, "active")));
   if (!bom || bom.companyId !== company.id || bom.itemId !== input.itemId) throw badRequest("no_bom");
   if (bom.status !== "active") throw conflict("bom_archived");
+  await assertUsableGoods(tx, company.id, [input.itemId]);
   const wh = await defaultWarehouseId(tx, company);
+  for (const w of new Set([input.sourceWarehouseId, input.targetWarehouseId])) if (w) await assertWorkingWarehouse(tx, company.id, w, "warehouse_not_for_production");
   await assertActorWarehouses(tx, actor, [input.sourceWarehouseId ?? wh, input.targetWarehouseId ?? wh]);
+  if (input.salesOrderId) {
+    const [so] = await tx.select({ companyId: tables.salesOrders.companyId, status: tables.salesOrders.status }).from(tables.salesOrders).where(eq(tables.salesOrders.id, input.salesOrderId));
+    if (!so || so.companyId !== company.id || so.status === "cancelled") throw badRequest("unknown_sales_order");
+  }
   const number = await documentNumber(tx, actor, company, input.date, PRODUCTION_SERIES);
   const [order] = await tx.insert(tables.productionOrders).values({
     tenantId: actor.tenantId, companyId: company.id, number, date: input.date, itemId: input.itemId, bomId: bom.id, qty: q4(input.qty),
@@ -236,7 +269,9 @@ export async function issueMaterials(tx: Tx, actor: Actor, id: string, input: { 
   await assertActorWarehouses(tx, actor, [o.sourceWarehouseId, o.targetWarehouseId]);
   if (o.status !== "released") throw conflict("order_not_released");
   if (!input.lines.length) throw badRequest("no_lines");
+  if (input.date < o.date) throw badRequest("date_before_order");
   const company = await resolveCompany(tx, o.companyId);
+  await assertUsableGoods(tx, company.id, input.lines.map((l) => l.itemId));
   const lines = [];
   let cost = dec(0);
   for (const l of input.lines) {
@@ -267,6 +302,7 @@ export async function completeProduction(tx: Tx, actor: Actor, id: string, input
   const good = dec(input.goodQty);
   const rejected = dec(input.rejectedQty ?? 0);
   if (good.lt(0) || rejected.lt(0) || !good.plus(rejected).gt(0)) throw badRequest("qty_must_be_positive");
+  if (input.date < o.date) throw badRequest("date_before_order");
   const company = await resolveCompany(tx, o.companyId);
   const bom = await bomShape(tx, o.bomId);
   const made = good.plus(rejected);

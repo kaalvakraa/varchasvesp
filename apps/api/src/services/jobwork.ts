@@ -6,6 +6,7 @@ import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 import { currentRate, documentNumber, ensureInventory, postMoves, reverseMoves } from "./inventory.js";
 import { actorWarehouseScope, jobWorkOriginWarehouses } from "../lib/warehouse-policy.js";
+import { assertUsableGoods, assertWorkingWarehouse } from "./manufacturing.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 type Company = Awaited<ReturnType<typeof resolveCompany>>;
@@ -46,6 +47,10 @@ export async function sendForJobWork(tx: Tx, actor: Actor, input: SendInput) {
   if (!input.lines.length) throw badRequest("no_lines");
   const [main] = await tx.select().from(tables.warehouses).where(and(eq(tables.warehouses.companyId, company.id), eq(tables.warehouses.isDefault, true)));
   const from = input.fromWarehouseId ?? main!.id;
+  if (input.fromWarehouseId) await assertWorkingWarehouse(tx, company.id, input.fromWarehouseId, "warehouse_not_for_job_work");
+  await assertUsableGoods(tx, company.id, input.lines.map((l) => l.itemId));
+  // One line per item: what comes back is matched to what was sent by item.
+  if (new Set(input.lines.map((l) => l.itemId)).size !== input.lines.length) throw badRequest("duplicate_line");
   const to = await jobWorkerWarehouse(tx, company, worker);
   const lines = [];
   for (const l of input.lines) {
@@ -90,8 +95,11 @@ export async function receiveFromJobWork(tx: Tx, actor: Actor, input: ReceiveInp
   if (!sent || sent.direction !== "out") throw badRequest("unknown_challan");
   if (sent.status !== "posted") throw conflict("challan_cancelled");
   if (!input.received.length || !input.consumed.length) throw badRequest("no_lines");
+  if (input.date < sent.date) throw badRequest("date_before_challan");
   if (new Set(input.consumed.map((l) => l.itemId)).size !== input.consumed.length) throw badRequest("duplicate_source_line");
   const company = await resolveCompany(tx, sent.companyId);
+  await assertUsableGoods(tx, company.id, input.received.map((r) => r.itemId));
+  if (input.toWarehouseId) await assertWorkingWarehouse(tx, company.id, input.toWarehouseId, "warehouse_not_for_job_work");
   const pending = await outstanding(tx, sent);
   let inputCost = dec(0);
   for (const c of input.consumed) {

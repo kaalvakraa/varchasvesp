@@ -3,13 +3,14 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, todayIso } from "@/lib/format";
 import type { ItemOption } from "@/lib/masters";
 import { CancelDocument } from "../CancelDocument";
-import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { useDocumentFormShortcuts } from "../shortcuts/useDocumentFormShortcuts";
+import { Alert, Button, Card, Field, Input, Select, cn, gridCellClass } from "../ui";
 
 const NS = ["mfg.errors", "purchase.errors", "sj.errors"];
 const sorted = (items: ItemOption[], locale: string) => [...items].filter((i) => i.kind === "goods" && !i.archived).sort((a, b) => localName(a, locale).localeCompare(localName(b, locale)));
@@ -22,6 +23,8 @@ export function ProductionOrderForm({ items, bomItemIds }: { items: ItemOption[]
   const [itemId, setItemId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  useDocumentFormShortcuts({ formRef });
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,7 +43,7 @@ export function ProductionOrderForm({ items, bomItemIds }: { items: ItemOption[]
   }
   return (
     <Card>
-      <form onSubmit={save} className="grid gap-4 md:grid-cols-4">
+      <form ref={formRef} onSubmit={save} className="grid gap-4 md:grid-cols-4">
         <div className="md:col-span-2">
           <Field label={t("mfg.orders.item")} htmlFor="po-item">
             <Select id="po-item" value={itemId} onChange={(e) => setItemId(e.target.value)} required>
@@ -120,18 +123,27 @@ export function ProductionActions({ id, status, remaining, uom, items, canCancel
             void call("issue", { date: f.get("date"), lines: lines.filter((l) => l.itemId && l.qty).map(({ itemId, qty }) => ({ itemId, qty })) });
           }}>
             <div className="w-48"><Field label={t("mfg.orders.date")} htmlFor="pi-date"><Input id="pi-date" name="date" type="date" defaultValue={todayIso()} required /></Field></div>
-            {lines.map((l) => (
-              <div key={l.key} className="grid items-end gap-3 md:grid-cols-[1fr_160px_auto]">
-                <Select value={l.itemId} onChange={(e) => setLines(lines.map((x) => (x.key === l.key ? { ...x, itemId: e.target.value } : x)))} aria-label={t("mfg.boms.component")}>
-                  <option value="">-</option>
-                  {sorted(items, locale).map((i) => <option key={i.id} value={i.id}>{localName(i, locale)} ({Number(i.stockQty).toLocaleString("en-IN")} {i.uom})</option>)}
-                </Select>
-                <Input value={l.qty} onChange={(e) => setLines(lines.map((x) => (x.key === l.key ? { ...x, qty: e.target.value } : x)))} inputMode="decimal" className="num text-right" aria-label={t("mfg.boms.qty")} />
-                {lines.length > 1 ? <button type="button" onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="rounded-md p-2 text-muted hover:text-danger" title={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button> : <span />}
-              </div>
-            ))}
-            <div className="flex gap-3">
-              <Button type="button" variant="ghost" className="-ml-3" onClick={() => setLines([...lines, { key: Math.max(...lines.map((x) => x.key)) + 1, itemId: "", qty: "" }])}><Plus className="size-4" aria-hidden />{t("mfg.boms.addLine")}</Button>
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted"><tr className="border-b border-border [&>th]:border-r [&>th]:border-rule [&>th]:px-2 [&>th]:py-1 [&>th]:font-medium [&>th:last-child]:border-r-0">
+                <th>{t("mfg.boms.component")}</th><th className="w-40 text-right">{t("mfg.boms.qty")}</th><th className="w-10" />
+              </tr></thead>
+              <tbody>
+                {lines.map((l) => (
+                  <tr key={l.key} className="border-b border-rule last:border-0 [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
+                    <td className="p-0">
+                      <Select value={l.itemId} onChange={(e) => setLines(lines.map((x) => (x.key === l.key ? { ...x, itemId: e.target.value } : x)))} aria-label={t("mfg.boms.component")} className={gridCellClass}>
+                        <option value="">-</option>
+                        {sorted(items, locale).map((i) => <option key={i.id} value={i.id}>{localName(i, locale)} ({Number(i.stockQty).toLocaleString("en-IN")} {i.uom})</option>)}
+                      </Select>
+                    </td>
+                    <td className="p-0"><Input value={l.qty} onChange={(e) => setLines(lines.map((x) => (x.key === l.key ? { ...x, qty: e.target.value } : x)))} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t("mfg.boms.qty")} /></td>
+                    <td className="text-center"><button type="button" disabled={lines.length === 1} onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="inline-flex size-8 items-center justify-center text-muted hover:text-danger disabled:opacity-40" title={t("common.remove")} aria-label={t("common.remove")}><Trash2 className="size-4" aria-hidden /></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div>
+              <Button type="button" variant="ghost" onClick={() => setLines([...lines, { key: Math.max(...lines.map((x) => x.key)) + 1, itemId: "", qty: "" }])}><Plus className="size-4" aria-hidden />{t("mfg.boms.addLine")}</Button>
             </div>
             <div className="flex gap-3">
               <Button type="submit" disabled={busy}>{t("mfg.orders.issue")}</Button>

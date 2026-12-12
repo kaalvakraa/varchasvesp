@@ -9,12 +9,13 @@ import {
 } from "../services/manufacturing.js";
 import { businessDate } from "@varchasv/domain";
 import { assertActorWarehouses } from "../lib/warehouse-policy.js";
+import { assertDateRight } from "../lib/rights.js";
 import { calendarDate, numberMatching } from "../lib/validation.js";
 
 const IsoDate = calendarDate();
 const Qty = z.union([z.string().regex(/^\d+(\.\d{1,4})?$/, "invalid_qty"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,4})?$/), "invalid_qty")]).transform(String);
 const Money = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_amount"), z.number().nonnegative().refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_amount")]).transform(String);
-const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0).max(100).refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_pct")]).transform(String);
+const Pct = z.union([z.string().regex(/^\d+(\.\d{1,2})?$/, "invalid_pct"), z.number().min(0, "invalid_pct").max(100, "invalid_pct").refine(numberMatching(/^\d+(\.\d{1,2})?$/), "invalid_pct")]).transform(String).refine((v) => Number(v) <= 100, "invalid_pct");
 const IdParam = z.object({ id: z.uuid() });
 const Reason = z.object({ reason: z.string().trim().min(3).max(300) });
 const today = () => businessDate();
@@ -60,15 +61,18 @@ export async function manufacturingRoutes(app: FastifyInstance, { db }: { db: Db
       itemId: z.uuid(), bomId: z.uuid().optional(), qty: Qty, date: IsoDate.default(today), sourceWarehouseId: z.uuid().optional(), targetWarehouseId: z.uuid().optional(),
       salesOrderId: z.uuid().optional(), notes: z.string().max(300).optional(), release: z.boolean().optional(),
     }).parse(req.body);
+    assertDateRight(requireTenant(req), body.date);
     return reply.code(201).send(await run(req, (tx, a) => createProductionOrder(tx, a, body)));
   });
   app.post("/production-orders/:id/release", { preHandler: can("inventory.edit") }, async (req) => { await run(req, (tx, a) => releaseProductionOrder(tx, a, IdParam.parse(req.params).id)); return { ok: true }; });
   app.post("/production-orders/:id/issue", { preHandler: can("inventory.create") }, async (req) => {
     const body = z.object({ date: IsoDate.default(today), notes: z.string().max(300).optional(), lines: z.array(z.object({ itemId: z.uuid(), qty: Qty })).min(1).max(100) }).parse(req.body);
+    assertDateRight(requireTenant(req), body.date);
     return run(req, (tx, a) => issueMaterials(tx, a, IdParam.parse(req.params).id, body));
   });
   app.post("/production-orders/:id/complete", { preHandler: can("inventory.create") }, async (req) => {
     const body = z.object({ date: IsoDate.default(today), goodQty: Qty, rejectedQty: Qty.optional(), close: z.boolean().optional(), notes: z.string().max(300).optional() }).parse(req.body);
+    assertDateRight(requireTenant(req), body.date);
     return run(req, (tx, a) => completeProduction(tx, a, IdParam.parse(req.params).id, body));
   });
   app.post("/production-orders/:id/cancel", { preHandler: can("inventory.cancel") }, async (req) => {
@@ -87,6 +91,7 @@ export async function manufacturingRoutes(app: FastifyInstance, { db }: { db: Db
       date: IsoDate.default(today),
       lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, action: z.enum(["make", "buy"]), supplierId: z.uuid().optional(), needBy: IsoDate.optional() })).min(1).max(200),
     }).parse(req.body);
+    assertDateRight(requireTenant(req), body.date);
     return run(req, (tx, a) => convertMrp(tx, a, body.date, body.lines));
   });
 
@@ -97,6 +102,7 @@ export async function manufacturingRoutes(app: FastifyInstance, { db }: { db: Db
       date: IsoDate, jobWorkerId: z.uuid(), process: z.string().trim().max(80).optional(), fromWarehouseId: z.uuid().optional(),
       lines: z.array(z.object({ itemId: z.uuid(), qty: Qty, capitalGoods: z.boolean().optional() })).min(1).max(100),
     }).parse(req.body);
+    assertDateRight(requireTenant(req), body.date);
     return reply.code(201).send(await run(req, (tx, a) => sendForJobWork(tx, a, body)));
   });
   app.post("/job-work/receive", { preHandler: can("inventory.create") }, async (req, reply) => {
@@ -104,6 +110,7 @@ export async function manufacturingRoutes(app: FastifyInstance, { db }: { db: Db
       date: IsoDate, sentChallanId: z.uuid(), toWarehouseId: z.uuid().optional(), charges: Money.optional(),
       received: z.array(z.object({ itemId: z.uuid(), qty: Qty })).min(1).max(100), consumed: z.array(z.object({ itemId: z.uuid(), qty: Qty })).min(1).max(100),
     }).parse(req.body);
+    assertDateRight(requireTenant(req), body.date);
     return reply.code(201).send(await run(req, (tx, a) => receiveFromJobWork(tx, a, body)));
   });
   app.post("/job-work/:id/cancel", { preHandler: can("inventory.cancel") }, async (req) => {

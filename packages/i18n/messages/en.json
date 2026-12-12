@@ -4369,14 +4369,17 @@
       "cost": "Cost",
       "none": "No BOMs yet.",
       "notes": "Notes",
-      "lines": "{count, plural, one {{count} material} other {{count} materials}}"
+      "lines": "{count, plural, one {{count} material} other {{count} materials}}",
+      "active": "Other version",
+      "uom": "Unit"
     },
     "workCentres": {
       "title": "Work centres",
       "name": "Work centre",
       "costPerHour": "Cost per hour (₹)",
       "add": "Add work centre",
-      "save": "Save"
+      "save": "Save",
+      "archived": "Archived"
     },
     "orders": {
       "title": "Production orders",
@@ -4413,7 +4416,8 @@
       "releaseNow": "Release straight away",
       "none": "No production orders yet.",
       "save": "Create order",
-      "cancel": "Cancel order"
+      "cancel": "Cancel order",
+      "limitNote": "Showing the latest 300 production orders."
     },
     "mrp": {
       "title": "Material planning (MRP)",
@@ -4477,7 +4481,22 @@
       "challan_cancelled": "That challan is cancelled.",
       "item_not_sent": "That item wasn't sent on this challan.",
       "more_than_sent": "More than is still with the job worker.",
-      "challan_has_receipts": "Goods have come back on this challan; cancel those first."
+      "challan_has_receipts": "Goods have come back on this challan; cancel those first.",
+      "work_centre_name_taken": "Another work centre already has this name.",
+      "work_centre_archived": "That work centre is archived. Pick a live one.",
+      "invalid_minutes": "Enter the minutes each operation takes, more than zero.",
+      "invalid_pct": "Wastage must be a percentage from 0 to 100, with up to 2 decimals.",
+      "invalid_amount": "Enter an amount in rupees, with up to 2 decimals.",
+      "item_archived": "One of these items is archived. Bring it back in Items, or pick another.",
+      "service_has_no_stock": "Services have no stock, so they can't be made, used up or sent for job work.",
+      "unknown_warehouse": "That store isn't one of this business's stores.",
+      "warehouse_archived": "That store is archived. Pick a live one.",
+      "warehouse_not_for_production": "Goods can't be made in or drawn from an in-transit, quality-hold or job-worker store.",
+      "warehouse_not_for_job_work": "Job work goes out of and comes back into an ordinary store, not an in-transit, quality-hold or job-worker one.",
+      "unknown_sales_order": "That sales order isn't open in this business.",
+      "date_before_order": "The date can't be before the production order's own date.",
+      "date_before_challan": "Goods can't come back before the date they were sent.",
+      "duplicate_line": "Each item can appear only once on a job-work challan. Add the quantities together."
     }
   },
   "pos": {
