@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { localName, todayIso } from "@/lib/format";
-import { Alert, Button, Card, Field, Input } from "../ui";
+import { Alert, Button, Card, Field, Input, cn, gridCellClass } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { Kbd, useAriaKeys } from "@/components/shortcuts/ShortcutProvider";
@@ -31,15 +32,14 @@ export function ReturnForm({ billId, lines, shortage = false, defaultNoteNo = ""
     e.preventDefault();
     setError(null);
     try {
-      const r = await api<{ id: string }>("/purchase-returns", {
+      const r = await api<{ id: string; warnings?: unknown[] }>("/purchase-returns", {
         body: { billId, date, reason, ...(noteNo.trim() ? { supplierNoteNo: noteNo.trim() } : {}), ...(shortage ? { shortage: true } : {}), lines: Object.entries(qty).filter(([, q]) => Number(q) > 0).map(([billLineId, q]) => ({ billLineId, qty: q })) },
       });
-      router.push(`/purchase/returns/${r.id}`);
+      // Returning goods that have since been sold takes stock below zero; the return page says so.
+      router.push(`/purchase/returns/${r.id}${r.warnings?.length ? `?w=${encodeURIComponent(JSON.stringify([{ code: "negative_stock" }]))}` : ""}`);
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : "generic";
-      const key = [`purchase.errors.${code}`, `vouchers.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["purchase.errors", "vouchers.errors", "sj.errors"]));
     }
   }
 
@@ -50,13 +50,13 @@ export function ReturnForm({ billId, lines, shortage = false, defaultNoteNo = ""
       {shortage ? <p className="mt-1 max-w-2xl text-sm text-muted">{t("purchase.returns.shortageHelp")}</p> : null}
       <form ref={formRef} onSubmit={submit} className="mt-4 flex flex-col gap-4">
         {error ? <Alert>{error}</Alert> : null}
-        <table data-grid data-voucher className="w-full max-w-2xl text-sm">
+        <table data-grid data-voucher className="w-full max-w-2xl border-collapse text-sm">
           <tbody>
             {lines.map((l) => (
-              <tr key={l.id} className="border-b border-border">
-                <td className="py-2 pr-4">{localName({ name: l.itemName, nameHi: l.itemNameHi }, locale)}</td>
-                <td className="w-40 py-2">
-                  <Input value={qty[l.id] ?? ""} onChange={(e) => setQty((q) => ({ ...q, [l.id]: e.target.value }))} inputMode="decimal" className="num text-right" placeholder={`≤ ${Number(l.max)}`} aria-label={`${t("purchase.qty")} ${l.itemName}`} />
+              <tr key={l.id} className="border-b border-rule [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
+                <td className="px-2 py-1.5">{localName({ name: l.itemName, nameHi: l.itemNameHi }, locale)}</td>
+                <td className="w-40 p-0">
+                  <Input value={qty[l.id] ?? ""} onChange={(e) => setQty((q) => ({ ...q, [l.id]: e.target.value }))} inputMode="decimal" className={cn(gridCellClass, "num text-right")} placeholder={`≤ ${Number(l.max)}`} aria-label={`${t("purchase.qty")} ${l.itemName}`} />
                 </td>
               </tr>
             ))}

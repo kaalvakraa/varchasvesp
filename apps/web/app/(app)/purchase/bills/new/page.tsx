@@ -23,12 +23,13 @@ type Linked =Doc & { supplierId: string; orderId?: string | null; lines: (Doc["l
 export default async function NewBillPage({ searchParams }: { searchParams: Promise<{ orderId?: string; receiptId?: string; n?: string; supplierId?: string; invoiceNo?: string; invoiceDate?: string; statementAmount?: string; inboundId?: string; draftId?: string }> }) {
   const { orderId, receiptId, n, supplierId, invoiceNo, invoiceDate, statementAmount, inboundId, draftId } = await searchParams;
   const t = await getTranslations("purchase.bills");
+  const td = await getTranslations("purchase.drafts");
   const [draft, me] = draftId ? await Promise.all([
     serverApi<{ id: string; state: string; inboundId: string | null; billId: string | null; reading: ReadBillResult | null }>(`/purchase-bill-drafts/${encodeURIComponent(draftId)}`),
     serverApi<Me>("/auth/me"),
   ]) : [null, null];
   if (draft?.billId) redirect(`/purchase/bills/${draft.billId}`);
-  if (draft?.state === "queued") return <FitScreen><PageHeader title="Supplier bill draft" /><Alert>The PDF is still being read. Reopen the draft from Purchase bills.</Alert></FitScreen>;
+  if (draft?.state === "queued") return <FitScreen><PageHeader title={td("pageTitle")} /><Alert>{td("stillReading")}</Alert></FitScreen>;
   const [s, i, setup, home] = await Promise.all([suppliers(), items(), inventorySetup(), homeState()]);
 
   let initial: { supplierId: string; orderId?: string; lines: DraftLine[] } | undefined;

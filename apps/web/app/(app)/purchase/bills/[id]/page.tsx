@@ -5,15 +5,17 @@ import { CancelDocument } from "@/components/CancelDocument";
 import { BillMatchStatus } from "@/components/purchase/BillMatchStatus";
 import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { loadPurchaseFlow, PurchaseFlowBar } from "@/components/purchase/PurchaseFlowBar";
+import { PurchaseWarnings } from "@/components/purchase/PurchaseWarnings";
 import { ReturnForm } from "@/components/purchase/ReturnForm";
 import { paySupplierHref } from "@/lib/purchase-flow";
+import { parseSavedWarnings } from "@/lib/saved-warnings";
 import { serverApi, type Me } from "@/lib/server-api";
 
 type Bill = Doc & { supplierInvoiceNo: string; supplierInvoiceDate: string; reverseCharge: boolean; voucherId: string | null; matchStatus: "unchecked" | "matched" | "exception"; paymentHold: boolean; holdReason: string | null; holdOverrideReason: string | null };
 
-export default async function BillPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ creditNote?: string }> }) {
+export default async function BillPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ creditNote?: string; w?: string }> }) {
   const { id } = await params;
-  const { creditNote } = await searchParams;
+  const { creditNote, w } = await searchParams;
   const t = await getTranslations();
   const [bill, me, flow, shortages] = await Promise.all([serverApi<Bill>(`/purchase-bills/${id}`), serverApi<Me>("/auth/me"), loadPurchaseFlow("bill", id), serverApi<{ billLineId: string; itemName: string; itemNameHi: string | null; available: string }[]>(`/purchase-bills/${id}/shortages`)]);
   const returnable = bill.lines.filter((l) => dec(l.qty).gt(l.returnedQty ?? "0"));
@@ -22,6 +24,7 @@ export default async function BillPage({ params, searchParams }: { params: Promi
   return (
     <DocDetail doc={bill} kind="bills" back="/purchase/bills" extraColumns={["returnedQty"]} flow={<PurchaseFlowBar flow={flow} kind="bill" docId={bill.id} permissions={me.permissions} />}
       subtitle={`${t("purchase.bills.invoiceNo")} ${bill.supplierInvoiceNo}${bill.reverseCharge ? " · RCM" : ""}`}>
+      <PurchaseWarnings warnings={parseSavedWarnings(w)} />
       {posted ? <BillMatchStatus bill={{ id: bill.id, matchStatus: bill.matchStatus, paymentHold: bill.paymentHold, holdReason: bill.holdReason, holdOverrideReason: bill.holdOverrideReason }} canRelease={me.permissions.includes("purchase.approve")} /> : null}
       {posted && payHref && me.permissions.includes("accounts.create") ? (
         <div className="mt-4">

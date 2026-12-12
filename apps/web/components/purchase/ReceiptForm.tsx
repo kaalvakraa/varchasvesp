@@ -8,12 +8,13 @@ import { useEffect, useRef, useState } from "react";
 import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { useWorkspaceDirty } from "@/lib/workspace-dirty";
 import { bandFor, priceFromBand, type MarginBand } from "@varchasv/domain";
-import { ApiError, api } from "@/lib/client-api";
+import { api } from "@/lib/client-api";
+import { errorText } from "@/lib/error-text";
 import { localName, rupees, todayIso } from "@/lib/format";
 import { fileUrl } from "@/lib/images";
 import type { ItemOption, SupplierOption, WarehouseOption } from "@/lib/masters";
 import { StyleGridPicker } from "../inventory/StyleGridPicker";
-import { Alert, Button, Card, Field, Input, Select } from "../ui";
+import { Alert, Button, Card, Field, Input, Select, cn, gridCellClass } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
 export interface ReceiptDraftLine { itemId: string; qty: string; rate: string; orderLineId?: string; maxQty?: string }
@@ -121,9 +122,7 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
       finish(intent, { detail: `/purchase/receipts/${r.id}?saved=1`, fresh: "/purchase/receipts/new", doc: t("purchase.receipts.title") });
       router.refresh();
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : "generic";
-      const key = [`purchase.errors.${code}`, `sj.errors.${code}`, `vouchers.errors.${code}`, `serials.errors.${code}`].find((k) => t.has(k));
-      setError(key ? t(key) : t("auth.errors.generic"));
+      setError(errorText(t, err, ["purchase.errors", "sj.errors", "vouchers.errors", "serials.errors"]));
       setBusy(false);
     }
   }
@@ -194,14 +193,14 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
         </div>
         <Card className="relative p-3 lg:min-h-0 lg:overflow-auto">
           <div className="overflow-x-auto lg:overflow-visible">
-            <table data-no-stack className="w-full text-sm max-lg:block lg:min-w-[820px]">
+            <table data-no-stack className="w-full border-collapse text-sm max-lg:block lg:min-w-[820px]">
               <thead className="sticky top-0 z-10 bg-surface text-left text-muted max-lg:hidden">
-                <tr className="border-b border-border">
+                <tr className="border-b border-border [&>th]:border-r [&>th]:border-rule [&>th]:px-2 [&>th:last-child]:border-r-0">
                   <th className="py-2 pr-3 font-medium">{t("purchase.item")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium">{t("purchase.qty")}</th>
                   <th className="w-28 py-2 pr-3 text-right font-medium">{t("inward.cost")}</th>
-                  <th className="w-36 py-2 pr-3 text-right font-medium">Landed cost / unit (excl. recoverable GST)</th>
-                  <th className="w-48 py-2 pr-3 font-medium">Posted bill / source + allocation basis</th>
+                  <th className="w-36 py-2 pr-3 text-right font-medium">{t("purchase.landed.perUnit")}</th>
+                  <th className="w-48 py-2 pr-3 font-medium">{t("purchase.landed.source")}</th>
                   <th className="w-28 py-2 pr-3 text-right font-medium">{t("inward.mrp")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium" title={t("inward.markupTitle")}>{t("inward.markupCol")}</th>
                   <th className="w-24 py-2 pr-3 text-right font-medium" title={t("inward.marginTitle")}>{t("inward.marginCol")}</th>
@@ -218,37 +217,37 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
                   const item = items.find((x) => x.id === l.itemId);
                   const rate = Number(l.rate) + (Number(l.landedCostPerUnit) || 0) + allocatedPerUnit(l), mrp = Number(l.mrp);
                   return (
-                    <tr key={l.key} data-key={l.key} className={`border-b border-border max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3 ${focus === l.itemId && l.itemId ? "bg-surface-2/60" : ""}`} onFocusCapture={() => setFocus(l.itemId)}>
+                    <tr key={l.key} data-key={l.key} className={`border-b border-border lg:border-rule lg:[&>td]:border-r lg:[&>td]:border-rule lg:[&>td]:p-0 lg:[&>td:last-child]:border-r-0 max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:rounded-lg max-lg:border max-lg:p-3 ${focus === l.itemId && l.itemId ? "bg-surface-2/60" : ""}`} onFocusCapture={() => setFocus(l.itemId)}>
                       <td data-label={t("purchase.item")} className={`py-2 pr-3 max-lg:col-span-2 ${M}`}>
-                        <Select value={l.itemId} disabled={!!l.orderLineId} onChange={(e) => { const id = e.target.value; update(l.key, { itemId: id, rate: l.rate || String(Number(items.find((x) => x.id === id)?.purchaseRate ?? "")), mrp: itemMrp(id), mrpSet: false }); setFocus(id); }} aria-label={`${t("purchase.item")} ${i + 1}`}>
+                        <Select value={l.itemId} disabled={!!l.orderLineId} onChange={(e) => { const id = e.target.value; update(l.key, { itemId: id, rate: l.rate || String(Number(items.find((x) => x.id === id)?.purchaseRate ?? "")), mrp: itemMrp(id), mrpSet: false }); setFocus(id); }} aria-label={`${t("purchase.item")} ${i + 1}`} className={gridCellClass}>
                           <option value="">{t("purchase.chooseItem")}</option>
                           {goods.map((it) => <option key={it.id} value={it.id}>{localName(it, locale)}</option>)}
                         </Select>
                       </td>
                       <td data-label={t("purchase.qty")} className={`py-2 pr-3 ${M}`}>
-                        <Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("purchase.qty")} />
-                        {l.maxQty ? <span className="block pt-0.5 text-right text-xs text-muted">≤ {Number(l.maxQty).toLocaleString("en-IN")} {item?.uom}</span> : null}
-                        {item?.trackSerials ? <textarea value={l.serials} onChange={(e) => update(l.key, { serials: e.target.value })} rows={2} placeholder={t("inward.serials")} aria-label={t("inward.serials")} className="num mt-1 w-full min-w-40 rounded-md border border-border bg-surface p-1 text-xs" /> : null}
+                        <Input value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t("purchase.qty")} />
+                        {l.maxQty ? <span className="block px-2 pb-0.5 text-right text-xs text-muted">≤ {Number(l.maxQty).toLocaleString("en-IN")} {item?.uom}</span> : null}
+                        {item?.trackSerials ? <textarea value={l.serials} onChange={(e) => update(l.key, { serials: e.target.value })} rows={2} placeholder={t("inward.serials")} aria-label={t("inward.serials")} className="num block w-full min-w-40 border-0 border-t border-rule bg-transparent px-2 py-1 text-xs focus:bg-primary-soft/50 focus:outline-none" /> : null}
                       </td>
-                      <td data-label={t("inward.cost")} className={`py-2 pr-3 ${M}`}><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t("inward.cost")} /></td>
-                      <td data-label="Landed cost / unit" className={`py-2 pr-3 ${M}`}><Input value={l.landedCostPerUnit} onChange={(e) => update(l.key, { landedCostPerUnit: e.target.value })} inputMode="decimal" className="num text-right" aria-label="Landed cost per unit, excluding recoverable GST" /></td>
-                      <td data-label="Posted bill / source + allocation basis" className={`py-2 pr-3 ${M}`}><Input value={l.landedCostNote} onChange={(e) => update(l.key, { landedCostNote: e.target.value })} maxLength={160} placeholder="Posted freight bill ID + allocation basis" aria-label="Posted source document and allocation basis" required={Number(l.landedCostPerUnit) > 0} /></td>
-                      <td data-label={t("inward.mrp")} className={`py-2 pr-3 ${M}`}><Input value={l.mrp} onChange={(e) => update(l.key, { mrp: e.target.value.replace(/[^\d.]/g, ""), mrpSet: true })} inputMode="decimal" className="num text-right" aria-label={t("inward.mrp")} /></td>
-                      <td data-label={t("inward.markupCol")} className={`num py-2 pr-3 text-right text-muted max-lg:text-left ${M}`}>{rate > 0 && mrp > 0 ? pct((mrp / rate - 1) * 100) : "-"}</td>
-                      <td data-label={t("inward.marginCol")} className={`num py-2 pr-3 text-right max-lg:text-left ${M} ${rate > 0 && mrp > 0 && mrp < rate ? "text-danger" : "text-muted"}`}>{rate > 0 && mrp > 0 ? pct((1 - rate / mrp) * 100) : "-"}</td>
-                      {exceptions ? (["short", "damaged", "hold"] as const).map((k) => <td key={k} data-label={t(`receiving.${k}`)} className={`py-2 pr-3 ${M}`}><Input value={l[k]} onChange={(e) => update(l.key, { [k]: e.target.value })} inputMode="decimal" className="num text-right" aria-label={t(`receiving.${k}`)} />
+                      <td data-label={t("inward.cost")} className={`py-2 pr-3 ${M}`}><Input value={l.rate} onChange={(e) => update(l.key, { rate: e.target.value })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t("inward.cost")} /></td>
+                      <td data-label={t("purchase.landed.perUnitShort")} className={`py-2 pr-3 ${M}`}><Input value={l.landedCostPerUnit} onChange={(e) => update(l.key, { landedCostPerUnit: e.target.value })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t("purchase.landed.perUnitAria")} /></td>
+                      <td data-label={t("purchase.landed.source")} className={`py-2 pr-3 ${M}`}><Input value={l.landedCostNote} onChange={(e) => update(l.key, { landedCostNote: e.target.value })} maxLength={160} placeholder={t("purchase.landed.sourcePlaceholder")} aria-label={t("purchase.landed.sourceAria")} className={gridCellClass} required={Number(l.landedCostPerUnit) > 0} /></td>
+                      <td data-label={t("inward.mrp")} className={`py-2 pr-3 ${M}`}><Input value={l.mrp} onChange={(e) => update(l.key, { mrp: e.target.value.replace(/[^\d.]/g, ""), mrpSet: true })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t("inward.mrp")} /></td>
+                      <td data-label={t("inward.markupCol")} className={`num py-2 pr-3 text-right text-muted max-lg:text-left ${M}`}><span className="block lg:px-2 lg:py-1.5">{rate > 0 && mrp > 0 ? pct((mrp / rate - 1) * 100) : "-"}</span></td>
+                      <td data-label={t("inward.marginCol")} className={`num py-2 pr-3 text-right max-lg:text-left ${M} ${rate > 0 && mrp > 0 && mrp < rate ? "text-danger" : "text-muted"}`}><span className="block lg:px-2 lg:py-1.5">{rate > 0 && mrp > 0 ? pct((1 - rate / mrp) * 100) : "-"}</span></td>
+                      {exceptions ? (["short", "damaged", "hold"] as const).map((k) => <td key={k} data-label={t(`receiving.${k}`)} className={`py-2 pr-3 ${M}`}><Input value={l[k]} onChange={(e) => update(l.key, { [k]: e.target.value })} inputMode="decimal" className={cn(gridCellClass, "num text-right")} aria-label={t(`receiving.${k}`)} />
                         {k === "damaged" && Number(l.damaged) > 0 ? (
-                          <select value={l.defectCode} onChange={(e) => update(l.key, { defectCode: e.target.value })} aria-label={t("receiving.defect")} className="mt-1 h-9 w-full rounded-md border border-border bg-surface px-1.5 text-xs">
+                          <select value={l.defectCode} onChange={(e) => update(l.key, { defectCode: e.target.value })} aria-label={t("receiving.defect")} className="block h-8 w-full border-0 border-t border-rule bg-transparent px-2 text-xs focus:bg-primary-soft/50 focus:outline-none">
                             <option value="">{t("receiving.defect")}</option>
                             {DEFECT_CODES.map((d) => <option key={d} value={d}>{t(`receiving.defects.${d}`)}</option>)}
                           </select>
                         ) : null}
                       </td>) : null}
-                      {batches ? <td data-label={t("sj.batch")} className={`py-2 pr-3 ${M}`}><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} /></td> : null}
-                      {batches ? <td data-label={t("sj.expiry")} className={`py-2 pr-3 ${M}`}><Input type="date" value={l.expiry} onChange={(e) => update(l.key, { expiry: e.target.value })} aria-label={t("sj.expiry")} /></td> : null}
+                      {batches ? <td data-label={t("sj.batch")} className={`py-2 pr-3 ${M}`}><Input value={l.batchNo} onChange={(e) => update(l.key, { batchNo: e.target.value })} maxLength={40} required={item?.trackBatches} aria-label={t("sj.batch")} className={gridCellClass} /></td> : null}
+                      {batches ? <td data-label={t("sj.expiry")} className={`py-2 pr-3 ${M}`}><Input type="date" value={l.expiry} onChange={(e) => update(l.key, { expiry: e.target.value })} aria-label={t("sj.expiry")} className={gridCellClass} /></td> : null}
                       <td className="py-2 text-right max-lg:col-span-2 max-lg:flex max-lg:justify-end max-lg:py-0">
                         {lines.length > 1 ? (
-                          <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger max-lg:size-11" title={t("common.remove")}>
+                          <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="grid size-8 place-items-center text-muted hover:bg-surface-2 hover:text-danger max-lg:size-11" title={t("common.remove")}>
                             <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
                           </button>
                         ) : null}
@@ -269,22 +268,22 @@ export function ReceiptForm({ suppliers, items, warehouses, initial, bands = [] 
           ) : null}
           {!initial ? <section className="mt-4 border-t border-border pt-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div><h3 className="text-sm font-semibold">Shared inward charges</h3><p className="mt-1 text-xs text-muted">Enter the source bill total, recoverable GST, allocation basis and the net amount assigned to each receipt line.</p></div>
-              <Button type="button" variant="ghost" onClick={() => setLandedCharges((all) => [...all, { key: nextKey++, description: "", sourceDocument: "", grossAmount: "", recoverableGst: "0", allocationBasis: "net_value", allocations: {} }])}><Plus className="size-4" aria-hidden />Add charge</Button>
+              <div><h3 className="text-sm font-semibold">{t("purchase.landed.sharedTitle")}</h3><p className="mt-1 text-xs text-muted">{t("purchase.landed.sharedHelp")}</p></div>
+              <Button type="button" variant="ghost" onClick={() => setLandedCharges((all) => [...all, { key: nextKey++, description: "", sourceDocument: "", grossAmount: "", recoverableGst: "0", allocationBasis: "net_value", allocations: {} }])}><Plus className="size-4" aria-hidden />{t("purchase.landed.addCharge")}</Button>
             </div>
             {landedCharges.map((charge, chargeIndex) => <div key={charge.key} className="mt-3 rounded-md border border-border p-3">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_140px_140px_160px_auto]">
-                <Field label="Charge" htmlFor={`landed-description-${charge.key}`}><Input id={`landed-description-${charge.key}`} value={charge.description} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, description: e.target.value } : x))} maxLength={120} placeholder="Freight, handling, non-recoverable tax" required /></Field>
-                <Field label="Source document" htmlFor={`landed-source-${charge.key}`}><Input id={`landed-source-${charge.key}`} value={charge.sourceDocument} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, sourceDocument: e.target.value } : x))} maxLength={120} placeholder="Invoice or bill reference" required /></Field>
-                <Field label="Gross amount" htmlFor={`landed-gross-${charge.key}`}><Input id={`landed-gross-${charge.key}`} value={charge.grossAmount} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, grossAmount: e.target.value } : x))} inputMode="decimal" className="num text-right" required /></Field>
-                <Field label="Recoverable GST" htmlFor={`landed-gst-${charge.key}`}><Input id={`landed-gst-${charge.key}`} value={charge.recoverableGst} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, recoverableGst: e.target.value } : x))} inputMode="decimal" className="num text-right" required /></Field>
-                <Field label="Allocation basis" htmlFor={`landed-basis-${charge.key}`}><Select id={`landed-basis-${charge.key}`} value={charge.allocationBasis} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, allocationBasis: e.target.value as LandedBasis } : x))}><option value="direct">Direct to line</option><option value="weight">Shipment weight</option><option value="volume">Shipment volume</option><option value="net_value">Net purchase value</option><option value="units">Units</option></Select></Field>
-                <button type="button" onClick={() => setLandedCharges((all) => all.filter((x) => x.key !== charge.key))} className="grid size-10 place-items-center self-end rounded-md text-muted hover:bg-surface-2 hover:text-danger" title="Remove charge"><Trash2 className="size-4" aria-hidden /><span className="sr-only">Remove charge {chargeIndex + 1}</span></button>
+                <Field label={t("purchase.landed.charge")} htmlFor={`landed-description-${charge.key}`}><Input id={`landed-description-${charge.key}`} value={charge.description} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, description: e.target.value } : x))} maxLength={120} placeholder={t("purchase.landed.chargePlaceholder")} required /></Field>
+                <Field label={t("purchase.landed.sourceDocument")} htmlFor={`landed-source-${charge.key}`}><Input id={`landed-source-${charge.key}`} value={charge.sourceDocument} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, sourceDocument: e.target.value } : x))} maxLength={120} placeholder={t("purchase.landed.sourceDocumentPlaceholder")} required /></Field>
+                <Field label={t("purchase.landed.gross")} htmlFor={`landed-gross-${charge.key}`}><Input id={`landed-gross-${charge.key}`} value={charge.grossAmount} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, grossAmount: e.target.value } : x))} inputMode="decimal" className="num text-right" required /></Field>
+                <Field label={t("purchase.landed.recoverableGst")} htmlFor={`landed-gst-${charge.key}`}><Input id={`landed-gst-${charge.key}`} value={charge.recoverableGst} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, recoverableGst: e.target.value } : x))} inputMode="decimal" className="num text-right" required /></Field>
+                <Field label={t("purchase.landed.basis")} htmlFor={`landed-basis-${charge.key}`}><Select id={`landed-basis-${charge.key}`} value={charge.allocationBasis} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, allocationBasis: e.target.value as LandedBasis } : x))}>{(["direct", "weight", "volume", "net_value", "units"] as const).map((b) => <option key={b} value={b}>{t(`purchase.landed.bases.${b}`)}</option>)}</Select></Field>
+                <button type="button" onClick={() => setLandedCharges((all) => all.filter((x) => x.key !== charge.key))} className="grid size-10 place-items-center self-end rounded-md text-muted hover:bg-surface-2 hover:text-danger" title={t("purchase.landed.removeCharge")}><Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("purchase.landed.removeChargeN", { n: chargeIndex + 1 })}</span></button>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {lines.filter((line) => line.itemId && (Number(line.qty) > 0 || Number(line.hold) > 0)).map((line) => <Field key={line.key} label={`Allocated to ${localName(items.find((item) => item.id === line.itemId)!, locale)} · net amount`} htmlFor={`landed-allocation-${charge.key}-${line.key}`}><Input id={`landed-allocation-${charge.key}-${line.key}`} value={charge.allocations[line.key] ?? ""} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, allocations: { ...x.allocations, [line.key]: e.target.value } } : x))} inputMode="decimal" className="num text-right" /></Field>)}
+                {lines.filter((line) => line.itemId && (Number(line.qty) > 0 || Number(line.hold) > 0)).map((line) => <Field key={line.key} label={t("purchase.landed.allocatedTo", { item: localName(items.find((item) => item.id === line.itemId)!, locale) })} htmlFor={`landed-allocation-${charge.key}-${line.key}`}><Input id={`landed-allocation-${charge.key}-${line.key}`} value={charge.allocations[line.key] ?? ""} onChange={(e) => setLandedCharges((all) => all.map((x) => x.key === charge.key ? { ...x, allocations: { ...x.allocations, [line.key]: e.target.value } } : x))} inputMode="decimal" className="num text-right" /></Field>)}
               </div>
-              <p className="mt-2 text-xs text-muted">Net charge to allocate: {rupees((Number(charge.grossAmount || 0) - Number(charge.recoverableGst || 0)).toFixed(2))}. Allocation amounts must total this value.</p>
+              <p className="mt-2 text-xs text-muted">{t("purchase.landed.netToAllocate", { amount: rupees((Number(charge.grossAmount || 0) - Number(charge.recoverableGst || 0)).toFixed(2)) })}</p>
             </div>)}
           </section> : null}
         </Card>

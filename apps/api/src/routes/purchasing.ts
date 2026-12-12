@@ -502,6 +502,7 @@ export async function purchasingRoutes(app: FastifyInstance, { db }: { db: Db })
       billId: z.uuid(), date: IsoDate, reason: z.string().trim().min(3).max(300), supplierNoteNo: z.string().trim().max(60).optional(), warehouseId: z.uuid().optional(), shortage: z.boolean().optional(), kind: z.enum(["goods", "shortage", "damaged"]).optional(),
       lines: z.array(z.object({ billLineId: z.uuid(), qty: Qty })).min(1).max(300),
     }).parse(req.body);
+    assertDateRight(auth, body.date);
     const r = await withTenant(db, auth.tenantId, (tx) => createPurchaseReturn(tx, actor(auth, req.ip), body));
     return reply.code(201).send({ ...r.purchaseReturn, warnings: r.warnings });
   });

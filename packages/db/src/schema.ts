@@ -1010,8 +1010,9 @@ export const purchaseBills = pgTable("purchase_bills", {
   createdAt: createdAt(),
 }, (t) => [
   uniqueIndex("purchase_bills_number").on(t.companyId, t.number),
-  // The same supplier invoice can't be booked twice (a common and costly mistake).
-  uniqueIndex("purchase_bills_supplier_invoice").on(t.companyId, t.supplierId, t.supplierInvoiceNo, t.supplierInvoiceDate),
+  // The same supplier invoice can't be booked twice (a common and costly mistake). A cancelled bill no longer holds it, so a
+  // bill entered wrongly can be cancelled and entered again (migrations/online/0232).
+  uniqueIndex("purchase_bills_supplier_invoice_live").on(t.companyId, t.supplierId, t.supplierInvoiceNo, t.supplierInvoiceDate).where(sql`${t.status} <> 'cancelled'`),
 ]);
 
 export const purchaseBillLines = pgTable("purchase_bill_lines", {

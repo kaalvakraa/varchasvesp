@@ -679,6 +679,8 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   const supplier = await loadSupplier(tx, company.id, input.supplierId);
   const branch = await loadBranch(tx, company.id, input.branchId);
   if (input.supplierInvoiceDate > input.date) throw badRequest("invoice_after_posting_date");
+  // Credit runs from the supplier's invoice date, so a due date before it is a typing mistake.
+  if (input.dueOn && input.dueOn < input.supplierInvoiceDate) throw badRequest("due_before_invoice_date");
   const [sourceOrder] = input.orderId ? await tx.select().from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, input.orderId)).for("update") : [];
   if (input.orderId && (!sourceOrder || sourceOrder.companyId !== company.id)) throw badRequest("unknown_order");
   if (sourceOrder) {
