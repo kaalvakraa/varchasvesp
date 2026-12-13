@@ -5000,7 +5000,13 @@
       "location": "Location",
       "serialNo": "Serial no.",
       "custodian": "With",
-      "none": "No assets yet."
+      "none": "No assets yet.",
+      "search": "Search code, name, class or location",
+      "filterStatus": "Show",
+      "all": "All",
+      "export": "Export CSV",
+      "totalActive": "Total of assets in use shown",
+      "noMatch": "No asset matches this search."
     },
     "classes": {
       "title": "Asset classes",
@@ -5040,7 +5046,16 @@
       "invoiceRef": "Bill no.",
       "openingAccumulated": "Depreciation charged before",
       "notes": "Notes",
-      "save": "Add asset"
+      "save": "Add asset",
+      "itcTreatment": "Purchase GST treatment",
+      "itcChoose": "Choose the reviewed treatment",
+      "itcTreatments": {
+        "capitalise": "Include GST in the asset cost",
+        "eligible": "Take as input credit"
+      },
+      "itcReason": "Reason for the GST treatment",
+      "itcEvidence": "Review evidence or invoice reference",
+      "itcHint": "A GST purchase needs a reviewed treatment, a reason and evidence. Input credit taken here is debited to the input tax ledgers at once. GSTR-3B claims it in the month of purchase on the books basis, or once GSTR-2B shows the invoice on the 2B basis."
     },
     "detail": {
       "history": "Depreciation charged",
@@ -5057,7 +5072,15 @@
       "disposed": "Sold on {date} for {value}",
       "profit": "Profit on sale",
       "loss": "Loss on sale",
-      "purchase": "Purchase entry"
+      "purchase": "Purchase entry",
+      "buyerGstin": "Buyer GSTIN (if registered)",
+      "hsn": "HSN for the sale",
+      "confirmTitle": "Record this sale?",
+      "confirmText": "This posts the sale entry and closes the asset. Depreciation is charged up to the sale date first. To undo it you would cancel the entries.",
+      "confirm": "Record the sale",
+      "back": "Back",
+      "s186": "Section 18(6): the credit taken on this asset less {pct}% ({quarters} quarters) is {reduced}, more than the {onValue} tax on the sale value, so {extra} more output tax was posted and taken off the profit.",
+      "s186Short": "Includes {extra} output tax under section 18(6)."
     },
     "depreciation": {
       "title": "Depreciation",
@@ -5119,7 +5142,26 @@
       "buyer_state_mismatch": "The buyer state does not match the GSTIN.",
       "buyer_state_required": "Choose the buyer place of supply.",
       "asset_itc_review_required": "Choose whether GST is eligible for input credit or must be capitalised, and record the review reason and evidence.",
-      "asset_itc_eligibility_evidence_required": "Eligible input credit requires GST registration and the supplier invoice reference. It remains pending reconciliation."
+      "asset_itc_eligibility_evidence_required": "Eligible input credit requires GST registration and the supplier invoice reference. It remains pending reconciliation.",
+      "gst_rate_required": "Input credit was taken on this asset, so its sale is taxable. Choose the GST rate on the sale.",
+      "sold_before_invoice": "The sale date is before the purchase invoice date."
+    },
+    "gst": {
+      "title": "Purchase GST",
+      "treatment": "GST treatment",
+      "treatments": {
+        "capitalise": "GST included in the asset cost",
+        "eligible": "Taken as input credit",
+        "not_applicable": "No purchase GST"
+      },
+      "values": "Before GST / invoice total",
+      "reason": "Reviewed reason",
+      "evidence": "Evidence reference",
+      "statement": "Seen in GSTR-2B",
+      "notYet": "Not yet",
+      "pending": "The input credit on this asset is in the books, but no GSTR-2B you imported shows its invoice yet. GSTR-3B claims it on the books basis; on the 2B basis it waits until the statement shows the invoice.",
+      "legacy": "This earlier purchase has no recorded GST review. Its posting is unchanged. Ask your accountant to review the invoice, input tax and asset cost before relying on it for a GST claim.",
+      "opening": "This asset was brought forward as an opening balance. No purchase GST or input credit was recorded for it."
     }
   },
   "expenses": {

@@ -4,6 +4,7 @@ import { businessDate, dec, money, itcFrom2b, itc16_4Deadline } from "@varchasv/
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
+import { eligibleAssetCredits, matchAssetsToStatement } from "./assets.js";
 import { outstanding } from "./returns.js";
 import { threeBDueOn } from "./gst-obligations.js";
 
@@ -290,7 +291,12 @@ export async function reconcile2B(tx: Tx, period: string, source: "2b" | "2a" = 
   const company = await resolveCompany(tx);
   const [imp] = await tx.select().from(tables.gstr2bImports).where(and(eq(tables.gstr2bImports.companyId, company.id), eq(tables.gstr2bImports.period, period), eq(tables.gstr2bImports.source, source)));
   if (!imp) throw notFound("no_statement");
-  const rows = await tx.select().from(tables.gstr2bRows).where(eq(tables.gstr2bRows.importId, imp.id)).orderBy(asc(tables.gstr2bRows.ctin), asc(tables.gstr2bRows.docDate));
+  const stored = await tx.select().from(tables.gstr2bRows).where(eq(tables.gstr2bRows.importId, imp.id)).orderBy(asc(tables.gstr2bRows.ctin), asc(tables.gstr2bRows.docDate));
+  // A capital-goods invoice is recorded on the asset, not as a bill, so the stored match calls it "not in your books".
+  // It is matched to the asset here, the same way (GSTIN and invoice number), and its amounts compared like a bill's.
+  const assetCredits = await eligibleAssetCredits(tx, company.id);
+  const assetMatches = matchAssetsToStatement(assetCredits, stored);
+  const rows = stored.map((r) => { const am = assetMatches.get(r.id); return am ? { ...r, match: am.diff ? "amount_diff" : "matched", diff: am.diff, assetId: am.asset.id, assetCode: am.asset.code } : { ...r, assetId: null, assetCode: null }; });
   const taxOf = (r: { igst: string; cgst: string; sgst: string; cess: string }) => dec(r.igst).plus(r.cgst).plus(r.sgst).plus(r.cess);
   const seen = new Set(rows.map((r) => r.billId).filter(Boolean));
   const start = `${period.slice(2)}-${period.slice(0, 2)}-01`;
@@ -299,9 +305,9 @@ export async function reconcile2B(tx: Tx, period: string, source: "2b" | "2a" = 
     .innerJoin(tables.accounts, eq(tables.accounts.id, tables.purchaseBills.supplierId))
     .where(and(eq(tables.purchaseBills.companyId, company.id), eq(tables.purchaseBills.status, "posted"), sql`${tables.purchaseBills.date} between ${start}::date and ${end}::date`));
   const missing = booked.filter((x) => x.gstin && !seen.has(x.b.id) && !x.b.reverseCharge && taxOf(x.b).gt(0));
-  const row = (r: (typeof rows)[number]) => ({ id: r.id, ctin: r.ctin, supplier: r.supplierName, kind: r.kind, docNo: r.docNo, docDate: r.docDate, taxable: r.taxable, tax: money(taxOf(r).times(r.kind === "note" ? -1 : 1)), itcAvailable: r.itcAvailable, reason: r.reason, match: r.match, diff: r.diff, decision: r.decision, decisionNote: r.decisionNote, metadata: r.metadata });
+  const row = (r: (typeof rows)[number]) => ({ id: r.id, ctin: r.ctin, supplier: r.supplierName, kind: r.kind, docNo: r.docNo, docDate: r.docDate, taxable: r.taxable, tax: money(taxOf(r).times(r.kind === "note" ? -1 : 1)), itcAvailable: r.itcAvailable, reason: r.reason, match: r.match, diff: r.diff, decision: r.decision, decisionNote: r.decisionNote, metadata: r.metadata, assetId: r.assetId, assetCode: r.assetCode });
   const creditBooks = await tx.select().from(tables.purchaseBills).where(and(eq(tables.purchaseBills.companyId, company.id), eq(tables.purchaseBills.status, "posted"), eq(tables.purchaseBills.reverseCharge, false)));
-  const credit = itcFrom2b(rows.map((r) => ({ ...r, reviewRequired: r.match === "amount_diff", kind: r.kind === "note" ? "note" : "invoice", section: typeof r.metadata?.section === "string" ? r.metadata.section : undefined, imsAction: typeof r.metadata?.imsAction === "string" ? r.metadata.imsAction : undefined, amendmentDelta: r.metadata?.amendmentDelta as { igst: string; cgst: string; sgst: string; cess: string } | undefined })), new Map(creditBooks.map((b) => [b.id, { igst: b.igst, cgst: b.cgst, sgst: money(dec(b.sgst).plus(b.utgst)), cess: b.cess }])));
+  const credit = itcFrom2b(rows.map((r) => ({ ...r, billId: r.billId ?? (r.assetId ? `asset:${r.assetId}` : null), reviewRequired: r.match === "amount_diff", kind: r.kind === "note" ? "note" : "invoice", section: typeof r.metadata?.section === "string" ? r.metadata.section : undefined, imsAction: typeof r.metadata?.imsAction === "string" ? r.metadata.imsAction : undefined, amendmentDelta: r.metadata?.amendmentDelta as { igst: string; cgst: string; sgst: string; cess: string } | undefined })), new Map([...creditBooks.map((b) => [b.id, { igst: b.igst, cgst: b.cgst, sgst: money(dec(b.sgst).plus(b.utgst)), cess: b.cess }] as const), ...[...assetMatches.values()].map((m) => [`asset:${m.asset.id}`, m.asset.heads] as const)]));
   const sectionCredits: Record<string, { igst: string; cgst: string; sgst: string; cess: string }> = {};
   for (const r of rows) {
     const section = String(r.metadata?.section ?? "legacy");

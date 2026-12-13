@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import {
-  ASSET_CLASS_PRESETS, DepreciationError, addDaysIso, bookDepreciation, computeLineTax, dec, disposalResult, fiscalYearOf, itBlockDepreciation, money, validateGstin,
+  ASSET_CLASS_PRESETS, DepreciationError, addDaysIso, capitalGoodsSupplyFloor, bookDepreciation, computeLineTax, dec, disposalResult, fiscalYearOf, itBlockDepreciation, money, validateGstin,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
@@ -195,16 +195,79 @@ export async function listAssets(tx: Tx) {
     .innerJoin(tables.assetClasses, eq(tables.assetClasses.id, tables.assets.classId)).leftJoin(tables.employees, eq(tables.employees.id, tables.assets.custodianId))
     .where(eq(tables.assets.companyId, company.id)).orderBy(asc(tables.assets.code));
   const dep = await charged(tx, rows.map((r) => r.a.id));
+  const seen = await assetsSeenInStatement(tx, company.id);
   return rows.map((r) => {
     const accumulated = dec(r.a.openingAccumulated).plus(dep.get(r.a.id)?.total ?? 0);
-    return { ...r.a, ...purchaseTaxReview(r.a), className: r.className, custodian: r.custodian, accumulated: money(accumulated), bookValue: r.a.status === "disposed" ? "0.00" : money(dec(r.a.cost).minus(accumulated)), depreciatedTo: dep.get(r.a.id)?.to ?? null };
+    return { ...r.a, ...purchaseTaxReview(r.a, seen.get(r.a.id)), className: r.className, custodian: r.custodian, accumulated: money(accumulated), bookValue: r.a.status === "disposed" ? "0.00" : money(dec(r.a.cost).minus(accumulated)), depreciatedTo: dep.get(r.a.id)?.to ?? null };
   });
 }
 
-function purchaseTaxReview(asset: Pick<typeof tables.assets.$inferSelect, "purchaseTax" | "voucherId">) {
+// ---- the asset invoice against GSTR-2B ----------------------------------------------------------------------
+// Section 16(2)(aa) CGST Act and Rule 36(4): credit on an invoice is available only once it shows in GSTR-2B. A
+// capital-goods invoice is recorded on the asset, not as a purchase bill, so the statement's bill matching never
+// saw it: under the 2B basis its credit was silently left out of GSTR-3B, and the asset said "pending" forever.
+// The asset is matched the way bills are (gstwork.ts): the supplier GSTIN and the invoice number, ignoring
+// punctuation and leading zeros. Trigger 0191 keeps the purchase facts fixed, so the match is worked out when
+// read rather than written back to the asset.
+
+type Heads = { igst: string; cgst: string; sgst: string; cess: string };
+const normDoc = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^0+/, "");
+const ASSET_TOL = dec("1");
+
+/** Every asset whose purchase GST was taken as eligible credit, with the heads the ledger debited (SGST and UTGST together, as the returns show them). */
+export async function eligibleAssetCredits(tx: Tx, companyId: string) {
+  const rows = await tx.select({ id: tables.assets.id, code: tables.assets.code, purchaseTax: tables.assets.purchaseTax }).from(tables.assets)
+    .where(and(eq(tables.assets.companyId, companyId), sql`${tables.assets.purchaseTax}->>'itcTreatment' = 'eligible'`));
+  return rows.flatMap((r) => r.purchaseTax ? [{
+    id: r.id, code: r.code, date: r.purchaseTax.date, gstin: r.purchaseTax.supplierGstin, invoiceRef: r.purchaseTax.invoiceRef,
+    heads: { igst: money(r.purchaseTax.igst), cgst: money(r.purchaseTax.cgst), sgst: money(dec(r.purchaseTax.sgst).plus(r.purchaseTax.utgst)), cess: money(r.purchaseTax.cess) } as Heads,
+  }] : []);
+}
+export type EligibleAssetCredit = Awaited<ReturnType<typeof eligibleAssetCredits>>[number];
+
+/**
+ * Statement rows that are an eligible asset's invoice, keyed by row id. Only rows no purchase bill claimed are looked at, and
+ * ISD rows never match (they are not a supplier's invoice). `diff` lists the heads where the statement and the asset differ by
+ * more than a rupee, the same tolerance the bill matching uses.
+ */
+export function matchAssetsToStatement(assets: EligibleAssetCredit[], rows: { id: string; ctin: string; docNo: string; billId: string | null; metadata: Record<string, unknown> | null; igst: string; cgst: string; sgst: string; cess: string }[]) {
+  const byKey = new Map(assets.filter((a) => a.gstin && a.invoiceRef).map((a) => [`${a.gstin}|${normDoc(a.invoiceRef!)}`, a]));
+  const out = new Map<string, { asset: EligibleAssetCredit; diff: Record<string, string> | null }>();
+  for (const r of rows) {
+    if (r.billId || ["isd", "isda"].includes(String(r.metadata?.section ?? ""))) continue;
+    const original = typeof r.metadata?.originalDocNo === "string" && r.metadata.originalDocNo ? r.metadata.originalDocNo : r.docNo;
+    const asset = byKey.get(`${r.ctin}|${normDoc(original)}`);
+    if (!asset) continue;
+    const d: Record<string, string> = {};
+    for (const k of ["igst", "cgst", "sgst", "cess"] as const) { const delta = dec(r[k]).minus(asset.heads[k]); if (delta.abs().gt(ASSET_TOL)) d[k] = money(delta); }
+    out.set(r.id, { asset, diff: Object.keys(d).length ? d : null });
+  }
+  return out;
+}
+
+/** For each eligible asset, the GSTR-2B periods whose statement shows its invoice. */
+async function assetsSeenInStatement(tx: Tx, companyId: string, ids?: string[]) {
+  const assets = (await eligibleAssetCredits(tx, companyId)).filter((a) => !ids || ids.includes(a.id));
+  const seen = new Map<string, string[]>();
+  const gstins = [...new Set(assets.map((a) => a.gstin).filter((g): g is string => !!g))];
+  if (!gstins.length) return seen;
+  const rows = await tx.select({ r: tables.gstr2bRows, period: tables.gstr2bImports.period }).from(tables.gstr2bRows)
+    .innerJoin(tables.gstr2bImports, eq(tables.gstr2bImports.id, tables.gstr2bRows.importId))
+    .where(and(eq(tables.gstr2bImports.companyId, companyId), eq(tables.gstr2bImports.source, "2b"), inArray(tables.gstr2bRows.ctin, gstins)));
+  const matches = matchAssetsToStatement(assets, rows.map((x) => x.r));
+  for (const x of rows) { const m = matches.get(x.r.id); if (m) seen.set(m.asset.id, [...(seen.get(m.asset.id) ?? []), x.period]); }
+  return seen;
+}
+
+function purchaseTaxReview(asset: Pick<typeof tables.assets.$inferSelect, "purchaseTax" | "voucherId">, statementPeriods?: string[]) {
   const pending = asset.purchaseTax?.reconciliationStatus === "pending";
+  const inStatement = pending && !!statementPeriods?.length;
   const legacyPurchase = !asset.purchaseTax && !!asset.voucherId;
-  return {purchaseTaxReviewRequired:pending || legacyPurchase,purchaseTaxReviewReason:pending?"statement_reconciliation_pending":legacyPurchase?"legacy_purchase_evidence_missing":!asset.purchaseTax?"opening_balance_no_current_itc_claim":null};
+  return {
+    purchaseTaxReviewRequired: (pending && !inStatement) || legacyPurchase,
+    purchaseTaxReviewReason: inStatement ? null : pending ? "statement_reconciliation_pending" : legacyPurchase ? "legacy_purchase_evidence_missing" : !asset.purchaseTax ? "opening_balance_no_current_itc_claim" : null,
+    statementPeriods: inStatement ? statementPeriods! : [],
+  };
 }
 
 export async function getAsset(tx: Tx, id: string) {
@@ -216,8 +279,9 @@ export async function getAsset(tx: Tx, id: string) {
   const accumulated = history.reduce((s, h) => s.plus(h.e.amount), dec(row.a.openingAccumulated));
   const vouchers = await tx.select({ id: tables.vouchers.id, number: tables.vouchers.number }).from(tables.vouchers)
     .where(inArray(tables.vouchers.id, [row.a.voucherId, row.a.disposalVoucherId].filter((x): x is string => !!x).concat(["00000000-0000-0000-0000-000000000000"])));
+  const seen = await assetsSeenInStatement(tx, row.a.companyId, [row.a.id]);
   return {
-    ...row.a, ...purchaseTaxReview(row.a), class: row.cls, accumulated: money(accumulated), bookValue: row.a.status === "disposed" ? "0.00" : money(dec(row.a.cost).minus(accumulated)),
+    ...row.a, ...purchaseTaxReview(row.a, seen.get(row.a.id)), class: row.cls, accumulated: money(accumulated), bookValue: row.a.status === "disposed" ? "0.00" : money(dec(row.a.cost).minus(accumulated)),
     history: history.map((h) => ({ from: h.r.fromDate, to: h.r.toDate, amount: h.e.amount, days: h.e.days, voucher: h.number })),
     purchaseVoucher: vouchers.find((v) => v.id === row.a.voucherId)?.number ?? null, disposalVoucher: vouchers.find((v) => v.id === row.a.disposalVoucherId)?.number ?? null,
   };
@@ -335,8 +399,29 @@ export async function disposeAsset(tx: Tx, actor: Actor, id: string, input: { da
   if (!home) throw badRequest("branch_state_required");
   const fiscal = computeLineTax({qty: "1", rate: money(sale), gstRate: rate.toFixed(2)}, {supplierState: home, placeOfSupply});
   const tax = dec(fiscal.total).minus(fiscal.taxableValue);
-  const taxLines = (["cgst", "sgst", "utgst", "igst"] as const).filter(k => dec(fiscal[k]).gt(0)).map(k => ({accountId: keys[`output_${k}`]!, credit: fiscal[k]}));
-  const profit = dec(result.profit);
+  // Section 18(6) with Rule 40(2): capital goods sold after credit was taken on them pay at least the credit taken less
+  // 5 percentage points per quarter (or part) since the invoice. The tax on the sale value stays on the invoice and in
+  // GSTR-1; what the reduced credit exceeds it by is added to the output tax ledgers and to GSTR-3B 3.1(a), and is a cost
+  // of the sale (it comes off the profit, or adds to the loss). Cess is left out of the comparison: see the CA questions.
+  const pt = a.purchaseTax;
+  const heads = ["cgst", "sgst", "utgst", "igst"] as const;
+  let s186: NonNullable<typeof a.disposalTax>["s186"] = null;
+  const extra = { cgst: dec(0), sgst: dec(0), utgst: dec(0), igst: dec(0) };
+  if (pt?.itcTreatment === "eligible" && sale.gt(0)) {
+    if (!rate.gt(0)) throw badRequest("gst_rate_required");
+    const itc = heads.reduce((t, k) => t.plus(pt[k]), dec(0));
+    const onValue = heads.reduce((t, k) => t.plus(fiscal[k]), dec(0));
+    let floor;
+    try { floor = capitalGoodsSupplyFloor({ invoiceDate: pt.date, supplyDate: input.date, itcTaken: itc, taxOnValue: onValue }); } catch (e) { depErr(e); }
+    const more = dec(floor!.additional);
+    if (more.gt(0)) {
+      if (dec(fiscal.igst).gt(0)) extra.igst = more;
+      else { extra.cgst = dec(money(more.div(2))); const other = dec(fiscal.utgst).gt(0) ? "utgst" : "sgst"; extra[other] = more.minus(extra.cgst); }
+    }
+    s186 = { invoiceDate: pt.date, ...floor!, additionalHeads: { cgst: money(extra.cgst), sgst: money(extra.sgst), utgst: money(extra.utgst), igst: money(extra.igst) } };
+  }
+  const taxLines = heads.map(k => ({k, amt: dec(fiscal[k]).plus(extra[k])})).filter(x => x.amt.gt(0)).map(x => ({accountId: keys[`output_${x.k}`]!, credit: money(x.amt)}));
+  const profit = dec(result.profit).minus(s186?.additional ?? 0);
   const lines = [
     ...(sale.gt(0) ? [{ accountId: input.accountId!, debit: money(sale.plus(tax)) }] : []),
     ...(accumulated.gt(0) ? [{ accountId: cls!.accumulatedAccountId, debit: money(accumulated) }] : []),
@@ -349,10 +434,10 @@ export async function disposeAsset(tx: Tx, actor: Actor, id: string, input: { da
     companyId: company.id, type: "asset_disposal", documentNumber: number, date: input.date, narration: input.notes ?? `${sale.gt(0) ? "Sale" : "Scrapping"} of ${a.code} ${a.name}`, lines,
   });
   const intra = placeOfSupply === home;
-  const disposalTax = {number, date: input.date, voucherId: voucher.id, buyerGstin: buyer?.valid ? buyer.gstin : null, placeOfSupply, supplyKind: intra ? "intra" : "inter", gstRate: rate.toFixed(2), taxable: fiscal.taxableValue, cgst: fiscal.cgst, sgst: fiscal.sgst, utgst: fiscal.utgst, igst: fiscal.igst, cess: fiscal.cess, total: fiscal.total, hsn: input.hsn ?? null};
+  const disposalTax = {number, date: input.date, voucherId: voucher.id, buyerGstin: buyer?.valid ? buyer.gstin : null, placeOfSupply, supplyKind: intra ? "intra" : "inter", gstRate: rate.toFixed(2), taxable: fiscal.taxableValue, cgst: fiscal.cgst, sgst: fiscal.sgst, utgst: fiscal.utgst, igst: fiscal.igst, cess: fiscal.cess, total: fiscal.total, hsn: input.hsn ?? null, s186};
   await tx.update(tables.assets).set({ status: "disposed", disposedOn: input.date, saleValue: money(sale), disposalVoucherId: voucher.id, disposalTax }).where(eq(tables.assets.id, a.id));
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "asset", entityId: a.id, after: { disposedOn: input.date, saleValue: money(sale), profit: result.profit }, ip: actor.ip });
-  return { number, accumulated: money(accumulated), ...result };
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "asset", entityId: a.id, after: { disposedOn: input.date, saleValue: money(sale), profit: money(profit) }, ip: actor.ip });
+  return { number, accumulated: money(accumulated), ...result, profit: money(profit), s186 };
 }
 
 // ---- income-tax schedule -----------------------------------------------------------------------------------

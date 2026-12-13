@@ -3943,7 +3943,7 @@ export const assets = pgTable("assets", {
   saleValue: moneyCol("sale_value"),
   disposalVoucherId: uuid("disposal_voucher_id").references(() => vouchers.id),
   purchaseTax: jsonb("purchase_tax").$type<{version: 1; date: string; voucherId: string; acquisition: "supplier" | "paid"; accountId: string; supplierGstin: string | null; invoiceRef: string | null; placeOfSupply: string | null; gstRate: string; taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; total: string; itcTreatment: "eligible" | "capitalise" | "not_applicable"; itcReason: string | null; itcEvidence: string | null; reviewedBy: string | null; reviewedAt: string | null; reconciliationStatus: "pending" | "not_applicable"}>(),
-  disposalTax: jsonb("disposal_tax").$type<{number: string; date: string; voucherId: string; buyerGstin: string | null; placeOfSupply: string; supplyKind: string; gstRate: string; taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; total: string; hsn: string | null}>(),
+  disposalTax: jsonb("disposal_tax").$type<{number: string; date: string; voucherId: string; buyerGstin: string | null; placeOfSupply: string; supplyKind: string; gstRate: string; taxable: string; cgst: string; sgst: string; utgst: string; igst: string; cess: string; total: string; hsn: string | null; s186?: {invoiceDate: string; quarters: number; reductionPct: number; itcTaken: string; reducedItc: string; taxOnValue: string; payable: string; additional: string; additionalHeads: {cgst: string; sgst: string; utgst: string; igst: string}} | null}>(),
   notes: text("notes"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),

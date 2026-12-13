@@ -81,6 +81,39 @@ export function disposalResult(cost: DecimalInput, accumulated: DecimalInput, sa
   return { bookValue: money(bookValue), profit: money(dec(saleValue).minus(bookValue)) };
 }
 
+// ---- GST on supplying capital goods: section 18(6) ------------------------------------------------------
+
+/** The ISO date n calendar months after d, held to the month's last day (31 Jan + 1 month = 28 or 29 Feb). */
+export function addMonthsIso(d: string, n: number) {
+  const [y, m, day] = d.split("-").map(Number) as [number, number, number];
+  const total = y * 12 + (m - 1) + n;
+  const ny = Math.floor(total / 12), nm = total % 12;
+  const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+  return `${ny}-${String(nm + 1).padStart(2, "0")}-${String(Math.min(day, last)).padStart(2, "0")}`;
+}
+
+/**
+ * Section 18(6) CGST Act, read with Rule 40(2) CGST Rules: a registered person who supplies capital goods or plant and
+ * machinery on which input tax credit was taken pays the higher of
+ *   (a) the credit taken, reduced by five percentage points for every quarter or part of a quarter from the date of the
+ *       invoice for those goods (Rule 40(2)), and
+ *   (b) the tax on the transaction value of the supply, worked out under section 15.
+ * Quarters run from the invoice date (not calendar quarters); a part quarter counts in full, so a sale in the first three
+ * months already takes 5 points off. The credit and the tax are compared in total across CGST, SGST/UTGST and IGST, because
+ * a sale may be inter-state where the purchase was intra-state. `additional` is what (a) exceeds (b) by, if anything.
+ */
+export function capitalGoodsSupplyFloor(input: { invoiceDate: string; supplyDate: string; itcTaken: DecimalInput; taxOnValue: DecimalInput }) {
+  if (input.supplyDate < input.invoiceDate) throw new DepreciationError("sold_before_invoice");
+  let quarters = 1;
+  while (addMonthsIso(input.invoiceDate, 3 * quarters) <= input.supplyDate) quarters += 1;
+  const reductionPct = Math.min(100, 5 * quarters);
+  const itc = dec(input.itcTaken);
+  const reducedItc = dec(money(itc.times(100 - reductionPct).div(100)));
+  const taxOnValue = dec(input.taxOnValue);
+  const additional = reducedItc.gt(taxOnValue) ? reducedItc.minus(taxOnValue) : dec(0);
+  return { quarters, reductionPct, itcTaken: money(itc), reducedItc: money(reducedItc), taxOnValue: money(taxOnValue), payable: money(taxOnValue.plus(additional)), additional: money(additional) };
+}
+
 // ---- Income tax blocks -------------------------------------------------------------------------------
 
 export interface ItBlockInput {

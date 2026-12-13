@@ -12,8 +12,9 @@ export async function generateMetadata() {
 }
 
 interface Asset {
-  purchaseTaxReviewRequired: boolean; purchaseTaxReviewReason: string | null;
-  purchaseTax: {itcTreatment:"eligible"|"capitalise"|"not_applicable";itcReason:string|null;itcEvidence:string|null;taxable:string;total:string} | null;
+  purchaseTaxReviewRequired: boolean; purchaseTaxReviewReason: string | null; statementPeriods: string[];
+  purchaseTax: { itcTreatment: "eligible" | "capitalise" | "not_applicable"; itcReason: string | null; itcEvidence: string | null; taxable: string; total: string; gstRate: string } | null;
+  disposalTax: { s186?: { quarters: number; reductionPct: number; reducedItc: string; taxOnValue: string; additional: string } | null } | null;
   id: string; code: string; name: string; status: string; purchaseDate: string; putToUseOn: string; cost: string; openingAccumulated: string; accumulated: string; bookValue: string;
   location: string | null; serialNo: string | null; invoiceRef: string | null; notes: string | null; disposedOn: string | null; saleValue: string | null;
   class: { name: string; nameHi: string | null; method: string; lifeYears: string; residualPct: string };
@@ -43,8 +44,20 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
           <Card><div className="text-sm text-muted">{t("assets.register.accumulated")}</div><div className="num text-2xl font-semibold">{rupees(a.accumulated)}</div></Card>
           <Card><div className="text-sm text-muted">{t("assets.register.bookValue")}</div><div className="num text-2xl font-semibold">{rupees(a.bookValue)}</div></Card>
         </div>
-        {a.purchaseTaxReviewRequired ? <Alert>{a.purchaseTaxReviewReason === "statement_reconciliation_pending" ? "Eligible purchase GST is recorded in the books and is awaiting statement reconciliation. It has not been added to a GSTR-3B claim. Review the invoice against GSTR-2B before filing." : "This earlier purchase has no retained GST eligibility evidence. Its original posting remains unchanged. Ask your accountant to review the invoice, input tax and asset cost before relying on it for a GST claim."}</Alert> : null}
-        {a.purchaseTax ? <Card><h2 className="mb-2 font-semibold">Purchase GST evidence</h2><dl className="grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted">GST treatment</dt><dd>{a.purchaseTax.itcTreatment === "capitalise" ? "GST included in asset cost" : a.purchaseTax.itcTreatment === "eligible" ? "Eligible input credit in books; claim pending review" : "No purchase GST"}</dd></div><div><dt className="text-muted">Purchase before GST / invoice total</dt><dd className="num">{rupees(a.purchaseTax.taxable)} / {rupees(a.purchaseTax.total)}</dd></div>{a.purchaseTax.itcReason ? <div><dt className="text-muted">Reviewed reason</dt><dd>{a.purchaseTax.itcReason}</dd></div> : null}{a.purchaseTax.itcEvidence ? <div><dt className="text-muted">Evidence reference</dt><dd>{a.purchaseTax.itcEvidence}</dd></div> : null}</dl></Card> : a.purchaseTaxReviewReason === "opening_balance_no_current_itc_claim" ? <p className="text-sm text-muted">This asset was brought forward as an opening balance. No current purchase GST or input credit claim was recorded.</p> : null}
+        {a.purchaseTaxReviewRequired ? <Alert>{t(a.purchaseTaxReviewReason === "statement_reconciliation_pending" ? "assets.gst.pending" : "assets.gst.legacy")}</Alert> : null}
+        {a.purchaseTax ? (
+          <Card>
+            <h2 className="mb-2 font-semibold">{t("assets.gst.title")}</h2>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+              <div><dt className="text-muted">{t("assets.gst.treatment")}</dt><dd>{t(`assets.gst.treatments.${a.purchaseTax.itcTreatment}`)}</dd></div>
+              <div><dt className="text-muted">{t("assets.gst.values")}</dt><dd className="num">{rupees(a.purchaseTax.taxable)} / {rupees(a.purchaseTax.total)}</dd></div>
+              {a.purchaseTax.itcTreatment === "eligible" ? <div><dt className="text-muted">{t("assets.gst.statement")}</dt><dd className="num">{a.statementPeriods.length ? a.statementPeriods.map((p) => `${p.slice(0, 2)}/${p.slice(2)}`).join(", ") : t("assets.gst.notYet")}</dd></div> : null}
+              {a.purchaseTax.itcReason ? <div><dt className="text-muted">{t("assets.gst.reason")}</dt><dd>{a.purchaseTax.itcReason}</dd></div> : null}
+              {a.purchaseTax.itcEvidence ? <div><dt className="text-muted">{t("assets.gst.evidence")}</dt><dd>{a.purchaseTax.itcEvidence}</dd></div> : null}
+            </dl>
+          </Card>
+        ) : a.purchaseTaxReviewReason === "opening_balance_no_current_itc_claim" ? <p className="text-sm text-muted">{t("assets.gst.opening")}</p> : null}
+        {a.disposalTax?.s186 && Number(a.disposalTax.s186.additional) > 0 ? <p className="text-sm">{t("assets.detail.s186", { pct: a.disposalTax.s186.reductionPct, quarters: a.disposalTax.s186.quarters, reduced: rupees(a.disposalTax.s186.reducedItc), onValue: rupees(a.disposalTax.s186.taxOnValue), extra: rupees(a.disposalTax.s186.additional) })}</p> : null}
         {a.status === "disposed" && a.disposedOn ? <p className="text-sm">{t("assets.detail.disposed", { date: day(a.disposedOn), value: rupees(a.saleValue ?? 0) })} {a.disposalVoucher ? <span className="font-mono text-muted">({a.disposalVoucher})</span> : null}</p> : null}
         <Card>
           <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
@@ -54,14 +67,14 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
         <Card className="p-0">
           <div className="border-b border-border px-5 py-3 font-semibold">{t("assets.detail.history")}</div>
           <table className="w-full text-sm">
-            <thead className="text-left text-muted"><tr className="border-b border-border">
+            <thead><tr className="border-b border-border bg-surface-2 text-left text-xs font-semibold text-muted [&>th]:border-r [&>th]:border-rule [&>th:last-child]:border-r-0">
               <th className="px-5 py-2 font-medium">{t("assets.detail.period")}</th><th className="px-5 py-2 text-right font-medium">{t("assets.detail.days")}</th>
               <th className="px-5 py-2 font-medium">{t("assets.detail.voucher")}</th><th className="px-5 py-2 text-right font-medium">{t("assets.depreciation.total")}</th>
             </tr></thead>
             <tbody>
-              {Number(a.openingAccumulated) ? <tr className="border-b border-border"><td className="px-5 py-2" colSpan={3}>{t("assets.form.openingAccumulated")}</td><td className="num px-5 py-2 text-right">{rupees(a.openingAccumulated)}</td></tr> : null}
+              {Number(a.openingAccumulated) ? <tr className="border-b border-rule [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0"><td className="px-5 py-2" colSpan={3}>{t("assets.form.openingAccumulated")}</td><td className="num px-5 py-2 text-right">{rupees(a.openingAccumulated)}</td></tr> : null}
               {a.history.map((h) => (
-                <tr key={`${h.from}-${h.to}`} className="border-b border-border last:border-0">
+                <tr key={`${h.from}-${h.to}`} data-key={`${h.from}-${h.to}`} className="border-b border-rule last:border-0 [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
                   <td className="px-5 py-2">{day(h.from)} – {day(h.to)}</td><td className="num px-5 py-2 text-right">{h.days}</td>
                   <td className="px-5 py-2 font-mono text-xs">{h.voucher}</td><td className="num px-5 py-2 text-right">{rupees(h.amount)}</td>
                 </tr>
@@ -69,7 +82,7 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
             </tbody>
           </table>
         </Card>
-        {a.status === "active" && me.permissions.includes("assets.submit") ? <DisposeForm id={a.id} receivers={[...l.under("cash_in_hand", "bank_accounts", "bank_od"), ...l.under("sundry_debtors")]} homeState={home} /> : null}
+        {a.status === "active" && me.permissions.includes("assets.submit") ? <DisposeForm id={a.id} receivers={[...l.under("cash_in_hand", "bank_accounts", "bank_od"), ...l.under("sundry_debtors")]} homeState={home} gstRate={a.purchaseTax?.itcTreatment === "eligible" ? Number(a.purchaseTax.gstRate).toString() : "0"} /> : null}
       </div>
     </>
   );

@@ -29,9 +29,9 @@ it("capitalises ineligible GST and preserves purchase evidence without input cre
 // The ledger debits input CGST and SGST the moment the credit is recorded as eligible, so the return has to
 // claim the same figure: holding it back left the credit stranded in the trial balance with nothing that
 // could ever release it, because the purchase facts are immutable once written. The asset still carries the
-// reconciliation flag, since a fixed-asset invoice is not matched against GSTR-2B and the accountant has to
-// check it against the statement by hand; the comparison shows that credit on a line of its own. The tax on
-// the asset capitalised in the test above is not credit, so it stays out.
+// reconciliation flag until an imported GSTR-2B shows its invoice (assets-audit.test.ts covers the match); the
+// comparison shows that credit on a line of its own. The tax on the asset capitalised in the test above is not
+// credit, so it stays out.
 it("claims eligible asset credit on the books basis and still flags it for statement reconciliation",async()=>{
  const bought=await post({itcTreatment:"eligible",itcReason:"Business computer reviewed",itcEvidence:"Reviewed invoice CAP/102",invoiceRef:"CAP/102"});
  expect(bought.status).toBe(201);expect(bought.body).toMatchObject({cost:"100000.00",purchaseTax:{itcTreatment:"eligible",reconciliationStatus:"pending"}});

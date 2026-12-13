@@ -4,6 +4,7 @@ import { amendmentSections, b2bInvoiceType, computeInterest, dec, gstSetOff, gst
 import type { ThreeBControlInput } from "./gst3binputs.js";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
+import { eligibleAssetCredits, matchAssetsToStatement } from "./assets.js";
 
 /**
  * GSTR-1 in the GSTN offline-tool / portal JSON format, and a GSTR-3B summary with the ITC set-off.
@@ -276,10 +277,12 @@ export async function outwardNature(tx: Tx, companyId: string, from: string, to:
       left join pos_bill_lines original on original.id = x."billLineId"::uuid
       where r.company_id = ${companyId} and r.date between ${from}::date and ${to}::date
       union all
+      -- An asset sale carries any extra tax section 18(6) adds over the tax on the sale value (services/assets.ts), so 3.1(a) holds what the output ledgers hold.
       select 1, d.disposal_tax->>'supplyKind', (d.disposal_tax->>'buyerGstin' is not null),
         (d.disposal_tax->>'gstRate')::numeric, (d.disposal_tax->>'taxable')::numeric,
-        (d.disposal_tax->>'igst')::numeric, (d.disposal_tax->>'cgst')::numeric,
-        (d.disposal_tax->>'sgst')::numeric + (d.disposal_tax->>'utgst')::numeric,
+        (d.disposal_tax->>'igst')::numeric + coalesce((d.disposal_tax->'s186'->'additionalHeads'->>'igst')::numeric, 0),
+        (d.disposal_tax->>'cgst')::numeric + coalesce((d.disposal_tax->'s186'->'additionalHeads'->>'cgst')::numeric, 0),
+        (d.disposal_tax->>'sgst')::numeric + (d.disposal_tax->>'utgst')::numeric + coalesce((d.disposal_tax->'s186'->'additionalHeads'->>'sgst')::numeric, 0) + coalesce((d.disposal_tax->'s186'->'additionalHeads'->>'utgst')::numeric, 0),
         (d.disposal_tax->>'cess')::numeric, 'nil_rated'
       from assets d where d.company_id = ${companyId} and d.status = 'disposed' and d.disposal_tax is not null
         and d.disposed_on between ${from}::date and ${to}::date and (d.disposal_tax->>'taxable')::numeric > 0
@@ -389,9 +392,19 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
   // Credit driven by the statement: only as far as GSTR-2B shows it (Rule 36(4)), with what is held back and why.
   const bills = await tx.execute<{ id: string; igst: string; cgst: string; sgst: string; utgst: string; cess: string }>(sql`
     select id, igst, cgst, sgst, utgst, cess from purchase_bills where company_id = ${company.id} and status = 'posted' and not reverse_charge and date between ${from}::date and ${to}::date`);
+  // A capital-goods invoice lives on the asset, not in purchase_bills, so the statement's bill matching never links it. Its
+  // statement row is matched to the asset here (same GSTIN and invoice number) and claimed like a bill: the lower of the
+  // books and the statement (Rule 36(4)). Without this the 2B basis left every asset invoice out of Table 4(A)(5).
+  const assetCredits = await eligibleAssetCredits(tx, company.id);
+  const assetMatches = matchAssetsToStatement(assetCredits, stmtRows);
+  const periodAssets = assetCredits.filter((a) => a.date >= from && a.date <= to);
+  const matchedAssetIds = new Set([...assetMatches.values()].map((m) => m.asset.id));
   const fromStatement = imp ? itcFrom2b(
-    stmtRows.map((r) => ({ kind: r.kind === "invoice" ? "invoice" as const : "note" as const, itcAvailable: r.itcAvailable, decision: r.decision, reviewRequired:r.match==="amount_diff", billId: r.billId, igst: r.igst, cgst: r.cgst, sgst: r.sgst, cess: r.cess, ...((r.metadata??{}) as {section?:string;imsAction?:string;noteType?:"credit"|"debit";amendmentDelta?:{igst:string;cgst:string;sgst:string;cess:string}}) })),
-    new Map([...bills].map((b) => [b.id, { igst: money(b.igst), cgst: money(b.cgst), sgst: money(dec(b.sgst).plus(b.utgst)), cess: money(b.cess) }])),
+    stmtRows.map((r) => { const am = assetMatches.get(r.id); return { kind: r.kind === "invoice" ? "invoice" as const : "note" as const, itcAvailable: r.itcAvailable, decision: r.decision, reviewRequired: r.match === "amount_diff" || !!am?.diff, billId: r.billId ?? (am ? `asset:${am.asset.id}` : null), igst: r.igst, cgst: r.cgst, sgst: r.sgst, cess: r.cess, ...((r.metadata??{}) as {section?:string;imsAction?:string;noteType?:"credit"|"debit";amendmentDelta?:{igst:string;cgst:string;sgst:string;cess:string}}) }; }),
+    new Map([
+      ...[...bills].map((b) => [b.id, { igst: money(b.igst), cgst: money(b.cgst), sgst: money(dec(b.sgst).plus(b.utgst)), cess: money(b.cess) }] as const),
+      ...assetCredits.filter((a) => matchedAssetIds.has(a.id) || periodAssets.includes(a)).map((a) => [`asset:${a.id}`, a.heads] as const),
+    ]),
   ) : null;
   const useStatement = itcBasis === "2b" && !!fromStatement;
   const itcAll = useStatement ? { taxable: itcPerBooks.taxable, ...fromStatement!.claim } : itcPerBooks;
@@ -484,11 +497,12 @@ export async function gstr3b(tx: Tx, companyId: string | undefined, fp: string, 
       imported: true, importedAt: imp.importedAt, rows: rows.length,
       itcPer2b: signed.reduce(add, zero4), itcPerBooks: heads(itcPerBooks),
       inBooksNotIn2b: { count: missing.length, tax: missing.map((b) => h4(b)).reduce(add, zero4) },
-      // Asset invoices are not part of the statement comparison (only purchase bills are matched), so the
-      // credit they carry is shown on its own. Without this the books figure would exceed the statement by
-      // an amount nothing on the page accounted for.
-      assetItcNotIn2b: heads(assetItc!),
-      in2bNotInBooks: rows.filter((r) => !r.billId).length,
+      // Asset invoices are matched to the statement by GSTIN and invoice number (services/assets.ts). The credit on the
+      // period's asset invoices the statement does not show is listed on its own, so the books figure above is
+      // accounted for; one the statement shows is compared like a bill.
+      assetItcNotIn2b: periodAssets.filter((a) => !matchedAssetIds.has(a.id)).map((a) => a.heads).reduce(add, zero4),
+      assetsIn2b: matchedAssetIds.size,
+      in2bNotInBooks: rows.filter((r) => !r.billId && !assetMatches.has(r.id)).length,
       queried: rows.filter((r) => r.decision === "queried").length, accepted: rows.filter((r) => r.decision === "accepted").length,
       notAvailableIn2b: rows.filter((r) => !r.itcAvailable).length,
     };
