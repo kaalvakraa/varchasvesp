@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { Fragment, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees } from "@/lib/format";
@@ -24,6 +24,8 @@ export function ExceptionQueue({ queue, banks, members, ledgers, filter, can }: 
   filter: { accountId: string; ownerId: string; bucket: string }; can: { edit: boolean; create: boolean; approve: boolean; export: boolean };
 }) {
   const t = useTranslations();
+  const format = useFormatter();
+  const day = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,34 +111,47 @@ export function ExceptionQueue({ queue, banks, members, ledgers, filter, can }: 
           </form>
         </Card>
       ) : null}
-      <Card className="p-0">
+      <Card className="overflow-x-auto p-0">
         {queue.lines.length ? (
-          <ul className="divide-y divide-border">
+          <table className="w-full min-w-[900px] text-sm">
+            <thead>
+              <tr className="border-b border-border bg-surface-2 text-left text-xs font-semibold text-muted [&>th]:border-r [&>th]:border-rule [&>th]:px-3 [&>th]:py-1.5 [&>th:last-child]:border-r-0">
+                {can.edit ? <th className="w-9" /> : null}
+                <th className="w-28">{t("banking.lines.date")}</th>
+                <th>{t("banking.lines.description")}</th>
+                <th className="w-32 text-right">{t("bankQueue.amount")}</th>
+                <th className="w-24">{t("bankQueue.age")}</th>
+                <th className="w-[30%]">{t("bankQueue.followUp")}</th>
+              </tr>
+            </thead>
+            <tbody>
             {queue.lines.map((l) => (
-              <li key={l.lineId} className="flex flex-col gap-2 px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
-                  {can.edit ? <input type="checkbox" aria-label={t("bankQueue.pick", { text: l.description })} checked={picked.includes(l.lineId)} onChange={(e) => setPicked((p) => e.target.checked ? [...p, l.lineId] : p.filter((x) => x !== l.lineId))} className="mt-1 size-4 accent-primary" /> : null}
-                  <span className="w-24 shrink-0 text-muted">{l.date}</span>
-                  <span className="min-w-0 flex-1 basis-56 break-words"><span className="font-medium">{l.description}</span>{l.reference ? <span className="text-muted"> ({l.reference})</span> : null}<span className="block text-xs text-muted">{l.account}</span></span>
-                  <span className="num w-28 shrink-0 text-right font-semibold">{Number(l.credit) > 0 ? t("bankQueue.in", { amount: rupees(l.credit) }) : t("bankQueue.out", { amount: rupees(l.debit) })}</span>
-                  <Badge tone={bandTone(l.bucket)}>{t("bankQueue.days", { count: l.ageDays })}</Badge>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-                  <span>{l.reasonCode ? t(`bankQueue.reasons.${l.reasonCode}`) : t("bankQueue.noReason")}</span>
-                  <span>{l.owner ? t("bankQueue.ownedBy", { name: l.owner }) : t("bankQueue.noOwner")}</span>
-                  {l.dueOn ? <span className={l.overdue ? "font-semibold text-danger" : ""}>{t("bankQueue.dueOn", { date: l.dueOn })}</span> : null}
-                  {l.note ? <span className="break-words">{l.note}</span> : null}
-                  {can.edit || can.create ? <button type="button" onClick={() => setOpen(open === l.lineId ? null : l.lineId)} className="rounded px-2 py-1 font-medium text-primary hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary">{open === l.lineId ? t("common.cancel") : t("bankQueue.work")}</button> : null}
-                </div>
-                {l.proposal ? (
-                  <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2 px-3 py-2">
-                    <span>{t("bankQueue.proposal", { ledger: l.proposal.account })}</span>
-                    <Badge tone="info">{t(`bankQueue.basis.${l.proposal.basis}`)}</Badge>
-                    {can.approve ? <><Button size="sm" disabled={busy} onClick={() => void decide(l.proposal!.id, "approve")}>{t("bankQueue.approve")}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => void decide(l.proposal!.id, "reject")}>{t("bankQueue.reject")}</Button></> : null}
-                  </div>
-                ) : null}
+              <Fragment key={l.lineId}>
+              <tr className="border-b border-rule align-top [&>td]:border-r [&>td]:border-rule [&>td]:px-3 [&>td]:py-2 [&>td:last-child]:border-r-0">
+                {can.edit ? <td className="text-center"><input type="checkbox" aria-label={t("bankQueue.pick", { text: l.description })} checked={picked.includes(l.lineId)} onChange={(e) => setPicked((p) => e.target.checked ? [...p, l.lineId] : p.filter((x) => x !== l.lineId))} className="mt-0.5 size-4 accent-primary" /></td> : null}
+                <td className="whitespace-nowrap text-muted">{day(l.date)}</td>
+                <td className="break-words"><span className="font-medium">{l.description}</span>{l.reference ? <span className="text-muted"> ({l.reference})</span> : null}<span className="block text-xs text-muted">{l.account}</span>
+                  {l.proposal ? (
+                    <div className="mt-1 flex flex-wrap items-center gap-2 border-l-2 border-primary pl-2">
+                      <span>{t("bankQueue.proposal", { ledger: l.proposal.account })}</span>
+                      <Badge tone="info">{t(`bankQueue.basis.${l.proposal.basis}`)}</Badge>
+                      {can.approve ? <><Button size="sm" disabled={busy} onClick={() => void decide(l.proposal!.id, "approve")}>{t("bankQueue.approve")}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => void decide(l.proposal!.id, "reject")}>{t("bankQueue.reject")}</Button></> : null}
+                    </div>
+                  ) : null}
+                </td>
+                <td className="num text-right font-semibold">{Number(l.credit) > 0 ? t("bankQueue.in", { amount: rupees(l.credit) }) : t("bankQueue.out", { amount: rupees(l.debit) })}</td>
+                <td><Badge tone={bandTone(l.bucket)}>{t("bankQueue.days", { count: l.ageDays })}</Badge></td>
+                <td className="text-xs text-muted">
+                  <div>{l.reasonCode ? t(`bankQueue.reasons.${l.reasonCode}`) : t("bankQueue.noReason")}</div>
+                  <div>{l.owner ? t("bankQueue.ownedBy", { name: l.owner }) : t("bankQueue.noOwner")}</div>
+                  {l.dueOn ? <div className={l.overdue ? "font-semibold text-danger" : ""}>{t("bankQueue.dueOn", { date: day(l.dueOn) })}</div> : null}
+                  {l.note ? <div className="break-words">{l.note}</div> : null}
+                  {can.edit || can.create ? <button type="button" aria-expanded={open === l.lineId} onClick={() => setOpen(open === l.lineId ? null : l.lineId)} className="-ml-1 mt-1 px-1 py-0.5 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">{open === l.lineId ? t("common.cancel") : t("bankQueue.work")}</button> : null}
+                </td>
+              </tr>
                 {open === l.lineId ? (
-                  <div className="grid gap-3 rounded-lg border border-border p-3 lg:grid-cols-2">
+                  <tr className="border-b border-rule bg-surface-2"><td colSpan={can.edit ? 6 : 5} className="px-3 py-3">
+                  <div className="grid gap-3 lg:grid-cols-2">
                     {can.edit ? (
                       <form onSubmit={(e) => review(e, l.lineId)} className="flex flex-wrap items-end gap-3">
                         <Field label={t("bankQueue.reason")}><Select name="reason" defaultValue={l.reasonCode ?? ""} className="w-52"><option value="">{t("bankQueue.noReason")}</option>{REASONS.map((r) => <option key={r} value={r}>{t(`bankQueue.reasons.${r}`)}</option>)}</Select></Field>
@@ -154,10 +169,12 @@ export function ExceptionQueue({ queue, banks, members, ledgers, filter, can }: 
                       </form>
                     ) : null}
                   </div>
+                  </td></tr>
                 ) : null}
-              </li>
+              </Fragment>
             ))}
-          </ul>
+            </tbody>
+          </table>
         ) : <p className="px-4 py-10 text-center text-sm text-success">{t("bankQueue.none")}</p>}
       </Card>
       <p className="text-xs text-muted">{t("bankQueue.footnote")}</p>

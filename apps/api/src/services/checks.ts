@@ -190,10 +190,10 @@ const unmatchedBank = defineCheck<CheckCtx>("unmatchedBank", "warn", "reconcile"
  * The other half of a bank reconciliation, and the half the checklist used to miss: entries in the books that no statement line could
  * have cleared, because no statement has been imported for their month. `unmatchedBank` counts statement lines nobody has matched; this
  * counts book entries with no statement period behind them, which is what leaves a bank unreconciled at a close (QA-C-005/006).
- * A warning rather than an error on purpose - a business that never imports bank statements is working in a way the product allows, and
- * blocking its closes outright is the owner's call, not a checklist's. What matters is that the gap is no longer invisible.
+ * An error since QA-3 of the 12 Dec fix list (QA-C-006 asked "warn or block"): a month cannot be closed with bank entries no statement covers
+ * until a statement is imported for them or a person signs the line off with a note saying why - the same way every other blocking line clears.
  */
-const bankNotCovered = defineCheck<CheckCtx>("bankNotCovered", "warn", "reconcile", async (c) => {
+const bankNotCovered = defineCheck<CheckCtx>("bankNotCovered", "error", "reconcile", async (c) => {
   const rows = await q<{ name: string; n: number; total: string }>(c, sql`
     with bank as (
       select a.id, a.name, (select min(s.from_date) from bank_statements s where s.account_id = a.id) as covered_from

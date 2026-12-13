@@ -4891,7 +4891,11 @@
       },
       "ignoreReason": "Why is this line being set aside?",
       "ignoreHint": "The reason and your name are kept. The line stays a difference in the reconciliation until an entry is made for it.",
-      "ignoreSubmit": "Set aside"
+      "ignoreSubmit": "Set aside",
+      "action": "What to do",
+      "matchedTo": "Matched to",
+      "propose": "Propose entry",
+      "proposed": "Proposed {count, plural, one {{count} entry} other {{count} entries}} for review"
     },
     "brs": {
       "asOf": "As on",
@@ -4922,7 +4926,10 @@
       "narration": "Narration",
       "priority": "Priority",
       "add": "Add rule",
-      "save": "Save"
+      "save": "Save",
+      "none": "No rules yet. Add one for charges, interest or standing orders that come every month.",
+      "saveAll": "Save changes ({count})",
+      "keys": "F3 adds a rule, Ctrl+S saves every changed rule."
     },
     "settlements": {
       "title": "Gateway settlements",
@@ -4961,7 +4968,8 @@
       "direct_post_not_allowed": "Posting straight from a bank line needs a special right. Suggest the entry instead, and someone with the approve right will post it.",
       "reason_required": "Give a reason of at least three characters.",
       "bank_rule_review_required": "Review and save this bank rule before generating proposed entries.",
-      "own_proposal": "A second person must approve this entry."
+      "own_proposal": "A second person must approve this entry.",
+      "invalid_last4": "Enter the last 4 digits of the account number, digits only."
     },
     "check": {
       "none": "This statement has no balance column, so it could not be checked line by line.",
@@ -11049,7 +11057,10 @@
       "proposal_decided": "This suggestion has already been decided.",
       "own_proposal": "You cannot approve your own suggestion. Ask someone else with the approve right.",
       "note_required": "Say why the suggestion is rejected."
-    }
+    },
+    "amount": "Amount",
+    "age": "Waiting",
+    "followUp": "Reason and follow-up"
   },
   "closeCockpit": {
     "title": "Month-end close",

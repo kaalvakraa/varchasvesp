@@ -294,9 +294,10 @@ export async function createFromLine(tx: Tx, actor: Actor, lineId: string, input
   if (input.accountId === line.accountId) throw badRequest("same_account");
   const inflow = dec(line.credit).gt(0);
   const amount = inflow ? line.credit : line.debit;
-  const [counter] = await tx.select({ key: tables.accountGroups.key, parentKey: sql<string | null>`(select g2.key from account_groups g2 where g2.id = ${tables.accountGroups.parentId})` })
+  const [counter] = await tx.select({ key: tables.accountGroups.key, companyId: tables.accounts.companyId, archived: tables.accounts.archived, parentKey: sql<string | null>`(select g2.key from account_groups g2 where g2.id = ${tables.accountGroups.parentId})` })
     .from(tables.accounts).innerJoin(tables.accountGroups, eq(tables.accountGroups.id, tables.accounts.groupId)).where(eq(tables.accounts.id, input.accountId));
-  if (!counter) throw badRequest("unknown_account");
+  // The same test a proposal gets (bankqueue.proposeForLine): the other side must be a live ledger of this line's own company.
+  if (!counter || counter.companyId !== line.companyId || counter.archived) throw badRequest("unknown_account");
   const isCashBank = [counter.key, counter.parentKey].some((k) => (CASH_BANK_GROUPS as readonly string[]).includes(k ?? ""));
   const { voucher } = await postVoucher(tx, actor, {
     type: isCashBank ? "contra" : inflow ? "receipt" : "payment", date: line.date, reference: line.reference ?? undefined,
@@ -319,7 +320,9 @@ export async function applyBankRules(tx: Tx, actor: Actor, accountId: string) {
   let n = 0;
   for (const l of await unmatchedLines(tx, accountId)) {
     const r = applyRules(l, rules.map((x) => ({ ...x, direction: x.direction as "in" | "out" | "any" })));
-    if (!r) continue;
+    // A rule that names this very bank cannot post a line of it (same_account); it is left for a person, as generateProposals leaves it, rather than
+    // stopping every other line the run would have posted.
+    if (!r || r.accountId === accountId) continue;
     await createFromLine(tx, actor, l.id, { accountId: r.accountId, narration: rules.find((x) => x.id === r.id)?.narration ?? undefined }, "rule");
     n++;
   }
@@ -338,11 +341,11 @@ export async function listRules(tx: Tx) {
 export async function saveRule(tx: Tx, actor: Actor, input: { contains: string; direction: "in" | "out" | "any"; accountId: string; narration?: string | null | undefined; priority?: number | undefined; archived?: boolean | undefined }, id?: string) {
   const company = await resolveCompany(tx);
   const [acct] = await tx.select().from(tables.accounts).where(eq(tables.accounts.id, input.accountId));
-  if (!acct || acct.companyId !== company.id) throw badRequest("unknown_account");
+  if (!acct || acct.companyId !== company.id || acct.archived) throw badRequest("unknown_account");
   const values = { contains: input.contains.trim(), direction: input.direction, accountId: input.accountId, narration: input.narration ?? null, priority: input.priority ?? 10, archived: input.archived ?? false };
   if (id) {
     const [prior] = await tx.select().from(tables.bankRules).where(eq(tables.bankRules.id, id));
-    const [row] = await tx.update(tables.bankRules).set(values).where(eq(tables.bankRules.id, id)).returning();
+    const [row] = await tx.update(tables.bankRules).set(values).where(and(eq(tables.bankRules.id, id), eq(tables.bankRules.companyId, company.id))).returning();
     if (!row) throw notFound();
     await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "bank_rule", entityId: id, before: prior ? { contains: prior.contains, direction: prior.direction, accountId: prior.accountId, priority: prior.priority, archived: prior.archived } : null, after: values, ip: actor.ip });
     return row;

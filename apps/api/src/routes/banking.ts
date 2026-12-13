@@ -23,7 +23,7 @@ export async function bankingRoutes(app: FastifyInstance, { db }: { db: Db }) {
 
   app.get("/banking/accounts", { preHandler: can("banking.view") }, async (req) => run(req, (tx) => listBankAccounts(tx)));
   app.put("/banking/accounts/:id/profile", { preHandler: can("banking.edit") }, async (req) => {
-    const body = z.object({ bankName: z.string().trim().max(80).nullish(), accountLast4: z.string().regex(/^\d{4}$/).nullish(), ifsc: z.string().regex(/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/, "invalid_ifsc").nullish() }).parse(req.body);
+    const body = z.object({ bankName: z.string().trim().max(80).nullish(), accountLast4: z.string().regex(/^\d{4}$/, "invalid_last4").nullish(), ifsc: z.string().regex(/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/, "invalid_ifsc").nullish() }).parse(req.body);
     await run(req, (tx, a) => saveBankProfile(tx, a, IdParam.parse(req.params).id, body));
     return ok;
   });
@@ -61,7 +61,7 @@ export async function bankingRoutes(app: FastifyInstance, { db }: { db: Db }) {
   });
   app.post("/banking/lines/:id/unmatch", { preHandler: can("banking.edit") }, async (req) => { await run(req, (tx, a) => unmatchLine(tx, a, IdParam.parse(req.params).id)); return ok; });
   app.post("/banking/lines/:id/ignore", { preHandler: can("banking.edit") }, async (req) => {
-    const body = z.object({ reason: z.string().trim().min(3).max(300) }).parse(req.body ?? {});
+    const body = z.object({ reason: z.string().trim().min(3, "reason_required").max(300) }).parse(req.body ?? {});
     await run(req, (tx, a) => ignoreLine(tx, a, IdParam.parse(req.params).id, body.reason));
     return ok;
   });

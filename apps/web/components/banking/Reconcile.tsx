@@ -3,7 +3,7 @@
 import { Check, EyeOff, Search, Undo2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { localName, rupees } from "@/lib/format";
@@ -114,10 +114,6 @@ export function FeedPanel({ accountId, status, fetchedTo, canEdit }: { accountId
   );
 }
 
-function Amount({ l }: { l: Pick<BankLine, "debit" | "credit"> }) {
-  return Number(l.credit) > 0 ? <span className="num text-success">+{rupees(l.credit)}</span> : <span className="num">−{rupees(l.debit)}</span>;
-}
-
 /** Statement lines with what to do for each: accept the suggested entry, post one, find one by hand, or ignore. */
 export function LinesTable({ accountId, lines, ledgers, tab, canEdit, canCreate, canDirect }: { accountId: string; lines: BankLine[]; ledgers: Ledger[]; tab: string; canEdit: boolean; canCreate: boolean; canDirect: boolean }) {
   const t = useTranslations();
@@ -139,55 +135,75 @@ export function LinesTable({ accountId, lines, ledgers, tab, canEdit, canCreate,
         <div className="flex items-center gap-3">
           <Button variant="outline" onClick={async () => {
             setError(null);
-            try { const r = await api<{ posted?: number; proposed?: number }>(`/banking/accounts/${accountId}/${canDirect ? "apply-rules" : "proposals/generate"}`, { body: {} }); setMsg(canDirect ? t("banking.lines.rulesDone", { count: r.posted ?? 0 }) : `Proposed ${r.proposed ?? 0} entries for review`); router.refresh(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
+            try { const r = await api<{ posted?: number; proposed?: number }>(`/banking/accounts/${accountId}/${canDirect ? "apply-rules" : "proposals/generate"}`, { body: {} }); setMsg(canDirect ? t("banking.lines.rulesDone", { count: r.posted ?? 0 }) : t("banking.lines.proposed", { count: r.proposed ?? 0 })); router.refresh(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
           }}>{t("banking.lines.applyRules")}</Button>
           {msg ? <span className="text-sm text-success">{msg}</span> : null}
         </div>
       ) : null}
       {error ? <Alert>{error}</Alert> : null}
-      <Card className="p-0">
-        <ul className="divide-y divide-border">
-          {lines.map((l) => (
-            <li key={l.id} className="flex flex-col gap-2 px-5 py-3 text-sm">
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
-                <span className="w-24 shrink-0 text-muted">{day(l.date)}</span>
-                <span className="min-w-0 flex-1 break-words">{l.description}{l.reference ? <span className="ml-2 font-mono text-xs text-muted">{l.reference}</span> : null}</span>
-                <span className="w-32 text-right"><Amount l={l} /></span>
-              </div>
-              {tab === "open" ? (
-                <div className="flex flex-wrap items-center gap-2 pl-0 sm:pl-28">
-                  {l.suggestion ? (
-                    <span className="flex flex-wrap items-center gap-2 rounded-lg bg-primary-soft px-2.5 py-1">
-                      <span className="text-muted">{t("banking.lines.suggestion")}</span>
-                      <span className="font-mono">{l.suggestion.number}</span>
-                      <span>{day(l.suggestion.date)}</span>
-                      {l.suggestion.party ? <span>{l.suggestion.party}</span> : null}
-                      <span className="text-xs text-muted">({l.suggestion.reasons.map((r) => t(`banking.lines.reasons.${r}`)).join(", ")})</span>
-                      {canEdit ? <Button className="h-7 px-2 text-xs" onClick={() => act(`/banking/lines/${l.id}/match`, { voucherIds: [l.suggestion!.id] })}><Check className="size-3.5" aria-hidden />{t("banking.lines.accept")}</Button> : null}
-                    </span>
-                  ) : null}
-                  {l.rule ? <span className="rounded-lg bg-accent-soft px-2.5 py-1 text-accent">{t("banking.lines.rule", { account: l.rule.account })}</span> : null}
-                  {canEdit ? (
-                    <>
-                      {canCreate ? <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => setOpen({ id: l.id, mode: "create" })}>{canDirect ? t("banking.lines.create") : "Propose entry"}</Button> : null}
-                      <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => setOpen({ id: l.id, mode: "find" })}><Search className="size-3.5" aria-hidden />{t("banking.lines.byHand")}</Button>
-                      <Button variant="ghost" className="h-7 px-2 text-xs text-muted" onClick={() => setOpen({ id: l.id, mode: "ignore" })}><EyeOff className="size-3.5" aria-hidden />{t("banking.lines.ignore")}</Button>
-                    </>
-                  ) : null}
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2 pl-0 sm:pl-28">
-                  {l.vouchers.map((v) => <a key={v.id} href={`/accounts/vouchers/${v.id}`} className="font-mono text-primary hover:underline">{v.number}</a>)}
-                  {canEdit ? <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => act(`/banking/lines/${l.id}/unmatch`)}><Undo2 className="size-3.5" aria-hidden />{tab === "ignored" ? t("banking.lines.restore") : t("banking.lines.unmatch")}</Button> : null}
-                </div>
-              )}
-              {open?.id === l.id && open.mode === "create" ? <CreateEntry canDirect={canDirect} line={l} ledgers={ledgers.filter((x) => x.id !== accountId)} locale={locale} onDone={() => { setOpen(null); router.refresh(); }} /> : null}
-              {open?.id === l.id && open.mode === "ignore" ? <IgnoreEntry line={l} onDone={() => { setOpen(null); router.refresh(); }} onCancel={() => setOpen(null)} /> : null}
-              {open?.id === l.id && open.mode === "find" ? <FindEntries accountId={accountId} line={l} onDone={() => { setOpen(null); router.refresh(); }} /> : null}
-            </li>
-          ))}
-          {!lines.length ? <li className="px-5 py-10 text-center text-muted">{t("banking.lines.none")}</li> : null}
-        </ul>
+      <Card className="overflow-x-auto p-0">
+        <table className="w-full min-w-[820px] text-sm">
+          <thead>
+            <tr className="border-b border-border bg-surface-2 text-left text-xs font-semibold text-muted [&>th]:border-r [&>th]:border-rule [&>th]:px-3 [&>th]:py-1.5 [&>th:last-child]:border-r-0">
+              <th className="w-28">{t("banking.lines.date")}</th>
+              <th>{t("banking.lines.description")}</th>
+              <th className="w-32 text-right">{t("banking.lines.withdrawal")}</th>
+              <th className="w-32 text-right">{t("banking.lines.deposit")}</th>
+              <th className="w-[34%]">{tab === "open" ? t("banking.lines.action") : t("banking.lines.matchedTo")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l) => (
+              <Fragment key={l.id}>
+                <tr data-key={l.id} className="border-b border-rule align-top [&>td]:border-r [&>td]:border-rule [&>td]:px-3 [&>td]:py-2 [&>td:last-child]:border-r-0">
+                  <td className="whitespace-nowrap text-muted">{day(l.date)}</td>
+                  <td className="break-words">{l.description}{l.reference ? <div className="font-mono text-xs text-muted">{l.reference}</div> : null}</td>
+                  <td className="num text-right">{Number(l.debit) > 0 ? rupees(l.debit) : ""}</td>
+                  <td className="num text-right text-success">{Number(l.credit) > 0 ? rupees(l.credit) : ""}</td>
+                  <td>
+                    {tab === "open" ? (
+                      <div className="flex flex-col gap-1">
+                        {l.suggestion ? (
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="text-muted">{t("banking.lines.suggestion")}</span>
+                            <span className="font-mono">{l.suggestion.number}</span>
+                            <span>{day(l.suggestion.date)}</span>
+                            {l.suggestion.party ? <span>{l.suggestion.party}</span> : null}
+                            <span className="text-xs text-muted">({l.suggestion.reasons.map((r) => t(`banking.lines.reasons.${r}`)).join(", ")})</span>
+                            {canEdit ? <Button className="h-7 px-2 text-xs" onClick={() => act(`/banking/lines/${l.id}/match`, { voucherIds: [l.suggestion!.id] })}><Check className="size-3.5" aria-hidden />{t("banking.lines.accept")}</Button> : null}
+                          </div>
+                        ) : null}
+                        {l.rule ? <div className="text-accent">{t("banking.lines.rule", { account: l.rule.account })}</div> : null}
+                        {canEdit ? (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {canCreate ? <Button variant="ghost" className="h-7 px-2 text-xs" aria-expanded={open?.id === l.id && open.mode === "create"} onClick={() => setOpen(open?.id === l.id && open.mode === "create" ? null : { id: l.id, mode: "create" })}>{canDirect ? t("banking.lines.create") : t("banking.lines.propose")}</Button> : null}
+                            <Button variant="ghost" className="h-7 px-2 text-xs" aria-expanded={open?.id === l.id && open.mode === "find"} onClick={() => setOpen(open?.id === l.id && open.mode === "find" ? null : { id: l.id, mode: "find" })}><Search className="size-3.5" aria-hidden />{t("banking.lines.byHand")}</Button>
+                            <Button variant="ghost" className="h-7 px-2 text-xs text-muted" aria-expanded={open?.id === l.id && open.mode === "ignore"} onClick={() => setOpen(open?.id === l.id && open.mode === "ignore" ? null : { id: l.id, mode: "ignore" })}><EyeOff className="size-3.5" aria-hidden />{t("banking.lines.ignore")}</Button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {l.vouchers.map((v) => <a key={v.id} href={`/accounts/vouchers/${v.id}`} className="font-mono text-primary hover:underline">{v.number}</a>)}
+                        {canEdit ? <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => act(`/banking/lines/${l.id}/unmatch`)}><Undo2 className="size-3.5" aria-hidden />{tab === "ignored" ? t("banking.lines.restore") : t("banking.lines.unmatch")}</Button> : null}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+                {open?.id === l.id ? (
+                  <tr className="border-b border-rule bg-surface-2">
+                    <td colSpan={5} className="px-3 py-3">
+                      {open.mode === "create" ? <CreateEntry canDirect={canDirect} line={l} ledgers={ledgers.filter((x) => x.id !== accountId)} locale={locale} onDone={() => { setOpen(null); router.refresh(); }} /> : null}
+                      {open.mode === "ignore" ? <IgnoreEntry line={l} onDone={() => { setOpen(null); router.refresh(); }} onCancel={() => setOpen(null)} /> : null}
+                      {open.mode === "find" ? <FindEntries accountId={accountId} line={l} onDone={() => { setOpen(null); router.refresh(); }} /> : null}
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            ))}
+            {!lines.length ? <tr><td colSpan={5} className="px-5 py-10 text-center text-muted">{t("banking.lines.none")}</td></tr> : null}
+          </tbody>
+        </table>
       </Card>
     </div>
   );
@@ -199,7 +215,7 @@ function IgnoreEntry({ line, onDone, onCancel }: { line: BankLine; onDone: () =>
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
-    <form className="grid gap-3 rounded-lg border border-border p-3 sm:ml-28 md:grid-cols-[1fr_auto]" onSubmit={async (e) => {
+    <form className="grid gap-3 md:grid-cols-[1fr_auto]" onSubmit={async (e) => {
       e.preventDefault();
       setError(null);
       try { await api(`/banking/lines/${line.id}/ignore`, { body: { reason: reason.trim() } }); onDone(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
@@ -217,7 +233,7 @@ function CreateEntry({ line, ledgers, locale, onDone, canDirect }: { line: BankL
   const [narration, setNarration] = useState(line.description.slice(0, 200));
   const [error, setError] = useState<string | null>(null);
   return (
-    <form className="grid gap-3 rounded-lg border border-border p-3 sm:ml-28 md:grid-cols-[1fr_1fr_auto]" onSubmit={async (e) => {
+    <form className="grid gap-3 md:grid-cols-[1fr_1fr_auto]" onSubmit={async (e) => {
       e.preventDefault();
       setError(null);
       try { await api(`/banking/lines/${line.id}/${canDirect ? "create" : "propose"}`, { body: { accountId, narration } }); onDone(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
@@ -229,7 +245,7 @@ function CreateEntry({ line, ledgers, locale, onDone, canDirect }: { line: BankL
         </Select>
       </Field>
       <Field label={t("banking.lines.narration")} htmlFor={`ce-n-${line.id}`}><Input id={`ce-n-${line.id}`} value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={200} /></Field>
-      <div className="flex items-end"><Button type="submit" disabled={!accountId}>{canDirect ? t("banking.lines.create") : "Propose entry"}</Button></div>
+      <div className="flex items-end"><Button type="submit" disabled={!accountId}>{canDirect ? t("banking.lines.create") : t("banking.lines.propose")}</Button></div>
       {error ? <div className="md:col-span-3"><Alert>{error}</Alert></div> : null}
     </form>
   );
@@ -252,25 +268,33 @@ function FindEntries({ accountId, line, onDone }: { accountId: string; line: Ban
       .catch((err) => { setEntries([]); setError(errorText(t, err, BANK_NS)); });
   }, [accountId, from, to, inflow]); // eslint-disable-line react-hooks/exhaustive-deps
   if (entries === null) return null;
-  const total = entries.filter((e) => picked.includes(e.id)).reduce((s, e) => s + Number(e.amount), 0);
+  // In paise, so ten receipts of 0.10 add up to exactly 1.00 and the total turns green only when the match will be accepted.
+  const paise = (v: string) => Math.round(Number(v) * 100);
+  const totalPaise = entries.filter((e) => picked.includes(e.id)).reduce((s, e) => s + paise(e.amount), 0);
+  const total = (totalPaise / 100).toFixed(2);
   const day = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:ml-28">
+    <div className="flex flex-col gap-2">
       <p className="text-xs text-muted">{t("banking.lines.entries", { from: day(from), to: day(to) })}</p>
-      <ul className="max-h-64 overflow-y-auto">
-        {entries.map((e) => (
-          <li key={e.id}>
-            <label className="flex items-center gap-3 py-1">
-              <input type="checkbox" checked={picked.includes(e.id)} onChange={(x) => setPicked(x.target.checked ? [...picked, e.id] : picked.filter((p) => p !== e.id))} className="size-4 accent-[var(--primary)]" />
-              <span className="w-24 text-muted">{day(e.date)}</span><span className="font-mono">{e.number}</span><span className="flex-1 truncate">{e.party}</span><span className="num">{rupees(e.amount)}</span>
-            </label>
-          </li>
-        ))}
-        {!entries.length ? <li className="py-2 text-muted">{t("banking.lines.none")}</li> : null}
-      </ul>
+      <div className="max-h-64 overflow-y-auto border border-rule bg-surface">
+        <table className="w-full text-sm">
+          <tbody>
+            {entries.map((e) => (
+              <tr key={e.id} className="border-b border-rule last:border-0 [&>td]:border-r [&>td]:border-rule [&>td]:px-2 [&>td]:py-1 [&>td:last-child]:border-r-0">
+                <td className="w-8 text-center"><input type="checkbox" checked={picked.includes(e.id)} onChange={(x) => setPicked(x.target.checked ? [...picked, e.id] : picked.filter((p) => p !== e.id))} className="size-4 align-middle accent-[var(--primary)]" aria-label={e.number} /></td>
+                <td className="w-28 whitespace-nowrap text-muted">{day(e.date)}</td>
+                <td className="w-32 font-mono">{e.number}</td>
+                <td className="truncate">{e.party}</td>
+                <td className="w-32 num text-right">{rupees(e.amount)}</td>
+              </tr>
+            ))}
+            {!entries.length ? <tr><td className="px-2 py-2 text-muted">{t("banking.lines.none")}</td></tr> : null}
+          </tbody>
+        </table>
+      </div>
       <div className="flex items-center gap-3">
-        <span className={`text-sm ${total.toFixed(2) === Number(amount).toFixed(2) ? "text-success" : "text-muted"}`}>{t("banking.lines.selectedTotal", { total: rupees(total), amount: rupees(amount) })}</span>
-        <Button disabled={!picked.length} onClick={async () => {
+        <span className={`text-sm ${totalPaise === paise(amount) ? "text-success" : "text-muted"}`}>{t("banking.lines.selectedTotal", { total: rupees(total), amount: rupees(amount) })}</span>
+        <Button disabled={!picked.length || totalPaise !== paise(amount)} onClick={async () => {
           setError(null);
           try { await api(`/banking/lines/${line.id}/match`, { body: { voucherIds: picked } }); onDone(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
         }}>{t("banking.lines.matchSelected")}</Button>
