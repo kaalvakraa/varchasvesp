@@ -157,7 +157,7 @@ async function computeFor(tx: Tx, settings: Settings, e: Employee, period: strin
   const base: Omit<PayslipInput, "tds"> = {
     month, period, daysInMonth: days, lopDays, components: struct.components,
     pf: { member: e.pfMember, epsEligible: e.epsEligible, onActualWages: e.pfOnActualWages },
-    esiCovered: esiCovered(monthlyGross(esiStruct.components), e.disabled), labourCodeWages: settings.labourCodeWages,
+    esiCovered: esiCovered(monthlyGross(esiStruct.components), e.disabled), labourCodeWages: settings.labourCodeWages, wageTest: settings.wageTest === "s2y" ? "s2y" : "basic_da",
     pt: { stateCode: e.workState, gender: e.gender as "male" | "female" | "other" },
     lwf: settings.lwfMonths.length ? { employee: settings.lwfEmployee, employer: settings.lwfEmployer, months: settings.lwfMonths } : null,
     // Loan and salary-advance instalments recover against the Salary Advances asset, so they carry kind "advance".

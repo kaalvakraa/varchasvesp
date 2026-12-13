@@ -6,6 +6,7 @@ import {
   Percent, PhoneCall, Plane, Printer, Receipt, ReceiptText, RefreshCcw, Repeat, RotateCcw, Ruler, Scale, ScanBarcode, ScanSearch, Scissors, ScrollText, Send, Settings2,
   Shirt, ShieldAlert, ShieldCheck, Wrench, ShoppingCart, Smartphone, Sparkles, Store, Table2, Tag, Tags, Target, TicketPercent, Timer, TrendingDown, TrendingUp, Truck, Undo2, Upload, UserCog,
   UserPlus, Users, Wallet, Warehouse, Gauge, Rabbit,
+  PiggyBank,
 } from "lucide-react";
 
 type Icon = typeof Package;
@@ -148,7 +149,7 @@ export const MENU: MenuHeading[] = [
       ] },
       { key: "reportGroup", items: [
         i(m("monthlyAttendanceRegister"), CalendarDays, "/hr/attendance", "hr.view"), i(m("dayWiseAttendanceRegister"), CalendarCheck, "/hr/attendance", "hr.view"),
-        i(m("salarySlipRegister"), ReceiptText, "/hr/payroll", "payroll.view"), i(m("ptReport"), FileText, "/hr/statutory", "payroll.view"),
+        i(m("salarySlipRegister"), ReceiptText, "/hr/payroll", "payroll.view"), i(m("ptReport"), FileText, "/hr/statutory", "payroll.view"), i(m("employeeBenefits"), PiggyBank, "/hr/benefits", "payroll.view"),
         i(m("leaveReport"), Plane, "/hr/leave", "hr.view"), i(m("menuLogSessionReport"), FileClock),
       ] },
       { key: "utilityGroup", items: [

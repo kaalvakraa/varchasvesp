@@ -1534,6 +1534,20 @@
       "when": 1797182348471,
       "tag": "0235_compliance_profile_framework",
       "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1797182408471,
+      "tag": "0236_leave_divisor_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1797182468471,
+      "tag": "0237_wage_test",
+      "breakpoints": true
     }
   ]
 }

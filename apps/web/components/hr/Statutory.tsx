@@ -115,7 +115,7 @@ function FragmentRows({ children, open, form }: { children: React.ReactNode; ope
 }
 
 interface Return24Q {
-  quarter: number; challans: { period: string; amount: string; paidOn: string; bsrCode: string | null; challanSerial: string | null }[];
+  quarter: number; form?: string; dueOn?: string; challans: { period: string; amount: string; paidOn: string; bsrCode: string | null; challanSerial: string | null }[];
   deductees: { tds: string }[]; annexureII: unknown[]; warnings: { code: string; detail: string }[];
   files: { annexureI: { filename: string; content: string }; annexureII: { filename: string; content: string } | null };
 }
@@ -128,6 +128,8 @@ const save = (f: { filename: string; content: string }) => {
 
 export function TdsReturn({ fy }: { fy: string }) {
   const t = useTranslations();
+  const format = useFormatter();
+  const formatDate = (d: string) => format.dateTime(new Date(`${d}T00:00:00`), { day: "numeric", month: "short", year: "numeric" });
   const [quarter, setQuarter] = useState(1);
   const [r, setR] = useState<Return24Q | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -140,7 +142,7 @@ export function TdsReturn({ fy }: { fy: string }) {
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">{t("statutory.q24.title")}</h2>
+        <h2 className="font-semibold">{t("statutory.q24.title", { form: r?.form ?? (Number(fy.slice(0, 4)) >= 2026 ? "Form 138" : "24Q") })}</h2>
         <Select value={quarter} onChange={(e) => setQuarter(Number(e.target.value))} className="w-48" aria-label={t("statutory.q24.quarter")}>
           {[1, 2, 3, 4].map((q) => <option key={q} value={q}>{t(`statutory.q24.quarters.${q}`)}</option>)}
         </Select>
@@ -152,7 +154,9 @@ export function TdsReturn({ fy }: { fy: string }) {
             <dt className="text-muted">{t("statutory.q24.deductees")}</dt><dd className="num text-right">{r.deductees.length}</dd>
             <dt className="text-muted">{t("statutory.q24.totalTds")}</dt><dd className="num text-right">{rupees(tds.toFixed(2))}</dd>
             <dt className="text-muted">{t("statutory.q24.challans")} ({r.challans.length})</dt><dd className="num text-right">{rupees(deposited.toFixed(2))}</dd>
+            {r.dueOn ? <><dt className="text-muted">{t("statutory.q24.dueOn")}</dt><dd className="num text-right">{formatDate(r.dueOn)}</dd></> : null}
           </dl>
+          {r.form === "Form 138" && quarter === 4 ? <p className="mt-2 text-sm text-accent">{t("statutory.q24.form138Q4")}</p> : null}
           {r.warnings.map((w, i) => <p key={i} className="mt-2 text-sm text-accent">{t(`statutory.q24.warnings.${w.code}`, { detail: w.detail })}</p>)}
           <div className="mt-4 flex flex-wrap gap-3">
             <Button variant="outline" onClick={() => save(r.files.annexureI)} disabled={!r.deductees.length}><Download className="size-4" aria-hidden />{t("statutory.q24.download")}</Button>

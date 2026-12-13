@@ -2239,7 +2239,8 @@
       "gstCompliance": "GST compliance",
       "branchPrices": "Store prices",
       "serials": "Serial numbers",
-      "approvalMemos": "Goods on approval"
+      "approvalMemos": "Goods on approval",
+      "employeeBenefits": "Gratuity and leave provision"
     }
   },
   "lists": {
@@ -3888,6 +3889,24 @@
         "basic": "Basic",
         "hra": "HRA",
         "special": "Special allowance"
+      },
+      "code": "Code",
+      "wageClause": "Wages s.2(y)",
+      "wageClauseHint": "Where this head sits in the Code on Wages definition of wages. Exclusions (a) to (i) count in the 50% test; untagged heads follow the wage test in Payroll settings.",
+      "clauses": {
+        "untagged": "Untagged (wage test decides)",
+        "untaggedHra": "Untagged HRA: (f)",
+        "wages": "Wages",
+        "a": "(a) Bonus",
+        "b": "(b) Housing and amenities",
+        "c": "(c) Employer PF or pension",
+        "d": "(d) Conveyance",
+        "e": "(e) Special expenses",
+        "f": "(f) House rent allowance",
+        "g": "(g) Award or settlement",
+        "h": "(h) Overtime",
+        "i": "(i) Commission",
+        "outside": "Outside wages (incentive, reimbursement)"
       }
     },
     "declaration": {
@@ -4008,7 +4027,8 @@
       "receipt_before_loan": "The repayment date is before the date the loan was given.",
       "expiry_before_issue": "The expiry date is before the issue date.",
       "not_a_week_off": "That date is not a week off for this person, so there is nothing to cancel.",
-      "already_a_week_off": "That date is already a week off for this person."
+      "already_a_week_off": "That date is already a week off for this person.",
+      "basic_excluded": "A Basic/DA component counts as wages, so it can’t take an exclusion clause."
     },
     "loans": {
       "title": "Advances and loans",
@@ -4231,7 +4251,13 @@
       "encashment": "Leave encashment per day",
       "divisor": "Monthly wages ÷ {n}",
       "save": "Save",
-      "tan": "TAN (tax deduction account number)"
+      "tan": "TAN (tax deduction account number)",
+      "wageTest": "Labour Codes wage test",
+      "wageTestHint": "How untagged salary heads count in the 50% test for PF and gratuity wages. Heads tagged with an s.2(y) clause follow their tag either way.",
+      "wageTests": {
+        "basic_da": "Untagged heads excluded, employer PF left out",
+        "s2y": "Untagged heads are wages, employer PF counted (s.2(y))"
+      }
     },
     "slip": {
       "title": "Payslip",
@@ -4311,7 +4337,7 @@
     "none": "No final payroll in this year yet.",
     "overdue": "overdue",
     "q24": {
-      "title": "Quarterly TDS return (Form 24Q)",
+      "title": "Quarterly TDS statement on salary ({form})",
       "quarter": "Quarter",
       "quarters": {
         "1": "Q1 · Apr–Jun",
@@ -4329,7 +4355,9 @@
         "tan_missing": "Add the TAN in Payroll settings.",
         "pan_missing": "No PAN for {detail}: tax should be deducted at 20% without it.",
         "deposit_mismatch": "Deducted and deposited don't match for {detail}."
-      }
+      },
+      "dueOn": "Due by",
+      "form138Q4": "Protean hasn’t published the Form 138 file format for the fourth quarter yet. Check the file with the FVU before you file it."
     },
     "form16": {
       "title": "Form 16",
@@ -11675,6 +11703,51 @@
       "qrmp": "Regular, quarterly (QRMP)",
       "sez": "SEZ unit",
       "exporter_lut": "Exporter under LUT"
+    }
+  },
+  "benefits": {
+    "title": "Gratuity and leave provision",
+    "subtitle": "What the business owes its staff for gratuity and unused leave, worked out per employee, and the journal that brings the books to it.",
+    "asOf": "As of",
+    "trueUp": "Provision as of {date}",
+    "benefit": "Benefit",
+    "basisLabel": "Worked out by",
+    "basis": {
+      "formula": "Formula",
+      "actuarial": "Actuary’s figure"
+    },
+    "required": "Required",
+    "held": "In the books",
+    "change": "To post",
+    "gratuity": "Gratuity",
+    "leave": "Leave encashment",
+    "post": "Post the provision journal",
+    "posted": "Journal posted.",
+    "nothingToPost": "The books already hold these figures, so nothing was posted.",
+    "inStep": "The books already hold the required figures.",
+    "noStructure": "No salary structure on this date for: {codes}. They are left out.",
+    "working": "Working per employee",
+    "workingHint": "Gratuity is wages × 15/26 × completed years (a part year over six months counts), capped at {cap}; leave encashment is the encashable balance × wages ÷ the divisor in Payroll settings.",
+    "code": "Code",
+    "employee": "Employee",
+    "joined": "Joined",
+    "wages": "Wages",
+    "years": "Years",
+    "leaveDays": "Leave days",
+    "fixedTerm": "Fixed term",
+    "notEligible": "Not yet eligible for gratuity: shown for the provision only.",
+    "empty": "No employees on this date.",
+    "formulaTotal": "Total by formula",
+    "valuation": {
+      "title": "Record the actuary’s year-end figures",
+      "hint": "The actuary’s figure replaces the formula for the provision at 31 March of that year. Leave a figure blank to keep that benefit on the formula.",
+      "fy": "Financial year",
+      "note": "Report or note",
+      "save": "Save figures",
+      "list": "Actuary’s figures"
+    },
+    "errors": {
+      "valuation_empty": "Enter the gratuity or the leave encashment figure."
     }
   }
 }

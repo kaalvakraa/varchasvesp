@@ -69,7 +69,7 @@ const RULES: [string, string, string[]][] = [
   ["compliance", "tax", ["/accounts/tds", "/reports/msme"]],
 
   ["people", "workforce", ["/hr/employees", "/hr/documents", "/hr/attendance", "/hr/attendance-alerts", "/hr/attendance-devices", "/hr/leave"]],
-  ["people", "payroll", ["/hr/payroll", "/hr/statutory", "/hr/stipends", "/hr/loan-requests", "/settings/payroll"]],
+  ["people", "payroll", ["/hr/payroll", "/hr/statutory", "/hr/benefits", "/hr/stipends", "/hr/loan-requests", "/settings/payroll"]],
 
   ["analytics", "bi", ["/bi", "/bi/kpis"]],
 
@@ -196,7 +196,7 @@ const NAMES: Record<string, string> = {
   "/inventory/journals": "Stock adjustments", "/inventory/transfers": "Stock transfers", "/inventory/labels": "Barcode labels", "/inventory/relabel": "Re-labelling", "/inventory/rate-update": "Rate updation",
   "/inventory/stock-limits": "Minimum and maximum stock", "/inventory/counts/audit": "Stock audit", "/inventory/stock": "Stock summary",
   "/accounts/vouchers": "Vouchers", "/banking/settlements": "Card and gateway settlements", "/accounts/bill-receipt": "Bill-wise receipt",
-  "/settings/gst": "GST settings", "/gst/returns": "GST returns", "/accounts/gst-jv": "GST journal voucher", "/inventory/styles/setup": "Sizes and colours", "/inventory/styles": "Styles", "/inventory/items": "Items", "/assets/depreciation": "Depreciation", "/accounts/close": "Close the books", "/settings/team": "Users", "/settings/audit-log": "Audit log", "/settings/controls": "Internal controls", "/settings/compliance": "Compliance profile",
+  "/settings/gst": "GST settings", "/gst/returns": "GST returns", "/accounts/gst-jv": "GST journal voucher", "/inventory/styles/setup": "Sizes and colours", "/inventory/styles": "Styles", "/inventory/items": "Items", "/assets/depreciation": "Depreciation", "/accounts/close": "Close the books", "/settings/team": "Users", "/settings/audit-log": "Audit log", "/settings/controls": "Internal controls", "/settings/compliance": "Compliance profile", "/hr/benefits": "Gratuity and leave provision",
   "/reports/receivables": "Receivables", "/reports/payables": "Payables", "/reports/books": "Cash book", "/reports/profit-loss": "Profit and loss", "/reports/cfo": "Owner's view", "/reports/year-end": "Year-end check",
   "/reports/user-activity": "User activity", "/settings/devices": "My devices", "/settings/backup": "Database backup", "/settings/import": "Import data", "/settings/number-series": "Number series", "/settings/shortcuts": "Keyboard shortcuts",
 };

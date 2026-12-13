@@ -14,8 +14,8 @@ Decimal _max0(Decimal a) => a > zero ? a : zero;
 String _r(Object v) => money(_rupee(v));
 
 /// Effective-dated PF wage ceiling (port of PF_WAGE_CEILINGS): each row is in force from `from` until the next; the
-/// first row also covers earlier dates. Per the owner's decision sheet of 8 Dec 2026, pending the CA's sign-off:
-/// Rs 15,000 up to 16 Sep 2026, Rs 25,000 from 17 Sep 2026 (S.O. 5109(E)).
+/// first row also covers earlier dates. Rs 15,000 up to 16 Sep 2026, Rs 25,000 from 17 Sep 2026 (S.O. 5109(E)); the
+/// September 2026 day-weighting follows the EPFO FAQs on the revised wage ceiling (Q7-Q8), confirmed 9 Dec 2026.
 const pfWageCeilings = [(from: '2014-09-01', ceiling: '15000'), (from: '2026-09-17', ceiling: '25000')];
 const esiWageCeiling = '21000';
 

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  arrearsFor, computePayslip, esiContribution, esiCovered, esiPeriodStart, gratuity, incomeTax, leaveEncashment, monthlyTds, monthsLeftInFy, pfContribution, pfWageCeiling, pfWages,
+  arrearsFor, codeWages, computePayslip, esiContribution, esiCovered, esiPeriodStart, gratuity, gratuityWagesOf, incomeTax, leaveEncashment, monthlyTds, monthsLeftInFy, pfContribution, pfWageCeiling, pfWages, wageClauseOf,
   professionalTax, professionalTaxStatus, salaryTax, type PayslipInput, type PfSetup, type SalaryTaxInput, type TaxRegime,
 } from "../src/index.js";
 
@@ -75,6 +75,11 @@ describe("Assam professional tax, by the rule in force in the salary month", () 
     expect([10001, 14999, 15000, 15001, 24999, 25000, 30000].map((g) => pt(g, "2025-04"))).toEqual(["0.00", "0.00", "0.00", "180.00", "180.00", "208.00", "208.00"]);
     expect(pt(30000, "2026-11")).toBe("208.00");            // the case from the review: monthly gross 30000 is 208, not nothing
   });
+  it("keeps a gross with paise just under a boundary in the lower band", () => {
+    expect(["24999.50", "24999.99", "25000.00", "15000.50"].map((g) => professionalTax("18", "male", g, 11, "2026-11"))).toEqual(["180.00", "180.00", "208.00", "180.00"]);
+    expect(professionalTax("18", "male", "14999.50", 3, "2025-03")).toBe("150.00");
+    expect(professionalTax("29", "male", "24999.50", 6, "2026-06")).toBe("0.00");
+  });
   it("uses the newest rule when no month is given, and has no rule for a month before the first version", () => {
     expect(professionalTax("18", "male", 30000, 6)).toBe("208.00");
     expect(professionalTax("18", "male", 30000, 6, "2014-09")).toBe("0.00");
@@ -84,5 +89,36 @@ describe("Assam professional tax, by the rule in force in the salary month", () 
     expect(professionalTaxStatus("27")).toBe("levied");
     expect(professionalTaxStatus("07")).toBe("unsupported");
     expect(professionalTax("07", "male", 50000, 6, "2026-11")).toBe("0.00");
+  });
+});
+
+describe("Code on Wages s.2(y) clause tags and the 50% test (QA-D-017)", () => {
+  const pf = { setup: { member: true, epsEligible: true, onActualWages: false }, ceiling: "25000" };
+  const parts = (special: "wages" | null) => [
+    { amount: "20000", clause: "wages" as const }, { amount: "5000", clause: special }, { amount: "15000", clause: "f" as const }, { amount: "10000", clause: "d" as const },
+  ];
+  it("reads an untagged allowance as an exclusion under the basic/DA test, without the employer's PF", () => {
+    // Wages 20,000; exclusions 30,000; total 50,000; half 25,000; add-back 5,000.
+    expect(codeWages(parts(null), "basic_da", pf)).toBe("25000.00");
+  });
+  it("reads it as wages under the s.2(y) test and counts the employer's PF in total remuneration", () => {
+    // Wages 25,000; exclusions 25,000 + employer PF 3,000 (12% of the 25,000 ceiling) = 28,000; total 53,000; add-back 1,500.
+    expect(codeWages(parts(null), "s2y", pf)).toBe("26500.00");
+    expect(codeWages(parts("wages"), "basic_da", pf), "a component tagged wages is wages under either test").toBe("25000.00");
+  });
+  it("leaves 'outside' items, such as a performance incentive, out of total remuneration", () => {
+    expect(codeWages([{ amount: "20000", clause: "wages" }, { amount: "30000", clause: "outside" }], "s2y")).toBe("20000.00");
+    expect(codeWages([{ amount: "20000", clause: "wages" }, { amount: "30000", clause: "h" }], "s2y")).toBe("25000.00");
+  });
+  it("keeps Basic/DA as wages whatever the tag, and defaults the HRA flag to clause (f)", () => {
+    expect(wageClauseOf({ pfWage: true, wageClause: "a" })).toBe("wages");
+    expect(wageClauseOf({ hra: true })).toBe("f");
+    expect(wageClauseOf({})).toBeNull();
+  });
+  it("uses the s.2(y) wages for gratuity once the Labour Codes apply, basic + DA before them", () => {
+    const cs = [{ code: "BASIC", name: "Basic", monthly: "20000", pfWage: true }, { code: "SPL", name: "Special", monthly: "5000" }, { code: "HRA", name: "HRA", monthly: "15000", hra: true }, { code: "CONV", name: "Conveyance", monthly: "10000", wageClause: "d" as const }];
+    expect(gratuityWagesOf(cs, true, "2026-04-30", "s2y", pf)).toBe("26500.00");
+    expect(gratuityWagesOf(cs, true, "2026-04-30", "basic_da", pf)).toBe("25000.00");
+    expect(gratuityWagesOf(cs, true, "2025-10-31", "s2y", pf)).toBe("20000.00");
   });
 });

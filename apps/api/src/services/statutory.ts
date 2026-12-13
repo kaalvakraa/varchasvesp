@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, fiscalYearOf, money, salaryTax, type Dec } from "@varchasv/domain";
+import { dec, fiscalYearOf, money, quarterlyStatement, salaryTax, type Dec } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 // A cell a spreadsheet would run as a formula is neutralised (lib/csv.ts).
@@ -37,12 +37,16 @@ function approvedTaxFacts(detail: unknown): PayrollTaxFacts {
 
 /**
  * Due dates: PF and ESI by the 15th of the next month; TDS by the 7th (30 April for March).
- * PT and LWF depend on the state, so none is shown.
+ * PT depends on the state. Assam (18): the monthly return for a month's salaries, with the tax, by the last day of the next month (Assam
+ * Professions, Trades, Callings and Employment Taxation Rules, Rule 12(1)-(2)); an employer allowed to file quarterly, half-yearly or yearly
+ * under Rule 12(3) is not covered yet (an open question for the CA). Other states, and LWF, show no date.
  */
-export function dueDate(kind: StatutoryKind, period: string): string | null {
-  const next = new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 1)).toISOString().slice(0, 7);
+export function dueDate(kind: StatutoryKind, period: string, stateCode?: string): string | null {
+  const nextStart = new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 1));
+  const next = nextStart.toISOString().slice(0, 7);
   if (kind === "pf" || kind === "esi") return `${next}-15`;
   if (kind === "tds") return period.slice(5, 7) === "03" ? `${period.slice(0, 4)}-04-30` : `${next}-07`;
+  if (kind === "pt" && stateCode === "18") return new Date(Date.UTC(nextStart.getUTCFullYear(), nextStart.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
   return null;
 }
 
@@ -80,7 +84,10 @@ export async function statutoryDues(tx: Tx, fy: string, companyId?: string) {
       const paid = payments.filter((p) => p.period === period && p.kind === kind);
       const paidTotal = paid.reduce((t, p) => t.plus(p.amount), dec(0));
       if (due.isZero() && paidTotal.isZero()) continue;
-      rows.push({ period, kind, due: money(due), paid: money(paidTotal), balance: money(due.minus(paidTotal)), dueDate: dueDate(kind, period), payments: paid });
+      // PT is owed to the state where each employee works; a date is shown when the month's PT is all owed to one state.
+      const ptStates = new Set(mine.filter((x) => dec((x.slip.detail as Detail).pt).gt(0)).map((x) => x.e.workState));
+      const state = kind === "pt" && ptStates.size === 1 ? [...ptStates][0] : undefined;
+      rows.push({ period, kind, due: money(due), paid: money(paidTotal), balance: money(due.minus(paidTotal)), dueDate: dueDate(kind, period, state), payments: paid });
     }
   }
   return { fy, rows };
@@ -224,8 +231,10 @@ export async function form24q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
     const ids = [...new Set((await finalSlips(tx, company.id, fyPeriods(fy))).map((s) => s.e.id))];
     annexureII = await Promise.all(ids.map((id) => form16(tx, id, fy)));
   }
+  // From tax year 2026-27 the salary statement is Form 138 (Rule 219, Income-tax Rules 2026); earlier years stay 24Q.
+  const statement = quarterlyStatement("salary", fy, quarter);
   return {
-    fy, quarter, tan: approvedEmployer.tan, deductor: approvedEmployer.name, periods,
+    fy, quarter, form: statement.form, dueOn: statement.dueOn, tan: approvedEmployer.tan, deductor: approvedEmployer.name, periods,
     challans: challans.map((c) => ({ period: c.period, amount: c.amount, paidOn: c.paidOn, bsrCode: c.bsrCode, challanSerial: c.challanSerial, reference: c.reference })),
     deductees, annexureII: annexureII.map((a) => ({
       employeeCode: a.employee.code, name: a.employee.name, pan: a.employee.pan, regime: a.employee.regime, from: a.employee.from, to: a.employee.to,
@@ -241,7 +250,8 @@ export function form24qCsv(r: Awaited<ReturnType<typeof form24q>>) {
     ...r.deductees.map((d) => csvLine([d.employeeCode, d.name, d.pan, d.section, d.period, d.paidOn, d.amountPaid, d.tds, d.bsrCode, d.challanSerial, d.depositedOn]))].join("\n");
   const annexII = r.annexureII.length ? [csvLine(["Employee code", "Name", "PAN", "Regime", "From", "To", "Gross salary", "HRA exempt", "Standard deduction", "Professional tax", "Chapter VI-A", "Taxable income", "Tax", "TDS"]),
     ...r.annexureII.map((a) => csvLine([a.employeeCode, a.name, a.pan, a.regime, a.from, a.to, a.gross, a.hraExempt, a.standardDeduction, a.professionalTax, a.chapterVIA, a.taxableIncome, a.tax, a.tdsDeducted]))].join("\n") : null;
-  return { annexureI: { filename: `24Q_${r.fy}_Q${r.quarter}_deductees.csv`, content: annexI }, annexureII: annexII ? { filename: `24Q_${r.fy}_annexure_II.csv`, content: annexII } : null };
+  const form = (r.form ?? quarterlyStatement("salary", r.fy, r.quarter).form).replace(/\s+/g, "");
+  return { annexureI: { filename: `${form}_${r.fy}_Q${r.quarter}_deductees.csv`, content: annexI }, annexureII: annexII ? { filename: `${form}_${r.fy}_annexure_II.csv`, content: annexII } : null };
 }
 
 // ---- salary register and payslip emails ------------------------------------------------------------

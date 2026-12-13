@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
-import { EMPLOYEE_DOCUMENT_KINDS, businessDate, isValidStateCode } from "@varchasv/domain";
+import { EMPLOYEE_DOCUMENT_KINDS, WAGE_CLAUSES, WAGE_TESTS, businessDate, isValidStateCode } from "@varchasv/domain";
 import { can, requireTenant } from "../plugins/auth.js";
 import {
   addHoliday, cancelLeave, createEmployee, decideLeave, getEmployee, leaveBalances, listEmployees, listHolidays, listLeaveRequests, listLeaveTypes,
@@ -34,6 +34,7 @@ const Opt = (max: number) => z.string().trim().max(max).optional();
 const Component = z.object({
   code: z.string().trim().min(1).max(12).transform((s) => s.toUpperCase()), name: z.string().trim().min(1).max(40), monthly: Money,
   pfWage: z.boolean().optional(), esiExcluded: z.boolean().optional(), hra: z.boolean().optional(),
+  wageClause: z.enum(WAGE_CLAUSES).nullable().optional(),
 });
 const EmployeeBody = z.object({
   companyId: z.uuid().optional(), branchId: z.uuid().optional(), code: Opt(20), name: z.string().trim().min(2).max(100), nameHi: Opt(100),
@@ -173,7 +174,7 @@ export async function hrRoutes(app: FastifyInstance, { db }: { db: Db; mailer: M
       pfEstablishmentCode: z.string().trim().max(22).nullable().optional(), esiEmployerCode: z.string().trim().max(17).nullable().optional(),
       labourCodeWages: z.boolean().optional(), weeklyOffs: z.array(z.number().int().min(0).max(6)).max(3).optional(),
       lwfEmployee: Money.optional(), lwfEmployer: Money.optional(), lwfMonths: z.array(z.number().int().min(1).max(12)).max(12).optional(),
-      encashmentDivisor: z.union([z.literal(26), z.literal(30)]).optional(),
+      encashmentDivisor: z.union([z.literal(26), z.literal(30)]).optional(), wageTest: z.enum(WAGE_TESTS).optional(),
     }).parse(req.body);
     return run(req, (tx, a) => updatePayrollSettings(tx, a, body));
   });
@@ -189,7 +190,7 @@ export async function hrRoutes(app: FastifyInstance, { db }: { db: Db; mailer: M
     const { id, payslipId } = z.object({ id: z.uuid(), payslipId: z.uuid() }).parse(req.params);
     const body = z.object({
       lopDays: Days.nullable().optional(), otherDeductions: z.array(z.object({ name: z.string().trim().min(2).max(40), amount: Money, kind: z.enum(["advance", "fine", "recovery", "other"]).optional() })).max(10).optional(),
-      extraEarnings: z.array(z.object({ code: z.string().trim().min(1).max(12).transform((c) => c.toUpperCase()), name: z.string().trim().min(2).max(40), amount: Money, esiExcluded: z.boolean().optional() })).max(10).optional(),
+      extraEarnings: z.array(z.object({ code: z.string().trim().min(1).max(12).transform((c) => c.toUpperCase()), name: z.string().trim().min(2).max(40), amount: Money, esiExcluded: z.boolean().optional(), wageClause: z.enum(WAGE_CLAUSES).nullable().optional() })).max(10).optional(),
       loanRecoveries: z.array(z.object({ loanId: z.uuid(), amount: Money.nullable() })).max(10).optional(),
     }).parse(req.body);
     await run(req, (tx, a) => adjustPayslip(tx, a, id, payslipId, body));

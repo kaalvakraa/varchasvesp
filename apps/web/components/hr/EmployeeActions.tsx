@@ -2,14 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees, todayIso } from "@/lib/format";
 import { Alert, Button, Card, Field, Input } from "../ui";
-import { SalaryEditor, newRow, toPayload, type ComponentRow } from "./SalaryEditor";
+import { SalaryEditor, blankRow, newRow, toPayload, type ComponentRow } from "./SalaryEditor";
 
-type Component = { code: string; name: string; monthly: string; pfWage?: boolean; hra?: boolean; esiExcluded?: boolean };
+type Component = Omit<ComponentRow, "key">;
 
 /** A new salary structure taking effect from a date (a raise or restructure). */
 export function SalaryRevision({ employeeId, current }: { employeeId: string; current: Component[] }) {
@@ -17,6 +18,8 @@ export function SalaryRevision({ employeeId, current }: { employeeId: string; cu
   const router = useRouter();
   const [rows, setRows] = useState<ComponentRow[]>(() => current.map((c) => newRow({ ...c, monthly: String(Number(c.monthly)) })));
   const [from, setFrom] = useState(todayIso().slice(0, 8) + "01");
+  const formRef = useRef<HTMLFormElement>(null);
+  useDocumentFormShortcuts({ formRef, onAddRow: () => { setRows((rs) => [...rs, blankRow()]); focusLastRow(formRef.current); } });
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   async function save(e: React.FormEvent) {
@@ -32,7 +35,7 @@ export function SalaryRevision({ employeeId, current }: { employeeId: string; cu
     }
   }
   return (
-    <form onSubmit={save} className="flex flex-col gap-3">
+    <form ref={formRef} onSubmit={save} className="flex flex-col gap-3">
       <SalaryEditor rows={rows} onChange={setRows} />
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex flex-wrap items-end gap-3">

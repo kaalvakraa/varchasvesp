@@ -3,12 +3,13 @@
 import { LookupOptions } from "../masters/LookupOptions";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { GST_STATES, devanagari } from "@varchasv/domain";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
-import { SalaryEditor, defaultRows, toPayload, type ComponentRow } from "./SalaryEditor";
+import { SalaryEditor, blankRow, defaultRows, toPayload, type ComponentRow } from "./SalaryEditor";
 
 export interface EmployeeData {
   id: string; code: string; name: string; nameHi: string | null; gender: string; dob: string | null; joinedOn: string; fixedTerm: boolean;
@@ -26,6 +27,8 @@ export function EmployeeForm({ employee, homeState, shifts = [] }: { employee?: 
   const locale = useLocale();
   const router = useRouter();
   const [rows, setRows] = useState<ComponentRow[]>(() => defaultRows(t));
+  const formRef = useRef<HTMLFormElement>(null);
+  const addRow = () => { setRows((rs) => [...rs, blankRow()]); focusLastRow(formRef.current); };
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [ownOffs, setOwnOffs] = useState<number[] | null>(employee?.weeklyOffs ?? null);
@@ -64,7 +67,9 @@ export function EmployeeForm({ employee, homeState, shifts = [] }: { employee?: 
   );
   const grid = "grid gap-4 md:grid-cols-2 xl:grid-cols-4";
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-6">
+      {/* The new-employee screen has the keys; on an employee's page the salary revision form owns Ctrl+S and F3. */}
+      {employee ? null : <FormKeys formRef={formRef} onAddRow={addRow} />}
       <Card>
         <h2 className="mb-4 font-semibold">{t("hr.sections.personal")}</h2>
         <div className={grid}>
@@ -165,4 +170,9 @@ export function EmployeeForm({ employee, homeState, shifts = [] }: { employee?: 
       </div>
     </form>
   );
+}
+
+function FormKeys({ formRef, onAddRow }: { formRef: React.RefObject<HTMLFormElement | null>; onAddRow: () => void }) {
+  useDocumentFormShortcuts({ formRef, onAddRow });
+  return null;
 }

@@ -10,7 +10,7 @@ import { intlLocale } from "@varchasv/i18n/locales";
 
 export interface PayrollSettings {
   tan: string | null; pfEstablishmentCode: string | null; esiEmployerCode: string | null; labourCodeWages: boolean; weeklyOffs: number[];
-  lwfEmployee: string; lwfEmployer: string; lwfMonths: number[]; encashmentDivisor: number;
+  lwfEmployee: string; lwfEmployer: string; lwfMonths: number[]; encashmentDivisor: number; wageTest: string;
 }
 
 export function PayrollSettingsForm({ settings, canEdit }: { settings: PayrollSettings; canEdit: boolean }) {
@@ -35,7 +35,7 @@ export function PayrollSettingsForm({ settings, canEdit }: { settings: PayrollSe
         method: "PUT",
         body: {
           tan: f.tan || null, pfEstablishmentCode: f.pf || null, esiEmployerCode: f.esi || null, labourCodeWages: f.labourCode === "on", weeklyOffs: offs,
-          lwfEmployee: f.lwfEmployee || "0", lwfEmployer: f.lwfEmployer || "0", lwfMonths: months, encashmentDivisor: Number(f.divisor),
+          lwfEmployee: f.lwfEmployee || "0", lwfEmployer: f.lwfEmployer || "0", lwfMonths: months, encashmentDivisor: Number(f.divisor), wageTest: f.wageTest,
         },
       });
       setStatus("saved");
@@ -70,9 +70,15 @@ export function PayrollSettingsForm({ settings, canEdit }: { settings: PayrollSe
           <p className="text-sm text-muted">{t("payroll.settings.lwfMonths")}</p>
           <div className="flex flex-wrap gap-2">{Array.from({ length: 12 }, (_, i) => i + 1).map((m) => <button key={m} type="button" disabled={!canEdit} onClick={() => setMonths(toggle(months, m))} className={chip(months.includes(m))} aria-pressed={months.includes(m)}>{monthName(m)}</button>)}</div>
         </fieldset>
-        <div className="max-w-xs">
+        <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
           <Field label={t("payroll.settings.encashment")} htmlFor="ps-div">
-            <Select id="ps-div" name="divisor" defaultValue={String(settings.encashmentDivisor)} disabled={!canEdit}>{[30, 26].map((n) => <option key={n} value={n}>{t("payroll.settings.divisor", { n })}</option>)}</Select>
+            <Select id="ps-div" name="divisor" defaultValue={String(settings.encashmentDivisor)} disabled={!canEdit}>{[26, 30].map((n) => <option key={n} value={n}>{t("payroll.settings.divisor", { n })}</option>)}</Select>
+          </Field>
+          <Field label={t("payroll.settings.wageTest")} htmlFor="ps-wt" hint={t("payroll.settings.wageTestHint")}>
+            <Select id="ps-wt" name="wageTest" defaultValue={settings.wageTest} disabled={!canEdit}>
+              <option value="basic_da">{t("payroll.settings.wageTests.basic_da")}</option>
+              <option value="s2y">{t("payroll.settings.wageTests.s2y")}</option>
+            </Select>
           </Field>
         </div>
         {error ? <Alert>{error}</Alert> : null}

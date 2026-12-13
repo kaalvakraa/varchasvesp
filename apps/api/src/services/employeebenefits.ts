@@ -44,10 +44,10 @@ export async function benefitProvisionWorking(tx: Tx, asOf: string, companyId?: 
   for (const e of staff) {
     const s = await structureOn(tx, e.id, asOf);
     if (!s) { noStructure.push(e.code); continue; }
-    const wages = gratuityWagesOn(s.components, settings.labourCodeWages, asOf);
+    const wages = gratuityWagesOn(s.components, settings, asOf, e);
     const balances = await leaveBalances(tx, e.id, fy.label);
     const encashable = balances.types.filter((t) => t.encashable).reduce((sum, t) => sum.plus(t.balance ?? 0), dec(0));
-    const p = benefitProvision({ monthlyWages: wages, joinedOn: e.joinedOn, asOf, fixedTerm: e.fixedTerm, encashableDays: encashable, gratuityCap: cap });
+    const p = benefitProvision({ monthlyWages: wages, joinedOn: e.joinedOn, asOf, fixedTerm: e.fixedTerm, encashableDays: encashable, gratuityCap: cap, divisor: settings.encashmentDivisor === 30 ? 30 : 26 });
     gratuityTotal = gratuityTotal.plus(p.gratuity);
     leaveTotal = leaveTotal.plus(p.leaveEncashment);
     lines.push({ employeeId: e.id, code: e.code, name: e.name, joinedOn: e.joinedOn, fixedTerm: e.fixedTerm, wages, ...p });

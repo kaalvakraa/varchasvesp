@@ -1,0 +1,1 @@
+ALTER TABLE "payroll_settings" ADD COLUMN "wage_test" varchar(8) DEFAULT 'basic_da' NOT NULL;

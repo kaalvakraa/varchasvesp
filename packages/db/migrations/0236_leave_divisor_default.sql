@@ -1,0 +1,1 @@
+ALTER TABLE "payroll_settings" ALTER COLUMN "encashment_divisor" SET DEFAULT 26;

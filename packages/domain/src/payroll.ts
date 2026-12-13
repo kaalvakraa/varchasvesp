@@ -49,10 +49,71 @@ export function pfWages(wageComponents: DecimalInput, gross: DecimalInput, labou
 }
 
 /**
+ * Where a pay component sits in the definition of "wages" in s.2(y) of the Code on Wages, 2019 (QA-D-017). "wages" is
+ * remuneration that counts as wages: basic, DA, retaining allowance and any allowance the clauses don't name. "a" to "i"
+ * are the exclusions of clauses (a)-(i) that the first proviso counts in total remuneration for the 50% test: (a) bonus,
+ * (b) house accommodation and amenities, (c) employer PF/pension, (d) conveyance, (e) special-expense reimbursement,
+ * (f) HRA, (g) award or settlement sums, (h) overtime, (i) commission. "outside" is outside total remuneration
+ * altogether: gratuity (j), retrenchment compensation (k), performance incentives and true reimbursements (MoLE FAQs
+ * of 30 Dec 2025). Basic/DA components are always wages; HRA flagged for the income-tax exemption defaults to (f).
+ */
+export const WAGE_CLAUSES = ["wages", "a", "b", "c", "d", "e", "f", "g", "h", "i", "outside"] as const;
+export type WageClause = (typeof WAGE_CLAUSES)[number];
+
+/**
+ * How the 50% test reads untagged components. "basic_da" is the reading used so far: only Basic/DA (and components
+ * tagged "wages") are wages, every other untagged component is an excluded allowance, and the employer's PF stays out
+ * of total remuneration. "s2y" is the recommendation in the CA answers of 9 Dec 2026, still awaiting the CA's approval:
+ * an untagged allowance (such as a special allowance paid to everyone) is wages (s.2(y) text; Vivekananda Vidyamandir v
+ * RPFC, SC, 28 Feb 2019), and the employer's PF/pension counts in total remuneration as a clause (c) item (MoLE
+ * additional FAQs of 16 Mar 2026, Q1). The business chooses; "basic_da" is the default until the CA signs off.
+ */
+export const WAGE_TESTS = ["basic_da", "s2y"] as const;
+export type WageTest = (typeof WAGE_TESTS)[number];
+
+/** The clause a component counts under; null for an untagged allowance, which the wage test reads. */
+export const wageClauseOf = (c: { wageClause?: WageClause | null | undefined; hra?: boolean | undefined; pfWage?: boolean | undefined }): WageClause | null =>
+  c.pfWage ? "wages" : c.wageClause ?? (c.hra ? "f" : null);
+
+/**
+ * Wages under the Code on Wages s.2(y) and its first proviso: the "wages" components, plus whatever the clause (a)-(i)
+ * items exceed half of total remuneration by. Under the "s2y" test, untagged components are wages and total remuneration
+ * counts the employer's PF and pension, which itself follows the wages, so the employer share is worked out on the wages
+ * and the test repeated until the wages settle. Rounded to the rupee, as PF wages are.
+ *
+ * Worked example ("s2y"): basic 20,000, special allowance 5,000, HRA 15,000, conveyance (d) 10,000, PF member at the
+ * 25,000 ceiling. Wages 25,000; (a)-(i) items 25,000 + employer PF 3,000 = 28,000; total 53,000; half 26,500;
+ * add-back 1,500; wages 26,500. Under "basic_da" the special allowance is an exclusion and employer PF stays out:
+ * wages 20,000; exclusions 30,000; total 50,000; add-back 5,000; wages 25,000.
+ */
+export function codeWages(parts: { amount: DecimalInput; clause: WageClause | null }[], test: WageTest = "basic_da", pf?: { setup: PfSetup; ceiling: DecimalInput }): string {
+  const s2y = test === "s2y";
+  const clause = (c: WageClause | null): WageClause | "excluded" => c ?? (s2y ? "wages" : "excluded");
+  const sum = (f: (c: WageClause | "excluded") => boolean) => parts.filter((x) => f(clause(x.clause))).reduce((t, x) => t.plus(x.amount), dec(0));
+  const w = sum((c) => c === "wages");
+  const excluded = sum((c) => c !== "wages" && c !== "outside");
+  const employerPf = (wages: Dec) => {
+    if (!s2y || !pf?.setup.member) return dec(0);
+    const c = pfContribution(wages, pf.setup, pf.ceiling);
+    return dec(c.employerEpf).plus(c.eps);
+  };
+  let wages = rupee(w);
+  for (let i = 0; i < 20; i++) {
+    const x = excluded.plus(employerPf(wages));
+    const addBack = x.minus(w.plus(x).div(2));
+    const next = rupee(addBack.gt(0) ? w.plus(addBack) : w);
+    if (next.eq(wages)) break;
+    wages = next;
+  }
+  return money(wages);
+}
+
+/**
  * The EPF/EPS/EDLI statutory wage ceiling, effective-dated: each row is in force from `from` (inclusive) until the
- * next row; the first row also covers every earlier date. Coded to the owner's decision sheet of 8 Dec 2026, PENDING
- * THE CA's SIGN-OFF: Rs 15,000 up to 16 Sep 2026, Rs 25,000 from 17 Sep 2026 (S.O. 5109(E) under the Code on Social
- * Security, 2020). The maximum EPS share is 8.33% of the ceiling in force.
+ * next row; the first row also covers every earlier date. Rs 15,000 up to 16 Sep 2026, Rs 25,000 from 17 Sep 2026
+ * (S.O. 5109(E) of 17 Sep 2026 under the Code on Social Security, 2020). Source of the day-weighting in the month of the
+ * change: EPFO FAQs on the revision of the wage ceiling (Sep 2026, Q7-Q8), confirmed in the CA answers of 9 Dec 2026.
+ * The maximum EPS share is 8.33% of the ceiling in force.
  */
 export const PF_WAGE_CEILINGS: readonly { from: string; ceiling: string }[] = [
   { from: "2014-09-01", ceiling: "15000" },
@@ -137,7 +198,7 @@ interface PtVersion extends PtRule { from: string }
  */
 export const PT_RULES: Record<string, PtRule> = {
   "27": { slabs: [[7500, 0], [10000, 175], [null, 200]], femaleSlabs: [[25000, 0], [null, 200]], february: 300 }, // Maharashtra
-  "29": { slabs: [[24999, 0], [null, 200]], february: 300 }, // Karnataka (from 1 Apr 2025)
+  "29": { slabs: [[24999.99, 0], [null, 200]], february: 300 }, // Karnataka (from 1 Apr 2025): nil below Rs 25,000
   // Gujarat: nil up to Rs 12,000 a month, Rs 200 above (notification of 8 Apr 2022, from 1 Apr 2022). Per the owner's
   // decision sheet of 8 Dec 2026 (CA-012), pending the CA's sign-off.
   "24": { slabs: [[12000, 0], [null, 200]] },
@@ -151,11 +212,15 @@ export const PT_RULES: Record<string, PtRule> = {
  * Rs 208 from Rs 25,000 (with effect from 15 October 2014); a notification dated 1 April 2025 (eCF No. 169350/124, as reported by payroll vendors, not read
  * from the Gazette) raised the nil band to Rs 15,000 and removed the Rs 150 band from 1 April 2025. The top band is "Rs 25,000 and more" in the published
  * schedule and worded "above 25,001" by some commentators; the schedule is followed. Check each year against the Assam notifications.
+ * The 2025 notification is Assam Gazette Extraordinary No. 139 of 2 Apr 2025 (Finance (Taxation) Department, 1 Apr 2025), listed on tax.assam.gov.in; its
+ * published copy is a scanned image, so the slab figures above are still the payroll vendors' reading and wait for the CA's check (CA-1).
  */
 export const PT_VERSIONS: Record<string, PtVersion[]> = {
   "18": [
-    { from: "2014-10", slabs: [[10000, 0], [14999, 150], [24999, 180], [null, 208]] },
-    { from: "2025-04", slabs: [[15000, 0], [24999, 180], [null, 208]] },
+    // "Below Rs 15,000" and "below Rs 25,000" are written as 14999.99 and 24999.99, so a gross with paise between two whole rupees
+    // (24,999.50) stays in the lower band; with 24999 it went to Rs 208.
+    { from: "2014-10", slabs: [[10000, 0], [14999.99, 150], [24999.99, 180], [null, 208]] },
+    { from: "2025-04", slabs: [[15000, 0], [24999.99, 180], [null, 208]] },
   ],
   // West Bengal (state 19). The Finance Department Notification 1607-F.T. dated 16 Sep 2026 (Kolkata Gazette)
   // substituted the salary schedule with effect from 1 Oct 2026 (CA review Q34). The earlier schedule is kept for
@@ -337,6 +402,8 @@ export interface PayComponent {
   esiExcluded?: boolean;
   /** HRA, for the old-regime exemption. */
   hra?: boolean;
+  /** Its place in the Code on Wages s.2(y) definition (see WAGE_CLAUSES); untagged counts as wages. */
+  wageClause?: WageClause | null;
 }
 
 export interface PayslipInput {
@@ -345,6 +412,8 @@ export interface PayslipInput {
   period?: string;
   components: PayComponent[];
   pf: PfSetup; esiCovered: boolean; labourCodeWages: boolean;
+  /** How the 50% test reads untagged components (see WAGE_TESTS); "basic_da" when not given. */
+  wageTest?: WageTest;
   pt: { stateCode: string; gender: "male" | "female" | "other" };
   lwf: LwfSetup | null;
   tds: DecimalInput;
@@ -378,7 +447,7 @@ export function deductionCaps(gross: DecimalInput, fines: DecimalInput, totalDed
   };
 }
 
-export interface ExtraEarning { code: string; name: string; amount: DecimalInput; pfWage?: boolean; esiExcluded?: boolean }
+export interface ExtraEarning { code: string; name: string; amount: DecimalInput; pfWage?: boolean; esiExcluded?: boolean; wageClause?: WageClause | null }
 
 /**
  * One month's pay: earnings prorated for loss-of-pay days plus one-off extras, then PF, ESI, PT, LWF
@@ -392,16 +461,21 @@ export function computePayslip(p: PayslipInput) {
   const paidDays = dec(p.daysInMonth).minus(lop);
   const earnings = p.components.map((c) => ({
     code: c.code, name: c.name, monthly: money(c.monthly), earned: money(dec(c.monthly).times(paidDays).div(p.daysInMonth)),
-    pfWage: !!c.pfWage, esiExcluded: !!c.esiExcluded, hra: !!c.hra, extra: false,
+    pfWage: !!c.pfWage, esiExcluded: !!c.esiExcluded, hra: !!c.hra, wageClause: wageClauseOf(c), extra: false,
   }));
   for (const x of p.extraEarnings ?? []) {
-    earnings.push({ code: x.code, name: x.name, monthly: "0.00", earned: money(x.amount), pfWage: !!x.pfWage, esiExcluded: !!x.esiExcluded, hra: false, extra: true });
+    earnings.push({ code: x.code, name: x.name, monthly: "0.00", earned: money(x.amount), pfWage: !!x.pfWage, esiExcluded: !!x.esiExcluded, hra: false, wageClause: wageClauseOf(x), extra: true });
   }
   const total = (f: (e: (typeof earnings)[number]) => boolean) => earnings.filter(f).reduce((s, e) => s.plus(e.earned), dec(0));
   const gross = total(() => true);
-  const pfW = pfWages(total((e) => e.pfWage), gross, p.labourCodeWages);
   // The EPF ceiling is effective-dated, day-weighted in the month it changes (see pfWageCeiling).
-  const pf = pfContribution(pfW, p.pf, pfWageCeiling(p.period));
+  const ceiling = pfWageCeiling(p.period);
+  // Under the Labour Codes PF wages are the s.2(y) wages (QA-D-017); before them, or where the business doesn't follow
+  // the Codes' definition, basic + DA.
+  const pfW = p.labourCodeWages
+    ? codeWages(earnings.map((e) => ({ amount: e.earned, clause: e.wageClause })), p.wageTest, { setup: p.pf, ceiling })
+    : pfWages(total((e) => e.pfWage), gross, false);
+  const pf = pfContribution(pfW, p.pf, ceiling);
   const esi = esiContribution(total((e) => !e.esiExcluded), paidDays.toNumber(), p.esiCovered);
   const pt = professionalTax(p.pt.stateCode, p.pt.gender, gross, p.month, p.period);
   const lwf = lwfFor(p.lwf, p.month);
@@ -449,8 +523,11 @@ export function gratuity(monthlyWages: DecimalInput, joined: string, left: strin
   return { years, eligible, amount: money(amount) };
 }
 
-/** Unused earned leave paid out at monthly wages ÷ divisor (26 or 30) per day. */
-export const leaveEncashment = (days: DecimalInput, monthlyWages: DecimalInput, divisor: 26 | 30 = 30) =>
+/**
+ * Unused earned leave paid out at monthly wages ÷ divisor per day. No statute fixes the divisor; it is the company's policy, one divisor
+ * for both the provision and the exit payout, 26 when the policy is silent (CA answers of 9 Dec 2026, CA-8).
+ */
+export const leaveEncashment = (days: DecimalInput, monthlyWages: DecimalInput, divisor: 26 | 30 = 26) =>
   r(dec(monthlyWages).div(divisor).times(days));
 
 // ---- provision at the balance-sheet date (CA-005) ------------------------------------------------------
@@ -464,20 +541,29 @@ export const leaveEncashment = (days: DecimalInput, monthlyWages: DecimalInput, 
 
 /** The Labour Codes (and with them the 50% wages rule) are in force from this date (PIB, 21 Nov 2025). */
 export const LABOUR_CODES_FROM = "2025-11-21";
-/** Leave encashment provision: a day's wages is the monthly wages divided by 26. */
+/** Leave encashment divisor when the company's policy is silent: a day's wages is the monthly wages divided by 26 (CA-8). */
 export const LEAVE_PROVISION_DIVISOR = 26;
 
 /** Wages for gratuity and encashment on a date: basic + DA, but at least half of total pay once the Labour Codes apply. */
 export const gratuityWages = (basicDa: DecimalInput, gross: DecimalInput, labourCode: boolean, onDate: string) =>
   pfWages(basicDa, gross, labourCode && onDate >= LABOUR_CODES_FROM);
 
+/**
+ * Wages for gratuity and encashment on a date from the pay components: the s.2(y) wages (codeWages, under the business's
+ * wage test) once the Labour Codes apply (Code on Social Security s.2(88) takes the Code on Wages definition), basic + DA before them.
+ */
+export function gratuityWagesOf(components: PayComponent[], labourCode: boolean, onDate: string, test: WageTest = "basic_da", pf?: { setup: PfSetup; ceiling: DecimalInput }) {
+  if (labourCode && onDate >= LABOUR_CODES_FROM) return codeWages(components.map((c) => ({ amount: c.monthly, clause: wageClauseOf(c) })), test, pf);
+  return pfWages(components.filter((c) => c.pfWage).reduce((s, c) => s.plus(c.monthly), dec(0)), 0, false);
+}
+
 /** One employee's required closing provision at `asOf`: gratuity earned to date and leave encashment on the encashable balance. */
-export function benefitProvision(input: { monthlyWages: DecimalInput; joinedOn: string; asOf: string; fixedTerm: boolean; encashableDays: DecimalInput; gratuityCap?: DecimalInput | undefined }) {
+export function benefitProvision(input: { monthlyWages: DecimalInput; joinedOn: string; asOf: string; fixedTerm: boolean; encashableDays: DecimalInput; gratuityCap?: DecimalInput | undefined; divisor?: 26 | 30 | undefined }) {
   const g = gratuity(input.monthlyWages, input.joinedOn, input.asOf, input.fixedTerm, "normal", input.gratuityCap ?? GRATUITY_CAP);
   const days = max0(dec(input.encashableDays));
   return {
     serviceYears: g.years, eligible: g.eligible, gratuity: g.amount,
-    leaveDays: days.toString(), leaveEncashment: leaveEncashment(days, input.monthlyWages, LEAVE_PROVISION_DIVISOR),
+    leaveDays: days.toString(), leaveEncashment: leaveEncashment(days, input.monthlyWages, input.divisor ?? LEAVE_PROVISION_DIVISOR),
   };
 }
 

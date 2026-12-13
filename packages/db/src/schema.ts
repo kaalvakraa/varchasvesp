@@ -1779,7 +1779,8 @@ export const gstSessions = pgTable("gst_sessions", {
 // ---- HR and payroll ------------------------------------------------------------------------------
 
 /** A salary component as stored on a structure: monthly amount and how the statutes treat it. */
-export type SalaryComponent = { code: string; name: string; monthly: string; pfWage?: boolean; esiExcluded?: boolean; hra?: boolean };
+/** wageClause: the component's place in the Code on Wages s.2(y) definition ("wages", "a"-"i", "outside"); untagged is wages (QA-D-017). */
+export type SalaryComponent = { code: string; name: string; monthly: string; pfWage?: boolean; esiExcluded?: boolean; hra?: boolean; wageClause?: "wages" | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "outside" | null };
 
 /**
  * Employees. Bank account numbers are stored encrypted (only the last four digits in clear), and
@@ -3011,7 +3012,9 @@ export const payrollSettings = pgTable("payroll_settings", {
   lwfEmployee: moneyCol("lwf_employee").notNull().default("0"),
   lwfEmployer: moneyCol("lwf_employer").notNull().default("0"),
   lwfMonths: jsonb("lwf_months").$type<number[]>().notNull().default([]),
-  encashmentDivisor: integer("encashment_divisor").notNull().default(30),
+  encashmentDivisor: integer("encashment_divisor").notNull().default(26), // CA-8: one divisor, 26 when the policy is silent
+  // How the Labour Codes 50% wage test reads untagged pay components (QA-D-017): basic_da | s2y. See WAGE_TESTS in the domain.
+  wageTest: varchar("wage_test", { length: 8 }).notNull().default("basic_da"),
 });
 
 export const payrollRuns = pgTable("payroll_runs", {

@@ -1,12 +1,12 @@
 import { and, asc, desc, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { tables, type SalaryComponent, type Tx } from "@varchasv/db";
-import { GRATUITY_CAP, dec, fiscalYearOf, gratuity, gratuityWages, isValidStateCode, leaveEncashment, money, serviceYears, businessDate } from "@varchasv/domain";
+import { GRATUITY_CAP, dec, type Dec, fiscalYearOf, gratuity, gratuityWagesOf, isValidStateCode, pfWageCeilingOn, leaveEncashment, money, serviceYears, businessDate } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { checkerIsNotMaker } from "../lib/maker-checker.js";
 import { encryptSecret } from "../lib/secrets.js";
 import { holdsEmployeeBankChange, requestEmployeeBankChange } from "./changes.js";
-import { postVoucher, resolveCompany } from "./accounting.js";
+import { accountBalances, postVoucher, resolveCompany } from "./accounting.js";
 import { resolvePostingAccountIds } from "./ledgerparameters.js";
 import { resolveRule } from "./rulereg.js";
 
@@ -54,7 +54,7 @@ export async function payrollSettings(tx: Tx, companyId: string) {
   const [s] = await tx.select().from(tables.payrollSettings).where(eq(tables.payrollSettings.companyId, companyId));
   return s ?? {
     companyId, tan: null, pfEstablishmentCode: null, esiEmployerCode: null, labourCodeWages: true, weeklyOffs: [0],
-    lwfEmployee: "0.00", lwfEmployer: "0.00", lwfMonths: [] as number[], encashmentDivisor: 30,
+    lwfEmployee: "0.00", lwfEmployer: "0.00", lwfMonths: [] as number[], encashmentDivisor: 26, wageTest: "basic_da",
   };
 }
 
@@ -181,6 +181,8 @@ function checkComponents(cs: SalaryComponent[]) {
     if (codes.has(c.code)) throw badRequest("duplicate_component");
     codes.add(c.code);
     if (!dec(c.monthly).gte(0)) throw badRequest("invalid_amount");
+    // Basic, DA and retaining allowance are wages proper; none of the s.2(y) exclusions can apply to them.
+    if (c.pfWage && c.wageClause && c.wageClause !== "wages") throw badRequest("basic_excluded");
   }
   if (!cs.some((c) => c.pfWage)) throw badRequest("basic_required");
 }
@@ -420,9 +422,9 @@ export async function markAttendance(tx: Tx, actor: Actor, entries: { employeeId
     if (!employedOn(e, en.date)) throw badRequest("not_employed_on_date");
     const [existing] = await tx.select().from(tables.attendance).where(and(eq(tables.attendance.employeeId, en.employeeId), eq(tables.attendance.date, en.date)));
     if (existing?.leaveRequestId) throw conflict("day_on_leave");
-    if (en.status === "present") {
-      if (existing) await tx.delete(tables.attendance).where(eq(tables.attendance.id, existing.id));
-    } else if (existing) {
+    // QA-D-008: "present" is stored as a row, like any other mark. Deleting it made the day look unmarked, so with an attendance machine in use
+    // the payroll run was blocked for days the person had marked, and a machine punch's in and out times were lost.
+    if (existing) {
       await tx.update(tables.attendance).set({ status: en.status, note: en.note ?? null }).where(eq(tables.attendance.id, existing.id));
     } else {
       await tx.insert(tables.attendance).values({ tenantId: actor.tenantId, employeeId: en.employeeId, date: en.date, status: en.status, note: en.note ?? null });
@@ -575,15 +577,15 @@ export async function listLeaveRequests(tx: Tx, q: { status?: string | undefined
 
 // ---- full and final settlement ---------------------------------------------------------------------
 
-/** The basic + DA components (those that count for PF). */
-const basicDa = (cs: SalaryComponent[]) => cs.filter((c) => c.pfWage).reduce((s, c) => s.plus(c.monthly), dec(0));
-
 /**
  * Wages for gratuity and encashment on a date (CA-005): basic + DA, but from 21 Nov 2025, where the business follows the
- * Labour Codes wage definition, at least half of total pay (the 50% rule, as for PF).
+ * Labour Codes wage definition, the s.2(y) wages with the 50% test, the employer's PF counted in total remuneration
+ * (QA-D-017; see codeWages in the domain).
  */
-export const gratuityWagesOn = (cs: SalaryComponent[], labourCodeWages: boolean, date: string) =>
-  gratuityWages(basicDa(cs), monthlyGross(cs), labourCodeWages, date);
+export const gratuityWagesOn = (cs: SalaryComponent[], settings: { labourCodeWages: boolean; wageTest: string }, date: string,
+  e?: { pfMember: boolean; epsEligible: boolean; pfOnActualWages: boolean }) =>
+  gratuityWagesOf(cs, settings.labourCodeWages, date, settings.wageTest === "s2y" ? "s2y" : "basic_da",
+    e ? { setup: { member: e.pfMember, epsEligible: e.epsEligible, onActualWages: e.pfOnActualWages }, ceiling: pfWageCeilingOn(date) } : undefined);
 
 /** The gratuity cap in force on a date, from the compliance rule register (PAY.GRATUITY); the code constant if none. */
 export async function gratuityCapOn(tx: Tx, date: string) {
@@ -599,7 +601,7 @@ export async function settlementPreview(tx: Tx, employeeId: string, leftOn: stri
   const s = await structureOn(tx, employeeId, leftOn);
   if (!s) throw badRequest("no_salary_structure");
   const settings = await payrollSettings(tx, e.companyId);
-  const wages = gratuityWagesOn(s.components, settings.labourCodeWages, leftOn);
+  const wages = gratuityWagesOn(s.components, settings, leftOn, e);
   // Death or disablement waives the five-year minimum (Payment of Gratuity Act s.4(1) proviso).
   const g = gratuity(wages, e.joinedOn, leftOn, e.fixedTerm, cause, await gratuityCapOn(tx, leftOn));
   const balances = await leaveBalances(tx, employeeId, fiscalYearOf(leftOn).label);
@@ -607,7 +609,7 @@ export async function settlementPreview(tx: Tx, employeeId: string, leftOn: stri
   const days = leaveDays ?? (encashableBalance.gt(0) ? encashableBalance.toString() : "0");
   return {
     employeeId, leftOn, wages: money(wages), serviceYears: serviceYears(e.joinedOn, leftOn), gratuity: g,
-    leaveDays: days, leaveEncashment: leaveEncashment(days, wages, settings.encashmentDivisor === 26 ? 26 : 30),
+    leaveDays: days, leaveEncashment: leaveEncashment(days, wages, settings.encashmentDivisor === 30 ? 30 : 26),
   };
 }
 
@@ -624,7 +626,24 @@ export async function settleEmployee(tx: Tx, actor: Actor, employeeId: string, i
   let voucherId: string | null = null;
   if (earnings.gt(0)) {
     const acc = await accountIds(tx, company.id);
-    const lines = [{ accountId: acc.gratuity_leave!, debit: money(earnings) }, { accountId: acc.salary_payable!, credit: money(earnings.minus(recoveries)) }];
+    // CA answers of 9 Dec 2026 (exit settlement, AS 15 / Ind AS 19): gratuity and leave encashment are paid out of the provisions held for
+    // them, as far as they go; any shortfall is this year's expense. A surplus left in a provision comes back at the next provision run,
+    // which compares what is held with what the remaining staff need. Before this, the whole payout was expensed and the provision stayed.
+    const prov = await resolvePostingAccountIds(tx, company.id, ["gratuity_expense", "gratuity_provision", "leave_encashment_expense", "leave_encashment_provision"]);
+    const balances = await accountBalances(tx, company.id, null, input.leftOn);
+    const held = (id: string) => { const b = balances.find((r) => r.accountId === id); return b ? dec(b.closing).neg() : dec(0); };
+    const lines: { accountId: string; debit?: string; credit?: string }[] = [];
+    const drawDown = (amount: Dec, provision: string, expense: string) => {
+      if (amount.lte(0)) return;
+      const available = held(provision);
+      const fromProvision = available.gt(0) ? (available.lt(amount) ? available : amount) : dec(0);
+      if (fromProvision.gt(0)) lines.push({ accountId: provision, debit: money(fromProvision) });
+      if (amount.minus(fromProvision).gt(0)) lines.push({ accountId: expense, debit: money(amount.minus(fromProvision)) });
+    };
+    drawDown(dec(p.gratuity.amount), prov.gratuity_provision!, prov.gratuity_expense!);
+    drawDown(dec(p.leaveEncashment), prov.leave_encashment_provision!, prov.leave_encashment_expense!);
+    if (dec(input.otherEarnings ?? 0).gt(0)) lines.push({ accountId: acc.gratuity_leave!, debit: money(input.otherEarnings ?? 0) });
+    lines.push({ accountId: acc.salary_payable!, credit: money(earnings.minus(recoveries)) });
     if (recoveries.gt(0)) lines.push({ accountId: acc.salary_advances!, credit: money(recoveries) });
     const { voucher } = await postVoucher(tx, actor, { companyId: company.id, type: "journal", date: input.leftOn, narration: `Full and final settlement: ${e.name} (${e.code})`, lines });
     voucherId = voucher.id;
