@@ -41,6 +41,16 @@ jobs:
       - run: npm run build -w @varchasv/domain -w @varchasv/db
       - name: Migrations do not lock existing tables (DEV-011)
         run: node packages/db/scripts/lint-migrations.mjs
+      - name: Drizzle schema and migration snapshots agree (DEV-013)
+        working-directory: packages/db
+        run: |
+          npx drizzle-kit check
+          npx drizzle-kit generate --name schema-drift
+          if [ -n "$(git status --porcelain -- migrations)" ]; then
+            git status --porcelain -- migrations
+            echo "src/schema.ts differs from the newest snapshot in migrations/meta: write the migration and its snapshot (npm run generate -w @varchasv/db)."
+            exit 1
+          fi
       - run: npm run db:migrate
       - run: npm test -w @varchasv/domain
       - run: npm test -w @varchasv/api
