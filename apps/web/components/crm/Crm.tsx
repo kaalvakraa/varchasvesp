@@ -3,10 +3,12 @@
 import { Check, MessageCircle, Plus, Trophy, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { GST_STATES } from "@varchasv/domain";
-import { api } from "@/lib/client-api";
+import { ApiError, api } from "@/lib/client-api";
+import { downloadCsv } from "@/lib/csv";
 import { errorText } from "@/lib/error-text";
+import { useDocumentFormShortcuts } from "../shortcuts/useDocumentFormShortcuts";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
 export const CRM_NS = ["crm.errors", "accounts.errors"];
@@ -25,9 +27,12 @@ export function LeadForm({ lead }: { lead?: Lead }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  async function save(e: React.FormEvent<HTMLFormElement>) {
+  const [duplicate, setDuplicate] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  useDocumentFormShortcuts({ formRef });
+  async function save(e: React.FormEvent<HTMLFormElement>, allowDuplicate = false) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const f = new FormData(formRef.current ?? e.currentTarget);
     const s = (k: string) => String(f.get(k) ?? "").trim() || null;
     setBusy(true);
     setError(null);
@@ -35,14 +40,19 @@ export function LeadForm({ lead }: { lead?: Lead }) {
       const body = {
         name: s("name"), organisation: s("organisation"), phone: s("phone"), email: s("email"), gstin: s("gstin")?.toUpperCase() ?? null, stateCode: s("stateCode"),
         city: s("city"), source: s("source") ?? undefined, value: s("value"), expectedClose: s("expectedClose"), notes: s("notes"),
+        ...(allowDuplicate ? { allowDuplicate: true } : {}),
       };
       const r = await api<{ id: string }>(lead ? `/crm/leads/${lead.id}` : "/crm/leads", { method: lead ? "PUT" : "POST", body });
       if (lead) { setBusy(false); router.refresh(); } else router.push(`/crm/leads/${r.id}`);
-    } catch (err) { setError(errorText(t, err, CRM_NS)); setBusy(false); }
+      setDuplicate(false);
+    } catch (err) {
+      setDuplicate(err instanceof ApiError && err.code === "duplicate_lead");
+      setError(errorText(t, err, CRM_NS)); setBusy(false);
+    }
   }
   return (
     <Card>
-      <form onSubmit={save} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <form ref={formRef} onSubmit={(e) => save(e)} onChange={() => { if (duplicate) { setDuplicate(false); setError(null); } }} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Field label={t("crm.leads.name")} htmlFor="ld-n"><Input id="ld-n" name="name" defaultValue={lead?.name} required minLength={2} maxLength={120} /></Field>
         <Field label={t("crm.leads.organisation")} htmlFor="ld-o"><Input id="ld-o" name="organisation" defaultValue={lead?.organisation ?? ""} maxLength={160} /></Field>
         <Field label={t("crm.leads.phone")} htmlFor="ld-p"><Input id="ld-p" name="phone" defaultValue={lead?.phone ?? ""} inputMode="tel" maxLength={20} /></Field>
@@ -57,7 +67,10 @@ export function LeadForm({ lead }: { lead?: Lead }) {
         </Field>
         <div className="md:col-span-2"><Field label={t("crm.leads.notes")} htmlFor="ld-nt"><Input id="ld-nt" name="notes" defaultValue={lead?.notes ?? ""} maxLength={2000} /></Field></div>
         {error ? <div className="md:col-span-2 xl:col-span-4"><Alert>{error}</Alert></div> : null}
-        <div className="md:col-span-2 xl:col-span-4"><Button type="submit" disabled={busy}>{t("crm.leads.save")}</Button></div>
+        <div className="flex gap-3 md:col-span-2 xl:col-span-4">
+          <Button type="submit" loading={busy}>{t("crm.leads.save")}</Button>
+          {duplicate ? <Button type="button" variant="outline" disabled={busy} onClick={(e) => save(e as unknown as React.FormEvent<HTMLFormElement>, true)}>{t("crm.leads.saveAnyway")}</Button> : null}
+        </div>
       </form>
     </Card>
   );
@@ -257,5 +270,16 @@ export function TemplatesEditor({ templates, canEdit }: { templates: Template[];
       {canEdit ? <div><Button variant="ghost" className="-ml-3" onClick={() => setRows([...rows, { name: "", body: "", category: "utility", language: "en", providerName: null, archived: false }])}><Plus className="size-4" aria-hidden />{t("crm.templates.add")}</Button></div> : null}
       {error ? <Alert>{error}</Alert> : null}
     </Card>
+  );
+}
+
+/** The lead list as a spreadsheet, with the same columns the screen shows. */
+export function LeadsExport({ rows }: { rows: { code: string; name: string; organisation: string | null; phone: string | null; city: string | null; source: string; stage: string; value: string | null; nextFollowUp: string | null; owner: string | null }[] }) {
+  const t = useTranslations();
+  return (
+    <Button type="button" variant="outline" disabled={!rows.length} onClick={() => downloadCsv("leads.csv", [
+      [t("crm.leads.code"), t("crm.leads.name"), t("crm.leads.organisation"), t("crm.leads.phone"), t("crm.leads.city"), t("crm.leads.source"), t("crm.leads.stage"), t("crm.leads.value"), t("crm.leads.nextFollowUp"), t("crm.leads.owner")],
+      ...rows.map((l) => [l.code, l.name, l.organisation, l.phone, l.city, t(`crm.leads.sources.${l.source}`), t(`crm.leads.stages.${l.stage}`), l.value, l.nextFollowUp?.slice(0, 10) ?? "", l.owner]),
+    ])}>{t("crm.leads.export")}</Button>
   );
 }

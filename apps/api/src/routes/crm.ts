@@ -27,7 +27,7 @@ export async function crmRoutes(app: FastifyInstance, { db }: { db: Db }) {
     name: z.string().trim().min(2).max(120), organisation: z.string().trim().max(160).nullish(), phone: z.string().trim().max(20).nullish(),
     email: z.email().nullish(), gstin: z.string().trim().max(15).nullish(), stateCode: z.string().regex(/^\d{2}$/).nullish(), city: z.string().trim().max(80).nullish(),
     source: z.enum(LEAD_SOURCES).optional(), stage: z.enum(LEAD_STAGES).optional(), value: Money.nullish(), expectedClose: IsoDate.nullish(),
-    ownerId: z.uuid().nullish(), notes: z.string().max(2000).nullish(),
+    ownerId: z.uuid().nullish(), notes: z.string().max(2000).nullish(), allowDuplicate: z.boolean().optional(),
   });
   app.get("/crm/leads", { preHandler: can("crm.view") }, async (req) => {
     const q = z.object({ stage: z.enum(LEAD_STAGES).optional(), ownerId: z.uuid().optional(), q: z.string().max(80).optional() }).parse(req.query);

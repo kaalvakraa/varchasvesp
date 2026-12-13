@@ -2,6 +2,7 @@ import { BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DateFilter } from "@/components/DateFilter";
+import { CsvButton } from "@/components/reports/CsvButton";
 import { Card, PageHeader } from "@/components/ui";
 import { localName, rupees, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
@@ -76,7 +77,16 @@ export default async function BalanceSheetPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader icon={BarChart3} print title={t("nav.balanceSheet")} actions={<div className="flex flex-wrap items-center gap-2"><DateFilter asOf={asOf} extra={compare ? { compare: "1" } : undefined} /><Link href={`/reports/balance-sheet?asOf=${asOf}${compare ? "" : "&compare=1"}`} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link></div>} />
+      <PageHeader icon={BarChart3} print title={t("nav.balanceSheet")} actions={<div className="flex flex-wrap items-center gap-2"><CsvButton name={`balance-sheet-${asOf}.csv`} rows={[
+        [t("reports.csv.side"), t("reports.csv.group"), t("reports.particulars"), t("reports.csv.amount")],
+        ...bs.liabilities.map((l) => [t("reports.liabilities"), l.groupName, l.name, l.amount]),
+        ...(Number(bs.profitAndLoss) ? [[t("reports.liabilities"), "", t("reports.profitAndLoss"), bs.profitAndLoss]] : []),
+        [t("reports.liabilities"), "", t("common.total"), bs.totalLiabilities],
+        ...bs.assets.map((l) => [t("reports.assets"), l.groupName, l.name, l.amount]),
+        ...(Number(bs.closingStock) ? [[t("reports.assets"), "", t("reports.closingStock"), bs.closingStock]] : []),
+        [t("reports.assets"), "", t("common.total"), bs.totalAssets],
+        ...(Number(bs.difference) ? [["", "", t("reports.openingDifference"), bs.difference]] : []),
+      ]} /><DateFilter asOf={asOf} extra={compare ? { compare: "1" } : undefined} /><Link href={`/reports/balance-sheet?asOf=${asOf}${compare ? "" : "&compare=1"}`} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link></div>} />
       <StockPolicyWarning policy={bs.stockPolicy} comparisonPolicy={before?.stockPolicy} />
       <div className="grid gap-6 xl:grid-cols-2">
         {side(t("reports.liabilities"), bs.liabilities, bs.totalLiabilities, (

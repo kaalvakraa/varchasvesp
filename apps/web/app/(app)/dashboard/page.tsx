@@ -14,7 +14,7 @@ import { KbdFor } from "@/components/shortcuts/ShortcutProvider";
 interface Company { id: string; pan: string | null; legalName: string | null; branches: { gstin: string | null; stateCode: string }[] }
 interface Dashboard {
   sales?: { today: string; yesterday: string; mtd: string; lastMonthToDate: string; daily: { date: string; amount: string }[]; topCustomers: { id: string; name: string; amount: string }[]; topItems: { id: string; name: string; qty: string; amount: string }[] };
-  money?: { cashBank: { id: string; name: string; balance: string }[]; receivables: { total: string; overdue: string }; payables: { total: string; dueIn7Days: string }; topDebtors: { id: string; name: string; balance: string }[] };
+  money?: { cashBank: { id: string; name: string; balance: string }[]; cashBankTotal: string; receivables: { total: string; overdue: string }; payables: { total: string; dueIn7Days: string }; topDebtors: { id: string; name: string; balance: string }[] };
   profit?: { income: string; expenses: string; grossProfit: string; netProfit: string };
   stock?: { value: string; belowReorder: number };
   approvals: { claims?: number; timesheets?: number; leave?: number };
@@ -108,7 +108,7 @@ export default async function Dashboard() {
   ];
   const formatDay = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { day: "numeric", month: "short" });
   const longToday = format.dateTime(new Date(`${todayIso()}T00:00:00`), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const cashTotal = d.money ? d.money.cashBank.reduce((s, c) => s + Number(c.balance), 0).toFixed(2) : "0";
+  const cashTotal = d.money?.cashBankTotal ?? "0";
   const quick = CREATE.filter((c) => me.permissions.includes(c.permission)).slice(0, 3);
 
   // Where the money is, in the order an owner reads it.

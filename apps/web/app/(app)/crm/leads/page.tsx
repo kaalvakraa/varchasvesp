@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { LEAD_STAGES as STAGES } from "@varchasv/domain";
+import { LeadsExport } from "@/components/crm/Crm";
 import { Button, Card, Input, PageHeader } from "@/components/ui";
 import { rupees } from "@/lib/format";
 import { serverApi, type Me } from "@/lib/server-api";
@@ -43,30 +44,31 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           {stage ? <input type="hidden" name="stage" value={stage} /> : null}
           <Input name="q" defaultValue={sp.q ?? ""} placeholder={t("crm.leads.search")} aria-label={t("crm.leads.search")} />
           <Button type="submit" variant="outline">{t("common.search")}</Button>
+          <LeadsExport rows={leads.map((l) => ({ code: l.code, name: l.name, organisation: l.organisation, phone: l.phone, city: l.city, source: l.source, stage: l.stage, value: l.value, nextFollowUp: l.nextFollowUp, owner: l.owner }))} />
         </form>
         <Card className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-sm">
-              <thead className="text-left text-muted"><tr className="border-b border-border">
-                <th className="px-5 py-3 font-medium">{t("crm.leads.name")}</th>
-                <th className="px-5 py-3 font-medium">{t("crm.leads.source")}</th>
-                <th className="px-5 py-3 font-medium">{t("crm.leads.stage")}</th>
-                <th className="px-5 py-3 text-right font-medium">{t("crm.leads.value")}</th>
-                <th className="px-5 py-3 font-medium">{t("crm.leads.nextFollowUp")}</th>
-                <th className="px-5 py-3 font-medium">{t("crm.leads.owner")}</th>
+              <thead><tr className="border-b border-border bg-surface-2 text-left text-xs font-semibold text-muted [&>th]:border-r [&>th]:border-rule [&>th:last-child]:border-r-0">
+                <th className="px-4 py-2">{t("crm.leads.name")}</th>
+                <th className="px-4 py-2">{t("crm.leads.source")}</th>
+                <th className="px-4 py-2">{t("crm.leads.stage")}</th>
+                <th className="px-4 py-2 text-right">{t("crm.leads.value")}</th>
+                <th className="px-4 py-2">{t("crm.leads.nextFollowUp")}</th>
+                <th className="px-4 py-2">{t("crm.leads.owner")}</th>
               </tr></thead>
               <tbody>
                 {leads.map((l) => (
-                  <tr key={l.id} className="border-b border-border last:border-0 hover:bg-surface-2/60">
-                    <td className="px-5 py-2.5">
+                  <tr key={l.id} data-key={l.id} className="border-b border-rule last:border-0 hover:bg-surface-2/60 [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
+                    <td className="px-4 py-1.5">
                       <Link href={`/crm/leads/${l.id}`} className="font-medium text-primary hover:underline">{l.organisation || l.name}</Link>
                       <span className="block text-xs text-muted">{l.code} · {[l.organisation ? l.name : null, l.phone, l.city].filter(Boolean).join(" · ")}</span>
                     </td>
-                    <td className="px-5 py-2.5">{t(`crm.leads.sources.${l.source}`)}</td>
-                    <td className="px-5 py-2.5">{t(`crm.leads.stages.${l.stage}`)}</td>
-                    <td className="num px-5 py-2.5 text-right">{l.value ? rupees(l.value) : "-"}</td>
-                    <td className={`px-5 py-2.5 ${l.nextFollowUp && new Date(l.nextFollowUp) < new Date() ? "text-danger" : ""}`}>{l.nextFollowUp ? format.dateTime(new Date(l.nextFollowUp), { dateStyle: "medium" }) : "-"}</td>
-                    <td className="px-5 py-2.5 text-muted">{l.owner ?? ""}</td>
+                    <td className="px-4 py-1.5">{t(`crm.leads.sources.${l.source}`)}</td>
+                    <td className="px-4 py-1.5">{t(`crm.leads.stages.${l.stage}`)}</td>
+                    <td className="num px-4 py-1.5 text-right">{l.value ? rupees(l.value) : "-"}</td>
+                    <td className={`px-4 py-1.5 ${l.nextFollowUp && new Date(l.nextFollowUp) < new Date() ? "text-danger" : ""}`}>{l.nextFollowUp ? format.dateTime(new Date(l.nextFollowUp), { dateStyle: "medium" }) : "-"}</td>
+                    <td className="px-4 py-1.5 text-muted">{l.owner ?? ""}</td>
                   </tr>
                 ))}
                 {!leads.length ? <tr><td colSpan={6} className="px-5 py-10 text-center text-muted">{t("crm.leads.none")}</td></tr> : null}

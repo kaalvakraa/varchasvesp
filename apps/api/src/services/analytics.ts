@@ -91,8 +91,10 @@ export async function dashboard(tx: Tx, perms: Set<string>, today: string) {
     const dueSoon = pay.rows.flatMap((r) => r.openItems).filter((i) => i.dueOn <= addDays(today, 7)).reduce((s, i) => s.plus(i.amount), dec(0));
     // What is owed either way; advances paid to suppliers (or received from customers) don't reduce it.
     const owed = (rows: { balance: string }[]) => money(rows.reduce((s, r) => (dec(r.balance).gt(0) ? s.plus(r.balance) : s), dec(0)));
+    const cb = await cashBank(tx, company.id, today);
     out.money = {
-      cashBank: await cashBank(tx, company.id, today), receivables: { total: owed(rec.rows), overdue: money(overdue) }, payables: { total: owed(pay.rows), dueIn7Days: money(dueSoon) },
+      // The tile's total is worked out here in exact decimals, so the page adds nothing up itself.
+      cashBank: cb, cashBankTotal: money(cb.reduce((s, c) => s.plus(c.balance), dec(0))), receivables: { total: owed(rec.rows), overdue: money(overdue) }, payables: { total: owed(pay.rows), dueIn7Days: money(dueSoon) },
       topDebtors: rec.rows.filter((r) => dec(r.balance).gt(0)).sort((a, b) => Number(b.balance) - Number(a.balance)).slice(0, 5).map((r) => ({ id: r.partyId, name: r.name, balance: r.balance, phone: r.phone })),
     };
   }

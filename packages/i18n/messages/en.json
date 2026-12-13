@@ -1324,7 +1324,19 @@
     "lastYear": "Same day last year",
     "change": "Change",
     "dr": "Dr",
-    "cr": "Cr"
+    "cr": "Cr",
+    "exportCsv": "Export CSV",
+    "csv": {
+      "group": "Group",
+      "side": "Side",
+      "section": "Section",
+      "amount": "Amount",
+      "trading": "Trading",
+      "tradingExpense": "Trading: expenses",
+      "tradingIncome": "Trading: income",
+      "otherExpense": "Other expenses",
+      "otherIncome": "Other income"
+    }
   },
   "ownerReports": {
     "colourSizeTitle": "Colour and size report",
@@ -5728,7 +5740,10 @@
       "convert": "Won: make a customer",
       "lost": "Mark lost",
       "lostReason": "Why was it lost?",
-      "edit": "Edit lead"
+      "edit": "Edit lead",
+      "code": "Code",
+      "export": "Export CSV",
+      "saveAnyway": "Save anyway"
     },
     "activities": {
       "title": "Follow-ups",
@@ -5802,7 +5817,9 @@
       "nothing_outstanding": "Nothing is outstanding from this customer.",
       "invalid_template_name": "Use lowercase letters, digits and _ only.",
       "unknown_account": "Choose a customer.",
-      "invalid_stage": "Choose a stage."
+      "invalid_stage": "Choose a stage.",
+      "duplicate_lead": "An open lead already has this phone or GSTIN. Open that lead instead, or press Save anyway to keep both.",
+      "gstin_state_mismatch": "The state does not match the GSTIN. The first two digits of a GSTIN are its state code."
     }
   },
   "priceLists": {
@@ -7847,7 +7864,8 @@
       "no_marketing_consent": "No marketing consent",
       "attempt_expired_review_required": "Delivery confirmation was interrupted. Check the provider before sending again.",
       "result_persistence_failed_review_required": "The provider may have accepted this message. Delivery evidence needs review before any resend.",
-      "send_outcome_unknown": "The delivery outcome is unknown. Check with the provider before sending again."
+      "send_outcome_unknown": "The delivery outcome is unknown. Check with the provider before sending again.",
+      "notification_enqueue_failed": "The message could not be put together"
     },
     "categories": {
       "marketing": "Marketing",
@@ -7929,7 +7947,16 @@
       "no_template": "There is no wording for this event on that channel.",
       "unknown_event": "That event is not known.",
       "template_too_long": "An SMS can be up to 480 characters.",
-      "unknown_account": "That customer was not found."
+      "unknown_account": "That customer was not found.",
+      "message_not_found": "That message was not found.",
+      "message_not_uncertain": "This message is no longer waiting for a decision.",
+      "provider_accepted_message": "The provider took this message, so it cannot be marked as not sent.",
+      "message_not_resendable": "Only a message that failed before reaching the provider can be sent again.",
+      "message_already_resent": "This message has already been sent again.",
+      "message_restricted": "You can not send this message again because you can not see what it says.",
+      "auto_failure_not_found": "That failed message was not found.",
+      "auto_failure_not_retryable": "This message was never put together, so it cannot be sent from here.",
+      "auto_failure_already_handled": "Someone has already dealt with this message."
     },
     "auto": {
       "title": "Messages sent by themselves",
@@ -8015,6 +8042,39 @@
       "dictationUnavailable": "Dictation is unavailable in this browser. Type or paste the text.",
       "dictationError": "Dictation could not recognise speech. Type or paste the text.",
       "micUnavailable": "The microphone is unavailable. Type or paste the text."
+    },
+    "reason": "Reason",
+    "export": "Export CSV",
+    "outboxActions": {
+      "markSent": "Mark as sent",
+      "notSent": "Not sent, queue again",
+      "resend": "Send again",
+      "acceptedHint": "The provider took this message, so it can only be marked as sent.",
+      "confirm": {
+        "sent": "Record this message as sent? It will not be sent again.",
+        "not_sent": "Queue this message again? Do this only if you know it did not reach the person.",
+        "resend": "Send this message again as a new message?",
+        "retry": "Send this message now?",
+        "dismiss": "Set this message aside? It will leave the list and nothing will be sent."
+      },
+      "yes": "Confirm",
+      "back": "Back",
+      "done": {
+        "sent": "Recorded as sent.",
+        "not_sent": "Queued again.",
+        "resend": "Queued to send again."
+      }
+    },
+    "autoFailures": {
+      "title": "{count, plural, one {{count} automatic message could not be queued} other {{count} automatic messages could not be queued}}",
+      "help": "The work they belong to was saved. Send each one again once the cause is fixed, or set it aside.",
+      "notRetryable": "The message was never put together, so it cannot be sent from here.",
+      "retry": "Send now",
+      "dismiss": "Set aside",
+      "done": {
+        "retry": "Queued.",
+        "dismiss": "Set aside."
+      }
     }
   },
   "receiving": {

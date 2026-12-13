@@ -2,6 +2,7 @@ import { TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DateFilter } from "@/components/DateFilter";
+import { CsvButton } from "@/components/reports/CsvButton";
 import { Card, PageHeader } from "@/components/ui";
 import { localName, rupees, fyStart, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
@@ -102,6 +103,17 @@ export default async function ProfitLossPage({ searchParams }: { searchParams: P
     <>
       <PageHeader icon={TrendingUp} print title={t("nav.profitLoss")} actions={
         <div className="flex flex-wrap items-end gap-3">
+          <CsvButton name={`profit-loss-${from}-${to}.csv`} rows={[
+            [t("reports.csv.section"), t("reports.particulars"), t("reports.csv.amount")],
+            ...(Number(pl.openingStock) ? [[t("reports.csv.trading"), t("reports.openingStock"), pl.openingStock]] : []),
+            ...pl.tradingExpense.map((l) => [t("reports.csv.tradingExpense"), l.name, l.amount]),
+            ...pl.tradingIncome.map((l) => [t("reports.csv.tradingIncome"), l.name, l.amount]),
+            ...(Number(pl.closingStock) ? [[t("reports.csv.trading"), t("reports.closingStock"), pl.closingStock]] : []),
+            [t("reports.csv.trading"), t("reports.grossProfit"), pl.grossProfit],
+            ...pl.otherExpense.map((l) => [t("reports.csv.otherExpense"), l.name, l.amount]),
+            ...pl.otherIncome.map((l) => [t("reports.csv.otherIncome"), l.name, l.amount]),
+            ["", t("reports.netProfit"), pl.netProfit],
+          ]} />
           <DateFilter from={from} to={to} extra={{ ...(compare ? { compare: "1" } : {}), ...(showPct ? { pct: "1" } : {}) }} />
           <Link href={pctToggle} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${showPct ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.percentOfSales")}</Link>
           <Link href={toggle} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link>

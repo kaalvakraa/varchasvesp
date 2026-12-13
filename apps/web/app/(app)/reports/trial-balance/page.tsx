@@ -3,6 +3,7 @@ import Link from "next/link";
 import { dec } from "@varchasv/domain";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DateFilter } from "@/components/DateFilter";
+import { CsvButton } from "@/components/reports/CsvButton";
 import { Card, PageHeader } from "@/components/ui";
 import { fyStart, localName, rupees, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
@@ -50,9 +51,16 @@ export default async function TrialBalancePage({ searchParams }: { searchParams:
   const shownDebit = diff.isNegative() ? dec(tb.totalDebit).minus(diff) : dec(tb.totalDebit);
   const shownCredit = diff.isPositive() && !diff.isZero() ? dec(tb.totalCredit).plus(diff) : dec(tb.totalCredit);
 
+  const csvRows: (string | null)[][] = [
+    [t("reports.csv.group"), t("reports.particulars"), t("common.debit"), t("common.credit")],
+    ...(Number(tb.openingStock) ? [["", t("reports.openingStock"), tb.openingStock, ""]] : []),
+    ...tb.rows.map((r) => [r.groupName, r.name, Number(r.dr) ? r.dr : "", Number(r.cr) ? r.cr : ""]),
+    ...(diff.isZero() ? [] : [["", t("reports.openingDifference"), diff.isNegative() ? diff.neg().toFixed(2) : "", diff.isPositive() ? diff.toFixed(2) : ""]]),
+    ["", t("common.total"), shownDebit.toFixed(2), shownCredit.toFixed(2)],
+  ];
   return (
     <>
-      <PageHeader icon={Scale} print title={t("nav.trialBalance")} actions={<div className="flex flex-wrap items-center gap-2"><DateFilter asOf={asOf} extra={compare ? { compare: "1" } : undefined} /><Link href={`/reports/trial-balance?asOf=${asOf}${compare ? "" : "&compare=1"}`} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link></div>} />
+      <PageHeader icon={Scale} print title={t("nav.trialBalance")} actions={<div className="flex flex-wrap items-center gap-2"><CsvButton name={`trial-balance-${asOf}.csv`} rows={csvRows} /><DateFilter asOf={asOf} extra={compare ? { compare: "1" } : undefined} /><Link href={`/reports/trial-balance?asOf=${asOf}${compare ? "" : "&compare=1"}`} className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-sm font-medium ${compare ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>{t("ownerReports.compareLastYear")}</Link></div>} />
       <StockPolicyWarning policy={tb.stockPolicy} comparisonPolicy={before?.stockPolicy} />
       <Card className="p-0">
         <div className="overflow-x-auto">

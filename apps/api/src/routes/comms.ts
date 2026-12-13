@@ -19,7 +19,7 @@ import { requireStepUp } from "../lib/stepup.js";
 import { hashToken } from "../lib/session.js";
 import { issuePurchaseApproval } from "../services/comm-approvals.js";
 import {
-  AUTO_EVENTS, CHANNELS, EVENTS, OPT_IN_CATEGORIES, broadcast, commReport, commSettings, consentAccounts, emitEvent, listConsents, listOutbox, listTemplates, processOutbox, queueMessage, recordOptOut, recordReceipt,
+  AUTO_EVENTS, CHANNELS, EVENTS, OPT_IN_CATEGORIES, actOnAutoFailure, broadcast, commReport, commSettings, consentAccounts, emitEvent, listAutoFailures, listConsents, listOutbox, listTemplates, processOutbox, queueMessage, recordOptOut, recordReceipt, resendFailed, resolveUncertain,
   saveCommSettings, saveTemplate, setConsent, type Senders,
 } from "../services/comms.js";
 import { calendarDate } from "../lib/validation.js";
@@ -215,6 +215,24 @@ export async function commsRoutes(app: FastifyInstance, { db, mailer }: { db: Db
   app.post("/comms/receipts", { preHandler: canAll("crm.edit", "settings.edit") }, async (req) => {
     const b = z.object({ providerId: z.string().min(3).max(120), status: z.enum(["delivered", "failed"]), error: z.string().max(200).optional() }).parse(req.body);
     return run(req, (tx, a) => recordReceipt(tx, a, b.providerId, b.status, b.error));
+  });
+
+  // PE-07: someone settles a message whose send can't be told ("uncertain"), or sends a failed one again; both are audited.
+  app.post("/comms/outbox/:id/resolve", { preHandler: canAll("crm.edit", "settings.edit") }, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const b = z.object({ outcome: z.enum(["sent", "not_sent"]), note: z.string().trim().max(200).optional() }).parse(req.body);
+    return run(req, (tx, a) => resolveUncertain(tx, a, id, b));
+  });
+  app.post("/comms/outbox/:id/resend", edit, async (req, reply) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return reply.code(201).send(await run(req, (tx, a) => resendFailed(tx, a, id, requireTenant(req).permissions)));
+  });
+  // SDE-4: automatic messages that could not be queued, until someone sends them again or sets them aside.
+  app.get("/comms/auto-failures", view, async (req) => run(req, (tx) => listAutoFailures(tx)));
+  app.post("/comms/auto-failures/:id", edit, async (req) => {
+    const { id } = z.object({ id: z.string().regex(/^\d{1,18}$/) }).parse(req.params);
+    const b = z.object({ action: z.enum(["retry", "dismiss"]), note: z.string().trim().max(200).optional() }).parse(req.body);
+    return run(req, (tx, a) => actOnAutoFailure(tx, a, id, b));
   });
 
   app.get("/comms/outbox", view, async (req) => {

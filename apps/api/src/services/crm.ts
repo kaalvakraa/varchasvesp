@@ -28,6 +28,8 @@ function leadValues(input: LeadInput) {
   const gstin = input.gstin?.trim().toUpperCase() || null;
   if (gstin && !validateGstin(gstin).valid) throw badRequest("invalid_gstin");
   if (input.phone && !normalizeIndianMobile(input.phone)) throw badRequest("invalid_phone");
+  // A GSTIN carries its state in the first two digits; a different state picked beside it would put the customer in the wrong place of supply.
+  if (gstin && input.stateCode && input.stateCode !== gstin.slice(0, 2)) throw badRequest("gstin_state_mismatch");
   return {
     name: input.name.trim(), organisation: input.organisation ?? null, phone: input.phone ?? null, email: input.email ?? null, gstin,
     stateCode: input.stateCode ?? gstin?.slice(0, 2) ?? null, city: input.city ?? null, ...(input.source ? { source: input.source } : {}),
@@ -35,12 +37,27 @@ function leadValues(input: LeadInput) {
   };
 }
 
-export async function createLead(tx: Tx, actor: Actor, input: LeadInput) {
+/** An open lead already holding this phone or GSTIN, so the same buyer isn't chased twice by accident. */
+async function openDuplicate(tx: Tx, companyId: string, input: LeadInput, exceptId?: string) {
+  const mobile = input.phone ? normalizeIndianMobile(input.phone)?.slice(2) ?? null : null;
+  const gstin = input.gstin?.trim().toUpperCase() || null;
+  if (!mobile && !gstin) return null;
+  const [dup] = await tx.select({ id: tables.crmLeads.id, code: tables.crmLeads.code }).from(tables.crmLeads).where(and(
+    eq(tables.crmLeads.companyId, companyId), sql`${tables.crmLeads.stage} not in ('won', 'lost')`, exceptId ? sql`${tables.crmLeads.id} <> ${exceptId}` : undefined,
+    or(mobile ? sql`right(regexp_replace(coalesce(${tables.crmLeads.phone}, ''), '\\D', '', 'g'), 10) = ${mobile}` : undefined, gstin ? eq(tables.crmLeads.gstin, gstin) : undefined),
+  )).limit(1);
+  return dup ?? null;
+}
+
+export async function createLead(tx: Tx, actor: Actor, input: LeadInput & { allowDuplicate?: boolean | undefined }) {
   const company = await resolveCompany(tx);
   if (input.stage === "won") throw badRequest("convert_to_win");
+  const values = leadValues(input);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`crm_leads:${company.id}`}, 0))`);
+  if (!input.allowDuplicate && await openDuplicate(tx, company.id, input)) throw conflict("duplicate_lead");
   const [r] = await tx.execute<{ n: number }>(sql`select coalesce(max(nullif(regexp_replace(code, '\\D', '', 'g'), '')::int), 0)::int + 1 as n from crm_leads where company_id = ${company.id}`);
   const [row] = await tx.insert(tables.crmLeads).values({
-    tenantId: actor.tenantId, companyId: company.id, code: `LD-${String(r!.n).padStart(4, "0")}`, ...leadValues(input),
+    tenantId: actor.tenantId, companyId: company.id, code: `LD-${String(r!.n).padStart(4, "0")}`, ...values,
     stage: input.stage ?? "new", ownerId: input.ownerId ?? actor.userId, createdBy: actor.userId,
   }).returning();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "lead", entityId: row!.id, after: { code: row!.code, name: row!.name }, ip: actor.ip });
@@ -48,13 +65,16 @@ export async function createLead(tx: Tx, actor: Actor, input: LeadInput) {
 }
 
 async function loadLead(tx: Tx, id: string) {
-  const [l] = await tx.select().from(tables.crmLeads).where(eq(tables.crmLeads.id, id)).for("update");
+  const company = await resolveCompany(tx);
+  const [l] = await tx.select().from(tables.crmLeads).where(and(eq(tables.crmLeads.id, id), eq(tables.crmLeads.companyId, company.id))).for("update");
   if (!l) throw notFound();
   return l;
 }
 
-export async function updateLead(tx: Tx, actor: Actor, id: string, input: LeadInput) {
+export async function updateLead(tx: Tx, actor: Actor, id: string, input: LeadInput & { allowDuplicate?: boolean | undefined }) {
   const l = await loadLead(tx, id);
+  const changedContact = (input.phone ?? null) !== l.phone || (input.gstin?.trim().toUpperCase() || null) !== l.gstin;
+  if (changedContact && !input.allowDuplicate && await openDuplicate(tx, l.companyId, input, id)) throw conflict("duplicate_lead");
   const [row] = await tx.update(tables.crmLeads).set(leadValues(input)).where(eq(tables.crmLeads.id, id)).returning();
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "lead", entityId: id, before: { name: l.name }, after: { name: row!.name }, ip: actor.ip });
   return row!;
@@ -123,7 +143,9 @@ export async function pipeline(tx: Tx) {
 }
 
 export async function getLead(tx: Tx, id: string) {
-  const [l] = await tx.select({ l: tables.crmLeads, owner: tables.users.name }).from(tables.crmLeads).leftJoin(tables.users, eq(tables.users.id, tables.crmLeads.ownerId)).where(eq(tables.crmLeads.id, id));
+  const company = await resolveCompany(tx);
+  const [l] = await tx.select({ l: tables.crmLeads, owner: tables.users.name }).from(tables.crmLeads).leftJoin(tables.users, eq(tables.users.id, tables.crmLeads.ownerId))
+    .where(and(eq(tables.crmLeads.id, id), eq(tables.crmLeads.companyId, company.id)));
   if (!l) throw notFound();
   const [activities, msgs] = await Promise.all([
     listActivities(tx, { leadId: id }),

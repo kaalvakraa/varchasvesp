@@ -4,12 +4,14 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
+import { downloadCsv } from "@/lib/csv";
 import { todayIso } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Select } from "../ui";
 import { MessageInbox } from "./MessageInbox";
 import { CollectionQueue } from "./CollectionQueue";
 
-interface Msg { id: string; event: string; channel: string; to: string; status: string; body: string; error: string | null; attempts: number; cost: string; createdAt: string; restricted: boolean }
+interface Msg { id: string; event: string; channel: string; to: string; status: string; body: string; error: string | null; attempts: number; cost: string; createdAt: string; restricted: boolean; providerId: string | null; sentAt: string | null }
+interface AutoFailure { id: string; at: string; event: string; reason: string; retryable: boolean; to: string | null }
 interface Tpl { id: string; event: string; channel: string; language: string; subject: string | null; body: string; category: string; providerTemplate: { name: string; language: string; parameters: string[]; header?: "document" } | null }
 interface Consent { id: string; accountId?: string | null; accountName?: string | null; contact: string; channel: string; marketingOptIn: boolean; optedOut: boolean; source: string | null; optInCategories: string[] }
 interface Report { channels: { channel: string; queued: number; attempting: number; uncertain: number; sent: number; delivered: number; read: number; failed: number; skipped: number; cost: string; deliveredPct: string | null }[]; totalCost: string }
@@ -46,7 +48,12 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
   const [consentAccounts, setConsentAccounts] = useState<{ id: string; name: string }[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [send, setSend] = useState({ event: "payment_reminder", phone: "", email: "", params: "name=, amount=" });
+  const [send, setSendState] = useState({ event: "payment_reminder", phone: "", email: "", params: "name=, amount=" });
+  // PE-02: one key per message being sent, so a double press queues it once; any change to the form makes it a new message.
+  const [sendKey, setSendKey] = useState(() => crypto.randomUUID());
+  const setSend = (next: typeof send) => { setSendState(next); setSendKey(crypto.randomUUID()); };
+  const [failures, setFailures] = useState<AutoFailure[]>([]);
+  const [confirming, setConfirming] = useState<{ id: string; action: "sent" | "not_sent" | "resend" | "retry" | "dismiss" } | null>(null);
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "INR" });
   const eventName = (value: string) => t.has(`comms.events.${value}`) ? t(`comms.events.${value}`) : value.replaceAll("_", " ");
 
@@ -63,6 +70,7 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
     if (tab === "log") {
       api<Msg[]>(`/comms/outbox${status ? `?status=${status}` : ""}`).then(setMsgs).catch(fail);
       api<Report>(`/comms/report?from=${todayIso().slice(0, 7)}-01&to=${todayIso()}`).then(setReport).catch(fail);
+      api<AutoFailure[]>("/comms/auto-failures").then(setFailures).catch(fail);
     }
     if (tab === "templates") api<Tpl[]>("/comms/templates").then(setTpls).catch(fail);
     if (tab === "consent") api<Consent[]>("/comms/consents").then(setConsents).catch(fail);
@@ -88,6 +96,40 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
     } catch (err) { fail(err); }
     finally { setBusy(false); }
   };
+  const doOutbox = (id: string, action: "sent" | "not_sent" | "resend") => act(async () => {
+    await api(action === "resend" ? `/comms/outbox/${id}/resend` : `/comms/outbox/${id}/resolve`, { method: "POST", body: action === "resend" ? {} : { outcome: action } });
+    setConfirming(null);
+  }, t(`comms.outboxActions.done.${action}`));
+  const doFailure = (id: string, action: "retry" | "dismiss") => act(async () => {
+    await api(`/comms/auto-failures/${id}`, { method: "POST", body: { action } });
+    setConfirming(null);
+  }, t(`comms.autoFailures.done.${action}`));
+  // The question before an action that can't be taken back, in the row it is about.
+  const confirmRow = (id: string, run: () => void) => confirming?.id === id ? (
+    <span className="inline-flex items-center gap-2" role="group" aria-label={t(`comms.outboxActions.confirm.${confirming.action}`)}>
+      <span className="text-xs text-muted">{t(`comms.outboxActions.confirm.${confirming.action}`)}</span>
+      <Button type="button" size="sm" loading={busy} onClick={run}>{t("comms.outboxActions.yes")}</Button>
+      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setConfirming(null)}>{t("comms.outboxActions.back")}</Button>
+    </span>
+  ) : null;
+  const rowActions = (m: Msg) => {
+    const asking = confirming?.id === m.id ? confirmRow(m.id, () => doOutbox(m.id, confirming.action as "sent" | "not_sent" | "resend")) : null;
+    if (asking) return asking;
+    if (m.status === "uncertain" && canEdit && canConfigure) return (
+      <span className="inline-flex gap-2">
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setConfirming({ id: m.id, action: "sent" })}>{t("comms.outboxActions.markSent")}</Button>
+        <Button type="button" size="sm" variant="outline" disabled={busy || !!m.providerId} title={m.providerId ? t("comms.outboxActions.acceptedHint") : undefined} onClick={() => setConfirming({ id: m.id, action: "not_sent" })}>{t("comms.outboxActions.notSent")}</Button>
+      </span>
+    );
+    if (m.status === "failed" && !m.providerId && !m.sentAt && canEdit && !m.restricted) return (
+      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setConfirming({ id: m.id, action: "resend" })}>{t("comms.outboxActions.resend")}</Button>
+    );
+    return null;
+  };
+  const exportLog = () => downloadCsv(`messages-${todayIso()}.csv`, [
+    [t("comms.when"), t("comms.event"), t("comms.channel"), t("comms.to"), t("comms.status"), t("comms.reason"), t("comms.cost")],
+    ...msgs.map((m) => [m.createdAt, eventName(m.event), t(`comms.channels.${m.channel}`), m.to, t(`comms.statuses.${m.status}`), m.error ? (t.has(`comms.reasons.${m.error}`) ? t(`comms.reasons.${m.error}`) : m.error) : "", m.cost]),
+  ]);
   const parseParams = (v: string) => Object.fromEntries(v.split(",").map((p) => p.split("=").map((x) => x.trim())).filter(([k]) => k).map(([k, ...r]) => [k!, r.join("=")]));
 
   return (
@@ -114,19 +156,44 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
               </table>
             </Card>
           ) : null}
+          {failures.length ? (
+            <Card className="p-0">
+              <p className="px-4 py-2 text-sm font-medium text-danger" role="status">{t("comms.autoFailures.title", { count: failures.length })}</p>
+              <p className="px-4 pb-2 text-xs text-muted">{t("comms.autoFailures.help")}</p>
+              <table className="w-full text-sm">
+                <thead><tr className="border-b border-border bg-surface-2 text-left text-xs font-semibold text-muted [&>th]:border-r [&>th]:border-rule [&>th:last-child]:border-r-0"><th className="px-4 py-1.5">{t("comms.when")}</th><th className="px-4 py-1.5">{t("comms.event")}</th><th className="px-4 py-1.5">{t("comms.to")}</th><th className="px-4 py-1.5">{t("comms.reason")}</th><th className="px-4 py-1.5" /></tr></thead>
+                <tbody>{failures.map((f) => (
+                  <tr key={f.id} data-key={f.id} className="border-b border-rule align-top last:border-0 [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
+                    <td className="px-4 py-1.5 whitespace-nowrap">{new Date(f.at).toLocaleString("en-IN")}</td>
+                    <td className="px-4 py-1.5">{t.has(`comms.auto.${f.event}`) ? t(`comms.auto.${f.event}`) : eventName(f.event)}</td>
+                    <td className="px-4 py-1.5">{f.to ?? "—"}</td>
+                    <td className="px-4 py-1.5">{t.has(`comms.reasons.${f.reason}`) ? t(`comms.reasons.${f.reason}`) : t.has(`comms.errors.${f.reason}`) ? t(`comms.errors.${f.reason}`) : f.reason}{f.retryable ? null : <div className="text-xs text-muted">{t("comms.autoFailures.notRetryable")}</div>}</td>
+                    <td className="px-2 py-1.5 text-right whitespace-nowrap">{canEdit ? (confirming?.id === f.id ? confirmRow(f.id, () => doFailure(f.id, confirming.action as "retry" | "dismiss")) : (
+                      <span className="inline-flex gap-2">
+                        <Button type="button" size="sm" variant="outline" disabled={busy || !f.retryable} onClick={() => doFailure(f.id, "retry")}>{t("comms.autoFailures.retry")}</Button>
+                        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setConfirming({ id: f.id, action: "dismiss" })}>{t("comms.autoFailures.dismiss")}</Button>
+                      </span>
+                    )) : null}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </Card>
+          ) : null}
           <div className="flex flex-wrap items-end gap-3">
             <Field label={t("comms.statusFilter")}><Select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">{t("comms.all")}</option>{OUTBOX_STATUSES.map((s) => <option key={s} value={s}>{t(`comms.statuses.${s}`)}</option>)}</Select></Field>
             {canEdit ? <Button type="button" variant="outline" disabled={busy} onClick={() => act(() => api("/comms/process", { method: "POST", body: {} }), t("comms.processed"))}>{t("comms.sendNow")}</Button> : null}
+            <Button type="button" variant="outline" disabled={!msgs.length} onClick={exportLog}>{t("comms.export")}</Button>
           </div>
           <Card className="overflow-x-auto p-0">
             {msgs.length === 0 ? <p className="p-4 text-sm text-muted">{t("comms.empty")}</p> : (
               <table className="w-full text-sm">
-                <thead className="text-left text-xs text-muted"><tr className="border-y border-rule"><th className="px-4 py-1.5 font-medium">{t("comms.when")}</th><th className="px-4 py-1.5 font-medium">{t("comms.event")}</th><th className="px-4 py-1.5 font-medium">{t("comms.channel")}</th><th className="px-4 py-1.5 font-medium">{t("comms.to")}</th><th className="px-4 py-1.5 font-medium">{t("comms.message")}</th><th className="px-4 py-1.5 font-medium">{t("comms.status")}</th></tr></thead>
+                <thead><tr className="border-b border-border bg-surface-2 text-left text-xs font-semibold text-muted [&>th]:border-r [&>th]:border-rule [&>th:last-child]:border-r-0"><th className="px-4 py-1.5">{t("comms.when")}</th><th className="px-4 py-1.5">{t("comms.event")}</th><th className="px-4 py-1.5">{t("comms.channel")}</th><th className="px-4 py-1.5">{t("comms.to")}</th><th className="px-4 py-1.5">{t("comms.message")}</th><th className="px-4 py-1.5">{t("comms.status")}</th><th className="px-4 py-1.5" /></tr></thead>
                 <tbody>{msgs.map((m) => (
-                  <tr key={m.id} className="border-b border-rule align-top last:border-0">
+                  <tr key={m.id} data-key={m.id} className="border-b border-rule align-top last:border-0 [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
                     <td className="px-4 py-1.5 whitespace-nowrap">{new Date(m.createdAt).toLocaleString("en-IN")}</td><td className="px-4 py-1.5">{eventName(m.event)}</td><td className="px-4 py-1.5">{t(`comms.channels.${m.channel}`)}</td><td className="px-4 py-1.5">{m.to}</td>
                     <td className="max-w-md px-4 py-1.5">{m.restricted ? t("comms.restrictedMessage") : m.body}</td>
                     <td className="px-4 py-1.5"><Badge tone={TONE[m.status] ?? "neutral"}>{t(`comms.statuses.${m.status}`)}</Badge>{m.error ? <div className="text-xs text-muted">{t.has(`comms.reasons.${m.error}`) ? t(`comms.reasons.${m.error}`) : m.error}</div> : null}{m.attempts > 1 ? <div className="text-xs text-muted">{t("comms.attempts", { n: m.attempts })}</div> : null}</td>
+                    <td className="px-2 py-1.5 text-right whitespace-nowrap">{rowActions(m)}</td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -138,7 +205,7 @@ export function Communications({ canEdit, canConfigure, canOrder, canCollect, ca
       {tab === "send" && meta ? (
         <Card className="p-4">
           <p className="text-sm text-muted">{t("comms.sendHelp")}</p>
-          <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); act(() => api("/comms/send", { method: "POST", body: { event: send.event, ...(send.phone ? { phone: send.phone } : {}), ...(send.email ? { email: send.email } : {}), params: parseParams(send.params) } }), t("comms.queuedNote")); }}>
+          <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); act(async () => { await api("/comms/send", { method: "POST", body: { event: send.event, ...(send.phone ? { phone: send.phone } : {}), ...(send.email ? { email: send.email } : {}), params: parseParams(send.params), dedupeKey: sendKey } }); setSendKey(crypto.randomUUID()); }, t("comms.queuedNote")); }}>
             <Field label={t("comms.event")}><Select value={send.event} onChange={(e) => setSend({ ...send, event: e.target.value })}>{meta.events.filter((event) => event !== "owner_digest" && event !== "otp_login").map((x) => <option key={x} value={x}>{eventName(x)}</option>)}</Select></Field>
             <Field label={t("comms.phone")}><Input inputMode="numeric" value={send.phone} onChange={(e) => setSend({ ...send, phone: e.target.value })} maxLength={10} /></Field>
             <Field label={t("comms.email")}><Input type="email" value={send.email} onChange={(e) => setSend({ ...send, email: e.target.value })} /></Field>

@@ -660,6 +660,56 @@ export async function commReport(tx: Tx, from: string, to: string) {
   return { from, to, channels, totalCost: money(channels.reduce((t, c) => t.plus(c.cost), dec(0))) };
 }
 
+// ---- operator actions on the outbox (PE-07) ---------------------------------------------------------------
+
+const restrictedFor = (row: Pick<OutboxRow, "event" | "requireMatchedAccount">, permissions: Set<string>) =>
+  ((row.event === "owner_digest" || row.requireMatchedAccount) && !permissions.has("reports.view")) || (row.event === "payslip" && !permissions.has("payroll.view"));
+
+async function lockOutboxRow(tx: Tx, id: string) {
+  const company = await resolveCompany(tx);
+  const [row] = await tx.select().from(tables.commOutbox).where(and(eq(tables.commOutbox.id, id), eq(tables.commOutbox.companyId, company.id))).for("update");
+  if (!row) throw notFound("message_not_found");
+  return row;
+}
+
+/**
+ * Someone's word on a message whose send can't be told from the provider's answer ("uncertain"): "sent" records it as gone without
+ * sending again; "not_sent" puts it back in the queue. A row the provider gave an id for was accepted, so it can't be called unsent.
+ */
+export async function resolveUncertain(tx: Tx, actor: Actor, id: string, input: { outcome: "sent" | "not_sent"; note?: string | undefined }) {
+  const row = await lockOutboxRow(tx, id);
+  if (row.status !== "uncertain") throw conflict("message_not_uncertain");
+  if (input.outcome === "not_sent" && row.providerId) throw conflict("provider_accepted_message");
+  const now = new Date();
+  const [updated] = await tx.update(tables.commOutbox).set(input.outcome === "sent"
+    ? { status: "sent", error: null, sentAt: row.sentAt ?? now }
+    : { status: "queued", error: null, nextAttemptAt: now }).where(eq(tables.commOutbox.id, id)).returning();
+  await audit(tx, { ...actor, action: "update", entity: "comm_outbox", entityId: id, before: { status: row.status, error: row.error },
+    after: { status: updated!.status, outcome: input.outcome, note: input.note ?? null } });
+  return updated!;
+}
+
+/**
+ * Sends a failed message again as a new outbox row, so the first attempt and its error stay in the log. Only a message that never
+ * reached the provider can be sent again; the new row keeps the old one's dedupe key, so a second press is a duplicate, not a second send.
+ */
+export async function resendFailed(tx: Tx, actor: Actor, id: string, permissions: Set<string>) {
+  const row = await lockOutboxRow(tx, id);
+  if (row.status !== "failed" || !canRetryUnsent(row)) throw conflict("message_not_resendable");
+  if (restrictedFor(row, permissions)) throw conflict("message_restricted");
+  const [already] = await tx.select({ id: tables.auditLog.id }).from(tables.auditLog)
+    .where(and(eq(tables.auditLog.entity, "comm_outbox"), eq(tables.auditLog.action, "resend"), sql`${tables.auditLog.before}->>'from' = ${id}`)).limit(1);
+  if (already) throw conflict("message_already_resent");
+  if (row.dedupeKey) await releaseOutboxKey(tx, row);
+  const [copy] = await tx.insert(tables.commOutbox).values({
+    tenantId: row.tenantId, companyId: row.companyId, event: row.event, channel: row.channel, category: row.category, language: row.language, to: row.to,
+    accountId: row.accountId, subject: row.subject, body: row.body, providerTemplate: row.providerTemplate, requireMatchedAccount: row.requireMatchedAccount,
+    invoiceId: row.invoiceId, sharedDocumentId: row.sharedDocumentId, status: "queued", dedupeKey: row.dedupeKey, createdBy: actor.userId,
+  }).returning();
+  await audit(tx, { ...actor, action: "resend", entity: "comm_outbox", entityId: copy!.id, before: { from: id, error: row.error }, after: { status: "queued" } });
+  return copy!;
+}
+
 // ---- flows that message by themselves ---------------------------------------------------------------------
 
 export const AUTO_EVENTS = ["invoice_issued", "payment_received", "order_dispatched", "payroll_paid", "credit_exception", "payment_reminders", "approval_due", "supplier_order", "owner_digest"] as const;
@@ -670,17 +720,55 @@ export type AutoEvent = (typeof AUTO_EVENTS)[number];
  */
 export async function autoEmit(tx: Tx, actor: Actor, key: AutoEvent, input: Parameters<typeof emitEvent>[2] | ((tx: Tx) => Promise<Parameters<typeof emitEvent>[2] | null>)) {
   if (!(await commSettings(tx)).autoEvents.includes(key)) return [];
+  let event = typeof input === "function" ? null : input;
   try {
     return await tx.transaction(async (sp) => {
-      const event = typeof input === "function" ? await input(sp) : input;
+      if (typeof input === "function") event = await input(sp);
       return event ? emitEvent(sp, actor, event) : [];
     });
   } catch (error) {
+    // SDE-4: the business write still commits, but the miss is kept with what it would have sent, so it shows on the failed list and can be sent from there.
+    const company = await resolveCompany(tx);
     await audit(tx, { ...actor, action: "failed", entity: "comm_auto_event", after: {
-      event: key, ...(typeof input === "function" ? {} : { dedupeKey: input.dedupeKey }), reason: error instanceof HttpError ? error.code : "notification_enqueue_failed",
+      event: key, companyId: company.id, dedupeKey: event?.dedupeKey ?? null, reason: error instanceof HttpError ? error.code : "notification_enqueue_failed", input: event,
     } });
     return [];
   }
+}
+
+type EmitInput = Parameters<typeof emitEvent>[2];
+interface AutoFailure { event: string; companyId?: string; dedupeKey?: string | null; reason: string; input?: EmitInput | null }
+
+/** Messages an automatic flow could not queue (SDE-4), newest first, until someone sends them again or sets them aside. */
+export async function listAutoFailures(tx: Tx) {
+  const company = await resolveCompany(tx);
+  const rows = await tx.execute<{ id: string; at: string; after: AutoFailure }>(sql`
+    select f.id::text as id, f.at::text as at, f.after from audit_log f
+    where f.entity = 'comm_auto_event' and f.action = 'failed' and coalesce(f.after->>'companyId', ${company.id}) = ${company.id}
+      and not exists (select 1 from audit_log r where r.entity = 'comm_auto_event' and r.action in ('retried', 'dismissed') and r.entity_id = f.id::text)
+    order by f.id desc limit 200`);
+  return [...rows].map((r) => ({ id: r.id, at: r.at, event: r.after.event, reason: r.after.reason, retryable: !!r.after.input,
+    to: r.after.input ? (r.after.input.phone ?? r.after.input.email ?? null) : null }));
+}
+
+/** Sends a missed automatic message now, or sets it aside with a note; either way it leaves the failed list and the audit log says who did it. */
+export async function actOnAutoFailure(tx: Tx, actor: Actor, id: string, input: { action: "retry" | "dismiss"; note?: string | undefined }) {
+  const company = await resolveCompany(tx);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`comm_auto_event:${id}`}, 0))`);
+  const [failure] = await tx.select().from(tables.auditLog).where(and(eq(tables.auditLog.id, Number(id)), eq(tables.auditLog.entity, "comm_auto_event"), eq(tables.auditLog.action, "failed")));
+  const after = failure?.after as AutoFailure | undefined;
+  if (!failure || !after || (after.companyId && after.companyId !== company.id)) throw notFound("auto_failure_not_found");
+  const [done] = await tx.select({ id: tables.auditLog.id }).from(tables.auditLog)
+    .where(and(eq(tables.auditLog.entity, "comm_auto_event"), inArray(tables.auditLog.action, ["retried", "dismissed"]), eq(tables.auditLog.entityId, id))).limit(1);
+  if (done) throw conflict("auto_failure_already_handled");
+  if (input.action === "dismiss") {
+    await audit(tx, { ...actor, action: "dismissed", entity: "comm_auto_event", entityId: id, after: { event: after.event, note: input.note ?? null } });
+    return { queued: 0 };
+  }
+  if (!after.input) throw badRequest("auto_failure_not_retryable");
+  const rows = await emitEvent(tx, actor, after.input);
+  await audit(tx, { ...actor, action: "retried", entity: "comm_auto_event", entityId: id, after: { event: after.event, queued: rows.length } });
+  return { queued: rows.length };
 }
 
 /** Which flows message by themselves; the rest stay manual. */
