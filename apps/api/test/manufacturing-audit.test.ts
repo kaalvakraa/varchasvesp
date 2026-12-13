@@ -133,3 +133,15 @@ describe("manufacturing audit: job work", () => {
     expect(ok.body.rate).toBe("140.0000");
   });
 });
+
+describe("manufacturing audit: entries in a locked period", () => {
+  it("refuses an issue or a completion dated in a locked period, as for any other dated entry", async () => {
+    const o = (await post("/production-orders", { itemId: id.shirt, qty: "2", date: "2026-10-06", release: true })).body;
+    const fy = ((await get("/fiscal-years")) as { id: string; startsOn: string; endsOn: string }[]).find((y) => y.startsOn <= "2026-10-07" && y.endsOn >= "2026-10-07")!;
+    expect((await t.call(c, "PATCH", `/fiscal-years/${fy.id}`, { lockedUpTo: "2026-10-08" })).status).toBe(200);
+    expect((await post(`/production-orders/${o.id}/issue`, { date: "2026-10-07", lines: [{ itemId: id.button, qty: "1" }] })).body.error).toBe("period_locked");
+    expect((await post(`/production-orders/${o.id}/complete`, { date: "2026-10-07", goodQty: "2" })).body.error).toBe("period_locked");
+    expect((await t.call(c, "PATCH", `/fiscal-years/${fy.id}`, { lockedUpTo: null })).status).toBe(200);
+    expect((await post(`/production-orders/${o.id}/issue`, { date: "2026-10-07", lines: [{ itemId: id.button, qty: "1" }] })).status).toBe(200);
+  });
+});

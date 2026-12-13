@@ -3,7 +3,7 @@ import { tables, type Tx } from "@varchasv/db";
 import { BomError, dec, explodeBom, money, planMrp, rollupCost, type Bom, type MrpItem, businessDate } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
-import { resolveCompany } from "./accounting.js";
+import { assertPeriodOpen, fiscalYearForDate, resolveCompany } from "./accounting.js";
 import { currentRate, documentNumber, ensureInventory, postMoves, reverseMoves, stockPositions, type Move } from "./inventory.js";
 import { createPurchaseOrder } from "./purchasing.js";
 import { assertActorWarehouses } from "../lib/warehouse-policy.js";
@@ -263,6 +263,16 @@ export async function releaseProductionOrder(tx: Tx, actor: Actor, id: string) {
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "production_order", entityId: id, after: { status: "released" }, ip: actor.ip });
 }
 
+/**
+ * Issue and completion entries take no document number, so nothing else checks their date against the books: an entry
+ * dated before the books begin, in a year that is not open, or in a locked period would move stock (and, before the
+ * register basis took effect, break the opening bridge that the financial statements depend on).
+ */
+async function assertEntryPeriod(tx: Tx, actor: Actor, companyId: string, date: string) {
+  const company = await resolveCompany(tx, companyId);
+  assertPeriodOpen(await fiscalYearForDate(tx, actor.tenantId, company, date), date);
+}
+
 /** Extra material issued to the order (beyond the BOM): leaves stock now, its cost goes into the next completion. */
 export async function issueMaterials(tx: Tx, actor: Actor, id: string, input: { date: string; lines: { itemId: string; qty: string }[]; notes?: string | undefined }) {
   const o = await loadOrder(tx, id);
@@ -270,6 +280,7 @@ export async function issueMaterials(tx: Tx, actor: Actor, id: string, input: { 
   if (o.status !== "released") throw conflict("order_not_released");
   if (!input.lines.length) throw badRequest("no_lines");
   if (input.date < o.date) throw badRequest("date_before_order");
+  await assertEntryPeriod(tx, actor, o.companyId, input.date);
   const company = await resolveCompany(tx, o.companyId);
   await assertUsableGoods(tx, company.id, input.lines.map((l) => l.itemId));
   const lines = [];
@@ -303,6 +314,7 @@ export async function completeProduction(tx: Tx, actor: Actor, id: string, input
   const rejected = dec(input.rejectedQty ?? 0);
   if (good.lt(0) || rejected.lt(0) || !good.plus(rejected).gt(0)) throw badRequest("qty_must_be_positive");
   if (input.date < o.date) throw badRequest("date_before_order");
+  await assertEntryPeriod(tx, actor, o.companyId, input.date);
   const company = await resolveCompany(tx, o.companyId);
   const bom = await bomShape(tx, o.bomId);
   const made = good.plus(rejected);
