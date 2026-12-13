@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { dec, fiscalYearFor, fiscalYearOf, money, sectionOn, statuteSection, tdsDeductionDate, tdsOn, tdsQuarter, tdsSection, TDS_SECTIONS, type RateException, type TdsResult } from "@varchasv/domain";
+import { dec, fiscalYearFor, fiscalYearOf, money, sectionOn, quarterlyStatement, statuteSection, tdsDeductionDate, tdsOn, tdsQuarter, tdsSection, TDS_SECTIONS, type RateException, type TdsResult } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
@@ -353,13 +353,14 @@ export async function form26q(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compan
   const deposited = depositedFor;
   if (!deducted.eq(deposited)) warnings.push({ code: "deposit_mismatch", detail: `${money(deducted)} / ${money(deposited)}` });
   return {
-    fy, quarter, from: first, to: last, tan: settings.tan, deductor: company.legalName ?? company.name, pan: company.pan,
+    fy, quarter, from: first, to: last, ...quarterlyStatement("resident", fy, quarter), tan: settings.tan, deductor: company.legalName ?? company.name, pan: company.pan,
     challans: challans.map((c) => ({ id: c.id, paidOn: c.paidOn, amount: c.amount, bsrCode: c.bsrCode, challanSerial: c.challanSerial })),
     deductees: deductees as ((typeof deductees)[number] & { newRef: string | null; paymentCode: string | null })[], totals: { deducted: money(deducted), deposited: money(deposited) }, warnings,
   };
 }
 
 export function form26qCsv(r: Awaited<ReturnType<typeof form26q>>) {
+  const form = (r.form ?? quarterlyStatement("resident", r.fy, r.quarter as 1 | 2 | 3 | 4).form).replace(/\s+/g, "");
   const rows = [
     csvLine(["Deductee PAN", "Deductee name", "Section", "Section 393 reference", "Payment code", "Date of payment", "Amount paid", "Amount taxed", "Rate %", "TDS", "BSR code", "Challan serial", "Date of deposit", "Deposited amount", "Deposit allocations"]),
     ...r.deductees.map((d) => csvLine([d.pan, d.name, statuteSection(d.section, d.date).label, d.newRef, d.paymentCode, d.date, d.amountPaid, d.taxableBase, d.rate, d.tds, d.bsrCode, d.challanSerial, d.depositedOn, d.depositedAmount, JSON.stringify(d.challanAllocations)])),
@@ -368,7 +369,7 @@ export function form26qCsv(r: Awaited<ReturnType<typeof form26q>>) {
     csvLine(["BSR code", "Challan serial", "Date of deposit", "Amount"]),
     ...r.challans.map((c) => csvLine([c.bsrCode, c.challanSerial, c.paidOn, c.amount])),
   ].join("\n");
-  return { deductees: { filename: `26Q_${r.fy}_Q${r.quarter}_deductees.csv`, content: rows }, challans: { filename: `26Q_${r.fy}_Q${r.quarter}_challans.csv`, content: challans } };
+  return { deductees: { filename: `${form}_${r.fy}_Q${r.quarter}_deductees.csv`, content: rows }, challans: { filename: `${form}_${r.fy}_Q${r.quarter}_challans.csv`, content: challans } };
 }
 
 // ---- certificate (Form 16A) and the 194Q tracker ---------------------------------------------------------

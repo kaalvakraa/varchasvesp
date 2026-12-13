@@ -24,7 +24,9 @@ export interface EntityProfile {
   turnoverLastFy: number; // rupees
   turnoverCurrentEst: number; // rupees
   employeeCount: number;
-  networthClass: NetworthClass; // decides AS vs Ind AS
+  networthClass: NetworthClass; // SMC exemptions; listed companies are on Ind AS
+  /** The framework the company declares (for example Ind AS for net worth of Rs 250 crore or more, or by choice). Ignored for a non-company. */
+  framework?: "AS" | "Ind AS" | null | undefined;
   foreign: boolean; // import/export of goods or services, or foreign payments
 }
 
@@ -50,8 +52,13 @@ export function resolveApplicability(p: EntityProfile, asOf: string = new Date()
   const turnover = Math.max(p.turnoverLastFy, p.turnoverCurrentEst);
 
   // --- Accounting framework (Companies (Ind AS) Rules, 2015) ---
-  const framework: "AS" | "Ind AS" = p.networthClass === "smc" ? "AS" : "Ind AS";
-  if (p.networthClass !== "smc") notes.push("Ind AS applies to listed companies and those with net worth >= Rs 250 cr (Companies (Ind AS) Rules, 2015); confirm the net-worth class.");
+  // Rule 4 of the Companies (Ind AS) Rules 2015 applies Ind AS to companies only: listed companies (and those in the process of listing), unlisted
+  // companies with net worth of Rs 250 crore or more, their holding, subsidiary, joint venture and associate companies, and any company that
+  // chooses it. Everyone else, and every non-company, keeps the Accounting Standards (AS). Net worth is not in the profile, so an unlisted
+  // company is on AS unless it declares Ind AS.
+  const framework: "AS" | "Ind AS" = !corporate ? "AS" : p.framework ?? (p.networthClass === "listed" ? "Ind AS" : "AS");
+  if (!corporate && p.framework === "Ind AS") notes.push("Ind AS applies only to companies (Companies (Ind AS) Rules, 2015, Rule 4); a non-company keeps the Accounting Standards, so the declared Ind AS is not used.");
+  else if (corporate && !p.framework && p.networthClass !== "smc") notes.push("Ind AS also applies to an unlisted company with net worth of Rs 250 crore or more and to its group companies (Companies (Ind AS) Rules, 2015, Rule 4); declare Ind AS in the profile if that is the case.");
   const scheduleIIIDivision = corporate ? (framework === "Ind AS" ? "II" : "I") : null;
   const cashFlowStatement = corporate && p.networthClass !== "smc";
   if (corporate && p.networthClass === "smc") notes.push("SMC is exempt from the cash-flow statement (AS-3) and some other AS disclosures.");

@@ -15,6 +15,7 @@ import { rupees, todayIso } from "@/lib/format";
 import { gstr1OfflineSheets, type Gstr1Json } from "@/lib/gstr1-offline";
 import { serverApi, ServerApiError, type Me } from "@/lib/server-api";
 import type { ThreeBDetailData } from "@/components/gst/ThreeBDetails";
+import { ThreeBEstimates } from "@/components/gst/ThreeBEstimates";
 
 interface Sum { count: number; taxable: string; tax: string; total: string }
 interface TimeBar { dueDate: string; lastDay: string; barred: boolean }
@@ -215,6 +216,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
               </p>
             );
           })}
+          <ThreeBEstimates period={period} dueOn={g3.timeBar.dueDate} today={todayIso()} />
           <Card id="itc-basis" className="scroll-mt-32">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>

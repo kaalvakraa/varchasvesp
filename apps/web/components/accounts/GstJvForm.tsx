@@ -4,12 +4,12 @@ import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
+import { focusLastRow, useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentFormShortcuts";
 import { GST_HEADS, GST_JV_KINDS, SETOFF_ALLOWED, type GstHead, type GstJvKind } from "@varchasv/domain";
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { todayIso } from "@/lib/format";
-import { Alert, Button, Field, Input, Select } from "../ui";
+import { Alert, Button, Field, Input, Select, cn, gridCellClass } from "../ui";
 import { useWorkDate } from "@/components/WorkingDate";
 
 interface Pair { liability: GstHead; credit: GstHead; amount: string }
@@ -42,7 +42,7 @@ export function GstJvForm({ accounts }: { accounts: { id: string; name: string }
   }));
 
   const formRef = useRef<HTMLFormElement>(null);
-  useDocumentFormShortcuts({ formRef });
+  useDocumentFormShortcuts({ formRef, ...(kind === "setoff" ? { onAddRow: () => { setPairs((ps) => [...ps, blankPair()]); focusLastRow(formRef.current); } } : {}) });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -77,25 +77,41 @@ export function GstJvForm({ accounts }: { accounts: { id: string; name: string }
 
       {kind === "setoff" ? (
         <div className="flex flex-col gap-2">
-          {pairs.map((p, i) => (
-            <div key={i} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem_2rem]">
-              <Field label={t("gstjv.pay")} htmlFor={`gj-l${i}`}>
-                <Select id={`gj-l${i}`} value={p.liability} onChange={(e) => setPair(i, { liability: e.target.value as GstHead })}>
-                  {GST_HEADS.map((h) => <option key={h} value={h}>{t(`gstjv.head.${h}`)}</option>)}
-                </Select>
-              </Field>
-              <Field label={t("gstjv.using")} htmlFor={`gj-c${i}`}>
-                <Select id={`gj-c${i}`} value={p.credit} onChange={(e) => setPair(i, { credit: e.target.value as GstHead })}>
-                  {GST_HEADS.filter((h) => SETOFF_ALLOWED[h].includes(p.liability)).map((h) => <option key={h} value={h}>{t(`gstjv.head.${h}`)}</option>)}
-                </Select>
-              </Field>
-              <Field label={t("gstjv.amount")} htmlFor={`gj-a${i}`}>
-                <Input id={`gj-a${i}`} inputMode="decimal" value={p.amount} onChange={(e) => AMOUNT.test(e.target.value) && setPair(i, { amount: e.target.value })} className="num text-right" />
-              </Field>
-              <button type="button" aria-label={t("gstjv.removeRow")} disabled={pairs.length === 1} onClick={() => setPairs((ps) => ps.filter((_, j) => j !== i))} className="mb-1 inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-surface-2 disabled:opacity-40"><Trash2 className="size-4" aria-hidden /></button>
-            </div>
-          ))}
-          <div><Button type="button" variant="outline" onClick={() => setPairs((ps) => [...ps, blankPair()])}><Plus className="size-4" aria-hidden />{t("gstjv.addRow")}</Button></div>
+          {/* Flat ruled rows, one line per set-off (the module-wide line-item style); F3 adds a row. */}
+          <div className="overflow-x-auto rounded-md border border-border">
+            <table className="w-full text-[0.9286rem]">
+              <thead>
+                <tr className="border-b border-border bg-surface-2 text-left text-xs font-semibold text-muted [&>th]:border-r [&>th]:border-rule [&>th:last-child]:border-r-0">
+                  <th className="w-10 px-2 py-1.5 text-right">#</th><th className="px-2 py-1.5">{t("gstjv.pay")}</th><th className="px-2 py-1.5">{t("gstjv.using")}</th>
+                  <th className="w-36 px-2 py-1.5 text-right">{t("gstjv.amount")}</th><th className="w-10" aria-hidden />
+                </tr>
+              </thead>
+              <tbody>
+                {pairs.map((p, i) => (
+                  <tr key={i} className="border-b border-rule last:border-0 [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0">
+                    <td className="px-2 text-right text-xs text-muted">{i + 1}</td>
+                    <td className="p-0">
+                      <Select id={`gj-l${i}`} aria-label={`${t("gstjv.pay")} ${i + 1}`} value={p.liability} onChange={(e) => setPair(i, { liability: e.target.value as GstHead })} className={gridCellClass}>
+                        {GST_HEADS.map((h) => <option key={h} value={h}>{t(`gstjv.head.${h}`)}</option>)}
+                      </Select>
+                    </td>
+                    <td className="p-0">
+                      <Select id={`gj-c${i}`} aria-label={`${t("gstjv.using")} ${i + 1}`} value={p.credit} onChange={(e) => setPair(i, { credit: e.target.value as GstHead })} className={gridCellClass}>
+                        {GST_HEADS.filter((h) => SETOFF_ALLOWED[h].includes(p.liability)).map((h) => <option key={h} value={h}>{t(`gstjv.head.${h}`)}</option>)}
+                      </Select>
+                    </td>
+                    <td className="p-0">
+                      <Input id={`gj-a${i}`} aria-label={`${t("gstjv.amount")} ${i + 1}`} inputMode="decimal" value={p.amount} onChange={(e) => AMOUNT.test(e.target.value) && setPair(i, { amount: e.target.value })} className={cn(gridCellClass, "num text-right")} />
+                    </td>
+                    <td className="p-0 text-center">
+                      <button type="button" aria-label={t("gstjv.removeRow")} disabled={pairs.length === 1} onClick={() => setPairs((ps) => ps.filter((_, j) => j !== i))} className="inline-flex size-8 items-center justify-center text-muted hover:bg-surface-2 disabled:opacity-40"><Trash2 className="size-4" aria-hidden /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div><Button type="button" variant="outline" title="F3" onClick={() => setPairs((ps) => [...ps, blankPair()])}><Plus className="size-4" aria-hidden />{t("gstjv.addRow")}</Button></div>
         </div>
       ) : (
         <>

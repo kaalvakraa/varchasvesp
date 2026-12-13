@@ -3,7 +3,7 @@ import type { ItcHeads } from "./gstfiling.js";
 const GST_HEADS = ["igst", "cgst", "sgst", "cess"] as const;
 export const emptyHeads = (): ItcHeads => ({igst:"0.00",cgst:"0.00",sgst:"0.00",cess:"0.00"});
 /**
- * Interest rates under s.50 CGST (CA-013), coded to the owner/CA decision sheet of 8 December 2026, PENDING THE CA'S SIGN-OFF.
+ * Interest rates under s.50 CGST (CA-013), confirmed in the owner/CA answers of 9 December 2026 (Notification 13/2017-CT as amended by 9/2022-CT).
  * s.50(1): 18% a year, only on the tax paid in cash (not on tax set off against input credit).
  * s.50(3): 18% a year, only on input credit wrongly taken AND used.
  */
@@ -54,9 +54,8 @@ export function computeItcInterest(inputs:ItcInterestInput[]) {
  * Late fee under s.47 CGST for GSTR-3B and GSTR-1, as data: a fee per day of delay (CGST and SGST together, split half each) up to a cap set by the
  * aggregate annual turnover of the previous year, with a lower day rate and cap for a nil return. `from` is the first tax period (YYYY-MM) a row
  * applies to.
- * SEEDED FROM THE VALUES ALREADY RECORDED IN THE REPOSITORY (docs/compliance/research/02_gst_procedural.md s.9.4, Notifications 19/2021-CT and
- * 20/2021-CT); there was no late-fee calculation in the code before. THE CA MUST CONFIRM THE DAY RATES AND THE CAPS (decision sheet CA-013) before
- * these figures are relied on.
+ * Notifications 19/2021-CT (GSTR-3B) and 20/2021-CT (GSTR-1); the day rates and caps were confirmed in the owner/CA answers of 9 December 2026,
+ * which found no later notification changing them. The GSTR-9 caps (Notification 07/2023-CT) are not modelled here.
  */
 export interface GstLateFeeRule { from:string; perDay:string; nilPerDay:string; nilCap:string; caps:{ aatoUpTo:string|null; cap:string }[] }
 export const GST_LATE_FEE_RULES: GstLateFeeRule[] = [

@@ -10,6 +10,8 @@ interface TcsReturn {
   fy: string;
   quarter: number;
   from: string;
+  form: string;
+  dueOn: string;
   to: string;
   tan: string | null;
   collector: string;
@@ -72,7 +74,7 @@ export function TcsReport({ initial }: { initial: TcsReturn }) {
         </Field>
         <Button variant="outline" disabled={busy} onClick={() => window.print()}>Print</Button>
       </div>
-      <p className="text-sm text-muted">Form 27EQ · {report.collector} · {report.from} to {report.to} · TAN {report.tan || "not recorded"}</p>
+      <p className="text-sm text-muted">{report.form} · due {report.dueOn} · {report.collector} · {report.from} to {report.to} · TAN {report.tan || "not recorded"}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-md border border-border bg-surface p-3"><div className="text-xs text-muted">Collected</div><div className="num mt-1 text-2xl font-semibold">{rupees(report.totals.collected)}</div></div>
         <div className="rounded-md border border-border bg-surface p-3"><div className="text-xs text-muted">Deposited through challans</div><div className="num mt-1 text-2xl font-semibold">{rupees(report.totals.deposited)}</div></div>

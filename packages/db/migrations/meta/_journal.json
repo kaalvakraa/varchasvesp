@@ -1520,6 +1520,20 @@
       "when": 1797095888471,
       "tag": "0233_drizzle_snapshot_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1797182288471,
+      "tag": "0234_statutory_due_dates_ca_2026_12",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1797182348471,
+      "tag": "0235_compliance_profile_framework",
+      "breakpoints": true
     }
   ]
 }

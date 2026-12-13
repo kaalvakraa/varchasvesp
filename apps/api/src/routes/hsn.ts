@@ -3,11 +3,12 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { hsnRateCheck, listHsn, saveHsn, seedStandardHsn } from "../services/hsn.js";
-import { numberMatching } from "../lib/validation.js";
+import { GST_RATES } from "@varchasv/domain";
 
 const Body = z.object({
   code: z.string().trim().min(2).max(8), description: z.string().trim().min(1).max(200), kind: z.enum(["goods", "service"]).optional(),
-  gstRate: z.union([z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "invalid_percent"), z.number().min(0).max(99.99).refine(numberMatching(/^\d{1,2}(\.\d{1,2})?$/), "invalid_percent")]).transform(String).nullish(), archived: z.boolean().optional(),
+  // Only a notified slab (Notifications 1/2017-CT(Rate) and 9/2025-CT(Rate), plus the 0.1/0.25/1.5/3 special rates), as on the item form.
+  gstRate: z.union([z.string(), z.number()]).transform(String).refine((v) => v.trim() !== "" && (GST_RATES as readonly string[]).includes(String(Number(v))), "invalid_gst_rate").transform((v) => String(Number(v))).nullish(), archived: z.boolean().optional(),
 });
 
 /** The business's HSN and SAC codes: a short list the item and style forms suggest from. */

@@ -94,3 +94,30 @@ it("caps positive reviewed amendment credit with the same bill budget", () => {
   const r = itcFrom2b([row({ billId: "x", igst: "90" }), row({ billId: "x", igst: "150", section: "b2ba", decision: "accepted", amendmentDelta: h("50") })], new Map([["x", h("100")]]));
   expect(r.claim).toEqual(h("100.00"));
 });
+
+describe("quarterly (QRMP) due dates by state (Rules 59 and 61, Notification 76/2020-CT)", () => {
+  const assam = { qrmp: true, stateCode: "18" }, gujarat = { qrmp: true, stateCode: "24" };
+  it("Assam files GSTR-3B for a quarter on the 24th and GSTR-1 on the 13th of the next month", () => {
+    expect(returnDueDate("GSTR3B", "122026", assam)).toBe("2027-01-24");
+    expect(returnDueDate("GSTR1", "122026", assam)).toBe("2027-01-13");
+    // October and November belong to the October-December quarter: one return, due after December.
+    expect(returnDueDate("GSTR3B", "102026", assam)).toBe("2027-01-24");
+    expect(returnDueDate("GSTR3B", "032027", assam)).toBe("2027-04-24");
+  });
+  it("group I states (Gujarat, Maharashtra, Andhra Pradesh under either code) file on the 22nd", () => {
+    expect(returnDueDate("GSTR3B", "092026", gujarat)).toBe("2026-10-22");
+    expect(returnDueDate("GSTR3B", "092026", { qrmp: true, stateCode: "27" })).toBe("2026-10-22");
+    expect(returnDueDate("GSTR3B", "092026", { qrmp: true, stateCode: "28" })).toBe("2026-10-22");
+    expect(returnDueDate("GSTR3B", "092026", { qrmp: true, stateCode: "37" })).toBe("2026-10-22");
+    expect(returnDueDate("GSTR3B", "092026", { qrmp: true, stateCode: "07" })).toBe("2026-10-24"); // Delhi
+  });
+  it("a monthly filer in Assam still files on the 11th and the 20th", () => {
+    expect(returnDueDate("GSTR3B", "112026", { qrmp: false, stateCode: "18" })).toBe("2026-12-20");
+    expect(returnDueDate("GSTR1", "112026", { qrmp: false, stateCode: "18" })).toBe("2026-12-11");
+  });
+  it("the three-year bar runs from the quarterly date", () => {
+    expect(returnTimeBarDate("GSTR3B", "062024", assam)).toBe("2027-07-24");
+    expect(isReturnTimeBarred("GSTR3B", "062024", "2027-07-21", assam)).toBe(false); // barred on the 21st for a monthly filer
+    expect(isReturnTimeBarred("GSTR3B", "062024", "2027-07-21")).toBe(true);
+  });
+});

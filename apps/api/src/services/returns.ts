@@ -316,7 +316,11 @@ export interface Manual3b {
   importGoods?: TaxHeadsIn | undefined; importServices?: TaxHeadsIn | undefined; isd?: TaxHeadsIn | undefined;
   /** 4(B)(1): ITC reversed under rules 38, 42, 43 and section 17(5). */
   reversalRules?: TaxHeadsIn | undefined;
-  /** 4(D): ineligible ITC under section 17(5) and other. */
+  /**
+   * 4(D), for information only (it does not reduce net ITC). Since Notification 14/2022-CT and Circular 170/02/2022-GST (para 4.3): 4(D)(1) is
+   * ITC reclaimed that was reversed under 4(B)(2) in an earlier period (JSON itc_inelg ty "RUL"), and 4(D)(2) is ITC not available under
+   * section 16(4) or restricted by place-of-supply rules (ty "OTH"). Credit blocked under section 17(5) is reversed in 4(B)(1), not shown here.
+   */
   ineligibleRule?: TaxHeadsIn | undefined; ineligibleOther?: TaxHeadsIn | undefined;
   /** 3.1(e): outward supplies that are not GST. */
   nonGstOutward?: string | undefined;
@@ -694,15 +698,33 @@ async function periodTurnover(tx: Tx, companyId: string, fp: string) {
   return { exempt, total };
 }
 
+/** The period before an MMYYYY period. */
+const previousPeriod = (fp: string) => { const m = Number(fp.slice(0, 2)), y = Number(fp.slice(2)); return m === 1 ? `12${y - 1}` : `${String(m - 1).padStart(2, "0")}${y}`; };
+
+/**
+ * E and F for the E/F ratio. Proviso to Rule 42(1)(d) and Rule 43(1)(g) of the CGST Rules: when there is no turnover in the period, E/F is
+ * taken from the last earlier tax period that had turnover. Before this fix a period with no sales gave a ratio of zero, so a month with only
+ * purchases reversed nothing even when the business makes exempt supplies. Looks back up to 24 periods; `ratioPeriod` says which was used.
+ */
+async function ratioTurnover(tx: Tx, companyId: string, fp: string) {
+  let period = fp;
+  for (let i = 0; i <= 24; i++) {
+    const t = await periodTurnover(tx, companyId, period);
+    if (t.total.gt(0)) return { ...t, ratioPeriod: period };
+    period = previousPeriod(period);
+  }
+  return { exempt: dec(0), total: dec(0), ratioPeriod: null };
+}
+
 export async function rule42Working(tx: Tx, fp: string, splits: { totalItc: string; nonBusinessExclusive: string; exemptExclusive: string; blocked: string; taxableExclusive: string; nonBusinessUse?: boolean | undefined }) {
   const company = await resolveCompany(tx);
-  const { exempt, total } = await periodTurnover(tx, company.id, fp);
+  const { exempt, total, ratioPeriod } = await ratioTurnover(tx, company.id, fp);
   const result = rule42({ ...splits, exemptTurnover: exempt.toFixed(2), totalTurnover: total.toFixed(2) });
-  return { period: fp, exemptTurnover: money(exempt), totalTurnover: money(total), ...result };
+  return { period: fp, ratioPeriod, exemptTurnover: money(exempt), totalTurnover: money(total), ...result };
 }
 
 export async function rule43Working(tx: Tx, fp: string, input: { commonCapitalItc: string }) {
   const company = await resolveCompany(tx);
-  const { exempt, total } = await periodTurnover(tx, company.id, fp);
-  return { period: fp, exemptTurnover: money(exempt), totalTurnover: money(total), ...rule43({ commonCapitalItc: input.commonCapitalItc, exemptTurnover: exempt.toFixed(2), totalTurnover: total.toFixed(2) }) };
+  const { exempt, total, ratioPeriod } = await ratioTurnover(tx, company.id, fp);
+  return { period: fp, ratioPeriod, exemptTurnover: money(exempt), totalTurnover: money(total), ...rule43({ commonCapitalItc: input.commonCapitalItc, exemptTurnover: exempt.toFixed(2), totalTurnover: total.toFixed(2) }) };
 }

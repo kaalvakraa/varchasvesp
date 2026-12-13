@@ -9,7 +9,7 @@ export interface SettingsTab { key: string; groups: SettingsGroup[]; /** True wh
 
 export const SETTINGS_TABS: SettingsTab[] = [
   { key: "general", controls: "view", groups: [
-    { key: "business", links: [{ href: "/settings/company" }, { href: "/settings/financial-years" }, { href: "/settings/inventory" }, { href: "/settings/team" }, { href: "/settings/controls" }] },
+    { key: "business", links: [{ href: "/settings/company" }, { href: "/settings/financial-years" }, { href: "/settings/inventory" }, { href: "/settings/team" }, { href: "/settings/controls" }, { href: "/settings/compliance" }] },
     { key: "data", links: [{ href: "/settings/backup" }, { href: "/settings/audit-log" }, { href: "/settings/import" }, { href: "/settings/devices" }] },
   ] },
   { key: "transaction", controls: "transaction", groups: [

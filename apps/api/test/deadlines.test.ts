@@ -28,15 +28,22 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 describe("the statutory calendar (CS-011)", () => {
-  it("lists the seeded rules, all awaiting the CA's confirmation, and what falls due in the window", async () => {
+  it("lists the rules, confirmed by the CA on 9 Dec 2026 except Assam PT, and what falls due in the window", async () => {
     const cal = await get("/compliance/deadlines?date=2026-12-08");
-    expect(cal.rules.map((r: { kind: string }) => r.kind)).toEqual(["gstr1", "gstr3b", "tds_deposit", "tds_return", "pf", "esi", "pt"]);
-    expect(cal.rules.every((r: { verified: boolean; sourceNote: string }) => !r.verified && /CA to confirm/.test(r.sourceNote))).toBe(true);
+    expect(cal.rules.map((r: { kind: string }) => r.kind)).toEqual(["gstr1", "gstr3b", "tds_deposit", "tds_return", "tcs_deposit", "tcs_return", "pf", "esi", "pt"]);
+    // Migration 0234: everything the CA confirmed is verified; the Assam PT row comes from the Rules text and still awaits the CA.
+    expect(cal.rules.filter((r: { verified: boolean }) => !r.verified).map((r: { kind: string }) => r.kind)).toEqual(["pt"]);
+    const rule = (k: string) => cal.rules.find((r: { kind: string }) => r.kind === k);
+    expect(rule("pt")).toMatchObject({ label: "Professional tax (Assam)", monthsAfter: 1, dueDay: 31 });
+    expect(rule("tcs_deposit").overrides).toEqual({ "03": { monthsAfter: 1, dueDay: 30 } }); // March TCS by 30 April (Rule 218(2))
+    expect(rule("tcs_return")).toMatchObject({ frequency: "quarterly", dueDay: 31 });
     expect(cal.deadlines.map((d: { kind: string; period: string; dueOn: string; daysLeft: number }) => `${d.kind} ${d.period} ${d.dueOn} ${d.daysLeft}`)).toEqual([
       "gstr1 2026-11 2026-12-11 3", "pf 2026-11 2026-12-15 7", "esi 2026-11 2026-12-15 7",
     ]);
     const wide = await get("/compliance/deadlines?date=2026-12-08&days=40");
-    expect(wide.deadlines.map((d: { kind: string }) => d.kind)).toEqual(["gstr1", "pf", "esi", "gstr3b", "pt", "tds_deposit", "gstr1", "pf", "esi"]);
+    expect(wide.deadlines.map((d: { kind: string }) => d.kind)).toEqual(["gstr1", "pf", "esi", "gstr3b", "pt", "tds_deposit", "tcs_deposit", "gstr1", "pf", "esi"]);
+    // Assam PT for November, by the last day of December (Rule 12(1)).
+    expect(wide.deadlines.find((d: { kind: string }) => d.kind === "pt")).toMatchObject({ period: "2026-11", dueOn: "2026-12-31" });
   });
 
   it("refuses a bad date or window", async () => {
@@ -72,5 +79,23 @@ describe("deadline reminders on the dashboard (CS-011)", () => {
   it("keeps the GST reminder on the configured GSTR-1 and GSTR-3B dates", async () => {
     const gst = (await alerts("2026-12-08")).filter((a) => a.key === "gstDue");
     expect(gst.map((a) => `${a.params.form} ${a.params.period} ${a.params.days}`)).toEqual(["GSTR1 11/2026 3"]);
+  });
+});
+
+describe("GST reminders for a quarterly (QRMP) filer in Assam (Notification 76/2020-CT)", () => {
+  it("says nothing in a quarter's first two months, and reminds of GSTR-1 on the 13th and GSTR-3B on the 24th after it", async () => {
+    const assam = await t.signup("deadlines-assam", { gstin: "18AAPFU0939F1ZU", stateCode: "18" });
+    expect((await t.call(assam.cookie, "PUT", "/gst/work/settings", { qrmp: true })).status).toBe(200);
+    const gst = async (date: string) => ((await t.call(assam.cookie, "GET", `/analytics/dashboard?date=${date}`)).body.alerts as Alert[])
+      .filter((a) => a.key === "gstDue" || a.key === "gstOverdue").map((a) => `${a.key} ${a.params.form} ${a.params.period} ${a.params.days}`);
+    expect(await gst("2026-12-08")).toEqual([]); // November is inside the October-December quarter: nothing is due for it
+    // December closes the quarter: GSTR-1 by 13 January, GSTR-3B by 24 January (a monthly filer would be told the 11th and the 20th).
+    expect(await gst("2027-01-08")).toEqual(["gstDue GSTR1 12/2026 5"]);
+    expect(await gst("2027-01-17")).toEqual(["gstOverdue GSTR1 12/2026 4", "gstDue GSTR3B 12/2026 7"]);
+    // The filing calendar agrees: every quarterly GSTR-3B falls on the 24th, every GSTR-1 on the 13th.
+    const calendar = (await t.call(assam.cookie, "GET", "/gst/work/calendar")).body as { items: { returnType: string; dueOn: string }[] };
+    const days = (type: string) => [...new Set(calendar.items.filter((i) => i.returnType === type).map((i) => i.dueOn.slice(8)))];
+    expect(days("GSTR3B")).toEqual(["24"]);
+    expect(days("GSTR1")).toEqual(["13"]);
   });
 });

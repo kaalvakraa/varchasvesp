@@ -39,6 +39,7 @@ export async function getProfile(tx: Tx): Promise<ProfileView> {
     turnoverCurrentEst: Number(row.turnoverCurrentEst),
     employeeCount: row.employeeCount,
     networthClass: row.networthClass as EntityProfile["networthClass"],
+    framework: (row.accountingFramework as EntityProfile["framework"]) ?? null,
     foreign: row.foreign,
     configured: true,
   };
@@ -57,6 +58,7 @@ export async function setProfile(tx: Tx, actor: Actor, input: EntityProfile & { 
     turnoverCurrentEst: String(input.turnoverCurrentEst),
     employeeCount: input.employeeCount,
     networthClass: input.networthClass,
+    accountingFramework: input.framework ?? null,
     foreign: input.foreign,
     effectiveFrom: input.effectiveFrom ?? null,
     updatedBy: actor.userId,
@@ -66,7 +68,7 @@ export async function setProfile(tx: Tx, actor: Actor, input: EntityProfile & { 
     .insert(tables.entityComplianceProfile)
     .values(values)
     .onConflictDoUpdate({ target: tables.entityComplianceProfile.companyId, set: values });
-  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "entity_compliance_profile", entityId: company.id, after: { constitution: input.constitution, gstRegime: input.gstRegime, networthClass: input.networthClass }, ip: actor.ip });
+  await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "update", entity: "entity_compliance_profile", entityId: company.id, after: { constitution: input.constitution, gstRegime: input.gstRegime, networthClass: input.networthClass, framework: input.framework ?? null }, ip: actor.ip });
   return getProfile(tx);
 }
 

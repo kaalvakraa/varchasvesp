@@ -1,4 +1,4 @@
-import { validateGstin } from "@varchasv/domain";
+import { GST_RATES, validateGstin } from "@varchasv/domain";
 
 /**
  * Reads a bill or receipt photo/PDF: for an expense claim (vendor, GSTIN, invoice number, date, total,
@@ -30,10 +30,9 @@ export class DemoReceiptReader implements ReceiptReader {
   }
 }
 
-const GST_RATES = ["0", "0.25", "3", "5", "12", "18", "28", "40"];
 const strOf = (raw: Record<string, unknown>, k: string) => (typeof raw[k] === "string" && (raw[k] as string).trim() ? (raw[k] as string).trim() : typeof raw[k] === "number" ? String(raw[k]) : null);
 const amount = (v: string | null) => { const s = v?.replace(/[,₹\s]|Rs\.?/gi, "") ?? null; return s && /^\d+(\.\d{1,4})?$/.test(s) ? s : null; };
-const rateOf = (v: string | null) => { const s = v?.replace(/%/, "") ?? null; return s && GST_RATES.includes(String(Number(s))) ? String(Number(s)) : null; };
+const rateOf = (v: string | null) => { const s = v?.replace(/%/, "") ?? null; return s && (GST_RATES as readonly string[]).includes(String(Number(s))) ? String(Number(s)) : null; };
 const gstinOf = (v: string | null) => { const g = v?.toUpperCase().replace(/\s/g, "") ?? null; return g && validateGstin(g).valid ? g : null; };
 const dateOf = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 

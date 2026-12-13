@@ -71,7 +71,7 @@ describe("TDS on payments other than salary", () => {
     expect(after.totals).toEqual({ deducted: "18200.00", deposited: "18200.00" });
     expect(after.warnings.map((w: { code: string }) => w.code)).not.toContain("deposit_mismatch");
     expect(after.deductees.find((d: { name: string }) => d.name === "Shah Contractors LLP")).toMatchObject({ bsrCode: "0510308", challanSerial: "00001", section: "194C" });
-    expect(after.files.deductees.content).toContain("AAAFS1234C,Shah Contractors LLP,194C,393(1) Sl.6(i),,2026-11-03,50000.00");
+    expect(after.files.deductees.content).toContain("AAAFS1234C,Shah Contractors LLP,393(1) Sl. No. 6(i),393(1) Sl.6(i),,2026-11-03,50000.00");
     // Another quarter is empty.
     expect((await get("/tds/26q?fy=2026-27&quarter=2")).deductees).toEqual([]);
     // A deposited deduction cannot be cancelled until the challan is.
@@ -123,7 +123,7 @@ describe("tax collected at source", () => {
     expect(ch.status).toBe(201);
     const after = await get("/tcs/27eq?fy=2026-27&quarter=3");
     expect(after.totals).toEqual({ collected: "4000.00", deposited: "4000.00" });
-    expect(after.files.collectees.content).toContain("AAACS1234E,Scrap Buyer,206C(1) scrap");
+    expect(after.files.collectees.content).toContain("AAACS1234E,Scrap Buyer,394(1) Sl. No. 4,");
     // The TDS return is unaffected by a TCS challan.
     expect((await get("/tds/26q?fy=2026-27&quarter=3")).challans.some((x: { bsrCode: string; challanSerial: string }) => x.challanSerial === "00002")).toBe(false);
     expect((await post(`/tcs/collections/${r.body.id}/cancel`, { reason: "Wrong party" })).body.error).toBe("tds_deposited");

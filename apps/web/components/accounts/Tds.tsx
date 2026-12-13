@@ -19,6 +19,8 @@ export interface Challan { id: string; paidOn: string; amount: string; bsrCode: 
 interface Option { id: string; name: string }
 interface Preview { rate: string; taxableBase: string; tds: string; noPan: boolean }
 interface Return26Q {
+  /** The statement in force for the year: 26Q up to 2025-26, Form 140 from 2026-27 (Rule 219). */
+  form: string; dueOn: string;
   totals: { deducted: string; deposited: string }; warnings: { code: string; detail: string }[];
   deductees: { name: string; pan: string | null; section: string; sectionLabel?: string; date: string; amountPaid: string; tds: string; bsrCode: string | null }[];
   files: { deductees: { filename: string; content: string }; challans: { filename: string; content: string } };
@@ -242,6 +244,7 @@ function Return({ fy, money }: { fy: string; money: (v: string) => string }) {
       {error ? <Alert>{error}</Alert> : null}
       {r ? (
         <>
+          <p className="mb-1 text-sm font-medium">{t("tds.statementFor", { form: r.form, due: r.dueOn })}</p>
           <p className="mb-2 text-sm">{t("tds.deducted")}: <span className="num font-medium">{money(r.totals.deducted)}</span> · {t("tds.depositedTotal")}: <span className="num font-medium">{money(r.totals.deposited)}</span></p>
           {r.warnings.length ? <ul className="mb-3 list-disc pl-5 text-sm text-warning">{r.warnings.map((w, i) => <li key={i}>{t(`tds.warn.${w.code}`, { detail: w.detail })}</li>)}</ul> : null}
           {r.deductees.length ? (

@@ -6,9 +6,9 @@ import { D, dec, type DecimalInput } from "./money.js";
  * looked at again. Where a rule changed, the older versions are kept below the current one.
  *
  * Sources and what has NOT been verified: the rates and limits are those of the Income-tax Act, 1961 up to 31 March 2026 and of the Income-tax Act, 2025
- * (section 393 for deduction, section 394 for collection) from 1 April 2026. The official text of the 2025 Act could not be read while this was written
- * (the department's site refuses automated requests), so the 2026 rows rest on the owner's review notes and published commentary and are for a qualified
- * accountant to confirm (tracker gate A5) before anyone relies on them for a return.
+ * (section 393 for deduction, section 394 for collection) from 1 April 2026. The owner/CA answers of 9 December 2026 checked the thresholds, the
+ * rates and the section map below against the official text of ss.393 and 394 and the Finance Acts 2025 and 2026. A notification after that date is
+ * not known here.
  */
 export interface TdsLimits {
   /** A single payment above this is taxed on its own (0 = no single-payment limit). */
@@ -49,8 +49,7 @@ export const tdsSectionEffective = (section: TdsSection, date?: string): boolean
 const FROM_2025 = "2025-04-01";
 const FROM_2026 = "2026-04-01";
 
-// Effective-dated thresholds (CA-007) and rent (CA-006), coded to the owner/CA decision sheet of 8 December 2026 (Finance Act 2025 ss.63-65)
-// PENDING THE CA'S SIGN-OFF. Before 1 April 2025: 194H Rs 15,000 a year, 194J Rs 30,000 a year, 194-I Rs 2,40,000 a year. From 1 April 2025:
+// Effective-dated thresholds (CA-007) and rent (CA-006), Finance Act 2025 ss.63-65, confirmed in the owner/CA answers of 9 December 2026. Before 1 April 2025: 194H Rs 15,000 a year, 194J Rs 30,000 a year, 194-I Rs 2,40,000 a year. From 1 April 2025:
 // 194H Rs 20,000 a year, 194J Rs 50,000 a year, 194-I Rs 50,000 for a month or part of a month (10% land, building, furniture; 2% plant and
 // machinery). The rule used is the one in force on the date tax is deducted: the earlier of credit and payment (tdsDeductionDate).
 export const TDS_SECTIONS: TdsSection[] = [
@@ -69,7 +68,7 @@ export const TDS_SECTIONS: TdsSection[] = [
   { code: "194Q", nature: "Purchase of goods over Rs 50 lakh", rateIndividual: "0.1", rateOther: "0.1", singleLimit: "0", annualLimit: "5000000", excessOnly: true, noPanRate: "5", newRef: "393(1) Sl.8(ii)" },
   // Added per CA review Q27, each with its introduction date (tdsSectionEffective gates earlier payments). Section 195 (payments to non-residents) has no flat
   // rate — it is per the Act/DTAA with Form 15CA/15CB — so it is a documented special case, not a flat-rate row here, to avoid applying a wrong rate.
-  { code: "194T", nature: "Partner's remuneration, interest or commission paid by a firm or LLP (excludes profit share)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "20000", newRef: "393(3)", effectiveFrom: "2025-04-01" },
+  { code: "194T", nature: "Partner's remuneration, interest or commission paid by a firm or LLP (excludes profit share)", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "20000", newRef: "393(3) Sl.7", effectiveFrom: "2025-04-01" },
   { code: "194R", nature: "Benefit or perquisite arising from business or profession, e.g. dealer incentives", rateIndividual: "10", rateOther: "10", singleLimit: "0", annualLimit: "20000", newRef: "393(1) Sl.8(iv)", effectiveFrom: "2022-07-01" },
 ];
 
@@ -90,14 +89,30 @@ export const INCOME_TAX_ACT_2025_FROM = FROM_2026;
 
 /**
  * The section of the Income-tax Act, 2025 (in force from 1 April 2026) that carries a deduction or collection, keyed by the stable internal code.
- * CODED TO THE OWNER/CA DECISION SHEET OF 8 DECEMBER 2026, PENDING THE CA'S SIGN-OFF: 194-I is in the table in s.393(1), and 206C(1F) is in the
- * table in s.394(1), Sl. No. 6. Only those are mapped here. Every other section still needs its mapping confirmed (the `newRef` on each section
- * and the per-company section map are separate, unconfirmed references); statuteSection() flags them as pending rather than guessing.
+ * Confirmed from the official text of s.393 and s.394 (incometaxindia.gov.in) in the owner/CA answers of 9 December 2026, which remove the
+ * "mapping pending" flag for every row below. 206C(1H) has no successor: it was omitted from 1 April 2025, so it never reaches a 2025-Act date.
+ * Still unverified, and therefore not relied on anywhere: the s.393(4) no-deduction Table, Sl. No. 7 (interest a firm pays its partners).
+ * A code missing here is shown under its 1961 number with `mappingPending` set, rather than guessed.
  */
 export const ACT_2025_SECTIONS: Readonly<Record<string, string>> = {
-  "194I(a)": "393(1)",
-  "194I(b)": "393(1)",
+  "194C": "393(1) Sl. No. 6(i)",
+  "194H": "393(1) Sl. No. 1(ii)",
+  "194I(a)": "393(1) Sl. No. 2(ii)",
+  "194I(b)": "393(1) Sl. No. 2(ii)",
+  "194J(a)": "393(1) Sl. No. 6(iii)",
+  "194J(b)": "393(1) Sl. No. 6(iii)",
+  "194J(dir)": "393(1) Sl. No. 6(iii)",
+  "194A": "393(1) Sl. No. 5(iii)",
+  "194Q": "393(1) Sl. No. 8(ii)",
+  "194R": "393(1) Sl. No. 8(iv)",
+  "194T": "393(3) Sl. No. 7",
+  "206C(1) liquor": "394(1) Sl. No. 1",
+  "206C(1) tendu": "394(1) Sl. No. 2",
+  "206C(1) timber": "394(1) Sl. No. 3",
+  "206C(1) scrap": "394(1) Sl. No. 4",
+  "206C(1) minerals": "394(1) Sl. No. 5",
   "206C(1F) luxury": "394(1) Sl. No. 6",
+  "206C(1C)": "394(1) Sl. No. 9",
 };
 
 /**
@@ -243,10 +258,14 @@ export interface TcsSection { withdrawnFrom?: string; /** First date the collect
  * any; scrap sales are the usual case. From 1 April 2026 scrap, timber under a forest lease and tendu leaves are collected at 2%.
  */
 export const TCS_SECTIONS: TcsSection[] = [
-  { code: "206C(1) scrap", nature: "Sale of scrap", rate: "1", noPanRate: "5", newRef: "394(1)", versions: [{ from: FROM_2026, rate: "2" }] },
-  { code: "206C(1) timber", nature: "Timber obtained under a forest lease", rate: "2.5", noPanRate: "5", newRef: "394(1)", versions: [{ from: FROM_2025, rate: "2" }] },
-  { code: "206C(1) tendu", nature: "Tendu leaves", rate: "5", noPanRate: "5", newRef: "394(1)", versions: [{ from: FROM_2026, rate: "2" }] },
-  { code: "206C(1C)", nature: "Parking lot, toll plaza or mining and quarrying lease", rate: "2", noPanRate: "5" },
+  // Rates from 1 April 2026: Finance Act 2026 (No. 4 of 2026) s.85 amending the s.394(1) Table (liquor 1% to 2%, tendu 5% to 2%, scrap 1% to 2%,
+  // coal, lignite and iron ore 1% to 2%). Timber and other forest produce 2.5% to 2% from 1 April 2025 (Finance Act 2025).
+  { code: "206C(1) scrap", nature: "Sale of scrap", rate: "1", noPanRate: "5", newRef: "394(1) Sl. No. 4", versions: [{ from: FROM_2026, rate: "2" }] },
+  { code: "206C(1) timber", nature: "Timber and other forest produce", rate: "2.5", noPanRate: "5", newRef: "394(1) Sl. No. 3", versions: [{ from: FROM_2025, rate: "2" }] },
+  { code: "206C(1) tendu", nature: "Tendu leaves", rate: "5", noPanRate: "5", newRef: "394(1) Sl. No. 2", versions: [{ from: FROM_2026, rate: "2" }] },
+  { code: "206C(1) liquor", nature: "Alcoholic liquor for human consumption", rate: "1", noPanRate: "5", newRef: "394(1) Sl. No. 1", versions: [{ from: FROM_2026, rate: "2" }] },
+  { code: "206C(1) minerals", nature: "Coal, lignite or iron ore", rate: "1", noPanRate: "5", newRef: "394(1) Sl. No. 5", versions: [{ from: FROM_2026, rate: "2" }] },
+  { code: "206C(1C)", nature: "Parking lot, toll plaza or mining and quarrying lease", rate: "2", noPanRate: "5", newRef: "394(1) Sl. No. 9" },
   { code: "206C(1H)", withdrawnFrom: FROM_2025, nature: "Sale of goods over Rs 50 lakh (omitted from 1 April 2025; for earlier years)", rate: "0.1", noPanRate: "1", note: "Only the part of the year's sales above Rs 50 lakh" },
   // Notified luxury goods over Rs 10 lakh (CBDT Notification 36/2025, S.O. 1825(E), 22 Apr 2025; CA-003) — relevant to a premium apparel/footwear retailer. 1% on the
   // whole sale value when it exceeds Rs 10 lakh; the Rs 10 lakh threshold is applied by the caller through luxuryTcsBase(), not in tcsOn.
@@ -310,4 +329,26 @@ export function tcsOn(section: TcsSection, input: { base: DecimalInput; hasPan: 
   let rate = !input.hasPan && !picked.exceptionApplied ? D.max(dec(r.rate).times(2), r.noPanRate) : picked.rate;
   if (!input.hasPan && !picked.exceptionApplied && (!input.date || input.date >= "2023-07-01")) rate = D.min(rate, 20);
   return { rate: rate.toFixed(2), tcs: dec(input.base).times(rate).div(100).toDecimalPlaces(0, D.ROUND_HALF_UP).toFixed(2), noPan: !input.hasPan, exceptionApplied: picked.exceptionApplied, overrideIgnored: picked.overrideIgnored };
+}
+
+// ---- quarterly TDS and TCS statements ---------------------------------------------------------------------
+
+export type StatementKind = "salary" | "resident" | "nonResident" | "tcs";
+const STATEMENT_FORMS: Record<StatementKind, { old: string; from2026: string }> = {
+  salary: { old: "24Q", from2026: "Form 138" }, resident: { old: "26Q", from2026: "Form 140" }, nonResident: { old: "27Q", from2026: "Form 144" }, tcs: { old: "27EQ", from2026: "Form 143" },
+};
+
+/**
+ * The quarterly statement for a financial year ("2026-27") and quarter (1 = April to June), and its due date.
+ * From tax year 2026-27, Rule 219 of the Income-tax Rules 2026: Forms 138 (salary), 140 (resident non-salary), 144 (non-resident) and 143 (TCS), all
+ * due 31 July, 31 October, 31 January and 31 May (Rule 219(4)). Up to 2025-26, and for corrections of those years, the 1962 Rules' 24Q, 26Q, 27Q and
+ * 27EQ with their dates (Rules 31A and 31AA): TDS on the 31st, TCS on the 15th. Source: owner/CA answers of 9 December 2026.
+ */
+export function quarterlyStatement(kind: StatementKind, fy: string, quarter: 1 | 2 | 3 | 4): { form: string; dueOn: string } {
+  const start = Number(fy.slice(0, 4));
+  const newRules = start >= 2026;
+  const form = newRules ? STATEMENT_FORMS[kind].from2026 : STATEMENT_FORMS[kind].old;
+  const day = !newRules && kind === "tcs" ? "15" : "31";
+  const dueOn = quarter === 1 ? `${start}-07-${day}` : quarter === 2 ? `${start}-10-${day}` : quarter === 3 ? `${start + 1}-01-${day}` : `${start + 1}-05-${day}`;
+  return { form, dueOn };
 }

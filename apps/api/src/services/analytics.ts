@@ -2,7 +2,8 @@ import { expiringDocuments } from "./hr-ops.js";
 import { recentSensitiveCount } from "./sensitive.js";
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
-import { STAGE_PROBABILITY, dec, fiscalYearOf, money, statutoryDueDate, type LeadStage } from "@varchasv/domain";
+import { STAGE_PROBABILITY, dec, fiscalYearOf, money, returnDueDate, statutoryDueDate, type LeadStage } from "@varchasv/domain";
+import { gstFiler } from "./gstwork.js";
 import { asDueRule, dueRules, payrollDeadlines } from "./deadlines.js";
 import { profitAndLoss, resolveCompany } from "./accounting.js";
 import { attendanceAlerts } from "./attendancealerts.js";
@@ -154,10 +155,15 @@ export async function alerts(tx: Tx, company: Company, perms: Set<string>, today
       const filed = await tx.execute<{ return_type: string }>(sql`select return_type from gst_filings where company_id = ${company.id} and period = ${period} and status = 'filed'`);
       // CS-011: the due dates come from the configurable table (statutory_due_rules), not from constants.
       const rules = new Map((await dueRules(tx)).map((r) => [r.kind, asDueRule(r)]));
+      // A quarterly (QRMP) filer files once a quarter, on the 13th and the 22nd or 24th by state (Rules 59 and 61, Notification 76/2020-CT);
+      // the table's monthly dates are for monthly filers only.
+      const filer = await gstFiler(tx, company.id);
+      const quarterEnd = ["03", "06", "09", "12"].includes(prev.slice(5, 7));
       for (const [type, kind] of [["GSTR1", "gstr1"], ["GSTR3B", "gstr3b"]] as const) {
         if (filed.some((f) => f.return_type === type)) continue;
+        if (filer.qrmp && !quarterEnd) continue;
         const rule = rules.get(kind);
-        const due = rule ? statutoryDueDate(rule, prev.slice(0, 7)) : null;
+        const due = !rule ? null : filer.qrmp ? returnDueDate(type, period, filer) : statutoryDueDate(rule, prev.slice(0, 7));
         if (!rule || !due) continue;
         const daysLeft = Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000);
         if (daysLeft <= rule.remindDays) out.push({ key: daysLeft < 0 ? "gstOverdue" : "gstDue", level: daysLeft < 0 ? "danger" : "warning", params: { form: type, period: `${prev.slice(5, 7)}/${prev.slice(0, 4)}`, days: Math.abs(daysLeft) }, href: "/gst/returns" });

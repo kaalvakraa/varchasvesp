@@ -2124,7 +2124,7 @@
       "journalVoucherReport": "Journal Voucher Report",
       "gstReport": "GST Report",
       "tdsReport": "TDS Report",
-      "tdsForm26q": "TDS Form26Q",
+      "tdsForm26q": "TDS quarterly statement (26Q / Form 140)",
       "finalReport": "Final Report",
       "rcmRegister": "RCM Register",
       "tcsReport": "TCS Report",
@@ -6131,7 +6131,8 @@
       "hsn_taken": "This code is already in the list.",
       "invalid_hsn": "An HSN code has 4, 6 or 8 digits (a SAC code 6).",
       "hsn_in_use": "Items or styles use this code, so it cannot be renumbered. Add the new code as its own entry.",
-      "invalid_percent": "Enter a rate below 100, with at most two decimals."
+      "invalid_percent": "Enter a rate below 100, with at most two decimals.",
+      "invalid_gst_rate": "Choose a notified GST rate: 0, 0.1, 0.25, 1.5, 3, 5, 12, 18, 28 or 40%."
     }
   },
   "notes": {
@@ -6524,11 +6525,11 @@
   },
   "tds": {
     "title": "TDS on payments",
-    "subtitle": "Tax held back from contractors, professionals, rent, commission and interest, and the quarterly return (Form 26Q).",
+    "subtitle": "Tax held back from contractors, professionals, rent, commission and interest, and the quarterly statement (Form 26Q up to 2025-26, Form 140 from 2026-27).",
     "tabs": {
       "deduct": "Deduct",
       "challans": "Deposit",
-      "return": "Form 26Q",
+      "return": "Quarterly statement",
       "sections": "Sections",
       "tcs": "TCS",
       "tracker": "194Q tracker"
@@ -6634,7 +6635,8 @@
       "paste": "Paste a list",
       "pasteHint": "One line per section: old section, reference, payment code, separated by a tab, a comma or a semicolon.",
       "import": "Import list"
-    }
+    },
+    "statementFor": "{form} for the quarter, due by {due}."
   },
   "dated": {
     "title": "Dated changes",
@@ -8945,9 +8947,9 @@
       "importGoods": "4(A)(1) Import of goods",
       "importServices": "4(A)(2) Import of services",
       "isd": "4(A)(4) Inward supplies from ISD",
-      "reversalRules": "4(B)(1) ITC reversed under rules 38, 42, 43 and section 17(5)",
-      "ineligibleRule": "4(D) Ineligible ITC as per section 17(5)",
-      "ineligibleOther": "4(D) Other ineligible ITC",
+      "reversalRules": "4(B)(1) ITC reversed under rules 38, 42, 43 and blocked under section 17(5)",
+      "ineligibleRule": "4(D)(1) ITC reclaimed that was reversed under 4(B)(2) in an earlier period",
+      "ineligibleOther": "4(D)(2) Ineligible ITC under section 16(4), and ITC restricted by place-of-supply rules",
       "interest": "5.1 Interest",
       "lateFee": "5.1 Late fee",
       "nonGstOutward": "3.1(e) Non-GST outward supplies",
@@ -11593,5 +11595,86 @@
     "payroll": "Payroll",
     "salaryPayDay": "Salary pay day (1 to 28)",
     "salaryPayDayHint": "Blank keeps the day from the books"
+  },
+  "gst3bEst": {
+    "title": "Late fee and interest (estimate)",
+    "note": "An estimate to plan the payment. The figure the GST portal works out is the one you pay.",
+    "feeTitle": "Late fee (s.47)",
+    "filedOn": "Filing date",
+    "aato": "Last year's turnover (₹)",
+    "aatoHint": "Aggregate turnover of the previous year; it sets the cap.",
+    "nil": "Nil return",
+    "due": "Due date",
+    "daysLate": "Days late",
+    "perDayCap": "Per day / cap",
+    "feeTotal": "Late fee",
+    "itcTitle": "Interest on credit wrongly taken and used (s.50(3), 18%)",
+    "usedOn": "Used on",
+    "reversedOn": "Reversed on",
+    "head": "Head",
+    "usedAmount": "Amount used",
+    "interest": "Interest",
+    "itcTotal": "Total",
+    "days": "{count, plural, one {{count} day} other {{count} days}}",
+    "itcNote": "Credit counts as used when the credit ledger falls below the wrongly taken amount (Rule 88B(3)); enter only that used part."
+  },
+  "complianceProfile": {
+    "title": "Compliance profile",
+    "subtitle": "Tell the app what kind of business this is. It decides which accounting standards, registers and filings apply.",
+    "notConfigured": "Not set up yet. The values below are defaults until you save.",
+    "constitution": "Constitution",
+    "constitutionHint": "Companies keep the related-party register (Form MBP-4) and Schedule III accounts.",
+    "framework": "Accounting framework",
+    "frameworkHint": "Ind AS applies to listed companies, companies with net worth of Rs 250 crore or more and their group companies (Companies (Ind AS) Rules, Rule 4).",
+    "frameworkDerived": "Work it out from the profile",
+    "networthClass": "Company class",
+    "gstRegime": "GST regime",
+    "stateCodes": "States (GST state codes)",
+    "stateCodesHint": "Two-digit codes, comma separated, e.g. 18 for Assam.",
+    "sector": "Sector",
+    "turnoverLastFy": "Turnover last year (Rs)",
+    "turnoverCurrentEst": "Turnover this year, estimate (Rs)",
+    "employeeCount": "Employees",
+    "foreign": "Imports, exports or foreign payments",
+    "note": "Changes are recorded in the audit log.",
+    "saved": "Profile saved.",
+    "save": "Save profile",
+    "readOnly": "You can view this profile. Changing it needs the right to edit settings.",
+    "derived": "What applies",
+    "scheduleIII": "Schedule III",
+    "division": "Division {d}",
+    "notCompany": "Not a company",
+    "relatedParty": "Related-party register",
+    "caro": "CARO 2020 report",
+    "yes": "Yes",
+    "no": "No",
+    "errors": {
+      "amount": "Turnover and employees must be zero or more.",
+      "state": "Each state code must be two digits, e.g. 18."
+    },
+    "constitutions": {
+      "proprietorship": "Proprietorship",
+      "partnership": "Partnership firm",
+      "llp": "LLP",
+      "private_ltd": "Private limited company",
+      "public_ltd": "Public limited company",
+      "opc": "One person company",
+      "section_8": "Section 8 company",
+      "trust": "Trust",
+      "society": "Society"
+    },
+    "networth": {
+      "smc": "Small and medium company (SMC)",
+      "non_smc": "Other unlisted company / non-SMC",
+      "listed": "Listed (or listing)"
+    },
+    "regimes": {
+      "unregistered": "Not registered",
+      "regular": "Regular, monthly",
+      "composition": "Composition",
+      "qrmp": "Regular, quarterly (QRMP)",
+      "sez": "SEZ unit",
+      "exporter_lut": "Exporter under LUT"
+    }
   }
 }

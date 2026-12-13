@@ -44,7 +44,7 @@ describe("CA review Q27 — missing TDS sections added, mapped to s.393, and dat
 
   it("every section maps to its Income-tax Act 2025 section-393 reference (for returns from 1 Apr 2026)", () => {
     for (const s of TDS_SECTIONS) expect(s.newRef, `${s.code} has a s.393 ref`).toMatch(/^393/);
-    expect(tdsSection("194T")!.newRef).toBe("393(3)");
+    expect(tdsSection("194T")!.newRef, "CA answers of 9 Dec: 393(3) Sl. No. 7").toBe("393(3) Sl.7");
     expect(tdsSection("194Q")!.newRef).toBe("393(1) Sl.8(ii)");
   });
 

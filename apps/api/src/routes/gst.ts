@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
+import { gstFiler } from "../services/gstwork.js";
 import { READY_LOCALES } from "@varchasv/i18n/locales";
 import { audit } from "../lib/audit.js";
 import { can, canAll, canAny, requireTenant } from "../plugins/auth.js";
@@ -10,7 +11,7 @@ import { connectPortal, disconnectPortal, fileReturn, listFilings, portalStatus,
 import { importItems, importOpeningBalances, importParties, importTally } from "../services/importer.js";
 import { getWorkpaper, moveWorkpaper, saveWorkpaper } from "../services/gstmanual.js";
 import { gstr1, gstr3b, outstanding, rule42Working, rule43Working, type Manual3b } from "../services/returns.js";
-import { businessDate, isReturnTimeBarred, returnDueDate, returnTimeBarDate } from "@varchasv/domain";
+import { businessDate, isReturnTimeBarred, returnDueDate, returnTimeBarDate, type Filer } from "@varchasv/domain";
 import { conflict, notFound } from "../lib/errors.js";
 import { FILE_TYPES, getFile, saveFile } from "../services/files.js";
 import { addAmendment, deleteAmendment, listAmendments, saveThreeBCompare, threeBCompare, getGstr1a, saveGstr1aCorrections, recordGstr1aFiling } from "../services/gstamend.js";
@@ -18,10 +19,14 @@ import type { Gstr1aCorrection } from "@varchasv/domain";
 import { calendarDate, numberMatching } from "../lib/validation.js";
 
 /** When a return was due, the last day it can still be filed (three years on), and whether that day has passed. */
-const timeBar = (kind: "GSTR1" | "GSTR3B", period: string) => ({
-  dueDate: returnDueDate(kind, period), lastDay: returnTimeBarDate(kind, period), barred: isReturnTimeBarred(kind, period, businessDate()),
+const timeBar = (kind: "GSTR1" | "GSTR3B", period: string, filer: Filer) => ({
+  dueDate: returnDueDate(kind, period, filer), lastDay: returnTimeBarDate(kind, period, filer), barred: isReturnTimeBarred(kind, period, businessDate(), filer),
 });
-const assertFilable = (kind: "GSTR1" | "GSTR3B", period: string) => { if (timeBar(kind, period).barred) throw conflict("return_time_barred"); };
+// Quarterly filers' returns fall due later (the 13th and the 22nd or 24th), so their three-year bar falls later too.
+const assertFilable = async (db: Db, tenantId: string, kind: "GSTR1" | "GSTR3B", period: string, companyId?: string) => {
+  const filer = await withTenant(db, tenantId, (tx) => gstFiler(tx, companyId));
+  if (timeBar(kind, period, filer).barred) throw conflict("return_time_barred");
+};
 
 const Period = z.string().regex(/^(0[1-9]|1[0-2])\d{4}$/, "invalid_period");
 const IsoDate = calendarDate();
@@ -86,7 +91,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get("/gst/gstr1", { preHandler: can("gst.view") }, async (req) => {
     const auth = requireTenant(req);
     const q = z.object({ period: Period, companyId: z.uuid().optional() }).parse(req.query);
-    return withTenant(db, auth.tenantId, async (tx) => ({ ...(await gstr1(tx, q.companyId, q.period)), timeBar: timeBar("GSTR1", q.period) }));
+    return withTenant(db, auth.tenantId, async (tx) => ({ ...(await gstr1(tx, q.companyId, q.period)), timeBar: timeBar("GSTR1", q.period, await gstFiler(tx, q.companyId)) }));
   });
 
   app.get("/gst/gstr3b", { preHandler: can("gst.view") }, async (req) => {
@@ -98,7 +103,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
       const company = await resolveCompany(tx, q.companyId);
       const [wp] = await tx.select({ manual: tables.gstWorkpapers.manual }).from(tables.gstWorkpapers).where(and(
         eq(tables.gstWorkpapers.companyId, company.id), eq(tables.gstWorkpapers.returnType, "GSTR3B"), eq(tables.gstWorkpapers.period, q.period)));
-      return { ...(await gstr3b(tx, company.id, q.period, (wp?.manual ?? {}) as Manual3b, q.basis)), timeBar: timeBar("GSTR3B", q.period) };
+      return { ...(await gstr3b(tx, company.id, q.period, (wp?.manual ?? {}) as Manual3b, q.basis)), timeBar: timeBar("GSTR3B", q.period, await gstFiler(tx, company.id)) };
     });
   });
 
@@ -192,7 +197,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
       returnType: ManualType, period: Period, to: z.enum(["prepared", "reviewed", "filed"]), arn: z.string().max(20).optional(), filedOn: IsoDate.optional(),
       evidenceFileIds: z.array(z.uuid()).max(10).optional(), reason: z.string().max(300).optional(), companyId: z.uuid().optional(),
     }).parse(req.body);
-    if (b.to === "filed") assertFilable(b.returnType, b.period);
+    if (b.to === "filed") await assertFilable(db, auth.tenantId, b.returnType, b.period, b.companyId);
     return withTenant(db, auth.tenantId, (tx) => moveWorkpaper(tx, actor(auth, req.ip), b));
   });
 
@@ -237,7 +242,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/gst/filings/upload", { preHandler: can("gst.submit") }, async (req) => {
     const auth = requireTenant(req);
     const b = ReturnBody.parse(req.body);
-    assertFilable(b.returnType, b.period);
+    await assertFilable(db, auth.tenantId, b.returnType, b.period);
     return withTenant(db, auth.tenantId, (tx) => uploadReturn(tx, actor(auth, req.ip), b.returnType, b.period));
   });
   // Filing is signed on the business's behalf, so it needs the approve permission.
@@ -250,7 +255,7 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.post("/gst/filings/file", { preHandler: can("gst.approve") }, async (req) => {
     const auth = requireTenant(req);
     const b = ReturnBody.extend({ otp: Otp }).parse(req.body);
-    assertFilable(b.returnType, b.period);
+    await assertFilable(db, auth.tenantId, b.returnType, b.period);
     return withTenant(db, auth.tenantId, (tx) => fileReturn(tx, actor(auth, req.ip), b.returnType, b.period, b.otp));
   });
 

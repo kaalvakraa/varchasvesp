@@ -20,14 +20,14 @@ describe("compliance applicability (self-service setup)", () => {
     expect(p.constitution).toBe("proprietorship");
   });
 
-  it("a large private company on the regular scheme gets Ind AS, Schedule III, e-invoicing, CARO and the audit-trail mandate", async () => {
+  it("a large private company that declares Ind AS gets Ind AS, Schedule III, e-invoicing, CARO and the audit-trail mandate", async () => {
     const c = (await t.signup("applBig", { gstin: "27AAPFU0939F1ZV" })).cookie;
     const put = await t.call(c, "PUT", "/compliance/profile", {
       constitution: "private_ltd", gstRegime: "regular", stateCodes: ["27", "33"],
-      turnoverLastFy: 150000000, turnoverCurrentEst: 160000000, employeeCount: 25, networthClass: "non_smc", foreign: true,
+      turnoverLastFy: 150000000, turnoverCurrentEst: 160000000, employeeCount: 25, networthClass: "non_smc", framework: "Ind AS", foreign: true,
     });
     expect(put.status, JSON.stringify(put.body)).toBe(200);
-    expect(put.body.configured).toBe(true);
+    expect(put.body).toMatchObject({ configured: true, framework: "Ind AS" });
 
     const { applicability: a } = (await t.call(c, "GET", "/compliance/applicability")).body;
     expect(a.accounting).toMatchObject({ framework: "Ind AS", scheduleIIIDivision: "II", cashFlowStatement: true, caro2020: true });
@@ -74,5 +74,22 @@ describe("compliance applicability (self-service setup)", () => {
     // Same profile -> same structural applicability regardless of the date it is evaluated at.
     expect(past.accounting).toEqual(now.accounting);
     expect(past.gst.eInvoice).toBe(now.gst.eInvoice);
+  });
+
+  it("Ind AS only where Rule 4 of the Companies (Ind AS) Rules puts it: an unlisted company stays on AS unless it declares Ind AS, a firm always", async () => {
+    const c = (await t.signup("applRule4", { gstin: "27AAPFU0939F1ZV" })).cookie;
+    const put = (body: Record<string, unknown>) => t.call(c, "PUT", "/compliance/profile", { gstRegime: "regular", stateCodes: ["27"], ...body });
+    const accounting = async () => (await t.call(c, "GET", "/compliance/applicability")).body.applicability as { accounting: { framework: string; scheduleIIIDivision: string | null }; notes: string[] };
+    expect((await put({ constitution: "private_ltd", networthClass: "non_smc" })).status).toBe(200);
+    let a = await accounting();
+    expect(a.accounting).toMatchObject({ framework: "AS", scheduleIIIDivision: "I" });
+    expect(a.notes.some((n) => /Rule 4/.test(n) && /Rs 250 crore/.test(n))).toBe(true);
+    expect((await put({ constitution: "public_ltd", networthClass: "listed" })).status).toBe(200);
+    expect((await accounting()).accounting.framework).toBe("Ind AS");
+    expect((await put({ constitution: "partnership", networthClass: "non_smc", framework: "Ind AS" })).status).toBe(200);
+    a = await accounting();
+    expect(a.accounting).toMatchObject({ framework: "AS", scheduleIIIDivision: null });
+    expect(a.notes.some((n) => /only to companies/.test(n))).toBe(true);
+    expect((await put({ constitution: "partnership", networthClass: "smc", framework: "Bogus" })).status).toBe(400);
   });
 });

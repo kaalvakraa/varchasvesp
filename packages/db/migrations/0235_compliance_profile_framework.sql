@@ -1,0 +1,1 @@
+ALTER TABLE "entity_compliance_profile" ADD COLUMN "accounting_framework" varchar(6);

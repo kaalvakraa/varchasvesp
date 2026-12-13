@@ -9,6 +9,8 @@ interface TcsReturn {
   fy: string;
   quarter: number;
   from: string;
+  form: string;
+  dueOn: string;
   to: string;
   tan: string | null;
   collector: string;
@@ -28,7 +30,7 @@ export default async function TcsReportPage() {
   const report = await serverApi<TcsReturn>(`/tcs/27eq?fy=${fy}&quarter=${quarter}`);
   return (
     <>
-      <PageHeader icon={FileText} title="TCS Report" subtitle="Form 27EQ collections, challan deposits, totals, warnings, and CSV downloads." print />
+      <PageHeader icon={FileText} title="TCS Report" subtitle="Quarterly TCS statement (Form 27EQ up to 2025-26, Form 143 from 2026-27): collections, challan deposits, totals, warnings, and CSV downloads." print />
       <TcsReport initial={report} />
     </>
   );

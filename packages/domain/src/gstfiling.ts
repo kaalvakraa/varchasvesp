@@ -11,31 +11,53 @@ export type ReturnKind = "GSTR1" | "GSTR3B" | "GSTR9" | "GSTR9C";
 const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
 /**
- * The standard due date of a return. Monthly: GSTR-1 on the 11th and GSTR-3B on the 20th of the next month. The annual
- * return and its reconciliation statement are due on 31 December after the financial year (period given as "FY2025-26").
- * Quarterly (QRMP) dates and state-wise extensions differ and are not modelled; a notified extension is not known here.
+ * States and union territories whose quarterly (QRMP) GSTR-3B is due on the 22nd of the month after the quarter, by GSTIN state code.
+ * Source: the proviso to Rule 61(5) as inserted by Notification 76/2020-Central Tax (15 Oct 2020), group I: Chhattisgarh (22), Madhya Pradesh (23),
+ * Gujarat (24), Daman and Diu (25), Dadra and Nagar Haveli (26), Maharashtra (27), Andhra Pradesh (28 before the 2014 division, 37 after),
+ * Karnataka (29), Goa (30), Lakshadweep (31), Kerala (32), Tamil Nadu (33), Puducherry (34), Andaman and Nicobar Islands (35) and Telangana (36).
+ * Every other state and territory (group II, Assam (18) among them) files on the 24th.
  */
-export function returnDueDate(kind: ReturnKind, period: string): string {
+const QRMP_3B_ON_22ND = new Set(["22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37"]);
+
+/** How the business files: monthly, or quarterly under the QRMP scheme from a given state (the GSTIN's first two digits). */
+export interface Filer { qrmp: boolean; stateCode: string }
+
+/** The day of the month after the quarter on which a QRMP filer's GSTR-3B falls due: the 22nd or the 24th, by state. */
+export function qrmpThreeBDay(stateCode: string): 22 | 24 {
+  return QRMP_3B_ON_22ND.has(stateCode) ? 22 : 24;
+}
+
+/**
+ * The standard due date of a return. Monthly: GSTR-1 on the 11th (s.37(1) read with Rule 59(1), Notification 83/2020-CT) and GSTR-3B on the
+ * 20th of the next month (Rule 61(5)). Under the quarterly scheme (QRMP, Rule 61A), both are filed once for the quarter that holds the month:
+ * GSTR-1 on the 13th of the month after the quarter (Notification 83/2020-CT) and GSTR-3B on the 22nd or the 24th by state (see above).
+ * The annual return and its reconciliation statement are due on 31 December after the financial year (period given as "FY2025-26").
+ * A notified extension is not known here.
+ */
+export function returnDueDate(kind: ReturnKind, period: string, filer?: Filer): string {
   if (kind === "GSTR9" || kind === "GSTR9C") {
     const m = /^FY(\d{4})-(\d{2})$/.exec(period);
     if (!m) throw new Error("annual period must look like FY2025-26");
     return iso(Number(m[1]) + 1, 12, 31);
   }
   const { from } = taxPeriod(period);
-  const y = Number(from.slice(0, 4)), mo = Number(from.slice(5, 7));
+  const y = Number(from.slice(0, 4));
+  let mo = Number(from.slice(5, 7));
+  if (filer?.qrmp) mo = Math.ceil(mo / 3) * 3; // the quarter's last month: Jun, Sep, Dec or Mar
   const ny = mo === 12 ? y + 1 : y, nm = mo === 12 ? 1 : mo + 1;
+  if (filer?.qrmp) return iso(ny, nm, kind === "GSTR1" ? 13 : qrmpThreeBDay(filer.stateCode));
   return iso(ny, nm, kind === "GSTR1" ? 11 : 20);
 }
 
 /** The last day a return can still be filed: three years after its due date (in force from July 2025, first periods barred from 1 August 2025). */
-export function returnTimeBarDate(kind: ReturnKind, period: string): string {
-  const due = returnDueDate(kind, period);
+export function returnTimeBarDate(kind: ReturnKind, period: string, filer?: Filer): string {
+  const due = returnDueDate(kind, period, filer);
   return iso(Number(due.slice(0, 4)) + 3, Number(due.slice(5, 7)), Number(due.slice(8, 10)));
 }
 
 /** True when the period can no longer be filed on `today`. */
-export function isReturnTimeBarred(kind: ReturnKind, period: string, today: string): boolean {
-  return today > returnTimeBarDate(kind, period);
+export function isReturnTimeBarred(kind: ReturnKind, period: string, today: string, filer?: Filer): boolean {
+  return today > returnTimeBarDate(kind, period, filer);
 }
 
 // ---- input credit from the GSTR-2B statement ---------------------------------------------------

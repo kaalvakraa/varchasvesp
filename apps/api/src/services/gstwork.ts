@@ -23,6 +23,14 @@ export async function gstWorkSettings(tx: Tx) {
   return { qrmp: s?.qrmp ?? false, einvoiceEnabled: s?.einvoiceEnabled ?? false, approvalRequired: s?.approvalRequired ?? false };
 }
 
+/** How the company files GST: monthly or quarterly (QRMP), and from which state, by its head office's registration. */
+export async function gstFiler(tx: Tx, companyId?: string): Promise<{ qrmp: boolean; stateCode: string }> {
+  const company = await resolveCompany(tx, companyId);
+  const [s] = await tx.select({ qrmp: tables.gstSettings.qrmp }).from(tables.gstSettings).where(eq(tables.gstSettings.companyId, company.id));
+  const [registration] = await tx.select({ stateCode: tables.branches.stateCode }).from(tables.branches).where(and(eq(tables.branches.companyId, company.id), eq(tables.branches.isHeadOffice, true)));
+  return { qrmp: s?.qrmp ?? false, stateCode: registration?.stateCode ?? "" };
+}
+
 export async function setApprovalRequired(tx: Tx, actor: Actor, approvalRequired: boolean) {
   const company = await resolveCompany(tx);
   await tx.insert(tables.gstSettings).values({ companyId: company.id, tenantId: actor.tenantId, approvalRequired }).onConflictDoUpdate({ target: tables.gstSettings.companyId, set: { approvalRequired } });
@@ -41,7 +49,7 @@ export interface CalendarItem { returnType: string; period: string; label: strin
 
 /**
  * The returns coming due, month by month, with where each one stands. GSTR-1 is due on the 11th (or the 13th after a quarter under the quarterly
- * scheme), GSTR-3B on the 20th (the 22nd under it) and the annual return on 31 December. Nothing shows as filed without an acknowledgement
+ * scheme), GSTR-3B on the 20th (the 22nd or the 24th under it, by state) and the annual return on 31 December. Nothing shows as filed without an acknowledgement
  * number from a filing that went through.
  */
 export async function filingCalendar(tx: Tx, today = businessDate(), months = 6) {

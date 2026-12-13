@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { businessDate, dec, fiscalYearFor, luxuryTcsBase, money, statuteSection, tcsOn, tcsSection, tcsSectionEffective, type LuxuryTcsBasis, type RateException } from "@varchasv/domain";
+import { businessDate, dec, fiscalYearFor, luxuryTcsBase, money, quarterlyStatement, statuteSection, tcsOn, tcsSection, tcsSectionEffective, type LuxuryTcsBasis, type RateException } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { cancelVoucher, postVoucher, resolveCompany } from "./accounting.js";
@@ -118,7 +118,7 @@ const quarterRange = (fy: string, quarter: number) => {
   return { first, last };
 };
 
-/** The quarterly return on tax collected at source (Form 27EQ): the collections by customer and the challans they were deposited under. */
+/** The quarterly return on tax collected at source (Form 27EQ up to 2025-26, Form 143 from 2026-27): the collections by customer and the challans they were deposited under. */
 export async function form27eq(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, companyId?: string) {
   const company = await resolveCompany(tx, companyId);
   const settings = await payrollSettings(tx, company.id);
@@ -136,16 +136,19 @@ export async function form27eq(tx: Tx, fy: string, quarter: 1 | 2 | 3 | 4, compa
   const deposited = depositedFor;
   if (!collected.eq(deposited)) warnings.push({ code: "deposit_mismatch", detail: `${money(collected)} / ${money(deposited)}` });
   return {
-    companyId: company.id, fy, quarter, from: first, to: last, tan: settings.tan, collector: company.legalName ?? company.name,
+    companyId: company.id, fy, quarter, from: first, to: last, ...quarterlyStatement("tcs", fy, quarter), tan: settings.tan, collector: company.legalName ?? company.name,
     challans: challans.map((c) => ({ id: c.id, paidOn: c.paidOn, amount: c.amount, bsrCode: c.bsrCode, challanSerial: c.challanSerial })),
     collectees, totals: { collected: money(collected), deposited: money(deposited) }, warnings,
   };
 }
 
+/** The statement's form for its file names (Form 143 from TY 2026-27, 27EQ before), worked out from the year when the caller has none. */
+const fileForm = (r: { form?: string; fy: string; quarter: number }) => (r.form ?? quarterlyStatement("tcs", r.fy, r.quarter as 1 | 2 | 3 | 4).form).replace(/\s+/g, "");
+
 export function form27eqCsv(r: Awaited<ReturnType<typeof form27eq>>) {
   return {
-    collectees: { filename: `27EQ_${r.fy}_Q${r.quarter}_collectees.csv`, content: [csvLine(["Buyer PAN", "Buyer name", "Section", "Date of collection", "Amount", "Rate %", "TCS", "BSR code", "Challan serial", "Date of deposit", "Deposited amount", "Deposit allocations"]),
+    collectees: { filename: `${fileForm(r)}_${r.fy}_Q${r.quarter}_collectees.csv`, content: [csvLine(["Buyer PAN", "Buyer name", "Section", "Date of collection", "Amount", "Rate %", "TCS", "BSR code", "Challan serial", "Date of deposit", "Deposited amount", "Deposit allocations"]),
       ...r.collectees.map((d) => csvLine([d.pan, d.name, statuteSection(d.section, d.date).label, d.date, d.amount, d.rate, d.tcs, d.bsrCode, d.challanSerial, d.depositedOn, d.depositedAmount, JSON.stringify(d.challanAllocations)]))].join("\n") },
-    challans: { filename: `27EQ_${r.fy}_Q${r.quarter}_challans.csv`, content: [csvLine(["BSR code", "Challan serial", "Date of deposit", "Amount"]), ...r.challans.map((c) => csvLine([c.bsrCode, c.challanSerial, c.paidOn, c.amount]))].join("\n") },
+    challans: { filename: `${fileForm(r)}_${r.fy}_Q${r.quarter}_challans.csv`, content: [csvLine(["BSR code", "Challan serial", "Date of deposit", "Amount"]), ...r.challans.map((c) => csvLine([c.bsrCode, c.challanSerial, c.paidOn, c.amount]))].join("\n") },
   };
 }

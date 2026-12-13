@@ -4641,6 +4641,8 @@ export const entityComplianceProfile = pgTable("entity_compliance_profile", {
   turnoverCurrentEst: numeric("turnover_current_est", { precision: 16, scale: 2 }).notNull().default("0"),
   employeeCount: integer("employee_count").notNull().default(0),
   networthClass: varchar("networth_class", { length: 10 }).notNull().default("smc"),
+  /** The accounting framework the company declares (Companies (Ind AS) Rules 2015, Rule 4); null derives it from the profile. */
+  accountingFramework: varchar("accounting_framework", { length: 6 }),
   foreign: boolean("foreign_txns").notNull().default(false),
   effectiveFrom: date("effective_from"),
   updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),

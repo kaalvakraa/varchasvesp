@@ -7,7 +7,7 @@ import { statutoryDues } from "./statutory.js";
  * Statutory deadline reminders (CS-011). The due dates are data (statutory_due_rules, migration 0230), seeded with the standard dates and
  * marked unverified until the CA confirms them; @varchasv/domain works out the dates. They reach people through the dashboard alerts.
  */
-const ORDER = ["gstr1", "gstr3b", "tds_deposit", "tds_return", "pf", "esi", "pt"];
+const ORDER = ["gstr1", "gstr3b", "tds_deposit", "tds_return", "tcs_deposit", "tcs_return", "pf", "esi", "pt"];
 const rank = (kind: string) => { const i = ORDER.indexOf(kind); return i < 0 ? ORDER.length : i; };
 
 export async function dueRules(tx: Tx) {

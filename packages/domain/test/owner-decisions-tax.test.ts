@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ACT_2025_SECTIONS, LUXURY_GOODS, luxuryTcsBase, sectionOn, statuteSection, tcsOn, tcsSection, tcsSectionEffective, tdsDeductionDate, tdsOn, tdsSection,
+  ACT_2025_SECTIONS, LUXURY_GOODS, luxuryTcsBase, sectionOn, statuteSection, tcsOn, tcsSection, tcsSectionEffective, tdsDeductionDate, tdsOn, tdsSection, TCS_SECTIONS, TDS_SECTIONS, quarterlyStatement,
 } from "../src/tds.js";
 import { computeInterest, computeItcInterest, GST_INTEREST_RATES, GST_LATE_FEE_RULES, gstLateFee } from "../src/gstr3b-details.js";
 
@@ -59,20 +59,52 @@ describe("CA-006: 194-I(b) rent over Rs 50,000 for a month or part of a month", 
 });
 
 describe("Income-tax Act, 2025: the section in force on the transaction date", () => {
-  it("maps only the sections the decision sheet names", () => {
-    expect(ACT_2025_SECTIONS).toEqual({ "194I(a)": "393(1)", "194I(b)": "393(1)", "206C(1F) luxury": "394(1) Sl. No. 6" });
+  it("maps every section the CA answers of 9 Dec 2026 verified against the official s.393/s.394 text", () => {
+    expect(ACT_2025_SECTIONS).toMatchObject({
+      "194C": "393(1) Sl. No. 6(i)", "194H": "393(1) Sl. No. 1(ii)", "194I(a)": "393(1) Sl. No. 2(ii)", "194I(b)": "393(1) Sl. No. 2(ii)",
+      "194J(a)": "393(1) Sl. No. 6(iii)", "194J(b)": "393(1) Sl. No. 6(iii)", "194J(dir)": "393(1) Sl. No. 6(iii)", "194A": "393(1) Sl. No. 5(iii)",
+      "194Q": "393(1) Sl. No. 8(ii)", "194R": "393(1) Sl. No. 8(iv)", "194T": "393(3) Sl. No. 7",
+      "206C(1) liquor": "394(1) Sl. No. 1", "206C(1) tendu": "394(1) Sl. No. 2", "206C(1) timber": "394(1) Sl. No. 3", "206C(1) scrap": "394(1) Sl. No. 4",
+      "206C(1) minerals": "394(1) Sl. No. 5", "206C(1F) luxury": "394(1) Sl. No. 6", "206C(1C)": "394(1) Sl. No. 9",
+    });
+    expect(ACT_2025_SECTIONS["206C(1H)"]).toBeUndefined(); // omitted from 1 April 2025, no successor
+  });
+  it("every section in the TDS and TCS tables that can apply on or after 1 April 2026 has a 2025 mapping", () => {
+    for (const s of TDS_SECTIONS) expect(statuteSection(s.code, "2026-06-01").mappingPending, s.code).toBe(false);
+    for (const s of TCS_SECTIONS.filter((x) => !x.withdrawnFrom)) expect(statuteSection(s.code, "2026-06-01").mappingPending, s.code).toBe(false);
   });
   it("shows the 1961 section up to 31 March 2026 and the 2025 Act's from 1 April 2026", () => {
     expect(statuteSection("194I(b)", "2026-03-31")).toEqual({ code: "194I(b)", label: "194I(b)", act: "1961", mappingPending: false });
-    expect(statuteSection("194I(b)", "2026-04-01")).toEqual({ code: "194I(b)", label: "393(1)", act: "2025", mappingPending: false });
-    expect(statuteSection("194I(a)", "2026-04-01").label).toBe("393(1)");
+    expect(statuteSection("194I(b)", "2026-04-01")).toEqual({ code: "194I(b)", label: "393(1) Sl. No. 2(ii)", act: "2025", mappingPending: false });
+    expect(statuteSection("194C", "2026-06-01")).toEqual({ code: "194C", label: "393(1) Sl. No. 6(i)", act: "2025", mappingPending: false });
     expect(statuteSection("206C(1F) luxury", "2026-03-31").label).toBe("206C(1F) luxury");
     expect(statuteSection("206C(1F) luxury", "2026-04-01")).toMatchObject({ label: "394(1) Sl. No. 6", act: "2025" });
   });
-  it("keeps the internal code and flags the mapping as pending for every other section", () => {
-    expect(statuteSection("194C", "2026-06-01")).toEqual({ code: "194C", label: "194C", act: "1961", mappingPending: true });
-    expect(statuteSection("206C(1) scrap", "2026-06-01")).toMatchObject({ label: "206C(1) scrap", mappingPending: true });
+  it("flags an unmapped code as pending rather than guessing", () => {
+    expect(statuteSection("195", "2026-06-01")).toEqual({ code: "195", label: "195", act: "1961", mappingPending: true });
     expect(statuteSection("194C", "2026-03-31").mappingPending).toBe(false);
+  });
+});
+
+describe("TCS rates from 1 April 2026 (Finance Act 2026 s.85)", () => {
+  // Worked example: a scrap sale of Rs 2,50,000 to a buyer with a PAN.
+  const scrap = tcsSection("206C(1) scrap")!;
+  it("scrap: 1% up to 31 March 2026, 2% from 1 April 2026", () => {
+    expect(tcsOn(scrap, { base: "250000", hasPan: true, date: "2026-03-31" }).tcs).toBe("2500.00");
+    expect(tcsOn(scrap, { base: "250000", hasPan: true, date: "2026-04-01" }).tcs).toBe("5000.00");
+  });
+  it("liquor, tendu and coal, lignite or iron ore move to 2%; 206C(1C) stays 2%", () => {
+    expect(tcsOn(tcsSection("206C(1) liquor")!, { base: "100000", hasPan: true, date: "2026-04-01" }).rate).toBe("2.00");
+    expect(tcsOn(tcsSection("206C(1) liquor")!, { base: "100000", hasPan: true, date: "2026-03-31" }).rate).toBe("1.00");
+    expect(tcsOn(tcsSection("206C(1) tendu")!, { base: "100000", hasPan: true, date: "2026-03-31" }).rate).toBe("5.00");
+    expect(tcsOn(tcsSection("206C(1) tendu")!, { base: "100000", hasPan: true, date: "2026-04-01" }).rate).toBe("2.00");
+    expect(tcsOn(tcsSection("206C(1) minerals")!, { base: "100000", hasPan: true, date: "2026-04-01" }).rate).toBe("2.00");
+    expect(tcsOn(tcsSection("206C(1C)")!, { base: "100000", hasPan: true, date: "2026-04-01" }).rate).toBe("2.00");
+  });
+  it("206C(1H) cannot be collected for a date from 1 April 2025", () => {
+    const h = tcsSection("206C(1H)")!;
+    expect(tcsSectionEffective(h, "2025-03-31")).toBe(true);
+    expect(tcsSectionEffective(h, "2025-04-01")).toBe(false);
   });
 });
 
@@ -135,5 +167,37 @@ describe("CA-013: GST interest and late fees", () => {
     const rules = [{ ...GST_LATE_FEE_RULES[0]!, perDay: "100" }];
     expect(gstLateFee({ period: "062026", dueOn: "2026-07-20", filedOn: "2026-07-25", nil: false, aato: "1" }, rules).total).toBe("500.00");
     expect(() => gstLateFee({ period: "052021", dueOn: "2021-06-20", filedOn: "2021-06-25", nil: false, aato: "1" })).toThrow("late_fee_rule_not_found");
+  });
+});
+
+describe("quarterly statements: forms and due dates (Rule 219 of the 2026 Rules; Rules 31A/31AA of the 1962 Rules)", () => {
+  it("from tax year 2026-27 the forms are 138, 140, 144 and 143, all due on the 31st", () => {
+    expect(quarterlyStatement("resident", "2026-27", 2)).toEqual({ form: "Form 140", dueOn: "2026-10-31" });
+    expect(quarterlyStatement("salary", "2026-27", 4)).toEqual({ form: "Form 138", dueOn: "2027-05-31" });
+    expect(quarterlyStatement("tcs", "2026-27", 3)).toEqual({ form: "Form 143", dueOn: "2027-01-31" });
+    expect(quarterlyStatement("nonResident", "2026-27", 1)).toEqual({ form: "Form 144", dueOn: "2026-07-31" });
+  });
+  it("2025-26 and earlier keep 24Q, 26Q and 27EQ, with TCS on the 15th", () => {
+    expect(quarterlyStatement("resident", "2025-26", 4)).toEqual({ form: "26Q", dueOn: "2026-05-31" });
+    expect(quarterlyStatement("tcs", "2025-26", 4)).toEqual({ form: "27EQ", dueOn: "2026-05-15" });
+    expect(quarterlyStatement("salary", "2025-26", 1)).toEqual({ form: "24Q", dueOn: "2025-07-31" });
+  });
+});
+
+describe("CA-5 worked examples: a late quarterly GSTR-3B in Assam", () => {
+  // Quarter October-December 2026, quarterly filer in Assam: due 24 January 2027 (returnDueDate), filed 3 February 2027.
+  it("late fee: 10 days at Rs 50 is Rs 500, half CGST and half SGST, under the Rs 2,000 cap for turnover up to Rs 1.5 crore", () => {
+    expect(gstLateFee({ period: "122026", dueOn: "2027-01-24", filedOn: "2027-02-03", nil: false, aato: "10000000" }))
+      .toEqual({ days: 10, perDay: "50", cap: "2000", total: "500.00", cgst: "250.00", sgst: "250.00" });
+    // 60 days late on Rs 3 crore turnover: Rs 3,000, under the Rs 5,000 cap; 120 days: capped at Rs 5,000. A nil return: Rs 20 a day, cap Rs 500.
+    expect(gstLateFee({ period: "122026", dueOn: "2027-01-24", filedOn: "2027-03-25", nil: false, aato: "30000000" }).total).toBe("3000.00");
+    expect(gstLateFee({ period: "122026", dueOn: "2027-01-24", filedOn: "2027-05-24", nil: false, aato: "30000000" }).total).toBe("5000.00");
+    expect(gstLateFee({ period: "122026", dueOn: "2027-01-24", filedOn: "2027-03-25", nil: true, aato: "0" }).total).toBe("500.00");
+  });
+  it("s.50(3): Rs 10,000 of IGST credit wrongly taken and used for 60 days at 18% is Rs 295.89", () => {
+    const heads = { igst: "10000", cgst: "0", sgst: "0", cess: "0" };
+    const r = computeItcInterest([{ utilisedOn: "2026-10-20", reversedOn: "2026-12-19", wronglyAvailed: heads, utilised: heads }]);
+    expect(r.rows[0]!.days).toBe(60);
+    expect(r.computed.igst).toBe("295.89"); // 10,000 x 18% x 60 / 365
   });
 });

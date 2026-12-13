@@ -36,5 +36,19 @@ describe("Rule 42 common-credit reversal working", () => {
     expect(r.commonCredit, "C2 = T - T1 - T2 - T3 - T4").toBe("18000.00");
     // D1 = (4000 / 14000) x 18000 = 5142.86; no non-business use so reversal = D1.
     expect(r.reversal).toBe("5142.86");
+    expect(r.ratioPeriod).toBe(FP);
+  });
+
+  // Proviso to Rule 42(1)(d) and Rule 43(1)(g): a period with no turnover takes E/F from the last earlier period that had turnover.
+  // Worked example: next month has no sales; T = 9,000 of common credit, so D1 = (4,000 / 14,000) x 9,000 = 2,571.43 (it was 0.00 before).
+  it("takes E/F from the last period with turnover when the period has none", async () => {
+    const m = Number(FP.slice(0, 2)), y = Number(FP.slice(2));
+    const next = m === 12 ? `01${y + 1}` : `${String(m + 1).padStart(2, "0")}${y}`;
+    const r = (await post("/gst/rule42", { period: next, totalItc: "9000", nonBusinessExclusive: "0", exemptExclusive: "0", blocked: "0", taxableExclusive: "0" })).body;
+    expect(r.ratioPeriod).toBe(FP);
+    expect([r.exemptTurnover, r.totalTurnover, r.reversal]).toEqual(["4000.00", "14000.00", "2571.43"]);
+    // Rule 43: Tc 60,000 -> Tm 1,000 a month; Te = 4,000 / 14,000 x 1,000 = 285.71.
+    const c43 = (await post("/gst/rule43", { period: next, commonCapitalItc: "60000" })).body;
+    expect([c43.ratioPeriod, c43.monthlyCredit, c43.reversal]).toEqual([FP, "1000.00", "285.71"]);
   });
 });

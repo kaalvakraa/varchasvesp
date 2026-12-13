@@ -13,6 +13,7 @@ const ProfileSchema = z.object({
   turnoverCurrentEst: z.number().nonnegative().default(0),
   employeeCount: z.number().int().nonnegative().default(0),
   networthClass: z.enum(["smc", "non_smc", "listed"]),
+  framework: z.enum(["AS", "Ind AS"]).nullish(),
   foreign: z.boolean().default(false),
   effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });

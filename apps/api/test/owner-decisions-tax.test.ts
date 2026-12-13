@@ -52,15 +52,16 @@ describe("Income-tax Act, 2025: the section label in force on the transaction da
     expect((await post("/tds/deductions", { deducteeId: id.landlord, section: "194I(b)", date: "2026-06-10", base: "60000" })).status).toBe(201);
     expect((await post("/tds/deductions", { deducteeId: id.contractor, section: "194C", date: "2026-06-12", base: "50000" })).status).toBe(201);
     const q1 = await get("/tds/26q?fy=2026-27&quarter=1");
-    expect(q1.deductees.find((d: { section: string }) => d.section === "194I(b)")).toMatchObject({ section: "194I(b)", sectionLabel: "393(1)", sectionMappingPending: false });
-    expect(q1.deductees.find((d: { section: string }) => d.section === "194C")).toMatchObject({ sectionLabel: "194C", sectionMappingPending: true });
-    expect(q1.files.deductees.content).toContain("AAAFL1234L,Landlord LLP,393(1),");
+    expect(q1.deductees.find((d: { section: string }) => d.section === "194I(b)")).toMatchObject({ section: "194I(b)", sectionLabel: "393(1) Sl. No. 2(ii)", sectionMappingPending: false });
+    // CA answers of 9 Dec 2026: every code is mapped, 194C included (393(1) Sl. No. 6(i)).
+    expect(q1.deductees.find((d: { section: string }) => d.section === "194C")).toMatchObject({ sectionLabel: "393(1) Sl. No. 6(i)", sectionMappingPending: false });
+    expect(q1.files.deductees.content).toContain("AAAFL1234L,Landlord LLP,393(1) Sl. No. 2(ii),");
     const q4 = await get("/tds/26q?fy=2025-26&quarter=4");
     expect(q4.deductees[0]).toMatchObject({ section: "194I(b)", sectionLabel: "194I(b)", sectionMappingPending: false });
     expect(q4.files.deductees.content).toContain("AAAFL1234L,Landlord LLP,194I(b),");
     const cert = await get(`/tds/certificate?deducteeId=${id.landlord}&fy=2026-27&quarter=1`);
-    expect(cert.rows[0]).toMatchObject({ section: "194I(b)", sectionLabel: "393(1)" });
-    expect(((await get("/tds/deductions?fy=2026-27")) as { section: string; sectionLabel: string }[]).find((d) => d.section === "194I(b)")!.sectionLabel).toBe("393(1)");
+    expect(cert.rows[0]).toMatchObject({ section: "194I(b)", sectionLabel: "393(1) Sl. No. 2(ii)" });
+    expect(((await get("/tds/deductions?fy=2026-27")) as { section: string; sectionLabel: string }[]).find((d) => d.section === "194I(b)")!.sectionLabel).toBe("393(1) Sl. No. 2(ii)");
   });
 });
 
