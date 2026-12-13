@@ -340,6 +340,13 @@ export async function cancelProductionOrder(tx: Tx, actor: Actor, id: string, re
   await assertActorWarehouses(tx, actor, [o.sourceWarehouseId, o.targetWarehouseId]);
   if (o.status === "cancelled") throw conflict("already_cancelled");
   const entries = await tx.select({ id: tables.productionEntries.id }).from(tables.productionEntries).where(eq(tables.productionEntries.orderId, id));
+  // Cancelling takes the finished goods back out of the store they were made into. If some of them have since been
+  // sold, used or moved, that would take back goods that are no longer there and leave the store below zero.
+  if (dec(o.producedQty).gt(0)) {
+    const company = await resolveCompany(tx, o.companyId);
+    const [onHand] = await stockPositions(tx, company, "9999-12-31", { itemIds: [o.itemId], warehouseId: o.targetWarehouseId });
+    if (dec(onHand?.qty ?? 0).lt(o.producedQty)) throw conflict("production_output_used");
+  }
   for (const e of entries) await reverseMoves(tx, actor, "production_entry", e.id);
   await tx.update(tables.productionOrders).set({ status: "cancelled" }).where(eq(tables.productionOrders.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "cancel", entity: "production_order", entityId: id, after: { reason, entries: entries.length }, ip: actor.ip });

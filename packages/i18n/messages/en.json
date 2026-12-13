@@ -2956,7 +2956,8 @@
       "warehouse_archived": "One of the warehouses is archived. Restore it in Inventory settings first.",
       "invalid_qty": "Enter quantities of more than 0, with up to 4 decimals.",
       "invalid_rate": "Enter rates of 0 or more, with up to 4 decimals.",
-      "date_required": "Enter the date of the journal."
+      "date_required": "Enter the date of the journal.",
+      "expiry_before_date": "The batch expiry date is before the date the goods come in. Check the expiry date."
     },
     "belowZero": "Saved. These items are now below zero:",
     "belowZeroLine": "{item} at {warehouse}: {qty}",
@@ -3097,7 +3098,8 @@
       "unknown_item": "That item was not found.",
       "qty_must_be_positive": "Quantities must be above zero.",
       "reason_required": "Give a reason for rejecting.",
-      "bill_draft_total_mismatch": "The calculated total differs from the confirmed supplier total."
+      "bill_draft_total_mismatch": "The calculated total differs from the confirmed supplier total.",
+      "expiry_before_date": "The batch expiry date is before the date the goods come in. Check the expiry date."
     },
     "read": {
       "button": "Read bill",
@@ -3357,7 +3359,9 @@
       "irn_already_generated": "An e-invoice (IRN) already exists for this document.",
       "no_irn": "This document has no e-invoice to cancel.",
       "ewb_already_generated": "An e-way bill already exists for this invoice.",
-      "no_active_ewb": "This invoice has no active e-way bill."
+      "no_active_ewb": "This invoice has no active e-way bill.",
+      "quotation_expired": "This quotation's validity has ended. Make a fresh quotation for the customer.",
+      "challan_before_order": "The challan date can't be before the date of the sales order it delivers."
     },
     "quotations": {
       "title": "Quotations",
@@ -4496,7 +4500,8 @@
       "unknown_sales_order": "That sales order isn't open in this business.",
       "date_before_order": "The date can't be before the production order's own date.",
       "date_before_challan": "Goods can't come back before the date they were sent.",
-      "duplicate_line": "Each item can appear only once on a job-work challan. Add the quantities together."
+      "duplicate_line": "Each item can appear only once on a job-work challan. Add the quantities together.",
+      "production_output_used": "Some of what this order made has already been sold, used or moved out of the store it was made into. Bring those goods back first, or leave the order as it is."
     }
   },
   "pos": {

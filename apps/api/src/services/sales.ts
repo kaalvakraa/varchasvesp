@@ -244,16 +244,22 @@ export async function setQuotationStatus(tx: Tx, actor: Actor, id: string, statu
   if (!q) throw notFound();
   if (q.status === "converted") throw conflict("quotation_converted");
   if (q.status === "cancelled") throw conflict("already_cancelled");
+  // The prices offered lapse with the quotation. Accepting one after that would hold the business to rates it no longer
+  // stands by, so an expired quotation is re-issued instead. Declining or cancelling it stays open.
+  if (status === "accepted" && q.status === "open" && q.validUntil < businessDate()) throw conflict("quotation_expired");
   await tx.update(tables.quotations).set({ status }).where(eq(tables.quotations.id, id));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: status === "cancelled" ? "cancel" : "update", entity: "quotation", entityId: id, after: { status }, ip: actor.ip });
 }
 
 /** Marks a quotation as turned into an order or invoice. It must be open (or accepted) and for the same customer. */
-async function convertQuotation(tx: Tx, companyId: string, quotationId: string, customerId: string, kind: "order" | "invoice", docId: string) {
+async function convertQuotation(tx: Tx, companyId: string, quotationId: string, customerId: string, kind: "order" | "invoice", docId: string, date: string) {
   const [q] = await tx.select().from(tables.quotations).where(eq(tables.quotations.id, quotationId)).for("update");
   if (!q || q.companyId !== companyId) throw badRequest("unknown_quotation");
   if (q.customerId !== customerId) throw badRequest("quotation_customer_mismatch");
   if (q.status !== "open" && q.status !== "accepted") throw conflict("quotation_not_open");
+  // An open quotation turned into an order or invoice is accepted by that act, so it has to be still valid on that
+  // document's date. One the customer accepted in time can be converted later.
+  if (q.status === "open" && q.validUntil < date) throw conflict("quotation_expired");
   await tx.update(tables.quotations).set({ status: "converted", convertedKind: kind, convertedId: docId }).where(eq(tables.quotations.id, quotationId));
 }
 
@@ -301,7 +307,7 @@ export async function createSalesOrder(tx: Tx, actor: Actor, input: OrderInput, 
     tenantId: actor.tenantId, orderId: order!.id, lineNo: i + 1, itemId: l.itemId, description: l.description ?? null,
     qty: q4(l.qty), rate: l.rate, discount: money(l.discount), gstRate: l.gstRate, cessRate: l.cessRate, ...taxFields(tax.lines[i]!), total: tax.lines[i]!.total,
   })));
-  if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "order", order!.id);
+  if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "order", order!.id, input.date);
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "sales_order", entityId: order!.id, after: { number, customer: customer.name, total: tax.grandTotal, status }, ip: actor.ip });
   return Object.assign(order!, { warnings });
 }
@@ -513,6 +519,8 @@ export async function createDeliveryNote(tx: Tx, actor: Actor, input: DeliveryIn
     if (!o || o.companyId !== company.id) throw badRequest("unknown_order");
     if (o.customerId !== customer.id) throw badRequest("order_customer_mismatch");
     if (o.status === "draft" || o.status === "cancelled" || o.status === "closed") throw conflict("order_not_open");
+    // Goods sent against an order go out on or after the day it was taken.
+    if (input.date < o.date) throw badRequest("challan_before_order");
     orderLines = await tx.select().from(tables.salesOrderLines).where(eq(tables.salesOrderLines.orderId, o.id)).for("update");
   }
   for (const l of input.lines) {
@@ -845,7 +853,7 @@ export async function createSalesInvoice(tx: Tx, actor: Actor, input: InvoiceInp
   for (const nid of new Set(deliveryLines.map((d) => d.note.id))) await refreshNoteStatus(tx, nid);
   for (const oid of new Set([input.orderId, ...deliveryLines.map((d) => d.note.orderId)].filter((x): x is string => !!x))) await refreshOrderStatus(tx, oid);
 
-  if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "invoice", invoice!.id);
+  if (input.quotationId) await convertQuotation(tx, company.id, input.quotationId, customer.id, "invoice", invoice!.id, input.date);
   // CA-003: TCS under 206C(1F) on notified luxury goods over Rs 10 lakh, posted to TCS payable and linked to this invoice (see collectLuxuryTcsOnInvoice).
   const tcs = lines.some((l) => l.item.luxuryGoods) ? await collectLuxuryTcsOnInvoice(tx, actor, {
     companyId: company.id, customerId: customer.id, invoiceId: invoice!.id, number, date: input.date,

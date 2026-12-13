@@ -325,6 +325,8 @@ export async function createGoodsReceipt(tx: Tx, actor: Actor, input: ReceiptInp
   const profile = await profileDefaults(tx, company.id, supplier.id);
   const warehouseId = input.warehouseId ?? profile?.defaultWarehouseId ?? (await defaultWarehouse(tx, company));
   if (!input.lines.length) throw badRequest("no_lines");
+  // A batch that has expired before the day it is received is almost always a mistyped date.
+  if (input.lines.some((l) => l.expiry && l.expiry < input.date)) throw badRequest("expiry_before_date");
 
   let orderLines: (typeof tables.purchaseOrderLines.$inferSelect)[] = [];
   const sourceIds = input.lines.flatMap((l) => l.orderLineId ? [l.orderLineId] : []);
@@ -681,6 +683,8 @@ export async function createPurchaseBill(tx: Tx, actor: Actor, input: BillInput)
   if (input.supplierInvoiceDate > input.date) throw badRequest("invoice_after_posting_date");
   // Credit runs from the supplier's invoice date, so a due date before it is a typing mistake.
   if (input.dueOn && input.dueOn < input.supplierInvoiceDate) throw badRequest("due_before_invoice_date");
+  // Lines billed without a goods receipt bring the stock in on the bill date, so their batch can't be expired already.
+  if (input.lines.some((l) => !l.receiptLineId && l.expiry && l.expiry < input.date)) throw badRequest("expiry_before_date");
   const [sourceOrder] = input.orderId ? await tx.select().from(tables.purchaseOrders).where(eq(tables.purchaseOrders.id, input.orderId)).for("update") : [];
   if (input.orderId && (!sourceOrder || sourceOrder.companyId !== company.id)) throw badRequest("unknown_order");
   if (sourceOrder) {

@@ -86,9 +86,20 @@ export async function stockPositions(tx: Tx, company: { id: string; valuationMet
     const [itemId, warehouseId] = k.split("|") as [string, string];
     const v = valueStock(g.map(valuationMove), company.valuationMethod as ValuationMethod);
     const qty = dec(v.qty);
-    out.push({ itemId, warehouseId, qty: v.qty, value: v.value, rate: qty.gt(0) ? money(dec(v.value).div(qty)) : "0.00" });
+    out.push({ itemId, warehouseId, qty: v.qty, value: v.value, rate: unitRate(qty, v.value) });
   }
   return out;
+}
+
+/**
+ * Value per unit of a stock position. Below zero the shortfall is valued at the last cost, so value and quantity are both
+ * negative and their ratio is still that cost; showing 0.00 there hid the rate the negative value was worked out at.
+ * A total whose value and quantity point different ways (one store short, another holding) has no meaningful rate.
+ */
+function unitRate(qty: ReturnType<typeof dec>, value: string | ReturnType<typeof dec>): string {
+  if (qty.isZero()) return "0.00";
+  const rate = dec(value).div(qty);
+  return rate.isNegative() ? "0.00" : money(rate);
 }
 
 /** Total stock value as of a date: the closing stock figure for the P&L and balance sheet. */
@@ -229,6 +240,10 @@ export async function postStockJournal(tx: Tx, actor: Actor, input: StockJournal
     if (retired.length) throw badRequest("item_archived");
   }
 
+  // Goods taken in on an adjustment can't already be past their expiry on the day they come in. Opening stock
+  // may still hold expired goods waiting to go back or be written off, so it keeps its expiry as entered.
+  if (input.kind === "adjustment" && input.lines.some((l) => l.direction === "in" && l.expiry && l.expiry < date)) throw badRequest("expiry_before_date");
+
   const numberDate = input.kind === "opening" ? company.booksBeginOn : date;
   const number = await documentNumber(tx, actor, company, numberDate, STOCK_JOURNAL_SERIES);
   const [journal] = await tx.insert(tables.stockJournals).values({
@@ -334,7 +349,7 @@ export async function stockSummary(tx: Tx, company: Company, asOf: string, wareh
     const available = qty.minus(held).minus(promised);
     return {
       itemId: item.id, name: item.name, nameHi: item.nameHi, sku: item.sku, uom, archived: item.archived,
-      qty: qty.toFixed(4), value: money(value), rate: qty.gt(0) ? money(value.div(qty)) : "0.00",
+      qty: qty.toFixed(4), value: money(value), rate: unitRate(qty, value),
       ...(includeCommitments ? {
         openOrderCommitmentQty: promised.toDecimalPlaces(4).toFixed(4),
         heldQty: held.toDecimalPlaces(4).toFixed(4),
