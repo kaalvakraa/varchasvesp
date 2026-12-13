@@ -58,13 +58,39 @@ class _ConflictsScreenState extends State<ConflictsScreen> {
           if (c.subject.isNotEmpty || c.date != null) Text([c.subject, c.date].where((x) => x != null && x.isNotEmpty).join('  ')),
           const SizedBox(height: 6),
           Text(t.conflictWhy(reasonText(t, c.code)), style: TextStyle(color: scheme.error)),
+          if (c.isSyncConflict && c.canDiscard) ...[
+            const SizedBox(height: 6),
+            Text(t.conflictSyncNote, style: Theme.of(context).textTheme.bodySmall),
+          ],
           if (!c.canDiscard) ...[
             const SizedBox(height: 6),
             Text(t.conflictBillNote, style: Theme.of(context).textTheme.bodySmall),
           ],
           const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            if (c.canDiscard)
+            if (c.isSyncConflict && c.canDiscard)
+              FilledButton(
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(t.conflictUseServerAsk),
+                      content: Text(t.conflictUseServerBody),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.commonCancel)),
+                        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t.conflictUseServer)),
+                      ],
+                    ),
+                  );
+                  if (ok == true) {
+                    await useServerCopy(sync.db, c.seq);
+                    await sync.syncNow();
+                    _reload(sync);
+                  }
+                },
+                child: Text(t.conflictUseServer),
+              )
+            else if (c.canDiscard)
               TextButton(
                 onPressed: () async {
                   final ok = await showDialog<bool>(
@@ -86,15 +112,17 @@ class _ConflictsScreenState extends State<ConflictsScreen> {
                 },
                 child: Text(t.conflictDiscard),
               ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: () async {
-                await retryOne(sync.db, c.seq);
-                await sync.syncNow();
-                _reload(sync);
-              },
-              child: Text(t.conflictRetry),
-            ),
+            if (c.canRetry) ...[
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: () async {
+                  await retryOne(sync.db, c.seq);
+                  await sync.syncNow();
+                  _reload(sync);
+                },
+                child: Text(t.conflictRetry),
+              ),
+            ],
           ]),
         ]),
       ),
@@ -110,6 +138,7 @@ String kindLabel(AppLocalizations t, String kind) => switch (kindLabelKey(kind))
       'attendance' => t.conflictKindAttendance,
       'claim' => t.conflictKindClaim,
       'order' => t.conflictKindOrder,
+      'count' => t.conflictKindCount,
       _ => t.conflictKindOther,
     };
 
@@ -121,5 +150,6 @@ String reasonText(AppLocalizations t, String code) => switch (code) {
       'session_closed' => t.conflictReasonSessionClosed,
       'forbidden' || 'missing_permission' => t.conflictReasonForbidden,
       'device_revoked' => t.conflictReasonDeviceRevoked,
+      'sync_conflict' => t.conflictReasonSyncConflict,
       _ => t.conflictReasonOther(code),
     };

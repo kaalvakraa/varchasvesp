@@ -65,4 +65,31 @@ void main() {
     await expectLater(discardOne(db, seq), throwsStateError);
     expect(await db.select(db.outbox).get(), hasLength(1));
   });
+
+  test('a sync conflict cannot be tried again; using the server\'s copy drops this device\'s version and reads everything again', () async {
+    await voucher('v1');
+    await queue('voucher.create', {'id': 'v1', 'number': 'J-v1'}, error: 'sync_conflict');
+    await db.setMeta('cursor', 'c-42');
+    final c = (await loadConflicts(db)).single;
+    expect(c.isSyncConflict, isTrue);
+    expect(c.canRetry, isFalse);
+    expect(c.canDiscard, isTrue);
+    await useServerCopy(db, c.seq);
+    expect(await db.select(db.outbox).get(), isEmpty);
+    expect(await db.select(db.vouchers).get(), isEmpty);
+    expect(await db.getMeta('cursor'), isNull);
+  });
+
+  test('only a sync conflict is answered with the server\'s copy, and never a counter bill', () async {
+    await voucher('v1');
+    await queue('voucher.create', {'id': 'v1'});
+    await expectLater(useServerCopy(db, (await loadConflicts(db)).single.seq), throwsStateError);
+    expect((await loadConflicts(db)).single.canRetry, isTrue);
+
+    await queue('pos.bill', {'id': 'b1', 'number': 'POS/1', 'total': '500.00'}, error: 'sync_conflict');
+    final bill = (await loadConflicts(db)).last;
+    expect(bill.canRetry, isFalse);
+    await expectLater(useServerCopy(db, bill.seq), throwsStateError);
+    expect(await db.select(db.outbox).get(), hasLength(2));
+  });
 }

@@ -31525,6 +31525,27 @@ class AppLocalizationsBn extends AppLocalizations {
       'This bill was already given to the customer. Ask the owner to put it right on the server.';
 
   @override
+  String get conflictKindCount => 'Stock count';
+
+  @override
+  String get conflictReasonSyncConflict =>
+      'The server already has a different version of this from this device. It kept the first one and set this one aside for the owner.';
+
+  @override
+  String get conflictSyncNote =>
+      'Trying again sends the same change and is refused again. Use the copy the server already has, or ask the owner to look at it on the web.';
+
+  @override
+  String get conflictUseServer => 'Use the server\'s copy';
+
+  @override
+  String get conflictUseServerAsk => 'Use the server\'s copy?';
+
+  @override
+  String get conflictUseServerBody =>
+      'This device\'s version is removed, and the copy the server already has comes back at the next sync.';
+
+  @override
   String conflictAmount(String amount) {
     return '$amount';
   }

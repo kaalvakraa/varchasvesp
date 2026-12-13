@@ -207,8 +207,9 @@ class SyncService extends ChangeNotifier {
   }
 
   /// Parks a failed op back into the queue (after the user fixed the cause, e.g. unlocked a period).
+  /// A sync conflict stays where it is: sending the same change again is refused again, so it waits on the refused-changes screen.
   Future<void> retryFailed() async {
-    await (db.update(db.outbox)..where((o) => o.state.equals('failed'))).write(const OutboxCompanion(state: Value('pending'), error: Value(null)));
+    await (db.update(db.outbox)..where((o) => o.state.equals('failed') & (o.error.isNull() | o.error.equals('sync_conflict').not()))).write(const OutboxCompanion(state: Value('pending'), error: Value(null)));
     await syncNow();
   }
 }

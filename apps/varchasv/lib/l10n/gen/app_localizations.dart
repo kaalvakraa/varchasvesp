@@ -56382,6 +56382,42 @@ abstract class AppLocalizations {
   /// **'This bill was already given to the customer. Ask the owner to put it right on the server.'**
   String get conflictBillNote;
 
+  /// No description provided for @conflictKindCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock count'**
+  String get conflictKindCount;
+
+  /// No description provided for @conflictReasonSyncConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The server already has a different version of this from this device. It kept the first one and set this one aside for the owner.'**
+  String get conflictReasonSyncConflict;
+
+  /// No description provided for @conflictSyncNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying again sends the same change and is refused again. Use the copy the server already has, or ask the owner to look at it on the web.'**
+  String get conflictSyncNote;
+
+  /// No description provided for @conflictUseServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the server's copy'**
+  String get conflictUseServer;
+
+  /// No description provided for @conflictUseServerAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the server's copy?'**
+  String get conflictUseServerAsk;
+
+  /// No description provided for @conflictUseServerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device's version is removed, and the copy the server already has comes back at the next sync.'**
+  String get conflictUseServerBody;
+
   /// No description provided for @conflictAmount.
   ///
   /// In en, this message translates to:

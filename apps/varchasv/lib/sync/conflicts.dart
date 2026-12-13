@@ -7,6 +7,12 @@ import '../data/database.dart';
 /// One change this device made that the server refused, with what it was and why, so a person can decide what to do about it.
 class Conflict {
   const Conflict({required this.seq, required this.opId, required this.kind, required this.code, required this.subject, required this.amount, required this.date, required this.canDiscard});
+
+  /// Whether sending it again could work. A sync conflict cannot: the same change goes out and is refused the same way.
+  bool get canRetry => canRetryCode(code);
+
+  /// The server already holds a different version of this document from this device (V-11): it kept the first and quarantined this one.
+  bool get isSyncConflict => code == 'sync_conflict';
   final int seq;
   final String opId;
   final String kind;
@@ -32,6 +38,7 @@ String kindLabelKey(String kind) => switch (kind) {
       'attendance.mark' => 'attendance',
       'expense.claim' => 'claim',
       'sales.order' => 'order',
+      'stock.count' => 'count',
       _ => 'other',
     };
 
@@ -39,6 +46,9 @@ String kindLabelKey(String kind) => switch (kind) {
 const fixableCodes = {'period_locked', 'gstr1_filed_for_period', 'unknown_account', 'unknown_item', 'session_closed', 'device_revoked', 'permission', 'forbidden'};
 
 bool canDiscardKind(String kind) => kind != 'pos.bill';
+
+/// A sync conflict is refused on content, not on something a person can put right, so trying again only repeats it.
+bool canRetryCode(String code) => code != 'sync_conflict';
 
 Conflict toConflict(OutboxData o) {
   Map<String, dynamic> p;
@@ -95,6 +105,18 @@ Future<void> discardOne(LocalDb db, int seq) async {
     }
     await (db.delete(db.outbox)..where((x) => x.seq.equals(seq))).go();
   });
+}
+
+/// Answers a sync conflict by keeping what the server already has: this device's version leaves, and the next sync reads
+/// everything again from the start, so the server's copy comes back in its place. Counter bills cannot be answered this way
+/// (the customer has the bill); the owner resolves those from the quarantine on the web.
+Future<void> useServerCopy(LocalDb db, int seq) async {
+  final o = await (db.select(db.outbox)..where((x) => x.seq.equals(seq))).getSingleOrNull();
+  if (o == null) return;
+  if (o.error != 'sync_conflict') throw StateError('not_a_sync_conflict');
+  await discardOne(db, seq);
+  // The server's version was sent to this device before the cursor moved past it, so only a full read brings it back.
+  await db.setMeta('cursor', null);
 }
 
 Future<void> _markLocal(LocalDb db, OutboxData o, {required String state, required String? error}) async {
