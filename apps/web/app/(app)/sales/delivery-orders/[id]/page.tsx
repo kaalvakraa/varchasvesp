@@ -7,12 +7,16 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Card, PageHeader } from "@/components/ui";
 import { localName } from "@/lib/format";
 import { customers, items } from "@/lib/masters";
-import { serverApi, type Me } from "@/lib/server-api";
+import { documentTitle, serverApi, type Me } from "@/lib/server-api";
 
 interface Line { id: string; itemId: string; qty: string; dispatched: string; toDispatch: string; billed: string; difference: string }
 interface Order {
   id: string; number: string; date: string; deliverBy: string | null; transporter: string | null; status: string; narration: string | null; customerId: string;
   lines: Line[]; challans: { id: string; number: string; date: string; status: string }[];
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return documentTitle(`/delivery-orders/${encodeURIComponent((await params).id)}`);
 }
 
 export default async function DeliveryOrderPage({ params }: { params: Promise<{ id: string }> }) {

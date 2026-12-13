@@ -9,9 +9,13 @@ import { PurchaseWarnings } from "@/components/purchase/PurchaseWarnings";
 import { ReturnForm } from "@/components/purchase/ReturnForm";
 import { paySupplierHref } from "@/lib/purchase-flow";
 import { parseSavedWarnings } from "@/lib/saved-warnings";
-import { serverApi, type Me } from "@/lib/server-api";
+import { documentTitle, serverApi, type Me } from "@/lib/server-api";
 
 type Bill = Doc & { supplierInvoiceNo: string; supplierInvoiceDate: string; reverseCharge: boolean; voucherId: string | null; matchStatus: "unchecked" | "matched" | "exception"; paymentHold: boolean; holdReason: string | null; holdOverrideReason: string | null };
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return documentTitle(`/purchase-bills/${encodeURIComponent((await params).id)}`);
+}
 
 export default async function BillPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ creditNote?: string; w?: string }> }) {
   const { id } = await params;

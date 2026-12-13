@@ -32,6 +32,23 @@ export async function serverApi<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/**
+ * The browser tab title for a document page: its number, which the root layout follows with the app name. A
+ * title is a nicety, so anything other than a readable document leaves the default title rather than
+ * redirecting or failing the page; the page's own load decides what the reader sees.
+ */
+export async function documentTitle(path: string): Promise<{ title?: string }> {
+  try {
+    const cookieHeader = (await cookies()).toString();
+    const res = await fetch(`${API_URL}${path}`, { headers: { cookie: cookieHeader }, cache: "no-store" });
+    if (!res.ok) return {};
+    const body = await res.json() as { number?: unknown };
+    return typeof body.number === "string" && body.number ? { title: body.number } : {};
+  } catch {
+    return {};
+  }
+}
+
 export interface Me {
   user: { id: string; email: string; name: string; locale: string };
   tenantId: string | null;

@@ -7,9 +7,13 @@ import { DeliveryProofPanel, type Proof } from "@/components/sales/DeliveryProof
 import { ReturnGoods } from "@/components/sales/ReturnGoods";
 import { InvoiceWarnings } from "@/components/sales/InvoiceWarnings";
 import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
-import { serverApi, type Me } from "@/lib/server-api";
+import { documentTitle, serverApi, type Me } from "@/lib/server-api";
 
 type Challan = Doc & { reason: string; transporter: string | null; vehicleNo: string | null; invoiceBy?: string; returns: { id: string; date: string; lines: { lineId: string; qty: string }[] }[] };
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return documentTitle(`/delivery-notes/${encodeURIComponent((await params).id)}`);
+}
 
 export default async function DeliveryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ inboundId?: string; w?: string }> }) {
   const { id } = await params;

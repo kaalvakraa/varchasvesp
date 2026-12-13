@@ -11,7 +11,11 @@ import { PromiseLog, type PromiseRow } from "@/components/sales/PromiseLog";
 import { OrderTimeline, type TimelineData } from "@/components/sales/OrderTimeline";
 import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
 import { inventorySetup, items as itemList } from "@/lib/masters";
-import { serverApi, type Me } from "@/lib/server-api";
+import { documentTitle, serverApi, type Me } from "@/lib/server-api";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return documentTitle(`/sales-orders/${encodeURIComponent((await params).id)}`);
+}
 
 export default async function SalesOrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

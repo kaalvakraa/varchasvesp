@@ -11,9 +11,13 @@ import { InvoiceWarnings } from "@/components/sales/InvoiceWarnings";
 import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
 import { SendWhatsApp } from "@/components/sharing/SendWhatsApp";
 import { receivePaymentHref } from "@/lib/sales-flow";
-import { serverApi, type Me } from "@/lib/server-api";
+import { documentTitle, serverApi, type Me } from "@/lib/server-api";
 
 type Invoice = Doc & EinvoiceState & { voucherId: string | null; dueOn: string | null; customerPhone: string | null; placeOfSupply: string; lines: (Doc["lines"][number] & { kind: string })[] };
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return documentTitle(`/sales-invoices/${encodeURIComponent((await params).id)}`);
+}
 
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ w?: string }> }) {
   const { id } = await params;

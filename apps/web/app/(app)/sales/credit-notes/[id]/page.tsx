@@ -4,9 +4,13 @@ import { CancelDocument } from "@/components/CancelDocument";
 import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { EinvoicePanel, type EinvoiceState } from "@/components/sales/EinvoicePanel";
 import { loadFlow, SalesFlowBar } from "@/components/sales/SalesFlowBar";
-import { serverApi, type Me } from "@/lib/server-api";
+import { documentTitle, serverApi, type Me } from "@/lib/server-api";
 
 type CreditNote = Doc & EinvoiceState & { reason: string; invoiceId: string; goodsReturned: boolean };
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return documentTitle(`/credit-notes/${encodeURIComponent((await params).id)}`);
+}
 
 export default async function CreditNotePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

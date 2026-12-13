@@ -8,7 +8,11 @@ import { OrderDates, type OrderDatesDoc } from "@/components/purchase/OrderDates
 import { OrderMatch } from "@/components/purchase/OrderMatch";
 import { loadPurchaseFlow, PurchaseFlowBar } from "@/components/purchase/PurchaseFlowBar";
 import { ActionMenu } from "@/components/sales/ActionMenu";
-import { serverApi, type Me } from "@/lib/server-api";
+import { documentTitle, serverApi, type Me } from "@/lib/server-api";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return documentTitle(`/purchase-orders/${encodeURIComponent((await params).id)}`);
+}
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

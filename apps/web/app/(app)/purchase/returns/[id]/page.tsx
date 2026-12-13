@@ -4,7 +4,11 @@ import { DocDetail, type Doc } from "@/components/purchase/DocDetail";
 import { loadPurchaseFlow, PurchaseFlowBar } from "@/components/purchase/PurchaseFlowBar";
 import { PurchaseWarnings } from "@/components/purchase/PurchaseWarnings";
 import { parseSavedWarnings } from "@/lib/saved-warnings";
-import { serverApi, type Me } from "@/lib/server-api";
+import { documentTitle, serverApi, type Me } from "@/lib/server-api";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return documentTitle(`/purchase-returns/${encodeURIComponent((await params).id)}`);
+}
 
 export default async function ReturnPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ w?: string }> }) {
   const { id } = await params;
