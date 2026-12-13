@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { downloadCsv } from "@/lib/csv";
 import { rupees } from "@/lib/format";
-import { downloadXlsx } from "@/lib/xlsx-export";
+import { downloadXlsx, type XlsxType } from "@/lib/xlsx-export";
 import { Badge } from "../ui";
 import { useOverlay } from "../shortcuts/ShortcutProvider";
 import { EmptyState } from "./states";
@@ -19,8 +19,14 @@ export type Row = { id: string; href?: string } & Record<string, Cell | undefine
 export interface Column {
   key: string;
   label: string;
-  /** text and link run left; date is shown as 15 Nov 2026 and sorts as ISO; money and count run right in tabular figures and are totalled. */
-  type?: "text" | "link" | "date" | "money" | "count" | "status";
+  /**
+   * text and link run left; date is shown as 15 Nov 2026 and sorts as ISO; money and count run right in tabular figures and are
+   * totalled. qty is a quantity of up to three decimals: it runs right and sorts as a number, but isn't totalled, since rows
+   * can be in different units.
+   */
+  type?: "text" | "link" | "date" | "money" | "count" | "qty" | "status";
+  /** A money or count column that means nothing added up, such as a rate. */
+  noTotal?: boolean;
   /** Hidden until the person turns it on in Columns. */
   hidden?: boolean;
   /** Keep out of the search (a status label is searchable; a long note is not worth it). */
@@ -29,6 +35,8 @@ export interface Column {
 
 const text = (c: Cell | undefined) => (c === null || c === undefined ? "" : typeof c === "object" ? c.label : String(c));
 const num = (c: Cell | undefined) => Number(typeof c === "object" && c ? c.label : c) || 0;
+const numeric = (c: Column | undefined) => c?.type === "money" || c?.type === "count" || c?.type === "qty";
+const figure = (c: Column, v: Cell | undefined) => (c.type === "money" ? rupees(num(v)) : c.type === "qty" ? num(v).toLocaleString("en-IN", { maximumFractionDigits: 3 }) : num(v).toLocaleString("en-IN"));
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 
 /**
@@ -37,8 +45,10 @@ const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en
  * are shown and totals the money columns for exactly those rows. The person's sort and column choice are remembered per
  * register on this device. Export writes what is on screen: a real Excel file (dates as dates, a SUBTOTAL total) or CSV.
  */
-export function DataTable({ id, title, note, columns, rows, empty, limitNote, filters }: {
+export function DataTable({ id, title, note, columns, rows, empty, limitNote, filters, actions }: {
   id: string; title: string; note?: string; columns: Column[]; rows: Row[]; empty: { title: string; hint?: string }; limitNote?: string; filters?: ReactNode;
+  /** Buttons or links for a row, by row id, shown in a last column that is neither sorted, searched nor exported. */
+  actions?: Record<string, ReactNode>;
 }) {
   const t = useTranslations("table");
   const [q, setQ] = useState("");
@@ -84,12 +94,12 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
       && Object.entries(columnFilters).every(([key, value]) => !value.trim() || text(r[key]).toLowerCase().includes(value.trim().toLowerCase())));
     if (sort) {
       const col = columns.find((c) => c.key === sort.key);
-      const money = col?.type === "money" || col?.type === "count";
-      out = [...out].sort((a, b) => (money ? num(a[sort.key]) - num(b[sort.key]) : text(a[sort.key]).localeCompare(text(b[sort.key]), "en", { numeric: true })) * sort.dir);
+      const byNumber = numeric(col);
+      out = [...out].sort((a, b) => (byNumber ? num(a[sort.key]) - num(b[sort.key]) : text(a[sort.key]).localeCompare(text(b[sort.key]), "en", { numeric: true })) * sort.dir);
     }
     return out;
   }, [rows, q, sort, columns, columnFilters, activeStatus, statusKey]);
-  const totals = shown.filter((c) => c.type === "money" || c.type === "count").map((c) => ({ key: c.key, type: c.type!, sum: view.reduce((s, r) => s + num(r[c.key]), 0) }));
+  const totals = shown.filter((c) => (c.type === "money" || c.type === "count") && !c.noTotal).map((c) => ({ key: c.key, type: c.type!, sum: view.reduce((s, r) => s + num(r[c.key]), 0) }));
 
   const toggleSort = (key: string) => {
     const next = sort?.key !== key ? { key, dir: 1 as const } : sort.dir === 1 ? { key, dir: -1 as const } : null;
@@ -101,8 +111,8 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
     setHidden(next);
     remember(sort, next);
   };
-  const exportRows = () => view.map((r) => shown.map((c) => (c.type === "money" || c.type === "count" ? (r[c.key] === null || r[c.key] === undefined ? null : num(r[c.key])) : text(r[c.key]) || null)));
-  const exportCols = shown.map((c) => ({ label: c.label, type: (c.type === "money" ? "money" : c.type === "count" ? "count" : c.type === "date" ? "date" : "text") as "money" | "count" | "date" | "text" }));
+  const exportRows = () => view.map((r) => shown.map((c) => (numeric(c) ? (r[c.key] === null || r[c.key] === undefined ? null : num(r[c.key])) : text(r[c.key]) || null)));
+  const exportCols = shown.map((c) => ({ label: c.label, type: (c.type === "money" || c.type === "count" || c.type === "qty" || c.type === "date" ? c.type : "text") as XlsxType, ...(c.noTotal ? { noTotal: true } : {}) }));
   const stamp = new Date().toISOString().slice(0, 10);
   async function toExcel() {
     setExporting(true);
@@ -111,7 +121,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
   }
   const toCsv = () => { downloadCsv(`${id}-${stamp}`, [shown.map((c) => c.label), ...exportRows()]); setMenu(false); };
 
-  const align = (c: Column) => (c.type === "money" || c.type === "count" ? "text-right" : "text-left");
+  const align = (c: Column) => (numeric(c) ? "text-right" : "text-left");
   const btn = "inline-flex h-11 items-center md:h-8 gap-1.5 rounded-lg border border-border-input bg-surface px-2.5 text-[0.8571rem] font-medium text-text shadow-raised hover:bg-surface-2";
 
   return (
@@ -176,7 +186,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
                 return (
                   <th key={c.key} scope="col" aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : "none"}
                     className={clsx("sticky top-0 z-10 h-10 border-b border-border-strong bg-surface-3 px-3 text-[0.78rem] font-semibold text-muted", align(c), i === 0 && "pl-4")}>
-                    <div className={clsx("relative flex items-center gap-2", (c.type === "money" || c.type === "count") && "justify-end")}>
+                    <div className={clsx("relative flex items-center gap-2", numeric(c) && "justify-end")}>
                       <button type="button" onClick={() => toggleSort(c.key)} className="inline-flex items-center gap-1 hover:text-text focus-visible:text-text">
                         <span className={on ? "font-medium text-text" : undefined}>{c.label}</span>
                         {on ? (sort!.dir === 1 ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />) : null}
@@ -187,6 +197,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
                   </th>
                 );
               })}
+              {actions ? <th scope="col" className="sticky top-0 z-10 h-10 border-b border-border-strong bg-surface-3 px-3" /> : null}
             </tr>
           </thead>
           <tbody>
@@ -195,13 +206,14 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
                 <td className="h-10 border-b border-border px-3 text-left text-muted">{view.indexOf(r) + 1}</td>
                 {shown.map((c, i) => {
                   const v = r[c.key];
-                  const cls = clsx("h-10 border-b border-border px-3 whitespace-nowrap group-last:border-b-0", align(c), i === 0 && "pl-4", (c.type === "money" || c.type === "count") && "num");
+                  const cls = clsx("h-10 border-b border-border px-3 whitespace-nowrap group-last:border-b-0", align(c), i === 0 && "pl-4", numeric(c) && "num");
                   if (c.type === "link") return <td key={c.key} className={cls}>{r.href ? <Link href={r.href} className="font-medium text-primary hover:underline">{text(v)}</Link> : text(v)}</td>;
                   if (c.type === "date") return <td key={c.key} className={cls}>{v ? day(String(v)) : <span className="text-faint">-</span>}</td>;
-                  if (c.type === "money" || c.type === "count") return <td key={c.key} className={cls}>{v === null || v === undefined || v === "" ? <span className="text-faint">-</span> : c.type === "money" ? rupees(num(v)) : num(v).toLocaleString("en-IN")}</td>;
+                  if (numeric(c)) return <td key={c.key} className={cls}>{v === null || v === undefined || v === "" ? <span className="text-faint">-</span> : figure(c, v)}</td>;
                   if (c.type === "status") return <td key={c.key} className={cls}>{v ? <Badge tone={typeof v === "object" ? v.tone ?? "neutral" : "neutral"}>{text(v)}</Badge> : <span className="text-faint">-</span>}</td>;
                   return <td key={c.key} className={cls}>{text(v) || <span className="text-faint">-</span>}</td>;
                 })}
+                {actions ? <td className="h-10 border-b border-border px-3 text-right whitespace-nowrap group-last:border-b-0">{actions[r.id] ?? null}</td> : null}
               </tr>
             ))}
           </tbody>
@@ -214,6 +226,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
                   const cls = clsx("sticky bottom-0 h-10 border-t border-border-strong bg-surface px-3 font-medium", align(c), i === 0 && "pl-4", tot && "num");
                   return <td key={c.key} className={cls}>{i === 0 ? t("total", { count: view.length }) : tot ? (tot.type === "money" ? rupees(tot.sum) : tot.sum.toLocaleString("en-IN")) : null}</td>;
                 })}
+                {actions ? <td className="sticky bottom-0 h-10 border-t border-border-strong bg-surface px-3" /> : null}
               </tr>
             </tfoot>
           ) : null}
@@ -234,7 +247,7 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
         <ul>
           {view.map((r) => {
             const [first, ...rest] = shown;
-            const money = rest.find((c) => c.type === "money");
+            const money = rest.find((c) => c.type === "money" && !c.noTotal) ?? rest.find((c) => c.type === "money");
             const status = rest.find((c) => c.type === "status");
             const body = rest.filter((c) => c !== money && c !== status && r[c.key] !== null && r[c.key] !== undefined && r[c.key] !== "");
             return (
@@ -242,13 +255,14 @@ export function DataTable({ id, title, note, columns, rows, empty, limitNote, fi
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     {first ? (r.href && first.type === "link" ? <Link href={r.href} className="block min-h-6 text-[1rem] font-medium text-primary">{text(r[first.key])}</Link> : <p className="text-[1rem] font-medium">{text(r[first.key])}</p>) : null}
-                    {body.length ? <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[0.9286rem]">{body.map((c) => <div key={c.key} className="min-w-0"><dt className="text-[0.8rem] text-muted">{c.label}</dt><dd className={clsx("break-words", (c.type === "money" || c.type === "count") && "num")}>{c.type === "date" ? day(String(r[c.key])) : text(r[c.key])}</dd></div>)}</dl> : null}
+                    {body.length ? <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[0.9286rem]">{body.map((c) => <div key={c.key} className="min-w-0"><dt className="text-[0.8rem] text-muted">{c.label}</dt><dd className={clsx("break-words", numeric(c) && "num")}>{c.type === "date" ? day(String(r[c.key])) : numeric(c) && r[c.key] !== null && r[c.key] !== undefined ? figure(c, r[c.key]) : text(r[c.key])}</dd></div>)}</dl> : null}
                   </div>
                   <div className="shrink-0 text-right">
                     {money ? <p className="num text-[1rem] font-medium">{r[money.key] === null || r[money.key] === undefined ? <span className="text-faint">-</span> : rupees(num(r[money.key]))}</p> : null}
                     {status && r[status.key] ? <div className="mt-1"><Badge tone={typeof r[status.key] === "object" ? (r[status.key] as { tone?: Tone }).tone ?? "neutral" : "neutral"}>{text(r[status.key])}</Badge></div> : null}
                   </div>
                 </div>
+                {actions?.[r.id] ? <div className="mt-2 flex justify-end">{actions[r.id]}</div> : null}
               </li>
             );
           })}

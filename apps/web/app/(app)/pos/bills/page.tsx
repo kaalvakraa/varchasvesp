@@ -1,6 +1,6 @@
-import { AlertTriangle } from "lucide-react";
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { StatusBadge } from "@/components/StatusBadge";
+import { DataTable, type Column, type Row } from "@/components/data/DataTable";
 import { VoidBill } from "@/components/pos/VoidBill";
 import { Button, Card, Input, PageHeader } from "@/components/ui";
 import { rupees, todayIso } from "@/lib/format";
@@ -20,6 +20,30 @@ export default async function PosBillsPage({ searchParams }: { searchParams: Pro
   const [bills, s, me] = await Promise.all([serverApi<Bill[]>(`/pos/bills?date=${date}`), serverApi<Summary>(`/pos/summary?date=${date}`), serverApi<Me>("/auth/me")]);
   const canVoid = date === todayIso() && me.permissions.includes("sales.cancel");
   const canReturn = me.permissions.includes("sales.create");
+  const columns: Column[] = [
+    { key: "number", label: t("pos.bills.number"), type: "link" },
+    { key: "time", label: t("pos.bills.time") },
+    { key: "customer", label: t("sales.customer") },
+    { key: "phone", label: t("pos.bills.phone") },
+    { key: "mode", label: t("pos.bills.mode") },
+    { key: "total", label: t("pos.billing.total"), type: "money" },
+    { key: "status", label: t("purchase.status"), type: "status" },
+  ];
+  // A voided bill stays on the list, marked, but its total is left out of the column total.
+  const data: Row[] = bills.map((b) => ({
+    id: b.id, href: `/print/receipt/${b.id}`, number: b.number,
+    time: new Date(b.createdAt).toLocaleTimeString("en-IN", { timeStyle: "short", timeZone: "Asia/Kolkata" }),
+    customer: b.customerName, phone: b.customerPhone,
+    mode: [...new Set(b.payments.map((p) => t(`pos.billing.modes.${p.mode}`)))].join(" + "),
+    total: b.status === "void" ? null : b.total,
+    status: b.status === "void" ? { label: t("pos.bills.voided"), tone: "danger" } : b.mismatch ? { label: t("pos.bills.mismatch"), tone: "warning" } : null,
+  }));
+  const actions: Record<string, ReactNode> = Object.fromEntries(bills.filter((b) => b.status !== "void" && (canReturn || canVoid)).map((b) => [b.id, (
+    <span className="inline-flex items-center gap-3">
+      {canReturn ? <a href={`/pos/returns?bill=${encodeURIComponent(b.number)}`} className="text-sm text-primary hover:underline">{t("posReturns.return")}</a> : null}
+      {canVoid ? <VoidBill id={b.id} /> : null}
+    </span>
+  )]));
   const stat = (label: string, v: string) => <Card><div className="text-sm text-muted">{label}</div><div className="num text-xl font-semibold">{v}</div></Card>;
   return (
     <>
@@ -40,43 +64,7 @@ export default async function PosBillsPage({ searchParams }: { searchParams: Pro
           {stat(t("pos.billing.modes.credit"), rupees(s.credit))}
         </div>
         <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-          <Card className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-sm">
-                <thead className="text-left text-muted"><tr className="border-b border-border">
-                  <th className="px-5 py-3 font-medium">{t("pos.bills.number")}</th>
-                  <th className="px-5 py-3 font-medium">{t("pos.bills.time")}</th>
-                  <th className="px-5 py-3 font-medium">{t("sales.customer")}</th>
-                  <th className="px-5 py-3 font-medium">{t("pos.bills.mode")}</th>
-                  <th className="px-5 py-3 text-right font-medium">{t("pos.billing.total")}</th>
-                  <th className="px-5 py-3" />
-                </tr></thead>
-                <tbody>
-                  {bills.map((b) => (
-                    <tr key={b.id} className="border-b border-border align-top last:border-0">
-                      <td className="px-5 py-2.5">
-                        <a href={`/print/receipt/${b.id}`} target="_blank" rel="noreferrer" className="font-mono text-primary hover:underline">{b.number}</a>
-                        {b.mismatch ? <span className="ml-2 inline-flex items-center gap-1 text-xs text-accent" title={JSON.stringify(b.mismatch)}><AlertTriangle className="size-3" aria-hidden />{t("pos.bills.mismatch")}</span> : null}
-                      </td>
-                      <td className="px-5 py-2.5 whitespace-nowrap">{new Date(b.createdAt).toLocaleTimeString("en-IN", { timeStyle: "short", timeZone: "Asia/Kolkata" })}</td>
-                      <td className="px-5 py-2.5">{b.customerName ?? ""}{b.customerPhone ? <span className="block font-mono text-xs text-muted">{b.customerPhone}</span> : null}</td>
-                      <td className="px-5 py-2.5">{[...new Set(b.payments.map((p) => t(`pos.billing.modes.${p.mode}`)))].join(" + ")}</td>
-                      <td className={`num px-5 py-2.5 text-right ${b.status === "void" ? "text-muted line-through" : ""}`}>{rupees(b.total)}</td>
-                      <td className="px-5 py-2.5 text-right">
-                        {b.status === "void" ? <span title={b.voidReason ?? ""}><StatusBadge status="void" label={t("pos.bills.voided")} /></span> : (
-                          <span className="inline-flex items-center gap-3">
-                            {canReturn ? <a href={`/pos/returns?bill=${encodeURIComponent(b.number)}`} className="text-sm text-primary hover:underline">{t("posReturns.return")}</a> : null}
-                            {canVoid ? <VoidBill id={b.id} /> : null}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                  {!bills.length ? <tr><td colSpan={6} className="px-5 py-10 text-center text-muted">{t("pos.bills.none")}</td></tr> : null}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+          <DataTable id="pos-bills" title={t("pos.bills.title")} note={date} columns={columns} rows={data} actions={actions} empty={{ title: t("pos.bills.none") }} />
           <div className="flex flex-col gap-6">
             <Card className="p-0">
               <div className="border-b border-border px-5 py-3 font-semibold">{t("pos.bills.topItems")}</div>

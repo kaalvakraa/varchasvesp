@@ -2918,7 +2918,8 @@
     "incoming": "Coming on purchase orders",
     "oversold": "Oversold",
     "availabilityNote": "Available to promise is what is in stock, less what is on quality hold, less what open sales orders still need. Orders are counted for the whole business, not for one godown, and they do not reserve stock yet.",
-    "reserved": "Set aside"
+    "reserved": "Set aside",
+    "belowZero": "Below zero"
   },
   "sj": {
     "title": "Stock journals",
@@ -4564,7 +4565,8 @@
       "summary": "Day summary",
       "topItems": "Best sellers",
       "mismatch": "Device total differed",
-      "none": "No bills on this day."
+      "none": "No bills on this day.",
+      "phone": "Phone"
     },
     "settings": {
       "title": "Counter settings",

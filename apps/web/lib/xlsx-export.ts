@@ -4,12 +4,16 @@
  * (negatives in brackets, zero as a dash), and a total row written as a SUBTOTAL formula so it follows the filter.
  * exceljs is loaded only when someone presses Export, so it costs nothing on a screen that never exports.
  */
-export type XlsxType = "text" | "date" | "money" | "count";
-export interface XlsxColumn { label: string; type: XlsxType; width?: number }
+export type XlsxType = "text" | "date" | "money" | "count" | "qty";
+/** noTotal leaves a figure out of the total row; a qty is never totalled, as rows can be in different units. */
+export interface XlsxColumn { label: string; type: XlsxType; width?: number; noTotal?: boolean }
 export type XlsxCell = string | number | null;
 
 const MONEY = '#,##0.00;(#,##0.00);"-"';
 const COUNT = '#,##0;(#,##0);"-"';
+const QTY = '#,##0.00#;(#,##0.00#);"-"';
+const figure = (t: XlsxType) => t === "money" || t === "count" || t === "qty";
+const format = (t: XlsxType) => (t === "money" ? MONEY : t === "qty" ? QTY : COUNT);
 const DATE = "dd-mmm-yyyy";
 
 export interface SheetSpec { title: string; note?: string; columns: XlsxColumn[]; rows: XlsxCell[][]; totalLabel?: string }
@@ -28,7 +32,7 @@ function addSheet(wb: import("exceljs").Workbook, opts: SheetSpec) {
     const cell = head.getCell(i + 1);
     cell.value = c.label;
     cell.font = { ...font, bold: true };
-    cell.alignment = { horizontal: c.type === "money" || c.type === "count" ? "right" : "left", vertical: "middle" };
+    cell.alignment = { horizontal: figure(c.type) ? "right" : "left", vertical: "middle" };
     cell.border = { bottom: { style: "thin", color: { argb: "FF172B4D" } } };
   });
   head.height = 20;
@@ -40,7 +44,7 @@ function addSheet(wb: import("exceljs").Workbook, opts: SheetSpec) {
       const cell = row.getCell(i + 1);
       cell.font = font;
       if (v === null || v === undefined || v === "") return;
-      if (c.type === "money" || c.type === "count") { cell.value = Number(v); cell.numFmt = c.type === "money" ? MONEY : COUNT; cell.alignment = { horizontal: "right" }; }
+      if (figure(c.type)) { cell.value = Number(v); cell.numFmt = format(c.type); cell.alignment = { horizontal: "right" }; }
       else if (c.type === "date") { cell.value = new Date(`${v}T00:00:00Z`); cell.numFmt = DATE; cell.alignment = { horizontal: "left" }; }
       else cell.value = String(v);
     });
@@ -53,7 +57,7 @@ function addSheet(wb: import("exceljs").Workbook, opts: SheetSpec) {
     totalRow.getCell(1).value = opts.totalLabel;
     totalRow.getCell(1).font = { ...font, bold: true };
     opts.columns.forEach((c, i) => {
-      if (c.type !== "money" && c.type !== "count") return;
+      if ((c.type !== "money" && c.type !== "count") || c.noTotal) return;
       const col = ws.getColumn(i + 1).letter;
       // SUBTOTAL(109) ignores rows hidden by a filter, so the total always matches what is on screen in Excel.
       const result = opts.rows.reduce((s, r) => s + (Number(r[i]) || 0), 0);
