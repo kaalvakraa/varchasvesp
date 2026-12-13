@@ -1,7 +1,7 @@
 import { dec, money, type DecimalInput } from "./money.js";
 
 /**
- * Deferred tax under AS 22 (Accounting for Taxes on Income).
+ * Deferred tax under AS 22 (Accounting for Taxes on Income), or Ind AS 12 for a company that reports under Ind AS.
  *
  * Deferred tax arises on TIMING DIFFERENCES between book profit and taxable profit that originate in one period
  * and reverse in later ones. Each item is given as its taxable timing difference:
@@ -40,7 +40,24 @@ export const depreciationTimingDifference = (bookWdv: DecimalInput, taxWdv: Deci
  * the DTA on "loss" items is nil unless an assessment saying virtually certain, with a note, is recorded. Ordinary
  * timing differences are not gated here.
  */
-export function deferredTax(items: TimingItem[], taxRatePct: DecimalInput, openingNet: DecimalInput = 0, lossAssessment?: CertaintyAssessment | null) {
+export type ReportingFramework = "AS" | "Ind AS";
+
+/**
+ * CA-10 (CA answers of 9 Dec 2026): which certainty test gates a deferred tax asset on losses.
+ * - AS 22 (Companies (Accounting Standards) Rules 2021), paras 15-17: reasonable certainty for ordinary timing
+ *   differences; virtual certainty backed by convincing evidence where there is unabsorbed depreciation or a
+ *   carried-forward loss.
+ * - Ind AS 12, paras 24 and 34-36: a deferred tax asset on unused tax losses is recognised to the extent that future
+ *   taxable profit is probable.
+ * The recorded assessment answers the test of the company's framework: "virtually certain" under AS, "probable" under Ind AS.
+ * The default stays: no asset on losses without a recorded assessment with a note.
+ */
+export const CERTAINTY_TEST: Record<ReportingFramework, { test: "virtual_certainty" | "probable"; standard: string }> = {
+  AS: { test: "virtual_certainty", standard: "AS 22, paras 15-17" },
+  "Ind AS": { test: "probable", standard: "Ind AS 12, paras 24 and 34-36" },
+};
+
+export function deferredTax(items: TimingItem[], taxRatePct: DecimalInput, openingNet: DecimalInput = 0, lossAssessment?: CertaintyAssessment | null, framework: ReportingFramework = "AS") {
   const rate = dec(taxRatePct).div(100);
   const assessed = !!lossAssessment && lossAssessment.note.trim().length > 0;
   const lossesAllowed = assessed && lossAssessment!.virtuallyCertain;
@@ -62,17 +79,22 @@ export function deferredTax(items: TimingItem[], taxRatePct: DecimalInput, openi
     };
   });
   const hasLoss = lines.some((l) => !l.recognised);
-  const reason = !hasLoss ? null : assessed ? ("not_virtually_certain" as const) : ("no_certainty_assessment" as const);
+  const indAs = framework === "Ind AS";
+  const reason = !hasLoss ? null : !assessed ? ("no_certainty_assessment" as const) : indAs ? ("not_probable" as const) : ("not_virtually_certain" as const);
   const lossDta = {
     recognised: !hasLoss,
     reason,
     unrecognised: money(unrecognised),
     note: assessed ? lossAssessment!.note.trim() : null,
     explanation: reason === "no_certainty_assessment"
-      ? "No deferred tax asset is recognised on unabsorbed depreciation or carried-forward losses: AS 22 requires virtual certainty backed by convincing evidence, and no certainty assessment with a note is recorded for this year."
+      ? indAs
+        ? "No deferred tax asset is recognised on unused tax losses: Ind AS 12 recognises one only to the extent that future taxable profit is probable, and no assessment with a note is recorded for this year."
+        : "No deferred tax asset is recognised on unabsorbed depreciation or carried-forward losses: AS 22 requires virtual certainty backed by convincing evidence, and no certainty assessment with a note is recorded for this year."
       : reason === "not_virtually_certain"
         ? "No deferred tax asset is recognised on unabsorbed depreciation or carried-forward losses: the recorded certainty assessment does not find virtual certainty of future taxable income (AS 22)."
-        : null,
+        : reason === "not_probable"
+          ? "No deferred tax asset is recognised on unused tax losses: the recorded assessment does not find future taxable profit probable (Ind AS 12)."
+          : null,
   };
   // Net closing balance: positive = net DTL (credit), negative = net DTA (debit).
   const closingNet = td.times(rate);
@@ -81,6 +103,7 @@ export function deferredTax(items: TimingItem[], taxRatePct: DecimalInput, openi
   const charge = closingNet.minus(opening);
   return {
     taxRatePct: dec(taxRatePct).toFixed(2),
+    framework, certaintyTest: CERTAINTY_TEST[framework].test, standard: CERTAINTY_TEST[framework].standard,
     lines,
     timingDifference: money(td),
     opening: money(opening),

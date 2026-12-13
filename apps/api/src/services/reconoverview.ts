@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
-import { bankRow, compareFigures, dec, overallState, waitingRow, type ReconRow } from "@varchasv/domain";
+import { bankRow, compareFigures, dec, overallState, registerStockRow, waitingRow, type ReconRow } from "@varchasv/domain";
+import { bridge, stockReportingPolicy } from "./accounting-policy.js";
 import { accountBalances, resolveCompany } from "./accounting.js";
 import { stockSummary } from "./inventory.js";
 import { gstr3b, outstanding } from "./returns.js";
@@ -27,7 +28,11 @@ export async function reconciliationOverview(tx: Tx, asOf: string, companyId?: s
   ]);
   const customers = compareFigures("customers", ledger("sundry_debtors"), receivables.total);
   const suppliers = compareFigures("suppliers", ledger("sundry_creditors").neg(), payables.total);
-  const stockRow = compareFigures("stock", stock.totalValue, ledger("stock_in_hand"));
+  // With the register basis (periodic stock) the opening bridge is what must agree; the gap between today's figures is the movement since the last close.
+  const policy = await stockReportingPolicy(tx, company.id, asOf, false);
+  const stockRow = policy.basis === "register" && policy.effectiveFrom
+    ? registerStockRow(stock.totalValue, ledger("stock_in_hand"), { effectiveFrom: policy.effectiveFrom, ...(await bridge(tx, company.id, policy.effectiveFrom)) })
+    : compareFigures("stock", stock.totalValue, ledger("stock_in_hand"));
 
   const [bank] = await tx.select({
     accounts: sql<number>`count(distinct ${tables.bankLines.accountId})::int`,

@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
-import { assertUniqueKeys, compareFigures, compareOutcome, dec, defineCheck, money, rowsOutcome, runChecks, tdsDepositDueDate, type Check, type CheckItem } from "@varchasv/domain";
+import { assertUniqueKeys, compareFigures, compareOutcome, dec, defineCheck, money, registerStockRow, rowsOutcome, runChecks, tdsDepositDueDate, type Check, type CheckItem } from "@varchasv/domain";
 import { accountBalances, resolveCompany } from "./accounting.js";
+import { bridge, stockReportingPolicy } from "./accounting-policy.js";
 import { reservedByItem, stockCostCoverage, stockPositions, stockSummary } from "./inventory.js";
 import { lrReconciliation } from "./lr.js";
 import { outstanding } from "./returns.js";
@@ -454,7 +455,12 @@ const stockPosting = defineCheck<CheckCtx>("stockPosting", "warn", "supply", asy
 const stockVsLedger = defineCheck<CheckCtx>("stockVsLedger", "warn", "reconcile", async (c) => {
   const [stock, balances] = await Promise.all([stockSummary(c.tx, c.company, c.asOf), accountBalances(c.tx, c.companyId, null, c.asOf)]);
   const ledger = balances.filter((b) => b.groupKey === "stock_in_hand").reduce((s, b) => s.plus(b.closing), dec(0));
-  const row = compareFigures("stock", stock.totalValue, ledger);
+  // Under the register basis the ledger moves only at each closing-stock journal, so the check is on the opening bridge,
+  // exactly as the reconciliation overview reads it.
+  const policy = await stockReportingPolicy(c.tx, c.companyId, c.asOf, false);
+  const row = policy.basis === "register" && policy.effectiveFrom
+    ? registerStockRow(stock.totalValue, ledger, { effectiveFrom: policy.effectiveFrom, ...(await bridge(c.tx, c.companyId, policy.effectiveFrom)) })
+    : compareFigures("stock", stock.totalValue, ledger);
   return compareOutcome(row.state === "ok" ? null : row.difference, row.state === "ok" ? [] : [{ ref: "Stock in hand", detail: `register ${row.left}, ledger ${row.right}`, amount: row.difference ?? undefined }]);
 });
 

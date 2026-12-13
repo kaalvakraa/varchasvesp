@@ -28,7 +28,8 @@ export async function stockReportingPolicy(tx: Tx, companyId: string, asOf: stri
     reviewRequired: bridgeChanged || adoption?.status === "legacy_review" || (!adoption && history.some(p => p.status === "review_required" && p.effectiveFrom <= asOf)), bridgeChanged, adoption};
 }
 
-async function bridge(tx: Tx, companyId: string, effectiveFrom: string) {
+/** The opening bridge: the Stock-in-Hand ledgers and the stock register valued on the day before the register basis took effect. */
+export async function bridge(tx: Tx, companyId: string, effectiveFrom: string) {
   const company = await resolveCompany(tx, companyId);
   const date = dayBefore(effectiveFrom);
   const rows = await accountBalances(tx, companyId, null, date);

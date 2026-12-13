@@ -6,16 +6,17 @@ import { z } from "zod";
 import { tables, withTenant, type Db, type Tx } from "@varchasv/db";
 import { VOUCHER_TYPES, dec, isValidStateCode, money, validateGstin, businessDate, ledgerCsv } from "@varchasv/domain";
 import { audit, diff } from "../lib/audit.js";
-import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { can, canAny, requireTenant } from "../plugins/auth.js";
 import { parsePatch } from "../lib/patch.js";
 import {
-  accountBalances, assertOpeningOpen, balanceSheet, cancelManualVoucher, ensureChart, ledgerStatement, openFiscalYears, openingFrozen, postVoucher, profitAndLoss, resolveCompany, trialBalance,
+  accountBalances, assertManualEntry, assertOpeningOpen, balanceSheet, cancelManualVoucher, ensureChart, ledgerStatement, openFiscalYears, openingFrozen, postVoucher, profitAndLoss, resolveCompany, trialBalance,
 } from "../services/accounting.js";
 import { futureDatedPostings } from "../services/postingdate.js";
 import { listLedgerParameters, saveLedgerParameters } from "../services/ledgerparameters.js";
 import { assertPaymentNotHeld, supplierDebits } from "../services/paymenthold.js";
 import { reconciliationOverview } from "../services/reconoverview.js";
+import { decideHeldJournal, holdJournal, journalApprovalOn, listHeldJournals } from "../services/journalapproval.js";
 import { createRecurring, listRecurring, runDueRecurring, setRecurringActive } from "../services/recurring.js";
 import {approveStockPolicy, stockPolicyReview} from "../services/accounting-policy.js";
 import { calendarDate, numberMatching } from "../lib/validation.js";
@@ -333,7 +334,8 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
   app.get("/vouchers", { preHandler: can("accounts.view") }, async (req) => {
     const auth = requireTenant(req);
     const q = CompanyQuery.extend({
-      type: z.enum(VOUCHER_TYPES).optional(), from: IsoDate.optional(), to: IsoDate.optional(),
+      // The list shows every voucher (sales, purchase and the rest as well as the four keyed by hand), so any of their types filters it.
+      type: z.string().regex(/^[a-z_]{3,30}$/, "invalid_type").optional(), from: IsoDate.optional(), to: IsoDate.optional(),
       limit: z.coerce.number().int().min(1).max(500).default(100),
     }).parse(req.query);
     return withTenant(db, auth.tenantId, async (tx) => {
@@ -378,11 +380,12 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       companyId: z.uuid().optional(),
       type: z.enum(VOUCHER_TYPES),
       date: IsoDate,
-      narration: z.string().trim().max(500).optional(),
-      reference: z.string().trim().max(60).optional(),
+      // Blank is no narration or reference, not an empty string kept on the voucher.
+      narration: z.string().trim().max(500).optional().transform((v) => v || undefined),
+      reference: z.string().trim().max(60).optional().transform((v) => v || undefined),
       clientId: z.uuid().optional(),
       lines: z.array(z.object({
-        accountId: z.uuid(), debit: Amount.optional(), credit: Amount.optional(), narration: z.string().max(200).optional(),
+        accountId: z.uuid(), debit: Amount.optional(), credit: Amount.optional(), narration: z.string().trim().max(200).optional().transform((v) => v || undefined),
       })).min(2).max(200),
       /** Pays a supplier whose bill is on hold, with a reason; needs the approve right. */
       overrideHold: z.object({ reason: z.string().trim().min(3).max(200) }).optional(),
@@ -398,9 +401,33 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
           await assertPaymentNotHeld(tx, actor(auth, req.ip), { partyId: d.partyId, amount: d.amount, date: voucher.date, override: overrideHold ? { reason: overrideHold.reason, allowed: auth.permissions.has("purchase.approve") } : undefined, doc: voucher.reference ?? "payment_voucher" });
         }
       }
+      if (!replay) {
+        const company = await resolveCompany(tx, voucher.companyId);
+        await assertManualEntry(tx, company.id, voucher.type, voucher.lines, voucher.date);
+        // SEC-7: with journal approval on, a journal from someone who cannot approve accounts waits for a second person.
+        if (voucher.type === "journal" && !auth.permissions.has("accounts.approve") && (await journalApprovalOn(tx, company.id))) {
+          const held = await holdJournal(tx, actor(auth, req.ip), { ...voucher, companyId: company.id });
+          return { held };
+        }
+      }
       return postVoucher(tx, actor(auth, req.ip), voucher);
     });
+    if ("held" in result) return reply.code(202).send({ pendingApproval: result.held.id, status: result.held.status });
     return reply.code(result.replayed ? 200 : 201).send(result.voucher);
+  });
+
+  /** Journals held for approval (SEC-7). Approvers see the lines in full; the person who keyed one cannot approve it. */
+  app.get("/vouchers/held", { preHandler: can("accounts.view") }, async (req) => {
+    const auth = requireTenant(req);
+    const { status } = z.object({ status: z.enum(["pending", "approved", "rejected"]).default("pending") }).parse(req.query);
+    return withTenant(db, auth.tenantId, (tx) => listHeldJournals(tx, status));
+  });
+  app.post("/vouchers/held/:id/decide", { preHandler: can("accounts.approve") }, async (req) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(300).optional().transform((v) => v || undefined) })
+      .refine((b) => b.decision === "approve" || !!b.note, { message: "reason_required", path: ["note"] }).parse(req.body);
+    return withTenant(db, auth.tenantId, (tx) => decideHeldJournal(tx, actor(auth, req.ip), id, body));
   });
 
   app.post("/vouchers/:id/cancel", { preHandler: can("accounts.cancel") }, async (req) => {
@@ -466,6 +493,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
     return withTenant(db, auth.tenantId, async (tx) => {
       const company = await resolveCompany(tx, q.companyId);
       const from = q.from ?? (q.to >= company.booksBeginOn ? `${q.to.slice(5) >= "04-01" ? q.to.slice(0, 4) : Number(q.to.slice(0, 4)) - 1}-04-01` : company.booksBeginOn);
+      if (from > q.to) throw badRequest("invalid_period");
       return profitAndLoss(tx, company.id, from, q.to);
     });
   });
@@ -482,7 +510,7 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
   app.get("/reports/ledger/:accountId", { preHandler: can("reports.view") }, async (req, reply) => {
     const auth = requireTenant(req);
     const { accountId } = z.object({ accountId: z.uuid() }).parse(req.params);
-    const q = z.object({ from: z.iso.date(), to: z.iso.date(), format: z.literal("csv").optional(), q: z.string().max(160).optional(), type: z.string().max(40).optional(), side: z.enum(["all", "debit", "credit"]).optional() }).parse(req.query);
+    const q = z.object({ from: IsoDate, to: IsoDate, format: z.literal("csv").optional(), q: z.string().max(160).optional(), type: z.string().max(40).optional(), side: z.enum(["all", "debit", "credit"]).optional() }).parse(req.query);
     if (q.from > q.to) throw badRequest("invalid_period");
     const statement = await withTenant(db, auth.tenantId, (tx) => ledgerStatement(tx, accountId, q.from, q.to));
     if (q.format === "csv") return reply.header("content-disposition", `attachment; filename="ledger-${accountId}-${q.from}-${q.to}.csv"`).type("text/csv; charset=utf-8").send(`\uFEFF${ledgerCsv(statement, q)}`);
@@ -510,7 +538,17 @@ export async function accountingRoutes(app: FastifyInstance, { db }: { db: Db })
       frequency: z.enum(["monthly", "quarterly", "yearly"]), dayOfMonth: z.number().int().min(1).max(31), startOn: IsoDate, endsOn: IsoDate.optional(),
       lines: z.array(z.object({ accountId: z.uuid(), debit: Amount.optional(), credit: Amount.optional() })).min(2).max(20), companyId: z.uuid().optional(),
     }).parse(req.body);
-    return reply.code(201).send(await withTenant(db, auth.tenantId, (tx) => createRecurring(tx, actor(auth, req.ip), b)));
+    // The template posts on every due date from its start, so a start in the past posts back-dated vouchers: the same right as keying one.
+    assertDateRight(auth, b.startOn);
+    return reply.code(201).send(await withTenant(db, auth.tenantId, async (tx) => {
+      const company = await resolveCompany(tx, b.companyId);
+      // Every due date before the books begin would fail on each run.
+      if (b.startOn < company.booksBeginOn) throw badRequest("before_books_begin");
+      await assertManualEntry(tx, company.id, b.type, b.lines, b.startOn);
+      // A recurring journal posts without anyone keying it, so with journal approval on only an approver may set one up.
+      if (b.type === "journal" && !auth.permissions.has("accounts.approve") && (await journalApprovalOn(tx, company.id))) throw forbidden("journal_needs_approver");
+      return createRecurring(tx, actor(auth, req.ip), { ...b, companyId: company.id });
+    }));
   });
   app.post("/recurring-vouchers/:id/active", { preHandler: can("accounts.edit") }, async (req) => {
     const auth = requireTenant(req);

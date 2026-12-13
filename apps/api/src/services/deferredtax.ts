@@ -4,6 +4,7 @@ import { deferredTax, depreciationTimingDifference, type TimingItem } from "@var
 import { audit, diff } from "../lib/audit.js";
 import { resolveCompany } from "./accounting.js";
 import { itSchedule } from "./assets.js";
+import { getApplicability } from "./applicability.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
 
@@ -64,10 +65,12 @@ export async function deferredTaxWorking(tx: Tx, fyLabel: string, input: Deferre
     ...(input.otherDifferences ?? []),
   ];
   const assessment = await deferredTaxAssessment(tx, fyLabel);
+  // CA-10: the framework (AS or Ind AS) comes from the company's compliance profile, as of the year's last day.
+  const { applicability } = await getApplicability(tx, `${fyLabel.slice(0, 2)}${fyLabel.slice(5, 7)}-03-31`);
   return {
     fy: fyLabel,
     bookWdv: input.bookWdv,
     taxWdv,
-    ...deferredTax(items, input.taxRatePct, input.openingNet ?? 0, assessment ? { virtuallyCertain: assessment.virtuallyCertain, note: assessment.note } : null),
+    ...deferredTax(items, input.taxRatePct, input.openingNet ?? 0, assessment ? { virtuallyCertain: assessment.virtuallyCertain, note: assessment.note } : null, applicability.accounting.framework),
   };
 }

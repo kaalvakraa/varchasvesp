@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { tables, type Tx } from "@varchasv/db";
 import { audit } from "../lib/audit.js";
 import { conflict, forbidden, notFound } from "../lib/errors.js";
@@ -6,6 +6,9 @@ import { decryptSecret } from "../lib/secrets.js";
 import { resolveCompany } from "./accounting.js";
 
 interface Actor { tenantId: string; userId: string; ip?: string | undefined }
+
+/** The kinds of change this queue decides here: bank details of a party or an employee. */
+const BANK_KINDS = ["account_bank", "employee_bank"];
 
 export async function approvalSettings(tx: Tx) {
   const company = await resolveCompany(tx);
@@ -19,7 +22,7 @@ export async function setApprovalSettings(tx: Tx, actor: Actor, input: { bankCha
   // refused by anybody. Decide what is queued first, then switch it off.
   if (input.bankChange === false && company.bankChangeApproval) {
     const [pending] = await tx.select({ id: tables.changeRequests.id }).from(tables.changeRequests)
-      .where(and(eq(tables.changeRequests.tenantId, actor.tenantId), eq(tables.changeRequests.status, "pending"))).limit(1);
+      .where(and(eq(tables.changeRequests.tenantId, actor.tenantId), eq(tables.changeRequests.status, "pending"), inArray(tables.changeRequests.kind, BANK_KINDS))).limit(1);
     if (pending) throw conflict("requests_pending");
   }
   await tx.update(tables.companies).set({ bankChangeApproval: input.bankChange }).where(eq(tables.companies.id, company.id));
@@ -72,7 +75,8 @@ export async function requestEmployeeBankChange(
 export async function listChangeRequests(tx: Tx, status?: string) {
   return tx.select({ r: tables.changeRequests, requestedByName: tables.users.name }).from(tables.changeRequests)
     .leftJoin(tables.users, eq(tables.users.id, tables.changeRequests.requestedBy))
-    .where(status ? eq(tables.changeRequests.status, status) : undefined).orderBy(desc(tables.changeRequests.createdAt)).limit(200)
+    // Journals held for approval share the table but are listed and decided on the accounts side (services/journalapproval.ts).
+    .where(and(inArray(tables.changeRequests.kind, BANK_KINDS), status ? eq(tables.changeRequests.status, status) : undefined)).orderBy(desc(tables.changeRequests.createdAt)).limit(200)
     .then((rows) => rows.map((x) => {
       // The sealed account number kept for applying an employee change never leaves the server.
       const { _apply: _sealed, ...shownAfter } = (x.r.after ?? {}) as Record<string, unknown>;
@@ -83,7 +87,8 @@ export async function listChangeRequests(tx: Tx, status?: string) {
 /** Approve (applying the change) or reject. The person who asked cannot decide their own request. */
 export async function decideChange(tx: Tx, actor: Actor, id: string, input: { decision: "approve" | "reject"; note?: string | undefined }) {
   const [r] = await tx.select().from(tables.changeRequests).where(eq(tables.changeRequests.id, id)).for("update");
-  if (!r) throw notFound();
+  // A held journal is approved by posting it, which only the accounts side does; here it would be marked approved and never posted.
+  if (!r || !(BANK_KINDS as readonly string[]).includes(r.kind)) throw notFound();
   if (r.status !== "pending") throw conflict("request_already_decided");
   if (r.requestedBy === actor.userId) throw forbidden("cannot_approve_own_change");
   if (input.decision === "approve" && r.kind === "account_bank") {

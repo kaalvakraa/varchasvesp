@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm"
 import { tables, type Tx } from "@varchasv/db";
 import {
   ACCOUNT_TEMPLATE, CASH_BANK_GROUPS, GROUP_TEMPLATE, checkGstDocumentNumber, dec, fiscalYearFor, fiscalYearOf, formatDocumentNumber, inAccountingRange, money, sum,
-  VOUCHER_TYPES, validateVoucher, type VoucherType,
+  VOUCHER_TYPES, validateVoucher, voucherHasNoEffect, type VoucherType,
 } from "@varchasv/domain";
 import { audit } from "../lib/audit.js";
 import { findOrCreateOnce } from "../lib/singleton.js";
@@ -309,6 +309,38 @@ export async function postVoucher(tx: Tx, actor: Actor, input: VoucherInput) {
   })));
   await audit(tx, { tenantId: actor.tenantId, userId: actor.userId, action: "create", entity: "voucher", entityId: voucher!.id, after: { type: input.type, number, date: input.date, total }, ip: actor.ip });
   return { voucher: voucher!, replayed: false };
+}
+
+/**
+ * The checks a voucher keyed by a person gets on top of postVoucher's, before it is posted, held for approval or saved as a
+ * recurring template. postVoucher itself also posts system journals (the stock register close, accruals, recurring runs), so
+ * these stay out of it.
+ *
+ * - Every account must be this company's and in use, and the lines must follow the voucher type's rules (the same checks
+ *   postVoucher makes), so a template or a held journal cannot be saved today and fail on the day it is posted.
+ * - A voucher whose lines cancel out on every account (Rent Dr 100, Rent Cr 100) changes nothing in the books: refused.
+ * - While the stock register values stock (the register basis), the Stock-in-Hand ledgers are kept by the stock register
+ *   close alone. A hand-made entry there would leave the balance sheet out of balance, because the balance sheet takes stock
+ *   from the register and drops those ledgers. Tally refuses the same entry when accounts and inventory are integrated.
+ */
+export async function assertManualEntry(tx: Tx, companyId: string, type: VoucherType, lines: { accountId: string; debit?: string | undefined; credit?: string | undefined }[], date: string) {
+  const accountIds = [...new Set(lines.map((l) => l.accountId))];
+  const accts = await tx
+    .select({ id: tables.accounts.id, archived: tables.accounts.archived, companyId: tables.accounts.companyId, groupKey: tables.accountGroups.key, parentKey: sql<string | null>`(select g2.key from account_groups g2 where g2.id = ${tables.accountGroups.parentId})` })
+    .from(tables.accounts)
+    .innerJoin(tables.accountGroups, eq(tables.accountGroups.id, tables.accounts.groupId))
+    .where(inArray(tables.accounts.id, accountIds));
+  const byId = new Map(accts.map((a) => [a.id, a]));
+  for (const id of accountIds) {
+    const a = byId.get(id);
+    if (!a || a.companyId !== companyId) throw badRequest("unknown_account");
+    if (a.archived) throw badRequest("account_archived");
+  }
+  const inGroup = (id: string, keys: readonly string[]) => { const a = byId.get(id)!; return keys.includes(a.groupKey ?? "") || keys.includes(a.parentKey ?? ""); };
+  const errors = validateVoucher(type, lines.map((l) => ({ ...l, cashOrBank: inGroup(l.accountId, CASH_BANK_GROUPS) })));
+  if (errors.length) throw badRequest(errors[0]!.code);
+  if (voucherHasNoEffect(lines)) throw badRequest("no_net_effect");
+  if (lines.some((l) => inGroup(l.accountId, ["stock_in_hand"])) && (await stockReportingPolicy(tx, companyId, date, false)).basis === "register") throw badRequest("stock_ledger_kept_by_register");
 }
 
 /** Cancelling never deletes: the voucher is marked cancelled and reversing ledger rows are posted. */

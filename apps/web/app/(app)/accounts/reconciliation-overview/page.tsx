@@ -6,7 +6,11 @@ import { Button, Card, Input, PageHeader } from "@/components/ui";
 import { rupees, todayIso } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
 
-interface Row { area: "customers" | "suppliers" | "stock" | "bank" | "gst"; state: "ok" | "differs" | "waiting"; left: string | null; right: string | null; difference: string | null; open: number }
+interface Row {
+  area: "customers" | "suppliers" | "stock" | "bank" | "gst"; state: "ok" | "differs" | "waiting"; left: string | null; right: string | null; difference: string | null; open: number;
+  /** Under the stock-register basis: the ledger moves only at each closing-stock journal, so the check is on the opening bridge. */
+  register?: { effectiveFrom: string; ledgerOpening: string; registerOpening: string; sinceClose: string };
+}
 interface Overview { asOf: string; gstPeriod: string; state: "ok" | "differs" | "waiting"; rows: Row[] }
 
 export async function generateMetadata() {
@@ -49,7 +53,8 @@ export default async function ReconciliationOverviewPage({ searchParams }: { sea
             <tbody>
               {data.rows.map((r) => (
                 <tr key={r.area} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3 align-top"><span className="font-medium">{t(`areas.${r.area}.name`)}</span><span className="block text-xs text-muted">{t(`areas.${r.area}.what`, { period: data.gstPeriod })}</span></td>
+                  <td className="px-4 py-3 align-top"><span className="font-medium">{t(`areas.${r.area}.name`)}</span><span className="block text-xs text-muted">{t(`areas.${r.area}.what`, { period: data.gstPeriod })}</span>
+                    {r.register ? <span className="mt-1 block text-xs text-muted">{t("registerBasis", { date: r.register.effectiveFrom, register: rupees(r.register.registerOpening), ledger: rupees(r.register.ledgerOpening), since: rupees(r.register.sinceClose) })}</span> : null}</td>
                   <td className="num px-3 py-3 text-right align-top">{r.left === null ? "-" : rupees(r.left)}</td>
                   <td className="num px-3 py-3 text-right align-top">{r.right === null ? "-" : rupees(r.right)}</td>
                   <td className={clsx("num px-3 py-3 text-right align-top", r.state === "differs" && "font-medium text-danger")}>

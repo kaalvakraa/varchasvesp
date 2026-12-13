@@ -87,3 +87,24 @@ describe("deferred tax asset on losses needs a certainty assessment (CA-010)", (
     expect(r.lossDta).toMatchObject({ recognised: true, reason: null, unrecognised: "0.00" });
   });
 });
+
+// CA-10: the recognition test for a deferred tax asset on losses follows the company's reporting framework.
+describe("deferred tax asset on losses: AS 22 or Ind AS 12 (CA-10)", () => {
+  // Book WDV 8,00,000 vs tax WDV 6,00,000 -> DTL 50,000 at 25%; carried-forward loss 1,20,000 -> possible DTA 30,000.
+  const items = [{ name: "Depreciation", taxableDifference: "200000" }, { name: "Business loss", taxableDifference: "-120000", kind: "loss" as const }];
+  it("names the standard and its test", () => {
+    expect(deferredTax(items, "25")).toMatchObject({ framework: "AS", certaintyTest: "virtual_certainty", standard: "AS 22, paras 15-17" });
+    expect(deferredTax(items, "25", 0, null, "Ind AS")).toMatchObject({ framework: "Ind AS", certaintyTest: "probable", standard: "Ind AS 12, paras 24 and 34-36" });
+  });
+  it("under Ind AS, an assessment that profit is not probable leaves the DTA out, with the Ind AS reason", () => {
+    const r = deferredTax(items, "25", 0, { virtuallyCertain: false, note: "No forecast profit for three years." }, "Ind AS");
+    expect(r.closing).toBe("50000.00");
+    expect(r.lossDta).toMatchObject({ recognised: false, reason: "not_probable", unrecognised: "30000.00" });
+    expect(r.lossDta.explanation).toMatch(/Ind AS 12/);
+  });
+  it("under Ind AS, a recorded assessment that profit is probable recognises it: 50,000 - 30,000 = 20,000 net DTL", () => {
+    const r = deferredTax(items, "25", 0, { virtuallyCertain: true, note: "Board-approved forecast absorbs the loss in FY 2027-28." }, "Ind AS");
+    expect(r.closing).toBe("20000.00");
+    expect(r.lossDta.recognised).toBe(true);
+  });
+});

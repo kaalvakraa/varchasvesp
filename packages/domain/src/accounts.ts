@@ -1,4 +1,5 @@
 import { validateJournal, type JournalError, type JournalLine } from "./posting.js";
+import { dec } from "./money.js";
 
 /**
  * Chart of accounts. Groups follow the structure Indian accountants know from Tally
@@ -151,6 +152,16 @@ export type VoucherError =
   | { code: "contra_only_cash_bank" };
 
 const positive = (v: JournalLine["debit"]) => v !== undefined && v !== null && Number(v) > 0;
+
+/**
+ * True when the lines cancel out on every account, so posting them would change no balance (Rent Dr 100 with Rent Cr 100).
+ * A voucher keyed by hand that does this is a mistake; the form and the API refuse it.
+ */
+export function voucherHasNoEffect(lines: Pick<JournalLine, "accountId" | "debit" | "credit">[]): boolean {
+  const net = new Map<string, ReturnType<typeof dec>>();
+  for (const l of lines) net.set(l.accountId, (net.get(l.accountId) ?? dec(0)).plus(dec(l.debit ?? 0)).minus(dec(l.credit ?? 0)));
+  return lines.length > 0 && [...net.values()].every((v) => v.isZero());
+}
 
 /** Journal balance rules plus the rule each voucher type adds (as in Tally). */
 export function validateVoucher(type: VoucherType, lines: VoucherLine[]): VoucherError[] {

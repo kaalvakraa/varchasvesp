@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
+import { withTenant } from "@varchasv/db";
 import { businessDate } from "@varchasv/domain";
 import { testApp } from "./helpers.js";
+import { postVoucher } from "../src/services/accounting.js";
 
 let t: Awaited<ReturnType<typeof testApp>>;
 let owner: string;
@@ -481,10 +483,14 @@ describe("a closing-stock journal can be cancelled, newest first, with a reason"
     const stock = accounts.find((a) => a.key === "closing_stock")?.id;
     const change = accounts.find((a) => a.key === "stock_change")?.id;
     if (!stock || !change) return; // the template accounts are made the first time a close is posted; nothing to test without them
+    // Written through the posting service, as the stock close does: a voucher keyed by hand may not touch stock in hand
+    // once stock comes from the register (stock_ledger_kept_by_register).
+    const me = (await get(owner, "/auth/me")).body as { tenantId: string; user: { id: string } };
     const mk = async (date: string, amount: string) => {
-      const r = await post(owner, "/vouchers", { type: "journal", date, reference: "Stock close", narration: "Stock register reconciliation", lines: [{ accountId: stock, debit: amount }, { accountId: change, credit: amount }] });
-      expect(r.status, JSON.stringify(r.body)).toBe(201);
-      return r.body.id as string;
+      const { voucher } = await withTenant(t.appDb.db, me.tenantId, (tx) => postVoucher(tx, { tenantId: me.tenantId, userId: me.user.id, ip: null }, {
+        type: "journal", date, reference: "Stock close", narration: "Stock register reconciliation", lines: [{ accountId: stock, debit: amount }, { accountId: change, credit: amount }],
+      }));
+      return voucher.id as string;
     };
     const older = await mk("2026-05-31", "1000");
     const newer = await mk("2026-06-30", "500");

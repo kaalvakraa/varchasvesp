@@ -21,7 +21,7 @@ afterAll(() => t.close());
 describe("recurring entries", () => {
   it("rejects an entry that does not balance and one that ends before it starts", async () => {
     const base = { name: "Rent", type: "journal", frequency: "monthly", dayOfMonth: 5, startOn: "2026-06-01" };
-    expect((await post("/recurring-vouchers", { ...base, lines: [{ accountId: id.rent, debit: "1000" }, { accountId: id.landlord, credit: "900" }] })).body.error).toBe("voucher_not_balanced");
+    expect((await post("/recurring-vouchers", { ...base, lines: [{ accountId: id.rent, debit: "1000" }, { accountId: id.landlord, credit: "900" }] })).body.error).toBe("unbalanced");
     expect((await post("/recurring-vouchers", { ...base, endsOn: "2026-05-01", lines: [{ accountId: id.rent, debit: "1000" }, { accountId: id.landlord, credit: "1000" }] })).body.error).toBe("ends_before_start");
   });
 

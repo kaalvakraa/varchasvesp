@@ -9,7 +9,7 @@ import { useDocumentFormShortcuts } from "@/components/shortcuts/useDocumentForm
 import { api } from "@/lib/client-api";
 import { errorText } from "@/lib/error-text";
 import { rupees, todayIso } from "@/lib/format";
-import { Alert, Button, Field, Input, Select } from "../ui";
+import { Alert, Button, Field, Input, Select, cn, gridCellClass } from "../ui";
 import { ApiError } from "@/lib/client-api";
 import { HoldOverride } from "./HoldOverride";
 import { useWorkDate } from "@/components/WorkingDate";
@@ -143,20 +143,20 @@ export function BillReceiptForm({ kind, parties, accounts, partyId, open, canOve
           <div className="overflow-x-auto">
             <table className="w-full text-[0.9286rem]">
               <thead>
-                <tr className="border-b border-border bg-surface-2 text-left text-xs font-semibold text-muted">
+                <tr className="border-b border-border bg-surface-2 text-left text-xs font-semibold text-muted [&>th]:border-r [&>th]:border-rule [&>th:last-child]:border-r-0">
                   <th className="px-3 py-1.5">{t("billReceipt.bill")}</th><th className="px-3 py-1.5">{t("common.date")}</th><th className="px-3 py-1.5">{t("billReceipt.dueOn")}</th>
                   <th className="px-3 py-1.5 text-right">{t("billReceipt.pending")}</th><th className="w-36 px-3 py-1.5 text-right">{t("billReceipt.payNow")}</th>
                 </tr>
               </thead>
               <tbody>
                 {bills.map((b) => (
-                  <tr key={b.voucherId} className={clsx("border-b border-rule last:border-0", pay[b.voucherId] && "bg-primary-soft/40")}>
+                  <tr key={b.voucherId} className={clsx("border-b border-rule last:border-0 [&>td]:border-r [&>td]:border-rule [&>td:last-child]:border-r-0", pay[b.voucherId] && "bg-primary-soft/40")}>
                     <td className="px-3 py-1.5 font-mono text-xs">{b.number}</td>
                     <td className="px-3 py-1.5 text-muted">{day(b.date)}</td>
                     <td className={clsx("px-3 py-1.5", b.daysOverdue > 0 ? "text-danger" : "text-muted")}>{day(b.dueOn)}{b.daysOverdue > 0 ? ` (${t("billReceipt.late", { n: b.daysOverdue })})` : ""}</td>
                     <td className="num px-3 py-1.5 text-right">{rupees(b.amount)}</td>
-                    <td className="px-3 py-1">
-                      <Input inputMode="decimal" value={pay[b.voucherId] ?? ""} onChange={(e) => setBill(b, e.target.value)} aria-label={`${b.number}: ${t("billReceipt.payNow")}`} className="num h-8 text-right" />
+                    <td className="p-0">
+                      <Input inputMode="decimal" value={pay[b.voucherId] ?? ""} onChange={(e) => setBill(b, e.target.value)} aria-label={`${b.number}: ${t("billReceipt.payNow")}`} className={cn(gridCellClass, "num text-right")} />
                     </td>
                   </tr>
                 ))}

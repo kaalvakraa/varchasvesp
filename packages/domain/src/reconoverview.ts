@@ -9,7 +9,11 @@ import { dec, money, type DecimalInput } from "./money.js";
 export type ReconArea = "customers" | "suppliers" | "stock" | "bank" | "gst";
 export type ReconState = "ok" | "differs" | "waiting";
 
-export interface ReconRow { area: ReconArea; state: ReconState; left: string | null; right: string | null; difference: string | null; open: number; }
+export interface ReconRow {
+  area: ReconArea; state: ReconState; left: string | null; right: string | null; difference: string | null; open: number;
+  /** Stock only, when the stock register values stock (periodic stock): what is checked is the opening bridge, not today's two figures. */
+  register?: { effectiveFrom: string; ledgerOpening: string; registerOpening: string; sinceClose: string } | undefined;
+}
 
 /** Two figures that should be equal. A rupee of rounding is tolerated. */
 export function compareFigures(area: ReconArea, left: DecimalInput, right: DecimalInput, open = 0): ReconRow {
@@ -31,4 +35,19 @@ export function overallState(rows: ReconRow[]): ReconState {
   const live = rows.filter((r) => r.state !== "waiting");
   if (!live.length) return "waiting";
   return live.some((r) => r.state === "differs") ? "differs" : "ok";
+}
+
+/**
+ * Stock when the register values it (periodic stock, as in Tally). The balance sheet and the profit and loss take stock from
+ * the register, and the Stock-in-Hand ledgers move only when a closing-stock journal is posted. So between closes the register
+ * and those ledgers differ by the stock movement since the last close, and that difference is expected, not an error.
+ * What must agree is the opening bridge: the ledgers and the register on the day before the register basis took effect.
+ * The row compares those two; the movement since the last close is reported beside it.
+ */
+export function registerStockRow(registerNow: DecimalInput, ledgerNow: DecimalInput, bridge: { effectiveFrom: string; ledgerOpening: DecimalInput; registerOpening: DecimalInput }): ReconRow {
+  const diff = dec(bridge.registerOpening).minus(bridge.ledgerOpening);
+  return {
+    area: "stock", state: diff.abs().lte(1) ? "ok" : "differs", left: money(registerNow), right: money(ledgerNow), difference: money(diff), open: 0,
+    register: { effectiveFrom: bridge.effectiveFrom, ledgerOpening: money(bridge.ledgerOpening), registerOpening: money(bridge.registerOpening), sinceClose: money(dec(registerNow).minus(ledgerNow)) },
+  };
 }

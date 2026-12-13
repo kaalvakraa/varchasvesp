@@ -3,7 +3,8 @@ import { z } from "zod";
 import { withTenant, type Db } from "@varchasv/db";
 import { can, requireTenant } from "../plugins/auth.js";
 import { requireStepUp } from "../lib/stepup.js";
-import { forbidden } from "../lib/errors.js";
+import { conflict, forbidden } from "../lib/errors.js";
+import { pendingHeldJournals } from "../services/journalapproval.js";
 import { hasPasscode, setPasscode } from "../services/passcode.js";
 import { resolveCompany } from "../services/accounting.js";
 import { getPreferences, savePreferences } from "../services/preferences.js";
@@ -23,7 +24,12 @@ export async function preferenceRoutes(app: FastifyInstance, { db }: { db: Db })
     if ("txn.futurePostingDays" in body && !auth.permissions.has("special.setPostingWindow")) throw forbidden("needs_posting_window_right");
     // So is letting a stock transfer take a store below zero (QA-B-004).
     if ("txn.allowNegativeTransfer" in body && !auth.permissions.has("special.setNegativeStock")) throw forbidden("needs_negative_stock_right");
-    return withTenant(db, auth.tenantId, (tx) => savePreferences(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, body));
+    // Journal approval is an accounts control: only an approver may switch it, and not off while journals wait behind it.
+    if ("txn.journalApproval" in body && !auth.permissions.has("accounts.approve")) throw forbidden("needs_approve_right");
+    return withTenant(db, auth.tenantId, async (tx) => {
+      if (body["txn.journalApproval"] === false && (await pendingHeldJournals(tx)) > 0) throw conflict("journals_pending");
+      return savePreferences(tx, { tenantId: auth.tenantId, userId: auth.user.id, ip: req.ip }, body);
+    });
   });
   /** The counter receipt, the tax invoice or a test page as ESC/POS bytes for the print agent, laid out by the Thermal printer settings. */
   app.get("/pos/bills/:id/escpos", { preHandler: can("sales.view") }, async (req) => {

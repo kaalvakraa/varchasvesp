@@ -844,17 +844,41 @@
       "contra_only_cash_bank": "A contra voucher can only use cash and bank accounts.",
       "period_locked": "This date is in a locked period.",
       "period_closed": "This financial year is closed.",
-      "before_books_begin": "This date is before your books begin.",
+      "before_books_begin": "That date is before your books begin.",
       "already_cancelled": "This voucher is already cancelled.",
       "unknown_account": "One of the accounts no longer exists.",
       "account_archived": "One of the accounts is archived.",
       "device_number_mismatch": "The offline number does not match the registered device series and sequence.",
       "idempotency_conflict": "This saved request was already used with different details. Check the original entry.",
       "replay_payload_mismatch": "This saved request belongs to a different voucher or payload. Keep the original record and review the new entry separately.",
-      "device_series_review_required": "This device has duplicate numbering series for the year. An administrator must review them before more vouchers can be synced."
+      "device_series_review_required": "This device has duplicate numbering series for the year. An administrator must review them before more vouchers can be synced.",
+      "incomplete_line": "One line has an amount without an account, an account without an amount, or an amount that is not in rupees and paise. Complete it or remove it.",
+      "no_net_effect": "This voucher debits and credits the same account by the same amount, so it changes nothing. Pick the account on the other side.",
+      "stock_ledger_kept_by_register": "Stock in hand comes from the stock register here, and the ledger moves only at the closing-stock entry. Record the stock through Inventory instead.",
+      "journal_needs_approver": "Journal approval is on, so a repeating journal can be set up only by someone who can approve journals.",
+      "cannot_approve_own_journal": "You keyed this journal, so someone else has to approve it.",
+      "request_already_decided": "Someone has already approved or rejected this journal.",
+      "journal_author_removed": "The person who keyed this journal no longer has access to this business. Reject it and key it again.",
+      "reason_required": "Give a reason for rejecting the journal.",
+      "needs_approve_right": "Only someone who can approve journals can switch journal approval on or off.",
+      "journals_pending": "Journals are still waiting for approval. Approve or reject them before switching approval off.",
+      "invalid_type": "That voucher type is not recognised."
     },
     "negativeWarning": "{account} will go below zero: {amount}. You can still post it.",
-    "printAll": "Print all as PDF"
+    "printAll": "Print all as PDF",
+    "balanced": "Balanced",
+    "typeLabel": "Voucher type",
+    "limitNote": "Showing the first 500 vouchers. Narrow the dates or the type to see the rest.",
+    "held": {
+      "title": "{count, plural, one {{count} journal waits for approval} other {{count} journals wait for approval}}",
+      "hint": "These post to the books once someone who can approve journals approves them.",
+      "hintApprover": "Check each journal, then approve it to post it, or reject it with a reason.",
+      "keyedBy": "Keyed by {name}",
+      "approve": "Approve and post",
+      "reject": "Reject",
+      "reason": "Reason for rejecting",
+      "sent": "Sent for approval. It posts once someone who can approve journals approves it."
+    }
   },
   "promos": {
     "title": "Vouchers and coupons",
@@ -9467,7 +9491,8 @@
         "what": "Input credit in the books against the GSTR-2B statement for {period}."
       }
     },
-    "note": "A difference of a rupee is treated as rounding. Customers and suppliers can differ when a party has paid in advance, because the report settles payments against bills. Bank has no second figure: it counts statement lines still waiting to be matched."
+    "note": "A difference of a rupee is treated as rounding. Customers and suppliers can differ when a party has paid in advance, because the report settles payments against bills. Bank has no second figure: it counts statement lines still waiting to be matched.",
+    "registerBasis": "Stock comes from the register from {date}. The opening agreed: register {register}, ledger {ledger}. The {since} since then moves into the ledger at the next closing-stock entry."
   },
   "recurring": {
     "title": "Recurring entries",
@@ -10302,7 +10327,8 @@
       "showModel": "Model no.",
       "showSerial": "Serial no.",
       "showUpiQr": "Print UPI pay-now QR code",
-      "futurePostingDays": "Days ahead a document may be dated"
+      "futurePostingDays": "Days ahead a document may be dated",
+      "journalApproval": "Journals need a second person"
     },
     "option": {
       "A4": "A4",
@@ -10382,7 +10408,8 @@
       "luxuryTcsBasis": "A sale of notified luxury goods (section 206C(1F)) over Rs 10 lakh collects 1% of the whole value. Per item tests each piece; per invoice tests the luxury goods on one bill together. Still to be confirmed by your accountant. A seller the section does not cover turns it off under TCS sections.",
       "amountDecimals": "Used for amounts on printed documents and in report lists. Books keep paise whatever is shown.",
       "theme": "The tax invoice layout, or the counter receipt layout on the paper roll.",
-      "futurePostingDays": "Invoices, bills, vouchers and stock entries cannot be dated further ahead than this. Only people with the right to change it can edit this number; posting beyond it needs a separate right and a reason."
+      "futurePostingDays": "Invoices, bills, vouchers and stock entries cannot be dated further ahead than this. Only people with the right to change it can edit this number; posting beyond it needs a separate right and a reason.",
+      "journalApproval": "A journal keyed by someone without the approve right waits until another person approves it. Payments, receipts and contras post as usual."
     },
     "opt": {
       "amountDecimals": {
