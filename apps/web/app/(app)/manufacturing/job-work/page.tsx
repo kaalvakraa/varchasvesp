@@ -5,7 +5,7 @@ import { JobWorkForms, type Challan } from "@/components/mfg/JobWork";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Card, PageHeader } from "@/components/ui";
 import { localName, rupees, todayIso } from "@/lib/format";
-import { customers, items, suppliers } from "@/lib/masters";
+import { customers, inventorySetup, items, suppliers } from "@/lib/masters";
 import { serverApi, type Me } from "@/lib/server-api";
 
 export async function generateMetadata() {
@@ -37,7 +37,7 @@ export default async function JobWorkPage({ searchParams }: { searchParams: Prom
   // A purchase or godown user works job work but holds neither gst.view (the ITC-04 return) nor
   // sales.view (the customer list); fetching either unconditionally failed the whole page for them.
   const me = await serverApi<Me>("/auth/me");
-  const [rows, report, list, sups, custs] = await Promise.all([
+  const [rows, report, list, sups, custs, setup] = await Promise.all([
     serverApi<Challan[]>("/job-work"),
     me.permissions.includes("gst.view") ? serverApi<Itc04>(`/job-work/itc04?from=${period.from}&to=${period.to}`) : Promise.resolve(null),
     items(),
@@ -45,7 +45,10 @@ export default async function JobWorkPage({ searchParams }: { searchParams: Prom
     // A job worker is normally a vendor. Customer accounts appear in the picker only for whoever may
     // read them, rather than the page refusing to open.
     me.permissions.includes("sales.view") || me.permissions.includes("accounts.view") ? customers() : Promise.resolve([]),
+    inventorySetup(),
   ]);
+  // Job work leaves from and comes back to an ordinary store; in-transit, quality-hold and job-worker stores are refused.
+  const stores = setup.warehouses.filter((w) => !w.archived && !w.inTransit && !w.qualityHold && !w.jobWorkerId).map((w) => ({ id: w.id, name: w.name, isDefault: w.isDefault }));
   const day = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { dateStyle: "medium" });
   const itemName = (id: string) => { const i = list.find((x) => x.id === id); return i ? localName(i, locale) : ""; };
   const open = rows.filter((r) => r.direction === "out" && r.status === "posted" && r.pending?.some((p) => Number(p.pending) > 0));
@@ -54,7 +57,7 @@ export default async function JobWorkPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title={t("mfg.jobWork.title")} subtitle={t("mfg.jobWork.subtitle")} />
       <div className="flex flex-col gap-6">
-        {me.permissions.includes("inventory.create") ? <JobWorkForms items={list} parties={[...sups, ...custs.filter((c) => !sups.some((s) => s.id === c.id))]} open={open} /> : null}
+        {me.permissions.includes("inventory.create") ? <JobWorkForms items={list} parties={[...sups, ...custs.filter((c) => !sups.some((s) => s.id === c.id))]} open={open} stores={stores} /> : null}
         <Card className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">

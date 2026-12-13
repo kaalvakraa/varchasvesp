@@ -11,10 +11,15 @@ export async function generateMetadata() {
 export default async function InventorySettingsPage() {
   const t = await getTranslations("inventorySettings");
   const [setup, me] = await Promise.all([inventorySetup(), serverApi<Me>("/auth/me")]);
+  // Warehouses belong to the first company, as /inventory/setup reads them. Branches need the company right; without it
+  // the branch picker is left out rather than sending the reader to a no-access page.
+  const branches = me.permissions.includes("company.view")
+    ? ((await serverApi<{ branches: { id: string; name: string }[] }[]>("/companies"))[0]?.branches ?? []).map((b) => ({ id: b.id, name: b.name }))
+    : [];
   return (
     <>
       <PageHeader title={t("title")} />
-      <InventorySettings setup={setup} canChangeMethod={me.permissions.includes("inventory.approve")} canAddWarehouse={me.permissions.includes("inventory.create")} canEditWarehouse={me.permissions.includes("inventory.edit")} />
+      <InventorySettings setup={setup} canChangeMethod={me.permissions.includes("inventory.approve")} canAddWarehouse={me.permissions.includes("inventory.create")} canEditWarehouse={me.permissions.includes("inventory.edit")} branches={branches} />
     </>
   );
 }

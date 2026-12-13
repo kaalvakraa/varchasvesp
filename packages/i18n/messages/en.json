@@ -3179,7 +3179,10 @@
       "unknown_branch": "Choose a branch of this business.",
       "reason_required": "Say why the method is being changed.",
       "valuation_method_locked": "The valuation method cannot change once stock entries exist."
-    }
+    },
+    "branch": "Branch",
+    "noBranch": "No branch (whole business)",
+    "branchOf": "Branch of {name}"
   },
   "sales": {
     "customer": "Customer",
@@ -4468,7 +4471,9 @@
       "receivedTable": "Goods received back",
       "pendingTable": "Pending with job workers",
       "none": "No job work yet.",
-      "capitalGoods": "Capital goods"
+      "capitalGoods": "Capital goods",
+      "fromStore": "Send from store",
+      "toStore": "Receive into store"
     },
     "errors": {
       "bom_cycle": "This makes a loop: an item would need itself.",

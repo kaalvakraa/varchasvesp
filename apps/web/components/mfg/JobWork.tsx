@@ -55,7 +55,7 @@ function Lines({ rows, setRows, items, capital, keyed }: { rows: Row[]; setRows:
 
 const clean = (rows: Row[]) => rows.filter((r) => r.itemId && Number(r.qty) > 0).map((r) => ({ itemId: r.itemId, qty: r.qty, ...(r.capitalGoods ? { capitalGoods: true } : {}) }));
 
-export function JobWorkForms({ items, parties, open }: { items: ItemOption[]; parties: Party[]; open: Challan[] }) {
+export function JobWorkForms({ items, parties, open, stores = [] }: { items: ItemOption[]; parties: Party[]; open: Challan[]; stores?: { id: string; name: string; isDefault: boolean }[] }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -82,8 +82,10 @@ export function JobWorkForms({ items, parties, open }: { items: ItemOption[]; pa
     setBusy(true);
     setError(null);
     try {
-      if (mode === "send") await api("/job-work/send", { body: { date: f.get("date"), jobWorkerId: f.get("jobWorkerId"), process: String(f.get("process") || "") || undefined, lines: clean(sent) } });
-      else await api("/job-work/receive", { body: { date: f.get("date"), sentChallanId: challanId, charges: String(f.get("charges") || "") || undefined, received: clean(received), consumed: clean(consumed) } });
+      // With one store the field is left out and the API uses the main store, as before.
+      const store = String(f.get("store") || "") || undefined;
+      if (mode === "send") await api("/job-work/send", { body: { date: f.get("date"), jobWorkerId: f.get("jobWorkerId"), process: String(f.get("process") || "") || undefined, fromWarehouseId: store, lines: clean(sent) } });
+      else await api("/job-work/receive", { body: { date: f.get("date"), sentChallanId: challanId, toWarehouseId: store, charges: String(f.get("charges") || "") || undefined, received: clean(received), consumed: clean(consumed) } });
       setMode(null);
       router.refresh();
     } catch (err) { setError(errorText(t, err, NS)); } finally { setBusy(false); }
@@ -124,6 +126,13 @@ export function JobWorkForms({ items, parties, open }: { items: ItemOption[]; pa
               <Field label={t("mfg.jobWork.charges")} htmlFor="jw-chg"><Input id="jw-chg" name="charges" inputMode="decimal" className="num" /></Field>
             </>
           )}
+          {stores.length > 1 ? (
+            <Field label={t(mode === "send" ? "mfg.jobWork.fromStore" : "mfg.jobWork.toStore")} htmlFor="jw-store">
+              <Select key={mode} id="jw-store" name="store" defaultValue={stores.find((s) => s.isDefault)?.id ?? stores[0]!.id}>
+                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </Select>
+            </Field>
+          ) : null}
         </div>
         {mode === "send" ? <Lines rows={sent} setRows={setSent} items={items} capital keyed /> : (
           <>
