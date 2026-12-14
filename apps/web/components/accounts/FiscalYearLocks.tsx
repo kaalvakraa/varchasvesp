@@ -58,7 +58,7 @@ export function FiscalYearLocks({ years, canLock }: { years: FiscalYear[]; canLo
                     <div className="flex flex-wrap items-center justify-end gap-2">
                       <Input type="date" min={y.startsOn} max={y.endsOn} value={dates[y.id] ?? y.lockedUpTo ?? ""} onChange={(e) => setDates((s) => ({ ...s, [y.id]: e.target.value }))} className="w-44" aria-label={`${t("lockedUpTo")} ${y.label}`} />
                       <Button variant="outline" disabled={!(dates[y.id] ?? y.lockedUpTo)} onClick={() => setLock(y.id, dates[y.id] ?? y.lockedUpTo)}>{t("lock")}</Button>
-                      {y.lockedUpTo ? <Button variant="ghost" onClick={() => setLock(y.id, null)}>{t("unlock")}</Button> : null}
+                      {y.lockedUpTo ? <Button variant="outline" onClick={() => setLock(y.id, null)}>{t("unlock")}</Button> : null}
                     </div>
                   ) : null}
                 </td>

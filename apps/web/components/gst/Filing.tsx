@@ -58,7 +58,7 @@ export function PortalConnection({ status, canConnect }: { status: PortalStatus;
           ) : <p className="mt-1 text-sm text-muted">{t("filing.portalHint")}</p>}
           {status.testOtp && !status.connected ? <p className="mt-1 text-xs text-muted">{t("filing.simulatorOtp", { otp: status.testOtp })}</p> : null}
         </div>
-        {status.connected && canConnect ? <Button variant="ghost" disabled={busy} onClick={() => run("/gst/portal/disconnect", {})}>{t("filing.disconnect")}</Button> : null}
+        {status.connected && canConnect ? <Button variant="outline" disabled={busy} onClick={() => run("/gst/portal/disconnect", {})}>{t("filing.disconnect")}</Button> : null}
       </div>
       {!status.connected && canConnect ? (
         <form className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_auto_160px_auto]"

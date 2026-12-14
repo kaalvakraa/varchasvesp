@@ -180,7 +180,7 @@ function DeductionList({ deductions, canEdit, busy, call, money }: { deductions:
                     {d.evidenceReviewRequired?<span className="block text-xs text-warning">Legacy challan link needs review</span>:null}
                   </td>
                   <td className="px-4 py-1.5 text-right">
-                    {canEdit && d.status === "posted" && !d.challanId && Number(d.allocatedAmount)===0 ? <button type="button" disabled={busy} onClick={() => cancel(`/tds/deductions/${d.id}/cancel`)} className="text-primary hover:underline">{t("tds.cancel")}</button> : null}
+                    {canEdit && d.status === "posted" && !d.challanId && Number(d.allocatedAmount)===0 ? <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => cancel(`/tds/deductions/${d.id}/cancel`)} className="text-danger">{t("tds.cancel")}</Button> : null}
                   </td>
                 </tr>
               ))}
@@ -213,7 +213,7 @@ function Deposit({ deductions, challans, banks, canEdit, busy, call, money }: { 
             {challans.map((c) => (
               <li key={c.id} className={`flex flex-wrap items-center gap-x-4 border-b border-rule px-4 py-2 text-sm last:border-0 ${c.status === "cancelled" ? "text-muted line-through" : ""}`}>
                 <span>{c.paidOn}</span><span className="font-mono text-xs text-muted">{c.bsrCode} / {c.challanSerial}</span><span className="num font-medium">{money(c.amount)}</span><span className="text-muted">Unused {money(c.availableAmount)}</span>
-                {canEdit && c.status === "posted" ? <button type="button" disabled={busy} onClick={() => cancel(c.id)} className="ml-auto text-primary hover:underline">{t("tds.cancel")}</button> : null}
+                {canEdit && c.status === "posted" ? <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => cancel(c.id)} className="ml-auto text-danger">{t("tds.cancel")}</Button> : null}
               </li>
             ))}
           </ul>

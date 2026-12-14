@@ -1,5 +1,7 @@
 import { Landmark } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { documentTotals, type G1Summary } from "@/lib/gst-summary";
+import { ExportReturns } from "@/components/gst/ExportReturns";
 import { sum } from "@varchasv/domain";
 import { Amendments, type Amendment } from "@/components/gst/Amendments";
 import { ThreeBCompare, type CompareData } from "@/components/gst/ThreeBCompare";
@@ -17,9 +19,8 @@ import { serverApi, ServerApiError, type Me } from "@/lib/server-api";
 import type { ThreeBDetailData } from "@/components/gst/ThreeBDetails";
 import { ThreeBEstimates } from "@/components/gst/ThreeBEstimates";
 
-interface Sum { count: number; taxable: string; tax: string; total: string }
 interface TimeBar { dueDate: string; lastDay: string; barred: boolean }
-interface Gstr1 { summary: Record<"B2B" | "B2CL" | "B2CS" | "EXP" | "creditNotes", Sum> & { cancelledInvoices: number }; json: unknown; timeBar: TimeBar }
+interface Gstr1 { summary: G1Summary; json: unknown; timeBar: TimeBar }
 type Heads = { igst: string; cgst: string; sgst: string; cess: string };
 interface FromStatement {
   claim: Heads;
@@ -119,14 +120,11 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
 
   const periodLabel = options.find((o) => o.fp === period)?.label ?? period;
   const n = (v: string) => Number(v) || 0;
-  const g1SummaryKeys = ["B2B", "B2CL", "B2CS", "EXP", "creditNotes"] as const;
-  const g1EntryCount = g1?.summary ? g1SummaryKeys.reduce((total, key) => total + (g1.summary[key]?.count ?? 0), 0) : 0;
-  const g1TaxableTotal = g1?.summary ? sum(g1SummaryKeys.map((key) => g1.summary[key]?.taxable ?? "0")).toFixed(2) : "0.00";
-  const g1TaxTotal = g1?.summary ? sum(g1SummaryKeys.map((key) => g1.summary[key]?.tax ?? "0")).toFixed(2) : "0.00";
+  const { rows: documents, count: g1EntryCount, taxable: g1TaxableTotal, tax: g1TaxTotal } = documentTotals(g1?.summary);
   const g1Sheets = g1 ? [{
-    title: "GSTR-1", note: `${periodLabel}. ${t("returns.cancelled")}: ${g1.summary.cancelledInvoices}`, totalLabel: t("table.total", { count: 5 }),
-    columns: [{ label: t("returns.section"), type: "text" as const, width: 28 }, { label: t("returns.count"), type: "count" as const }, { label: `${t("returns.taxable")} (₹)`, type: "money" as const }, { label: `${t("returns.tax")} (₹)`, type: "money" as const }],
-    rows: (["b2b", "b2cl", "b2cs", "exp", "cdn"] as const).map((label, i) => { const k = (["B2B", "B2CL", "B2CS", "EXP", "creditNotes"] as const)[i]!; return [t(`returns.${label}`), g1!.summary[k].count, n(g1!.summary[k].taxable), n(g1!.summary[k].tax)]; }),
+    title: "GSTR-1", note: `${periodLabel}. ${t("returns.cancelled")}: ${g1.summary.cancelledInvoices}`, totalLabel: t("table.total", { count: documents.length }),
+    columns: [{ label: t("returns.section"), type: "text" as const, width: 28 }, { label: t("returns.count"), type: "count" as const }, { label: "Value before tax (₹)", type: "money" as const }, { label: `${t("returns.tax")} (₹)`, type: "money" as const }],
+    rows: documents.map(r => [r.name, r.count, n(r.taxable), n(r.tax)]),
   }] : [];
   const g3Rows = g3 ? ([
     [t("returns.outward"), g3["3.1"].a_taxable], [t("returns.zeroRated"), g3["3.1"].b_zeroRated], [t("returns.nil"), g3["3.1"].c_nilExempt], [t("returns.rcm"), g3["3.1"].d_inwardReverseCharge], [t("returns.itc"), g3["4"].netItc],
@@ -137,17 +135,18 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
       rows: g3Rows.map(([label, h]) => [label, h.taxable === undefined ? null : n(h.taxable), ...heads.map((k) => n(h[k]))]) },
     { title: t("returns.setOff"), note: periodLabel, totalLabel: t("table.total", { count: 4 }),
       columns: [{ label: t("returns.head"), type: "text" as const }, ...[t("returns.liability"), t("returns.paidByCredit"), t("returns.cash"), t("returns.carryForward")].map((label) => ({ label: `${label} (₹)`, type: "money" as const }))],
-      rows: heads.map((h) => [h.toUpperCase(), n(g3!.liability[h]), heads.reduce((sm, from) => sm + n(g3!.setOff.paidByCredit[from][h]), 0), n(g3!.setOff.cashPayable[h]) + n(g3!.setOff.reverseChargeCash[h]), n(g3!.setOff.creditCarriedForward[h])]) },
+      rows: heads.map((h) => [h.toUpperCase(), n(g3!.liability[h]), heads.reduce((sm, from) => sm + n(g3!.setOff.paidByCredit[from][h]), 0), n(g3!["6.1"][h].cashTax), n(g3!.setOff.creditCarriedForward[h])]) },
     ...(() => {
       const four = g3!["4"];
       const h = (label: string, x: Heads): (string | number | null)[] => [label, ...heads.map((k) => n(x[k]))];
       const headCols = [{ label: "", type: "text" as const, width: 44 }, ...heads.map((k) => ({ label: `${k.toUpperCase()} (₹)`, type: "money" as const }))];
-      const unreg = g3!["3.2"].unregistered;
+      const byPos = (["unregistered", "composition", "uin"] as const).flatMap(k =>
+        (g3!["3.2"][k] ?? []).map(u => [k === "uin" ? "UIN" : k, u.pos, n(u.taxable), n(u.igst)]));
       const cmp = g3!.comparison;
       return [
         { title: "3.2", note: `${periodLabel}. ${t("gstmanual.t32")}`, totalLabel: t("table.total", { count: 2 }),
-          columns: [{ label: t("gstmanual.pos"), type: "text" as const, width: 22 }, { label: `${t("returns.taxable")} (₹)`, type: "money" as const }, { label: "IGST (₹)", type: "money" as const }],
-          rows: unreg.map((u) => [u.pos, n(u.taxable), n(u.igst)]) },
+          columns: [{ label: "Recipient", type: "text" as const }, { label: t("gstmanual.pos"), type: "text" as const, width: 22 }, { label: `${t("returns.taxable")} (₹)`, type: "money" as const }, { label: "IGST (₹)", type: "money" as const }],
+          rows: byPos },
         { title: "4 ITC", note: `${periodLabel}. ${t("gstmanual.t4")}`, columns: headCols,
           rows: [h(t("gstmanual.rows.importGoods"), four.a1_importGoods), h(t("gstmanual.rows.importServices"), four.a2_importServices), h(t("gstmanual.rows.reverseCharge"), four.a3_reverseCharge), h(t("gstmanual.rows.isd"), four.a4_isd),
             h(t("gstmanual.allOther"), four.a5_allOther), h(t("gstmanual.reclaimed"), four.a5_reclaimed), h(t("gstmanual.available"), four.available),
@@ -170,6 +169,10 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
     ...(heads.some((k) => n(g3!["4"].shortfall[k])) ? [[t("gstmanual.shortfall"), g3["4"].shortfall, true] as [string, Heads, boolean]] : []),
     [t("gstmanual.rows.ineligibleRule"), g3["4"].d_ineligible.rules], [t("gstmanual.rows.ineligibleOther"), g3["4"].d_ineligible.others],
   ] : [];
+  const draftName = (type: "GSTR1" | "GSTR3B") => {
+    const paper = type === "GSTR1" ? wp1 : wp3;
+    return type + "_monthly_" + (paper?.filedOn ?? todayIso());
+  };
   const g1Offline = g1 ? gstr1OfflineSheets(g1.json as Gstr1Json, periodLabel) : [];
   const cmp = g3?.comparison;
 
@@ -177,9 +180,9 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
     <>
       <PageHeader icon={Landmark} title={t("returns.title")} subtitle={t("returns.subtitle")}
         actions={(
-          <form className="flex items-end gap-3">
+          <form className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm"><span className="text-muted">{t("returns.period")}</span>
-              <Select name="period" defaultValue={period} className="w-48">{options.map((o) => <option key={o.fp} value={o.fp}>{o.label}</option>)}</Select>
+              <Select name="period" defaultValue={period} className="min-w-56">{options.map((o) => <option key={o.fp} value={o.fp}>{o.label}</option>)}</Select>
             </label>
             <Button type="submit" variant="outline">{t("common.apply")}</Button>
           </form>
@@ -189,17 +192,18 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
       {g1?.summary && g3 && portal ? (
         <div className="flex flex-col gap-6">
           {filingMethod === "manual" ? <Card><p className="text-sm text-muted">{t("gstSettings.manualHint")}</p></Card> : <PortalConnection status={portal} canConnect={canUpload} />}
+          {canUpload && <ExportReturns quarterly={!!gstSettings?.qrmp} key={period + basis} period={period} basis={basis} />}
           <nav aria-label="Return sections" className="-mb-2 flex flex-wrap gap-2 print:hidden">
-            {[["#gstr1", "GSTR-1"], ["#gstr3b", "GSTR-3B"], ["#itc-match", t("gstmanual.cmp.title")]].map(([href, label]) => (
-              <a key={href} href={href} className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm font-medium text-muted shadow-raised transition-colors hover:border-primary/40 hover:text-primary">{label}</a>
+            {[["#gstr1", "GSTR-1 · Sales"], ...(wp3 ? [["#gstr1a", "GSTR-1A · Corrections"]] : []), ["#gstr3b", "GSTR-3B · Tax and credit"], ...(cmp ? [["#itc-match", t("gstmanual.cmp.title")]] : [])].map(([href, label]) => (
+              <a key={href} href={href} className="inline-flex min-h-9 items-center rounded-lg border border-border-input bg-surface px-3.5 py-1.5 text-sm font-semibold text-primary hover:bg-primary-soft">{label}</a>
             ))}
           </nav>
           <section aria-label="Return overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              { label: "GSTR-1 section entries", value: String(g1EntryCount), note: `${periodLabel} · ${g1.summary.cancelledInvoices} cancelled` },
-              { label: t("returns.taxable"), value: rupees(g1TaxableTotal), note: "GSTR-1 reported sections" },
-              { label: t("returns.tax"), value: rupees(g1TaxTotal), note: "GSTR-1 tax reported" },
-              { label: t("returns.cash"), value: rupees(cashTotal), note: "GSTR-3B cash payable" },
+              { label: "GSTR-1 documents", value: String(g1EntryCount), note: `${periodLabel} · ${g1.summary.cancelledInvoices} cancelled` },
+              { label: "Net sales before tax", value: rupees(g1TaxableTotal), note: "Net document value before tax, including nil supplies" },
+              { label: t("returns.tax"), value: rupees(g1TaxTotal), note: "After credit notes and counter returns" },
+              { label: t("returns.cash"), value: rupees(cashTotal), note: "Includes interest, fees and ITC shortfall" },
             ].map((item) => (
               <div key={item.label} className="surface-raised rounded-xl border border-border/80 bg-surface px-4 py-3.5">
                 <p className="text-xs font-semibold tracking-wide text-muted uppercase">{item.label}</p>
@@ -212,7 +216,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
             const bar = tb as TimeBar;
             return (
               <p key={label as string} role={bar.barred ? "alert" : undefined} className={`rounded-lg border px-4 py-2.5 text-sm ${bar.barred ? "border-danger/40 bg-danger-soft text-danger" : "border-border bg-surface text-muted"}`}>
-                {bar.barred ? t("gstfile.barred", { ret: label as string, period: periodLabel, date: bar.lastDay }) : t("gstfile.dates", { ret: label as string, due: bar.dueDate, last: bar.lastDay })}
+                {bar.barred ? t("gstfile.barred", { ret: label as string, period: periodLabel, date: bar.lastDay }) : `${label} · Due ${bar.dueDate} · Filing window ends ${bar.lastDay}. Check any extensions on the portal.`}
               </p>
             );
           })}
@@ -223,7 +227,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
                 <h2 className="font-semibold">{t("gstfile.basisTitle")}</h2>
                 <p className="mt-0.5 text-sm text-muted">{t(`gstfile.basis.${g3["4"].itcBasis}`)}</p>
               </div>
-              <div role="group" aria-label={t("gstfile.basisTitle")} className="flex gap-1.5">
+              <div role="group" aria-label={t("gstfile.basisTitle")} className="flex flex-wrap gap-1.5">
                 {(["books", "2b"] as const).map((b) => (
                   <Link key={b} href={`/gst/returns?period=${period}&basis=${b}`} aria-current={basis === b ? "true" : undefined}
                     className={`inline-flex h-9 items-center rounded-lg border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary ${basis === b ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-muted hover:bg-surface-2"}`}>{t(`gstfile.basisName.${b}`)}</Link>
@@ -259,14 +263,14 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <h2 className="font-semibold">{t("returns.gstr1")}</h2>
-                <DownloadJson data={g1.json} filename={`GSTR1_${period}.json`} label={t("returns.download")} />
-                <DownloadXlsx filename={`GSTR1_${period}_summary`} sheets={g1Sheets} label={t("returns.downloadExcel")} />
-                <DownloadXlsx filename={`GSTR1_${period}_offline_utility`} sheets={g1Offline} label={t("gstmanual.offlineExcel")} className="h-auto min-h-9 max-w-full whitespace-normal text-center" />
+                <DownloadJson period={period} data={g1.json} filename={`${draftName("GSTR1")}.json`} label={gstSettings?.qrmp ? "Monthly working JSON" : "Download draft JSON"} />
+                <DownloadXlsx filename={`${draftName("GSTR1")}_summary`} sheets={g1Sheets} label={t("returns.downloadExcel")} />
+                <DownloadXlsx filename={`${draftName("GSTR1")}_offline_utility`} sheets={g1Offline} label={t("gstmanual.offlineExcel")} className="h-auto min-h-9 max-w-full whitespace-normal text-center" />
               </div>
               {filingMethod === "provider" ? <FileReturn returnType="GSTR1" period={period} filing={filingOf("GSTR1")} connected={portal.connected} canUpload={canUpload} canFile={canFile} /> : null}
             </div>
-            <Gstr1Transactions data={g1.json as Gstr1Json} summary={g1.summary} labels={{ section: t("returns.section"), count: t("returns.count"), taxable: t("returns.taxable"), tax: t("returns.tax"), cancelled: t("returns.cancelled") }} />
-            <p className="border-t border-border px-4 py-2 text-xs text-muted">{t("gstmanual.offlineNote")}</p>
+            <Gstr1Transactions data={g1.json as Gstr1Json} summary={g1.summary} labels={{ section: t("returns.section"), count: t("returns.count"), taxable: "Value before tax", tax: t("returns.tax"), cancelled: t("returns.cancelled") }} />
+            <p className="border-t border-border px-4 py-2 text-xs text-muted">{"Open the workbook in GSTN’s Returns Offline Tool, validate each section and generate JSON. Check HSN codes, document series and any advances or e-commerce sales before filing."}</p>
           </Card>
           {wp1 ? <ManualFiling key={`1${period}${wp1.status}${wp1.updatedAt ?? ""}`} wp={wp1} canPrepare={canUpload} canSign={canFile} /> : null}
           <Amendments key={`am${period}${amendments.length}`} period={period} rows={amendments} canEdit={canUpload} locked={wp1?.status === "filed"} />
@@ -274,8 +278,8 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <h2 className="font-semibold">{t("returns.gstr3b")}</h2>
-                <DownloadJson data={(g3 as Gstr3b & { json: unknown }).json} filename={`GSTR3B_${period}.json`} label={t("returns.download")} />
-                <DownloadXlsx filename={`GSTR3B_${period}_workings`} sheets={g3Sheets} label={t("returns.downloadExcel")} />
+                <DownloadJson period={period} data={(g3 as Gstr3b & { json: unknown }).json} filename={`${draftName("GSTR3B")}.json`} label={gstSettings?.qrmp ? "Monthly working JSON" : "Download draft JSON"} />
+                <DownloadXlsx filename={`${draftName("GSTR3B")}_workings`} sheets={g3Sheets} label={t("returns.downloadExcel")} />
               </div>
               {filingMethod === "provider" ? <FileReturn returnType="GSTR3B" period={period} filing={filingOf("GSTR3B")} connected={portal.connected} canUpload={canUpload} canFile={canFile} cashPayable={cashTotal} /> : null}
             </div>
@@ -304,7 +308,7 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
                 <tbody>
                   {heads.map((h) => {
                     const paid = heads.reduce((s, from) => s + Number(g3!.setOff.paidByCredit[from][h]), 0);
-                    const cash = Number(g3!.setOff.cashPayable[h]) + Number(g3!.setOff.reverseChargeCash[h]);
+                    const cash = Number(g3!["6.1"][h].cashTax);
                     return (
                       <tr key={h} className="border-b border-border">
                         <td className="px-4 py-2 font-medium">{h.toUpperCase()}</td>
@@ -387,5 +391,5 @@ export default async function GstReturnsPage({ searchParams }: { searchParams: P
 /** Tax to pay in cash this month: what credit doesn't cover, plus reverse-charge tax. */
 function heads2cash(g3: Gstr3b) {
   const keys = ["igst", "cgst", "sgst", "cess"] as const;
-  return keys.reduce((sum, k) => sum + Number(g3.setOff.cashPayable[k]) + Number(g3.setOff.reverseChargeCash[k]), 0).toFixed(2);
+  return sum(keys.map(k => g3["6.1"][k].totalCashRequired)).toFixed(2);
 }

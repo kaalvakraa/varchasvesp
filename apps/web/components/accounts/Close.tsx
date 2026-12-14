@@ -61,8 +61,8 @@ export function Close({ period, date, checklist, snapshots, day, canApprove, can
                   {i.amount ? <span className="num text-muted">{money(i.amount)}</span> : null}
                   {i.signed ? <span className="text-xs text-muted">{i.signed.by}: {i.signed.note}</span> : null}
                   {canApprove && i.count > 0 && !(checklist.closed && !checklist.closed.reopened) ? (
-                    i.signed ? <button type="button" disabled={busy} onClick={() => call(() => api(`/close/signoff?period=${period}&key=${i.key}`, { method: "DELETE" }))} className="ml-auto text-primary hover:underline">{t("close.unsign")}</button>
-                      : <button type="button" disabled={busy} onClick={() => ask("close.notePrompt", (note) => api("/close/signoff", { body: { period, key: i.key, note } }))} className="ml-auto text-primary hover:underline">{t("close.signOff")}</button>
+                    i.signed ? <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => call(() => api(`/close/signoff?period=${period}&key=${i.key}`, { method: "DELETE" }))} className="ml-auto">{t("close.unsign")}</Button>
+                      : <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => ask("close.notePrompt", (note) => api("/close/signoff", { body: { period, key: i.key, note } }))} className="ml-auto">{t("close.signOff")}</Button>
                   ) : null}
                 </div>
                 {i.count > 0 ? <ul className="mt-1 list-disc pl-5 text-xs text-muted">{i.items.map((x, k) => <li key={k}>{x.ref} {x.detail}</li>)}</ul> : null}
@@ -116,7 +116,7 @@ export function Close({ period, date, checklist, snapshots, day, canApprove, can
               {s.status === "closed" ? <span className="num text-muted">{money(s.expectedCash)} / {money(s.countedCash)}</span> : null}
               {s.difference && Number(s.difference) !== 0 ? <span className={Number(s.difference) < 0 ? "num text-danger" : "num text-warning"}>{money(s.difference)}</span> : null}
               {s.signNote ? <span className="text-xs text-muted">{s.signNote}</span> : null}
-              {s.needsSignOff && canSignCash ? <button type="button" disabled={busy} onClick={() => ask("close.cashPrompt", (note) => api(`/pos/sessions/${s.id}/sign-variance`, { body: { note } }))} className="ml-auto text-primary hover:underline">{t("close.signCash")}</button> : null}
+              {s.needsSignOff && canSignCash ? <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => ask("close.cashPrompt", (note) => api(`/pos/sessions/${s.id}/sign-variance`, { body: { note } }))} className="ml-auto">{t("close.signCash")}</Button> : null}
             </li>
           ))}</ul>
         ) : <p className="px-4 py-6 text-center text-muted">{t("close.noShifts")}</p>}

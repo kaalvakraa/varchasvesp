@@ -35,7 +35,7 @@ export function CancelVoucher({ id }: { id: string }) {
       </Field>
       <div className="flex gap-3">
         <Button type="submit" variant="danger">{t("cancel")}</Button>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{tc("close")}</Button>
+        <Button type="button" variant="outline" onClick={() => setOpen(false)}>{tc("close")}</Button>
       </div>
     </form>
   );

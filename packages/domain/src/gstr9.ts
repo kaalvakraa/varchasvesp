@@ -20,6 +20,7 @@ export interface Gstr9Month {
   /** Inward supplies on reverse charge (3.1d). */
   reverseCharge: Gstr9Taxable;
   /** Credit availed in the month (4A) and reversed (4B), by head. */
+  domesticItc?: Gstr9Heads;
   itcAvailed: Gstr9Heads;
   itcReversed: Gstr9Heads;
   /** Tax payable for the month, and the part paid in cash after credit was used. */
@@ -65,7 +66,9 @@ export function gstr9Tables(input: Gstr9Input) {
   // Table 8A: the credit the statements show was available. The chosen basis feeds 8A and so 8D; the other is kept to see the gap.
   const eightA = input.basis === "2b" ? input.creditPer2b : input.creditPerBooks;
   const eightC = input.nextYearCredit ?? zeroHeads();
-  const eightD = subHeads(eightA, addHeads(availed, eightC));
+  // FY 2024-25 onward, Table 8B draws on 6B, excluding imports, RCM, ISD and 6H reclaims.
+  const eightB = sumHeads(m.map(x => Number(x.fp.slice(2) + x.fp.slice(0, 2)) >= 202404 ? x.domesticItc ?? x.itcAvailed : x.itcAvailed));
+  const eightD = subHeads(eightA, addHeads(eightB, eightC));
 
   const payable = sumHeads(m.map((x) => x.taxPayable));
   const cash = sumHeads(m.map((x) => x.taxPaidInCash));
@@ -81,7 +84,7 @@ export function gstr9Tables(input: Gstr9Input) {
     table8: {
       basis: input.basis, a: eightA, per2b: input.creditPer2b, perBooks: input.creditPerBooks,
       gapBetweenBases: subHeads(input.creditPer2b, input.creditPerBooks),
-      b: availed, c: eightC, d: eightD, monthsWithout2b: input.monthsWithout2b,
+      b: eightB, c: eightC, d: eightD, monthsWithout2b: input.monthsWithout2b,
       dNote: dec(totalOf(eightD)).gt(0) ? "available_not_availed" : dec(totalOf(eightD)).lt(0) ? "availed_more_than_available" : "agrees",
     },
     table9: { payable, paidInCash: cash, paidByCredit: byCredit },

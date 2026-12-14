@@ -124,13 +124,13 @@ export function ImportWizard({ kinds = ["parties", "items", "opening", "tally"] 
       </div>
       <Card>
         {kind === "tally" ? <p className="mb-4 text-sm text-muted">{t("import.tallyHint")}</p> : (
-          <button type="button" className="mb-4 inline-flex items-center gap-2 text-sm text-primary hover:underline" onClick={() => {
+          <Button variant="outline" size="sm" type="button" className="mb-4" onClick={() => {
             const url = URL.createObjectURL(new Blob([SAMPLES[kind]], { type: "text/csv" }));
             Object.assign(document.createElement("a"), { href: url, download: `varchasv-${kind}.csv` }).click();
             URL.revokeObjectURL(url);
           }}>
             <Download className="size-4" aria-hidden />{t("import.template")}
-          </button>
+          </Button>
         )}
         <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border px-4 py-8 text-sm text-muted hover:bg-surface-2">
           <Upload className="size-5" aria-hidden />{t("import.choose")}

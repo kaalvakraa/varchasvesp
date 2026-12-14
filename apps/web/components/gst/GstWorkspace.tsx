@@ -168,7 +168,7 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
                   <Select id="g2b-prev-p" value={preview.period} onChange={(e) => setPreview({ ...preview, period: e.target.value })} className="w-36">{periodOptions.map((o) => <option key={o.fp} value={o.fp}>{o.label}</option>)}</Select>
                 </Field>
                 <Button disabled={busy} onClick={() => void importPreview()}>{t("gstwork.recon.importNow")}</Button>
-                <Button variant="ghost" disabled={busy} onClick={() => setPreview(null)}>{t("common.cancel")}</Button>
+                <Button variant="outline" disabled={busy} onClick={() => setPreview(null)}>{t("common.cancel")}</Button>
               </div>
             </Card>
           ) : null}
@@ -180,7 +180,7 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
                 {recon.unsupportedSections?.length ? <Alert>Unsupported populated sections: {recon.unsupportedSections.join(", ")}. Review the original portal file.</Alert> : null}
                 {Object.entries(recon.sectionCredits ?? {}).map(([section, heads]) => <p key={section} className="text-sm">{section.toUpperCase()} statement total: IGST {money(heads.igst)}, CGST {money(heads.cgst)}, SGST {money(heads.sgst)}, cess {money(heads.cess)}. These are statement figures before eligibility review.</p>)}
                 {recon.importDocuments?.length ? <details><summary>Review {recon.importDocuments.length} bills of entry for Table 4(A)(1)</summary><ul>{recon.importDocuments.map((d, i) => <li key={i} className="py-1 text-sm">{String(d.section)}: {String(d.boenum)} on {String(d.boedt)}, IGST {money(String(d.iamt ?? "0"))}, cess {money(String(d.csamt ?? "0"))}</li>)}</ul></details> : null}
-                <details><summary>Review documents and record portal IMS action</summary><ul>{(recon.reviewRows ?? []).map((r) => <li key={r.id} className="flex flex-wrap items-center gap-2 border-b border-rule py-2 text-sm"><span>{r.supplier ?? r.ctin}: {r.docNo}, {r.metadata?.section ?? "legacy"} {r.metadata?.noteType ?? r.kind}, {money(r.tax)}</span><span>{r.decision ?? "Unreviewed"}: {r.decisionNote}</span>{canSubmit ? <><Select aria-label={`Captured IMS action for ${r.docNo}`} value={r.metadata?.imsAction ?? "no_action"} disabled={busy} onChange={(e) => captureIms(r, e.target.value)}><option value="no_action">No action captured</option><option value="accepted">Accepted on portal</option><option value="pending">Pending on portal</option><option value="rejected">Rejected on portal</option></Select><Button variant="ghost" disabled={busy} onClick={() => decide(r, "accepted")}>Accept local review</Button><Button variant="ghost" disabled={busy} onClick={() => decide(r, "queried")}>Hold/query</Button>{["b2ba", "cdnra", "isda"].includes(r.metadata?.section ?? "") ? <Button variant="ghost" disabled={busy} onClick={() => reviewAmendment(r)}>Review amendment differential</Button> : null}</> : null}</li>)}</ul></details>
+                <details><summary>Review documents and record portal IMS action</summary><ul>{(recon.reviewRows ?? []).map((r) => <li key={r.id} className="flex flex-wrap items-center gap-2 border-b border-rule py-2 text-sm"><span>{r.supplier ?? r.ctin}: {r.docNo}, {r.metadata?.section ?? "legacy"} {r.metadata?.noteType ?? r.kind}, {money(r.tax)}</span><span>{r.decision ?? "Unreviewed"}: {r.decisionNote}</span>{canSubmit ? <><Select aria-label={`Captured IMS action for ${r.docNo}`} value={r.metadata?.imsAction ?? "no_action"} disabled={busy} onChange={(e) => captureIms(r, e.target.value)}><option value="no_action">No action captured</option><option value="accepted">Accepted on portal</option><option value="pending">Pending on portal</option><option value="rejected">Rejected on portal</option></Select><Button variant="outline" disabled={busy} onClick={() => decide(r, "accepted")}>Accept local review</Button><Button variant="outline" disabled={busy} onClick={() => decide(r, "queried")}>Hold/query</Button>{["b2ba", "cdnra", "isda"].includes(r.metadata?.section ?? "") ? <Button variant="outline" disabled={busy} onClick={() => reviewAmendment(r)}>Review amendment differential</Button> : null}</> : null}</li>)}</ul></details>
               </Card>
               <div className="grid gap-3 sm:grid-cols-4">
                 <Card><p className="text-xs text-muted">{t("gstwork.recon.matched")}</p><p className="num text-xl font-semibold">{recon.totals.matched} / {recon.totals.statementRows}</p></Card>
@@ -197,8 +197,8 @@ export function GstWorkspace({ calendar, imports, alerts, rule, canSubmit }: { c
                     {r.diff ? <span className="text-xs text-muted">{Object.entries(r.diff).map(([k, v]) => `${k} ${money(v)}`).join(", ")}</span> : null}
                     {r.decision ? <span className="text-xs text-muted">{t(`gstwork.recon.${r.decision}`)}: {r.decisionNote}</span> : canSubmit ? (
                       <span className="ml-auto flex gap-3">
-                        <button type="button" disabled={busy} onClick={() => decide(r, "accepted")} className="text-primary hover:underline">{t("gstwork.recon.accept")}</button>
-                        <button type="button" disabled={busy} onClick={() => decide(r, "queried")} className="text-primary hover:underline">{t("gstwork.recon.query")}</button>
+                        <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => decide(r, "accepted")}>{t("gstwork.recon.accept")}</Button>
+                        <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => decide(r, "queried")}>{t("gstwork.recon.query")}</Button>
                       </span>
                     ) : null}
                   </li>

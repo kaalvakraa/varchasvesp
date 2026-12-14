@@ -111,7 +111,7 @@ export function Amendments({ period, rows, canEdit, locked }: { period: string; 
               </span>
               <span className="num">{rupees(a.lines.reduce((s, l) => s + Number(l.taxable), 0))}</span>
               {canEdit && !locked ? (
-                <button type="button" onClick={() => void remove(a.id)} disabled={busy} aria-label={t("common.remove")} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger focus-visible:outline-2 focus-visible:outline-primary">
+                <button type="button" onClick={() => void remove(a.id)} disabled={busy} aria-label={t("common.remove")} className="rounded-md border border-border-input bg-surface grid size-8 place-items-center text-muted hover:bg-surface-2 hover:text-danger focus-visible:outline-2 focus-visible:outline-primary">
                   <Trash2 className="size-4" aria-hidden />
                 </button>
               ) : null}
@@ -193,7 +193,7 @@ export function Gstr1aPanel({ period, canEdit, canSign, sourceVersion }: { perio
     } catch (e) { setError(oneAError(e)); } finally { setBusy(false); }
   }
   const locked = !!state?.blockedReason;
-  return <Card id="gstr1a" className="p-0">
+  return <Card id="gstr1a" className="scroll-mt-32 p-0">
     <div className="border-b border-border px-4 py-3">
       <h2 className="font-semibold">GSTR-1A · current-period corrections</h2>
       <p className="mt-1 text-sm text-muted">Optional, once per period, after GSTR-1 and before GSTR-3B. B2B including SEZ, B2C large, export invoices, registered/unregistered credit or debit notes and B2C summaries. Recipient GSTIN changes require a subsequent GSTR-1.</p>

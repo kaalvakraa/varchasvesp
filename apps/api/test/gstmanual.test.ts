@@ -156,3 +156,16 @@ async function billId(no: string): Promise<string> {
   const rows = Array.isArray(list) ? list : list.items;
   return rows.find((b) => b.supplierInvoiceNo === no)!.id;
 }
+
+it("keeps 4C signed, then discloses an earlier-period reclaim in both 4A(5) and 4D(1)", async () => {
+  const rev = await post("/gst/work/itc-reversals", { rule: "37A", billId: await billId("FS/1"), date: "2026-11-20", counterAccountId: id.loss });
+  expect(rev.status).toBe(201);
+  const before = await get("/gst/gstr3b?period=112026");
+  expect(before.json.itc_elg.itc_net.iamt).toBe(-500);
+  expect(before["4"].shortfall.igst).toBe("500.00");
+  expect((await post(`/gst/work/itc-reversals/${rev.body.id}/reclaim`, { date: "2026-12-01", counterAccountId: id.loss })).status).toBe(200);
+  const result = await get("/gst/gstr3b?period=122026");
+  expect(result.json.itc_elg.itc_avl[4].iamt).toBe(500);
+  expect(result.json.itc_elg.itc_inelg[0].iamt).toBe(500);
+  expect(result.json.itc_elg.itc_net.iamt).toBe(500);
+});

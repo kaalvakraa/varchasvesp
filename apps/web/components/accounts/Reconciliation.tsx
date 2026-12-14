@@ -114,7 +114,7 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
             {runs.length ? <ul>{runs.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 border-b border-rule px-4 py-2.5 text-sm last:border-0"><span className="font-medium">{r.party}</span><span className="text-muted">{t(`recon.${r.kind === "customer_statement" ? "customer" : "supplier"}`)}</span><span className="text-muted">{r.from} – {r.to}</span>
                 <Badge tone={r.status === "closed" ? "success" : r.exceptions ? "warning" : "neutral"}>{r.status === "closed" ? t("recon.closed") : t("recon.exceptionsCount", { n: r.exceptions })}</Badge>
-                <button type="button" className="ml-auto text-primary hover:underline" onClick={() => void open(r.id)}>{t("recon.open")}</button></li>
+                <Button variant="outline" size="sm" type="button" className="ml-auto" onClick={() => void open(r.id)}>{t("recon.open")}</Button></li>
             ))}</ul> : <p className="px-4 py-6 text-center text-muted">{t("recon.none")}</p>}
           </Card>
           <SupplierHistory onOpen={(id) => void open(id)} />
@@ -123,7 +123,7 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
         <>
           <Card>
             <div className="flex flex-wrap items-center gap-4">
-              <button type="button" disabled={busy} className="text-primary hover:underline print:hidden" onClick={() => { setDetail(null); router.refresh(); }}>{t("recon.back")}</button>
+              <Button variant="outline" size="sm" type="button" disabled={busy} className="print:hidden" onClick={() => { setDetail(null); router.refresh(); }}>{t("recon.back")}</Button>
               <Button variant="outline" disabled={busy} className="print:hidden" onClick={() => window.print()}>{t("common.print")}</Button>
               <h2 className="font-semibold">{detail.party}</h2><span className="text-muted">{detail.from} – {detail.to}</span>
               <Badge tone={detail.status === "closed" ? "success" : "warning"}>{detail.status === "closed" ? t("recon.closed") : t("recon.openStatus")}</Badge>
@@ -187,7 +187,7 @@ export function Reconciliation({ runs, customers, suppliers, people, userId, can
               <li key={g} className="flex flex-wrap items-center gap-x-3 border-b border-rule px-4 py-1.5 text-xs last:border-0">
                 <Badge tone="success">{t(`recon.rules.${list[0]?.rule ?? "manual"}`)}</Badge>
                 {list.map((i) => <span key={i.id} className="whitespace-nowrap">{t(`recon.side.${i.side}`)} {i.ref || i.date} {money(i.amount)}</span>)}
-                {canCreate && detail.status === "open" ? <button type="button" disabled={busy} className="ml-auto text-primary hover:underline" onClick={() => act(() => api(`/recon/runs/${detail.id}/unmatch`, { body: { groupId: g } }))}>{t("recon.unmatch")}</button> : null}
+                {canCreate && detail.status === "open" ? <Button variant="outline" size="sm" type="button" disabled={busy} className="ml-auto" onClick={() => act(() => api(`/recon/runs/${detail.id}/unmatch`, { body: { groupId: g } }))}>{t("recon.unmatch")}</Button> : null}
               </li>
             ))}</ul>
           </Card>

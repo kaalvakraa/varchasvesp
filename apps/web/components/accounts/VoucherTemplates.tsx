@@ -75,7 +75,7 @@ export function VoucherTemplates({ rows, accounts, canCreate, canEdit }: { rows:
                 <Field label={t("voucherTemplates.date")}><Input name="date" type="date" required defaultValue={todayIso()} className="w-44" /></Field>
                 {r.lines.length === 2 ? <Field label={t("voucherTemplates.amount")}><Input name="amount" inputMode="decimal" placeholder={dr?.debit ?? ""} className="w-36" /></Field> : null}
                 <Button type="submit" size="sm" disabled={busy}>{t("voucherTemplates.post")}</Button>
-                {canEdit ? <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void act(() => api(`/voucher-templates/${r.id}`, { method: "DELETE" }).then(() => undefined))}>{t("voucherTemplates.remove")}</Button> : null}
+                {canEdit ? <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void act(() => api(`/voucher-templates/${r.id}`, { method: "DELETE" }).then(() => undefined))}>{t("voucherTemplates.remove")}</Button> : null}
               </form>
             ) : null}
           </Card>

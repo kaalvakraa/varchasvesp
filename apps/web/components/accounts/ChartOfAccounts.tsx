@@ -71,12 +71,12 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: 
           </div>
           <nav aria-label={t("accounts.group")} className="flex flex-col gap-1">
             <button type="button" onClick={() => setGroupFilter("")} aria-pressed={!groupFilter}
-              className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm ${!groupFilter ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-surface-2 hover:text-text"}`}>
+              className={`flex items-center justify-between rounded-lg border border-border px-2.5 py-2 text-left text-sm hover:border-border-input aria-pressed:border-primary ${!groupFilter ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-surface-2 hover:text-text"}`}>
               <span>{t("accounts.allGroups")}</span><span className="num rounded-full bg-surface px-2 py-0.5 text-xs">{groupCount("")}</span>
             </button>
             {sortedGroups.map((g) => (
               <button key={g.id} type="button" onClick={() => setGroupFilter(g.id)} aria-pressed={groupFilter === g.id}
-                className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm ${groupFilter === g.id ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-surface-2 hover:text-text"}`}>
+                className={`flex items-center justify-between gap-2 rounded-lg border border-border px-2.5 py-2 text-left text-sm hover:border-border-input aria-pressed:border-primary ${groupFilter === g.id ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-surface-2 hover:text-text"}`}>
                 <span className="truncate">{localName(g, locale)}</span><span className="num rounded-full bg-surface px-2 py-0.5 text-xs">{groupCount(g.id)}</span>
               </button>
             ))}
@@ -123,7 +123,7 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: 
               {visible.map((a) => (
                 <tr key={a.id} className="border-b border-border last:border-0 hover:bg-surface-2/60">
                   <td className="px-5 py-2.5">
-                    <Link href={`/reports/ledger/${a.id}?from=${from}&to=${todayIso()}`} className="font-medium hover:text-primary hover:underline">{localName(a, locale)}</Link>
+                    <Link href={`/reports/ledger/${a.id}?from=${from}&to=${todayIso()}`} className="font-medium text-primary underline underline-offset-2 hover:text-primary-hover">{localName(a, locale)}</Link>
                     {a.archived ? <span className="ml-2 text-xs text-muted">({t("common.archived")})</span> : null}
                   </td>
                   {only ? (
@@ -137,7 +137,7 @@ export function ChartOfAccounts({ accounts, groups, canCreate, canEdit, only }: 
                   <td className="num px-5 py-2.5 text-right">{drCr(a.balance, labels)}</td>
                   <td className="pr-3 text-right">
                     {canEdit ? (
-                      <button onClick={() => setEditing(a)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-text" title={t("common.edit")}>
+                      <button onClick={() => setEditing(a)} className="rounded-md border border-border-input bg-surface p-1.5 text-muted hover:bg-surface-2 hover:text-text" title={t("common.edit")}>
                         <Pencil className="size-4" aria-hidden /><span className="sr-only">{t("common.edit")} {a.name}</span>
                       </button>
                     ) : null}
@@ -309,7 +309,7 @@ function AccountForm({ account, groups, presetGroupId, onDirty, onDone }: { acco
         ) : null}
         <div className="sticky bottom-0 -mx-5 -mb-4 flex flex-wrap items-center gap-3 border-t border-border bg-surface px-5 py-3 sm:col-span-2">
           <Button type="submit">{t("common.save")}</Button>
-          <Button type="button" variant="ghost" onClick={() => onDone()}>{t("common.cancel")}</Button>
+          <Button type="button" variant="outline" onClick={() => onDone()}>{t("common.cancel")}</Button>
           {account && !account.system ? (
             <label className="ml-auto flex items-center gap-2 text-sm">
               <input type="checkbox" name="archived" defaultChecked={account.archived} className="size-4 accent-[var(--primary)]" />

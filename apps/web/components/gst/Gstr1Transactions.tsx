@@ -14,7 +14,7 @@ interface TransactionRow {
   amount: number;
 }
 
-type Summary = Record<"B2B" | "B2CL" | "B2CS" | "EXP" | "creditNotes", { count: number; taxable: string; tax: string }> & { cancelledInvoices: number };
+import { documentTotals, type G1Summary as Summary } from "@/lib/gst-summary";
 
 function rowsFromReturn(data: Gstr1Json): TransactionRow[] {
   const rows: TransactionRow[] = [];
@@ -47,10 +47,10 @@ export function Gstr1Transactions({ data, summary, labels }: { data: Gstr1Json; 
           <h3 id="gstr1-transactions-title" className="font-semibold">GSTR-1 details</h3>
           <p className="text-xs text-muted">Switch between return totals and the source documents.</p>
         </div>
-        <div role="group" aria-label="GSTR-1 view" className="flex rounded-lg border border-border bg-surface-2 p-1">
+        <div role="group" aria-label="GSTR-1 view" className="flex flex-wrap gap-1.5">
           {(["summary", "transactions"] as const).map((mode) => (
             <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize ${view === mode ? "bg-surface text-primary shadow-raised" : "text-muted hover:text-text"}`}>
+              className={`rounded-md border px-3 py-1.5 text-sm font-medium capitalize ${view === mode ? "border-primary bg-primary-soft text-primary" : "border-border-input bg-surface text-text hover:bg-surface-3"}`}>
               {mode === "summary" ? "Summary" : "Transactions"}
             </button>
           ))}
@@ -61,8 +61,8 @@ export function Gstr1Transactions({ data, summary, labels }: { data: Gstr1Json; 
           <table className="w-full min-w-[560px] text-sm">
             <thead className="bg-surface-2/80 text-left text-xs font-semibold text-muted"><tr className="border-y border-border"><th className="px-4 py-2.5">{labels.section}</th><th className="px-4 py-2.5 text-right">{labels.count}</th><th className="px-4 py-2.5 text-right">{labels.taxable}</th><th className="px-4 py-2.5 text-right">{labels.tax}</th></tr></thead>
             <tbody>
-              {([ ["B2B", "B2B"], ["B2CL", "B2CL"], ["B2CS", "B2CS"], ["EXP", "EXP"], ["creditNotes", "Credit and debit notes"] ] as const).map(([key, name]) => (
-                <tr key={key} className="border-b border-rule hover:bg-surface-2/50"><td className="px-4 py-2.5 font-medium">{name}</td><td className="num px-4 py-2.5 text-right">{summary[key].count}</td><td className="num px-4 py-2.5 text-right">{rupees(summary[key].taxable)}</td><td className="num px-4 py-2.5 text-right">{rupees(summary[key].tax)}</td></tr>
+              {documentTotals(summary).rows.map(({ key, name, count, taxable, tax }) => (
+                <tr key={key} className="border-b border-rule hover:bg-surface-2/50"><td className="px-4 py-2.5 font-medium">{name}</td><td className="num px-4 py-2.5 text-right">{count}</td><td className="num px-4 py-2.5 text-right">{rupees(taxable)}</td><td className="num px-4 py-2.5 text-right">{rupees(tax)}</td></tr>
               ))}
               <tr><td colSpan={4} className="px-4 py-2 text-xs text-muted">{labels.cancelled}: {summary.cancelledInvoices}</td></tr>
             </tbody>

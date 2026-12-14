@@ -153,7 +153,7 @@ export function ManualFiling({ wp, canPrepare, canSign }: { wp: Workpaper; canPr
                 {files.length ? <ul className="text-sm text-muted">{files.map((f) => <li key={f.id} className="flex items-center gap-1.5"><Paperclip className="size-3.5" aria-hidden />{f.name}</li>)}</ul> : null}
                 <div className="flex flex-wrap gap-2">
                   <Button disabled={busy || dirty || !arn || !filedOn} onClick={record}>{t("gstmanual.recordFiled")}</Button>
-                  <Button variant="ghost" disabled={busy} onClick={reopen}>{t("gstmanual.reopen")}</Button>
+                  <Button variant="outline" disabled={busy} onClick={reopen}>{t("gstmanual.reopen")}</Button>
                 </div>
               </>
             ) : null}
@@ -164,7 +164,7 @@ export function ManualFiling({ wp, canPrepare, canSign }: { wp: Workpaper; canPr
           <div className="flex flex-col gap-2 border-t border-border pt-4">
             <p className="flex items-center gap-1.5 text-sm text-success"><CheckCircle2 className="size-4" aria-hidden />{t("gstmanual.filedLine", { date: wp.filedOn ? when(`${wp.filedOn}T00:00:00`) : "" })} · {t("filing.arn")} <span className="font-mono">{wp.arn}</span></p>
             {wp.evidence.length ? <ul className="text-sm">{wp.evidence.map((f) => <li key={f.id}><a href={`/api/gst/evidence/${f.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><Paperclip className="size-3.5" aria-hidden />{f.name}</a></li>)}</ul> : <p className="text-sm text-muted">{t("gstmanual.noEvidence")}</p>}
-            {canSign ? <div><Button variant="ghost" disabled={busy} onClick={reopen}>{t("gstmanual.reopen")}</Button></div> : null}
+            {canSign ? <div><Button variant="outline" disabled={busy} onClick={reopen}>{t("gstmanual.reopen")}</Button></div> : null}
           </div>
         ) : null}
         {error ? <Alert>{error}</Alert> : null}

@@ -7,7 +7,7 @@ import { api } from "@/lib/client-api";
 import { LOCALES } from "@varchasv/i18n/locales";
 import { Alert, Button, Card, Field, Input, Select } from "../ui";
 
-export interface GstSettings { filingMethod: "manual" | "provider"; einvoiceEnabled: boolean; ewayBillThreshold: string; bilingualPrint: boolean; printLanguage: string; invoiceTerms: string | null; bankDetails: string | null }
+export interface GstSettings { qrmp?: boolean; filingMethod: "manual" | "provider"; einvoiceEnabled: boolean; ewayBillThreshold: string; bilingualPrint: boolean; printLanguage: string; invoiceTerms: string | null; bankDetails: string | null }
 
 export function GstSettingsForm({ settings, canEdit }: { settings: GstSettings; canEdit: boolean }) {
   const t = useTranslations();

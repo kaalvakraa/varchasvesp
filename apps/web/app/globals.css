@@ -398,6 +398,39 @@ tbody tr:hover {
   background: color-mix(in oklab, var(--surface-2) 70%, transparent);
 }
 
+/* Keep financial actions visible before hover, including on touch screens. */
+main[data-finance] :where(button:enabled, summary, select:enabled) {
+  cursor: pointer;
+}
+main[data-finance] a.hover\:underline {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+main[data-finance] summary:not(.list-none),
+main[data-finance] input[type="file"]::file-selector-button {
+  cursor: pointer;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--primary);
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+}
+main[data-finance] input[type="file"]::file-selector-button {
+  margin-inline-end: 0.5rem;
+}
+main[data-finance] summary:not(.list-none):hover,
+main[data-finance] input[type="file"]:enabled::file-selector-button:hover {
+  background: var(--primary-soft);
+}
+main[data-finance] details[open] > summary:not(.list-none) {
+  margin-bottom: 0.5rem;
+  border-color: var(--primary);
+}
+
 /* Keycaps: the function key belongs on the button it presses. */
 kbd {
   display: inline-flex;

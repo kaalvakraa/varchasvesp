@@ -39,7 +39,7 @@ export default async function VouchersPage({ searchParams }: { searchParams: Pro
     const q = new URLSearchParams({ from, to, ...(value ? { type: value } : {}) });
     const active = value === type;
     return (
-      <Link key={label} href={`?${q}`} aria-current={active ? "page" : undefined} className={`border-b-2 px-3 py-1.5 text-sm font-medium ${active ? "border-primary text-primary" : "border-transparent text-muted hover:text-text"}`}>{label}</Link>
+      <Link key={label} href={`?${q}`} aria-current={active ? "page" : undefined} className={`inline-flex min-h-9 items-center rounded-md border px-3 py-1.5 text-sm font-medium ${active ? "border-primary bg-primary-soft text-primary" : "border-border-input bg-surface text-text-secondary hover:bg-surface-2"}`}>{label}</Link>
     );
   };
 
@@ -81,7 +81,7 @@ export default async function VouchersPage({ searchParams }: { searchParams: Pro
         {...(rows.length >= 500 ? { limitNote: t("vouchers.limitNote") } : {})}
         filters={(
           <>
-            <nav aria-label={t("vouchers.typeLabel")} className="flex flex-wrap border-b border-rule">
+            <nav aria-label={t("vouchers.typeLabel")} className="flex flex-wrap gap-1.5">
               {[tab(undefined, t("common.all")), ...TYPES.map((x) => tab(x, typeName(x))), ...(type && !TYPES.includes(type) ? [tab(type, typeName(type))] : [])]}
             </nav>
             <div className="ml-auto flex flex-wrap items-end gap-3">

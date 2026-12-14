@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Tx } from "@varchasv/db";
 import { dec, gstr9Tables, money, returnDueDate, type Gstr9Heads, type Gstr9Month, type Table8Basis } from "@varchasv/domain";
-import { gstr3b } from "./returns.js";
+import { gstr3b, outwardNature } from "./returns.js";
 import { badRequest } from "../lib/errors.js";
 import { resolveCompany } from "./accounting.js";
 
@@ -31,20 +31,11 @@ const label = (fyStart: number) => `${fyStart}-${String(fyStart + 1).slice(2)}`;
  * Cancelled documents are left out. Everything is net of credit notes and returns, as the annual return shows it.
  */
 async function outwardFromDocuments(tx: Tx, companyId: string, from: string, to: string) {
-  const [row] = [...await tx.execute<{ taxable: string; igst: string; cgst: string; sgst: string; cess: string }>(sql`
-    select coalesce(sum(taxable), 0)::text as taxable, coalesce(sum(igst), 0)::text as igst, coalesce(sum(cgst + utgst + sgst), 0)::text as cgst,
-           0::text as sgst, coalesce(sum(cess), 0)::text as cess
-    from (
-      select taxable, igst, cgst, utgst, sgst, cess from sales_invoices where company_id = ${companyId} and status = 'posted' and date between ${from}::date and ${to}::date
-      union all
-      select taxable, 0, cgst, 0, sgst, cess from pos_bills where company_id = ${companyId} and status = 'paid' and date between ${from}::date and ${to}::date
-      union all
-      select -taxable, -igst, -cgst, -utgst, -sgst, -cess from credit_notes where company_id = ${companyId} and status = 'posted' and date between ${from}::date and ${to}::date
-      union all
-      select -r.taxable, 0, -r.cgst, 0, -r.sgst, -r.cess from pos_returns r where r.company_id = ${companyId} and r.date between ${from}::date and ${to}::date
-    ) x`)];
-  const tax = dec(row!.igst).plus(row!.cgst).plus(row!.sgst).plus(row!.cess);
-  return { taxable: dec(row!.taxable), tax };
+  const rows = await outwardNature(tx, companyId, from, to);
+  return {
+    taxable: rows.reduce((s, r) => s.plus(r.taxable), dec(0)),
+    tax: rows.reduce((s, r) => s.plus(r.igst).plus(r.cgst).plus(r.sgst).plus(r.cess), dec(0)),
+  };
 }
 
 /** What the books hold in the sales accounts, the output tax accounts and the input tax accounts for a range. */
@@ -66,7 +57,19 @@ async function purchaseCredit(tx: Tx, companyId: string, from: string, to: strin
   const [row] = [...await tx.execute<{ tax: string; rcm: string }>(sql`
     select coalesce(sum(igst + cgst + sgst + utgst + cess), 0)::text as tax,
            coalesce(sum(igst + cgst + sgst + utgst + cess) filter (where reverse_charge), 0)::text as rcm
-    from purchase_bills where company_id = ${companyId} and status = 'posted' and date between ${from}::date and ${to}::date`)];
+    from (
+      select igst,cgst,sgst,utgst,cess,reverse_charge from purchase_bills
+        where company_id = ${companyId} and status = 'posted' and date between ${from}::date and ${to}::date
+      union all
+      select -r.igst,-r.cgst,-r.sgst,-r.utgst,-r.cess,b.reverse_charge
+        from purchase_returns r join purchase_bills b on b.id=r.bill_id
+        where r.company_id=${companyId} and r.status='posted' and r.date between ${from}::date and ${to}::date
+      union all
+      select (purchase_tax->>'igst')::numeric,(purchase_tax->>'cgst')::numeric,(purchase_tax->>'sgst')::numeric,
+        (purchase_tax->>'utgst')::numeric,(purchase_tax->>'cess')::numeric,false
+      from assets where company_id=${companyId} and purchase_tax->>'itcTreatment'='eligible'
+        and (purchase_tax->>'date')::date between ${from}::date and ${to}::date
+    ) purchases`)];
   return { tax: dec(row!.tax), rcm: dec(row!.rcm) };
 }
 
@@ -117,16 +120,22 @@ export async function gstr4Summary(tx: Tx, fyStart: number, ratePct = "1") {
     const d = await outwardFromDocuments(tx, company.id, q.from, q.to);
     // Under composition the bill value is the turnover whatever tax was shown on it.
     const turnover = d.taxable;
-    const tax = turnover.times(rate).div(100);
-    const half = tax.div(2);
-    rows.push({ quarter: q.q, from: q.from, to: q.to, turnover: money(turnover), tax: money(tax), cgst: money(half), sgst: money(tax.minus(half.toDecimalPlaces(2))) });
+    const tax = dec(money(turnover.times(rate).div(100)));
+    const half = dec(money(tax.div(2)));
+    rows.push({ quarter: q.q, from: q.from, to: q.to, turnover: money(turnover), tax: money(tax), cgst: money(half), sgst: money(tax.minus(half)) });
   }
   const { from, to } = fyRange(fyStart);
   const inward = [...await tx.execute<{ kind: string; taxable: string; tax: string; bills: number }>(sql`
     select case when b.reverse_charge then 'reverseCharge' when a.gstin is null or a.gstin = '' then 'unregistered' else 'registered' end as kind,
-           coalesce(sum(b.taxable), 0)::text as taxable, coalesce(sum(b.igst + b.cgst + b.sgst + b.utgst + b.cess), 0)::text as tax, count(*)::int as bills
-    from purchase_bills b join accounts a on a.id = b.supplier_id
-    where b.company_id = ${company.id} and b.status = 'posted' and b.date between ${from}::date and ${to}::date group by 1`)];
+           coalesce(sum(b.taxable), 0)::text as taxable, coalesce(sum(b.igst + b.cgst + b.sgst + b.utgst + b.cess), 0)::text as tax, sum(b.bill)::int as bills
+    from (
+      select supplier_id, reverse_charge, taxable, igst,cgst,sgst,utgst,cess,1 as bill from purchase_bills
+        where company_id = ${company.id} and status = 'posted' and date between ${from}::date and ${to}::date
+      union all
+      select r.supplier_id, p.reverse_charge,-r.taxable,-r.igst,-r.cgst,-r.sgst,-r.utgst,-r.cess,0
+        from purchase_returns r join purchase_bills p on p.id=r.bill_id
+        where r.company_id=${company.id} and r.status='posted' and r.date between ${from}::date and ${to}::date
+    ) b join accounts a on a.id = b.supplier_id group by 1`)];
   const totalTurnover = rows.reduce((t, r) => t.plus(r.turnover), dec(0));
   const totalTax = rows.reduce((t, r) => t.plus(r.tax), dec(0));
   return {
@@ -162,14 +171,14 @@ export async function gstr9Working(tx: Tx, fyStart: number, basis: Table8Basis =
     const [workpaper] = [...await tx.execute<{ manual: Record<string, unknown> }>(sql`
       select manual from gst_workpapers where company_id = ${company.id} and return_type = 'GSTR3B' and period = ${fp}`)];
     const r = await gstr3b(tx, company.id, fp, workpaper?.manual ?? {});
-    const cash = (k: "igst" | "cgst" | "sgst" | "cess") => money(dec(r.setOff.cashPayable[k]).plus(r.setOff.reverseChargeCash[k]));
+    const cash = (k: "igst" | "cgst" | "sgst" | "cess") => money(dec(r["6.1"][k].cashTax).minus(r["6.1"][k].itcShortfall));
     months.push({
       fp,
       outward: { taxable: r["3.1"].a_taxable.taxable, ...headsOf(r["3.1"].a_taxable) },
       zeroRated: { taxable: r["3.1"].b_zeroRated.taxable, ...headsOf(r["3.1"].b_zeroRated) },
       nilExempt: r["3.1"].c_nilExempt.taxable,
       reverseCharge: { taxable: r["3.1"].d_inwardReverseCharge.taxable, ...headsOf(r["3.1"].d_inwardReverseCharge) },
-      itcAvailed: headsOf(r["4"].available), itcReversed: headsOf(r["4"].reversed),
+      domesticItc: headsOf(r["4"].a5_allOther), itcAvailed: headsOf(r["4"].available), itcReversed: headsOf(r["4"].reversed),
       taxPayable: headsOf(r.liability), taxPaidInCash: { igst: cash("igst"), cgst: cash("cgst"), sgst: cash("sgst"), cess: cash("cess") },
     });
   }
@@ -179,15 +188,15 @@ export async function gstr9Working(tx: Tx, fyStart: number, basis: Table8Basis =
     order by period, imported_at desc`)];
   const have = new Set(imports.map((i) => i.period));
   const [per2b] = imports.length ? [...await tx.execute<{ igst: string; cgst: string; sgst: string; cess: string }>(sql`
-    select coalesce(sum(case when kind = 'invoice' then igst else -igst end), 0)::text as igst, coalesce(sum(case when kind = 'invoice' then cgst else -cgst end), 0)::text as cgst,
-           coalesce(sum(case when kind = 'invoice' then sgst else -sgst end), 0)::text as sgst, coalesce(sum(case when kind = 'invoice' then cess else -cess end), 0)::text as cess
-    from gstr2b_rows where import_id = any(${`{${imports.map((i) => i.id).join(",")}}`}::uuid[]) and itc_available`)] : [undefined];
+    select coalesce(sum(case when kind = 'invoice' or metadata->>'noteType' = 'debit' then igst else -igst end), 0)::text as igst, coalesce(sum(case when kind = 'invoice' or metadata->>'noteType' = 'debit' then cgst else -cgst end), 0)::text as cgst,
+           coalesce(sum(case when kind = 'invoice' or metadata->>'noteType' = 'debit' then sgst else -sgst end), 0)::text as sgst, coalesce(sum(case when kind = 'invoice' or metadata->>'noteType' = 'debit' then cess else -cess end), 0)::text as cess
+    from gstr2b_rows where import_id = any(${`{${imports.map((i) => i.id).join(",")}}`}::uuid[]) and itc_available and coalesce(metadata->>'section','') not in ('isd','isda','impg','impgsez')`)] : [undefined];
   const [books] = [...await tx.execute<{ igst: string; cgst: string; sgst: string; cess: string }>(sql`
     select coalesce(sum(igst), 0)::text as igst, coalesce(sum(cgst), 0)::text as cgst, coalesce(sum(sgst + utgst), 0)::text as sgst, coalesce(sum(cess), 0)::text as cess
     from purchase_bills where company_id = ${company.id} and status = 'posted' and not reverse_charge and date between ${from}::date and ${to}::date`)];
   const [booksRet] = [...await tx.execute<{ igst: string; cgst: string; sgst: string; cess: string }>(sql`
     select coalesce(sum(igst), 0)::text as igst, coalesce(sum(cgst), 0)::text as cgst, coalesce(sum(sgst + utgst), 0)::text as sgst, coalesce(sum(cess), 0)::text as cess
-    from purchase_returns where company_id = ${company.id} and status = 'posted' and date between ${from}::date and ${to}::date`)];
+    from purchase_returns where not exists (select 1 from purchase_bills p where p.id=purchase_returns.bill_id and p.reverse_charge) and company_id = ${company.id} and status = 'posted' and date between ${from}::date and ${to}::date`)];
   const net = (a: Gstr9Heads, b: Gstr9Heads): Gstr9Heads => ({ igst: money(dec(a.igst).minus(b.igst)), cgst: money(dec(a.cgst).minus(b.cgst)), sgst: money(dec(a.sgst).minus(b.sgst)), cess: money(dec(a.cess).minus(b.cess)) });
   const tables = gstr9Tables({
     months, basis, monthsWithout2b: fps.filter((p) => !have.has(p)),

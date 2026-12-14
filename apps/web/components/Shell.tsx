@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { BusinessSwitcher } from "./BusinessSwitcher";
+import { FinanceHelp, financeGuide } from "./FinanceHelp";
 import { GoTo, type GoToItem } from "./GoTo";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { LockScreen } from "./LockScreen";
@@ -71,6 +72,7 @@ export function Shell({ userId,userName, tenantId, tenants, permissions, childre
   if(typeof window!=='undefined')setRetryContext(tenantId,userId);
   const t = useTranslations();
   const pathname = usePathname();
+  const guide = financeGuide(pathname);
   const router = useRouter();
   const [drawer, setDrawer] = useState(false);
   const [goTo, setGoTo] = useState(false);
@@ -332,8 +334,9 @@ export function Shell({ userId,userName, tenantId, tenants, permissions, childre
           <div className="sticky top-14 z-20 hidden w-full max-w-full overflow-x-clip border-b border-border bg-surface/90 backdrop-blur-xl print:hidden lg:block">
             <Suspense fallback={null}><TabStrip scope={tenantId ?? "default"} /></Suspense>
           </div>
-          <main className="mx-auto w-full max-w-[1680px] min-w-0 px-3 py-4 max-lg:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6 lg:py-5">
+          <main data-finance={guide ? "" : undefined} className="mx-auto w-full max-w-[1680px] min-w-0 px-3 py-4 max-lg:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6 lg:py-5">
             {logoutError ? <div className="mb-4"><Alert>{logoutError}</Alert></div> : null}
+            {guide && <FinanceHelp key={pathname} guide={guide} />}
             {children}
           </main>
         </div>

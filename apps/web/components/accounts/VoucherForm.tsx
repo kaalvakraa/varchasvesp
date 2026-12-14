@@ -205,7 +205,7 @@ export function VoucherForm({ accounts, initialType, initial, canOverrideHold = 
                   </td>
                   <td className="p-0 text-center">
                     {lines.length > 2 ? (
-                      <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="p-1.5 text-muted hover:text-danger" title={t("common.remove")}>
+                      <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="rounded-md border border-border-input bg-surface p-1.5 text-muted hover:text-danger" title={t("common.remove")}>
                         <Trash2 className="size-4" aria-hidden /><span className="sr-only">{t("common.remove")}</span>
                       </button>
                     ) : null}
@@ -216,7 +216,7 @@ export function VoucherForm({ accounts, initialType, initial, canOverrideHold = 
             <tfoot>
               <tr className="border-t border-border font-semibold [&>td]:px-2 [&>td]:py-1.5">
                 <td>
-                  <Button type="button" variant="ghost" size="sm" onClick={addLine} title="F3"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={addLine} title="F3"><Plus className="size-4" aria-hidden />{t("vouchers.addLine")}</Button>
                 </td>
                 <td className="num text-right">₹ {formatIndian(totalDr)}</td>
                 <td className="num text-right">₹ {formatIndian(totalCr)}</td>
@@ -239,7 +239,7 @@ export function VoucherForm({ accounts, initialType, initial, canOverrideHold = 
       {held ? <HoldOverride canOverride={canOverrideHold} busy={busy} onOverride={(reason) => void submit({ preventDefault() {} } as React.FormEvent, reason)} /> : null}
       <div className="sticky bottom-2 z-10 -mx-1 flex flex-wrap gap-3 rounded-xl border border-border bg-surface/95 p-2 shadow-overlay backdrop-blur-xl print:hidden">
         <Button type="submit" disabled={busy || sent || filled.length < 2} title="Ctrl+S">{t("vouchers.post")}</Button>
-        <Button type="button" variant="ghost" data-cancel onClick={() => router.back()}>{t("common.cancel")}</Button>
+        <Button type="button" variant="outline" data-cancel onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>
     </form>
   );

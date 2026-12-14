@@ -148,7 +148,7 @@ export function TcsSectionMaster({ initial, canEdit }: {
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save changes"}</Button>
                 <Button variant="outline" disabled={busy} onClick={() => setReviewing(false)}>Keep editing</Button>
-                <Button variant="ghost" disabled={busy} onClick={discardChanges}>Discard changes</Button>
+                <Button variant="outline" disabled={busy} onClick={discardChanges}>Discard changes</Button>
               </div>
             </Card>
           )}

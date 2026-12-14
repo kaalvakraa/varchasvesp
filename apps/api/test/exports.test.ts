@@ -42,6 +42,9 @@ describe("export shipments", () => {
   it("records the shipping bill and the realisation, and refuses a local invoice", async () => {
     const saved = await t.call(c, "PUT", `/exports/shipments/${id.exportInv}`, { shippingBillNo: "7712345", shippingBillDate: d("04-16"), portCode: "INNSA1", currency: "USD", brcNo: "BRC/1", brcDate: d("06-20"), realisedAmount: "10000" });
     expect(saved.status).toBe(200);
+    const exported = (await get("/gst/gstr1?period=04" + year)).json.exp;
+    expect(exported[0].inv[0]).toMatchObject({ sbpcode: "INNSA1", sbnum: "7712345", sbdt: "16-04-" + year });
+    expect(exported[0].inv[0]).not.toHaveProperty("exp_typ");
     const row = (await get("/exports/shipments"))[0];
     expect(row).toMatchObject({ shippingBillNo: "7712345", status: "realised", pending: "0.00" });
     const local = (await get("/sales-invoices?limit=5")) as { id: string; supplyKind?: string }[] | { rows: { id: string }[] };

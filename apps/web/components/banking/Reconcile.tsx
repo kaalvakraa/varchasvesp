@@ -103,7 +103,7 @@ export function FeedPanel({ accountId, status, fetchedTo, canEdit }: { accountId
           {status === "active" ? (
             <>
               <Button onClick={() => call("fetch")}>{t("banking.feed.fetch")}</Button>
-              <Button variant="ghost" onClick={() => call("disconnect")}>{t("banking.feed.disconnect")}</Button>
+              <Button variant="outline" onClick={() => call("disconnect")}>{t("banking.feed.disconnect")}</Button>
             </>
           ) : <Button variant="outline" onClick={() => call("connect")}>{t("banking.feed.connect")}</Button>}
         </div>
@@ -176,16 +176,16 @@ export function LinesTable({ accountId, lines, ledgers, tab, canEdit, canCreate,
                         {l.rule ? <div className="text-accent">{t("banking.lines.rule", { account: l.rule.account })}</div> : null}
                         {canEdit ? (
                           <div className="flex flex-wrap items-center gap-1">
-                            {canCreate ? <Button variant="ghost" className="h-7 px-2 text-xs" aria-expanded={open?.id === l.id && open.mode === "create"} onClick={() => setOpen(open?.id === l.id && open.mode === "create" ? null : { id: l.id, mode: "create" })}>{canDirect ? t("banking.lines.create") : t("banking.lines.propose")}</Button> : null}
-                            <Button variant="ghost" className="h-7 px-2 text-xs" aria-expanded={open?.id === l.id && open.mode === "find"} onClick={() => setOpen(open?.id === l.id && open.mode === "find" ? null : { id: l.id, mode: "find" })}><Search className="size-3.5" aria-hidden />{t("banking.lines.byHand")}</Button>
-                            <Button variant="ghost" className="h-7 px-2 text-xs text-muted" aria-expanded={open?.id === l.id && open.mode === "ignore"} onClick={() => setOpen(open?.id === l.id && open.mode === "ignore" ? null : { id: l.id, mode: "ignore" })}><EyeOff className="size-3.5" aria-hidden />{t("banking.lines.ignore")}</Button>
+                            {canCreate ? <Button variant="outline" className="h-7 px-2 text-xs" aria-expanded={open?.id === l.id && open.mode === "create"} onClick={() => setOpen(open?.id === l.id && open.mode === "create" ? null : { id: l.id, mode: "create" })}>{canDirect ? t("banking.lines.create") : t("banking.lines.propose")}</Button> : null}
+                            <Button variant="outline" className="h-7 px-2 text-xs" aria-expanded={open?.id === l.id && open.mode === "find"} onClick={() => setOpen(open?.id === l.id && open.mode === "find" ? null : { id: l.id, mode: "find" })}><Search className="size-3.5" aria-hidden />{t("banking.lines.byHand")}</Button>
+                            <Button variant="outline" className="h-7 px-2 text-xs text-muted" aria-expanded={open?.id === l.id && open.mode === "ignore"} onClick={() => setOpen(open?.id === l.id && open.mode === "ignore" ? null : { id: l.id, mode: "ignore" })}><EyeOff className="size-3.5" aria-hidden />{t("banking.lines.ignore")}</Button>
                           </div>
                         ) : null}
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
                         {l.vouchers.map((v) => <a key={v.id} href={`/accounts/vouchers/${v.id}`} className="font-mono text-primary hover:underline">{v.number}</a>)}
-                        {canEdit ? <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => act(`/banking/lines/${l.id}/unmatch`)}><Undo2 className="size-3.5" aria-hidden />{tab === "ignored" ? t("banking.lines.restore") : t("banking.lines.unmatch")}</Button> : null}
+                        {canEdit ? <Button variant="outline" className="h-7 px-2 text-xs" onClick={() => act(`/banking/lines/${l.id}/unmatch`)}><Undo2 className="size-3.5" aria-hidden />{tab === "ignored" ? t("banking.lines.restore") : t("banking.lines.unmatch")}</Button> : null}
                       </div>
                     )}
                   </td>
@@ -221,7 +221,7 @@ function IgnoreEntry({ line, onDone, onCancel }: { line: BankLine; onDone: () =>
       try { await api(`/banking/lines/${line.id}/ignore`, { body: { reason: reason.trim() } }); onDone(); } catch (err) { setError(errorText(t, err, BANK_NS)); }
     }}>
       <Field label={t("banking.lines.ignoreReason")} htmlFor={`ig-r-${line.id}`} hint={t("banking.lines.ignoreHint")}><Input id={`ig-r-${line.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} required minLength={3} /></Field>
-      <div className="flex items-end gap-2"><Button type="submit" disabled={reason.trim().length < 3}>{t("banking.lines.ignoreSubmit")}</Button><Button type="button" variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button></div>
+      <div className="flex items-end gap-2"><Button type="submit" disabled={reason.trim().length < 3}>{t("banking.lines.ignoreSubmit")}</Button><Button type="button" variant="outline" onClick={onCancel}>{t("common.cancel")}</Button></div>
       {error ? <div className="md:col-span-2"><Alert>{error}</Alert></div> : null}
     </form>
   );

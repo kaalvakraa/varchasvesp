@@ -104,7 +104,7 @@ export function GstJvForm({ accounts }: { accounts: { id: string; name: string }
                       <Input id={`gj-a${i}`} aria-label={`${t("gstjv.amount")} ${i + 1}`} inputMode="decimal" value={p.amount} onChange={(e) => AMOUNT.test(e.target.value) && setPair(i, { amount: e.target.value })} className={cn(gridCellClass, "num text-right")} />
                     </td>
                     <td className="p-0 text-center">
-                      <button type="button" aria-label={t("gstjv.removeRow")} disabled={pairs.length === 1} onClick={() => setPairs((ps) => ps.filter((_, j) => j !== i))} className="inline-flex size-8 items-center justify-center text-muted hover:bg-surface-2 disabled:opacity-40"><Trash2 className="size-4" aria-hidden /></button>
+                      <button type="button" aria-label={t("gstjv.removeRow")} disabled={pairs.length === 1} onClick={() => setPairs((ps) => ps.filter((_, j) => j !== i))} className="rounded-md border border-border-input bg-surface inline-flex size-8 items-center justify-center text-muted hover:bg-surface-2 disabled:opacity-40"><Trash2 className="size-4" aria-hidden /></button>
                     </td>
                   </tr>
                 ))}

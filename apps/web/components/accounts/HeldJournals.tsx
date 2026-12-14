@@ -75,7 +75,7 @@ export function HeldJournals({ rows, canApprove, meId }: { rows: HeldJournal[]; 
                     <>
                       <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={t("vouchers.held.reason")} aria-label={t("vouchers.held.reason")} className="h-8 max-w-sm" autoFocus />
                       <Button type="button" size="sm" variant="danger" disabled={busy === j.id || !note.trim()} onClick={() => void decide(j.id, "reject")}>{t("vouchers.held.reject")}</Button>
-                      <Button type="button" size="sm" variant="ghost" onClick={() => { setRejecting(null); setNote(""); }}>{t("common.cancel")}</Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => { setRejecting(null); setNote(""); }}>{t("common.cancel")}</Button>
                     </>
                   ) : (
                     <>

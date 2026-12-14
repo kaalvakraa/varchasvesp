@@ -134,7 +134,7 @@ export function TcsPanel({ fy, sections, companyId, companies, payees, banks, ca
               {c.status === "cancelled" ? <Badge tone="neutral">{t("tds.cancelled")}</Badge> : Number(c.outstandingAmount)===0 && Number(c.tcs)>0 ? <Badge tone="success">{t("tds.deposited")}</Badge> : Number(c.tcs) > 0 ? <Badge tone="warning">{t("tds.notDeposited")}</Badge> : null}
               {c.status==="posted" && Number(c.allocatedAmount)>0?<span className="text-xs text-muted">Deposited {money(c.allocatedAmount)} · Outstanding {money(c.outstandingAmount)}</span>:null}
               {c.evidenceReviewRequired?<span className="text-xs text-warning">Legacy challan link needs review</span>:null}
-              {canEdit && c.status === "posted" && !c.challanId && Number(c.allocatedAmount)===0 ? <button type="button" disabled={busy} className="ml-auto text-primary hover:underline" onClick={() => { const reason = window.prompt(t("tds.cancelReason")); if (reason && reason.trim().length >= 3) void call(() => api(`/tcs/collections/${c.id}/cancel?companyId=${selectedCompanyId}`, { body: { reason: reason.trim() } })); }}>{t("tds.cancel")}</button> : null}
+              {canEdit && c.status === "posted" && !c.challanId && Number(c.allocatedAmount)===0 ? <Button variant="outline" size="sm" type="button" disabled={busy} className="ml-auto text-danger" onClick={() => { const reason = window.prompt(t("tds.cancelReason")); if (reason && reason.trim().length >= 3) void call(() => api(`/tcs/collections/${c.id}/cancel?companyId=${selectedCompanyId}`, { body: { reason: reason.trim() } })); }}>{t("tds.cancel")}</Button> : null}
             </li>
           ))}</ul>
         ) : <p className="px-4 py-6 text-center text-muted">{t("tds.none")}</p>}

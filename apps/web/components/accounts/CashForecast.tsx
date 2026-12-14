@@ -139,7 +139,7 @@ export function CashForecast({ canSave }: { canSave: boolean }) {
           <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">{t("cashForecast.compareTitle")}</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-no-stack>
-              <thead className="text-left text-muted"><tr className="border-b border-border"><th className="px-4 py-2 font-medium">{t("cashForecast.week")}</th>{columns.map((c, i) => <th key={c.name} className="px-4 py-2 text-right font-medium">{c.name}{i > 0 ? <button type="button" className="ml-2 text-xs text-primary hover:underline" onClick={() => remove(c.name)}>{t("cashForecast.remove")}</button> : null}</th>)}</tr></thead>
+              <thead className="text-left text-muted"><tr className="border-b border-border"><th className="px-4 py-2 font-medium">{t("cashForecast.week")}</th>{columns.map((c, i) => <th key={c.name} className="px-4 py-2 text-right font-medium">{c.name}{i > 0 ? <Button variant="outline" size="sm" type="button" className="ml-2" onClick={() => remove(c.name)}>{t("cashForecast.remove")}</Button> : null}</th>)}</tr></thead>
               <tbody>{run.baseline.weeks.map((w, i) => (
                 <tr key={w.n} className="border-b border-rule"><td className="whitespace-nowrap px-4 py-1.5">{w.n} <span className="text-xs text-muted">{w.from}</span></td>{columns.map((c) => <td key={c.name} className={`num px-4 py-1.5 text-right ${Number(c.result.weeks[i]!.closing) < 0 ? "text-danger" : ""}`}>{money(c.result.weeks[i]!.closing)}</td>)}</tr>
               ))}</tbody>
@@ -174,7 +174,7 @@ export function CashForecast({ canSave }: { canSave: boolean }) {
         <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">{t("cashForecast.saved")}</h2>
         {saved.length ? <ul>{saved.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule px-4 py-2 text-sm last:border-0"><span className="font-medium">{s.name}</span>{s.note ? <span className="text-muted">{s.note}</span> : null}
-            <span className="ml-auto flex gap-3"><button type="button" className="text-primary hover:underline" disabled={busy} onClick={() => { setForm(toForm(s.assumptions)); add(s.name, s.assumptions); }}>{t("cashForecast.use")}</button>{canSave ? <button type="button" className="text-danger hover:underline" disabled={busy} onClick={() => del(s.id)}>{t("cashForecast.delete")}</button> : null}</span></li>
+            <span className="ml-auto flex gap-3"><Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => { setForm(toForm(s.assumptions)); add(s.name, s.assumptions); }}>{t("cashForecast.use")}</Button>{canSave ? <Button variant="outline" size="sm" type="button" className="text-danger" disabled={busy} onClick={() => del(s.id)}>{t("cashForecast.delete")}</Button> : null}</span></li>
         ))}</ul> : <p className="px-4 py-6 text-center text-muted">{t("cashForecast.none")}</p>}
       </Card>
     </div>

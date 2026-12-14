@@ -146,7 +146,7 @@ export function ExceptionQueue({ queue, banks, members, ledgers, filter, can }: 
                   <div>{l.owner ? t("bankQueue.ownedBy", { name: l.owner }) : t("bankQueue.noOwner")}</div>
                   {l.dueOn ? <div className={l.overdue ? "font-semibold text-danger" : ""}>{t("bankQueue.dueOn", { date: day(l.dueOn) })}</div> : null}
                   {l.note ? <div className="break-words">{l.note}</div> : null}
-                  {can.edit || can.create ? <button type="button" aria-expanded={open === l.lineId} onClick={() => setOpen(open === l.lineId ? null : l.lineId)} className="-ml-1 mt-1 px-1 py-0.5 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">{open === l.lineId ? t("common.cancel") : t("bankQueue.work")}</button> : null}
+                  {can.edit || can.create ? <Button variant="outline" size="sm" type="button" aria-expanded={open === l.lineId} onClick={() => setOpen(open === l.lineId ? null : l.lineId)} className="mt-1">{open === l.lineId ? t("common.cancel") : t("bankQueue.work")}</Button> : null}
                 </td>
               </tr>
                 {open === l.lineId ? (

@@ -77,7 +77,7 @@ export function RulesEditor({ rules, ledgers, canEdit }: { rules: Rule[]; ledger
                 <td className="p-0"><Input value={r.narration ?? ""} onChange={(e) => set(r.key, { narration: e.target.value || null })} maxLength={120} disabled={!canEdit} className={gridCellClass} aria-label={`${t("banking.rules.narration")} ${i + 1}`} /></td>
                 <td className="p-0"><Input value={String(r.priority)} onChange={(e) => set(r.key, { priority: Math.min(1000, Number(e.target.value.replace(/\D/g, "") || 0)) })} inputMode="numeric" disabled={!canEdit} className={cn(gridCellClass, "num text-right")} aria-label={`${t("banking.rules.priority")} ${i + 1}`} /></td>
                 <td className="text-center"><input type="checkbox" checked={r.archived} onChange={(e) => set(r.key, { archived: e.target.checked })} disabled={!canEdit || !r.id} className="size-4 align-middle accent-[var(--primary)]" aria-label={`${t("common.archived")} ${i + 1}`} /></td>
-                {canEdit ? <td className="px-1 text-center"><button type="button" onClick={() => save([r])} disabled={busy || !ready(r) || !changed(r)} className="px-2 py-1 text-sm font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline">{t("banking.rules.save")}</button></td> : null}
+                {canEdit ? <td className="px-1 text-center"><Button variant="outline" size="sm" type="button" onClick={() => save([r])} disabled={busy || !ready(r) || !changed(r)}>{t("banking.rules.save")}</Button></td> : null}
               </tr>
             ))}
             {!rows.length ? <tr><td colSpan={canEdit ? 8 : 7} className="px-5 py-8 text-center text-muted">{t("banking.rules.none")}</td></tr> : null}
@@ -86,7 +86,7 @@ export function RulesEditor({ rules, ledgers, canEdit }: { rules: Rule[]; ledger
       </form>
       {canEdit ? (
         <div className="flex flex-wrap items-center gap-3 px-3 pb-3">
-          <Button type="button" variant="ghost" onClick={addRow}><Plus className="size-4" aria-hidden />{t("banking.rules.add")}</Button>
+          <Button type="button" variant="outline" onClick={addRow}><Plus className="size-4" aria-hidden />{t("banking.rules.add")}</Button>
           <Button type="button" variant="outline" loading={busy} disabled={!pending.length} onClick={() => save(pending)}>{t("banking.rules.saveAll", { count: pending.length })}</Button>
           <span className="text-xs text-muted">{t("banking.rules.keys")}</span>
         </div>

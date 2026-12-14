@@ -188,12 +188,12 @@ export function Scenarios() {
         <Button type="button" variant="outline" disabled={!saved.length || !drafts.length} aria-pressed={comparing} onClick={() => { setComparing((c) => !c); if (!compare && saved[0]) setCompare(saved.find((s) => s.id !== current)?.id ?? saved[0].id); }}><GitCompare className="size-4" aria-hidden />{t("scen.compare")}</Button>
         <Button type="button" variant="outline" disabled={!drafts.length} onClick={() => setNaming(true)}><Save className="size-4" aria-hidden />{t("scen.save")}</Button>
         <Button type="button" variant="outline" disabled={!result} onClick={exportCsv}><Download className="size-4" aria-hidden />{t("scen.export")}</Button>
-        {current ? <Button type="button" variant="ghost" disabled={busy} onClick={() => void remove(current)} aria-label={t("scen.delete")}><Trash2 className="size-4" aria-hidden />{t("scen.delete")}</Button> : null}
+        {current ? <Button type="button" variant="outline" disabled={busy} onClick={() => void remove(current)} aria-label={t("scen.delete")}><Trash2 className="size-4" aria-hidden />{t("scen.delete")}</Button> : null}
         {naming ? (
           <div className="flex w-full items-end gap-2 border-t border-border pt-3">
             <Field label={t("scen.name")} htmlFor="sc-name" hint={t("scen.nameHint")}><Input id="sc-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus className="w-72" onKeyDown={(e) => { if (e.key === "Enter" && name.trim().length >= 2) { e.preventDefault(); void save(); } }} /></Field>
             <Button type="button" loading={busy} disabled={name.trim().length < 2} onClick={() => void save()}>{t("scen.saveScenario")}</Button>
-            <Button type="button" variant="ghost" onClick={() => setNaming(false)}>{t("common.cancel")}</Button>
+            <Button type="button" variant="outline" onClick={() => setNaming(false)}>{t("common.cancel")}</Button>
           </div>
         ) : null}
       </Card>
@@ -223,7 +223,7 @@ export function Scenarios() {
               <span className="text-sm font-semibold">{t(`scen.kinds.${d.kind}`)}</span>
               <span className="flex items-center gap-2">
                 {d.impact !== undefined ? <span className={cn("rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums", d.impact >= 0 ? "border-success/30 bg-success-soft text-success" : "border-danger/30 bg-danger-soft text-danger")}>{signed(d.impact)} {t("scen.profitWord")}</span> : null}
-                <button type="button" onClick={() => setDrafts((x) => x.filter((y) => y.id !== d.id))} aria-label={t("scen.removeChange")} title={t("scen.removeChange")} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-danger"><Trash2 className="size-4" aria-hidden /></button>
+                <button type="button" onClick={() => setDrafts((x) => x.filter((y) => y.id !== d.id))} aria-label={t("scen.removeChange")} title={t("scen.removeChange")} className="rounded-md border border-border-input bg-surface grid size-8 place-items-center text-muted hover:bg-surface-2 hover:text-danger"><Trash2 className="size-4" aria-hidden /></button>
               </span>
             </div>
             <table className="w-full text-sm">

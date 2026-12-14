@@ -14,7 +14,7 @@ describe("GSTR1 amendment workbook", () => {
       expect(sheet.rows[0]).toContain(120000);
       expect(sheet.rows[0]).toContain(12);
       expect(sheet.rows[0]).toHaveLength(sheet.columns.length);
-      if (title === "b2csa") expect(sheet.rows[0]).toContain("082026");
+      if (title === "b2csa") expect(sheet.rows[0]!.slice(0, 4)).toEqual(["2026-27", "AUGUST", "29-Karnataka", "OE"]);
       else { expect(sheet.rows[0]).toContain("OLD/1"); expect(sheet.rows[0]).toContain("NEW/1"); expect(sheet.rows[0]).toContain("2026-08-10"); expect(sheet.rows[0]).toContain("2026-08-11"); }
     }
   });
@@ -41,7 +41,7 @@ describe("GSTR1 Table 8 workbook", () => {
       ["Inter-State supplies to unregistered persons", -1.25, -2.5, -3.75],
       ["Intra-State supplies to unregistered persons", 0, 40.1, 50.2],
     ]);
-    expect(sheet!.columns.map((c) => c.label)).toEqual(["Description", "Nil Rated Supplies", "Exempted (other than nil rated/non GST supply)", "Non-GST Supplies"]);
+    expect(sheet!.columns.map((c) => c.label)).toEqual(["Description", "Nil Rated Supplies", "Exempted(other than nil rated/non GST supply)", "Non-GST Supplies"]);
     expect(sheet!.columns.slice(1).map((c) => c.type)).toEqual(["money", "money", "money"]);
     for (const row of sheet!.rows) expect(row).toHaveLength(sheet!.columns.length);
   });

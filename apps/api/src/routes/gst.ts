@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { tables, withTenant, type Db } from "@varchasv/db";
+import { gstExportData, readGstArchive, saveGstArchive } from "../services/gst-export.js";
 import { gstFiler } from "../services/gstwork.js";
 import { READY_LOCALES } from "@varchasv/i18n/locales";
 import { audit } from "../lib/audit.js";
@@ -86,6 +87,19 @@ export async function gstRoutes(app: FastifyInstance, { db }: { db: Db }) {
       await audit(tx, { tenantId: auth.tenantId, userId: auth.user.id, action: "update", entity: "gst_settings", entityId: company.id, after: values, ip: req.ip });
       return row;
     });
+  });
+
+  app.post("/gst/exports", { preHandler: can("gst.submit") }, async req => {
+    const auth = requireTenant(req);
+    const input = z.object({ period: Period, basis: z.enum(["books", "2b"]), fy: z.number().int().min(2017).max(2100) }).parse(req.body);
+    const data = await withTenant(db, auth.tenantId, tx => gstExportData(tx, input.period, input.basis, input.fy));
+    return saveGstArchive({ tenantId: auth.tenantId, userId: auth.user.id }, data);
+  });
+  app.get("/gst/exports/:id", { preHandler: can("gst.submit") }, async (req, reply) => {
+    const auth = requireTenant(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const zip = await readGstArchive({ tenantId: auth.tenantId, userId: auth.user.id }, id);
+    return reply.header("Cache-Control", "private, no-store").type("application/zip").send(zip);
   });
 
   app.get("/gst/gstr1", { preHandler: can("gst.view") }, async (req) => {

@@ -42,3 +42,6 @@ tmp/
 
 # TypeScript incremental build caches (DEV-020): rebuilt on every machine, never committed.
 *.tsbuildinfo
+
+# Local, checksum-verified GSTN offline utilities.
+/apps/api/gst-templates/

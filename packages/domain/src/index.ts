@@ -12,6 +12,7 @@ export * from "./permissions.js";
 export * from "./accounts.js";
 export * from "./inventory.js";
 export * from "./gstr.js";
+export * from "./gstr1-offline.js";
 export * from "./gstfiling.js";
 export * from "./payroll.js";
 export * from "./applicability.js";

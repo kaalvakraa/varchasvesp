@@ -102,7 +102,7 @@ export function DocumentInbox({ inbox, members, filter, can }: { inbox: Inbox; m
                 {can.edit ? (
                   <div className="flex flex-wrap items-center gap-2">
                     {d.status === "new" || d.status === "assigned" ? <Button size="sm" variant="outline" disabled={busy} onClick={() => setOpen(open === d.id ? null : d.id)}>{open === d.id ? t("common.cancel") : t("docInbox.deal")}</Button> : <Button size="sm" variant="outline" disabled={busy} onClick={() => { const note = window.prompt(t("docInbox.reopenWhy")); if (note?.trim()) void send(d.id, { action: "reopen", note: note.trim() }); }}>{t("docInbox.reopen")}</Button>}
-                    {d.status !== "filed" ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act(() => api(`/inbox/${d.id}`, { method: "DELETE" }).then(() => undefined))}>{t("docInbox.remove")}</Button> : null}
+                    {d.status !== "filed" ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => api(`/inbox/${d.id}`, { method: "DELETE" }).then(() => undefined))}>{t("docInbox.remove")}</Button> : null}
                   </div>
                 ) : null}
                 {open === d.id ? (

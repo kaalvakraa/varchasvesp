@@ -14,13 +14,15 @@ export interface OutwardInvoice {
   customerGstin: string | null;
   supplyKind: "intra" | "inter" | "export" | "sez";
   invoiceValue: DecimalInput;
+  invoiceDate?: string;
 }
 
 /** Which GSTR-1 table an invoice is reported in. SEZ supplies to a registered unit are B2B (type SEWP/SEWOP). */
 export function gstr1Section(inv: OutwardInvoice): Gstr1Section {
   if (inv.supplyKind === "export") return "EXP";
   if (inv.customerGstin) return "B2B";
-  if (inv.supplyKind === "inter" && dec(inv.invoiceValue).gt(B2CL_THRESHOLD)) return "B2CL";
+  const limit = inv.invoiceDate && inv.invoiceDate < "2024-08-01" ? "250000" : B2CL_THRESHOLD;
+  if (inv.supplyKind === "inter" && dec(inv.invoiceValue).gt(limit)) return "B2CL";
   return "B2CS";
 }
 

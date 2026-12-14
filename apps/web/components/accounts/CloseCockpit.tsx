@@ -110,7 +110,7 @@ export function CloseCockpit({ cockpit, members, meId, can }: { cockpit: Cockpit
                       <option value="">{t("closeCockpit.noOwner")}</option>{members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
                     </Select>
                     <Input aria-label={t("closeCockpit.due")} type="date" defaultValue={k.dueOn ?? ""} onBlur={(e) => { if ((e.target.value || null) !== k.dueOn) void patchTask(k.id, { dueOn: e.target.value || null }); }} className="w-40" />
-                    {!k.standard ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act(() => api(`/close/tasks/${k.id}`, { method: "DELETE" }))}>{t("closeCockpit.remove")}</Button> : null}
+                    {!k.standard ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => api(`/close/tasks/${k.id}`, { method: "DELETE" }))}>{t("closeCockpit.remove")}</Button> : null}
                   </div>
                 ) : null}
               </li>

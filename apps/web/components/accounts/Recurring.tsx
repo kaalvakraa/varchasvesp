@@ -104,7 +104,7 @@ export function Recurring({ rows, accounts, canEdit }: { rows: Template[]; accou
                       <td className="px-3 py-2">{dr ? name(dr.accountId) : ""} → {cr ? name(cr.accountId) : ""} <span className="num">{dr?.debit ? rupees(dr.debit) : ""}</span></td>
                       <td className="px-3 py-2">{t(`recurring.freq.${r.frequency}`)}, {t("recurring.onDay", { day: r.dayOfMonth })}</td>
                       <td className="px-3 py-2">{r.active ? r.nextOn : "-"}{r.endsOn ? <span className="text-xs text-muted"> ({t("recurring.until", { date: r.endsOn })})</span> : null}</td>
-                      <td className="pr-3 text-right">{canEdit ? <button type="button" onClick={() => void toggle(r.id, !r.active)} disabled={busy} className="rounded px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary">{r.active ? t("recurring.stop") : t("recurring.resume")}</button> : null}</td>
+                      <td className="pr-3 text-right">{canEdit ? <Button variant="outline" size="sm" type="button" onClick={() => void toggle(r.id, !r.active)} disabled={busy}>{r.active ? t("recurring.stop") : t("recurring.resume")}</Button> : null}</td>
                     </tr>
                   );
                 })}

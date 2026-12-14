@@ -87,10 +87,10 @@ describe("GSTR-3B 3.1 and GSTR-1 Table 8 for the current month", () => {
 
   it("gives GSTR-1 a Table 8 by inter or intra-state and registered or unregistered, and does not also list the nil lines in B2B or B2C", async () => {
     const r = await get(`/gst/gstr1?period=${FP}`);
-    const nil = r.json.nil.inv as { sply_ty: string; nil_amt: string; expt_amt: string; ngsup_amt: string }[];
-    expect(nil.find((x) => x.sply_ty === "INTRAB2B")).toMatchObject({ nil_amt: "0.00" });                 // the khadi line was credited back
-    expect(nil.find((x) => x.sply_ty === "INTRB2C")).toMatchObject({ expt_amt: "200.00", ngsup_amt: "300.00", nil_amt: "0.00" });
-    expect(nil.find((x) => x.sply_ty === "INTRAB2C")).toMatchObject({ nil_amt: "500.00" });             // the counter bill
+    const nil = r.json.nil.inv as { sply_ty: string; nil_amt: number; expt_amt: number; ngsup_amt: number }[];
+    expect(nil.find((x) => x.sply_ty === "INTRAB2B")).toMatchObject({ nil_amt: 0 });                 // the khadi line was credited back
+    expect(nil.find((x) => x.sply_ty === "INTRB2C")).toMatchObject({ expt_amt: 200, ngsup_amt: 300, nil_amt: 0 });
+    expect(nil.find((x) => x.sply_ty === "INTRAB2C")).toMatchObject({ nil_amt: 500 });             // the counter bill
     expect(r.summary.nilExemptNonGst).toEqual({ nilRated: "500.00", exempt: "200.00", nonGst: "300.00" });
     const b2b = r.json.b2b.flatMap((x: { inv: { itms: { itm_det: { rt: number; txval: number } }[] }[] }) => x.inv.flatMap((i) => i.itms.map((m) => [m.itm_det.rt, m.itm_det.txval])));
     expect(b2b).toEqual([[5, 1000]]);                                                                    // only the taxable line of the mixed bill
@@ -106,4 +106,13 @@ it("keeps posted GST nature stable after the item master changes", async () => {
   const after = await get(`/gst/gstr1?period=${FP}`);
   expect(after.json.nil).toEqual(before.json.nil);
   await t.call(c, "PATCH", `/items/${id.nongst}`, {gstTreatment: "non_gst"});
+});
+
+it("uses only the taxable lines of a mixed interstate document in 3.2", async () => {
+  const inv = await post("/sales-invoices", { customerId: id.unregistered, date: D1, lines: [
+    { itemId: id.shirt, qty: "1", rate: "1000" }, { itemId: id.exempt, qty: "1", rate: "200" },
+  ] });
+  expect(inv.status).toBe(201);
+  const three = await get(`/gst/gstr3b?period=${FP}`);
+  expect(three.json.inter_sup.unreg_details).toContainEqual({ pos: "29", txval: 1000, iamt: 50 });
 });

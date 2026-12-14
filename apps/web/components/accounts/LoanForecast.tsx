@@ -127,7 +127,7 @@ export function LoanForecast({ loans, capex, forecast, ledgers, canCreate, canEd
                 {canEdit && c.status === "planned" ? (
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => api(`/capex-plans/${c.id}/status`, { body: { status: "done" } }))}>{t("forecast.markDone")}</Button>
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act(() => api(`/capex-plans/${c.id}/status`, { body: { status: "cancelled" } }))}>{t("forecast.cancelPlan")}</Button>
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => api(`/capex-plans/${c.id}/status`, { body: { status: "cancelled" } }))}>{t("forecast.cancelPlan")}</Button>
                   </div>
                 ) : null}
               </li>
