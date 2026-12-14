@@ -1,4 +1,5 @@
 import { D, dec, money, type DecimalInput } from "./money.js";
+import { addMonthsIso } from "./loans.js";
 
 /**
  * Depreciation of fixed assets.
@@ -13,7 +14,7 @@ import { D, dec, money, type DecimalInput } from "./money.js";
  */
 
 export class DepreciationError extends Error {
-  constructor(public code: "invalid_life" | "invalid_residual" | "invalid_cost" | "invalid_period") {
+  constructor(public code: "invalid_life" | "invalid_residual" | "invalid_cost" | "invalid_period" | "sold_before_invoice") {
     super(code);
   }
 }
@@ -82,15 +83,6 @@ export function disposalResult(cost: DecimalInput, accumulated: DecimalInput, sa
 }
 
 // ---- GST on supplying capital goods: section 18(6) ------------------------------------------------------
-
-/** The ISO date n calendar months after d, held to the month's last day (31 Jan + 1 month = 28 or 29 Feb). */
-export function addMonthsIso(d: string, n: number) {
-  const [y, m, day] = d.split("-").map(Number) as [number, number, number];
-  const total = y * 12 + (m - 1) + n;
-  const ny = Math.floor(total / 12), nm = total % 12;
-  const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
-  return `${ny}-${String(nm + 1).padStart(2, "0")}-${String(Math.min(day, last)).padStart(2, "0")}`;
-}
 
 /**
  * Section 18(6) CGST Act, read with Rule 40(2) CGST Rules: a registered person who supplies capital goods or plant and
