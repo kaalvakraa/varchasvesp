@@ -68,6 +68,7 @@ describe("GST exports", () => {
     if (process.env.GST_TEMPLATE_DIR) {
       const three = await JSZip.loadAsync(await zip.file(/GSTR3B_quarterly_.*xlsm$/)[0]!.async("nodebuffer"));
       expect(await three.file("xl/worksheets/sheet2.xml")!.async("string")).toMatch(/<c r="C11"[^>]*><v>1500<\/v>/);
+      expect(await three.file("xl/worksheets/sheet2.xml")!.async("string")).toMatch(/<c r="C16"[^>]*><f>SUM\(C11:C15\)<\/f><v>1500<\/v>/);
     }
   }, 60000);
   it("prepares only tenant-scoped exports and preserves official workbook VBA", async () => {

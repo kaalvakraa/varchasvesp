@@ -36,15 +36,47 @@ async function template(dir: string, form: keyof typeof hashes) {
 }
 const finish = (zip: JSZip) => zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 2 } });
 
+// Store results for the pinned 3B formulas so readers that skip recalculation
+// can display the populated totals. Excel still recalculates the original formulas.
+function threeBFormulaResults(inputs: Cells): Record<string, number> {
+  const totals: Record<string, number> = {};
+  const addCells = (refs: string[], subtract: string[] = []) => {
+    const value = (ref: string) => totals[ref] ?? inputs[ref] ?? 0;
+    return Number(money(subtract.reduce((sum, ref) => sum.minus(value(ref)),
+      refs.reduce((sum, ref) => sum.plus(value(ref)), dec(0)))));
+  };
+  for (const row of [11, 14, 22]) totals["F" + row] = addCells(["E" + row]);
+  for (const row of [33, 34, 35, 37, 41, 42]) totals["E" + row] = addCells(["D" + row]);
+  for (const col of ["C", "D", "E", "F", "G"]) {
+    totals[col + 16] = addCells([11, 12, 13, 14, 15].map(row => col + row));
+    totals[col + 24] = addCells([col + 22, col + 23]);
+  }
+  for (const col of ["C", "D", "E", "F"]) {
+    totals[col + 39] = addCells([31, 32, 33, 34, 35].map(row => col + row), [col + 37, col + 38]);
+  }
+  totals.E50 = addCells(["E48", "E49"]);
+  const paymentSources = [["D11","D12"], ["E11"], ["F11"], ["G11","G12"], ["D14"], ["E14"], ["F14"], ["G14"]];
+  paymentSources.forEach((refs, i) => { totals["C" + (74 + i + (i >= 4 ? 1 : 0))] = addCells(refs); });
+  for (const col of ["C", "D", "E", "F", "G", "H"]) {
+    totals[col + 125] = addCells(Array.from({ length: 37 }, (_, i) => col + (88 + i)));
+  }
+  return totals;
+}
+
 /** Keep the official file, including styles, formula cells, hidden lists and VBA.
- * Only write to the known input cells of the pinned version. */
+ * Write known inputs and cache results for the pinned 3B formulas. */
 export async function utilityWorkbook(dir: string, form: Exclude<keyof typeof hashes, "gstr1">, sheets: Record<number, Cells>) {
   const zip = await template(dir, form);
   for (const [id, cells] of Object.entries(sheets)) {
     const path = "xl/worksheets/sheet" + id + ".xml";
     const xml = await zip.file(path)!.async("string");
     const missing = new Set(Object.keys(cells));
+    const results = form === "gstr3b" && id === "2" ? threeBFormulaResults(cells) : {};
     const updated = xml.replace(/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, (raw, ref, attrs, body) => {
+      if (Object.hasOwn(results, ref)) {
+        if (!body?.includes("<f") || !/<v>[^<]*<\/v>/.test(body)) throw Error("Missing template formula " + ref);
+        return raw.replace(/<v>[^<]*<\/v>/, "<v>" + results[ref] + "</v>");
+      }
       if (!missing.delete(ref)) return raw;
       if (body?.includes("<f")) throw Error("Formula cell " + ref);
       return '<c r="' + ref + '"' + attrs.replace(/ t="[^"]+"/, "") + encode(cells[ref]!);

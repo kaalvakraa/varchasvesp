@@ -172,6 +172,7 @@ export async function saveGstArchive(scope: Scope, data: Data) {
     "No return has been filed or accepted by GSTN. Never upload demo data or this ZIP.",
     "Check draft JSON against the portal. Use the GSTN utilities to validate and generate final JSON. Do not upload workpapers or Excel files.",
     "GSTR-1: verify HSN, UQC, document series, advances, amendments, IFF and e-commerce data. GSTR-1A: enter applicable corrections on the portal.",
+    "For viewing in WPS, open the CSV workpapers. GSTN XLSM buttons require VBA support. The ERP also includes draft JSON where available.",
     "GSTR-3B: reconcile 3.2, ITC and interest with portal data. Confirm cash and credit balances on the portal.",
     "GSTR-4 applies to composition taxpayers. Check the turnover basis, rate, inward supplies, CMP-08 and payments.",
     "GSTR-9: review 4 and 5 against all outward records. Complete remaining schedules and reconcile with the portal including Table 8A.",
