@@ -35,7 +35,9 @@ describe("export shipments", () => {
   it("lists export invoices only, with nine months to bring the money in", async () => {
     const rows = await get("/exports/shipments");
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ invoiceId: id.exportInv, status: "open", realised: "0.00" });
+    expect(rows[0]).toMatchObject({ invoiceId: id.exportInv, realised: "0.00" });
+    // The invoice is dated in April of the current year, so from mid-December the due date is within 30 days.
+    expect(rows[0].status).toBe(rows[0].daysLeft <= 30 ? "due_soon" : "open");
     expect(rows[0].dueBy).toBe(`${year}-${"01-15"}`.replace(String(year), String(year + 1)));
   });
 
